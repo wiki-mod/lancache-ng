@@ -2620,7 +2620,7 @@ stack_compose() {
 role_env_into() {
     local -n _role_out="$1"
     local env_file="$2" primary listen listen_https https_port
-    primary=$(get_env_var DNS_XFR_PRIMARY "$env_file") || exit $?
+    primary=$(get_env_var IP_HTTP "$env_file") || exit $?
     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
@@ -6471,7 +6471,7 @@ EOF
             ;;
         secondary)
             cat <<EOF
-Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--ip-http <ip>] [--listen-ip <ip>] [--ip-https <ip> --listen-ip-https <ip>] [--rotate]
+Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--ip-https <ip> --listen-ip-https <ip>] [--rotate]
 
 Registers and starts a secondary DNS node on a remote host. The command
 creates a local compose directory, writes the secondary .env file, and starts
@@ -6498,7 +6498,6 @@ Required arguments:
   --name <name>      Secondary node name: $(secondary_name_rule)
 
 Optional arguments:
-  --ip-http <ip>     Primary proxy IP for cached traffic (default: the IP the primary sends at registration)
   --listen-ip <ip>   Bind IP for the secondary DNS container (default: detected host LAN IP)
   --ip-https <ip>    Primary HTTPS IP; adds a second DNS bind (needs --listen-ip-https)
   --listen-ip-https <ip>  Second bind IP for the https DNS (needs --ip-https; differs from --listen-ip)
@@ -9452,9 +9451,9 @@ assert_secondary_host_free() {
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
-    local primary="" token="" name="" ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local http_status response secondary_dir cmd ddns_tsig_key dns_xfr_primary tag_input
-    local pdns_api_key tsig_name syslog_primary
+    local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+    local http_status response secondary_dir cmd ddns_tsig_key tag_input
+    local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
@@ -9478,11 +9477,6 @@ cmd_secondary() {
             --name)
                 require_value "$1" "${2:-}"
                 name="$2"
-                shift 2
-                ;;
-            --ip-http)
-                require_value "$1" "${2:-}"
-                ip_http="$2"
                 shift 2
                 ;;
             --listen-ip)
@@ -9574,6 +9568,8 @@ cmd_secondary() {
             || die "Cannot read LISTEN_IP_HTTPS from $existing_env_file (exit $?)."
         stored_ip_https=$(get_env_var IP_HTTPS "$existing_env_file") \
             || die "Cannot read IP_HTTPS from $existing_env_file (exit $?)."
+        stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
+            || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
         stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
             || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
         loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
@@ -9629,7 +9625,6 @@ cmd_secondary() {
     # Why: compose, SOT and this script come from one ref
     # From: Issue #1683 | PR #2017
     local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
-    [[ -z "$ip_http" ]] || again+=(--ip-http "$ip_http")
     [[ -z "$listen_ip" ]] || again+=(--listen-ip "$listen_ip")
     [[ -z "$ip_https" ]] || again+=(--ip-https "$ip_https")
     [[ -z "$listen_ip_https" ]] || again+=(--listen-ip-https "$listen_ip_https")
@@ -9637,14 +9632,7 @@ cmd_secondary() {
     install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
     SCRIPT_DIR="$CHANNEL_CODE_DIR"
     load_script_dir_sot
-    # What: --ip-http is optional
-    # Why: the default is the primary's IP_HTTP
-    # From: Issue #1683
     local host_addrs=""
-    if [[ -n "$ip_http" ]]; then
-        is_valid_ipv4 "$ip_http" \
-            || die "--ip-http must be a valid IPv4 address"
-    fi
     if [[ -n "$listen_ip" ]]; then
         is_valid_ipv4 "$listen_ip" \
             || die "--listen-ip must be a valid IPv4 address"
@@ -9782,8 +9770,7 @@ cmd_secondary() {
     secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
     validate_env_value DNS_SECONDARY_ZONES "$secondary_zones"
     ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
-    dns_xfr_primary=$(json_value .primary "$response") || die "$bad_response"
-    syslog_primary=$(json_value .syslog_primary "$response") || die "$bad_response"
+    ip_http=$(json_value .primary "$response") || die "$bad_response"
     response_image_registry=$(json_value .image_registry "$response") || die "$bad_response"
     response_image_prefix=$(json_value .image_prefix "$response") || die "$bad_response"
     response_image_channel=$(json_value .image_channel "$response") || die "$bad_response"
@@ -9798,15 +9785,16 @@ cmd_secondary() {
     die_if_any_empty "Invalid response from primary server; missing field(s)" \
         "pdns_api_key=$pdns_api_key" "tsig_name=$tsig_name" \
         "secondary_zones=$secondary_zones" \
-        "ddns_tsig_key=$ddns_tsig_key" "dns_xfr_primary=$dns_xfr_primary" \
-        "syslog_primary=$syslog_primary"
+        "ddns_tsig_key=$ddns_tsig_key" "primary=$ip_http"
 
-    # What: the cache IP comes from the primary, not asked
-    # Why: the primary owns IP_HTTP; nothing to type
-    # From: Issue #1683
-    [[ -n "$ip_http" ]] || ip_http="$dns_xfr_primary"
+    # What: IP_HTTP is the primary's own IP_HTTP, not asked
+    # Why: zones, logs, API and cache use one address
+    # From: Issue #1683 | PR #2020
     is_valid_ipv4 "$ip_http" \
-        || die "The primary sent no valid proxy IP (${ip_http}); pass --ip-http <ip>."
+        || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+    if [[ -n "$stored_ip_http" && "$stored_ip_http" != "$ip_http" ]]; then
+        print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
+    fi
     if host_addrs=$(host_ipv4_addresses); then
         if list_has "$ip_http" "$(cut -d" " -f1 <<< "$host_addrs")"; then
             print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
@@ -9955,10 +9943,8 @@ DNS_HTTPS_HOST_PORT=${dns_https_host_port}
 PDNS_API_KEY=${pdns_api_key}
 SNMP_COMMUNITY=${snmp_community}
 DDNS_TSIG_KEY=${ddns_tsig_key}
-DNS_XFR_PRIMARY=${dns_xfr_primary}
 DDNS_TSIG_NAME=${tsig_name}
 DNS_SECONDARY_ZONES=${secondary_zones}
-SYSLOG_PRIMARY=${syslog_primary}
 DNS_LOCAL_REVERSE_ZONES=${local_reverse}
 ${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
 LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}

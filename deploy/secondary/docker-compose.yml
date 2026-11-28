@@ -30,7 +30,6 @@ services:
       # From: Issue #1683 | PR #1858
       - DDNS_TSIG_KEY=${DDNS_TSIG_KEY:?DDNS_TSIG_KEY is required}
       - DNS_REPLICATION_ROLE=${SOT_DNS_REPLICATION_ROLE_SECONDARY}
-      - DNS_XFR_PRIMARY=${DNS_XFR_PRIMARY:?DNS_XFR_PRIMARY is required}
       # What: zones to pull and the TSIG key name.
       # Why: the zones step creates them on this node.
       # From: Issue #1683

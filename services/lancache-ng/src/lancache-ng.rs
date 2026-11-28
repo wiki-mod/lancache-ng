@@ -4921,7 +4921,7 @@ mod dns {
         let Some(zone) = zones.first().or(setup.first()) else {
             return Ok(None);
         };
-        let api = peer::api_at(s, &s.text("DNS_XFR_PRIMARY")?)?;
+        let api = peer::api_at(s, &peer::primary_ip(s)?)?;
         let values = api.metadata(zone, peer::CDN_META).await?;
         Ok(peer::cdn_from_meta(&values))
     }
@@ -6045,7 +6045,6 @@ mod dns {
             "pdns_api_key": secret::get(s, "PDNS_API_KEY")?,
             "tsig_name": s.text("DDNS_TSIG_NAME")?,
             "tsig_secret": secret::tsig_secret(s)?,
-            "syslog_primary": crate::shared::dns::host_port(&primary, s.uint("LANCACHE_LOG_PORT")?),
             "dns_local_reverse_zones": s.text_or_empty("DNS_LOCAL_REVERSE_ZONES"),
             "image_registry": image.registry,
             "image_prefix": image.prefix,
@@ -10940,7 +10939,7 @@ mod shared {
         use crate::config::{Settings, Syntax};
 
         // What: one forward target host:port.
-        // Why: a secondary also forwards to its primary.
+        // Why: syslog-ng may pass lines to other servers.
         // From: Issue #1683 | PR #1980
         #[derive(Clone, Debug, Eq, PartialEq)]
         pub struct Target {
@@ -10948,14 +10947,12 @@ mod shared {
             pub port: u16,
         }
 
-        // What: primary first, then extra targets.
-        // Why: SYSLOG_PRIMARY is set only on a secondary.
-        // From: Issue #1683 | PR #1980
+        // What: the forward targets of SYSLOG_FORWARD.
+        // Why: syslog-ng runs once, on the primary.
+        // From: Issue #1683 | PR #2020
         pub fn targets(s: &Settings) -> Result<Vec<Target>, String> {
-            let primary = s.text("SYSLOG_PRIMARY").ok();
-            primary
+            s.list("SYSLOG_FORWARD")?
                 .into_iter()
-                .chain(s.list("SYSLOG_FORWARD")?)
                 .map(|t| {
                     let need = || format!("syslog target {t:?} needs host:port");
                     let (host, port) = crate::shared::dns::parse_endpoint(&t, true)
@@ -11883,7 +11880,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     if primary {
                         String::new()
                     } else {
-                        s.text("DNS_XFR_PRIMARY")?
+                        crate::shared::peer::primary_ip(s)?
                     },
                 ),
                 ("allow-axfr-ips", joined("PDNS_AXFR_FROM")?),
@@ -11973,6 +11970,13 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         pub fn secondary_rows(list: &[(String, String)]) -> String {
             let rows: Vec<String> = list.iter().map(|(n, a)| format!("{n}@{a}")).collect();
             crate::config::join_items(&rows)
+        }
+
+        // What: the primary address on a secondary.
+        // Why: its IP_HTTP is the IP_HTTP of the primary.
+        // From: Issue #1683 | PR #2020
+        pub fn primary_ip(s: &Settings) -> Result<String, String> {
+            s.text("IP_HTTP")
         }
 
         // What: addresses of registered secondaries.
@@ -12118,7 +12122,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let zones = s.list("DNS_SECONDARY_ZONES")?;
             let port = primary_xfr_port(s, zones.first()).await?;
             let masters = vec![crate::shared::dns::host_port(
-                &s.text("DNS_XFR_PRIMARY")?,
+                &crate::shared::peer::primary_ip(s)?,
                 port,
             )];
             // What: no removal; the primary's check prunes.
@@ -12178,7 +12182,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let Some(zone) = zone else {
                 return Ok(fallback);
             };
-            let primary = s.text("DNS_XFR_PRIMARY")?;
+            let primary = crate::shared::peer::primary_ip(s)?;
             let probe = soa_on_dns_port(s, &primary, zone).await;
             // What: no aa, no answer: keep PDNS_AUTH_PORT.
             // Why: a failed probe must not stop zones step.
@@ -13007,7 +13011,7 @@ end
             // From: Issue #1683 | PR #2017
             let peers = match crate::shared::dns::Role::from_settings(s)? {
                 crate::shared::dns::Role::Primary => crate::shared::peer::secondary_ips(s)?,
-                crate::shared::dns::Role::Secondary => vec![s.text("DNS_XFR_PRIMARY")?],
+                crate::shared::dns::Role::Secondary => vec![crate::shared::peer::primary_ip(s)?],
             };
             let mut acl: Vec<String> = Vec::new();
             for net in s.list("DNS_QUERY_ALLOW_FROM")?.into_iter().chain(peers) {
@@ -18463,7 +18467,6 @@ mod ui {
         };
         ctx.insert("setup_script_url", &s.text(url_key)?);
         ctx.insert("setup_git_ref", &s.text(ref_key)?);
-        ctx.insert("primary_ip", &s.text("IP_HTTP")?);
         // What: HTTPS proxy IP when it is a second LAN IP.
         // Why: the copied command then sets HTTPS DNS bind.
         // From: Issue #1683 | PR #1980

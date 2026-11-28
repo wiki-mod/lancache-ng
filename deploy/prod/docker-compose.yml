@@ -290,7 +290,6 @@ services:
       # Why: an empty value is unset; the SOT default holds.
       # From: Issue #1683 | PR #2020
       DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
-      DNS_XFR_PRIMARY: ${DNS_XFR_PRIMARY:-}
       DNS_SECONDARY_ZONES: ${DNS_SECONDARY_ZONES:-}
       DDNS_TSIG_NAME: ${DDNS_TSIG_NAME:-}
       LISTEN_IP: ${ROLE_DNS_IP:-}

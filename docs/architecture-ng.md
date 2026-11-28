@@ -163,8 +163,7 @@ A new service gets the same `<<: *service` line and its container name in
 `SYSLOG_PROGRAMS`; nothing else is needed.
 
 **Forwarding.** syslog-ng forwards every line to each target in
-`SYSLOG_FORWARD` and, on a secondary, first to `SYSLOG_PRIMARY`
-(`shared::log::targets`) over `SYSLOG_FWD_TRANSPORT` (TCP), with a disk
+`SYSLOG_FORWARD` (`shared::log::targets`) over `SYSLOG_FWD_TRANSPORT` (TCP), with a disk
 buffer (`SYSLOG_BUFFER_DIR`, `SYSLOG_BUFFER_BYTES`) while a target is down;
 the local store keeps every line, so logs stay readable offline.
 
@@ -187,14 +186,17 @@ the local store keeps every line, so logs stay readable offline.
 nginx writes its access and error log to stdout/stderr (`nginx.conf`), so it
 has no log file of its own inside the container.
 
-**Secondary (open, finding F-178).** A secondary today runs only `dns`, with
-Docker's `local` driver (`deploy/secondary/docker-compose.yml`), so it has no
-syslog-ng and forwards nothing. The registration hands the secondary
-`syslog_primary` = `IP_HTTP:LANCACHE_LOG_PORT` (`peer_kit`), and `setup.sh
-secondary` writes it as `SYSLOG_PRIMARY`, but nothing on the secondary reads
-it, and the primary's input listens on loopback only. The target is: every
-service logs for itself and forwards to the one central syslog-ng in
-`services` on the primary (maintainer decision 2026-11-28).
+**Secondary.** A secondary runs only `dns` and has no syslog-ng of its own.
+Its `IP_HTTP` is the primary's `IP_HTTP`: the registration sends it
+(`peer_kit` field `primary`) and `setup.sh secondary` writes it; zone
+transfer, NOTIFY, the PowerDNS API and the log target all read this one value
+(`shared::peer::primary_ip`). Under `deploy/prod/docker-compose.yml` with the
+`secondary` profile, `stack_compose` hands it to Compose (`ROLE_LOG_HOST`,
+`role_env_into`), and the Docker `syslog` driver of `dns` sends every line over
+UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes
+for this. `setup.sh secondary` still deploys
+`deploy/secondary/docker-compose.yml` (Docker `local` driver) until the
+migration of finding F-172.
 
 **Logging matrix** (one row per Compose service in `deploy/prod/docker-compose.yml`; the `ci.bats` test `logging_matrix` checks it, off by default):
 

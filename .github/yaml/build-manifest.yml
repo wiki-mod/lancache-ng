@@ -1803,14 +1803,13 @@ runtime:
     # From: Issue #1683 | PR #2020
     - SYSLOG_CTL_SOCKET=/run/syslog-ng.ctl
     - SYSLOG_CTL_TIMEOUT=5
-    # What: syslog buffer, forward, form, mute, primary.
+    # What: syslog buffer, forward, line form, mute.
     # Why: the syslog render writes them.
     # From: Issue #1683 | PR #2020
     - SYSLOG_BUFFER_DIR=@SYSLOG_LOG_ROOT@/buffer
     - SYSLOG_FORWARD=
     - 'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
     - SYSLOG_MUTED=
-    - SYSLOG_PRIMARY=
     # What: programs the logs page lists.
     # Why: the ui reads the log folder of each.
     # From: Issue #1683 | PR #2020
@@ -2017,7 +2016,6 @@ runtime:
     - DNS_UPSTREAM_SERVERS=addrs?;;;reload;dns
     - DNS_UPSTREAM_UNSIGNED_ZONES=list?;;;reload;dns
     - DNS_UPSTREAM_ZONES=list?;;;reload;dns
-    - DNS_XFR_PRIMARY=ip?;;;restart;dns
     - DOCKER_ENDPOINT=text;;;container;services
     - DOCKER_TIMEOUT=uint;1;600;live;services
     - HTTPS_ENABLED=bool;;;reload;proxy
@@ -2204,7 +2202,6 @@ runtime:
     - SYSLOG_LINE_TEMPLATE=text;;;restart;services
     - SYSLOG_LOG_ROOT=path;;;container;services
     - SYSLOG_MUTED=list?;;;restart;services
-    - SYSLOG_PRIMARY=text?;;;restart;services
     - SYSLOG_PROGRAMS=list;;;live;ui
     - SYSLOG_TIME_REAP=uint;1;3600;restart;services
     - SYSLOG_DIR_PERM=text;;;fixed;services
@@ -3432,15 +3429,10 @@ validation:
   # Why: each renders clean in all of its own profiles.
   # From: Issue #1683 | PR #1858
   compose_targets: deploy/secondary/docker-compose.yml
-  # What: peer address of a secondary validation.
-  # Why: one RFC 5737 address; the env rows name it.
-  # From: Issue #1683 | PR #1912
-  peer_ip: 192.0.2.10
   # What: compose env rows; a bare KEY takes its default.
   # Why: operator keys are :?-required; one owner.
   # From: Issue #1683 | PR #1858
   compose_validation_env:
-    - DNS_XFR_PRIMARY=@{validation.peer_ip}
     - IP_HTTPS=127.0.0.2
     - IP_HTTP=@LOOPBACK_BIND_IP@
     - LISTEN_IP=127.0.0.3
