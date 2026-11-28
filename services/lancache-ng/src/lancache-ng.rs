@@ -2639,8 +2639,15 @@ mod cachehamster {
         use axum::http::StatusCode;
         use axum::response::IntoResponse;
         let Some(args) = rest_args(&op, &fields) else {
-            let body = json!({"error": "no such call"});
-            return (StatusCode::NOT_FOUND, axum::Json(body)).into_response();
+            // What: a known call without its field says so.
+            // Why: "no such call" hid an empty id or url.
+            // From: Issue #871 | PR #2020
+            let (code, text) = match rest_of(&op) {
+                Rest::Url => (StatusCode::BAD_REQUEST, format!("{op} needs the field url")),
+                Rest::Id => (StatusCode::BAD_REQUEST, format!("{op} needs the field id")),
+                _ => (StatusCode::NOT_FOUND, "no such call".to_string()),
+            };
+            return (code, axum::Json(json!({"error": text}))).into_response();
         };
         let done = match (Ctx::load(), op_of(&args)) {
             (Ok(c), Ok(op)) => act(c, op, &args).await,
