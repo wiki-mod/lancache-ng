@@ -499,7 +499,7 @@ no hand-written validation record; a run on another commit does not count.
 
 | Subsystem | Gate | Fails when |
 | --- | --- | --- |
-| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig`, the HTTP and HTTPS answers differ) | no answer, or identical answers in both modes |
+| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig` on the HTTP and the HTTPS port) | no answer on either port |
 | Proxy cache | `ci.sh validate` (`_ci_validate_proxy`: a real MISS, then a HIT) | the second request is not a HIT |
 | Stack bring-up | `ci.sh validate` waits for every service it starts and ships state and logs of a failing one; `ci.bats` tests `compose_config` and `compose_healthchecks` | a service is unhealthy or restarting, a compose file does not render, or a service has no healthcheck |
 | `setup.sh` | `ci.bats` tests `prebuilt_prod` and `image_channel_resolution` | a test reports a finding |
@@ -817,7 +817,6 @@ before (or has no baseline) and is unhealthy now.
 
 | Failure class | Durable check |
 | --- | --- |
-| DNS split routing lost (HTTP and HTTPS answer alike) | `_ci_validate_dns` |
 | Cache not serving a HIT | `_ci_validate_proxy` |
 | A service crash-looping after `docker compose up` exits 0 | the health and stability wait of `ci.sh validate` for every service it starts |
 | Live pipe into an early-exit consumer under `pipefail` (exit 141); `$?` read from an `if` | `check shell-guards` |
@@ -829,6 +828,11 @@ before (or has no baseline) and is unhealthy now.
 
 ### 11.2 No durable check
 
+- DNS split routing lost (the HTTPS port answers with `IP_HTTP`). The CI check
+  was removed on 2026-11-28 (maintainer decision): its loopback addresses made
+  it fail whatever the code did. Manual check on a stack with HTTPS on and an
+  own `IP_HTTPS`: `dig +short -p 53 @<dns> <cache domain>` gives `IP_HTTP`,
+  `dig +short -p <DNS_HTTPS_PORT> @<dns> <cache domain>` gives `IP_HTTPS`.
 - `ci.bats` tests that are off by default (`<name>_is_enabled=false`; run
   with `ci.sh check ci-bats enable-all` or `enable-<name>`):
   `proxy_nginx_policy`, `proxy_cert_volume`, `dockerfiles`, `logging_matrix`,

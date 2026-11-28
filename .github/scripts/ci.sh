@@ -13365,11 +13365,11 @@ _ci_validate_dns_port() {
     printf '%s\n' "${port}"
 }
 
-# What: Prove DNS resolves a CDN domain and split-routes.
-# Why: Real dig on both sides; the answers MUST differ.
+# What: Prove both DNS sides answer a CDN domain.
+# Why: Real dig on the HTTP and the HTTPS port.
 # From: Issue #1683 | PR #1912
 _ci_validate_dns() {
-    local project="$1" ip domain side port out a_http="" svc
+    local project="$1" ip domain side port out svc
     svc="$(_ci_validation_service dns)" || return 2
     ip="$(_ci_validate_container_ip "${project}" "${svc}")"
     domain="$(_ci_validation_dns_domain)"
@@ -13388,15 +13388,6 @@ _ci_validate_dns() {
         out="$(_ci_capture 0 sort -u <<<"${out}")" || return 2
         if [ -z "${out}" ]; then
             ci_log "[CI-ERROR-VALIDATE-0011]" "domain=\"${domain}\" side=\"${side}\" reason=\"no DNS answer from a resolver side\""
-            return 1
-        fi
-        # What: http and https sides resolve distinct IPs.
-        # Why: each side answers with its own proxy IP.
-        # From: Issue #668
-        if [ "${side}" = IP_HTTP ]; then
-            a_http="${out}"
-        elif [ "${out}" = "${a_http}" ]; then
-            ci_log "[CI-ERROR-VALIDATE-0021]" "domain=\"${domain}\" reason=\"http and https DNS returned the same answer (split routing lost)\""
             return 1
         fi
     done
