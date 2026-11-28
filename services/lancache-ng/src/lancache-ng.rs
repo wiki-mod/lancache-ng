@@ -4943,7 +4943,7 @@ mod dns {
                 // What: after a restart the files stay.
                 // Why: own lists would undo the primary's.
                 // From: Issue #1683 | PR #2020
-                let rpz = s.text(&recursor_conf::Which::Http.key("RPZ_FILE"))?;
+                let rpz = s.text(recursor_conf::Which::Http.rpz_key())?;
                 kept = done.cdn.is_none() && Path::new(&rpz).exists();
             }
         }
@@ -11857,18 +11857,15 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                             .collect();
                         to.join(",")
                     } else {
-                        // What: NOTIFY to own recursors.
+                        // What: NOTIFY to the own recursor.
                         // Why: AXFR ends old cached answers
                         // From: Issue #1683 | PR #2017
-                        let mut to = Vec::new();
-                        for (which, _) in crate::shared::recursor_conf::running(s) {
-                            let port = s.uint(&which.key("PORT"))?;
-                            to.extend(
-                                s.list(&which.key("LISTEN"))?
-                                    .iter()
-                                    .map(|ip| crate::shared::dns::host_port(ip, port)),
-                            );
-                        }
+                        let port = s.uint("RECURSOR_PORT")?;
+                        let to: Vec<String> = s
+                            .list("RECURSOR_LISTEN")?
+                            .iter()
+                            .map(|ip| crate::shared::dns::host_port(ip, port))
+                            .collect();
                         to.join(",")
                     },
                 ),
@@ -12379,8 +12376,8 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
     }
 
     // What: recursor.yml, RPZ zone and Lua files.
-    // Why: two recursors: HTTP mode and HTTPS mode.
-    // From: Issue #1683 | PR #1980
+    // Why: one recursor, one RPZ per HTTP/HTTPS answer.
+    // From: Issue #1683 | PR #2020
     pub mod recursor_conf {
         use crate::config::{Settings, Syntax};
 
@@ -12399,50 +12396,50 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             pub secured: Vec<String>,
         }
 
-        // What: which of the two recursors.
-        // Why: keys differ only by HTTP or HTTPS.
-        // From: Issue #1683 | PR #1980
+        // What: which answer of the one recursor.
+        // Why: HTTP and HTTPS clients get their own IP.
+        // From: Issue #1683 | PR #2020
         #[derive(Clone, Copy, Debug, Eq, PartialEq)]
         pub enum Which {
             Http,
             Https,
         }
 
-        // What: methods of the recursor Which.
-        // Why: a key name is built from the mode.
+        // What: methods of the answer Which.
+        // Why: RPZ file key and policy name per answer.
         // From: Issue #1683 | PR #2020
         impl Which {
-            // What: SOT key RECURSOR_<MODE>_<name>, in full
+            // What: SOT key of the RPZ file of this answer.
             // Why: ci.sh bakes only keys the source names.
             // From: Issue #1683 | PR #1980
-            pub fn key(self, name: &str) -> String {
-                match (self, name) {
-                    (Self::Http, "API_PORT") => "RECURSOR_HTTP_API_PORT",
-                    (Self::Https, "API_PORT") => "RECURSOR_HTTPS_API_PORT",
-                    (Self::Http, "CONF_FILE") => "RECURSOR_HTTP_CONF_FILE",
-                    (Self::Https, "CONF_FILE") => "RECURSOR_HTTPS_CONF_FILE",
-                    (Self::Http, "LISTEN") => "RECURSOR_HTTP_LISTEN",
-                    (Self::Https, "LISTEN") => "RECURSOR_HTTPS_LISTEN",
-                    (Self::Http, "LUA_FILE") => "RECURSOR_HTTP_LUA_FILE",
-                    (Self::Https, "LUA_FILE") => "RECURSOR_HTTPS_LUA_FILE",
-                    (Self::Http, "PORT") => "RECURSOR_HTTP_PORT",
-                    (Self::Https, "PORT") => "RECURSOR_HTTPS_PORT",
-                    (Self::Http, "RPZ_FILE") => "RECURSOR_HTTP_RPZ_FILE",
-                    (Self::Https, "RPZ_FILE") => "RECURSOR_HTTPS_RPZ_FILE",
-                    _ => "",
+            pub fn rpz_key(self) -> &'static str {
+                match self {
+                    Self::Http => "RECURSOR_HTTP_RPZ_FILE",
+                    Self::Https => "RECURSOR_HTTPS_RPZ_FILE",
                 }
-                .to_string()
+            }
+
+            // What: RPZ policy name of this answer.
+            // Why: the selector drops the other by name.
+            // From: Issue #1683 | PR #2020
+            pub fn policy(self, s: &Settings) -> Result<String, String> {
+                let word = match self {
+                    Self::Http => "http",
+                    Self::Https => "https",
+                };
+                Ok(format!("{}-{word}", s.text("RPZ_POLICY_NAME")?))
             }
         }
 
-        // What: the recursors that run, with their IP.
-        // Why: dns-https idles without IP_HTTPS.
-        // From: Issue #1683 | PR #1980
-        pub fn running(s: &Settings) -> Vec<(Which, String)> {
-            [(Which::Http, "IP_HTTP"), (Which::Https, "IP_HTTPS")]
-                .into_iter()
-                .filter_map(|(which, key)| Some((which, s.text(key).ok()?)))
-                .collect()
+        // What: the answers the recursor gives, with IP.
+        // Why: HTTPS only with its own IP (dns::https_ip).
+        // From: Issue #1683 | PR #2020
+        pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
+            let mut out = vec![(Which::Http, s.text("IP_HTTP")?)];
+            if let Some(ip) = crate::shared::dns::https_ip(s)? {
+                out.push((Which::Https, ip));
+            }
+            Ok(out)
         }
 
         // What: YAML list rows of quoted items.
@@ -12531,14 +12528,18 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             Ok(out)
         }
 
-        // What: Lua config that loads the RPZ file.
+        // What: Lua config that loads the RPZ files.
         // Why: the recursor reads RPZ only via Lua.
         // From: Issue #1683 | PR #1980
-        pub fn lua(s: &Settings, rpz_file: &str, chain: &Chain) -> Result<String, String> {
-            let policy = s.text("RPZ_POLICY_NAME")?;
-            crate::config::checked(crate::config::Syntax::Quoted, rpz_file)?;
-            crate::config::checked(crate::config::Syntax::Quoted, &policy)?;
-            let mut lua = format!("rpzFile(\"{rpz_file}\", {{ policyName=\"{policy}\" }})\n");
+        pub fn lua(s: &Settings, chain: &Chain) -> Result<String, String> {
+            let mut lua = String::new();
+            for (which, _) in answers(s)? {
+                let file = s.text(which.rpz_key())?;
+                let policy = which.policy(s)?;
+                crate::config::checked(crate::config::Syntax::Quoted, &file)?;
+                crate::config::checked(crate::config::Syntax::Quoted, &policy)?;
+                lua += &format!("rpzFile(\"{file}\", {{ policyName=\"{policy}\" }})\n");
+            }
             for z in nta_zones(s, chain)? {
                 crate::config::checked(crate::config::Syntax::Quoted, &z)?;
                 lua += &format!("addNTA(\"{z}\")\n");
@@ -12691,14 +12692,55 @@ function maintenance()
 end
 "#;
 
+        // What: Lua hook: HTTPS clients get the HTTPS RPZ.
+        // Why: one recursor; dnsdist passes the port.
+        // From: Issue #1683 | PR #2020
+        const SELECT_LUA: &str = r#"function gettag(remote, ednssubnet, localip, qname, qtype, ednsoptions, tcp, proxyprotocolvalues)
+  if localip:getPort() == HTTPS_PORT then return 2 end
+  return 1
+end
+
+function prerpz(dq)
+  if dq.localaddr:getPort() == HTTPS_PORT then
+    dq:discardPolicy(HTTP_POLICY)
+  else
+    dq:discardPolicy(HTTPS_POLICY)
+  end
+  return false
+end
+"#;
+
+        // What: the recursor DNS script, if one is needed.
+        // Why: one script: the selector and the filter.
+        // From: Issue #1683 | PR #2020
+        pub fn dns_script(s: &Settings) -> Result<Option<String>, String> {
+            let mut lua = String::new();
+            if answers(s)?.iter().any(|(w, _)| *w == Which::Https) {
+                let q = |v: String| -> Result<String, String> {
+                    crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
+                };
+                lua += &format!(
+                    "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
+                    s.uint("DNS_HTTPS_PORT")?,
+                    q(Which::Http.policy(s)?)?,
+                    q(Which::Https.policy(s)?)?
+                );
+                lua += SELECT_LUA;
+            }
+            if s.flag("DNS_FILTER_AAAA")? {
+                lua += AAAA_FILTER_LUA;
+            }
+            Ok((!lua.is_empty()).then_some(lua))
+        }
+
         // What: full recursor.yml (YAML settings).
         // Why: local zones go to auth; rest upstream.
         // From: Issue #1683 | PR #1980
         pub fn yaml(
             s: &Settings,
-            which: Which,
             api_key: &str,
             lua_file: &str,
+            script: bool,
             chain: &Chain,
         ) -> Result<String, String> {
             let u = |k: &str| s.uint(k).map(|v| v.to_string());
@@ -12742,10 +12784,10 @@ end
                     .collect();
                 format!("  forward_zones_recurse:\n{entries}")
             };
-            let aaaa = if s.flag("DNS_FILTER_AAAA")? {
+            let aaaa = if script {
                 format!(
                     "  lua_dns_script: \"{}\"\n",
-                    q(s.text("RECURSOR_AAAA_LUA_FILE")?)?
+                    q(s.text("RECURSOR_DNS_SCRIPT_FILE")?)?
                 )
             } else {
                 String::new()
@@ -12761,8 +12803,8 @@ end
             let negttl = u("RECURSOR_MAX_NEGATIVE_TTL")?;
             let mut y = String::new();
             y += "incoming:\n  listen:\n";
-            y += &yaml_list(&s.list(&which.key("LISTEN"))?, "    ")?;
-            y += &format!("  port: {}\n  allow_from:\n", u(&which.key("PORT"))?);
+            y += &yaml_list(&s.list("RECURSOR_LISTEN")?, "    ")?;
+            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_PORT")?);
             y += &yaml_list(&s.list("DNS_QUERY_ALLOW_FROM")?, "    ")?;
             // What: dnsdist passes the client IP by header.
             // Why: allow_from and logs see the real client.
@@ -12818,7 +12860,7 @@ end
                 "webservice:\n  webserver: true\n  address: \"{}\"\n",
                 q(s.text("PDNS_API_LISTEN")?)?
             );
-            y += &format!("  port: {}\n  allow_from:\n", u(&which.key("API_PORT"))?);
+            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_API_PORT")?);
             y += &yaml_list(&s.list("PDNS_API_ALLOW_FROM")?, "    ")?;
             y += &format!("  api_key: \"{api_key}\"\n");
             // What: the web password is the API key too.
@@ -12930,8 +12972,15 @@ end
                 Ok(())
             };
             server("auth", auth)?;
+            // What: one server per pool; ports share it.
+            // Why: HTTP and HTTPS reach the one recursor.
+            // From: Issue #1683 | PR #2020
+            let mut pools: Vec<&str> = Vec::new();
             for l in listeners {
-                server(l.pool, &l.backend)?;
+                if !pools.contains(&l.pool) {
+                    pools.push(l.pool);
+                    server(l.pool, &l.backend)?;
+                }
             }
             // What: NOTIFY, XFR and non-RD queries to pdns.
             // Why: a secondary asks SOA and AXFR without RD
@@ -12967,10 +13016,11 @@ end
                 crate::config::add_once(&mut acl, &net);
             }
             let auth = crate::shared::pdns_conf::auth_endpoint(s)?;
+            let backend = crate::shared::dns::host_port(&lo, s.uint("RECURSOR_PORT")?);
             let mut listeners = vec![Listener {
                 port: s.uint("DNS_PORT")?,
-                pool: "http",
-                backend: crate::shared::dns::host_port(&lo, s.uint("RECURSOR_HTTP_PORT")?),
+                pool: "recursor",
+                backend: backend.clone(),
             }];
             // What: HTTPS port only when HTTPS has own IP.
             // Why: IP_HTTPS must not wake HTTPS when off.
@@ -12978,8 +13028,8 @@ end
             if crate::shared::dns::https_ip(s)?.is_some() {
                 listeners.push(Listener {
                     port: s.uint("DNS_HTTPS_PORT")?,
-                    pool: "https",
-                    backend: crate::shared::dns::host_port(&lo, s.uint("RECURSOR_HTTPS_PORT")?),
+                    pool: "recursor",
+                    backend,
                 });
             }
             body(&s.list("DNSDIST_LISTEN")?, &acl, &source, &auth, &listeners)
@@ -14341,12 +14391,17 @@ end
                 "DNSDIST_CONF_FILE",
                 crate::shared::dnsdist_conf::render(s),
             );
-            // What: files for each recursor with an IP.
-            // Why: dns-https waits for it (IP_HTTPS set).
-            // From: Issue #1683 | PR #1980
-            for (which, answer) in recursor_conf::running(s) {
-                let rpz_key = which.key("RPZ_FILE");
-                let lua_key = which.key("LUA_FILE");
+            // What: one RPZ per answer, then the recursor.
+            // Why: one recursor tells HTTP and HTTPS apart.
+            // From: Issue #1683 | PR #2020
+            let answers = match recursor_conf::answers(s) {
+                Ok(a) => a,
+                Err(e) => {
+                    o.errs.push(e);
+                    Vec::new()
+                }
+            };
+            for (which, answer) in answers {
                 // What: serial from the zone body itself.
                 // Why: clock serial restarts dns each save.
                 // From: Issue #1683 | PR #1980
@@ -14355,26 +14410,30 @@ end
                     .unwrap_or(1);
                 o.add_file(
                     "DNS_SERVICE",
-                    &rpz_key,
+                    which.rpz_key(),
                     recursor_conf::rpz(s, names, &answer, serial),
                 );
-                let lua = s
-                    .text(&rpz_key)
-                    .and_then(|p| recursor_conf::lua(s, &p, chain));
-                o.add_file("DNS_SERVICE", &lua_key, lua);
-                let yaml = s
-                    .text(&lua_key)
-                    .and_then(|l| recursor_conf::yaml(s, which, &sec.recursor_api_key, &l, chain));
-                o.add_file("DNS_SERVICE", &which.key("CONF_FILE"), yaml);
             }
-            match s.flag("DNS_FILTER_AAAA") {
-                Ok(true) => {
-                    let body = Ok(recursor_conf::AAAA_FILTER_LUA.to_string());
-                    o.add_file("DNS_SERVICE", "RECURSOR_AAAA_LUA_FILE", body);
+            o.add_file(
+                "DNS_SERVICE",
+                "RECURSOR_LUA_FILE",
+                recursor_conf::lua(s, chain),
+            );
+            let script = match recursor_conf::dns_script(s) {
+                Ok(v) => v,
+                Err(e) => {
+                    o.errs.push(e);
+                    None
                 }
-                Ok(false) => {}
-                Err(e) => o.errs.push(e),
+            };
+            let has_script = script.is_some();
+            if let Some(body) = script {
+                o.add_file("DNS_SERVICE", "RECURSOR_DNS_SCRIPT_FILE", Ok(body));
             }
+            let yaml = s
+                .text("RECURSOR_LUA_FILE")
+                .and_then(|l| recursor_conf::yaml(s, &sec.recursor_api_key, &l, has_script, chain));
+            o.add_file("DNS_SERVICE", "RECURSOR_CONF_FILE", yaml);
         }
 
         // What: the files of dhcp for the active mode.

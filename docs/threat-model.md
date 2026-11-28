@@ -147,11 +147,11 @@ sources in the inventory table.
   (`DNS_PORT`, `DNS_HTTPS_PORT`). Its ACL holds `DNS_QUERY_ALLOW_FROM` and
   the replication peers. On `DNS_PORT` it sends NOTIFY, zone transfers and
   queries without recursion desired to the authoritative server and
-  everything else to the recursor of that port (`dnsdist_conf::body`). It
+  everything else to the recursor (`dnsdist_conf::body`). It
   reaches the authoritative server (`PDNS_AUTH_ADDRESS`, loopback by
-  default) and the two recursors (loopback) with the PROXY protocol from
+  default) and the recursor (loopback) with the PROXY protocol from
   one sender address (`DNSDIST_SOURCE_ADDRESS`, checked by
-  `dnsdist_conf::source`). PowerDNS and the recursors take a PROXY header
+  `dnsdist_conf::source`). PowerDNS and the recursor take a PROXY header
   only from that address (`proxy-protocol-from` in `pdns_conf`,
   `proxy_protocol_from` in `recursor_conf`), so their allow lists and logs
   see the client address.

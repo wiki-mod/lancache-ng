@@ -685,7 +685,7 @@ With a real primary and at least one real secondary on another host
 | zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursors answer the new names and no longer the removed ones |
 | secondary down | stop the secondary, change zones and records on the primary, start it | zones, records and recursor answers match the primary again |
 | primary down | stop the primary, restart the secondary | the secondary keeps answering every LAN name and deletes no zone |
-| both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both recursors answer new names |
+| both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both DNS IPs answer new names |
 | TSIG rotation | rotate the TSIG key in the Admin UI and run the secondary step that the README section "Secondary DNS" names | transfers to every secondary continue |
 | address change | change a secondary's address in the Admin UI | its health is checked at the new address |
 | removal | remove a secondary in the Admin UI | it no longer appears on the dashboard; the others keep working |
@@ -693,7 +693,7 @@ With a real primary and at least one real secondary on another host
 | same-host guard | `setup.sh secondary --name lancache-ng` on a primary host | the command stops; the primary keeps running unchanged |
 | update | `setup.sh update` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
 | update from 0.3.x | a secondary of v0.3.x (bound to its primary over NATS) after the primary was updated | `setup.sh` leads the operator through the migration; the secondary ends with every zone of the primary |
-| own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both recursors of the secondary answer its names with the AD flag, without an NTA for the ending |
+| own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both DNS IPs of the secondary answer its names with the AD flag, without an NTA for the ending |
 
 ### 10.6 Admin UI
 

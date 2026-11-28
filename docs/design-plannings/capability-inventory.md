@@ -16,7 +16,7 @@ properties are in `docs/threat-model.md`.
 | Component | Provides | Program (container) |
 | --- | --- | --- |
 | Proxy | HTTP cache, HTTPS-mode TLS termination, SNI passthrough | nginx (`proxy`) |
-| DNS | Cache routing (RPZ), authoritative LAN zones, upstream forwarding, replication | PowerDNS auth and two recursors (`dns`) |
+| DNS | Cache routing (RPZ), authoritative LAN zones, upstream forwarding, replication | PowerDNS auth and one recursor (`dns`) |
 | DHCP | DHCPv4 server with DDNS, ProxyDHCP and PXE, DHCP relay | Kea or dnsmasq, by `DHCP_MODE` (`dhcp`) |
 | Admin UI | Settings, config rendering, container actions, status and statistics | `lancache-ng ui` (`ui`) |
 | Watchdog | Container health and restart, disk, certificate and log duties | `lancache-ng watchdog` (`services`) |
@@ -83,9 +83,11 @@ Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
   `DNS_EXTRA_LAN_DOMAINS`; `dns::managed_zones` makes one zone per LAN domain.
   The Admin UI adds, removes and promotes domains (routes
   `/domains/lan-domain-*`) and edits the records of each.
-- **Recursors.** `dns-http` and `dns-https` run with the configs
-  `recursor_conf::yaml` renders; LAN zones go to the authoritative server.
-  With `ROOT_ZONE_MIRROR` on and no upstream for `.`, the recursors keep a
+- **Recursor.** `dns-recursor` runs with the config `recursor_conf::yaml`
+  renders; LAN zones go to the authoritative server. It loads one RPZ per
+  answer; the DNS script `recursor_conf::dns_script` drops the HTTPS RPZ for
+  queries dnsdist took on `DNS_HTTPS_PORT` and the HTTP RPZ for the others.
+  With `ROOT_ZONE_MIRROR` on and no upstream for `.`, the recursor keeps a
   copy of the root zone from `ROOT_ZONE_MIRROR_URL` (refresh and retry from
   `ROOT_ZONE_MIRROR_REFRESH`, `ROOT_ZONE_MIRROR_RETRY`).
 - **Upstream forwarding.** `DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES` and
@@ -119,7 +121,7 @@ Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
   pdns API, creating zones with TSIG and deleting the ones it no longer serves.
   On the secondary the process `lancache-dns` (`lancache-ng dns`, `mod dns`)
   writes the dns configs from the zones its pdns holds, adds the TSIG key and
-  the setup zones once without deleting, reloads both recursors and flushes a
+  the setup zones once without deleting, reloads the recursor and flushes a
   zone whose serial moved. It also takes the primary's own and switched-off
   cache domains from the zone metadata `X-LANCACHE-CDN` the primary sets.
 

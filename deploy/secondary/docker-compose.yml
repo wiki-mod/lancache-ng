@@ -65,7 +65,7 @@ services:
       # Why: the helper follows zones the primary sets.
       # From: Issue #1683 | PR #1980
       - lancache-config:${SOT_CONFIG_DIR}
-    # What: dns-https on its own IP and host port.
+    # What: HTTPS DNS on its own IP and host port.
     # Why: HTTPS optional: no LISTEN_IP_HTTPS -> loopback.
     # From: Issue #1683 | PR #2020
     ports:

@@ -9123,15 +9123,12 @@ cmd_update_ip() {
 # From: Issue #1918 | PR #1858
 dns_upstream_is_live() {
     local install_dir="$1" env_file="$2" servers="$3" cid rc conf dns_svc
-    local wait poll key
-    local -a confs=() wanted=()
-    # What: collects the recursor files the ui renders
-    # Why: the wait below reads them; /run holds no copy
+    local wait poll
+    local -a wanted=()
+    # What: the recursor file the ui renders
+    # Why: the wait below reads it; /run holds no copy
     # From: Issue #1918
-    for key in RECURSOR_HTTP_CONF_FILE RECURSOR_HTTPS_CONF_FILE; do
-        conf=$(prod_env_default "$key") || exit $?
-        confs+=("$conf")
-    done
+    conf=$(prod_env_default RECURSOR_CONF_FILE) || exit $?
     wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
     poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
     list_items_into wanted "$servers"
@@ -9142,7 +9139,7 @@ dns_upstream_is_live() {
         print_error "No dns container is running in $install_dir."
         return 1
     fi
-    # What: poll; the ui renders the files after its start.
+    # What: poll; the ui renders the file after its start.
     # Why: the ui starts last in the ordered update.
     # From: Issue #1918
     poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0
@@ -9150,22 +9147,20 @@ dns_upstream_is_live() {
     return 1
 }
 
-# What: one read of the recursor files, live check
+# What: one read of the recursor file, live check
 # Why: poll_until repeats it; rc is kept for the error text
 # From: Issue #1918
 _dns_upstream_conf_round() {
     local ok=1 server
-    for conf in "${confs[@]}"; do
-        rc=0
-        docker exec "$cid" grep -q -e 'forward_zones_recurse:' "$conf" || rc=$?
-        case "$rc" in
-            0) (( ${#wanted[@]} > 0 )) || ok=0 ;;
-            1) (( ${#wanted[@]} == 0 )) || ok=0 ;;
-            *) ok=0 ;;
-        esac
-        for server in "${wanted[@]}"; do
-            docker exec "$cid" grep -q -F -e "\"${server}\"" "$conf" || ok=0
-        done
+    rc=0
+    docker exec "$cid" grep -q -e 'forward_zones_recurse:' "$conf" || rc=$?
+    case "$rc" in
+        0) (( ${#wanted[@]} > 0 )) || ok=0 ;;
+        1) (( ${#wanted[@]} == 0 )) || ok=0 ;;
+        *) ok=0 ;;
+    esac
+    for server in "${wanted[@]}"; do
+        docker exec "$cid" grep -q -F -e "\"${server}\"" "$conf" || ok=0
     done
     (( ok == 1 ))
 }

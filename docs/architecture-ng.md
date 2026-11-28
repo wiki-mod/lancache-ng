@@ -10,7 +10,7 @@ Dockerfiles and compose files name keys, never values.
 | --- | --- | --- |
 | `services` | lancache-watchdog (`lancache-ng watchdog`), lancache-cachehamster (`lancache-ng cachehamster daemon`), syslog-ng, chronyd, snmpd | OpenRC |
 | `proxy` | nginx, snmpd | OpenRC |
-| `dns` | dnsdist, PowerDNS auth, recursor `dns-http`, recursor `dns-https`, lancache-dns (`lancache-ng dns`), snmpd | OpenRC |
+| `dns` | dnsdist, PowerDNS auth, recursor `dns-recursor`, lancache-dns (`lancache-ng dns`), snmpd | OpenRC |
 | `dhcp` | Kea (dhcp4, ctrl-agent, ddns) or dnsmasq | OpenRC, runlevel = `DHCP_MODE` |
 | `ui` | lancache-ui (`lancache-ng ui`), snmpd | OpenRC |
 
