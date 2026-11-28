@@ -2468,10 +2468,10 @@ install_state_root() {
     state=$(get_env_var LANCACHE_STATE_DIR "$env_file") \
         || die "Cannot read LANCACHE_STATE_DIR from $env_file (exit $?)."
     [[ -z "$state" ]] || { printf '%s\n' "$state"; return 0; }
-    # What: prod keeps state outside the checkout (SOT root)
-    # Why: state must not live in the Git checkout
-    # From: Issue #1683 | PR #1912
-    if install_dir_is prod "$install_dir"; then
+    # What: deploy/prod keeps state outside the checkout
+    # Why: state must not live in the Git checkout, any role
+    # From: Issue #1683 | PR #2020
+    if [[ "${install_dir%/}" = "$PROD_STACK_REL" || "${install_dir%/}" = */"$PROD_STACK_REL" ]]; then
         state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
         [[ "$state" =~ ^/[^[:space:]]*$ ]] \
             || die "The SOT runtime default LANCACHE_STATE_DIR is no absolute path: ${state}"
