@@ -9022,7 +9022,7 @@ mod shared {
         }
 
         // What: HTTPS IP when HTTPS has its own LAN IP.
-        // Why: dnsdist, ns2 and the DNS page share a rule.
+        // Why: RPZ answer, ns2 and DNS page share a rule.
         // From: Issue #1683 | PR #1980
         pub fn https_ip(s: &Settings) -> Result<Option<String>, String> {
             let https = s.text_or_empty("IP_HTTPS");
@@ -12431,15 +12431,13 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             }
         }
 
-        // What: the answers the recursor gives, with IP.
-        // Why: HTTPS only with its own IP (dns::https_ip).
+        // What: both answers of the recursor, with IP.
+        // Why: inside always on; no HTTPS IP: IP_HTTP.
         // From: Issue #1683 | PR #2020
         pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
-            let mut out = vec![(Which::Http, s.text("IP_HTTP")?)];
-            if let Some(ip) = crate::shared::dns::https_ip(s)? {
-                out.push((Which::Https, ip));
-            }
-            Ok(out)
+            let http = s.text("IP_HTTP")?;
+            let https = crate::shared::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
+            Ok(vec![(Which::Http, http), (Which::Https, https)])
         }
 
         // What: YAML list rows of quoted items.
@@ -12710,27 +12708,24 @@ function prerpz(dq)
 end
 "#;
 
-        // What: the recursor DNS script, if one is needed.
+        // What: the recursor DNS script.
         // Why: one script: the selector and the filter.
         // From: Issue #1683 | PR #2020
-        pub fn dns_script(s: &Settings) -> Result<Option<String>, String> {
-            let mut lua = String::new();
-            if answers(s)?.iter().any(|(w, _)| *w == Which::Https) {
-                let q = |v: String| -> Result<String, String> {
-                    crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
-                };
-                lua += &format!(
-                    "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
-                    s.uint("DNS_HTTPS_PORT")?,
-                    q(Which::Http.policy(s)?)?,
-                    q(Which::Https.policy(s)?)?
-                );
-                lua += SELECT_LUA;
-            }
+        pub fn dns_script(s: &Settings) -> Result<String, String> {
+            let q = |v: String| -> Result<String, String> {
+                crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
+            };
+            let mut lua = format!(
+                "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
+                s.uint("DNS_HTTPS_PORT")?,
+                q(Which::Http.policy(s)?)?,
+                q(Which::Https.policy(s)?)?
+            );
+            lua += SELECT_LUA;
             if s.flag("DNS_FILTER_AAAA")? {
                 lua += AAAA_FILTER_LUA;
             }
-            Ok((!lua.is_empty()).then_some(lua))
+            Ok(lua)
         }
 
         // What: full recursor.yml (YAML settings).
@@ -12740,7 +12735,6 @@ end
             s: &Settings,
             api_key: &str,
             lua_file: &str,
-            script: bool,
             chain: &Chain,
         ) -> Result<String, String> {
             let u = |k: &str| s.uint(k).map(|v| v.to_string());
@@ -12784,14 +12778,10 @@ end
                     .collect();
                 format!("  forward_zones_recurse:\n{entries}")
             };
-            let aaaa = if script {
-                format!(
-                    "  lua_dns_script: \"{}\"\n",
-                    q(s.text("RECURSOR_DNS_SCRIPT_FILE")?)?
-                )
-            } else {
-                String::new()
-            };
+            let script = format!(
+                "  lua_dns_script: \"{}\"\n",
+                q(s.text("RECURSOR_DNS_SCRIPT_FILE")?)?
+            );
             let snmp = if s.flag("SNMP_AGENTX")? {
                 format!(
                     "snmp:\n  agent: true\n  daemon_socket: \"{}\"\n",
@@ -12829,7 +12819,7 @@ end
             );
             y += &format!("  socket_dir: \"{}\"\n", q(s.text("RECURSOR_RUN_DIR")?)?);
             y += &format!("  forward_zones:\n{local}{recurse}");
-            y += &format!("  lua_config_file: \"{lua_file}\"\n{aaaa}");
+            y += &format!("  lua_config_file: \"{lua_file}\"\n{script}");
             y += &format!(
                 "  minimum_ttl_override: {}\n",
                 u("RECURSOR_MINIMUM_TTL_OVERRIDE")?
@@ -13017,21 +13007,21 @@ end
             }
             let auth = crate::shared::pdns_conf::auth_endpoint(s)?;
             let backend = crate::shared::dns::host_port(&lo, s.uint("RECURSOR_PORT")?);
-            let mut listeners = vec![Listener {
-                port: s.uint("DNS_PORT")?,
-                pool: "recursor",
-                backend: backend.clone(),
-            }];
-            // What: HTTPS port only when HTTPS has own IP.
-            // Why: IP_HTTPS must not wake HTTPS when off.
-            // From: Issue #1683 | PR #2017
-            if crate::shared::dns::https_ip(s)?.is_some() {
-                listeners.push(Listener {
+            // What: both ports always; compose binds HTTPS.
+            // Why: HTTPS off: compose binds it to loopback.
+            // From: Issue #1683 | PR #2020
+            let listeners = [
+                Listener {
+                    port: s.uint("DNS_PORT")?,
+                    pool: "recursor",
+                    backend: backend.clone(),
+                },
+                Listener {
                     port: s.uint("DNS_HTTPS_PORT")?,
                     pool: "recursor",
                     backend,
-                });
-            }
+                },
+            ];
             body(&s.list("DNSDIST_LISTEN")?, &acl, &source, &auth, &listeners)
         }
     }
@@ -14419,20 +14409,14 @@ end
                 "RECURSOR_LUA_FILE",
                 recursor_conf::lua(s, chain),
             );
-            let script = match recursor_conf::dns_script(s) {
-                Ok(v) => v,
-                Err(e) => {
-                    o.errs.push(e);
-                    None
-                }
-            };
-            let has_script = script.is_some();
-            if let Some(body) = script {
-                o.add_file("DNS_SERVICE", "RECURSOR_DNS_SCRIPT_FILE", Ok(body));
-            }
+            o.add_file(
+                "DNS_SERVICE",
+                "RECURSOR_DNS_SCRIPT_FILE",
+                recursor_conf::dns_script(s),
+            );
             let yaml = s
                 .text("RECURSOR_LUA_FILE")
-                .and_then(|l| recursor_conf::yaml(s, &sec.recursor_api_key, &l, has_script, chain));
+                .and_then(|l| recursor_conf::yaml(s, &sec.recursor_api_key, &l, chain));
             o.add_file("DNS_SERVICE", "RECURSOR_CONF_FILE", yaml);
         }
 
