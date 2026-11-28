@@ -28,8 +28,10 @@ primary.
 The data of `dns` lives apart per role: the keys in the SOT value
 `STATE_ROLE_KEYS` (`PDNS_DIR`, `PDNS_FILTER_STATE_DIR`) get their default
 below `LANCACHE_STATE_DIR` as `<subdir>/primary` or
-`<subdir>/secondary/<DNS_SECONDARY_NAME>` (`prod_state_dir_for_key`, the one
-owner of state defaults). An install from before this rule keeps its data in
+`<subdir>/secondary/<name>` (`prod_state_dir_for_key`, the one owner of
+state defaults). The role comes from `install_dir_is`; the name from
+`secondary_name_of`: `DNS_SECONDARY_NAME`, else the secondary's directory
+name, as `--rotate` uses it. An install from before this rule keeps its data in
 the flat `<subdir>` folder as long as that folder holds files and the role
 folder does not exist; nothing is moved. A path set in the `.env` wins.
 `setup.sh secondary` stores the name as `DNS_SECONDARY_NAME`.

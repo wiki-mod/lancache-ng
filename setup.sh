@@ -2832,24 +2832,33 @@ prod_state_dir_for_key() {
 # Why: dns runs in both roles; their data never shares a dir
 # From: Issue #1683 | PR #2020
 prod_state_role_sub() {
-    local key="$1" env_file="$2" keys role="" primary secondary name=""
+    local key="$1" env_file="$2" keys name role
     local -a role_keys=()
     keys=$(prod_env_default STATE_ROLE_KEYS) || exit $?
     read -ra role_keys <<< "$keys"
     list_has "$key" "${role_keys[@]}" || return 0
-    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
-    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    [[ -z "$env_file" ]] || role=$(get_env_var DNS_REPLICATION_ROLE "$env_file") || exit $?
-    [[ -n "$role" ]] || role="$primary"
-    if [[ "$role" = "$primary" ]]; then
+    if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+        role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
         printf '/%s\n' "$role"
         return 0
     fi
-    [[ "$role" = "$secondary" ]] || die "DNS_REPLICATION_ROLE in $env_file is neither $primary nor $secondary: $role"
-    name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
-    is_secondary_name "$name" \
-        || die "DNS_SECONDARY_NAME in $env_file is no valid secondary name ($(secondary_name_rule))."
+    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    name=$(secondary_name_of "${env_file%/*}") || exit $?
     printf '/%s/%s\n' "$role" "$name"
+}
+
+# What: a secondary's name: stored, else its dir name
+# Why: old secondaries store none; --rotate names the dir
+# From: Issue #1683 | PR #2020
+secondary_name_of() {
+    local dir="${1%/}" name
+    name=$(get_env_var DNS_SECONDARY_NAME "$dir/.env") || exit $?
+    if [[ -z "$name" && "$dir" != "$PROD_STACK_REL" && "$dir" != */"$PROD_STACK_REL" ]]; then
+        name="${dir##*/}"
+    fi
+    is_secondary_name "$name" \
+        || die "No valid secondary name for $dir: set DNS_SECONDARY_NAME ($(secondary_name_rule)) or run setup.sh secondary --rotate."
+    printf '%s\n' "$name"
 }
 
 # What: copies a legacy ca.* set into the CA state dir
