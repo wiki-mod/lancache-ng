@@ -141,6 +141,83 @@ be switched per service in the ui; the ui re-renders the syslog-ng config.
 code, keeps a job queue (now, later, at a time) and downloads through the
 proxy so the cache fills. The ui starts jobs through it.
 
+## Capability matrix (REST and CLI)
+
+Each capability has one canonical owner in `services/lancache-ng/src/lancache-ng.rs`.
+The ui pages, the REST API and the CLI call that owner; none has a copy.
+REST routes are the SOT keys `UI_ROUTE_*` and `UI_PAGE_*`; `lancache-ng ui routes`
+lists them with method and access (`open`, `login`, `login or socket`).
+The ui socket `UI_CLI_SOCKET` serves only the `login or socket` routes;
+pages, static files and open routes are served on the TCP port.
+
+The table was checked live on 2026-11-28 at commit 5e047719. Every route was
+called once and every reading CLI command was run once. The test ran in one ui
+container with the watchdog and the cachehamster daemon of the same binary.
+Docker, PowerDNS, nginx, Kea, chrony, snmpd and syslog-ng did not run.
+
+The result words mean:
+- *answers*: 2xx or 3xx, or exit code 0.
+- *checks input*: 400 or 422 for the empty test input; the handler ran and refused it.
+- *needs X*: the handler ran and reported that X is missing in the test setup.
+- *in help, changes state, not called*: the command is listed by `lancache-ng <group> help`,
+  but changes state, so it was not run.
+
+All 111 routes reached their handler. No route answered 405 or 415; the six
+404 answers name an unknown secondary or container, not a missing route. The live run found and fixed three faults: the dns healthcheck target
+(9378dbda), the cachehamster answer for a missing field (c2065e09), and the
+status of a wrong record type on the query route (5e047719).
+
+| Capability | Canonical owner | REST route: HTTP status, result | CLI command: exit code, result |
+| --- | --- | --- | --- |
+| APPLY | `stack::render_plan`, `stack::apply_all`, `apply::owner_effects` | `POST /api/apply`: 200, answers<br>`GET /api/apply/plan`: 200, answers | `system plan`: 0, answers |
+| CACHE | `shared::tidy::usage`, `watchdog::wipe_cache`, `ui::lower_cache_sum` | `GET /api/cache`: 200, answers | `cache usage`: 0, answers |
+| CDN | `shared::cdn::listing`, `cdn::effective`, `cdn::parse_rows` | `GET /api/cdn`: 200, answers<br>`POST /domains/domain-add`: 400, checks input | `cdn list`: 0, answers |
+| CH-DOWNLOAD | `cachehamster::Dl` | - | `cachehamster status`: 0, answers |
+| CH-JOBS | `cachehamster::act`, `ui::hamster` | `POST /api/cachehamster/{op}`: 200, answers<br>`POST /cachehamster/add`: 400, checks input<br>`POST /cachehamster/cancel`: 400, checks input<br>`POST /cachehamster/remove`: 400, checks input<br>`POST /cachehamster/start`: 400, checks input | `cachehamster add\|start\|cancel\|remove\|status`: in help, changes state, not called |
+| CH-STEAM | `cachehamster::act`, `Cm::login` | `POST /cachehamster/logout`: 303, answers | `cachehamster login-begin\|login-poll\|login-cancel\|logout\|library\|lookup\|evict\|steam-check\|healthcheck`: in help, changes state, not called |
+| CLI | - | - | `help`: 0, answers (4 roles, 10 groups) |
+| CLOCK | `shared::clock` | `GET /api/system/time`: 200, answers | `system time`: 0, answers |
+| CONFIG-READ | `config::Settings::view`, `config::Settings::describe`, `config::effective` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`GET /api/settings/schema`: 200, answers | `config show HTTPS_ENABLED`: 0, answers<br>`config schema HTTPS_ENABLED`: 0, answers |
+| CONFIG-WRITE | `ui::save_settings`, `ui::commit`, `ui::check_change` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /setup/save`: 303, answers | `config validate HTTPS_ENABLED=true`: 0, answers |
+| CONTAINERS | `shared::docker::members`, `Member::wanted`, `stack::set_wanted` | `POST /api/container/{service}`: 422, checks input<br>`POST /api/restart-ui`: 204, answers<br>`POST /api/service/{container}/{program}/{action}`: 404, needs Docker<br>`GET /api/status`: 200, answers<br>`GET /api/watchdog/programs`: 502, needs Docker | `system status`: 1, needs Docker<br>`system programs`: 1, needs Docker |
+| DHCP-KEA | `dhcp::kea_state`, `ui::dhcp_action`, `dhcp::main_subnet_settings` | `GET /api/dhcp`: 503, needs Kea mode<br>`POST /dhcp/lease-release`: 400, checks input<br>`POST /dhcp/option-add`: 400, checks input<br>`POST /dhcp/option-remove`: 400, checks input<br>`POST /dhcp/static-add`: 400, checks input<br>`POST /dhcp/static-remove`: 400, checks input<br>`POST /dhcp/subnet-add`: 400, checks input<br>`POST /dhcp/subnet-remove`: 400, checks input<br>`POST /dhcp/subnet-update`: 400, checks input | `dhcp state`: 1, needs Kea mode |
+| DHCP-MODE | `ui::dhcp_action`, `ui::commit` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /dhcp/ddns`: 303, answers<br>`POST /dhcp/mode`: 303, answers<br>`POST /dhcp/proxy`: 303, answers<br>`POST /dhcp/relay`: 303, answers | `config show HTTPS_ENABLED`: 0, answers |
+| DHCP-PROBE | `shared::dhcp_probe::run`, `ui::dhcp_check` | `POST /dhcp/check`: 500, needs Docker | `dhcp probe`: in help, changes state, not called |
+| DHCP-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers |
+| DHCP-SNAPSHOT | `dhcp::kea_snapshots`, `snapshot::Store::rows`, `dhcp::kea_rollback` | `GET /api/kea-snapshots`: 200, answers<br>`POST /dhcp/kea-rollback`: 400, needs Kea mode | `dhcp kea-snapshots`: 0, answers |
+| DHCP-STATS | `dhcp::kea_stats` | `GET /api/dhcp-stats`: 503, needs Kea mode | `dhcp stats`: 1, needs Kea mode |
+| DNS-CACHEFLUSH | `shared::peer::flush_zone`, `pdns::Api::flush` | `POST /api/dns/flush`: 502, needs PowerDNS | `dns flush [zone]`: in help, changes state, not called |
+| DNS-DNSSEC | `dns::fetch_chain`, `recursor_conf::nta_zones`, `pdns::Api::secure` | `GET /api/dns/dnssec`: 200, answers | `dns dnssec`: 0, answers |
+| DNS-LANDOMAINS | `ui::dns_action` | `POST /domains/lan-domain-add`: 400, checks input<br>`POST /domains/lan-domain-main`: 400, checks input<br>`POST /domains/lan-domain-remove`: 400, checks input | `dns do <lan-domain-add\|lan-domain-remove\|lan-domain-main> feld`: in help, changes state, not called |
+| DNS-OPTIONS | `ui::dns_action` | `POST /domains/aaaa-filter`: 303, answers<br>`POST /domains/ddns-unsigned`: 303, answers<br>`POST /domains/query-log`: 303, answers<br>`POST /domains/secondary-ns`: 303, answers<br>`POST /domains/secondary-ns-auto`: 303, answers | `dns do <aaaa-filter\|query-log\|ddns-unsigned\|secondary-ns-switch\|secondary-ns-auto> enabled`: in help, changes state, not called |
+| DNS-PDNSAPI | `shared::peer::api_report`, `pdns::Api::statistics`, `pdns::Api::add_stats` | `GET /api/dns/api-check`: 200, answers<br>`GET /api/dns/stats`: 200, answers | `dns api-check`: 1, needs PowerDNS<br>`dns stats`: 1, needs PowerDNS |
+| DNS-QUERY | `shared::dns::query`, `dns::query` | `GET /api/dns/query`: 400, checks input | `dns query steamcontent.com A`: 1, needs network |
+| DNS-RECORDS | `dns::lan_view`, `dns::own_rrsets` | `GET /api/dns/api-check`: 200, answers<br>`POST /api/dns/flush`: 502, needs PowerDNS<br>`GET /api/dns/query`: 400, checks input<br>`GET /api/dns/records`: 200, answers<br>`GET /api/dns/soa-probe`: 400, checks input<br>`GET /api/dns/stats`: 200, answers<br>`GET /api/dns/tsig`: 200, answers<br>`POST /api/dns/zones/ensure`: 200, answers<br>`POST /domains/domain-add`: 400, checks input<br>`POST /domains/domain-remove`: 303, answers<br>`POST /domains/domain-toggle`: 303, answers<br>`POST /domains/ptr-add`: 400, checks input<br>`POST /domains/ptr-remove`: 400, checks input<br>`POST /domains/record-add`: 400, checks input<br>`POST /domains/record-remove`: 400, checks input | `dns do <lan-add\|lan-remove\|ptr-add\|ptr-remove> feld`: in help, changes state, not called |
+| DNS-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers |
+| DNS-SECONDARY | `ui::secondary_action` | `POST /api/secondary/register`: 422, checks input<br>`POST /api/secondary/{name}/address`: 404, needs a secondary<br>`POST /api/secondary/{name}/ns-add`: 404, needs a secondary<br>`POST /api/secondary/{name}/ns-remove`: 404, needs a secondary<br>`POST /api/secondary/{name}/remove`: 500, needs PowerDNS<br>`POST /api/secondary/{name}/rotate`: 404, needs a secondary | `dns sync-check`: 1, needs PowerDNS |
+| DNS-SNAPSHOT | `dns::zone_snapshots`, `snapshot::Store::rows`, `dns::rollback` | `GET /api/zone-snapshots`: 200, answers<br>`POST /domains/zone-rollback`: 400, checks input | `ui zone-snapshots`: 0, answers |
+| DNS-SYNC | `dns::zone_overview`, `dns::secondary_health`, `dns::check_peer` | `GET /api/dns/soa-probe`: 400, checks input<br>`POST /api/secondary/{name}/health`: 404, needs a secondary<br>`GET /api/zones/overview`: 500, needs PowerDNS | `dns sync-check`: 1, needs PowerDNS |
+| DNS-TSIG | `ui::rotate_tsig`, `dns::tsig_state`, `secret::states` | `POST /domains/tsig-rotate`: 303, answers | `dns do tsig-rotate`: in help, changes state, not called |
+| DNS-ZONES | `dns::zone_overview`, `dns::ensure_zones`, `ui::apply_all` | `POST /api/dns/zones/ensure`: 200, answers<br>`GET /api/zones/overview`: 500, needs PowerDNS | `dns zones`: 1, needs PowerDNS |
+| DOCKER | `shared::docker::engine_check`, `Api::version`, `Api::stack` | `GET /api/system/docker`: 200, answers | `system docker`: 1, needs Docker |
+| HEALTH | `dns::healthcheck`, `dns::query`, `cachehamster::daemon_alive` | `GET /api/status`: 200, answers<br>`GET /healthz`: 200, answers | `ui healthcheck`: 1, needs the ui health port<br>`watchdog healthcheck`: 0, answers<br>`dns healthcheck`: 1, needs the dns container<br>`cachehamster healthcheck`: 0, answers |
+| LOGS | `shared::access::program_logs`, `access::tail_lines`, `ui::logs_save` | `GET /api/logs`: 200, answers<br>`POST /logs/save`: 303, answers | `system render dns`: 0, answers<br>`logs`: 0, answers |
+| NTP | `shared::ntp::status`, `shared::ntp::tracking`, `ui::chrony_tracking` | `GET /api/ntp`: 200, answers<br>`GET /api/ntp/tracking`: 502, needs chrony | `ntp check`: 1, needs chrony<br>`ntp tracking`: 1, needs chrony |
+| PROXY-CERTS | `render::issue_certs`, `render::wanted_leaves`, `shared::cert::state` | `GET /api/proxy/certs`: 200, answers<br>`POST /api/proxy/certs/renew`: 200, answers | `proxy certs`: 0, answers |
+| PROXY-LOG | `shared::access::summary`, `access::stats`, `access::tail` | `GET /api/proxy-log`: 200, answers | `proxy log`: 0, answers |
+| PROXY-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers<br>`GET /api/proxy/psl`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers<br>`proxy psl steamcontent.com`: 0, answers |
+| PROXY-STATUS | `shared::nginx_conf::live` | `GET /api/proxy-status`: 500, needs nginx | `proxy status`: 1, needs nginx |
+| SECRETS | `shared::secret`, `secret::states` | `GET /api/secrets`: 200, answers | `secret list`: 0, answers |
+| STACK-STATE | `stack::state_capture` | `GET /api/stack/snapshots`: 200, answers<br>`POST /api/stack/snapshots/restore`: 400, checks input<br>`POST /api/stack/snapshots/save`: 500, needs PowerDNS | `system snapshot list`: 0, answers |
+| STATS | `shared::rrd`, `ui::sample_round` | `GET /api/stats`: 200, answers<br>`POST /api/stats/sample`: 200, answers<br>`GET /api/stats/snmp`: 200, answers<br>`GET /stats/graph/{name}`: 400, checks input | `stats list`: 0, answers |
+| UI-AUTH | `ui::auth`, `ui::password`, `ui::save_settings` | `GET /api/csrf`: 200, answers<br>`GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /setup/password`: 400, checks input | `ui password [user]`: in help, changes state, not called |
+| UI-I18N | `ui::lang_files`, `ui::lang_report`, `ui::tr` | `GET /api/ui/lang`: 200, answers | `ui lang`: 0, answers |
+| UI-SERVER | - | `GET /favicon.ico`: 200, answers<br>`GET /healthz`: 200, answers<br>`GET /static/admin.css`: 200, answers<br>`GET /static/logo-icon.png`: 200, answers | `ui healthcheck`: 1, needs the ui health port |
+| UI-VIEW | `ui::table`, `ui::compile`, `ui::template_report` | `GET /`: 200, answers<br>`GET /api/ui/routes`: 200, answers<br>`GET /api/ui/templates`: 200, answers<br>`GET /cachehamster`: 200, answers<br>`GET /dhcp`: 200, answers<br>`GET /domains`: 200, answers<br>`GET /logs`: 200, answers<br>`GET /setup`: 200, answers<br>`GET /stats`: 200, answers | `ui routes`: 0, answers<br>`ui templates`: 0, answers |
+| WD-CHECKS | `watchdog::checks`, `watchdog::api_check` | `GET /api/alarms`: 200, answers<br>`GET /api/watchdog/check`: 200, answers<br>`GET /api/watchdog/processed`: 502, needs syslog-ng | `watchdog alarms`: 0, answers<br>`watchdog check`: 1, needs syslog-ng |
+| WD-HEAL | `watchdog::containers`, `Memory::restart_allowed`, `watchdog::converge` | `GET /api/alarms`: 200, answers | `watchdog alarms`: 0, answers |
+| WD-TIDY | `tidy::older`, `watchdog::purge_cache` | `POST /api/watchdog/{op}`: 200, answers | `watchdog purge-cache\|prune-logs\|pack-logs\|wipe-cache [--dry-run]`: in help, changes state, not called |
+
 ## Howto audit this file
 
 The audit procedure of this file is `docs/policy/howto-audit-documentation.md`.
