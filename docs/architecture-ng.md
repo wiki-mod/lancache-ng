@@ -125,6 +125,38 @@ Every container logs through Docker's `syslog` driver to syslog-ng in
 `SYSLOG_NG_LOG_DIR/<program>/`. The ui reads them read-only. Logging can
 be switched per service in the ui; the ui re-renders the syslog-ng config.
 
+**How a service is connected.** A service in `deploy/prod/docker-compose.yml`
+takes `<<: *service`, which sets `logging: *logging` (`x-logging`): Docker's
+`syslog` driver, `udp://SOT_LOOPBACK_BIND_IP:SOT_LANCACHE_LOG_PORT`,
+`rfc5424`, tag `{{.Name}}` (the container name). Why each part:
+- UDP (`SYSLOG_IN_TRANSPORT`): a container start never waits for syslog-ng;
+  a lost line is the price, a hung start would be worse.
+- Loopback: the input `s_docker` (`shared::log`, `network()` on
+  `LANCACHE_LOG_PORT`) is published only on `SOT_LOOPBACK_BIND_IP`, so no LAN
+  host can write into the log store.
+- The tag: syslog-ng files each line under `SYSLOG_NG_LOG_DIR/<program>/`; the
+  programs the logs page lists are `SYSLOG_PROGRAMS` (the container names).
+- One store for the whole stack: the ui reads it read-only (logs page,
+  `GET /api/logs`, `lancache-ng logs`); the watchdog prunes and packs it
+  (`SYSLOG_RETENTION_DAYS`, `SYSLOG_MAX_GB`) and checks that syslog-ng writes.
+A new service gets the same `<<: *service` line and its container name in
+`SYSLOG_PROGRAMS`; nothing else is needed.
+
+**Forwarding.** syslog-ng forwards every line to each target in
+`SYSLOG_FORWARD` and, on a secondary, first to `SYSLOG_PRIMARY`
+(`shared::log::targets`) over `SYSLOG_FWD_TRANSPORT` (TCP), with a disk
+buffer (`SYSLOG_BUFFER_DIR`, `SYSLOG_BUFFER_BYTES`) while a target is down;
+the local store keeps every line, so logs stay readable offline.
+
+**Secondary (open, finding F-178).** A secondary today runs only `dns`, with
+Docker's `local` driver (`deploy/secondary/docker-compose.yml`), so it has no
+syslog-ng and forwards nothing. The registration hands the secondary
+`syslog_primary` = `IP_HTTP:LANCACHE_LOG_PORT` (`peer_kit`), and `setup.sh
+secondary` writes it as `SYSLOG_PRIMARY`, but nothing on the secondary reads
+it, and the primary's input listens on loopback only. The target is: every
+service logs for itself and forwards to the one central syslog-ng in
+`services` on the primary (maintainer decision 2026-11-28).
+
 **Logging matrix** (one row per Compose service in `deploy/prod/docker-compose.yml`; the `ci.bats` test `logging_matrix` checks it, off by default):
 
 | Service | Logging path | Store directory under `SYSLOG_NG_LOG_DIR` |
