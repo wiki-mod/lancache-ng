@@ -7704,7 +7704,7 @@ cmd_update() {
     # Why: it would migrate the secondary into a primary
     # From: Issue #1683 | PR #2017
     ! install_dir_is secondary "$install_dir" \
-        || die "$install_dir is a secondary DNS node; update only runs a primary. Refresh it in that directory with: setup.sh secondary --rotate (asks for a new token). Nothing was changed."
+        || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(secondary_name_of "$install_dir") --rotate (asks for a new token). Nothing was changed."
     # What: a lone setup.sh first fetches its channel code
     # Why: without it a v0.3 quickstart is not migrated
     # From: Issue #1683

@@ -691,16 +691,18 @@ The order is: check, ask, then act.
    on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
    change of its userland-proxy setting is asked first) and the container
    check runs once more.
-2. Ask: name, primary URL, token, whether the primary runs the latest channel,
-   the DNS IP of this secondary, whether the primary has HTTPS enabled and, if
-   so, whether this secondary supports it (then the primary's HTTPS IP and a
-   second DNS IP of this secondary). Each answer is checked at once.
+2. Ask: name, primary URL, token, the channel the primary runs and the DNS
+   IP of this secondary. setup.sh then reads the primary's settings without
+   registering; if the primary has HTTPS, it asks whether this secondary
+   supports it and for a second DNS IP of this secondary. Each answer is
+   checked at once.
 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
    clone the code of the channel as the primary install does, register at the
-   primary, write the files and start the container. If the primary runs
-   another channel than the one chosen, setup stops before it writes a file
-   and names the channel to rerun with; the rerun replaces the entry the
-   primary already holds for this name.
+   primary, write the `.env` in `deploy/prod` of that checkout (role
+   `secondary`, name, image pins) and start only the `dns` service. If the
+   primary runs another channel than the one chosen, setup stops before it
+   writes a file and names the channel to rerun with; the rerun replaces the
+   entry the primary already holds for this name.
 
 The cache IP (`IP_HTTP`) is the primary's address and comes from the primary.
 Without a terminal, pass the values as arguments: `--primary`, `--token`,
@@ -711,10 +713,18 @@ primary);
 
 You can also view a ready command inside the Admin UI under the secondary DNS section.
 
-To renew the secondary's keys, rerun the same command with `--rotate`
-in that secondary's install directory. This rewrites the local secondary `.env` from the primary registration API
-without changing the secondary name. In a terminal, `--rotate` offers the stored
-values (primary URL, bind IPs); only the token is asked again.
+To update a secondary or renew its keys, run `setup.sh secondary --name <name>
+--rotate` on its host (`setup.sh update` refuses a secondary). It takes the
+primary's channel and image pins again and rewrites the secondary's `.env`
+without changing its name. In a terminal, `--rotate` offers the stored values
+(primary URL, bind IPs); only the token is asked again.
+
+A secondary from an older version lives in its own directory `./<name>` with
+its own compose file (also one from 0.3.x). Run the same `--rotate` command
+from the parent of that directory: after all answers and the registration,
+setup.sh stops the old secondary (its files and data volume stay), starts the
+new one from `deploy/prod` and pulls the zones again from the primary. If the
+new one does not start or stays unhealthy, the old one is started again.
 
 After setup, point additional clients to the secondary DNS IP.
 
