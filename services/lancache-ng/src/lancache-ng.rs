@@ -18087,6 +18087,12 @@ mod ui {
             v => v,
         };
         let (s, name, rtype) = (app.settings(), field(&q, "name"), field(&q, "type"));
+        // What: a wrong record type is wrong input.
+        // Why: 500 would blame the server for the caller.
+        // From: Issue #1683 | PR #2020
+        if let Err(e) = crate::shared::dns::qtype(&rtype) {
+            return (StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response();
+        }
         json_reply(
             crate::dns::query(&s, &name, &rtype, &server)
                 .await
