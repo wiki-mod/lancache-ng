@@ -148,6 +148,23 @@ A new service gets the same `<<: *service` line and its container name in
 buffer (`SYSLOG_BUFFER_DIR`, `SYSLOG_BUFFER_BYTES`) while a target is down;
 the local store keeps every line, so logs stay readable offline.
 
+**Size limits.** Every line exists twice, and both copies are bounded:
+- Docker's own copy per container (`container-cached.log`, read by
+  `docker logs`) rotates at Docker's defaults: 20 MB per file, up to 5
+  files, older ones packed. Measured on Docker 29.10 (2026-11-28): after
+  about 36 MB of output the copy held 18 MB. Smaller limits do not take
+  effect there, neither per container (`cache-max-size`, `cache-max-file`)
+  nor for the whole Docker service (`daemon.json` `log-opts`); turning the
+  copy off (`cache-disabled`) also turns off `docker logs`.
+- The syslog-ng store is pruned by the watchdog once a day
+  (`watchdog::prune_logs`): files older than `SYSLOG_RETENTION_DAYS` first,
+  then the oldest until the store fits `SYSLOG_MAX_GB`, measured as size on
+  disk (packed files with their packed size). Files written today always
+  stay (`tidy::over_budget`), so a flood of lines within one day can pass
+  `SYSLOG_MAX_GB` until the next day.
+nginx writes its access and error log to stdout/stderr (`nginx.conf`), so it
+has no log file of its own inside the container.
+
 **Secondary (open, finding F-178).** A secondary today runs only `dns`, with
 Docker's `local` driver (`deploy/secondary/docker-compose.yml`), so it has no
 syslog-ng and forwards nothing. The registration hands the secondary
