@@ -16666,7 +16666,7 @@ end
             (all.iter().map(|f| f.mtime).max().unwrap_or(0), errs)
         }
 
-        // What: one command to the syslog-ng socket, its answer.
+        // What: one syslog-ng socket command, its answer.
         // Why: the socket answers it, no syslog-ng-ctl.
         // From: Issue #1683 | PR #2020
         fn syslog_ctl(s: &crate::config::Settings, command: &str) -> Result<String, String> {
@@ -21412,7 +21412,7 @@ mod watchdog {
         if when != When::Dry {
             let (freed, errs) = tidy::delete(&pick);
             // What: syslog-ng reopens after a removal.
-            // Why: a file it still writes frees no disk else.
+            // Why: an open removed file frees no disk.
             // From: Issue #1683 | PR #2020
             if freed > 0
                 && let Err(e) = tidy::syslog_reopen(s)
