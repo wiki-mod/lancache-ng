@@ -377,7 +377,7 @@ on a secondary until the next good transfer)
   answer (`register`, see T14).
 - Record changes are written only by the Admin UI through the PowerDNS API
   (`X-API-Key`); secondaries never publish records.
-- SOA serials are monotonic (RFC 1982); the watchdog (`dns_sync`) and the DNS
+- SOA serials are monotonic (RFC 1982); the watchdog (`secondaries`) and the DNS
   page (`secondary_health`) show a lagging secondary (lost NOTIFY or broken
   AXFR).
 

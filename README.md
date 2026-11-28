@@ -729,7 +729,7 @@ has two switches, both off by default:
 | Enter secondaries as name servers (NS) | `DNS_SECONDARY_NS_ENABLED` | A secondary that answers the LAN zone authoritatively (`aa`) on port 53 is added to the NS records of every managed zone. |
 | Take dead secondaries out as NS | `DNS_SECONDARY_NS_AUTO_REMOVE` | An entered secondary is taken out after it failed for longer than `DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS` (8 h) and at least `DNS_SECONDARY_NS_REMOVE_FAILS` (3) checks in a row. |
 
-The primary checks every secondary every `DNS_SECONDARY_CHECK_SECONDS`
+The primary's watchdog checks every secondary every `DNS_SECONDARY_CHECK_SECONDS`
 (4 h), and every `DNS_SECONDARY_RECHECK_SECONDS` (1 h) while one fails. A
 check compares the zone serials through the secondary's pdns-API and asks
 it for an AXFR of a zone that lags. A zone the secondary holds with a higher

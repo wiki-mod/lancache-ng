@@ -4832,7 +4832,7 @@ mod dns {
     use crate::shared::task::or_stop;
     use crate::shared::tool;
     use crate::shared::{apply, fs, pdns, recursor_conf, render, secret};
-    use crate::stack::{Fields, Stack, apply_all, commit, commit_with, list_change, single_field};
+    use crate::stack::{Fields, Stack, apply_all, commit, list_change, single_field};
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
     use std::net::{IpAddr, SocketAddr};
@@ -6092,39 +6092,23 @@ mod dns {
         count: u64,
     }
 
-    // What: check every secondary; again after a wait.
-    // Why: the SOT sets a shorter wait while one fails.
-    // From: Issue #1683 | PR #2017
-    pub(crate) async fn secondary_watch(app: &Stack) {
-        let mut failing: BTreeMap<String, Failing> = BTreeMap::new();
-        loop {
-            let s = app.settings();
-            let key = match watch_round(app, &s, &mut failing).await {
-                Ok(()) if failing.is_empty() => "DNS_SECONDARY_CHECK_SECONDS",
-                Ok(()) => "DNS_SECONDARY_RECHECK_SECONDS",
-                // What: own pdns down: no secondary blamed.
-                // Why: at ui start the dns may not run yet.
-                // From: Issue #1683 | PR #2020
-                Err(e) => {
-                    eprintln!("ui: secondary check skipped: {e}");
-                    "PDNS_SOA_COLD_RETRY"
-                }
-            };
-            let Some(wait) = or_stop("secondary check", s.uint(key)) else {
-                return;
-            };
-            tokio::time::sleep(Duration::from_secs(wait)).await;
-        }
+    // What: what one round found at one secondary.
+    // Why: the watchdog turns it into alarms.
+    // From: Issue #1683 | PR #2020
+    pub(crate) struct PeerReport {
+        pub(crate) name: String,
+        pub(crate) state: Result<Vec<PeerZone>, String>,
+        pub(crate) extra: Vec<String>,
     }
 
-    // What: one round over all secondaries.
+    // What: one round over all secondaries; heal acts.
     // Why: resync a lag, enter or take out NS names.
     // From: Issue #1683 | PR #2017
     pub(crate) async fn watch_round(
-        app: &Stack,
         s: &Settings,
         failing: &mut BTreeMap<String, Failing>,
-    ) -> Result<(), String> {
+        heal: bool,
+    ) -> Result<Vec<PeerReport>, String> {
         let ours = peer::own_api(s)?.zones().await?;
         let peers = crate::shared::peer::secondaries(s)?;
         failing.retain(|n, _| peers.iter().any(|(p, _)| p == n));
@@ -6133,19 +6117,46 @@ mod dns {
         let after = Duration::from_secs(s.uint("DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS")?);
         let fails = s.uint("DNS_SECONDARY_NS_REMOVE_FAILS")?;
         let (ns, off) = (s.list("DNS_SECONDARY_NS")?, s.list("DNS_SECONDARY_NS_OFF")?);
-        let (mut enter, mut take_out) = (Vec::new(), Vec::new());
+        let (mut reports, mut changes) = (Vec::new(), Vec::new());
         for (name, address) in &peers {
+            let checked = check_peer(s, &ours, address, heal).await;
+            let state = match &checked {
+                Ok((_, theirs)) => peer::peer_zones(s, &ours, theirs),
+                Err(e) => Err(e.clone()),
+            };
+            // What: a zone the primary no longer serves.
+            // Why: a stale slave keeps answering old names.
+            // From: Issue #1683 | PR #2019
+            let extra = match &checked {
+                Ok((_, theirs)) => theirs
+                    .iter()
+                    .filter(|z| z.kind == "Slave" && peer::serial_of(&ours, &z.name).is_none())
+                    .map(|z| z.name.clone())
+                    .collect(),
+                Err(_) => Vec::new(),
+            };
+            reports.push(PeerReport {
+                name: name.clone(),
+                state,
+                extra,
+            });
+            // What: on demand: no count, no write.
+            // Why: only the loop decides NS changes.
+            // From: Issue #1683 | PR #2020
+            if !heal {
+                continue;
+            }
             // What: no aa counts as failure only for an NS.
             // Why: an older secondary syncs but is never NS
             // From: Issue #1683 | PR #2017
-            let outcome = match check_peer(s, &ours, address).await {
-                Ok(Err(e)) if !ns.contains(name) => {
+            let outcome = match checked {
+                Ok((Err(e), _)) if !ns.contains(name) => {
                     if enabled {
-                        eprintln!("ui: secondary {name}: no NS: {e}");
+                        eprintln!("watchdog: secondary {name}: no NS: {e}");
                     }
                     Ok(false)
                 }
-                Ok(aa) => aa.map(|()| true),
+                Ok((aa, _)) => aa.map(|()| true),
                 Err(e) => Err(e),
             };
             match outcome {
@@ -6155,8 +6166,7 @@ mod dns {
                     // Why: re-entry only by hand.
                     // From: Issue #1683 | PR #2020
                     if aa && enabled && !ns.contains(name) && !off.contains(name) {
-                        eprintln!("ui: secondary {name}: entered as NS");
-                        enter.push(name.clone());
+                        changes.push((name.clone(), "UI_ROUTE_SECONDARY_NS_ADD"));
                     }
                 }
                 Err(e) => {
@@ -6165,50 +6175,24 @@ mod dns {
                         count: 0,
                     });
                     f.count += 1;
-                    eprintln!("ui: secondary {name}: check {} failed: {e}", f.count);
+                    eprintln!("watchdog: secondary {name}: check {} failed: {e}", f.count);
                     let due = f.count >= fails && f.since.elapsed() > after;
                     if enabled && auto && due && ns.contains(name) {
-                        eprintln!("ui: secondary {name}: NS taken out");
-                        take_out.push(name.clone());
+                        changes.push((name.clone(), "UI_ROUTE_SECONDARY_NS_REMOVE"));
                     }
                 }
             }
         }
-        if enter.is_empty() && take_out.is_empty() {
-            return Ok(());
-        }
-        // What: the round's steps meet the lists of now.
-        // Why: a hand change during the round must stay.
+        // What: NS changes go through the ui REST routes.
+        // Why: the ui is the one settings writer.
         // From: Issue #1683 | PR #2020
-        commit_with(app, |now| {
-            let (was_ns, was_off) = (
-                now.list("DNS_SECONDARY_NS")?,
-                now.list("DNS_SECONDARY_NS_OFF")?,
-            );
-            let (mut ns, mut off) = (was_ns.clone(), was_off.clone());
-            for name in &enter {
-                if !ns.contains(name) && !off.contains(name) {
-                    ns.push(name.clone());
-                }
-            }
-            for name in &take_out {
-                if ns.contains(name) {
-                    ns.retain(|n| n != name);
-                    off.push(name.clone());
-                }
-            }
-            let mut form = Fields::new();
-            for (key, was, now) in [
-                ("DNS_SECONDARY_NS", was_ns, ns),
-                ("DNS_SECONDARY_NS_OFF", was_off, off),
-            ] {
-                if now != was {
-                    form.insert(key.into(), crate::config::join_items(&now));
-                }
-            }
-            Ok::<_, String>(form)
-        })
-        .await
+        for (name, key) in changes {
+            let route = crate::shared::fill(s.text(key)?, &[("name", name.clone())]);
+            let body = crate::shared::http::Body::Form(vec![]);
+            crate::shared::http::call(s, crate::shared::http::Peer::Ui, &route, body).await?;
+            eprintln!("watchdog: secondary {name}: {route}");
+        }
+        Ok(reports)
     }
 
     // What: one secondary gets our zone list.
@@ -6253,16 +6237,20 @@ mod dns {
         });
     }
 
-    // What: serials via pdns-API, lag pulled; aa result.
+    // What: aa and zones of a peer; heal pulls a lag.
     // Why: an NS must answer aa; AXFR fixes a lost NOTIFY.
     // From: Issue #1683 | PR #2017
     pub(crate) async fn check_peer(
         s: &Settings,
         ours: &[pdns::Zone],
         address: &str,
-    ) -> Result<Result<(), String>, String> {
+        heal: bool,
+    ) -> Result<(Result<(), String>, Vec<pdns::Zone>), String> {
         let aa = answers_aa(s, address, &crate::shared::dns::lan_zone(s)?).await;
         let api = peer::api_at(s, address)?;
+        if !heal {
+            return Ok((aa, api.zones().await?));
+        }
         peer_follows(s, &api, address).await?;
         let theirs = api.zones().await?;
         for z in peer::peer_zones(s, ours, &theirs)? {
@@ -6290,7 +6278,7 @@ mod dns {
                 }
             }
         }
-        Ok(aa)
+        Ok((aa, theirs))
     }
 
     // What: worst state over all zones, each in detail
@@ -17494,8 +17482,8 @@ mod ui {
     use crate::dns::{
         LanDomainEdit, answers_aa, commit_and_prune, delete_peer_records, ensure_zones,
         flush_on_transfer, hosted_now, lan_domain_action, main_domain_fields, ns_change, peer_kit,
-        ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, secondary_watch,
-        snapshot_list, snapshot_zones, valid_peer_name, zone_snapshots,
+        ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, snapshot_list,
+        snapshot_zones, valid_peer_name, zone_snapshots,
     };
     use crate::shared::dhcp::Mode as DhcpMode;
     use crate::shared::peer;
@@ -20966,8 +20954,6 @@ mod ui {
         let a = app.clone();
         tokio::spawn(async move { flush_on_transfer(&a).await });
         tokio::spawn(zones_at_start(app.clone()));
-        let a = app.clone();
-        tokio::spawn(async move { secondary_watch(&a).await });
         let listen = crate::shared::dns::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
         let sock = tokio::net::TcpListener::bind(&listen)
             .await
@@ -21084,6 +21070,12 @@ mod watchdog {
         streak: BTreeMap<String, u64>,
         restarts: BTreeMap<String, VecDeque<u64>>,
         log_counter: Option<(u64, u64)>,
+        // What: secondary fails, next check, last result.
+        // Why: secondaries keep their own slower cadence.
+        // From: Issue #1683 | PR #2020
+        failing: BTreeMap<String, crate::dns::Failing>,
+        peers_next: u64,
+        peers: Vec<crate::dns::PeerReport>,
     }
 
     impl Memory {
@@ -21643,35 +21635,56 @@ mod watchdog {
         Ok(())
     }
 
-    // What: zone serials, primary against secondary.
-    // Why: shows a lost NOTIFY or a broken AXFR.
-    // From: Issue #1683 | PR #1980
-    async fn dns_sync(s: &Settings, f: &mut Findings) -> Result<(), String> {
-        use crate::shared::peer;
-        // What: the registered secondaries, not a lone URL.
-        // Why: one list owns the peers; each gets a check.
-        // From: Issue #1683 | PR #2019
-        let peers = crate::shared::peer::secondaries(s)?;
-        if peers.is_empty() {
+    // What: secondaries on their own cadence; heal acts.
+    // Why: one watcher of all secondaries (maintainer).
+    // From: Issue #1683 | PR #2020
+    async fn secondaries(
+        s: &Settings,
+        f: &mut Findings,
+        m: &mut Memory,
+        heal: bool,
+    ) -> Result<(), String> {
+        let now = clock::unix_secs();
+        if !heal {
+            let reports = crate::dns::watch_round(s, &mut BTreeMap::new(), false).await?;
+            peer_alarms(&reports, f);
             return Ok(());
         }
-        let ours = peer::own_api(s)?
-            .zones()
-            .await
-            .map_err(|e| format!("primary: {e}"))?;
-        for (name, address) in peers {
-            let theirs = match peer::zones_at(s, &address).await {
+        if now >= m.peers_next {
+            let round = crate::dns::watch_round(s, &mut m.failing, true).await;
+            let key = match &round {
+                Ok(_) if m.failing.is_empty() => "DNS_SECONDARY_CHECK_SECONDS",
+                Ok(_) => "DNS_SECONDARY_RECHECK_SECONDS",
+                Err(_) => "PDNS_SOA_COLD_RETRY",
+            };
+            m.peers_next = now + s.uint(key)?;
+            m.peers = round?;
+        }
+        peer_alarms(&m.peers, f);
+        Ok(())
+    }
+
+    // What: alarms of the last secondary round.
+    // Why: they stay until the next secondary check.
+    // From: Issue #1683 | PR #2019
+    fn peer_alarms(reports: &[crate::dns::PeerReport], f: &mut Findings) {
+        use crate::shared::peer;
+        for r in reports {
+            let zones = match &r.state {
                 Ok(z) => z,
                 Err(e) => {
-                    f.crit(&name, Fault::key("alarm_secondary_down", [("error", e)]));
+                    f.crit(
+                        &r.name,
+                        Fault::key("alarm_secondary_down", [("error", e.clone())]),
+                    );
                     continue;
                 }
             };
-            for z in peer::peer_zones(s, &ours, &theirs)? {
-                let state = peer::zone_state(&z);
+            for z in zones {
+                let state = peer::zone_state(z);
                 if state != peer::ZoneState::InSync {
                     f.warn(
-                        &name,
+                        &r.name,
                         Fault::key(
                             "alarm_zone_state",
                             [
@@ -21684,19 +21697,13 @@ mod watchdog {
                     );
                 }
             }
-            // What: a zone the primary no longer serves.
-            // Why: a stale slave keeps answering old names.
-            // From: Issue #1683 | PR #2019
-            for z in &theirs {
-                if z.kind == "Slave" && peer::serial_of(&ours, &z.name).is_none() {
-                    f.warn(
-                        &name,
-                        Fault::key("alarm_extra_zone", [("zone", z.name.clone())]),
-                    );
-                }
+            for zone in &r.extra {
+                f.warn(
+                    &r.name,
+                    Fault::key("alarm_extra_zone", [("zone", zone.clone())]),
+                );
             }
         }
-        Ok(())
     }
 
     // What: the checks of a round, no tidy step.
@@ -21718,7 +21725,7 @@ mod watchdog {
                 f.crit(name, e);
             }
         }
-        if let Err(e) = dns_sync(s, &mut f).await {
+        if let Err(e) = secondaries(s, &mut f, m, heal).await {
             f.crit("dns", e);
         }
         f

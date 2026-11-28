@@ -107,7 +107,7 @@ Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
   The Admin UI routes cover cache domains, LAN A records and PTR records
   (`/domains/*`).
 - **Replication state.** `peer::zone_state` compares serials with
-  `dns::serial_cmp` (RFC 1982); the watchdog (`watchdog::dns_sync`) and the Admin UI
+  `dns::serial_cmp` (RFC 1982); the watchdog (`watchdog::secondaries`) and the Admin UI
   (`dns::secondary_health`) report it.
 - **Snapshots.** `snapshot::Store` keeps numbered known-good copies per zone;
   `dns::rollback`, route `/domains/zone-rollback` and the CLI `zone-snapshots` and
@@ -224,7 +224,8 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
   service.
 - **REST and CLI.** Every route is a row of `ui::table` (`lancache-ng ui
   routes` lists path, method and access). The CLI writes through the running
-  ui over the socket `UI_CLI_SOCKET` (mode 0600) on the same routes and
+  ui over the socket `UI_CLI_SOCKET` (mode 0600, in `SERVICES_API_DIR`, so
+  the watchdog reaches it too) on the same routes and
   functions as the pages. Role commands: `lancache-ng ui healthcheck`,
   `zone-snapshots`, `zone-rollback`, `dhcp-probe`, `lang`, `routes`,
   `templates`, `password`.
@@ -247,7 +248,11 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
 - `purge_cache`, `prune_logs`, `pack_logs`: daily removal of old cache files,
   log pruning and log packing.
 - `log_writing`: checks that syslog-ng still writes.
-- `dns_sync`: compares primary and secondary zone serials.
+- `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
+  its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`
+  while one fails): zone serials, a stale zone, a down secondary; in the loop it
+  also makes a secondary follow the zone list, pulls a lag by AXFR and enters
+  or takes out NS names through the ui routes; `watchdog check` only reads.
 - `conntrack`: host conntrack entries against `CONNTRACK_MAX_FILE`; warns at
   `WATCHDOG_CONNTRACK_WARN_PCT` percent. It reads `nf_conntrack` under
   `HOST_NET_STAT_DIR` and does nothing when that file is absent.
