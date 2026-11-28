@@ -200,9 +200,12 @@ its own second DNS IP before any change. Under `deploy/prod/docker-compose.yml` 
 `secondary` profile, `stack_compose` hands it to Compose (`ROLE_LOG_HOST`,
 `role_env_into`), and the Docker `syslog` driver of `dns` sends every line over
 UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes
-for this. `setup.sh secondary` still deploys
-`deploy/secondary/docker-compose.yml` (Docker `local` driver) until the
-migration of finding F-172.
+for this. `setup.sh secondary` writes the secondary's `.env` in
+`deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
+name). An older secondary in its own `./<name>` directory with a copy of
+`deploy/secondary/docker-compose.yml` is moved by `setup.sh secondary --rotate`:
+its stack stops, the new one starts, and on failure the old one starts again
+(`secondary_start_failed`).
 
 The primary's watchdog is the one watcher of all secondaries
 (`watchdog::secondaries`, `dns::watch_round`). A secondary's lancache-dns

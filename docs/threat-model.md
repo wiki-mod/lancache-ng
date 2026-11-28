@@ -47,7 +47,7 @@ The table names the source of each component.
 | DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
 | DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
 | Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`pdns_conf::auth`), `services/lancache-ng/src/lancache-ng.rs` (`dns::rotate_tsig`, `shared::peer::ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
-| Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `deploy/secondary/docker-compose.yml` | T5, T14 |
+| Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
 | Console exclusion-by-omission | `services/dns/cdn-domains.txt`, `docs/README.md` (section 4) | T4, T10 |
 | Zone/record known-good snapshot + rollback | `services/lancache-ng/src/lancache-ng.rs` (`dns::rollback`, `dns::zone_snapshots`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |
 | Whole-stack state + rollback | `services/lancache-ng/src/lancache-ng.rs` (`stack::state_save`, `stack::state_restore`, routes `UI_ROUTE_STACK_SNAPSHOTS`, `UI_ROUTE_STACK_SNAPSHOT_SAVE`, `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot`), `setup.sh reset-to-last-known-good-config stack` | T3, T4 |

@@ -309,8 +309,9 @@ and `secondary` run it on their own), `list-prompts`, `update`,
 not in the usage text: `converge-reconcile` and `openrc-loop`.
 
 - `install` runs the wizard and writes the environment file for `deploy/prod`;
-  `secondary` takes the registration token of a primary (`--token`), builds the
-  registration request and reads `deploy/secondary/docker-compose.yml`.
+  `secondary` takes the registration token of a primary (`--token`), reads the
+  primary's kit first (`preview`), registers, and writes the secondary's `.env`
+  in `deploy/prod` of its channel checkout (profile `secondary`).
 - `update` and `auto-update` resolve the image channel and tag and pin each
   image to its channel digest (`docs/combined-release-and-checklist.md`);
   `auto-update` and `converge-reconcile` run from host units for `systemd` or OpenRC.
