@@ -4496,7 +4496,7 @@ validate_lancache_image_tag() {
 # Why: AG-REL-010; hosts lack yq; channels are nested
 # From: Issue #1683 | PR #1858
 lancache_release_rows() {
-    local kind="$1" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" rows counts n_channel n_release pinned
+    local kind="$1" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" rows counts n_channel n_release
     rows=$(awk '
         /^[^ #]/ { top = $0; sub(/:.*/, "", top); next }
         top != "release" || /^ *#/ || /^ *$/ { next }
@@ -4517,11 +4517,6 @@ lancache_release_rows() {
     read -r n_channel n_release <<< "$counts"
     [[ "$n_channel" -ge 1 && "$n_release" -eq 1 ]] \
         || die "${sot} needs release channels and one release_tags channel."
-    # What: the flat key pinned_channel joins the rows
-    # Why: lancache_sot_read owns keys right under a block
-    # From: Issue #1683 | PR #2017
-    pinned=$(lancache_sot_value pinned_channel release) || exit $?
-    rows+=$'\n'"pinned $pinned"
     awk -v k="$kind" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "$rows"
 }
 
@@ -4536,16 +4531,15 @@ lancache_channel_words() {
     awk '{ print $1 }' <<< "$formers"
 }
 
-# What: accepts SOT channels, former names, pinned
+# What: accepts SOT channels and their former names
 # Why: retired names stop with their reason; no fallback
-# From: Issue #1683 | PR #1858
+# From: Issue #1683 | PR #2020
 validate_lancache_image_channel() {
-    local channel="$1" accepted pinned reason valid
+    local channel="$1" accepted reason valid
     accepted=$(lancache_channel_words) || exit $?
-    pinned=$(lancache_release_rows pinned) || exit $?
-    accepted=$(printf '%s\n%s\n' "$accepted" "$pinned")
     [[ -z "$channel" ]] || ! list_has "$channel" "$accepted" || return 0
-    valid=$(lines_joined ' ' "$accepted")
+    valid=$(lancache_release_rows channel) || exit $?
+    valid=$(lines_joined ' ' "$valid")
     reason=$(retired_channel_reason "$channel") || exit $?
     [[ -z "$reason" ]] \
         || die "LANCACHE_IMAGE_CHANNEL=$channel is no longer supported ($reason). Set LANCACHE_IMAGE_CHANNEL to one of: $valid; then re-run setup.sh."
@@ -4670,36 +4664,26 @@ resolve_lancache_image_prefix() {
 # Why: an untagged install gets the release-tag channel
 # From: Issue #1683 | PR #1858
 resolve_lancache_image_channel() {
-    local env_file="${1:-}" channel tag release_tag=""
-    local pinned release
+    local env_file="${1:-}" channel tag release
 
     channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
     tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
     channel=$(lancache_channel_of "$channel" "$tag") || exit $?
 
-    pinned=$(lancache_release_rows pinned) || exit $?
     release=$(lancache_release_rows release) || exit $?
-    if [[ -z "$channel" ]]; then
-        release_tag=$(lancache_release_archive_tag_or_empty) || exit $?
-        [[ -z "$release_tag" ]] || channel="$pinned"
-    fi
-
     channel="${channel:-$release}"
     validate_lancache_image_channel "$channel"
     lancache_stack_pointer_channel_for "$channel"
 }
 
 # What: the channel a channel and a tag input mean, or ""
-# Why: a set channel wins; a word or a fixed tag names one
-# From: Issue #1683
+# Why: a set channel wins; a channel word as tag names one
+# From: Issue #1683 | PR #2020
 lancache_channel_of() {
     local channel="$1" tag="$2" kind
     if [[ -z "$channel" ]]; then
         kind=$(lancache_tag_kind "$tag") || exit $?
-        case "$kind" in
-            channel) channel="$tag" ;;
-            fixed) channel=$(lancache_release_rows pinned) || exit $? ;;
-        esac
+        [[ "$kind" != channel ]] || channel="$tag"
     fi
     printf '%s\n' "$channel"
 }
@@ -4769,9 +4753,9 @@ lancache_channel_branch_words() {
 # Why: AG-REL-009: compose and images from one ref
 # From: Issue #1683 | PR #1858
 lancache_channel_code_ref() {
-    local channel="$1" tag="$2" pinned pairs ref
-    pinned=$(lancache_release_rows pinned) || exit $?
-    if [[ "$channel" = "$pinned" ]]; then
+    local channel="$1" tag="$2" pairs ref kind
+    kind=$(lancache_tag_kind "$tag") || exit $?
+    if [[ "$kind" = fixed ]]; then
         # What: sha-<commit> is a commit, vX.Y.Z a tag
         # Why: the image tag says which tree built it
         # From: Issue #1683 | PR #1858
@@ -4872,10 +4856,9 @@ helper_volume_file() {
 # Why: promote moves every channel tag inside this lock
 # From: Issue #1683 | PR #1858
 lancache_promote_lock_held() {
-    local lock_ref="$1" out pinned
-    pinned=$(lancache_release_rows pinned) || exit $?
+    local lock_ref="$1" out
     out=$(git -C "$SCRIPT_DIR" ls-remote origin "$lock_ref") \
-        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_CHANNEL=${pinned} with a vX.Y.Z tag otherwise."
+        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
     [[ -n "$out" ]]
 }
 
@@ -5117,22 +5100,28 @@ lancache_release_archive_tag_or_empty() {
 # Why: channel pins live in LANCACHE_IMAGE_REF_*, tags stay
 # From: Issue #1683 | PR #1858
 resolve_lancache_image_tag() {
-    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" words pinned
+    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" words kind
 
     words=$(lancache_channel_words) || exit $?
-    pinned=$(lancache_release_rows pinned) || exit $?
     lancache_direct_image_tag "$tag" && return 0
+
+    # What: a stored fixed tag wins over the channel word
+    # Why: the fixed tag is the one sign of a fixed install
+    # From: Issue #1683 | PR #2020
+    if [[ -z "$tag" ]]; then
+        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+        kind=$(lancache_tag_kind "$tag") || exit $?
+        if [[ "$kind" = fixed ]]; then
+            lancache_direct_image_tag "$tag"
+            return 0
+        fi
+    fi
 
     channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
 
     if [[ -n "$channel" ]] && list_has "$channel" "$words"; then
         lancache_stack_pointer_channel_for "$channel"
         return 0
-    elif [[ -n "$channel" && "$channel" = "$pinned" ]]; then
-        [[ -n "$tag" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
-        [[ -n "$tag" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
-        [[ -n "$tag" ]] \
-            || die "LANCACHE_IMAGE_CHANNEL=$pinned requires LANCACHE_IMAGE_TAG to be set to an immutable sha-* or vX.Y.Z tag."
     elif [[ -n "$channel" ]]; then
         validate_lancache_image_channel "$channel"
     fi
@@ -7033,7 +7022,7 @@ rollback_stack_update() {
     # Why: old config on new compose would be a mixed stack
     # From: Issue #1683 | PR #1858
     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        # What: no branch = a detached pinned checkout
+        # What: no branch = a detached fixed-tag checkout
         # Why: -B needs a name; --detach restores it
         # From: Issue #1683 | PR #1858
         local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
@@ -7874,15 +7863,14 @@ cmd_openrc_loop() {
 # Why: kept pure so the decision is testable without docker
 # From: Issue #819
 lancache_auto_update_should_proceed() {
-    local auto_update_enabled="$1" channel="$2" current_tag="$3" deployed_tag="$4" pinned
+    local auto_update_enabled="$1" channel="$2" current_tag="$3" deployed_tag="$4" fixed_tag="${5:-}"
 
     if [[ "$auto_update_enabled" != "1" ]]; then
         printf 'skip: AUTO_UPDATE_ENABLED is not 1\n'
         return 1
     fi
-    pinned=$(lancache_release_rows pinned) || exit $?
-    if [[ "$channel" = "$pinned" ]]; then
-        printf 'skip: LANCACHE_IMAGE_CHANNEL=%s tracks one fixed tag, not a moving channel; nothing to detect\n' "$pinned"
+    if [[ -n "$fixed_tag" ]]; then
+        printf 'skip: LANCACHE_IMAGE_TAG=%s is one fixed tag, not a moving channel; nothing to detect\n' "$fixed_tag"
         return 1
     fi
     if [[ "$current_tag" = "$deployed_tag" ]]; then
@@ -7899,7 +7887,7 @@ lancache_auto_update_should_proceed() {
 cmd_auto_update() {
     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
     local env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
-    local pinned
+    local fixed_tag kind
 
     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
@@ -7909,15 +7897,17 @@ cmd_auto_update() {
     # From: Issue #1683 | PR #1858
     auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
     current_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
-    pinned=$(lancache_release_rows pinned) || exit $?
-    # What: pin fingerprints, only if enabled and not pinned
+    fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+    kind=$(lancache_tag_kind "$fixed_tag") || exit $?
+    [[ "$kind" = fixed ]] || fixed_tag=""
+    # What: pin fingerprints, only if enabled and not fixed
     # Why: digests move under one word; else no registry
-    # From: Issue #1683 | PR #1858
-    if [[ "$auto_update_enabled" = "1" && "$current_channel" != "$pinned" ]]; then
+    # From: Issue #1683 | PR #2020
+    if [[ "$auto_update_enabled" = "1" && -z "$fixed_tag" ]]; then
         image_pin_fingerprints current_tag deployed_tag "$env_file"
     fi
 
-    if decision=$(lancache_auto_update_should_proceed "$auto_update_enabled" "$current_channel" "$current_tag" "$deployed_tag"); then
+    if decision=$(lancache_auto_update_should_proceed "$auto_update_enabled" "$current_channel" "$current_tag" "$deployed_tag" "$fixed_tag"); then
         print_step "Scheduled automatic update: ${decision#proceed: }"
         perform_stack_update_flow "$install_dir"
     else
@@ -9521,7 +9511,7 @@ cmd_secondary() {
     local preflight_registry preflight_prefix preflight_channel preflight_env_tag
     local preflight_tag preflight_verified_registry="" preflight_verified_prefix="" preflight_verified_tag=""
     local secondary_env_file bad_response dns_https_host_port found install_dir move_from=""
-    local response_tag_kind pinned dns_port primary_channel primary_tag_hint
+    local response_tag_kind dns_port primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -9766,12 +9756,11 @@ cmd_secondary() {
                 validate_lancache_image_registry "$preflight_registry"
                 validate_lancache_image_prefix "$preflight_prefix"
                 validate_lancache_image_channel "$preflight_channel"
-                pinned=$(lancache_release_rows pinned) || exit $?
 
-                # What: pinned channel needs a tag to check
-                # Why: only the primary can supply the tag
-                # From: Issue #1683 | PR #1858
-                if [[ "$preflight_channel" != "$pinned" || -n "$preflight_env_tag" ]]; then
+                # What: a channel or a fixed tag is checked
+                # Why: both name images before registering
+                # From: Issue #1683 | PR #2020
+                if [[ -n "$preflight_channel" || -n "$preflight_env_tag" ]]; then
                     preflight_tag=$(LANCACHE_IMAGE_REGISTRY="$preflight_registry" \
                         LANCACHE_IMAGE_PREFIX="$preflight_prefix" \
                         LANCACHE_IMAGE_CHANNEL="$preflight_channel" \
@@ -9848,7 +9837,6 @@ cmd_secondary() {
     lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-$response_image_prefix}" \
         resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
 
-    pinned=$(lancache_release_rows pinned) || exit $?
     # What: the chosen channel, checked against the primary
     # Why: the primary names its channel after the clone
     # From: Issue #1683 | PR #2017
@@ -9857,42 +9845,32 @@ cmd_secondary() {
     if [[ -n "$primary_channel" ]]; then
         primary_channel=$(lancache_stack_pointer_channel_for "$primary_channel") || exit $?
         primary_tag_hint=""
-        [[ "$primary_channel" != "$pinned" ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+        response_tag_kind=$(lancache_tag_kind "$response_image_tag") || exit $?
+        [[ "$response_tag_kind" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
         [[ "$primary_channel" = "$lancache_image_channel" ]] \
             || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was written here. The primary lists '${name}' already; a rerun replaces that entry: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
     fi
 
+    # What: a set tag wins, else the primary's fixed tag
+    # Why: the secondary runs the images of its primary
+    # From: Issue #1683 | PR #2020
     explicit_lancache_image_tag="${LANCACHE_IMAGE_TAG:-}"
     tag_input="$explicit_lancache_image_tag"
-    if [[ -z "$explicit_lancache_image_tag" && "$lancache_image_channel" = "$pinned" && -n "$existing_env_file" ]]; then
-        tag_input=$(get_env_var LANCACHE_IMAGE_TAG "$existing_env_file") || exit $?
-    fi
     response_tag_kind=$(lancache_tag_kind "$response_image_tag") || exit $?
-    if [[ -z "$explicit_lancache_image_tag" && "$lancache_image_channel" = "$pinned" && -z "$tag_input" && -n "$response_image_tag" \
-        && "$response_tag_kind" != channel ]]; then
+    if [[ -z "$tag_input" && "$response_tag_kind" = fixed ]]; then
         tag_input="$response_image_tag"
     fi
-    if [[ "$lancache_image_channel" != "$pinned" && -z "$explicit_lancache_image_tag" ]]; then
-        if [[ -n "$response_image_tag" && "$response_image_tag" =~ ^sha- ]]; then
-            tag_input="$response_image_tag"
-        else
-            tag_input=""
-        fi
-    fi
-    lancache_image_tag=$(LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
+    # What: every image pin, by the owner the install uses
+    # Why: one resolver; the inputs come from the primary
+    # From: Issue #1683 | PR #2020
+    local secondary_refs="" pin_var resolved_tag=""
+    LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
         LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
         LANCACHE_IMAGE_CHANNEL="$lancache_image_channel" \
         LANCACHE_IMAGE_TAG="$tag_input" \
-        resolve_lancache_image_tag)
-    # What: every image pin of the one resolved set
-    # Why: compose reads all services; only dns is pulled
-    # From: Issue #1683 | PR #2020
-    local secondary_refs="" pin_var
+        lancache_expected_image_pins resolved_tag secondary_refs ""
+    lancache_image_tag="$resolved_tag"
     [[ -n "$lancache_image_tag" ]] || die "No image tag resolved for the ${lancache_image_channel} channel; nothing was written."
-    secondary_refs=$(LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
-        LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
-        lancache_image_refs_for_tag "" "$lancache_image_tag") \
-        || die "Cannot pin the images of ${lancache_image_tag} for the secondary (exit $?)."
     while read -r pin_var _; do
         [[ $'\n'"$secondary_refs" == *$'\n'"${pin_var}="?* ]] \
             || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."

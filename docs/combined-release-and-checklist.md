@@ -74,8 +74,10 @@ first-party image, moved together by one promotion.
   (SOT `release.channels`).
 - `LANCACHE_IMAGE_CHANNEL=edge` and `=dev` are rejected with an error that
   names the valid channels (SOT `release.retired_channels`).
-- `pinned` is a valid `LANCACHE_IMAGE_CHANNEL` value for one specific
-  immutable tag. The interactive picker does not offer it.
+- A fixed install is not a channel: `LANCACHE_IMAGE_TAG` set to an immutable
+  `vX.Y.Z`, `vX.Y.Z-rc.N` or `sha-<40 hex>` tag pins images and code to it.
+  The former value `LANCACHE_IMAGE_CHANNEL=pinned` is a former name of `latest`
+  (SOT `release.channels.latest.former_names`); `setup.sh update` rewrites it.
 - A short `sha-` tag is rejected. A build-identity tag uses the prefix
   `identity-` (SOT `release.tag_identity_prefix`), never `sha-`.
 

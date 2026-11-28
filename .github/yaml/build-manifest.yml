@@ -2673,11 +2673,7 @@ release:
       # What: old names of this channel in an install .env.
       # Why: setup.sh update rewrites them; never offered.
       # From: Issue #1683 | PR #1858
-      former_names: [stable]
-  # What: the install mode that pins one fixed tag.
-  # Why: release doc: pinned stays a channel value.
-  # From: Issue #1683 | PR #1858
-  pinned_channel: pinned
+      former_names: [stable, pinned]
   # What: refused channel names and why they went.
   # Why: release doc: a clear error, no fallback.
   # From: Issue #1683 | PR #1858

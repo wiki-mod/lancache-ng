@@ -370,14 +370,17 @@ Compose. The interactive installer asks which channel to use, defaulting to
 - `nightly` is built from `current_dev`'s tip once a day plus on-demand
   (formerly `edge`). It is experimental, may break the stack and is not for
   production; `setup.sh` warns on install and on every update.
-- `pinned` with `LANCACHE_IMAGE_TAG` set to a release tag (`vX.Y.Z`,
-  `vX.Y.Z-rc.N`) or `sha-<40-hex commit SHA>` pins all stack services to one
-  immutable tag. Other tag values are rejected.
+- There are only these two channels. To run one fixed release instead, set
+  `LANCACHE_IMAGE_TAG` to a release tag (`vX.Y.Z`, `vX.Y.Z-rc.N`) or
+  `sha-<40-hex commit SHA>`; it pins all stack services to that immutable tag
+  and the code to the same tag or commit. Other tag values are rejected. An
+  older `.env` with `LANCACHE_IMAGE_CHANNEL=pinned` is rewritten to `latest`
+  by `setup.sh update`; its fixed tag stays.
 
 Recommended for production:
 
 - Use `latest` for normal deployments.
-- Use `pinned` with a release tag (for example `v1.2.3`) for pinned deployments.
+- Use `LANCACHE_IMAGE_TAG` with a release tag (for example `v1.2.3`) for a fixed deployment.
 - Use `nightly` or `sha-*` tags only for temporary test environments.
 
 ### Pinning the standalone installer's git ref
@@ -828,7 +831,7 @@ CACHE_MAX_GB=50
 # validation gate. nightly (formerly called edge) is experimental, may break
 # the stack and is not for production.
 # setup.sh resolves a mutable channel to one sha256 digest per image before pull.
-# Do not change LANCACHE_IMAGE_TAG by hand unless LANCACHE_IMAGE_CHANNEL=pinned.
+# Set LANCACHE_IMAGE_TAG to a vX.Y.Z or sha-<40 hex> tag only for a fixed install.
 LANCACHE_IMAGE_REGISTRY=ghcr.io
 LANCACHE_IMAGE_PREFIX=wiki-mod/lancache-ng
 LANCACHE_IMAGE_CHANNEL=latest
@@ -858,9 +861,8 @@ production, and `setup.sh` warns on install and on every update with it.
 channel digest twice while no promotion runs, and writes each image as
 `LANCACHE_IMAGE_REF_<NAME>=<image>@<digest>`, which Docker Compose pulls
 (see [docs/combined-release-and-checklist.md](docs/combined-release-and-checklist.md)). If you install from a tagged release archive or a
-checked-out `vX.Y.Z` / `vX.Y.Z-rc.N` tag, set `LANCACHE_IMAGE_CHANNEL=pinned`
-and `LANCACHE_IMAGE_TAG` to that same release tag so the running containers
-match the source tree.
+checked-out `vX.Y.Z` / `vX.Y.Z-rc.N` tag, set `LANCACHE_IMAGE_TAG` to that
+same release tag so the running containers match the source tree.
 
 `LANCACHE_IMAGE_REGISTRY` and `LANCACHE_IMAGE_PREFIX` select where first-party images are pulled from. Keep the defaults for GHCR, or point both values at a private mirror that provides the complete stack package set.
 The resulting install/update path still stays pull-only and does not depend on
