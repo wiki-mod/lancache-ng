@@ -5663,7 +5663,7 @@ path_is_inside() {
 # From: Issue #1683 | PR #1858
 die_no_stack_found() {
     local install_dir="$1"
-    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, run this command from its own directory instead (the one named after --name when it was registered via ./setup.sh secondary), or pass that directory explicitly, e.g.: ./setup.sh <command> /path/to/that-directory"
+    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
 }
 
 # What: prints the stack's env file; dies when it is absent
@@ -9427,6 +9427,10 @@ assert_secondary_host_free() {
     mapfile -t -O 2 subs <<< "$channels"
     for sub in "${subs[@]}"; do
         dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+        # What: the own secondary is no other install
+        # Why: rotate and update run where it already lives
+        # From: Issue #1683 | PR #2020
+        [[ -z "$1" || ! "$dir" -ef "$1" ]] || continue
         [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done
@@ -9476,19 +9480,47 @@ secondary_register_post() {
     [[ -n "$_kit_out" ]] || die "Empty response from primary server at ${primary}."
 }
 
+# What: this host's secondary of name \$1, new or old dir
+# Why: rotate and the move find it by its name alone
+# From: Issue #1683 | PR #2020
+own_secondary_dir() {
+    local name="$1" sub dir channels
+    local -a subs=("" current)
+    channels=$(lancache_release_rows channel) || exit $?
+    mapfile -t -O 2 subs <<< "$channels"
+    for sub in "${subs[@]}"; do
+        dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+        install_dir_is secondary "$dir" || continue
+        [[ "$(secondary_name_of "$dir")" = "$name" ]] || continue
+        printf '%s\n' "$dir"
+        return 0
+    done
+    # What: the old layout: ./<name> with its own compose
+    # Why: setup.sh secondary wrote it before the prod file
+    # From: Issue #1683 | PR #2020
+    for dir in "$name" .; do
+        [[ -f "$dir/docker-compose.yml" ]] || continue
+        install_dir_is secondary "$dir" || continue
+        dir=$(cd -- "$dir" && pwd -P) || die "Cannot resolve the directory $dir (exit $?)."
+        [[ "$(get_env_var DNS_SECONDARY_NAME "$dir/.env")" = "$name" || "${dir##*/}" = "$name" ]] || continue
+        printf '%s\n' "$dir"
+        return 0
+    done
+}
+
 # What: secondary setup consumes primary credentials
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local response secondary_dir cmd ddns_tsig_key tag_input
+    local response cmd ddns_tsig_key tag_input
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
     local preflight_registry preflight_prefix preflight_channel preflight_env_tag
     local preflight_tag preflight_verified_registry="" preflight_verified_prefix="" preflight_verified_tag=""
-    local secondary_env_file bad_response secondary_compose dns_https_host_port
+    local secondary_env_file bad_response dns_https_host_port found install_dir move_from=""
     local response_tag_kind pinned dns_port primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
@@ -9543,34 +9575,29 @@ cmd_secondary() {
     terminal_available && tty=1
     if [[ "$tty" = 1 && -z "$name" ]]; then
         local name_default=""
-        [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(basename "$PWD")
+        [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
         ask_checked name "Name of this secondary (a-z, 0-9, -)" "$name_default" is_secondary_name "Not a valid name ($(secondary_name_rule))"
     fi
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" "--name=$name"
     is_secondary_name "$name" \
         || die "--name allows $(secondary_name_rule)"
 
-    # What: secondary dir: here if this is it, else ./name
+    # What: this host's own secondary of that name, if any
     # Why: before any question; a failed run blocks nothing
-    # From: Issue #1683
-    secondary_dir="${name}"
-    [[ "$(basename "$PWD")" != "$name" ]] || ! install_dir_is secondary . || secondary_dir="."
+    # From: Issue #1683 | PR #2020
+    found=$(own_secondary_dir "$name") || exit $?
     if [[ "$rotate" -eq 1 ]]; then
-        install_dir_is secondary "$secondary_dir" \
-            || die "No existing secondary '${name}' (no secondary settings in ${secondary_dir}/.env). Run --rotate from its parent directory or from inside the existing '${name}' directory, or run without --rotate."
-    elif [[ "$secondary_dir" = "." ]]; then
-        die "Current directory already matches secondary '${name}'; rerun with --rotate to update the secondary files"
-    elif install_dir_is secondary "$secondary_dir"; then
-        die "Secondary '${secondary_dir}' already exists; rerun with --rotate to update the secondary files"
-    elif [[ -e "${secondary_dir}/.env" ]]; then
-        die "${secondary_dir}/.env belongs to another program; choose another --name or run setup.sh from another directory. Nothing was changed."
+        [[ -n "$found" ]] \
+            || die "No existing secondary '${name}' on this host. Run without --rotate to install it, or run --rotate from the parent of an old '${name}' directory."
+    elif [[ -n "$found" ]]; then
+        die "Secondary '${name}' already exists in ${found}; rerun with --rotate to update it. Nothing was changed."
     fi
     # What: host check, requirements, then the check again
     # Why: no install, no Docker restart on a host in use
     # From: Issue #1683 | PR #2017
-    assert_secondary_host_free "$secondary_dir"
+    assert_secondary_host_free "$found"
     ensure_stack_requirements_installed
-    assert_secondary_host_free "$secondary_dir"
+    assert_secondary_host_free "$found"
     # What: git for the channel clone, as on the primary
     # Why: the secondary runs from its channel's checkout
     # From: Issue #1683
@@ -9578,8 +9605,7 @@ cmd_secondary() {
     # What: the .env of the secondary dir; empty if none
     # Why: one file answers the wizard and keeps its values
     # From: Issue #1683 | PR #2017
-    existing_env_file=""
-    ! install_dir_is secondary "$secondary_dir" || existing_env_file="${secondary_dir}/.env"
+    existing_env_file="${found:+$found/.env}"
     # What: an existing secondary's .env answers the wizard
     # Why: --rotate asks again only for the token
     # From: Issue #1683
@@ -9653,6 +9679,12 @@ cmd_secondary() {
     install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
     SCRIPT_DIR="$CHANNEL_CODE_DIR"
     load_script_dir_sot
+    # What: the secondary runs from deploy/prod of the clone
+    # Why: one compose file; the stored role picks dns only
+    # From: Issue #1683 | PR #2020
+    install_dir="${PROD_COMPOSE%/*}"
+    secondary_env_file="$install_dir/.env"
+    [[ -z "$found" || "$found" -ef "$install_dir" ]] || move_from="$found"
     local host_addrs=""
     if [[ -n "$listen_ip" ]]; then
         is_valid_ipv4 "$listen_ip" \
@@ -9716,20 +9748,6 @@ cmd_secondary() {
         fi
     fi
     assert_prebuilt_image_platform_supported
-    # What: the compose file is read before registration
-    # Why: a read failure must not follow a registration
-    # From: Issue #1683 | PR #1858
-    secondary_compose=$(lancache_repo_file_text deploy/secondary/docker-compose.yml) || exit $?
-    # What: the runtime files of the same ref as the compose
-    # Why: the secondary dns mounts them; missing = broken
-    # From: Issue #1683 | PR #1858
-    local repo_list repo_i
-    local -a repo_files=() repo_texts=()
-    repo_list=$(prod_env_default SETUP_SECONDARY_REPO_FILES) || exit $?
-    read -ra repo_files <<< "$repo_list"
-    for repo_i in "${!repo_files[@]}"; do
-        repo_texts[repo_i]=$(lancache_repo_file_text "${repo_files[repo_i]}") || exit $?
-    done
 
     # What: --rotate may check the platform before the POST
     # Why: a platform failure must stop before registering
@@ -9866,30 +9884,19 @@ cmd_secondary() {
         LANCACHE_IMAGE_CHANNEL="$lancache_image_channel" \
         LANCACHE_IMAGE_TAG="$tag_input" \
         resolve_lancache_image_tag)
-    # What: the secondary pins dns to a digest or the tag
-    # Why: the secondary compose has no image default
-    # From: Issue #1683 | PR #1858
-    local secondary_refs="" secondary_dns_ref="" secondary_ui_ref="" pin_key pin
-    if [[ -n "$lancache_image_tag" ]]; then
-        secondary_refs=$(LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
-            LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
-            lancache_image_refs_for_tag "" "$lancache_image_tag") \
-            || die "Cannot pin the images of ${lancache_image_tag} for the secondary (exit $?)."
-        # What: dns and the ui image; render uses the ui
-        # Why: the secondary compose needs both image refs
-        # From: Issue #1683
-        for pin_key in LANCACHE_IMAGE_REF_DNS LANCACHE_IMAGE_REF_UI; do
-            pin=$(awk -F= -v k="$pin_key" '$1 == k { print substr($0, length($1) + 2) }' <<< "$secondary_refs") \
-                || die "Failed to read ${pin_key} from the image pins (exit $?)."
-            [[ -n "$pin" ]] \
-                || die "${lancache_image_tag} resolved no ${pin_key} pin for the secondary."
-            if [[ "$pin_key" = LANCACHE_IMAGE_REF_DNS ]]; then
-                secondary_dns_ref="$pin"
-            else
-                secondary_ui_ref="$pin"
-            fi
-        done
-    fi
+    # What: every image pin of the one resolved set
+    # Why: compose reads all services; only dns is pulled
+    # From: Issue #1683 | PR #2020
+    local secondary_refs="" pin_var
+    [[ -n "$lancache_image_tag" ]] || die "No image tag resolved for the ${lancache_image_channel} channel; nothing was written."
+    secondary_refs=$(LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
+        LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
+        lancache_image_refs_for_tag "" "$lancache_image_tag") \
+        || die "Cannot pin the images of ${lancache_image_tag} for the secondary (exit $?)."
+    while read -r pin_var _; do
+        [[ $'\n'"$secondary_refs" == *$'\n'"${pin_var}="?* ]] \
+            || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
+    done < <(lancache_image_ref_vars)
 
     # What: verifies tag platform before secondary writes
     # Why: skips a repeat of the rotate preflight check
@@ -9927,19 +9934,6 @@ cmd_secondary() {
         own_profiles=$(get_env_var COMPOSE_PROFILES "$existing_env_file") || exit $?
     fi
 
-    # What: the directory comes only with the first write
-    # Why: an earlier failure leaves no half secondary dir
-    # From: Issue #1683
-    mkdir -p "$secondary_dir" || die "Failed to create ${secondary_dir} (exit $?)."
-    write_file_atomically "${secondary_dir}/docker-compose.yml" <<< "$secondary_compose" \
-        || die "Failed to write ${secondary_dir}/docker-compose.yml (exit $?)."
-    for repo_i in "${!repo_files[@]}"; do
-        write_file_atomically "${secondary_dir}/${repo_files[repo_i]##*/}" <<< "${repo_texts[repo_i]}" \
-            || die "Failed to write ${secondary_dir}/${repo_files[repo_i]##*/} (exit $?)."
-    done
-
-    secondary_env_file="$(realpath -m "${secondary_dir}/.env")"
-
     # What: https bind: given IP on DNS port, else loopback
     # Why: compose derives nothing; the SOT owns both values
     # From: Issue #1683 | PR #1912
@@ -9950,9 +9944,16 @@ cmd_secondary() {
         listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
     fi
 
-    write_file_atomically "${secondary_dir}/.env" <<EOF
-PRIMARY_URL=${primary}
+    # What: the .env of the secondary, checked, then locked
+    # Why: one writer at a time; a bad value writes nothing
+    # From: Issue #1683 | PR #2020
+    local role_secondary env_text
+    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    validate_env_value LISTEN_IP "$listen_ip"
+    validate_env_value IP_HTTP "$ip_http"
+    env_text="PRIMARY_URL=${primary}
 DNS_SECONDARY_NAME=${name}
+DNS_REPLICATION_ROLE=${role_secondary}
 IP_HTTP=${ip_http}
 LISTEN_IP=${listen_ip}
 IP_HTTPS=${ip_https}
@@ -9967,21 +9968,46 @@ DNS_LOCAL_REVERSE_ZONES=${local_reverse}
 ${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
 LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
 LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
-LANCACHE_IMAGE_TAG=${lancache_image_tag}
-LANCACHE_IMAGE_REF_DNS=${secondary_dns_ref}
-LANCACHE_IMAGE_REF_UI=${secondary_ui_ref}
-EOF
-    set_compose_profiles "$secondary_dir" "$secondary_env_file" "$own_profiles"
+LANCACHE_IMAGE_TAG=${lancache_image_tag}"
+    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+        || die "Failed to write $secondary_env_file (exit $?)."
+    write_lancache_image_refs "$secondary_env_file" "$secondary_refs"
+    set_compose_profiles "$install_dir" "$secondary_env_file" "$own_profiles"
+    print_ok ".env written: $secondary_env_file"
 
+    # What: the old secondary stops; files and volume stay
+    # Why: one dns container name; rollback starts it again
+    # From: Issue #1683 | PR #2020
+    if [[ -n "$move_from" ]]; then
+        print_step "Stopping the old secondary in ${move_from}"
+        stack_compose "$move_from" "$move_from/.env" down \
+            || die "Failed to stop the old secondary in ${move_from} (exit $?); the new one was not started."
+    fi
+    print_step "Pulling images"
+    stack_compose "$install_dir" "$secondary_env_file" pull \
+        || secondary_start_failed "$move_from" "$install_dir" "pull failed (exit $?)"
     print_step "Starting secondary DNS container"
-    stack_up "$(realpath -m "$secondary_dir")" "$secondary_env_file" -d \
-        || die "Failed to start docker compose in ${secondary_dir}. Review Docker logs and the generated compose file."
-
-    if started_stack_health_gate "$(realpath -m "$secondary_dir")" "$secondary_env_file"; then
-        print_ok "Secondary DNS '${name}' is running. Configure this host's IP as DNS on your clients."
+    stack_up "$install_dir" "$secondary_env_file" -d \
+        || secondary_start_failed "$move_from" "$install_dir" "start failed (exit $?)"
+    if started_stack_health_gate "$install_dir" "$secondary_env_file"; then
+        print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
+    elif [[ -n "$move_from" ]]; then
+        secondary_start_failed "$move_from" "$install_dir" "not healthy"
     else
         print_warn "Secondary DNS '${name}' started, but not all containers are healthy."
     fi
+}
+
+# What: a failed new secondary gives way to the old one
+# Why: the host must never stay without its DNS
+# From: Issue #1683 | PR #2020
+secondary_start_failed() {
+    local old="$1" new="$2" why="$3"
+    [[ -n "$old" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
+    stack_compose "$new" "$new/.env" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+    stack_up "$old" "$old/.env" -d \
+        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker compose up -d in ${old}."
+    die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
 }
 
 # What: the path of the SOT inside the repository
