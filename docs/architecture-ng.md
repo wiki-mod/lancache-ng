@@ -14,6 +14,15 @@ Dockerfiles and compose files name keys, never values.
 | `dhcp` | Kea (dhcp4, ctrl-agent, ddns) or dnsmasq | OpenRC, runlevel = `DHCP_MODE` |
 | `ui` | lancache-ui (`lancache-ng ui`), snmpd | OpenRC |
 
+Which containers a host runs follows its role. In
+`deploy/prod/docker-compose.yml`, `services`, `proxy`, `dhcp` and `ui` take
+`x-primary-service` (profile `primary`); `dns` has no profile and runs in
+every role. The role stands in `COMPOSE_PROFILES` of the `.env`
+(`set_compose_profiles` in `setup.sh`), and every compose run of
+`setup.sh` passes it again (`stack_compose` with `compose_profiles_for`),
+so an `.env` from before the profiles still starts all five containers on a
+primary.
+
 The program list of each image is the SOT field `processes`. Each row is
 `[runlevel:]name=command,arg,...`. The Dockerfile turns every row into an
 OpenRC script with `supervise-daemon`, so a crashed program restarts by

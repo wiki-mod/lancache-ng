@@ -1049,13 +1049,22 @@ validate_ui_session_ttl_seconds() {
 # Why: compose picks a role's services; retired ones go
 # From: Issue #1683 | PR #1912
 set_compose_profiles() {
-    local stack_dir="$1" env_file="$2" existing profile result trimmed primary secondary
-    local -a profiles
+    local stack_dir="$1" env_file="$2" existing result
     if (( $# > 2 )); then
         existing="$3"
     else
         existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
     fi
+    result=$(compose_profiles_for "$stack_dir" "$existing") || exit $?
+    set_env_key COMPOSE_PROFILES "$result" "$env_file"
+}
+
+# What: the role of a dir, then its own profiles, as text
+# Why: the .env and every compose run name the same set
+# From: Issue #1683 | PR #2020
+compose_profiles_for() {
+    local stack_dir="$1" existing="$2" profile result trimmed primary secondary
+    local -a profiles
     # What: role names from the SOT; the .env tells which
     # Why: install_dir_is owns the role of a dir
     # From: Issue #1683 | PR #2017
@@ -1076,8 +1085,7 @@ set_compose_profiles() {
             *) result+=",$trimmed" ;;
         esac
     done
-
-    set_env_key COMPOSE_PROFILES "$result" "$env_file"
+    printf '%s\n' "$result"
 }
 
 # What: yes/no prompt; y, yes, n or no, any case
@@ -2558,7 +2566,7 @@ docker_volume_exists() {
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
 stack_compose() {
-    local install_dir="$1" env_file="$2" rows state override
+    local install_dir="$1" env_file="$2" rows state override existing local_profiles profiles
     local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=()
     shift 2
     # What: the base file plus the first operator override
@@ -2578,7 +2586,16 @@ stack_compose() {
     # From: Issue #1683 | PR #2017
     env_args=(--env-file "$env_file")
     [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
-    env "${sot_env[@]}" docker compose "${env_args[@]}" "${files[@]}" "$@"
+    # What: the role profile goes with every compose run
+    # Why: an .env from before the profiles names no role
+    # From: Issue #1683 | PR #2020
+    existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+    if [[ -f "$env_file.local" ]]; then
+        local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+        [[ -z "$local_profiles" ]] || existing="$local_profiles"
+    fi
+    profiles=$(compose_profiles_for "$install_dir" "$existing") || exit $?
+    env "${sot_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
 }
 
 # What: fills an array with the services of a stack

@@ -30,6 +30,13 @@ x-service: &service
   restart: always
   logging: *logging
 
+# What: a service of the primary role only.
+# Why: COMPOSE_PROFILES=secondary starts only dns.
+# From: Issue #1683 | PR #2020
+x-primary-service: &primary-service
+  <<: *service
+  profiles: [primary]
+
 # What: operator values; one map per set of consumers.
 # Why: a key two services read has one line to change.
 # From: Issue #1683 | PR #1912
@@ -102,7 +109,7 @@ services:
   # Why: one container for every stack-wide support task.
   # From: Issue #1683
   services:
-    <<: *service
+    <<: *primary-service
     # What: the watchdog wrote its alarm file lately.
     # Why: a hung watchdog shows up as unhealthy.
     # From: Issue #1683 | PR #1980
@@ -205,7 +212,7 @@ services:
   # Why: the passthrough port relays SNI; 443 intercepts.
   # From: Issue #1683 | PR #1912
   proxy:
-    <<: *service
+    <<: *primary-service
     # What: /run as tmpfs for OpenRC.
     # Why: OpenRC mounts /run itself; Docker denies it.
     # From: Issue #1683
@@ -300,7 +307,7 @@ services:
   # Why: DHCP needs the host network for broadcasts.
   # From: Issue #1683
   dhcp:
-    <<: *service
+    <<: *primary-service
     # What: a stop by the UI survives a Docker restart.
     # Why: DHCP_MODE off keeps the container stopped.
     # From: Issue #1683 | PR #1980
@@ -344,7 +351,7 @@ services:
   # Why: the watchdog is the one control owner.
   # From: Issue #1683
   ui:
-    <<: *service
+    <<: *primary-service
     # What: /run as tmpfs for OpenRC.
     # Why: OpenRC mounts /run itself; Docker denies it.
     # From: Issue #1683
