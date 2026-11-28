@@ -5336,6 +5336,16 @@ mod dns {
     // From: Issue #1683 | PR #2020
     async fn follow() -> Result<(), String> {
         let mut done = Done::default();
+        // What: a secondary serves REST for the primary.
+        // Why: the primary's watchdog heals it over TCP.
+        // From: Issue #1683 | PR #2020
+        if Role::from_settings(&Settings::from_process()?)? == Role::Secondary {
+            tokio::spawn(async {
+                if let Err(e) = serve_rest().await {
+                    eprintln!("lancache-dns: rest: {e}");
+                }
+            });
+        }
         loop {
             let s = Settings::from_process()?;
             let wait = Duration::from_secs(s.uint("DNS_FOLLOW_SECONDS")?);
@@ -5346,6 +5356,134 @@ mod dns {
             }
             tokio::time::sleep(wait).await;
         }
+    }
+
+    // What: REST of lancache-dns on a secondary, on TCP.
+    // Why: health and program actions for the primary.
+    // From: Issue #1683 | PR #2020
+    async fn serve_rest() -> Result<(), String> {
+        use axum::routing::{get, post};
+        let s = Settings::from_process()?;
+        let router = axum::Router::new()
+            .route(&s.text("DNS_ROUTE_HEALTH")?, get(rest_health))
+            .route(&s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?, get(rest_programs))
+            .route(&s.text("UI_ROUTE_SERVICE_ACTION")?, post(rest_program));
+        let listen =
+            crate::shared::dns::host_port(&s.text("ANY_BIND_IP")?, s.uint("DNS_REST_PORT")?);
+        let sock = tokio::net::TcpListener::bind(&listen)
+            .await
+            .map_err(|e| format!("{listen}: {e}"))?;
+        axum::serve(
+            sock,
+            router.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+        .map_err(|e| e.to_string())
+    }
+
+    // What: the peer key and an allowed source address.
+    // Why: same key and nets as the PowerDNS API.
+    // From: Issue #1683 | PR #2020
+    fn rest_guard(
+        peer: SocketAddr,
+        headers: &axum::http::HeaderMap,
+    ) -> Result<Settings, crate::watchdog::Refused> {
+        use axum::http::StatusCode;
+        let s = Settings::from_process().map_err(crate::watchdog::gateway)?;
+        let key = secret::get(&s, "PDNS_API_KEY").map_err(crate::watchdog::gateway)?;
+        let given = headers
+            .get(pdns::KEY_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default();
+        if !secret::equal(given, &key) {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                Fault::from("wrong key".to_string()),
+            ));
+        }
+        let ip = peer.ip().to_string();
+        let nets = s
+            .list("PDNS_API_ALLOW_FROM")
+            .map_err(crate::watchdog::gateway)?;
+        if !nets.iter().any(|n| crate::shared::dns::net_holds(n, &ip)) {
+            return Err((
+                StatusCode::FORBIDDEN,
+                Fault::from(format!("{ip} not allowed")),
+            ));
+        }
+        Ok(s)
+    }
+
+    // What: GET DNS_ROUTE_HEALTH: the dns healthcheck.
+    // Why: the primary sees what Docker sees here.
+    // From: Issue #1683 | PR #2020
+    async fn rest_health(
+        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+        headers: axum::http::HeaderMap,
+    ) -> axum::response::Response {
+        crate::watchdog::answer(
+            async {
+                use axum::response::IntoResponse;
+                let s = rest_guard(peer, &headers)?;
+                healthcheck(&s)
+                    .await
+                    .map_err(|e| (axum::http::StatusCode::SERVICE_UNAVAILABLE, Fault::from(e)))?;
+                Ok(axum::Json(json!({"health": "ok"})).into_response())
+            }
+            .await,
+        )
+    }
+
+    // What: GET UI_ROUTE_WATCHDOG_PROGRAMS here.
+    // Why: the programs the primary may restart.
+    // From: Issue #1683 | PR #2020
+    async fn rest_programs(
+        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+        headers: axum::http::HeaderMap,
+    ) -> axum::response::Response {
+        crate::watchdog::answer(
+            async {
+                use axum::response::IntoResponse;
+                let s = rest_guard(peer, &headers)?;
+                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::gateway)?;
+                let r = crate::watchdog::Runner::Local { limit };
+                let list = crate::watchdog::programs_of(&s, &r)
+                    .await
+                    .map_err(crate::watchdog::gateway)?;
+                Ok(axum::Json(json!({"programs": list})).into_response())
+            }
+            .await,
+        )
+    }
+
+    // What: POST UI_ROUTE_SERVICE_ACTION here.
+    // Why: same rules as the watchdog, run locally.
+    // From: Issue #1683 | PR #2020
+    async fn rest_program(
+        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+        headers: axum::http::HeaderMap,
+        axum::extract::Path((service, program, action)): axum::extract::Path<(
+            String,
+            String,
+            String,
+        )>,
+    ) -> axum::response::Response {
+        crate::watchdog::answer(
+            async {
+                use axum::http::StatusCode;
+                use axum::response::IntoResponse;
+                let s = rest_guard(peer, &headers)?;
+                if service != s.text("DNS_SERVICE").map_err(crate::watchdog::gateway)? {
+                    let no = Fault::from(format!("{service}: not here"));
+                    return Err((StatusCode::NOT_FOUND, no));
+                }
+                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::gateway)?;
+                let r = crate::watchdog::Runner::Local { limit };
+                crate::watchdog::program_act(&s, &r, &program, &action).await?;
+                Ok(StatusCode::NO_CONTENT.into_response())
+            }
+            .await,
+        )
     }
 
     // What: save a change, then drop zones it left behind.
@@ -8382,7 +8520,7 @@ mod shared {
         // What: auth header name of the PowerDNS API.
         // Why: fixed by PowerDNS.
         // From: Issue #1683 | PR #1980
-        const KEY_HEADER: &str = "X-API-Key";
+        pub const KEY_HEADER: &str = "X-API-Key";
 
         // What: the zone fields the sync check reads.
         // Why: serial against notified serial shows lag.
@@ -12367,6 +12505,35 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 url,
                 &key,
             ))
+        }
+
+        // What: one call to a peer lancache-dns REST.
+        // Why: the watchdog heals a secondary over TCP.
+        // From: Issue #1683 | PR #2020
+        pub async fn rest(
+            s: &Settings,
+            address: &str,
+            method: reqwest::Method,
+            route: &str,
+        ) -> Result<serde_json::Value, String> {
+            let host = crate::shared::dns::host_port(address, s.uint("DNS_REST_PORT")?);
+            let url = format!("http://{host}{route}");
+            let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
+            let answer = crate::shared::http::client(s)?
+                .request(method, &url)
+                .header(crate::shared::pdns::KEY_HEADER, key)
+                .send()
+                .await
+                .map_err(|e| crate::shared::http::failed(&url, &e))?;
+            let status = answer.status();
+            let body = answer
+                .text()
+                .await
+                .map_err(|e| crate::shared::http::failed(&url, &e))?;
+            if !status.is_success() {
+                return Err(format!("{url}: {status}: {}", body.trim()));
+            }
+            Ok(serde_json::from_str(&body).unwrap_or(serde_json::Value::Null))
         }
 
         // What: pdns API of one peer by its address.
@@ -21169,7 +21336,6 @@ mod watchdog {
         let api = docker::client(s)?;
         let limit = docker::timeout(s)?;
         let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
-        let after = s.uint("RESTART_AFTER")?;
         for member in docker::members(&api, s).await? {
             // What: an inspect error stops this round.
             // Why: no restart on a state that was not read.
@@ -21208,45 +21374,71 @@ mod watchdog {
                 f.warn(service, word);
                 continue;
             }
-            let count = m.streak.entry(name.to_string()).or_default();
-            *count += 1;
-            if *count < after {
-                f.warn(
-                    service,
-                    Fault::key(
-                        "alarm_check_streak",
-                        [
-                            ("state", word.to_string()),
-                            ("count", count.to_string()),
-                            ("after", after.to_string()),
-                        ],
-                    ),
-                );
+            if !restart_due(s, f, m, service, name, &word)? {
                 continue;
             }
-            *count = 0;
-            if !m.restart_allowed(s, name)? {
-                f.crit(
-                    service,
-                    Fault::key("alarm_restart_limit", [("state", word.to_string())]),
-                );
-                continue;
-            }
-            match api.act(name, docker::Action::Restart, grace, limit).await {
-                Ok(()) => f.warn(
-                    service,
-                    Fault::key("alarm_restarted", [("state", word.to_string())]),
-                ),
-                Err(e) => f.crit(
-                    service,
-                    Fault::key(
-                        "alarm_restart_failed",
-                        [("state", word.to_string()), ("error", e.to_string())],
-                    ),
-                ),
-            }
+            let done = api.act(name, docker::Action::Restart, grace, limit).await;
+            restarted(f, service, &word, done.map_err(|e| e.to_string()));
         }
         heal_state(s, f, m)
+    }
+
+    // What: count a miss; true once a restart is due.
+    // Why: containers and secondaries heal alike.
+    // From: Issue #1683 | PR #2020
+    fn restart_due(
+        s: &Settings,
+        f: &mut Findings,
+        m: &mut Memory,
+        source: &str,
+        key: &str,
+        word: &str,
+    ) -> Result<bool, String> {
+        let after = s.uint("RESTART_AFTER")?;
+        let count = m.streak.entry(key.to_string()).or_default();
+        *count += 1;
+        if *count < after {
+            f.warn(
+                source,
+                Fault::key(
+                    "alarm_check_streak",
+                    [
+                        ("state", word.to_string()),
+                        ("count", count.to_string()),
+                        ("after", after.to_string()),
+                    ],
+                ),
+            );
+            return Ok(false);
+        }
+        *count = 0;
+        if !m.restart_allowed(s, key)? {
+            f.crit(
+                source,
+                Fault::key("alarm_restart_limit", [("state", word.to_string())]),
+            );
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    // What: the alarm of one restart and its outcome.
+    // Why: a restart is always reported, done or failed.
+    // From: Issue #1683 | PR #2020
+    fn restarted(f: &mut Findings, source: &str, word: &str, done: Result<(), String>) {
+        match done {
+            Ok(()) => f.warn(
+                source,
+                Fault::key("alarm_restarted", [("state", word.to_string())]),
+            ),
+            Err(e) => f.crit(
+                source,
+                Fault::key(
+                    "alarm_restart_failed",
+                    [("state", word.to_string()), ("error", e)],
+                ),
+            ),
+        }
     }
 
     // What: miss streak and recent restarts per row.
@@ -21645,6 +21837,9 @@ mod watchdog {
         heal: bool,
     ) -> Result<(), String> {
         let now = clock::unix_secs();
+        for (name, address) in crate::shared::peer::secondaries(s)? {
+            heal_peer(s, f, m, &name, &address, heal).await?;
+        }
         if !heal {
             let reports = crate::dns::watch_round(s, &mut BTreeMap::new(), false).await?;
             peer_alarms(&reports, f);
@@ -21661,6 +21856,64 @@ mod watchdog {
             m.peers = round?;
         }
         peer_alarms(&m.peers, f);
+        Ok(())
+    }
+
+    // What: health of one secondary's dns; heal restarts.
+    // Why: no Docker there; its programs restart instead.
+    // From: Issue #1683 | PR #2020
+    async fn heal_peer(
+        s: &Settings,
+        f: &mut Findings,
+        m: &mut Memory,
+        name: &str,
+        address: &str,
+        heal: bool,
+    ) -> Result<(), String> {
+        use crate::shared::peer;
+        let key = format!("secondary:{name}");
+        let health = s.text("DNS_ROUTE_HEALTH")?;
+        let word = match peer::rest(s, address, reqwest::Method::GET, &health).await {
+            Ok(_) => {
+                m.streak.remove(&key);
+                return Ok(());
+            }
+            Err(e) => e,
+        };
+        // What: a check on demand never restarts.
+        // Why: the streak lives only in the loop.
+        // From: Issue #1683 | PR #2020
+        if !heal {
+            f.warn(name, word);
+            return Ok(());
+        }
+        if restart_due(s, f, m, name, &key, &word)? {
+            let done = restart_peer(s, address).await;
+            restarted(f, name, &word, done);
+        }
+        Ok(())
+    }
+
+    // What: restart every program the secondary offers.
+    // Why: like a container restart, without Docker.
+    // From: Issue #1683 | PR #2020
+    async fn restart_peer(s: &Settings, address: &str) -> Result<(), String> {
+        use crate::shared::peer;
+        let list = s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?;
+        let answer = peer::rest(s, address, reqwest::Method::GET, &list).await?;
+        let (service, action) = (s.text("DNS_SERVICE")?, s.text("UI_ROUTE_SERVICE_ACTION")?);
+        for program in answer["programs"].as_array().into_iter().flatten() {
+            let program = program.as_str().unwrap_or_default().to_string();
+            let route = crate::shared::fill(
+                action.clone(),
+                &[
+                    ("container", service.clone()),
+                    ("program", program),
+                    ("action", "restart".to_string()),
+                ],
+            );
+            peer::rest(s, address, reqwest::Method::POST, &route).await?;
+        }
         Ok(())
     }
 
@@ -21832,12 +22085,12 @@ mod watchdog {
     // What: a refused REST call: status and failure.
     // Why: every handler answers errors one way.
     // From: Issue #1683 | PR #2020
-    type Refused = (axum::http::StatusCode, Fault);
+    pub(crate) type Refused = (axum::http::StatusCode, Fault);
 
     // What: a REST answer, or the error as JSON.
     // Why: {"error","key","vals"}; the ui translates.
     // From: Issue #1683 | PR #2020
-    fn answer(r: Result<axum::response::Response, Refused>) -> axum::response::Response {
+    pub(crate) fn answer(r: Result<axum::response::Response, Refused>) -> axum::response::Response {
         use axum::response::IntoResponse;
         match r {
             Ok(done) => done,
@@ -21860,7 +22113,7 @@ mod watchdog {
     // What: a failure of a far end as a 502 refusal.
     // Why: Docker, chronyc and syslog-ng answer so.
     // From: Issue #1683 | PR #2020
-    fn gateway(e: impl ToString) -> Refused {
+    pub(crate) fn gateway(e: impl ToString) -> Refused {
         (
             axum::http::StatusCode::BAD_GATEWAY,
             Fault::from(e.to_string()),
@@ -21905,25 +22158,64 @@ mod watchdog {
     // Why: it never restarts itself; it would not answer.
     // From: Issue #1683 | PR #2020
     fn own_program() -> String {
-        let arg = std::env::args().next().unwrap_or_default();
-        Path::new(&arg)
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default()
+        let (role, _) = crate::invoked(std::env::args());
+        format!("lancache-{role}")
     }
 
-    // What: the OpenRC services of one container.
-    // Why: openrc-setup adds each SOT process so.
+    // What: where a program command runs.
+    // Why: Docker exec here; a secondary runs it itself.
     // From: Issue #1683 | PR #2020
-    async fn programs_in(
-        api: &docker::Api,
-        s: &Settings,
-        name: &str,
-    ) -> Result<Vec<String>, String> {
+    pub(crate) enum Runner<'a> {
+        Docker {
+            api: &'a docker::Api,
+            name: String,
+            limit: Duration,
+        },
+        Local {
+            limit: Duration,
+        },
+    }
+
+    impl Runner<'_> {
+        // What: exit code and output of one command.
+        // Why: status reads the code; list reads the text.
+        // From: Issue #1683 | PR #2020
+        async fn exec(&self, cmd: &[&str]) -> Result<(i64, String), String> {
+            match self {
+                Runner::Docker { api, name, limit } => {
+                    api.exec(name, cmd, *limit).await.map_err(|e| e.to_string())
+                }
+                Runner::Local { limit } => {
+                    let (program, args) = cmd.split_first().ok_or("empty command")?;
+                    let run = tokio::process::Command::new(program).args(args).output();
+                    let out = tokio::time::timeout(*limit, run)
+                        .await
+                        .map_err(|_| format!("{program}: no answer in {limit:?}"))?
+                        .map_err(|e| format!("{program}: {e}"))?;
+                    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+                    text.push_str(&String::from_utf8_lossy(&out.stderr));
+                    Ok((i64::from(out.status.code().unwrap_or(-1)), text))
+                }
+            }
+        }
+
+        // What: output of a command that must succeed.
+        // Why: a failed list or action names its exit code.
+        // From: Issue #1683 | PR #2020
+        async fn run(&self, cmd: &[&str]) -> Result<String, String> {
+            match self.exec(cmd).await? {
+                (0, out) => Ok(out),
+                (code, out) => Err(format!("{} exit {code}: {}", cmd.join(" "), out.trim())),
+            }
+        }
+    }
+
+    // What: the OpenRC services one runner offers.
+    // Why: own program left out; it never restarts itself.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn programs_of(s: &Settings, r: &Runner<'_>) -> Result<Vec<String>, String> {
         let list = s.text("SERVICE_LIST_PROGRAM")?;
-        let out = run_in(api, name, &[list.as_str(), "show"], docker::timeout(s)?)
-            .await
-            .map_err(|e| e.to_string())?;
+        let out = r.run(&[list.as_str(), "show"]).await?;
         let own = own_program();
         let names: std::collections::BTreeSet<String> = out
             .lines()
@@ -21932,6 +22224,44 @@ mod watchdog {
             .filter(|n| !n.is_empty() && *n != own)
             .collect();
         Ok(names.into_iter().collect())
+    }
+
+    // What: restart or reload one offered program.
+    // Why: only a running one; no restart starts kea.
+    // From: Issue #1683 | PR #1985
+    pub(crate) async fn program_act(
+        s: &Settings,
+        r: &Runner<'_>,
+        program: &str,
+        action: &str,
+    ) -> Result<(), Refused> {
+        use axum::http::StatusCode;
+        if action != "restart" && action != "reload" {
+            let no = Fault::key("err_action_restart_reload", []);
+            return Err((StatusCode::BAD_REQUEST, no));
+        }
+        if !programs_of(s, r)
+            .await
+            .map_err(gateway)?
+            .iter()
+            .any(|p| p == program)
+        {
+            let no = Fault::key("err_program_not_offered", []);
+            return Err((StatusCode::NOT_FOUND, no));
+        }
+        let control = s.text("SERVICE_CONTROL_PROGRAM").map_err(gateway)?;
+        let (code, _) = r
+            .exec(&[control.as_str(), program, "status"])
+            .await
+            .map_err(gateway)?;
+        if code != 0 {
+            let no = Fault::key("err_program_not_running", []);
+            return Err((StatusCode::CONFLICT, no));
+        }
+        r.run(&[control.as_str(), program, action])
+            .await
+            .map_err(gateway)?;
+        Ok(())
     }
 
     // What: GET UI_ROUTE_WATCHDOG_PROGRAMS.
@@ -21943,9 +22273,15 @@ mod watchdog {
                 use axum::response::IntoResponse;
                 let s = settings()?;
                 let api = docker::client(&s).map_err(gateway)?;
+                let limit = docker::timeout(&s).map_err(gateway)?;
                 let (mut programs, mut errors) = (Vec::new(), Vec::new());
                 for m in docker::members(&api, &s).await.map_err(gateway)? {
-                    match programs_in(&api, &s, &m.name).await {
+                    let r = Runner::Docker {
+                        api: &api,
+                        name: m.name.clone(),
+                        limit,
+                    };
+                    match programs_of(&s, &r).await {
                         Ok(list) => {
                             programs.extend(list.into_iter().map(|p| format!("{}:{p}", m.service)))
                         }
@@ -21973,36 +22309,18 @@ mod watchdog {
             async {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
-                if action != "restart" && action != "reload" {
-                    let no = Fault::key("err_action_restart_reload", []);
-                    return Err((StatusCode::BAD_REQUEST, no));
-                }
                 let s = settings()?;
                 let api = docker::client(&s).map_err(gateway)?;
                 let name = docker::container_name(&api, &s, &service)
                     .await
                     .map_err(|no| (StatusCode::NOT_FOUND, no))?;
-                if !programs_in(&api, &s, &name)
-                    .await
-                    .map_err(gateway)?
-                    .contains(&program)
-                {
-                    let no = Fault::key("err_program_not_offered", []);
-                    return Err((StatusCode::NOT_FOUND, no));
-                }
-                let control = s.text("SERVICE_CONTROL_PROGRAM").map_err(gateway)?;
                 let limit = docker::timeout(&s).map_err(gateway)?;
-                // What: only a running program is touched.
-                // Why: no restart starts kea for dnsmasq.
-                // From: Issue #1683 | PR #1985
-                let status = [control.as_str(), program.as_str(), "status"];
-                let (code, _) = api.exec(&name, &status, limit).await.map_err(gateway)?;
-                if code != 0 {
-                    let no = Fault::key("err_program_not_running", []);
-                    return Err((StatusCode::CONFLICT, no));
-                }
-                let cmd = [control.as_str(), program.as_str(), action.as_str()];
-                run_in(&api, &name, &cmd, limit).await.map_err(gateway)?;
+                let r = Runner::Docker {
+                    api: &api,
+                    name,
+                    limit,
+                };
+                program_act(&s, &r, &program, &action).await?;
                 Ok(StatusCode::NO_CONTENT.into_response())
             }
             .await,
@@ -22551,22 +22869,32 @@ mod watchdog {
     }
 }
 
-// What: lancache-<role> as program name picks the role.
-// Why: old callers run lancache-ui/-dns/... unchanged.
+// What: role and its arguments from the command line.
+// Why: lancache-<role> or "lancache-ng <role>"; one reader.
 // From: Issue #1683 | PR #2020
-#[tokio::main]
-async fn main() -> std::process::ExitCode {
-    let exe = std::env::args().next().unwrap_or_default();
+fn invoked(args: impl Iterator<Item = String>) -> (String, Vec<String>) {
+    let mut args = args;
+    let exe = args.next().unwrap_or_default();
     let exe = std::path::Path::new(&exe)
         .file_name()
         .and_then(|s| s.to_str())
-        .unwrap_or("");
-    let mut argv: Vec<String> = std::env::args().skip(1).collect();
+        .unwrap_or("")
+        .to_string();
+    let mut argv: Vec<String> = args.collect();
     let role: String = match exe.strip_prefix("lancache-") {
         Some(r) if r != "ng" => r.into(),
         _ if !argv.is_empty() => argv.remove(0),
         _ => String::new(),
     };
+    (role, argv)
+}
+
+// What: lancache-<role> as program name picks the role.
+// Why: old callers run lancache-ui/-dns/... unchanged.
+// From: Issue #1683 | PR #2020
+#[tokio::main]
+async fn main() -> std::process::ExitCode {
+    let (role, argv) = invoked(std::env::args());
     // What: "<name> help" prints that name's commands.
     // Why: each owner's own list; exit 0 on stdout.
     // From: Issue #1683 | PR #2020

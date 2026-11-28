@@ -317,10 +317,11 @@ services:
       # From: Issue #1683 | PR #1912
       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
-      # What: pdns API of a secondary for the primary.
-      # Why: the watchdog reads it; loopback on a primary.
+      # What: pdns API and dns REST of a secondary.
+      # Why: watchdog reads and heals; loopback on primary.
       # From: Issue #1683 | PR #2020
       - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
 
   # What: Kea or dnsmasq proxy/relay, one mode at a time.
   # Why: DHCP needs the host network for broadcasts.

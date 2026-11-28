@@ -253,6 +253,14 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
   while one fails): zone serials, a stale zone, a down secondary; in the loop it
   also makes a secondary follow the zone list, pulls a lag by AXFR and enters
   or takes out NS names through the ui routes; `watchdog check` only reads.
+  Every round it also asks each secondary's lancache-dns for its health
+  (`DNS_ROUTE_HEALTH` on `DNS_REST_PORT`, key `PDNS_API_KEY`, sources
+  `PDNS_API_ALLOW_FROM`; served only in the secondary role). A failing one
+  counts like a container (`RESTART_AFTER`, `WATCHDOG_RESTART_LIMIT`), then
+  every program it offers is restarted through `UI_ROUTE_SERVICE_ACTION` on
+  that port (`watchdog::program_act`, the same rules as for a local
+  container, run there by `Runner::Local`). If lancache-dns itself does not
+  answer, the watchdog only reports; Docker's restart policy stays.
 - `conntrack`: host conntrack entries against `CONNTRACK_MAX_FILE`; warns at
   `WATCHDOG_CONNTRACK_WARN_PCT` percent. It reads `nf_conntrack` under
   `HOST_NET_STAT_DIR` and does nothing when that file is absent.

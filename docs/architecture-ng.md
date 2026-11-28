@@ -204,6 +204,18 @@ for this. `setup.sh secondary` still deploys
 `deploy/secondary/docker-compose.yml` (Docker `local` driver) until the
 migration of finding F-172.
 
+The primary's watchdog is the one watcher of all secondaries
+(`watchdog::secondaries`, `dns::watch_round`). A secondary's lancache-dns
+serves a small REST on `DNS_REST_PORT` (published on its `LISTEN_IP`;
+loopback on a primary, where nothing listens): `DNS_ROUTE_HEALTH` runs the dns
+healthcheck, `UI_ROUTE_WATCHDOG_PROGRAMS` and `UI_ROUTE_SERVICE_ACTION` list
+and restart its OpenRC programs with the same rules as the watchdog uses for
+local containers. Access needs the peer key `PDNS_API_KEY` and a source in
+`PDNS_API_ALLOW_FROM`, as the PowerDNS API; no TLS (maintainer decision
+2026-11-28, TLS is on the roadmap). The watchdog asks for health every round
+and, after `RESTART_AFTER` misses, restarts the programs; Docker's restart
+policy still restarts a container that exits.
+
 **Logging matrix** (one row per Compose service in `deploy/prod/docker-compose.yml`; the `ci.bats` test `logging_matrix` checks it, off by default):
 
 | Service | Logging path | Store directory under `SYSLOG_NG_LOG_DIR` |
