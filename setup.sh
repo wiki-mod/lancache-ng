@@ -1045,7 +1045,7 @@ validate_ui_session_ttl_seconds() {
         || die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
 }
 
-# What: writes COMPOSE_PROFILES: role, then own profiles
+# What: writes the role and COMPOSE_PROFILES to the .env
 # Why: compose picks a role's services; retired ones go
 # From: Issue #1683 | PR #1912
 set_compose_profiles() {
@@ -1057,6 +1057,10 @@ set_compose_profiles() {
     fi
     result=$(compose_profiles_for "$stack_dir" "$existing") || exit $?
     set_env_key COMPOSE_PROFILES "$result" "$env_file"
+    # What: the role itself, as one stored value
+    # Why: install_dir_is reads it before path or LISTEN_IP
+    # From: Issue #1683 | PR #2020
+    set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "$env_file"
 }
 
 # What: the role of a dir, then its own profiles, as text
@@ -2509,13 +2513,19 @@ resolve_stack_dir_checked() {
 # Why: one owner of the roles and of how they exclude
 # From: Issue #1683 | PR #1858
 install_dir_is() {
-    local role="$1" dir="${2%/}" found=none
-    # What: deploy/prod is the primary, whatever .env says
+    local role="$1" dir="${2%/}" found=none stored secondary
+    # What: the role setup.sh stored in this .env, if any
+    # Why: one stored value; .env.local never sets it
+    # From: Issue #1683 | PR #2020
+    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    # What: deploy/prod is the primary unless stored else
     # Why: a hand-set LISTEN_IP must not change its role
     # From: Issue #1683 | PR #2017
     if [[ "$dir" = "$PROD_STACK_REL" || "$dir" = */"$PROD_STACK_REL" ]]; then
         found=prod
-    elif env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
+        [[ "$stored" != "$secondary" ]] || found=secondary
+    elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
         found=secondary
     elif [[ -f "$dir/docker-compose.yml" && -f "$PROD_COMPOSE" ]]; then
         found=quickstart

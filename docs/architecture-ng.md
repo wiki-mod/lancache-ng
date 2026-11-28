@@ -17,8 +17,10 @@ Dockerfiles and compose files name keys, never values.
 Which containers a host runs follows its role. In
 `deploy/prod/docker-compose.yml`, `services`, `proxy`, `dhcp` and `ui` take
 `x-primary-service` (profile `primary`); `dns` has no profile and runs in
-every role. The role stands in `COMPOSE_PROFILES` of the `.env`
-(`set_compose_profiles` in `setup.sh`), and every compose run of
+every role. The role is one stored value, `DNS_REPLICATION_ROLE` in the
+`.env` (written by `set_compose_profiles` in `setup.sh` with
+`COMPOSE_PROFILES`; the ui refuses to change it), and `install_dir_is` reads
+it before the old signs (path `deploy/prod`, `LISTEN_IP`). Every compose run of
 `setup.sh` passes it again (`stack_compose` with `compose_profiles_for`),
 so an `.env` from before the profiles still starts all five containers on a
 primary.
