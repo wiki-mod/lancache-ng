@@ -47,6 +47,10 @@ CI_TMPDIR="${CI_TMPDIR:-/var/tmp}"
 # Why: one owner for every digest shape check and match.
 # From: Issue #1683 | PR #1858
 CI_DIGEST_RE='sha256:[0-9a-f]{64}'
+# What: one @KEY@ token; the group is the KEY.
+# Why: fill and bake read one grammar, as lancache-ng.
+# From: Issue #1683 | PR #2020
+CI_AT_KEY_RE='@([A-Z][A-Z0-9_]*)@'
 
 # What: The system CA bundle path of an Alpine filesystem.
 # Why: runner, build root and built image share this path.
@@ -13556,7 +13560,7 @@ _ci_fill() {
         ci_log "[CI-ERROR-CORE-0156]" "text=\"$1\" reason=\"an @KEY@ value refers to itself\""
         return 2
     fi
-    while [[ "${text}" =~ @([A-Z][A-Z0-9_]*)@ ]]; do
+    while [[ "${text}" =~ ${CI_AT_KEY_RE} ]]; do
         key="${BASH_REMATCH[1]}"
         if [ -z "${_ci_fv[${key}]+x}" ]; then
             ci_log "[CI-ERROR-CORE-0155]" "key=\"${key}\" text=\"${text}\" reason=\"@KEY@ names no row\""
@@ -14300,7 +14304,7 @@ _ci_service_default_rows() {
             next=""
             while IFS= read -r row; do
                 v="${row#*=}"
-                while [[ "${v}" =~ @([A-Z][A-Z0-9_]*)@ ]]; do
+                while [[ "${v}" =~ ${CI_AT_KEY_RE} ]]; do
                     name="${BASH_REMATCH[1]}"
                     v="${v#*"@${name}@"}"
                     if [ -z "${bake_all[${name}]+x}" ]; then

@@ -3473,7 +3473,11 @@ mod config {
             let at = from + i;
             let after = &text[at + 1..];
             let len = after.bytes().take_while(key_char).count();
-            if len > 0 && after[len..].starts_with('@') {
+            // What: a KEY starts with a capital letter.
+            // Why: ci.sh CI_AT_KEY_RE reads one grammar.
+            // From: Issue #1683 | PR #2020
+            let lead = after.bytes().next().is_some_and(|b| b.is_ascii_uppercase());
+            if lead && len > 0 && after[len..].starts_with('@') {
                 return Some((at, &after[..len]));
             }
             from = at + 1;
