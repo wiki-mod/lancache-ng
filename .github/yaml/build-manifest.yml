@@ -83,7 +83,12 @@ services:
     # Why: chronyd idles at 0 and logs no ERROR line.
     # From: Issue #1683 | PR #2017
     process_pre:
-      - 'chronyd=x="${NTP_ENABLED:-1}"; f=@STACK_ENV_FILE@; v=""; for g in "$f" "$f.local"; do if [ -r "$g" ] && grep -q "^NTP_ENABLED=" "$g"; then v="$(sed -n "s/^NTP_ENABLED=//p" "$g")"; fi; done; if [ -n "$v" ]; then x="${v##*[[:space:]]}"; fi; if [ "$x" = 0 -o "$x" = false ]; then einfo "NTP_ENABLED=$x: chronyd off"; command=/bin/sleep; command_args=2147483647; return 0; fi; chown chrony:chrony @NTP_STATE_DIR@'
+      - 'chronyd=x="${NTP_ENABLED:-1}"; f=@STACK_ENV_FILE@; v=""; for g in "$f" "$f.local"; do if [ -r "$g" ] && grep -q "^NTP_ENABLED=" "$g"; then v="$(sed -n "s/^NTP_ENABLED=//p" "$g")"; fi; done; if [ -n "$v" ]; then x="${v##*[[:space:]]}"; fi; if [ "$x" = 0 -o "$x" = false ]; then einfo "NTP_ENABLED=$x: chronyd off"; command=/bin/sleep; command_args=2147483647; return 0; fi; chown chrony:chrony @NTP_STATE_DIR@; until [ -s @CHRONY_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      # What: syslog-ng, snmpd wait for the ui's config.
+      # Why: a start without it fails once and stays down.
+      # From: Issue #1683 | PR #2020
+      - 'syslog-ng=until [ -s @SYSLOG_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
     # What: accounts and dirs ci.sh image-setup creates.
     # Why: no RUN logic in the Dockerfile; @KEY@ = default.
     # From: Issue #1683 | PR #1912
@@ -128,8 +133,8 @@ services:
     # Why: the ui renders nginx.conf and snmpd.conf.
     # From: Issue #1683
     process_pre:
-      - 'nginx=until [ -s @NGINX_CONF_DIR@/nginx.conf ]; do sleep @PROXY_CONFIG_WAIT_SECONDS@; done'
-      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @PROXY_CONFIG_WAIT_SECONDS@; done'
+      - 'nginx=until [ -s @NGINX_CONF_DIR@/nginx.conf ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
     # What: the nginx account first, with the SOT ids.
     # Why: the package reuses it; old cache files stay ours.
     # From: Issue #1683 | PR #2017
@@ -181,13 +186,13 @@ services:
     # Why: a fresh stack has no config and no PowerDNS DB.
     # From: Issue #1683 | PR #1980
     process_pre:
-      - 'dns-recursor=until [ -s @RECURSOR_CONF_FILE@ ]; do sleep @DNS_CONFIG_WAIT_SECONDS@; done'
-      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @DNS_CONFIG_WAIT_SECONDS@; done'
+      - 'dns-recursor=until [ -s @RECURSOR_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
       # What: raise the soft open-files limit first.
       # Why: dnsdist needs more than the default 1024.
       # From: Issue #1683
-      - 'dnsdist=ulimit -n @DNSDIST_OPEN_FILES@ && until [ -s @DNSDIST_CONF_FILE@ ]; do sleep @DNS_CONFIG_WAIT_SECONDS@; done'
-      - 'pdns=until [ -s @PDNS_CONF_FILE@ ]; do sleep @DNS_CONFIG_WAIT_SECONDS@; done; [ -e @PDNS_DATABASE@ ] && return 0; sqlite3 @PDNS_DATABASE@ < @PDNS_SCHEMA_FILE@ && chown pdns:pdns @PDNS_DATABASE@ && return 0; rm -f @PDNS_DATABASE@; return 1'
+      - 'dnsdist=ulimit -n @DNSDIST_OPEN_FILES@ && until [ -s @DNSDIST_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'pdns=until [ -s @PDNS_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done; [ -e @PDNS_DATABASE@ ] && return 0; sqlite3 @PDNS_DATABASE@ < @PDNS_SCHEMA_FILE@ && chown pdns:pdns @PDNS_DATABASE@ && return 0; rm -f @PDNS_DATABASE@; return 1'
     setup:
       - dir=@PDNS_CONF_DIR@/auth
       - dir=@PDNS_DATA_DIR@:pdns
@@ -266,7 +271,7 @@ services:
       - 'if [ "$#" -gt 0 ] && [ ! -d "@OPENRC_RUNLEVEL_DIR@/$1" ]; then exec /usr/local/bin/lancache-ng ui "$@"; fi'
       - "rm -rf '@OPENRC_STATE_DIR@'"
     process_pre:
-      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @PROXY_CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
     # What: final-image apk packages of the ui.
     # Why: stats run rrdtool; certs openssl.
     # From: Issue #1683 | PR #1980
@@ -908,14 +913,10 @@ runtime:
     # From: Issue #1683 | PR #2020
     - UI_RESTART_POLL_INTERVAL_SECONDS=1
     - UI_RESTART_POLL_FIRST_DELAY_SECONDS=2
-    # What: proxy start wait gap until nginx.conf exists.
-    # Why: the ui renders it; nginx must not exit early.
-    # From: Issue #1683 | PR #1980
-    - PROXY_CONFIG_WAIT_SECONDS=1
-    # What: dns start_pre poll gap until config exists.
-    # Why: recursors read config once at start.
-    # From: Issue #1683 | PR #1980
-    - DNS_CONFIG_WAIT_SECONDS=1
+    # What: start_pre poll gap until a config file exists.
+    # Why: the ui renders it; a program reads it at start.
+    # From: Issue #1683 | PR #2020
+    - CONFIG_WAIT_SECONDS=1
     # What: samples the stats page charts keep per series.
     # Why: no release has read it.
     # From: Issue #1683 | PR #1912

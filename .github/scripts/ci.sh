@@ -7451,6 +7451,10 @@ ci_cmd_openrc_setup() {
         [[ "${row}" == *=* ]] || continue
         oset_pre["${row%%=*}"]="${row#*=}"
     done <<< "${pl//|/$'\n'}"
+    # What: each process starts after the one listed before.
+    # Why: SOT order is start order; lancache-dns first.
+    # From: Issue #1683 | PR #2020
+    local prev=""
     for row in ${LANCACHE_PROCESSES:-}; do
         level="${oset[OPENRC_DEFAULT_RUNLEVEL]}"
         if [[ "${row%%=*}" == *:* ]]; then level="${row%%:*}"; row="${row#*:}"; fi
@@ -7485,6 +7489,8 @@ ci_cmd_openrc_setup() {
             _ci_fill "${oset_pre[${name}]}" "${rows}" || return 2
             printf 'start_pre() { %s; }\n' "${REPLY}" >> "${idir}/${name}"
         fi
+        [ -z "${prev}" ] || printf 'depend() { after %s; }\n' "${prev}" >> "${idir}/${name}"
+        prev="${name}"
         chmod 0755 "${idir}/${name}"
         if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
             ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
