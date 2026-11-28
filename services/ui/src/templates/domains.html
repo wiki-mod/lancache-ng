@@ -81,10 +81,10 @@
             <td class="mono">{{ domain.display }}</td>
             <td>{% if domain.display is starting_with(pat=".") %}{{ t.all_subdomains }}{% else %}{{ t.exact_domain_only }}{% endif %}</td>
             <td>
-              <form action="{{ routes.dns_remove | safe }}" method="post">
+              <form action="{{ routes.dns_remove | safe }}" method="post" data-ask="{{ t.remove_x_q | replace(from="{x}", to=domain.display) }}">
                 {{ <csrf_field/> }}
                 <input type="hidden" name="domain" value="{{ domain.display }}">
-                <button type="submit" class="btn ghost" data-ask="{{ t.remove_x_q | replace(from="{x}", to=domain.display) }}" onclick="return confirm(this.dataset.ask)">{{ t.remove }}</button>
+                <button type="submit" class="btn ghost">{{ t.remove }}</button>
               </form>
             </td>
           </tr>
@@ -113,7 +113,7 @@
               <form action="{{ routes.dns_toggle | safe }}" method="post">
                 {{ <csrf_field/> }}
                 <input type="hidden" name="domain" value="{{ domain.display }}">
-                <label class="toggle"><input type="checkbox" name="enabled" value="1" {% if domain.enabled %}checked{% endif %} onchange="this.form.requestSubmit()"><span class="track"></span><span class="knob"></span></label>
+                <label class="toggle"><input type="checkbox" name="enabled" value="1" {% if domain.enabled %}checked{% endif %} data-autosubmit><span class="track"></span><span class="knob"></span></label>
               </form>
               {% endif %}
             </td>
@@ -154,10 +154,10 @@
                    Why: server refuses one with records
                    From: Issue #1683 #}
                 {% if domain.records | length == 0 %}
-                <form action="{{ routes.lan_domain_remove | safe }}" method="post">
+                <form action="{{ routes.lan_domain_remove | safe }}" method="post" data-ask="{{ t.remove_x_q | replace(from="{x}", to=domain.name) }}">
                   {{ <csrf_field/> }}
                   <input type="hidden" name="domain" value="{{ domain.name }}">
-                  <button type="submit" data-domain="{{ domain.name }}" onclick="return confirmRemoveDomain(this)" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
+                  <button type="submit" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
                 </form>
                 {% else %}
                 <span style="color:var(--mist-dim); font-size:12.5px;" title="{{ t.remove_blocked_hint }}">{{ t.remove_blocked }}</span>
@@ -252,13 +252,13 @@
                 <button type="submit" title="{{ ip }}" style="background:none; border:0; cursor:pointer; color:var(--mist); font-size:12.5px;">{{ t.ptr_add_missing }}</button>
               </form>
               {% endfor %}{% endif %}
-              <form action="{{ routes.lan_remove | safe }}" method="post">
+              <form action="{{ routes.lan_remove | safe }}" method="post" data-ask="{{ t.remove_x_q | replace(from="{x}", to=record.name ~ " (" ~ record.type ~ ")") }}">
                 {{ <csrf_field/> }}
                 <input type="hidden" name="zone" value="{{ domain.name }}">
                 <input type="hidden" name="name" value="{{ record.name }}">
                 <input type="hidden" name="record_type" value="{{ record.type }}">
                 <input type="hidden" name="content" value="{% for c in record.records %}{{ c.content }}{% if not loop.last %};{% endif %}{% endfor %}">
-                <button type="submit" data-record-name="{{ record.name }}" data-record-type="{{ record.type }}" onclick="return confirmRemoveRecord(this)" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
+                <button type="submit" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
               </form>
               </div>
             </td>
@@ -334,13 +334,13 @@
             <td class="mono">{{ ptr.ttl }}</td>
             <td class="mono">{{ ptr.hostname }}</td>
             <td>
-              <form action="{{ routes.ptr_remove | safe }}" method="post">
+              <form action="{{ routes.ptr_remove | safe }}" method="post" data-ask="{{ t.remove_x_q | replace(from="{x}", to="PTR " ~ ptr.ip ~ " → " ~ ptr.hostname) }}">
                 {{ <csrf_field/> }}
                 {# What: removal drops the PTR set of the IP
                    Why: the PTR rrset is keyed by IP
                    From: Issue #1683 | PR #1912 #}
                 <input type="hidden" name="ip" value="{{ ptr.ip }}">
-                <button type="submit" data-ptr-ip="{{ ptr.ip }}" data-ptr-host="{{ ptr.hostname }}" onclick="return confirmRemovePtr(this)" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
+                <button type="submit" style="background:none; border:0; cursor:pointer; color:var(--danger); font-size:12.5px;">{{ t.remove }}</button>
               </form>
             </td>
           </tr>
@@ -359,7 +359,7 @@
       <div class="section-title" style="margin-top:0;">{{ t.ptr_missing_title }}</div>
       <p class="section-sub">{{ t.ptr_missing_sub }}</p>
       {% if missing_ptrs %}
-      <button type="button" class="btn" onclick="addAllPtr(this)">{{ t.ptr_add_all }}</button>
+      <button type="button" class="btn" data-ptr-add-all>{{ t.ptr_add_all }}</button>
       {% endif %}
       <table style="margin-top:8px;">
         <thead><tr><th>{{ t.ip_address }}</th><th>{{ t.content }}</th><th></th></tr></thead>
@@ -397,7 +397,7 @@
             <div class="t-desc">{{ t.turn_this_on_if_devices_on }}</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" name="enabled" value="1" {% if aaaa_filter_enabled %}checked{% endif %} onchange="this.form.requestSubmit()">
+            <input type="checkbox" name="enabled" value="1" {% if aaaa_filter_enabled %}checked{% endif %} data-autosubmit>
             <span class="track"></span><span class="knob"></span>
           </label>
         </div>
@@ -413,7 +413,7 @@
             <div class="t-desc">{{ t.dns_query_log_desc }}</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" name="enabled" value="1" {% if query_log_enabled %}checked{% endif %} onchange="this.form.requestSubmit()">
+            <input type="checkbox" name="enabled" value="1" {% if query_log_enabled %}checked{% endif %} data-autosubmit>
             <span class="track"></span><span class="knob"></span>
           </label>
         </div>
@@ -453,7 +453,7 @@
             <div class="t-desc">{{ t.restarts_dns_for_a_few_seconds }} {% if ddns_unsigned_updates_allowed %}<b>{{ t.relaxed }}</b>{% else %}{{ t.tsig_required_default }}{% endif %}.</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" name="enabled" value="1" {% if ddns_unsigned_updates_allowed %}checked{% endif %} {% if not ddns_tsig_key_configured %}disabled{% endif %} onchange="this.form.requestSubmit()">
+            <input type="checkbox" name="enabled" value="1" {% if ddns_unsigned_updates_allowed %}checked{% endif %} {% if not ddns_tsig_key_configured %}disabled{% endif %} data-autosubmit>
             <span class="track"></span><span class="knob"></span>
           </label>
         </div>
@@ -464,7 +464,7 @@
           <div>
             <div class="t-label">{{ t.new_tsig_key }}</div>
             <div class="t-desc">{{ t.then_register_each_secondary_again_with }}</div>
-            <div class="copy-row cmd-row"><code id="tsig-rotate-cmd">./setup.sh secondary --rotate</code><button type="button" onclick="copyText('tsig-rotate-cmd', this)">{{ t.copy }}</button></div>
+            <div class="copy-row cmd-row"><code id="tsig-rotate-cmd">./setup.sh secondary --rotate</code><button type="button" data-copy="tsig-rotate-cmd">{{ t.copy }}</button></div>
             <div class="t-desc">{{ t.removing_a_secondary_does_this_by }}</div>
           </div>
           <button type="submit" class="btn">{{ t.renew_key }}</button>
@@ -507,10 +507,10 @@
                   </td>
                   <td class="py-2">
                     {# What: group.zone is a fixed zone
-                       Why: no JS escaping needed
+                       Why: Tera escapes it as an attribute
                        From: Issue #1683 | PR #1912 #}
                     <form method="POST" action="{{ routes.zone_rollback | safe }}" class="inline"
-                          data-ask="{{ t.zone_rollback_q | replace(from="{x}", to=group.zone) }}" onsubmit="return confirm(this.dataset.ask)">
+                          data-ask="{{ t.zone_rollback_q | replace(from="{x}", to=group.zone) }}">
                       {{ <csrf_field/> }}
                       <input type="hidden" name="zone" value="{{ group.zone }}">
                       <input type="hidden" name="snapshot_id" value="{{ snapshot.id }}">
@@ -562,7 +562,7 @@
               <div class="t-desc">{{ t.secondary_ns_switch_desc | replace(from="{every}", to=secondary_check_every) }}</div>
             </div>
             <label class="toggle">
-              <input type="checkbox" name="enabled" value="1" {% if secondary_ns_enabled %}checked{% endif %} onchange="this.form.requestSubmit()">
+              <input type="checkbox" name="enabled" value="1" {% if secondary_ns_enabled %}checked{% endif %} data-autosubmit>
               <span class="track"></span><span class="knob"></span>
             </label>
           </div>
@@ -575,7 +575,7 @@
               <div class="t-desc">{{ t.secondary_ns_auto_desc | replace(from="{after}", to=secondary_ns_after) | replace(from="{fails}", to=secondary_ns_fails ~ "") | replace(from="{recheck}", to=secondary_recheck_every) }}</div>
             </div>
             <label class="toggle">
-              <input type="checkbox" name="enabled" value="1" {% if secondary_ns_auto %}checked{% endif %} onchange="this.form.requestSubmit()">
+              <input type="checkbox" name="enabled" value="1" {% if secondary_ns_auto %}checked{% endif %} data-autosubmit>
               <span class="track"></span><span class="knob"></span>
             </label>
           </div>
@@ -593,16 +593,16 @@
             {% if secondary_ns_enabled %}
             {% if secondary.ns == "in" %}
             <span class="tag">{{ t.ns_entered }}</span>
-            <a href="#" onclick="secondaryNs('{{ routes.secondary_ns_remove | safe }}', '{{ secondary.name }}'); return false;">{{ t.ns_remove }}</a>
+            <a href="#" data-secondary-act="ns-remove" data-secondary-name="{{ secondary.name }}">{{ t.ns_remove }}</a>
             {% else %}
             <span class="tag off">{% if secondary.ns == "off" %}{{ t.ns_taken_out }}{% else %}{{ t.ns_not_entered }}{% endif %}</span>
-            <a href="#" onclick="secondaryNs('{{ routes.secondary_ns_add | safe }}', '{{ secondary.name }}'); return false;">{{ t.ns_add }}</a>
+            <a href="#" data-secondary-act="ns-add" data-secondary-name="{{ secondary.name }}">{{ t.ns_add }}</a>
             {% endif %}
             {% endif %}
-            <a href="#" onclick="checkSecondaryHealth('{{ secondary.name }}'); return false;">{{ t.check }}</a>
-            <a href="#" onclick="editSecondaryAddress('{{ secondary.name }}', '{{ secondary.address | default(value='') }}'); return false;">{{ t.edit_address }}</a>
-            <a href="#" onclick="rotateToken('{{ secondary.name }}'); return false;" style="color:var(--mist);">{{ t.rotate_token }}</a>
-            <a href="#" style="color:var(--danger);" onclick="removeSecondary('{{ secondary.name }}'); return false;">{{ t.disconnect }}</a>
+            <a href="#" data-secondary-act="check" data-secondary-name="{{ secondary.name }}">{{ t.check }}</a>
+            <a href="#" data-secondary-act="address" data-secondary-name="{{ secondary.name }}" data-secondary-address="{{ secondary.address | default(value='') }}">{{ t.edit_address }}</a>
+            <a href="#" data-secondary-act="rotate" data-secondary-name="{{ secondary.name }}" style="color:var(--mist);">{{ t.rotate_token }}</a>
+            <a href="#" style="color:var(--danger);" data-secondary-act="remove" data-secondary-name="{{ secondary.name }}">{{ t.disconnect }}</a>
           </div>
         </div>
         {% endfor %}
@@ -632,7 +632,7 @@
   --ip-http {{ primary_ip }}{% if primary_ip_https %}<span id="secondary-https-out" hidden> \
   --ip-https {{ primary_ip_https }} \
   --listen-ip-https <span id="secondary-https-ip-out">IP</span></span>{% endif %}</code>
-          <button type="button" onclick="copyText('install-cmd', this)">{{ t.copy }}</button>
+          <button type="button" data-copy="install-cmd">{{ t.copy }}</button>
         </div>
         <p class="field-hint">{{ t.if_port_53_on_that_box }} <code>--listen-ip</code>{{ t.the_installer_shows_the_conflict_instead }}</p>
       </div>
@@ -793,27 +793,6 @@
     }
   })();
 
-  // What: confirm() with record name and type
-  // Why: values come from data-*, not inline JS strings
-  // From: Issue #1683 | PR #1912
-  function confirmRemoveRecord(btn) {
-    return confirm(LC_T.remove_x_q.replace('{x}', btn.dataset.recordName + ' (' + btn.dataset.recordType + ')'));
-  }
-
-  // What: confirm() with the LAN domain name
-  // Why: values come from data-*, not inline JS strings
-  // From: Issue #1683
-  function confirmRemoveDomain(btn) {
-    return confirm(LC_T.remove_x_q.replace('{x}', btn.dataset.domain));
-  }
-
-  // What: confirm() with PTR IP and hostname
-  // Why: values come from data-*, not inline JS strings
-  // From: Issue #1683 | PR #1912
-  function confirmRemovePtr(btn) {
-    return confirm(LC_T.remove_x_q.replace('{x}', 'PTR ' + btn.dataset.ptrIp + ' → ' + btn.dataset.ptrHost));
-  }
-
   // What: send each missing-PTR form, then reload
   // Why: the same route adds one; errors stay shown
   // From: Issue #1683 | PR #2019
@@ -832,6 +811,12 @@
     }
     location.reload();
   }
+
+  // What: the Add all button sends every missing PTR
+  // Why: the button exists only while a PTR is missing
+  // From: Issue #1683
+  const ptrAddAll = document.querySelector('[data-ptr-add-all]');
+  if (ptrAddAll) { ptrAddAll.addEventListener('click', () => addAllPtr(ptrAddAll)); }
 
   // What: TXT length check in UTF-8 bytes
   // Why: the Rust limit MAX_TXT_BYTES counts bytes
@@ -1049,6 +1034,24 @@
       alert(LC_T.js_error_x.replace('{x}', error.message));
     }
   }
+
+  // What: maps data-secondary-act to its action function
+  // Why: one binding serves the six link kinds of a row
+  // From: Issue #1683
+  const SECONDARY_ACTIONS = {
+    'ns-remove': (name) => secondaryNs('{{ routes.secondary_ns_remove | safe }}', name),
+    'ns-add': (name) => secondaryNs('{{ routes.secondary_ns_add | safe }}', name),
+    check: checkSecondaryHealth,
+    address: editSecondaryAddress,
+    rotate: rotateToken,
+    remove: removeSecondary,
+  };
+  document.querySelectorAll('[data-secondary-act]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      SECONDARY_ACTIONS[link.dataset.secondaryAct](link.dataset.secondaryName, link.dataset.secondaryAddress);
+    });
+  });
 
   // What: runs the health check of every row on page load
   // Why: first open of the tab; no probe per page load

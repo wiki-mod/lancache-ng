@@ -88,8 +88,8 @@
       <details style="margin-top:12px;">
         <summary class="field-hint" style="cursor:pointer;">{{ t.test_from_a_pc_in_the }}</summary>
         <p class="field-hint">{{ t.ntp_test_reply }}</p>
-        <div class="copy-row cmd-row"><span class="cmd-os">Windows</span><code id="ntp-test-win">w32tm /stripchart /computer:{{ v.IP_HTTP }} /samples:3 /dataonly</code><button type="button" onclick="copyText('ntp-test-win', this)">{{ t.copy }}</button></div>
-        <div class="copy-row cmd-row"><span class="cmd-os">Linux</span><code id="ntp-test-linux">ntpdate -q {{ v.IP_HTTP }}</code><button type="button" onclick="copyText('ntp-test-linux', this)">{{ t.copy }}</button></div>
+        <div class="copy-row cmd-row"><span class="cmd-os">Windows</span><code id="ntp-test-win">w32tm /stripchart /computer:{{ v.IP_HTTP }} /samples:3 /dataonly</code><button type="button" data-copy="ntp-test-win">{{ t.copy }}</button></div>
+        <div class="copy-row cmd-row"><span class="cmd-os">Linux</span><code id="ntp-test-linux">ntpdate -q {{ v.IP_HTTP }}</code><button type="button" data-copy="ntp-test-linux">{{ t.copy }}</button></div>
       </details>
       <button type="submit" class="btn" style="margin-top:14px; margin-bottom:6px;">{{ t.save }}</button>
     </form>

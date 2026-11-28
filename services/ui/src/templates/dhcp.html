@@ -236,7 +236,7 @@
         {# From: Issue #1683 | PR #1912 #}
         <ul id="check-client-details" class="text-xs text-slate-400 mt-1 ml-4 list-disc hidden"></ul>
       </div>
-      <button onclick="checkDhcpConflict()" class="btn btn-slate">
+      <button data-dhcp-check class="btn btn-slate">
         {{ t.check_again }}
       </button>
     </div>
@@ -294,7 +294,7 @@
   <div class="bg-slate-800 border border-slate-700 rounded-lg p-6">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-lg font-semibold text-white">{{ t.subnets }}</h2>
-      <button onclick="toggleAddSubnet()" class="btn btn-blue">
+      <button data-add-subnet class="btn btn-blue">
         {{ t.add_subnet }}
       </button>
     </div>
@@ -308,7 +308,7 @@
           <button type="submit" class="btn btn-blue">
             {{ t.add_2 }}
           </button>
-          <button type="button" onclick="toggleAddSubnet()" class="btn btn-slate">
+          <button type="button" data-add-subnet class="btn btn-slate">
             {{ t.cancel }}
           </button>
         </div>
@@ -330,11 +330,11 @@
           {% endif %}
         </div>
         <div class="flex gap-2">
-          <button onclick="toggleEditSubnet({{ subnet.id }})" class="btn btn-sm btn-slate">
+          <button data-edit-subnet="{{ subnet.id }}" class="btn btn-sm btn-slate">
             {{ t.edit }}
           </button>
           <form method="POST" action="{{ routes.subnet_remove | safe }}" class="inline"
-            data-ask="{{ t.delete_subnet_q | replace(from="{x}", to=subnet.subnet) }}" onsubmit="return confirm(this.dataset.ask)">
+            data-ask="{{ t.delete_subnet_q | replace(from="{x}", to=subnet.subnet) }}">
             {{ <csrf_field/> }}
             <input type="hidden" name="id" value="{{ subnet.id }}">
             <button type="submit" class="btn btn-sm btn-danger">
@@ -353,7 +353,7 @@
             <button type="submit" class="btn btn-blue">
               {{ t.save }}
             </button>
-            <button type="button" onclick="toggleEditSubnet({{ subnet.id }})" class="btn btn-slate">
+            <button type="button" data-edit-subnet="{{ subnet.id }}" class="btn btn-slate">
               {{ t.cancel }}
             </button>
           </div>
@@ -382,7 +382,7 @@
               <span class="text-slate-200">{{ option.data }}</span>
             </div>
             <form method="POST" action="{{ routes.subnet_option_remove | safe }}" class="inline"
-              data-ask="{{ t.remove_option_q | replace(from="{x}", to=option.code ~ "") | replace(from="{y}", to=subnet.subnet) }}" onsubmit="return confirm(this.dataset.ask)">
+              data-ask="{{ t.remove_option_q | replace(from="{x}", to=option.code ~ "") | replace(from="{y}", to=subnet.subnet) }}">
               {{ <csrf_field/> }}
               <input type="hidden" name="subnet_id" value="{{ subnet.id }}">
               <input type="hidden" name="code" value="{{ option.code }}">
@@ -495,7 +495,7 @@
             </td>
             <td class="py-2">
               <form method="POST" action="{{ routes.lease_release | safe }}" class="inline"
-                data-ask="{{ t.release_lease_q | replace(from="{x}", to=lease.ip) }}" onsubmit="return confirm(this.dataset.ask)">
+                data-ask="{{ t.release_lease_q | replace(from="{x}", to=lease.ip) }}">
                 {{ <csrf_field/> }}
                 <input type="hidden" name="ip" value="{{ lease.ip }}">
                 <button type="submit" class="btn btn-sm btn-warn">
@@ -542,7 +542,7 @@
             </td>
             <td class="py-2">
               <form method="POST" action="{{ routes.kea_rollback | safe }}" class="inline"
-                data-ask="{{ t.dhcp_rollback_q }}" onsubmit="return confirm(this.dataset.ask)">
+                data-ask="{{ t.dhcp_rollback_q }}">
                 {{ <csrf_field/> }}
                 <input type="hidden" name="snapshot_id" value="{{ snapshot.id }}">
                 <button type="submit" class="btn btn-sm btn-warn">
@@ -638,6 +638,14 @@ function toggleEditSubnet(id) {
   el.classList.toggle('hidden');
 }
 
+// What: wires the add and edit subnet buttons
+// Why: the edit button names its subnet in data-edit-subnet
+// From: Issue #1683
+document.querySelectorAll('[data-add-subnet]').forEach((b) => b.addEventListener('click', toggleAddSubnet));
+document.querySelectorAll('[data-edit-subnet]').forEach((b) => {
+  b.addEventListener('click', () => toggleEditSubnet(b.dataset.editSubnet));
+});
+
 </script>
 <script>
 // What: empties and hides one detail list of the DHCP check
@@ -707,6 +715,10 @@ function checkOnce() {
   checked = true;
   checkDhcpConflict();
 }
+// What: the Check again button runs the check
+// Why: the tab checks once, the button on each press
+// From: Issue #1683
+document.querySelector('[data-dhcp-check]').addEventListener('click', checkDhcpConflict);
 const preTab = document.querySelector('[data-dhcp-tab="precheck"]');
 if (preTab) { preTab.addEventListener('click', checkOnce); }
 if (first === 'precheck') { checkOnce(); }
