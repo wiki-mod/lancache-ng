@@ -2577,7 +2577,7 @@ docker_volume_exists() {
 # From: Issue #1683 | PR #1858
 stack_compose() {
     local install_dir="$1" env_file="$2" rows state override existing local_profiles profiles
-    local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=()
+    local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
     shift 2
     # What: the base file plus the first operator override
     # Why: any -f disables compose's own file discovery
@@ -2605,7 +2605,27 @@ stack_compose() {
         [[ -z "$local_profiles" ]] || existing="$local_profiles"
     fi
     profiles=$(compose_profiles_for "$install_dir" "$existing") || exit $?
-    env "${sot_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+    # What: ROLE_* values of a secondary for the prod file
+    # Why: a primary keeps them empty, its own values hold
+    # From: Issue #1683 | PR #2020
+    if install_dir_is secondary "$install_dir"; then
+        role_env_into role_env "$env_file"
+    fi
+    env "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+}
+
+# What: fills array $1 with the ROLE_* rows of a secondary
+# Why: values from its own .env; a primary sets none
+# From: Issue #1683 | PR #2020
+role_env_into() {
+    local -n _role_out="$1"
+    local env_file="$2" primary listen listen_https https_port
+    primary=$(get_env_var DNS_XFR_PRIMARY "$env_file") || exit $?
+    listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+    listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
+    _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+        "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw")
 }
 
 # What: fills an array with the services of a stack

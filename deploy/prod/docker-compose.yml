@@ -10,7 +10,10 @@ name: lancache-ng
 x-logging: &logging
   driver: syslog
   options:
-    syslog-address: "udp://${SOT_LOOPBACK_BIND_IP:?SOT_LOOPBACK_BIND_IP is required}:${SOT_LANCACHE_LOG_PORT:?SOT_LANCACHE_LOG_PORT is required}"
+    # What: a secondary logs to the primary syslog-ng.
+    # Why: one log store; setup.sh sets ROLE_* per role.
+    # From: Issue #1683 | PR #2020
+    syslog-address: "udp://${ROLE_LOG_HOST:-${SOT_LOOPBACK_BIND_IP:?SOT_LOOPBACK_BIND_IP is required}}:${SOT_LANCACHE_LOG_PORT:?SOT_LANCACHE_LOG_PORT is required}"
     syslog-format: rfc5424
     tag: "{{.Name}}"
 
@@ -143,6 +146,10 @@ services:
     # From: Issue #1683 | PR #1858
     ports:
       - "${SOT_LOOPBACK_BIND_IP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
+      # What: the log input on IP_HTTP for the secondaries.
+      # Why: their Docker sends here; one central log store.
+      # From: Issue #1683 | PR #2020
+      - "${IP_HTTP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
       - "${IP_HTTP}:${SOT_NTP_PORT}:${SOT_NTP_PORT}/udp"
     volumes:
       # What: rendered configs; the ui writes, owners read.
@@ -279,29 +286,42 @@ services:
       <<: [*env-stack, *env-dns-dhcp, *env-dns-dhcp-ui, *env-dns-ui]
       LOG_QUERIES: ${LOG_QUERIES:-}
       ROOT_ZONE_MIRROR: ${ROOT_ZONE_MIRROR:-}
+      # What: secondary keys; empty on a primary.
+      # Why: an empty value is unset; the SOT default holds.
+      # From: Issue #1683 | PR #2020
+      DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
+      DNS_XFR_PRIMARY: ${DNS_XFR_PRIMARY:-}
+      DNS_SECONDARY_ZONES: ${DNS_SECONDARY_ZONES:-}
+      DDNS_TSIG_NAME: ${DDNS_TSIG_NAME:-}
+      LISTEN_IP: ${ROLE_DNS_IP:-}
+      LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
     volumes:
       # What: rendered configs; the ui writes, owners read.
-      # Why: one owner per file; programs read SOT paths.
-      # From: Issue #1683 | PR #1980
-      - lancache-config:${SOT_CONFIG_DIR}:ro
+      # Why: on a secondary lancache-dns writes them.
+      # From: Issue #1683 | PR #2020
+      - lancache-config:${SOT_CONFIG_DIR}:${ROLE_CONFIG_MODE:-ro}
       - *mount-secrets
       - *mount-cdn-domains
       - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
       - &mount-pdns-filter ${PDNS_FILTER_STATE_DIR:?PDNS_FILTER_STATE_DIR is required}:${SOT_DNS_STATE_DIR}
       - dns-config-snapshots:${SOT_DNS_SNAPSHOT_MOUNT}
-    # What: DNS_PORT on IP_HTTP, DNS_HTTPS_PORT on IP_HTTPS.
-    # Why: HTTPS optional: no IP_HTTPS binds loopback.
+    # What: DNS on IP_HTTP, on a secondary on its own IP.
+    # Why: HTTPS optional: no HTTPS IP binds loopback.
     # From: Issue #1683 | PR #2020
     ports:
-      - "${IP_HTTP}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
-      - "${IP_HTTP}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
-      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_DNS_PORT}:${SOT_DNS_HTTPS_PORT}/udp"
-      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_DNS_PORT}:${SOT_DNS_HTTPS_PORT}/tcp"
+      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
       # What: PowerDNS AXFR listener on IP_HTTP, UDP+TCP.
       # Why: secondaries pull zones from this port.
       # From: Issue #1683 | PR #1912
-      - "${IP_HTTP}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
-      - "${IP_HTTP}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
+      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+      # What: pdns API of a secondary for the primary.
+      # Why: the watchdog reads it; loopback on a primary.
+      # From: Issue #1683 | PR #2020
+      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
 
   # What: Kea or dnsmasq proxy/relay, one mode at a time.
   # Why: DHCP needs the host network for broadcasts.
