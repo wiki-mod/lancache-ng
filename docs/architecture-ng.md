@@ -25,6 +25,15 @@ it before the old signs (path `deploy/prod`, `LISTEN_IP`). Every compose run of
 so an `.env` from before the profiles still starts all five containers on a
 primary.
 
+The data of `dns` lives apart per role: the keys in the SOT value
+`STATE_ROLE_KEYS` (`PDNS_DIR`, `PDNS_FILTER_STATE_DIR`) get their default
+below `LANCACHE_STATE_DIR` as `<subdir>/primary` or
+`<subdir>/secondary/<DNS_SECONDARY_NAME>` (`prod_state_dir_for_key`, the one
+owner of state defaults). An install from before this rule keeps its data in
+the flat `<subdir>` folder as long as that folder holds files and the role
+folder does not exist; nothing is moved. A path set in the `.env` wins.
+`setup.sh secondary` stores the name as `DNS_SECONDARY_NAME`.
+
 The program list of each image is the SOT field `processes`. Each row is
 `[runlevel:]name=command,arg,...`. The Dockerfile turns every row into an
 OpenRC script with `supervise-daemon`, so a crashed program restarts by

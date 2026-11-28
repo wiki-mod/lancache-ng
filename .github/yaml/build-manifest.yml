@@ -1375,6 +1375,10 @@ runtime:
     - STATE_SUBDIR_KEA=kea
     - STATE_SUBDIR_CACHE=cache
     - STATE_SUBDIR_CA=ca
+    # What: state keys kept apart per DNS role.
+    # Why: dns runs in both roles; data is never shared.
+    # From: Issue #1683 | PR #2020
+    - STATE_ROLE_KEYS=PDNS_DIR PDNS_FILTER_STATE_DIR
     # What: cachehamster poll gap, queues, service.
     # Why: cachehamster and the ui read them.
     # From: Issue #1683 | PR #2020

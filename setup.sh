@@ -2807,7 +2807,7 @@ quickstart_volume_dirs() {
 # Why: the one owner of the default; no env file = root only
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
-    local key="$1" env_file="$2" state="${3:-}" dir="" sub
+    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub entry=""
     [[ -z "$env_file" ]] || dir=$(get_env_var "$key" "$env_file") \
         || die "Cannot read $key from $env_file (exit $?)."
     if [[ -z "$dir" ]]; then
@@ -2816,8 +2816,40 @@ prod_state_dir_for_key() {
         [[ -n "$state" ]] || die "No LANCACHE_STATE_DIR for $key (env file: ${env_file:-none})."
         sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
         dir="$state/$sub"
+        role_sub=$(prod_state_role_sub "$key" "$env_file") || exit $?
+        # What: old data in the flat dir stays put.
+        # Why: a new default must not hide old zones.
+        # From: Issue #1683 | PR #2020
+        if [[ -n "$role_sub" && ! -d "$dir$role_sub" && -d "$dir" ]]; then
+            entry=$(dir_first_entry "$dir") || die "Cannot read $dir (exit $?)."
+        fi
+        [[ -n "$entry" ]] || dir="$dir$role_sub"
     fi
     printf '%s\n' "$dir"
+}
+
+# What: role part of a state dir: /primary, /secondary/name
+# Why: dns runs in both roles; their data never shares a dir
+# From: Issue #1683 | PR #2020
+prod_state_role_sub() {
+    local key="$1" env_file="$2" keys role="" primary secondary name=""
+    local -a role_keys=()
+    keys=$(prod_env_default STATE_ROLE_KEYS) || exit $?
+    read -ra role_keys <<< "$keys"
+    list_has "$key" "${role_keys[@]}" || return 0
+    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    [[ -z "$env_file" ]] || role=$(get_env_var DNS_REPLICATION_ROLE "$env_file") || exit $?
+    [[ -n "$role" ]] || role="$primary"
+    if [[ "$role" = "$primary" ]]; then
+        printf '/%s\n' "$role"
+        return 0
+    fi
+    [[ "$role" = "$secondary" ]] || die "DNS_REPLICATION_ROLE in $env_file is neither $primary nor $secondary: $role"
+    name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+    is_secondary_name "$name" \
+        || die "DNS_SECONDARY_NAME in $env_file is no valid secondary name ($(secondary_name_rule))."
+    printf '/%s/%s\n' "$role" "$name"
 }
 
 # What: copies a legacy ca.* set into the CA state dir
@@ -9914,6 +9946,7 @@ cmd_secondary() {
 
     write_file_atomically "${secondary_dir}/.env" <<EOF
 PRIMARY_URL=${primary}
+DNS_SECONDARY_NAME=${name}
 IP_HTTP=${ip_http}
 LISTEN_IP=${listen_ip}
 IP_HTTPS=${ip_https}
