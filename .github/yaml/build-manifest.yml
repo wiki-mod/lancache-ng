@@ -209,7 +209,7 @@ services:
   dhcp:
     context: services/dhcp
     labels: [dhcp, kea, dnsmasq]
-    description: "LanCache-NG dhcp: Kea DHCP with control agent and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
+    description: "LanCache-NG dhcp: Kea DHCP with control agent and DDNS, or dnsmasq proxy/relay."
     build_type: apk
     processes:
       - "off:"
