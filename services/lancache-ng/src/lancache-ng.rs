@@ -6038,6 +6038,10 @@ mod dns {
         let image = config::image();
         Ok(json!({
             "primary": primary,
+            // What: the primary's own HTTPS IP, else empty.
+            // Why: a secondary binds a second DNS IP to it.
+            // From: Issue #1683 | PR #2020
+            "primary_https": crate::shared::dns::https_ip(s)?.unwrap_or_default(),
             // What: the zones the primary serves.
             // Why: the secondary pulls each one by AXFR.
             // From: Issue #1683 | PR #2020
@@ -18600,6 +18604,11 @@ mod ui {
         pub(crate) name: String,
         #[serde(default)]
         pub(crate) address: Option<String>,
+        // What: true reads the kit and registers nothing.
+        // Why: setup.sh asks all before any change.
+        // From: Issue #1683 | PR #2020
+        #[serde(default)]
+        pub(crate) preview: bool,
     }
 
     // What: register a secondary (public route).
@@ -18614,6 +18623,9 @@ mod ui {
         let token = registration_token(&s).map_err(|e| Fail(StatusCode::SERVICE_UNAVAILABLE, e))?;
         if !secret::equal(&r.token, &token) {
             return Err(Fail(StatusCode::UNAUTHORIZED, "wrong token".into()));
+        }
+        if r.preview {
+            return Ok(axum::Json(peer_kit(&s)?).into_response());
         }
         let mut list = crate::shared::peer::secondaries(&s)?;
         // What: sent address, else stored, else peer IP.

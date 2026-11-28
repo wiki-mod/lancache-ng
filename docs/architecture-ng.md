@@ -190,7 +190,11 @@ has no log file of its own inside the container.
 Its `IP_HTTP` is the primary's `IP_HTTP`: the registration sends it
 (`peer_kit` field `primary`) and `setup.sh secondary` writes it; zone
 transfer, NOTIFY, the PowerDNS API and the log target all read this one value
-(`shared::peer::primary_ip`). Under `deploy/prod/docker-compose.yml` with the
+(`shared::peer::primary_ip`). Its `IP_HTTPS` is likewise the primary's own
+HTTPS IP (`peer_kit` field `primary_https`, from `shared::dns::https_ip`);
+`setup.sh secondary` reads the kit first with `preview: true` on the same
+token-checked register route, which registers nothing, so it asks only for
+its own second DNS IP before any change. Under `deploy/prod/docker-compose.yml` with the
 `secondary` profile, `stack_compose` hands it to Compose (`ROLE_LOG_HOST`,
 `role_env_into`), and the Docker `syslog` driver of `dns` sends every line over
 UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes

@@ -6471,7 +6471,7 @@ EOF
             ;;
         secondary)
             cat <<EOF
-Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--ip-https <ip> --listen-ip-https <ip>] [--rotate]
+Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
 
 Registers and starts a secondary DNS node on a remote host. The command
 creates a local compose directory, writes the secondary .env file, and starts
@@ -6499,8 +6499,7 @@ Required arguments:
 
 Optional arguments:
   --listen-ip <ip>   Bind IP for the secondary DNS container (default: detected host LAN IP)
-  --ip-https <ip>    Primary HTTPS IP; adds a second DNS bind (needs --listen-ip-https)
-  --listen-ip-https <ip>  Second bind IP for the https DNS (needs --ip-https; differs from --listen-ip)
+  --listen-ip-https <ip>  Second bind IP for HTTPS clients when the primary has HTTPS (differs from --listen-ip)
   --rotate           Reuse an existing secondary directory and refresh credentials
 EOF
             ;;
@@ -9447,12 +9446,33 @@ assert_secondary_host_free() {
     die "This host already runs a lancache system: container ${cname} (compose dir: ${owner:-unknown}). Install the secondary on another host, or remove that container first."
 }
 
+# What: POST to the register route; preview only reads
+# Why: one request owner; a preview adds no secondary entry
+# From: Issue #1683 | PR #2020
+secondary_register_post() {
+    local -n _kit_out="$1"
+    local primary="$2" token="$3" name="$4" address="$5" preview="$6" request route code
+    # What: jq builds the body; the token comes on stdin
+    # Why: escapes stay valid JSON; no secret in any argv
+    # From: Issue #1683 | PR #1858
+    request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \
+        --argjson preview "$preview" '{token: ., name: $name, address: $address, preview: $preview}') \
+        || die "Failed to build the registration request (exit $?)."
+    route=$(prod_env_default UI_ROUTE_SECONDARY_REGISTER) || exit $?
+    http_post_json _kit_out code "${primary}${route}" "$request" || case $? in
+        1) die "Failed to connect to primary server at ${primary}. Check the URL, network connectivity, and that the primary service is running." ;;
+        2) die "Unrecognized response from primary server at ${primary}." ;;
+        *) die "Primary server rejected the registration request with HTTP ${code}. Verify the registration token, secondary name, and primary server logs." ;;
+    esac
+    [[ -n "$_kit_out" ]] || die "Empty response from primary server at ${primary}."
+}
+
 # What: secondary setup consumes primary credentials
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local http_status response secondary_dir cmd ddns_tsig_key tag_input
+    local response secondary_dir cmd ddns_tsig_key tag_input
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
@@ -9484,11 +9504,6 @@ cmd_secondary() {
                 listen_ip="$2"
                 shift 2
                 ;;
-            --ip-https)
-                require_value "$1" "${2:-}"
-                ip_https="$2"
-                shift 2
-                ;;
             --listen-ip-https)
                 require_value "$1" "${2:-}"
                 listen_ip_https="$2"
@@ -9514,7 +9529,7 @@ cmd_secondary() {
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
     # From: Issue #1683
-    local tty=0 stored_listen="" stored_listen_https="" stored_ip_https="" stored_channel="" loopback
+    local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
     local primary_arg="$primary" stored_primary=""
     terminal_available && tty=1
     if [[ "$tty" = 1 && -z "$name" ]]; then
@@ -9566,8 +9581,6 @@ cmd_secondary() {
             || die "Cannot read LISTEN_IP from $existing_env_file (exit $?)."
         stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "$existing_env_file") \
             || die "Cannot read LISTEN_IP_HTTPS from $existing_env_file (exit $?)."
-        stored_ip_https=$(get_env_var IP_HTTPS "$existing_env_file") \
-            || die "Cannot read IP_HTTPS from $existing_env_file (exit $?)."
         stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
             || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
         stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
@@ -9626,7 +9639,6 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2017
     local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
     [[ -z "$listen_ip" ]] || again+=(--listen-ip "$listen_ip")
-    [[ -z "$ip_https" ]] || again+=(--ip-https "$ip_https")
     [[ -z "$listen_ip_https" ]] || again+=(--listen-ip-https "$listen_ip_https")
     [[ "$rotate" -ne 1 ]] || again+=(--rotate)
     install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
@@ -9652,11 +9664,16 @@ cmd_secondary() {
     choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
         || die "No usable secondary bind IP on port ${dns_port} (exit $?; see above). Re-run with --listen-ip <ip> after freeing the port."
     print_ok "Secondary DNS bind IP: ${listen_ip}"
-    if [[ -n "$ip_https" || -n "$listen_ip_https" ]]; then
-        [[ -n "$ip_https" && -n "$listen_ip_https" ]] \
-            || die "--ip-https and --listen-ip-https must be given together"
-        is_valid_ipv4 "$ip_https" \
-            || die "--ip-https must be a valid IPv4 address"
+    # What: the kit, read before any question about HTTPS
+    # Why: the primary knows its HTTPS IP; nothing changes
+    # From: Issue #1683 | PR #2020
+    local kit
+    secondary_register_post kit "$primary" "$token" "$name" "" true
+    ip_https=$(json_value .primary_https "$kit") || die "Unrecognized response from primary server at ${primary}."
+    if [[ -z "$ip_https" ]]; then
+        [[ -z "$listen_ip_https" ]] \
+            || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
+    elif [[ -n "$listen_ip_https" ]]; then
         is_valid_ipv4 "$listen_ip_https" \
             || die "--listen-ip-https must be a valid IPv4 address"
         secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
@@ -9666,9 +9683,7 @@ cmd_secondary() {
         # From: Issue #1683
         local https_default="Y" https_listen_default
         [[ -z "$existing_env_file" || -n "$stored_listen_https" ]] || https_default="N"
-        if confirm "Has the primary HTTPS enabled?" "$https_default" \
-            && confirm "Enable HTTPS secondary support?" "$https_default"; then
-            ask_checked ip_https "HTTPS IP of the primary" "$stored_ip_https" is_valid_ipv4 "Invalid IPv4 address"
+        if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "$https_default"; then
             https_listen_default="${stored_listen_https:-$(next_ipv4 "$listen_ip")}"
             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
             printf '  it must differ from %s.\n\n' "$listen_ip"
@@ -9676,6 +9691,10 @@ cmd_secondary() {
             secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
         fi
     fi
+    # What: no second DNS IP means no HTTPS here
+    # Why: HTTPS stays optional; IP_HTTPS only with its bind
+    # From: Issue #1683 | PR #2020
+    [[ -n "$listen_ip_https" ]] || ip_https=""
     # What: missing bind IPs are added after all answers
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
@@ -9741,26 +9760,16 @@ cmd_secondary() {
 
     print_step "Registering secondary"
 
-    # What: jq builds the body; the token comes on stdin
-    # Why: escapes stay valid JSON; no secret in any argv
-    # From: Issue #1683 | PR #1858
-    local request
-    request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$listen_ip" \
-        '{token: ., name: $name, address: $address}') \
-        || die "Failed to build the registration request (exit $?)."
-    # What: the register route, read from the SOT defaults
-    # Why: the ui path has one owner, build-manifest.yml
-    # From: Issue #1683 | PR #1912
-    local register_route
-    register_route=$(prod_env_default UI_ROUTE_SECONDARY_REGISTER) || exit $?
-    http_post_json response http_status "${primary}${register_route}" "$request" || case $? in
-        1) die "Failed to connect to primary server at ${primary}. Check the URL, network connectivity, and that the primary service is running." ;;
-        2) die "Unrecognized response from primary server at ${primary}." ;;
-        *) die "Primary server rejected the registration request with HTTP ${http_status}. Verify the registration token, secondary name, and primary server logs." ;;
-    esac
-    [[ -n "$response" ]] || die "Empty response from primary server after successful registration request"
+    secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
 
     bad_response="Unrecognized response from primary server at ${primary}."
+    # What: the HTTPS IP must match the one read before
+    # Why: the answers were given for that HTTPS state
+    # From: Issue #1683 | PR #2020
+    local kit_https
+    kit_https=$(json_value .primary_https "$response") || die "$bad_response"
+    [[ -z "$listen_ip_https" || "$kit_https" = "$ip_https" ]] \
+        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
     pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
     tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
     # What: zones the secondary pulls from the primary

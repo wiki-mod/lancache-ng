@@ -704,8 +704,9 @@ The order is: check, ask, then act.
 
 The cache IP (`IP_HTTP`) is the primary's address and comes from the primary.
 Without a terminal, pass the values as arguments: `--primary`, `--token`,
-`--name`, `--listen-ip`, and for HTTPS
-`--ip-https <primary https ip> --listen-ip-https <second dns ip>`;
+`--name`, `--listen-ip`, and, when the primary has HTTPS,
+`--listen-ip-https <second dns ip>` (the primary's HTTPS IP comes from the
+primary);
 `LANCACHE_IMAGE_CHANNEL` sets the channel.
 
 You can also view a ready command inside the Admin UI under the secondary DNS section.
