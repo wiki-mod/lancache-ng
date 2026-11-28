@@ -564,6 +564,14 @@ Further requirements:
 | HTTP | `IP_HTTP` | `IP_HTTP` | the CDN name resolves to the proxy; TLS to port 443 is passthrough: the presented certificate is the real CDN's, not the project CA |
 | HTTPS (MITM) | `IP_HTTPS` | `IP_HTTPS` | the CDN name resolves to the proxy; the presented certificate is signed by the project CA |
 
+- Split routing (manual release test; CI has no check, see 11.2). On a stack
+  with HTTPS on and an own `IP_HTTPS` (a LAN address, not loopback), ask the
+  same cache domain on both ports of the `dns` container, HTTP first, then
+  HTTPS, then once more in the other order after `rec_control wipe-cache`:
+  `dig +short -p 53 @<dns> <cdn domain>` and
+  `dig +short -p <DNS_HTTPS_PORT> @<dns> <cdn domain>`. Pass: port 53 answers
+  `IP_HTTP` and the HTTPS port answers `IP_HTTPS` in both orders; with HTTPS
+  off both answer `IP_HTTP`.
 - Query with `dig @<address> <cdn domain>`. Check TLS with
   `openssl s_client -connect <proxy>:443 -servername <cdn domain>`; in HTTPS
   mode add `-CAfile <ca.crt>`.
@@ -830,9 +838,8 @@ before (or has no baseline) and is unhealthy now.
 
 - DNS split routing lost (the HTTPS port answers with `IP_HTTP`). The CI check
   was removed on 2026-11-28 (maintainer decision): its loopback addresses made
-  it fail whatever the code did. Manual check on a stack with HTTPS on and an
-  own `IP_HTTPS`: `dig +short -p 53 @<dns> <cache domain>` gives `IP_HTTP`,
-  `dig +short -p <DNS_HTTPS_PORT> @<dns> <cache domain>` gives `IP_HTTPS`.
+  it fail whatever the code did. It is a manual release test: section 10.2
+  (split routing) and the release list 12.2.
 - `ci.bats` tests that are off by default (`<name>_is_enabled=false`; run
   with `ci.sh check ci-bats enable-all` or `enable-<name>`):
   `proxy_nginx_policy`, `proxy_cert_volume`, `dockerfiles`, `logging_matrix`,
@@ -1010,8 +1017,9 @@ ticked.
 ### 12.2 Part B pass (live stack on a real LAN)
 
 - [ ] 10.1 Bring-up: `Stack started`, five healthy containers.
-- [ ] 10.2 DNS in both modes, wildcard scope, upstream DNS cases, LAN domains
-  and PTR.
+- [ ] 10.2 DNS in both modes, split routing (HTTP port answers `IP_HTTP`,
+  HTTPS port `IP_HTTPS`, both orders), wildcard scope, upstream DNS cases,
+  LAN domains and PTR.
 - [ ] 10.3 DHCP in all three modes and the probe.
 - [ ] 10.4 Cache: HIT in HTTP and MITM HTTPS, query-string key, the four
   hurdles.
