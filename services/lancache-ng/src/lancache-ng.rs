@@ -6381,7 +6381,8 @@ mod dns {
     // Why: the probe uses the stack's own DNS client.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
-        let target = format!("{}#{}", s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+        let target =
+            crate::shared::dns::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
         let name = s.text("SETUP_DNS_PROBE_NAME")?;
         query(s, &name, "A", &target).await.map(drop)
     }
