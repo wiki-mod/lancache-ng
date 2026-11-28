@@ -4840,7 +4840,7 @@ mod dns {
     use std::time::{Duration, Instant};
 
     // What: the zones the own pdns pulls, with serials.
-    // Why: the primary sets them; the recursors follow.
+    // Why: the primary sets them; the recursor follows.
     // From: Issue #1683 | PR #2020
     async fn own_zones(s: &Settings) -> Result<BTreeMap<String, u32>, String> {
         let api = peer::own_api(s)?;
@@ -4867,7 +4867,7 @@ mod dns {
     }
 
     // What: the dns reload commands of the SOT, run here.
-    // Why: the recursors then read the new forward zones.
+    // Why: the recursor then reads the new forward zones.
     // From: Issue #1683 | PR #2020
     fn reload(s: &Settings) -> Result<(), String> {
         let owner = s.text("DNS_SERVICE")?;
@@ -4931,7 +4931,7 @@ mod dns {
     // From: Issue #1683 | PR #2020
     async fn round(s: &Settings, done: &mut Done) -> Result<(), String> {
         // What: before pdns answers, the setup zone list.
-        // Why: pdns and recursors start on the first write.
+        // Why: pdns and the recursor start on first write.
         // From: Issue #1683 | PR #2020
         let live = own_zones(s).await;
         let names: Vec<String> = match &live {
@@ -4973,7 +4973,7 @@ mod dns {
         if done.reload_due {
             reload(s)?;
             done.reload_due = false;
-            eprintln!("lancache-dns: recursors forward {} zones", names.len());
+            eprintln!("lancache-dns: the recursor forwards {} zones", names.len());
         }
         for (zone, serial) in done.flushed.due(&zones) {
             match peer::flush_zone(s, &zone).await {
@@ -6352,7 +6352,7 @@ mod dns {
     }
 
     // What: clears recursor cache for changed zones.
-    // Why: recursors would serve old answers until TTL.
+    // Why: the recursor would serve old answers till TTL.
     // From: Issue #1683 | PR #1980
     pub(crate) async fn flush_round(s: &Settings, seen: &mut peer::Flushed) -> Result<(), String> {
         let api = peer::own_api(s)?;
@@ -12878,7 +12878,7 @@ end
         }
     }
 
-    // What: dnsdist.conf in front of pdns and recursors.
+    // What: dnsdist.conf in front of pdns and the recursor.
     // Why: queries, NOTIFY and AXFR share port 53.
     // From: Issue #1683 | PR #2017
     pub mod dnsdist_conf {
@@ -17472,7 +17472,7 @@ mod stack {
 }
 
 // What: admin ui: settings, pages and actions.
-// Why: owns settings; renders and applies configs.
+// Why: owns settings; renders, writes and plans configs.
 // From: Issue #1683 | PR #1858
 mod ui {
     use crate::config::{self, Settings};
