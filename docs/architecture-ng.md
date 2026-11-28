@@ -159,9 +159,11 @@ the local store keeps every line, so logs stay readable offline.
 - The syslog-ng store is pruned by the watchdog once a day
   (`watchdog::prune_logs`): files older than `SYSLOG_RETENTION_DAYS` first,
   then the oldest until the store fits `SYSLOG_MAX_GB`, measured as size on
-  disk (packed files with their packed size). Files written today always
-  stay (`tidy::over_budget`), so a flood of lines within one day can pass
-  `SYSLOG_MAX_GB` until the next day.
+  disk (packed files with their packed size), old to new and today's files
+  included (`tidy::over_budget`). After a removal the watchdog sends
+  `REOPEN` on the syslog-ng control socket (`tidy::syslog_reopen`): a file
+  syslog-ng still writes frees no disk until it is reopened. While the store
+  is over budget the step runs again after `SYSLOG_PRUNE_RETRY_COOLDOWN`.
 nginx writes its access and error log to stdout/stderr (`nginx.conf`), so it
 has no log file of its own inside the container.
 

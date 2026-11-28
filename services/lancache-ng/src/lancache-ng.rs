@@ -16503,21 +16503,18 @@ end
         }
 
         // What: oldest files to drop to fit the budget.
-        // Why: files written today stay; gives the size.
+        // Why: today counts too; no log grows past it.
         // From: Issue #1683 | PR #2020
-        pub fn over_budget(mut all: Vec<Item>, budget: u64, now: u64) -> (Vec<Item>, u64) {
+        pub fn over_budget(mut all: Vec<Item>, budget: u64) -> (Vec<Item>, u64) {
             let mut size: u64 = all.iter().map(|f| f.size).sum();
             all.sort_by_key(|f| f.mtime);
-            let today = day_start(now);
             let mut pick = Vec::new();
             for f in all {
                 if size <= budget {
                     break;
                 }
-                if f.mtime < today {
-                    size = size.saturating_sub(f.size);
-                    pick.push(f);
-                }
+                size = size.saturating_sub(f.size);
+                pick.push(f);
             }
             (pick, size)
         }
@@ -16669,10 +16666,10 @@ end
             (all.iter().map(|f| f.mtime).max().unwrap_or(0), errs)
         }
 
-        // What: STATS CSV answer of the syslog-ng socket.
+        // What: one command to the syslog-ng socket, its answer.
         // Why: the socket answers it, no syslog-ng-ctl.
         // From: Issue #1683 | PR #2020
-        fn syslog_stats(s: &crate::config::Settings) -> Result<String, String> {
+        fn syslog_ctl(s: &crate::config::Settings, command: &str) -> Result<String, String> {
             use std::io::{BufRead, BufReader, Write};
             let path = s.text("SYSLOG_CTL_SOCKET")?;
             let wait = std::time::Duration::from_secs(s.uint("SYSLOG_CTL_TIMEOUT")?);
@@ -16680,7 +16677,9 @@ end
             let sock = std::os::unix::net::UnixStream::connect(&path).map_err(err)?;
             sock.set_read_timeout(Some(wait)).map_err(err)?;
             sock.set_write_timeout(Some(wait)).map_err(err)?;
-            (&sock).write_all(b"STATS CSV\n").map_err(err)?;
+            (&sock)
+                .write_all(format!("{command}\n").as_bytes())
+                .map_err(err)?;
             // What: the answer ends with a line of one dot.
             // Why: the syslog-ng control protocol says so.
             // From: Issue #1683 | PR #2020
@@ -16700,7 +16699,7 @@ end
         // Why: the control socket lists the store rows.
         // From: Issue #1683 | PR #1980
         pub fn syslog_processed(s: &crate::config::Settings) -> Result<u64, String> {
-            let text = syslog_stats(s)?;
+            let text = syslog_ctl(s, "STATS CSV")?;
             let mut total = 0;
             for row in text.lines() {
                 let cols: Vec<&str> = row.split(';').collect();
@@ -16717,6 +16716,13 @@ end
                 }
             }
             Ok(total)
+        }
+
+        // What: syslog-ng closes and reopens its log files.
+        // Why: a removed open file frees no disk till then.
+        // From: Issue #1683 | PR #2020
+        pub fn syslog_reopen(s: &crate::config::Settings) -> Result<(), String> {
+            syslog_ctl(s, "REOPEN").map(drop)
         }
     }
 }
@@ -21399,12 +21405,20 @@ mod watchdog {
         let days = s.uint("SYSLOG_RETENTION_DAYS")?;
         let (all, unread) = tidy::files(&root);
         let (mut pick, rest) = tidy::older(all, days, now);
-        let (more, mut size) = tidy::over_budget(rest, budget, now);
+        let (more, mut size) = tidy::over_budget(rest, budget);
         pick.extend(more);
         let mut t = picked(s, PRUNE, when, &pick)?;
         t.errors = unread;
         if when != When::Dry {
             let (freed, errs) = tidy::delete(&pick);
+            // What: syslog-ng reopens after a removal.
+            // Why: a file it still writes frees no disk else.
+            // From: Issue #1683 | PR #2020
+            if freed > 0
+                && let Err(e) = tidy::syslog_reopen(s)
+            {
+                t.errors.push(e);
+            }
             // What: bytes of failed removals stay counted.
             // Why: the budget check sees the real size.
             // From: Issue #1683 | PR #2020
