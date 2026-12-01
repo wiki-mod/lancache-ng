@@ -9434,6 +9434,10 @@ assert_secondary_host_free() {
         # Why: rotate and update run where it already lives
         # From: Issue #1683 | PR #2020
         [[ -z "$1" || ! "$dir" -ef "$1" ]] || continue
+        if [[ -n "$1" ]] && install_dir_is secondary "$dir" \
+            && [[ "$(secondary_name_of "$dir")" = "$(secondary_name_of "$1")" ]]; then
+            continue
+        fi
         [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done
@@ -9487,7 +9491,20 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" sub dir channels
+    local name="$1" sub dir channels cname rows
+    # What: the dir of the dns container wins the search
+    # Why: an aborted move leaves settings in both dirs
+    # From: Issue #1683 | PR #2020
+    if command_available docker && docker info >/dev/null 2>&1; then
+        cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+        rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+        dir="${rows#*|}"
+        if [[ -n "$rows" && -f "$dir/.env" ]] && install_dir_is secondary "$dir" \
+            && [[ "$(secondary_name_of "$dir")" = "$name" ]]; then
+            printf '%s\n' "$dir"
+            return 0
+        fi
+    fi
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
     # From: Issue #1683 | PR #2020
@@ -9971,27 +9988,53 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     set_compose_profiles "$install_dir" "$secondary_env_file" "$own_profiles"
     print_ok ".env written: $secondary_env_file"
 
+    print_step "Pulling images"
+    stack_compose "$install_dir" "$secondary_env_file" pull \
+        || die "Failed to pull the images (exit $?); nothing was started or stopped."
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
     # From: Issue #1683 | PR #2020
     if [[ -n "$move_from" ]]; then
         print_step "Stopping the old secondary in ${move_from}"
-        stack_compose "$move_from" "$move_from/.env" down \
+        old_secondary_act stop "$move_from" \
             || die "Failed to stop the old secondary in ${move_from} (exit $?); the new one was not started."
     fi
-    print_step "Pulling images"
-    stack_compose "$install_dir" "$secondary_env_file" pull \
-        || secondary_start_failed "$move_from" "$install_dir" "pull failed (exit $?)"
     print_step "Starting secondary DNS container"
     stack_up "$install_dir" "$secondary_env_file" -d \
         || secondary_start_failed "$move_from" "$install_dir" "start failed (exit $?)"
     if started_stack_health_gate "$install_dir" "$secondary_env_file"; then
         print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
+        # What: old containers go; files and volumes stay
+        # Why: the new one took over their name and job
+        # From: Issue #1683 | PR #2020
+        [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
+            || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
     elif [[ -n "$move_from" ]]; then
         secondary_start_failed "$move_from" "$install_dir" "not healthy"
     else
         print_warn "Secondary DNS '${name}' started, but not all containers are healthy."
     fi
+}
+
+# What: stop, start or rm of the containers of an old dir
+# Why: by label; its compose file needs an SOT long gone
+# From: Issue #1683 | PR #2020
+old_secondary_act() {
+    local action="$1" dir="$2" cname rows id
+    cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
+    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+    # What: the dns container keeps its place under -old
+    # Why: the new container needs the fixed name
+    # From: Issue #1683 | PR #2020
+    if [[ "$action" = start ]]; then
+        docker rename "${cname}-old" "$cname" && docker start "$cname" >/dev/null
+        return
+    fi
+    while IFS='|' read -r id _; do
+        [[ -n "$id" ]] || continue
+        docker "$action" "$id" >/dev/null || return $?
+    done <<< "$rows"
+    [[ "$action" != stop ]] || docker rename "$cname" "${cname}-old"
 }
 
 # What: a failed new secondary gives way to the old one
@@ -10001,8 +10044,8 @@ secondary_start_failed() {
     local old="$1" new="$2" why="$3"
     [[ -n "$old" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
     stack_compose "$new" "$new/.env" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
-    stack_up "$old" "$old/.env" -d \
-        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker compose up -d in ${old}."
+    old_secondary_act start "$old" \
+        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
 }
 
