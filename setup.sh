@@ -27,10 +27,6 @@ umask 022
 # Why: SOT, compose and state paths resolve from it
 # From: Issue #1683 | PR #1858
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
-# What: helper container image; require_helper_image sets it
-# Why: volume copy, restore and listing share one image
-# From: Issue #1683 | PR #1858
-LANCACHE_HELPER_IMAGE=""
 # What: the units this script manages
 # Why: one owner for every unit name
 # From: Issue #1683 | PR #1858
@@ -2654,42 +2650,30 @@ stack_services_into() {
 # What: sorted entries of a volume/dir: mode, owner, hash
 # Why: a copy counts only when both lists are equal
 # From: Issue #1683 | PR #1858
-path_manifest() {
-    local script
-    # What: the listing script, kept literal in a heredoc
-    # Why: it runs in the container; nothing expands here
-    # From: Issue #1683 | PR #2017
-    script=$(cat <<'MANIFEST'
-        set -eu
-        cd /m
-        nl=$(find . -name "*
-*")
-        if [ -n "$nl" ]; then
-            echo "a file name contains a newline and cannot be verified" >&2
-            exit 3
+path_manifest() (
+    local dir="$1" nl entries p t m sum
+    [[ "$dir" = /* ]] || dir=$(volume_dir "$dir") || exit $?
+    cd -- "$dir" || die "Cannot enter $dir (exit $?)."
+    nl=$(find . -name $'*\n*') || die "Cannot list $dir (exit $?)."
+    [[ -z "$nl" ]] || die "$dir: a file name contains a newline and cannot be verified"
+    entries=$(find . | sort) || die "Cannot list $dir (exit $?)."
+    while IFS= read -r p; do
+        if [[ -L "$p" ]]; then
+            t=$(readlink "$p") || die "Cannot read the link $dir/$p (exit $?)."
+            printf 'L %s -> %s\n' "$p" "$t"
+        elif [[ -d "$p" ]]; then
+            m=$(stat -c '%a %u %g' "$p") || die "Cannot read $dir/$p (exit $?)."
+            printf 'D %s %s\n' "$p" "$m"
+        elif [[ -f "$p" ]]; then
+            m=$(stat -c '%a %u %g %s' "$p") || die "Cannot read $dir/$p (exit $?)."
+            sum=$(sha256sum "$p") || die "Cannot hash $dir/$p (exit $?)."
+            printf 'F %s %s %s\n' "$p" "$m" "${sum%% *}"
+        else
+            m=$(stat -c '%F %a %u %g' "$p") || die "Cannot read $dir/$p (exit $?)."
+            printf 'O %s %s\n' "$p" "$m"
         fi
-        find . > /tmp/entries
-        LC_ALL=C sort /tmp/entries > /tmp/sorted
-        while IFS= read -r p; do
-            if [ -L "$p" ]; then
-                t=$(readlink "$p")
-                printf "L %s -> %s\n" "$p" "$t"
-            elif [ -d "$p" ]; then
-                m=$(stat -c "%a %u %g" "$p")
-                printf "D %s %s\n" "$p" "$m"
-            elif [ -f "$p" ]; then
-                m=$(stat -c "%a %u %g %s" "$p")
-                s=$(sha256sum "$p")
-                printf "F %s %s %s\n" "$p" "$m" "${s%% *}"
-            else
-                m=$(stat -c "%F %a %u %g" "$p")
-                printf "O %s %s\n" "$p" "$m"
-            fi
-        done < /tmp/sorted
-MANIFEST
-    ) || die "Failed to read the manifest script (exit $?)."
-    helper_run "${1}:/m:ro" -- sh -c "$script"
-}
+    done <<< "$entries"
+)
 
 # What: dies naming the first entry where two lists differ
 # Why: a mismatch must show the exact entry as evidence
@@ -2732,7 +2716,7 @@ dir_first_entry() {
 # Why: a partial or unproven copy must never count as done
 # From: Issue #1683 | PR #1858
 copy_volume_to_dir() {
-    local volume="$1" dir="$2" record="$3" rc=0 want have stage parent entries digest
+    local volume="$1" dir="$2" record="$3" rc=0 want have stage parent entries digest src
     local -a lines
     docker_volume_exists "$volume" || rc=$?
     if [[ "$rc" -eq 1 ]]; then
@@ -2759,7 +2743,8 @@ copy_volume_to_dir() {
         stage="$parent/.${dir##*/}.quickstart-copy"
         mkdir -p -- "$parent" || die "Failed to create $parent (exit $?)."
         rm -rf -- "$stage" || die "Failed to remove the unfinished copy $stage (exit $?)."
-        helper_run "${volume}:/from:ro" "${parent}:/to" -- cp -a /from "/to/${stage##*/}" \
+        src=$(volume_dir "$volume") || exit $?
+        cp -a -- "$src" "$stage" \
             || die "Failed to copy the Docker volume $volume to $stage (exit $?); $dir was not changed."
         have=$(path_manifest "$stage") || die "Cannot list $stage (exit $?); $dir was not changed."
         [[ "$have" == "$want" ]] \
@@ -4833,36 +4818,30 @@ lancache_sot_list() {
     lancache_sot_read list "$1" "$2"
 }
 
-# What: sets the helper image to the SOT's alpine
-# Why: one owner; latest, no third-party pin
-# From: Issue #1683 | PR #1858
-require_helper_image() {
-    [[ -z "$LANCACHE_HELPER_IMAGE" ]] || return 0
-    LANCACHE_HELPER_IMAGE=$(lancache_sot_value alpine base_images) || exit $?
-}
-
-# What: runs a command once in the helper image
-# Why: one place sets the image and the run flags
-# From: Issue #1683 | PR #2017
-helper_run() {
-    local -a mounts=()
-    while [[ $# -gt 0 && "$1" != "--" ]]; do
-        mounts+=(-v "$1")
-        shift
-    done
-    [[ "${1:-}" = "--" && $# -gt 1 ]] \
-        || die "helper_run needs its mounts, then -- and a command."
-    shift
-    require_helper_image
-    docker run --rm "${mounts[@]}" "$LANCACHE_HELPER_IMAGE" "$@"
+# What: host directory of Docker volume $1
+# Why: setup.sh runs on the Docker host; no container needed
+# From: Issue #1683 | PR #2020
+volume_dir() {
+    local rows dir
+    rows=$(docker volume inspect --format '{{.Mountpoint}}|{{with .Options}}{{index . "device"}}{{end}}' "$1") \
+        || die "Cannot read the Docker volume $1 (exit $?)."
+    # What: the device of a bind volume, else its mountpoint
+    # Why: Docker mounts a bind volume only while it is used
+    # From: Issue #1683 | PR #2020
+    dir="${rows#*|}"
+    [[ "$dir" = /* ]] || dir="${rows%%|*}"
+    [[ -d "$dir" && -r "$dir" && -x "$dir" ]] \
+        || die "The Docker volume $1 is at $dir, which is not readable here. Run setup.sh as root on the Docker host."
+    printf '%s\n' "$dir"
 }
 
 # What: prints a file of a volume; nothing if it is absent
-# Why: a volume is no host path; the helper image reads it
+# Why: one reader for files of old volumes
 # From: Issue #1683 | PR #2017
-helper_volume_file() {
-    helper_run "${1}:/volume:ro" -- \
-        sh -c "if [ -e \"/volume/\$1\" ]; then cat \"/volume/\$1\"; fi" sh "$2"
+volume_file() {
+    local dir
+    dir=$(volume_dir "$1") || return $?
+    [[ ! -e "$dir/$2" ]] || cat -- "$dir/$2"
 }
 
 # What: true while the channel's promote lock ref exists
@@ -5786,20 +5765,11 @@ copy_with_attributes() {
     fi
 }
 
-# What: runs a tar script on one volume in the helper image
-# Why: backup and restore share the mounts and the call
-# From: Issue #1683 | PR #1858
-helper_volume_tar() {
-    local volume="$1" root="$2" volume_mode="$3" backup_mode="$4" script="$5"
-    helper_run "${volume}:/volume${volume_mode}" "${root}:/backup${backup_mode}" -- \
-        sh -c "$script" sh "$volume"
-}
-
 # What: archives named volumes; cache volume only in full
 # Why: cache payloads can be huge; config backups skip them
 # From: Issue #1683 | PR #1858
 backup_compose_volumes() {
-    local install_dir="$1" volume_root="$2" mode="$3" volume env_file cache_volume volumes
+    local install_dir="$1" volume_root="$2" mode="$3" volume env_file cache_volume volumes dir
     compose_stack_available "$install_dir" "Archiving the Docker volumes" || return 0
     mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
@@ -5814,7 +5784,8 @@ backup_compose_volumes() {
             continue
         fi
         print_ok "Including Docker volume: $volume"
-        helper_volume_tar "$volume" "$volume_root" ":ro" "" "cd /volume && tar -cpf \"/backup/\$1.tar\" ." \
+        dir=$(volume_dir "$volume") || exit $?
+        tar -C "$dir" -cpf "$volume_root/$volume.tar" . \
             || die "Failed to archive Docker volume $volume (exit $?)."
     done <<< "$volumes"
 }
@@ -5823,7 +5794,7 @@ backup_compose_volumes() {
 # Why: skipping would restore an incomplete stack
 # From: Issue #1683 | PR #1858
 restore_compose_volumes() {
-    local install_dir="$1" volume_root="$2" volume archive archives
+    local install_dir="$1" volume_root="$2" volume archive archives dir
     if [[ ! -d "$volume_root" ]]; then
         print_skip "Restoring Docker volumes: the backup holds no docker-volumes directory"
         return 0
@@ -5840,7 +5811,15 @@ restore_compose_volumes() {
         print_ok "Restoring Docker volume: $volume"
         docker volume create "$volume" \
             || die "Failed to create Docker volume $volume (exit $?)."
-        helper_volume_tar "$volume" "$volume_root" "" ":ro" "set -e; tar -tf \"/backup/\$1.tar\"; rm -rf /volume/* /volume/..?* /volume/.[!.]*; cd /volume; tar -xpf \"/backup/\$1.tar\"" \
+        dir=$(volume_dir "$volume") || exit $?
+        # What: the archive is read before the wipe
+        # Why: a damaged archive must not cost the old data
+        # From: Issue #1683 | PR #2020
+        tar -tf "$archive" >/dev/null \
+            || die "The archive $archive is damaged (exit $?); the volume $volume was not changed."
+        find "$dir" -mindepth 1 -delete \
+            || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
+        tar -C "$dir" -xpf "$archive" \
             || die "Failed to restore Docker volume $volume from $archive (exit $?). Rerun the restore; the archive is unchanged."
     done <<< "$archives"
 }
@@ -7969,7 +7948,7 @@ merge_retired_ui_settings() {
     fi
     volume=$(compose_config_value "$install_dir" "$env_file" --volume ui-data) || exit $?
     # What: an absent ui-data volume has nothing to merge
-    # Why: docker run -v would create a missing volume
+    # Why: a missing volume is no error
     # From: Issue #1683 | PR #2017
     docker_volume_exists "$volume" || rc=$?
     [[ "$rc" -ne 1 ]] || return 0
@@ -7979,10 +7958,10 @@ merge_retired_ui_settings() {
     # What: the file and its copy from the last merge
     # Why: only lines the old ui changed since are new
     # From: Issue #1683 | PR #2017
-    raw=$(helper_volume_file "$volume" "$name") \
+    raw=$(volume_file "$volume" "$name") \
         || die "Failed to read the old Admin UI settings from Docker volume $volume (exit $?)."
     [[ -n "$raw" ]] || return 0
-    seen=$(helper_volume_file "$volume" "$name.merged") \
+    seen=$(volume_file "$volume" "$name.merged") \
         || die "Failed to read the last merged Admin UI settings from Docker volume $volume (exit $?)."
     # What: install keeps its answers; update merges
     # Why: "Overwrite? y" means the wizard answers count
@@ -8029,8 +8008,9 @@ merge_retired_ui_settings() {
     # What: the copy marks this state as merged
     # Why: the next run merges only later changes
     # From: Issue #1683 | PR #2017
-    helper_run "${volume}:/volume" -- \
-        sh -c "cmp -s \"/volume/\$1\" \"/volume/\$1.merged\" || cp -p \"/volume/\$1\" \"/volume/\$1.merged\"" sh "$name" \
+    local dir
+    dir=$(volume_dir "$volume") || exit $?
+    cmp -s "$dir/$name" "$dir/$name.merged" || cp -p -- "$dir/$name" "$dir/$name.merged" \
         || die "Failed to mark the old Admin UI settings as merged in $volume (exit $?)."
 }
 
@@ -8292,7 +8272,7 @@ logbundle_redact_env_file() {
 }
 
 # What: lists known-good snapshot volumes with ls only
-# Why: volumes are not host paths; ls runs in a container
+# Why: the log bundle shows names and sizes, no content
 # From: Issue #1683 | PR #1858
 logbundle_named_volume_listing() {
     local install_dir="$1" env_file="$2" base_name="$3" subpath="$4" out="$5"
@@ -8317,9 +8297,16 @@ logbundle_named_volume_listing() {
             "$base_name" "$project" "$volume" > "$out"
         return 0
     fi
-    helper_run "${volume}:/data:ro" -- \
-        sh -c "p=\"/data/\$1\"; if [ -e \"\$p\" ]; then ls -laR \"\$p\"; else echo \"(no snapshots yet)\"; fi" sh "$subpath" \
-        > "$out" 2>&1 || printf '(listing failed, exit %s)\n' "$?" >> "$out"
+    local dir
+    if ! dir=$(volume_dir "$volume" 2>&1); then
+        printf '%s\n' "$dir" > "$out"
+        return 0
+    fi
+    if [[ -e "$dir/$subpath" ]]; then
+        logbundle_host_path_listing "$dir/$subpath" "$out"
+    else
+        printf '(no snapshots yet)\n' > "$out"
+    fi
 }
 
 # What: lists a known-good snapshot host path directly

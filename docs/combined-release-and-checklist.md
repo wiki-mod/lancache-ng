@@ -128,7 +128,7 @@ SOT `base_images` block:
 
 | SOT key | Role |
 | --- | --- |
-| `base_images.alpine` | Base of the first-party images and of `build-tools`; `setup.sh` helper image |
+| `base_images.alpine` | Base of the first-party images and of `build-tools` |
 | `base_images.buildkit` | BuildKit daemon of the image builds |
 | `base_images.trivy` | Trivy image; `ci.sh` copies the binary out |
 
