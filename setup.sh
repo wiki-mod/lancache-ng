@@ -2630,13 +2630,15 @@ stack_compose() {
 # From: Issue #1683 | PR #2020
 role_env_into() {
     local -n _role_out="$1"
-    local env_file="$2" primary listen listen_https https_port
+    local env_file="$2" primary listen listen_https https_port name
     primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+    name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
     _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
-        "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw")
+        "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+        "ROLE_LOG_SUFFIX=${name:+-$name}")
 }
 
 # What: fills an array with the services of a stack

@@ -200,12 +200,16 @@ its own second DNS IP before any change. Under `deploy/prod/docker-compose.yml` 
 `secondary` profile, `stack_compose` hands it to Compose (`ROLE_LOG_HOST`,
 `role_env_into`), and the Docker `syslog` driver of `dns` sends every line over
 UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes
-for this. `setup.sh secondary` writes the secondary's `.env` in
+for this. The tag carries the secondary name (`ROLE_LOG_SUFFIX`), so each
+secondary has its own log program and folder, for example
+`LanCache-NG-dns-dns2`. `setup.sh secondary` writes the secondary's `.env` in
 `deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
 name). An older secondary in its own `./<name>` directory with a copy of
 `deploy/secondary/docker-compose.yml` is moved by `setup.sh secondary --rotate`:
-its stack stops, the new one starts, and on failure the old one starts again
-(`secondary_start_failed`).
+images are pulled, the old containers (found by their Compose working dir
+label) stop and keep their dns container as `<name>-old`, the new one starts;
+on success the old containers go, on failure the old one starts again
+(`old_secondary_act`, `secondary_start_failed`). Old files and volumes stay.
 
 The primary's watchdog is the one watcher of all secondaries
 (`watchdog::secondaries`, `dns::watch_round`). A secondary's lancache-dns
