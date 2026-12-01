@@ -4900,7 +4900,7 @@ mod dns {
         // From: Issue #1683 | PR #2020
         flushed: peer::Flushed,
         // What: own and off cache domains, last read.
-        // Why: a primary that is down leaves the RPZ.
+        // Why: an unreadable own pdns leaves the RPZ.
         // From: Issue #1683 | PR #2020
         cdn: Option<(Vec<String>, Vec<String>)>,
     }
@@ -4914,7 +4914,7 @@ mod dns {
         peer::ensure_tsig(s, &key).await
     }
 
-    // What: own and off cache domains it published.
+    // What: own and off cache domains the primary set.
     // Why: its lists decide the RPZ of a secondary too.
     // From: Issue #1683 | PR #2020
     async fn primary_cdn(
@@ -4925,7 +4925,7 @@ mod dns {
         let Some(zone) = zones.first().or(setup.first()) else {
             return Ok(None);
         };
-        let api = peer::api_at(s, &peer::primary_ip(s)?)?;
+        let api = peer::own_api(s)?;
         let values = api.metadata(zone, peer::CDN_META).await?;
         Ok(peer::cdn_from_meta(&values))
     }
@@ -4943,14 +4943,14 @@ mod dns {
             Err(_) => s.list("DNS_SECONDARY_ZONES")?,
         };
         // What: no answer keeps the last lists read.
-        // Why: a primary that is down keeps the RPZ whole.
+        // Why: own pdns that is down keeps the RPZ whole.
         // From: Issue #1683 | PR #2020
         let mut kept = false;
         match primary_cdn(s, &names).await {
             Ok(Some(lists)) => done.cdn = Some(lists),
             Ok(None) => {}
             Err(e) => {
-                eprintln!("lancache-dns: cache domains of the primary: {e}");
+                eprintln!("lancache-dns: cache domains: {e}");
                 // What: after a restart the files stay.
                 // Why: own lists would undo the primary's.
                 // From: Issue #1683 | PR #2020
@@ -6337,7 +6337,7 @@ mod dns {
         Ok(reports)
     }
 
-    // What: one secondary gets our zone list.
+    // What: one secondary gets our zones and cache domains.
     // Why: added or removed domains reach it alone.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn peer_follows(
@@ -6351,7 +6351,22 @@ mod dns {
         )];
         let who = format!("ui: secondary {address}");
         let key = s.text("DDNS_TSIG_NAME")?;
-        peer::match_zones(api, &hosted_now(s)?, &masters, &key, true, &who).await
+        let zones = hosted_now(s)?;
+        peer::match_zones(api, &zones, &masters, &key, true, &who).await?;
+        // What: the cache domain edits, on each zone.
+        // Why: the secondary reads its own pdns for them.
+        // From: Issue #1683 | PR #2020
+        let cdn = peer::cdn_meta(
+            &s.list("CDN_CUSTOM_DOMAINS")?,
+            &s.list("CDN_DISABLED_DOMAINS")?,
+        );
+        for zone in &zones {
+            let id = pdns::zone_id(zone);
+            if api.metadata(&id, peer::CDN_META).await? != cdn {
+                api.set_metadata(&id, peer::CDN_META, &cdn).await?;
+            }
+        }
+        Ok(())
     }
 
     // What: every secondary follows, in the background.
@@ -6668,13 +6683,6 @@ mod dns {
         };
         let tops = own_tops(s)?;
         let hosted = hosted_zones(s, &tops)?;
-        // What: cache domain edits, for the secondaries.
-        // Why: each follow round of a secondary reads them.
-        // From: Issue #1683 | PR #2020
-        let cdn = peer::cdn_meta(
-            &s.list("CDN_CUSTOM_DOMAINS")?,
-            &s.list("CDN_DISABLED_DOMAINS")?,
-        );
         for zone in &hosted {
             let id = pdns::zone_id(zone);
             if !have.contains(&id) {
@@ -6685,7 +6693,6 @@ mod dns {
                 .await?;
             api.set_metadata(&id, "TSIG-ALLOW-DNSUPDATE", &signed)
                 .await?;
-            api.set_metadata(&id, peer::CDN_META, &cdn).await?;
         }
         for lan in crate::shared::dns::lan_domains(s)? {
             merge_legacy_zone(s, &api, &have, &lan).await?;
@@ -12368,7 +12375,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         }
 
         // What: metadata kind of the cache domain edits.
-        // Why: the primary publishes, secondaries read it.
+        // Why: the primary sets it on each secondary.
         // From: Issue #1683 | PR #2020
         pub const CDN_META: &str = "X-LANCACHE-CDN";
 

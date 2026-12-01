@@ -251,7 +251,8 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`
   while one fails): zone serials, a stale zone, a down secondary; in the loop it
-  also makes a secondary follow the zone list, pulls a lag by AXFR and enters
+  also gives a secondary the zone list and the cache domain edits (zone
+  metadata `X-LANCACHE-CDN`), pulls a lag by AXFR and enters
   or takes out NS names through the ui routes; `watchdog check` only reads.
   Every round it also asks each secondary's lancache-dns for its health
   (`DNS_ROUTE_HEALTH` on `DNS_REST_PORT`, key `PDNS_API_KEY`, sources
