@@ -33,6 +33,8 @@ mod cachehamster {
     use crate::shared::fs::{Owner, PRIVATE_MODE, Place, read_json, write};
     use crate::shared::{clock, http, human, secret};
     use base64::Engine as _;
+    use chacha20poly1305::ChaCha20Poly1305;
+    use chacha20poly1305::aead::{Aead, KeyInit};
     use futures_util::{StreamExt, stream};
     use serde::{Deserialize, Serialize};
     use serde_json::{Value, json};
@@ -373,7 +375,7 @@ mod cachehamster {
                 .ok_or_else(|| format!("machine feature {name} changed; log in again by QR"))?;
             parts.push((name, value));
         }
-        Ok(secret::bind_key(&salt, &parts))
+        Ok(bind_key(&salt, &parts))
     }
 
     // What: the stored session, opened in memory only.
@@ -387,7 +389,7 @@ mod cachehamster {
         // What: an old or moved login opens no more.
         // Why: the operator must know to scan the QR again.
         // From: Issue #871 | PR #1997
-        let plain = secret::open(&bound_key(dir, bind, false)?, &sealed).map_err(|_| {
+        let plain = open(&bound_key(dir, bind, false)?, &sealed).map_err(|_| {
             "Steam login belongs to other machine features; log in again by QR".to_string()
         })?;
         serde_json::from_slice(&plain)
@@ -402,7 +404,7 @@ mod cachehamster {
         let plain = json_bytes(session)?;
         c.save(
             TOKEN_FILE,
-            &secret::seal(&bound_key(&c.dir, &c.bind, true)?, &plain)?,
+            &seal(&bound_key(&c.dir, &c.bind, true)?, &plain)?,
         )
     }
 
@@ -1099,7 +1101,7 @@ mod cachehamster {
         let mut fetches = stream::iter(urls)
             .map(|url| {
                 let dl = dl.clone();
-                tokio::spawn(async move { http::drain(&dl.client, dl.url(&url)?.as_str()).await })
+                tokio::spawn(async move { drain(&dl.client, dl.url(&url)?.as_str()).await })
             })
             .buffer_unordered(connections);
         while let Some(joined) = fetches.next().await {
@@ -1744,7 +1746,6 @@ mod cachehamster {
         // Why: other frames (notices) are skipped.
         // From: Issue #871 | PR #1980
         async fn wait(&mut self, want: impl Fn(&Frame) -> bool) -> Result<Frame, String> {
-            use futures_util::StreamExt as _;
             let deadline = tokio::time::Instant::now() + self.limit;
             loop {
                 if let Some(pos) = self.queue.iter().position(&want) {
@@ -2782,6 +2783,80 @@ mod cachehamster {
                 std::process::ExitCode::FAILURE
             }
         }
+    }
+
+    // What: nonce length of ChaCha20-Poly1305.
+    // Why: fixed by the cipher (RFC 8439).
+    // From: Issue #1683 | PR #1858
+    const NONCE_LEN: usize = 12;
+
+    // What: encrypt; output is nonce then ciphertext.
+    // Why: stored login tokens are never plain text.
+    // From: Issue #1683 | PR #1858
+    fn seal(key: &[u8; 32], plain: &[u8]) -> Result<Vec<u8>, String> {
+        let mut nonce = [0u8; NONCE_LEN];
+        rand::fill(&mut nonce[..]);
+        let mut out = nonce.to_vec();
+        out.extend(
+            ChaCha20Poly1305::new(key.into())
+                .encrypt(&nonce.into(), plain)
+                .map_err(|_| "seal failed".to_string())?,
+        );
+        Ok(out)
+    }
+
+    // What: decrypt what seal wrote.
+    // Why: a wrong key or damage is a clear error.
+    // From: Issue #1683 | PR #1980
+    fn open(key: &[u8; 32], sealed: &[u8]) -> Result<Vec<u8>, String> {
+        let Some((nonce, body)) = sealed.split_at_checked(NONCE_LEN) else {
+            return Err("sealed data too short".into());
+        };
+        let nonce: [u8; NONCE_LEN] = nonce.try_into().map_err(|_| "bad nonce".to_string())?;
+        ChaCha20Poly1305::new(key.into())
+            .decrypt(&nonce.into(), body)
+            .map_err(|_| "sealed data is damaged or the key is wrong".to_string())
+    }
+
+    // What: 32 key bytes from salt, machine features.
+    // Why: the key needs the data dir and this machine.
+    // From: Issue #871 | PR #2020
+    fn bind_key(salt: &[u8; 32], parts: &[(String, Vec<u8>)]) -> [u8; 32] {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(b"lancache-ng bind v1\0");
+        h.update(salt);
+        // What: each part with its length in front.
+        // Why: "ab"+"c" must differ from "a"+"bc".
+        // From: Issue #871 | PR #1997
+        for (name, value) in parts {
+            for chunk in [name.as_bytes(), value.as_slice()] {
+                h.update((chunk.len() as u64).to_be_bytes());
+                h.update(chunk);
+            }
+        }
+        let mut key = [0u8; 32];
+        key.copy_from_slice(&h.finalize());
+        key
+    }
+
+    // What: GET url, count and drop the body.
+    // Why: prefill warms the cache; nothing is stored.
+    // From: Issue #1683 | PR #1980
+    async fn drain(client: &reqwest::Client, url: &str) -> Result<(u16, u64), String> {
+        let resp = client
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| http::failed(url, &e))?;
+        let status = resp.status().as_u16();
+        let mut total = 0u64;
+        let mut body = resp.bytes_stream();
+        while let Some(chunk) = body.next().await {
+            let chunk = chunk.map_err(|e| http::failed(url, &e))?;
+            total += chunk.len() as u64;
+        }
+        Ok((status, total))
     }
 }
 
@@ -7048,7 +7123,7 @@ mod dns {
             .as_array()
             .and_then(|rows| rows.iter().find(|r| r["key"] == "DDNS_TSIG_KEY").cloned())
             .unwrap_or(Value::Null);
-        let want = secret::tsig_secret(s);
+        let want = crate::dns::tsig_secret(s);
         let pdns = match peer::own_api(s)?.tsigkey(&name).await {
             Ok(Some(k)) => {
                 let have = k["key"].as_str().unwrap_or_default();
@@ -7477,7 +7552,7 @@ mod dns {
             "zones": crate::shared::dns::managed_zones(s)?,
             "pdns_api_key": secret::get(s, "PDNS_API_KEY")?,
             "tsig_name": s.text("DDNS_TSIG_NAME")?,
-            "tsig_secret": secret::tsig_secret(s)?,
+            "tsig_secret": crate::dns::tsig_secret(s)?,
             "dns_local_reverse_zones": s.text_or_empty("DNS_LOCAL_REVERSE_ZONES"),
             "image_registry": image.registry,
             "image_prefix": image.prefix,
@@ -8406,9 +8481,9 @@ mod dns {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn rotate_tsig(app: &Stack) -> Result<(), String> {
         let s = app.settings();
-        let file = secret::tsig_file(&s)?;
+        let file = tsig_file(&s)?;
         fs::delete_file(&file)?;
-        secret::load_or_create(&file, secret::new_tsig, fs::Owner::default())
+        secret::load_or_create(&file, new_tsig, fs::Owner::default())
             .map_err(|e| format!("DDNS_TSIG_KEY: {e}"))?;
         for line in apply_all(app, &s, &s, true).await? {
             eprintln!("ui: tsig rotate: {line}");
@@ -9817,7 +9892,7 @@ end
             let name = s.text("DDNS_TSIG_NAME")?;
             let algorithm = s.text("DDNS_TSIG_ALGORITHM")?;
             own_api(s)?
-                .set_tsigkey(&name, &algorithm, &crate::shared::secret::tsig_secret(s)?)
+                .set_tsigkey(&name, &algorithm, &crate::dns::tsig_secret(s)?)
                 .await?;
             Ok(name)
         }
@@ -10144,6 +10219,37 @@ end
             let url = format!("http://{host}{}", s.text("PDNS_API_PATH")?);
             pdns_api(s, &url)
         }
+    }
+
+    // What: path of the DDNS TSIG secret file.
+    // Why: Kea DDNS and PowerDNS share this key.
+    // From: Issue #1683 | PR #1980
+    pub(crate) fn tsig_file(s: &Settings) -> Result<std::path::PathBuf, String> {
+        Ok(secret::file_of(&secret::dir(s)?, "DDNS_TSIG_KEY"))
+    }
+
+    // What: fresh 32-byte TSIG secret, base64.
+    // Why: PowerDNS and Kea both read base64.
+    // From: Issue #1683 | PR #1980
+    pub(crate) fn new_tsig() -> String {
+        use base64::Engine as _;
+        let mut key = [0u8; 32];
+        rand::fill(&mut key[..]);
+        base64::engine::general_purpose::STANDARD.encode(key)
+    }
+
+    // What: TSIG secret; a rotated file wins.
+    // Why: a ui rotation beats the setup.sh value.
+    // From: Issue #1683 | PR #1980
+    pub(crate) fn tsig_secret(s: &Settings) -> Result<String, String> {
+        let file = tsig_file(s)?;
+        if !file.exists()
+            && let Some(v) = config::env_set(&config::process_env, "DDNS_TSIG_KEY")
+        {
+            return Ok(v);
+        }
+        secret::load_or_create(&file, new_tsig, fs::Owner::default())
+            .map_err(|e| format!("DDNS_TSIG_KEY: {e}"))
     }
 }
 
@@ -10798,21 +10904,14 @@ mod shared {
         }
     }
 
-    // What: generated secrets and sealed tokens.
+    // What: generated secrets and their files.
     // Why: no secret is hardcoded or stored in plain text.
     // From: Issue #1683 | PR #1858
     pub mod secret {
         use super::fs::{self, Owner, Place};
-        use chacha20poly1305::ChaCha20Poly1305;
-        use chacha20poly1305::aead::{Aead, KeyInit};
         use std::io;
         use std::path::{Path, PathBuf};
         use subtle::ConstantTimeEq;
-
-        // What: nonce length of ChaCha20-Poly1305.
-        // Why: fixed by the cipher (RFC 8439).
-        // From: Issue #1683 | PR #1858
-        const NONCE_LEN: usize = 12;
 
         // What: true for empty or template-like values.
         // Why: a copied example value must never go live.
@@ -10981,7 +11080,7 @@ mod shared {
             for path in files_in(&d)? {
                 out.push(read_text(&path)?);
             }
-            out.push(tsig_secret(s)?);
+            out.push(crate::dns::tsig_secret(s)?);
             out.retain(|v| v.len() >= 4);
             out.sort_by_key(|v| std::cmp::Reverse(v.len()));
             out.dedup();
@@ -11024,38 +11123,6 @@ mod shared {
             }
         }
 
-        // What: path of the DDNS TSIG secret file.
-        // Why: Kea DDNS and PowerDNS share this key.
-        // From: Issue #1683 | PR #1980
-        pub fn tsig_file(s: &crate::config::Settings) -> Result<PathBuf, String> {
-            Ok(file_of(&dir(s)?, "DDNS_TSIG_KEY"))
-        }
-
-        // What: fresh 32-byte TSIG secret, base64.
-        // Why: PowerDNS and Kea both read base64.
-        // From: Issue #1683 | PR #1980
-        pub fn new_tsig() -> String {
-            use base64::Engine as _;
-            let mut key = [0u8; 32];
-            rand::fill(&mut key[..]);
-            base64::engine::general_purpose::STANDARD.encode(key)
-        }
-
-        // What: TSIG secret; a rotated file wins.
-        // Why: a ui rotation beats the setup.sh value.
-        // From: Issue #1683 | PR #1980
-        pub fn tsig_secret(s: &crate::config::Settings) -> Result<String, String> {
-            let file = tsig_file(s)?;
-            if !file.exists()
-                && let Some(v) =
-                    crate::config::env_set(&crate::config::process_env, "DDNS_TSIG_KEY")
-            {
-                return Ok(v);
-            }
-            load_or_create(&file, new_tsig, Owner::default())
-                .map_err(|e| format!("DDNS_TSIG_KEY: {e}"))
-        }
-
         // What: 32 raw key bytes from 64 hex digits.
         // Why: the cipher takes raw bytes.
         // From: Issue #1683 | PR #1858
@@ -11065,59 +11132,9 @@ mod shared {
                 .try_into()
                 .map_err(|_| "key must be 32 bytes".to_string())
         }
-
-        // What: encrypt; output is nonce then ciphertext.
-        // Why: stored login tokens are never plain text.
-        // From: Issue #1683 | PR #1858
-        pub fn seal(key: &[u8; 32], plain: &[u8]) -> Result<Vec<u8>, String> {
-            let mut nonce = [0u8; NONCE_LEN];
-            rand::fill(&mut nonce[..]);
-            let mut out = nonce.to_vec();
-            out.extend(
-                ChaCha20Poly1305::new(key.into())
-                    .encrypt(&nonce.into(), plain)
-                    .map_err(|_| "seal failed".to_string())?,
-            );
-            Ok(out)
-        }
-
-        // What: decrypt what seal wrote.
-        // Why: a wrong key or damage is a clear error.
-        // From: Issue #1683 | PR #1980
-        pub fn open(key: &[u8; 32], sealed: &[u8]) -> Result<Vec<u8>, String> {
-            let Some((nonce, body)) = sealed.split_at_checked(NONCE_LEN) else {
-                return Err("sealed data too short".into());
-            };
-            let nonce: [u8; NONCE_LEN] = nonce.try_into().map_err(|_| "bad nonce".to_string())?;
-            ChaCha20Poly1305::new(key.into())
-                .decrypt(&nonce.into(), body)
-                .map_err(|_| "sealed data is damaged or the key is wrong".to_string())
-        }
-
-        // What: 32 key bytes from salt, machine features.
-        // Why: the key needs the data dir and this machine.
-        // From: Issue #871 | PR #2020
-        pub fn bind_key(salt: &[u8; 32], parts: &[(String, Vec<u8>)]) -> [u8; 32] {
-            use sha2::{Digest, Sha256};
-            let mut h = Sha256::new();
-            h.update(b"lancache-ng bind v1\0");
-            h.update(salt);
-            // What: each part with its length in front.
-            // Why: "ab"+"c" must differ from "a"+"bc".
-            // From: Issue #871 | PR #1997
-            for (name, value) in parts {
-                for chunk in [name.as_bytes(), value.as_slice()] {
-                    h.update((chunk.len() as u64).to_be_bytes());
-                    h.update(chunk);
-                }
-            }
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&h.finalize());
-            key
-        }
     }
 
-    // What: HTTP client, probe, drain and ui socket.
+    // What: HTTP client, probe and ui socket.
     // Why: every role uses the same timeouts from the SOT.
     // From: Issue #1683 | PR #1980
     pub mod http {
@@ -11519,21 +11536,6 @@ mod shared {
             } else {
                 Err(format!("{url}: HTTP {status}"))
             }
-        }
-
-        // What: GET url, count and drop the body.
-        // Why: prefill warms the cache; nothing is stored.
-        // From: Issue #1683 | PR #1980
-        pub async fn drain(client: &reqwest::Client, url: &str) -> Result<(u16, u64), String> {
-            let resp = client.get(url).send().await.map_err(|e| failed(url, &e))?;
-            let status = resp.status().as_u16();
-            let mut total = 0u64;
-            let mut body = resp.bytes_stream();
-            while let Some(chunk) = body.next().await {
-                let chunk = chunk.map_err(|e| failed(url, &e))?;
-                total += chunk.len() as u64;
-            }
-            Ok((status, total))
         }
     }
 
@@ -15012,7 +15014,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 pdns_api_key: secret::get(s, "PDNS_API_KEY")?,
                 recursor_api_key: secret::get(s, "RECURSOR_API_KEY")?,
                 tsig_name: s.text("DDNS_TSIG_NAME")?,
-                tsig_secret: secret::tsig_secret(s)?,
+                tsig_secret: crate::dns::tsig_secret(s)?,
                 kea_ctrl_token: secret::get(s, "KEA_CTRL_TOKEN")?,
             })
         }
@@ -15947,512 +15949,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 return Err(format!("{tool}: {}", why.trim()));
             }
             Ok(out.stdout)
-        }
-    }
-
-    // What: statistics: SNMP samples into RRD files.
-    // Why: rrdtool keeps the graphs; no extra daemon.
-    // From: Issue #1683 | PR #1980
-    pub mod rrd {
-        use crate::config::{Settings, Syntax};
-        use std::path::{Path, PathBuf};
-        use std::process::Command;
-
-        // What: RRD data source types we accept.
-        // Why: rrdtool create: GAUGE, COUNTER, DERIVE.
-        // From: Issue #1683 | PR #1980
-        const KINDS: [&str; 3] = ["GAUGE", "COUNTER", "DERIVE"];
-
-        // What: one data source of a graph.
-        // Why: name, SNMP OID and RRD type.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug)]
-        pub struct Source {
-            pub ds: String,
-            pub oid: String,
-            pub kind: String,
-            pub scale: Option<f64>,
-        }
-
-        // What: one graph, stored in one RRD file.
-        // Why: SOT row name:ds=oid=TYPE+ds=oid=TYPE.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug)]
-        pub struct Graph {
-            pub name: String,
-            pub title: String,
-            pub tab: String,
-            pub sources: Vec<Source>,
-        }
-
-        // What: tab of the SNMP graphs.
-        // Why: whole-box values, not one container.
-        // From: Issue #1683 | PR #1980
-        pub const MACHINE: &str = "machine";
-
-        // What: the sample value rrdtool reads as unknown.
-        // Why: a missing sample leaves a gap, not a zero.
-        // From: Issue #1683 | PR #2017
-        pub const UNKNOWN: &str = "U";
-
-        // What: Docker stats fields container graph reads.
-        // Why: names of the per-container values.
-        // From: Issue #1683 | PR #1980
-        pub const FIELDS: [&str; 6] = [
-            "cpu_ns",
-            "mem_bytes",
-            "net_rx",
-            "net_tx",
-            "blk_read",
-            "blk_write",
-        ];
-
-        // What: plain characters or an underscore.
-        // Why: the names become file names and arguments.
-        // From: Issue #1683 | PR #1980
-        const WORD: Syntax = Syntax::Name("_");
-
-        // What: parses ds=oid=kind[=scale] of a graph.
-        // Why: a bad part is an error, never a default.
-        // From: Issue #1683 | PR #1980
-        fn source(text: &str) -> Result<Source, String> {
-            let parts: Vec<&str> = text.split('=').collect();
-            let (ds, oid, kind, scale) = match parts[..] {
-                [ds, oid, kind] => (ds, oid, kind, None),
-                [ds, oid, kind, f] => (ds, oid, kind, f.parse::<f64>().ok()),
-                _ => ("", "", "", None),
-            };
-            let bad_scale = parts.len() == 4 && scale.is_none();
-            if !crate::config::safe(WORD, ds) || !KINDS.contains(&kind) || bad_scale {
-                return Err(format!(
-                    "source {text:?} needs ds=oid=GAUGE|COUNTER|DERIVE[=factor]"
-                ));
-            }
-            Ok(Source {
-                ds: ds.into(),
-                oid: oid.into(),
-                kind: kind.into(),
-                scale,
-            })
-        }
-
-        // What: parses name:source+source of a row.
-        // Why: the name becomes a file name.
-        // From: Issue #1683 | PR #1980
-        fn graph(row: &str, tab: &str) -> Result<Graph, String> {
-            let (name, list) = row
-                .split_once(':')
-                .ok_or_else(|| format!("stats row {row:?} needs name:sources"))?;
-            if !crate::config::safe(WORD, name) || !crate::config::safe(WORD, tab) {
-                return Err(format!("graph name {name:?} is not plain"));
-            }
-            let sources = list.split('+').map(source).collect::<Result<Vec<_>, _>>()?;
-            let full = match tab {
-                MACHINE => name.to_string(),
-                _ => format!("{tab}_{name}"),
-            };
-            Ok(Graph {
-                name: full,
-                title: name.replace('_', " "),
-                tab: tab.into(),
-                sources,
-            })
-        }
-
-        // What: graphs from STATS_GRAPHS.
-        // Why: a bad row is an error, never skipped.
-        // From: Issue #1683 | PR #1980
-        pub fn graphs(s: &Settings) -> Result<Vec<Graph>, String> {
-            s.list("STATS_GRAPHS")?
-                .iter()
-                .map(|r| graph(r, MACHINE))
-                .collect()
-        }
-
-        // What: one graph set per container.
-        // Why: each container gets its own graphs.
-        // From: Issue #1683 | PR #1980
-        pub fn container_graphs(s: &Settings) -> Result<Vec<Graph>, String> {
-            let mut out = Vec::new();
-            for tab in s.list("STATS_CONTAINERS")? {
-                for row in s.list("STATS_CONTAINER_GRAPHS")? {
-                    let g = graph(&row, &tab)?;
-                    if let Some(x) = g.sources.iter().find(|x| !FIELDS.contains(&x.oid.as_str())) {
-                        return Err(format!("{}: unknown field {}", g.name, x.oid));
-                    }
-                    out.push(g);
-                }
-            }
-            Ok(out)
-        }
-
-        // What: machine and container graphs.
-        // Why: the page and the image route use both.
-        // From: Issue #1683 | PR #1980
-        pub fn all(s: &Settings) -> Result<Vec<Graph>, String> {
-            let mut out = graphs(s)?;
-            out.extend(container_graphs(s)?);
-            out.extend(service_graphs(s)?);
-            Ok(out)
-        }
-
-        // What: graphs with sources, RRD file, last write.
-        // Why: REST and CLI show what is recorded.
-        // From: Issue #1683 | PR #2020
-        pub fn listing(s: &Settings) -> Result<serde_json::Value, String> {
-            let mut rows = Vec::new();
-            for g in all(s)? {
-                let path = file(s, &g)?;
-                let updated = std::fs::metadata(&path)
-                    .ok()
-                    .map(|m| crate::shared::fs::modified_secs(&m))
-                    .filter(|t| *t > 0);
-                let sources: Vec<serde_json::Value> = g
-                    .sources
-                    .iter()
-                    .map(|x| serde_json::json!({"ds": x.ds, "from": x.oid, "kind": x.kind}))
-                    .collect();
-                rows.push(serde_json::json!({
-                    "name": g.name, "tab": g.tab, "title": g.title,
-                    "file": path, "updated_unix": updated, "sources": sources,
-                }));
-            }
-            Ok(serde_json::json!({"graphs": rows}))
-        }
-
-        // What: what one stats command does.
-        // Why: the match runs these; the table names them.
-        // From: Issue #1683 | PR #2020
-        #[derive(Clone, Copy, PartialEq)]
-        enum Op {
-            List,
-            Graph,
-            Sample,
-            SnmpCheck,
-        }
-
-        // What: every command of the stats group.
-        // Why: help, errors and the choice read this table.
-        // From: Issue #1683 | PR #2020
-        const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 4] = [
-            ("list", crate::shared::cli::row(Op::List, "list")),
-            (
-                "graph",
-                crate::shared::cli::row(Op::Graph, "graph <name> <range> <file.png>"),
-            ),
-            ("sample", crate::shared::cli::row(Op::Sample, "sample")),
-            (
-                "snmp-check",
-                crate::shared::cli::row(Op::SnmpCheck, "snmp-check"),
-            ),
-        ];
-
-        // What: lancache-ng stats list|graph|sample.
-        // Why: reads here; a sample round runs in the ui.
-        // From: Issue #1683 | PR #2020
-        pub async fn run(args: &[String]) -> Result<(), String> {
-            let s = Settings::from_process()?;
-            use crate::shared::cli;
-            let (op, rest) = cli::split(&COMMANDS, args);
-            match (op, rest.as_slice()) {
-                (Some(Op::List), []) => println!("{}", listing(&s)?),
-                (Some(Op::Graph), [name, range, out]) => {
-                    let g = all(&s)?
-                        .into_iter()
-                        .find(|g| g.name == *name)
-                        .ok_or_else(|| format!("{name}: no such graph"))?;
-                    let png = png(&s, &g, range, false)?;
-                    use crate::shared::fs::{self, Owner, Place};
-                    let mode = s.mode("STATS_GRAPH_FILE_MODE")?;
-                    fs::write(Path::new(out), &png, mode, Place::Replace, Owner::default())
-                        .map_err(|e| format!("{out}: {e}"))?;
-                    println!(
-                        "{}",
-                        serde_json::json!({"graph": name, "file": out, "bytes": png.len()})
-                    );
-                }
-                (Some(Op::Sample), []) => {
-                    let route = s.text("UI_ROUTE_STATS_SAMPLE")?;
-                    let body = crate::shared::http::Body::Form(vec![]);
-                    let v =
-                        crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
-                            .await?;
-                    println!("{v}");
-                    if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {
-                        return Err("sample: a graph could not be recorded".into());
-                    }
-                }
-                // What: one SNMP query of the SOT target.
-                // Why: REST runs the same function.
-                // From: Issue #1683 | PR #2020
-                (Some(Op::SnmpCheck), []) => {
-                    let v = snmp_check(&s)?;
-                    println!("{v}");
-                    if v["ok"] != true {
-                        return Err("snmp-check: the target did not answer".into());
-                    }
-                }
-                _ => return Err(crate::shared::cli::help(&COMMANDS)),
-            }
-            Ok(())
-        }
-
-        // What: one SNMP query of the machine graphs' OIDs.
-        // Why: CLI and REST show if the target answers.
-        // From: Issue #1683 | PR #2020
-        pub fn snmp_check(s: &Settings) -> Result<serde_json::Value, String> {
-            let target = s.text("STATS_SNMP_TARGET")?;
-            let rows: Vec<(String, String, String)> = graphs(s)?
-                .into_iter()
-                .flat_map(|g| {
-                    g.sources
-                        .into_iter()
-                        .map(move |x| (g.name.clone(), x.ds, x.oid))
-                })
-                .collect();
-            let oids: Vec<String> = rows.iter().map(|r| r.2.clone()).collect();
-            Ok(match crate::shared::snmp::get(s, &target, &oids) {
-                Ok(values) => {
-                    let list: Vec<serde_json::Value> = rows
-                        .iter()
-                        .zip(values)
-                        .map(|((g, ds, oid), v)| {
-                            serde_json::json!({"graph": g, "ds": ds, "oid": oid, "value": v})
-                        })
-                        .collect();
-                    serde_json::json!({"ok": true, "target": target, "values": list})
-                }
-                Err(e) => serde_json::json!({"ok": false, "target": target, "error": e}),
-            })
-        }
-
-        // What: program values, row tab.name:sources.
-        // Why: PowerDNS, nginx, Kea and chrony give values.
-        // From: Issue #1683 | PR #1980
-        pub fn service_graphs(s: &Settings) -> Result<Vec<Graph>, String> {
-            let tabs = s.list("STATS_CONTAINERS")?;
-            let mut out = Vec::new();
-            for row in s.list("STATS_SERVICE_GRAPHS")? {
-                let (head, rest) = row
-                    .split_once(':')
-                    .ok_or_else(|| format!("stats row {row:?} needs tab.name:sources"))?;
-                let (tab, name) = head
-                    .split_once('.')
-                    .ok_or_else(|| format!("stats row {row:?} needs tab.name"))?;
-                if tab != MACHINE && !tabs.iter().any(|t| t == tab) {
-                    return Err(format!(
-                        "stats row {row:?}: tab {tab} not in STATS_CONTAINERS"
-                    ));
-                }
-                out.push(graph(&format!("{name}:{rest}"), tab)?);
-            }
-            Ok(out)
-        }
-
-        // What: one value of a Docker stats answer.
-        // Why: sums all networks and block devices.
-        // From: Issue #1683 | PR #1980
-        pub fn docker_value(v: &serde_json::Value, field: &str) -> String {
-            let sum = |list: Vec<&serde_json::Value>, key: &str| -> Option<u64> {
-                list.iter().map(|x| x[key].as_u64()).sum()
-            };
-            let nets: Vec<&serde_json::Value> = match v["networks"].as_object() {
-                Some(m) => m.values().collect(),
-                None => Vec::new(),
-            };
-            let blk = |op: &str| -> Option<u64> {
-                let rows = v["blkio_stats"]["io_service_bytes_recursive"].as_array()?;
-                let hit = rows
-                    .iter()
-                    .filter(|r| r["op"].as_str().is_some_and(|o| o.eq_ignore_ascii_case(op)));
-                hit.map(|r| r["value"].as_u64()).sum()
-            };
-            let mem = || -> Option<u64> {
-                let used = v["memory_stats"]["usage"].as_u64()?;
-                let cache = v["memory_stats"]["stats"]["inactive_file"].as_u64();
-                Some(used.saturating_sub(cache.unwrap_or(0)))
-            };
-            let got = match field {
-                "cpu_ns" => v["cpu_stats"]["cpu_usage"]["total_usage"].as_u64(),
-                "mem_bytes" => mem(),
-                "net_rx" if !nets.is_empty() => sum(nets, "rx_bytes"),
-                "net_tx" if !nets.is_empty() => sum(nets, "tx_bytes"),
-                "blk_read" => blk("read"),
-                "blk_write" => blk("write"),
-                _ => None,
-            };
-            got.map_or_else(|| UNKNOWN.into(), |n| n.to_string())
-        }
-
-        // What: rx and tx bytes of /proc/net/dev text.
-        // Why: the host graph sums the interfaces kept.
-        // From: Issue #1683 | PR #2020
-        pub fn host_net(text: &str, skip: &[String]) -> (u64, u64) {
-            let (mut rx, mut tx) = (0u64, 0u64);
-            for line in text.lines() {
-                let Some((name, rest)) = line.split_once(':') else {
-                    continue;
-                };
-                if skip.iter().any(|p| name.trim().starts_with(p.as_str())) {
-                    continue;
-                }
-                let n: Vec<u64> = rest
-                    .split_whitespace()
-                    .filter_map(|w| w.parse().ok())
-                    .collect();
-                rx = rx.saturating_add(n.first().copied().unwrap_or(0));
-                tx = tx.saturating_add(n.get(8).copied().unwrap_or(0));
-            }
-            (rx, tx)
-        }
-
-        // What: RRD file of one graph.
-        // Why: one file per graph under STATS_DIR.
-        // From: Issue #1683 | PR #1980
-        pub fn file(s: &Settings, g: &Graph) -> Result<PathBuf, String> {
-            let dir = s.text("STATS_DIR")?;
-            Ok(Path::new(&dir).join(format!("{}.rrd", g.name)))
-        }
-
-        // What: create the RRD when it is missing.
-        // Why: step, heartbeat and archives from SOT.
-        // From: Issue #1683 | PR #1980
-        pub fn ensure(s: &Settings, g: &Graph) -> Result<(), String> {
-            let path = file(s, g)?;
-            if path.exists() {
-                return Ok(());
-            }
-            // What: create stats dir before rrdtool runs.
-            // Why: an existing ui volume may lack folder.
-            // From: Issue #1683 | PR #1980
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-            }
-            let step = s.uint("STATS_STEP")?;
-            let beat = step.saturating_mul(s.uint("STATS_HEARTBEAT_STEPS")?);
-            let mut cmd = Command::new("rrdtool");
-            cmd.arg("create")
-                .arg("--step")
-                .arg(step.to_string())
-                .arg("--")
-                .arg(&path);
-            for src in &g.sources {
-                // What: a gauge may go below zero.
-                // Why: time offsets are negative half time.
-                // From: Issue #1683 | PR #1980
-                let min = if src.kind == "GAUGE" { "U" } else { "0" };
-                cmd.arg(format!("DS:{}:{}:{beat}:{min}:U", src.ds, src.kind));
-            }
-            for rra in s.list("STATS_RRAS")? {
-                cmd.arg(format!("RRA:{rra}"));
-            }
-            crate::shared::tool::run(&mut cmd)?;
-            Ok(())
-        }
-
-        // What: the first word if a number, else unknown.
-        // Why: a failed read must not store a text.
-        // From: Issue #1683 | PR #1980
-        fn number_or_unknown(line: &str) -> String {
-            match line.split_whitespace().next() {
-                Some(v) if v.parse::<f64>().is_ok() => v.into(),
-                _ => UNKNOWN.into(),
-            }
-        }
-
-        // What: read all sources once, then store.
-        // Why: one SNMP request holds every value.
-        // From: Issue #1683 | PR #1980
-        pub fn sample(s: &Settings, g: &Graph) -> Result<(), String> {
-            let oids: Vec<String> = g.sources.iter().map(|x| x.oid.clone()).collect();
-            let got = crate::shared::snmp::get(s, &s.text("STATS_SNMP_TARGET")?, &oids)?;
-            let values: Vec<String> = got.iter().map(|l| number_or_unknown(l)).collect();
-            save_row(s, g, &values)
-        }
-
-        // What: write one sample row into the RRD.
-        // Why: SNMP and Docker stats share the files.
-        // From: Issue #1683 | PR #1980
-        pub fn save_row(s: &Settings, g: &Graph, values: &[String]) -> Result<(), String> {
-            ensure(s, g)?;
-            if values.len() != g.sources.len() {
-                let (got, want) = (values.len(), g.sources.len());
-                return Err(format!("{}: {got} values for {want} sources", g.name));
-            }
-            let mut put = Command::new("rrdtool");
-            put.arg("update")
-                .arg("--")
-                .arg(file(s, g)?)
-                .arg(format!("N:{}", values.join(":")));
-            crate::shared::tool::run(&mut put)?;
-            Ok(())
-        }
-
-        // What: PNG of one graph over a time range.
-        // Why: rrdtool draws; the page shows the image.
-        // From: Issue #1683 | PR #1980
-        pub fn png(s: &Settings, g: &Graph, range: &str, dark: bool) -> Result<Vec<u8>, String> {
-            if !s.list("STATS_RANGES")?.iter().any(|r| r == range) {
-                return Err(format!("range {range} is not offered"));
-            }
-            let path = file(s, g)?;
-            let mut cmd = Command::new("rrdtool");
-            cmd.args(["graph", "-", "--imgformat", "PNG"]);
-            cmd.arg("--start").arg(format!("-{range}"));
-            cmd.arg("--title").arg(&g.title);
-            cmd.arg("--width").arg(s.text("STATS_WIDTH")?);
-            cmd.arg("--height").arg(s.text("STATS_HEIGHT")?);
-            // What: width and height are the whole image.
-            // Why: every tab draws the same image size.
-            // From: Issue #1683 | PR #1980
-            cmd.arg("--full-size-mode");
-            // What: plain numbers when each factor shrinks.
-            // Why: "233.5m" illegible; kB x1024 keeps units
-            // From: Issue #1683 | PR #1980
-            let plain = g.sources.iter().all(|x| x.scale.is_some_and(|k| k < 1.0));
-            let unit = if plain { "" } else { "%s" };
-            if plain {
-                cmd.arg("--units-exponent").arg("0");
-            }
-
-            // What: larger fonts for axis, title, legend.
-            // Why: values stay readable without zoom.
-            // From: Issue #1683 | PR #1980
-            for f in s.list("STATS_FONTS")? {
-                cmd.arg("--font").arg(f);
-            }
-            if dark {
-                for c in s.list("STATS_DARK_COLOURS")? {
-                    cmd.arg("--color").arg(c);
-                }
-            }
-            let colours = s.list("STATS_LINE_COLOURS")?;
-            for (i, src) in g.sources.iter().enumerate() {
-                let colour = match colours.len() {
-                    0 => String::new(),
-                    n => colours[i % n].clone(),
-                };
-                cmd.arg(format!(
-                    "DEF:{0}_raw={1}:{0}:AVERAGE",
-                    src.ds,
-                    path.display()
-                ));
-
-                // What: factor per source, e.g. ns to %
-                // Why: Docker counts CPU time in ns.
-                // From: Issue #1683 | PR #1980
-                let factor = src.scale.unwrap_or(1.0);
-                cmd.arg(format!("CDEF:{0}={0}_raw,{factor},*", src.ds));
-                cmd.arg(format!("LINE2:{0}{colour}:{0:<8}", src.ds));
-
-                // What: now, average, max as text per line.
-                // Why: exact values without reading axis.
-                // From: Issue #1683 | PR #1980
-                cmd.arg(format!("GPRINT:{}:LAST:now %8.2lf{unit}", src.ds));
-                cmd.arg(format!("GPRINT:{}:AVERAGE:avg %8.2lf{unit}", src.ds));
-                cmd.arg(format!("GPRINT:{}:MAX:max %8.2lf{unit}\\l", src.ds));
-            }
-            crate::shared::tool::run(&mut cmd)
         }
     }
 
@@ -18637,7 +18133,10 @@ mod ui {
             "ddns_unsigned_updates_allowed",
             &s.flag("DDNS_ALLOW_UNSIGNED")?,
         );
-        ctx.insert("ddns_tsig_key_configured", &secret::tsig_secret(&s).is_ok());
+        ctx.insert(
+            "ddns_tsig_key_configured",
+            &crate::dns::tsig_secret(&s).is_ok(),
+        );
         app.page("domains.html", ctx, &csrf)
     }
 
@@ -19159,7 +18658,7 @@ mod ui {
     pub(crate) async fn stats(State(app): Shared, Extension(csrf): Extension<Csrf>) -> Page {
         let s = app.settings();
         let mut ctx = Context::new();
-        match crate::shared::rrd::all(&s) {
+        match crate::ui::rrd::all(&s) {
             Ok(list) => {
                 let rows: Vec<Value> = list
                     .iter()
@@ -19177,7 +18676,7 @@ mod ui {
         ctx.insert("stats_step", &step);
         let snmp = s.text_or_empty("STATS_SNMP_TARGET");
         let mut tabs = vec![json!({
-            "id": crate::shared::rrd::MACHINE,
+            "id": crate::ui::rrd::MACHINE,
             "label": tr("stats_machine"),
             "source": crate::shared::fill(
                 tr("stats_machine_source"),
@@ -19234,12 +18733,12 @@ mod ui {
         axum::extract::Query(q): axum::extract::Query<GraphQuery>,
     ) -> Page {
         let s = app.settings();
-        let all = crate::shared::rrd::all(&s)?;
+        let all = crate::ui::rrd::all(&s)?;
         let Some(mut g) = all.into_iter().find(|g| g.name == name) else {
             return Err(Fail(StatusCode::NOT_FOUND, tr("err_no_graph")));
         };
         g.title = graph_title(&g.title);
-        let draw = move || crate::shared::rrd::png(&s, &g, &q.range, q.dark == 1);
+        let draw = move || crate::ui::rrd::png(&s, &g, &q.range, q.dark == 1);
         let png = tokio::task::spawn_blocking(draw)
             .await
             .map_err(|e| e.to_string())?
@@ -19251,11 +18750,11 @@ mod ui {
     // Why: the ui owns the statistics files.
     // From: Issue #1683 | PR #1980
     pub(crate) fn sample_all(s: &Settings) -> Vec<String> {
-        match crate::shared::rrd::graphs(s) {
+        match crate::ui::rrd::graphs(s) {
             Err(e) => vec![e],
             Ok(list) => list
                 .iter()
-                .filter_map(|g| crate::shared::rrd::sample(s, g).err())
+                .filter_map(|g| crate::ui::rrd::sample(s, g).err())
                 .collect(),
         }
     }
@@ -19265,11 +18764,11 @@ mod ui {
     // From: Issue #1683 | PR #2017
     pub(crate) async fn save_row(
         s: &Settings,
-        graph: crate::shared::rrd::Graph,
+        graph: crate::ui::rrd::Graph,
         row: Vec<String>,
     ) -> Result<(), String> {
         let s = s.clone();
-        let put = move || crate::shared::rrd::save_row(&s, &graph, &row);
+        let put = move || crate::ui::rrd::save_row(&s, &graph, &row);
         tokio::task::spawn_blocking(put)
             .await
             .map_err(|e| e.to_string())?
@@ -19279,7 +18778,7 @@ mod ui {
     // Why: values per container, not only the box.
     // From: Issue #1683 | PR #1980
     pub(crate) async fn sample_containers(app: &Stack, s: &Settings) -> Vec<String> {
-        let all = match crate::shared::rrd::container_graphs(s) {
+        let all = match crate::ui::rrd::container_graphs(s) {
             Ok(v) => v,
             Err(e) => return vec![e],
         };
@@ -19312,7 +18811,7 @@ mod ui {
                 let vals: Vec<String> = g
                     .sources
                     .iter()
-                    .map(|x| crate::shared::rrd::docker_value(&v, &x.oid))
+                    .map(|x| crate::ui::rrd::docker_value(&v, &x.oid))
                     .collect();
                 errs.extend(save_row(s, g.clone(), vals).await.err());
             }
@@ -19391,7 +18890,7 @@ mod ui {
             });
             match read {
                 Ok((text, skip)) => {
-                    let (rx, tx) = crate::shared::rrd::host_net(&text, &skip);
+                    let (rx, tx) = crate::ui::rrd::host_net(&text, &skip);
                     out.insert("host:rx".into(), rx.to_string());
                     out.insert("host:tx".into(), tx.to_string());
                 }
@@ -19487,7 +18986,7 @@ mod ui {
     // Why: PowerDNS, nginx, Kea and chrony give values.
     // From: Issue #1683 | PR #1980
     pub(crate) async fn sample_services(s: &Settings) -> Vec<String> {
-        let all = match crate::shared::rrd::service_graphs(s) {
+        let all = match crate::ui::rrd::service_graphs(s) {
             Ok(v) => v,
             Err(e) => return vec![e],
         };
@@ -19503,7 +19002,7 @@ mod ui {
                 .map(|x| {
                     vals.get(&x.oid)
                         .cloned()
-                        .unwrap_or_else(|| crate::shared::rrd::UNKNOWN.into())
+                        .unwrap_or_else(|| crate::ui::rrd::UNKNOWN.into())
                 })
                 .collect();
             errs.extend(save_row(s, g, row).await.err());
@@ -19543,7 +19042,7 @@ mod ui {
     // From: Issue #1683 | PR #2020
     pub(crate) async fn stats_snmp_check_api(State(app): Shared) -> Response {
         let s = app.settings();
-        let asked = tokio::task::spawn_blocking(move || crate::shared::rrd::snmp_check(&s))
+        let asked = tokio::task::spawn_blocking(move || crate::ui::rrd::snmp_check(&s))
             .await
             .map_err(|e| e.to_string())
             .and_then(|r| r);
@@ -19554,7 +19053,7 @@ mod ui {
     // Why: REST read on the listing of the CLI.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn stats_list_api(State(app): Shared) -> Response {
-        json_reply(crate::shared::rrd::listing(&app.settings()).map(Some), "")
+        json_reply(crate::ui::rrd::listing(&app.settings()).map(Some), "")
     }
 
     // What: records stats every STATS_STEP seconds.
@@ -20507,7 +20006,7 @@ mod ui {
             }
         }
     };
-}
+    }
 
     route_ops!(DnsOp {
         DnsAdd => "UI_ROUTE_DNS_ADD",
@@ -21134,6 +20633,512 @@ mod ui {
             .map_err(|e| e.to_string())
         };
         tokio::try_join!(tcp, socket).map(|_| ())
+    }
+
+    // What: statistics: SNMP samples into RRD files.
+    // Why: rrdtool keeps the graphs; no extra daemon.
+    // From: Issue #1683 | PR #1980
+    pub mod rrd {
+        use crate::config::{Settings, Syntax};
+        use std::path::{Path, PathBuf};
+        use std::process::Command;
+
+        // What: RRD data source types we accept.
+        // Why: rrdtool create: GAUGE, COUNTER, DERIVE.
+        // From: Issue #1683 | PR #1980
+        const KINDS: [&str; 3] = ["GAUGE", "COUNTER", "DERIVE"];
+
+        // What: one data source of a graph.
+        // Why: name, SNMP OID and RRD type.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug)]
+        pub struct Source {
+            pub ds: String,
+            pub oid: String,
+            pub kind: String,
+            pub scale: Option<f64>,
+        }
+
+        // What: one graph, stored in one RRD file.
+        // Why: SOT row name:ds=oid=TYPE+ds=oid=TYPE.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug)]
+        pub struct Graph {
+            pub name: String,
+            pub title: String,
+            pub tab: String,
+            pub sources: Vec<Source>,
+        }
+
+        // What: tab of the SNMP graphs.
+        // Why: whole-box values, not one container.
+        // From: Issue #1683 | PR #1980
+        pub const MACHINE: &str = "machine";
+
+        // What: the sample value rrdtool reads as unknown.
+        // Why: a missing sample leaves a gap, not a zero.
+        // From: Issue #1683 | PR #2017
+        pub const UNKNOWN: &str = "U";
+
+        // What: Docker stats fields container graph reads.
+        // Why: names of the per-container values.
+        // From: Issue #1683 | PR #1980
+        pub const FIELDS: [&str; 6] = [
+            "cpu_ns",
+            "mem_bytes",
+            "net_rx",
+            "net_tx",
+            "blk_read",
+            "blk_write",
+        ];
+
+        // What: plain characters or an underscore.
+        // Why: the names become file names and arguments.
+        // From: Issue #1683 | PR #1980
+        const WORD: Syntax = Syntax::Name("_");
+
+        // What: parses ds=oid=kind[=scale] of a graph.
+        // Why: a bad part is an error, never a default.
+        // From: Issue #1683 | PR #1980
+        fn source(text: &str) -> Result<Source, String> {
+            let parts: Vec<&str> = text.split('=').collect();
+            let (ds, oid, kind, scale) = match parts[..] {
+                [ds, oid, kind] => (ds, oid, kind, None),
+                [ds, oid, kind, f] => (ds, oid, kind, f.parse::<f64>().ok()),
+                _ => ("", "", "", None),
+            };
+            let bad_scale = parts.len() == 4 && scale.is_none();
+            if !crate::config::safe(WORD, ds) || !KINDS.contains(&kind) || bad_scale {
+                return Err(format!(
+                    "source {text:?} needs ds=oid=GAUGE|COUNTER|DERIVE[=factor]"
+                ));
+            }
+            Ok(Source {
+                ds: ds.into(),
+                oid: oid.into(),
+                kind: kind.into(),
+                scale,
+            })
+        }
+
+        // What: parses name:source+source of a row.
+        // Why: the name becomes a file name.
+        // From: Issue #1683 | PR #1980
+        fn graph(row: &str, tab: &str) -> Result<Graph, String> {
+            let (name, list) = row
+                .split_once(':')
+                .ok_or_else(|| format!("stats row {row:?} needs name:sources"))?;
+            if !crate::config::safe(WORD, name) || !crate::config::safe(WORD, tab) {
+                return Err(format!("graph name {name:?} is not plain"));
+            }
+            let sources = list.split('+').map(source).collect::<Result<Vec<_>, _>>()?;
+            let full = match tab {
+                MACHINE => name.to_string(),
+                _ => format!("{tab}_{name}"),
+            };
+            Ok(Graph {
+                name: full,
+                title: name.replace('_', " "),
+                tab: tab.into(),
+                sources,
+            })
+        }
+
+        // What: graphs from STATS_GRAPHS.
+        // Why: a bad row is an error, never skipped.
+        // From: Issue #1683 | PR #1980
+        pub fn graphs(s: &Settings) -> Result<Vec<Graph>, String> {
+            s.list("STATS_GRAPHS")?
+                .iter()
+                .map(|r| graph(r, MACHINE))
+                .collect()
+        }
+
+        // What: one graph set per container.
+        // Why: each container gets its own graphs.
+        // From: Issue #1683 | PR #1980
+        pub fn container_graphs(s: &Settings) -> Result<Vec<Graph>, String> {
+            let mut out = Vec::new();
+            for tab in s.list("STATS_CONTAINERS")? {
+                for row in s.list("STATS_CONTAINER_GRAPHS")? {
+                    let g = graph(&row, &tab)?;
+                    if let Some(x) = g.sources.iter().find(|x| !FIELDS.contains(&x.oid.as_str())) {
+                        return Err(format!("{}: unknown field {}", g.name, x.oid));
+                    }
+                    out.push(g);
+                }
+            }
+            Ok(out)
+        }
+
+        // What: machine and container graphs.
+        // Why: the page and the image route use both.
+        // From: Issue #1683 | PR #1980
+        pub fn all(s: &Settings) -> Result<Vec<Graph>, String> {
+            let mut out = graphs(s)?;
+            out.extend(container_graphs(s)?);
+            out.extend(service_graphs(s)?);
+            Ok(out)
+        }
+
+        // What: graphs with sources, RRD file, last write.
+        // Why: REST and CLI show what is recorded.
+        // From: Issue #1683 | PR #2020
+        pub fn listing(s: &Settings) -> Result<serde_json::Value, String> {
+            let mut rows = Vec::new();
+            for g in all(s)? {
+                let path = file(s, &g)?;
+                let updated = std::fs::metadata(&path)
+                    .ok()
+                    .map(|m| crate::shared::fs::modified_secs(&m))
+                    .filter(|t| *t > 0);
+                let sources: Vec<serde_json::Value> = g
+                    .sources
+                    .iter()
+                    .map(|x| serde_json::json!({"ds": x.ds, "from": x.oid, "kind": x.kind}))
+                    .collect();
+                rows.push(serde_json::json!({
+                    "name": g.name, "tab": g.tab, "title": g.title,
+                    "file": path, "updated_unix": updated, "sources": sources,
+                }));
+            }
+            Ok(serde_json::json!({"graphs": rows}))
+        }
+
+        // What: what one stats command does.
+        // Why: the match runs these; the table names them.
+        // From: Issue #1683 | PR #2020
+        #[derive(Clone, Copy, PartialEq)]
+        enum Op {
+            List,
+            Graph,
+            Sample,
+            SnmpCheck,
+        }
+
+        // What: every command of the stats group.
+        // Why: help, errors and the choice read this table.
+        // From: Issue #1683 | PR #2020
+        const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 4] = [
+            ("list", crate::shared::cli::row(Op::List, "list")),
+            (
+                "graph",
+                crate::shared::cli::row(Op::Graph, "graph <name> <range> <file.png>"),
+            ),
+            ("sample", crate::shared::cli::row(Op::Sample, "sample")),
+            (
+                "snmp-check",
+                crate::shared::cli::row(Op::SnmpCheck, "snmp-check"),
+            ),
+        ];
+
+        // What: lancache-ng stats list|graph|sample.
+        // Why: reads here; a sample round runs in the ui.
+        // From: Issue #1683 | PR #2020
+        pub async fn run(args: &[String]) -> Result<(), String> {
+            let s = Settings::from_process()?;
+            use crate::shared::cli;
+            let (op, rest) = cli::split(&COMMANDS, args);
+            match (op, rest.as_slice()) {
+                (Some(Op::List), []) => println!("{}", listing(&s)?),
+                (Some(Op::Graph), [name, range, out]) => {
+                    let g = all(&s)?
+                        .into_iter()
+                        .find(|g| g.name == *name)
+                        .ok_or_else(|| format!("{name}: no such graph"))?;
+                    let png = png(&s, &g, range, false)?;
+                    use crate::shared::fs::{self, Owner, Place};
+                    let mode = s.mode("STATS_GRAPH_FILE_MODE")?;
+                    fs::write(Path::new(out), &png, mode, Place::Replace, Owner::default())
+                        .map_err(|e| format!("{out}: {e}"))?;
+                    println!(
+                        "{}",
+                        serde_json::json!({"graph": name, "file": out, "bytes": png.len()})
+                    );
+                }
+                (Some(Op::Sample), []) => {
+                    let route = s.text("UI_ROUTE_STATS_SAMPLE")?;
+                    let body = crate::shared::http::Body::Form(vec![]);
+                    let v =
+                        crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
+                            .await?;
+                    println!("{v}");
+                    if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {
+                        return Err("sample: a graph could not be recorded".into());
+                    }
+                }
+                // What: one SNMP query of the SOT target.
+                // Why: REST runs the same function.
+                // From: Issue #1683 | PR #2020
+                (Some(Op::SnmpCheck), []) => {
+                    let v = snmp_check(&s)?;
+                    println!("{v}");
+                    if v["ok"] != true {
+                        return Err("snmp-check: the target did not answer".into());
+                    }
+                }
+                _ => return Err(crate::shared::cli::help(&COMMANDS)),
+            }
+            Ok(())
+        }
+
+        // What: one SNMP query of the machine graphs' OIDs.
+        // Why: CLI and REST show if the target answers.
+        // From: Issue #1683 | PR #2020
+        pub fn snmp_check(s: &Settings) -> Result<serde_json::Value, String> {
+            let target = s.text("STATS_SNMP_TARGET")?;
+            let rows: Vec<(String, String, String)> = graphs(s)?
+                .into_iter()
+                .flat_map(|g| {
+                    g.sources
+                        .into_iter()
+                        .map(move |x| (g.name.clone(), x.ds, x.oid))
+                })
+                .collect();
+            let oids: Vec<String> = rows.iter().map(|r| r.2.clone()).collect();
+            Ok(match crate::shared::snmp::get(s, &target, &oids) {
+                Ok(values) => {
+                    let list: Vec<serde_json::Value> = rows
+                        .iter()
+                        .zip(values)
+                        .map(|((g, ds, oid), v)| {
+                            serde_json::json!({"graph": g, "ds": ds, "oid": oid, "value": v})
+                        })
+                        .collect();
+                    serde_json::json!({"ok": true, "target": target, "values": list})
+                }
+                Err(e) => serde_json::json!({"ok": false, "target": target, "error": e}),
+            })
+        }
+
+        // What: program values, row tab.name:sources.
+        // Why: PowerDNS, nginx, Kea and chrony give values.
+        // From: Issue #1683 | PR #1980
+        pub fn service_graphs(s: &Settings) -> Result<Vec<Graph>, String> {
+            let tabs = s.list("STATS_CONTAINERS")?;
+            let mut out = Vec::new();
+            for row in s.list("STATS_SERVICE_GRAPHS")? {
+                let (head, rest) = row
+                    .split_once(':')
+                    .ok_or_else(|| format!("stats row {row:?} needs tab.name:sources"))?;
+                let (tab, name) = head
+                    .split_once('.')
+                    .ok_or_else(|| format!("stats row {row:?} needs tab.name"))?;
+                if tab != MACHINE && !tabs.iter().any(|t| t == tab) {
+                    return Err(format!(
+                        "stats row {row:?}: tab {tab} not in STATS_CONTAINERS"
+                    ));
+                }
+                out.push(graph(&format!("{name}:{rest}"), tab)?);
+            }
+            Ok(out)
+        }
+
+        // What: one value of a Docker stats answer.
+        // Why: sums all networks and block devices.
+        // From: Issue #1683 | PR #1980
+        pub fn docker_value(v: &serde_json::Value, field: &str) -> String {
+            let sum = |list: Vec<&serde_json::Value>, key: &str| -> Option<u64> {
+                list.iter().map(|x| x[key].as_u64()).sum()
+            };
+            let nets: Vec<&serde_json::Value> = match v["networks"].as_object() {
+                Some(m) => m.values().collect(),
+                None => Vec::new(),
+            };
+            let blk = |op: &str| -> Option<u64> {
+                let rows = v["blkio_stats"]["io_service_bytes_recursive"].as_array()?;
+                let hit = rows
+                    .iter()
+                    .filter(|r| r["op"].as_str().is_some_and(|o| o.eq_ignore_ascii_case(op)));
+                hit.map(|r| r["value"].as_u64()).sum()
+            };
+            let mem = || -> Option<u64> {
+                let used = v["memory_stats"]["usage"].as_u64()?;
+                let cache = v["memory_stats"]["stats"]["inactive_file"].as_u64();
+                Some(used.saturating_sub(cache.unwrap_or(0)))
+            };
+            let got = match field {
+                "cpu_ns" => v["cpu_stats"]["cpu_usage"]["total_usage"].as_u64(),
+                "mem_bytes" => mem(),
+                "net_rx" if !nets.is_empty() => sum(nets, "rx_bytes"),
+                "net_tx" if !nets.is_empty() => sum(nets, "tx_bytes"),
+                "blk_read" => blk("read"),
+                "blk_write" => blk("write"),
+                _ => None,
+            };
+            got.map_or_else(|| UNKNOWN.into(), |n| n.to_string())
+        }
+
+        // What: rx and tx bytes of /proc/net/dev text.
+        // Why: the host graph sums the interfaces kept.
+        // From: Issue #1683 | PR #2020
+        pub fn host_net(text: &str, skip: &[String]) -> (u64, u64) {
+            let (mut rx, mut tx) = (0u64, 0u64);
+            for line in text.lines() {
+                let Some((name, rest)) = line.split_once(':') else {
+                    continue;
+                };
+                if skip.iter().any(|p| name.trim().starts_with(p.as_str())) {
+                    continue;
+                }
+                let n: Vec<u64> = rest
+                    .split_whitespace()
+                    .filter_map(|w| w.parse().ok())
+                    .collect();
+                rx = rx.saturating_add(n.first().copied().unwrap_or(0));
+                tx = tx.saturating_add(n.get(8).copied().unwrap_or(0));
+            }
+            (rx, tx)
+        }
+
+        // What: RRD file of one graph.
+        // Why: one file per graph under STATS_DIR.
+        // From: Issue #1683 | PR #1980
+        pub fn file(s: &Settings, g: &Graph) -> Result<PathBuf, String> {
+            let dir = s.text("STATS_DIR")?;
+            Ok(Path::new(&dir).join(format!("{}.rrd", g.name)))
+        }
+
+        // What: create the RRD when it is missing.
+        // Why: step, heartbeat and archives from SOT.
+        // From: Issue #1683 | PR #1980
+        pub fn ensure(s: &Settings, g: &Graph) -> Result<(), String> {
+            let path = file(s, g)?;
+            if path.exists() {
+                return Ok(());
+            }
+            // What: create stats dir before rrdtool runs.
+            // Why: an existing ui volume may lack folder.
+            // From: Issue #1683 | PR #1980
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            }
+            let step = s.uint("STATS_STEP")?;
+            let beat = step.saturating_mul(s.uint("STATS_HEARTBEAT_STEPS")?);
+            let mut cmd = Command::new("rrdtool");
+            cmd.arg("create")
+                .arg("--step")
+                .arg(step.to_string())
+                .arg("--")
+                .arg(&path);
+            for src in &g.sources {
+                // What: a gauge may go below zero.
+                // Why: time offsets are negative half time.
+                // From: Issue #1683 | PR #1980
+                let min = if src.kind == "GAUGE" { "U" } else { "0" };
+                cmd.arg(format!("DS:{}:{}:{beat}:{min}:U", src.ds, src.kind));
+            }
+            for rra in s.list("STATS_RRAS")? {
+                cmd.arg(format!("RRA:{rra}"));
+            }
+            crate::shared::tool::run(&mut cmd)?;
+            Ok(())
+        }
+
+        // What: the first word if a number, else unknown.
+        // Why: a failed read must not store a text.
+        // From: Issue #1683 | PR #1980
+        fn number_or_unknown(line: &str) -> String {
+            match line.split_whitespace().next() {
+                Some(v) if v.parse::<f64>().is_ok() => v.into(),
+                _ => UNKNOWN.into(),
+            }
+        }
+
+        // What: read all sources once, then store.
+        // Why: one SNMP request holds every value.
+        // From: Issue #1683 | PR #1980
+        pub fn sample(s: &Settings, g: &Graph) -> Result<(), String> {
+            let oids: Vec<String> = g.sources.iter().map(|x| x.oid.clone()).collect();
+            let got = crate::shared::snmp::get(s, &s.text("STATS_SNMP_TARGET")?, &oids)?;
+            let values: Vec<String> = got.iter().map(|l| number_or_unknown(l)).collect();
+            save_row(s, g, &values)
+        }
+
+        // What: write one sample row into the RRD.
+        // Why: SNMP and Docker stats share the files.
+        // From: Issue #1683 | PR #1980
+        pub fn save_row(s: &Settings, g: &Graph, values: &[String]) -> Result<(), String> {
+            ensure(s, g)?;
+            if values.len() != g.sources.len() {
+                let (got, want) = (values.len(), g.sources.len());
+                return Err(format!("{}: {got} values for {want} sources", g.name));
+            }
+            let mut put = Command::new("rrdtool");
+            put.arg("update")
+                .arg("--")
+                .arg(file(s, g)?)
+                .arg(format!("N:{}", values.join(":")));
+            crate::shared::tool::run(&mut put)?;
+            Ok(())
+        }
+
+        // What: PNG of one graph over a time range.
+        // Why: rrdtool draws; the page shows the image.
+        // From: Issue #1683 | PR #1980
+        pub fn png(s: &Settings, g: &Graph, range: &str, dark: bool) -> Result<Vec<u8>, String> {
+            if !s.list("STATS_RANGES")?.iter().any(|r| r == range) {
+                return Err(format!("range {range} is not offered"));
+            }
+            let path = file(s, g)?;
+            let mut cmd = Command::new("rrdtool");
+            cmd.args(["graph", "-", "--imgformat", "PNG"]);
+            cmd.arg("--start").arg(format!("-{range}"));
+            cmd.arg("--title").arg(&g.title);
+            cmd.arg("--width").arg(s.text("STATS_WIDTH")?);
+            cmd.arg("--height").arg(s.text("STATS_HEIGHT")?);
+            // What: width and height are the whole image.
+            // Why: every tab draws the same image size.
+            // From: Issue #1683 | PR #1980
+            cmd.arg("--full-size-mode");
+            // What: plain numbers when each factor shrinks.
+            // Why: "233.5m" illegible; kB x1024 keeps units
+            // From: Issue #1683 | PR #1980
+            let plain = g.sources.iter().all(|x| x.scale.is_some_and(|k| k < 1.0));
+            let unit = if plain { "" } else { "%s" };
+            if plain {
+                cmd.arg("--units-exponent").arg("0");
+            }
+
+            // What: larger fonts for axis, title, legend.
+            // Why: values stay readable without zoom.
+            // From: Issue #1683 | PR #1980
+            for f in s.list("STATS_FONTS")? {
+                cmd.arg("--font").arg(f);
+            }
+            if dark {
+                for c in s.list("STATS_DARK_COLOURS")? {
+                    cmd.arg("--color").arg(c);
+                }
+            }
+            let colours = s.list("STATS_LINE_COLOURS")?;
+            for (i, src) in g.sources.iter().enumerate() {
+                let colour = match colours.len() {
+                    0 => String::new(),
+                    n => colours[i % n].clone(),
+                };
+                cmd.arg(format!(
+                    "DEF:{0}_raw={1}:{0}:AVERAGE",
+                    src.ds,
+                    path.display()
+                ));
+
+                // What: factor per source, e.g. ns to %
+                // Why: Docker counts CPU time in ns.
+                // From: Issue #1683 | PR #1980
+                let factor = src.scale.unwrap_or(1.0);
+                cmd.arg(format!("CDEF:{0}={0}_raw,{factor},*", src.ds));
+                cmd.arg(format!("LINE2:{0}{colour}:{0:<8}", src.ds));
+
+                // What: now, average, max as text per line.
+                // Why: exact values without reading axis.
+                // From: Issue #1683 | PR #1980
+                cmd.arg(format!("GPRINT:{}:LAST:now %8.2lf{unit}", src.ds));
+                cmd.arg(format!("GPRINT:{}:AVERAGE:avg %8.2lf{unit}", src.ds));
+                cmd.arg(format!("GPRINT:{}:MAX:max %8.2lf{unit}\\l", src.ds));
+            }
+            crate::shared::tool::run(&mut cmd)
+        }
     }
 }
 
@@ -22955,7 +22960,7 @@ async fn main() -> std::process::ExitCode {
                 Some(Target::Secret) => code(shared::secret::run(&argv)),
                 Some(Target::Cache) => code(shared::tidy::run(&argv).await),
                 Some(Target::Cdn) => code(shared::cdn::run(&argv).await),
-                Some(Target::Stats) => code(shared::rrd::run(&argv).await),
+                Some(Target::Stats) => code(ui::rrd::run(&argv).await),
                 Some(Target::Logs) => code(shared::access::run(&argv)),
                 None => {
                     eprintln!(

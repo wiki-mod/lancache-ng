@@ -307,7 +307,7 @@ status of a wrong record type on the query route (5e047719).
 | PROXY-STATUS | `shared::nginx_conf::live` | `GET /api/proxy-status`: 500, needs nginx | `proxy status`: 1, needs nginx |
 | SECRETS | `shared::secret`, `secret::states` | `GET /api/secrets`: 200, answers | `secret list`: 0, answers |
 | STACK-STATE | `stack::state_capture` | `GET /api/stack/snapshots`: 200, answers<br>`POST /api/stack/snapshots/restore`: 400, checks input<br>`POST /api/stack/snapshots/save`: 500, needs PowerDNS | `system snapshot list`: 0, answers |
-| STATS | `shared::rrd`, `ui::sample_round` | `GET /api/stats`: 200, answers<br>`POST /api/stats/sample`: 200, answers<br>`GET /api/stats/snmp`: 200, answers<br>`GET /stats/graph/{name}`: 400, checks input | `stats list`: 0, answers |
+| STATS | `ui::rrd`, `ui::sample_round` | `GET /api/stats`: 200, answers<br>`POST /api/stats/sample`: 200, answers<br>`GET /api/stats/snmp`: 200, answers<br>`GET /stats/graph/{name}`: 400, checks input | `stats list`: 0, answers |
 | UI-AUTH | `ui::auth`, `ui::password`, `ui::save_settings` | `GET /api/csrf`: 200, answers<br>`GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /setup/password`: 400, checks input | `ui password [user]`: in help, changes state, not called |
 | UI-I18N | `ui::lang_files`, `ui::lang_report`, `ui::tr` | `GET /api/ui/lang`: 200, answers | `ui lang`: 0, answers |
 | UI-SERVER | - | `GET /favicon.ico`: 200, answers<br>`GET /healthz`: 200, answers<br>`GET /static/admin.css`: 200, answers<br>`GET /static/logo-icon.png`: 200, answers | `ui healthcheck`: 1, needs the ui health port |
