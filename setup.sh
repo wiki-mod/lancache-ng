@@ -9479,11 +9479,16 @@ secondary_register_post() {
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
     local name="$1" sub dir channels
-    local -a subs=("" current)
+    # What: this script's own checkout is a place too
+    # Why: an install from its own branch stays in it
+    # From: Issue #1683 | PR #2020
+    local -a subs=("" current) dirs=("${PROD_COMPOSE%/*}")
     channels=$(lancache_release_rows channel) || exit $?
     mapfile -t -O 2 subs <<< "$channels"
     for sub in "${subs[@]}"; do
-        dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+        dirs+=("${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}")
+    done
+    for dir in "${dirs[@]}"; do
         install_dir_is secondary "$dir" || continue
         [[ "$(secondary_name_of "$dir")" = "$name" ]] || continue
         printf '%s\n' "$dir"
