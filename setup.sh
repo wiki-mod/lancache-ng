@@ -9794,8 +9794,6 @@ cmd_secondary() {
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
-    local preflight_registry preflight_prefix preflight_channel preflight_env_tag
-    local preflight_tag preflight_verified_registry="" preflight_verified_prefix="" preflight_verified_tag=""
     local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
     local response_tag_kind dns_port primary_channel primary_tag_hint
 
@@ -10025,96 +10023,14 @@ cmd_secondary() {
     fi
     assert_prebuilt_image_platform_supported
 
-    # What: --rotate may check the platform before the POST
-    # Why: a platform failure must stop before registering
-    # From: Issue #1683 | PR #1858
-    if [[ "$rotate" -eq 1 ]]; then
-        if [[ -n "$existing_env_file" ]]; then
-            # What: shell env wins, else secondary's .env
-            # Why: a failed read must stop, not look unset
-            # From: Issue #1683 | PR #1858
-            preflight_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$existing_env_file") || exit $?
-            preflight_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$existing_env_file") || exit $?
-            preflight_channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$existing_env_file") || exit $?
-            preflight_env_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$existing_env_file") || exit $?
-
-            if [[ -n "$preflight_registry" && -n "$preflight_prefix" && -n "$preflight_channel" ]]; then
-                validate_lancache_image_registry "$preflight_registry"
-                validate_lancache_image_prefix "$preflight_prefix"
-                validate_lancache_image_channel "$preflight_channel"
-
-                # What: a channel or a fixed tag is checked
-                # Why: both name images before registering
-                # From: Issue #1683 | PR #2020
-                if [[ -n "$preflight_channel" || -n "$preflight_env_tag" ]]; then
-                    preflight_tag=$(LANCACHE_IMAGE_REGISTRY="$preflight_registry" \
-                        LANCACHE_IMAGE_PREFIX="$preflight_prefix" \
-                        LANCACHE_IMAGE_CHANNEL="$preflight_channel" \
-                        resolve_lancache_image_tag "$existing_env_file")
-                    assert_resolved_image_tag_platform_supported "$preflight_registry" "$preflight_prefix" "$preflight_tag"
-                    preflight_verified_registry="$preflight_registry"
-                    preflight_verified_prefix="$preflight_prefix"
-                    preflight_verified_tag="$preflight_tag"
-                fi
-            fi
-        fi
-    fi
-
-    print_step "Registering secondary"
-
-    secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
-
     bad_response="Unrecognized response from primary server at ${primary}."
-    # What: the HTTPS IP must match the one read before
-    # Why: the answers were given for that HTTPS state
+    # What: image values come from the preview answer
+    # Why: wrong images must stop before registering
     # From: Issue #1683 | PR #2020
-    local kit_https
-    kit_https=$(json_value .primary_https "$response") || die "$bad_response"
-    [[ -z "$listen_ip_https" || "$kit_https" = "$ip_https" ]] \
-        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
-    pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
-    tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
-    # What: zones the secondary pulls from the primary
-    # Why: without a zone list no AXFR runs
-    # From: Issue #1683
-    local secondary_zones
-    secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
-    validate_env_value DNS_SECONDARY_ZONES "$secondary_zones"
-    ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
-    ip_http=$(json_value .primary "$response") || die "$bad_response"
-    response_image_registry=$(json_value .image_registry "$response") || die "$bad_response"
-    response_image_prefix=$(json_value .image_prefix "$response") || die "$bad_response"
-    response_image_channel=$(json_value .image_channel "$response") || die "$bad_response"
-    response_image_tag=$(json_value .image_tag "$response") || die "$bad_response"
-    # What: the secondary takes the primary's PTR switch
-    # Why: both must serve the same private reverse zones
-    # From: Issue #1918 | PR #1858
-    local local_reverse
-    local_reverse=$(json_value .dns_local_reverse_zones "$response") || die "$bad_response"
-    validate_env_value DNS_LOCAL_REVERSE_ZONES "$local_reverse"
-
-    die_if_any_empty "Invalid response from primary server; missing field(s)" \
-        "pdns_api_key=$pdns_api_key" "tsig_name=$tsig_name" \
-        "secondary_zones=$secondary_zones" \
-        "ddns_tsig_key=$ddns_tsig_key" "primary=$ip_http"
-
-    # What: IP_HTTP is the primary's own IP_HTTP, not asked
-    # Why: zones, logs, API and cache use one address
-    # From: Issue #1683 | PR #2020
-    is_valid_ipv4 "$ip_http" \
-        || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
-    if [[ -n "$stored_ip_http" && "$stored_ip_http" != "$ip_http" ]]; then
-        print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
-    fi
-    if host_addrs=$(host_ipv4_addresses); then
-        if list_has "$ip_http" "$(cut -d" " -f1 <<< "$host_addrs")"; then
-            print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
-        fi
-    else
-        print_host_addresses_failed "$?" warn
-    fi
-    validate_env_value PRIMARY_URL "$primary"
-
+    response_image_registry=$(json_value .image_registry "$kit") || die "$bad_response"
+    response_image_prefix=$(json_value .image_prefix "$kit") || die "$bad_response"
+    response_image_channel=$(json_value .image_channel "$kit") || die "$bad_response"
+    response_image_tag=$(json_value .image_tag "$kit") || die "$bad_response"
     lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$existing_env_file") || exit $?
     lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-$response_image_registry}" \
         resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
@@ -10134,7 +10050,7 @@ cmd_secondary() {
         response_tag_kind=$(lancache_tag_kind "$response_image_tag") || exit $?
         [[ "$response_tag_kind" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
         [[ "$primary_channel" = "$lancache_image_channel" ]] \
-            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was written here. The primary lists '${name}' already; a rerun replaces that entry: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
+            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
     fi
 
     # What: a set tag wins, else the primary's fixed tag
@@ -10163,14 +10079,59 @@ cmd_secondary() {
     done < <(lancache_image_ref_vars)
 
     # What: verifies tag platform before secondary writes
-    # Why: skips a repeat of the rotate preflight check
-    # From: Issue #1683 | PR #1858
-    if [[ -z "$preflight_verified_tag" \
-        || "$lancache_image_registry" != "$preflight_verified_registry" \
-        || "$lancache_image_prefix" != "$preflight_verified_prefix" \
-        || "$lancache_image_tag" != "$preflight_verified_tag" ]]; then
-        assert_resolved_image_tag_platform_supported "$lancache_image_registry" "$lancache_image_prefix" "$lancache_image_tag"
+    # Why: a platform failure must stop before registering
+    # From: Issue #1683 | PR #2020
+    assert_resolved_image_tag_platform_supported "$lancache_image_registry" "$lancache_image_prefix" "$lancache_image_tag"
+
+    print_step "Registering secondary"
+
+    secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
+
+    # What: the HTTPS IP must match the one read before
+    # Why: the answers were given for that HTTPS state
+    # From: Issue #1683 | PR #2020
+    local kit_https
+    kit_https=$(json_value .primary_https "$response") || die "$bad_response"
+    [[ -z "$listen_ip_https" || "$kit_https" = "$ip_https" ]] \
+        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
+    pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
+    tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
+    # What: zones the secondary pulls from the primary
+    # Why: without a zone list no AXFR runs
+    # From: Issue #1683
+    local secondary_zones
+    secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
+    validate_env_value DNS_SECONDARY_ZONES "$secondary_zones"
+    ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
+    ip_http=$(json_value .primary "$response") || die "$bad_response"
+    # What: the secondary takes the primary's PTR switch
+    # Why: both must serve the same private reverse zones
+    # From: Issue #1918 | PR #1858
+    local local_reverse
+    local_reverse=$(json_value .dns_local_reverse_zones "$response") || die "$bad_response"
+    validate_env_value DNS_LOCAL_REVERSE_ZONES "$local_reverse"
+
+    die_if_any_empty "Invalid response from primary server; missing field(s)" \
+        "pdns_api_key=$pdns_api_key" "tsig_name=$tsig_name" \
+        "secondary_zones=$secondary_zones" \
+        "ddns_tsig_key=$ddns_tsig_key" "primary=$ip_http"
+
+    # What: IP_HTTP is the primary's own IP_HTTP, not asked
+    # Why: zones, logs, API and cache use one address
+    # From: Issue #1683 | PR #2020
+    is_valid_ipv4 "$ip_http" \
+        || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+    if [[ -n "$stored_ip_http" && "$stored_ip_http" != "$ip_http" ]]; then
+        print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
+    if host_addrs=$(host_ipv4_addresses); then
+        if list_has "$ip_http" "$(cut -d" " -f1 <<< "$host_addrs")"; then
+            print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
+        fi
+    else
+        print_host_addresses_failed "$?" warn
+    fi
+    validate_env_value PRIMARY_URL "$primary"
 
     # What: the upstream DNS keys survive --rotate
     # Why: rotate rewrites .env; the operator value stays
