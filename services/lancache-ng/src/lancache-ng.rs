@@ -4182,11 +4182,262 @@ mod dhcp {
     use crate::config::{self, Settings};
     use crate::dns::{chosen_lan_zone, main_domain_fields};
     use crate::shared::Fault;
-    use crate::shared::dhcp::{Mode as DhcpMode, ipv4_of, off_service, option_data};
-    use crate::shared::{http, kea, kea_conf, secret, snapshot};
+    use crate::shared::{http, secret, snapshot};
     use crate::stack::{Fields, Stack, commit};
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
+
+    // What: DNS servers handed to DHCP clients.
+    // Why: setup.sh: empty means the stack, IP_HTTP.
+    // From: Issue #1683 | PR #2020
+    pub fn dns_addrs(s: &Settings) -> Result<Vec<String>, String> {
+        let mut dns = s.list("DHCP_DNS_SERVERS")?;
+        if dns.is_empty() {
+            dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
+                .iter()
+                .filter_map(|k| s.text(k).ok())
+                .collect();
+        }
+        if dns.is_empty() {
+            dns.extend(s.text("IP_HTTP").ok());
+        }
+        Ok(ipv4_of(&dns, "DHCP_DNS_SERVERS"))
+    }
+
+    // What: own NTP for DHCP: NTP and NTP_AUTO_DHCP on.
+    // Why: one rule for the render and the DHCP page.
+    // From: Issue #1683 | PR #2020
+    pub fn own_ntp(s: &Settings) -> Result<bool, String> {
+        Ok(s.flag("NTP_ENABLED")? && s.flag("NTP_AUTO_DHCP")?)
+    }
+
+    // What: DHCP_NTP_SERVERS: IPv4 text; names resolve
+    // Why: option 42 holds IPs; dead names are skipped.
+    // From: Issue #1683 | PR #1980
+    pub fn ntp_addrs(s: &Settings) -> Result<Vec<String>, String> {
+        // What: IP_HTTP while own NTP is handed out.
+        // Why: LanCache-NG-NTP answers on the HTTP IP.
+        // From: Issue #1683 | PR #2017
+        if own_ntp(s)? {
+            return Ok(vec![s.text("IP_HTTP")?]);
+        }
+        Ok(ipv4_of(&s.list("DHCP_NTP_SERVERS")?, "DHCP_NTP_SERVERS"))
+    }
+
+    // What: IPv4 text of each host; names resolve.
+    // Why: option 42 holds IPs; a dead name is a note.
+    // From: Issue #1683 | PR #2020
+    pub fn ipv4_of(hosts: &[String], key: &str) -> Vec<String> {
+        use std::net::ToSocketAddrs as _;
+        let mut addrs = Vec::new();
+        for host in hosts {
+            if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::dns::parse_ip(host) {
+                addrs.push(ip.to_string());
+                continue;
+            }
+            let found = (host.as_str(), 0)
+                .to_socket_addrs()
+                .map_err(|e| format!("cannot resolve {host}: {e}"))
+                .and_then(|mut all| {
+                    all.find_map(|a| match a {
+                        std::net::SocketAddr::V4(v4) => Some(v4.ip().to_string()),
+                        std::net::SocketAddr::V6(_) => None,
+                    })
+                    .ok_or_else(|| format!("{host} has no IPv4 address"))
+                });
+            // What: a dead name drops one address.
+            // Why: no DNS yet must not stop every file.
+            // From: Issue #1683 | PR #2020
+            match found {
+                Ok(ip) => addrs.push(ip),
+                Err(e) => crate::shared::render::note(format!("{key}: {e}; left out")),
+            }
+        }
+        if addrs.is_empty() && !hosts.is_empty() {
+            crate::shared::render::note(format!("{key}: no address left; option off"));
+        }
+        addrs
+    }
+
+    // What: the four DHCP modes of the SOT choice.
+    // Why: exactly one program serves DHCP.
+    // From: Issue #1683 | PR #1980
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum Mode {
+        Off,
+        Kea,
+        DnsmasqProxy,
+        DnsmasqRelay,
+    }
+
+    // What: methods of the DHCP Mode.
+    // Why: a word and a mode map both ways.
+    // From: Issue #1683 | PR #2020
+    impl Mode {
+        // What: mode from DHCP_MODE.
+        // Why: an unknown word is an error.
+        // From: Issue #1683 | PR #1980
+        pub fn from_settings(s: &Settings) -> Result<Self, String> {
+            Self::from_word(&s.text("DHCP_MODE")?)
+        }
+
+        // What: mode from its SOT word.
+        // Why: a form sends same word as the setting.
+        // From: Issue #1683 | PR #2017
+        pub fn from_word(word: &str) -> Result<Self, String> {
+            match word {
+                "off" => Ok(Self::Off),
+                "kea" => Ok(Self::Kea),
+                "dnsmasq-proxy" => Ok(Self::DnsmasqProxy),
+                "dnsmasq-relay" => Ok(Self::DnsmasqRelay),
+                other => Err(format!("DHCP_MODE {other:?} has no handler")),
+            }
+        }
+
+        // What: true for the two dnsmasq modes.
+        // Why: proxy, relay share one dnsmasq daemon.
+        // From: Issue #1683 | PR #2017
+        pub fn is_dnsmasq(self) -> bool {
+            matches!(self, Self::DnsmasqProxy | Self::DnsmasqRelay)
+        }
+    }
+
+    // What: the dhcp service name while mode is off.
+    // Why: pages hide it; apply and watch keep it off.
+    // From: Issue #1683 | PR #2017
+    pub fn off_service(s: &Settings) -> Result<Option<String>, String> {
+        if Mode::from_settings(s)? != Mode::Off {
+            return Ok(None);
+        }
+        s.text("DHCP_SERVICE").map(Some)
+    }
+
+    // What: an option the ui sets by its own field.
+    // Why: custom rows must not override these.
+    // From: Issue #1683 | PR #1980
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub struct Managed {
+        pub name: &'static str,
+        pub code: u8,
+    }
+
+    // What: options with own fields (RFC 2132, 3397).
+    // Why: names and codes are fixed by the RFCs.
+    // From: Issue #1683 | PR #1980
+    pub const MANAGED: [Managed; 5] = [
+        ROUTERS,
+        DNS_SERVERS,
+        DOMAIN_NAME,
+        NTP_SERVERS,
+        DOMAIN_SEARCH,
+    ];
+
+    // What: each managed option by its own name.
+    // Why: render and ui name option, never its text.
+    // From: Issue #1683 | PR #2017
+    pub const ROUTERS: Managed = Managed {
+        name: "routers",
+        code: 3,
+    };
+    // What: option 6, DNS servers.
+    // Why: one named option for render and ui.
+    // From: Issue #1683 | PR #2020
+    pub const DNS_SERVERS: Managed = Managed {
+        name: "domain-name-servers",
+        code: 6,
+    };
+    // What: option 15, domain name.
+    // Why: one named option for render and ui.
+    // From: Issue #1683 | PR #2020
+    pub const DOMAIN_NAME: Managed = Managed {
+        name: "domain-name",
+        code: 15,
+    };
+    // What: option 42, NTP servers.
+    // Why: one named option for render and ui.
+    // From: Issue #1683 | PR #2020
+    pub const NTP_SERVERS: Managed = Managed {
+        name: "ntp-servers",
+        code: 42,
+    };
+    // What: option 119, domain search.
+    // Why: one named option for render and ui.
+    // From: Issue #1683 | PR #2020
+    pub const DOMAIN_SEARCH: Managed = Managed {
+        name: "domain-search",
+        code: 119,
+    };
+
+    // What: value of one Kea option in a subnet.
+    // Why: forms show options by name, Kea stores list.
+    // From: Issue #1683 | PR #1980
+    pub fn option_data(subnet: &serde_json::Value, name: &str) -> String {
+        let rows = subnet["option-data"].as_array().into_iter().flatten();
+        let hit = rows.into_iter().find(|o| o["name"] == name);
+        hit.and_then(|o| o["data"].as_str())
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    // What: check a custom option code.
+    // Why: 0 and 255 are pad/end; managed have fields.
+    // From: Issue #1683 | PR #1980
+    pub fn option_code(raw: &str) -> Result<u8, String> {
+        let code: u8 = raw
+            .trim()
+            .parse()
+            .map_err(|_| format!("option code {raw:?} must be 1..=254"))?;
+        if code == 0 || code == u8::MAX {
+            return Err(format!("option code {code} is reserved"));
+        }
+        if MANAGED.iter().any(|m| m.code == code) {
+            return Err(format!("option code {code} has its own field"));
+        }
+        Ok(code)
+    }
+
+    // What: parse CODE:VALUE lines.
+    // Why: one checked list for Kea and dnsmasq.
+    // From: Issue #1683 | PR #1980
+    pub fn custom_options(s: &Settings, raw: &str) -> Result<Vec<(u8, String)>, String> {
+        let max = s.num::<usize>("DHCP_OPTION_DATA_MAX")?;
+        let mut out = Vec::new();
+        for (n, line) in raw.lines().map(str::trim).enumerate() {
+            if line.is_empty() {
+                continue;
+            }
+            let at = |m: String| format!("line {}: {m}", n + 1);
+            let (code, data) = line
+                .split_once(':')
+                .ok_or_else(|| at("expected CODE:VALUE".into()))?;
+            let data = data.trim();
+            if data.is_empty()
+                || data.len() > max
+                || !crate::config::safe(crate::config::Syntax::Semi, data)
+            {
+                return Err(at(format!(
+                    "value must be 1..={max} bytes, one line, no ';'"
+                )));
+            }
+            out.push((option_code(code).map_err(at)?, data.to_string()));
+        }
+        Ok(out)
+    }
+
+    // What: valid and max lifetime of a lease.
+    // Why: SOT bounds; max is a factor of valid.
+    // From: Issue #1683 | PR #1980
+    pub fn lease_limits(s: &Settings, lease: u64) -> Result<(u64, u64), String> {
+        let min = s.uint("DHCP_LEASE_TIME_MIN")?;
+        let max = s.uint("DHCP_LEASE_TIME_MAX")?;
+        if !(min..=max).contains(&lease) {
+            return Err(format!("lease {lease} outside {min}..={max}"));
+        }
+        let longest = lease
+            .saturating_mul(s.uint("DHCP_MAX_LEASE_FACTOR")?)
+            .min(max);
+        Ok((lease, longest))
+    }
 
     // What: Kea subnets per LAN zone, by domain-name.
     // Why: the DNS page shows which subnet uses a domain.
@@ -4234,7 +4485,7 @@ mod dhcp {
     // Why: the page shows fields; Kea has option-data.
     // From: Issue #1683 | PR #1980
     pub(crate) fn subnet_row(sn: &Value) -> Value {
-        use crate::shared::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
+        use crate::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
         let dns_text = option_data(sn, DNS_SERVERS.name);
         let dns: Vec<String> = config::list_items(&dns_text).map(str::to_string).collect();
         let pool = sn["pools"][0]["pool"].as_str().unwrap_or_default();
@@ -4288,7 +4539,7 @@ mod dhcp {
     // Why: each Kea read stops alike in other modes.
     // From: Issue #1683 | PR #2020
     fn kea_api_in_kea_mode(s: &Settings) -> Result<Option<kea::Api>, String> {
-        if DhcpMode::from_settings(s)? != DhcpMode::Kea {
+        if Mode::from_settings(s)? != Mode::Kea {
             return Ok(None);
         }
         kea_api(s).map(Some)
@@ -4404,7 +4655,7 @@ mod dhcp {
             raw => {
                 let n = config::parse_uint(raw)
                     .ok_or_else(|| Fault::Plain(format!("lease_time: {raw:?} is no number")))?;
-                let limits = crate::shared::dhcp::lease_limits(s, n);
+                let limits = crate::dhcp::lease_limits(s, n);
                 Some(limits.map_err(|e| Fault::Plain(format!("lease_time: {e}")))?)
             }
         };
@@ -4816,12 +5067,1013 @@ mod dhcp {
     // Why: runs on the host network, apart from the ui.
     // From: Issue #1683 | PR #1985
     pub(crate) fn probe_cli(s: &Settings) -> Result<(), String> {
-        let report = crate::shared::dhcp_probe::run(s);
+        let report = crate::dhcp::dhcp_probe::run(s);
         println!(
             "{}",
             serde_json::to_string(&report).map_err(|e| e.to_string())?
         );
         Ok(())
+    }
+
+    // What: on-demand DHCP probe: DISCOVER/REQUEST/RELEASE
+    // Why: shows every DHCP server on LAN and a real lease.
+    // From: Issue #1683 | PR #1980
+    pub mod dhcp_probe {
+        use crate::config::Settings;
+        use dhcproto::Decodable;
+        use dhcproto::v4::{
+            Decoder, DhcpOption, Encodable, Encoder, Flags, Message, MessageType, OptionCode,
+        };
+        use std::io::ErrorKind;
+        use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
+        use std::time::{Duration, Instant};
+
+        // What: DHCP client and server ports.
+        // Why: fixed by RFC 2131.
+        // From: Issue #1683 | PR #1980
+        const CLIENT_PORT: u16 = 68;
+        // What: DHCP server port.
+        // Why: fixed by RFC 2131.
+        // From: Issue #1683 | PR #2020
+        const SERVER_PORT: u16 = 67;
+
+        // What: largest UDP payload.
+        // Why: a receive buffer never truncates a reply.
+        // From: Issue #1683 | PR #1980
+        const UDP_MAX: usize = 65_535;
+
+        // What: one labelled value of an answer.
+        // Why: the ui prints a table per server.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+        pub struct Detail {
+            pub label: String,
+            pub value: String,
+        }
+
+        // What: one answering server.
+        // Why: competing servers must be visible.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+        pub struct Server {
+            pub server: Option<Ipv4Addr>,
+            pub address: Option<Ipv4Addr>,
+            pub details: Vec<Detail>,
+        }
+
+        // What: probe result for the ui.
+        // Why: offers, lease result and hard errors apart.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+        pub struct Report {
+            pub servers: Vec<Server>,
+            pub lease_ok: bool,
+            pub lease_text: String,
+            pub error: Option<String>,
+        }
+
+        // What: constructors of the probe Report.
+        // Why: most exits differ only in two fields.
+        // From: Issue #1683 | PR #2020
+        impl Report {
+            // What: a report with offers and a lease text.
+            // Why: most exits differ only in these.
+            // From: Issue #1683 | PR #1980
+            fn lease(servers: Vec<Server>, ok: bool, text: impl Into<String>) -> Self {
+                Self {
+                    servers,
+                    lease_ok: ok,
+                    lease_text: text.into(),
+                    error: None,
+                }
+            }
+
+            // What: a report for a hard error.
+            // Why: socket or send failures.
+            // From: Issue #1683 | PR #1980
+            fn error(servers: Vec<Server>, e: String) -> Self {
+                Self {
+                    servers,
+                    lease_ok: false,
+                    lease_text: String::new(),
+                    error: Some(e),
+                }
+            }
+        }
+
+        // What: the options shown, with labels.
+        // Why: option codes are fixed by RFC 2132.
+        // From: Issue #1683 | PR #1980
+        const FIELDS: [(&str, OptionCode); 8] = [
+            ("Server", OptionCode::ServerIdentifier),
+            ("Subnet mask", OptionCode::SubnetMask),
+            ("Router", OptionCode::Router),
+            ("DNS", OptionCode::DomainNameServer),
+            ("Domain", OptionCode::DomainName),
+            ("Lease time", OptionCode::AddressLeaseTime),
+            ("Renewal", OptionCode::Renewal),
+            ("Broadcast", OptionCode::BroadcastAddr),
+        ];
+
+        // What: text of one option, if shown.
+        // Why: lists join with a comma.
+        // From: Issue #1683 | PR #1980
+        fn option_text(opt: &DhcpOption) -> Option<String> {
+            Some(match opt {
+                DhcpOption::ServerIdentifier(a)
+                | DhcpOption::SubnetMask(a)
+                | DhcpOption::BroadcastAddr(a) => a.to_string(),
+                DhcpOption::AddressLeaseTime(n) | DhcpOption::Renewal(n) => n.to_string(),
+                DhcpOption::Router(l) | DhcpOption::DomainNameServer(l) => l
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                DhcpOption::DomainName(n) => n.clone(),
+                _ => return None,
+            })
+        }
+
+        // What: server, address and details of a reply.
+        // Why: one reader for OFFER and ACK.
+        // From: Issue #1683 | PR #1980
+        fn read(msg: &Message) -> Server {
+            let address = Some(msg.yiaddr()).filter(|a| !a.is_unspecified());
+            let mut details: Vec<Detail> = address
+                .map(|a| Detail {
+                    label: "Address".into(),
+                    value: a.to_string(),
+                })
+                .into_iter()
+                .collect();
+            for (label, code) in FIELDS {
+                if let Some(value) = msg.opts().get(code).and_then(option_text) {
+                    details.push(Detail {
+                        label: label.into(),
+                        value,
+                    });
+                }
+            }
+            let server = match msg.opts().get(OptionCode::ServerIdentifier) {
+                Some(DhcpOption::ServerIdentifier(a)) => Some(*a),
+                _ => None,
+            };
+            Server {
+                server,
+                address,
+                details,
+            }
+        }
+
+        // What: true if msg is of this DHCP type.
+        // Why: replies are filtered by type.
+        // From: Issue #1683 | PR #1980
+        fn is(msg: &Message, kind: MessageType) -> bool {
+            matches!(msg.opts().get(OptionCode::MessageType), Some(DhcpOption::MessageType(t)) if *t == kind)
+        }
+
+        // What: build one client message.
+        // Why: broadcast flag except for RELEASE.
+        // From: Issue #1683 | PR #1980
+        fn message(
+            xid: u32,
+            mac: &[u8; 6],
+            ci: Ipv4Addr,
+            kind: MessageType,
+            extra: Vec<DhcpOption>,
+        ) -> Message {
+            let zero = Ipv4Addr::UNSPECIFIED;
+            let mut msg = Message::new_with_id(xid, ci, zero, zero, zero, mac);
+            if kind != MessageType::Release {
+                msg.set_flags(Flags::default().set_broadcast());
+            }
+            let opts = msg.opts_mut();
+            opts.insert(DhcpOption::MessageType(kind));
+            opts.insert(DhcpOption::ParameterRequestList(
+                FIELDS
+                    .iter()
+                    .map(|(_, c)| *c)
+                    .filter(|c| *c != OptionCode::ServerIdentifier)
+                    .collect(),
+            ));
+            for o in extra {
+                opts.insert(o);
+            }
+            msg
+        }
+
+        // What: encode and send one message.
+        // Why: errors become text for the report.
+        // From: Issue #1683 | PR #1980
+        fn send(sock: &UdpSocket, msg: &Message, to: SocketAddrV4) -> Result<(), String> {
+            let mut buf = Vec::new();
+            msg.encode(&mut Encoder::new(&mut buf))
+                .map_err(|e| e.to_string())?;
+            sock.send_to(&buf, to).map(drop).map_err(|e| e.to_string())
+        }
+
+        // What: read replies of xid until done or deadline.
+        // Why: f returns true when the wanted reply came.
+        // From: Issue #1683 | PR #1980
+        fn listen(
+            sock: &UdpSocket,
+            xid: u32,
+            until: Instant,
+            mut f: impl FnMut(&Message) -> bool,
+        ) -> Result<(), String> {
+            let mut buf = vec![0u8; UDP_MAX];
+            loop {
+                let left = until.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Ok(());
+                }
+                sock.set_read_timeout(Some(left))
+                    .map_err(|e| e.to_string())?;
+                match sock.recv_from(&mut buf) {
+                    Ok((n, _)) => {
+                        let done = Message::decode(&mut Decoder::new(&buf[..n]))
+                            .is_ok_and(|m| m.xid() == xid && f(&m));
+                        if done {
+                            return Ok(());
+                        }
+                    }
+                    Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                        return Ok(());
+                    }
+                    Err(e) => return Err(e.to_string()),
+                }
+            }
+        }
+
+        // What: run the probe with SOT timings.
+        // Why: random xid and local MAC; lease is released.
+        // From: Issue #1683 | PR #1980
+        pub fn run(s: &Settings) -> Report {
+            let timing = || -> Result<(Duration, Duration, u32), String> {
+                Ok((
+                    Duration::from_millis(s.uint("DHCP_PROBE_WINDOW_MS")?),
+                    Duration::from_millis(s.uint("DHCP_PROBE_ACK_WAIT_MS")?),
+                    s.num::<u32>("DHCP_PROBE_SENDS")?,
+                ))
+            };
+            let (window, wait, sends) = match timing() {
+                Ok(t) => t,
+                Err(e) => return Report::error(Vec::new(), e),
+            };
+            let sock = match UdpSocket::bind((Ipv4Addr::UNSPECIFIED, CLIENT_PORT))
+                .and_then(|sock| sock.set_broadcast(true).map(|()| sock))
+            {
+                Ok(sock) => sock,
+                Err(e) => return Report::error(Vec::new(), format!("DHCP socket: {e}")),
+            };
+            let bcast = SocketAddrV4::new(Ipv4Addr::BROADCAST, SERVER_PORT);
+            let xid: u32 = rand::random();
+            let mut mac: [u8; 6] = rand::random();
+            // What: locally administered unicast MAC.
+            // Why: never collides with real NIC (IEEE 802).
+            // From: Issue #1683 | PR #1980
+            mac[0] = (mac[0] | 0x02) & !0x01;
+            let discover = message(
+                xid,
+                &mac,
+                Ipv4Addr::UNSPECIFIED,
+                MessageType::Discover,
+                vec![],
+            );
+            let end = Instant::now() + window;
+            let mut servers: Vec<Server> = Vec::new();
+            for round in 1..=sends {
+                if let Err(e) = send(&sock, &discover, bcast) {
+                    return Report::error(servers, format!("DHCPDISCOVER: {e}"));
+                }
+                let until = if round == sends {
+                    end
+                } else {
+                    (Instant::now() + window / sends).min(end)
+                };
+                let got = listen(&sock, xid, until, |m| {
+                    if is(m, MessageType::Offer) {
+                        let offer = read(m);
+                        if offer.server.is_some()
+                            && !servers.iter().any(|x| x.server == offer.server)
+                        {
+                            servers.push(offer);
+                        }
+                    }
+                    false
+                });
+                if let Err(e) = got {
+                    eprintln!("dhcp_probe: read {round}: {e}");
+                }
+            }
+            let Some(first) = servers.first() else {
+                return Report::lease(
+                    servers,
+                    false,
+                    format!("no offer within {} ms", window.as_millis()),
+                );
+            };
+            let (Some(addr), Some(server)) = (first.address, first.server) else {
+                return Report::lease(servers, false, "offer without address or server id");
+            };
+            let request = message(
+                xid,
+                &mac,
+                Ipv4Addr::UNSPECIFIED,
+                MessageType::Request,
+                vec![
+                    DhcpOption::RequestedIpAddress(addr),
+                    DhcpOption::ServerIdentifier(server),
+                ],
+            );
+            if let Err(e) = send(&sock, &request, bcast) {
+                return Report::error(servers, format!("DHCPREQUEST: {e}"));
+            }
+            let mut verdict: Result<Server, String> = Err("no ACK before timeout".into());
+            let heard = listen(&sock, xid, Instant::now() + wait, |m| {
+                if is(m, MessageType::Nak) {
+                    verdict = Err("server sent DHCPNAK".into());
+                    return true;
+                }
+                let ack = is(m, MessageType::Ack)
+                    .then(|| read(m))
+                    .filter(|a| a.server == Some(server));
+                match ack {
+                    Some(a) => {
+                        verdict = Ok(a);
+                        true
+                    }
+                    None => false,
+                }
+            });
+            if let Err(e) = heard {
+                return Report::error(servers, e);
+            }
+            let ack = match verdict {
+                Ok(ack) => ack,
+                Err(text) => return Report::lease(servers, false, text),
+            };
+            let Some(ip) = ack.address else {
+                return Report::lease(servers, true, "lease granted");
+            };
+            let release = message(
+                rand::random(),
+                &mac,
+                ip,
+                MessageType::Release,
+                vec![DhcpOption::ServerIdentifier(server)],
+            );
+            if let Err(e) = send(&sock, &release, SocketAddrV4::new(server, SERVER_PORT)) {
+                eprintln!("dhcp_probe: release to {server}: {e}");
+            }
+            Report::lease(servers, true, format!("lease {ip} granted by {server}"))
+        }
+    }
+
+    // What: Kea Control Agent client (REST, JSON).
+    // Why: leases and subnets go through Kea itself.
+    // From: Issue #1683 | PR #1980
+    pub mod kea {
+        use serde_json::{Value, json};
+
+        // What: Kea result codes.
+        // Why: Kea docs: 0 success, 3 empty answer.
+        // From: Issue #1683 | PR #1980
+        const RESULT_OK: i64 = 0;
+        // What: Kea result code of an empty answer.
+        // Why: Kea docs: 3 means nothing found.
+        // From: Issue #1683 | PR #2020
+        const RESULT_EMPTY: i64 = 3;
+
+        // What: one control agent address.
+        // Why: commands reach dhcp4 behind it.
+        // From: Issue #1683 | PR #1980
+        pub struct Api {
+            client: reqwest::Client,
+            url: String,
+            user: String,
+            token: String,
+            max_body: u64,
+        }
+
+        // What: methods of the Kea Api.
+        // Why: each Kea command goes through command.
+        // From: Issue #1683 | PR #2020
+        impl Api {
+            // What: client for one agent URL and its login.
+            // Why: the agent asks for basic auth (G2).
+            // From: Issue #1683 | PR #1985
+            pub fn new(
+                client: reqwest::Client,
+                max_body: u64,
+                url: &str,
+                user: &str,
+                token: &str,
+            ) -> Self {
+                Api {
+                    client,
+                    url: url.into(),
+                    user: user.into(),
+                    token: token.into(),
+                    max_body,
+                }
+            }
+
+            // What: send one command; return arguments.
+            // Why: 0 is ok, 3 is empty, rest is an error.
+            // From: Issue #1683 | PR #1980
+            pub async fn command(
+                &self,
+                command: &str,
+                args: Option<Value>,
+            ) -> Result<Value, String> {
+                let fail = |e: String| format!("kea {command}: {e}");
+                let mut body = json!({"command": command, "service": ["dhcp4"]});
+                if let Some(a) = args {
+                    body["arguments"] = a;
+                }
+                let reply = self
+                    .client
+                    .post(&self.url)
+                    .basic_auth(&self.user, Some(&self.token))
+                    .json(&body)
+                    .send()
+                    .await
+                    .map_err(|e| fail(crate::shared::http::error_chain(&e)))?;
+                let all: Value = crate::shared::http::read_json(reply, self.max_body, &self.url)
+                    .await
+                    .map_err(fail)?;
+                let answer = match all.get(0) {
+                    Some(first) => first.clone(),
+                    None => all,
+                };
+                match answer["result"].as_i64() {
+                    Some(RESULT_OK) => Ok(answer["arguments"].clone()),
+                    Some(RESULT_EMPTY) => Ok(Value::Null),
+                    _ => Err(fail(answer["text"].as_str().unwrap_or("no result").into())),
+                }
+            }
+
+            // What: running kea-dhcp4 config.
+            // Why: subnets and reservations live there.
+            // From: Issue #1683 | PR #1980
+            pub async fn config(&self) -> Result<Value, String> {
+                self.command("config-get", None).await
+            }
+
+            // What: apply and save a new config.
+            // Why: config-set applies; config-write saves.
+            // From: Issue #1683 | PR #1980
+            pub async fn set_config(&self, config: Value) -> Result<(), String> {
+                self.command("config-set", Some(config)).await?;
+                self.command("config-write", Some(json!({}))).await?;
+                Ok(())
+            }
+
+            // What: all IPv4 leases.
+            // Why: lease_cmds hook; the ui lists them.
+            // From: Issue #1683 | PR #1980
+            pub async fn leases(&self) -> Result<Vec<Value>, String> {
+                let args = self.command("lease4-get-all", None).await?;
+                Ok(args["leases"].as_array().cloned().unwrap_or_default())
+            }
+
+            // What: delete one lease by address.
+            // Why: frees the address for the next client.
+            // From: Issue #1683 | PR #1980
+            pub async fn release(&self, ip: &str) -> Result<(), String> {
+                let args = json!({"ip-address": ip});
+                self.command("lease4-del", Some(args)).await?;
+                Ok(())
+            }
+        }
+    }
+
+    // What: Kea config files built from the settings.
+    // Why: one place turns SOT values into Kea JSON.
+    // From: Issue #1683 | PR #1980
+    pub mod kea_conf {
+        use crate::config::Settings;
+        use serde_json::{Value, json};
+
+        // What: fixed Kea protocol words.
+        // Why: Kea accepts only these; not tunable.
+        // From: Issue #1683 | PR #1980
+        const SOCKET_KIND: &str = "unix";
+        // What: Kea lease database type.
+        // Why: Kea accepts only this value here.
+        // From: Issue #1683 | PR #2020
+        const LEASE_BACKEND: &str = "memfile";
+        // What: Kea NCR protocol.
+        // Why: Kea D2 takes only UDP here.
+        // From: Issue #1683 | PR #2020
+        const NCR_PROTOCOL: &str = "UDP";
+        // What: Kea NCR format.
+        // Why: Kea D2 takes only JSON here.
+        // From: Issue #1683 | PR #2020
+        const NCR_FORMAT: &str = "JSON";
+        // What: Kea log output.
+        // Why: all Kea loggers write to stdout.
+        // From: Issue #1683 | PR #2020
+        const LOG_OUTPUT: &str = "stdout";
+
+        // What: one Kea logger row per given name.
+        // Why: all Kea loggers share level and output.
+        // From: Issue #1683 | PR #1980
+        fn log_rows(s: &Settings, names: &[&str]) -> Result<Value, String> {
+            let level = s.text("KEA_LOG_SEVERITY")?;
+            let depth = s.uint("KEA_LOG_DEBUGLEVEL")?;
+            let rows: Vec<Value> = names
+                .iter()
+                .map(|n| {
+                    json!({"name": n, "severity": level, "debuglevel": depth,
+                       "output-options": [{"output": LOG_OUTPUT}]})
+                })
+                .collect();
+            Ok(Value::Array(rows))
+        }
+
+        // What: the LAN zone without its final dot.
+        // Why: DHCP options carry the name without the dot.
+        // From: Issue #1683 | PR #1980
+        fn lan_domain(s: &Settings) -> Result<String, String> {
+            let zone = crate::shared::dns::lan_zone(s)?;
+            Ok(crate::shared::dns::bare_zone(&zone).to_string())
+        }
+
+        // What: the control socket entry of Kea DHCPv4.
+        // Why: commands reach Kea through this socket.
+        // From: Issue #1683 | PR #1980
+        fn socket(s: &Settings) -> Result<Value, String> {
+            Ok(json!({"socket-type": SOCKET_KIND,
+                  "socket-name": s.text("KEA_DHCP4_SOCKET")?}))
+        }
+
+        // What: domain-name, domain-search of kept subnets.
+        // Why: kept subnets follow a changed LAN domain.
+        // From: Issue #1683 | PR #1980
+        fn follow_domain(mut subnets: Value, before: Option<&str>, domain: &str) -> Value {
+            let Some(before) = before.filter(|b| *b != domain) else {
+                return subnets;
+            };
+            let opts = subnets.as_array_mut().into_iter().flatten();
+            let rows = opts
+                .filter_map(|sn| sn["option-data"].as_array_mut())
+                .flatten();
+            for row in rows {
+                let name = row["name"].as_str().unwrap_or_default();
+                let follows = [crate::dhcp::DOMAIN_NAME, crate::dhcp::DOMAIN_SEARCH];
+                let hit =
+                    follows.iter().any(|m| m.name == name) && row["data"].as_str() == Some(before);
+                if hit {
+                    row["data"] = Value::from(domain);
+                }
+            }
+            subnets
+        }
+
+        // What: ntp-servers of kept subnets follow own NTP.
+        // Why: while on, toggle owns option 42 everywhere.
+        // From: Issue #1683 | PR #2017
+        pub(crate) fn follow_ntp(mut subnets: Value, auto: bool, own: &str, back: &str) -> Value {
+            for sn in subnets.as_array_mut().into_iter().flatten() {
+                if auto && sn.get("option-data").is_none() {
+                    sn["option-data"] = json!([]);
+                }
+                let Some(rows) = sn["option-data"].as_array_mut() else {
+                    continue;
+                };
+                let ntp = crate::dhcp::NTP_SERVERS.name;
+                let at = rows.iter().position(|r| r["name"] == ntp);
+                match at {
+                    Some(i) if auto => rows[i]["data"] = Value::from(own),
+                    None if auto => rows.push(json!({"name": ntp, "data": own})),
+                    // What: off returns own IP to default.
+                    // Why: no NTP answers there when off.
+                    // From: Issue #1683 | PR #2017
+                    Some(i) if rows[i]["data"] == own && back.is_empty() => {
+                        rows.remove(i);
+                    }
+                    Some(i) if rows[i]["data"] == own => rows[i]["data"] = Value::from(back),
+                    _ => {}
+                }
+            }
+            subnets
+        }
+
+        // What: subnet DDNS suffix from its domain-name.
+        // Why: Kea D2 picks the zone by the FQDN suffix.
+        // From: Issue #1683 | PR #2020
+        pub fn subnet_ddns_suffix(s: &Settings, subnet: &mut Value) -> Result<(), String> {
+            let lans = crate::shared::dns::lan_domains(s)?;
+            let domain = crate::dhcp::option_data(subnet, crate::dhcp::DOMAIN_NAME.name);
+            let zone = Some(domain)
+                .filter(|d| !d.is_empty())
+                .map(|d| crate::shared::dns::canonical_zone(&d));
+            let Some(obj) = subnet.as_object_mut() else {
+                return Err("subnet is no JSON object".into());
+            };
+            // What: the main domain uses the global suffix.
+            // Why: a foreign domain-name has no zone here.
+            // From: Issue #1683 | PR #2020
+            match zone.filter(|z| lans.iter().skip(1).any(|l| l == z)) {
+                Some(z) => obj.insert("ddns-qualifying-suffix".into(), Value::from(z)),
+                None => obj.remove("ddns-qualifying-suffix"),
+            };
+            Ok(())
+        }
+
+        // What: the option rows of the SOT subnet.
+        // Why: router, DNS, domain and NTP come from SOT.
+        // From: Issue #1683 | PR #1980
+        fn option_rows(s: &Settings, domain: &str) -> Result<Vec<Value>, String> {
+            let dns = crate::dhcp::dns_addrs(s)?;
+            let ntp = crate::dhcp::ntp_addrs(s)?;
+            let mut rows = named_rows(&s.text("DHCP_GATEWAY")?, &dns, domain, &ntp);
+            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
+            for (code, data) in crate::dhcp::custom_options(s, &raw)? {
+                rows.push(coded_row(code, &data));
+            }
+            Ok(rows)
+        }
+
+        // What: the named options of one Kea subnet.
+        // Why: settings and subnet form give the same rows.
+        // From: Issue #1683 | PR #2020
+        pub fn named_rows(
+            gateway: &str,
+            dns: &[String],
+            domain: &str,
+            ntp: &[String],
+        ) -> Vec<Value> {
+            use crate::dhcp::{DNS_SERVERS, DOMAIN_NAME, DOMAIN_SEARCH, NTP_SERVERS, ROUTERS};
+            let mut rows = vec![
+                json!({"name": ROUTERS.name, "data": gateway}),
+                json!({"name": DNS_SERVERS.name, "data": dns.join(", ")}),
+            ];
+            if !domain.is_empty() {
+                rows.push(json!({"name": DOMAIN_NAME.name, "data": domain}));
+                rows.push(json!({"name": DOMAIN_SEARCH.name, "data": domain}));
+            }
+            if !ntp.is_empty() {
+                rows.push(json!({"name": NTP_SERVERS.name, "data": ntp.join(", ")}));
+            }
+            rows
+        }
+
+        // What: the pool of a subnet as Kea writes it.
+        // Why: settings and the subnet form use one form.
+        // From: Issue #1683 | PR #2017
+        pub fn pool_text(start: &str, end: &str) -> String {
+            format!("{start} - {end}")
+        }
+
+        // What: subnet list of a Kea config; none: empty.
+        // Why: one reader of where Kea keeps its subnets.
+        // From: Issue #1683 | PR #2020
+        pub fn subnets(cfg: &Value) -> &[Value] {
+            cfg["Dhcp4"]["subnet4"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+        }
+
+        // What: put a subnet list into a Kea config.
+        // Why: the writer of the place subnets reads.
+        // From: Issue #1683 | PR #2020
+        pub fn set_subnets(cfg: &mut Value, subnets: Vec<Value>) {
+            cfg["Dhcp4"]["subnet4"] = Value::Array(subnets);
+        }
+
+        // What: start and end of a pool text.
+        // Why: one place knows the pool form for both ways.
+        // From: Issue #1683 | PR #2020
+        pub fn pool_parts(pool: &str) -> (&str, &str) {
+            let (start, end) = pool.split_once('-').unwrap_or(("", ""));
+            (start.trim(), end.trim())
+        }
+
+        // What: an option row given by code, not name.
+        // Why: settings and the subnet edit write one form.
+        // From: Issue #1683 | PR #2020
+        pub fn coded_row(code: u8, data: &str) -> Value {
+            json!({"code": code, "data": data})
+        }
+
+        // What: the option code of a row, if a number.
+        // Why: edits find a row by the code coded_row set.
+        // From: Issue #1683 | PR #2020
+        pub fn row_code(option: &Value) -> Option<u64> {
+            option["code"].as_u64()
+        }
+
+        // What: true for an option given by code, not name.
+        // Why: such rows are the user's own options.
+        // From: Issue #1683 | PR #2017
+        pub fn is_coded(option: &Value) -> bool {
+            option.get("name").is_none()
+        }
+
+        // What: the coded options of a subnet.
+        // Why: they survive every rewrite of the subnet.
+        // From: Issue #1683 | PR #2017
+        pub fn coded_options(subnet: &Value) -> Vec<Value> {
+            let rows = subnet["option-data"].as_array().into_iter().flatten();
+            rows.filter(|o| is_coded(o)).cloned().collect()
+        }
+
+        // What: kea-dhcp4.conf; main subnet from settings.
+        // Why: the settings are the only source of it.
+        // From: Issue #1683 | PR #2020
+        pub fn dhcp4(s: &Settings, existing: Option<&Value>) -> Result<Value, String> {
+            let domain = lan_domain(s)?;
+            let (valid, max) = crate::dhcp::lease_limits(s, s.uint("DHCP_LEASE_TIME")?)?;
+            let pool = pool_text(&s.text("DHCP_RANGE_START")?, &s.text("DHCP_RANGE_END")?);
+            // What: last main domain, if no LAN domain now.
+            // Why: kept subnets follow only dropped domain.
+            // From: Issue #1683 | PR #2020
+            let lans = crate::shared::dns::lan_domains(s)?;
+            let before = existing
+                .and_then(|e| e.pointer("/Dhcp4/ddns-qualifying-suffix"))
+                .and_then(Value::as_str)
+                .filter(|d| !lans.contains(&crate::shared::dns::canonical_zone(d)))
+                .map(|d| crate::shared::dns::bare_zone(d).to_string());
+            let id = s.uint("DHCP_SUBNET_ID")?;
+            let net = s.text("DHCP_SUBNET")?;
+            let kept = Value::Array(existing.map_or(&[][..], subnets).to_vec());
+            let kept = follow_domain(kept, before.as_deref(), &domain);
+            let back = crate::dhcp::ntp_addrs(s)?.join(", ");
+            let own = s.text("IP_HTTP")?;
+            let kept = follow_ntp(kept, crate::dhcp::own_ntp(s)?, &own, &back);
+            let old = kept.as_array().into_iter().flatten();
+            let old_main = old.clone().find(|x| x["id"].as_u64() == Some(id));
+            let mut main = json!({
+                "id": id,
+                "subnet": net,
+                "pools": [{"pool": pool}],
+                "option-data": option_rows(s, &domain)?,
+                "valid-lifetime": valid,
+                "max-valid-lifetime": max
+            });
+            // What: old main hosts in subnet, coded options
+            // Why: ui-made; Kea refuses hosts off-subnet.
+            // From: Issue #1683 | PR #2017
+            if let Some(o) = old_main {
+                if let Some(hosts) = o.get("reservations").and_then(Value::as_array) {
+                    let fit: Vec<Value> = hosts
+                        .iter()
+                        .filter(|h| {
+                            let ok = h["ip-address"]
+                                .as_str()
+                                .is_none_or(|ip| crate::shared::dns::net_holds(&net, ip));
+                            if !ok {
+                                eprintln!("kea: reservation {h} is outside {net}; dropped");
+                            }
+                            ok
+                        })
+                        .cloned()
+                        .collect();
+                    main["reservations"] = fit.into();
+                }
+                let coded = coded_options(o);
+                if let Some(rows) = main["option-data"].as_array_mut() {
+                    rows.extend(coded);
+                }
+            }
+            let mut subnets = vec![main];
+            for mut sn in old.filter(|x| x["id"].as_u64() != Some(id)).cloned() {
+                subnet_ddns_suffix(s, &mut sn)?;
+                subnets.push(sn);
+            }
+            let updates = s.flag("DHCP_DDNS")?;
+            let mut cfg = json!({"Dhcp4": {
+                "interfaces-config": {
+                    "interfaces": s.list("DHCP_PROXY_INTERFACE")?,
+                    "re-detect": false
+                },
+                "lease-database": {
+                    "type": LEASE_BACKEND,
+                    "persist": true,
+                    "name": s.text("KEA_LEASE_FILE")?
+                },
+                "control-socket": socket(s)?,
+                "hooks-libraries": [{"library": s.text("KEA_LEASE_CMDS_HOOK")?}],
+                "dhcp-ddns": {
+                    "enable-updates": updates,
+                    "server-ip": s.text("KEA_DDNS_ADDRESS")?,
+                    "server-port": s.uint("KEA_DDNS_PORT")?,
+                    "max-queue-size": s.uint("KEA_NCR_MAX_QUEUE")?,
+                    "ncr-protocol": NCR_PROTOCOL,
+                    "ncr-format": NCR_FORMAT
+                },
+                "ddns-send-updates": updates,
+                "ddns-override-no-update": true,
+                "ddns-override-client-update": true,
+                "ddns-replace-client-name": s.text("KEA_DDNS_REPLACE_CLIENT_NAME")?,
+                "ddns-generated-prefix": s.text("KEA_DDNS_GENERATED_PREFIX")?,
+                "ddns-qualifying-suffix": crate::shared::pdns::zone_id(&domain),
+                "loggers": log_rows(s, &["kea-dhcp4", "kea-dhcp4.packets"])?
+            }});
+            set_subnets(&mut cfg, subnets);
+            Ok(cfg)
+        }
+
+        // What: kea-ctrl-agent.conf with basic-auth login.
+        // Why: threat model G2: the LAN port needs a login.
+        // From: Issue #1683 | PR #1985
+        pub fn ctrl_agent(s: &Settings, token: &str) -> Result<Value, String> {
+            Ok(json!({"Control-agent": {
+                "http-host": s.text("KEA_CTRL_ADDRESS")?,
+                "http-port": s.uint("KEA_CTRL_PORT")?,
+                "authentication": {
+                    "type": "basic",
+                    "realm": "lancache",
+                    "clients": [{"user": s.text("KEA_CTRL_USER")?, "password": token}]
+                },
+                "control-sockets": {"dhcp4": socket(s)?},
+                "loggers": log_rows(s, &["kea-ctrl-agent"])?
+            }}))
+        }
+
+        // What: kea-dhcp-ddns.conf, forward and reverse.
+        // Why: name updates go to local pdns with TSIG.
+        // From: Issue #1683 | PR #1980
+        pub fn ddns(s: &Settings, key: &str, secret: &str) -> Result<Value, String> {
+            let target = json!([{
+                "ip-address": s.text("PDNS_AUTH_ADDRESS")?,
+                "port": s.uint("PDNS_AUTH_PORT")?
+            }]);
+            let entry = |zone: &str| json!({"name": zone, "key-name": key, "dns-servers": target});
+            // What: one forward entry per LAN domain.
+            // Why: D2 rejects name outside all listed zones
+            // From: Issue #1683 | PR #2020
+            let forward: Vec<Value> = crate::shared::dns::lan_domains(s)?
+                .iter()
+                .map(|z| entry(z))
+                .collect();
+            let reverse: Vec<Value> = crate::shared::dns::private_reverse_zones(s)?
+                .iter()
+                .map(|z| entry(z))
+                .collect();
+            Ok(json!({"DhcpDdns": {
+                "ip-address": s.text("KEA_DDNS_ADDRESS")?,
+                "port": s.uint("KEA_DDNS_PORT")?,
+                "tsig-keys": [{
+                    "name": key,
+                    "algorithm": s.text("DDNS_TSIG_ALGORITHM")?,
+                    "secret": secret
+                }],
+                "forward-ddns": {"ddns-domains": forward},
+                "reverse-ddns": {"ddns-domains": reverse},
+                "loggers": log_rows(s, &["kea-dhcp-ddns"])?
+            }}))
+        }
+    }
+
+    // What: dnsmasq.conf for proxy-DHCP or relay.
+    // Why: one owner; a bad value stops the render.
+    // From: Issue #1683 | PR #1980
+    pub mod dnsmasq_conf {
+        use crate::config::{Settings, Syntax};
+        use crate::dhcp::Mode;
+
+        // What: the text of one dnsmasq.conf in progress.
+        // Why: rows go in only through the checked methods.
+        // From: Issue #1683 | PR #1980
+        struct Conf(String);
+
+        // What: methods of the dnsmasq Conf.
+        // Why: rows go in only through checked methods.
+        // From: Issue #1683 | PR #2020
+        impl Conf {
+            // What: appends one row; refuses a line break.
+            // Why: a line break would start a new row.
+            // From: Issue #1683 | PR #1980
+            fn add(&mut self, row: &str) -> Result<(), String> {
+                if !crate::config::safe(Syntax::Line, row) {
+                    return Err(format!("dnsmasq row {row:?} has a line break"));
+                }
+                self.0.push_str(row);
+                self.0.push('\n');
+                Ok(())
+            }
+            // What: appends prefix plus value unless empty.
+            // Why: an empty value gives a broken row.
+            // From: Issue #1683 | PR #1980
+            fn add_if(&mut self, prefix: &str, value: &str) -> Result<(), String> {
+                if value.is_empty() {
+                    return Ok(());
+                }
+                self.add(&format!("{prefix}{value}"))
+            }
+        }
+
+        // What: the rows every dnsmasq mode starts with.
+        // Why: port=0: dnsmasq serves DHCP only, no DNS.
+        // From: Issue #1683 | PR #1980
+        fn base(s: &Settings) -> Result<Conf, String> {
+            let mut c = Conf(String::new());
+            for row in ["port=0", "no-resolv", "no-poll", "log-facility=-"] {
+                c.add(row)?;
+            }
+            if s.flag("DHCP_LOG_PACKETS")? {
+                c.add("log-dhcp")?;
+            }
+            Ok(c)
+        }
+
+        // What: pxe-service rows for BIOS and UEFI clients.
+        // Why: no server or no file: nothing to offer.
+        // From: Issue #1683 | PR #1980
+        fn pxe(s: &Settings, c: &mut Conf) -> Result<(), String> {
+            let get = |k: &str| s.text_or_empty(k);
+            let server = get("DHCP_PROXY_PXE_BOOT_SERVER");
+            let bios = get("DHCP_PROXY_PXE_BOOT_FILENAME_BIOS");
+            let uefi = get("DHCP_PROXY_PXE_BOOT_FILENAME_UEFI");
+            if server.is_empty() || (bios.is_empty() && uefi.is_empty()) {
+                return Ok(());
+            }
+            if bios.is_empty() {
+                c.add("pxe-service=IA64_EFI,\"lancache-ng PXE proxy active\",0")?;
+            } else {
+                let label = "\"lancache-ng PXE boot (BIOS)\"";
+                c.add(&format!("pxe-service=x86PC,{label},{bios},{server}"))?;
+                c.add("dhcp-match=set:pxe-bios,option:client-arch,0")?;
+                c.add(&format!("dhcp-boot=tag:pxe-bios,{bios},,{server}"))?;
+            }
+            if !uefi.is_empty() {
+                for arch in [7, 11] {
+                    c.add(&format!(
+                        "dhcp-match=set:pxe-uefi,option:client-arch,{arch}"
+                    ))?;
+                }
+                c.add(&format!("dhcp-boot=tag:pxe-uefi,{uefi},,{server}"))?;
+            }
+            Ok(())
+        }
+
+        // What: proxy range; empty start = own LAN IP.
+        // Why: a fixed range start may miss the real LAN.
+        // From: Issue #1683 | PR #1991
+        fn proxy_range(s: &Settings) -> Result<String, String> {
+            let start = s.text_or_empty("DHCP_SUBNET_START");
+            if !start.is_empty() {
+                return Ok(format!("{start},proxy"));
+            }
+            // What: dnsmasq takes the mask from the NIC.
+            // Why: the dhcp container runs on the host net.
+            // From: Issue #1683 | PR #1991
+            Ok(format!("{},proxy", s.text("IP_HTTP")?))
+        }
+
+        // What: render dnsmasq.conf for one mode.
+        // Why: Off and Kea start no dnsmasq at all.
+        // From: Issue #1683 | PR #1980
+        pub fn render(s: &Settings, mode: Mode) -> Result<String, String> {
+            let mut c = base(s)?;
+            if mode == Mode::DnsmasqRelay {
+                // What: empty relay address = this host IP.
+                // Why: mode switch needs no further input.
+                // From: Issue #1683 | PR #1985
+                let local = s
+                    .text("DHCP_RELAY_LOCAL_ADDR")
+                    .ok()
+                    .or_else(|| {
+                        crate::shared::recursor_conf::own_ips(s)
+                            .into_iter()
+                            .find(|ip| !crate::shared::dns::is_loopback(ip))
+                    })
+                    .ok_or("DHCP-Relay: DHCP_RELAY_LOCAL_ADDR is not set")?;
+                let upstream = s.text("UPSTREAM_DHCP_IP").map_err(|_| {
+                    "DHCP-Relay needs the real DHCP server: UPSTREAM_DHCP_IP".to_string()
+                })?;
+                c.add(&format!("dhcp-relay={local},{upstream}"))?;
+                return Ok(c.0);
+            }
+            if mode != Mode::DnsmasqProxy {
+                return Err(format!("no dnsmasq in DHCP mode {mode:?}"));
+            }
+            let get = |k: &str| s.text_or_empty(k);
+            c.add(&format!("dhcp-range={}", proxy_range(s)?))?;
+            c.add_if("interface=", &s.list("DHCP_PROXY_INTERFACE")?.join(","))?;
+            use crate::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
+            let by_code = |m: crate::dhcp::Managed| format!("dhcp-option-pxe={},", m.code);
+            c.add_if(&by_code(ROUTERS), &get("DHCP_PROXY_ROUTER"))?;
+            c.add_if(&by_code(DNS_SERVERS), &crate::dhcp::dns_addrs(s)?.join(","))?;
+            c.add_if(&by_code(DOMAIN_NAME), &get("DHCP_PROXY_DOMAIN"))?;
+            c.add_if(&by_code(NTP_SERVERS), &crate::dhcp::ntp_addrs(s)?.join(","))?;
+            let file = get("DHCP_PROXY_BOOT_FILENAME");
+            if !file.is_empty() {
+                let server = get("DHCP_PROXY_BOOT_SERVER");
+                c.add(&format!("dhcp-boot={file},,{server}"))?;
+            }
+            let raw = get("DHCP_CUSTOM_OPTIONS");
+            for (code, data) in crate::dhcp::custom_options(s, &raw)? {
+                c.add(&format!("dhcp-option-pxe={code},{data}"))?;
+            }
+            pxe(s, &mut c)?;
+            Ok(c.0)
+        }
     }
 }
 
@@ -9811,265 +11063,6 @@ mod shared {
         }
     }
 
-    // What: DHCP mode and option rules.
-    // Why: Kea and dnsmasq get the same checked input.
-    // From: Issue #1683 | PR #1980
-    pub mod dhcp {
-        use crate::config::Settings;
-
-        // What: DNS servers handed to DHCP clients.
-        // Why: setup.sh: empty means the stack, IP_HTTP.
-        // From: Issue #1683 | PR #2020
-        pub fn dns_addrs(s: &Settings) -> Result<Vec<String>, String> {
-            let mut dns = s.list("DHCP_DNS_SERVERS")?;
-            if dns.is_empty() {
-                dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
-                    .iter()
-                    .filter_map(|k| s.text(k).ok())
-                    .collect();
-            }
-            if dns.is_empty() {
-                dns.extend(s.text("IP_HTTP").ok());
-            }
-            Ok(ipv4_of(&dns, "DHCP_DNS_SERVERS"))
-        }
-
-        // What: own NTP for DHCP: NTP and NTP_AUTO_DHCP on.
-        // Why: one rule for the render and the DHCP page.
-        // From: Issue #1683 | PR #2020
-        pub fn own_ntp(s: &Settings) -> Result<bool, String> {
-            Ok(s.flag("NTP_ENABLED")? && s.flag("NTP_AUTO_DHCP")?)
-        }
-
-        // What: DHCP_NTP_SERVERS: IPv4 text; names resolve
-        // Why: option 42 holds IPs; dead names are skipped.
-        // From: Issue #1683 | PR #1980
-        pub fn ntp_addrs(s: &Settings) -> Result<Vec<String>, String> {
-            // What: IP_HTTP while own NTP is handed out.
-            // Why: LanCache-NG-NTP answers on the HTTP IP.
-            // From: Issue #1683 | PR #2017
-            if own_ntp(s)? {
-                return Ok(vec![s.text("IP_HTTP")?]);
-            }
-            Ok(ipv4_of(&s.list("DHCP_NTP_SERVERS")?, "DHCP_NTP_SERVERS"))
-        }
-
-        // What: IPv4 text of each host; names resolve.
-        // Why: option 42 holds IPs; a dead name is a note.
-        // From: Issue #1683 | PR #2020
-        pub fn ipv4_of(hosts: &[String], key: &str) -> Vec<String> {
-            use std::net::ToSocketAddrs as _;
-            let mut addrs = Vec::new();
-            for host in hosts {
-                if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::dns::parse_ip(host) {
-                    addrs.push(ip.to_string());
-                    continue;
-                }
-                let found = (host.as_str(), 0)
-                    .to_socket_addrs()
-                    .map_err(|e| format!("cannot resolve {host}: {e}"))
-                    .and_then(|mut all| {
-                        all.find_map(|a| match a {
-                            std::net::SocketAddr::V4(v4) => Some(v4.ip().to_string()),
-                            std::net::SocketAddr::V6(_) => None,
-                        })
-                        .ok_or_else(|| format!("{host} has no IPv4 address"))
-                    });
-                // What: a dead name drops one address.
-                // Why: no DNS yet must not stop every file.
-                // From: Issue #1683 | PR #2020
-                match found {
-                    Ok(ip) => addrs.push(ip),
-                    Err(e) => crate::shared::render::note(format!("{key}: {e}; left out")),
-                }
-            }
-            if addrs.is_empty() && !hosts.is_empty() {
-                crate::shared::render::note(format!("{key}: no address left; option off"));
-            }
-            addrs
-        }
-
-        // What: the four DHCP modes of the SOT choice.
-        // Why: exactly one program serves DHCP.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-        pub enum Mode {
-            Off,
-            Kea,
-            DnsmasqProxy,
-            DnsmasqRelay,
-        }
-
-        // What: methods of the DHCP Mode.
-        // Why: a word and a mode map both ways.
-        // From: Issue #1683 | PR #2020
-        impl Mode {
-            // What: mode from DHCP_MODE.
-            // Why: an unknown word is an error.
-            // From: Issue #1683 | PR #1980
-            pub fn from_settings(s: &Settings) -> Result<Self, String> {
-                Self::from_word(&s.text("DHCP_MODE")?)
-            }
-
-            // What: mode from its SOT word.
-            // Why: a form sends same word as the setting.
-            // From: Issue #1683 | PR #2017
-            pub fn from_word(word: &str) -> Result<Self, String> {
-                match word {
-                    "off" => Ok(Self::Off),
-                    "kea" => Ok(Self::Kea),
-                    "dnsmasq-proxy" => Ok(Self::DnsmasqProxy),
-                    "dnsmasq-relay" => Ok(Self::DnsmasqRelay),
-                    other => Err(format!("DHCP_MODE {other:?} has no handler")),
-                }
-            }
-
-            // What: true for the two dnsmasq modes.
-            // Why: proxy, relay share one dnsmasq daemon.
-            // From: Issue #1683 | PR #2017
-            pub fn is_dnsmasq(self) -> bool {
-                matches!(self, Self::DnsmasqProxy | Self::DnsmasqRelay)
-            }
-        }
-
-        // What: the dhcp service name while mode is off.
-        // Why: pages hide it; apply and watch keep it off.
-        // From: Issue #1683 | PR #2017
-        pub fn off_service(s: &Settings) -> Result<Option<String>, String> {
-            if Mode::from_settings(s)? != Mode::Off {
-                return Ok(None);
-            }
-            s.text("DHCP_SERVICE").map(Some)
-        }
-
-        // What: an option the ui sets by its own field.
-        // Why: custom rows must not override these.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-        pub struct Managed {
-            pub name: &'static str,
-            pub code: u8,
-        }
-
-        // What: options with own fields (RFC 2132, 3397).
-        // Why: names and codes are fixed by the RFCs.
-        // From: Issue #1683 | PR #1980
-        pub const MANAGED: [Managed; 5] = [
-            ROUTERS,
-            DNS_SERVERS,
-            DOMAIN_NAME,
-            NTP_SERVERS,
-            DOMAIN_SEARCH,
-        ];
-
-        // What: each managed option by its own name.
-        // Why: render and ui name option, never its text.
-        // From: Issue #1683 | PR #2017
-        pub const ROUTERS: Managed = Managed {
-            name: "routers",
-            code: 3,
-        };
-        // What: option 6, DNS servers.
-        // Why: one named option for render and ui.
-        // From: Issue #1683 | PR #2020
-        pub const DNS_SERVERS: Managed = Managed {
-            name: "domain-name-servers",
-            code: 6,
-        };
-        // What: option 15, domain name.
-        // Why: one named option for render and ui.
-        // From: Issue #1683 | PR #2020
-        pub const DOMAIN_NAME: Managed = Managed {
-            name: "domain-name",
-            code: 15,
-        };
-        // What: option 42, NTP servers.
-        // Why: one named option for render and ui.
-        // From: Issue #1683 | PR #2020
-        pub const NTP_SERVERS: Managed = Managed {
-            name: "ntp-servers",
-            code: 42,
-        };
-        // What: option 119, domain search.
-        // Why: one named option for render and ui.
-        // From: Issue #1683 | PR #2020
-        pub const DOMAIN_SEARCH: Managed = Managed {
-            name: "domain-search",
-            code: 119,
-        };
-
-        // What: value of one Kea option in a subnet.
-        // Why: forms show options by name, Kea stores list.
-        // From: Issue #1683 | PR #1980
-        pub fn option_data(subnet: &serde_json::Value, name: &str) -> String {
-            let rows = subnet["option-data"].as_array().into_iter().flatten();
-            let hit = rows.into_iter().find(|o| o["name"] == name);
-            hit.and_then(|o| o["data"].as_str())
-                .unwrap_or_default()
-                .to_string()
-        }
-
-        // What: check a custom option code.
-        // Why: 0 and 255 are pad/end; managed have fields.
-        // From: Issue #1683 | PR #1980
-        pub fn option_code(raw: &str) -> Result<u8, String> {
-            let code: u8 = raw
-                .trim()
-                .parse()
-                .map_err(|_| format!("option code {raw:?} must be 1..=254"))?;
-            if code == 0 || code == u8::MAX {
-                return Err(format!("option code {code} is reserved"));
-            }
-            if MANAGED.iter().any(|m| m.code == code) {
-                return Err(format!("option code {code} has its own field"));
-            }
-            Ok(code)
-        }
-
-        // What: parse CODE:VALUE lines.
-        // Why: one checked list for Kea and dnsmasq.
-        // From: Issue #1683 | PR #1980
-        pub fn custom_options(s: &Settings, raw: &str) -> Result<Vec<(u8, String)>, String> {
-            let max = s.num::<usize>("DHCP_OPTION_DATA_MAX")?;
-            let mut out = Vec::new();
-            for (n, line) in raw.lines().map(str::trim).enumerate() {
-                if line.is_empty() {
-                    continue;
-                }
-                let at = |m: String| format!("line {}: {m}", n + 1);
-                let (code, data) = line
-                    .split_once(':')
-                    .ok_or_else(|| at("expected CODE:VALUE".into()))?;
-                let data = data.trim();
-                if data.is_empty()
-                    || data.len() > max
-                    || !crate::config::safe(crate::config::Syntax::Semi, data)
-                {
-                    return Err(at(format!(
-                        "value must be 1..={max} bytes, one line, no ';'"
-                    )));
-                }
-                out.push((option_code(code).map_err(at)?, data.to_string()));
-            }
-            Ok(out)
-        }
-
-        // What: valid and max lifetime of a lease.
-        // Why: SOT bounds; max is a factor of valid.
-        // From: Issue #1683 | PR #1980
-        pub fn lease_limits(s: &Settings, lease: u64) -> Result<(u64, u64), String> {
-            let min = s.uint("DHCP_LEASE_TIME_MIN")?;
-            let max = s.uint("DHCP_LEASE_TIME_MAX")?;
-            if !(min..=max).contains(&lease) {
-                return Err(format!("lease {lease} outside {min}..={max}"));
-            }
-            let longest = lease
-                .saturating_mul(s.uint("DHCP_MAX_LEASE_FACTOR")?)
-                .min(max);
-            Ok((lease, longest))
-        }
-    }
-
     // What: minimal Docker Engine API client.
     // Why: ui and watchdog list, inspect, start and exec.
     // From: Issue #1683 | PR #1980
@@ -10316,7 +11309,7 @@ mod shared {
         ) -> Result<Vec<Member>, String> {
             let limit = timeout(s)?;
             let stopped = s.list("SERVICES_STOPPED")?;
-            let off = crate::shared::dhcp::off_service(s)?;
+            let off = crate::dhcp::off_service(s)?;
             let mut out = Vec::new();
             for row in api.stack(s).await? {
                 let Some(service) = service_of(&row) else {
@@ -11526,362 +12519,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 }
                 Ok(())
             }
-        }
-    }
-
-    // What: on-demand DHCP probe: DISCOVER/REQUEST/RELEASE
-    // Why: shows every DHCP server on LAN and a real lease.
-    // From: Issue #1683 | PR #1980
-    pub mod dhcp_probe {
-        use crate::config::Settings;
-        use dhcproto::Decodable;
-        use dhcproto::v4::{
-            Decoder, DhcpOption, Encodable, Encoder, Flags, Message, MessageType, OptionCode,
-        };
-        use std::io::ErrorKind;
-        use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
-        use std::time::{Duration, Instant};
-
-        // What: DHCP client and server ports.
-        // Why: fixed by RFC 2131.
-        // From: Issue #1683 | PR #1980
-        const CLIENT_PORT: u16 = 68;
-        // What: DHCP server port.
-        // Why: fixed by RFC 2131.
-        // From: Issue #1683 | PR #2020
-        const SERVER_PORT: u16 = 67;
-
-        // What: largest UDP payload.
-        // Why: a receive buffer never truncates a reply.
-        // From: Issue #1683 | PR #1980
-        const UDP_MAX: usize = 65_535;
-
-        // What: one labelled value of an answer.
-        // Why: the ui prints a table per server.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-        pub struct Detail {
-            pub label: String,
-            pub value: String,
-        }
-
-        // What: one answering server.
-        // Why: competing servers must be visible.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-        pub struct Server {
-            pub server: Option<Ipv4Addr>,
-            pub address: Option<Ipv4Addr>,
-            pub details: Vec<Detail>,
-        }
-
-        // What: probe result for the ui.
-        // Why: offers, lease result and hard errors apart.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-        pub struct Report {
-            pub servers: Vec<Server>,
-            pub lease_ok: bool,
-            pub lease_text: String,
-            pub error: Option<String>,
-        }
-
-        // What: constructors of the probe Report.
-        // Why: most exits differ only in two fields.
-        // From: Issue #1683 | PR #2020
-        impl Report {
-            // What: a report with offers and a lease text.
-            // Why: most exits differ only in these.
-            // From: Issue #1683 | PR #1980
-            fn lease(servers: Vec<Server>, ok: bool, text: impl Into<String>) -> Self {
-                Self {
-                    servers,
-                    lease_ok: ok,
-                    lease_text: text.into(),
-                    error: None,
-                }
-            }
-
-            // What: a report for a hard error.
-            // Why: socket or send failures.
-            // From: Issue #1683 | PR #1980
-            fn error(servers: Vec<Server>, e: String) -> Self {
-                Self {
-                    servers,
-                    lease_ok: false,
-                    lease_text: String::new(),
-                    error: Some(e),
-                }
-            }
-        }
-
-        // What: the options shown, with labels.
-        // Why: option codes are fixed by RFC 2132.
-        // From: Issue #1683 | PR #1980
-        const FIELDS: [(&str, OptionCode); 8] = [
-            ("Server", OptionCode::ServerIdentifier),
-            ("Subnet mask", OptionCode::SubnetMask),
-            ("Router", OptionCode::Router),
-            ("DNS", OptionCode::DomainNameServer),
-            ("Domain", OptionCode::DomainName),
-            ("Lease time", OptionCode::AddressLeaseTime),
-            ("Renewal", OptionCode::Renewal),
-            ("Broadcast", OptionCode::BroadcastAddr),
-        ];
-
-        // What: text of one option, if shown.
-        // Why: lists join with a comma.
-        // From: Issue #1683 | PR #1980
-        fn option_text(opt: &DhcpOption) -> Option<String> {
-            Some(match opt {
-                DhcpOption::ServerIdentifier(a)
-                | DhcpOption::SubnetMask(a)
-                | DhcpOption::BroadcastAddr(a) => a.to_string(),
-                DhcpOption::AddressLeaseTime(n) | DhcpOption::Renewal(n) => n.to_string(),
-                DhcpOption::Router(l) | DhcpOption::DomainNameServer(l) => l
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                DhcpOption::DomainName(n) => n.clone(),
-                _ => return None,
-            })
-        }
-
-        // What: server, address and details of a reply.
-        // Why: one reader for OFFER and ACK.
-        // From: Issue #1683 | PR #1980
-        fn read(msg: &Message) -> Server {
-            let address = Some(msg.yiaddr()).filter(|a| !a.is_unspecified());
-            let mut details: Vec<Detail> = address
-                .map(|a| Detail {
-                    label: "Address".into(),
-                    value: a.to_string(),
-                })
-                .into_iter()
-                .collect();
-            for (label, code) in FIELDS {
-                if let Some(value) = msg.opts().get(code).and_then(option_text) {
-                    details.push(Detail {
-                        label: label.into(),
-                        value,
-                    });
-                }
-            }
-            let server = match msg.opts().get(OptionCode::ServerIdentifier) {
-                Some(DhcpOption::ServerIdentifier(a)) => Some(*a),
-                _ => None,
-            };
-            Server {
-                server,
-                address,
-                details,
-            }
-        }
-
-        // What: true if msg is of this DHCP type.
-        // Why: replies are filtered by type.
-        // From: Issue #1683 | PR #1980
-        fn is(msg: &Message, kind: MessageType) -> bool {
-            matches!(msg.opts().get(OptionCode::MessageType), Some(DhcpOption::MessageType(t)) if *t == kind)
-        }
-
-        // What: build one client message.
-        // Why: broadcast flag except for RELEASE.
-        // From: Issue #1683 | PR #1980
-        fn message(
-            xid: u32,
-            mac: &[u8; 6],
-            ci: Ipv4Addr,
-            kind: MessageType,
-            extra: Vec<DhcpOption>,
-        ) -> Message {
-            let zero = Ipv4Addr::UNSPECIFIED;
-            let mut msg = Message::new_with_id(xid, ci, zero, zero, zero, mac);
-            if kind != MessageType::Release {
-                msg.set_flags(Flags::default().set_broadcast());
-            }
-            let opts = msg.opts_mut();
-            opts.insert(DhcpOption::MessageType(kind));
-            opts.insert(DhcpOption::ParameterRequestList(
-                FIELDS
-                    .iter()
-                    .map(|(_, c)| *c)
-                    .filter(|c| *c != OptionCode::ServerIdentifier)
-                    .collect(),
-            ));
-            for o in extra {
-                opts.insert(o);
-            }
-            msg
-        }
-
-        // What: encode and send one message.
-        // Why: errors become text for the report.
-        // From: Issue #1683 | PR #1980
-        fn send(sock: &UdpSocket, msg: &Message, to: SocketAddrV4) -> Result<(), String> {
-            let mut buf = Vec::new();
-            msg.encode(&mut Encoder::new(&mut buf))
-                .map_err(|e| e.to_string())?;
-            sock.send_to(&buf, to).map(drop).map_err(|e| e.to_string())
-        }
-
-        // What: read replies of xid until done or deadline.
-        // Why: f returns true when the wanted reply came.
-        // From: Issue #1683 | PR #1980
-        fn listen(
-            sock: &UdpSocket,
-            xid: u32,
-            until: Instant,
-            mut f: impl FnMut(&Message) -> bool,
-        ) -> Result<(), String> {
-            let mut buf = vec![0u8; UDP_MAX];
-            loop {
-                let left = until.saturating_duration_since(Instant::now());
-                if left.is_zero() {
-                    return Ok(());
-                }
-                sock.set_read_timeout(Some(left))
-                    .map_err(|e| e.to_string())?;
-                match sock.recv_from(&mut buf) {
-                    Ok((n, _)) => {
-                        let done = Message::decode(&mut Decoder::new(&buf[..n]))
-                            .is_ok_and(|m| m.xid() == xid && f(&m));
-                        if done {
-                            return Ok(());
-                        }
-                    }
-                    Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                        return Ok(());
-                    }
-                    Err(e) => return Err(e.to_string()),
-                }
-            }
-        }
-
-        // What: run the probe with SOT timings.
-        // Why: random xid and local MAC; lease is released.
-        // From: Issue #1683 | PR #1980
-        pub fn run(s: &Settings) -> Report {
-            let timing = || -> Result<(Duration, Duration, u32), String> {
-                Ok((
-                    Duration::from_millis(s.uint("DHCP_PROBE_WINDOW_MS")?),
-                    Duration::from_millis(s.uint("DHCP_PROBE_ACK_WAIT_MS")?),
-                    s.num::<u32>("DHCP_PROBE_SENDS")?,
-                ))
-            };
-            let (window, wait, sends) = match timing() {
-                Ok(t) => t,
-                Err(e) => return Report::error(Vec::new(), e),
-            };
-            let sock = match UdpSocket::bind((Ipv4Addr::UNSPECIFIED, CLIENT_PORT))
-                .and_then(|sock| sock.set_broadcast(true).map(|()| sock))
-            {
-                Ok(sock) => sock,
-                Err(e) => return Report::error(Vec::new(), format!("DHCP socket: {e}")),
-            };
-            let bcast = SocketAddrV4::new(Ipv4Addr::BROADCAST, SERVER_PORT);
-            let xid: u32 = rand::random();
-            let mut mac: [u8; 6] = rand::random();
-            // What: locally administered unicast MAC.
-            // Why: never collides with real NIC (IEEE 802).
-            // From: Issue #1683 | PR #1980
-            mac[0] = (mac[0] | 0x02) & !0x01;
-            let discover = message(
-                xid,
-                &mac,
-                Ipv4Addr::UNSPECIFIED,
-                MessageType::Discover,
-                vec![],
-            );
-            let end = Instant::now() + window;
-            let mut servers: Vec<Server> = Vec::new();
-            for round in 1..=sends {
-                if let Err(e) = send(&sock, &discover, bcast) {
-                    return Report::error(servers, format!("DHCPDISCOVER: {e}"));
-                }
-                let until = if round == sends {
-                    end
-                } else {
-                    (Instant::now() + window / sends).min(end)
-                };
-                let got = listen(&sock, xid, until, |m| {
-                    if is(m, MessageType::Offer) {
-                        let offer = read(m);
-                        if offer.server.is_some()
-                            && !servers.iter().any(|x| x.server == offer.server)
-                        {
-                            servers.push(offer);
-                        }
-                    }
-                    false
-                });
-                if let Err(e) = got {
-                    eprintln!("dhcp_probe: read {round}: {e}");
-                }
-            }
-            let Some(first) = servers.first() else {
-                return Report::lease(
-                    servers,
-                    false,
-                    format!("no offer within {} ms", window.as_millis()),
-                );
-            };
-            let (Some(addr), Some(server)) = (first.address, first.server) else {
-                return Report::lease(servers, false, "offer without address or server id");
-            };
-            let request = message(
-                xid,
-                &mac,
-                Ipv4Addr::UNSPECIFIED,
-                MessageType::Request,
-                vec![
-                    DhcpOption::RequestedIpAddress(addr),
-                    DhcpOption::ServerIdentifier(server),
-                ],
-            );
-            if let Err(e) = send(&sock, &request, bcast) {
-                return Report::error(servers, format!("DHCPREQUEST: {e}"));
-            }
-            let mut verdict: Result<Server, String> = Err("no ACK before timeout".into());
-            let heard = listen(&sock, xid, Instant::now() + wait, |m| {
-                if is(m, MessageType::Nak) {
-                    verdict = Err("server sent DHCPNAK".into());
-                    return true;
-                }
-                let ack = is(m, MessageType::Ack)
-                    .then(|| read(m))
-                    .filter(|a| a.server == Some(server));
-                match ack {
-                    Some(a) => {
-                        verdict = Ok(a);
-                        true
-                    }
-                    None => false,
-                }
-            });
-            if let Err(e) = heard {
-                return Report::error(servers, e);
-            }
-            let ack = match verdict {
-                Ok(ack) => ack,
-                Err(text) => return Report::lease(servers, false, text),
-            };
-            let Some(ip) = ack.address else {
-                return Report::lease(servers, true, "lease granted");
-            };
-            let release = message(
-                rand::random(),
-                &mac,
-                ip,
-                MessageType::Release,
-                vec![DhcpOption::ServerIdentifier(server)],
-            );
-            if let Err(e) = send(&sock, &release, SocketAddrV4::new(server, SERVER_PORT)) {
-                eprintln!("dhcp_probe: release to {server}: {e}");
-            }
-            Report::lease(servers, true, format!("lease {ip} granted by {server}"))
         }
     }
 
@@ -13203,544 +13840,6 @@ end
         }
     }
 
-    // What: Kea config files built from the settings.
-    // Why: one place turns SOT values into Kea JSON.
-    // From: Issue #1683 | PR #1980
-    pub mod kea_conf {
-        use crate::config::Settings;
-        use serde_json::{Value, json};
-
-        // What: fixed Kea protocol words.
-        // Why: Kea accepts only these; not tunable.
-        // From: Issue #1683 | PR #1980
-        const SOCKET_KIND: &str = "unix";
-        // What: Kea lease database type.
-        // Why: Kea accepts only this value here.
-        // From: Issue #1683 | PR #2020
-        const LEASE_BACKEND: &str = "memfile";
-        // What: Kea NCR protocol.
-        // Why: Kea D2 takes only UDP here.
-        // From: Issue #1683 | PR #2020
-        const NCR_PROTOCOL: &str = "UDP";
-        // What: Kea NCR format.
-        // Why: Kea D2 takes only JSON here.
-        // From: Issue #1683 | PR #2020
-        const NCR_FORMAT: &str = "JSON";
-        // What: Kea log output.
-        // Why: all Kea loggers write to stdout.
-        // From: Issue #1683 | PR #2020
-        const LOG_OUTPUT: &str = "stdout";
-
-        // What: one Kea logger row per given name.
-        // Why: all Kea loggers share level and output.
-        // From: Issue #1683 | PR #1980
-        fn log_rows(s: &Settings, names: &[&str]) -> Result<Value, String> {
-            let level = s.text("KEA_LOG_SEVERITY")?;
-            let depth = s.uint("KEA_LOG_DEBUGLEVEL")?;
-            let rows: Vec<Value> = names
-                .iter()
-                .map(|n| {
-                    json!({"name": n, "severity": level, "debuglevel": depth,
-                       "output-options": [{"output": LOG_OUTPUT}]})
-                })
-                .collect();
-            Ok(Value::Array(rows))
-        }
-
-        // What: the LAN zone without its final dot.
-        // Why: DHCP options carry the name without the dot.
-        // From: Issue #1683 | PR #1980
-        fn lan_domain(s: &Settings) -> Result<String, String> {
-            let zone = crate::shared::dns::lan_zone(s)?;
-            Ok(crate::shared::dns::bare_zone(&zone).to_string())
-        }
-
-        // What: the control socket entry of Kea DHCPv4.
-        // Why: commands reach Kea through this socket.
-        // From: Issue #1683 | PR #1980
-        fn socket(s: &Settings) -> Result<Value, String> {
-            Ok(json!({"socket-type": SOCKET_KIND,
-                  "socket-name": s.text("KEA_DHCP4_SOCKET")?}))
-        }
-
-        // What: domain-name, domain-search of kept subnets.
-        // Why: kept subnets follow a changed LAN domain.
-        // From: Issue #1683 | PR #1980
-        fn follow_domain(mut subnets: Value, before: Option<&str>, domain: &str) -> Value {
-            let Some(before) = before.filter(|b| *b != domain) else {
-                return subnets;
-            };
-            let opts = subnets.as_array_mut().into_iter().flatten();
-            let rows = opts
-                .filter_map(|sn| sn["option-data"].as_array_mut())
-                .flatten();
-            for row in rows {
-                let name = row["name"].as_str().unwrap_or_default();
-                let follows = [
-                    crate::shared::dhcp::DOMAIN_NAME,
-                    crate::shared::dhcp::DOMAIN_SEARCH,
-                ];
-                let hit =
-                    follows.iter().any(|m| m.name == name) && row["data"].as_str() == Some(before);
-                if hit {
-                    row["data"] = Value::from(domain);
-                }
-            }
-            subnets
-        }
-
-        // What: ntp-servers of kept subnets follow own NTP.
-        // Why: while on, toggle owns option 42 everywhere.
-        // From: Issue #1683 | PR #2017
-        pub(crate) fn follow_ntp(mut subnets: Value, auto: bool, own: &str, back: &str) -> Value {
-            for sn in subnets.as_array_mut().into_iter().flatten() {
-                if auto && sn.get("option-data").is_none() {
-                    sn["option-data"] = json!([]);
-                }
-                let Some(rows) = sn["option-data"].as_array_mut() else {
-                    continue;
-                };
-                let ntp = crate::shared::dhcp::NTP_SERVERS.name;
-                let at = rows.iter().position(|r| r["name"] == ntp);
-                match at {
-                    Some(i) if auto => rows[i]["data"] = Value::from(own),
-                    None if auto => rows.push(json!({"name": ntp, "data": own})),
-                    // What: off returns own IP to default.
-                    // Why: no NTP answers there when off.
-                    // From: Issue #1683 | PR #2017
-                    Some(i) if rows[i]["data"] == own && back.is_empty() => {
-                        rows.remove(i);
-                    }
-                    Some(i) if rows[i]["data"] == own => rows[i]["data"] = Value::from(back),
-                    _ => {}
-                }
-            }
-            subnets
-        }
-
-        // What: subnet DDNS suffix from its domain-name.
-        // Why: Kea D2 picks the zone by the FQDN suffix.
-        // From: Issue #1683 | PR #2020
-        pub fn subnet_ddns_suffix(s: &Settings, subnet: &mut Value) -> Result<(), String> {
-            let lans = crate::shared::dns::lan_domains(s)?;
-            let domain =
-                crate::shared::dhcp::option_data(subnet, crate::shared::dhcp::DOMAIN_NAME.name);
-            let zone = Some(domain)
-                .filter(|d| !d.is_empty())
-                .map(|d| crate::shared::dns::canonical_zone(&d));
-            let Some(obj) = subnet.as_object_mut() else {
-                return Err("subnet is no JSON object".into());
-            };
-            // What: the main domain uses the global suffix.
-            // Why: a foreign domain-name has no zone here.
-            // From: Issue #1683 | PR #2020
-            match zone.filter(|z| lans.iter().skip(1).any(|l| l == z)) {
-                Some(z) => obj.insert("ddns-qualifying-suffix".into(), Value::from(z)),
-                None => obj.remove("ddns-qualifying-suffix"),
-            };
-            Ok(())
-        }
-
-        // What: the option rows of the SOT subnet.
-        // Why: router, DNS, domain and NTP come from SOT.
-        // From: Issue #1683 | PR #1980
-        fn option_rows(s: &Settings, domain: &str) -> Result<Vec<Value>, String> {
-            let dns = crate::shared::dhcp::dns_addrs(s)?;
-            let ntp = crate::shared::dhcp::ntp_addrs(s)?;
-            let mut rows = named_rows(&s.text("DHCP_GATEWAY")?, &dns, domain, &ntp);
-            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
-            for (code, data) in crate::shared::dhcp::custom_options(s, &raw)? {
-                rows.push(coded_row(code, &data));
-            }
-            Ok(rows)
-        }
-
-        // What: the named options of one Kea subnet.
-        // Why: settings and subnet form give the same rows.
-        // From: Issue #1683 | PR #2020
-        pub fn named_rows(
-            gateway: &str,
-            dns: &[String],
-            domain: &str,
-            ntp: &[String],
-        ) -> Vec<Value> {
-            use crate::shared::dhcp::{
-                DNS_SERVERS, DOMAIN_NAME, DOMAIN_SEARCH, NTP_SERVERS, ROUTERS,
-            };
-            let mut rows = vec![
-                json!({"name": ROUTERS.name, "data": gateway}),
-                json!({"name": DNS_SERVERS.name, "data": dns.join(", ")}),
-            ];
-            if !domain.is_empty() {
-                rows.push(json!({"name": DOMAIN_NAME.name, "data": domain}));
-                rows.push(json!({"name": DOMAIN_SEARCH.name, "data": domain}));
-            }
-            if !ntp.is_empty() {
-                rows.push(json!({"name": NTP_SERVERS.name, "data": ntp.join(", ")}));
-            }
-            rows
-        }
-
-        // What: the pool of a subnet as Kea writes it.
-        // Why: settings and the subnet form use one form.
-        // From: Issue #1683 | PR #2017
-        pub fn pool_text(start: &str, end: &str) -> String {
-            format!("{start} - {end}")
-        }
-
-        // What: subnet list of a Kea config; none: empty.
-        // Why: one reader of where Kea keeps its subnets.
-        // From: Issue #1683 | PR #2020
-        pub fn subnets(cfg: &Value) -> &[Value] {
-            cfg["Dhcp4"]["subnet4"]
-                .as_array()
-                .map_or(&[][..], Vec::as_slice)
-        }
-
-        // What: put a subnet list into a Kea config.
-        // Why: the writer of the place subnets reads.
-        // From: Issue #1683 | PR #2020
-        pub fn set_subnets(cfg: &mut Value, subnets: Vec<Value>) {
-            cfg["Dhcp4"]["subnet4"] = Value::Array(subnets);
-        }
-
-        // What: start and end of a pool text.
-        // Why: one place knows the pool form for both ways.
-        // From: Issue #1683 | PR #2020
-        pub fn pool_parts(pool: &str) -> (&str, &str) {
-            let (start, end) = pool.split_once('-').unwrap_or(("", ""));
-            (start.trim(), end.trim())
-        }
-
-        // What: an option row given by code, not name.
-        // Why: settings and the subnet edit write one form.
-        // From: Issue #1683 | PR #2020
-        pub fn coded_row(code: u8, data: &str) -> Value {
-            json!({"code": code, "data": data})
-        }
-
-        // What: the option code of a row, if a number.
-        // Why: edits find a row by the code coded_row set.
-        // From: Issue #1683 | PR #2020
-        pub fn row_code(option: &Value) -> Option<u64> {
-            option["code"].as_u64()
-        }
-
-        // What: true for an option given by code, not name.
-        // Why: such rows are the user's own options.
-        // From: Issue #1683 | PR #2017
-        pub fn is_coded(option: &Value) -> bool {
-            option.get("name").is_none()
-        }
-
-        // What: the coded options of a subnet.
-        // Why: they survive every rewrite of the subnet.
-        // From: Issue #1683 | PR #2017
-        pub fn coded_options(subnet: &Value) -> Vec<Value> {
-            let rows = subnet["option-data"].as_array().into_iter().flatten();
-            rows.filter(|o| is_coded(o)).cloned().collect()
-        }
-
-        // What: kea-dhcp4.conf; main subnet from settings.
-        // Why: the settings are the only source of it.
-        // From: Issue #1683 | PR #2020
-        pub fn dhcp4(s: &Settings, existing: Option<&Value>) -> Result<Value, String> {
-            let domain = lan_domain(s)?;
-            let (valid, max) = crate::shared::dhcp::lease_limits(s, s.uint("DHCP_LEASE_TIME")?)?;
-            let pool = pool_text(&s.text("DHCP_RANGE_START")?, &s.text("DHCP_RANGE_END")?);
-            // What: last main domain, if no LAN domain now.
-            // Why: kept subnets follow only dropped domain.
-            // From: Issue #1683 | PR #2020
-            let lans = crate::shared::dns::lan_domains(s)?;
-            let before = existing
-                .and_then(|e| e.pointer("/Dhcp4/ddns-qualifying-suffix"))
-                .and_then(Value::as_str)
-                .filter(|d| !lans.contains(&crate::shared::dns::canonical_zone(d)))
-                .map(|d| crate::shared::dns::bare_zone(d).to_string());
-            let id = s.uint("DHCP_SUBNET_ID")?;
-            let net = s.text("DHCP_SUBNET")?;
-            let kept = Value::Array(existing.map_or(&[][..], subnets).to_vec());
-            let kept = follow_domain(kept, before.as_deref(), &domain);
-            let back = crate::shared::dhcp::ntp_addrs(s)?.join(", ");
-            let own = s.text("IP_HTTP")?;
-            let kept = follow_ntp(kept, crate::shared::dhcp::own_ntp(s)?, &own, &back);
-            let old = kept.as_array().into_iter().flatten();
-            let old_main = old.clone().find(|x| x["id"].as_u64() == Some(id));
-            let mut main = json!({
-                "id": id,
-                "subnet": net,
-                "pools": [{"pool": pool}],
-                "option-data": option_rows(s, &domain)?,
-                "valid-lifetime": valid,
-                "max-valid-lifetime": max
-            });
-            // What: old main hosts in subnet, coded options
-            // Why: ui-made; Kea refuses hosts off-subnet.
-            // From: Issue #1683 | PR #2017
-            if let Some(o) = old_main {
-                if let Some(hosts) = o.get("reservations").and_then(Value::as_array) {
-                    let fit: Vec<Value> = hosts
-                        .iter()
-                        .filter(|h| {
-                            let ok = h["ip-address"]
-                                .as_str()
-                                .is_none_or(|ip| crate::shared::dns::net_holds(&net, ip));
-                            if !ok {
-                                eprintln!("kea: reservation {h} is outside {net}; dropped");
-                            }
-                            ok
-                        })
-                        .cloned()
-                        .collect();
-                    main["reservations"] = fit.into();
-                }
-                let coded = coded_options(o);
-                if let Some(rows) = main["option-data"].as_array_mut() {
-                    rows.extend(coded);
-                }
-            }
-            let mut subnets = vec![main];
-            for mut sn in old.filter(|x| x["id"].as_u64() != Some(id)).cloned() {
-                subnet_ddns_suffix(s, &mut sn)?;
-                subnets.push(sn);
-            }
-            let updates = s.flag("DHCP_DDNS")?;
-            let mut cfg = json!({"Dhcp4": {
-                "interfaces-config": {
-                    "interfaces": s.list("DHCP_PROXY_INTERFACE")?,
-                    "re-detect": false
-                },
-                "lease-database": {
-                    "type": LEASE_BACKEND,
-                    "persist": true,
-                    "name": s.text("KEA_LEASE_FILE")?
-                },
-                "control-socket": socket(s)?,
-                "hooks-libraries": [{"library": s.text("KEA_LEASE_CMDS_HOOK")?}],
-                "dhcp-ddns": {
-                    "enable-updates": updates,
-                    "server-ip": s.text("KEA_DDNS_ADDRESS")?,
-                    "server-port": s.uint("KEA_DDNS_PORT")?,
-                    "max-queue-size": s.uint("KEA_NCR_MAX_QUEUE")?,
-                    "ncr-protocol": NCR_PROTOCOL,
-                    "ncr-format": NCR_FORMAT
-                },
-                "ddns-send-updates": updates,
-                "ddns-override-no-update": true,
-                "ddns-override-client-update": true,
-                "ddns-replace-client-name": s.text("KEA_DDNS_REPLACE_CLIENT_NAME")?,
-                "ddns-generated-prefix": s.text("KEA_DDNS_GENERATED_PREFIX")?,
-                "ddns-qualifying-suffix": crate::shared::pdns::zone_id(&domain),
-                "loggers": log_rows(s, &["kea-dhcp4", "kea-dhcp4.packets"])?
-            }});
-            set_subnets(&mut cfg, subnets);
-            Ok(cfg)
-        }
-
-        // What: kea-ctrl-agent.conf with basic-auth login.
-        // Why: threat model G2: the LAN port needs a login.
-        // From: Issue #1683 | PR #1985
-        pub fn ctrl_agent(s: &Settings, token: &str) -> Result<Value, String> {
-            Ok(json!({"Control-agent": {
-                "http-host": s.text("KEA_CTRL_ADDRESS")?,
-                "http-port": s.uint("KEA_CTRL_PORT")?,
-                "authentication": {
-                    "type": "basic",
-                    "realm": "lancache",
-                    "clients": [{"user": s.text("KEA_CTRL_USER")?, "password": token}]
-                },
-                "control-sockets": {"dhcp4": socket(s)?},
-                "loggers": log_rows(s, &["kea-ctrl-agent"])?
-            }}))
-        }
-
-        // What: kea-dhcp-ddns.conf, forward and reverse.
-        // Why: name updates go to local pdns with TSIG.
-        // From: Issue #1683 | PR #1980
-        pub fn ddns(s: &Settings, key: &str, secret: &str) -> Result<Value, String> {
-            let target = json!([{
-                "ip-address": s.text("PDNS_AUTH_ADDRESS")?,
-                "port": s.uint("PDNS_AUTH_PORT")?
-            }]);
-            let entry = |zone: &str| json!({"name": zone, "key-name": key, "dns-servers": target});
-            // What: one forward entry per LAN domain.
-            // Why: D2 rejects name outside all listed zones
-            // From: Issue #1683 | PR #2020
-            let forward: Vec<Value> = crate::shared::dns::lan_domains(s)?
-                .iter()
-                .map(|z| entry(z))
-                .collect();
-            let reverse: Vec<Value> = crate::shared::dns::private_reverse_zones(s)?
-                .iter()
-                .map(|z| entry(z))
-                .collect();
-            Ok(json!({"DhcpDdns": {
-                "ip-address": s.text("KEA_DDNS_ADDRESS")?,
-                "port": s.uint("KEA_DDNS_PORT")?,
-                "tsig-keys": [{
-                    "name": key,
-                    "algorithm": s.text("DDNS_TSIG_ALGORITHM")?,
-                    "secret": secret
-                }],
-                "forward-ddns": {"ddns-domains": forward},
-                "reverse-ddns": {"ddns-domains": reverse},
-                "loggers": log_rows(s, &["kea-dhcp-ddns"])?
-            }}))
-        }
-    }
-
-    // What: dnsmasq.conf for proxy-DHCP or relay.
-    // Why: one owner; a bad value stops the render.
-    // From: Issue #1683 | PR #1980
-    pub mod dnsmasq_conf {
-        use crate::config::{Settings, Syntax};
-        use crate::shared::dhcp::Mode;
-
-        // What: the text of one dnsmasq.conf in progress.
-        // Why: rows go in only through the checked methods.
-        // From: Issue #1683 | PR #1980
-        struct Conf(String);
-
-        // What: methods of the dnsmasq Conf.
-        // Why: rows go in only through checked methods.
-        // From: Issue #1683 | PR #2020
-        impl Conf {
-            // What: appends one row; refuses a line break.
-            // Why: a line break would start a new row.
-            // From: Issue #1683 | PR #1980
-            fn add(&mut self, row: &str) -> Result<(), String> {
-                if !crate::config::safe(Syntax::Line, row) {
-                    return Err(format!("dnsmasq row {row:?} has a line break"));
-                }
-                self.0.push_str(row);
-                self.0.push('\n');
-                Ok(())
-            }
-            // What: appends prefix plus value unless empty.
-            // Why: an empty value gives a broken row.
-            // From: Issue #1683 | PR #1980
-            fn add_if(&mut self, prefix: &str, value: &str) -> Result<(), String> {
-                if value.is_empty() {
-                    return Ok(());
-                }
-                self.add(&format!("{prefix}{value}"))
-            }
-        }
-
-        // What: the rows every dnsmasq mode starts with.
-        // Why: port=0: dnsmasq serves DHCP only, no DNS.
-        // From: Issue #1683 | PR #1980
-        fn base(s: &Settings) -> Result<Conf, String> {
-            let mut c = Conf(String::new());
-            for row in ["port=0", "no-resolv", "no-poll", "log-facility=-"] {
-                c.add(row)?;
-            }
-            if s.flag("DHCP_LOG_PACKETS")? {
-                c.add("log-dhcp")?;
-            }
-            Ok(c)
-        }
-
-        // What: pxe-service rows for BIOS and UEFI clients.
-        // Why: no server or no file: nothing to offer.
-        // From: Issue #1683 | PR #1980
-        fn pxe(s: &Settings, c: &mut Conf) -> Result<(), String> {
-            let get = |k: &str| s.text_or_empty(k);
-            let server = get("DHCP_PROXY_PXE_BOOT_SERVER");
-            let bios = get("DHCP_PROXY_PXE_BOOT_FILENAME_BIOS");
-            let uefi = get("DHCP_PROXY_PXE_BOOT_FILENAME_UEFI");
-            if server.is_empty() || (bios.is_empty() && uefi.is_empty()) {
-                return Ok(());
-            }
-            if bios.is_empty() {
-                c.add("pxe-service=IA64_EFI,\"lancache-ng PXE proxy active\",0")?;
-            } else {
-                let label = "\"lancache-ng PXE boot (BIOS)\"";
-                c.add(&format!("pxe-service=x86PC,{label},{bios},{server}"))?;
-                c.add("dhcp-match=set:pxe-bios,option:client-arch,0")?;
-                c.add(&format!("dhcp-boot=tag:pxe-bios,{bios},,{server}"))?;
-            }
-            if !uefi.is_empty() {
-                for arch in [7, 11] {
-                    c.add(&format!(
-                        "dhcp-match=set:pxe-uefi,option:client-arch,{arch}"
-                    ))?;
-                }
-                c.add(&format!("dhcp-boot=tag:pxe-uefi,{uefi},,{server}"))?;
-            }
-            Ok(())
-        }
-
-        // What: proxy range; empty start = own LAN IP.
-        // Why: a fixed range start may miss the real LAN.
-        // From: Issue #1683 | PR #1991
-        fn proxy_range(s: &Settings) -> Result<String, String> {
-            let start = s.text_or_empty("DHCP_SUBNET_START");
-            if !start.is_empty() {
-                return Ok(format!("{start},proxy"));
-            }
-            // What: dnsmasq takes the mask from the NIC.
-            // Why: the dhcp container runs on the host net.
-            // From: Issue #1683 | PR #1991
-            Ok(format!("{},proxy", s.text("IP_HTTP")?))
-        }
-
-        // What: render dnsmasq.conf for one mode.
-        // Why: Off and Kea start no dnsmasq at all.
-        // From: Issue #1683 | PR #1980
-        pub fn render(s: &Settings, mode: Mode) -> Result<String, String> {
-            let mut c = base(s)?;
-            if mode == Mode::DnsmasqRelay {
-                // What: empty relay address = this host IP.
-                // Why: mode switch needs no further input.
-                // From: Issue #1683 | PR #1985
-                let local = s
-                    .text("DHCP_RELAY_LOCAL_ADDR")
-                    .ok()
-                    .or_else(|| {
-                        crate::shared::recursor_conf::own_ips(s)
-                            .into_iter()
-                            .find(|ip| !crate::shared::dns::is_loopback(ip))
-                    })
-                    .ok_or("DHCP-Relay: DHCP_RELAY_LOCAL_ADDR is not set")?;
-                let upstream = s.text("UPSTREAM_DHCP_IP").map_err(|_| {
-                    "DHCP-Relay needs the real DHCP server: UPSTREAM_DHCP_IP".to_string()
-                })?;
-                c.add(&format!("dhcp-relay={local},{upstream}"))?;
-                return Ok(c.0);
-            }
-            if mode != Mode::DnsmasqProxy {
-                return Err(format!("no dnsmasq in DHCP mode {mode:?}"));
-            }
-            let get = |k: &str| s.text_or_empty(k);
-            c.add(&format!("dhcp-range={}", proxy_range(s)?))?;
-            c.add_if("interface=", &s.list("DHCP_PROXY_INTERFACE")?.join(","))?;
-            use crate::shared::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
-            let by_code = |m: crate::shared::dhcp::Managed| format!("dhcp-option-pxe={},", m.code);
-            c.add_if(&by_code(ROUTERS), &get("DHCP_PROXY_ROUTER"))?;
-            c.add_if(
-                &by_code(DNS_SERVERS),
-                &crate::shared::dhcp::dns_addrs(s)?.join(","),
-            )?;
-            c.add_if(&by_code(DOMAIN_NAME), &get("DHCP_PROXY_DOMAIN"))?;
-            c.add_if(
-                &by_code(NTP_SERVERS),
-                &crate::shared::dhcp::ntp_addrs(s)?.join(","),
-            )?;
-            let file = get("DHCP_PROXY_BOOT_FILENAME");
-            if !file.is_empty() {
-                let server = get("DHCP_PROXY_BOOT_SERVER");
-                c.add(&format!("dhcp-boot={file},,{server}"))?;
-            }
-            let raw = get("DHCP_CUSTOM_OPTIONS");
-            for (code, data) in crate::shared::dhcp::custom_options(s, &raw)? {
-                c.add(&format!("dhcp-option-pxe={code},{data}"))?;
-            }
-            pxe(s, &mut c)?;
-            Ok(c.0)
-        }
-    }
-
     // What: generated nginx include files and cert plan.
     // Why: one owner of CDN host maps, ACL and dispatch.
     // From: Issue #1683 | PR #1980
@@ -14369,8 +14468,9 @@ end
     // From: Issue #1683 | PR #1980
     pub mod render {
         use crate::config::Settings;
+        use crate::dhcp::{self, dnsmasq_conf, kea_conf};
         use crate::shared::recursor_conf::{self, Chain};
-        use crate::shared::{chrony, dhcp, dnsmasq_conf, kea_conf, log, nginx_conf, pdns_conf};
+        use crate::shared::{chrony, log, nginx_conf, pdns_conf};
         use std::path::{Path, PathBuf};
 
         // What: warnings of the render in progress.
@@ -15818,125 +15918,6 @@ end
         }
     }
 
-    // What: Kea Control Agent client (REST, JSON).
-    // Why: leases and subnets go through Kea itself.
-    // From: Issue #1683 | PR #1980
-    pub mod kea {
-        use serde_json::{Value, json};
-
-        // What: Kea result codes.
-        // Why: Kea docs: 0 success, 3 empty answer.
-        // From: Issue #1683 | PR #1980
-        const RESULT_OK: i64 = 0;
-        // What: Kea result code of an empty answer.
-        // Why: Kea docs: 3 means nothing found.
-        // From: Issue #1683 | PR #2020
-        const RESULT_EMPTY: i64 = 3;
-
-        // What: one control agent address.
-        // Why: commands reach dhcp4 behind it.
-        // From: Issue #1683 | PR #1980
-        pub struct Api {
-            client: reqwest::Client,
-            url: String,
-            user: String,
-            token: String,
-            max_body: u64,
-        }
-
-        // What: methods of the Kea Api.
-        // Why: each Kea command goes through command.
-        // From: Issue #1683 | PR #2020
-        impl Api {
-            // What: client for one agent URL and its login.
-            // Why: the agent asks for basic auth (G2).
-            // From: Issue #1683 | PR #1985
-            pub fn new(
-                client: reqwest::Client,
-                max_body: u64,
-                url: &str,
-                user: &str,
-                token: &str,
-            ) -> Self {
-                Api {
-                    client,
-                    url: url.into(),
-                    user: user.into(),
-                    token: token.into(),
-                    max_body,
-                }
-            }
-
-            // What: send one command; return arguments.
-            // Why: 0 is ok, 3 is empty, rest is an error.
-            // From: Issue #1683 | PR #1980
-            pub async fn command(
-                &self,
-                command: &str,
-                args: Option<Value>,
-            ) -> Result<Value, String> {
-                let fail = |e: String| format!("kea {command}: {e}");
-                let mut body = json!({"command": command, "service": ["dhcp4"]});
-                if let Some(a) = args {
-                    body["arguments"] = a;
-                }
-                let reply = self
-                    .client
-                    .post(&self.url)
-                    .basic_auth(&self.user, Some(&self.token))
-                    .json(&body)
-                    .send()
-                    .await
-                    .map_err(|e| fail(crate::shared::http::error_chain(&e)))?;
-                let all: Value = crate::shared::http::read_json(reply, self.max_body, &self.url)
-                    .await
-                    .map_err(fail)?;
-                let answer = match all.get(0) {
-                    Some(first) => first.clone(),
-                    None => all,
-                };
-                match answer["result"].as_i64() {
-                    Some(RESULT_OK) => Ok(answer["arguments"].clone()),
-                    Some(RESULT_EMPTY) => Ok(Value::Null),
-                    _ => Err(fail(answer["text"].as_str().unwrap_or("no result").into())),
-                }
-            }
-
-            // What: running kea-dhcp4 config.
-            // Why: subnets and reservations live there.
-            // From: Issue #1683 | PR #1980
-            pub async fn config(&self) -> Result<Value, String> {
-                self.command("config-get", None).await
-            }
-
-            // What: apply and save a new config.
-            // Why: config-set applies; config-write saves.
-            // From: Issue #1683 | PR #1980
-            pub async fn set_config(&self, config: Value) -> Result<(), String> {
-                self.command("config-set", Some(config)).await?;
-                self.command("config-write", Some(json!({}))).await?;
-                Ok(())
-            }
-
-            // What: all IPv4 leases.
-            // Why: lease_cmds hook; the ui lists them.
-            // From: Issue #1683 | PR #1980
-            pub async fn leases(&self) -> Result<Vec<Value>, String> {
-                let args = self.command("lease4-get-all", None).await?;
-                Ok(args["leases"].as_array().cloned().unwrap_or_default())
-            }
-
-            // What: delete one lease by address.
-            // Why: frees the address for the next client.
-            // From: Issue #1683 | PR #1980
-            pub async fn release(&self, ip: &str) -> Result<(), String> {
-                let args = json!({"ip-address": ip});
-                self.command("lease4-del", Some(args)).await?;
-                Ok(())
-            }
-        }
-    }
-
     // What: helpers of background tasks that loop.
     // Why: ui and dns tasks end alike on a missing value.
     // From: Issue #1683 | PR #2020
@@ -16901,10 +16882,10 @@ end
 // From: Issue #1683 | PR #2020
 mod stack {
     use crate::config::{self, Settings, process_env};
+    use crate::dhcp::Mode as DhcpMode;
     use crate::dhcp::stays_off;
     use crate::dns::{dnssec_chain, ensure_zones};
     use crate::shared::Fault;
-    use crate::shared::dhcp::Mode as DhcpMode;
     use crate::shared::{apply, docker, render};
     use serde_json::{Value, json};
     use std::collections::{BTreeMap, BTreeSet};
@@ -17520,7 +17501,7 @@ mod stack {
         // Why: compose up may have started it again.
         // From: Issue #1683 | PR #1980
         let dhcp = new.text("DHCP_SERVICE")?;
-        if crate::shared::dhcp::off_service(new)?.is_some() {
+        if crate::dhcp::off_service(new)?.is_some() {
             plan.remove(&dhcp);
             match stays_off(new).await {
                 Ok(Some(done)) => report.push(format!("{dhcp}: {done}").into()),
@@ -17651,6 +17632,7 @@ mod stack {
 // From: Issue #1683 | PR #1858
 mod ui {
     use crate::config::{self, Settings};
+    use crate::dhcp::Mode as DhcpMode;
     use crate::dhcp::{kea_change, kea_snapshots, kea_state, kea_store, probe_cli};
     use crate::dns::{
         LanDomainEdit, answers_aa, commit_and_prune, delete_peer_records, ensure_zones,
@@ -17658,7 +17640,6 @@ mod ui {
         ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, snapshot_list,
         snapshot_zones, valid_peer_name, zone_snapshots,
     };
-    use crate::shared::dhcp::Mode as DhcpMode;
     use crate::shared::peer;
     use crate::shared::task::or_stop;
     use crate::shared::{FALLBACK_LANG, Fault};
@@ -18968,11 +18949,8 @@ mod ui {
         // What: hint shows only when own NTP is handed out
         // Why: one rule with the Kea and dnsmasq render.
         // From: Issue #1683 | PR #2020
-        ctx.insert("ntp_auto_dhcp_active", &crate::shared::dhcp::own_ntp(&s)?);
-        let codes: Vec<u8> = crate::shared::dhcp::MANAGED
-            .iter()
-            .map(|m| m.code)
-            .collect();
+        ctx.insert("ntp_auto_dhcp_active", &crate::dhcp::own_ntp(&s)?);
+        let codes: Vec<u8> = crate::dhcp::MANAGED.iter().map(|m| m.code).collect();
         ctx.insert("kea_managed_codes", &codes);
         ctx.insert("dnsmasq_managed_codes", &codes);
         ctx.insert("option_code_min", &1);
@@ -19072,7 +19050,7 @@ mod ui {
                 .parse::<u64>()
                 .map_err(|_| format!("{k} must be a number"))
         };
-        let code = || crate::shared::dhcp::option_code(&get("code"));
+        let code = || crate::dhcp::option_code(&get("code"));
         let host = |add: bool| -> Result<KeaEdit, String> {
             Ok(KeaEdit::Static {
                 subnet: num("subnet_id")?,
@@ -19211,7 +19189,7 @@ mod ui {
         // What: no dhcp tab while DHCP_MODE is off.
         // Why: the tab would show a stopped container.
         // From: Issue #1683 | PR #2020
-        let off = crate::shared::dhcp::off_service(&s)?.unwrap_or_default();
+        let off = crate::dhcp::off_service(&s)?.unwrap_or_default();
         for c in s.list("STATS_CONTAINERS")? {
             if c == off {
                 continue;
