@@ -12497,7 +12497,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // What: a command call also waits for its run.
             // Why: the peer may run it for DOCKER_TIMEOUT.
             // From: Issue #1683 | PR #2020
-            let limit = crate::shared::http::timeout(s)? + crate::shared::docker::timeout(s)?;
+            let mut limit = crate::shared::http::timeout(s)?;
+            if method == reqwest::Method::POST {
+                limit += crate::shared::docker::timeout(s)?;
+            }
             let url = format!("http://{host}{route}");
             let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
             let answer = crate::shared::http::client(s)?
@@ -21931,6 +21934,10 @@ mod watchdog {
     // From: Issue #1683 | PR #2019
     fn peer_alarms(reports: &[crate::dns::PeerReport], f: &mut Findings) {
         use crate::shared::peer;
+        // What: a serial as the operator reads it.
+        // Why: no answer shows as a dash, not as None.
+        // From: Issue #1683 | PR #2020
+        let serial = |n: Option<u32>| n.map_or("-".to_string(), |n| n.to_string());
         for r in reports {
             let zones = match &r.state {
                 Ok(z) => z,
@@ -21952,8 +21959,8 @@ mod watchdog {
                             [
                                 ("zone", z.zone.clone()),
                                 ("state", state.word().to_string()),
-                                ("primary", format!("{:?}", z.primary)),
-                                ("secondary", format!("{:?}", z.secondary)),
+                                ("primary", serial(z.primary)),
+                                ("secondary", serial(z.secondary)),
                             ],
                         ),
                     );
@@ -22265,13 +22272,13 @@ mod watchdog {
             return Err((StatusCode::NOT_FOUND, no));
         }
         let control = s.text("SERVICE_CONTROL_PROGRAM").map_err(gateway)?;
-        let (code, _) = r
-            .exec(&[control.as_str(), program, "status"])
-            .await
-            .map_err(gateway)?;
-        if action == "reload" && code != 0 {
-            let no = Fault::key("err_program_not_running", []);
-            return Err((StatusCode::CONFLICT, no));
+        if action == "reload" {
+            let status = [control.as_str(), program, "status"];
+            let (code, _) = r.exec(&status).await.map_err(gateway)?;
+            if code != 0 {
+                let no = Fault::key("err_program_not_running", []);
+                return Err((StatusCode::CONFLICT, no));
+            }
         }
         r.run(&[control.as_str(), program, action])
             .await
