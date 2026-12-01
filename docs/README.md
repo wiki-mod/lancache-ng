@@ -278,9 +278,11 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
   (one or more names). The Admin UI mode form refuses `kea` without it.
 
 **Activation preflight.** Before the stack starts, `setup.sh`
-(`run_kea_dhcp_activation_preflight`) runs one DHCP probe from the `ui` image on
-the host network (`docker run --rm --network host ... <ui image> dhcp-probe`).
-It does not start Kea.
+(`run_kea_dhcp_activation_preflight`) runs one DHCP probe in the `dhcp`
+container, the only one on the host network (`lancache-ng ui dhcp-probe`). A
+`dhcp` container that does not run is started for it in runlevel `off`
+(`DHCP_RUNLEVEL`), whatever its stored mode, and stopped again. No extra container is used, and
+the probe does not start Kea. The Admin UI check works the same way.
 
 | Probe result | `setup.sh` |
 | --- | --- |

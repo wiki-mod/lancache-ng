@@ -218,8 +218,12 @@ services:
   dhcp:
     context: services/dhcp
     labels: [dhcp, kea, dnsmasq]
-    description: "LanCache-NG dhcp: Kea DHCP with control agent and DDNS, or dnsmasq proxy/relay."
-    build_type: apk
+    description: "LanCache-NG dhcp: Kea DHCP with control agent and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
+    build_type: rust
+    # What: crates (cargo -p) the dhcp image builds.
+    # Why: the DHCP probe runs on its host network.
+    # From: Issue #1683 | PR #2020
+    crates: [lancache-ng]
     processes:
       - "off:"
       - kea:kea-dhcp4=/usr/sbin/kea-dhcp4,-c,@KEA_DHCP4_CONF_FILE@
@@ -233,7 +237,7 @@ services:
     init_pre:
       - "rm -rf '@OPENRC_STATE_DIR@'; rm -f '@KEA_SOCKET_DIR@'/*.pid"
       - "mkdir -p '@KEA_SOCKET_DIR@'; chmod @KEA_SOCKET_DIR_MODE@ '@KEA_SOCKET_DIR@'"
-      - 'm="$(cat ''@DHCP_MODE_FILE@'' 2>/dev/null)"; set -- "${m:-@DHCP_MODE@}"'
+      - 'm="$(cat ''@DHCP_MODE_FILE@'' 2>/dev/null)"; set -- "${DHCP_RUNLEVEL:-${m:-@DHCP_MODE@}}"'
     final_base: alpine
     packages:
       - openrc

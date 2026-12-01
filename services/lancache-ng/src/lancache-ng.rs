@@ -10789,54 +10789,6 @@ mod shared {
                 // From: Issue #1683 | PR #1980
                 self.call(Method::POST, &path, None, limit).await.map(drop)
             }
-
-            // What: run a one-shot container to its end.
-            // Why: the DHCP probe needs the host network.
-            // From: Issue #1683 | PR #1985
-            pub async fn run_once(
-                &self,
-                spec: Value,
-                limit: Duration,
-                wait: Duration,
-            ) -> Result<(i64, String), Error> {
-                let made = self
-                    .call(Method::POST, "/containers/create", Some(spec), limit)
-                    .await?;
-                let id = id_of(&made, "create")?;
-                let run = async {
-                    let start = format!("/containers/{id}/start");
-                    self.call(Method::POST, &start, None, limit).await?;
-                    let path = format!("/containers/{id}/wait");
-                    let done: Value = decode(&self.call(Method::POST, &path, None, wait).await?)?;
-                    let path = format!("/containers/{id}/logs?stdout=1");
-                    let raw = self.call(Method::GET, &path, None, limit).await?;
-                    let code = done["StatusCode"].as_i64().unwrap_or(-1);
-                    Ok((code, stdout_of(&raw)))
-                }
-                .await;
-                let gone = format!("/containers/{id}?force=1");
-                if let Err(e) = self.call(Method::DELETE, &gone, None, limit).await {
-                    eprintln!("docker: remove {id}: {e}");
-                }
-                run
-            }
-        }
-
-        // What: stdout frames of a log stream.
-        // Why: without a TTY Docker adds 8-byte headers.
-        // From: Issue #1683 | PR #1985
-        fn stdout_of(raw: &[u8]) -> String {
-            let mut out = Vec::new();
-            let mut rest = raw;
-            while let [kind, _, _, _, a, b, c, d, tail @ ..] = rest {
-                let size = u32::from_be_bytes([*a, *b, *c, *d]) as usize;
-                let (frame, next) = tail.split_at(size.min(tail.len()));
-                if *kind == 1 {
-                    out.extend_from_slice(frame);
-                }
-                rest = next;
-            }
-            String::from_utf8_lossy(&out).trim().to_string()
         }
     }
 
@@ -17709,8 +17661,8 @@ mod ui {
     use std::time::Duration;
     use tera::{Context, Tera};
 
-    // What: CLI word of the one-shot DHCP probe.
-    // Why: the ui and setup.sh start the same command.
+    // What: CLI word of the DHCP probe.
+    // Why: ui and setup.sh run it in the dhcp container.
     // From: Issue #1683 | PR #1985
     pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
 
@@ -19167,22 +19119,36 @@ mod ui {
         let s = app.settings();
         let limit = crate::shared::docker::timeout(&s)?;
         let wait = Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
-        let me = container_of(&app, &s, &s.text("UI_SERVICE")?).await?;
+        let service = s.text("DHCP_SERVICE")?;
+        let dhcp = container_of(&app, &s, &service).await?;
         let bad = |e: docker::Error| Fail(StatusCode::BAD_GATEWAY, e.to_string());
-        let own = app.docker.inspect(&me, limit).await.map_err(bad)?;
-        // What: the same image, env and volumes as the ui.
-        // Why: a bridge never carries LAN broadcasts.
+        let own = app.docker.inspect(&dhcp, limit).await.map_err(bad)?;
+        // What: the dhcp container runs the probe.
+        // Why: only it is on the host network.
         // From: Issue #1683 | PR #1985
-        let spec = json!({
-            "Image": own["Config"]["Image"],
-            "Env": own["Config"]["Env"],
-            "Entrypoint": own["Config"]["Entrypoint"],
-            "Cmd": [DHCP_PROBE_CMD],
-            "HostConfig": {"NetworkMode": "host", "VolumesFrom": [me]},
-        });
-        let (code, out) = app.docker.run_once(spec, limit, wait).await.map_err(bad)?;
-        let report: Value = serde_json::from_str(&out)
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, format!("probe exit {code}: {e}")))?;
+        let idle = own["State"]["Running"] != true;
+        let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
+        if idle {
+            let start = docker::Action::Start;
+            app.docker
+                .act(&dhcp, start, grace, limit)
+                .await
+                .map_err(bad)?;
+        }
+        let cmd = ["lancache-ng", "ui", DHCP_PROBE_CMD];
+        let ran = app.docker.exec(&dhcp, &cmd, limit + wait).await;
+        // What: the watchdog brings it back to its wish.
+        // Why: DHCP_MODE off keeps it stopped.
+        // From: Issue #1683 | PR #2020
+        if idle {
+            crate::stack::converge(&s, &service).await?;
+        }
+        let (code, out) = ran.map_err(bad)?;
+        let last = out.lines().last().unwrap_or_default();
+        let report: Value = serde_json::from_str(last).map_err(|e| {
+            let text = format!("probe exit {code}: {e}: {out}");
+            Fail(StatusCode::BAD_GATEWAY, text)
+        })?;
         Ok(axum::Json(report).into_response())
     }
 

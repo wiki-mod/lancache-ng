@@ -149,7 +149,9 @@ Provided by `dhcp`, `kea_conf`, `kea`, `dhcp_probe` and `dnsmasq_conf` in
 - **Snapshots.** `kea_store` keeps known-good Kea configs; route
   `/dhcp/kea-rollback` restores one.
 - **Probe.** `dhcp_probe::run` sends DISCOVER, REQUEST and RELEASE and reports
-  the answering servers and their options (route `/dhcp/check`).
+  the answering servers and their options (route `/dhcp/check`). It runs in the
+  `dhcp` container, which holds the program and the host network; a stopped one
+  is started for it and brought back to its wish (`stack::converge`).
 
 ### dnsmasq modes
 

@@ -1229,7 +1229,7 @@ retired_channel_reason() {
 # Why: stops or warns before a second DHCP server exists
 # From: Issue #1683 | PR #1858
 run_kea_dhcp_activation_preflight() {
-    local env_file="$1" output="" count="" error="" image env_rows server_identifier="" ui_svc
+    local env_file="$1" output="" count="" error="" running svc server_identifier="" probe_rc=0
 
     if [[ "$DHCP_MODE" != "kea" ]]; then
         print_skip "DHCP activation preflight: DHCP_MODE is '$DHCP_MODE', not kea"
@@ -1237,22 +1237,23 @@ run_kea_dhcp_activation_preflight() {
     fi
 
     print_step "DHCP activation preflight"
-    printf "  Probe-only check: the ui image runs one DHCP probe on the host network and exits.\n"
+    printf "  Probe-only check: the dhcp container probes the LAN once; no DHCP server starts.\n"
 
-    # What: the ui image and env from the compose config
-    # Why: the same probe and values as the Admin UI
+    # What: the dhcp container runs the probe
+    # Why: only it is on the host network
     # From: Issue #1683 | PR #1985
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    image=$(compose_config_value "$INSTALL_DIR" "$env_file" ".services[\$svc].image" --arg svc "$ui_svc")
-    env_rows=$(compose_config_value "$INSTALL_DIR" "$env_file" \
-        ".services[\$svc].environment | to_entries | map(\"\\(.key)=\\(.value // \"\")\") | join(\"\\n\")" \
-        --arg svc "$ui_svc")
-
-    # What: one probe run with the host network
-    # Why: a bridge network never carries LAN broadcasts
-    # From: Issue #1683 | PR #1985
-    if ! output=$(docker run --rm --network host --env-file <(printf '%s\n' "$env_rows") \
-        "$image" dhcp-probe) || ! count=$(json_value '.servers | length' "$output") \
+    svc=$(prod_env_default DHCP_SERVICE) || exit $?
+    running=$(stack_compose "$INSTALL_DIR" "$env_file" ps -q --status running "$svc") \
+        || die "Failed to list the $svc container (exit $?)."
+    if [[ -z "$running" ]]; then
+        DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+            || die "Failed to start $svc for the DHCP probe (exit $?)."
+    fi
+    output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+    if [[ -z "$running" ]]; then
+        stack_compose "$INSTALL_DIR" "$env_file" stop "$svc" || die "Failed to stop $svc again (exit $?)."
+    fi
+    if [[ "$probe_rc" -ne 0 ]] || ! count=$(json_value '.servers | length' "$output") \
         || ! error=$(json_value .error "$output") || [[ -n "$error" ]]; then
         print_warn "DHCP discovery preflight did not complete: ${error:-no probe answer}"
         print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."

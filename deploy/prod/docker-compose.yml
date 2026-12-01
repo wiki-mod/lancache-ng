@@ -355,6 +355,10 @@ services:
       # From: Issue #1683 | PR #1912
       KEA_CTRL_TOKEN: ${KEA_CTRL_TOKEN:-}
       DHCP_DDNS_ENABLED: ${DHCP_DDNS_ENABLED:-}
+      # What: a runlevel that wins over the stored mode.
+      # Why: the install probe runs it with no DHCP server.
+      # From: Issue #1683 | PR #2020
+      DHCP_RUNLEVEL: ${DHCP_RUNLEVEL:-}
     volumes:
       # What: rendered configs; the ui writes, owners read.
       # Why: one owner per file; programs read SOT paths.
