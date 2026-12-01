@@ -487,14 +487,11 @@ not reachable:
 
 ### 6.6 Settings without a consumer
 
-The SOT defines the snapshot directory `DNS_CONFIG_SNAPSHOT_DIR` in the volume
-`dns-config-snapshots`. No code in `services/` reads it: no automatic fall-back
-of nginx, dnsmasq or PowerDNS to an older configuration exists in this tree.
-
-Installs of earlier versions also hold the volumes `proxy-config-snapshots`
-and `dhcp-config-snapshots` and may hold `KEEP_KNOWN_GOOD_CONFIGS` in `.env`.
-Nothing reads them. `setup.sh` leaves them as they are; a backup still
-includes the two volumes. Remove them with `docker volume rm` when they are
+No automatic fall-back of nginx, dnsmasq or PowerDNS to an older configuration
+exists in this tree. Installs of earlier versions hold the volumes
+`dns-config-snapshots`, `proxy-config-snapshots` and `dhcp-config-snapshots`
+and may hold `KEEP_KNOWN_GOOD_CONFIGS` in `.env`. Nothing reads them.
+`setup.sh` leaves them as they are; a backup still includes the volumes. Remove them with `docker volume rm` when they are
 no longer needed.
 
 ---
