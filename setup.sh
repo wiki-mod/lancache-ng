@@ -2583,6 +2583,13 @@ stack_compose() {
     local install_dir="$1" env_file="$2" rows state override existing local_profiles profiles
     local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
     shift 2
+    # What: the setup.sh of other code runs its compose
+    # Why: rolled-back compose files need their own SOT
+    # From: Issue #1683 | PR #2020
+    if [[ -n "${STACK_SETUP_SH:-}" ]]; then
+        "$STACK_SETUP_SH" compose "$install_dir" "$@"
+        return
+    fi
     # What: the base file plus the first operator override
     # Why: any -f disables compose's own file discovery
     # From: Issue #1683 | PR #1858
@@ -6097,12 +6104,9 @@ cmd_restore() (
                 # From: Issue #1683 | PR #1858
                 if [[ "$stack_was_running" = "1" ]]; then
                     # What: the restart must become healthy
-                    # Why: rollback waits itself, later
+                    # Why: success only with a healthy stack
                     # From: Issue #1683 | PR #2017
-                    local wait=1 start_rc=0
-                    [[ "${RESTORE_SKIP_WAIT:-0}" != 1 ]] || wait=0
-                    compose_stack_start "$install_dir" "$wait" || start_rc=$?
-                    if [[ "$wait" = 1 && "$start_rc" -ne 0 ]]; then
+                    if ! compose_stack_start "$install_dir" 1; then
                         print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
                         status=1
                     fi
@@ -6981,7 +6985,7 @@ started_stack_health_gate() {
 rollback_stack_update() {
     local install_dir="$1"
     local backup_root="$BACKUP_ROOT"
-    local latest_backup="" backups sorted_backups
+    local latest_backup="" backups sorted_backups code="$SCRIPT_DIR"
 
     if [[ -d "$backup_root" ]]; then
         # What: skips .partial files of older setup.sh
@@ -7022,6 +7026,7 @@ rollback_stack_update() {
                 || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
         done
         install_dir="$LANCACHE_UPDATE_FROM_INSTALL"
+        code="$LANCACHE_UPDATE_SWITCHED_FROM"
     # What: the checkout returns to its pre-update revision
     # Why: old config on new compose would be a mixed stack
     # From: Issue #1683 | PR #1858
@@ -7034,9 +7039,13 @@ rollback_stack_update() {
         git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
             || { print_error "Failed to return $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA (exit $?)."; return 1; }
         print_warn "Returned $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA"
+        code="$LANCACHE_UPDATE_REPO"
     fi
     print_warn "Rolling back to pre-update backup: $latest_backup"
-    if RESTORE_SKIP_WAIT=1 cmd_restore "$latest_backup" "$install_dir"; then
+    # What: the old code restores its stack and waits for it
+    # Why: its compose needs its own SOT, not this script's
+    # From: Issue #1683 | PR #2020
+    if env -u LANCACHE_UPDATE_RESUMED "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
         # What: the restored .env names the old channel
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
@@ -7048,11 +7057,11 @@ rollback_stack_update() {
         # What: old stack must be healthy before success
         # Why: no success message while containers are down
         # From: Issue #1683 | PR #1991
-        local restored_env
+        local restored_env STACK_SETUP_SH="$code/setup.sh"
         restored_env=$(runtime_env_file_for_install_dir "$install_dir") \
             || { print_error "Cannot resolve the env file of $install_dir (exit $?)."; return 1; }
         if ! wait_for_whole_stack "$install_dir" "$restored_env"; then
-            print_error "Rollback restored the files, but the stack is not healthy; start it with: $SCRIPT_DIR/setup.sh compose $install_dir up -d"
+            print_error "Rollback restored the files, but the stack is not healthy; start it with: $code/setup.sh compose $install_dir up -d"
             return 1
         fi
         print_ok "Rollback completed; stack restored to its pre-update state."
