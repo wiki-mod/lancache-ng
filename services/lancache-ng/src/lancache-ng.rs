@@ -3076,31 +3076,6 @@ mod config {
         parts.join(" ")
     }
 
-    // What: the rows of a text without blanks and # rows.
-    // Why: list files hold comments and empty lines.
-    // From: Issue #1683 | PR #2017
-    pub fn data_rows(text: &str) -> impl Iterator<Item = &str> {
-        text.lines()
-            .map(str::trim)
-            .filter(|row| !row.is_empty() && !row.starts_with('#'))
-    }
-
-    // What: order of texts: longer first, then descending.
-    // Why: a longer number is newer, longer suffix closer.
-    // From: Issue #1683 | PR #2017
-    pub fn longest_first(a: &str, b: &str) -> std::cmp::Ordering {
-        b.len().cmp(&a.len()).then_with(|| b.cmp(a))
-    }
-
-    // What: adds an item unless the list has it.
-    // Why: lists keep first-seen order without doubles.
-    // From: Issue #1683 | PR #1980
-    pub fn add_once(list: &mut Vec<String>, item: &str) {
-        if !list.iter().any(|n| n == item) {
-            list.push(item.to_string());
-        }
-    }
-
     // What: the syntax a setting value is written into.
     // Why: each syntax bars its own characters.
     // From: Issue #1683 | PR #2019
@@ -8087,7 +8062,7 @@ mod dns {
     pub(crate) fn hosted_zones(s: &Settings, tops: &[String]) -> Result<Vec<String>, String> {
         let mut zones = crate::dns::managed_zones(s)?;
         for top in tops {
-            config::add_once(&mut zones, top);
+            crate::shared::add_once(&mut zones, top);
         }
         Ok(zones)
     }
@@ -9202,7 +9177,7 @@ mod dns {
             };
             let mut acl: Vec<String> = Vec::new();
             for net in s.list("DNS_QUERY_ALLOW_FROM")?.into_iter().chain(peers) {
-                crate::config::add_once(&mut acl, &net);
+                crate::shared::add_once(&mut acl, &net);
             }
             let auth = crate::dns::pdns_conf::auth_endpoint(s)?;
             let backend = crate::shared::net::host_port(&lo, s.uint("RECURSOR_PORT")?);
@@ -9601,7 +9576,7 @@ end
             // Why: else the root copy denies them.
             // From: Issue #1683 | PR #2019
             for (zone, _) in &chain.anchors {
-                crate::config::add_once(&mut zones, zone);
+                crate::shared::add_once(&mut zones, zone);
             }
             let local: String = zones
                 .iter()
@@ -10430,7 +10405,7 @@ end
         for zone in lan_domains(s)? {
             let last = ending(&zone);
             if !psl.is_tld(last) {
-                crate::config::add_once(&mut out, &canonical_zone(last));
+                crate::shared::add_once(&mut out, &canonical_zone(last));
             }
         }
         Ok(out)
@@ -10844,6 +10819,22 @@ mod shared {
         vals.iter().fold(text, |text, (name, value)| {
             text.replace(&format!("{{{}}}", name.as_ref()), value)
         })
+    }
+
+    // What: order of texts: longer first, then descending.
+    // Why: a longer number is newer, longer suffix closer.
+    // From: Issue #1683 | PR #2017
+    pub fn longest_first(a: &str, b: &str) -> std::cmp::Ordering {
+        b.len().cmp(&a.len()).then_with(|| b.cmp(a))
+    }
+
+    // What: adds an item unless the list has it.
+    // Why: lists keep first-seen order without doubles.
+    // From: Issue #1683 | PR #1980
+    pub fn add_once(list: &mut Vec<String>, item: &str) {
+        if !list.iter().any(|n| n == item) {
+            list.push(item.to_string());
+        }
     }
 
     // What: methods of the failure Fault.
@@ -13703,7 +13694,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     .filter_map(|p| p.file_name()?.to_str().map(String::from))
                     .filter(|n| is_id(n) && self.path(n).is_file())
                     .collect();
-                ids.sort_by(|a, b| crate::config::longest_first(a, b));
+                ids.sort_by(|a, b| crate::shared::longest_first(a, b));
                 Ok(ids)
             }
 
@@ -14032,16 +14023,16 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 let root = psl
                     .root(&name)
                     .ok_or_else(|| format!("no registrable root for {name}"))?;
-                crate::config::add_once(&mut h.roots, &root);
+                crate::shared::add_once(&mut h.roots, &root);
                 let parent = name.split_once('.').map(|(_, p)| p);
                 if name == root {
                     if wild {
                         h.root_wild.insert(root);
                     }
                 } else if wild {
-                    crate::config::add_once(&mut h.bases, &name);
+                    crate::shared::add_once(&mut h.bases, &name);
                 } else if parent != Some(root.as_str()) {
-                    crate::config::add_once(&mut h.exact, &name);
+                    crate::shared::add_once(&mut h.exact, &name);
                 }
             }
             Ok(h)
@@ -14314,7 +14305,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             }
             let wild_roots = h.roots.iter().filter(|r| h.root_wild.contains(*r));
             let mut bases: Vec<&String> = h.bases.iter().chain(wild_roots).collect();
-            bases.sort_by(|a, b| crate::config::longest_first(a, b));
+            bases.sort_by(|a, b| crate::shared::longest_first(a, b));
             for b in bases {
                 map_row(&mut out, &ends_with_re(b, true), &p.mitm_relay);
                 map_row(&mut out, &ends_with_re(b, false), &p.pass_relay);
@@ -15451,7 +15442,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 .map_err(|e| format!("{}: {e}", root.display()))?;
             for d in dirs.iter().filter(|d| d.is_dir()) {
                 if let Some(n) = d.file_name() {
-                    crate::config::add_once(&mut names, &n.to_string_lossy());
+                    crate::shared::add_once(&mut names, &n.to_string_lossy());
                 }
             }
             let read: Vec<String> = match only {
@@ -15782,8 +15773,8 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         pub fn defaults(s: &Settings) -> Result<Vec<String>, String> {
             let path = s.text("CDN_DEFAULT_DOMAINS_FILE")?;
             let text = crate::shared::fs::read_text(std::path::Path::new(&path))?;
-            Ok(crate::config::data_rows(&text)
-                .map(str::to_ascii_lowercase)
+            Ok(data_rows(&text)
+                .map(|(_, row)| row.to_ascii_lowercase())
                 .collect())
         }
 
@@ -15908,17 +15899,21 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: nginx and dns share a rule; bad row fails.
         // From: Issue #1683 | PR #2020
         pub fn cdn_list(text: &str) -> Result<Vec<(String, bool)>, String> {
-            let mut out = Vec::new();
-            for (n, line) in text.lines().enumerate() {
-                let row = line.trim();
-                if row.is_empty() || row.starts_with('#') {
-                    continue;
-                }
-                let entry = cdn_entry(row)
-                    .ok_or_else(|| format!("line {}: invalid domain entry {row:?}", n + 1))?;
-                out.push(entry);
-            }
-            Ok(out)
+            data_rows(text)
+                .map(|(n, row)| {
+                    cdn_entry(row).ok_or_else(|| format!("line {n}: invalid domain entry {row:?}"))
+                })
+                .collect()
+        }
+
+        // What: line number and text of each data row.
+        // Why: one reader; empty and # rows hold no data.
+        // From: Issue #1683 | PR #2020
+        pub fn data_rows(text: &str) -> impl Iterator<Item = (usize, &str)> {
+            text.lines()
+                .enumerate()
+                .map(|(n, row)| (n + 1, row.trim()))
+                .filter(|(_, row)| !row.is_empty() && !row.starts_with('#'))
         }
     }
 
