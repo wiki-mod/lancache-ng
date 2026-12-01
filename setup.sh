@@ -3464,10 +3464,11 @@ sync_repo_to_code_ref() {
     local repo_dir="$1" ref="$2" commit
 
     require_clean_repo "$repo_dir"
+    pin_channel_stack "$repo_dir" "$ref"
     commit=$(channel_ref_commit "$repo_dir" "$ref") || exit $?
     if git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/$ref" > /dev/null; then
-        git -C "$repo_dir" checkout -B "$ref" "origin/$ref" \
-            || die "Failed to reset $repo_dir to origin/$ref."
+        git -C "$repo_dir" checkout -B "$ref" "$commit" \
+            || die "Failed to set $ref of $repo_dir to $commit."
     else
         git -C "$repo_dir" checkout --detach "$commit" \
             || die "Failed to detach $repo_dir at $ref ($commit)."
@@ -3481,6 +3482,13 @@ channel_ref_commit() {
     local repo_dir="$1" ref="$2"
     git -C "$repo_dir" fetch --prune --tags origin \
         || die "Failed to refresh repository metadata for $repo_dir."
+    # What: a channel branch: the commit of its images
+    # Why: its tip may hold code no promoted image has
+    # From: Issue #1683 | PR #2020
+    if channel_follows_images "$ref"; then
+        channel_stack_commit "$repo_dir" "$ref"
+        return
+    fi
     git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
     git -C "$repo_dir" rev-parse --verify --quiet "${ref}^{commit}" && return 0
     # What: a commit no branch or tag holds is fetched by id
@@ -4861,7 +4869,7 @@ volume_file() {
 # From: Issue #1683 | PR #1858
 lancache_promote_lock_held() {
     local lock_ref="$1" out
-    out=$(git -C "$SCRIPT_DIR" ls-remote origin "$lock_ref") \
+    out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
         || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
     [[ -n "$out" ]]
 }
@@ -4990,13 +4998,113 @@ lancache_image_refs_fingerprint() {
     printf 'refs-%s\n' "${sum:0:12}"
 }
 
+# What: true if code of branch $1 must match its images
+# Why: LANCACHE_SETUP_GIT_REF names its code exactly
+# From: Issue #1683 | PR #2020
+channel_follows_images() {
+    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+}
+
+# What: first line of LANCACHE_CHANNEL_PINS for $1
+# Why: pins of another channel or registry never count
+# From: Issue #1683 | PR #2020
+channel_pins_head() {
+    local channel registry prefix
+    channel=$(lancache_stack_pointer_channel_for "$1") || exit $?
+    registry=$(resolve_lancache_image_registry "${2:-}") || exit $?
+    prefix=$(resolve_lancache_image_prefix "${2:-}") || exit $?
+    printf '%s %s %s\n' "$channel" "$registry" "$prefix"
+}
+
+# What: reads the pins of branch $2 once for this run
+# Why: code and images come from one read, over an exec too
+# From: Issue #1683 | PR #2020
+pin_channel_stack() {
+    local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
+    channel_follows_images "$branch" || return 0
+    pairs=$(lancache_channel_source_branches) || exit $?
+    channel=$(awk -v b="$branch" '$2 == b { print $1; exit }' <<< "$pairs")
+    # What: without an env file any pins of it count
+    # Why: the plan read them with the stored registry
+    # From: Issue #1683 | PR #2020
+    [[ -n "$env_file" || "${LANCACHE_CHANNEL_PINS:-}" != "$channel "* ]] || return 0
+    head=$(channel_pins_head "$channel" "$env_file") || exit $?
+    [[ "${LANCACHE_CHANNEL_PINS:-}" != "$head"$'\n'* ]] || return 0
+    rows=$(lancache_channel_image_refs "$env_file" "$channel") || exit $?
+    export LANCACHE_CHANNEL_PINS="$head"$'\n'"$rows"
+}
+
+# What: commit of branch $2 that fits the pinned images
+# Why: labels name build commits, sha tags name later ones
+# From: Issue #1683 | PR #2020
+channel_stack_commit() {
+    local repo="$1" tip newest="" rows ref json revs rev commit commits fits digest max
+    tip=$(git -C "$repo" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+        || die "Failed to read origin/$2 of $repo (exit $?)."
+    rows="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+    while IFS= read -r ref; do
+        ref="${ref#*=}"
+        json=$(docker buildx imagetools inspect "$ref" --format '{{json .Image}}') \
+            || die "Failed to read the labels of $ref (exit $?)."
+        revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "$json") \
+            || die "Failed to read the revision label of $ref (exit $?)."
+        # What: no label: an image not built by the CI
+        # Why: its commit is unknown; the tip stays
+        # From: Issue #1683 | PR #2020
+        if [[ -z "$revs" ]]; then
+            print_warn "$ref names no build commit; the code follows the tip of $2." >&2
+            printf '%s\n' "$tip"
+            return 0
+        fi
+        while IFS= read -r rev; do
+            git -C "$repo" merge-base --is-ancestor "$rev" "$tip" \
+                || die "$ref was built from $rev, which is not on $2; the channel does not fit its branch."
+            [[ -n "$newest" ]] && git -C "$repo" merge-base --is-ancestor "$rev" "$newest" || newest="$rev"
+        done <<< "$revs"
+    done <<< "$rows"
+    # What: later commits count when their tags are the pins
+    # Why: such a commit changed no image, only other files
+    # From: Issue #1683 | PR #2020
+    max=$(prod_env_default SETUP_CHANNEL_COMMITS_MAX) || exit $?
+    commits=$(git -C "$repo" rev-list --first-parent --max-count="$max" "$tip" "^$newest") \
+        || die "Failed to list the commits of $2 (exit $?)."
+    while IFS= read -r commit; do
+        [[ -n "$commit" ]] || continue
+        fits=1
+        while IFS= read -r ref; do
+            ref="${ref#*=}"
+            digest=$(docker buildx imagetools inspect "${ref%@*}:sha-$commit" --format '{{.Manifest.Digest}}' 2>&1) \
+                && [[ "$digest" = "${ref#*@}" ]] || { fits=0; break; }
+        done <<< "$rows"
+        if [[ "$fits" = 1 ]]; then
+            newest="$commit"
+            break
+        fi
+    done <<< "$commits"
+    [[ "$newest" = "$tip" ]] \
+        || print_warn "The images are of $newest; the code follows them, not the newer tip of $2." >&2
+    printf '%s\n' "$newest"
+}
+
 # What: image pins for a tag; a channel resolves to digests
 # Why: the prod compose has no image default; resolve first
 # From: Issue #1683 | PR #1858
 lancache_image_refs_for_tag() {
-    local env_file="$1" tag="$2" channels registry prefix vars var slug
+    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned
     channels=$(lancache_release_rows channel) || exit $?
     if list_has "$tag" "$channels"; then
+        # What: the pins the code was chosen by, if complete
+        # Why: a second read could meet a newer promotion
+        # From: Issue #1683 | PR #2020
+        head=$(channel_pins_head "$tag" "$env_file") || exit $?
+        if [[ "${LANCACHE_CHANNEL_PINS:-}" = "$head"$'\n'* ]]; then
+            pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+            vars=$(lancache_image_ref_vars) || exit $?
+            if [[ "$(cut -d= -f1 <<< "$pinned" | sort)" = "$(cut -d' ' -f1 <<< "$vars" | sort)" ]]; then
+                printf '%s\n' "$pinned"
+                return
+            fi
+        fi
         lancache_channel_image_refs "$env_file" "$tag"
         return
     fi
@@ -6333,7 +6441,7 @@ setup.sh does nothing without a command, so the curl | bash one-liner
 passes it: ... | sudo bash -s -- install [<channel>]
 
 The code of the chosen channel goes to its own directory,
-${DEFAULT_INSTALL_DIR}/<channel>, at that channel's branch or tag; the
+${DEFAULT_INSTALL_DIR}/<channel>, at the commit its images fit; the
 link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
 LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
 LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
@@ -7431,6 +7539,7 @@ update_code_plan() {
     fi
     _plan_target=$(channel_checkout_target "$_plan_repo" "$_plan_channel" "$tag") || exit $?
     [[ -n "$_plan_target" ]] || return 0
+    pin_channel_stack "$_plan_repo" "$_plan_target" "$_UPDATE_ENV_FILE"
     commit=$(channel_ref_commit "$_plan_repo" "$_plan_target") || exit $?
     head=$(checkout_head "$_plan_repo") || exit $?
     if [[ "$commit" = "$head" ]]; then

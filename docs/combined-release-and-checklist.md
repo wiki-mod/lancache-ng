@@ -78,6 +78,14 @@ first-party image, moved together by one promotion.
   `vX.Y.Z`, `vX.Y.Z-rc.N` or `sha-<40 hex>` tag pins images and code to it.
   The former value `LANCACHE_IMAGE_CHANNEL=pinned` is a former name of `latest`
   (SOT `release.channels.latest.former_names`); `setup.sh update` rewrites it.
+- Code and images come from one state. `setup.sh` reads the channel's digests
+  once, then checks out the newest commit of the channel's branch that fits
+  them: the newest `org.opencontainers.image.revision` of the five images, or
+  one of the up to `SETUP_CHANNEL_COMMITS_MAX` newest commits after it whose
+  `sha-<commit>` tags point to exactly these digests. It warns when that is not
+  the tip of the branch. Images without that label (not built by the CI) keep
+  the tip; images from outside the branch stop the run.
+  `LANCACHE_SETUP_GIT_REF` still names the code exactly.
 - A short `sha-` tag is rejected. A build-identity tag uses the prefix
   `identity-` (SOT `release.tag_identity_prefix`), never `sha-`.
 
