@@ -6564,7 +6564,8 @@ userland-proxy setting differs from the one LanCache-NG needs, it asks
 before it changes the setting and restarts Docker; every container on this
 host restarts with it. Primary and secondary need the same set.
 ./setup.sh install and ./setup.sh secondary run this step on their own, so
-it is only needed to prepare a host ahead of time.
+it is only needed to prepare a host ahead of time. Later steps add what
+only they need: git for the code, argon2 for the Admin UI password.
 Must be run as root.
 
 Aliases: install-requirements-primary, install-requirements-secondary.
