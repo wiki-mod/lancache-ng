@@ -5186,9 +5186,12 @@ mod dns {
             let word = route.rsplit('/').next().unwrap_or_default().to_string();
             ops.push((*op, route, word));
         }
-        let words: Vec<&str> = ops.iter().map(|o| o.2.as_str()).collect();
+        let register = s.text("UI_ROUTE_SECONDARY_REGISTER")?;
+        let register_word = register.rsplit('/').next().unwrap_or_default().to_string();
+        let mut words: Vec<&str> = ops.iter().map(|o| o.2.as_str()).collect();
+        words.push(&register_word);
         let usage = format!(
-            "{}; actions {}",
+            "{}; actions {}; {register_word} <address>|preview",
             crate::shared::cli::usage(&COMMANDS, |o| *o == Op::Secondary),
             words.join("|")
         );
@@ -5196,6 +5199,24 @@ mod dns {
             [n, w, rest @ ..] => (n, w, rest),
             _ => return Err(usage),
         };
+        // What: the registration setup.sh secondary sends.
+        // Why: the answer is the kit; preview saves none.
+        // From: Issue #1683 | PR #2020
+        if *word == register_word {
+            let (address, preview) = match rest {
+                [p] if p == "preview" => (None, true),
+                [ip] => (Some(ip), false),
+                _ => return Err(usage),
+            };
+            let token = crate::ui::registration_token(&s)?;
+            let body = Body::Json(
+                json!({"token": token, "name": name, "address": address, "preview": preview}),
+            );
+            let v = crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &register, body)
+                .await?;
+            println!("{v}");
+            return Ok(());
+        }
         let (op, route, _) = ops.iter().find(|o| o.2 == *word).ok_or(usage.clone())?;
         let body = match (op, rest) {
             (SecondaryOp::Address, [ip]) => Body::Json(json!({"address": ip})),
@@ -18756,7 +18777,7 @@ mod ui {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn register(
         State(app): Shared,
-        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
+        peer: Option<Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
         axum::Json(r): axum::Json<Register>,
     ) -> Page {
         let s = app.settings();
@@ -18769,7 +18790,7 @@ mod ui {
         }
         let mut list = crate::shared::peer::secondaries(&s)?;
         // What: sent address, else stored, else peer IP.
-        // Why: re-registration keeps a manual override.
+        // Why: an override stays; the CLI socket has no IP.
         // From: Issue #1683 | PR #1980
         let stored = list
             .iter()
@@ -18778,7 +18799,8 @@ mod ui {
         let address = r
             .address
             .or(stored)
-            .unwrap_or_else(|| peer.ip().to_string());
+            .or(peer.map(|Extension(p)| p.0.ip().to_string()))
+            .unwrap_or_default();
         if !valid_peer_name(&s, &r.name)? || !crate::shared::dns::is_ip(&address) {
             return Err(bad_request("name or address is not valid"));
         }
@@ -20915,7 +20937,7 @@ mod ui {
                 Verb::Post => "POST",
             };
             let access = match r.access {
-                Access::Open => "open",
+                Access::Open => "open or socket",
                 Access::Page => "login",
                 Access::Api => "login or socket",
             };
@@ -20993,7 +21015,8 @@ mod ui {
     fn socket_router(app: Arc<App>) -> Result<Router, String> {
         let s = app.settings();
         let header = s.text("UI_CSRF_HEADER")?;
-        Ok(routes_of(&s, &mut table(&s)?, &[Access::Api])?
+        let served = [Access::Api, Access::Open];
+        Ok(routes_of(&s, &mut table(&s)?, &served)?
             .layer(Extension(Csrf::local(&header)))
             .layer(axum::extract::DefaultBodyLimit::max(
                 s.num::<usize>("UI_REQUEST_BODY_MAX_BYTES")?,

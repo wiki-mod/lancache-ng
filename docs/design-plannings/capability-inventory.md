@@ -228,7 +228,9 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
   routes` lists path, method and access). The CLI writes through the running
   ui over the socket `UI_CLI_SOCKET` (mode 0600, in `SERVICES_API_DIR`, so
   the watchdog reaches it too) on the same routes and
-  functions as the pages. Role commands: `lancache-ng ui healthcheck`,
+  functions as the pages. The registration of a secondary, an open route with
+  its own token, is there too: `lancache-ng dns secondary <name> register
+  <address>|preview`. Role commands: `lancache-ng ui healthcheck`,
   `zone-snapshots`, `zone-rollback`, `dhcp-probe`, `lang`, `routes`,
   `templates`, `password`.
 
