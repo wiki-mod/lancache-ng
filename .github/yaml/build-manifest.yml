@@ -956,6 +956,10 @@ runtime:
     # Why: rc-service returns before dockerd listens.
     # From: Issue #1683 | PR #2017
     - SETUP_DOCKER_WAIT_SECONDS=60
+    # What: cost of the Admin UI hash setup.sh makes.
+    # Why: the values the ui uses for its own hashes.
+    # From: Issue #1683 | PR #2020
+    - SETUP_ARGON2_ARGS=-t 2 -k 19456 -p 1
     # What: max wait of setup.sh for the stack .env lock.
     # Why: the ui holds it only while it writes one change.
     # From: Issue #1683 | PR #2017

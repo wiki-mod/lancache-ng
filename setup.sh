@@ -3093,7 +3093,7 @@ migrate_quickstart_install() (
     # What: v0.3.2 plaintext UI password becomes a hash
     # Why: the ui needs user and hash; no plaintext stays
     # From: Issue #1683 | PR #1858
-    ensure_ui_password_hash "$stack_dir" "$new_env"
+    ensure_ui_password_hash "$new_env"
     # What: every quickstart volume has a home in prod
     # Why: data without a target would be left behind
     # From: Issue #1683 | PR #1858
@@ -3649,15 +3649,26 @@ ensure_public_suffix_list() {
 }
 
 
+# What: a PHC hash in its .env form, base64url
+# Why: the .env bars "$", which every PHC has
+# From: Issue #1683 | PR #2020
+phc_env_form() {
+    printf '%s' "$1" | base64 -w 0 | tr '+/' '-_' | tr -d '='
+}
+
 # What: stores the Argon2id hash of an Admin UI password
 # Why: only the hash is kept; a hash cannot be read back
 # From: Issue #1683 | PR #1912
 set_ui_password_hash() {
-    local install_dir="$1" env_file="$2" password="$3" hash ui_svc
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    hash=$(printf '%s' "$password" | stack_compose "$install_dir" "$env_file" run --rm --no-deps -T "$ui_svc" hash-password) \
-        || die "Failed to hash the Admin UI password in the ui image (exit $?); ${env_file} holds no password hash."
-    [[ "$hash" =~ ^[A-Za-z0-9_-]+$ ]] || die "The ui image returned no usable password hash."
+    local env_file="$1" password="$2" salt args phc hash
+    local -a argon_args=()
+    install_missing_tools argon2
+    args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+    read -ra argon_args <<< "$args"
+    salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+    phc=$(printf '%s' "$password" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+        || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+    hash=$(phc_env_form "$phc") || die "Failed to encode the Admin UI password hash (exit $?)."
     set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
 }
 
@@ -3665,10 +3676,10 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local install_dir="$1" env_file="$2" password user hash
+    local env_file="$1" password user hash
     if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
         password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
-        set_ui_password_hash "$install_dir" "$env_file" "$password"
+        set_ui_password_hash "$env_file" "$password"
         remove_env_key UI_AUTH_PASSWORD "$env_file"
         print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
         return 0
@@ -3684,7 +3695,7 @@ ensure_ui_password_hash() {
     # From: Issue #1683 | PR #1912
     [[ -n "$user" && -z "$hash" ]] || return 0
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
-    set_ui_password_hash "$install_dir" "$env_file" "$password"
+    set_ui_password_hash "$env_file" "$password"
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
     print_ok "Admin UI user $user, password: ${BOLD}${password}${RESET}"
     print_warn "Note the password now; only its hash is stored."
@@ -7646,7 +7657,7 @@ perform_stack_update_flow() {
         die_with_recovery_help "Failed to pull required container images; the update was rolled back. Check network access and GHCR authentication, then rerun setup.sh update." "$install_dir"
     fi
 
-    ensure_ui_password_hash "$install_dir" "$_UPDATE_ENV_FILE"
+    ensure_ui_password_hash "$_UPDATE_ENV_FILE"
     validate_compose_config "$install_dir"
 
     local apply_rc=0
@@ -7985,7 +7996,7 @@ merge_retired_ui_settings() {
                 UI_PASSWORD_HASH)
                     key=UI_AUTH_PASSWORD_HASH
                     if [[ "$value" == '$'* ]]; then
-                        value=$(printf '%s' "$value" | base64 -w 0 | tr '+/' '-_' | tr -d '=') \
+                        value=$(phc_env_form "$value") \
                             || die "Failed to encode the Admin UI password hash (exit $?)."
                     fi
                     ;;
@@ -11040,11 +11051,11 @@ cd "$INSTALL_DIR"
 stack_compose "$INSTALL_DIR" "$ENV_FILE" pull \
     || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh."
 
-# What: hashes the chosen Admin UI password via the ui image
+# What: hashes the chosen Admin UI password
 # Why: the plaintext never reaches .env
 # From: Issue #1683 | PR #1912
 if [[ -n "$UI_AUTH_PASSWORD" ]]; then
-    set_ui_password_hash "$INSTALL_DIR" "$ENV_FILE" "$UI_AUTH_PASSWORD"
+    set_ui_password_hash "$ENV_FILE" "$UI_AUTH_PASSWORD"
 fi
 
 # What: probes the LAN for a DHCP server before Kea runs
