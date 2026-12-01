@@ -6012,29 +6012,37 @@ container_compose_dirs() {
         || die "Failed to list the containers with $* (exit $?)."
 }
 
-# What: blocks restore if other installs share the volumes
-# Why: project name is fixed, so volumes are shared
-# From: Issue #456 | PR #1673
-guard_restore_shared_project_volumes() {
-    local install_dir="$1" archived_install_dir="$2" project="$3" container working_dir containers project_volumes
-    if ! command_available docker; then
-        print_skip "Shared-volume guard: docker is not available, so no containers can share the volumes"
-        return 0
-    fi
+# What: dies if another install runs project $3
+# Why: its containers would stop; the name is shared
+# From: Issue #456 | PR #2020
+guard_project_is_own() {
+    local action="$1" install_dir="$2" project="$3" container working_dir containers
     containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
     while IFS='|' read -r container working_dir; do
         [[ -n "$container" ]] || continue
         [[ -n "$working_dir" ]] \
-            || die "Refusing to restore: container $container of compose project '$project' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm $container', then restore again."
+            || die "Refusing to $action: container $container of compose project '$project' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm $container', then $action again."
         working_dir=$(realpath -m "$working_dir")
         # What: root, latest and nightly are one install
         # Why: their stack and data are one; a label may lag
         # From: Issue #1683 | PR #1858
         is_same_channel_install "$working_dir" "$install_dir" && continue
         if [[ "$working_dir" != "$install_dir" ]]; then
-            die "Refusing to restore: compose project '$project' still has containers at $working_dir, which is not the restore target ($install_dir). Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Remove the other install's containers first (cd \"$working_dir\" && docker compose down), or restore into $working_dir instead."
+            die "Refusing to $action $install_dir: compose project '$project' has containers at $working_dir. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use $working_dir instead, or remove its containers first (cd \"$working_dir\" && docker compose down)."
         fi
     done <<< "$containers"
+}
+
+# What: blocks restore if other installs share the volumes
+# Why: project name is fixed, so volumes are shared
+# From: Issue #456 | PR #1673
+guard_restore_shared_project_volumes() {
+    local install_dir="$1" archived_install_dir="$2" project="$3" project_volumes
+    if ! command_available docker; then
+        print_skip "Shared-volume guard: docker is not available, so no containers can share the volumes"
+        return 0
+    fi
+    guard_project_is_own restore "$install_dir" "$project"
     project_volumes=$(compose_project_volumes "$project") || exit $?
     if [[ "$install_dir" != "$archived_install_dir" && -n "$project_volumes" ]]; then
         die "Refusing to restore: compose project '$project' still has named Docker volumes on this host, but the backup is being restored into a different install directory ($install_dir instead of $archived_install_dir). After docker compose down, Docker keeps the project label on the volumes but no longer retains a reliable install-dir owner marker, so same-host cross-directory restore would be ownership-ambiguous. Restore into $archived_install_dir instead, or remove the existing '$project' volumes first if they are no longer needed."
@@ -6180,6 +6188,14 @@ cmd_backup() (
     done < "$dest/manifest.txt"
 
     record_image_revisions "$install_dir" "$dest/image-revisions.txt"
+    # What: a lone backup only stops its own install
+    # Why: in an update or migration, the update has checked
+    # From: Issue #1683 | PR #2020
+    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "$install_dir"; then
+        env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+        project=$(compose_config_value "$install_dir" "$env_file" --project) || exit $?
+        guard_project_is_own backup "$install_dir" "$project"
+    fi
     # What: records whether the stack was running
     # Why: cleanup restarts only a stack that was running
     # From: Issue #1683 | PR #1858
@@ -7750,7 +7766,14 @@ perform_stack_update_flow() {
         # What: an update without work keeps the stack up
         # Why: the backup would stop it for nothing
         # From: Issue #1683
-        local plan_action plan_repo plan_channel plan_target pending
+        local plan_action plan_repo plan_channel plan_target pending project
+        # What: the dir must be the one the project uses
+        # Why: the backup would stop another install's stack
+        # From: Issue #1683 | PR #2020
+        if [[ "$migrated" = 0 ]]; then
+            project=$(compose_config_value "$install_dir" "$_UPDATE_ENV_FILE" --project) || exit $?
+            guard_project_is_own update "$install_dir" "$project"
+        fi
         update_code_plan plan_action plan_repo plan_channel plan_target "$install_dir"
         if [[ "$migrated" = 0 ]]; then
             pending=$(update_pending_reasons "$install_dir" "$plan_action") || exit $?
