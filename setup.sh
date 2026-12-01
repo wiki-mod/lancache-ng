@@ -18,6 +18,10 @@ set -euo pipefail
 # What: a fixed C locale for every tool this script calls
 # Why: parsed tool output must not change with the host
 export LANG=C LC_ALL=C
+# What: a fixed umask for every file and folder made here
+# Why: containers must read them; nobody else may write
+# From: Issue #1683 | PR #2020
+umask 022
 
 # What: absolute directory of this setup.sh
 # Why: SOT, compose and state paths resolve from it
