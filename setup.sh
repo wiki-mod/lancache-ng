@@ -2591,7 +2591,7 @@ stack_compose() {
     # What: the setup.sh of other code runs its compose
     # Why: rolled-back compose files need their own SOT
     # From: Issue #1683 | PR #2020
-    if [[ -n "${STACK_SETUP_SH:-}" ]]; then
+    if [[ -n "${STACK_SETUP_SH:-}" ]] && grep -q '^cmd_compose()' "$STACK_SETUP_SH"; then
         bash "$STACK_SETUP_SH" compose "$install_dir" "$@"
         return
     fi
@@ -2627,7 +2627,11 @@ stack_compose() {
     if install_dir_is secondary "$install_dir"; then
         role_env_into role_env "$env_file"
     fi
-    env "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+    # What: compose takes the image values from .env only
+    # Why: a shell value would start old code on new images
+    # From: Issue #1683 | PR #2020
+    env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
 }
 
 # What: fills array $1 with the ROLE_* rows of a secondary
@@ -6020,6 +6024,20 @@ container_compose_dirs() {
         || die "Failed to list the containers with $* (exit $?)."
 }
 
+# What: stops and removes the containers of a stack dir
+# Why: volumes stay; no .env is needed to name them
+# From: Issue #1683 | PR #2020
+remove_containers_of_dir() {
+    local rows ids
+    local -a list=()
+    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+    ids=$(cut -d'|' -f1 <<< "$rows") || { print_error "Failed to read the containers of $1 (exit $?)."; return 1; }
+    [[ -n "$ids" ]] || return 0
+    mapfile -t list <<< "$ids"
+    docker stop "${list[@]}" > /dev/null || { print_error "Failed to stop the containers of $1 (exit $?)."; return 1; }
+    docker rm "${list[@]}" > /dev/null || { print_error "Failed to remove the containers of $1 (exit $?)."; return 1; }
+}
+
 # What: dies if another install runs project $3
 # Why: its containers would stop; the name is shared
 # From: Issue #456 | PR #2020
@@ -7184,6 +7202,10 @@ rollback_stack_update() {
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
         local link
+        # What: the new containers go before the restore
+        # Why: old code takes them for another install
+        # From: Issue #1683 | PR #2020
+        remove_containers_of_dir "$install_dir" || return 1
         link=$(channel_active_link) || exit $?
         if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
             rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
@@ -7217,6 +7239,10 @@ rollback_stack_update() {
         code="$LANCACHE_UPDATE_REPO"
     fi
     print_warn "Rolling back to pre-update backup: $latest_backup"
+    # What: the restored .env alone names the images
+    # Why: values given for the update outrank it in a child
+    # From: Issue #1683 | PR #2020
+    unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
     # What: the old code restores its stack and waits for it
     # Why: its compose needs its own SOT, not this script's
     # From: Issue #1683 | PR #2020
@@ -10249,6 +10275,10 @@ old_secondary_act() {
         bash "${dir%/"$PROD_STACK_REL"}/setup.sh" compose "$dir" up -d
         return
     fi
+    if [[ "$action" = rm ]]; then
+        remove_containers_of_dir "$dir"
+        return
+    fi
     cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
     rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
     while IFS='|' read -r id _; do
@@ -10272,7 +10302,6 @@ old_secondary_act() {
                     always|unless-stopped) docker start "$id" >/dev/null || return $? ;;
                 esac
                 ;;
-            rm) docker rm "$id" >/dev/null || return $? ;;
         esac
     done <<< "$rows"
 }
