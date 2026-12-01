@@ -182,6 +182,10 @@ services:
     # From: Issue #1683 | PR #1980
     init_pre:
       - "rm -rf '@OPENRC_STATE_DIR@'"
+      # What: a secondary starts without old configs.
+      # Why: programs wait for what lancache-dns writes.
+      # From: Issue #1683 | PR #2020
+      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@'' ''@SNMPD_CONF_FILE@'''
     # What: start_pre: wait for the ui config; seed the DB.
     # Why: a fresh stack has no config and no PowerDNS DB.
     # From: Issue #1683 | PR #1980

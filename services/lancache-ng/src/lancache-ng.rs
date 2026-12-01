@@ -4861,12 +4861,20 @@ mod dns {
     }
 
     // What: dns configs for these zones; true if changed.
-    // Why: one renderer with the render one-shot.
+    // Why: keep_rpz: the lists of the primary are unread.
     // From: Issue #1683 | PR #2020
-    fn write_for(s: &Settings, zones: &[String]) -> Result<bool, String> {
+    fn write_for(s: &Settings, zones: &[String], keep_rpz: bool) -> Result<bool, String> {
+        use recursor_conf::Which;
         let s = s.with("DNS_SECONDARY_ZONES", &crate::config::join_items(zones))?;
         let sec = render::secrets(&s)?;
-        let files = render::dns_only(&s, &sec).map_err(|e| e.join("; "))?;
+        let mut files = render::dns_only(&s, &sec).map_err(|e| e.join("; "))?;
+        if keep_rpz {
+            let rpz = [
+                s.text(Which::Http.rpz_key())?,
+                s.text(Which::Https.rpz_key())?,
+            ];
+            files.retain(|f| !rpz.iter().any(|p| Path::new(p) == f.path));
+        }
         Ok(!render::write_files(&s, &files)?.is_empty())
     }
 
@@ -4965,7 +4973,7 @@ mod dns {
             None => s.clone(),
         };
         let s = &view;
-        if !kept && write_for(s, &names)? {
+        if write_for(s, &names, kept)? {
             done.reload_due = true;
         }
         let zones = live?;
@@ -5352,13 +5360,19 @@ mod dns {
         }
         loop {
             let s = Settings::from_process()?;
-            let wait = Duration::from_secs(s.uint("DNS_FOLLOW_SECONDS")?);
-            if Role::from_settings(&s)? == Role::Secondary
-                && let Err(e) = round(&s, &mut done).await
-            {
-                eprintln!("lancache-dns: {e}");
+            let mut wait = s.uint("DNS_FOLLOW_SECONDS")?;
+            if Role::from_settings(&s)? == Role::Secondary {
+                if let Err(e) = round(&s, &mut done).await {
+                    eprintln!("lancache-dns: {e}");
+                }
+                // What: retry fast until a full round.
+                // Why: own pdns needs the first write.
+                // From: Issue #1683 | PR #2020
+                if !done.seeded {
+                    wait = s.uint("CONFIG_WAIT_SECONDS")?;
+                }
             }
-            tokio::time::sleep(wait).await;
+            tokio::time::sleep(Duration::from_secs(wait)).await;
         }
     }
 
