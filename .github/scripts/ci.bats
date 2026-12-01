@@ -275,7 +275,7 @@ _ci_check_proxy_cert_volume() {
     px="$(_ci_service_path ui nginx "${repo_root}")" || return 2
     _ci_file_match "[CI-ERROR-CHECK-0184]" "reason=\"proxy_cache_path not searched\"" "${px%/}/nginx.conf" '^[[:space:]]*proxy_cache_path[[:space:]]+\$\{NGINX_CACHE_DIR\}[[:space:]]*$' \
         || { [ "$?" -eq 1 ] || return 2; viol+=("${px#"${repo_root}/"}nginx.conf: proxy_cache_path is not the SOT key NGINX_CACHE_DIR"); }
-    _ci_stack_compose_files files || return $?
+    files[0]="$(_ci_compose_file)" || return 2
     for cf in "${files[@]}"; do
         [ -z "${seen[${cf}]:-}" ] || continue
         seen["${cf}"]=1
@@ -1634,7 +1634,7 @@ _ci_check_compose_config() {
     local repo_root="${1:-${CI_REPO_ROOT}}"
     local -a viol=() profiles=() files=()
     local rel cf raw p label render msg count=0
-    _ci_stack_compose_files files || return $?
+    files[0]="$(_ci_compose_file)" || return 2
     for rel in "${files[@]}"; do
         cf="${repo_root}/${rel}"
         label="${rel}"

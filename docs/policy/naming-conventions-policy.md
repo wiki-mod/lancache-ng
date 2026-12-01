@@ -54,16 +54,10 @@ Rule: `deploy/prod/docker-compose.yml`, the one deployment profile
 network names and the names of the named volumes across `docker compose
 up`, `down` and `restart`, whatever the checkout directory is called.
 
-Documented exception: `deploy/secondary/docker-compose.yml` sets no project
-name. `setup.sh secondary` writes it onto a remote host that runs nothing
-else from this project; it has one service (`dns`).
-
 ### Compose service names
 
 Rule: lowercase, one word per container: `services`, `proxy`, `dns`,
-`dhcp`, `ui` in `deploy/prod`, and `dns` in `deploy/secondary`. A service
-keeps the same name in every file; it must not be `dns` in one file and
-`dns_server` in another.
+`dhcp`, `ui` in `deploy/prod`, for a primary and a secondary.
 
 ### Container names (`container_name:`)
 
@@ -143,11 +137,11 @@ the Compose files and keeps the ones that exist in the checkout (today
 | Category | Canonical source | Also appears in |
 |---|---|---|
 | Compose project name | `deploy/prod/docker-compose.yml` `name:` | the compose project label the watchdog reads |
-| Compose service names | `deploy/prod/docker-compose.yml` and `deploy/secondary/docker-compose.yml` service keys | the `status.json` keys the watchdog writes |
-| Container names | `.github/yaml/build-manifest.yml` (`CONTAINER_NAME_PREFIX`, `CONTAINER_NAME_*`) | `container_name:` of both Compose files |
+| Compose service names | `deploy/prod/docker-compose.yml` service keys | the `status.json` keys the watchdog writes |
+| Container names | `.github/yaml/build-manifest.yml` (`CONTAINER_NAME_PREFIX`, `CONTAINER_NAME_*`) | `container_name:` of the Compose file |
 | Docker volumes | `deploy/prod/docker-compose.yml` top-level `volumes:` block | the service `volumes:` lists in the same file |
 | Host bind-mount directories | the required variables of `deploy/prod/docker-compose.yml` | `docs/README.md`, `setup.sh` |
-| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` and `deploy/secondary` |
+| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` |
 
 ## CI guard
 

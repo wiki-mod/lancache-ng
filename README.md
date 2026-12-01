@@ -1012,7 +1012,6 @@ Important paths:
 
 ```text
 deploy/prod/             Production compose used by setup.sh
-deploy/secondary/        Compose file of secondaries from older versions (setup.sh secondary --rotate moves them to deploy/prod)
 docs/                    Documentation
 services/watchdog/       services image: watchdog, cachehamster, syslog-ng, chrony, snmpd
 services/proxy/          Unified proxy for HTTP mode and HTTPS mode

@@ -2401,12 +2401,9 @@ ci_cmd_plan_matrix() {
     # Why: §2.1 §29 §30: equal tree and digests, no work.
     # From: Issue #1683 | PR #1858
     local reuse=false stack_touch="${sot_changed}"
-    local -a stack=()
-    _ci_stack_compose_files stack || return 2
+    t="$(_ci_compose_file)" || return 2
     for f in "${changed[@]}"; do
-        for t in "${stack[@]}"; do
-            [ "${f}" != "${t}" ] || stack_touch=true
-        done
+        [ "${f}" != "${t}" ] || stack_touch=true
     done
     # What: reuse also when only the stack would validate.
     # Why: §2.1: an equal stack needs no second validate.
@@ -19510,26 +19507,6 @@ _ci_copy_if_changed() {
         return 2
     fi
     printf 'written\n'
-}
-
-# What: out[]: the stack compose file, then compose_targets
-# Why: one reader for the checks that walk every stack file
-# From: Issue #1683 | PR #1912
-_ci_stack_compose_files() {
-    local -n _ci_scf_out="$1"
-    local _ci_scf_dep _ci_scf_targets
-    _ci_scf_out=()
-    _ci_scf_dep="$(_ci_compose_file)" || return 2
-    _ci_scf_targets="$(_ci_block_entry_field validation "" compose_targets)" || return 2
-    if [ -z "${_ci_scf_targets}" ]; then
-        ci_error "[CI-ERROR-CHECK-0044]" "reason=\"no compose_targets in SOT\"" "manifest=${CI_MANIFEST}"
-        return 1
-    fi
-    # What: the SOT field is a space-separated path list.
-    # Why: read -a splits words without glob expansion.
-    # From: Issue #1683 | PR #1912
-    read -ra _ci_scf_out <<< "${_ci_scf_targets}"
-    _ci_scf_out=("${_ci_scf_dep}" "${_ci_scf_out[@]}")
 }
 
 # What: Emit the OpenVEX document for a trivyignore file.

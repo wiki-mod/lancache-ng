@@ -204,8 +204,8 @@ for this. The tag carries the secondary name (`ROLE_LOG_SUFFIX`), so each
 secondary has its own log program and folder, for example
 `LanCache-NG-dns-dns2`. `setup.sh secondary` writes the secondary's `.env` in
 `deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
-name). An older secondary in its own `./<name>` directory with a copy of
-`deploy/secondary/docker-compose.yml` is moved by `setup.sh secondary --rotate`:
+name). An older secondary in its own `./<name>` directory with its own
+`docker-compose.yml` is moved by `setup.sh secondary --rotate`:
 images are pulled, the old containers (found by their Compose working dir
 label) stop and keep their dns container as `<name>-old`, the new one starts;
 on success the old containers go, on failure the old one starts again

@@ -490,8 +490,6 @@ not reachable:
 The SOT defines the snapshot directory `DNS_CONFIG_SNAPSHOT_DIR` in the volume
 `dns-config-snapshots`. No code in `services/` reads it: no automatic fall-back
 of nginx, dnsmasq or PowerDNS to an older configuration exists in this tree.
-The volume itself is in use: a secondary keeps its secrets in it
-(`SECONDARY_SHARED_SECRET_DIR`).
 
 Installs of earlier versions also hold the volumes `proxy-config-snapshots`
 and `dhcp-config-snapshots` and may hold `KEEP_KNOWN_GOOD_CONFIGS` in `.env`.
