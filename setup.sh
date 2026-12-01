@@ -2538,7 +2538,7 @@ install_dir_is() {
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
-    local env_file="$1/.env"
+    local env_file="$1/.env" tracked
     # What: a lone .env.local is renamed to .env
     # Why: v0.4.0 kept all settings in .env.local
     # From: Issue #1683 | PR #2017
@@ -2546,6 +2546,14 @@ runtime_env_file_for_install_dir() {
         mv -- "$env_file.local" "$env_file" \
             || die "Failed to rename $env_file.local to $env_file (exit $?)."
         print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+    fi
+    # What: next to a .env git tracks, .env.local counts
+    # Why: v0.3 kept .env as template; a write blocks git
+    # From: Issue #1683 | PR #2020
+    if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+        tracked=$(git -C "$1" ls-files -- .env) \
+            || die "Failed to read the git index of $1 (exit $?)."
+        [[ -z "$tracked" ]] || env_file="$env_file.local"
     fi
     printf '%s\n' "$env_file"
 }
@@ -7561,6 +7569,10 @@ switch_channel_dir_and_resume() {
     done
     ensure_channel_checkout "$dir" "$target"
     for f in "${files[@]}"; do
+        # What: a .env that is a template stays behind
+        # Why: beside it, .env.local would win forever
+        # From: Issue #1683 | PR #2020
+        [[ "$f" != .env || "$_UPDATE_ENV_FILE" = "$install_dir/.env" ]] || continue
         [[ -f "$install_dir/$f" ]] || continue
         cp -p -- "$install_dir/$f" "$dir/$PROD_STACK_REL/$f" \
             || die "Failed to copy $install_dir/$f to $dir/$PROD_STACK_REL (exit $?)."
@@ -7604,7 +7616,14 @@ update_code_plan() {
         fi
     fi
     _plan_target=$(channel_checkout_target "$_plan_repo" "$_plan_channel" "$tag") || exit $?
-    [[ -n "$_plan_target" ]] || return 0
+    if [[ -z "$_plan_target" ]]; then
+        # What: staying code is updated by its own setup.sh
+        # Why: other setup.sh code does not fit its compose
+        # From: Issue #1683 | PR #2020
+        [[ ! -f "$_plan_repo/setup.sh" ]] || cmp -s "$SCRIPT_DIR/setup.sh" "$_plan_repo/setup.sh" \
+            || die "The code in $_plan_repo stays as it is, and $SCRIPT_DIR/setup.sh is another version. Clear the reason above and rerun, or run $_plan_repo/setup.sh update $install_dir. The stack was not changed."
+        return 0
+    fi
     pin_channel_stack "$_plan_repo" "$_plan_target" "$_UPDATE_ENV_FILE"
     commit=$(channel_ref_commit "$_plan_repo" "$_plan_target") || exit $?
     head=$(checkout_head "$_plan_repo") || exit $?
