@@ -3269,6 +3269,24 @@ write_lancache_host_services() {
     esac
 }
 
+# What: the stack and converge units run and start at boot
+# Why: primary and secondary get the same host services
+# From: Issue #1683 | PR #2020
+enable_stack_units() {
+    host_unit_action "$STACK_UNIT" enable
+    host_unit_action "$CONVERGE_TIMER_UNIT" enable
+    print_ok "$(host_unit_name "$STACK_UNIT") enabled for boot"
+    print_ok "$(host_unit_name "$CONVERGE_TIMER_UNIT") enabled for boot"
+}
+
+# What: starts the stack unit and the converge timer
+# Why: one start of both for every role
+# From: Issue #1683 | PR #2020
+start_stack_units() {
+    host_unit_action "$STACK_UNIT" start
+    host_unit_action "$CONVERGE_TIMER_UNIT" start
+}
+
 # What: the install dir the host's stack service runs
 # Why: asked of the running manager, as host_unit_exists
 # From: Issue #1683 | PR #2017
@@ -9535,7 +9553,7 @@ same_secondary() {
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own sub dir channels info cname rows owner
+    local own sub dir channels info cname rows owner unit_dir
     local -a subs=("" current)
     # What: the physical path of the secondary dir, by cd
     # Why: BusyBox lacks realpath -m before the requirements
@@ -9565,7 +9583,8 @@ assert_secondary_host_free() {
     # What: the stack unit of an install in any directory
     # Why: an in-place install keeps no settings in the root
     # From: Issue #1683 | PR #2017
-    ! host_unit_exists "$STACK_UNIT" \
+    unit_dir=$(stack_unit_install_dir) || exit $?
+    [[ -z "$unit_dir" ]] || same_secondary "$unit_dir" "$1" \
         || die "This host holds a LanCache-NG install (host service $(host_unit_name "$STACK_UNIT")). A secondary needs its own host; nothing was changed."
     # What: the container check needs a Docker that answers
     # Why: before the requirements Docker may be absent
@@ -9662,7 +9681,7 @@ cmd_secondary() {
     local explicit_lancache_image_tag
     local preflight_registry preflight_prefix preflight_channel preflight_env_tag
     local preflight_tag preflight_verified_registry="" preflight_verified_prefix="" preflight_verified_tag=""
-    local secondary_env_file bad_response dns_https_host_port found install_dir move_from=""
+    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
     local response_tag_kind dns_port primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
@@ -10126,6 +10145,19 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # From: Issue #1683 | PR #2020
         [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
             || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+        # What: the same host services as a primary
+        # Why: start at boot and drift repair for every role
+        # From: Issue #1683 | PR #2020
+        print_step "Installing host services"
+        unit_dir="$install_dir"
+        if [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]]; then
+            unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+        fi
+        write_lancache_host_services "$unit_dir"
+        if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+            enable_stack_units
+            start_stack_units
+        fi
     elif [[ -n "$move_from" ]]; then
         secondary_start_failed "$move_from" "$install_dir" "not healthy"
     else
@@ -11194,10 +11226,7 @@ run_kea_dhcp_activation_preflight "$ENV_FILE"
 # Why: "Start now? n" still leaves the boot start set
 print_step "Starting stack"
 if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
-    host_unit_action "$STACK_UNIT" enable
-    host_unit_action "$CONVERGE_TIMER_UNIT" enable
-    print_ok "$(host_unit_name "$STACK_UNIT") enabled for boot"
-    print_ok "$(host_unit_name "$CONVERGE_TIMER_UNIT") enabled for boot"
+    enable_stack_units
     [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
     # What: "Start now? n" stops here, units on for boot
     # Why: the hint names the starts the yes path runs
@@ -11209,8 +11238,7 @@ if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
         printf "\n"
         exit 0
     fi
-    host_unit_action "$STACK_UNIT" start
-    host_unit_action "$CONVERGE_TIMER_UNIT" start
+    start_stack_units
     if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
         host_unit_action "$AUTO_UPDATE_TIMER_UNIT" start
         print_ok "$(host_unit_name "$AUTO_UPDATE_TIMER_UNIT") enabled (scheduled automatic updates)"

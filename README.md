@@ -703,7 +703,9 @@ The order is: check, ask, then act.
 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
    clone the code of the channel as the primary install does, register at the
    primary, write the `.env` in `deploy/prod` of that checkout (role
-   `secondary`, name, image pins) and start only the `dns` service. If the
+   `secondary`, name, image pins), start only the `dns` service and, with
+   systemd or OpenRC, enable the host services for the start at boot and the
+   regular check (`lancache.service`, `lancache-converge.timer`). If the
    primary runs another channel than the one chosen, setup stops before it
    writes a file and names the channel to rerun with; the rerun replaces the
    entry the primary already holds for this name.
