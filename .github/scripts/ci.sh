@@ -77,7 +77,7 @@ CI_ARG_SCHEMA=LANCACHE_RUNTIME_SCHEMA
 # What: SOT keys ci.sh openrc-setup reads in an image.
 # Why: the Dockerfile only names the command, not keys.
 # From: Issue #1683
-CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPENRC_OUTPUT_LOG OPENRC_ERROR_LOG RUN_DIR LANCACHE_INIT_FILE"
+CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPENRC_STOP_RETRY OPENRC_OUTPUT_LOG OPENRC_ERROR_LOG RUN_DIR LANCACHE_INIT_FILE"
 
 # What: The ci.sh subcommand dispatch table.
 # Why: One table is membership, dispatch and error text.
@@ -7480,6 +7480,7 @@ ci_cmd_openrc_setup() {
         printf '%s\n' '#!/sbin/openrc-run' "supervisor=${oset[OPENRC_SUPERVISOR]}" \
             "command=${cmd%% *}" "command_args=\"${args}\"" \
             "respawn_delay=${oset[OPENRC_RESPAWN_DELAY]}" \
+            "retry=${oset[OPENRC_STOP_RETRY]}" \
             "output_log=${oset[OPENRC_OUTPUT_LOG]}" \
             "error_log=${oset[OPENRC_ERROR_LOG]}" \
             'extra_started_commands="reload"' \

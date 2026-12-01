@@ -12521,11 +12521,16 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             route: &str,
         ) -> Result<serde_json::Value, String> {
             let host = crate::shared::dns::host_port(address, s.uint("DNS_REST_PORT")?);
+            // What: a command call also waits for its run.
+            // Why: the peer may run it for DOCKER_TIMEOUT.
+            // From: Issue #1683 | PR #2020
+            let limit = crate::shared::http::timeout(s)? + crate::shared::docker::timeout(s)?;
             let url = format!("http://{host}{route}");
             let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
             let answer = crate::shared::http::client(s)?
                 .request(method, &url)
                 .header(crate::shared::pdns::KEY_HEADER, key)
+                .timeout(limit)
                 .send()
                 .await
                 .map_err(|e| crate::shared::http::failed(&url, &e))?;
@@ -21899,26 +21904,33 @@ mod watchdog {
     }
 
     // What: restart every program the secondary offers.
-    // Why: like a container restart, without Docker.
+    // Why: one that fails does not stop the others.
     // From: Issue #1683 | PR #2020
     async fn restart_peer(s: &Settings, address: &str) -> Result<(), String> {
         use crate::shared::peer;
         let list = s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?;
         let answer = peer::rest(s, address, reqwest::Method::GET, &list).await?;
         let (service, action) = (s.text("DNS_SERVICE")?, s.text("UI_ROUTE_SERVICE_ACTION")?);
+        let mut failed = Vec::new();
         for program in answer["programs"].as_array().into_iter().flatten() {
             let program = program.as_str().unwrap_or_default().to_string();
             let route = crate::shared::fill(
                 action.clone(),
                 &[
                     ("container", service.clone()),
-                    ("program", program),
+                    ("program", program.clone()),
                     ("action", "restart".to_string()),
                 ],
             );
-            peer::rest(s, address, reqwest::Method::POST, &route).await?;
+            if let Err(e) = peer::rest(s, address, reqwest::Method::POST, &route).await {
+                failed.push(format!("{program}: {e}"));
+            }
         }
-        Ok(())
+        if failed.is_empty() {
+            Ok(())
+        } else {
+            Err(failed.join("; "))
+        }
     }
 
     // What: alarms of the last secondary round.
@@ -22191,10 +22203,14 @@ mod watchdog {
                 }
                 Runner::Local { limit } => {
                     let (program, args) = cmd.split_first().ok_or("empty command")?;
+                    // What: runs on if the caller left.
+                    // Why: a cut restart leaves it stopped.
+                    // From: Issue #1683 | PR #2020
                     let run = tokio::process::Command::new(program).args(args).output();
-                    let out = tokio::time::timeout(*limit, run)
+                    let out = tokio::time::timeout(*limit, tokio::spawn(run))
                         .await
                         .map_err(|_| format!("{program}: no answer in {limit:?}"))?
+                        .map_err(|e| format!("{program}: {e}"))?
                         .map_err(|e| format!("{program}: {e}"))?;
                     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
                     text.push_str(&String::from_utf8_lossy(&out.stderr));
@@ -22214,12 +22230,14 @@ mod watchdog {
         }
     }
 
-    // What: the OpenRC services one runner offers.
+    // What: the services of the active runlevel offered.
     // Why: own program left out; it never restarts itself.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn programs_of(s: &Settings, r: &Runner<'_>) -> Result<Vec<String>, String> {
         let list = s.text("SERVICE_LIST_PROGRAM")?;
-        let out = r.run(&[list.as_str(), "show"]).await?;
+        let level = s.text("SERVICE_LEVEL_PROGRAM")?;
+        let level = r.run(&[level.as_str(), "-r"]).await?;
+        let out = r.run(&[list.as_str(), "show", level.trim()]).await?;
         let own = own_program();
         let names: std::collections::BTreeSet<String> = out
             .lines()
@@ -22231,7 +22249,7 @@ mod watchdog {
     }
 
     // What: restart or reload one offered program.
-    // Why: only a running one; no restart starts kea.
+    // Why: restart also starts a stopped one; reload not.
     // From: Issue #1683 | PR #1985
     pub(crate) async fn program_act(
         s: &Settings,
@@ -22258,7 +22276,7 @@ mod watchdog {
             .exec(&[control.as_str(), program, "status"])
             .await
             .map_err(gateway)?;
-        if code != 0 {
+        if action == "reload" && code != 0 {
             let no = Fault::key("err_program_not_running", []);
             return Err((StatusCode::CONFLICT, no));
         }

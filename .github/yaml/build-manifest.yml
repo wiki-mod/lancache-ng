@@ -1628,6 +1628,10 @@ runtime:
     - OPENRC_DEFAULT_RUNLEVEL=default
     - OPENRC_SUPERVISOR=supervise-daemon
     - OPENRC_RESPAWN_DELAY=2
+    # What: stop order: TERM, then KILL if it hangs.
+    # Why: a frozen program ignores TERM.
+    # From: Issue #1683 | PR #2020
+    - OPENRC_STOP_RETRY=SIGTERM/10/SIGKILL/5
     - OPENRC_OUTPUT_LOG=/proc/1/fd/1
     - OPENRC_ERROR_LOG=/proc/1/fd/2
     - LANCACHE_INIT_FILE=/usr/local/bin/lancache-init
@@ -1643,6 +1647,10 @@ runtime:
     # Why: the watchdog offers what OpenRC runs, no list.
     # From: Issue #1683 | PR #2020
     - SERVICE_LIST_PROGRAM=rc-update
+    # What: the program that names the active runlevel.
+    # Why: only its services are offered, so no kea.
+    # From: Issue #1683 | PR #2020
+    - SERVICE_LEVEL_PROGRAM=rc-status
     # What: the command that reads the state of chronyd.
     # Why: the watchdog runs it next to chronyd.
     # From: Issue #1683 | PR #2020
