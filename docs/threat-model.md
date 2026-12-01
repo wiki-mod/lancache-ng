@@ -305,7 +305,7 @@ only its Argon2id hash.
   ignored (`Effect::writable` in `mod config`). A `fixed` default that names a
   storable `@KEY@` is a load error, so no stored value reaches a program line.
 - Address and network settings (schema kinds `ip`, `net`, `nets`, `addrs`,
-  `hosts`) are parsed by the address readers of `shared::dns` and stored in
+  `hosts`) are parsed by the address readers of `shared::net` and stored in
   one form; anything else is refused.
 - The registration route for secondaries has its own token (T14).
 

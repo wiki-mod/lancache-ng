@@ -1182,7 +1182,7 @@ mod cachehamster {
                     c.s.uint("STEAM_CLIENT_OS_TYPE")?,
                     c.s.uint("STEAM_CHAT_MODE")?,
                 ],
-                cdn_host: crate::shared::dns::parse_name(&c.s.text("STEAM_CDN_HOST")?)?,
+                cdn_host: crate::shared::net::parse_name(&c.s.text("STEAM_CDN_HOST")?)?,
                 max_body: http::max_body(&c.s)?,
                 branch: c.s.text("STEAM_BRANCH")?,
                 os: c.s.text("STEAM_OS")?,
@@ -3383,7 +3383,7 @@ mod config {
                 // Why: what is no IP or net never passes.
                 // From: Issue #1683 | PR #2020
                 Kind::Ip | Kind::Net | Kind::Nets => {
-                    use crate::shared::dns::{canonical_ip, canonical_net};
+                    use crate::shared::net::{canonical_ip, canonical_net};
                     let one = |item: &str| match self.kind {
                         Kind::Ip => canonical_ip(item),
                         Kind::Net => canonical_net(item),
@@ -3408,7 +3408,7 @@ mod config {
                     let names = self.kind == Kind::Hosts;
                     let items: Vec<String> = list_items(raw)
                         .map(|item| {
-                            crate::shared::dns::canonical_endpoint(item, names)
+                            crate::shared::net::canonical_endpoint(item, names)
                                 .map_err(|e| format!("{key}: {e}"))
                         })
                         .collect::<Result<_, _>>()?;
@@ -4306,7 +4306,7 @@ mod dhcp {
         use std::net::ToSocketAddrs as _;
         let mut addrs = Vec::new();
         for host in hosts {
-            if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::dns::parse_ip(host) {
+            if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::net::parse_ip(host) {
                 addrs.push(ip.to_string());
                 continue;
             }
@@ -4530,7 +4530,7 @@ mod dhcp {
             if domain.is_empty() {
                 continue;
             }
-            let zone = crate::shared::dns::canonical_zone(domain);
+            let zone = crate::dns::canonical_zone(domain);
             let net = row["subnet"].as_str().unwrap_or_default().to_string();
             out.entry(zone).or_default().push(net);
         }
@@ -4544,7 +4544,7 @@ mod dhcp {
         let host = s.text("DHCP_API_HOST")?;
         let url = format!(
             "http://{}/",
-            crate::shared::dns::host_port(&host, s.uint("KEA_CTRL_PORT")?)
+            crate::shared::net::host_port(&host, s.uint("KEA_CTRL_PORT")?)
         );
         let token = secret::get(s, "KEA_CTRL_TOKEN")?;
         Ok(kea::Api::new(
@@ -4701,7 +4701,7 @@ mod dhcp {
     // Why: a bad address fails with its field, before Kea.
     // From: Issue #1683 | PR #2020
     fn read_subnet(s: &Settings, input: &SubnetInput) -> Result<SubnetInput, Fault> {
-        use crate::shared::dns::{canonical_ip, canonical_net, net_holds};
+        use crate::shared::net::{canonical_ip, canonical_net, net_holds};
         let field = |name: &str, r: Result<String, String>| {
             r.map_err(|e| Fault::Plain(format!("{name}: {e}")))
         };
@@ -5091,7 +5091,7 @@ mod dhcp {
             } => {
                 let mac = canonical_mac(mac)?;
                 let ip = match add {
-                    true => crate::shared::dns::canonical_ip(ip)
+                    true => crate::shared::net::canonical_ip(ip)
                         .map_err(|e| Fault::Plain(format!("ip: {e}")))?,
                     false => ip.clone(),
                 };
@@ -5115,7 +5115,7 @@ mod dhcp {
                 .await
             }
             KeaEdit::LeaseRelease(ip) => {
-                let ip = crate::shared::dns::canonical_ip(ip)
+                let ip = crate::shared::net::canonical_ip(ip)
                     .map_err(|e| Fault::Plain(format!("ip: {e}")))?;
                 let api = kea_api_required(s)?;
                 Ok(api.release(&ip).await?)
@@ -5673,8 +5673,8 @@ mod dhcp {
         // Why: DHCP options carry the name without the dot.
         // From: Issue #1683 | PR #1980
         fn lan_domain(s: &Settings) -> Result<String, String> {
-            let zone = crate::shared::dns::lan_zone(s)?;
-            Ok(crate::shared::dns::bare_zone(&zone).to_string())
+            let zone = crate::dns::lan_zone(s)?;
+            Ok(crate::shared::net::bare_zone(&zone).to_string())
         }
 
         // What: the control socket entry of Kea DHCPv4.
@@ -5741,11 +5741,11 @@ mod dhcp {
         // Why: Kea D2 picks the zone by the FQDN suffix.
         // From: Issue #1683 | PR #2020
         pub fn subnet_ddns_suffix(s: &Settings, subnet: &mut Value) -> Result<(), String> {
-            let lans = crate::shared::dns::lan_domains(s)?;
+            let lans = crate::dns::lan_domains(s)?;
             let domain = crate::dhcp::option_data(subnet, crate::dhcp::DOMAIN_NAME.name);
             let zone = Some(domain)
                 .filter(|d| !d.is_empty())
-                .map(|d| crate::shared::dns::canonical_zone(&d));
+                .map(|d| crate::dns::canonical_zone(&d));
             let Some(obj) = subnet.as_object_mut() else {
                 return Err("subnet is no JSON object".into());
             };
@@ -5867,12 +5867,12 @@ mod dhcp {
             // What: last main domain, if no LAN domain now.
             // Why: kept subnets follow only dropped domain.
             // From: Issue #1683 | PR #2020
-            let lans = crate::shared::dns::lan_domains(s)?;
+            let lans = crate::dns::lan_domains(s)?;
             let before = existing
                 .and_then(|e| e.pointer("/Dhcp4/ddns-qualifying-suffix"))
                 .and_then(Value::as_str)
-                .filter(|d| !lans.contains(&crate::shared::dns::canonical_zone(d)))
-                .map(|d| crate::shared::dns::bare_zone(d).to_string());
+                .filter(|d| !lans.contains(&crate::dns::canonical_zone(d)))
+                .map(|d| crate::shared::net::bare_zone(d).to_string());
             let id = s.uint("DHCP_SUBNET_ID")?;
             let net = s.text("DHCP_SUBNET")?;
             let kept = Value::Array(existing.map_or(&[][..], subnets).to_vec());
@@ -5900,7 +5900,7 @@ mod dhcp {
                         .filter(|h| {
                             let ok = h["ip-address"]
                                 .as_str()
-                                .is_none_or(|ip| crate::shared::dns::net_holds(&net, ip));
+                                .is_none_or(|ip| crate::shared::net::net_holds(&net, ip));
                             if !ok {
                                 eprintln!("kea: reservation {h} is outside {net}; dropped");
                             }
@@ -5982,11 +5982,11 @@ mod dhcp {
             // What: one forward entry per LAN domain.
             // Why: D2 rejects name outside all listed zones
             // From: Issue #1683 | PR #2020
-            let forward: Vec<Value> = crate::shared::dns::lan_domains(s)?
+            let forward: Vec<Value> = crate::dns::lan_domains(s)?
                 .iter()
                 .map(|z| entry(z))
                 .collect();
-            let reverse: Vec<Value> = crate::shared::dns::private_reverse_zones(s)?
+            let reverse: Vec<Value> = crate::dns::private_reverse_zones(s)?
                 .iter()
                 .map(|z| entry(z))
                 .collect();
@@ -6116,7 +6116,7 @@ mod dhcp {
                     .or_else(|| {
                         crate::dns::recursor_conf::own_ips(s)
                             .into_iter()
-                            .find(|ip| !crate::shared::dns::is_loopback(ip))
+                            .find(|ip| !crate::shared::net::is_loopback(ip))
                     })
                     .ok_or("DHCP-Relay: DHCP_RELAY_LOCAL_ADDR is not set")?;
                 let upstream = s.text("UPSTREAM_DHCP_IP").map_err(|_| {
@@ -6158,7 +6158,6 @@ mod dhcp {
 mod dns {
     use crate::config::{self, Settings};
     use crate::shared::Fault;
-    use crate::shared::dns::Role;
     use crate::shared::task::or_stop;
     use crate::shared::tool;
     use crate::shared::{apply, fs, render, secret};
@@ -6667,7 +6666,7 @@ mod dns {
         // What: zones in pdns that nothing here manages.
         // Why: a left-over zone answers for no LAN domain.
         // From: Issue #1683 | PR #2020
-        let mut known = crate::shared::dns::managed_zones(s)?;
+        let mut known = crate::dns::managed_zones(s)?;
         known.extend(own_tops(s)?);
         let extra: Vec<&str> = ours
             .iter()
@@ -6735,7 +6734,7 @@ mod dns {
             .route(&s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?, get(rest_programs))
             .route(&s.text("UI_ROUTE_SERVICE_ACTION")?, post(rest_program));
         let listen =
-            crate::shared::dns::host_port(&s.text("ANY_BIND_IP")?, s.uint("DNS_REST_PORT")?);
+            crate::shared::net::host_port(&s.text("ANY_BIND_IP")?, s.uint("DNS_REST_PORT")?);
         let sock = tokio::net::TcpListener::bind(&listen)
             .await
             .map_err(|e| format!("{listen}: {e}"))?;
@@ -6771,7 +6770,7 @@ mod dns {
         let nets = s
             .list("PDNS_API_ALLOW_FROM")
             .map_err(crate::watchdog::gateway)?;
-        if !nets.iter().any(|n| crate::shared::dns::net_holds(n, &ip)) {
+        if !nets.iter().any(|n| crate::shared::net::net_holds(n, &ip)) {
             return Err((
                 StatusCode::FORBIDDEN,
                 Fault::from(format!("{ip} not allowed")),
@@ -6908,7 +6907,7 @@ mod dns {
     // Why: PTR rows live in in-addr.arpa or ip6.arpa.
     // From: Issue #1683 | PR #1980
     pub(crate) fn reverse_name(ip: &str) -> Result<String, String> {
-        let addr = crate::shared::dns::parse_ip(ip)?;
+        let addr = crate::shared::net::parse_ip(ip)?;
         Ok(match addr {
             IpAddr::V4(v4) => {
                 let mut o = v4.octets();
@@ -6930,8 +6929,8 @@ mod dns {
     // Why: the PowerDNS PATCH needs the zone.
     // From: Issue #1683 | PR #1980
     pub(crate) fn reverse_zone(s: &Settings, name: &str) -> Result<Option<String>, String> {
-        let zones = crate::shared::dns::private_reverse_zones(s)?;
-        Ok(crate::shared::dns::zone_of(name, &zones))
+        let zones = crate::dns::private_reverse_zones(s)?;
+        Ok(crate::dns::zone_of(name, &zones))
     }
 
     // What: reverse name of an address and its zone.
@@ -6955,7 +6954,7 @@ mod dns {
         let Some((rev, zone)) = reverse_place(s, ip)? else {
             return Ok(None);
         };
-        let served = crate::shared::dns::managed_zones(s)?.contains(&zone);
+        let served = crate::dns::managed_zones(s)?.contains(&zone);
         Ok(served.then_some((rev, zone)))
     }
 
@@ -6964,10 +6963,10 @@ mod dns {
     // From: Issue #1683 | PR #2020
     pub(crate) fn chosen_lan_zone(s: &Settings, raw: &str) -> Result<String, Fault> {
         if raw.trim().is_empty() {
-            return Ok(crate::shared::dns::lan_zone(s)?);
+            return Ok(crate::dns::lan_zone(s)?);
         }
-        let zone = crate::shared::dns::canonical_zone(raw.trim());
-        in_lan_domains(&crate::shared::dns::lan_domains(s)?, &zone, raw.trim())?;
+        let zone = crate::dns::canonical_zone(raw.trim());
+        in_lan_domains(&crate::dns::lan_domains(s)?, &zone, raw.trim())?;
         Ok(zone)
     }
 
@@ -6985,9 +6984,9 @@ mod dns {
     // Why: a former extra leaves the list; swap keeps both.
     // From: Issue #1683 | PR #2020
     pub(crate) fn main_domain_fields(s: &Settings, main: &str) -> Result<Fields, String> {
-        let lans = crate::shared::dns::lan_domains(s)?;
-        let want = crate::shared::dns::canonical_zone(main.trim());
-        let plain = |z: &String| crate::shared::dns::bare_zone(z).to_string();
+        let lans = crate::dns::lan_domains(s)?;
+        let want = crate::dns::canonical_zone(main.trim());
+        let plain = |z: &String| crate::shared::net::bare_zone(z).to_string();
         let old = lans.first().cloned().unwrap_or_default();
         let mut extra: Vec<String> = lans
             .iter()
@@ -7004,7 +7003,7 @@ mod dns {
         // What: the new set passes the LAN domain rule.
         // Why: one rule; else lan_domains fails everywhere.
         // From: Issue #1683 | PR #2020
-        crate::shared::dns::validate_lan_domains(&plain(&want), &extra)?;
+        crate::dns::validate_lan_domains(&plain(&want), &extra)?;
         Ok(Fields::from([
             ("DHCP_DOMAIN".to_string(), plain(&want)),
             (
@@ -7028,8 +7027,8 @@ mod dns {
     // Why: LAN zones plus the private reverse zones.
     // From: Issue #1683 | PR #1980
     pub(crate) fn snapshot_zones(s: &Settings) -> Result<Vec<String>, String> {
-        let mut zones = crate::shared::dns::lan_domains(s)?;
-        zones.extend(crate::shared::dns::private_reverse_zones(s)?);
+        let mut zones = crate::dns::lan_domains(s)?;
+        zones.extend(crate::dns::private_reverse_zones(s)?);
         Ok(zones)
     }
 
@@ -7046,7 +7045,7 @@ mod dns {
             "DNS_SNAPSHOT_KEEP",
             None,
         )?;
-        store.dir.push(crate::shared::dns::bare_zone(zone));
+        store.dir.push(crate::shared::net::bare_zone(zone));
         Ok(store)
     }
 
@@ -7144,8 +7143,8 @@ mod dns {
     // Why: page, REST and CLI read one listing.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn lan_view(s: &Settings) -> Result<Value, String> {
-        let lans = crate::shared::dns::lan_domains(s)?;
-        let lan = crate::shared::dns::lan_zone(s)?;
+        let lans = crate::dns::lan_domains(s)?;
+        let lan = crate::dns::lan_zone(s)?;
         let mut records: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         let (mut ptr, mut error) = (Vec::new(), None);
         match peer::own_api(s) {
@@ -7191,9 +7190,9 @@ mod dns {
                 let own = records.get(zone).cloned().unwrap_or_default();
                 let public = psl
                     .as_ref()
-                    .is_some_and(|p| p.is_tld(crate::shared::dns::ending(zone)));
+                    .is_some_and(|p| p.is_tld(crate::dns::ending(zone)));
                 json!({
-                    "name": crate::shared::dns::bare_zone(zone),
+                    "name": crate::shared::net::bare_zone(zone),
                     "main": i == 0,
                     "records": own,
                     "subnets": subnets.get(zone).cloned().unwrap_or_default(),
@@ -7209,7 +7208,7 @@ mod dns {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn ptr_rows(s: &Settings, api: &pdns::Api) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
-        for zone in crate::shared::dns::private_reverse_zones(s)? {
+        for zone in crate::dns::private_reverse_zones(s)? {
             let mut rows = Vec::new();
             for r in api.rrsets(&zone).await? {
                 if r["type"] != "PTR" {
@@ -7303,16 +7302,16 @@ mod dns {
         edit: LanDomainEdit,
         raw: &str,
     ) -> Result<(), Fault> {
-        let zone = crate::shared::dns::canonical_zone(raw.trim());
-        let name = crate::shared::dns::bare_zone(&zone).to_string();
-        let lans = crate::shared::dns::lan_domains(s)?;
+        let zone = crate::dns::canonical_zone(raw.trim());
+        let name = crate::shared::net::bare_zone(&zone).to_string();
+        let lans = crate::dns::lan_domains(s)?;
         let before = hosted_now(s)?;
         let change = match edit {
             LanDomainEdit::Add => {
                 let mut extra: Vec<String> = lans.iter().skip(1).cloned().collect();
                 extra.push(name.clone());
                 let main = lans.first().cloned().unwrap_or_default();
-                crate::shared::dns::validate_lan_domains(&main, &extra)?;
+                crate::dns::validate_lan_domains(&main, &extra)?;
                 list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
             }
             LanDomainEdit::Remove => {
@@ -7347,8 +7346,8 @@ mod dns {
         // What: only a whole-label suffix counts as inside.
         // Why: "xhome.lan" is not in zone "home.lan".
         // From: Issue #1683 | PR #2020
-        let bare = crate::shared::dns::bare_zone(zone);
-        let inside = crate::shared::dns::is_within(name, bare);
+        let bare = crate::shared::net::bare_zone(zone);
+        let inside = crate::dns::is_within(name, bare);
         if name.ends_with('.') || inside {
             name.to_string()
         } else {
@@ -7415,7 +7414,7 @@ mod dns {
                         "err_ptr_taken",
                         [
                             ("ip", ip.to_string()),
-                            ("name", crate::shared::dns::bare_zone(other).to_string()),
+                            ("name", crate::shared::net::bare_zone(other).to_string()),
                         ],
                     ));
                 }
@@ -7495,7 +7494,7 @@ mod dns {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn ptr(s: &Settings, add: bool, input: &PtrInput) -> Result<(), Fault> {
         let ip = input.ip.clone();
-        let name = if crate::shared::dns::is_reverse_name(&ip) {
+        let name = if crate::dns::is_reverse_name(&ip) {
             ip
         } else {
             reverse_name(&ip)?
@@ -7545,11 +7544,11 @@ mod dns {
             // What: the primary's own HTTPS IP, else empty.
             // Why: a secondary binds a second DNS IP to it.
             // From: Issue #1683 | PR #2020
-            "primary_https": crate::shared::dns::https_ip(s)?.unwrap_or_default(),
+            "primary_https": crate::dns::https_ip(s)?.unwrap_or_default(),
             // What: the zones the primary serves.
             // Why: the secondary pulls each one by AXFR.
             // From: Issue #1683 | PR #2020
-            "zones": crate::shared::dns::managed_zones(s)?,
+            "zones": crate::dns::managed_zones(s)?,
             "pdns_api_key": secret::get(s, "PDNS_API_KEY")?,
             "tsig_name": s.text("DDNS_TSIG_NAME")?,
             "tsig_secret": crate::dns::tsig_secret(s)?,
@@ -7707,7 +7706,7 @@ mod dns {
         api: &pdns::Api,
         address: &str,
     ) -> Result<(), String> {
-        let masters = vec![crate::shared::dns::host_port(
+        let masters = vec![crate::shared::net::host_port(
             &s.text("IP_HTTP")?,
             s.uint("PDNS_AUTH_PORT")?,
         )];
@@ -7765,7 +7764,7 @@ mod dns {
         address: &str,
         heal: bool,
     ) -> Result<(Result<(), String>, Vec<pdns::Zone>), String> {
-        let aa = answers_aa(s, address, &crate::shared::dns::lan_zone(s)?).await;
+        let aa = answers_aa(s, address, &crate::dns::lan_zone(s)?).await;
         let api = peer::api_at(s, address)?;
         if !heal {
             return Ok((aa, api.zones().await?));
@@ -7899,7 +7898,7 @@ mod dns {
     // From: Issue #1683 | PR #2020
     pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
         let target =
-            crate::shared::dns::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+            crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
         let name = s.text("SETUP_DNS_PROBE_NAME")?;
         query(s, &name, "A", &target).await.map(drop)
     }
@@ -7913,13 +7912,12 @@ mod dns {
         rtype: &str,
         target: &str,
     ) -> Result<Value, String> {
-        let qtype = crate::shared::dns::qtype(rtype)?;
+        let qtype = crate::dns::wire::qtype(rtype)?;
         let (addr, rd, wait) = target_addr(s, target)?;
         let (n, ty) = (name.to_string(), qtype);
-        let r =
-            tokio::task::spawn_blocking(move || crate::shared::dns::ask(addr, &n, ty, rd, wait))
-                .await
-                .map_err(|e| e.to_string())??;
+        let r = tokio::task::spawn_blocking(move || crate::dns::wire::ask(addr, &n, ty, rd, wait))
+            .await
+            .map_err(|e| e.to_string())??;
         Ok(json!({"server": addr.to_string(), "name": name, "type": rtype, "rd": rd, "reply": r}))
     }
 
@@ -7928,7 +7926,7 @@ mod dns {
     // From: Issue #1683 | PR #2020
     pub(crate) async fn soa_probe(s: &Settings, zone: &str, target: &str) -> Result<Value, String> {
         let (addr, _, wait) = target_addr(s, target)?;
-        let soa = crate::shared::dns::soa_at(addr, zone, wait).await?;
+        let soa = crate::dns::wire::soa_at(addr, zone, wait).await?;
         Ok(json!({"server": addr.to_string(), "zone": zone, "soa": soa,
             "serves_zone": soa.serves_zone()}))
     }
@@ -7944,7 +7942,7 @@ mod dns {
         let (host, port, rd) = match target {
             "http" => (s.text("IP_HTTP")?, port, true),
             "https" => {
-                let ip = crate::shared::dns::https_ip(s)?;
+                let ip = crate::dns::https_ip(s)?;
                 (ip.ok_or("HTTPS has no IP of its own")?, port, true)
             }
             "auth" => (
@@ -7953,11 +7951,11 @@ mod dns {
                 false,
             ),
             other => {
-                let (ip, p) = crate::shared::dns::parse_endpoint(other, false)?;
+                let (ip, p) = crate::shared::net::parse_endpoint(other, false)?;
                 (ip, p.unwrap_or(port), true)
             }
         };
-        let addr = SocketAddr::new(crate::shared::dns::parse_ip(&host)?, port);
+        let addr = SocketAddr::new(crate::shared::net::parse_ip(&host)?, port);
         let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
         Ok((addr, rd, wait))
     }
@@ -8056,7 +8054,7 @@ mod dns {
             api.set_metadata(&id, "TSIG-ALLOW-DNSUPDATE", &signed)
                 .await?;
         }
-        for lan in crate::shared::dns::lan_domains(s)? {
+        for lan in crate::dns::lan_domains(s)? {
             merge_legacy_zone(s, &api, &have, &lan).await?;
         }
         ensure_own_endings(s, &api, &tops).await?;
@@ -8068,7 +8066,7 @@ mod dns {
     // From: Issue #1683 | PR #2019
     pub(crate) fn own_tops(s: &Settings) -> Result<Vec<String>, String> {
         match render::psl(s) {
-            Ok(psl) => crate::shared::dns::top_zones(s, &psl),
+            Ok(psl) => crate::dns::top_zones(s, &psl),
             Err(e) => {
                 eprintln!("ui: no own top zones: {e}");
                 Ok(Vec::new())
@@ -8087,7 +8085,7 @@ mod dns {
     // Why: one list creates zones, NS and SOA names.
     // From: Issue #1683 | PR #2019
     pub(crate) fn hosted_zones(s: &Settings, tops: &[String]) -> Result<Vec<String>, String> {
-        let mut zones = crate::shared::dns::managed_zones(s)?;
+        let mut zones = crate::dns::managed_zones(s)?;
         for top in tops {
             config::add_once(&mut zones, top);
         }
@@ -8111,8 +8109,7 @@ mod dns {
         s: &Settings,
         tops: &[String],
     ) -> Result<Vec<(String, Option<String>)>, String> {
-        use crate::shared::dns::{is_within, parent_zone};
-        let mut signed: Vec<String> = crate::shared::dns::lan_domains(s)?
+        let mut signed: Vec<String> = crate::dns::lan_domains(s)?
             .into_iter()
             .filter(|z| tops.iter().any(|t| is_within(z, t)))
             .collect();
@@ -8182,12 +8179,12 @@ mod dns {
         have: &[String],
         lan: &str,
     ) -> Result<(), String> {
-        let legacy = crate::shared::dns::legacy_local_zone(lan);
+        let legacy = crate::dns::legacy_local_zone(lan);
         let id = pdns::zone_id(&legacy);
         // What: a LAN domain named local.<x> is kept.
         // Why: then it is a configured zone, not legacy.
         // From: Issue #1683 | PR #2020
-        if !have.contains(&id) || crate::shared::dns::lan_domains(s)?.contains(&legacy) {
+        if !have.contains(&id) || crate::dns::lan_domains(s)?.contains(&legacy) {
             return Ok(());
         }
         let moved = own_rrsets(&api.rrsets(&legacy).await?);
@@ -8233,7 +8230,7 @@ mod dns {
     ) -> Result<(), String> {
         let names = soa_names(s)?;
         let mname = names.0.clone();
-        let lan = crate::shared::dns::lan_zone(s)?;
+        let lan = crate::dns::lan_zone(s)?;
         let ttl = s.num::<u32>("DNS_RECORD_TTL")?;
         let ns = ns_names(s, &mname)?;
         for zone in hosted {
@@ -8245,14 +8242,14 @@ mod dns {
         // From: Issue #1683 | PR #2017
         for (name, address) in crate::dns::peer::secondaries(s)? {
             let host = peer_host(s, &name)?;
-            let kind = crate::shared::dns::address_kind(&address);
+            let kind = crate::dns::address_kind(&address);
             ensure_rrset(api, &lan, &host, kind, ttl, std::slice::from_ref(&address)).await?;
             ensure_ptr(s, api, &address, &host, ttl).await?;
         }
         // What: A and PTR only when ns1 is in the LAN zone.
         // Why: a foreign name has no home in managed zone.
         // From: Issue #1683 | PR #2017
-        if crate::shared::dns::is_below(&mname, &lan) {
+        if crate::dns::is_below(&mname, &lan) {
             let ip = s.text("IP_HTTP")?;
             ensure_rrset(api, &lan, &mname, "A", ttl, std::slice::from_ref(&ip)).await?;
             ensure_ptr(s, api, &ip, &mname, ttl).await?;
@@ -8260,9 +8257,9 @@ mod dns {
         // What: ns2 for the HTTPS IP: A and PTR, never NS.
         // Why: HTTPS is optional; another resolver answers.
         // From: Issue #1683 | PR #2017
-        let https = crate::shared::dns::https_ip(s)?.unwrap_or_default();
-        let ns2 = crate::shared::dns::canonical_zone(&s.text("DNS_NS_HTTPS_NAME")?);
-        if !https.is_empty() && crate::shared::dns::is_below(&ns2, &lan) {
+        let https = crate::dns::https_ip(s)?.unwrap_or_default();
+        let ns2 = crate::dns::canonical_zone(&s.text("DNS_NS_HTTPS_NAME")?);
+        if !https.is_empty() && crate::dns::is_below(&ns2, &lan) {
             ensure_rrset(api, &lan, &ns2, "A", ttl, std::slice::from_ref(&https)).await?;
             ensure_ptr(s, api, &https, &ns2, ttl).await?;
         }
@@ -8290,7 +8287,7 @@ mod dns {
     // Why: A, PTR and NS records use the same name.
     // From: Issue #1683 | PR #2017
     pub(crate) fn peer_host(s: &Settings, name: &str) -> Result<String, String> {
-        Ok(format!("{name}.{}", crate::shared::dns::lan_zone(s)?))
+        Ok(format!("{name}.{}", crate::dns::lan_zone(s)?))
     }
 
     // What: drop address and PTR records of a secondary.
@@ -8303,8 +8300,8 @@ mod dns {
     ) -> Result<(), String> {
         let api = peer::own_api(s)?;
         let host = peer_host(s, name)?;
-        let kind = crate::shared::dns::address_kind(address);
-        api.set_rrset(&crate::shared::dns::lan_zone(s)?, &host, kind, 0, &[])
+        let kind = crate::dns::address_kind(address);
+        api.set_rrset(&crate::dns::lan_zone(s)?, &host, kind, 0, &[])
             .await?;
         let Some((rev, zone)) = served_reverse_place(s, address)? else {
             return Ok(());
@@ -8362,9 +8359,7 @@ mod dns {
     // From: Issue #1683 | PR #2019
     pub(crate) fn soa_names(s: &Settings) -> Result<(String, String), String> {
         let soa = s.text("PDNS_DEFAULT_SOA")?;
-        let mut names = soa
-            .split_whitespace()
-            .map(crate::shared::dns::canonical_zone);
+        let mut names = soa.split_whitespace().map(crate::dns::canonical_zone);
         let (Some(mname), Some(rname)) = (names.next(), names.next()) else {
             return Err(format!("PDNS_DEFAULT_SOA {soa:?} names no mname and rname"));
         };
@@ -8544,7 +8539,7 @@ mod dns {
         // Why: the API wants canonical names.
         // From: Issue #1683 | PR #1980
         pub fn zone_id(zone: &str) -> String {
-            format!("{}.", crate::shared::dns::bare_zone(zone))
+            format!("{}.", crate::shared::net::bare_zone(zone))
         }
 
         // What: the rrset of a name and type in a list.
@@ -8973,7 +8968,7 @@ mod dns {
         // Why: recursor and dnsdist send to the same place.
         // From: Issue #1683 | PR #2017
         pub fn auth_endpoint(s: &Settings) -> Result<String, String> {
-            Ok(crate::shared::dns::host_port(
+            Ok(crate::shared::net::host_port(
                 &s.text("PDNS_AUTH_ADDRESS")?,
                 s.uint("PDNS_AUTH_PORT")?,
             ))
@@ -8983,8 +8978,7 @@ mod dns {
         // Why: API on; AXFR by TSIG, not by IP list.
         // From: Issue #1683 | PR #1980
         pub fn auth(s: &Settings, api_key: &str) -> Result<String, String> {
-            let primary =
-                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Primary;
+            let primary = crate::dns::Role::from_settings(s)? == crate::dns::Role::Primary;
             let yes = |on: bool| if on { "yes" } else { "no" }.to_string();
             let joined = |key: &str| s.list(key).map(|l| l.join(","));
             let rows = [
@@ -9007,7 +9001,7 @@ mod dns {
                         let port = s.uint("PDNS_AUTH_PORT")?;
                         let to: Vec<String> = crate::dns::peer::secondary_ips(s)?
                             .iter()
-                            .map(|ip| crate::shared::dns::host_port(ip, port))
+                            .map(|ip| crate::shared::net::host_port(ip, port))
                             .collect();
                         to.join(",")
                     } else {
@@ -9018,7 +9012,7 @@ mod dns {
                         let to: Vec<String> = s
                             .list("RECURSOR_LISTEN")?
                             .iter()
-                            .map(|ip| crate::shared::dns::host_port(ip, port))
+                            .map(|ip| crate::shared::net::host_port(ip, port))
                             .collect();
                         to.join(",")
                     },
@@ -9096,7 +9090,7 @@ mod dns {
         // From: Issue #1683 | PR #2017
         pub fn source(raw: &str, loopback: &str) -> Result<String, String> {
             let no_v4 = || format!("DNSDIST_SOURCE_ADDRESS={raw} is no IPv4 address");
-            let ip = match crate::shared::dns::parse_ip(raw) {
+            let ip = match crate::shared::net::parse_ip(raw) {
                 Ok(std::net::IpAddr::V4(ip)) => ip,
                 _ => return Err(no_v4()),
             };
@@ -9150,10 +9144,10 @@ mod dns {
                     // What: the listener port is its own.
                     // Why: "addr:port" doubles the port.
                     // From: Issue #1683 | PR #2020
-                    if crate::shared::dns::split_host_port(addr)?.1.is_some() {
+                    if crate::shared::net::split_host_port(addr)?.1.is_some() {
                         return Err(format!("DNSDIST_LISTEN: {addr} has a port"));
                     }
-                    let local = crate::shared::dns::host_port(addr, l.port);
+                    let local = crate::shared::net::host_port(addr, l.port);
                     out += &format!("{call}(\"{local}\")\n");
                     call = "addLocal";
                 }
@@ -9202,16 +9196,16 @@ mod dns {
             // What: peers pass the ACL besides the clients.
             // Why: NOTIFY and AXFR reach port 53 too.
             // From: Issue #1683 | PR #2017
-            let peers = match crate::shared::dns::Role::from_settings(s)? {
-                crate::shared::dns::Role::Primary => crate::dns::peer::secondary_ips(s)?,
-                crate::shared::dns::Role::Secondary => vec![crate::dns::peer::primary_ip(s)?],
+            let peers = match crate::dns::Role::from_settings(s)? {
+                crate::dns::Role::Primary => crate::dns::peer::secondary_ips(s)?,
+                crate::dns::Role::Secondary => vec![crate::dns::peer::primary_ip(s)?],
             };
             let mut acl: Vec<String> = Vec::new();
             for net in s.list("DNS_QUERY_ALLOW_FROM")?.into_iter().chain(peers) {
                 crate::config::add_once(&mut acl, &net);
             }
             let auth = crate::dns::pdns_conf::auth_endpoint(s)?;
-            let backend = crate::shared::dns::host_port(&lo, s.uint("RECURSOR_PORT")?);
+            let backend = crate::shared::net::host_port(&lo, s.uint("RECURSOR_PORT")?);
             // What: both ports always; compose binds HTTPS.
             // Why: HTTPS off: compose binds it to loopback.
             // From: Issue #1683 | PR #2020
@@ -9292,7 +9286,7 @@ mod dns {
         // From: Issue #1683 | PR #2020
         pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
             let http = s.text("IP_HTTP")?;
-            let https = crate::shared::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
+            let https = crate::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
             Ok(vec![(Which::Http, http), (Which::Https, https)])
         }
 
@@ -9318,10 +9312,10 @@ mod dns {
             answer: &str,
             serial: u32,
         ) -> Result<String, String> {
-            if !crate::shared::dns::is_ip(answer) {
+            if !crate::shared::net::is_ip(answer) {
                 return Err(format!("RPZ answer {answer:?} is no IP address"));
             }
-            let kind = crate::shared::dns::address_kind(answer);
+            let kind = crate::dns::address_kind(answer);
             let mname = s.text("RPZ_SOA_MNAME")?;
             let mut out = format!(
                 "$TTL {}\n@ SOA {mname} {} {serial} {} {} {} {}\n@ NS {mname}\n",
@@ -9336,8 +9330,8 @@ mod dns {
             // Why: apex of a subdomain row must not match.
             // From: Issue #1072 | PR #2020
             for (d, subtree) in domains {
-                let d = crate::shared::dns::bare_zone(d);
-                if !crate::shared::dns::is_dns_name(d, false, true) {
+                let d = crate::shared::net::bare_zone(d);
+                if !crate::shared::net::is_dns_name(d, false, true) {
                     return Err(format!("cache domain {d:?} is no DNS name"));
                 }
                 let owner = if *subtree {
@@ -9358,9 +9352,9 @@ mod dns {
             // What: no DNSSEC check for an unchained zone.
             // Why: the root denies it; no chain, no proof.
             // From: Issue #1683 | PR #1980
-            for z in crate::shared::dns::managed_zones(s)? {
+            for z in crate::dns::managed_zones(s)? {
                 if !chain.secured.contains(&z) {
-                    out.push(crate::shared::dns::bare_zone(&z).to_string());
+                    out.push(crate::shared::net::bare_zone(&z).to_string());
                 }
             }
             // What: a top zone without DS stays an NTA.
@@ -9368,7 +9362,7 @@ mod dns {
             // From: Issue #1683 | PR #2019
             for (zone, ds) in &chain.anchors {
                 if ds.is_empty() {
-                    out.push(crate::shared::dns::bare_zone(zone).to_string());
+                    out.push(crate::shared::net::bare_zone(zone).to_string());
                 }
             }
             // What: no DNSSEC check for private domains.
@@ -9402,7 +9396,7 @@ mod dns {
             // Why: .lan and .local then validate.
             // From: Issue #1683 | PR #2019
             for (zone, ds) in &chain.anchors {
-                let name = crate::shared::dns::bare_zone(zone);
+                let name = crate::shared::net::bare_zone(zone);
                 crate::config::checked(crate::config::Syntax::Quoted, name)?;
                 for row in ds {
                     crate::config::checked(crate::config::Syntax::Quoted, row)?;
@@ -9440,11 +9434,11 @@ mod dns {
         fn zone_names(s: &Settings, key: &str) -> Result<Vec<String>, String> {
             let mut out = Vec::new();
             for raw in s.list(key)? {
-                let z = crate::shared::dns::bare_zone(&raw).to_ascii_lowercase();
+                let z = crate::shared::net::bare_zone(&raw).to_ascii_lowercase();
                 // What: name with "_" allowed; empty is "."
                 // Why: a..b, -bad- are no names to forward
                 // From: Issue #1918 | PR #2020
-                if !z.is_empty() && !crate::shared::dns::is_dns_name(&z, true, false) {
+                if !z.is_empty() && !crate::shared::net::is_dns_name(&z, true, false) {
                     return Err(format!("{key}: bad domain {raw}"));
                 }
                 out.push(if z.is_empty() { ".".to_string() } else { z });
@@ -9464,9 +9458,9 @@ mod dns {
             // What: local zone or its subzone never leaves.
             // Why: local names sent out return NXDOMAIN.
             // From: Issue #1683 | PR #1980
-            for m in crate::shared::dns::managed_zones(s)? {
-                let m = crate::shared::dns::bare_zone(&m).to_ascii_lowercase();
-                if let Some(z) = out.iter().find(|z| crate::shared::dns::is_within(z, &m)) {
+            for m in crate::dns::managed_zones(s)? {
+                let m = crate::shared::net::bare_zone(&m).to_ascii_lowercase();
+                if let Some(z) = out.iter().find(|z| crate::dns::is_within(z, &m)) {
                     return Err(format!(
                         "{key}: {z} is the local zone {m}; it is answered here"
                     ));
@@ -9513,8 +9507,8 @@ mod dns {
         // From: Issue #1683 | PR #1985
         fn upstream_entry(key: &str, raw: &str, own: &[String]) -> Result<(), String> {
             let bad = || format!("{key}: {raw} is no IP address");
-            let (host, _) = crate::shared::dns::parse_endpoint(raw, false).map_err(|_| bad())?;
-            let ip = crate::shared::dns::parse_ip(&host).map_err(|_| bad())?;
+            let (host, _) = crate::shared::net::parse_endpoint(raw, false).map_err(|_| bad())?;
+            let ip = crate::shared::net::parse_ip(&host).map_err(|_| bad())?;
             if ip.is_loopback() || ip.is_unspecified() || own.contains(&host) {
                 return Err(format!(
                     "{key}: {raw} is this LanCache-NG itself; that would loop"
@@ -9602,7 +9596,7 @@ end
             };
             let auth = q(crate::dns::pdns_conf::auth_endpoint(s)?)?;
             let (api_key, lua_file) = (q(api_key.to_string())?, q(lua_file.to_string())?);
-            let mut zones = crate::shared::dns::managed_zones(s)?;
+            let mut zones = crate::dns::managed_zones(s)?;
             // What: the top zones go to pdns too.
             // Why: else the root copy denies them.
             // From: Issue #1683 | PR #2019
@@ -9614,7 +9608,7 @@ end
                 .map(|z| {
                     format!(
                         "    - zone: \"{}\"\n      forwarders: [\"{auth}\"]\n",
-                        crate::shared::dns::bare_zone(z)
+                        crate::shared::net::bare_zone(z)
                     )
                 })
                 .collect();
@@ -9660,10 +9654,10 @@ end
             // What: NOTIFY from the own pdns wipes a zone.
             // Why: secondary has no ui to flush after AXFR
             // From: Issue #1683 | PR #2017
-            if crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary {
+            if crate::dns::Role::from_settings(s)? == crate::dns::Role::Secondary {
                 let names: Vec<String> = zones
                     .iter()
-                    .map(|z| crate::shared::dns::bare_zone(z).to_string())
+                    .map(|z| crate::shared::net::bare_zone(z).to_string())
                     .collect();
                 y += &format!("  allow_notify_for:\n{}", yaml_list(&names, "    ")?);
                 let from = [s.text("LOOPBACK_BIND_IP")?];
@@ -9753,7 +9747,7 @@ end
             if !peer_label(name) {
                 return Err(format!("{row:?}: {name:?} is no single DNS label"));
             }
-            let ip = crate::shared::dns::canonical_ip(addr).map_err(|e| format!("{row:?}: {e}"))?;
+            let ip = crate::shared::net::canonical_ip(addr).map_err(|e| format!("{row:?}: {e}"))?;
             Ok((name.to_string(), ip))
         }
 
@@ -9761,7 +9755,7 @@ end
         // Why: it becomes a label and a file name.
         // From: Issue #1683 | PR #2020
         pub fn peer_label(name: &str) -> bool {
-            !name.contains('.') && crate::shared::dns::is_dns_name(name, false, false)
+            !name.contains('.') && crate::shared::net::is_dns_name(name, false, false)
         }
 
         // What: the SOT text of a list of secondaries.
@@ -9842,7 +9836,7 @@ end
             ours: &[crate::dns::pdns::Zone],
             theirs: &[crate::dns::pdns::Zone],
         ) -> Result<Vec<PeerZone>, String> {
-            Ok(crate::shared::dns::managed_zones(s)?
+            Ok(crate::dns::managed_zones(s)?
                 .into_iter()
                 .map(|zone| PeerZone {
                     primary: serial_of(ours, &zone),
@@ -9866,7 +9860,7 @@ end
             let Some(r) = z.secondary else {
                 return ZoneState::Missing;
             };
-            match crate::shared::dns::serial_cmp(r, p) {
+            match crate::dns::serial_cmp(r, p) {
                 Some(Ordering::Equal) => ZoneState::InSync,
                 Some(Ordering::Less) => ZoneState::Behind,
                 Some(Ordering::Greater) => ZoneState::Ahead,
@@ -9902,8 +9896,7 @@ end
         // From: Issue #1683 | PR #1858
         pub async fn ensure_tsig(s: &Settings, key: &str) -> Result<(), String> {
             let api = own_api(s)?;
-            let secondary =
-                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary;
+            let secondary = crate::dns::Role::from_settings(s)? == crate::dns::Role::Secondary;
             let key = vec![key.to_string()];
             for z in api.zones().await? {
                 if secondary {
@@ -9921,7 +9914,7 @@ end
         pub async fn ensure_secondary_zones(s: &Settings, key: &str) -> Result<(), String> {
             let zones = s.list("DNS_SECONDARY_ZONES")?;
             let port = primary_xfr_port(s, zones.first()).await?;
-            let masters = vec![crate::shared::dns::host_port(
+            let masters = vec![crate::shared::net::host_port(
                 &crate::dns::peer::primary_ip(s)?,
                 port,
             )];
@@ -9999,12 +9992,12 @@ end
             s: &Settings,
             address: &str,
             zone: &str,
-        ) -> Result<crate::shared::dns::Soa, String> {
-            let ip = crate::shared::dns::parse_ip(address)?;
+        ) -> Result<crate::dns::wire::Soa, String> {
+            let ip = crate::shared::net::parse_ip(address)?;
             let port = s.num::<u16>("DNS_PORT")?;
             let addr = std::net::SocketAddr::new(ip, port);
             let wait = std::time::Duration::from_secs(s.uint("SECONDARY_PROBE_TIMEOUT")?);
-            crate::shared::dns::soa_at(addr, zone, wait).await
+            crate::dns::wire::soa_at(addr, zone, wait).await
         }
 
         // What: the zone list of one secondary by address.
@@ -10183,7 +10176,7 @@ end
             method: reqwest::Method,
             route: &str,
         ) -> Result<serde_json::Value, String> {
-            let host = crate::shared::dns::host_port(address, s.uint("DNS_REST_PORT")?);
+            let host = crate::shared::net::host_port(address, s.uint("DNS_REST_PORT")?);
             // What: a command call also waits for its run.
             // Why: the peer may run it for DOCKER_TIMEOUT.
             // From: Issue #1683 | PR #2020
@@ -10215,7 +10208,7 @@ end
         // Why: zone list, AXFR request and sync use it.
         // From: Issue #1683 | PR #2019
         pub fn api_at(s: &Settings, address: &str) -> Result<crate::dns::pdns::Api, String> {
-            let host = crate::shared::dns::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
+            let host = crate::shared::net::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
             let url = format!("http://{host}{}", s.text("PDNS_API_PATH")?);
             pdns_api(s, &url)
         }
@@ -10250,6 +10243,578 @@ end
         }
         secret::load_or_create(&file, new_tsig, fs::Owner::default())
             .map_err(|e| format!("DDNS_TSIG_KEY: {e}"))
+    }
+
+    // What: lowercase zone name with one final dot.
+    // Why: zone names compare equal in one form.
+    // From: Issue #1683 | PR #1980
+    pub fn canonical_zone(zone: &str) -> String {
+        crate::dns::pdns::zone_id(&zone.to_ascii_lowercase())
+    }
+
+    // What: private reverse zones from the SOT.
+    // Why: RFC 1918 and ULA ranges; no list in code.
+    // From: Issue #1683 | PR #1980
+    pub fn private_reverse_zones(s: &Settings) -> Result<Vec<String>, String> {
+        let zones = s.list("DNS_PRIVATE_REVERSE_ZONES")?;
+        Ok(zones.iter().map(|z| canonical_zone(z)).collect())
+    }
+
+    // What: the two replication roles of SOT choice.
+    // Why: one owner of role words; callers compare.
+    // From: Issue #1683 | PR #2017
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum Role {
+        Primary,
+        Secondary,
+    }
+
+    // What: methods of the replication Role.
+    // Why: one reader of the role setting.
+    // From: Issue #1683 | PR #2020
+    impl Role {
+        // What: role from DNS_REPLICATION_ROLE.
+        // Why: an unknown word is an error.
+        // From: Issue #1683 | PR #2017
+        pub fn from_settings(s: &Settings) -> Result<Self, String> {
+            match s.text("DNS_REPLICATION_ROLE")?.as_str() {
+                "primary" => Ok(Self::Primary),
+                "secondary" => Ok(Self::Secondary),
+                other => Err(format!("DNS_REPLICATION_ROLE={other} is unknown")),
+            }
+        }
+    }
+
+    // What: HTTPS IP when HTTPS has its own LAN IP.
+    // Why: RPZ answer, ns2 and DNS page share a rule.
+    // From: Issue #1683 | PR #1980
+    pub fn https_ip(s: &Settings) -> Result<Option<String>, String> {
+        let https = s.text_or_empty("IP_HTTPS");
+        let own = !https.is_empty()
+            && https != s.text("IP_HTTP")?
+            && !crate::shared::net::is_loopback(&https);
+        // What: no HTTPS part while HTTPS is off.
+        // Why: IP_HTTPS must not wake HTTPS when off.
+        // From: Issue #1683 | PR #1980
+        Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
+    }
+
+    // What: true for a name below a zone, not the zone.
+    // Why: only such a name gets records in that zone.
+    // From: Issue #1683 | PR #2017
+    pub fn is_below(name: &str, zone: &str) -> bool {
+        name.ends_with(&format!(".{zone}"))
+    }
+
+    // What: true for zone itself or a name below it.
+    // Why: one rule for "this name lies in that zone".
+    // From: Issue #1683 | PR #2019
+    pub fn is_within(name: &str, zone: &str) -> bool {
+        name == zone || is_below(name, zone)
+    }
+
+    // What: longest zone of a list that holds a name.
+    // Why: a record or DS goes into exactly that zone.
+    // From: Issue #1683 | PR #2019
+    pub fn zone_of(name: &str, zones: &[String]) -> Option<String> {
+        zones
+            .iter()
+            .filter(|z| is_within(name, z))
+            .max_by_key(|z| z.len())
+            .cloned()
+    }
+
+    // What: true for a name in the reverse DNS tree.
+    // Why: the reverse DNS tree is under arpa.
+    // From: Issue #1683 | PR #2017
+    pub fn is_reverse_name(name: &str) -> bool {
+        is_below(name, "arpa.")
+    }
+
+    // What: A for an IPv4 address, AAAA for IPv6.
+    // Why: one owner of the record type of an address.
+    // From: Issue #1683 | PR #2017
+    pub fn address_kind(address: &str) -> &'static str {
+        if crate::shared::net::is_ipv6_text(address) {
+            "AAAA"
+        } else {
+            "A"
+        }
+    }
+
+    // What: the last label of a name, without dots.
+    // Why: endings decide top zones and refused names.
+    // From: Issue #1683 | PR #2019
+    pub fn ending(name: &str) -> &str {
+        let bare = crate::shared::net::bare_zone(name);
+        bare.rsplit('.').next().unwrap_or(bare)
+    }
+
+    // What: checked LAN domains, main domain first.
+    // Why: one rule for zones, DDNS, records and ui.
+    // From: Issue #1683 | PR #2020
+    pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
+        let mut out: Vec<String> = Vec::new();
+        for raw in std::iter::once(main).chain(extra.iter().map(String::as_str)) {
+            let zone = canonical_zone(raw);
+            let name = crate::shared::net::bare_zone(&zone);
+            // What: one label like "lan" is allowed.
+            // Why: setup.sh offers it; NTA covers it.
+            // From: Issue #1683 | PR #2020
+            if !crate::shared::net::is_dns_name(name, false, false) {
+                return Err(format!("LAN domain {raw:?} is no domain name"));
+            }
+            // What: reverse, RFC 6761 endings refused
+            // Why: localhost, invalid stay local
+            // From: Issue #1683 | PR #2019
+            match ending(name) {
+                "arpa" => return Err(format!("LAN domain {raw:?} is a reverse zone")),
+                e @ ("localhost" | "invalid") => {
+                    return Err(format!("LAN domain {raw:?} ends in the special name {e}"));
+                }
+                _ => {}
+            }
+            if out.contains(&zone) {
+                return Err(format!("LAN domain {name} is listed twice"));
+            }
+            out.push(zone);
+        }
+        Ok(out)
+    }
+
+    // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
+    // Why: DHCP and the NS names use the main domain.
+    // From: Issue #1683 | PR #2020
+    pub fn lan_domains(s: &Settings) -> Result<Vec<String>, String> {
+        let main = lan_zone(s)?;
+        let main = crate::shared::net::bare_zone(&main);
+        validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
+    }
+
+    // What: LAN zone, DHCP_DOMAIN in canonical form.
+    // Why: PowerDNS compares names with a trailing dot.
+    // From: Issue #1683 | PR #2017
+    pub fn lan_zone(s: &Settings) -> Result<String, String> {
+        Ok(canonical_zone(&s.text("DHCP_DOMAIN")?))
+    }
+
+    // What: zones the stack serves itself.
+    // Why: one zone per LAN domain, optional reverse.
+    // From: Issue #1683 | PR #1980
+    pub fn managed_zones(s: &Settings) -> Result<Vec<String>, String> {
+        // What: a secondary serves the primary's zones.
+        // Why: its DHCP_DOMAIN is only the SOT default.
+        // From: Issue #1683 | PR #2017
+        if Role::from_settings(s)? == Role::Secondary {
+            return Ok(s
+                .list("DNS_SECONDARY_ZONES")?
+                .iter()
+                .map(|z| canonical_zone(z))
+                .collect());
+        }
+        let mut zones = lan_domains(s)?;
+        if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
+            zones.extend(private_reverse_zones(s)?);
+        }
+        Ok(zones)
+    }
+
+    // What: top zones of endings the Internet lacks.
+    // Why: a signed .lan needs its own top zone.
+    // From: Issue #1683 | PR #2019
+    pub fn top_zones(
+        s: &Settings,
+        psl: &crate::shared::nginx_conf::Psl,
+    ) -> Result<Vec<String>, String> {
+        let mut out: Vec<String> = Vec::new();
+        for zone in lan_domains(s)? {
+            let last = ending(&zone);
+            if !psl.is_tld(last) {
+                crate::config::add_once(&mut out, &canonical_zone(last));
+            }
+        }
+        Ok(out)
+    }
+
+    // What: the listed zone that holds a zone's parent.
+    // Why: the DS of a zone belongs in that parent.
+    // From: Issue #1683 | PR #2019
+    pub fn parent_zone(zone: &str, zones: &[String]) -> Option<String> {
+        let (_, up) = zone.split_once('.')?;
+        zone_of(up, zones)
+    }
+
+    // What: the old extra zone local.<domain>.
+    // Why: an old install holds it; its records merge.
+    // From: Issue #1683 | PR #2020
+    pub fn legacy_local_zone(lan: &str) -> String {
+        canonical_zone(&format!("local.{}", crate::shared::net::bare_zone(lan)))
+    }
+
+    // What: compare serials by RFC 1982.
+    // Why: serials wrap; half space apart is unknown.
+    // From: Issue #1683 | PR #1980
+    pub fn serial_cmp(a: u32, b: u32) -> Option<std::cmp::Ordering> {
+        match b.wrapping_sub(a) {
+            0 => Some(std::cmp::Ordering::Equal),
+            0x8000_0000 => None,
+            d if d < 0x8000_0000 => Some(std::cmp::Ordering::Less),
+            _ => Some(std::cmp::Ordering::Greater),
+        }
+    }
+
+    // What: DNS messages on the wire: question, reply.
+    // Why: no dig in the ui image; std and rand only.
+    // From: Issue #1683 | PR #2020
+    pub mod wire {
+        use crate::shared::net::{bare_zone, is_dns_name, udp_for};
+
+        // What: SOA answer of one DNS server.
+        // Why: aa marks pdns data; serial shows the state.
+        // From: Issue #1683 | PR #2017
+        #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+        pub struct Soa {
+            pub authoritative: bool,
+            pub rcode: u8,
+            pub serial: Option<u32>,
+        }
+
+        // What: methods of the SOA answer Soa.
+        // Why: aa and rcode say if a server holds a zone.
+        // From: Issue #1683 | PR #2020
+        impl Soa {
+            // What: true for an aa answer without an error.
+            // Why: only such server holds the zone itself.
+            // From: Issue #1683 | PR #2017
+            pub fn serves_zone(&self) -> bool {
+                self.authoritative && self.rcode == 0
+            }
+        }
+
+        // What: bytes of a DNS message header.
+        // Why: RFC 1035 4.1.1; replies shorter are cut.
+        // From: Issue #1683 | PR #2020
+        const HEADER_LEN: usize = 12;
+
+        // What: record type number of A.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_A: u16 = 1;
+
+        // What: record type number of NS.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_NS: u16 = 2;
+
+        // What: record type number of CNAME.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_CNAME: u16 = 5;
+
+        // What: record type number of SOA.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_SOA: u16 = 6;
+
+        // What: record type number of PTR.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_PTR: u16 = 12;
+
+        // What: record type number of MX.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_MX: u16 = 15;
+
+        // What: record type number of TXT.
+        // Why: RFC 1035 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_TXT: u16 = 16;
+
+        // What: record type number of AAAA.
+        // Why: RFC 3596 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_AAAA: u16 = 28;
+
+        // What: record type number of SRV.
+        // Why: RFC 2782 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_SRV: u16 = 33;
+
+        // What: record type number of DS.
+        // Why: RFC 4034 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_DS: u16 = 43;
+
+        // What: record type number of DNSKEY.
+        // Why: RFC 4034 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_DNSKEY: u16 = 48;
+
+        // What: record type number of HTTPS.
+        // Why: RFC 9460 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_HTTPS: u16 = 65;
+
+        // What: record type number of CAA.
+        // Why: RFC 8659 code; parser and table share it.
+        // From: Issue #1683 | PR #2020
+        const TYPE_CAA: u16 = 257;
+
+        // What: a DNS question, class IN, RD on or off.
+        // Why: one wire builder for SOA probes and queries.
+        // From: Issue #1683 | PR #2020
+        pub fn query(id: u16, name: &str, qtype: u16, rd: bool) -> Result<Vec<u8>, String> {
+            let mut q = id.to_be_bytes().to_vec();
+            q.extend_from_slice(&[u8::from(rd), 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+            // What: the name is read by the one name rule.
+            // Why: '_' for SRV; a question has no '*'.
+            // From: Issue #1683 | PR #2020
+            if !is_dns_name(name, true, false) {
+                return Err(format!("{name:?} is no DNS name"));
+            }
+            for label in bare_zone(name).split('.') {
+                q.push(label.len() as u8);
+                q.extend_from_slice(label.as_bytes());
+            }
+            q.push(0);
+            q.extend_from_slice(&qtype.to_be_bytes());
+            q.extend_from_slice(&[0, 1]);
+            Ok(q)
+        }
+
+        // What: SOA query for one zone, RD bit off.
+        // Why: without RD a recursor sends no aa answer.
+        // From: Issue #1683 | PR #2017
+        pub fn soa_query(id: u16, zone: &str) -> Result<Vec<u8>, String> {
+            query(id, zone, TYPE_SOA, false)
+        }
+
+        // What: type number of a record type name.
+        // Why: the CLI takes A, AAAA, SOA ... as words.
+        // From: Issue #1683 | PR #2020
+        pub fn qtype(word: &str) -> Result<u16, String> {
+            // What: record type names and numbers.
+            // Why: the CLI takes names, the wire numbers.
+            // From: Issue #1683 | PR #2020
+            const TYPES: [(&str, u16); 13] = [
+                ("A", TYPE_A),
+                ("NS", TYPE_NS),
+                ("CNAME", TYPE_CNAME),
+                ("SOA", TYPE_SOA),
+                ("PTR", TYPE_PTR),
+                ("MX", TYPE_MX),
+                ("TXT", TYPE_TXT),
+                ("AAAA", TYPE_AAAA),
+                ("SRV", TYPE_SRV),
+                ("DS", TYPE_DS),
+                ("DNSKEY", TYPE_DNSKEY),
+                ("HTTPS", TYPE_HTTPS),
+                ("CAA", TYPE_CAA),
+            ];
+            let up = word.to_ascii_uppercase();
+            TYPES
+                .iter()
+                .find(|(n, _)| *n == up)
+                .map(|(_, v)| *v)
+                .or_else(|| up.strip_prefix("TYPE").and_then(|n| n.parse().ok()))
+                .ok_or_else(|| format!("{word}: unknown record type"))
+        }
+
+        // What: a DNS name at offset at and where it ends.
+        // Why: answers hold names with compression.
+        // From: Issue #1683 | PR #2020
+        fn name_at(msg: &[u8], mut at: usize) -> Result<(String, usize), String> {
+            let mut out = Vec::new();
+            let mut end = None;
+            for _ in 0..128 {
+                let len = *msg.get(at).ok_or("DNS name is cut off")?;
+                match len & 0xc0 {
+                    0 if len == 0 => {
+                        let text = format!("{}.", out.join("."));
+                        return Ok((text, end.unwrap_or(at + 1)));
+                    }
+                    0 => {
+                        let l = msg
+                            .get(at + 1..at + 1 + usize::from(len))
+                            .ok_or("DNS name is cut off")?;
+                        out.push(String::from_utf8_lossy(l).into_owned());
+                        at += 1 + usize::from(len);
+                    }
+                    0xc0 => {
+                        let lo = *msg.get(at + 1).ok_or("DNS name is cut off")?;
+                        end.get_or_insert(at + 2);
+                        at = (usize::from(len & 0x3f) << 8) | usize::from(lo);
+                    }
+                    _ => return Err("DNS name is bad".into()),
+                }
+            }
+            Err("DNS name loops".into())
+        }
+
+        // What: one answer record: name, type, ttl, data.
+        // Why: the query check shows what the server said.
+        // From: Issue #1683 | PR #2020
+        #[derive(Clone, Debug, serde::Serialize)]
+        pub struct Record {
+            pub name: String,
+            pub rtype: u16,
+            pub ttl: u32,
+            pub data: String,
+        }
+
+        // What: flags and answer records of one reply.
+        // Why: SOA probes and queries read one parser.
+        // From: Issue #1683 | PR #2020
+        #[derive(Clone, Debug, serde::Serialize)]
+        pub struct Reply {
+            pub authoritative: bool,
+            pub truncated: bool,
+            pub rcode: u8,
+            pub answers: Vec<Record>,
+        }
+
+        // What: aa, tc, rcode and answers of a reply.
+        // Why: the id must match the query sent.
+        // From: Issue #1683 | PR #2020
+        pub fn reply(id: u16, msg: &[u8]) -> Result<Reply, String> {
+            let cut = || "DNS reply is cut off".to_string();
+            let word = |at: usize| {
+                msg.get(at..at + 2)
+                    .map(|b| u16::from_be_bytes([b[0], b[1]]))
+                    .ok_or_else(cut)
+            };
+            // What: a reply shorter than the header is cut.
+            // Why: the flag bytes are read before counts.
+            // From: Issue #1683 | PR #2020
+            if msg.len() < HEADER_LEN {
+                return Err(cut());
+            }
+            if word(0)? != id || msg[2] & 0x80 == 0 {
+                return Err("DNS reply does not match the query".into());
+            }
+            let mut at = HEADER_LEN;
+            for _ in 0..word(4)? {
+                at = name_at(msg, at)?.1 + 4;
+            }
+            let mut answers = Vec::new();
+            for _ in 0..word(6)? {
+                let (name, after) = name_at(msg, at)?;
+                at = after;
+                let rtype = word(at)?;
+                let ttl = (u32::from(word(at + 4)?) << 16) | u32::from(word(at + 6)?);
+                let start = at + 10;
+                let end = start + usize::from(word(at + 8)?);
+                let rd = msg.get(start..end).ok_or_else(cut)?;
+                let data = match (rtype, rd.len()) {
+                    (TYPE_A, 4) => std::net::Ipv4Addr::new(rd[0], rd[1], rd[2], rd[3]).to_string(),
+                    (TYPE_AAAA, 16) => {
+                        let mut b = [0u8; 16];
+                        b.copy_from_slice(rd);
+                        std::net::Ipv6Addr::from(b).to_string()
+                    }
+                    (TYPE_NS | TYPE_CNAME | TYPE_PTR, _) => name_at(msg, start)?.0,
+                    (TYPE_SOA, _) => {
+                        let (mname, rname) = name_at(msg, start)?;
+                        let p = name_at(msg, rname)?.1;
+                        let b = msg.get(p..p + 4).filter(|_| p + 4 <= end).ok_or_else(cut)?;
+                        let serial = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
+                        format!("{mname} serial {serial}")
+                    }
+                    _ => rd.iter().map(|b| format!("{b:02x}")).collect(),
+                };
+                answers.push(Record {
+                    name,
+                    rtype,
+                    ttl,
+                    data,
+                });
+                at = end;
+            }
+            Ok(Reply {
+                authoritative: msg[2] & 0x04 != 0,
+                truncated: msg[2] & 0x02 != 0,
+                rcode: msg[3] & 0x0f,
+                answers,
+            })
+        }
+
+        // What: aa bit, rcode and serial of a reply.
+        // Why: the id must match the query sent.
+        // From: Issue #1683 | PR #2017
+        pub fn soa_reply(id: u16, msg: &[u8]) -> Result<Soa, String> {
+            let r = reply(id, msg)?;
+            let serial = r
+                .answers
+                .iter()
+                .find(|a| a.rtype == TYPE_SOA)
+                .and_then(|a| a.data.rsplit(' ').next()?.parse().ok());
+            Ok(Soa {
+                authoritative: r.authoritative,
+                rcode: r.rcode,
+                serial,
+            })
+        }
+
+        // What: one SOA query over UDP, no RD.
+        // Why: no dig in the ui image; std and rand only.
+        // From: Issue #1683 | PR #2017
+        fn soa_blocking(
+            addr: std::net::SocketAddr,
+            zone: &str,
+            wait: std::time::Duration,
+        ) -> Result<Soa, String> {
+            let (id, buf) = exchange(addr, &|id| soa_query(id, zone), wait)?;
+            soa_reply(id, &buf)
+        }
+
+        // What: the SOA of a zone from one address, no RD.
+        // Why: callers pass the wait of their own SOT key.
+        // From: Issue #1683 | PR #2020
+        pub async fn soa_at(
+            addr: std::net::SocketAddr,
+            zone: &str,
+            wait: std::time::Duration,
+        ) -> Result<Soa, String> {
+            let zone = zone.to_string();
+            tokio::task::spawn_blocking(move || soa_blocking(addr, &zone, wait))
+                .await
+                .map_err(|e| e.to_string())?
+        }
+
+        // What: send one question over UDP, get reply.
+        // Why: SOA probe and query check share the socket.
+        // From: Issue #1683 | PR #2020
+        fn exchange(
+            addr: std::net::SocketAddr,
+            build: &dyn Fn(u16) -> Result<Vec<u8>, String>,
+            wait: std::time::Duration,
+        ) -> Result<(u16, Vec<u8>), String> {
+            let id: u16 = rand::random();
+            let question = build(id)?;
+            let err = |e: std::io::Error| format!("{addr}: {e}");
+            let sock = udp_for(addr.is_ipv6()).map_err(err)?;
+            sock.connect(addr).map_err(err)?;
+            sock.set_read_timeout(Some(wait)).map_err(err)?;
+            sock.send(&question).map_err(err)?;
+            let mut buf = [0u8; 4096];
+            let n = sock.recv(&mut buf).map_err(err)?;
+            Ok((id, buf[..n].to_vec()))
+        }
+
+        // What: one question over UDP; RD as asked.
+        // Why: the query check reads the full reply.
+        // From: Issue #1683 | PR #2020
+        pub fn ask(
+            addr: std::net::SocketAddr,
+            name: &str,
+            qtype: u16,
+            rd: bool,
+            wait: std::time::Duration,
+        ) -> Result<Reply, String> {
+            let (id, buf) = exchange(addr, &|id| query(id, name, qtype, rd), wait)?;
+            reply(id, &buf)
+        }
     }
 }
 
@@ -11134,6 +11699,199 @@ mod shared {
         }
     }
 
+    // What: addresses, networks, host names, endpoints.
+    // Why: every module reads and writes them one way.
+    // From: Issue #1683 | PR #2020
+    pub mod net {
+        // What: a zone or name without its final dots.
+        // Why: one rule for the dotless form of a name.
+        // From: Issue #1683 | PR #2020
+        pub fn bare_zone(zone: &str) -> &str {
+            zone.trim_end_matches('.')
+        }
+
+        // What: RFC 1035 host name check.
+        // Why: SRV needs "_", RPZ wildcards need "*".
+        // From: Issue #1683 | PR #1980
+        pub fn is_dns_name(name: &str, underscore: bool, wildcard: bool) -> bool {
+            let name = bare_zone(name);
+            let label_ok = |label: &str| {
+                (1..=63).contains(&label.len())
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label.bytes().all(|b| {
+                        b.is_ascii_alphanumeric() || b == b'-' || (underscore && b == b'_')
+                    })
+            };
+            !name.is_empty()
+                && name.len() <= 253
+                && name
+                    .split('.')
+                    .enumerate()
+                    .all(|(i, l)| (wildcard && i == 0 && l == "*") || label_ok(l))
+        }
+
+        // What: true for an IPv4 or IPv6 address.
+        // Why: one owner of the test of an address text.
+        // From: Issue #1683 | PR #2017
+        pub fn is_ip(text: &str) -> bool {
+            parse_ip(text).is_ok()
+        }
+
+        // What: the address a text holds, or an error text.
+        // Why: one reader; the error names the bad text.
+        // From: Issue #1683 | PR #2017
+        pub fn parse_ip(text: &str) -> Result<std::net::IpAddr, String> {
+            text.parse()
+                .map_err(|_| format!("{text:?} is no IP address"))
+        }
+
+        // What: an address in its one written form.
+        // Why: one reader; "::0:1" and "::1" are the same.
+        // From: Issue #1683 | PR #2020
+        pub fn canonical_ip(text: &str) -> Result<String, String> {
+            parse_ip(text).map(|ip| ip.to_string())
+        }
+
+        // What: network and prefix length of "addr/len".
+        // Why: one reader; host bits are cleared.
+        // From: Issue #1683 | PR #2020
+        pub fn parse_net(text: &str) -> Result<(std::net::IpAddr, u8), String> {
+            use std::net::IpAddr;
+            let bad = || format!("{text:?} is no network (address/length)");
+            let (addr, len) = text.split_once('/').ok_or_else(bad)?;
+            let ip = parse_ip(addr).map_err(|_| bad())?;
+            let max: u8 = if ip.is_ipv4() { 32 } else { 128 };
+            let len: u8 = len
+                .parse()
+                .ok()
+                .filter(|n| *n <= max && !len.starts_with('+'))
+                .ok_or_else(bad)?;
+            let net = match ip {
+                IpAddr::V4(v) => {
+                    let mask = u32::MAX.checked_shl(32 - u32::from(len)).unwrap_or(0);
+                    IpAddr::V4((u32::from(v) & mask).into())
+                }
+                IpAddr::V6(v) => {
+                    let mask = u128::MAX.checked_shl(128 - u32::from(len)).unwrap_or(0);
+                    IpAddr::V6((u128::from(v) & mask).into())
+                }
+            };
+            Ok((net, len))
+        }
+
+        // What: "addr/len" in its one written form.
+        // Why: 192.0.2.1/24 and 192.0.2.0/24 are one net.
+        // From: Issue #1683 | PR #2020
+        pub fn canonical_net(text: &str) -> Result<String, String> {
+            parse_net(text).map(|(net, len)| format!("{net}/{len}"))
+        }
+
+        // What: true when an address lies in a network.
+        // Why: one test for Kea reservations and others.
+        // From: Issue #1683 | PR #2020
+        pub fn net_holds(net: &str, ip: &str) -> bool {
+            let (Ok((net, len)), Ok(ip)) = (parse_net(net), parse_ip(ip)) else {
+                return false;
+            };
+            parse_net(&format!("{ip}/{len}")).is_ok_and(|(n, _)| n == net)
+        }
+
+        // What: true for a loopback address, IPv4 or IPv6.
+        // Why: such an address is never a LAN address.
+        // From: Issue #1683 | PR #2017
+        pub fn is_loopback(text: &str) -> bool {
+            parse_ip(text).is_ok_and(|ip| ip.is_loopback())
+        }
+
+        // What: true if a host text has an IPv6 form.
+        // Why: one owner of the v6 test; names lack colons.
+        // From: Issue #1683 | PR #2020
+        pub fn is_ipv6_text(host: &str) -> bool {
+            host.contains(':')
+        }
+
+        // What: host and port of host, host:port, [v6]:port
+        // Why: one reader; a bare v6 address has no port.
+        // From: Issue #1683 | PR #2020
+        pub fn split_host_port(raw: &str) -> Result<(&str, Option<u16>), String> {
+            let bad = || format!("{raw:?} is no host or host:port");
+            let (host, port) = match raw.strip_prefix('[') {
+                Some(rest) => {
+                    let (h, tail) = rest.split_once(']').ok_or_else(bad)?;
+                    match tail {
+                        "" => (h, None),
+                        t => (h, Some(t.strip_prefix(':').ok_or_else(bad)?)),
+                    }
+                }
+                None if raw.matches(':').count() == 1 => raw
+                    .split_once(':')
+                    .map(|(h, p)| (h, Some(p)))
+                    .ok_or_else(bad)?,
+                None => (raw, None),
+            };
+            if host.is_empty() {
+                return Err(bad());
+            }
+            let port = port.map(|p| p.parse::<u16>().ok().filter(|n| *n > 0).ok_or_else(bad));
+            Ok((host, port.transpose()?))
+        }
+
+        // What: a host name; all-digit text is no name.
+        // Why: is_dns_name is the one label reader.
+        // From: Issue #1683 | PR #2020
+        pub fn parse_name(text: &str) -> Result<String, String> {
+            let numeric = bare_zone(text)
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == '.');
+            match is_dns_name(text, false, false) && !numeric {
+                true => Ok(text.to_string()),
+                false => Err(format!("{text:?} is no host name")),
+            }
+        }
+
+        // What: host and port of "host[:port]", read.
+        // Why: one reader; an address is made canonical.
+        // From: Issue #1683 | PR #2020
+        pub fn parse_endpoint(text: &str, names: bool) -> Result<(String, Option<u16>), String> {
+            let (host, port) = split_host_port(text)?;
+            let host = match parse_ip(host) {
+                Ok(ip) => ip.to_string(),
+                Err(_) if names => parse_name(host)?,
+                Err(_) => return Err(format!("{text:?} is no IP address")),
+            };
+            Ok((host, port))
+        }
+
+        // What: "host[:port]" in its one written form.
+        // Why: one text for one endpoint; v6 has brackets.
+        // From: Issue #1683 | PR #2020
+        pub fn canonical_endpoint(text: &str, names: bool) -> Result<String, String> {
+            Ok(match parse_endpoint(text, names)? {
+                (host, Some(port)) => host_port(&host, port),
+                (host, None) => host,
+            })
+        }
+
+        // What: host:port; an IPv6 address gets brackets.
+        // Why: bare, nobody sees where its port starts.
+        // From: Issue #1683 | PR #2017
+        pub fn host_port(host: &str, port: impl std::fmt::Display) -> String {
+            if is_ipv6_text(host) {
+                format!("[{host}]:{port}")
+            } else {
+                format!("{host}:{port}")
+            }
+        }
+
+        // What: an unbound UDP socket of one address family
+        // Why: an IPv4 socket cannot send to IPv6 address.
+        // From: Issue #1683 | PR #2017
+        pub fn udp_for(v6: bool) -> std::io::Result<std::net::UdpSocket> {
+            std::net::UdpSocket::bind(if v6 { "[::]:0" } else { "0.0.0.0:0" })
+        }
+    }
+
     // What: HTTP client, probe and ui socket.
     // Why: every role uses the same timeouts from the SOT.
     // From: Issue #1683 | PR #1980
@@ -11536,790 +12294,6 @@ mod shared {
             } else {
                 Err(format!("{url}: HTTP {status}"))
             }
-        }
-    }
-
-    // What: DNS name rules, zones and serial math.
-    // Why: ui, watchdog, renderers agree on one rule set.
-    // From: Issue #1683 | PR #1980
-    pub mod dns {
-        use crate::config::Settings;
-        use std::cmp::Ordering;
-
-        // What: lowercase zone name with one final dot.
-        // Why: zone names compare equal in one form.
-        // From: Issue #1683 | PR #1980
-        pub fn canonical_zone(zone: &str) -> String {
-            crate::dns::pdns::zone_id(&zone.to_ascii_lowercase())
-        }
-
-        // What: a zone or name without its final dots.
-        // Why: one rule for the dotless form of a name.
-        // From: Issue #1683 | PR #2020
-        pub fn bare_zone(zone: &str) -> &str {
-            zone.trim_end_matches('.')
-        }
-
-        // What: RFC 1035 host name check.
-        // Why: SRV needs "_", RPZ wildcards need "*".
-        // From: Issue #1683 | PR #1980
-        pub fn is_dns_name(name: &str, underscore: bool, wildcard: bool) -> bool {
-            let name = bare_zone(name);
-            let label_ok = |label: &str| {
-                (1..=63).contains(&label.len())
-                    && !label.starts_with('-')
-                    && !label.ends_with('-')
-                    && label.bytes().all(|b| {
-                        b.is_ascii_alphanumeric() || b == b'-' || (underscore && b == b'_')
-                    })
-            };
-            !name.is_empty()
-                && name.len() <= 253
-                && name
-                    .split('.')
-                    .enumerate()
-                    .all(|(i, l)| (wildcard && i == 0 && l == "*") || label_ok(l))
-        }
-
-        // What: CDN list row: ".name" is the whole subtree.
-        // Why: cdn-domains.txt uses this leading-dot form.
-        // From: Issue #1683 | PR #1980
-        pub fn cdn_entry(text: &str) -> Option<(String, bool)> {
-            let row = text.trim().to_ascii_lowercase();
-            let (subtree, name) = match row.strip_prefix('.') {
-                Some(rest) => (true, rest.to_string()),
-                None => (false, row),
-            };
-            (name.contains('.') && is_dns_name(&name, false, false)).then_some((name, subtree))
-        }
-
-        // What: the entries of a cache domain list.
-        // Why: nginx and dns share a rule; bad row fails.
-        // From: Issue #1683 | PR #2020
-        pub fn cdn_list(text: &str) -> Result<Vec<(String, bool)>, String> {
-            let mut out = Vec::new();
-            for (n, line) in text.lines().enumerate() {
-                let row = line.trim();
-                if row.is_empty() || row.starts_with('#') {
-                    continue;
-                }
-                let entry = cdn_entry(row)
-                    .ok_or_else(|| format!("line {}: invalid domain entry {row:?}", n + 1))?;
-                out.push(entry);
-            }
-            Ok(out)
-        }
-
-        // What: private reverse zones from the SOT.
-        // Why: RFC 1918 and ULA ranges; no list in code.
-        // From: Issue #1683 | PR #1980
-        pub fn private_reverse_zones(s: &Settings) -> Result<Vec<String>, String> {
-            let zones = s.list("DNS_PRIVATE_REVERSE_ZONES")?;
-            Ok(zones.iter().map(|z| canonical_zone(z)).collect())
-        }
-
-        // What: the two replication roles of SOT choice.
-        // Why: one owner of role words; callers compare.
-        // From: Issue #1683 | PR #2017
-        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-        pub enum Role {
-            Primary,
-            Secondary,
-        }
-
-        // What: methods of the replication Role.
-        // Why: one reader of the role setting.
-        // From: Issue #1683 | PR #2020
-        impl Role {
-            // What: role from DNS_REPLICATION_ROLE.
-            // Why: an unknown word is an error.
-            // From: Issue #1683 | PR #2017
-            pub fn from_settings(s: &Settings) -> Result<Self, String> {
-                match s.text("DNS_REPLICATION_ROLE")?.as_str() {
-                    "primary" => Ok(Self::Primary),
-                    "secondary" => Ok(Self::Secondary),
-                    other => Err(format!("DNS_REPLICATION_ROLE={other} is unknown")),
-                }
-            }
-        }
-
-        // What: true for an IPv4 or IPv6 address.
-        // Why: one owner of the test of an address text.
-        // From: Issue #1683 | PR #2017
-        pub fn is_ip(text: &str) -> bool {
-            parse_ip(text).is_ok()
-        }
-
-        // What: the address a text holds, or an error text.
-        // Why: one reader; the error names the bad text.
-        // From: Issue #1683 | PR #2017
-        pub fn parse_ip(text: &str) -> Result<std::net::IpAddr, String> {
-            text.parse()
-                .map_err(|_| format!("{text:?} is no IP address"))
-        }
-
-        // What: an address in its one written form.
-        // Why: one reader; "::0:1" and "::1" are the same.
-        // From: Issue #1683 | PR #2020
-        pub fn canonical_ip(text: &str) -> Result<String, String> {
-            parse_ip(text).map(|ip| ip.to_string())
-        }
-
-        // What: network and prefix length of "addr/len".
-        // Why: one reader; host bits are cleared.
-        // From: Issue #1683 | PR #2020
-        pub fn parse_net(text: &str) -> Result<(std::net::IpAddr, u8), String> {
-            use std::net::IpAddr;
-            let bad = || format!("{text:?} is no network (address/length)");
-            let (addr, len) = text.split_once('/').ok_or_else(bad)?;
-            let ip = parse_ip(addr).map_err(|_| bad())?;
-            let max: u8 = if ip.is_ipv4() { 32 } else { 128 };
-            let len: u8 = len
-                .parse()
-                .ok()
-                .filter(|n| *n <= max && !len.starts_with('+'))
-                .ok_or_else(bad)?;
-            let net = match ip {
-                IpAddr::V4(v) => {
-                    let mask = u32::MAX.checked_shl(32 - u32::from(len)).unwrap_or(0);
-                    IpAddr::V4((u32::from(v) & mask).into())
-                }
-                IpAddr::V6(v) => {
-                    let mask = u128::MAX.checked_shl(128 - u32::from(len)).unwrap_or(0);
-                    IpAddr::V6((u128::from(v) & mask).into())
-                }
-            };
-            Ok((net, len))
-        }
-
-        // What: "addr/len" in its one written form.
-        // Why: 192.0.2.1/24 and 192.0.2.0/24 are one net.
-        // From: Issue #1683 | PR #2020
-        pub fn canonical_net(text: &str) -> Result<String, String> {
-            parse_net(text).map(|(net, len)| format!("{net}/{len}"))
-        }
-
-        // What: true when an address lies in a network.
-        // Why: one test for Kea reservations and others.
-        // From: Issue #1683 | PR #2020
-        pub fn net_holds(net: &str, ip: &str) -> bool {
-            let (Ok((net, len)), Ok(ip)) = (parse_net(net), parse_ip(ip)) else {
-                return false;
-            };
-            parse_net(&format!("{ip}/{len}")).is_ok_and(|(n, _)| n == net)
-        }
-
-        // What: true for a loopback address, IPv4 or IPv6.
-        // Why: such an address is never a LAN address.
-        // From: Issue #1683 | PR #2017
-        pub fn is_loopback(text: &str) -> bool {
-            parse_ip(text).is_ok_and(|ip| ip.is_loopback())
-        }
-
-        // What: HTTPS IP when HTTPS has its own LAN IP.
-        // Why: RPZ answer, ns2 and DNS page share a rule.
-        // From: Issue #1683 | PR #1980
-        pub fn https_ip(s: &Settings) -> Result<Option<String>, String> {
-            let https = s.text_or_empty("IP_HTTPS");
-            let own = !https.is_empty() && https != s.text("IP_HTTP")? && !is_loopback(&https);
-            // What: no HTTPS part while HTTPS is off.
-            // Why: IP_HTTPS must not wake HTTPS when off.
-            // From: Issue #1683 | PR #1980
-            Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
-        }
-
-        // What: true for a name below a zone, not the zone.
-        // Why: only such a name gets records in that zone.
-        // From: Issue #1683 | PR #2017
-        pub fn is_below(name: &str, zone: &str) -> bool {
-            name.ends_with(&format!(".{zone}"))
-        }
-
-        // What: true for zone itself or a name below it.
-        // Why: one rule for "this name lies in that zone".
-        // From: Issue #1683 | PR #2019
-        pub fn is_within(name: &str, zone: &str) -> bool {
-            name == zone || is_below(name, zone)
-        }
-
-        // What: longest zone of a list that holds a name.
-        // Why: a record or DS goes into exactly that zone.
-        // From: Issue #1683 | PR #2019
-        pub fn zone_of(name: &str, zones: &[String]) -> Option<String> {
-            zones
-                .iter()
-                .filter(|z| is_within(name, z))
-                .max_by_key(|z| z.len())
-                .cloned()
-        }
-
-        // What: true for a name in the reverse DNS tree.
-        // Why: the reverse DNS tree is under arpa.
-        // From: Issue #1683 | PR #2017
-        pub fn is_reverse_name(name: &str) -> bool {
-            is_below(name, "arpa.")
-        }
-
-        // What: A for an IPv4 address, AAAA for IPv6.
-        // Why: one owner of the record type of an address.
-        // From: Issue #1683 | PR #2017
-        pub fn address_kind(address: &str) -> &'static str {
-            if is_ipv6_text(address) { "AAAA" } else { "A" }
-        }
-
-        // What: true if a host text has an IPv6 form.
-        // Why: one owner of the v6 test; names lack colons.
-        // From: Issue #1683 | PR #2020
-        pub fn is_ipv6_text(host: &str) -> bool {
-            host.contains(':')
-        }
-
-        // What: host and port of host, host:port, [v6]:port
-        // Why: one reader; a bare v6 address has no port.
-        // From: Issue #1683 | PR #2020
-        pub fn split_host_port(raw: &str) -> Result<(&str, Option<u16>), String> {
-            let bad = || format!("{raw:?} is no host or host:port");
-            let (host, port) = match raw.strip_prefix('[') {
-                Some(rest) => {
-                    let (h, tail) = rest.split_once(']').ok_or_else(bad)?;
-                    match tail {
-                        "" => (h, None),
-                        t => (h, Some(t.strip_prefix(':').ok_or_else(bad)?)),
-                    }
-                }
-                None if raw.matches(':').count() == 1 => raw
-                    .split_once(':')
-                    .map(|(h, p)| (h, Some(p)))
-                    .ok_or_else(bad)?,
-                None => (raw, None),
-            };
-            if host.is_empty() {
-                return Err(bad());
-            }
-            let port = port.map(|p| p.parse::<u16>().ok().filter(|n| *n > 0).ok_or_else(bad));
-            Ok((host, port.transpose()?))
-        }
-
-        // What: a host name; all-digit text is no name.
-        // Why: is_dns_name is the one label reader.
-        // From: Issue #1683 | PR #2020
-        pub fn parse_name(text: &str) -> Result<String, String> {
-            let numeric = bare_zone(text)
-                .chars()
-                .all(|c| c.is_ascii_digit() || c == '.');
-            match is_dns_name(text, false, false) && !numeric {
-                true => Ok(text.to_string()),
-                false => Err(format!("{text:?} is no host name")),
-            }
-        }
-
-        // What: host and port of "host[:port]", read.
-        // Why: one reader; an address is made canonical.
-        // From: Issue #1683 | PR #2020
-        pub fn parse_endpoint(text: &str, names: bool) -> Result<(String, Option<u16>), String> {
-            let (host, port) = split_host_port(text)?;
-            let host = match parse_ip(host) {
-                Ok(ip) => ip.to_string(),
-                Err(_) if names => parse_name(host)?,
-                Err(_) => return Err(format!("{text:?} is no IP address")),
-            };
-            Ok((host, port))
-        }
-
-        // What: "host[:port]" in its one written form.
-        // Why: one text for one endpoint; v6 has brackets.
-        // From: Issue #1683 | PR #2020
-        pub fn canonical_endpoint(text: &str, names: bool) -> Result<String, String> {
-            Ok(match parse_endpoint(text, names)? {
-                (host, Some(port)) => host_port(&host, port),
-                (host, None) => host,
-            })
-        }
-
-        // What: host:port; an IPv6 address gets brackets.
-        // Why: bare, nobody sees where its port starts.
-        // From: Issue #1683 | PR #2017
-        pub fn host_port(host: &str, port: impl std::fmt::Display) -> String {
-            if is_ipv6_text(host) {
-                format!("[{host}]:{port}")
-            } else {
-                format!("{host}:{port}")
-            }
-        }
-
-        // What: the last label of a name, without dots.
-        // Why: endings decide top zones and refused names.
-        // From: Issue #1683 | PR #2019
-        pub fn ending(name: &str) -> &str {
-            let bare = bare_zone(name);
-            bare.rsplit('.').next().unwrap_or(bare)
-        }
-
-        // What: checked LAN domains, main domain first.
-        // Why: one rule for zones, DDNS, records and ui.
-        // From: Issue #1683 | PR #2020
-        pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
-            let mut out: Vec<String> = Vec::new();
-            for raw in std::iter::once(main).chain(extra.iter().map(String::as_str)) {
-                let zone = canonical_zone(raw);
-                let name = bare_zone(&zone);
-                // What: one label like "lan" is allowed.
-                // Why: setup.sh offers it; NTA covers it.
-                // From: Issue #1683 | PR #2020
-                if !is_dns_name(name, false, false) {
-                    return Err(format!("LAN domain {raw:?} is no domain name"));
-                }
-                // What: reverse, RFC 6761 endings refused
-                // Why: localhost, invalid stay local
-                // From: Issue #1683 | PR #2019
-                match ending(name) {
-                    "arpa" => return Err(format!("LAN domain {raw:?} is a reverse zone")),
-                    e @ ("localhost" | "invalid") => {
-                        return Err(format!("LAN domain {raw:?} ends in the special name {e}"));
-                    }
-                    _ => {}
-                }
-                if out.contains(&zone) {
-                    return Err(format!("LAN domain {name} is listed twice"));
-                }
-                out.push(zone);
-            }
-            Ok(out)
-        }
-
-        // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
-        // Why: DHCP and the NS names use the main domain.
-        // From: Issue #1683 | PR #2020
-        pub fn lan_domains(s: &Settings) -> Result<Vec<String>, String> {
-            let main = lan_zone(s)?;
-            let main = bare_zone(&main);
-            validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
-        }
-
-        // What: LAN zone, DHCP_DOMAIN in canonical form.
-        // Why: PowerDNS compares names with a trailing dot.
-        // From: Issue #1683 | PR #2017
-        pub fn lan_zone(s: &Settings) -> Result<String, String> {
-            Ok(canonical_zone(&s.text("DHCP_DOMAIN")?))
-        }
-
-        // What: zones the stack serves itself.
-        // Why: one zone per LAN domain, optional reverse.
-        // From: Issue #1683 | PR #1980
-        pub fn managed_zones(s: &Settings) -> Result<Vec<String>, String> {
-            // What: a secondary serves the primary's zones.
-            // Why: its DHCP_DOMAIN is only the SOT default.
-            // From: Issue #1683 | PR #2017
-            if Role::from_settings(s)? == Role::Secondary {
-                return Ok(s
-                    .list("DNS_SECONDARY_ZONES")?
-                    .iter()
-                    .map(|z| canonical_zone(z))
-                    .collect());
-            }
-            let mut zones = lan_domains(s)?;
-            if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
-                zones.extend(private_reverse_zones(s)?);
-            }
-            Ok(zones)
-        }
-
-        // What: top zones of endings the Internet lacks.
-        // Why: a signed .lan needs its own top zone.
-        // From: Issue #1683 | PR #2019
-        pub fn top_zones(
-            s: &Settings,
-            psl: &crate::shared::nginx_conf::Psl,
-        ) -> Result<Vec<String>, String> {
-            let mut out: Vec<String> = Vec::new();
-            for zone in lan_domains(s)? {
-                let last = ending(&zone);
-                if !psl.is_tld(last) {
-                    crate::config::add_once(&mut out, &canonical_zone(last));
-                }
-            }
-            Ok(out)
-        }
-
-        // What: the listed zone that holds a zone's parent.
-        // Why: the DS of a zone belongs in that parent.
-        // From: Issue #1683 | PR #2019
-        pub fn parent_zone(zone: &str, zones: &[String]) -> Option<String> {
-            let (_, up) = zone.split_once('.')?;
-            zone_of(up, zones)
-        }
-
-        // What: the old extra zone local.<domain>.
-        // Why: an old install holds it; its records merge.
-        // From: Issue #1683 | PR #2020
-        pub fn legacy_local_zone(lan: &str) -> String {
-            canonical_zone(&format!("local.{}", bare_zone(lan)))
-        }
-
-        // What: compare serials by RFC 1982.
-        // Why: serials wrap; half space apart is unknown.
-        // From: Issue #1683 | PR #1980
-        pub fn serial_cmp(a: u32, b: u32) -> Option<Ordering> {
-            match b.wrapping_sub(a) {
-                0 => Some(Ordering::Equal),
-                0x8000_0000 => None,
-                d if d < 0x8000_0000 => Some(Ordering::Less),
-                _ => Some(Ordering::Greater),
-            }
-        }
-
-        // What: SOA answer of one DNS server.
-        // Why: aa marks pdns data; serial shows the state.
-        // From: Issue #1683 | PR #2017
-        #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
-        pub struct Soa {
-            pub authoritative: bool,
-            pub rcode: u8,
-            pub serial: Option<u32>,
-        }
-
-        // What: methods of the SOA answer Soa.
-        // Why: aa and rcode say if a server holds a zone.
-        // From: Issue #1683 | PR #2020
-        impl Soa {
-            // What: true for an aa answer without an error.
-            // Why: only such server holds the zone itself.
-            // From: Issue #1683 | PR #2017
-            pub fn serves_zone(&self) -> bool {
-                self.authoritative && self.rcode == 0
-            }
-        }
-
-        // What: bytes of a DNS message header.
-        // Why: RFC 1035 4.1.1; replies shorter are cut.
-        // From: Issue #1683 | PR #2020
-        const HEADER_LEN: usize = 12;
-
-        // What: record type number of A.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_A: u16 = 1;
-
-        // What: record type number of NS.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_NS: u16 = 2;
-
-        // What: record type number of CNAME.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_CNAME: u16 = 5;
-
-        // What: record type number of SOA.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_SOA: u16 = 6;
-
-        // What: record type number of PTR.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_PTR: u16 = 12;
-
-        // What: record type number of MX.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_MX: u16 = 15;
-
-        // What: record type number of TXT.
-        // Why: RFC 1035 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_TXT: u16 = 16;
-
-        // What: record type number of AAAA.
-        // Why: RFC 3596 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_AAAA: u16 = 28;
-
-        // What: record type number of SRV.
-        // Why: RFC 2782 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_SRV: u16 = 33;
-
-        // What: record type number of DS.
-        // Why: RFC 4034 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_DS: u16 = 43;
-
-        // What: record type number of DNSKEY.
-        // Why: RFC 4034 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_DNSKEY: u16 = 48;
-
-        // What: record type number of HTTPS.
-        // Why: RFC 9460 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_HTTPS: u16 = 65;
-
-        // What: record type number of CAA.
-        // Why: RFC 8659 code; parser and table share it.
-        // From: Issue #1683 | PR #2020
-        const TYPE_CAA: u16 = 257;
-
-        // What: a DNS question, class IN, RD on or off.
-        // Why: one wire builder for SOA probes and queries.
-        // From: Issue #1683 | PR #2020
-        pub fn query(id: u16, name: &str, qtype: u16, rd: bool) -> Result<Vec<u8>, String> {
-            let mut q = id.to_be_bytes().to_vec();
-            q.extend_from_slice(&[u8::from(rd), 0, 0, 1, 0, 0, 0, 0, 0, 0]);
-            // What: the name is read by the one name rule.
-            // Why: '_' for SRV; a question has no '*'.
-            // From: Issue #1683 | PR #2020
-            if !is_dns_name(name, true, false) {
-                return Err(format!("{name:?} is no DNS name"));
-            }
-            for label in bare_zone(name).split('.') {
-                q.push(label.len() as u8);
-                q.extend_from_slice(label.as_bytes());
-            }
-            q.push(0);
-            q.extend_from_slice(&qtype.to_be_bytes());
-            q.extend_from_slice(&[0, 1]);
-            Ok(q)
-        }
-
-        // What: SOA query for one zone, RD bit off.
-        // Why: without RD a recursor sends no aa answer.
-        // From: Issue #1683 | PR #2017
-        pub fn soa_query(id: u16, zone: &str) -> Result<Vec<u8>, String> {
-            query(id, zone, TYPE_SOA, false)
-        }
-
-        // What: type number of a record type name.
-        // Why: the CLI takes A, AAAA, SOA ... as words.
-        // From: Issue #1683 | PR #2020
-        pub fn qtype(word: &str) -> Result<u16, String> {
-            // What: record type names and numbers.
-            // Why: the CLI takes names, the wire numbers.
-            // From: Issue #1683 | PR #2020
-            const TYPES: [(&str, u16); 13] = [
-                ("A", TYPE_A),
-                ("NS", TYPE_NS),
-                ("CNAME", TYPE_CNAME),
-                ("SOA", TYPE_SOA),
-                ("PTR", TYPE_PTR),
-                ("MX", TYPE_MX),
-                ("TXT", TYPE_TXT),
-                ("AAAA", TYPE_AAAA),
-                ("SRV", TYPE_SRV),
-                ("DS", TYPE_DS),
-                ("DNSKEY", TYPE_DNSKEY),
-                ("HTTPS", TYPE_HTTPS),
-                ("CAA", TYPE_CAA),
-            ];
-            let up = word.to_ascii_uppercase();
-            TYPES
-                .iter()
-                .find(|(n, _)| *n == up)
-                .map(|(_, v)| *v)
-                .or_else(|| up.strip_prefix("TYPE").and_then(|n| n.parse().ok()))
-                .ok_or_else(|| format!("{word}: unknown record type"))
-        }
-
-        // What: a DNS name at offset at and where it ends.
-        // Why: answers hold names with compression.
-        // From: Issue #1683 | PR #2020
-        fn name_at(msg: &[u8], mut at: usize) -> Result<(String, usize), String> {
-            let mut out = Vec::new();
-            let mut end = None;
-            for _ in 0..128 {
-                let len = *msg.get(at).ok_or("DNS name is cut off")?;
-                match len & 0xc0 {
-                    0 if len == 0 => {
-                        let text = format!("{}.", out.join("."));
-                        return Ok((text, end.unwrap_or(at + 1)));
-                    }
-                    0 => {
-                        let l = msg
-                            .get(at + 1..at + 1 + usize::from(len))
-                            .ok_or("DNS name is cut off")?;
-                        out.push(String::from_utf8_lossy(l).into_owned());
-                        at += 1 + usize::from(len);
-                    }
-                    0xc0 => {
-                        let lo = *msg.get(at + 1).ok_or("DNS name is cut off")?;
-                        end.get_or_insert(at + 2);
-                        at = (usize::from(len & 0x3f) << 8) | usize::from(lo);
-                    }
-                    _ => return Err("DNS name is bad".into()),
-                }
-            }
-            Err("DNS name loops".into())
-        }
-
-        // What: one answer record: name, type, ttl, data.
-        // Why: the query check shows what the server said.
-        // From: Issue #1683 | PR #2020
-        #[derive(Clone, Debug, serde::Serialize)]
-        pub struct Record {
-            pub name: String,
-            pub rtype: u16,
-            pub ttl: u32,
-            pub data: String,
-        }
-
-        // What: flags and answer records of one reply.
-        // Why: SOA probes and queries read one parser.
-        // From: Issue #1683 | PR #2020
-        #[derive(Clone, Debug, serde::Serialize)]
-        pub struct Reply {
-            pub authoritative: bool,
-            pub truncated: bool,
-            pub rcode: u8,
-            pub answers: Vec<Record>,
-        }
-
-        // What: aa, tc, rcode and answers of a reply.
-        // Why: the id must match the query sent.
-        // From: Issue #1683 | PR #2020
-        pub fn reply(id: u16, msg: &[u8]) -> Result<Reply, String> {
-            let cut = || "DNS reply is cut off".to_string();
-            let word = |at: usize| {
-                msg.get(at..at + 2)
-                    .map(|b| u16::from_be_bytes([b[0], b[1]]))
-                    .ok_or_else(cut)
-            };
-            // What: a reply shorter than the header is cut.
-            // Why: the flag bytes are read before counts.
-            // From: Issue #1683 | PR #2020
-            if msg.len() < HEADER_LEN {
-                return Err(cut());
-            }
-            if word(0)? != id || msg[2] & 0x80 == 0 {
-                return Err("DNS reply does not match the query".into());
-            }
-            let mut at = HEADER_LEN;
-            for _ in 0..word(4)? {
-                at = name_at(msg, at)?.1 + 4;
-            }
-            let mut answers = Vec::new();
-            for _ in 0..word(6)? {
-                let (name, after) = name_at(msg, at)?;
-                at = after;
-                let rtype = word(at)?;
-                let ttl = (u32::from(word(at + 4)?) << 16) | u32::from(word(at + 6)?);
-                let start = at + 10;
-                let end = start + usize::from(word(at + 8)?);
-                let rd = msg.get(start..end).ok_or_else(cut)?;
-                let data = match (rtype, rd.len()) {
-                    (TYPE_A, 4) => std::net::Ipv4Addr::new(rd[0], rd[1], rd[2], rd[3]).to_string(),
-                    (TYPE_AAAA, 16) => {
-                        let mut b = [0u8; 16];
-                        b.copy_from_slice(rd);
-                        std::net::Ipv6Addr::from(b).to_string()
-                    }
-                    (TYPE_NS | TYPE_CNAME | TYPE_PTR, _) => name_at(msg, start)?.0,
-                    (TYPE_SOA, _) => {
-                        let (mname, rname) = name_at(msg, start)?;
-                        let p = name_at(msg, rname)?.1;
-                        let b = msg.get(p..p + 4).filter(|_| p + 4 <= end).ok_or_else(cut)?;
-                        let serial = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
-                        format!("{mname} serial {serial}")
-                    }
-                    _ => rd.iter().map(|b| format!("{b:02x}")).collect(),
-                };
-                answers.push(Record {
-                    name,
-                    rtype,
-                    ttl,
-                    data,
-                });
-                at = end;
-            }
-            Ok(Reply {
-                authoritative: msg[2] & 0x04 != 0,
-                truncated: msg[2] & 0x02 != 0,
-                rcode: msg[3] & 0x0f,
-                answers,
-            })
-        }
-
-        // What: aa bit, rcode and serial of a reply.
-        // Why: the id must match the query sent.
-        // From: Issue #1683 | PR #2017
-        pub fn soa_reply(id: u16, msg: &[u8]) -> Result<Soa, String> {
-            let r = reply(id, msg)?;
-            let serial = r
-                .answers
-                .iter()
-                .find(|a| a.rtype == TYPE_SOA)
-                .and_then(|a| a.data.rsplit(' ').next()?.parse().ok());
-            Ok(Soa {
-                authoritative: r.authoritative,
-                rcode: r.rcode,
-                serial,
-            })
-        }
-
-        // What: an unbound UDP socket of one address family
-        // Why: an IPv4 socket cannot send to IPv6 address.
-        // From: Issue #1683 | PR #2017
-        pub fn udp_for(v6: bool) -> std::io::Result<std::net::UdpSocket> {
-            std::net::UdpSocket::bind(if v6 { "[::]:0" } else { "0.0.0.0:0" })
-        }
-
-        // What: one SOA query over UDP, no RD.
-        // Why: no dig in the ui image; std and rand only.
-        // From: Issue #1683 | PR #2017
-        fn soa_blocking(
-            addr: std::net::SocketAddr,
-            zone: &str,
-            wait: std::time::Duration,
-        ) -> Result<Soa, String> {
-            let (id, buf) = exchange(addr, &|id| soa_query(id, zone), wait)?;
-            soa_reply(id, &buf)
-        }
-
-        // What: the SOA of a zone from one address, no RD.
-        // Why: callers pass the wait of their own SOT key.
-        // From: Issue #1683 | PR #2020
-        pub async fn soa_at(
-            addr: std::net::SocketAddr,
-            zone: &str,
-            wait: std::time::Duration,
-        ) -> Result<Soa, String> {
-            let zone = zone.to_string();
-            tokio::task::spawn_blocking(move || soa_blocking(addr, &zone, wait))
-                .await
-                .map_err(|e| e.to_string())?
-        }
-
-        // What: send one question over UDP, get reply.
-        // Why: SOA probe and query check share the socket.
-        // From: Issue #1683 | PR #2020
-        fn exchange(
-            addr: std::net::SocketAddr,
-            build: &dyn Fn(u16) -> Result<Vec<u8>, String>,
-            wait: std::time::Duration,
-        ) -> Result<(u16, Vec<u8>), String> {
-            let id: u16 = rand::random();
-            let question = build(id)?;
-            let err = |e: std::io::Error| format!("{addr}: {e}");
-            let sock = udp_for(addr.is_ipv6()).map_err(err)?;
-            sock.connect(addr).map_err(err)?;
-            sock.set_read_timeout(Some(wait)).map_err(err)?;
-            sock.send(&question).map_err(err)?;
-            let mut buf = [0u8; 4096];
-            let n = sock.recv(&mut buf).map_err(err)?;
-            Ok((id, buf[..n].to_vec()))
-        }
-
-        // What: one question over UDP; RD as asked.
-        // Why: the query check reads the full reply.
-        // From: Issue #1683 | PR #2020
-        pub fn ask(
-            addr: std::net::SocketAddr,
-            name: &str,
-            qtype: u16,
-            rd: bool,
-            wait: std::time::Duration,
-        ) -> Result<Reply, String> {
-            let (id, buf) = exchange(addr, &|id| query(id, name, qtype, rd), wait)?;
-            reply(id, &buf)
         }
     }
 
@@ -13145,7 +13119,7 @@ mod shared {
             let ext = crate::shared::fs::with_suffix(crt, ".ext");
             let san: Vec<String> = sans
                 .iter()
-                .map(|n| match crate::shared::dns::is_ip(n) {
+                .map(|n| match crate::shared::net::is_ip(n) {
                     true => format!("IP:{n}"),
                     false => format!("DNS:{n}"),
                 })
@@ -13336,7 +13310,7 @@ mod shared {
                 .into_iter()
                 .map(|t| {
                     let need = || format!("syslog target {t:?} needs host:port");
-                    let (host, port) = crate::shared::dns::parse_endpoint(&t, true)
+                    let (host, port) = crate::shared::net::parse_endpoint(&t, true)
                         .map_err(|e| format!("syslog target: {e}"))?;
                     let port = port.ok_or_else(need)?;
                     Ok(Target { host, port })
@@ -13371,7 +13345,7 @@ mod shared {
                 // What: ip-protocol(6) for an IPv6 address.
                 // Why: syslog-ng defaults to IPv4 only.
                 // From: Issue #1683 | PR #2020
-                let proto = if crate::shared::dns::is_ipv6_text(&t.host) {
+                let proto = if crate::shared::net::is_ipv6_text(&t.host) {
                     " ip-protocol(6)"
                 } else {
                     ""
@@ -13551,7 +13525,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 .into_iter()
                 .find_map(|p| Some((Some(p), text.strip_prefix(p)?.strip_prefix(':')?)))
                 .unwrap_or((None, text));
-            let (host, port) = crate::shared::dns::parse_endpoint(rest, true)?;
+            let (host, port) = crate::shared::net::parse_endpoint(rest, true)?;
             Ok(Transport { prefix, host, port })
         }
 
@@ -13560,8 +13534,8 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // From: Issue #1683 | PR #2020
         fn snmpd_text(t: &Transport) -> String {
             let at = match t.port {
-                Some(port) => crate::shared::dns::host_port(&t.host, port),
-                None if crate::shared::dns::is_ipv6_text(&t.host) => format!("[{}]", t.host),
+                Some(port) => crate::shared::net::host_port(&t.host, port),
+                None if crate::shared::net::is_ipv6_text(&t.host) => format!("[{}]", t.host),
                 None => t.host.clone(),
             };
             match t.prefix {
@@ -13803,7 +13777,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let upstream: Vec<String> = s
                 .list("NTP_UPSTREAM_SERVERS")?
                 .iter()
-                .map(|v| match crate::shared::dns::parse_endpoint(v, true)? {
+                .map(|v| match crate::shared::net::parse_endpoint(v, true)? {
                     (host, None) => Ok(host),
                     (_, Some(_)) => Err(format!("NTP_UPSTREAM_SERVERS: {v:?} takes no port")),
                 })
@@ -13825,7 +13799,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 s.uint("NTP_PORT")?
             );
             for host in &upstream {
-                let kind = if crate::shared::dns::is_ip(host) {
+                let kind = if crate::shared::net::is_ip(host) {
                     "server"
                 } else {
                     "pool"
@@ -14054,7 +14028,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // From: Issue #1683 | PR #1980
         pub fn hosts(domains: &str, psl: &Psl) -> Result<Hosts, String> {
             let mut h = Hosts::default();
-            for (name, wild) in crate::shared::dns::cdn_list(domains)? {
+            for (name, wild) in crate::shared::cdn::cdn_list(domains)? {
                 let root = psl
                     .root(&name)
                     .ok_or_else(|| format!("no registrable root for {name}"))?;
@@ -14201,7 +14175,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 crate::config::checked(Syntax::Nginx, v)?;
             }
             let at = |k: &str| -> Result<String, String> {
-                Ok(crate::shared::dns::host_port(&lo, s.uint(k)?))
+                Ok(crate::shared::net::host_port(&lo, s.uint(k)?))
             };
             Ok(Plan {
                 strict,
@@ -14752,7 +14726,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: the same PSL and host map nginx gets.
         // From: Issue #1683 | PR #2020
         pub fn psl_lookup(s: &Settings, host: &str) -> Result<serde_json::Value, String> {
-            let host = crate::shared::dns::bare_zone(host).to_ascii_lowercase();
+            let host = crate::shared::net::bare_zone(host).to_ascii_lowercase();
             let list = psl(s)?;
             let hosts = cache_hosts(s, &crate::shared::cdn::effective(s)?)?;
             // What: exact name first, then longest *. key.
@@ -14770,7 +14744,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             Ok(serde_json::json!({
                 "host": host,
                 "root": list.root(&host),
-                "public_ending": list.is_tld(crate::shared::dns::ending(&host)),
+                "public_ending": list.is_tld(crate::dns::ending(&host)),
                 "cached": hit.is_some(),
                 "server_key": hit.map(|(k, _)| k),
                 "cert": hit.map(|(_, c)| c),
@@ -14947,7 +14921,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // Why: no-SNI or by-IP clients get this cert
             // From: Issue #1683 | PR #1980
             let mut names = vec![s.text("DEFAULT_CERT_DNS")?];
-            names.extend(crate::shared::dns::https_ip(s)?);
+            names.extend(crate::dns::https_ip(s)?);
             want.push((s.text("NGINX_DEFAULT_CERT")?, names));
             Ok(want)
         }
@@ -15132,7 +15106,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 }
             };
             services_files(&mut o);
-            let names = crate::shared::dns::cdn_list(&domains);
+            let names = crate::shared::cdn::cdn_list(&domains);
             dns_files(&mut o, sec, names.as_deref().unwrap_or_default(), chain);
             dhcp_files(&mut o, sec);
             if let Err(e) = nginx_files(&mut o, &domains) {
@@ -15162,7 +15136,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // What: a secondary renders without anchors.
             // Why: it keeps the NTA until the zone list.
             // From: Issue #1683 | PR #2019
-            let names = crate::shared::dns::cdn_list(&domains).map_err(|e| vec![e])?;
+            let names = crate::shared::cdn::cdn_list(&domains).map_err(|e| vec![e])?;
             dns_files(&mut o, sec, &names, &Chain::default());
             snmpd_file(&mut o);
             o.finish()
@@ -15192,11 +15166,11 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: the probe reads the raw reply packet.
         // From: Issue #1683 | PR #1980
         fn ask(host: &str, port: u64, wait: Duration) -> std::io::Result<[u8; PACKET]> {
-            let sock = crate::shared::dns::udp_for(crate::shared::dns::is_ipv6_text(host))?;
+            let sock = crate::shared::net::udp_for(crate::shared::net::is_ipv6_text(host))?;
             sock.set_read_timeout(Some(wait))?;
             let mut req = [0u8; PACKET];
             req[0] = REQUEST_HEAD;
-            sock.send_to(&req, crate::shared::dns::host_port(host, port))?;
+            sock.send_to(&req, crate::shared::net::host_port(host, port))?;
             let mut reply = [0u8; PACKET];
             let n = sock.recv(&mut reply)?;
             if n < PACKET {
@@ -15795,7 +15769,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // From: Issue #1683 | PR #1980
         fn new_row(name: String, is_default: bool, enabled: bool) -> Row {
             Row {
-                is_valid: crate::shared::dns::cdn_entry(&name).is_some(),
+                is_valid: crate::shared::cdn::cdn_entry(&name).is_some(),
                 display: name,
                 is_default,
                 enabled,
@@ -15913,6 +15887,36 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             for name in enabled(&parse_rows(s)?) {
                 out.push_str(name);
                 out.push('\n');
+            }
+            Ok(out)
+        }
+
+        // What: CDN list row: ".name" is the whole subtree.
+        // Why: cdn-domains.txt uses this leading-dot form.
+        // From: Issue #1683 | PR #1980
+        pub fn cdn_entry(text: &str) -> Option<(String, bool)> {
+            let row = text.trim().to_ascii_lowercase();
+            let (subtree, name) = match row.strip_prefix('.') {
+                Some(rest) => (true, rest.to_string()),
+                None => (false, row),
+            };
+            (name.contains('.') && crate::shared::net::is_dns_name(&name, false, false))
+                .then_some((name, subtree))
+        }
+
+        // What: the entries of a cache domain list.
+        // Why: nginx and dns share a rule; bad row fails.
+        // From: Issue #1683 | PR #2020
+        pub fn cdn_list(text: &str) -> Result<Vec<(String, bool)>, String> {
+            let mut out = Vec::new();
+            for (n, line) in text.lines().enumerate() {
+                let row = line.trim();
+                if row.is_empty() || row.starts_with('#') {
+                    continue;
+                }
+                let entry = cdn_entry(row)
+                    .ok_or_else(|| format!("line {}: invalid domain entry {row:?}", n + 1))?;
+                out.push(entry);
             }
             Ok(out)
         }
@@ -16423,9 +16427,9 @@ mod stack {
             .into_iter()
             .filter(|(k, _)| state_key(s, k))
             .collect();
-        let role = crate::shared::dns::Role::from_settings(s)?;
+        let role = crate::dns::Role::from_settings(s)?;
         let mut zones = BTreeMap::new();
-        if role == crate::shared::dns::Role::Primary {
+        if role == crate::dns::Role::Primary {
             let api = crate::dns::peer::own_api(s)?;
             let have = crate::dns::zone_names(&api).await?;
             for zone in crate::dns::snapshot_zones(s)? {
@@ -17740,7 +17744,7 @@ mod ui {
         // What: a wrong record type is wrong input.
         // Why: 500 would blame the server for the caller.
         // From: Issue #1683 | PR #2020
-        if let Err(e) = crate::shared::dns::qtype(&rtype) {
+        if let Err(e) = crate::dns::wire::qtype(&rtype) {
             return (StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response();
         }
         json_reply(
@@ -18031,10 +18035,10 @@ mod ui {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn domains(State(app): Shared, Extension(csrf): Extension<Csrf>) -> Page {
         let s = app.settings();
-        let lan = crate::shared::dns::lan_zone(&s)?;
+        let lan = crate::dns::lan_zone(&s)?;
         let mut ctx = Context::new();
         ctx.insert("dns_domains", &crate::shared::cdn::parse_rows(&s)?);
-        ctx.insert("lan_zone", crate::shared::dns::bare_zone(&lan));
+        ctx.insert("lan_zone", crate::shared::net::bare_zone(&lan));
         let view = crate::dns::lan_view(&s).await?;
         if let Some(e) = view["error"].as_str() {
             ctx.insert("domain_error_message", e);
@@ -18112,7 +18116,7 @@ mod ui {
         // From: Issue #1683 | PR #1980
         ctx.insert(
             "primary_ip_https",
-            &crate::shared::dns::https_ip(&s)?.unwrap_or_default(),
+            &crate::dns::https_ip(&s)?.unwrap_or_default(),
         );
 
         // What: UI address on the LAN when none is set.
@@ -18120,7 +18124,7 @@ mod ui {
         // From: Issue #1683 | PR #1980
         let mut url = s.text_or_empty("UI_PUBLIC_URL");
         if url.is_empty() {
-            let at = crate::shared::dns::host_port(&s.text("IP_HTTP")?, s.uint("UI_PORT")?);
+            let at = crate::shared::net::host_port(&s.text("IP_HTTP")?, s.uint("UI_PORT")?);
             url = format!("http://{at}");
         }
         ctx.insert("primary_url", &url);
@@ -18155,7 +18159,7 @@ mod ui {
         let on = config::parse_bool(&get("enabled")).unwrap_or(false);
         let domain = get("domain").to_ascii_lowercase();
         let result = match op {
-            DnsOp::DnsAdd if crate::shared::dns::cdn_entry(&domain).is_none() => {
+            DnsOp::DnsAdd if crate::shared::cdn::cdn_entry(&domain).is_none() => {
                 Err(format!("{domain:?} is no valid domain entry"))
             }
             DnsOp::DnsAdd => {
@@ -18279,7 +18283,7 @@ mod ui {
             .or(stored)
             .or(peer.map(|Extension(p)| p.0.ip().to_string()))
             .unwrap_or_default();
-        if !valid_peer_name(&s, &r.name)? || !crate::shared::dns::is_ip(&address) {
+        if !valid_peer_name(&s, &r.name)? || !crate::shared::net::is_ip(&address) {
             return Err(bad_request("name or address is not valid"));
         }
         list.retain(|(n, _)| *n != r.name);
@@ -18342,7 +18346,7 @@ mod ui {
                 if !s.flag("DNS_SECONDARY_NS_ENABLED")? {
                     return Err(bad_request(tr("err_secondary_ns_off")));
                 }
-                answers_aa(&s, &list[at].1, &crate::shared::dns::lan_zone(&s)?)
+                answers_aa(&s, &list[at].1, &crate::dns::lan_zone(&s)?)
                     .await
                     .map_err(bad_request)?;
                 commit_with(&app, |s| ns_change(s, &name, Some(true)))
@@ -18362,7 +18366,7 @@ mod ui {
             SecondaryOp::Address => {
                 let axum::Json(a) = axum::Json::<Address>::from_bytes(&body)
                     .map_err(|_| bad_request(tr("err_address_body")))?;
-                if !crate::shared::dns::is_ip(&a.address) {
+                if !crate::shared::net::is_ip(&a.address) {
                     return Err(bad_request(tr("err_no_ip")));
                 }
                 // What: a new address drops old records.
@@ -18418,9 +18422,9 @@ mod ui {
         // What: LAN domains for the subnet domain dropdown.
         // Why: a subnet may only use a domain DNS serves.
         // From: Issue #1683 | PR #2020
-        let lan_names: Vec<String> = crate::shared::dns::lan_domains(&s)?
+        let lan_names: Vec<String> = crate::dns::lan_domains(&s)?
             .iter()
-            .map(|z| crate::shared::dns::bare_zone(z).to_string())
+            .map(|z| crate::shared::net::bare_zone(z).to_string())
             .collect();
         ctx.insert("lan_domain_names", &lan_names);
         ctx.insert("main_subnet_id", &s.uint("DHCP_SUBNET_ID")?);
@@ -20197,7 +20201,7 @@ mod ui {
     // Why: the container health check runs this.
     // From: Issue #1683 | PR #1980
     pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
-        let at = crate::shared::dns::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
+        let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
         let url = format!("http://{at}{}", s.text("UI_ROUTE_HEALTH")?);
         let limit = http::timeout(s)?;
         http::probe(&url, None, limit).await
@@ -20618,7 +20622,7 @@ mod ui {
         let a = app.clone();
         tokio::spawn(async move { flush_on_transfer(&a).await });
         tokio::spawn(zones_at_start(app.clone()));
-        let listen = crate::shared::dns::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
+        let listen = crate::shared::net::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
         let sock = tokio::net::TcpListener::bind(&listen)
             .await
             .map_err(|e| format!("{listen}: {e}"))?;
