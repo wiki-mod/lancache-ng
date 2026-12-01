@@ -39,14 +39,14 @@ The table names the source of each component.
 
 | Component | Primary source of truth | Threats |
 |---|---|---|
-| DNS spoofing (PowerDNS RPZ) | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`recursor_conf::rpz`, `recursor_conf::yaml`, `pdns_conf::auth`), `services/dns/cdn-domains.txt` | T1, T4, T11 |
+| DNS spoofing (PowerDNS RPZ) | `services/lancache-ng/src/lancache-ng.rs` (`mod dns`) (`recursor_conf::rpz`, `recursor_conf::yaml`, `pdns_conf::auth`), `services/dns/cdn-domains.txt` | T1, T4, T11 |
 | TLS interception + local CA | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`cert::create_ca`, `cert::create_leaf`, `render::issue_certs`, `nginx_conf`), `services/ui/nginx/conf.d/https.conf` | T7, T8, T10 |
 | Proxy request policy (client CIDR + host allowlists) | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`nginx_conf`), `services/ui/nginx/proxy-params.conf`, `services/ui/nginx/conf.d/*.conf` | T2, T9 |
 | Admin UI authentication | `services/lancache-ng/src/lancache-ng.rs` (`ui::login_ok`, `ui::auth`, `ui::Csrf`), `deploy/prod/docker-compose.yml`, `setup.sh` | T3 |
 | Docker access (socket in `services` and `ui`) | `deploy/prod/docker-compose.yml`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`docker::Api`) | T6 |
-| DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
-| DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
-| Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`pdns_conf::auth`), `services/lancache-ng/src/lancache-ng.rs` (`dns::rotate_tsig`, `shared::peer::ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
+| DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
+| DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
+| Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/lancache-ng/src/lancache-ng.rs` (`mod dns`) (`pdns_conf::auth`), `services/lancache-ng/src/lancache-ng.rs` (`dns::rotate_tsig`, `dns::peer::ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
 | Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
 | Console exclusion-by-omission | `services/dns/cdn-domains.txt`, `docs/README.md` (section 4) | T4, T10 |
 | Zone/record known-good snapshot + rollback | `services/lancache-ng/src/lancache-ng.rs` (`dns::rollback`, `dns::zone_snapshots`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |

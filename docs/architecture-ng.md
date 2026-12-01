@@ -192,7 +192,7 @@ has no log file of its own inside the container.
 Its `IP_HTTP` is the primary's `IP_HTTP`: the registration sends it
 (`peer_kit` field `primary`) and `setup.sh secondary` writes it; zone
 transfer, NOTIFY, the PowerDNS API and the log target all read this one value
-(`shared::peer::primary_ip`). Its `IP_HTTPS` is likewise the primary's own
+(`dns::peer::primary_ip`). Its `IP_HTTPS` is likewise the primary's own
 HTTPS IP (`peer_kit` field `primary_https`, from `shared::dns::https_ip`);
 `setup.sh secondary` reads the kit first with `preview: true` on the same
 token-checked register route, which registers nothing, so it asks only for
@@ -284,11 +284,11 @@ status of a wrong record type on the query route (5e047719).
 | DHCP-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers |
 | DHCP-SNAPSHOT | `dhcp::kea_snapshots`, `snapshot::Store::rows`, `dhcp::kea_rollback` | `GET /api/kea-snapshots`: 200, answers<br>`POST /dhcp/kea-rollback`: 400, needs Kea mode | `dhcp kea-snapshots`: 0, answers |
 | DHCP-STATS | `dhcp::kea_stats` | `GET /api/dhcp-stats`: 503, needs Kea mode | `dhcp stats`: 1, needs Kea mode |
-| DNS-CACHEFLUSH | `shared::peer::flush_zone`, `pdns::Api::flush` | `POST /api/dns/flush`: 502, needs PowerDNS | `dns flush [zone]`: in help, changes state, not called |
+| DNS-CACHEFLUSH | `dns::peer::flush_zone`, `pdns::Api::flush` | `POST /api/dns/flush`: 502, needs PowerDNS | `dns flush [zone]`: in help, changes state, not called |
 | DNS-DNSSEC | `dns::fetch_chain`, `recursor_conf::nta_zones`, `pdns::Api::secure` | `GET /api/dns/dnssec`: 200, answers | `dns dnssec`: 0, answers |
 | DNS-LANDOMAINS | `ui::dns_action` | `POST /domains/lan-domain-add`: 400, checks input<br>`POST /domains/lan-domain-main`: 400, checks input<br>`POST /domains/lan-domain-remove`: 400, checks input | `dns do <lan-domain-add\|lan-domain-remove\|lan-domain-main> feld`: in help, changes state, not called |
 | DNS-OPTIONS | `ui::dns_action` | `POST /domains/aaaa-filter`: 303, answers<br>`POST /domains/ddns-unsigned`: 303, answers<br>`POST /domains/query-log`: 303, answers<br>`POST /domains/secondary-ns`: 303, answers<br>`POST /domains/secondary-ns-auto`: 303, answers | `dns do <aaaa-filter\|query-log\|ddns-unsigned\|secondary-ns-switch\|secondary-ns-auto> enabled`: in help, changes state, not called |
-| DNS-PDNSAPI | `shared::peer::api_report`, `pdns::Api::statistics`, `pdns::Api::add_stats` | `GET /api/dns/api-check`: 200, answers<br>`GET /api/dns/stats`: 200, answers | `dns api-check`: 1, needs PowerDNS<br>`dns stats`: 1, needs PowerDNS |
+| DNS-PDNSAPI | `dns::peer::api_report`, `pdns::Api::statistics`, `pdns::Api::add_stats` | `GET /api/dns/api-check`: 200, answers<br>`GET /api/dns/stats`: 200, answers | `dns api-check`: 1, needs PowerDNS<br>`dns stats`: 1, needs PowerDNS |
 | DNS-QUERY | `shared::dns::query`, `dns::query` | `GET /api/dns/query`: 400, checks input | `dns query steamcontent.com A`: 1, needs network |
 | DNS-RECORDS | `dns::lan_view`, `dns::own_rrsets` | `GET /api/dns/api-check`: 200, answers<br>`POST /api/dns/flush`: 502, needs PowerDNS<br>`GET /api/dns/query`: 400, checks input<br>`GET /api/dns/records`: 200, answers<br>`GET /api/dns/soa-probe`: 400, checks input<br>`GET /api/dns/stats`: 200, answers<br>`GET /api/dns/tsig`: 200, answers<br>`POST /api/dns/zones/ensure`: 200, answers<br>`POST /domains/domain-add`: 400, checks input<br>`POST /domains/domain-remove`: 303, answers<br>`POST /domains/domain-toggle`: 303, answers<br>`POST /domains/ptr-add`: 400, checks input<br>`POST /domains/ptr-remove`: 400, checks input<br>`POST /domains/record-add`: 400, checks input<br>`POST /domains/record-remove`: 400, checks input | `dns do <lan-add\|lan-remove\|ptr-add\|ptr-remove> feld`: in help, changes state, not called |
 | DNS-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers |

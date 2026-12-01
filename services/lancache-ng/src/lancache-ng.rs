@@ -3344,7 +3344,7 @@ mod config {
                 // Why: every way in stores only valid rows.
                 // From: Issue #1683 | PR #2020
                 Kind::Peers => {
-                    use crate::shared::peer::peer_row;
+                    use crate::dns::peer::peer_row;
                     let items: Vec<String> = list_items(raw)
                         .map(|row| {
                             peer_row(row)
@@ -5871,7 +5871,7 @@ mod dhcp {
                 "ddns-override-client-update": true,
                 "ddns-replace-client-name": s.text("KEA_DDNS_REPLACE_CLIENT_NAME")?,
                 "ddns-generated-prefix": s.text("KEA_DDNS_GENERATED_PREFIX")?,
-                "ddns-qualifying-suffix": crate::shared::pdns::zone_id(&domain),
+                "ddns-qualifying-suffix": crate::dns::pdns::zone_id(&domain),
                 "loggers": log_rows(s, &["kea-dhcp4", "kea-dhcp4.packets"])?
             }});
             set_subnets(&mut cfg, subnets);
@@ -6039,7 +6039,7 @@ mod dhcp {
                     .text("DHCP_RELAY_LOCAL_ADDR")
                     .ok()
                     .or_else(|| {
-                        crate::shared::recursor_conf::own_ips(s)
+                        crate::dns::recursor_conf::own_ips(s)
                             .into_iter()
                             .find(|ip| !crate::shared::dns::is_loopback(ip))
                     })
@@ -6084,11 +6084,11 @@ mod dns {
     use crate::config::{self, Settings};
     use crate::shared::Fault;
     use crate::shared::dns::Role;
-    use crate::shared::peer::{self, PeerZone, ZoneState};
     use crate::shared::task::or_stop;
     use crate::shared::tool;
-    use crate::shared::{apply, fs, pdns, recursor_conf, render, secret};
+    use crate::shared::{apply, fs, render, secret};
     use crate::stack::{Fields, Stack, apply_all, commit, list_change, single_field};
+    use peer::{PeerZone, ZoneState};
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
     use std::net::{IpAddr, SocketAddr};
@@ -6559,7 +6559,7 @@ mod dns {
         let ours = peer::own_api(s)?.zones().await?;
         let mut columns = vec![json!({"name": "primary", "error": Value::Null})];
         let mut pairs: Vec<Option<Vec<PeerZone>>> = Vec::new();
-        for (name, address) in crate::shared::peer::secondaries(s)? {
+        for (name, address) in crate::dns::peer::secondaries(s)? {
             match peer::zones_at(s, &address).await {
                 Ok(theirs) => {
                     columns.push(json!({"name": name, "error": Value::Null}));
@@ -7447,7 +7447,7 @@ mod dns {
         app: &Stack,
         list: &[(String, String)],
     ) -> Result<(), String> {
-        let rows = crate::shared::peer::secondary_rows(list);
+        let rows = crate::dns::peer::secondary_rows(list);
         commit(app, single_field("DNS_SECONDARIES", rows)).await
     }
 
@@ -7456,7 +7456,7 @@ mod dns {
     // From: Issue #1683 | PR #2017
     pub(crate) fn valid_peer_name(s: &Settings, name: &str) -> Result<bool, String> {
         let max = s.num::<usize>("DNS_SECONDARY_NAME_MAX")?;
-        Ok(name.len() <= max && crate::shared::peer::peer_label(name))
+        Ok(name.len() <= max && crate::dns::peer::peer_label(name))
     }
 
     // What: everything a new secondary needs.
@@ -7539,7 +7539,7 @@ mod dns {
         heal: bool,
     ) -> Result<Vec<PeerReport>, String> {
         let ours = peer::own_api(s)?.zones().await?;
-        let peers = crate::shared::peer::secondaries(s)?;
+        let peers = crate::dns::peer::secondaries(s)?;
         failing.retain(|n, _| peers.iter().any(|(p, _)| p == n));
         let enabled = s.flag("DNS_SECONDARY_NS_ENABLED")?;
         let auto = s.flag("DNS_SECONDARY_NS_AUTO_REMOVE")?;
@@ -7662,7 +7662,7 @@ mod dns {
     pub(crate) fn peers_follow(s: &Settings) {
         let s = s.clone();
         tokio::spawn(async move {
-            let peers = match crate::shared::peer::secondaries(&s) {
+            let peers = match crate::dns::peer::secondaries(&s) {
                 Ok(list) => list,
                 Err(e) => {
                     eprintln!("ui: secondaries unknown: {e}");
@@ -7791,7 +7791,7 @@ mod dns {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn flush_round(s: &Settings, seen: &mut peer::Flushed) -> Result<(), String> {
         let api = peer::own_api(s)?;
-        let peers = !crate::shared::peer::secondaries(s)?.is_empty();
+        let peers = !crate::dns::peer::secondaries(s)?.is_empty();
         let zones = serial_map(api.zones().await?);
         for (zone, serial) in seen.due(&zones) {
             peer::flush_zone(s, &zone).await?;
@@ -8168,7 +8168,7 @@ mod dns {
         // What: A or AAAA and PTR of each secondary.
         // Why: an NS name needs address; logs show names.
         // From: Issue #1683 | PR #2017
-        for (name, address) in crate::shared::peer::secondaries(s)? {
+        for (name, address) in crate::dns::peer::secondaries(s)? {
             let host = peer_host(s, &name)?;
             let kind = crate::shared::dns::address_kind(&address);
             ensure_rrset(api, &lan, &host, kind, ttl, std::slice::from_ref(&address)).await?;
@@ -8203,7 +8203,7 @@ mod dns {
             return Ok(ns);
         }
         let entered = s.list("DNS_SECONDARY_NS")?;
-        for (name, _) in crate::shared::peer::secondaries(s)? {
+        for (name, _) in crate::dns::peer::secondaries(s)? {
             if entered.contains(&name) {
                 ns.push(peer_host(s, &name)?);
             }
@@ -8414,6 +8414,1736 @@ mod dns {
             eprintln!("ui: tsig rotate: {line}");
         }
         Ok(())
+    }
+
+    // What: client of the PowerDNS HTTP API.
+    // Why: ui writes records; no message bus between.
+    // From: Issue #1683 | PR #1980
+    pub mod pdns {
+        use reqwest::{Method, StatusCode};
+        use serde_json::{Value, json};
+        use std::collections::BTreeSet;
+
+        // What: auth header name of the PowerDNS API.
+        // Why: fixed by PowerDNS.
+        // From: Issue #1683 | PR #1980
+        pub const KEY_HEADER: &str = "X-API-Key";
+
+        // What: the zone fields the sync check reads.
+        // Why: serial against notified serial shows lag.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone, Debug, serde::Deserialize)]
+        pub struct Zone {
+            pub name: String,
+            pub kind: String,
+            #[serde(default)]
+            pub serial: u32,
+            #[serde(default)]
+            pub masters: Vec<String>,
+        }
+
+        // What: one API endpoint with its key.
+        // Why: base is .../api/v1/servers/<id> from SOT.
+        // From: Issue #1683 | PR #1980
+        #[derive(Clone)]
+        pub struct Api {
+            client: reqwest::Client,
+            base: String,
+            key: String,
+            max_body: u64,
+        }
+
+        // What: the first methods of the pdns Api.
+        // Why: one client holds base, key and limit.
+        // From: Issue #1683 | PR #2020
+        impl Api {
+            // What: the API base URL, never the key.
+            // Why: reports name the server they asked.
+            // From: Issue #1683 | PR #2020
+            pub fn base(&self) -> &str {
+                &self.base
+            }
+        }
+
+        // What: name with exactly one final dot.
+        // Why: the API wants canonical names.
+        // From: Issue #1683 | PR #1980
+        pub fn zone_id(zone: &str) -> String {
+            format!("{}.", crate::shared::dns::bare_zone(zone))
+        }
+
+        // What: the rrset of a name and type in a list.
+        // Why: the rrset row form belongs to the client.
+        // From: Issue #1683 | PR #2020
+        pub fn find_rrset<'a>(rows: &'a [Value], name: &str, kind: &str) -> Option<&'a Value> {
+            let id = zone_id(name);
+            rows.iter()
+                .find(|r| r["name"] == id.as_str() && r["type"] == kind)
+        }
+
+        // What: the record contents of one rrset row.
+        // Why: the rrset row form belongs to the client.
+        // From: Issue #1683 | PR #2020
+        pub fn record_texts(r: &Value) -> Vec<String> {
+            r["records"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|c| c["content"].as_str().map(str::to_string))
+                .collect()
+        }
+
+        // What: the API path of one zone.
+        // Why: every zone call starts with this path.
+        // From: Issue #1683 | PR #2017
+        fn zone_path(zone: &str) -> String {
+            format!("/zones/{}", zone_id(zone))
+        }
+
+        // What: the API path below one zone, like notify.
+        // Why: every zone action extends the zone path.
+        // From: Issue #1683 | PR #2020
+        fn zone_sub(zone: &str, tail: &str) -> String {
+            format!("{}/{tail}", zone_path(zone))
+        }
+
+        // What: the body of a 2xx answer; else an error.
+        // Why: PowerDNS explains refusals in the body.
+        // From: Issue #1683 | PR #1980
+        fn checked((url, status, text): (String, StatusCode, String)) -> Result<String, String> {
+            if status.is_success() {
+                Ok(text)
+            } else {
+                Err(format!("{url}: HTTP {status}: {text}"))
+            }
+        }
+
+        // What: the request methods of the pdns Api.
+        // Why: each PowerDNS call goes through request.
+        // From: Issue #1683 | PR #2020
+        impl Api {
+            // What: a client for one server base URL.
+            // Why: auth and recursor share this code.
+            // From: Issue #1683 | PR #1980
+            pub fn new(client: reqwest::Client, max_body: u64, base: &str, key: &str) -> Self {
+                Self {
+                    client,
+                    base: base.trim_end_matches('/').to_string(),
+                    key: key.to_string(),
+                    max_body,
+                }
+            }
+
+            // What: one request; status and body text.
+            // Why: a caller may read the status, not text.
+            // From: Issue #1683 | PR #2020
+            async fn request(
+                &self,
+                method: Method,
+                path: &str,
+                body: Option<Value>,
+            ) -> Result<(String, StatusCode, String), String> {
+                let url = format!("{}{path}", self.base);
+                let mut req = self
+                    .client
+                    .request(method, &url)
+                    .header(KEY_HEADER, &self.key);
+                if let Some(body) = body {
+                    req = req.json(&body);
+                }
+                let resp = req
+                    .send()
+                    .await
+                    .map_err(|e| crate::shared::http::failed(&url, &e))?;
+                let status = resp.status();
+                let text = crate::shared::http::read_text(resp, self.max_body, &url).await?;
+                Ok((url, status, text))
+            }
+
+            // What: one request; non-2xx is an error.
+            // Why: most callers need only the body text.
+            // From: Issue #1683 | PR #1980
+            async fn call(
+                &self,
+                method: Method,
+                path: &str,
+                body: Option<Value>,
+            ) -> Result<String, String> {
+                checked(self.request(method, path, body).await?)
+            }
+
+            // What: a request whose answer text is dropped.
+            // Why: writes only need the status checked.
+            // From: Issue #1683 | PR #2020
+            async fn send(
+                &self,
+                method: Method,
+                path: &str,
+                body: Option<Value>,
+            ) -> Result<(), String> {
+                self.call(method, path, body).await.map(drop)
+            }
+
+            // What: GET a path and read its answer as JSON.
+            // Why: each read names what it parsed on error.
+            // From: Issue #1683 | PR #2020
+            async fn fetch_json<T: serde::de::DeserializeOwned>(
+                &self,
+                path: &str,
+                what: &str,
+            ) -> Result<T, String> {
+                let text = self.call(Method::GET, path, None).await?;
+                serde_json::from_str(&text).map_err(|e| format!("{what}: {e}"))
+            }
+
+            // What: the JSON document of one zone.
+            // Why: rrsets and the signing check share it.
+            // From: Issue #1683 | PR #2020
+            async fn zone_doc(&self, zone: &str) -> Result<Value, String> {
+                self.fetch_json(&zone_path(zone), &format!("zone {zone}"))
+                    .await
+            }
+
+            // What: PATCH a list of rrset changes.
+            // Why: soa-edit-api raises the serial once.
+            // From: Issue #1683 | PR #1980
+            async fn patch(&self, zone: &str, rrsets: Vec<Value>) -> Result<(), String> {
+                let path = zone_path(zone);
+                self.send(Method::PATCH, &path, Some(json!({ "rrsets": rrsets })))
+                    .await
+            }
+
+            // What: replace one rrset; empty deletes it.
+            // Why: a record edit is one PATCH.
+            // From: Issue #1683 | PR #1980
+            pub async fn set_rrset(
+                &self,
+                zone: &str,
+                name: &str,
+                kind: &str,
+                ttl: u32,
+                contents: &[String],
+            ) -> Result<(), String> {
+                let change = if contents.is_empty() {
+                    json!({"name": zone_id(name), "type": kind, "changetype": "DELETE"})
+                } else {
+                    let records: Vec<Value> = contents
+                        .iter()
+                        .map(|c| json!({"content": c, "disabled": false}))
+                        .collect();
+                    json!({"name": zone_id(name), "type": kind, "ttl": ttl,
+                       "changetype": "REPLACE", "records": records})
+                };
+                self.patch(zone, vec![change]).await
+            }
+
+            // What: all rrsets of a zone.
+            // Why: snapshots and lists read them.
+            // From: Issue #1683 | PR #1980
+            pub async fn rrsets(&self, zone: &str) -> Result<Vec<Value>, String> {
+                let v = self.zone_doc(zone).await?;
+                Ok(v["rrsets"].as_array().cloned().unwrap_or_default())
+            }
+
+            // What: make the zone equal to saved rrsets.
+            // Why: rollback; SOA stays so the serial rises.
+            // From: Issue #1683 | PR #1980
+            pub async fn restore(&self, zone: &str, saved: &[Value]) -> Result<(), String> {
+                let id = |r: &Value| (r["name"].to_string(), r["type"].to_string());
+                let wanted: BTreeSet<_> = saved.iter().map(id).collect();
+                let mut changes: Vec<Value> = self
+                    .rrsets(zone)
+                    .await?
+                    .into_iter()
+                    .filter(|r| r["type"] != "SOA" && !wanted.contains(&id(r)))
+                    .map(|r| json!({"name": r["name"], "type": r["type"], "changetype": "DELETE"}))
+                    .collect();
+                changes.extend(saved.iter().filter(|r| r["type"] != "SOA").map(|r| {
+                    json!({"name": r["name"], "type": r["type"], "ttl": r["ttl"],
+                       "changetype": "REPLACE", "records": r["records"]})
+                }));
+                self.patch(zone, changes).await
+            }
+
+            // What: add a zone that pulls, with its key.
+            // Why: no zone may exist without its TSIG key.
+            // From: Issue #1683 | PR #2017
+            pub async fn create_secondary(
+                &self,
+                zone: &str,
+                masters: &[String],
+                key: &str,
+            ) -> Result<(), String> {
+                let body = json!({
+                    "name": zone_id(zone),
+                    "kind": "Slave",
+                    "masters": masters,
+                    "slave_tsig_key_ids": [zone_id(key)],
+                });
+                self.send(Method::POST, "/zones", Some(body)).await
+            }
+
+            // What: remove one zone.
+            // Why: changed LAN domain leaves its old zones.
+            // From: Issue #1683 | PR #1980
+            pub async fn delete_zone(&self, zone: &str) -> Result<(), String> {
+                let path = zone_path(zone);
+                self.send(Method::DELETE, &path, None).await
+            }
+
+            // What: add primary zone; SOA from default-soa.
+            // Why: API writes and DDNS need zone to exist.
+            // From: Issue #1683 | PR #1980
+            pub async fn create_primary(
+                &self,
+                zone: &str,
+                soa_edit: &str,
+                key: &str,
+            ) -> Result<(), String> {
+                // What: TSIG-ALLOW-AXFR set on create.
+                // Why: no zone may exist without its key.
+                // From: Issue #1683 | PR #2017
+                let body = json!({
+                    "name": zone_id(zone),
+                    "kind": "Master",
+                    "nameservers": [],
+                    "soa_edit_api": soa_edit,
+                    "master_tsig_key_ids": [zone_id(key)],
+                });
+                self.send(Method::POST, "/zones", Some(body)).await
+            }
+
+            // What: one TSIG key; None if pdns has none.
+            // Why: the state check compares, never shows.
+            // From: Issue #1683 | PR #2020
+            pub async fn tsigkey(&self, name: &str) -> Result<Option<Value>, String> {
+                let path = format!("/tsigkeys/{}", zone_id(name));
+                let answer = self.request(Method::GET, &path, None).await?;
+                // What: 404 means the key is not there.
+                // Why: the status says so; no text match.
+                // From: Issue #1683 | PR #2020
+                if answer.1 == StatusCode::NOT_FOUND {
+                    return Ok(None);
+                }
+                serde_json::from_str(&checked(answer)?)
+                    .map(Some)
+                    .map_err(|e| e.to_string())
+            }
+
+            // What: create or replace one TSIG key.
+            // Why: rotation keeps name; PUT needs a key.
+            // From: Issue #1683 | PR #1980
+            pub async fn set_tsigkey(
+                &self,
+                name: &str,
+                algorithm: &str,
+                secret: &str,
+            ) -> Result<(), String> {
+                let body = json!({"name": name, "algorithm": algorithm, "key": secret});
+                let path = format!("/tsigkeys/{}", zone_id(name));
+                let put = match self.call(Method::PUT, &path, Some(body.clone())).await {
+                    Ok(_) => return Ok(()),
+                    Err(e) => e,
+                };
+                self.send(Method::POST, "/tsigkeys", Some(body))
+                    .await
+                    .map_err(|e| format!("PUT: {put}; POST: {e}"))
+            }
+
+            // What: set one metadata kind of a zone.
+            // Why: per-zone metadata binds the TSIG key.
+            // From: Issue #1683 | PR #1980
+            pub async fn set_metadata(
+                &self,
+                zone: &str,
+                kind: &str,
+                values: &[String],
+            ) -> Result<(), String> {
+                let path = zone_sub(zone, &format!("metadata/{kind}"));
+                let body = json!({"kind": kind, "metadata": values});
+                self.send(Method::PUT, &path, Some(body)).await
+            }
+
+            // What: values of a metadata kind of a zone.
+            // Why: a secondary reads what the primary sets.
+            // From: Issue #1683 | PR #2020
+            pub async fn metadata(&self, zone: &str, kind: &str) -> Result<Vec<String>, String> {
+                let path = zone_sub(zone, &format!("metadata/{kind}"));
+                let v: Value = self.fetch_json(&path, &format!("metadata {kind}")).await?;
+                Ok(v["metadata"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect())
+            }
+
+            // What: primary address of one secondary zone.
+            // Why: a rerun fixes the masters of old zones.
+            // From: Issue #1683 | PR #2020
+            pub async fn set_masters(&self, zone: &str, masters: &[String]) -> Result<(), String> {
+                let path = zone_path(zone);
+                let body = json!({"masters": masters});
+                self.send(Method::PUT, &path, Some(body)).await
+            }
+
+            // What: TSIG key a secondary uses for AXFR.
+            // Why: the API refuses meta AXFR-MASTER-TSIG.
+            // From: Issue #1683 | PR #2020
+            pub async fn set_secondary_tsig(&self, zone: &str, key: &str) -> Result<(), String> {
+                let path = zone_path(zone);
+                let body = json!({"slave_tsig_key_ids": [zone_id(key)]});
+                self.send(Method::PUT, &path, Some(body)).await
+            }
+
+            // What: all zones with serial and checks.
+            // Why: sync state compares primary, secondary.
+            // From: Issue #1683 | PR #1980
+            pub async fn zones(&self) -> Result<Vec<Zone>, String> {
+                self.fetch_json("/zones", "zone list").await
+            }
+
+            // What: send NOTIFY to all secondaries now.
+            // Why: a lagging secondary is pushed at once.
+            // From: Issue #1683 | PR #1980
+            pub async fn notify(&self, zone: &str) -> Result<(), String> {
+                self.send(Method::PUT, &zone_sub(zone, "notify"), None)
+                    .await
+            }
+
+            // What: pull a secondary zone now.
+            // Why: stale secondary resyncs without restart.
+            // From: Issue #1683 | PR #1980
+            pub async fn axfr_retrieve(&self, zone: &str) -> Result<(), String> {
+                let path = zone_sub(zone, "axfr-retrieve");
+                self.send(Method::PUT, &path, None).await
+            }
+
+            // What: numbers of a statistics list, summed.
+            // Why: values come as text; prefix: the server.
+            // From: Issue #1683 | PR #1980
+            pub fn add_stats(
+                out: &mut std::collections::BTreeMap<String, String>,
+                prefix: &str,
+                rows: Vec<(String, String)>,
+            ) {
+                for (name, value) in rows {
+                    let Ok(n) = value.parse::<u64>() else {
+                        continue;
+                    };
+                    let key = format!("{prefix}:{name}");
+                    let old = out.get(&key).and_then(|v| v.parse::<u64>().ok());
+                    out.insert(key, old.unwrap_or(0).saturating_add(n).to_string());
+                }
+            }
+
+            // What: name and value of each server counter.
+            // Why: the dashboard shows query counts.
+            // From: Issue #1683 | PR #1980
+            pub async fn statistics(&self) -> Result<Vec<(String, String)>, String> {
+                let rows: Vec<Value> = self.fetch_json("/statistics", "statistics").await?;
+                Ok(rows
+                    .iter()
+                    .filter_map(|r| Some((r["name"].as_str()?.into(), r["value"].as_str()?.into())))
+                    .collect())
+            }
+
+            // What: drop cached answers for a name.
+            // Why: a changed record answers at once.
+            // From: Issue #1683 | PR #1980
+            pub async fn flush(&self, name: &str, subtree: bool) -> Result<(), String> {
+                let path = format!("/cache/flush?domain={}&subtree={subtree}", zone_id(name));
+                self.send(Method::PUT, &path, None).await
+            }
+
+            // What: give a zone a signing key once.
+            // Why: a new key each apply breaks every anchor
+            // From: Issue #1683 | PR #2019
+            pub async fn secure(&self, zone: &str) -> Result<(), String> {
+                let v = self.zone_doc(zone).await?;
+                if v["dnssec"].as_bool() == Some(true) {
+                    return Ok(());
+                }
+                let keys = zone_sub(zone, "cryptokeys");
+                let body = json!({"keytype": "csk", "active": true, "published": true});
+                self.call(Method::POST, &keys, Some(body)).await?;
+                let rectify = zone_sub(zone, "rectify");
+                self.send(Method::PUT, &rectify, None).await
+            }
+
+            // What: SHA-256 DS rows of the active keys.
+            // Why: the parent zone and anchors need them.
+            // From: Issue #1683 | PR #2019
+            pub async fn ds(&self, zone: &str) -> Result<Vec<String>, String> {
+                let path = zone_sub(zone, "cryptokeys");
+                let keys: Vec<Value> = self.fetch_json(&path, &format!("keys of {zone}")).await?;
+                Ok(keys
+                    .iter()
+                    .filter(|k| k["active"].as_bool() == Some(true))
+                    .flat_map(|k| k["ds"].as_array().cloned().unwrap_or_default())
+                    .filter_map(|d| d.as_str().map(str::to_string))
+                    .filter(|d| d.split_whitespace().nth(2) == Some("2"))
+                    .collect())
+            }
+        }
+    }
+
+    // What: pdns.conf of the authoritative server.
+    // Why: primary notifies; secondary pulls with TSIG.
+    // From: Issue #1683 | PR #1980
+    pub mod pdns_conf {
+        use crate::config::{Settings, Syntax};
+
+        // What: address and port of the own pdns.
+        // Why: recursor and dnsdist send to the same place.
+        // From: Issue #1683 | PR #2017
+        pub fn auth_endpoint(s: &Settings) -> Result<String, String> {
+            Ok(crate::shared::dns::host_port(
+                &s.text("PDNS_AUTH_ADDRESS")?,
+                s.uint("PDNS_AUTH_PORT")?,
+            ))
+        }
+
+        // What: full pdns.conf for this node's role.
+        // Why: API on; AXFR by TSIG, not by IP list.
+        // From: Issue #1683 | PR #1980
+        pub fn auth(s: &Settings, api_key: &str) -> Result<String, String> {
+            let primary =
+                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Primary;
+            let yes = |on: bool| if on { "yes" } else { "no" }.to_string();
+            let joined = |key: &str| s.list(key).map(|l| l.join(","));
+            let rows = [
+                ("launch", s.text("PDNS_LAUNCH")?),
+                ("gsqlite3-database", s.text("PDNS_DATABASE")?),
+                // What: the backend keeps DNSSEC keys.
+                // Why: own endings are signed and anchored.
+                // From: Issue #1683 | PR #2019
+                ("gsqlite3-dnssec", yes(true)),
+                ("local-address", joined("PDNS_LISTEN")?),
+                ("local-port", s.uint("PDNS_AUTH_PORT")?.to_string()),
+                ("primary", yes(primary)),
+                ("secondary", yes(!primary)),
+                (
+                    "also-notify",
+                    if primary {
+                        // What: NOTIFY to secondary pdns.
+                        // Why: port 53 there is recursor.
+                        // From: Issue #1683 | PR #2020
+                        let port = s.uint("PDNS_AUTH_PORT")?;
+                        let to: Vec<String> = crate::dns::peer::secondary_ips(s)?
+                            .iter()
+                            .map(|ip| crate::shared::dns::host_port(ip, port))
+                            .collect();
+                        to.join(",")
+                    } else {
+                        // What: NOTIFY to the own recursor.
+                        // Why: AXFR ends old cached answers
+                        // From: Issue #1683 | PR #2017
+                        let port = s.uint("RECURSOR_PORT")?;
+                        let to: Vec<String> = s
+                            .list("RECURSOR_LISTEN")?
+                            .iter()
+                            .map(|ip| crate::shared::dns::host_port(ip, port))
+                            .collect();
+                        to.join(",")
+                    },
+                ),
+                ("secondary-do-renotify", yes(!primary)),
+                (
+                    "allow-notify-from",
+                    if primary {
+                        String::new()
+                    } else {
+                        crate::dns::peer::primary_ip(s)?
+                    },
+                ),
+                ("allow-axfr-ips", joined("PDNS_AXFR_FROM")?),
+                // What: dnsdist passes client IP by header.
+                // Why: ACLs and logs need real client IP.
+                // From: Issue #1683 | PR #2020
+                (
+                    "proxy-protocol-from",
+                    crate::dns::dnsdist_conf::source_of(s)?,
+                ),
+                ("xfr-cycle-interval", s.uint("PDNS_XFR_CYCLE")?.to_string()),
+                ("dnsupdate", yes(primary)),
+                ("allow-dnsupdate-from", joined("PDNS_DNSUPDATE_FROM")?),
+                ("default-soa-content", s.text("PDNS_DEFAULT_SOA")?),
+                ("api", yes(true)),
+                ("api-key", api_key.to_string()),
+                ("webserver", yes(true)),
+                ("webserver-address", s.text("PDNS_API_LISTEN")?),
+                ("webserver-port", s.uint("PDNS_AUTH_API_PORT")?.to_string()),
+                ("webserver-allow-from", joined("PDNS_API_ALLOW_FROM")?),
+                // What: the web password is the API key.
+                // Why: unset, / and /metrics are open.
+                // From: Issue #1683 | PR #2020
+                ("webserver-password", api_key.to_string()),
+                ("loglevel", s.uint("PDNS_AUTH_LOGLEVEL")?.to_string()),
+                ("guardian", yes(false)),
+                ("daemon", yes(false)),
+            ];
+            let mut out = String::new();
+            for (key, value) in rows {
+                if !crate::config::safe(Syntax::Line, &value) {
+                    return Err(format!("{key} contains a line break"));
+                }
+                if !value.is_empty() {
+                    out += &format!("{key}={value}\n");
+                }
+            }
+            // What: NOTIFY only to also-notify, not to NS.
+            // Why: port 53 of an NS host is a recursor.
+            // From: Issue #1683 | PR #2017
+            out += "only-notify=\n";
+            Ok(out)
+        }
+    }
+
+    // What: dnsdist.conf in front of pdns and the recursor.
+    // Why: queries, NOTIFY and AXFR share port 53.
+    // From: Issue #1683 | PR #2017
+    pub mod dnsdist_conf {
+        use crate::config::Settings;
+
+        // What: the sender address from settings, checked.
+        // Why: pdns, recursor and dnsdist name same one.
+        // From: Issue #1683 | PR #2017
+        pub fn source_of(s: &Settings) -> Result<String, String> {
+            source(
+                &s.text("DNSDIST_SOURCE_ADDRESS")?,
+                &s.text("LOOPBACK_BIND_IP")?,
+            )
+        }
+
+        // What: sender address of dnsdist to its backends.
+        // Why: only this address sends proxy protocol.
+        // From: Issue #1683 | PR #2017
+        pub fn source(raw: &str, loopback: &str) -> Result<String, String> {
+            let no_v4 = || format!("DNSDIST_SOURCE_ADDRESS={raw} is no IPv4 address");
+            let ip = match crate::shared::dns::parse_ip(raw) {
+                Ok(std::net::IpAddr::V4(ip)) => ip,
+                _ => return Err(no_v4()),
+            };
+            if !ip.is_loopback() {
+                return Err(format!(
+                    "DNSDIST_SOURCE_ADDRESS={raw} is not in 127.0.0.0/8"
+                ));
+            }
+            // What: must differ from LOOPBACK_BIND_IP.
+            // Why: recursor to pdns runs from it, no header
+            // From: Issue #1683 | PR #2017
+            if raw == loopback {
+                return Err(format!(
+                    "DNSDIST_SOURCE_ADDRESS={raw} equals LOOPBACK_BIND_IP"
+                ));
+            }
+            Ok(raw.to_string())
+        }
+
+        // What: one dnsdist port and its recursor.
+        // Why: HTTP and HTTPS mode keep their own caches.
+        // From: Issue #1683 | PR #2017
+        pub struct Listener {
+            pub port: u64,
+            pub pool: &'static str,
+            pub backend: String,
+        }
+
+        // What: dnsdist Lua config from plain values.
+        // Why: no Settings needed; the tests call it.
+        // From: Issue #1683 | PR #2017
+        pub fn body(
+            listen: &[String],
+            acl: &[String],
+            source: &str,
+            auth: &str,
+            listeners: &[Listener],
+        ) -> Result<String, String> {
+            let first = listeners.first().ok_or("dnsdist needs a listener")?;
+            let mut out = String::from("setACL({})\n");
+            for net in acl {
+                out += &format!(
+                    "addACL(\"{}\")\n",
+                    crate::config::checked(crate::config::Syntax::Quoted, net)?
+                );
+            }
+            let mut call = "setLocal";
+            for l in listeners {
+                for addr in listen {
+                    let addr = crate::config::checked(crate::config::Syntax::Quoted, addr)?;
+                    // What: the listener port is its own.
+                    // Why: "addr:port" doubles the port.
+                    // From: Issue #1683 | PR #2020
+                    if crate::shared::dns::split_host_port(addr)?.1.is_some() {
+                        return Err(format!("DNSDIST_LISTEN: {addr} has a port"));
+                    }
+                    let local = crate::shared::dns::host_port(addr, l.port);
+                    out += &format!("{call}(\"{local}\")\n");
+                    call = "addLocal";
+                }
+            }
+            let source = crate::config::checked(crate::config::Syntax::Quoted, source)?;
+            let mut server = |pool: &str, address: &str| -> Result<(), String> {
+                out += &format!(
+                    "newServer({{address=\"{}\", pool=\"{pool}\", name=\"{pool}\", source=\"{source}\", useProxyProtocol=true, healthCheckMode=\"up\"}})\n",
+                    crate::config::checked(crate::config::Syntax::Quoted, address)?
+                );
+                Ok(())
+            };
+            server("auth", auth)?;
+            // What: one server per pool; ports share it.
+            // Why: HTTP and HTTPS reach the one recursor.
+            // From: Issue #1683 | PR #2020
+            let mut pools: Vec<&str> = Vec::new();
+            for l in listeners {
+                if !pools.contains(&l.pool) {
+                    pools.push(l.pool);
+                    server(l.pool, &l.backend)?;
+                }
+            }
+            // What: NOTIFY, XFR and non-RD queries to pdns.
+            // Why: a secondary asks SOA and AXFR without RD
+            // From: Issue #1683 | PR #2017
+            out += &format!(
+                "addAction(AndRule({{DSTPortRule({}), OrRule({{OpcodeRule(DNSOpcode.Notify), QTypeRule(DNSQType.AXFR), QTypeRule(DNSQType.IXFR), NotRule(RDRule())}})}}), PoolAction(\"auth\"))\n",
+                first.port
+            );
+            for l in listeners {
+                out += &format!(
+                    "addAction(DSTPortRule({}), PoolAction(\"{}\"))\n",
+                    l.port, l.pool
+                );
+            }
+            Ok(out)
+        }
+
+        // What: full dnsdist.conf for this node.
+        // Why: the ACL adds the replication peers.
+        // From: Issue #1683 | PR #2017
+        pub fn render(s: &Settings) -> Result<String, String> {
+            let lo = s.text("LOOPBACK_BIND_IP")?;
+            let source = source_of(s)?;
+            // What: peers pass the ACL besides the clients.
+            // Why: NOTIFY and AXFR reach port 53 too.
+            // From: Issue #1683 | PR #2017
+            let peers = match crate::shared::dns::Role::from_settings(s)? {
+                crate::shared::dns::Role::Primary => crate::dns::peer::secondary_ips(s)?,
+                crate::shared::dns::Role::Secondary => vec![crate::dns::peer::primary_ip(s)?],
+            };
+            let mut acl: Vec<String> = Vec::new();
+            for net in s.list("DNS_QUERY_ALLOW_FROM")?.into_iter().chain(peers) {
+                crate::config::add_once(&mut acl, &net);
+            }
+            let auth = crate::dns::pdns_conf::auth_endpoint(s)?;
+            let backend = crate::shared::dns::host_port(&lo, s.uint("RECURSOR_PORT")?);
+            // What: both ports always; compose binds HTTPS.
+            // Why: HTTPS off: compose binds it to loopback.
+            // From: Issue #1683 | PR #2020
+            let listeners = [
+                Listener {
+                    port: s.uint("DNS_PORT")?,
+                    pool: "recursor",
+                    backend: backend.clone(),
+                },
+                Listener {
+                    port: s.uint("DNS_HTTPS_PORT")?,
+                    pool: "recursor",
+                    backend,
+                },
+            ];
+            body(&s.list("DNSDIST_LISTEN")?, &acl, &source, &auth, &listeners)
+        }
+    }
+
+    // What: recursor.yml, RPZ zone and Lua files.
+    // Why: one recursor, one RPZ per HTTP/HTTPS answer.
+    // From: Issue #1683 | PR #2020
+    pub mod recursor_conf {
+        use crate::config::{Settings, Syntax};
+
+        // What: live DNSSEC state of the own zones.
+        // Why: render stays pure; pdns holds the keys.
+        // From: Issue #1683 | PR #2019
+        #[derive(Clone, Debug, Default, Eq, PartialEq)]
+        pub struct Chain {
+            // What: top zone and its DS rows; none = NTA.
+            // Why: missing DS must never leave it unchecked
+            // From: Issue #1683 | PR #2019
+            pub anchors: Vec<(String, Vec<String>)>,
+            // What: zones whose chain from an anchor holds.
+            // Why: only those may lose their NTA.
+            // From: Issue #1683 | PR #2019
+            pub secured: Vec<String>,
+        }
+
+        // What: which answer of the one recursor.
+        // Why: HTTP and HTTPS clients get their own IP.
+        // From: Issue #1683 | PR #2020
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        pub enum Which {
+            Http,
+            Https,
+        }
+
+        // What: methods of the answer Which.
+        // Why: RPZ file key and policy name per answer.
+        // From: Issue #1683 | PR #2020
+        impl Which {
+            // What: SOT key of the RPZ file of this answer.
+            // Why: ci.sh bakes only keys the source names.
+            // From: Issue #1683 | PR #1980
+            pub fn rpz_key(self) -> &'static str {
+                match self {
+                    Self::Http => "RECURSOR_HTTP_RPZ_FILE",
+                    Self::Https => "RECURSOR_HTTPS_RPZ_FILE",
+                }
+            }
+
+            // What: RPZ policy name of this answer.
+            // Why: the selector drops the other by name.
+            // From: Issue #1683 | PR #2020
+            pub fn policy(self, s: &Settings) -> Result<String, String> {
+                let word = match self {
+                    Self::Http => "http",
+                    Self::Https => "https",
+                };
+                Ok(format!("{}-{word}", s.text("RPZ_POLICY_NAME")?))
+            }
+        }
+
+        // What: both answers of the recursor, with IP.
+        // Why: inside always on; no HTTPS IP: IP_HTTP.
+        // From: Issue #1683 | PR #2020
+        pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
+            let http = s.text("IP_HTTP")?;
+            let https = crate::shared::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
+            Ok(vec![(Which::Http, http), (Which::Https, https)])
+        }
+
+        // What: YAML list rows of quoted items.
+        // Why: quotes or breaks would break the YAML.
+        // From: Issue #1683 | PR #1980
+        fn yaml_list(items: &[String], indent: &str) -> Result<String, String> {
+            items
+                .iter()
+                .map(|i| {
+                    crate::config::checked(crate::config::Syntax::Quoted, i)?;
+                    Ok([indent, "- \"", i.as_str(), "\"\n"].concat())
+                })
+                .collect()
+        }
+
+        // What: RPZ zone: every cache domain to answer.
+        // Why: clients reach the proxy by DNS only.
+        // From: Issue #1683 | PR #1980
+        pub fn rpz(
+            s: &Settings,
+            domains: &[(String, bool)],
+            answer: &str,
+            serial: u32,
+        ) -> Result<String, String> {
+            if !crate::shared::dns::is_ip(answer) {
+                return Err(format!("RPZ answer {answer:?} is no IP address"));
+            }
+            let kind = crate::shared::dns::address_kind(answer);
+            let mname = s.text("RPZ_SOA_MNAME")?;
+            let mut out = format!(
+                "$TTL {}\n@ SOA {mname} {} {serial} {} {} {} {}\n@ NS {mname}\n",
+                s.uint("RPZ_TTL")?,
+                s.text("RPZ_SOA_RNAME")?,
+                s.uint("RPZ_SOA_REFRESH")?,
+                s.uint("RPZ_SOA_RETRY")?,
+                s.uint("RPZ_SOA_EXPIRE")?,
+                s.uint("RPZ_SOA_MINIMUM")?,
+            );
+            // What: ".name" = subdomains, "name" = itself.
+            // Why: apex of a subdomain row must not match.
+            // From: Issue #1072 | PR #2020
+            for (d, subtree) in domains {
+                let d = crate::shared::dns::bare_zone(d);
+                if !crate::shared::dns::is_dns_name(d, false, true) {
+                    return Err(format!("cache domain {d:?} is no DNS name"));
+                }
+                let owner = if *subtree {
+                    format!("*.{d}")
+                } else {
+                    d.to_string()
+                };
+                out += &format!("{owner} {kind} {answer}\n");
+            }
+            Ok(out)
+        }
+
+        // What: zones the recursor must not check.
+        // Why: no chain, no proof; render and status agree.
+        // From: Issue #1683 | PR #2020
+        pub fn nta_zones(s: &Settings, chain: &Chain) -> Result<Vec<String>, String> {
+            let mut out = Vec::new();
+            // What: no DNSSEC check for an unchained zone.
+            // Why: the root denies it; no chain, no proof.
+            // From: Issue #1683 | PR #1980
+            for z in crate::shared::dns::managed_zones(s)? {
+                if !chain.secured.contains(&z) {
+                    out.push(crate::shared::dns::bare_zone(&z).to_string());
+                }
+            }
+            // What: a top zone without DS stays an NTA.
+            // Why: an anchor without DS proves nothing.
+            // From: Issue #1683 | PR #2019
+            for (zone, ds) in &chain.anchors {
+                if ds.is_empty() {
+                    out.push(crate::shared::dns::bare_zone(zone).to_string());
+                }
+            }
+            // What: no DNSSEC check for private domains.
+            // Why: router domains (fritz.box) are unsigned
+            // From: Issue #1683 | PR #1980
+            for z in zone_names(s, "DNS_UPSTREAM_UNSIGNED_ZONES")? {
+                if z != "." {
+                    out.push(z);
+                }
+            }
+            Ok(out)
+        }
+
+        // What: Lua config that loads the RPZ files.
+        // Why: the recursor reads RPZ only via Lua.
+        // From: Issue #1683 | PR #1980
+        pub fn lua(s: &Settings, chain: &Chain) -> Result<String, String> {
+            let mut lua = String::new();
+            for (which, _) in answers(s)? {
+                let file = s.text(which.rpz_key())?;
+                let policy = which.policy(s)?;
+                crate::config::checked(crate::config::Syntax::Quoted, &file)?;
+                crate::config::checked(crate::config::Syntax::Quoted, &policy)?;
+                lua += &format!("rpzFile(\"{file}\", {{ policyName=\"{policy}\" }})\n");
+            }
+            for z in nta_zones(s, chain)? {
+                crate::config::checked(crate::config::Syntax::Quoted, &z)?;
+                lua += &format!("addNTA(\"{z}\")\n");
+            }
+            // What: a top zone is anchored by its own DS.
+            // Why: .lan and .local then validate.
+            // From: Issue #1683 | PR #2019
+            for (zone, ds) in &chain.anchors {
+                let name = crate::shared::dns::bare_zone(zone);
+                crate::config::checked(crate::config::Syntax::Quoted, name)?;
+                for row in ds {
+                    crate::config::checked(crate::config::Syntax::Quoted, row)?;
+                    lua += &format!("addTA(\"{name}\", \"{row}\")\n");
+                }
+            }
+            lua += &root_copy(s)?;
+            Ok(lua)
+        }
+
+        // What: Lua line that keeps root zone copy cached.
+        // Why: fewer root queries; none if "." is forwarded
+        // From: Issue #1683 | PR #2019
+        fn root_copy(s: &Settings) -> Result<String, String> {
+            let all_upstream =
+                !upstream_servers(s)?.is_empty() && upstream_zones(s)?.iter().any(|z| z == ".");
+            if all_upstream || !s.flag("ROOT_ZONE_MIRROR")? {
+                return Ok(String::new());
+            }
+            let url = s.text("ROOT_ZONE_MIRROR_URL")?;
+            crate::config::checked(crate::config::Syntax::Quoted, &url)?;
+            // What: the recursor checks ZONEMD and DNSSEC.
+            // Why: both are defaults of zoneToCache.
+            // From: Issue #1683 | PR #2019
+            Ok(format!(
+                "zoneToCache(\".\", \"url\", \"{url}\", {{ refreshPeriod={}, retryOnErrorPeriod={} }})\n",
+                s.uint("ROOT_ZONE_MIRROR_REFRESH")?,
+                s.uint("ROOT_ZONE_MIRROR_RETRY")?
+            ))
+        }
+
+        // What: the checked domain names of one list key.
+        // Why: "." means all names; bad chars stop.
+        // From: Issue #1683 | PR #1980
+        fn zone_names(s: &Settings, key: &str) -> Result<Vec<String>, String> {
+            let mut out = Vec::new();
+            for raw in s.list(key)? {
+                let z = crate::shared::dns::bare_zone(&raw).to_ascii_lowercase();
+                // What: name with "_" allowed; empty is "."
+                // Why: a..b, -bad- are no names to forward
+                // From: Issue #1918 | PR #2020
+                if !z.is_empty() && !crate::shared::dns::is_dns_name(&z, true, false) {
+                    return Err(format!("{key}: bad domain {raw}"));
+                }
+                out.push(if z.is_empty() { ".".to_string() } else { z });
+            }
+            Ok(out)
+        }
+
+        // What: the zones that go to the upstream servers.
+        // Why: none listed means all; local ones stay.
+        // From: Issue #1683 | PR #1980
+        fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
+            let key = "DNS_UPSTREAM_ZONES";
+            let mut out = zone_names(s, key)?;
+            if out.is_empty() {
+                out.push(".".to_string());
+            }
+            // What: local zone or its subzone never leaves.
+            // Why: local names sent out return NXDOMAIN.
+            // From: Issue #1683 | PR #1980
+            for m in crate::shared::dns::managed_zones(s)? {
+                let m = crate::shared::dns::bare_zone(&m).to_ascii_lowercase();
+                if let Some(z) = out.iter().find(|z| crate::shared::dns::is_within(z, &m)) {
+                    return Err(format!(
+                        "{key}: {z} is the local zone {m}; it is answered here"
+                    ));
+                }
+            }
+            Ok(out)
+        }
+
+        // What: upstream servers; our own address refused.
+        // Why: our own address as upstream loops queries.
+        // From: Issue #1683 | PR #1980
+        fn upstream_servers(s: &Settings) -> Result<Vec<String>, String> {
+            let list = s.list("DNS_UPSTREAM_SERVERS")?;
+            check_upstream(s, "DNS_UPSTREAM_SERVERS", &list)?;
+            Ok(list)
+        }
+
+        // What: the addresses this LanCache-NG answers on.
+        // Why: one list for every upstream loop check.
+        // From: Issue #1683 | PR #1985
+        pub fn own_ips(s: &Settings) -> Vec<String> {
+            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+                .iter()
+                .filter_map(|k| s.text(k).ok())
+                .collect()
+        }
+
+        // What: every entry of an upstream list is checked.
+        // Why: save, render and recursor share the rule.
+        // From: Issue #1683 | PR #2020
+        pub fn check_upstream<S: AsRef<str>>(
+            s: &Settings,
+            key: &str,
+            items: &[S],
+        ) -> Result<(), String> {
+            let own = own_ips(s);
+            items
+                .iter()
+                .try_for_each(|raw| upstream_entry(key, raw.as_ref(), &own))
+        }
+
+        // What: one upstream: IP, [IPv6]:port or IPv4:port.
+        // Why: a half bracket form must not be saved.
+        // From: Issue #1683 | PR #1985
+        fn upstream_entry(key: &str, raw: &str, own: &[String]) -> Result<(), String> {
+            let bad = || format!("{key}: {raw} is no IP address");
+            let (host, _) = crate::shared::dns::parse_endpoint(raw, false).map_err(|_| bad())?;
+            let ip = crate::shared::dns::parse_ip(&host).map_err(|_| bad())?;
+            if ip.is_loopback() || ip.is_unspecified() || own.contains(&host) {
+                return Err(format!(
+                    "{key}: {raw} is this LanCache-NG itself; that would loop"
+                ));
+            }
+            Ok(())
+        }
+
+        // What: Lua hook: empty AAAA, not cached, counted.
+        // Why: IPv4 to the cache; one log line per round.
+        // From: Issue #1683 | PR #2020
+        pub const AAAA_FILTER_LUA: &str = r#"suppressed = 0
+
+function preresolve(dq)
+  if dq.qtype == pdns.AAAA then
+    dq.rcode = pdns.NOERROR
+    dq.variable = true
+    suppressed = suppressed + 1
+    return true
+  end
+  return false
+end
+
+function maintenance()
+  if suppressed > 0 then
+    pdnslog("[lancache-dns][filter-aaaa] suppressed " .. suppressed .. " AAAA response(s) since last report", pdns.loglevels.Error)
+    suppressed = 0
+  end
+end
+"#;
+
+        // What: Lua hook: HTTPS clients get the HTTPS RPZ.
+        // Why: one recursor; dnsdist passes the port.
+        // From: Issue #1683 | PR #2020
+        const SELECT_LUA: &str = r#"function gettag(remote, ednssubnet, localip, qname, qtype, ednsoptions, tcp, proxyprotocolvalues)
+  if localip:getPort() == HTTPS_PORT then return 2 end
+  return 1
+end
+
+function prerpz(dq)
+  if dq.localaddr:getPort() == HTTPS_PORT then
+    dq:discardPolicy(HTTP_POLICY)
+  else
+    dq:discardPolicy(HTTPS_POLICY)
+  end
+  return false
+end
+"#;
+
+        // What: the recursor DNS script.
+        // Why: one script: the selector and the filter.
+        // From: Issue #1683 | PR #2020
+        pub fn dns_script(s: &Settings) -> Result<String, String> {
+            let q = |v: String| -> Result<String, String> {
+                crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
+            };
+            let mut lua = format!(
+                "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
+                s.uint("DNS_HTTPS_PORT")?,
+                q(Which::Http.policy(s)?)?,
+                q(Which::Https.policy(s)?)?
+            );
+            lua += SELECT_LUA;
+            if s.flag("DNS_FILTER_AAAA")? {
+                lua += AAAA_FILTER_LUA;
+            }
+            Ok(lua)
+        }
+
+        // What: full recursor.yml (YAML settings).
+        // Why: local zones go to auth; rest upstream.
+        // From: Issue #1683 | PR #1980
+        pub fn yaml(
+            s: &Settings,
+            api_key: &str,
+            lua_file: &str,
+            chain: &Chain,
+        ) -> Result<String, String> {
+            let u = |k: &str| s.uint(k).map(|v| v.to_string());
+            // What: a value inside double quotes.
+            // Why: a quote or line break ends the string.
+            // From: Issue #1683 | PR #2020
+            let q = |v: String| -> Result<String, String> {
+                crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
+            };
+            let auth = q(crate::dns::pdns_conf::auth_endpoint(s)?)?;
+            let (api_key, lua_file) = (q(api_key.to_string())?, q(lua_file.to_string())?);
+            let mut zones = crate::shared::dns::managed_zones(s)?;
+            // What: the top zones go to pdns too.
+            // Why: else the root copy denies them.
+            // From: Issue #1683 | PR #2019
+            for (zone, _) in &chain.anchors {
+                crate::config::add_once(&mut zones, zone);
+            }
+            let local: String = zones
+                .iter()
+                .map(|z| {
+                    format!(
+                        "    - zone: \"{}\"\n      forwarders: [\"{auth}\"]\n",
+                        crate::shared::dns::bare_zone(z)
+                    )
+                })
+                .collect();
+            let upstream = upstream_servers(s)?;
+            let recurse = if upstream.is_empty() {
+                String::new()
+            } else {
+                let list: Vec<String> = upstream.iter().map(|u| format!("\"{u}\"")).collect();
+                let fwd = list.join(", ");
+
+                // What: one forward entry per chosen domain
+                // Why: "domains" mode forwards only those.
+                // From: Issue #1683 | PR #1980
+                let entries: String = upstream_zones(s)?
+                    .iter()
+                    .map(|z| format!("    - zone: \"{z}\"\n      forwarders: [{fwd}]\n"))
+                    .collect();
+                format!("  forward_zones_recurse:\n{entries}")
+            };
+            let script = format!(
+                "  lua_dns_script: \"{}\"\n",
+                q(s.text("RECURSOR_DNS_SCRIPT_FILE")?)?
+            );
+            let snmp = if s.flag("SNMP_AGENTX")? {
+                format!(
+                    "snmp:\n  agent: true\n  daemon_socket: \"{}\"\n",
+                    q(s.text("SNMP_AGENTX_SOCKET")?)?
+                )
+            } else {
+                String::new()
+            };
+            let negttl = u("RECURSOR_MAX_NEGATIVE_TTL")?;
+            let mut y = String::new();
+            y += "incoming:\n  listen:\n";
+            y += &yaml_list(&s.list("RECURSOR_LISTEN")?, "    ")?;
+            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_PORT")?);
+            y += &yaml_list(&s.list("DNS_QUERY_ALLOW_FROM")?, "    ")?;
+            // What: dnsdist passes the client IP by header.
+            // Why: allow_from and logs see the real client.
+            // From: Issue #1683 | PR #2017
+            let proxy = crate::dns::dnsdist_conf::source_of(s)?;
+            y += &format!("  proxy_protocol_from:\n{}", yaml_list(&[proxy], "    ")?);
+            // What: NOTIFY from the own pdns wipes a zone.
+            // Why: secondary has no ui to flush after AXFR
+            // From: Issue #1683 | PR #2017
+            if crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary {
+                let names: Vec<String> = zones
+                    .iter()
+                    .map(|z| crate::shared::dns::bare_zone(z).to_string())
+                    .collect();
+                y += &format!("  allow_notify_for:\n{}", yaml_list(&names, "    ")?);
+                let from = [s.text("LOOPBACK_BIND_IP")?];
+                y += &format!("  allow_notify_from:\n{}", yaml_list(&from, "    ")?);
+            }
+            y += &format!(
+                "recursor:\n  serve_rfc1918: {}\n",
+                s.flag("DNS_LOCAL_REVERSE_ZONES")?
+            );
+            y += &format!("  socket_dir: \"{}\"\n", q(s.text("RECURSOR_RUN_DIR")?)?);
+            y += &format!("  forward_zones:\n{local}{recurse}");
+            y += &format!("  lua_config_file: \"{lua_file}\"\n{script}");
+            y += &format!(
+                "  minimum_ttl_override: {}\n",
+                u("RECURSOR_MINIMUM_TTL_OVERRIDE")?
+            );
+            y += &format!(
+                "recordcache:\n  max_entries: {}\n",
+                u("RECURSOR_RECORDCACHE_MAX_ENTRIES")?
+            );
+            y += &format!(
+                "  refresh_on_ttl_perc: {}\n",
+                u("RECURSOR_REFRESH_ON_TTL_PERC")?
+            );
+            y += &format!(
+                "  serve_stale_extensions: {}\n",
+                u("RECURSOR_SERVE_STALE_EXTENSIONS")?
+            );
+            y += &format!("  max_negative_ttl: {negttl}\n");
+            y += &format!(
+                "packetcache:\n  max_entries: {}\n",
+                u("RECURSOR_PACKETCACHE_MAX_ENTRIES")?
+            );
+            y += &format!(
+                "  ttl: {}\n  negative_ttl: {negttl}\n",
+                u("RECURSOR_PACKETCACHE_TTL")?
+            );
+            y += &format!("  servfail_ttl: {}\n", u("RECURSOR_SERVFAIL_TTL")?);
+            y += &format!(
+                "webservice:\n  webserver: true\n  address: \"{}\"\n",
+                q(s.text("PDNS_API_LISTEN")?)?
+            );
+            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_API_PORT")?);
+            y += &yaml_list(&s.list("PDNS_API_ALLOW_FROM")?, "    ")?;
+            y += &format!("  api_key: \"{api_key}\"\n");
+            // What: the web password is the API key too.
+            // Why: unset, stats and flush answer keyless.
+            // From: Issue #1683 | PR #2020
+            y += &format!("  password: \"{api_key}\"\n");
+            // What: query log raises level and drops quiet.
+            // Why: the admin follows DNS queries in log.
+            // From: Issue #1683 | PR #1980
+            let (level, quiet) = if s.flag("DNS_QUERY_LOG")? {
+                (u("RECURSOR_LOGLEVEL_QUERIES")?, "  quiet: false\n")
+            } else {
+                (u("RECURSOR_LOGLEVEL")?, "")
+            };
+            y += &format!("logging:\n  loglevel: {level}\n{quiet}{snmp}");
+            Ok(y)
+        }
+    }
+
+    // What: PowerDNS peers: API clients, zone sync, flush.
+    // Why: ui, dns helper and watchdog share one owner.
+    // From: Issue #1683 | PR #2019
+    pub mod peer {
+        use crate::config::Settings;
+        use std::collections::BTreeMap;
+
+        // What: registered secondaries as (name, address).
+        // Why: the SOT list holds one name@address per row.
+        // From: Issue #1683 | PR #2017
+        pub fn secondaries(s: &Settings) -> Result<Vec<(String, String)>, String> {
+            s.list("DNS_SECONDARIES")?
+                .iter()
+                .map(|row| peer_row(row).map_err(|e| format!("DNS_SECONDARIES: {e}")))
+                .collect()
+        }
+
+        // What: one secondary row name@ip, read.
+        // Why: schema, list and forms read one rule.
+        // From: Issue #1683 | PR #2020
+        pub fn peer_row(row: &str) -> Result<(String, String), String> {
+            let (name, addr) = row
+                .split_once('@')
+                .ok_or_else(|| format!("{row:?} is no name@address"))?;
+            if !peer_label(name) {
+                return Err(format!("{row:?}: {name:?} is no single DNS label"));
+            }
+            let ip = crate::shared::dns::canonical_ip(addr).map_err(|e| format!("{row:?}: {e}"))?;
+            Ok((name.to_string(), ip))
+        }
+
+        // What: a secondary name is one DNS label.
+        // Why: it becomes a label and a file name.
+        // From: Issue #1683 | PR #2020
+        pub fn peer_label(name: &str) -> bool {
+            !name.contains('.') && crate::shared::dns::is_dns_name(name, false, false)
+        }
+
+        // What: the SOT text of a list of secondaries.
+        // Why: read and write share the name@address form.
+        // From: Issue #1683 | PR #2017
+        pub fn secondary_rows(list: &[(String, String)]) -> String {
+            let rows: Vec<String> = list.iter().map(|(n, a)| format!("{n}@{a}")).collect();
+            crate::config::join_items(&rows)
+        }
+
+        // What: the primary address on a secondary.
+        // Why: its IP_HTTP is the IP_HTTP of the primary.
+        // From: Issue #1683 | PR #2020
+        pub fn primary_ip(s: &Settings) -> Result<String, String> {
+            s.text("IP_HTTP")
+        }
+
+        // What: addresses of registered secondaries.
+        // Why: NOTIFY goes to every registered secondary.
+        // From: Issue #1683 | PR #1980
+        pub fn secondary_ips(s: &Settings) -> Result<Vec<String>, String> {
+            Ok(secondaries(s)?.into_iter().map(|(_, ip)| ip).collect())
+        }
+
+        // What: both serials of one managed zone.
+        // Why: the health check reports every zone.
+        // From: Issue #1683 | PR #1980
+        pub struct PeerZone {
+            pub zone: String,
+            pub primary: Option<u32>,
+            pub secondary: Option<u32>,
+        }
+
+        // What: state of a zone on a secondary, mild to bad
+        // Why: the order picks worst; callers name a state.
+        // From: Issue #1683 | PR #2017
+        #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+        pub enum ZoneState {
+            InSync,
+            Ahead,
+            Unknown,
+            Behind,
+            Missing,
+            Error,
+        }
+
+        // What: the word of a ZoneState.
+        // Why: pages map the word to label and colour.
+        // From: Issue #1683 | PR #2020
+        impl ZoneState {
+            // What: the word of state in answers and logs.
+            // Why: page maps this word to label, colour.
+            // From: Issue #1683 | PR #2017
+            pub fn word(self) -> &'static str {
+                match self {
+                    ZoneState::InSync => "in_sync",
+                    ZoneState::Ahead => "ahead",
+                    ZoneState::Unknown => "unknown",
+                    ZoneState::Behind => "behind",
+                    ZoneState::Missing => "missing",
+                    ZoneState::Error => "error",
+                }
+            }
+        }
+
+        // What: SOA serial of one zone in a zone list.
+        // Why: serials show whether a secondary is in sync.
+        // From: Issue #1683 | PR #1980
+        pub fn serial_of(zones: &[crate::dns::pdns::Zone], zone: &str) -> Option<u32> {
+            zones.iter().find(|z| z.name == zone).map(|z| z.serial)
+        }
+
+        // What: both serials of every managed zone.
+        // Why: table and check compare the same rows.
+        // From: Issue #1683 | PR #2017
+        pub fn peer_zones(
+            s: &Settings,
+            ours: &[crate::dns::pdns::Zone],
+            theirs: &[crate::dns::pdns::Zone],
+        ) -> Result<Vec<PeerZone>, String> {
+            Ok(crate::shared::dns::managed_zones(s)?
+                .into_iter()
+                .map(|zone| PeerZone {
+                    primary: serial_of(ours, &zone),
+                    secondary: serial_of(theirs, &zone),
+                    zone,
+                })
+                .collect())
+        }
+
+        // What: state of one zone from its two serials.
+        // Why: the peer status is the worst zone state.
+        // From: Issue #1683 | PR #2017
+        pub fn zone_state(z: &PeerZone) -> ZoneState {
+            use std::cmp::Ordering;
+            // What: no primary serial is the state Error.
+            // Why: no primary serial gives no sync state.
+            // From: Issue #1683 | PR #2020
+            let Some(p) = z.primary else {
+                return ZoneState::Error;
+            };
+            let Some(r) = z.secondary else {
+                return ZoneState::Missing;
+            };
+            match crate::shared::dns::serial_cmp(r, p) {
+                Some(Ordering::Equal) => ZoneState::InSync,
+                Some(Ordering::Less) => ZoneState::Behind,
+                Some(Ordering::Greater) => ZoneState::Ahead,
+                None => ZoneState::Unknown,
+            }
+        }
+
+        // What: the worst state of zones; none: in sync.
+        // Why: one lagging zone decides the peer status.
+        // From: Issue #1683 | PR #2017
+        pub fn worst_state(zones: &[PeerZone]) -> ZoneState {
+            zones
+                .iter()
+                .map(zone_state)
+                .max()
+                .unwrap_or(ZoneState::InSync)
+        }
+
+        // What: TSIG key in PowerDNS; returns its name.
+        // Why: zones are made with the key; it comes first.
+        // From: Issue #1683 | PR #2017
+        pub async fn ensure_tsigkey(s: &Settings) -> Result<String, String> {
+            let name = s.text("DDNS_TSIG_NAME")?;
+            let algorithm = s.text("DDNS_TSIG_ALGORITHM")?;
+            own_api(s)?
+                .set_tsigkey(&name, &algorithm, &crate::shared::secret::tsig_secret(s)?)
+                .await?;
+            Ok(name)
+        }
+
+        // What: bind the TSIG key to every existing zone.
+        // Why: an existing zone may lack the key binding.
+        // From: Issue #1683 | PR #1858
+        pub async fn ensure_tsig(s: &Settings, key: &str) -> Result<(), String> {
+            let api = own_api(s)?;
+            let secondary =
+                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary;
+            let key = vec![key.to_string()];
+            for z in api.zones().await? {
+                if secondary {
+                    api.set_secondary_tsig(&z.name, &key[0]).await?;
+                } else {
+                    api.set_metadata(&z.name, "TSIG-ALLOW-AXFR", &key).await?;
+                }
+            }
+            Ok(())
+        }
+
+        // What: create missing zones on a secondary.
+        // Why: the zone list comes from registration.
+        // From: Issue #1683 | PR #1858
+        pub async fn ensure_secondary_zones(s: &Settings, key: &str) -> Result<(), String> {
+            let zones = s.list("DNS_SECONDARY_ZONES")?;
+            let port = primary_xfr_port(s, zones.first()).await?;
+            let masters = vec![crate::shared::dns::host_port(
+                &crate::dns::peer::primary_ip(s)?,
+                port,
+            )];
+            // What: no removal; the primary's check prunes.
+            // Why: this list is from setup, maybe stale.
+            // From: Issue #1683 | PR #2020
+            match_zones(&own_api(s)?, &zones, &masters, key, false, "secondary").await
+        }
+
+        // What: a secondary holds exactly the wanted zones.
+        // Why: one rule at setup and in primary's check.
+        // From: Issue #1683 | PR #2020
+        pub async fn match_zones(
+            api: &crate::dns::pdns::Api,
+            zones: &[String],
+            masters: &[String],
+            key: &str,
+            prune: bool,
+            who: &str,
+        ) -> Result<(), String> {
+            let have = api.zones().await?;
+            let wanted: Vec<String> = zones.iter().map(|z| crate::dns::pdns::zone_id(z)).collect();
+            for id in &wanted {
+                if let Some(z) = have.iter().find(|z| z.name == *id) {
+                    if z.masters != masters {
+                        api.set_masters(id, masters).await?;
+                    }
+                } else {
+                    api.create_secondary(id, masters, key).await?;
+                    // What: pull the new zone now.
+                    // Why: else pdns waits a xfr cycle.
+                    // From: Issue #1683 | PR #2020
+                    api.axfr_retrieve(id).await?;
+                    eprintln!("{who}: secondary zone {id} added");
+                }
+            }
+            // What: drop copies primary no longer serves.
+            // Why: a removed LAN domain must stop answering
+            // From: Issue #1683 | PR #2020
+            for z in have
+                .iter()
+                .filter(|z| prune && z.kind == "Slave" && !wanted.contains(&z.name))
+            {
+                api.delete_zone(&z.name).await?;
+                eprintln!("{who}: secondary zone {} removed", z.name);
+            }
+            Ok(())
+        }
+
+        // What: port 53 if the primary answers aa there.
+        // Why: an old primary has the recursor on port 53.
+        // From: Issue #1683 | PR #2017
+        pub async fn primary_xfr_port(s: &Settings, zone: Option<&String>) -> Result<u64, String> {
+            let fallback = s.uint("PDNS_AUTH_PORT")?;
+            let Some(zone) = zone else {
+                return Ok(fallback);
+            };
+            let primary = crate::dns::peer::primary_ip(s)?;
+            let probe = soa_on_dns_port(s, &primary, zone).await;
+            // What: no aa, no answer: keep PDNS_AUTH_PORT.
+            // Why: a failed probe must not stop zones step.
+            // From: Issue #1683 | PR #2020
+            let chosen = match &probe {
+                Ok(soa) if soa.serves_zone() => s.uint("DNS_PORT")?,
+                _ => fallback,
+            };
+            eprintln!("primary {primary}: {probe:?}; XFR port {chosen}");
+            Ok(chosen)
+        }
+
+        // What: non-RD SOA query to DNS_PORT of one address
+        // Why: XFR port choice and NS check ask the same.
+        // From: Issue #1683 | PR #2020
+        pub async fn soa_on_dns_port(
+            s: &Settings,
+            address: &str,
+            zone: &str,
+        ) -> Result<crate::shared::dns::Soa, String> {
+            let ip = crate::shared::dns::parse_ip(address)?;
+            let port = s.num::<u16>("DNS_PORT")?;
+            let addr = std::net::SocketAddr::new(ip, port);
+            let wait = std::time::Duration::from_secs(s.uint("SECONDARY_PROBE_TIMEOUT")?);
+            crate::shared::dns::soa_at(addr, zone, wait).await
+        }
+
+        // What: the zone list of one secondary by address.
+        // Why: the watchdog and the ui read the same list.
+        // From: Issue #1683 | PR #2020
+        pub async fn zones_at(
+            s: &Settings,
+            address: &str,
+        ) -> Result<Vec<crate::dns::pdns::Zone>, String> {
+            api_at(s, address)?.zones().await
+        }
+
+        // What: one API client per recursor.
+        // Why: flush and statistics reach every recursor.
+        // From: Issue #1683 | PR #2017
+        pub fn recursor_apis(s: &Settings) -> Result<Vec<crate::dns::pdns::Api>, String> {
+            let key = crate::shared::secret::get(s, "RECURSOR_API_KEY")?;
+            let client = crate::shared::http::client(s)?;
+            let max = crate::shared::http::max_body(s)?;
+            Ok(s.list("RECURSOR_API_URLS")?
+                .iter()
+                .map(|url| crate::dns::pdns::Api::new(client.clone(), max, url, &key))
+                .collect())
+        }
+
+        // What: metadata kind of the cache domain edits.
+        // Why: the primary sets it on each secondary.
+        // From: Issue #1683 | PR #2020
+        pub const CDN_META: &str = "X-LANCACHE-CDN";
+
+        // What: first value of the CDN_META list.
+        // Why: an empty answer then means: never published.
+        // From: Issue #1683 | PR #2020
+        const CDN_META_HEAD: &str = "v1";
+
+        // What: own and off cache domains as values.
+        // Why: one pdns metadata list holds both lists.
+        // From: Issue #1683 | PR #2020
+        pub fn cdn_meta(custom: &[String], off: &[String]) -> Vec<String> {
+            let rows = |tag: &str, list: &[String]| -> Vec<String> {
+                list.iter().map(|d| format!("{tag} {d}")).collect()
+            };
+            let mut out = vec![CDN_META_HEAD.to_string()];
+            out.extend(rows("custom", custom));
+            out.extend(rows("off", off));
+            out
+        }
+
+        // What: both lists of CDN_META; none: unpublished.
+        // Why: reverses cdn_meta; an old primary has none.
+        // From: Issue #1683 | PR #2020
+        pub fn cdn_from_meta(values: &[String]) -> Option<(Vec<String>, Vec<String>)> {
+            if values.first().map(String::as_str) != Some(CDN_META_HEAD) {
+                return None;
+            }
+            let pick = |tag: &str| -> Vec<String> {
+                values
+                    .iter()
+                    .filter_map(|v| v.strip_prefix(tag)?.strip_prefix(' '))
+                    .map(str::to_string)
+                    .collect()
+            };
+            Some((pick("custom"), pick("off")))
+        }
+
+        // What: serial each zone was last flushed at.
+        // Why: one rule for the ui and the dns helper.
+        // From: Issue #1683 | PR #2020
+        #[derive(Default)]
+        pub struct Flushed(Option<BTreeMap<String, u32>>);
+
+        // What: methods of the zone memory Flushed.
+        // Why: one rule for the ui and the dns helper.
+        // From: Issue #1683 | PR #2020
+        impl Flushed {
+            // What: zones whose serial moved since flush.
+            // Why: at start pdns NOTIFY already wiped them.
+            // From: Issue #1683 | PR #2020
+            pub fn due(&mut self, zones: &BTreeMap<String, u32>) -> Vec<(String, u32)> {
+                let seen = self.0.get_or_insert_with(|| zones.clone());
+                seen.retain(|zone, _| zones.contains_key(zone));
+                zones
+                    .iter()
+                    .filter(|(zone, serial)| seen.get(*zone) != Some(*serial))
+                    .map(|(zone, serial)| (zone.clone(), *serial))
+                    .collect()
+            }
+
+            // What: note a flush that worked.
+            // Why: a failed one stays due for next round.
+            // From: Issue #1683 | PR #2020
+            pub fn done(&mut self, zone: &str, serial: u32) {
+                self.0
+                    .get_or_insert_with(BTreeMap::new)
+                    .insert(zone.to_string(), serial);
+            }
+        }
+
+        // What: clears one zone in every recursor cache.
+        // Why: an edit shows at once, not after the poll.
+        // From: Issue #1683 | PR #1980
+        pub async fn flush_zone(s: &Settings, zone: &str) -> Result<(), String> {
+            for r in recursor_apis(s)? {
+                r.flush(zone, true).await?;
+            }
+            Ok(())
+        }
+
+        // What: each PowerDNS API: reachable, counters.
+        // Why: shows a wrong key or a down server at once.
+        // From: Issue #1683 | PR #2020
+        pub async fn api_report(
+            s: &Settings,
+            with_stats: bool,
+        ) -> Result<serde_json::Value, String> {
+            use serde_json::json;
+            let mut apis = vec![("auth", own_api(s)?)];
+            apis.extend(recursor_apis(s)?.into_iter().map(|a| ("recursor", a)));
+            let mut out = Vec::new();
+            for (server, api) in apis {
+                let mut row = json!({"server": server, "url": api.base()});
+                // What: the recursor key proven by a write.
+                // Why: its GET answers without the key.
+                // From: Issue #1683 | PR #2020
+                let key = match server {
+                    "recursor" => api.flush("key-check.invalid", false).await,
+                    _ => Ok(()),
+                };
+                match key.and(api.statistics().await) {
+                    Ok(rows) => {
+                        row["ok"] = json!(true);
+                        row["counters"] = json!(rows.len());
+                        if with_stats {
+                            let mut map = BTreeMap::new();
+                            crate::dns::pdns::Api::add_stats(&mut map, server, rows);
+                            row["statistics"] = json!(map);
+                        }
+                    }
+                    Err(e) => {
+                        row["ok"] = json!(false);
+                        row["error"] = json!(e);
+                    }
+                }
+                out.push(row);
+            }
+            let ok = out.iter().all(|r| r["ok"] == json!(true));
+            Ok(json!({"ok": ok, "apis": out}))
+        }
+
+        // What: pdns API of this node, primary or secondary
+        // Why: records and zones live only in PowerDNS.
+        // From: Issue #1683 | PR #2019
+        pub fn own_api(s: &Settings) -> Result<crate::dns::pdns::Api, String> {
+            pdns_api(s, &s.text("PDNS_PRIMARY_API_URL")?)
+        }
+
+        // What: an auth pdns API client for one base URL.
+        // Why: all auth nodes share the key and client.
+        // From: Issue #1683 | PR #2020
+        fn pdns_api(s: &Settings, url: &str) -> Result<crate::dns::pdns::Api, String> {
+            let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
+            Ok(crate::dns::pdns::Api::new(
+                crate::shared::http::client(s)?,
+                crate::shared::http::max_body(s)?,
+                url,
+                &key,
+            ))
+        }
+
+        // What: one call to a peer lancache-dns REST.
+        // Why: the watchdog heals a secondary over TCP.
+        // From: Issue #1683 | PR #2020
+        pub async fn rest(
+            s: &Settings,
+            address: &str,
+            method: reqwest::Method,
+            route: &str,
+        ) -> Result<serde_json::Value, String> {
+            let host = crate::shared::dns::host_port(address, s.uint("DNS_REST_PORT")?);
+            // What: a command call also waits for its run.
+            // Why: the peer may run it for DOCKER_TIMEOUT.
+            // From: Issue #1683 | PR #2020
+            let mut limit = crate::shared::http::timeout(s)?;
+            if method == reqwest::Method::POST {
+                limit += crate::shared::docker::timeout(s)?;
+            }
+            let url = format!("http://{host}{route}");
+            let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
+            let answer = crate::shared::http::client(s)?
+                .request(method, &url)
+                .header(crate::dns::pdns::KEY_HEADER, key)
+                .timeout(limit)
+                .send()
+                .await
+                .map_err(|e| crate::shared::http::failed(&url, &e))?;
+            let status = answer.status();
+            let body = answer
+                .text()
+                .await
+                .map_err(|e| crate::shared::http::failed(&url, &e))?;
+            if !status.is_success() {
+                return Err(format!("{url}: {status}: {}", body.trim()));
+            }
+            Ok(serde_json::from_str(&body).unwrap_or(serde_json::Value::Null))
+        }
+
+        // What: pdns API of one peer by its address.
+        // Why: zone list, AXFR request and sync use it.
+        // From: Issue #1683 | PR #2019
+        pub fn api_at(s: &Settings, address: &str) -> Result<crate::dns::pdns::Api, String> {
+            let host = crate::shared::dns::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
+            let url = format!("http://{host}{}", s.text("PDNS_API_PATH")?);
+            pdns_api(s, &url)
+        }
     }
 }
 
@@ -9807,478 +11537,6 @@ mod shared {
         }
     }
 
-    // What: client of the PowerDNS HTTP API.
-    // Why: ui writes records; no message bus between.
-    // From: Issue #1683 | PR #1980
-    pub mod pdns {
-        use reqwest::{Method, StatusCode};
-        use serde_json::{Value, json};
-        use std::collections::BTreeSet;
-
-        // What: auth header name of the PowerDNS API.
-        // Why: fixed by PowerDNS.
-        // From: Issue #1683 | PR #1980
-        pub const KEY_HEADER: &str = "X-API-Key";
-
-        // What: the zone fields the sync check reads.
-        // Why: serial against notified serial shows lag.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone, Debug, serde::Deserialize)]
-        pub struct Zone {
-            pub name: String,
-            pub kind: String,
-            #[serde(default)]
-            pub serial: u32,
-            #[serde(default)]
-            pub masters: Vec<String>,
-        }
-
-        // What: one API endpoint with its key.
-        // Why: base is .../api/v1/servers/<id> from SOT.
-        // From: Issue #1683 | PR #1980
-        #[derive(Clone)]
-        pub struct Api {
-            client: reqwest::Client,
-            base: String,
-            key: String,
-            max_body: u64,
-        }
-
-        // What: the first methods of the pdns Api.
-        // Why: one client holds base, key and limit.
-        // From: Issue #1683 | PR #2020
-        impl Api {
-            // What: the API base URL, never the key.
-            // Why: reports name the server they asked.
-            // From: Issue #1683 | PR #2020
-            pub fn base(&self) -> &str {
-                &self.base
-            }
-        }
-
-        // What: name with exactly one final dot.
-        // Why: the API wants canonical names.
-        // From: Issue #1683 | PR #1980
-        pub fn zone_id(zone: &str) -> String {
-            format!("{}.", super::dns::bare_zone(zone))
-        }
-
-        // What: the rrset of a name and type in a list.
-        // Why: the rrset row form belongs to the client.
-        // From: Issue #1683 | PR #2020
-        pub fn find_rrset<'a>(rows: &'a [Value], name: &str, kind: &str) -> Option<&'a Value> {
-            let id = zone_id(name);
-            rows.iter()
-                .find(|r| r["name"] == id.as_str() && r["type"] == kind)
-        }
-
-        // What: the record contents of one rrset row.
-        // Why: the rrset row form belongs to the client.
-        // From: Issue #1683 | PR #2020
-        pub fn record_texts(r: &Value) -> Vec<String> {
-            r["records"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|c| c["content"].as_str().map(str::to_string))
-                .collect()
-        }
-
-        // What: the API path of one zone.
-        // Why: every zone call starts with this path.
-        // From: Issue #1683 | PR #2017
-        fn zone_path(zone: &str) -> String {
-            format!("/zones/{}", zone_id(zone))
-        }
-
-        // What: the API path below one zone, like notify.
-        // Why: every zone action extends the zone path.
-        // From: Issue #1683 | PR #2020
-        fn zone_sub(zone: &str, tail: &str) -> String {
-            format!("{}/{tail}", zone_path(zone))
-        }
-
-        // What: the body of a 2xx answer; else an error.
-        // Why: PowerDNS explains refusals in the body.
-        // From: Issue #1683 | PR #1980
-        fn checked((url, status, text): (String, StatusCode, String)) -> Result<String, String> {
-            if status.is_success() {
-                Ok(text)
-            } else {
-                Err(format!("{url}: HTTP {status}: {text}"))
-            }
-        }
-
-        // What: the request methods of the pdns Api.
-        // Why: each PowerDNS call goes through request.
-        // From: Issue #1683 | PR #2020
-        impl Api {
-            // What: a client for one server base URL.
-            // Why: auth and recursor share this code.
-            // From: Issue #1683 | PR #1980
-            pub fn new(client: reqwest::Client, max_body: u64, base: &str, key: &str) -> Self {
-                Self {
-                    client,
-                    base: base.trim_end_matches('/').to_string(),
-                    key: key.to_string(),
-                    max_body,
-                }
-            }
-
-            // What: one request; status and body text.
-            // Why: a caller may read the status, not text.
-            // From: Issue #1683 | PR #2020
-            async fn request(
-                &self,
-                method: Method,
-                path: &str,
-                body: Option<Value>,
-            ) -> Result<(String, StatusCode, String), String> {
-                let url = format!("{}{path}", self.base);
-                let mut req = self
-                    .client
-                    .request(method, &url)
-                    .header(KEY_HEADER, &self.key);
-                if let Some(body) = body {
-                    req = req.json(&body);
-                }
-                let resp = req
-                    .send()
-                    .await
-                    .map_err(|e| super::http::failed(&url, &e))?;
-                let status = resp.status();
-                let text = super::http::read_text(resp, self.max_body, &url).await?;
-                Ok((url, status, text))
-            }
-
-            // What: one request; non-2xx is an error.
-            // Why: most callers need only the body text.
-            // From: Issue #1683 | PR #1980
-            async fn call(
-                &self,
-                method: Method,
-                path: &str,
-                body: Option<Value>,
-            ) -> Result<String, String> {
-                checked(self.request(method, path, body).await?)
-            }
-
-            // What: a request whose answer text is dropped.
-            // Why: writes only need the status checked.
-            // From: Issue #1683 | PR #2020
-            async fn send(
-                &self,
-                method: Method,
-                path: &str,
-                body: Option<Value>,
-            ) -> Result<(), String> {
-                self.call(method, path, body).await.map(drop)
-            }
-
-            // What: GET a path and read its answer as JSON.
-            // Why: each read names what it parsed on error.
-            // From: Issue #1683 | PR #2020
-            async fn fetch_json<T: serde::de::DeserializeOwned>(
-                &self,
-                path: &str,
-                what: &str,
-            ) -> Result<T, String> {
-                let text = self.call(Method::GET, path, None).await?;
-                serde_json::from_str(&text).map_err(|e| format!("{what}: {e}"))
-            }
-
-            // What: the JSON document of one zone.
-            // Why: rrsets and the signing check share it.
-            // From: Issue #1683 | PR #2020
-            async fn zone_doc(&self, zone: &str) -> Result<Value, String> {
-                self.fetch_json(&zone_path(zone), &format!("zone {zone}"))
-                    .await
-            }
-
-            // What: PATCH a list of rrset changes.
-            // Why: soa-edit-api raises the serial once.
-            // From: Issue #1683 | PR #1980
-            async fn patch(&self, zone: &str, rrsets: Vec<Value>) -> Result<(), String> {
-                let path = zone_path(zone);
-                self.send(Method::PATCH, &path, Some(json!({ "rrsets": rrsets })))
-                    .await
-            }
-
-            // What: replace one rrset; empty deletes it.
-            // Why: a record edit is one PATCH.
-            // From: Issue #1683 | PR #1980
-            pub async fn set_rrset(
-                &self,
-                zone: &str,
-                name: &str,
-                kind: &str,
-                ttl: u32,
-                contents: &[String],
-            ) -> Result<(), String> {
-                let change = if contents.is_empty() {
-                    json!({"name": zone_id(name), "type": kind, "changetype": "DELETE"})
-                } else {
-                    let records: Vec<Value> = contents
-                        .iter()
-                        .map(|c| json!({"content": c, "disabled": false}))
-                        .collect();
-                    json!({"name": zone_id(name), "type": kind, "ttl": ttl,
-                       "changetype": "REPLACE", "records": records})
-                };
-                self.patch(zone, vec![change]).await
-            }
-
-            // What: all rrsets of a zone.
-            // Why: snapshots and lists read them.
-            // From: Issue #1683 | PR #1980
-            pub async fn rrsets(&self, zone: &str) -> Result<Vec<Value>, String> {
-                let v = self.zone_doc(zone).await?;
-                Ok(v["rrsets"].as_array().cloned().unwrap_or_default())
-            }
-
-            // What: make the zone equal to saved rrsets.
-            // Why: rollback; SOA stays so the serial rises.
-            // From: Issue #1683 | PR #1980
-            pub async fn restore(&self, zone: &str, saved: &[Value]) -> Result<(), String> {
-                let id = |r: &Value| (r["name"].to_string(), r["type"].to_string());
-                let wanted: BTreeSet<_> = saved.iter().map(id).collect();
-                let mut changes: Vec<Value> = self
-                    .rrsets(zone)
-                    .await?
-                    .into_iter()
-                    .filter(|r| r["type"] != "SOA" && !wanted.contains(&id(r)))
-                    .map(|r| json!({"name": r["name"], "type": r["type"], "changetype": "DELETE"}))
-                    .collect();
-                changes.extend(saved.iter().filter(|r| r["type"] != "SOA").map(|r| {
-                    json!({"name": r["name"], "type": r["type"], "ttl": r["ttl"],
-                       "changetype": "REPLACE", "records": r["records"]})
-                }));
-                self.patch(zone, changes).await
-            }
-
-            // What: add a zone that pulls, with its key.
-            // Why: no zone may exist without its TSIG key.
-            // From: Issue #1683 | PR #2017
-            pub async fn create_secondary(
-                &self,
-                zone: &str,
-                masters: &[String],
-                key: &str,
-            ) -> Result<(), String> {
-                let body = json!({
-                    "name": zone_id(zone),
-                    "kind": "Slave",
-                    "masters": masters,
-                    "slave_tsig_key_ids": [zone_id(key)],
-                });
-                self.send(Method::POST, "/zones", Some(body)).await
-            }
-
-            // What: remove one zone.
-            // Why: changed LAN domain leaves its old zones.
-            // From: Issue #1683 | PR #1980
-            pub async fn delete_zone(&self, zone: &str) -> Result<(), String> {
-                let path = zone_path(zone);
-                self.send(Method::DELETE, &path, None).await
-            }
-
-            // What: add primary zone; SOA from default-soa.
-            // Why: API writes and DDNS need zone to exist.
-            // From: Issue #1683 | PR #1980
-            pub async fn create_primary(
-                &self,
-                zone: &str,
-                soa_edit: &str,
-                key: &str,
-            ) -> Result<(), String> {
-                // What: TSIG-ALLOW-AXFR set on create.
-                // Why: no zone may exist without its key.
-                // From: Issue #1683 | PR #2017
-                let body = json!({
-                    "name": zone_id(zone),
-                    "kind": "Master",
-                    "nameservers": [],
-                    "soa_edit_api": soa_edit,
-                    "master_tsig_key_ids": [zone_id(key)],
-                });
-                self.send(Method::POST, "/zones", Some(body)).await
-            }
-
-            // What: one TSIG key; None if pdns has none.
-            // Why: the state check compares, never shows.
-            // From: Issue #1683 | PR #2020
-            pub async fn tsigkey(&self, name: &str) -> Result<Option<Value>, String> {
-                let path = format!("/tsigkeys/{}", zone_id(name));
-                let answer = self.request(Method::GET, &path, None).await?;
-                // What: 404 means the key is not there.
-                // Why: the status says so; no text match.
-                // From: Issue #1683 | PR #2020
-                if answer.1 == StatusCode::NOT_FOUND {
-                    return Ok(None);
-                }
-                serde_json::from_str(&checked(answer)?)
-                    .map(Some)
-                    .map_err(|e| e.to_string())
-            }
-
-            // What: create or replace one TSIG key.
-            // Why: rotation keeps name; PUT needs a key.
-            // From: Issue #1683 | PR #1980
-            pub async fn set_tsigkey(
-                &self,
-                name: &str,
-                algorithm: &str,
-                secret: &str,
-            ) -> Result<(), String> {
-                let body = json!({"name": name, "algorithm": algorithm, "key": secret});
-                let path = format!("/tsigkeys/{}", zone_id(name));
-                let put = match self.call(Method::PUT, &path, Some(body.clone())).await {
-                    Ok(_) => return Ok(()),
-                    Err(e) => e,
-                };
-                self.send(Method::POST, "/tsigkeys", Some(body))
-                    .await
-                    .map_err(|e| format!("PUT: {put}; POST: {e}"))
-            }
-
-            // What: set one metadata kind of a zone.
-            // Why: per-zone metadata binds the TSIG key.
-            // From: Issue #1683 | PR #1980
-            pub async fn set_metadata(
-                &self,
-                zone: &str,
-                kind: &str,
-                values: &[String],
-            ) -> Result<(), String> {
-                let path = zone_sub(zone, &format!("metadata/{kind}"));
-                let body = json!({"kind": kind, "metadata": values});
-                self.send(Method::PUT, &path, Some(body)).await
-            }
-
-            // What: values of a metadata kind of a zone.
-            // Why: a secondary reads what the primary sets.
-            // From: Issue #1683 | PR #2020
-            pub async fn metadata(&self, zone: &str, kind: &str) -> Result<Vec<String>, String> {
-                let path = zone_sub(zone, &format!("metadata/{kind}"));
-                let v: Value = self.fetch_json(&path, &format!("metadata {kind}")).await?;
-                Ok(v["metadata"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|x| x.as_str().map(str::to_string))
-                    .collect())
-            }
-
-            // What: primary address of one secondary zone.
-            // Why: a rerun fixes the masters of old zones.
-            // From: Issue #1683 | PR #2020
-            pub async fn set_masters(&self, zone: &str, masters: &[String]) -> Result<(), String> {
-                let path = zone_path(zone);
-                let body = json!({"masters": masters});
-                self.send(Method::PUT, &path, Some(body)).await
-            }
-
-            // What: TSIG key a secondary uses for AXFR.
-            // Why: the API refuses meta AXFR-MASTER-TSIG.
-            // From: Issue #1683 | PR #2020
-            pub async fn set_secondary_tsig(&self, zone: &str, key: &str) -> Result<(), String> {
-                let path = zone_path(zone);
-                let body = json!({"slave_tsig_key_ids": [zone_id(key)]});
-                self.send(Method::PUT, &path, Some(body)).await
-            }
-
-            // What: all zones with serial and checks.
-            // Why: sync state compares primary, secondary.
-            // From: Issue #1683 | PR #1980
-            pub async fn zones(&self) -> Result<Vec<Zone>, String> {
-                self.fetch_json("/zones", "zone list").await
-            }
-
-            // What: send NOTIFY to all secondaries now.
-            // Why: a lagging secondary is pushed at once.
-            // From: Issue #1683 | PR #1980
-            pub async fn notify(&self, zone: &str) -> Result<(), String> {
-                self.send(Method::PUT, &zone_sub(zone, "notify"), None)
-                    .await
-            }
-
-            // What: pull a secondary zone now.
-            // Why: stale secondary resyncs without restart.
-            // From: Issue #1683 | PR #1980
-            pub async fn axfr_retrieve(&self, zone: &str) -> Result<(), String> {
-                let path = zone_sub(zone, "axfr-retrieve");
-                self.send(Method::PUT, &path, None).await
-            }
-
-            // What: numbers of a statistics list, summed.
-            // Why: values come as text; prefix: the server.
-            // From: Issue #1683 | PR #1980
-            pub fn add_stats(
-                out: &mut std::collections::BTreeMap<String, String>,
-                prefix: &str,
-                rows: Vec<(String, String)>,
-            ) {
-                for (name, value) in rows {
-                    let Ok(n) = value.parse::<u64>() else {
-                        continue;
-                    };
-                    let key = format!("{prefix}:{name}");
-                    let old = out.get(&key).and_then(|v| v.parse::<u64>().ok());
-                    out.insert(key, old.unwrap_or(0).saturating_add(n).to_string());
-                }
-            }
-
-            // What: name and value of each server counter.
-            // Why: the dashboard shows query counts.
-            // From: Issue #1683 | PR #1980
-            pub async fn statistics(&self) -> Result<Vec<(String, String)>, String> {
-                let rows: Vec<Value> = self.fetch_json("/statistics", "statistics").await?;
-                Ok(rows
-                    .iter()
-                    .filter_map(|r| Some((r["name"].as_str()?.into(), r["value"].as_str()?.into())))
-                    .collect())
-            }
-
-            // What: drop cached answers for a name.
-            // Why: a changed record answers at once.
-            // From: Issue #1683 | PR #1980
-            pub async fn flush(&self, name: &str, subtree: bool) -> Result<(), String> {
-                let path = format!("/cache/flush?domain={}&subtree={subtree}", zone_id(name));
-                self.send(Method::PUT, &path, None).await
-            }
-
-            // What: give a zone a signing key once.
-            // Why: a new key each apply breaks every anchor
-            // From: Issue #1683 | PR #2019
-            pub async fn secure(&self, zone: &str) -> Result<(), String> {
-                let v = self.zone_doc(zone).await?;
-                if v["dnssec"].as_bool() == Some(true) {
-                    return Ok(());
-                }
-                let keys = zone_sub(zone, "cryptokeys");
-                let body = json!({"keytype": "csk", "active": true, "published": true});
-                self.call(Method::POST, &keys, Some(body)).await?;
-                let rectify = zone_sub(zone, "rectify");
-                self.send(Method::PUT, &rectify, None).await
-            }
-
-            // What: SHA-256 DS rows of the active keys.
-            // Why: the parent zone and anchors need them.
-            // From: Issue #1683 | PR #2019
-            pub async fn ds(&self, zone: &str) -> Result<Vec<String>, String> {
-                let path = zone_sub(zone, "cryptokeys");
-                let keys: Vec<Value> = self.fetch_json(&path, &format!("keys of {zone}")).await?;
-                Ok(keys
-                    .iter()
-                    .filter(|k| k["active"].as_bool() == Some(true))
-                    .flat_map(|k| k["ds"].as_array().cloned().unwrap_or_default())
-                    .filter_map(|d| d.as_str().map(str::to_string))
-                    .filter(|d| d.split_whitespace().nth(2) == Some("2"))
-                    .collect())
-            }
-        }
-    }
-
     // What: DNS name rules, zones and serial math.
     // Why: ui, watchdog, renderers agree on one rule set.
     // From: Issue #1683 | PR #1980
@@ -10290,7 +11548,7 @@ mod shared {
         // Why: zone names compare equal in one form.
         // From: Issue #1683 | PR #1980
         pub fn canonical_zone(zone: &str) -> String {
-            crate::shared::pdns::zone_id(&zone.to_ascii_lowercase())
+            crate::dns::pdns::zone_id(&zone.to_ascii_lowercase())
         }
 
         // What: a zone or name without its final dots.
@@ -12579,1267 +13837,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         }
     }
 
-    // What: pdns.conf of the authoritative server.
-    // Why: primary notifies; secondary pulls with TSIG.
-    // From: Issue #1683 | PR #1980
-    pub mod pdns_conf {
-        use crate::config::{Settings, Syntax};
-
-        // What: address and port of the own pdns.
-        // Why: recursor and dnsdist send to the same place.
-        // From: Issue #1683 | PR #2017
-        pub fn auth_endpoint(s: &Settings) -> Result<String, String> {
-            Ok(crate::shared::dns::host_port(
-                &s.text("PDNS_AUTH_ADDRESS")?,
-                s.uint("PDNS_AUTH_PORT")?,
-            ))
-        }
-
-        // What: full pdns.conf for this node's role.
-        // Why: API on; AXFR by TSIG, not by IP list.
-        // From: Issue #1683 | PR #1980
-        pub fn auth(s: &Settings, api_key: &str) -> Result<String, String> {
-            let primary =
-                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Primary;
-            let yes = |on: bool| if on { "yes" } else { "no" }.to_string();
-            let joined = |key: &str| s.list(key).map(|l| l.join(","));
-            let rows = [
-                ("launch", s.text("PDNS_LAUNCH")?),
-                ("gsqlite3-database", s.text("PDNS_DATABASE")?),
-                // What: the backend keeps DNSSEC keys.
-                // Why: own endings are signed and anchored.
-                // From: Issue #1683 | PR #2019
-                ("gsqlite3-dnssec", yes(true)),
-                ("local-address", joined("PDNS_LISTEN")?),
-                ("local-port", s.uint("PDNS_AUTH_PORT")?.to_string()),
-                ("primary", yes(primary)),
-                ("secondary", yes(!primary)),
-                (
-                    "also-notify",
-                    if primary {
-                        // What: NOTIFY to secondary pdns.
-                        // Why: port 53 there is recursor.
-                        // From: Issue #1683 | PR #2020
-                        let port = s.uint("PDNS_AUTH_PORT")?;
-                        let to: Vec<String> = crate::shared::peer::secondary_ips(s)?
-                            .iter()
-                            .map(|ip| crate::shared::dns::host_port(ip, port))
-                            .collect();
-                        to.join(",")
-                    } else {
-                        // What: NOTIFY to the own recursor.
-                        // Why: AXFR ends old cached answers
-                        // From: Issue #1683 | PR #2017
-                        let port = s.uint("RECURSOR_PORT")?;
-                        let to: Vec<String> = s
-                            .list("RECURSOR_LISTEN")?
-                            .iter()
-                            .map(|ip| crate::shared::dns::host_port(ip, port))
-                            .collect();
-                        to.join(",")
-                    },
-                ),
-                ("secondary-do-renotify", yes(!primary)),
-                (
-                    "allow-notify-from",
-                    if primary {
-                        String::new()
-                    } else {
-                        crate::shared::peer::primary_ip(s)?
-                    },
-                ),
-                ("allow-axfr-ips", joined("PDNS_AXFR_FROM")?),
-                // What: dnsdist passes client IP by header.
-                // Why: ACLs and logs need real client IP.
-                // From: Issue #1683 | PR #2020
-                (
-                    "proxy-protocol-from",
-                    crate::shared::dnsdist_conf::source_of(s)?,
-                ),
-                ("xfr-cycle-interval", s.uint("PDNS_XFR_CYCLE")?.to_string()),
-                ("dnsupdate", yes(primary)),
-                ("allow-dnsupdate-from", joined("PDNS_DNSUPDATE_FROM")?),
-                ("default-soa-content", s.text("PDNS_DEFAULT_SOA")?),
-                ("api", yes(true)),
-                ("api-key", api_key.to_string()),
-                ("webserver", yes(true)),
-                ("webserver-address", s.text("PDNS_API_LISTEN")?),
-                ("webserver-port", s.uint("PDNS_AUTH_API_PORT")?.to_string()),
-                ("webserver-allow-from", joined("PDNS_API_ALLOW_FROM")?),
-                // What: the web password is the API key.
-                // Why: unset, / and /metrics are open.
-                // From: Issue #1683 | PR #2020
-                ("webserver-password", api_key.to_string()),
-                ("loglevel", s.uint("PDNS_AUTH_LOGLEVEL")?.to_string()),
-                ("guardian", yes(false)),
-                ("daemon", yes(false)),
-            ];
-            let mut out = String::new();
-            for (key, value) in rows {
-                if !crate::config::safe(Syntax::Line, &value) {
-                    return Err(format!("{key} contains a line break"));
-                }
-                if !value.is_empty() {
-                    out += &format!("{key}={value}\n");
-                }
-            }
-            // What: NOTIFY only to also-notify, not to NS.
-            // Why: port 53 of an NS host is a recursor.
-            // From: Issue #1683 | PR #2017
-            out += "only-notify=\n";
-            Ok(out)
-        }
-    }
-
-    // What: PowerDNS peers: API clients, zone sync, flush.
-    // Why: ui, dns helper and watchdog share one owner.
-    // From: Issue #1683 | PR #2019
-    pub mod peer {
-        use crate::config::Settings;
-        use std::collections::BTreeMap;
-
-        // What: registered secondaries as (name, address).
-        // Why: the SOT list holds one name@address per row.
-        // From: Issue #1683 | PR #2017
-        pub fn secondaries(s: &Settings) -> Result<Vec<(String, String)>, String> {
-            s.list("DNS_SECONDARIES")?
-                .iter()
-                .map(|row| peer_row(row).map_err(|e| format!("DNS_SECONDARIES: {e}")))
-                .collect()
-        }
-
-        // What: one secondary row name@ip, read.
-        // Why: schema, list and forms read one rule.
-        // From: Issue #1683 | PR #2020
-        pub fn peer_row(row: &str) -> Result<(String, String), String> {
-            let (name, addr) = row
-                .split_once('@')
-                .ok_or_else(|| format!("{row:?} is no name@address"))?;
-            if !peer_label(name) {
-                return Err(format!("{row:?}: {name:?} is no single DNS label"));
-            }
-            let ip = crate::shared::dns::canonical_ip(addr).map_err(|e| format!("{row:?}: {e}"))?;
-            Ok((name.to_string(), ip))
-        }
-
-        // What: a secondary name is one DNS label.
-        // Why: it becomes a label and a file name.
-        // From: Issue #1683 | PR #2020
-        pub fn peer_label(name: &str) -> bool {
-            !name.contains('.') && crate::shared::dns::is_dns_name(name, false, false)
-        }
-
-        // What: the SOT text of a list of secondaries.
-        // Why: read and write share the name@address form.
-        // From: Issue #1683 | PR #2017
-        pub fn secondary_rows(list: &[(String, String)]) -> String {
-            let rows: Vec<String> = list.iter().map(|(n, a)| format!("{n}@{a}")).collect();
-            crate::config::join_items(&rows)
-        }
-
-        // What: the primary address on a secondary.
-        // Why: its IP_HTTP is the IP_HTTP of the primary.
-        // From: Issue #1683 | PR #2020
-        pub fn primary_ip(s: &Settings) -> Result<String, String> {
-            s.text("IP_HTTP")
-        }
-
-        // What: addresses of registered secondaries.
-        // Why: NOTIFY goes to every registered secondary.
-        // From: Issue #1683 | PR #1980
-        pub fn secondary_ips(s: &Settings) -> Result<Vec<String>, String> {
-            Ok(secondaries(s)?.into_iter().map(|(_, ip)| ip).collect())
-        }
-
-        // What: both serials of one managed zone.
-        // Why: the health check reports every zone.
-        // From: Issue #1683 | PR #1980
-        pub struct PeerZone {
-            pub zone: String,
-            pub primary: Option<u32>,
-            pub secondary: Option<u32>,
-        }
-
-        // What: state of a zone on a secondary, mild to bad
-        // Why: the order picks worst; callers name a state.
-        // From: Issue #1683 | PR #2017
-        #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-        pub enum ZoneState {
-            InSync,
-            Ahead,
-            Unknown,
-            Behind,
-            Missing,
-            Error,
-        }
-
-        // What: the word of a ZoneState.
-        // Why: pages map the word to label and colour.
-        // From: Issue #1683 | PR #2020
-        impl ZoneState {
-            // What: the word of state in answers and logs.
-            // Why: page maps this word to label, colour.
-            // From: Issue #1683 | PR #2017
-            pub fn word(self) -> &'static str {
-                match self {
-                    ZoneState::InSync => "in_sync",
-                    ZoneState::Ahead => "ahead",
-                    ZoneState::Unknown => "unknown",
-                    ZoneState::Behind => "behind",
-                    ZoneState::Missing => "missing",
-                    ZoneState::Error => "error",
-                }
-            }
-        }
-
-        // What: SOA serial of one zone in a zone list.
-        // Why: serials show whether a secondary is in sync.
-        // From: Issue #1683 | PR #1980
-        pub fn serial_of(zones: &[crate::shared::pdns::Zone], zone: &str) -> Option<u32> {
-            zones.iter().find(|z| z.name == zone).map(|z| z.serial)
-        }
-
-        // What: both serials of every managed zone.
-        // Why: table and check compare the same rows.
-        // From: Issue #1683 | PR #2017
-        pub fn peer_zones(
-            s: &Settings,
-            ours: &[crate::shared::pdns::Zone],
-            theirs: &[crate::shared::pdns::Zone],
-        ) -> Result<Vec<PeerZone>, String> {
-            Ok(crate::shared::dns::managed_zones(s)?
-                .into_iter()
-                .map(|zone| PeerZone {
-                    primary: serial_of(ours, &zone),
-                    secondary: serial_of(theirs, &zone),
-                    zone,
-                })
-                .collect())
-        }
-
-        // What: state of one zone from its two serials.
-        // Why: the peer status is the worst zone state.
-        // From: Issue #1683 | PR #2017
-        pub fn zone_state(z: &PeerZone) -> ZoneState {
-            use std::cmp::Ordering;
-            // What: no primary serial is the state Error.
-            // Why: no primary serial gives no sync state.
-            // From: Issue #1683 | PR #2020
-            let Some(p) = z.primary else {
-                return ZoneState::Error;
-            };
-            let Some(r) = z.secondary else {
-                return ZoneState::Missing;
-            };
-            match crate::shared::dns::serial_cmp(r, p) {
-                Some(Ordering::Equal) => ZoneState::InSync,
-                Some(Ordering::Less) => ZoneState::Behind,
-                Some(Ordering::Greater) => ZoneState::Ahead,
-                None => ZoneState::Unknown,
-            }
-        }
-
-        // What: the worst state of zones; none: in sync.
-        // Why: one lagging zone decides the peer status.
-        // From: Issue #1683 | PR #2017
-        pub fn worst_state(zones: &[PeerZone]) -> ZoneState {
-            zones
-                .iter()
-                .map(zone_state)
-                .max()
-                .unwrap_or(ZoneState::InSync)
-        }
-
-        // What: TSIG key in PowerDNS; returns its name.
-        // Why: zones are made with the key; it comes first.
-        // From: Issue #1683 | PR #2017
-        pub async fn ensure_tsigkey(s: &Settings) -> Result<String, String> {
-            let name = s.text("DDNS_TSIG_NAME")?;
-            let algorithm = s.text("DDNS_TSIG_ALGORITHM")?;
-            own_api(s)?
-                .set_tsigkey(&name, &algorithm, &crate::shared::secret::tsig_secret(s)?)
-                .await?;
-            Ok(name)
-        }
-
-        // What: bind the TSIG key to every existing zone.
-        // Why: an existing zone may lack the key binding.
-        // From: Issue #1683 | PR #1858
-        pub async fn ensure_tsig(s: &Settings, key: &str) -> Result<(), String> {
-            let api = own_api(s)?;
-            let secondary =
-                crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary;
-            let key = vec![key.to_string()];
-            for z in api.zones().await? {
-                if secondary {
-                    api.set_secondary_tsig(&z.name, &key[0]).await?;
-                } else {
-                    api.set_metadata(&z.name, "TSIG-ALLOW-AXFR", &key).await?;
-                }
-            }
-            Ok(())
-        }
-
-        // What: create missing zones on a secondary.
-        // Why: the zone list comes from registration.
-        // From: Issue #1683 | PR #1858
-        pub async fn ensure_secondary_zones(s: &Settings, key: &str) -> Result<(), String> {
-            let zones = s.list("DNS_SECONDARY_ZONES")?;
-            let port = primary_xfr_port(s, zones.first()).await?;
-            let masters = vec![crate::shared::dns::host_port(
-                &crate::shared::peer::primary_ip(s)?,
-                port,
-            )];
-            // What: no removal; the primary's check prunes.
-            // Why: this list is from setup, maybe stale.
-            // From: Issue #1683 | PR #2020
-            match_zones(&own_api(s)?, &zones, &masters, key, false, "secondary").await
-        }
-
-        // What: a secondary holds exactly the wanted zones.
-        // Why: one rule at setup and in primary's check.
-        // From: Issue #1683 | PR #2020
-        pub async fn match_zones(
-            api: &crate::shared::pdns::Api,
-            zones: &[String],
-            masters: &[String],
-            key: &str,
-            prune: bool,
-            who: &str,
-        ) -> Result<(), String> {
-            let have = api.zones().await?;
-            let wanted: Vec<String> = zones
-                .iter()
-                .map(|z| crate::shared::pdns::zone_id(z))
-                .collect();
-            for id in &wanted {
-                if let Some(z) = have.iter().find(|z| z.name == *id) {
-                    if z.masters != masters {
-                        api.set_masters(id, masters).await?;
-                    }
-                } else {
-                    api.create_secondary(id, masters, key).await?;
-                    // What: pull the new zone now.
-                    // Why: else pdns waits a xfr cycle.
-                    // From: Issue #1683 | PR #2020
-                    api.axfr_retrieve(id).await?;
-                    eprintln!("{who}: secondary zone {id} added");
-                }
-            }
-            // What: drop copies primary no longer serves.
-            // Why: a removed LAN domain must stop answering
-            // From: Issue #1683 | PR #2020
-            for z in have
-                .iter()
-                .filter(|z| prune && z.kind == "Slave" && !wanted.contains(&z.name))
-            {
-                api.delete_zone(&z.name).await?;
-                eprintln!("{who}: secondary zone {} removed", z.name);
-            }
-            Ok(())
-        }
-
-        // What: port 53 if the primary answers aa there.
-        // Why: an old primary has the recursor on port 53.
-        // From: Issue #1683 | PR #2017
-        pub async fn primary_xfr_port(s: &Settings, zone: Option<&String>) -> Result<u64, String> {
-            let fallback = s.uint("PDNS_AUTH_PORT")?;
-            let Some(zone) = zone else {
-                return Ok(fallback);
-            };
-            let primary = crate::shared::peer::primary_ip(s)?;
-            let probe = soa_on_dns_port(s, &primary, zone).await;
-            // What: no aa, no answer: keep PDNS_AUTH_PORT.
-            // Why: a failed probe must not stop zones step.
-            // From: Issue #1683 | PR #2020
-            let chosen = match &probe {
-                Ok(soa) if soa.serves_zone() => s.uint("DNS_PORT")?,
-                _ => fallback,
-            };
-            eprintln!("primary {primary}: {probe:?}; XFR port {chosen}");
-            Ok(chosen)
-        }
-
-        // What: non-RD SOA query to DNS_PORT of one address
-        // Why: XFR port choice and NS check ask the same.
-        // From: Issue #1683 | PR #2020
-        pub async fn soa_on_dns_port(
-            s: &Settings,
-            address: &str,
-            zone: &str,
-        ) -> Result<crate::shared::dns::Soa, String> {
-            let ip = crate::shared::dns::parse_ip(address)?;
-            let port = s.num::<u16>("DNS_PORT")?;
-            let addr = std::net::SocketAddr::new(ip, port);
-            let wait = std::time::Duration::from_secs(s.uint("SECONDARY_PROBE_TIMEOUT")?);
-            crate::shared::dns::soa_at(addr, zone, wait).await
-        }
-
-        // What: the zone list of one secondary by address.
-        // Why: the watchdog and the ui read the same list.
-        // From: Issue #1683 | PR #2020
-        pub async fn zones_at(
-            s: &Settings,
-            address: &str,
-        ) -> Result<Vec<crate::shared::pdns::Zone>, String> {
-            api_at(s, address)?.zones().await
-        }
-
-        // What: one API client per recursor.
-        // Why: flush and statistics reach every recursor.
-        // From: Issue #1683 | PR #2017
-        pub fn recursor_apis(s: &Settings) -> Result<Vec<crate::shared::pdns::Api>, String> {
-            let key = crate::shared::secret::get(s, "RECURSOR_API_KEY")?;
-            let client = crate::shared::http::client(s)?;
-            let max = crate::shared::http::max_body(s)?;
-            Ok(s.list("RECURSOR_API_URLS")?
-                .iter()
-                .map(|url| crate::shared::pdns::Api::new(client.clone(), max, url, &key))
-                .collect())
-        }
-
-        // What: metadata kind of the cache domain edits.
-        // Why: the primary sets it on each secondary.
-        // From: Issue #1683 | PR #2020
-        pub const CDN_META: &str = "X-LANCACHE-CDN";
-
-        // What: first value of the CDN_META list.
-        // Why: an empty answer then means: never published.
-        // From: Issue #1683 | PR #2020
-        const CDN_META_HEAD: &str = "v1";
-
-        // What: own and off cache domains as values.
-        // Why: one pdns metadata list holds both lists.
-        // From: Issue #1683 | PR #2020
-        pub fn cdn_meta(custom: &[String], off: &[String]) -> Vec<String> {
-            let rows = |tag: &str, list: &[String]| -> Vec<String> {
-                list.iter().map(|d| format!("{tag} {d}")).collect()
-            };
-            let mut out = vec![CDN_META_HEAD.to_string()];
-            out.extend(rows("custom", custom));
-            out.extend(rows("off", off));
-            out
-        }
-
-        // What: both lists of CDN_META; none: unpublished.
-        // Why: reverses cdn_meta; an old primary has none.
-        // From: Issue #1683 | PR #2020
-        pub fn cdn_from_meta(values: &[String]) -> Option<(Vec<String>, Vec<String>)> {
-            if values.first().map(String::as_str) != Some(CDN_META_HEAD) {
-                return None;
-            }
-            let pick = |tag: &str| -> Vec<String> {
-                values
-                    .iter()
-                    .filter_map(|v| v.strip_prefix(tag)?.strip_prefix(' '))
-                    .map(str::to_string)
-                    .collect()
-            };
-            Some((pick("custom"), pick("off")))
-        }
-
-        // What: serial each zone was last flushed at.
-        // Why: one rule for the ui and the dns helper.
-        // From: Issue #1683 | PR #2020
-        #[derive(Default)]
-        pub struct Flushed(Option<BTreeMap<String, u32>>);
-
-        // What: methods of the zone memory Flushed.
-        // Why: one rule for the ui and the dns helper.
-        // From: Issue #1683 | PR #2020
-        impl Flushed {
-            // What: zones whose serial moved since flush.
-            // Why: at start pdns NOTIFY already wiped them.
-            // From: Issue #1683 | PR #2020
-            pub fn due(&mut self, zones: &BTreeMap<String, u32>) -> Vec<(String, u32)> {
-                let seen = self.0.get_or_insert_with(|| zones.clone());
-                seen.retain(|zone, _| zones.contains_key(zone));
-                zones
-                    .iter()
-                    .filter(|(zone, serial)| seen.get(*zone) != Some(*serial))
-                    .map(|(zone, serial)| (zone.clone(), *serial))
-                    .collect()
-            }
-
-            // What: note a flush that worked.
-            // Why: a failed one stays due for next round.
-            // From: Issue #1683 | PR #2020
-            pub fn done(&mut self, zone: &str, serial: u32) {
-                self.0
-                    .get_or_insert_with(BTreeMap::new)
-                    .insert(zone.to_string(), serial);
-            }
-        }
-
-        // What: clears one zone in every recursor cache.
-        // Why: an edit shows at once, not after the poll.
-        // From: Issue #1683 | PR #1980
-        pub async fn flush_zone(s: &Settings, zone: &str) -> Result<(), String> {
-            for r in recursor_apis(s)? {
-                r.flush(zone, true).await?;
-            }
-            Ok(())
-        }
-
-        // What: each PowerDNS API: reachable, counters.
-        // Why: shows a wrong key or a down server at once.
-        // From: Issue #1683 | PR #2020
-        pub async fn api_report(
-            s: &Settings,
-            with_stats: bool,
-        ) -> Result<serde_json::Value, String> {
-            use serde_json::json;
-            let mut apis = vec![("auth", own_api(s)?)];
-            apis.extend(recursor_apis(s)?.into_iter().map(|a| ("recursor", a)));
-            let mut out = Vec::new();
-            for (server, api) in apis {
-                let mut row = json!({"server": server, "url": api.base()});
-                // What: the recursor key proven by a write.
-                // Why: its GET answers without the key.
-                // From: Issue #1683 | PR #2020
-                let key = match server {
-                    "recursor" => api.flush("key-check.invalid", false).await,
-                    _ => Ok(()),
-                };
-                match key.and(api.statistics().await) {
-                    Ok(rows) => {
-                        row["ok"] = json!(true);
-                        row["counters"] = json!(rows.len());
-                        if with_stats {
-                            let mut map = BTreeMap::new();
-                            crate::shared::pdns::Api::add_stats(&mut map, server, rows);
-                            row["statistics"] = json!(map);
-                        }
-                    }
-                    Err(e) => {
-                        row["ok"] = json!(false);
-                        row["error"] = json!(e);
-                    }
-                }
-                out.push(row);
-            }
-            let ok = out.iter().all(|r| r["ok"] == json!(true));
-            Ok(json!({"ok": ok, "apis": out}))
-        }
-
-        // What: pdns API of this node, primary or secondary
-        // Why: records and zones live only in PowerDNS.
-        // From: Issue #1683 | PR #2019
-        pub fn own_api(s: &Settings) -> Result<crate::shared::pdns::Api, String> {
-            pdns_api(s, &s.text("PDNS_PRIMARY_API_URL")?)
-        }
-
-        // What: an auth pdns API client for one base URL.
-        // Why: all auth nodes share the key and client.
-        // From: Issue #1683 | PR #2020
-        fn pdns_api(s: &Settings, url: &str) -> Result<crate::shared::pdns::Api, String> {
-            let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
-            Ok(crate::shared::pdns::Api::new(
-                crate::shared::http::client(s)?,
-                crate::shared::http::max_body(s)?,
-                url,
-                &key,
-            ))
-        }
-
-        // What: one call to a peer lancache-dns REST.
-        // Why: the watchdog heals a secondary over TCP.
-        // From: Issue #1683 | PR #2020
-        pub async fn rest(
-            s: &Settings,
-            address: &str,
-            method: reqwest::Method,
-            route: &str,
-        ) -> Result<serde_json::Value, String> {
-            let host = crate::shared::dns::host_port(address, s.uint("DNS_REST_PORT")?);
-            // What: a command call also waits for its run.
-            // Why: the peer may run it for DOCKER_TIMEOUT.
-            // From: Issue #1683 | PR #2020
-            let mut limit = crate::shared::http::timeout(s)?;
-            if method == reqwest::Method::POST {
-                limit += crate::shared::docker::timeout(s)?;
-            }
-            let url = format!("http://{host}{route}");
-            let key = crate::shared::secret::get(s, "PDNS_API_KEY")?;
-            let answer = crate::shared::http::client(s)?
-                .request(method, &url)
-                .header(crate::shared::pdns::KEY_HEADER, key)
-                .timeout(limit)
-                .send()
-                .await
-                .map_err(|e| crate::shared::http::failed(&url, &e))?;
-            let status = answer.status();
-            let body = answer
-                .text()
-                .await
-                .map_err(|e| crate::shared::http::failed(&url, &e))?;
-            if !status.is_success() {
-                return Err(format!("{url}: {status}: {}", body.trim()));
-            }
-            Ok(serde_json::from_str(&body).unwrap_or(serde_json::Value::Null))
-        }
-
-        // What: pdns API of one peer by its address.
-        // Why: zone list, AXFR request and sync use it.
-        // From: Issue #1683 | PR #2019
-        pub fn api_at(s: &Settings, address: &str) -> Result<crate::shared::pdns::Api, String> {
-            let host = crate::shared::dns::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
-            let url = format!("http://{host}{}", s.text("PDNS_API_PATH")?);
-            pdns_api(s, &url)
-        }
-    }
-
-    // What: recursor.yml, RPZ zone and Lua files.
-    // Why: one recursor, one RPZ per HTTP/HTTPS answer.
-    // From: Issue #1683 | PR #2020
-    pub mod recursor_conf {
-        use crate::config::{Settings, Syntax};
-
-        // What: live DNSSEC state of the own zones.
-        // Why: render stays pure; pdns holds the keys.
-        // From: Issue #1683 | PR #2019
-        #[derive(Clone, Debug, Default, Eq, PartialEq)]
-        pub struct Chain {
-            // What: top zone and its DS rows; none = NTA.
-            // Why: missing DS must never leave it unchecked
-            // From: Issue #1683 | PR #2019
-            pub anchors: Vec<(String, Vec<String>)>,
-            // What: zones whose chain from an anchor holds.
-            // Why: only those may lose their NTA.
-            // From: Issue #1683 | PR #2019
-            pub secured: Vec<String>,
-        }
-
-        // What: which answer of the one recursor.
-        // Why: HTTP and HTTPS clients get their own IP.
-        // From: Issue #1683 | PR #2020
-        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-        pub enum Which {
-            Http,
-            Https,
-        }
-
-        // What: methods of the answer Which.
-        // Why: RPZ file key and policy name per answer.
-        // From: Issue #1683 | PR #2020
-        impl Which {
-            // What: SOT key of the RPZ file of this answer.
-            // Why: ci.sh bakes only keys the source names.
-            // From: Issue #1683 | PR #1980
-            pub fn rpz_key(self) -> &'static str {
-                match self {
-                    Self::Http => "RECURSOR_HTTP_RPZ_FILE",
-                    Self::Https => "RECURSOR_HTTPS_RPZ_FILE",
-                }
-            }
-
-            // What: RPZ policy name of this answer.
-            // Why: the selector drops the other by name.
-            // From: Issue #1683 | PR #2020
-            pub fn policy(self, s: &Settings) -> Result<String, String> {
-                let word = match self {
-                    Self::Http => "http",
-                    Self::Https => "https",
-                };
-                Ok(format!("{}-{word}", s.text("RPZ_POLICY_NAME")?))
-            }
-        }
-
-        // What: both answers of the recursor, with IP.
-        // Why: inside always on; no HTTPS IP: IP_HTTP.
-        // From: Issue #1683 | PR #2020
-        pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
-            let http = s.text("IP_HTTP")?;
-            let https = crate::shared::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
-            Ok(vec![(Which::Http, http), (Which::Https, https)])
-        }
-
-        // What: YAML list rows of quoted items.
-        // Why: quotes or breaks would break the YAML.
-        // From: Issue #1683 | PR #1980
-        fn yaml_list(items: &[String], indent: &str) -> Result<String, String> {
-            items
-                .iter()
-                .map(|i| {
-                    crate::config::checked(crate::config::Syntax::Quoted, i)?;
-                    Ok([indent, "- \"", i.as_str(), "\"\n"].concat())
-                })
-                .collect()
-        }
-
-        // What: RPZ zone: every cache domain to answer.
-        // Why: clients reach the proxy by DNS only.
-        // From: Issue #1683 | PR #1980
-        pub fn rpz(
-            s: &Settings,
-            domains: &[(String, bool)],
-            answer: &str,
-            serial: u32,
-        ) -> Result<String, String> {
-            if !crate::shared::dns::is_ip(answer) {
-                return Err(format!("RPZ answer {answer:?} is no IP address"));
-            }
-            let kind = crate::shared::dns::address_kind(answer);
-            let mname = s.text("RPZ_SOA_MNAME")?;
-            let mut out = format!(
-                "$TTL {}\n@ SOA {mname} {} {serial} {} {} {} {}\n@ NS {mname}\n",
-                s.uint("RPZ_TTL")?,
-                s.text("RPZ_SOA_RNAME")?,
-                s.uint("RPZ_SOA_REFRESH")?,
-                s.uint("RPZ_SOA_RETRY")?,
-                s.uint("RPZ_SOA_EXPIRE")?,
-                s.uint("RPZ_SOA_MINIMUM")?,
-            );
-            // What: ".name" = subdomains, "name" = itself.
-            // Why: apex of a subdomain row must not match.
-            // From: Issue #1072 | PR #2020
-            for (d, subtree) in domains {
-                let d = crate::shared::dns::bare_zone(d);
-                if !crate::shared::dns::is_dns_name(d, false, true) {
-                    return Err(format!("cache domain {d:?} is no DNS name"));
-                }
-                let owner = if *subtree {
-                    format!("*.{d}")
-                } else {
-                    d.to_string()
-                };
-                out += &format!("{owner} {kind} {answer}\n");
-            }
-            Ok(out)
-        }
-
-        // What: zones the recursor must not check.
-        // Why: no chain, no proof; render and status agree.
-        // From: Issue #1683 | PR #2020
-        pub fn nta_zones(s: &Settings, chain: &Chain) -> Result<Vec<String>, String> {
-            let mut out = Vec::new();
-            // What: no DNSSEC check for an unchained zone.
-            // Why: the root denies it; no chain, no proof.
-            // From: Issue #1683 | PR #1980
-            for z in crate::shared::dns::managed_zones(s)? {
-                if !chain.secured.contains(&z) {
-                    out.push(crate::shared::dns::bare_zone(&z).to_string());
-                }
-            }
-            // What: a top zone without DS stays an NTA.
-            // Why: an anchor without DS proves nothing.
-            // From: Issue #1683 | PR #2019
-            for (zone, ds) in &chain.anchors {
-                if ds.is_empty() {
-                    out.push(crate::shared::dns::bare_zone(zone).to_string());
-                }
-            }
-            // What: no DNSSEC check for private domains.
-            // Why: router domains (fritz.box) are unsigned
-            // From: Issue #1683 | PR #1980
-            for z in zone_names(s, "DNS_UPSTREAM_UNSIGNED_ZONES")? {
-                if z != "." {
-                    out.push(z);
-                }
-            }
-            Ok(out)
-        }
-
-        // What: Lua config that loads the RPZ files.
-        // Why: the recursor reads RPZ only via Lua.
-        // From: Issue #1683 | PR #1980
-        pub fn lua(s: &Settings, chain: &Chain) -> Result<String, String> {
-            let mut lua = String::new();
-            for (which, _) in answers(s)? {
-                let file = s.text(which.rpz_key())?;
-                let policy = which.policy(s)?;
-                crate::config::checked(crate::config::Syntax::Quoted, &file)?;
-                crate::config::checked(crate::config::Syntax::Quoted, &policy)?;
-                lua += &format!("rpzFile(\"{file}\", {{ policyName=\"{policy}\" }})\n");
-            }
-            for z in nta_zones(s, chain)? {
-                crate::config::checked(crate::config::Syntax::Quoted, &z)?;
-                lua += &format!("addNTA(\"{z}\")\n");
-            }
-            // What: a top zone is anchored by its own DS.
-            // Why: .lan and .local then validate.
-            // From: Issue #1683 | PR #2019
-            for (zone, ds) in &chain.anchors {
-                let name = crate::shared::dns::bare_zone(zone);
-                crate::config::checked(crate::config::Syntax::Quoted, name)?;
-                for row in ds {
-                    crate::config::checked(crate::config::Syntax::Quoted, row)?;
-                    lua += &format!("addTA(\"{name}\", \"{row}\")\n");
-                }
-            }
-            lua += &root_copy(s)?;
-            Ok(lua)
-        }
-
-        // What: Lua line that keeps root zone copy cached.
-        // Why: fewer root queries; none if "." is forwarded
-        // From: Issue #1683 | PR #2019
-        fn root_copy(s: &Settings) -> Result<String, String> {
-            let all_upstream =
-                !upstream_servers(s)?.is_empty() && upstream_zones(s)?.iter().any(|z| z == ".");
-            if all_upstream || !s.flag("ROOT_ZONE_MIRROR")? {
-                return Ok(String::new());
-            }
-            let url = s.text("ROOT_ZONE_MIRROR_URL")?;
-            crate::config::checked(crate::config::Syntax::Quoted, &url)?;
-            // What: the recursor checks ZONEMD and DNSSEC.
-            // Why: both are defaults of zoneToCache.
-            // From: Issue #1683 | PR #2019
-            Ok(format!(
-                "zoneToCache(\".\", \"url\", \"{url}\", {{ refreshPeriod={}, retryOnErrorPeriod={} }})\n",
-                s.uint("ROOT_ZONE_MIRROR_REFRESH")?,
-                s.uint("ROOT_ZONE_MIRROR_RETRY")?
-            ))
-        }
-
-        // What: the checked domain names of one list key.
-        // Why: "." means all names; bad chars stop.
-        // From: Issue #1683 | PR #1980
-        fn zone_names(s: &Settings, key: &str) -> Result<Vec<String>, String> {
-            let mut out = Vec::new();
-            for raw in s.list(key)? {
-                let z = crate::shared::dns::bare_zone(&raw).to_ascii_lowercase();
-                // What: name with "_" allowed; empty is "."
-                // Why: a..b, -bad- are no names to forward
-                // From: Issue #1918 | PR #2020
-                if !z.is_empty() && !crate::shared::dns::is_dns_name(&z, true, false) {
-                    return Err(format!("{key}: bad domain {raw}"));
-                }
-                out.push(if z.is_empty() { ".".to_string() } else { z });
-            }
-            Ok(out)
-        }
-
-        // What: the zones that go to the upstream servers.
-        // Why: none listed means all; local ones stay.
-        // From: Issue #1683 | PR #1980
-        fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
-            let key = "DNS_UPSTREAM_ZONES";
-            let mut out = zone_names(s, key)?;
-            if out.is_empty() {
-                out.push(".".to_string());
-            }
-            // What: local zone or its subzone never leaves.
-            // Why: local names sent out return NXDOMAIN.
-            // From: Issue #1683 | PR #1980
-            for m in crate::shared::dns::managed_zones(s)? {
-                let m = crate::shared::dns::bare_zone(&m).to_ascii_lowercase();
-                if let Some(z) = out.iter().find(|z| crate::shared::dns::is_within(z, &m)) {
-                    return Err(format!(
-                        "{key}: {z} is the local zone {m}; it is answered here"
-                    ));
-                }
-            }
-            Ok(out)
-        }
-
-        // What: upstream servers; our own address refused.
-        // Why: our own address as upstream loops queries.
-        // From: Issue #1683 | PR #1980
-        fn upstream_servers(s: &Settings) -> Result<Vec<String>, String> {
-            let list = s.list("DNS_UPSTREAM_SERVERS")?;
-            check_upstream(s, "DNS_UPSTREAM_SERVERS", &list)?;
-            Ok(list)
-        }
-
-        // What: the addresses this LanCache-NG answers on.
-        // Why: one list for every upstream loop check.
-        // From: Issue #1683 | PR #1985
-        pub fn own_ips(s: &Settings) -> Vec<String> {
-            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
-                .iter()
-                .filter_map(|k| s.text(k).ok())
-                .collect()
-        }
-
-        // What: every entry of an upstream list is checked.
-        // Why: save, render and recursor share the rule.
-        // From: Issue #1683 | PR #2020
-        pub fn check_upstream<S: AsRef<str>>(
-            s: &Settings,
-            key: &str,
-            items: &[S],
-        ) -> Result<(), String> {
-            let own = own_ips(s);
-            items
-                .iter()
-                .try_for_each(|raw| upstream_entry(key, raw.as_ref(), &own))
-        }
-
-        // What: one upstream: IP, [IPv6]:port or IPv4:port.
-        // Why: a half bracket form must not be saved.
-        // From: Issue #1683 | PR #1985
-        fn upstream_entry(key: &str, raw: &str, own: &[String]) -> Result<(), String> {
-            let bad = || format!("{key}: {raw} is no IP address");
-            let (host, _) = crate::shared::dns::parse_endpoint(raw, false).map_err(|_| bad())?;
-            let ip = crate::shared::dns::parse_ip(&host).map_err(|_| bad())?;
-            if ip.is_loopback() || ip.is_unspecified() || own.contains(&host) {
-                return Err(format!(
-                    "{key}: {raw} is this LanCache-NG itself; that would loop"
-                ));
-            }
-            Ok(())
-        }
-
-        // What: Lua hook: empty AAAA, not cached, counted.
-        // Why: IPv4 to the cache; one log line per round.
-        // From: Issue #1683 | PR #2020
-        pub const AAAA_FILTER_LUA: &str = r#"suppressed = 0
-
-function preresolve(dq)
-  if dq.qtype == pdns.AAAA then
-    dq.rcode = pdns.NOERROR
-    dq.variable = true
-    suppressed = suppressed + 1
-    return true
-  end
-  return false
-end
-
-function maintenance()
-  if suppressed > 0 then
-    pdnslog("[lancache-dns][filter-aaaa] suppressed " .. suppressed .. " AAAA response(s) since last report", pdns.loglevels.Error)
-    suppressed = 0
-  end
-end
-"#;
-
-        // What: Lua hook: HTTPS clients get the HTTPS RPZ.
-        // Why: one recursor; dnsdist passes the port.
-        // From: Issue #1683 | PR #2020
-        const SELECT_LUA: &str = r#"function gettag(remote, ednssubnet, localip, qname, qtype, ednsoptions, tcp, proxyprotocolvalues)
-  if localip:getPort() == HTTPS_PORT then return 2 end
-  return 1
-end
-
-function prerpz(dq)
-  if dq.localaddr:getPort() == HTTPS_PORT then
-    dq:discardPolicy(HTTP_POLICY)
-  else
-    dq:discardPolicy(HTTPS_POLICY)
-  end
-  return false
-end
-"#;
-
-        // What: the recursor DNS script.
-        // Why: one script: the selector and the filter.
-        // From: Issue #1683 | PR #2020
-        pub fn dns_script(s: &Settings) -> Result<String, String> {
-            let q = |v: String| -> Result<String, String> {
-                crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
-            };
-            let mut lua = format!(
-                "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
-                s.uint("DNS_HTTPS_PORT")?,
-                q(Which::Http.policy(s)?)?,
-                q(Which::Https.policy(s)?)?
-            );
-            lua += SELECT_LUA;
-            if s.flag("DNS_FILTER_AAAA")? {
-                lua += AAAA_FILTER_LUA;
-            }
-            Ok(lua)
-        }
-
-        // What: full recursor.yml (YAML settings).
-        // Why: local zones go to auth; rest upstream.
-        // From: Issue #1683 | PR #1980
-        pub fn yaml(
-            s: &Settings,
-            api_key: &str,
-            lua_file: &str,
-            chain: &Chain,
-        ) -> Result<String, String> {
-            let u = |k: &str| s.uint(k).map(|v| v.to_string());
-            // What: a value inside double quotes.
-            // Why: a quote or line break ends the string.
-            // From: Issue #1683 | PR #2020
-            let q = |v: String| -> Result<String, String> {
-                crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
-            };
-            let auth = q(crate::shared::pdns_conf::auth_endpoint(s)?)?;
-            let (api_key, lua_file) = (q(api_key.to_string())?, q(lua_file.to_string())?);
-            let mut zones = crate::shared::dns::managed_zones(s)?;
-            // What: the top zones go to pdns too.
-            // Why: else the root copy denies them.
-            // From: Issue #1683 | PR #2019
-            for (zone, _) in &chain.anchors {
-                crate::config::add_once(&mut zones, zone);
-            }
-            let local: String = zones
-                .iter()
-                .map(|z| {
-                    format!(
-                        "    - zone: \"{}\"\n      forwarders: [\"{auth}\"]\n",
-                        crate::shared::dns::bare_zone(z)
-                    )
-                })
-                .collect();
-            let upstream = upstream_servers(s)?;
-            let recurse = if upstream.is_empty() {
-                String::new()
-            } else {
-                let list: Vec<String> = upstream.iter().map(|u| format!("\"{u}\"")).collect();
-                let fwd = list.join(", ");
-
-                // What: one forward entry per chosen domain
-                // Why: "domains" mode forwards only those.
-                // From: Issue #1683 | PR #1980
-                let entries: String = upstream_zones(s)?
-                    .iter()
-                    .map(|z| format!("    - zone: \"{z}\"\n      forwarders: [{fwd}]\n"))
-                    .collect();
-                format!("  forward_zones_recurse:\n{entries}")
-            };
-            let script = format!(
-                "  lua_dns_script: \"{}\"\n",
-                q(s.text("RECURSOR_DNS_SCRIPT_FILE")?)?
-            );
-            let snmp = if s.flag("SNMP_AGENTX")? {
-                format!(
-                    "snmp:\n  agent: true\n  daemon_socket: \"{}\"\n",
-                    q(s.text("SNMP_AGENTX_SOCKET")?)?
-                )
-            } else {
-                String::new()
-            };
-            let negttl = u("RECURSOR_MAX_NEGATIVE_TTL")?;
-            let mut y = String::new();
-            y += "incoming:\n  listen:\n";
-            y += &yaml_list(&s.list("RECURSOR_LISTEN")?, "    ")?;
-            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_PORT")?);
-            y += &yaml_list(&s.list("DNS_QUERY_ALLOW_FROM")?, "    ")?;
-            // What: dnsdist passes the client IP by header.
-            // Why: allow_from and logs see the real client.
-            // From: Issue #1683 | PR #2017
-            let proxy = crate::shared::dnsdist_conf::source_of(s)?;
-            y += &format!("  proxy_protocol_from:\n{}", yaml_list(&[proxy], "    ")?);
-            // What: NOTIFY from the own pdns wipes a zone.
-            // Why: secondary has no ui to flush after AXFR
-            // From: Issue #1683 | PR #2017
-            if crate::shared::dns::Role::from_settings(s)? == crate::shared::dns::Role::Secondary {
-                let names: Vec<String> = zones
-                    .iter()
-                    .map(|z| crate::shared::dns::bare_zone(z).to_string())
-                    .collect();
-                y += &format!("  allow_notify_for:\n{}", yaml_list(&names, "    ")?);
-                let from = [s.text("LOOPBACK_BIND_IP")?];
-                y += &format!("  allow_notify_from:\n{}", yaml_list(&from, "    ")?);
-            }
-            y += &format!(
-                "recursor:\n  serve_rfc1918: {}\n",
-                s.flag("DNS_LOCAL_REVERSE_ZONES")?
-            );
-            y += &format!("  socket_dir: \"{}\"\n", q(s.text("RECURSOR_RUN_DIR")?)?);
-            y += &format!("  forward_zones:\n{local}{recurse}");
-            y += &format!("  lua_config_file: \"{lua_file}\"\n{script}");
-            y += &format!(
-                "  minimum_ttl_override: {}\n",
-                u("RECURSOR_MINIMUM_TTL_OVERRIDE")?
-            );
-            y += &format!(
-                "recordcache:\n  max_entries: {}\n",
-                u("RECURSOR_RECORDCACHE_MAX_ENTRIES")?
-            );
-            y += &format!(
-                "  refresh_on_ttl_perc: {}\n",
-                u("RECURSOR_REFRESH_ON_TTL_PERC")?
-            );
-            y += &format!(
-                "  serve_stale_extensions: {}\n",
-                u("RECURSOR_SERVE_STALE_EXTENSIONS")?
-            );
-            y += &format!("  max_negative_ttl: {negttl}\n");
-            y += &format!(
-                "packetcache:\n  max_entries: {}\n",
-                u("RECURSOR_PACKETCACHE_MAX_ENTRIES")?
-            );
-            y += &format!(
-                "  ttl: {}\n  negative_ttl: {negttl}\n",
-                u("RECURSOR_PACKETCACHE_TTL")?
-            );
-            y += &format!("  servfail_ttl: {}\n", u("RECURSOR_SERVFAIL_TTL")?);
-            y += &format!(
-                "webservice:\n  webserver: true\n  address: \"{}\"\n",
-                q(s.text("PDNS_API_LISTEN")?)?
-            );
-            y += &format!("  port: {}\n  allow_from:\n", u("RECURSOR_API_PORT")?);
-            y += &yaml_list(&s.list("PDNS_API_ALLOW_FROM")?, "    ")?;
-            y += &format!("  api_key: \"{api_key}\"\n");
-            // What: the web password is the API key too.
-            // Why: unset, stats and flush answer keyless.
-            // From: Issue #1683 | PR #2020
-            y += &format!("  password: \"{api_key}\"\n");
-            // What: query log raises level and drops quiet.
-            // Why: the admin follows DNS queries in log.
-            // From: Issue #1683 | PR #1980
-            let (level, quiet) = if s.flag("DNS_QUERY_LOG")? {
-                (u("RECURSOR_LOGLEVEL_QUERIES")?, "  quiet: false\n")
-            } else {
-                (u("RECURSOR_LOGLEVEL")?, "")
-            };
-            y += &format!("logging:\n  loglevel: {level}\n{quiet}{snmp}");
-            Ok(y)
-        }
-    }
-
-    // What: dnsdist.conf in front of pdns and the recursor.
-    // Why: queries, NOTIFY and AXFR share port 53.
-    // From: Issue #1683 | PR #2017
-    pub mod dnsdist_conf {
-        use crate::config::Settings;
-
-        // What: the sender address from settings, checked.
-        // Why: pdns, recursor and dnsdist name same one.
-        // From: Issue #1683 | PR #2017
-        pub fn source_of(s: &Settings) -> Result<String, String> {
-            source(
-                &s.text("DNSDIST_SOURCE_ADDRESS")?,
-                &s.text("LOOPBACK_BIND_IP")?,
-            )
-        }
-
-        // What: sender address of dnsdist to its backends.
-        // Why: only this address sends proxy protocol.
-        // From: Issue #1683 | PR #2017
-        pub fn source(raw: &str, loopback: &str) -> Result<String, String> {
-            let no_v4 = || format!("DNSDIST_SOURCE_ADDRESS={raw} is no IPv4 address");
-            let ip = match crate::shared::dns::parse_ip(raw) {
-                Ok(std::net::IpAddr::V4(ip)) => ip,
-                _ => return Err(no_v4()),
-            };
-            if !ip.is_loopback() {
-                return Err(format!(
-                    "DNSDIST_SOURCE_ADDRESS={raw} is not in 127.0.0.0/8"
-                ));
-            }
-            // What: must differ from LOOPBACK_BIND_IP.
-            // Why: recursor to pdns runs from it, no header
-            // From: Issue #1683 | PR #2017
-            if raw == loopback {
-                return Err(format!(
-                    "DNSDIST_SOURCE_ADDRESS={raw} equals LOOPBACK_BIND_IP"
-                ));
-            }
-            Ok(raw.to_string())
-        }
-
-        // What: one dnsdist port and its recursor.
-        // Why: HTTP and HTTPS mode keep their own caches.
-        // From: Issue #1683 | PR #2017
-        pub struct Listener {
-            pub port: u64,
-            pub pool: &'static str,
-            pub backend: String,
-        }
-
-        // What: dnsdist Lua config from plain values.
-        // Why: no Settings needed; the tests call it.
-        // From: Issue #1683 | PR #2017
-        pub fn body(
-            listen: &[String],
-            acl: &[String],
-            source: &str,
-            auth: &str,
-            listeners: &[Listener],
-        ) -> Result<String, String> {
-            let first = listeners.first().ok_or("dnsdist needs a listener")?;
-            let mut out = String::from("setACL({})\n");
-            for net in acl {
-                out += &format!(
-                    "addACL(\"{}\")\n",
-                    crate::config::checked(crate::config::Syntax::Quoted, net)?
-                );
-            }
-            let mut call = "setLocal";
-            for l in listeners {
-                for addr in listen {
-                    let addr = crate::config::checked(crate::config::Syntax::Quoted, addr)?;
-                    // What: the listener port is its own.
-                    // Why: "addr:port" doubles the port.
-                    // From: Issue #1683 | PR #2020
-                    if crate::shared::dns::split_host_port(addr)?.1.is_some() {
-                        return Err(format!("DNSDIST_LISTEN: {addr} has a port"));
-                    }
-                    let local = crate::shared::dns::host_port(addr, l.port);
-                    out += &format!("{call}(\"{local}\")\n");
-                    call = "addLocal";
-                }
-            }
-            let source = crate::config::checked(crate::config::Syntax::Quoted, source)?;
-            let mut server = |pool: &str, address: &str| -> Result<(), String> {
-                out += &format!(
-                    "newServer({{address=\"{}\", pool=\"{pool}\", name=\"{pool}\", source=\"{source}\", useProxyProtocol=true, healthCheckMode=\"up\"}})\n",
-                    crate::config::checked(crate::config::Syntax::Quoted, address)?
-                );
-                Ok(())
-            };
-            server("auth", auth)?;
-            // What: one server per pool; ports share it.
-            // Why: HTTP and HTTPS reach the one recursor.
-            // From: Issue #1683 | PR #2020
-            let mut pools: Vec<&str> = Vec::new();
-            for l in listeners {
-                if !pools.contains(&l.pool) {
-                    pools.push(l.pool);
-                    server(l.pool, &l.backend)?;
-                }
-            }
-            // What: NOTIFY, XFR and non-RD queries to pdns.
-            // Why: a secondary asks SOA and AXFR without RD
-            // From: Issue #1683 | PR #2017
-            out += &format!(
-                "addAction(AndRule({{DSTPortRule({}), OrRule({{OpcodeRule(DNSOpcode.Notify), QTypeRule(DNSQType.AXFR), QTypeRule(DNSQType.IXFR), NotRule(RDRule())}})}}), PoolAction(\"auth\"))\n",
-                first.port
-            );
-            for l in listeners {
-                out += &format!(
-                    "addAction(DSTPortRule({}), PoolAction(\"{}\"))\n",
-                    l.port, l.pool
-                );
-            }
-            Ok(out)
-        }
-
-        // What: full dnsdist.conf for this node.
-        // Why: the ACL adds the replication peers.
-        // From: Issue #1683 | PR #2017
-        pub fn render(s: &Settings) -> Result<String, String> {
-            let lo = s.text("LOOPBACK_BIND_IP")?;
-            let source = source_of(s)?;
-            // What: peers pass the ACL besides the clients.
-            // Why: NOTIFY and AXFR reach port 53 too.
-            // From: Issue #1683 | PR #2017
-            let peers = match crate::shared::dns::Role::from_settings(s)? {
-                crate::shared::dns::Role::Primary => crate::shared::peer::secondary_ips(s)?,
-                crate::shared::dns::Role::Secondary => vec![crate::shared::peer::primary_ip(s)?],
-            };
-            let mut acl: Vec<String> = Vec::new();
-            for net in s.list("DNS_QUERY_ALLOW_FROM")?.into_iter().chain(peers) {
-                crate::config::add_once(&mut acl, &net);
-            }
-            let auth = crate::shared::pdns_conf::auth_endpoint(s)?;
-            let backend = crate::shared::dns::host_port(&lo, s.uint("RECURSOR_PORT")?);
-            // What: both ports always; compose binds HTTPS.
-            // Why: HTTPS off: compose binds it to loopback.
-            // From: Issue #1683 | PR #2020
-            let listeners = [
-                Listener {
-                    port: s.uint("DNS_PORT")?,
-                    pool: "recursor",
-                    backend: backend.clone(),
-                },
-                Listener {
-                    port: s.uint("DNS_HTTPS_PORT")?,
-                    pool: "recursor",
-                    backend,
-                },
-            ];
-            body(&s.list("DNSDIST_LISTEN")?, &acl, &source, &auth, &listeners)
-        }
-    }
-
     // What: generated nginx include files and cert plan.
     // Why: one owner of CDN host maps, ACL and dispatch.
     // From: Issue #1683 | PR #1980
@@ -14469,8 +14466,9 @@ end
     pub mod render {
         use crate::config::Settings;
         use crate::dhcp::{self, dnsmasq_conf, kea_conf};
-        use crate::shared::recursor_conf::{self, Chain};
-        use crate::shared::{chrony, log, nginx_conf, pdns_conf};
+        use crate::dns::pdns_conf;
+        use crate::dns::recursor_conf::{self, Chain};
+        use crate::shared::{chrony, log, nginx_conf};
         use std::path::{Path, PathBuf};
 
         // What: warnings of the render in progress.
@@ -14656,7 +14654,7 @@ end
             o.add_file(
                 "DNS_SERVICE",
                 "DNSDIST_CONF_FILE",
-                crate::shared::dnsdist_conf::render(s),
+                crate::dns::dnsdist_conf::render(s),
             );
             // What: one RPZ per answer, then the recursor.
             // Why: one recursor tells HTTP and HTTPS apart.
@@ -14797,7 +14795,7 @@ end
             // Why: threat model G3: own DNS sends CDNs here
             // From: Issue #1683 | PR #1985
             let resolvers = s.list("NGINX_UPSTREAM_RESOLVER")?;
-            crate::shared::recursor_conf::check_upstream(s, "NGINX_UPSTREAM_RESOLVER", &resolvers)?;
+            crate::dns::recursor_conf::check_upstream(s, "NGINX_UPSTREAM_RESOLVER", &resolvers)?;
             let hosts = cache_hosts(s, domains)?;
             let https = s.flag("HTTPS_ENABLED")?;
             let proxy = s.text("PROXY_SERVICE")?;
@@ -16932,10 +16930,10 @@ mod stack {
         let role = crate::shared::dns::Role::from_settings(s)?;
         let mut zones = BTreeMap::new();
         if role == crate::shared::dns::Role::Primary {
-            let api = crate::shared::peer::own_api(s)?;
+            let api = crate::dns::peer::own_api(s)?;
             let have = crate::dns::zone_names(&api).await?;
             for zone in crate::dns::snapshot_zones(s)? {
-                let id = crate::shared::pdns::zone_id(&zone);
+                let id = crate::dns::pdns::zone_id(&zone);
                 if have.contains(&id) {
                     let rows = api.rrsets(&zone).await?;
                     zones.insert(zone, rows);
@@ -17254,7 +17252,7 @@ mod stack {
     // Why: a bad value must not reach the files.
     // From: Issue #1683 | PR #1980
     pub(crate) fn render_check(new: &Settings) -> Result<(), String> {
-        let none = crate::shared::recursor_conf::Chain::default();
+        let none = crate::dns::recursor_conf::Chain::default();
         let sec = render::secrets(new)?;
         render::all(new, &sec, &none).map_err(|e| e.join("; "))?;
         Ok(())
@@ -17634,13 +17632,13 @@ mod ui {
     use crate::config::{self, Settings};
     use crate::dhcp::Mode as DhcpMode;
     use crate::dhcp::{kea_change, kea_snapshots, kea_state, kea_store, probe_cli};
+    use crate::dns::peer;
     use crate::dns::{
         LanDomainEdit, answers_aa, commit_and_prune, delete_peer_records, ensure_zones,
         flush_on_transfer, hosted_now, lan_domain_action, main_domain_fields, ns_change, peer_kit,
         ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, snapshot_list,
         snapshot_zones, valid_peer_name, zone_snapshots,
     };
-    use crate::shared::peer;
     use crate::shared::task::or_stop;
     use crate::shared::{FALLBACK_LANG, Fault};
     use crate::shared::{access, docker, fs, http, human, render, secret};
@@ -18262,7 +18260,7 @@ mod ui {
     // From: Issue #1683 | PR #2020
     pub(crate) async fn dns_api_check(State(app): Shared) -> Response {
         json_reply(
-            crate::shared::peer::api_report(&app.settings(), false)
+            crate::dns::peer::api_report(&app.settings(), false)
                 .await
                 .map(Some),
             "",
@@ -18274,7 +18272,7 @@ mod ui {
     // From: Issue #1683 | PR #2020
     pub(crate) async fn dns_stats_api(State(app): Shared) -> Response {
         json_reply(
-            crate::shared::peer::api_report(&app.settings(), true)
+            crate::dns::peer::api_report(&app.settings(), true)
                 .await
                 .map(Some),
             "",
@@ -18305,7 +18303,7 @@ mod ui {
             z if z.is_empty() => ".".to_string(),
             z => z,
         };
-        crate::shared::peer::flush_zone(&app.settings(), &zone)
+        crate::dns::peer::flush_zone(&app.settings(), &zone)
             .await
             .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
         Ok(axum::Json(json!({"flushed": zone})).into_response())
@@ -18446,7 +18444,7 @@ mod ui {
                 .get(key)
                 .map(|v| config::list_items(v).collect())
                 .unwrap_or_default();
-            crate::shared::recursor_conf::check_upstream(&app.settings(), key, &items)
+            crate::dns::recursor_conf::check_upstream(&app.settings(), key, &items)
                 .map_err(bad_request)?;
         }
         // What: the zones before save; none if unreadable.
@@ -18565,7 +18563,7 @@ mod ui {
         // Why: the row shows it and offers matching button.
         // From: Issue #1683 | PR #2017
         let (ns, off) = (s.list("DNS_SECONDARY_NS")?, s.list("DNS_SECONDARY_NS_OFF")?);
-        let peers: Vec<Value> = crate::shared::peer::secondaries(&s)?
+        let peers: Vec<Value> = crate::dns::peer::secondaries(&s)?
             .into_iter()
             .map(|(name, address)| {
                 let state = if ns.contains(&name) {
@@ -18769,7 +18767,7 @@ mod ui {
         if r.preview {
             return Ok(axum::Json(peer_kit(&s)?).into_response());
         }
-        let mut list = crate::shared::peer::secondaries(&s)?;
+        let mut list = crate::dns::peer::secondaries(&s)?;
         // What: sent address, else stored, else peer IP.
         // Why: an override stays; the CLI socket has no IP.
         // From: Issue #1683 | PR #1980
@@ -18823,7 +18821,7 @@ mod ui {
     ) -> Page {
         csrf.check_header(&headers)?;
         let s = app.settings();
-        let mut list = crate::shared::peer::secondaries(&s)?;
+        let mut list = crate::dns::peer::secondaries(&s)?;
         let Some(at) = list.iter().position(|(n, _)| *n == name) else {
             return Err(Fail(StatusCode::NOT_FOUND, tr("err_no_secondary")));
         };
@@ -18834,7 +18832,7 @@ mod ui {
                 // Why: new same-name secondary starts new.
                 // From: Issue #1683 | PR #2017
                 let mut form = ns_change(&s, &name, None)?;
-                let rows = crate::shared::peer::secondary_rows(&list);
+                let rows = crate::dns::peer::secondary_rows(&list);
                 form.insert("DNS_SECONDARIES".into(), rows);
                 commit(&app, form).await?;
                 delete_peer_records(&app.settings(), &name, &address).await?;
@@ -19349,7 +19347,7 @@ mod ui {
                     for r in apis {
                         match r.statistics().await {
                             Ok(rows) => {
-                                crate::shared::pdns::Api::add_stats(&mut out, "recursor", rows)
+                                crate::dns::pdns::Api::add_stats(&mut out, "recursor", rows)
                             }
                             Err(e) => note("recursor", e),
                         }
@@ -19364,7 +19362,7 @@ mod ui {
                 Err(e) => Err(e),
             };
             match rows {
-                Ok(rows) => crate::shared::pdns::Api::add_stats(&mut out, "auth", rows),
+                Ok(rows) => crate::dns::pdns::Api::add_stats(&mut out, "auth", rows),
                 Err(e) => note("auth", e),
             }
         }
@@ -21843,7 +21841,7 @@ mod watchdog {
         heal: bool,
     ) -> Result<(), String> {
         let now = clock::unix_secs();
-        for (name, address) in crate::shared::peer::secondaries(s)? {
+        for (name, address) in crate::dns::peer::secondaries(s)? {
             heal_peer(s, f, m, &name, &address, heal).await?;
         }
         if !heal {
@@ -21876,7 +21874,7 @@ mod watchdog {
         address: &str,
         heal: bool,
     ) -> Result<(), String> {
-        use crate::shared::peer;
+        use crate::dns::peer;
         let key = format!("secondary:{name}");
         let health = s.text("DNS_ROUTE_HEALTH")?;
         let word = match peer::rest(s, address, reqwest::Method::GET, &health).await {
@@ -21904,7 +21902,7 @@ mod watchdog {
     // Why: one that fails does not stop the others.
     // From: Issue #1683 | PR #2020
     async fn restart_peer(s: &Settings, address: &str) -> Result<(), String> {
-        use crate::shared::peer;
+        use crate::dns::peer;
         let list = s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?;
         let answer = peer::rest(s, address, reqwest::Method::GET, &list).await?;
         let (service, action) = (s.text("DNS_SERVICE")?, s.text("UI_ROUTE_SERVICE_ACTION")?);
@@ -21934,7 +21932,7 @@ mod watchdog {
     // Why: they stay until the next secondary check.
     // From: Issue #1683 | PR #2019
     fn peer_alarms(reports: &[crate::dns::PeerReport], f: &mut Findings) {
-        use crate::shared::peer;
+        use crate::dns::peer;
         // What: a serial as the operator reads it.
         // Why: no answer shows as a dash, not as None.
         // From: Issue #1683 | PR #2020
