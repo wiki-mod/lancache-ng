@@ -2584,7 +2584,7 @@ stack_compose() {
     # Why: rolled-back compose files need their own SOT
     # From: Issue #1683 | PR #2020
     if [[ -n "${STACK_SETUP_SH:-}" ]]; then
-        "$STACK_SETUP_SH" compose "$install_dir" "$@"
+        bash "$STACK_SETUP_SH" compose "$install_dir" "$@"
         return
     fi
     # What: the base file plus the first operator override
@@ -3689,6 +3689,11 @@ phc_env_form() {
 set_ui_password_hash() {
     local env_file="$1" password="$2" salt args phc hash
     local -a argon_args=()
+    # What: the argon2 tool takes at most 127 bytes
+    # Why: a clear text before any step, not its error
+    # From: Issue #1683 | PR #2020
+    [[ "${#password}" -le 127 ]] \
+        || die "The Admin UI password is longer than 127 characters; choose a shorter one."
     install_missing_tools argon2
     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
     read -ra argon_args <<< "$args"
@@ -4892,6 +4897,17 @@ lancache_promote_lock_held() {
     [[ -n "$out" ]]
 }
 
+# What: the digest in an imagetools answer, as it is else
+# Why: Debian buildx 0.13 ignores --format: a Digest: row
+# From: Issue #1683 | PR #1980
+plain_digest() {
+    local text="$1"
+    if [[ ! "$text" =~ ^sha256:[0-9a-f]{64}$ && "$text" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
+        text="${BASH_REMATCH[2]}"
+    fi
+    printf '%s\n' "$text"
+}
+
 # What: VAR=<image>@<digest> per image, one registry pass
 # Why: each image of the channel pinned to its digest
 # From: Issue #1683 | PR #1858
@@ -4932,12 +4948,7 @@ EOF
             fi
             die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
         fi
-        # What: the Digest: row when --format was ignored.
-        # Why: Debian buildx 0.13 prints the overview.
-        # From: Issue #1683 | PR #1980
-        if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ && "$digest" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
-            digest="${BASH_REMATCH[2]}"
-        fi
+        digest=$(plain_digest "$digest")
         [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] \
             || die "${ref} returned an invalid digest: ${digest:-<empty>}."
         printf '%s=%s/%s/%s@%s\n' "$var" "$registry" "$prefix" "$slug" "$digest"
@@ -5064,8 +5075,14 @@ channel_stack_commit() {
         ref="${ref#*=}"
         json=$(docker buildx imagetools inspect "$ref" --format '{{json .Image}}') \
             || die "Failed to read the labels of $ref (exit $?)."
-        revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "$json") \
-            || die "Failed to read the revision label of $ref (exit $?)."
+        # What: no JSON: a buildx that ignores --format
+        # Why: without labels the tip stays, with a warning
+        # From: Issue #1683 | PR #2020
+        revs=""
+        if jq -e . <<< "$json" >/dev/null 2>&1; then
+            revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "$json") \
+                || die "Failed to read the revision label of $ref (exit $?)."
+        fi
         # What: no label: an image not built by the CI
         # Why: its commit is unknown; the tip stays
         # From: Issue #1683 | PR #2020
@@ -5091,8 +5108,20 @@ channel_stack_commit() {
         fits=1
         while IFS= read -r ref; do
             ref="${ref#*=}"
-            digest=$(docker buildx imagetools inspect "${ref%@*}:sha-$commit" --format '{{.Manifest.Digest}}' 2>&1) \
-                && [[ "$digest" = "${ref#*@}" ]] || { fits=0; break; }
+            # What: only "not found" means: not this commit
+            # Why: a registry fault must not pick older code
+            # From: Issue #1683 | PR #2020
+            if ! digest=$(docker buildx imagetools inspect "${ref%@*}:sha-$commit" --format '{{.Manifest.Digest}}' 2>&1); then
+                [[ "$digest" == *"not found"* ]] \
+                    || die "Failed to read ${ref%@*}:sha-$commit ($digest)."
+                fits=0
+                break
+            fi
+            digest=$(plain_digest "$digest")
+            if [[ "$digest" != "${ref#*@}" ]]; then
+                fits=0
+                break
+            fi
         done <<< "$rows"
         if [[ "$fits" = 1 ]]; then
             newest="$commit"
@@ -7167,7 +7196,7 @@ rollback_stack_update() {
     # What: the old code restores its stack and waits for it
     # Why: its compose needs its own SOT, not this script's
     # From: Issue #1683 | PR #2020
-    if env -u LANCACHE_UPDATE_RESUMED "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+    if env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
         # What: the restored .env names the old channel
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
@@ -9584,7 +9613,7 @@ assert_secondary_host_free() {
     # Why: an in-place install keeps no settings in the root
     # From: Issue #1683 | PR #2017
     unit_dir=$(stack_unit_install_dir) || exit $?
-    [[ -z "$unit_dir" ]] || same_secondary "$unit_dir" "$1" \
+    ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
         || die "This host holds a LanCache-NG install (host service $(host_unit_name "$STACK_UNIT")). A secondary needs its own host; nothing was changed."
     # What: the container check needs a Docker that answers
     # Why: before the requirements Docker may be absent
@@ -10133,7 +10162,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     if [[ -n "$move_from" ]]; then
         print_step "Stopping the old secondary in ${move_from}"
         old_secondary_act stop "$move_from" \
-            || die "Failed to stop the old secondary in ${move_from} (exit $?); the new one was not started."
+            || secondary_start_failed "$move_from" "$install_dir" "the old one did not stop (exit $?)"
     fi
     print_step "Starting secondary DNS container"
     stack_up "$install_dir" "$secondary_env_file" -d \
@@ -10168,17 +10197,24 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
 # What: stop, start or rm of the containers of an old dir
 # Why: by label; its compose file needs an SOT long gone
 # From: Issue #1683 | PR #2020
-OLD_SECONDARY_RUNNING=()
 old_secondary_act() {
-    local action="$1" dir="$2" cname rows id info
+    local action="$1" dir="$2" cname rows id info policy
+    # What: a prod dir shares the compose project
+    # Why: compose replaces its container by itself
+    # From: Issue #1683 | PR #2020
+    if [[ "$dir" = */"$PROD_STACK_REL" ]]; then
+        [[ "$action" = start ]] || return 0
+        bash "${dir%/"$PROD_STACK_REL"}/setup.sh" compose "$dir" up -d
+        return
+    fi
     cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
     rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
     while IFS='|' read -r id _; do
         [[ -n "$id" ]] || continue
-        info=$(docker inspect --format '{{.State.Running}} {{.Name}}' "$id") || return $?
+        info=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}} {{.Name}}' "$id") || return $?
+        policy="${info%% *}"
         case "$action" in
             stop)
-                [[ "$info" != "true "* ]] || OLD_SECONDARY_RUNNING+=("$id")
                 docker stop "$id" >/dev/null || return $?
                 # What: the dns container becomes <name>-old
                 # Why: the new one needs the fixed name
@@ -10187,13 +10223,16 @@ old_secondary_act() {
                 ;;
             start)
                 [[ "$info" != *" /${cname}-old" ]] || docker rename "$id" "$cname" || return $?
+                # What: those that always run start again
+                # Why: one-shots have no policy; reruns too
+                # From: Issue #1683 | PR #2020
+                case "$policy" in
+                    always|unless-stopped) docker start "$id" >/dev/null || return $? ;;
+                esac
                 ;;
             rm) docker rm "$id" >/dev/null || return $? ;;
         esac
     done <<< "$rows"
-    if [[ "$action" = start && "${#OLD_SECONDARY_RUNNING[@]}" -gt 0 ]]; then
-        docker start "${OLD_SECONDARY_RUNNING[@]}" >/dev/null
-    fi
 }
 
 # What: a failed new secondary gives way to the old one
