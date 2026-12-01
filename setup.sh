@@ -3473,7 +3473,7 @@ EOF
 # Why: untracked ca/ must not count; a read error stops
 # From: Issue #1683 | PR #1858
 git_tracked_changes() {
-    git -C "$1" status --porcelain --untracked-files=no \
+    git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
         || die "Failed to read the git status of $1 (exit $?)."
 }
 
@@ -3542,6 +3542,18 @@ resolve_setup_bootstrap_ref() {
 deploy_prod_repo_root() {
     local install_dir="$1"
     realpath -m "$install_dir/../.."
+}
+
+# What: the checkout whose old files an update takes over
+# Why: after a switch they lie in the dir it came from
+# From: Issue #1683 | PR #2020
+legacy_repo_root() {
+    local root
+    root=$(deploy_prod_repo_root "$1") || exit $?
+    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "$root" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+        root="$LANCACHE_UPDATE_SWITCHED_FROM"
+    fi
+    printf '%s\n' "$root"
 }
 
 # What: existing repo paths compose reaches via ../../
@@ -3891,7 +3903,7 @@ config_prod_moved_keys() {
 adopt_moved_config_prod_keys() {
     local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
     install_dir_is prod "$install_dir" || return 0
-    repo_root=$(deploy_prod_repo_root "$install_dir") \
+    repo_root=$(legacy_repo_root "$install_dir") \
         || die "Cannot resolve the repository root of $install_dir (exit $?)."
     rows=$(config_prod_moved_keys)
     # What: copy runs in the update, drop after it succeeds
@@ -5519,7 +5531,7 @@ migrate_env_for_update() (
     # What: the checkout CA becomes the CA state dir
     # Why: the old compose mounted ../../certs
     # From: Issue #1683 | PR #1912
-    legacy_ca_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+    legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
     migrate_legacy_ca "$legacy_ca_root/certs" "$env_file"
 
     # What: a user cache size fills its missing partner key
@@ -7403,7 +7415,10 @@ channel_checkout_target() {
         print_warn "Channel $channel has no LANCACHE_IMAGE_TAG; repository not updated." >&2
         return 0
     fi
-    changes=$(git_tracked_changes "$repo_dir") || exit $?
+    # What: config/prod edits do not hold the code back
+    # Why: the update moves them before it moves the code
+    # From: Issue #1683 | PR #2020
+    changes=$(git_tracked_changes "$repo_dir" ':!config/prod/*.env') || exit $?
     if [[ -n "$changes" ]]; then
         print_warn "Checkout $repo_dir has local changes; repository not updated:"$'\n'"$changes" >&2
         return 0
@@ -7840,13 +7855,6 @@ perform_stack_update_flow() {
         start_update_convergence_pause
     fi
 
-    # What: deploy/prod template edits move into .local.env
-    # Why: a clean checkout keeps git pulls possible
-    # From: Issue #1683 | PR #1858
-    if install_dir_is prod "$install_dir"; then
-        adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
-    fi
-
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
         print_step "Creating pre-update rollback backup"
         if ! ( cmd_backup --config "$install_dir" ); then
@@ -7855,6 +7863,15 @@ perform_stack_update_flow() {
             UPDATE_CONVERGENCE_COMPLETED=1
             die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
         fi
+    fi
+
+    # What: template edits move out after the backup
+    # Why: a rollback needs them where the old code reads
+    # From: Issue #1683 | PR #2020
+    if install_dir_is prod "$install_dir"; then
+        adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+    fi
+    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
     fi
 
@@ -7900,7 +7917,7 @@ perform_stack_update_flow() {
     fi
 
     local legacy_ca_root
-    legacy_ca_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+    legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
     migrate_legacy_ca "$legacy_ca_root/certs" "$_UPDATE_ENV_FILE" 1
     # What: the root keeps no code once a channel dir runs
     # Why: switch and quickstart migration both leave it
