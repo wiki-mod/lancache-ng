@@ -607,11 +607,12 @@ optional additional LAN domains (`DNS_EXTRA_LAN_DOMAINS`, comma separated).
   `<domain>` (same names, snapshot of both zones first) and deletes it. If a
   name and type exist in both zones, the old zone stays and the log names the
   record.
-- A secondary follows the primary's LAN domains on its own. Right after a LAN
-  domain is added or removed, and in every secondary check, the primary sets the
-  zones of each registered secondary over that secondary's PowerDNS API: new zones
+- A secondary follows the primary's LAN domains and cache domains on its own.
+  Right after a change, and in every secondary check, the primary sets the zones
+  of each registered secondary over that secondary's PowerDNS API: new zones
   are created with the TSIG key and pulled, zones the primary no longer serves
-  are deleted. On the secondary the dns helper `lancache-dns` updates the
+  are deleted; added and switched-off cache domains go along as zone metadata.
+  On the secondary the dns helper `lancache-dns` updates the
   resolver's forward zones and flushes changed zones, so both answer a new or
   removed domain alike within seconds.
 
@@ -668,7 +669,7 @@ This is useful if:
 
 Secondary DNS nodes pull the zones from the primary by AXFR. The primary
 sends NOTIFY on every change. A secondary sends its logs to the primary by
-syslog.
+syslog; there each secondary has its own log, `LanCache-NG-dns-<name>`.
 
 Setup example:
 
@@ -725,9 +726,11 @@ without changing its name. In a terminal, `--rotate` offers the stored values
 A secondary from an older version lives in its own directory `./<name>` with
 its own compose file (also one from 0.3.x). Run the same `--rotate` command
 from the parent of that directory: after all answers and the registration,
-setup.sh stops the old secondary (its files and data volume stay), starts the
-new one from `deploy/prod` and pulls the zones again from the primary. If the
-new one does not start or stays unhealthy, the old one is started again.
+setup.sh pulls the images, stops the old secondary (its files and data volume
+stay), starts the new one from `deploy/prod` and pulls the zones again from the
+primary. If the new one does not start or stays unhealthy, the old one is
+started again; the same command can then be repeated. Update the primary first:
+until a secondary is moved, the primary reports it as not answering.
 
 After setup, point additional clients to the secondary DNS IP.
 
@@ -749,6 +752,11 @@ it for an AXFR of a zone that lags. A zone the secondary holds with a higher
 serial, as after a restore of the primary, first gets a serial above it on
 the primary, so the secondary takes the restored zone. A secondary of an older version answers
 port 53 with its recursor, not `aa`; it keeps syncing but is never entered.
+
+Every round the watchdog also asks each secondary for its health on port `8083`.
+After `RESTART_AFTER` failed rounds it restarts the programs in the secondary's
+`dns` container, at most `WATCHDOG_RESTART_LIMIT` times per
+`WATCHDOG_RESTART_WINDOW` seconds, and reports it.
 
 A secondary that was taken out, by hand or by the second switch, comes back
 only through "Enter NS" in its row; that button checks `aa` first.
@@ -988,7 +996,10 @@ cached there, for clients with the CA certificate installed.
 | `123` | UDP | LanCache-NG-NTP server (HTTP IP) |
 
 A secondary DNS node uses `53` (and `53` on its second IP for HTTPS clients),
-`5300` and `8081` (PowerDNS API, read by the primary's health check).
+`5300`, `8081` (PowerDNS API, used by the primary) and `8083` (health and
+restart of its programs, used by the primary; both need the shared API key and an
+address of `PDNS_API_ALLOW_FROM`). It must reach `5514/udp` on the primary for
+its logs.
 
 Keep these ports inside your LAN.  
 Do not expose them directly to the internet.

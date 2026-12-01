@@ -5953,13 +5953,16 @@ is_same_channel_install() {
     is_channel_layout_repo "${a%/"$PROD_STACK_REL"}" && is_channel_layout_repo "${b%/"$PROD_STACK_REL"}"
 }
 
-# What: "id|compose dir" of each container a filter selects
+# What: "id|compose dir" of each container filters select
 # Why: restore guard and secondary check read one label
 # From: Issue #1683 | PR #2017
 container_compose_dirs() {
-    docker ps -a --filter "$1" \
+    local filter
+    local -a filters=()
+    for filter in "$@"; do filters+=(--filter "$filter"); done
+    docker ps -a "${filters[@]}" \
         --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
-        || die "Failed to list the containers with $1 (exit $?)."
+        || die "Failed to list the containers with $* (exit $?)."
 }
 
 # What: blocks restore if other installs share the volumes
@@ -9519,6 +9522,15 @@ is_secondary_name() {
     [[ "$1" != *.* && "${#1}" -le "$max" ]] && is_valid_dns_name "$1"
 }
 
+# What: true if both dirs are a secondary of one name
+# Why: an aborted move leaves it in its old and new dir
+# From: Issue #1683 | PR #2020
+same_secondary() {
+    [[ -n "$1" && -n "$2" ]] || return 1
+    install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+    [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+}
+
 # What: dies when this host holds another lancache system
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
@@ -9544,10 +9556,7 @@ assert_secondary_host_free() {
         # Why: rotate and update run where it already lives
         # From: Issue #1683 | PR #2020
         [[ -z "$1" || ! "$dir" -ef "$1" ]] || continue
-        if [[ -n "$1" ]] && install_dir_is secondary "$dir" \
-            && [[ "$(secondary_name_of "$dir")" = "$(secondary_name_of "$1")" ]]; then
-            continue
-        fi
+        same_secondary "$dir" "$1" && continue
         [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done
@@ -9569,6 +9578,7 @@ assert_secondary_host_free() {
     rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
     [[ -n "$rows" ]] || return 0
     owner=${rows#*|}
+    same_secondary "$owner" "$1" && return 0
     # What: --rotate may find its own container
     # Why: same compose dir = this secondary, not another
     # From: Issue #1683
@@ -9601,24 +9611,12 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" sub dir channels cname rows
-    # What: the dir of the dns container wins the search
-    # Why: an aborted move leaves settings in both dirs
-    # From: Issue #1683 | PR #2020
-    if command_available docker && docker info >/dev/null 2>&1; then
-        cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
-        rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
-        dir="${rows#*|}"
-        if [[ -n "$rows" && -f "$dir/.env" ]] && install_dir_is secondary "$dir" \
-            && [[ "$(secondary_name_of "$dir")" = "$name" ]]; then
-            printf '%s\n' "$dir"
-            return 0
-        fi
-    fi
+    local name="$1" sub dir channels rows
+    local -a subs=("" current) found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
     # From: Issue #1683 | PR #2020
-    local -a subs=("" current) dirs=("${PROD_COMPOSE%/*}")
+    local -a dirs=("${PROD_COMPOSE%/*}")
     channels=$(lancache_release_rows channel) || exit $?
     mapfile -t -O 2 subs <<< "$channels"
     for sub in "${subs[@]}"; do
@@ -9626,9 +9624,7 @@ own_secondary_dir() {
     done
     for dir in "${dirs[@]}"; do
         install_dir_is secondary "$dir" || continue
-        [[ "$(secondary_name_of "$dir")" = "$name" ]] || continue
-        printf '%s\n' "$dir"
-        return 0
+        [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
     done
     # What: the old layout: ./<name> with its own compose
     # Why: setup.sh secondary wrote it before the prod file
@@ -9637,10 +9633,21 @@ own_secondary_dir() {
         [[ -f "$dir/docker-compose.yml" ]] || continue
         install_dir_is secondary "$dir" || continue
         dir=$(cd -- "$dir" && pwd -P) || die "Cannot resolve the directory $dir (exit $?)."
-        [[ "$(get_env_var DNS_SECONDARY_NAME "$dir/.env")" = "$name" || "${dir##*/}" = "$name" ]] || continue
-        printf '%s\n' "$dir"
-        return 0
+        [[ "$(get_env_var DNS_SECONDARY_NAME "$dir/.env")" = "$name" || "${dir##*/}" = "$name" ]] && found+=("$dir")
     done
+    [[ "${#found[@]}" -gt 0 ]] || return 0
+    # What: of several, the one whose container runs
+    # Why: an aborted move leaves settings in both dirs
+    # From: Issue #1683 | PR #2020
+    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+        for dir in "${found[@]}"; do
+            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+            [[ -n "$rows" ]] || continue
+            printf '%s\n' "$dir"
+            return 0
+        done
+    fi
+    printf '%s\n' "${found[0]}"
 }
 
 # What: secondary setup consumes primary credentials
@@ -10129,22 +10136,32 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
 # What: stop, start or rm of the containers of an old dir
 # Why: by label; its compose file needs an SOT long gone
 # From: Issue #1683 | PR #2020
+OLD_SECONDARY_RUNNING=()
 old_secondary_act() {
-    local action="$1" dir="$2" cname rows id
+    local action="$1" dir="$2" cname rows id info
     cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
     rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
-    # What: the dns container keeps its place under -old
-    # Why: the new container needs the fixed name
-    # From: Issue #1683 | PR #2020
-    if [[ "$action" = start ]]; then
-        docker rename "${cname}-old" "$cname" && docker start "$cname" >/dev/null
-        return
-    fi
     while IFS='|' read -r id _; do
         [[ -n "$id" ]] || continue
-        docker "$action" "$id" >/dev/null || return $?
+        info=$(docker inspect --format '{{.State.Running}} {{.Name}}' "$id") || return $?
+        case "$action" in
+            stop)
+                [[ "$info" != "true "* ]] || OLD_SECONDARY_RUNNING+=("$id")
+                docker stop "$id" >/dev/null || return $?
+                # What: the dns container becomes <name>-old
+                # Why: the new one needs the fixed name
+                # From: Issue #1683 | PR #2020
+                [[ "$info" != *" /$cname" ]] || docker rename "$id" "${cname}-old" || return $?
+                ;;
+            start)
+                [[ "$info" != *" /${cname}-old" ]] || docker rename "$id" "$cname" || return $?
+                ;;
+            rm) docker rm "$id" >/dev/null || return $? ;;
+        esac
     done <<< "$rows"
-    [[ "$action" != stop ]] || docker rename "$cname" "${cname}-old"
+    if [[ "$action" = start && "${#OLD_SECONDARY_RUNNING[@]}" -gt 0 ]]; then
+        docker start "${OLD_SECONDARY_RUNNING[@]}" >/dev/null
+    fi
 }
 
 # What: a failed new secondary gives way to the old one
