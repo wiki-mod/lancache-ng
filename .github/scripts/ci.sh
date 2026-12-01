@@ -7007,7 +7007,11 @@ _ci_buildx_start() {
         opts+=(--buildkitd-config "${conf}")
     fi
     _ci_retry buildx docker buildx create --name "${name}" --driver docker-container \
-        "${opts[@]}" --bootstrap >&2
+        "${opts[@]}" >&2 || return "$?"
+    # What: the image pull is its own, repeatable step.
+    # Why: a second create fails on the half-made builder.
+    # From: Issue #1683 | PR #2020
+    _ci_retry buildx docker buildx inspect --bootstrap "${name}" >&2
 }
 
 # What: the host's persistent builder; create if absent.
