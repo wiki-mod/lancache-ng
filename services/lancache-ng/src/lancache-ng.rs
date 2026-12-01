@@ -21822,6 +21822,12 @@ mod watchdog {
     // Why: warn before clients reject proxy or ui.
     // From: Issue #1683 | PR #1980
     fn certs(s: &Settings, f: &mut Findings) -> Result<(), String> {
+        // What: no certificate check while HTTPS is off.
+        // Why: the CA is only made in HTTPS mode.
+        // From: Issue #1683 | PR #2020
+        if !s.flag("HTTPS_ENABLED")? {
+            return Ok(());
+        }
         let within = s.uint("WATCHDOG_CERT_WARN_SECS")?;
         for path in s.list("WATCHDOG_CERT_FILES")? {
             let v = cert::state(Path::new(&path), within);
