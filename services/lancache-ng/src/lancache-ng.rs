@@ -2723,7 +2723,7 @@ mod cachehamster {
         }
     }
 
-    // What: entry point; no argument runs the daemon.
+    // What: entry point; the daemon needs its word.
     // Why: one binary for the daemon and UI commands.
     // From: Issue #871 | PR #1980
     pub async fn run(args: &[String]) -> std::process::ExitCode {
