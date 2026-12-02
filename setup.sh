@@ -3164,10 +3164,10 @@ migrate_quickstart_install() (
     _UPDATE_ENV_FILE="$new_env" _UPDATE_STACK_DIR="$stack_dir"
     validate_compose_config "$stack_dir"
     local apply_rc=0
-    # What: the migrated stack starts like a fresh install
-    # Why: its config volume is empty until the ui renders
+    # What: the migrated stack starts as any update does
+    # Why: its ui fills the empty config volume first
     # From: Issue #1683 | PR #1858
-    STACK_FIRST_PROD_START=1 apply_stack_update_ordered "$stack_dir" rollback_quickstart_migration "$old_dir" "$record" "$stack_dir" "$new_env" || apply_rc=$?
+    apply_stack_update_ordered "$stack_dir" rollback_quickstart_migration "$old_dir" "$record" "$stack_dir" "$new_env" || apply_rc=$?
     if [[ "$apply_rc" -eq 2 ]]; then
         trap - EXIT
         UPDATE_CONVERGENCE_COMPLETED=1
@@ -7294,12 +7294,12 @@ rollback_stack_update() {
     return 1
 }
 
-# What: non-UI first, then UI; each gated; rollback on fail
-# Why: the caller's rollback fits the state it changed
-# From: Issue #1683 | PR #1858
+# What: UI first, then the rest; gated; rollback on fail
+# Why: the ui writes the configs the others wait for
+# From: Issue #1683 | PR #2020
 apply_stack_update_ordered() {
     local install_dir="$1"
-    local -a all_services non_ui_services rollback=("${@:2}")
+    local -a all_services other_services rollback=("${@:2}")
     [[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "$install_dir")
     local svc wait_services wait_ui ui_svc
 
@@ -7308,42 +7308,28 @@ apply_stack_update_ordered() {
     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
     stack_services_into all_services "$install_dir" "$_UPDATE_ENV_FILE" \
         || die "Cannot list the services of $install_dir (exit $?); nothing was started."
-    non_ui_services=()
+    other_services=()
     for svc in "${all_services[@]}"; do
         [[ "$svc" = "$ui_svc" ]] && continue
-        non_ui_services+=("$svc")
+        other_services+=("$svc")
     done
-    # What: fails closed if no non-UI service exists
-    # Why: empty args would make compose start the UI too
-    # From: Issue #1683 | PR #1858
-    (( ${#non_ui_services[@]} > 0 )) \
-        || die "No non-UI services found in this compose configuration; refusing to apply an update that cannot guarantee UI-last ordering."
+    # What: fails closed if no other service exists
+    # Why: empty args would make compose start every service
+    # From: Issue #1683 | PR #2020
+    (( ${#other_services[@]} > 0 )) \
+        || die "Only the Admin UI is in this compose configuration; nothing was started."
 
-    # What: a first prod start runs all services at once
-    # Why: dns and proxy wait for configs the ui renders
-    # From: Issue #1683 | PR #1858
-    if [[ "${STACK_FIRST_PROD_START:-0}" = 1 ]]; then
-        if stack_update_step "Starting the whole stack (first start)" "Failed to start the stack." \
-                stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans \
-            && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
-                wait_for_whole_stack "$install_dir" "$_UPDATE_ENV_FILE"; then
-            print_ok "Whole stack verified healthy"
-            return 0
-        fi
-        "${rollback[@]}" || return 2
-        return 1
-    fi
-    # What: baseline is captured earlier by the caller
-    # Why: earlier steps may already change containers
-    # From: Issue #1683 | PR #1858
-    if stack_update_step "Starting non-UI services" "Failed to start non-UI services." \
-            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${non_ui_services[@]}" \
-        && stack_update_step "Verifying non-UI services are healthy" "Non-UI services did not become healthy in time." \
-            wait_for_stack_health "$wait_services" "${non_ui_services[@]}" \
-        && stack_update_step "Starting Admin UI (last)" "Failed to start the Admin UI." \
-            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "$ui_svc" \
-        && stack_update_step "Verifying the whole stack is healthy" "Admin UI did not become healthy in time." \
-            wait_for_stack_health "$wait_ui" "$ui_svc"; then
+    # What: old services stop with the second step
+    # Why: DNS answers on until the new configs are written
+    # From: Issue #1683 | PR #2020
+    if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
+            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d "$ui_svc" \
+        && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
+            wait_for_stack_health "$wait_ui" "$ui_svc" \
+        && stack_update_step "Starting the other services" "Failed to start the other services." \
+            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+        && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
+            wait_for_stack_health "$wait_services" "${all_services[@]}"; then
         print_ok "Whole stack verified healthy"
         return 0
     fi
@@ -10636,9 +10622,9 @@ print_step "Scheduled automatic updates"
 
 printf "  A host service can periodically run this project's own update logic:\n"
 printf "  it only proceeds if the release channel actually moved to a new\n"
-printf "  immutable image set, brings every service except the Admin UI up first\n"
-printf "  and verifies it is healthy, updates the Admin UI last, and rolls back to\n"
-printf "  the pre-update backup automatically if a health check fails.\n"
+printf "  immutable image set, updates the Admin UI first and verifies it is\n"
+printf "  healthy, then the other services, and rolls back to the pre-update\n"
+printf "  backup automatically if a health check fails.\n"
 auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
 printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
     "$([[ "$auto_update_yn" = "Y" ]] && echo enabled || echo disabled)"

@@ -37,7 +37,7 @@ LanCache NG combines several services into one Docker based stack:
   - optional Kea DHCP server
   - optional DHCP-Dnsmasq-based proxy helper
   - LanCache-NG-NTP server (chrony), disciplined against public NTP servers, serving LAN clients on UDP/123; asked at install (default: on)
-  - optional scheduled automatic updates (ordered, health-gated, Admin UI last)
+  - optional scheduled automatic updates (ordered, health-gated, Admin UI first)
   - watchdog and convergence checks
   - optional secondary DNS nodes synced by NOTIFY and AXFR
 
@@ -305,8 +305,8 @@ The update command can:
 - pull the current repository state
 - update the compose file
 - pull newer images
-- restart every service except the Admin UI first, verify the whole non-UI
-  set is actually healthy, then restart the Admin UI last
+- restart the Admin UI first and verify it is healthy (it writes the configs the
+  other services wait for), then restart the others and verify the whole stack
 - automatically roll back to the pre-update backup if that health check fails
 - move the stack to the other code directory when the channel changed
   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
