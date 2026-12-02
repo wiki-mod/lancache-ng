@@ -489,11 +489,12 @@ mod cachehamster {
             .build())
     }
 
-    // What: QR edge length in pixels, from the SOT.
-    // Why: no size literal in code.
-    // From: Issue #871 | PR #1980
-    fn qr_size(c: &Ctx) -> Result<u32, String> {
-        c.s.num::<u32>("STEAM_QR_SIZE")
+    // What: the waiting answer with the QR of a challenge.
+    // Why: login start and a rotated QR answer alike.
+    // From: Issue #871 | PR #2020
+    fn qr_waiting(c: &Ctx, url: &str, interval: u64) -> Result<Value, String> {
+        let svg = qr_svg(url, c.s.num::<u32>("STEAM_QR_SIZE")?)?;
+        Ok(json!({"state": "waiting", "svg": svg, "interval": interval}))
     }
 
     // What: start a QR login; answers the QR as SVG.
@@ -527,9 +528,7 @@ mod cachehamster {
         };
         let url = field(&r, "challenge_url").ok_or("no challenge_url")?;
         c.save(PENDING_FILE, &json_bytes(&pending)?)?;
-        Ok(
-            json!({"state": "waiting", "svg": qr_svg(&url, qr_size(c)?)?, "interval": pending.interval}),
-        )
+        qr_waiting(c, &url, pending.interval)
     }
 
     // What: one poll of a pending QR login.
@@ -565,9 +564,7 @@ mod cachehamster {
             p.client_id = new_id;
             c.save(PENDING_FILE, &json_bytes(&p)?)?;
             if let Some(url) = field(&r, "new_challenge_url") {
-                return Ok(
-                    json!({"state": "waiting", "svg": qr_svg(&url, qr_size(c)?)?, "interval": p.interval}),
-                );
+                return qr_waiting(c, &url, p.interval);
             }
         }
         let scanned = r
