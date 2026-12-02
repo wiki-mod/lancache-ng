@@ -85,6 +85,7 @@ watchdog works without the ui.
 | A container exits | Docker (`restart` policy) and the watchdog | Docker or the watchdog starts it again |
 | Restarts keep failing | Watchdog | After `WATCHDOG_RESTART_LIMIT` restarts in `WATCHDOG_RESTART_WINDOW` only a critical alarm; the host is never rebooted |
 | Zombie processes | `openrc-init` as PID 1 | Reaped |
+| A container is stopped | `openrc-init` as PID 1 gets SIGTERM | Stops its programs, then ends its own PID namespace (`SYS_BOOT` in compose); no wait for SIGKILL |
 
 Healthchecks:
 

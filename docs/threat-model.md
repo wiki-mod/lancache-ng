@@ -409,6 +409,11 @@ sensitive) · **Impact**: Critical (full host compromise)
 - The renderer of the `ui` writes only below `CONFIG_DIR` and
   `KEA_DATA_DIR` (`render::confine`); a target outside them is an error and
   nothing is written.
+- Every container holds `SYS_BOOT` (the `x-service` block in
+  `deploy/prod/docker-compose.yml`), so `openrc-init` can end its own
+  container on a stop instead of waiting for Docker's SIGKILL. No container
+  shares the host PID namespace (no `pid: host`), so the halt call ends only
+  that container's own PID namespace, never the host.
 - Reaching the `ui` through the network therefore reaches Docker; this makes
   the Admin UI authentication (T3) part of this threat; with the unauthenticated
   default, reaching the UI is enough.
