@@ -237,7 +237,7 @@ proxy into caching attacker-controlled content under a legitimate key.
   upstream destination from the client `Host` or `$ssl_server_name`
   (`AG-KD-004`) and `$cdn_host_allowed` defaults to allow. In `strict` mode it
   defaults to deny and allows the hosts derived from `cdn-domains.txt` (rooted
-  via the vendored Public Suffix List; see `Psl` and `nginx_conf::hosts` in
+  via the vendored Public Suffix List; see `net::Psl` and `nginx_conf::hosts` in
   `services/lancache-ng/src/lancache-ng.rs` (`mod shared`)); other hosts get HTTP 403 in the `http{}` and
   `https{}` `location /` blocks, and the stream-level SNI listeners route an
   unlisted SNI to a closed backend.

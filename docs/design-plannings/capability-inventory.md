@@ -57,7 +57,7 @@ Provided by `services/ui/nginx/*` templates and the generator `nginx_conf` in
 - **Domain list.** `cdn::effective` merges the shipped list
   (`services/dns/cdn-domains.txt`) with the rows the Admin UI enables or
   disables. A leading dot means the whole subtree (`dns::cdn_entry`). Registrable
-  roots come from the Public Suffix List (`nginx_conf::Psl`).
+  roots come from the Public Suffix List (`shared::net::Psl`).
 - **Request policy.** `PROXY_SECURITY_MODE` selects `lazy` or `strict`
   (`$cdn_host_allowed`); `PROXY_ALLOWED_CLIENT_CIDRS` limits clients
   (`$lancache_client_allowed`, and `allow` / `deny all` in the stream block).
