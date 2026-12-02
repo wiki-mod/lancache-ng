@@ -21311,12 +21311,15 @@ mod ui {
                     cmd.arg("--color").arg(c);
                 }
             }
+            // What: no colour is an error.
+            // Why: rrdtool hides a line with no colour.
+            // From: Issue #1683 | PR #2020
             let colours = s.list("STATS_LINE_COLOURS")?;
+            if colours.is_empty() {
+                return Err("STATS_LINE_COLOURS is empty; lines need a colour".into());
+            }
             for (i, src) in g.sources.iter().enumerate() {
-                let colour = match colours.len() {
-                    0 => String::new(),
-                    n => colours[i % n].clone(),
-                };
+                let colour = &colours[i % colours.len()];
                 cmd.arg(format!(
                     "DEF:{0}_raw={1}:{0}:AVERAGE",
                     src.ds,
