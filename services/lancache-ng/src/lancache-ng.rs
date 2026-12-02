@@ -18015,6 +18015,20 @@ mod ui {
         finish(commit(&app, change).await, &back)
     }
 
+    // What: DNS check target the ui can reach.
+    // Why: auth listens on the dns loopback only.
+    // From: Issue #1683 | PR #2020
+    fn rest_target(q: &Fields, key: &str) -> Result<String, Fail> {
+        match field(q, key) {
+            v if v.is_empty() => Ok("http".to_string()),
+            v if v == "auth" => Err(bad_request(
+                "auth listens only inside the dns container: run lancache-ng dns there, \
+                 or read the primary serial from the zone overview",
+            )),
+            v => Ok(v),
+        }
+    }
+
     // What: GET query ?name=&type=&server= as JSON.
     // Why: REST on the query check of the CLI.
     // From: Issue #1683 | PR #2020
@@ -18022,9 +18036,11 @@ mod ui {
         State(app): Shared,
         axum::extract::Query(q): axum::extract::Query<Fields>,
     ) -> Response {
-        let server = match field(&q, "server") {
-            v if v.is_empty() => "http".to_string(),
-            v => v,
+        let server = match rest_target(&q, "server") {
+            Ok(v) => v,
+            Err(Fail(code, e)) => {
+                return (code, axum::Json(json!({"error": e}))).into_response();
+            }
         };
         let (s, name, rtype) = (app.settings(), field(&q, "name"), field(&q, "type"));
         // What: a wrong record type is wrong input.
@@ -19192,9 +19208,9 @@ mod ui {
         State(app): Shared,
         axum::extract::Query(q): axum::extract::Query<Fields>,
     ) -> Page {
-        let target = q.get("target").map_or("auth", String::as_str);
+        let target = rest_target(&q, "target")?;
         let zone = field(&q, "zone");
-        let v = crate::dns::soa_probe(&app.settings(), &zone, target)
+        let v = crate::dns::soa_probe(&app.settings(), &zone, &target)
             .await
             .map_err(bad_request)?;
         Ok(axum::Json(v).into_response())
