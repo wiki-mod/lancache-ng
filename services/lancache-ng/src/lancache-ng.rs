@@ -6641,8 +6641,7 @@ mod dns {
         // What: zones in pdns that nothing here manages.
         // Why: a left-over zone answers for no LAN domain.
         // From: Issue #1683 | PR #2020
-        let mut known = crate::dns::managed_zones(s)?;
-        known.extend(own_tops(s)?);
+        let known = hosted_now(s)?;
         let extra: Vec<&str> = ours
             .iter()
             .map(|z| z.name.as_str())
@@ -8341,7 +8340,7 @@ mod dns {
         Ok((mname, rname))
     }
 
-    // What: SOA mname and rname from PDNS_DEFAULT_SOA.
+    // What: writes mname and rname into a zone's SOA.
     // Why: an existing zone keeps the ns1 it was made with.
     // From: Issue #1683 | PR #2017
     pub(crate) async fn ensure_soa_names(
