@@ -6512,7 +6512,7 @@ mod dns {
                 [ip] => (Some(ip), false),
                 _ => return Err(usage),
             };
-            let token = crate::ui::registration_token(&s)?;
+            let token = peer::registration_token(&s)?;
             let body = Body::Json(
                 json!({"token": token, "name": name, "address": address, "preview": preview}),
             );
@@ -9712,6 +9712,23 @@ end
                 .iter()
                 .map(|row| peer_row(row).map_err(|e| format!("DNS_SECONDARIES: {e}")))
                 .collect()
+        }
+
+        // What: token secondaries register with.
+        // Why: kept like any secret; rotate renews it.
+        // From: Issue #1683 | PR #1980
+        pub fn registration_token(s: &Settings) -> Result<String, String> {
+            crate::shared::secret::get(s, "SECONDARY_REGISTRATION_TOKEN")
+        }
+
+        // What: new registration token.
+        // Why: drop the file; resolve makes a fresh one.
+        // From: Issue #1683 | PR #1980
+        pub fn renew_token(s: &Settings) -> Result<String, String> {
+            use crate::shared::secret;
+            let file = secret::file_of(&secret::dir(s)?, "SECONDARY_REGISTRATION_TOKEN");
+            crate::shared::fs::delete_file(&file)?;
+            registration_token(s)
         }
 
         // What: one secondary row name@ip, read.
@@ -17869,7 +17886,10 @@ mod ui {
             "secondary_ns_fails",
             &s.uint("DNS_SECONDARY_NS_REMOVE_FAILS")?,
         );
-        ctx.insert("registration_token", &registration_token(&s)?);
+        ctx.insert(
+            "registration_token",
+            &crate::dns::peer::registration_token(&s)?,
+        );
         // What: setup.sh from the branch of this channel.
         // Why: a nightly primary must not hand out master.
         // From: Issue #1683 | PR #1980
@@ -18001,13 +18021,6 @@ mod ui {
         }
     }
 
-    // What: token secondaries register with.
-    // Why: kept like any secret; rotate renews it.
-    // From: Issue #1683 | PR #1980
-    pub(crate) fn registration_token(s: &Settings) -> Result<String, String> {
-        secret::get(s, "SECONDARY_REGISTRATION_TOKEN")
-    }
-
     // What: body of a secondary registration.
     // Why: the token proves the admin gave the command.
     // From: Issue #1683 | PR #1980
@@ -18033,7 +18046,8 @@ mod ui {
         axum::Json(r): axum::Json<Register>,
     ) -> Page {
         let s = app.settings();
-        let token = registration_token(&s).map_err(|e| Fail(StatusCode::SERVICE_UNAVAILABLE, e))?;
+        let token = crate::dns::peer::registration_token(&s)
+            .map_err(|e| Fail(StatusCode::SERVICE_UNAVAILABLE, e))?;
         if !secret::equal(&r.token, &token) {
             return Err(Fail(StatusCode::UNAUTHORIZED, "wrong token".into()));
         }
@@ -18069,16 +18083,6 @@ mod ui {
     #[serde(deny_unknown_fields)]
     pub(crate) struct Address {
         pub(crate) address: String,
-    }
-
-    // What: new registration token.
-    // Why: drop the file; resolve makes a fresh one.
-    // From: Issue #1683 | PR #1980
-    pub(crate) fn renew_token(s: &Settings) -> Result<String, String> {
-        let dir = secret::dir(s)?;
-        let file = secret::file_of(&dir, "SECONDARY_REGISTRATION_TOKEN");
-        fs::delete_file(&file)?;
-        registration_token(s)
     }
 
     // What: secondary actions from the DNS page.
@@ -18130,9 +18134,10 @@ mod ui {
                     .map_err(bad_request)?;
                 Ok(StatusCode::NO_CONTENT.into_response())
             }
-            SecondaryOp::Rotate => {
-                Ok(axum::Json(json!({"token": renew_token(&s)?})).into_response())
-            }
+            SecondaryOp::Rotate => Ok(axum::Json(
+                json!({"token": crate::dns::peer::renew_token(&s)?}),
+            )
+            .into_response()),
             SecondaryOp::Address => {
                 let axum::Json(a) = axum::Json::<Address>::from_bytes(&body)
                     .map_err(|_| bad_request(tr("err_address_body")))?;
@@ -19264,17 +19269,6 @@ mod ui {
         }
     }
 
-    // What: bytes of a whole GiB number.
-    // Why: cache sizes are whole GiB only.
-    // From: Issue #1683 | PR #1980
-    pub(crate) fn gib_bytes(text: &str) -> Result<u64, String> {
-        let n: u64 = text
-            .trim()
-            .parse()
-            .map_err(|_| crate::shared::fill(tr("err_no_gib"), &[("x", text.to_string())]))?;
-        crate::shared::human::gib_bytes(n).ok_or_else(|| format!("{text:?} is too big"))
-    }
-
     // What: refuse a bigger cache without room.
     // Why: growth must fit the free disk space.
     // From: Issue #1069 | PR #1983
@@ -19282,8 +19276,23 @@ mod ui {
         let Some(wanted) = form.get("CACHE_MAX_GB") else {
             return Ok(());
         };
-        let new = gib_bytes(wanted).map_err(bad_request)?;
-        let old = gib_bytes(&s.text("CACHE_MAX_GB")?)?;
+        // What: the SOT row checks the typed number.
+        // Why: one rule for GiB values, page and REST.
+        // From: Issue #1683 | PR #2020
+        let no_gib = |why: String| {
+            let x = [("x", wanted.to_string())];
+            bad_request(format!(
+                "{} ({why})",
+                crate::shared::fill(tr("err_no_gib"), &x)
+            ))
+        };
+        let new = match s.validate("CACHE_MAX_GB", wanted).map_err(no_gib)? {
+            crate::config::Value::Uint(n) => human::gib_bytes(n),
+            _ => None,
+        }
+        .ok_or_else(|| no_gib("CACHE_MAX_GB is no number".into()))?;
+        let old = human::gib_bytes(s.uint("CACHE_MAX_GB")?)
+            .ok_or_else(|| "CACHE_MAX_GB is too big".to_string())?;
         if new <= old {
             return Ok(());
         }
@@ -19845,10 +19854,12 @@ mod ui {
     ) -> Option<Result<(), String>> {
         match set {
             Some(Set::ZoneSnapshots) => Some(zone_snapshots(s).map(|v| println!("{v}"))),
-            // What: registration token as ui resolves it.
+            // What: registration token as dns::peer has it.
             // Why: CI reads token the register API checks.
             // From: Issue #1683 | PR #2020
-            Some(Set::RegistrationToken) => Some(registration_token(s).map(|t| println!("{t}"))),
+            Some(Set::RegistrationToken) => {
+                Some(crate::dns::peer::registration_token(s).map(|t| println!("{t}")))
+            }
             // What: language files on disk, key check.
             // Why: a missing key would show raw on a page.
             // From: Issue #1683 | PR #2020
