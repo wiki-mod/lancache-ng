@@ -324,7 +324,7 @@ Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
 | `DHCP_PROXY_INTERFACE` | `interface=<value>` | optional |
 | `DHCP_PROXY_ROUTER` | `dhcp-option-pxe=3,<value>` | optional |
 | `DHCP_PROXY_DOMAIN` | `dhcp-option-pxe=15,<value>` | optional |
-| `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; host names are resolved to IPv4 addresses |
+| `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; a host name is resolved once and its IPv4 address kept in `DHCP_NAME_CACHE_FILE`; every `DHCP_NAME_CHECK_SECONDS` (SOT 1 day) the name must still resolve and the kept server must still answer, else an answering address of the name replaces it |
 | `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
 | `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
 | `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |

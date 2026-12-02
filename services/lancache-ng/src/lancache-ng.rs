@@ -30,7 +30,7 @@ mod cachehamster {
     use std::time::Duration;
 
     use crate::config::Settings;
-    use crate::shared::fs::{Owner, PRIVATE_MODE, Place, read_json, write};
+    use crate::shared::fs::{Owner, PRIVATE_MODE, Place, read_json, write, write_json};
     use crate::shared::{clock, http, human, secret};
     use base64::Engine as _;
     use chacha20poly1305::ChaCha20Poly1305;
@@ -312,22 +312,15 @@ mod cachehamster {
         // Why: a reader never sees a half file.
         // From: Issue #871 | PR #1980
         fn save(&self, name: &str, body: &[u8]) -> Result<(), String> {
-            replace_private(&self.path(name), body).map_err(|e| format!("{name}: {e}"))
+            write(
+                &self.path(name),
+                body,
+                PRIVATE_MODE,
+                Place::Replace,
+                Owner::default(),
+            )
+            .map_err(|e| format!("{name}: {e}"))
         }
-    }
-
-    // What: a value as JSON bytes; the error as text.
-    // Why: every state file and order is JSON.
-    // From: Issue #871 | PR #2020
-    fn json_bytes<T: Serialize + ?Sized>(v: &T) -> Result<Vec<u8>, String> {
-        serde_json::to_vec_pretty(v).map_err(|e| e.to_string())
-    }
-
-    // What: replace a file by a private copy of body.
-    // Why: all state files share one mode and one write.
-    // From: Issue #871 | PR #2020
-    fn replace_private(path: &Path, body: &[u8]) -> std::io::Result<()> {
-        write(path, body, PRIVATE_MODE, Place::Replace, Owner::default())
     }
 
     // What: the 32-byte key that seals the session token.
@@ -367,8 +360,7 @@ mod cachehamster {
                 .filter(|p| feature(p).is_some())
                 .cloned()
                 .collect();
-            let body = json_bytes(&names)?;
-            replace_private(&path, &body).map_err(|e| format!("{BIND_FILE}: {e}"))?;
+            write_json(&path, &names, PRIVATE_MODE)?;
             names
         } else {
             // What: no bind file means a login from before.
@@ -409,7 +401,7 @@ mod cachehamster {
     // Why: single writer of the token file.
     // From: Issue #871 | PR #1980
     fn save_session(c: &Ctx, session: &Session) -> Result<(), String> {
-        let plain = json_bytes(session)?;
+        let plain = serde_json::to_vec_pretty(session).map_err(|e| e.to_string())?;
         c.save(
             TOKEN_FILE,
             &seal(&bound_key(&c.dir, &c.bind, true)?, &plain)?,
@@ -535,7 +527,7 @@ mod cachehamster {
                 .ok_or("no interval")?,
         };
         let url = field(&r, "challenge_url").ok_or("no challenge_url")?;
-        c.save(PENDING_FILE, &json_bytes(&pending)?)?;
+        write_json(&c.path(PENDING_FILE), &pending, PRIVATE_MODE)?;
         qr_waiting(c, &url, pending.interval)
     }
 
@@ -570,7 +562,7 @@ mod cachehamster {
         // From: Issue #871 | PR #1980
         if let Some(new_id) = field(&r, "new_client_id") {
             p.client_id = new_id;
-            c.save(PENDING_FILE, &json_bytes(&p)?)?;
+            write_json(&c.path(PENDING_FILE), &p, PRIVATE_MODE)?;
             if let Some(url) = field(&r, "new_challenge_url") {
                 return qr_waiting(c, &url, p.interval);
             }
@@ -652,8 +644,7 @@ mod cachehamster {
     // From: Issue #871 | PR #1980
     fn submit(c: &Ctx, order: &Order) -> Result<Value, String> {
         let name = format!("{}-{}.json", clock::unix_nanos(), secret::random_hex(4));
-        let body = json_bytes(order)?;
-        c.save(&format!("{INBOX_DIR}/{name}"), &body)?;
+        write_json(&c.path(&format!("{INBOX_DIR}/{name}")), order, PRIVATE_MODE)?;
         Ok(json!({"queued": name}))
     }
 
@@ -2012,9 +2003,8 @@ mod cachehamster {
     // Why: the library shows cache use without a login.
     // From: Issue #871 | PR #1991
     fn save_depots(dir: &Path, app: u32, ids: &[u32]) -> Result<(), String> {
-        let body = json_bytes(ids)?;
         let path = dir.join(DEPOTS_DIR).join(format!("{app}.json"));
-        replace_private(&path, &body).map_err(|e| format!("{}: {e}", path.display()))
+        write_json(&path, ids, PRIVATE_MODE)
     }
 
     // What: every saved app and its depots.
@@ -2275,7 +2265,7 @@ mod cachehamster {
     // Why: the daemon is the one writer; one format.
     // From: Issue #871 | PR #1980
     fn save_jobs(c: &Ctx, list: &[Job]) -> Result<(), String> {
-        c.save(JOBS_FILE, &json_bytes(list)?)
+        write_json(&c.path(JOBS_FILE), list, PRIVATE_MODE)
     }
 
     // What: u32, little endian, at a byte offset.
@@ -4259,7 +4249,7 @@ mod dhcp {
         if dns.is_empty() {
             dns.extend(s.text("IP_HTTP").ok());
         }
-        Ok(ipv4_of(&dns, "DHCP_DNS_SERVERS"))
+        ipv4_of(s, &dns, "DHCP_DNS_SERVERS", Probe::Dns)
     }
 
     // What: own NTP for DHCP: NTP and NTP_AUTO_DHCP on.
@@ -4279,42 +4269,187 @@ mod dhcp {
         if own_ntp(s)? {
             return Ok(vec![s.text("IP_HTTP")?]);
         }
-        Ok(ipv4_of(&s.list("DHCP_NTP_SERVERS")?, "DHCP_NTP_SERVERS"))
+        ipv4_of(
+            s,
+            &s.list("DHCP_NTP_SERVERS")?,
+            "DHCP_NTP_SERVERS",
+            Probe::Ntp,
+        )
     }
 
-    // What: IPv4 text of each host; names resolve.
-    // Why: option 42 holds IPs; a dead name is a note.
+    // What: standard ports of handed-out servers.
+    // Why: DHCP options carry no port; clients use these.
     // From: Issue #1683 | PR #2020
-    pub fn ipv4_of(hosts: &[String], key: &str) -> Vec<String> {
-        use std::net::ToSocketAddrs as _;
+    const NTP_STD_PORT: u16 = 123;
+    const DNS_STD_PORT: u16 = 53;
+
+    // What: how a handed-out server is checked.
+    // Why: option 42 names NTP, option 6 DNS servers.
+    // From: Issue #1683 | PR #2020
+    #[derive(Clone, Copy, Debug)]
+    pub enum Probe {
+        Ntp,
+        Dns,
+    }
+
+    impl Probe {
+        // What: does the server at ip answer at all.
+        // Why: a kept address must still serve clients.
+        // From: Issue #1683 | PR #2020
+        fn answers(self, s: &Settings, ip: std::net::Ipv4Addr) -> Result<bool, String> {
+            use std::time::Duration;
+            Ok(match self {
+                Probe::Ntp => {
+                    let wait = Duration::from_millis(s.uint("NTP_PROBE_WAIT_MS")?);
+                    let port = NTP_STD_PORT.into();
+                    crate::shared::ntp::stratum(&ip.to_string(), port, wait).is_some()
+                }
+                Probe::Dns => {
+                    let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
+                    let addr = std::net::SocketAddr::new(ip.into(), DNS_STD_PORT);
+                    let ns = crate::dns::wire::qtype("NS")?;
+                    crate::dns::wire::ask(addr, ".", ns, true, wait).is_ok()
+                }
+            })
+        }
+    }
+
+    // What: the address kept for a name, and when.
+    // Why: DHCP_NAME_CACHE_FILE holds one per name.
+    // From: Issue #1683 | PR #2020
+    #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Kept {
+        pub addr: std::net::Ipv4Addr,
+        pub checked: u64,
+    }
+
+    // What: IPv4 text of each host; names kept.
+    // Why: a pool name must not change the file each time.
+    // From: Issue #1683 | PR #2020
+    pub fn ipv4_of(
+        s: &Settings,
+        hosts: &[String],
+        key: &str,
+        probe: Probe,
+    ) -> Result<Vec<String>, String> {
+        use crate::shared::render::note;
+        let path = std::path::PathBuf::from(s.text("DHCP_NAME_CACHE_FILE")?);
+        let every = s.uint("DHCP_NAME_CHECK_SECONDS")?;
+        let now = crate::shared::clock::unix_secs();
+        // What: an unreadable file starts empty.
+        // Why: a lost file costs one fresh lookup only.
+        // From: Issue #1683 | PR #2020
+        let mut kept: BTreeMap<String, Kept> = crate::shared::fs::read_json(&path)
+            .unwrap_or_else(|e| {
+                note(format!("{key}: {e}; names looked up again"));
+                None
+            })
+            .unwrap_or_default();
+        let before = kept.clone();
         let mut addrs = Vec::new();
         for host in hosts {
             if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::net::parse_ip(host) {
                 addrs.push(ip.to_string());
                 continue;
             }
-            let found = (host.as_str(), 0)
-                .to_socket_addrs()
-                .map_err(|e| format!("cannot resolve {host}: {e}"))
-                .and_then(|mut all| {
-                    all.find_map(|a| match a {
-                        std::net::SocketAddr::V4(v4) => Some(v4.ip().to_string()),
-                        std::net::SocketAddr::V6(_) => None,
-                    })
-                    .ok_or_else(|| format!("{host} has no IPv4 address"))
-                });
             // What: a dead name drops one address.
             // Why: no DNS yet must not stop every file.
             // From: Issue #1683 | PR #2020
-            match found {
-                Ok(ip) => addrs.push(ip),
-                Err(e) => crate::shared::render::note(format!("{key}: {e}; left out")),
+            match pick(s, host, kept.get(host), now, every, probe) {
+                Ok(k) => {
+                    addrs.push(k.addr.to_string());
+                    kept.insert(host.clone(), k);
+                }
+                Err(e) => note(format!("{key}: {e}; left out")),
             }
         }
-        if addrs.is_empty() && !hosts.is_empty() {
-            crate::shared::render::note(format!("{key}: no address left; option off"));
+        // What: a failed write only costs the memory.
+        // Why: the render must not fail on a cache file.
+        // From: Issue #1683 | PR #2020
+        if kept != before
+            && let Err(e) =
+                crate::shared::fs::write_json(&path, &kept, crate::shared::fs::PRIVATE_MODE)
+        {
+            note(format!("{key}: {e}"));
         }
-        addrs
+        if addrs.is_empty() && !hosts.is_empty() {
+            note(format!("{key}: no address left; option off"));
+        }
+        Ok(addrs)
+    }
+
+    // What: IPv4 addresses a name resolves to now.
+    // Why: option 42 and 6 hold IPv4 addresses only.
+    // From: Issue #1683 | PR #2020
+    fn lookup(host: &str) -> Result<Vec<std::net::Ipv4Addr>, String> {
+        use std::net::ToSocketAddrs as _;
+        let all: Vec<std::net::Ipv4Addr> = (host, 0)
+            .to_socket_addrs()
+            .map_err(|e| format!("cannot resolve {host}: {e}"))?
+            .filter_map(|a| match a {
+                std::net::SocketAddr::V4(v4) => Some(*v4.ip()),
+                std::net::SocketAddr::V6(_) => None,
+            })
+            .collect();
+        match all.is_empty() {
+            true => Err(format!("{host} has no IPv4 address")),
+            false => Ok(all),
+        }
+    }
+
+    // What: the address to hand out for one name.
+    // Why: DoMe 02.12.2026: keep it while it works.
+    // From: Issue #1683 | PR #2020
+    fn pick(
+        s: &Settings,
+        host: &str,
+        old: Option<&Kept>,
+        now: u64,
+        every: u64,
+        probe: Probe,
+    ) -> Result<Kept, String> {
+        if let Some(k) = old.filter(|k| now.saturating_sub(k.checked) < every) {
+            return Ok(k.clone());
+        }
+        let alive = |ip| probe.answers(s, ip);
+        let found = match lookup(host) {
+            Ok(found) => found,
+            // What: name unresolved: keep a live old.
+            // Why: a DNS outage must not drop the option.
+            // From: Issue #1683 | PR #2020
+            Err(e) => match old {
+                Some(k) if alive(k.addr)? => {
+                    crate::shared::render::note(format!("{e}; kept {}", k.addr));
+                    return Ok(k.clone());
+                }
+                _ => return Err(e),
+            },
+        };
+        if let Some(k) = old
+            && alive(k.addr)?
+        {
+            return Ok(Kept {
+                addr: k.addr,
+                checked: now,
+            });
+        }
+        for ip in &found {
+            if alive(*ip)? {
+                return Ok(Kept {
+                    addr: *ip,
+                    checked: now,
+                });
+            }
+        }
+        // What: none answers: first address, as before.
+        // Why: the next check tries the name again.
+        // From: Issue #1683 | PR #2020
+        let first = found[0];
+        crate::shared::render::note(format!("{host}: no server answers; {first} used"));
+        Ok(Kept {
+            addr: first,
+            checked: now,
+        })
     }
 
     // What: the four DHCP modes of the SOT choice.
@@ -4981,11 +5116,16 @@ mod dhcp {
     // What: Kea subnet from typed subnet input.
     // Why: named options; code options and hosts kept.
     // From: Issue #1683 | PR #1980
-    pub(crate) fn subnet_from(input: &SubnetInput, id: u64, old: Option<&Value>) -> Value {
+    pub(crate) fn subnet_from(
+        s: &Settings,
+        input: &SubnetInput,
+        id: u64,
+        old: Option<&Value>,
+    ) -> Result<Value, String> {
         let hosts: Vec<String> = config::list_items(&input.ntp_servers)
             .map(str::to_string)
             .collect();
-        let ntp = ipv4_of(&hosts, "ntp_servers");
+        let ntp = ipv4_of(s, &hosts, "ntp_servers", Probe::Ntp)?;
         let mut opts = kea_conf::named_rows(&input.gateway, &input.dns, &input.domain, &ntp);
         if let Some(old) = old {
             opts.extend(kea_conf::coded_options(old));
@@ -5000,7 +5140,7 @@ mod dhcp {
         if let Some(hosts) = old.and_then(|o| o.get("reservations")) {
             sn["reservations"] = hosts.clone();
         }
-        sn
+        Ok(sn)
     }
 
     // What: Kea subnet with the given id.
@@ -5028,7 +5168,7 @@ mod dhcp {
                 let input = &read_subnet(s, input)?;
                 kea_edit(s, |l| {
                     let next = l.iter().filter_map(|x| x["id"].as_u64()).max().unwrap_or(0) + 1;
-                    let mut sn = subnet_from(input, next, None);
+                    let mut sn = subnet_from(s, input, next, None)?;
                     kea_conf::subnet_ddns_suffix(s, &mut sn)?;
                     l.push(sn);
                     Ok(())
@@ -5039,7 +5179,7 @@ mod dhcp {
                 let input = &read_subnet(s, input)?;
                 kea_edit(s, |l| {
                     let sn = subnet_mut(l, *id)?;
-                    *sn = subnet_from(input, *id, Some(&sn.clone()));
+                    *sn = subnet_from(s, input, *id, Some(&sn.clone()))?;
                     Ok(kea_conf::subnet_ddns_suffix(s, sn)?)
                 })
                 .await
@@ -11384,6 +11524,19 @@ mod shared {
                 .map_err(|e| format!("{}: {e}", path.display()))
         }
 
+        // What: T as JSON into a file, replaced whole.
+        // Why: one writer of state files beside read_json.
+        // From: Issue #1683 | PR #2020
+        pub fn write_json<T: serde::Serialize + ?Sized>(
+            path: &Path,
+            v: &T,
+            mode: u32,
+        ) -> Result<(), String> {
+            let err = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+            let body = serde_json::to_vec_pretty(v).map_err(|e| err(&e))?;
+            write(path, &body, mode, Place::Replace, Owner::default()).map_err(|e| err(&e))
+        }
+
         // What: paths in a folder; an absent one is empty.
         // Why: a folder made on first write may not exist.
         // From: Issue #1683 | PR #2020
@@ -15249,7 +15402,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // What: stratum of a usable server reply.
         // Why: mode 4 and stratum 1..15 mean synced.
         // From: Issue #1683 | PR #1980
-        fn stratum(host: &str, port: u64, wait: Duration) -> Option<u8> {
+        pub fn stratum(host: &str, port: u64, wait: Duration) -> Option<u8> {
             ask(host, port, wait)
                 .ok()
                 .filter(|r| r[0] & 0x07 == MODE_SERVER && (1..=15).contains(&r[1]))
@@ -19248,12 +19401,7 @@ mod ui {
                     // What: the anchors once pdns answers.
                     // Why: the start render ran before dns.
                     // From: Issue #1683 | PR #2019
-                    match apply_all(&app, &s, &s, false).await {
-                        Ok(lines) => say_all(&lines)
-                            .iter()
-                            .for_each(|l| eprintln!("ui: start: {l}")),
-                        Err(e) => eprintln!("ui: start: anchors: {e}"),
-                    }
+                    apply_saved(&app, "start anchors").await;
                     return;
                 }
                 // What: log only after the grace time.
@@ -20341,16 +20489,36 @@ mod ui {
     // Why: the page is up first; a save waits for it.
     // From: Issue #1683 | PR #2020
     async fn apply_at_start(app: Arc<App>) {
-        let guard = app.change.lock().await;
+        apply_saved(&app, "start").await;
+        zones_at_start(app).await;
+    }
+
+    // What: render and apply the current settings.
+    // Why: start and the name check share one way.
+    // From: Issue #1683 | PR #2020
+    async fn apply_saved(app: &App, why: &str) {
+        let _held = app.change.lock().await;
         let s = app.settings();
-        match apply_all(&app, &s, &s, false).await {
+        match apply_all(app, &s, &s, false).await {
             Ok(lines) => say_all(&lines)
                 .iter()
-                .for_each(|l| eprintln!("ui: start: {l}")),
-            Err(e) => eprintln!("ui: start render: {e}"),
+                .for_each(|l| eprintln!("ui: {why}: {l}")),
+            Err(e) => eprintln!("ui: {why} render: {e}"),
         }
-        drop(guard);
-        zones_at_start(app).await;
+    }
+
+    // What: apply again every DHCP_NAME_CHECK_SECONDS.
+    // Why: kept DHCP server names are checked daily.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn name_checker(app: Arc<App>) {
+        loop {
+            let s = app.settings();
+            let Some(step) = or_stop("dhcp names", s.uint("DHCP_NAME_CHECK_SECONDS")) else {
+                return;
+            };
+            tokio::time::sleep(Duration::from_secs(step)).await;
+            apply_saved(&app, "dhcp names").await;
+        }
     }
 
     // What: entry: a command or the web server.
@@ -20406,6 +20574,7 @@ mod ui {
         });
         tokio::spawn(sampler(app.clone()));
         tokio::spawn(cache_scanner(app.clone()));
+        tokio::spawn(name_checker(app.clone()));
         let a = app.clone();
         tokio::spawn(async move { flush_on_transfer(&a).await });
         tokio::spawn(apply_at_start(app.clone()));
@@ -21852,9 +22021,7 @@ mod watchdog {
     fn publish(s: &Settings, f: &Findings) -> Result<(), String> {
         let path = PathBuf::from(s.text("WATCHDOG_ALARM_FILE")?);
         let mode = s.mode("WATCHDOG_ALARM_FILE_MODE")?;
-        let body = serde_json::to_vec_pretty(&report_of(f)).map_err(|e| e.to_string())?;
-        fs::write(&path, &body, mode, fs::Place::Replace, fs::Owner::default())
-            .map_err(|e| format!("{}: {e}", path.display()))
+        fs::write_json(&path, &report_of(f), mode)
     }
 
     // What: the last alarm report the watchdog wrote.

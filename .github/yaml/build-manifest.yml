@@ -1496,6 +1496,11 @@ runtime:
     - STACK_SNAPSHOT_DIR=@UI_DATA_DIR@/stack-snapshots
     - STACK_SNAPSHOT_KEEP=50
     - STACK_SNAPSHOT_FILE=stack.json
+    # What: kept DHCP server names and check cadence.
+    # Why: a pool name gives a new address every time.
+    # From: Issue #1683 | PR #2020
+    - DHCP_NAME_CACHE_FILE=@UI_DATA_DIR@/dhcp-names.json
+    - DHCP_NAME_CHECK_SECONDS=86400
     # What: Docker API endpoint and call timeout.
     # Why: ui and watchdog talk to Docker; a hang fails.
     # From: Issue #1683 | PR #2020
@@ -1981,6 +1986,8 @@ runtime:
     - DHCP_LOG_PACKETS=bool;;;reload;dhcp
     - DHCP_MAX_LEASE_FACTOR=uint;1;100;reload;dhcp
     - DHCP_MODE=choice;off,kea,dnsmasq-proxy,dnsmasq-relay;;restart;dhcp
+    - DHCP_NAME_CACHE_FILE=path;;;fixed;ui
+    - DHCP_NAME_CHECK_SECONDS=uint;3600;604800;live;ui
     - DHCP_NTP_SERVERS=hosts?;;;reload;dhcp
     - DHCP_OPTION_DATA_MAX=uint;1;65535;live;ui
     - DHCP_PROBE_ACK_WAIT_MS=uint;100;60000;live;ui
