@@ -19003,11 +19003,13 @@ mod ui {
                 Ok((text, s.list("STATS_HOST_IF_SKIP")?))
             });
             match read {
-                Ok((text, skip)) => {
-                    let (rx, tx) = crate::ui::rrd::host_net(&text, &skip);
-                    out.insert("host:rx".into(), rx.to_string());
-                    out.insert("host:tx".into(), tx.to_string());
-                }
+                Ok((text, skip)) => match crate::ui::rrd::host_net(&text, &skip) {
+                    Ok((rx, tx)) => {
+                        out.insert("host:rx".into(), rx.to_string());
+                        out.insert("host:tx".into(), tx.to_string());
+                    }
+                    Err(e) => note("host", e),
+                },
                 Err(e) => note("host", e),
             }
         }
@@ -21078,7 +21080,7 @@ mod ui {
         // What: rx and tx bytes of /proc/net/dev text.
         // Why: the host graph sums the interfaces kept.
         // From: Issue #1683 | PR #2020
-        pub fn host_net(text: &str, skip: &[String]) -> (u64, u64) {
+        pub fn host_net(text: &str, skip: &[String]) -> Result<(u64, u64), String> {
             let (mut rx, mut tx) = (0u64, 0u64);
             for line in text.lines() {
                 let Some((name, rest)) = line.split_once(':') else {
@@ -21087,14 +21089,21 @@ mod ui {
                 if skip.iter().any(|p| name.trim().starts_with(p.as_str())) {
                     continue;
                 }
+                // What: all columns numbers; tx is 9th.
+                // Why: a bad field must not shift columns.
+                // From: Issue #1683 | PR #2020
+                let bad = || format!("net/dev: line {:?} is not read", line.trim());
                 let n: Vec<u64> = rest
                     .split_whitespace()
-                    .filter_map(|w| w.parse().ok())
-                    .collect();
-                rx = rx.saturating_add(n.first().copied().unwrap_or(0));
-                tx = tx.saturating_add(n.get(8).copied().unwrap_or(0));
+                    .map(|w| w.parse().map_err(|_| bad()))
+                    .collect::<Result<_, _>>()?;
+                let (Some(r), Some(t)) = (n.first(), n.get(8)) else {
+                    return Err(bad());
+                };
+                rx = rx.saturating_add(*r);
+                tx = tx.saturating_add(*t);
             }
-            (rx, tx)
+            Ok((rx, tx))
         }
 
         // What: RRD file of one graph.
@@ -23257,7 +23266,9 @@ mod watchdog {
                     _ => false,
                 };
                 if store && cols.get(4) == Some(&"processed") {
-                    total += cols.get(5).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+                    let n = cols.get(5).and_then(|v| v.parse::<u64>().ok());
+                    total +=
+                        n.ok_or_else(|| format!("syslog-ng STATS: row {row:?} is not read"))?;
                 }
             }
             Ok(total)
