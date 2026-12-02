@@ -3940,7 +3940,10 @@ adopt_moved_config_prod_keys() {
             print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "$left"), which no container reads. Move them into ${env_file##*/} or delete the file."
             continue
         fi
-        rm -f -- "$file" || die "Failed to delete $file (exit $?)."
+        # What: the file goes with its lock file
+        # Why: only setup.sh writes config/prod; dir can go
+        # From: Issue #1683 | PR #2020
+        rm -f -- "$file" "$file.lock" || die "Failed to delete $file (exit $?)."
         print_ok "Deleted the emptied legacy file ${file##*/}"
     done
     remove_empty_dirs_up "${dir%/*}" "${dir##*/}"
@@ -5375,16 +5378,6 @@ migrate_env_for_update() (
     print_step "Checking runtime .env"
 
     env_key_or_old_name "$env_file" move
-    # What: drops every NATS and Netdata key on update.
-    # Why: NATS and Netdata are gone from the stack.
-    # From: Issue #1683 | PR #1980
-    local retired
-    for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
-        NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
-        NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
-        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
-        remove_env_key "$retired" "$env_file"
-    done
     require_env_value_for_update IP_HTTP "$env_file"
     # What: the second LAN IP only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
@@ -5460,6 +5453,16 @@ migrate_env_for_update() (
     set_env_key LANCACHE_IMAGE_TAG "$lancache_image_tag" "$env_file"
     [[ "$keep_image_refs" = "1" ]] || write_lancache_image_refs "$env_file" "$lancache_image_refs"
     adopt_moved_config_prod_keys "$install_dir" "$env_file" copy
+    # What: drops NATS, Netdata and cachehamster URL keys.
+    # Why: no reader; after the adopt, which copies one in.
+    # From: Issue #1683 | PR #2020
+    local retired
+    for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
+        NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
+        NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
+        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
+        remove_env_key "$retired" "$env_file"
+    done
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
