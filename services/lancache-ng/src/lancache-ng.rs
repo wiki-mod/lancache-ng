@@ -6071,11 +6071,15 @@ mod dhcp {
             option["code"].as_u64()
         }
 
-        // What: true for an option given by code, not name.
-        // Why: such rows are the user's own options.
-        // From: Issue #1683 | PR #2017
+        // What: true for a user's own option row.
+        // Why: Kea names known codes; use the field list.
+        // From: Issue #1683 | PR #2020
         pub fn is_coded(option: &Value) -> bool {
-            option.get("name").is_none()
+            let name = option["name"].as_str();
+            let code = row_code(option);
+            !crate::dhcp::MANAGED
+                .iter()
+                .any(|m| name == Some(m.name) || code == Some(u64::from(m.code)))
         }
 
         // What: the coded options of a subnet.
