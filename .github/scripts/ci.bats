@@ -279,7 +279,7 @@ _ci_check_proxy_cert_volume() {
     for cf in "${files[@]}"; do
         [ -z "${seen[${cf}]:-}" ] || continue
         seen["${cf}"]=1
-        cfg="$(_ci_compose_json "${repo_root}/${cf}")" || return 2
+        cfg="$(_ci_compose_json "${repo_root}/${cf}" "" raw)" || return 2
         out="$(_ci_capture 0 jq -r --arg d "${dir}" --arg c "${ca}" --arg k "${cache}" "$(cat <<'PROG'
 .services.proxy // empty
             | def mount($t; $kind): [.volumes // [] | .[] | select(.target == $t)] as $m
@@ -1367,7 +1367,7 @@ _ci_check_naming_consistency() {
             viol+=("${cf}: compose file missing")
             continue
         fi
-        cfg="$(_ci_compose_json "${cf}")" || return 2
+        cfg="$(_ci_compose_json "${cf}" "" raw)" || return 2
         # What: prefix is the project name in any case.
         # Why: compose name: owns the name; one spelling.
         # From: Issue #1683 | PR #1912
@@ -1429,7 +1429,7 @@ _ci_check_compose_healthchecks() {
         # Why: anchors and merge keys give healthchecks too.
         # From: Issue #1683 | PR #1912
         local cfg produced
-        cfg="$(_ci_compose_json "${file}")" || return 2
+        cfg="$(_ci_compose_json "${file}" "" raw)" || return 2
         produced="$(_ci_capture 0 jq -r '.services | to_entries[]
             | "\(.key)\t\(if .value.healthcheck then 1 else 0 end)"' <<<"${cfg}")" || return 2
         while IFS=$'\t' read -r svc hc; do
@@ -1618,15 +1618,6 @@ _ci_compose_config_ok() {
     return 0
 }
 
-# What: a compose file as JSON, all profiles, opt env file
-# Why: a profiled service is checked like any other.
-# From: Issue #1683 | PR #1858
-_ci_compose_json() {
-    local -a pf=()
-    _ci_compose_profile_flags "$1" pf || return 2
-    _ci_compose_query "$1" "${2:-}" "${pf[@]}" config --no-env-resolution --format json
-}
-
 # What: every stack compose renders clean in every profile.
 # Why: profiles come from the file; none is skipped.
 # From: Issue #1683 | PR #1858
@@ -1701,7 +1692,7 @@ _ci_compose_image_render() {
         rm -f "${env}"
         return 2
     fi
-    if ! _ci_compose_json "${file}" "${env}" > "${out}"; then
+    if ! _ci_compose_json "${file}" "${env}" raw > "${out}"; then
         rm -f "${env}"
         return 2
     fi

@@ -557,8 +557,10 @@ itself. `ping`, `ss` or an open port alone never prove DNS or proxy health
 Further requirements:
 
 - `deploy/prod/docker-compose.yml` is the one deployment profile. It references
-  images by `image:`, not `build:`, and declares no compose profile: all five
-  services always start.
+  images by `image:`, not `build:`. `services`, `proxy`, `dhcp` and `ui` take
+  the compose profile `primary`; `dns` takes none. `setup.sh` passes the role
+  on every compose run: a primary starts all five services, a secondary only
+  `dns`.
 - A channel tag can point at an older commit than the one under test. Pin
   `sha-<full-sha>` through `LANCACHE_IMAGE_TAG`. The
   `org.opencontainers.image.revision` label names the commit whose CI run built
@@ -723,7 +725,7 @@ With a real primary and at least one real secondary on another host
 | Self-restart | `POST /api/restart-ui` (restart button) ends the UI process; compose `restart: always` starts it again. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later and the page reloads |
 | One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
 | Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
-| Start and stop of a container | the beam bar posts `{"state": "running"}` or `{"state": "stopped"}` to `POST /api/container/{service}`. Pass: a stopped service is listed as stopped by the user, the others stay healthy, Start brings it back |
+| Start and stop of a container | the beam bar posts `{"state": "running"}` or `{"state": "stopped"}` to `POST /api/container/{service}`. Pass: a stopped service is listed as stopped by the user, the others stay healthy, Start brings it back; `docker stop` of any of the five containers returns within a few seconds and `docker inspect --format '{{.State.ExitCode}}' <container>` is `130`; `137` means Docker killed `openrc-init` after the grace time |
 
 ### 10.7 Watchdog
 
@@ -895,6 +897,13 @@ before (or has no baseline) and is unhealthy now.
   (`result-gate`).
 - The `setup.sh` DHCP activation preflight (`run_kea_dhcp_activation_preflight`)
   has no CI check.
+- A schema row whose min is above its max (`config::Spec::parse`) and a
+  cachehamster order for an unknown or running job (`cachehamster::act`) have
+  no CI check: a Rust test is new test code and needs maintainer ACK
+  (AG-CODE-010). Manual check: set `LANCACHE_RUNTIME_SCHEMA` with swapped
+  bounds for one `uint` and one `uint~` row and run `lancache-ng cachehamster
+  status` (exit 1, "bound min ... is above max ..."); run `lancache-ng
+  cachehamster start <unknown id>` (exit 1, "no job with id ...").
 - Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
   writers under `with_env_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
@@ -982,6 +991,7 @@ failure class.
 | Failure class | Scenario | Fix |
 | --- | --- | --- |
 | `DHCP_PROXY_INTERFACE` without schema row: Kea opens no socket | 10.3 | `dd8aa722` |
+| a container stop waits the full grace time and ends in SIGKILL (`openrc-init` may not halt) | 10.6 | `2c3927f6` |
 | secondary TSIG set as API metadata: PowerDNS refuses, no transfer | 10.5 | `9365bd5f` |
 | empty `DHCP_DNS_SERVERS`: empty DNS option to clients | 10.3 | `df805036` |
 | zone transfer and NOTIFY on port 53 instead of the pdns port | 10.5 | `14948d8d` |

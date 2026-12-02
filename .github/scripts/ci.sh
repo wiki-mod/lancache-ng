@@ -12999,11 +12999,11 @@ _ci_validate_project() {
 # From: Issue #1683
 _ci_validate_config_json() {
     local file
-    local -a pf=()
     file="$(_ci_compose_file)" || return 2
-    _ci_compose_profile_flags "${file}" pf || return 2
-    _ci_run "[CI-ERROR-VALIDATE-0086]" "file=\"${file}\" profiles=\"${pf[*]}\" reason=\"docker compose config failed\"" \
-        docker compose -f "${file}" "${pf[@]}" config --format json
+    if ! _ci_compose_json "${file}" -; then
+        ci_log "[CI-ERROR-VALIDATE-0086]" "file=\"${file}\" reason=\"docker compose config failed\""
+        return 2
+    fi
 }
 
 # What: Compose service names passing one jq filter.
@@ -14348,7 +14348,7 @@ _ci_service_schema_arg() {
 _ci_service_compose_env() {
     local dep raw
     dep="$(_ci_compose_path)" || return 2
-    if ! raw="$(_ci_compose_query "${dep}" "" config --format json 2>&1)"; then
+    if ! raw="$(_ci_compose_json "${dep}" 2>&1)"; then
         ci_error "[CI-ERROR-CHECK-0110]" "file=\"${dep#"${CI_REPO_ROOT}/"}\" reason=\"deploy compose not renderable with the SOT fixture env\"" "${raw}"
         return 2
     fi
@@ -19438,10 +19438,15 @@ _ci_nginx_subdir() {
 # Why: .env if given, else SOT fixture; one env owner.
 # From: Issue #1683 | PR #1858
 _ci_compose_run() {
-    local env_file="$1" fx kv vars names i
+    local env_file="$1" fx="" kv vars names i
     shift
     local -a fixture=() args=("$@") files=() unsetv=() pre=()
-    if [ -n "${env_file}" ]; then
+    # What: "-" keeps the env the caller exported.
+    # Why: validate exports its per-run env before compose.
+    # From: Issue #1683 | PR #2020
+    if [ "${env_file}" = "-" ]; then
+        :
+    elif [ -n "${env_file}" ]; then
         # What: compose variables lose their shell values
         # Why: a shell value would win over the env file
         # From: Issue #1683 | PR #1858
@@ -19464,7 +19469,7 @@ _ci_compose_run() {
     else
         fx="$(_ci_validation_env)" || return 2
     fi
-    mapfile -t fixture <<< "${fx}"
+    [ -z "${fx}" ] || mapfile -t fixture <<< "${fx}"
     # What: export each KEY=VALUE fixture pair.
     # Why: ${kv?} is ShellCheck's pair form (SC2163).
     # From: Issue #1683 | PR #1858
@@ -19484,6 +19489,20 @@ _ci_compose_query() {
     local file="$1" env_file="$2"
     shift 2
     _ci_capture 0 _ci_compose_run "${env_file}" -f "${file}" "$@"
+}
+
+# What: compose file $1 as JSON in all of its profiles.
+# Why: one owner; readers differ in env and resolution.
+# From: Issue #1683 | PR #2020
+_ci_compose_json() {
+    local file="$1" env="${2:-}" mode="${3:-}"
+    local -a pf=() res=()
+    # What: $2 "" SOT fixture, a path, or "-" caller env.
+    # Why: $3 "raw" keeps ${VAR} text for the file checks.
+    # From: Issue #1683 | PR #2020
+    _ci_compose_profile_flags "${file}" pf || return 2
+    [ "${mode}" != raw ] || res=(--no-env-resolution)
+    _ci_compose_query "${file}" "${env}" "${pf[@]}" config "${res[@]}" --format json
 }
 
 # What: profile names a compose file declares.
