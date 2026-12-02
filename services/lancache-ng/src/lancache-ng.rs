@@ -756,8 +756,7 @@ mod cachehamster {
     // From: Issue #871 | PR #1980
     fn take_inbox(c: &Ctx, jobs: &mut Vec<Job>, consume: bool) -> Result<(), String> {
         let dir = c.path(INBOX_DIR);
-        let mut names = crate::shared::fs::entries_if_present(&dir)
-            .map_err(|e| format!("{}: {e}", dir.display()))?;
+        let mut names = crate::shared::fs::entries_if_present(&dir)?;
         names.sort();
         for path in names {
             match read_json::<Order>(&path) {
@@ -2015,8 +2014,7 @@ mod cachehamster {
     // From: Issue #871 | PR #1991
     fn known_depots(dir: &Path) -> Result<BTreeMap<u32, Vec<u32>>, String> {
         let dir = dir.join(DEPOTS_DIR);
-        let paths = crate::shared::fs::entries_if_present(&dir)
-            .map_err(|e| format!("{}: {e}", dir.display()))?;
+        let paths = crate::shared::fs::entries_if_present(&dir)?;
         let mut out = BTreeMap::new();
         for path in paths {
             let Some(app) = path
@@ -11382,12 +11380,25 @@ mod shared {
         // What: paths in a folder; an absent one is empty.
         // Why: a folder made on first write may not exist.
         // From: Issue #1683 | PR #2020
-        pub fn entries_if_present(dir: &Path) -> io::Result<Vec<PathBuf>> {
-            match fs::read_dir(dir) {
+        pub fn entries_if_present(dir: &Path) -> Result<Vec<PathBuf>, String> {
+            let found: io::Result<Vec<PathBuf>> = match fs::read_dir(dir) {
                 Ok(rd) => rd.map(|e| e.map(|e| e.path())).collect(),
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
                 Err(e) => Err(e),
-            }
+            };
+            found.map_err(|e| format!("{}: {e}", dir.display()))
+        }
+
+        // What: sorted paths of a folder with one ending.
+        // Why: logs, templates and texts list one way.
+        // From: Issue #1683 | PR #2020
+        pub fn files_with_ext(dir: &Path, ext: &str) -> Result<Vec<PathBuf>, String> {
+            let mut out: Vec<PathBuf> = entries_if_present(dir)?
+                .into_iter()
+                .filter(|p| p.extension().is_some_and(|x| x == ext))
+                .collect();
+            out.sort();
+            Ok(out)
         }
 
         // What: change time in unix seconds, else 0.
@@ -11628,8 +11639,7 @@ mod shared {
         // Why: states and all_values walk the same list.
         // From: Issue #1683 | PR #2020
         fn files_in(dir: &Path) -> Result<Vec<PathBuf>, String> {
-            let paths =
-                fs::entries_if_present(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            let paths = fs::entries_if_present(dir)?;
             Ok(paths.into_iter().filter(|p| p.is_file()).collect())
         }
 
@@ -13823,8 +13833,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // Why: longer digit string is newer, then text.
             // From: Issue #1683 | PR #1980
             pub fn list(&self) -> Result<Vec<String>, String> {
-                let entries = crate::shared::fs::entries_if_present(&self.dir)
-                    .map_err(|e| format!("{}: {e}", self.dir.display()))?;
+                let entries = crate::shared::fs::entries_if_present(&self.dir)?;
                 let mut ids: Vec<String> = entries
                     .iter()
                     .filter_map(|p| p.file_name()?.to_str().map(String::from))
@@ -14856,8 +14865,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             if old.as_deref() == Some(print.as_bytes()) {
                 return Ok(());
             }
-            let list = crate::shared::fs::entries_if_present(dir)
-                .map_err(|e| format!("{}: {e}", dir.display()))?;
+            let list = crate::shared::fs::entries_if_present(dir)?;
             for file in list {
                 if matches!(
                     file.extension().and_then(|x| x.to_str()),
@@ -15421,14 +15429,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: syslog-ng writes one file per day.
         // From: Issue #1683 | PR #1980
         pub fn files(dir: &Path) -> Result<Vec<PathBuf>, String> {
-            let all = crate::shared::fs::entries_if_present(dir)
-                .map_err(|e| format!("{}: {e}", dir.display()))?;
-            let mut out: Vec<PathBuf> = all
-                .into_iter()
-                .filter(|p| p.extension().is_some_and(|x| x == "log"))
-                .collect();
-            out.sort();
-            Ok(out)
+            crate::shared::fs::files_with_ext(dir, "log")
         }
 
         // What: reads a file from its end, in chunks.
@@ -15499,8 +15500,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // Why: the store may hold folders not listed.
             // From: Issue #1683 | PR #1980
             let mut names = programs.clone();
-            let dirs = crate::shared::fs::entries_if_present(&root)
-                .map_err(|e| format!("{}: {e}", root.display()))?;
+            let dirs = crate::shared::fs::entries_if_present(&root)?;
             for d in dirs.iter().filter(|d| d.is_dir()) {
                 if let Some(n) = d.file_name() {
                     crate::shared::add_once(&mut names, &n.to_string_lossy());
@@ -16732,8 +16732,7 @@ mod stack {
             if kept.is_empty() {
                 continue;
             }
-            let entries = crate::shared::fs::entries_if_present(&dir)
-                .map_err(|e| format!("{}: {e}", dir.display()))?;
+            let entries = crate::shared::fs::entries_if_present(&dir)?;
             for path in entries {
                 if path.is_file() && !kept.contains(path.as_path()) {
                     stale.push(path);
@@ -16989,22 +16988,16 @@ mod ui {
     // Why: page edits need no image build.
     // From: Issue #1683 | PR #1991
     pub(crate) fn folder(dir: &str, ext: &str) -> Result<Vec<(String, String)>, String> {
-        let entries = fs::entries_if_present(Path::new(dir)).map_err(|e| format!("{dir}: {e}"))?;
         let mut out = Vec::new();
-        for path in entries {
-            if path.extension().and_then(|e| e.to_str()) != Some(ext) {
-                continue;
-            }
+        for path in fs::files_with_ext(Path::new(dir), ext)? {
             let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            let body = fs::read_text(&path)?;
-            out.push((name.to_string(), body));
+            out.push((name.to_string(), fs::read_text(&path)?));
         }
         if out.is_empty() {
             return Err(format!("{dir}: no .{ext} files"));
         }
-        out.sort();
         Ok(out)
     }
 
