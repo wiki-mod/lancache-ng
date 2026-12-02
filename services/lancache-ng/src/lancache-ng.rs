@@ -21078,8 +21078,13 @@ mod watchdog {
     ) -> Result<&'static str, String> {
         let inspect = m.inspect.clone()?;
         let running = !matches!(Health::from_inspect(&inspect), Health::Stopped(_));
+        // What: an unwanted one with a running exec stays.
+        // Why: the DHCP probe on demand runs by exec.
+        // From: Issue #1683 | PR #2020
+        let busy = inspect["ExecIDs"].as_array().is_some_and(|a| !a.is_empty());
         let action = match (m.wanted(), running) {
             (true, false) => docker::Action::Start,
+            (false, true) if busy => return Ok("busy"),
             (false, true) => docker::Action::Stop,
             _ => return Ok("kept"),
         };
