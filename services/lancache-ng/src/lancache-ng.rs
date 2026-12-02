@@ -19516,7 +19516,7 @@ mod ui {
     }
 
     // What: one line from stdin without its line end.
-    // Why: both setup.sh commands read their input so.
+    // Why: the password commands read their input so.
     // From: Issue #1683 | PR #2020
     pub(crate) fn stdin_line() -> Result<String, String> {
         let mut line = String::new();
@@ -19527,7 +19527,7 @@ mod ui {
     }
 
     // What: base64url PHC hash of a password from stdin.
-    // Why: setup.sh writes it into the stack .env.
+    // Why: older setup.sh hash with the image (run ui).
     // From: Issue #1683 | PR #2017
     pub(crate) fn hash_password() -> Result<(), String> {
         let pw = stdin_line()?;
@@ -19539,7 +19539,7 @@ mod ui {
     }
 
     // What: .env form of a PHC hash from stdin.
-    // Why: setup.sh moves an old hash without openssl.
+    // Why: older setup.sh call it in the new ui image.
     // From: Issue #1683 | PR #2020
     pub(crate) fn encode_password_hash() -> Result<(), String> {
         let phc = stdin_line()?;

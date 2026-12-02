@@ -273,7 +273,7 @@ services:
       - lancache-ui=/usr/local/bin/lancache-ng,ui
       - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
     # What: a command argument runs the ui tool directly.
-    # Why: hash-password, dhcp-probe etc. skip OpenRC.
+    # Why: dhcp-probe and older setup.sh calls skip OpenRC.
     # From: Issue #1683
     init_pre:
       - 'if [ "$#" -gt 0 ] && [ ! -d "@OPENRC_RUNLEVEL_DIR@/$1" ]; then exec /usr/local/bin/lancache-ng ui "$@"; fi'
