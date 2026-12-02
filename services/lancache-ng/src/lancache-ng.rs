@@ -14391,7 +14391,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             ),
         ];
 
-        // What: lancache-ng proxy status|log as JSON.
+        // What: lancache-ng proxy status|log|psl|certs.
         // Why: proxy reads have their CLI with their owner.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
