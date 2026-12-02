@@ -6432,7 +6432,8 @@ mod dns {
     // From: Issue #1683 | PR #2020
     fn reload(s: &Settings) -> Result<(), String> {
         let owner = s.text("DNS_SERVICE")?;
-        for cmd in apply::exec_cmds(&s.list("RELOAD_EXEC")?, &owner) {
+        let rows = s.list("RELOAD_EXEC")?;
+        for cmd in apply::exec_cmds(&rows, &owner)? {
             let (program, args) = cmd.split_first().ok_or("empty reload command")?;
             tool::run(std::process::Command::new(program).args(args))?;
         }
@@ -14791,21 +14792,23 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // What: owner and words of each "owner:cmd+arg" row
         // Why: one reader of the exec rows of the SOT.
         // From: Issue #1683 | PR #2017
-        pub fn exec_rows(exec: &[String]) -> impl Iterator<Item = (&str, Vec<&str>)> {
-            exec.iter().filter_map(|e| {
-                let (owner, cmd) = e.split_once(':')?;
-                Some((owner, cmd.split('+').collect()))
-            })
+        pub fn exec_rows(exec: &[String]) -> Result<Vec<(&str, Vec<&str>)>, String> {
+            exec.iter()
+                .map(|e| match e.split_once(':') {
+                    Some((owner, cmd)) if !owner.is_empty() && !cmd.is_empty() => {
+                        Ok((owner, cmd.split('+').collect()))
+                    }
+                    _ => Err(format!("exec row {e:?} needs owner:cmd")),
+                })
+                .collect()
         }
 
         // What: an owner's reload commands, "owner:cmd+arg"
         // Why: RELOAD_EXEC in the SOT; no list in code.
         // From: Issue #1683 | PR #2020
-        pub fn exec_cmds<'a>(
-            exec: &'a [String],
-            owner: &'a str,
-        ) -> impl Iterator<Item = Vec<&'a str>> {
-            exec_rows(exec).filter_map(move |(o, cmd)| (o == owner).then_some(cmd))
+        pub fn exec_cmds<'a>(exec: &'a [String], owner: &str) -> Result<Vec<Vec<&'a str>>, String> {
+            let rows = exec_rows(exec)?.into_iter();
+            Ok(rows.filter(|(o, _)| *o == owner).map(|(_, c)| c).collect())
         }
     }
 
@@ -17169,7 +17172,8 @@ mod stack {
                 continue;
             }
             let ex = new.list(exec)?;
-            let owners: BTreeSet<&str> = apply::exec_rows(&ex).map(|(owner, _)| owner).collect();
+            let rows = apply::exec_rows(&ex)?.into_iter();
+            let owners: BTreeSet<&str> = rows.map(|(owner, _)| owner).collect();
             for owner in owners {
                 report.push(reload_owner(new, owner, exec, tag).await.1);
             }
@@ -22670,7 +22674,11 @@ mod watchdog {
             name: name.to_string(),
             limit,
         };
-        for cmd in crate::shared::apply::exec_cmds(exec, owner) {
+        let cmds = match crate::shared::apply::exec_cmds(exec, owner) {
+            Ok(cmds) => cmds,
+            Err(e) => return Outcome::Failed(RunError::Command(e)),
+        };
+        for cmd in cmds {
             if let Err(e) = r.run(&cmd).await {
                 return Outcome::Failed(e);
             }
@@ -22710,9 +22718,16 @@ mod watchdog {
         let mut out = Vec::with_capacity(plan.len());
         for (owner, &effect) in plan {
             let name = names.get(owner).cloned().unwrap_or_default();
-            let has_exec = crate::shared::apply::exec_cmds(exec, owner)
-                .next()
-                .is_some();
+            // What: a broken exec row fails this owner.
+            // Why: a silent skip leaves old files live.
+            // From: Issue #1683 | PR #2020
+            let has_exec = match crate::shared::apply::exec_cmds(exec, owner) {
+                Ok(cmds) => !cmds.is_empty(),
+                Err(e) => {
+                    out.push((owner.clone(), Outcome::Failed(RunError::Command(e))));
+                    continue;
+                }
+            };
             let outcome = match crate::shared::apply::action_of(effect) {
                 None if effect == Effect::Recreate => Outcome::NeedsRecreate,
                 None => Outcome::Live,
