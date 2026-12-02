@@ -6553,7 +6553,7 @@ mod dns {
             Op::SyncCheck => {
                 let v = zone_overview(&Settings::from_process()?).await?;
                 println!("{v}");
-                match out_of_sync(&v) {
+                match out_of_sync(&v)? {
                     0 => Ok(()),
                     n => Err(format!("sync-check: {n} zone or server not in sync")),
                 }
@@ -6878,15 +6878,19 @@ mod dns {
     // What: cells not in sync plus servers that failed.
     // Why: the CLI check exits 1 on any of them.
     // From: Issue #1683 | PR #2020
-    fn out_of_sync(v: &Value) -> usize {
-        let cols = v["columns"].as_array().into_iter().flatten();
-        let down = cols.filter(|c| !c["error"].is_null()).count();
-        let rows = v["rows"].as_array().into_iter().flatten();
-        let cells = rows.flat_map(|r| r["states"].as_array().into_iter().flatten());
-        let off = cells
-            .filter(|c| c.as_str().is_some_and(|w| w != ZoneState::InSync.word()))
-            .count();
-        down + off
+    fn out_of_sync(v: &Value) -> Result<usize, String> {
+        use crate::shared::array_of;
+        let from = "sync-check";
+        let cols = array_of(v, "columns", from)?;
+        let mut n = cols.iter().filter(|c| !c["error"].is_null()).count();
+        for row in array_of(v, "rows", from)? {
+            let cells = array_of(row, "states", from)?;
+            n += cells
+                .iter()
+                .filter(|c| c.as_str().is_some_and(|w| w != ZoneState::InSync.word()))
+                .count();
+        }
+        Ok(n)
     }
 
     // What: idle on a primary, else rounds forever.
@@ -8920,7 +8924,7 @@ mod dns {
             // From: Issue #1683 | PR #1980
             pub async fn rrsets(&self, zone: &str) -> Result<Vec<Value>, String> {
                 let v = self.zone_doc(zone).await?;
-                Ok(v["rrsets"].as_array().cloned().unwrap_or_default())
+                Ok(crate::shared::array_of(&v, "rrsets", zone)?.clone())
             }
 
             // What: make the zone equal to saved rrsets.
@@ -11073,6 +11077,32 @@ mod shared {
     // From: Issue #1683 | PR #2017
     pub fn longest_first(a: &str, b: &str) -> std::cmp::Ordering {
         b.len().cmp(&a.len()).then_with(|| b.cmp(a))
+    }
+
+    // What: a list field that must be there.
+    // Why: a missing field is an error, never "none".
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn array_of<'a>(
+        v: &'a serde_json::Value,
+        key: &str,
+        from: &str,
+    ) -> Result<&'a Vec<serde_json::Value>, String> {
+        v[key]
+            .as_array()
+            .ok_or_else(|| format!("{from}: no list {key:?}"))
+    }
+
+    // What: an object field that must be there.
+    // Why: a missing field is an error, never "none".
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn object_of<'a>(
+        v: &'a serde_json::Value,
+        key: &str,
+        from: &str,
+    ) -> Result<&'a serde_json::Map<String, serde_json::Value>, String> {
+        v[key]
+            .as_object()
+            .ok_or_else(|| format!("{from}: no object {key:?}"))
     }
 
     // What: adds an item unless the list has it.
@@ -16544,6 +16574,21 @@ mod stack {
     pub(crate) async fn state_restore(app: &Stack, id: &str) -> Result<(bool, Vec<Fault>), String> {
         let _held = app.change.lock().await;
         let state: Value = state_store(&app.settings())?.read(id)?;
+        // What: every part is read before anything changes.
+        // Why: a broken part must not restore as empty.
+        // From: Issue #1683 | PR #2020
+        let from = format!("snapshot {id}");
+        let kea = state
+            .get("kea")
+            .ok_or_else(|| format!("{from}: no part \"kea\""))?
+            .clone();
+        let mut zones = Vec::new();
+        for (zone, rows) in crate::shared::object_of(&state, "zones", &from)? {
+            let rows = rows
+                .as_array()
+                .ok_or_else(|| format!("{from}: zone {zone} is no list"))?;
+            zones.push((zone.clone(), rows.clone()));
+        }
         let mut report = vec![Fault::Plain(format!(
             "backup: {}",
             state_save(&app.settings()).await?
@@ -16573,8 +16618,8 @@ mod stack {
         // What: the parts after the settings each report.
         // Why: one failed part stops none; a rerun ends it.
         // From: Issue #1683 | PR #2020
-        if let Some(cfg) = state.get("kea").filter(|v| !v.is_null()) {
-            match crate::dhcp::kea_set(&s, cfg.clone()).await {
+        if !kea.is_null() {
+            match crate::dhcp::kea_set(&s, kea).await {
                 Ok(()) => report.push(Fault::Plain("kea: restored".into())),
                 Err(e) => {
                     ok = false;
@@ -16582,9 +16627,8 @@ mod stack {
                 }
             }
         }
-        for (zone, rows) in state["zones"].as_object().into_iter().flatten() {
-            let rows = rows.as_array().cloned().unwrap_or_default();
-            match crate::dns::restore_zone(&s, zone, &rows).await {
+        for (zone, rows) in zones {
+            match crate::dns::restore_zone(&s, &zone, &rows).await {
                 Ok(()) => report.push(Fault::Plain(format!("zone {zone}: restored"))),
                 Err(e) => {
                     ok = false;
@@ -17163,13 +17207,18 @@ mod stack {
             body,
         )
         .await?;
-        for l in v["report"].as_array().into_iter().flatten() {
+        let from = "watchdog apply";
+        for l in crate::shared::array_of(&v, "report", from)? {
             report.push(line_fault("", l));
         }
-        let restarted = v["restarted"].as_array().into_iter().flatten();
-        Ok(restarted
-            .filter_map(|o| o.as_str().map(str::to_string))
-            .collect())
+        crate::shared::array_of(&v, "restarted", from)?
+            .iter()
+            .map(|o| {
+                o.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| format!("{from}: restarted {o} is no name"))
+            })
+            .collect()
     }
 
     // What: issue missing certs; reload the proxy.
@@ -20920,7 +20969,7 @@ mod ui {
                         crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
                             .await?;
                     println!("{v}");
-                    if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {
+                    if !crate::shared::array_of(&v, "errors", "stats sample")?.is_empty() {
                         return Err("sample: a graph could not be recorded".into());
                     }
                 }
@@ -21980,9 +22029,19 @@ mod watchdog {
         let list = s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?;
         let answer = peer::rest(s, address, reqwest::Method::GET, &list).await?;
         let (service, action) = (s.text("DNS_SERVICE")?, s.text("UI_ROUTE_SERVICE_ACTION")?);
+        // What: no list or a bad row is an error.
+        // Why: a restart of nothing must not read as done.
+        // From: Issue #1683 | PR #2020
+        let rows = crate::shared::array_of(&answer, "programs", address)?;
+        if rows.is_empty() {
+            return Err(format!("{address}: offers no program"));
+        }
         let mut failed = Vec::new();
-        for program in answer["programs"].as_array().into_iter().flatten() {
-            let program = program.as_str().unwrap_or_default().to_string();
+        for program in rows {
+            let program = program
+                .as_str()
+                .ok_or_else(|| format!("{address}: program {program} is no name"))?
+                .to_string();
             let route = crate::shared::fill(
                 action.clone(),
                 &[
@@ -22700,7 +22759,8 @@ mod watchdog {
                 use axum::response::IntoResponse;
                 let bad = |e: String| (StatusCode::BAD_REQUEST, Fault::from(e));
                 let mut plan = BTreeMap::new();
-                for (owner, word) in body["plan"].as_object().into_iter().flatten() {
+                let rows = crate::shared::object_of(&body, "plan", "apply").map_err(bad)?;
+                for (owner, word) in rows {
                     let word = word
                         .as_str()
                         .ok_or_else(|| bad(format!("{owner}: no effect")))?;
@@ -22869,8 +22929,8 @@ mod watchdog {
                 let route = s.text("UI_ROUTE_WATCHDOG_CHECK")?;
                 let v = http::call(&s, http::Peer::Watchdog, &route, http::Body::None).await?;
                 println!("{v}");
-                let mut alarms = v["alarms"].as_array().into_iter().flatten();
-                if alarms.any(|a| a["level"] == "Crit") {
+                let alarms = crate::shared::array_of(&v, "alarms", "watchdog check")?;
+                if alarms.iter().any(|a| a["level"] == "Crit") {
                     std::process::exit(1);
                 }
                 return Ok(());
