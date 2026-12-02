@@ -13001,18 +13001,21 @@ mod shared {
             };
             let mut rows: Vec<Value> = Vec::new();
             for m in list {
-                // What: an inspect error reads as no state.
+                // What: inspect error: unknown, with text.
                 // Why: the bar still shows the others.
                 // From: Issue #1683 | PR #2020
-                let inspect = m.inspect.clone().unwrap_or_default();
-                let health = Health::from_inspect(&inspect);
+                let health = match &m.inspect {
+                    Ok(inspect) => Health::from_inspect(inspect),
+                    Err(e) => Health::Unknown(format!("inspect: {e}")),
+                };
                 let colour = health.colour(m.wanted());
                 // What: last health output when not green.
                 // Why: a fail count names no reason.
                 // From: Issue #1683 | PR #1980
-                let reason = match colour {
-                    "red" | "yellow" | "amber" => last_check(&inspect).trim().to_string(),
-                    _ => String::new(),
+                let reason = match (&m.inspect, colour) {
+                    (Err(e), _) => format!("inspect: {e}"),
+                    (Ok(i), "red" | "yellow" | "amber") => last_check(i).trim().to_string(),
+                    (Ok(_), _) => String::new(),
                 };
                 rows.push(
                     json!({"name": m.service, "status": colour, "health": m.status,
