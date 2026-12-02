@@ -14001,19 +14001,19 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // From: Issue #1683 | PR #2020
         const DEFAULT_PORT: u16 = 161;
 
-        // What: text of one varbind value.
-        // Why: rrd takes the first word as a number.
+        // What: text of one varbind value, or its kind.
+        // Why: rrd reads a number; no object is no value.
         // From: Issue #1683 | PR #2020
-        fn value_text(v: &snmp2::Value<'_>) -> String {
+        fn value_text(v: &snmp2::Value<'_>) -> Result<String, String> {
             use snmp2::Value;
-            match v {
+            Ok(match v {
                 Value::Integer(n) => n.to_string(),
                 Value::Counter32(n) | Value::Unsigned32(n) | Value::Timeticks(n) => n.to_string(),
                 Value::Counter64(n) => n.to_string(),
                 Value::OctetString(b) => String::from_utf8_lossy(b).trim().to_string(),
                 Value::IpAddress([a, b, c, d]) => format!("{a}.{b}.{c}.{d}"),
-                _ => String::new(),
-            }
+                other => return Err(format!("{other:?}")),
+            })
         }
 
         // What: SNMP v2c GET of many OIDs in one request.
@@ -14026,15 +14026,13 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let ids: Vec<snmp2::Oid<'static>> = oids
                 .iter()
                 .map(|text| {
-                    let parts: Result<Vec<u64>, _> = text
+                    let parts: Vec<u64> = text
                         .split('.')
                         .filter(|p| !p.is_empty())
                         .map(str::parse)
-                        .collect();
-                    parts
-                        .ok()
-                        .and_then(|p| snmp2::Oid::from(&p).ok())
-                        .ok_or_else(|| format!("{text:?} is no OID"))
+                        .collect::<Result<_, _>>()
+                        .map_err(|e| format!("{text:?} is no OID: {e}"))?;
+                    snmp2::Oid::from(&parts).map_err(|e| format!("{text:?} is no OID: {e:?}"))
                 })
                 .collect::<Result<_, _>>()?;
             let refs: Vec<&snmp2::Oid<'_>> = ids.iter().collect();
@@ -14054,7 +14052,17 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     reply.error_status, reply.error_index
                 ));
             }
-            let out: Vec<String> = reply.varbinds.map(|(_, v)| value_text(&v)).collect();
+            let mut out = Vec::new();
+            let mut missing = Vec::new();
+            for (oid, v) in reply.varbinds {
+                match value_text(&v) {
+                    Ok(text) => out.push(text),
+                    Err(kind) => missing.push(format!("OID {oid}: {kind}")),
+                }
+            }
+            if !missing.is_empty() {
+                return Err(format!("SNMP target {target}: {}", missing.join("; ")));
+            }
             if out.len() != oids.len() {
                 return Err(format!(
                     "SNMP target {target}: {} values for {} OIDs",
@@ -21026,7 +21034,7 @@ mod ui {
                     let v = snmp_check(&s)?;
                     println!("{v}");
                     if v["ok"] != true {
-                        return Err("snmp-check: the target did not answer".into());
+                        return Err(format!("snmp-check: {}", v["error"]));
                     }
                 }
                 _ => return Err(crate::shared::cli::help(&COMMANDS)),
