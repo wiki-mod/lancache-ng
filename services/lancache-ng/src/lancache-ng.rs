@@ -706,11 +706,9 @@ mod cachehamster {
         let rounds = c.s.uint("CACHEHAMSTER_ALIVE_ROUNDS")?;
         let what = "CACHEHAMSTER_POLL_INTERVAL times CACHEHAMSTER_ALIVE_ROUNDS";
         let limit = crate::shared::clock::quiet_secs(tick, rounds, what)?;
-        Ok(std::fs::metadata(c.path(JOBS_FILE))
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.elapsed().ok())
-            .is_some_and(|age| age.as_secs() <= limit))
+        let written = crate::shared::fs::modified_if_present(&c.path(JOBS_FILE))?;
+        let now = crate::shared::clock::unix_secs();
+        Ok(written.is_some_and(|t| now.saturating_sub(t) <= limit))
     }
 
     // What: the status for the UI: login and jobs.
@@ -11578,14 +11576,25 @@ mod shared {
             Ok(out)
         }
 
-        // What: change time in unix seconds, else 0.
-        // Why: ages and snapshot times are plain seconds.
+        // What: change time in unix seconds, or why not.
+        // Why: an unread time must not look like 1970.
         // From: Issue #1683 | PR #1980
-        pub fn modified_secs(meta: &fs::Metadata) -> u64 {
-            meta.modified()
-                .ok()
-                .and_then(super::clock::secs_of)
-                .unwrap_or(0)
+        pub fn modified_secs(meta: &fs::Metadata, path: &Path) -> Result<u64, String> {
+            let t = meta
+                .modified()
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            super::clock::secs_of(t).ok_or_else(|| format!("{}: time before 1970", path.display()))
+        }
+
+        // What: change time of a path, None if absent.
+        // Why: a missing file is a normal first state.
+        // From: Issue #1683 | PR #2020
+        pub fn modified_if_present(path: &Path) -> Result<Option<u64>, String> {
+            match fs::metadata(path) {
+                Ok(m) => modified_secs(&m, path).map(Some),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+                Err(e) => Err(format!("{}: {e}", path.display())),
+            }
         }
 
         // What: every entry below root, root too; errors.
@@ -14032,7 +14041,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     let path = self.path(&id);
                     let meta =
                         std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                    let created = crate::shared::fs::modified_secs(&meta);
+                    let created = crate::shared::fs::modified_secs(&meta, &path)?;
                     rows.push(serde_json::json!({"id": id, "created_unix": created}));
                 }
                 Ok(rows)
@@ -16359,15 +16368,21 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: base for age, size and pack runs.
         // From: Issue #1683 | PR #1980
         pub fn files(dir: &Path) -> (Vec<Item>, Vec<String>) {
-            let (found, errs) = crate::shared::fs::files_under(dir);
-            let items = found
-                .into_iter()
-                .map(|(path, meta)| Item {
-                    path,
-                    size: meta.len(),
-                    mtime: crate::shared::fs::modified_secs(&meta),
-                })
-                .collect();
+            let (found, mut errs) = crate::shared::fs::files_under(dir);
+            let mut items = Vec::with_capacity(found.len());
+            // What: a file without time is named, not used.
+            // Why: an age of 1970 would delete it first.
+            // From: Issue #1683 | PR #2020
+            for (path, meta) in found {
+                match crate::shared::fs::modified_secs(&meta, &path) {
+                    Ok(mtime) => items.push(Item {
+                        size: meta.len(),
+                        path,
+                        mtime,
+                    }),
+                    Err(e) => errs.push(e),
+                }
+            }
             (items, errs)
         }
 
@@ -20782,10 +20797,7 @@ mod ui {
             let mut rows = Vec::new();
             for g in all(s)? {
                 let path = file(s, &g)?;
-                let updated = std::fs::metadata(&path)
-                    .ok()
-                    .map(|m| crate::shared::fs::modified_secs(&m))
-                    .filter(|t| *t > 0);
+                let updated = crate::shared::fs::modified_if_present(&path)?;
                 let sources: Vec<serde_json::Value> = g
                     .sources
                     .iter()
