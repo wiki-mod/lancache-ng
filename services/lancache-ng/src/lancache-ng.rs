@@ -19421,16 +19421,20 @@ mod ui {
         let (status, text) = crate::shared::http::send(s, peer, route, body)
             .await
             .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
-        let code = StatusCode::from_u16(status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
-        let v: Option<Value> = serde_json::from_str(&text).ok();
-        if !code.is_success() {
+        if !status.is_success() {
+            let v: Option<Value> = serde_json::from_str(&text).ok();
             let why = match &v {
                 Some(v) => unworded(v, "error").unwrap_or_else(|e| e),
                 None => text,
             };
-            return Err(Fail(code, why));
+            return Err(Fail(status, why));
         }
-        Ok((code, v))
+        // What: a 2xx answer is JSON, empty, or an error.
+        // Why: broken JSON is no "no answer" (AG-INT-002).
+        // From: Issue #1683 | PR #2020
+        let v = crate::shared::http::answer_json(route, status, &text)
+            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+        Ok((status, (!v.is_null()).then_some(v)))
     }
 
     // What: freed bytes leave the shown sum at once.
