@@ -20552,6 +20552,22 @@ mod ui {
         res
     }
 
+    // What: render and apply once, then check the zones.
+    // Why: the page is up first; a save waits for it.
+    // From: Issue #1683 | PR #2020
+    async fn apply_at_start(app: Arc<App>) {
+        let guard = app.change.lock().await;
+        let s = app.settings();
+        match apply_all(&app, &s, &s, false).await {
+            Ok(lines) => say_all(&lines)
+                .iter()
+                .for_each(|l| eprintln!("ui: start: {l}")),
+            Err(e) => eprintln!("ui: start render: {e}"),
+        }
+        drop(guard);
+        zones_at_start(app).await;
+    }
+
     // What: entry: a command or the web server.
     // Why: one binary for ui, setup.sh, healthcheck.
     // From: Issue #1683 | PR #1980
@@ -20603,20 +20619,11 @@ mod ui {
             session_key: secret::key_bytes(&key)?,
             cache_used: AtomicU64::new(u64::MAX),
         });
-        // What: render every config once at start.
-        // Why: owners read config volume; it starts empty.
-        // From: Issue #1683 | PR #1980
-        match apply_all(&app, &s, &s, false).await {
-            Ok(lines) => say_all(&lines)
-                .iter()
-                .for_each(|l| eprintln!("ui: start: {l}")),
-            Err(e) => eprintln!("ui: start render: {e}"),
-        }
         tokio::spawn(sampler(app.clone()));
         tokio::spawn(cache_scanner(app.clone()));
         let a = app.clone();
         tokio::spawn(async move { flush_on_transfer(&a).await });
-        tokio::spawn(zones_at_start(app.clone()));
+        tokio::spawn(apply_at_start(app.clone()));
         let listen = crate::shared::net::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
         let sock = tokio::net::TcpListener::bind(&listen)
             .await
