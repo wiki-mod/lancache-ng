@@ -4670,13 +4670,12 @@ mod dhcp {
     // What: Kea subnets per LAN zone, by domain-name.
     // Why: the DNS page shows which subnet uses a domain.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn domain_subnets(s: &Settings) -> BTreeMap<String, Vec<String>> {
+    pub(crate) async fn domain_subnets(
+        s: &Settings,
+    ) -> Result<BTreeMap<String, Vec<String>>, String> {
         let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        // What: no Kea answer leaves the column empty.
-        // Why: DNS page must not fail when dhcp is down.
-        // From: Issue #1683 | PR #2020
-        let Ok(Some(cfg)) = kea_config(s).await else {
-            return out;
+        let Some(cfg) = kea_config(s).await? else {
+            return Ok(out);
         };
         for row in kea_subnets(&cfg).0 {
             let domain = row["domain"].as_str().unwrap_or_default();
@@ -4687,7 +4686,7 @@ mod dhcp {
             let net = row["subnet"].as_str().unwrap_or_default().to_string();
             out.entry(zone).or_default().push(net);
         }
-        out
+        Ok(out)
     }
 
     // What: Kea control agent of this stack.
@@ -7372,7 +7371,16 @@ mod dns {
             Err(e) => error = Some(e),
         }
         let missing = missing_ptrs(s, &mut records, &ptr);
-        let subnets = crate::dhcp::domain_subnets(s).await;
+        // What: no Kea answer: empty column, error shown.
+        // Why: DNS page must not fail when dhcp is down.
+        // From: Issue #1683 | PR #2020
+        let subnets = match crate::dhcp::domain_subnets(s).await {
+            Ok(m) => m,
+            Err(e) => {
+                error.get_or_insert(e);
+                BTreeMap::new()
+            }
+        };
         // What: a domain under a real Internet ending.
         // Why: in the LAN it hides its own Internet names.
         // From: Issue #1683 | PR #2019
