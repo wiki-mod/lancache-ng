@@ -2039,11 +2039,15 @@ mod cachehamster {
     // What: the Steam depot named in a cache file KEY.
     // Why: nginx writes the cache key into each file head.
     // From: Issue #871 | PR #1991
-    fn key_depot(path: &Path) -> Option<u32> {
-        use std::io::Read as _;
-        let mut head = vec![0; CACHE_HEAD_BYTES];
-        let n = std::fs::File::open(path).ok()?.read(&mut head).ok()?;
-        let head = &head[..n];
+    fn key_depot(path: &Path) -> Result<Option<u32>, String> {
+        let head = crate::shared::fs::read_head_if_present(path, CACHE_HEAD_BYTES)?;
+        Ok(head.as_deref().and_then(depot_in))
+    }
+
+    // What: the depot id in a cache file head, if any.
+    // Why: files of other CDNs carry no Steam depot.
+    // From: Issue #871 | PR #1991
+    fn depot_in(head: &[u8]) -> Option<u32> {
         let at = head
             .windows(CACHE_KEY_MARKER.len())
             .position(|w| w == CACHE_KEY_MARKER)?
@@ -2067,8 +2071,16 @@ mod cachehamster {
         let (found, mut errs) = crate::shared::fs::files_under(dir);
         let mut gone = Vec::new();
         for (path, meta) in found {
-            let Some(depot) = key_depot(&path) else {
-                continue;
+            // What: an unread file is named, not skipped.
+            // Why: evict and cached must not report ok.
+            // From: Issue #871 | PR #2020
+            let depot = match key_depot(&path) {
+                Ok(Some(d)) => d,
+                Ok(None) => continue,
+                Err(e) => {
+                    errs.push(e);
+                    continue;
+                }
             };
             if drop(depot) {
                 gone.push(crate::shared::tidy::Item {
@@ -11488,6 +11500,23 @@ mod shared {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
                 Err(e) => Err(e),
             }
+        }
+
+        // What: first max bytes of a file, None if absent.
+        // Why: a cache file head; GB files stay unread.
+        // From: Issue #871 | PR #2020
+        pub fn read_head_if_present(path: &Path, max: usize) -> Result<Option<Vec<u8>>, String> {
+            use io::Read as _;
+            let file = match File::open(path) {
+                Ok(f) => f,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+                Err(e) => return Err(format!("{}: {e}", path.display())),
+            };
+            let mut head = Vec::with_capacity(max);
+            file.take(max as u64)
+                .read_to_end(&mut head)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            Ok(Some(head))
         }
 
         // What: is a path there; only NotFound is "no".
