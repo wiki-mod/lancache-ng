@@ -5770,7 +5770,7 @@ mod dhcp {
         // From: Issue #1683 | PR #2020
         impl Api {
             // What: client for one agent URL and its login.
-            // Why: the agent asks for basic auth (G2).
+            // Why: the agent asks for a basic auth login.
             // From: Issue #1683 | PR #1985
             pub fn new(
                 client: reqwest::Client,
@@ -6187,7 +6187,7 @@ mod dhcp {
         }
 
         // What: kea-ctrl-agent.conf with basic-auth login.
-        // Why: threat model G2: the LAN port needs a login.
+        // Why: the agent port is on the LAN; it needs one.
         // From: Issue #1683 | PR #1985
         pub fn ctrl_agent(s: &Settings, token: &str) -> Result<Value, String> {
             Ok(json!({"Control-agent": {
@@ -15198,7 +15198,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let src = PathBuf::from(s.text("NGINX_TEMPLATE_DIR")?);
             let dst = PathBuf::from(s.text("NGINX_CONF_DIR")?);
             // What: nginx resolvers must not be this host.
-            // Why: threat model G3: own DNS sends CDNs here
+            // Why: own DNS sends CDN names back to here.
             // From: Issue #1683 | PR #1985
             let resolvers = s.list("NGINX_UPSTREAM_RESOLVER")?;
             crate::dns::recursor_conf::check_upstream(s, "NGINX_UPSTREAM_RESOLVER", &resolvers)?;
@@ -18227,7 +18227,7 @@ mod ui {
             form.extend(main_domain_fields(&app.settings(), &d).map_err(bad_request)?);
         }
         // What: each upstream entry is checked before save.
-        // Why: threat model G3: no loop to this host.
+        // Why: an upstream on this host loops queries.
         // From: Issue #1683 | PR #1985
         for key in ["DNS_UPSTREAM_SERVERS", "NGINX_UPSTREAM_RESOLVER"] {
             let items: Vec<&str> = form
