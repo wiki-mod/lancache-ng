@@ -452,7 +452,9 @@ mod cachehamster {
             .unwrap_or("?")
             .to_string();
         if !status.is_success() {
-            return Err(format!("{method}: HTTP {status}, eresult {eresult}"));
+            let text = http::refused_text(resp, max, method).await;
+            let why = format!("eresult {eresult}: {text}");
+            return Err(http::refusal(method, status, &why));
         }
         let body: Value = http::read_json(resp, max, method).await?;
         Ok(body.get("response").cloned().unwrap_or(Value::Null))
@@ -1976,8 +1978,9 @@ mod cachehamster {
                 .await
                 .map_err(|e| http::failed(&url, &e))?;
             if !resp.status().is_success() {
-                eprintln!("cachehamster: {url}: HTTP {}", resp.status());
-                skipped.push(format!("depot {depot}: HTTP {}", resp.status()));
+                let why = http::refused(resp, cfg.max_body, &url).await;
+                eprintln!("cachehamster: {why}");
+                skipped.push(format!("depot {depot}: {why}"));
                 continue;
             }
             let body = http::read_body(resp, cfg.max_body, &url).await?;
@@ -8821,7 +8824,7 @@ mod dns {
             if status.is_success() {
                 Ok(text)
             } else {
-                Err(format!("{url}: HTTP {status}: {text}"))
+                Err(crate::shared::http::refusal(&url, status, &text))
             }
         }
 
@@ -12568,6 +12571,31 @@ mod shared {
                 .map_err(|_| format!("{what}: answer is no UTF-8 text"))
         }
 
+        // What: the text of a refused answer.
+        // Why: the code alone names no cause.
+        // From: Issue #1683 | PR #2020
+        pub async fn refused_text(resp: reqwest::Response, max: u64, what: &str) -> String {
+            match read_text(resp, max, what).await {
+                Ok(text) => text.trim().to_string(),
+                Err(e) => format!("answer unread: {e}"),
+            }
+        }
+
+        // What: a refused answer as one error line.
+        // Why: status and raw text name the cause.
+        // From: Issue #1683 | PR #2020
+        pub async fn refused(resp: reqwest::Response, max: u64, what: &str) -> String {
+            let status = resp.status();
+            refusal(what, status, &refused_text(resp, max, what).await)
+        }
+
+        // What: "<what>: HTTP <status>: <text>".
+        // Why: one wording for every refused answer.
+        // From: Issue #1683 | PR #2020
+        pub fn refusal(what: &str, status: reqwest::StatusCode, text: &str) -> String {
+            format!("{what}: HTTP {status}: {text}")
+        }
+
         // What: a whole answer as JSON of type T.
         // Why: one reader with the size limit.
         // From: Issue #1683 | PR #2020
@@ -12710,6 +12738,7 @@ mod shared {
             url: &str,
             ca_pem: Option<&[u8]>,
             timeout: Duration,
+            max: u64,
         ) -> Result<(), String> {
             let mut builder = Build::new().timeout(timeout).no_proxy();
             if url.starts_with("https://") {
@@ -12717,16 +12746,11 @@ mod shared {
                 builder = builder.trust_only(pem)?;
             }
             let client = builder.build("probe client")?;
-            let status = client
-                .get(url)
-                .send()
-                .await
-                .map_err(|e| failed(url, &e))?
-                .status();
-            if status.is_success() {
+            let resp = client.get(url).send().await.map_err(|e| failed(url, &e))?;
+            if resp.status().is_success() {
                 Ok(())
             } else {
-                Err(format!("{url}: HTTP {status}"))
+                Err(refused(resp, max, url).await)
             }
         }
     }
@@ -13378,12 +13402,8 @@ mod shared {
                 // Why: the code alone names no cause.
                 // From: Issue #1683 | PR #2020
                 if !status.is_success() && status != reqwest::StatusCode::NOT_MODIFIED {
-                    let read = crate::shared::http::read_text(resp, self.max_body, path).await;
-                    let text = match read {
-                        Ok(text) => text.trim().to_string(),
-                        Err(e) => format!("answer unread: {e}"),
-                    };
-                    return Err(Error::Status(status.as_u16(), text));
+                    let text = crate::shared::http::refused_text(resp, self.max_body, path);
+                    return Err(Error::Status(status.as_u16(), text.await));
                 }
                 crate::shared::http::read_body(resp, self.max_body, path)
                     .await
@@ -14308,8 +14328,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 .send()
                 .await
                 .map_err(|e| crate::shared::http::failed(&url, &e))?;
-            let resp = resp.error_for_status().map_err(|e| format!("{url}: {e}"))?;
             let max = crate::shared::http::max_body(s)?;
+            if !resp.status().is_success() {
+                return Err(crate::shared::http::refused(resp, max, &url).await);
+            }
             let body = crate::shared::http::read_text(resp, max, &url).await?;
             stub_status(&body).ok_or_else(|| format!("{url}: no stub_status text"))
         }
@@ -20405,7 +20427,7 @@ mod ui {
         let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
         let url = format!("http://{at}{}", s.text("UI_ROUTE_HEALTH")?);
         let limit = http::timeout(s)?;
-        http::probe(&url, None, limit).await
+        http::probe(&url, None, limit, http::max_body(s)?).await
     }
 
     // What: who may reach a ui route.
