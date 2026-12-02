@@ -729,7 +729,7 @@ mod cachehamster {
             "logged_in": session.is_some(),
             "login_error": login_error,
             "account": session.map(|s| s.account),
-            "login_pending": c.path(PENDING_FILE).exists(),
+            "login_pending": crate::shared::fs::present(&c.path(PENDING_FILE))?,
             "jobs": jobs,
             "limits": limits(c)?,
         }))
@@ -2221,7 +2221,7 @@ mod cachehamster {
                 return save_jobs(c, &list);
             }
             let now = clock::unix_secs();
-            let logged_in = c.path(TOKEN_FILE).exists();
+            let logged_in = crate::shared::fs::present(&c.path(TOKEN_FILE))?;
             for j in list.iter_mut().filter(|j| is_due(j, now)) {
                 if matches!(j.target, Target::SteamApp(_)) && !logged_in {
                     j.set(State::Blocked(
@@ -6458,7 +6458,7 @@ mod dns {
                 // Why: own lists would undo the primary's.
                 // From: Issue #1683 | PR #2020
                 let rpz = s.text(recursor_conf::Which::Http.rpz_key())?;
-                kept = done.cdn.is_none() && Path::new(&rpz).exists();
+                kept = done.cdn.is_none() && crate::shared::fs::present(Path::new(&rpz))?;
             }
         }
         let view = match &done.cdn {
@@ -10419,7 +10419,7 @@ end
     // From: Issue #1683 | PR #1980
     pub(crate) fn tsig_secret(s: &Settings) -> Result<String, String> {
         let file = tsig_file(s)?;
-        if !file.exists()
+        if !crate::shared::fs::present(&file)?
             && let Some(v) = config::env_set(&config::process_env, "DDNS_TSIG_KEY")
         {
             return Ok(v);
@@ -11480,6 +11480,14 @@ mod shared {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
                 Err(e) => Err(e),
             }
+        }
+
+        // What: is a path there; only NotFound is "no".
+        // Why: a read error must not pass for missing.
+        // From: Issue #1683 | PR #2020
+        pub fn present(path: &Path) -> Result<bool, String> {
+            path.try_exists()
+                .map_err(|e| format!("{}: {e}", path.display()))
         }
 
         // What: delete a file; an absent one is fine.
@@ -15091,7 +15099,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     .map_err(|e| format!("{}: {e}", p.display()))
             };
             grant(&dir, gid, s.mode("CERT_DIR_MODE")?)?;
-            if !(ca_crt.exists() && ca_key.exists()) {
+            if !(crate::shared::fs::present(&ca_crt)? && crate::shared::fs::present(&ca_key)?) {
                 crate::shared::cert::create_ca(
                     &ca_key,
                     &ca_crt,
@@ -15110,7 +15118,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let mut made = 0;
             for (name, sans) in wanted_leaves(s)? {
                 let (key, crt) = leaf_files(s, &name)?;
-                if !(crt.exists() && key.exists()) {
+                if !(crate::shared::fs::present(&crt)? && crate::shared::fs::present(&key)?) {
                     let ca = crate::shared::cert::Ca {
                         key: &ca_key,
                         crt: &ca_crt,
@@ -15300,7 +15308,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         pub fn file_states(files: &[File]) -> Result<Vec<(&File, FileState)>, String> {
             let mut out = Vec::with_capacity(files.len());
             for f in files {
-                let state = if !f.path.exists() {
+                let state = if !crate::shared::fs::present(&f.path)? {
                     FileState::New
                 } else if crate::shared::fs::same_content(&f.path, f.body.as_bytes())
                     .map_err(|e| format!("{}: {e}", f.path.display()))?
@@ -20980,7 +20988,7 @@ mod ui {
         // From: Issue #1683 | PR #1980
         pub fn ensure(s: &Settings, g: &Graph) -> Result<(), String> {
             let path = file(s, g)?;
-            if path.exists() {
+            if crate::shared::fs::present(&path)? {
                 return Ok(());
             }
             // What: create stats dir before rrdtool runs.
@@ -20995,6 +21003,7 @@ mod ui {
             cmd.arg("create")
                 .arg("--step")
                 .arg(step.to_string())
+                .arg("--no-overwrite")
                 .arg("--")
                 .arg(&path);
             for src in &g.sources {
@@ -22999,7 +23008,7 @@ mod watchdog {
                 std::io::copy(&mut input, &mut xz)?;
                 xz.finish()?.flush()
             };
-            if dst.exists() {
+            if crate::shared::fs::present(dst)? {
                 // What: append the stream to the .xz.
                 // Why: xz reads joined streams as one file.
                 // From: Issue #1683 | PR #1985
