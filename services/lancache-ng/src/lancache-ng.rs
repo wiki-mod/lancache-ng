@@ -4328,22 +4328,32 @@ mod dhcp {
     // Why: NTP and DNS servers answer their own way.
     // From: Issue #1683 | PR #2020
     impl Probe {
-        // What: does the server at ip answer at all.
+        // What: does the server at ip answer; else why not.
         // Why: a kept address must still serve clients.
         // From: Issue #1683 | PR #2020
-        fn answers(self, s: &Settings, ip: std::net::Ipv4Addr) -> Result<bool, String> {
+        fn answers(
+            self,
+            s: &Settings,
+            ip: std::net::Ipv4Addr,
+        ) -> Result<Result<(), String>, String> {
             use std::time::Duration;
             Ok(match self {
                 Probe::Ntp => {
                     let wait = Duration::from_millis(s.uint("NTP_PROBE_WAIT_MS")?);
                     let port = NTP_STD_PORT.into();
-                    crate::shared::ntp::stratum(&ip.to_string(), port, wait).is_some()
+                    crate::shared::ntp::stratum(&ip.to_string(), port, wait).map(|_| ())
                 }
                 Probe::Dns => {
                     let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
                     let addr = std::net::SocketAddr::new(ip.into(), DNS_STD_PORT);
                     let ns = crate::dns::wire::qtype("NS")?;
-                    crate::dns::wire::ask(addr, ".", ns, true, wait).is_ok()
+                    let at = addr.to_string();
+                    crate::dns::wire::ask(addr, ".", ns, true, wait)
+                        .map(|_| ())
+                        .map_err(|e| match e.starts_with(&at) {
+                            true => e,
+                            false => format!("{at}: {e}"),
+                        })
                 }
             })
         }
@@ -4453,34 +4463,45 @@ mod dhcp {
             // Why: a DNS outage must not drop the option.
             // From: Issue #1683 | PR #2020
             Err(e) => match old {
-                Some(k) if alive(k.addr)? => {
-                    crate::shared::render::note(format!("{e}; kept {}", k.addr));
-                    return Ok(k.clone());
-                }
-                _ => return Err(e),
+                Some(k) => match alive(k.addr)? {
+                    Ok(()) => {
+                        crate::shared::render::note(format!("{e}; kept {}", k.addr));
+                        return Ok(k.clone());
+                    }
+                    Err(why) => return Err(format!("{e}; kept {} fails: {why}", k.addr)),
+                },
+                None => return Err(e),
             },
         };
-        if let Some(k) = old
-            && alive(k.addr)?
-        {
-            return Ok(Kept {
-                addr: k.addr,
-                checked: now,
-            });
+        let mut misses = Vec::new();
+        if let Some(k) = old {
+            match alive(k.addr)? {
+                Ok(()) => {
+                    return Ok(Kept {
+                        addr: k.addr,
+                        checked: now,
+                    });
+                }
+                Err(why) => misses.push(why),
+            }
         }
         for ip in &found {
-            if alive(*ip)? {
-                return Ok(Kept {
-                    addr: *ip,
-                    checked: now,
-                });
+            match alive(*ip)? {
+                Ok(()) => {
+                    return Ok(Kept {
+                        addr: *ip,
+                        checked: now,
+                    });
+                }
+                Err(why) => misses.push(why),
             }
         }
         // What: none answers: first address, as before.
         // Why: the next check tries the name again.
         // From: Issue #1683 | PR #2020
         let first = found[0];
-        crate::shared::render::note(format!("{host}: no server answers; {first} used"));
+        let why = misses.join("; ");
+        crate::shared::render::note(format!("{host}: no server answers ({why}); {first} used"));
         Ok(Kept {
             addr: first,
             checked: now,
@@ -15509,14 +15530,17 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             Ok(reply)
         }
 
-        // What: stratum of a usable server reply.
+        // What: stratum of a server reply, or why not.
         // Why: mode 4 and stratum 1..15 mean synced.
         // From: Issue #1683 | PR #1980
-        pub fn stratum(host: &str, port: u64, wait: Duration) -> Option<u8> {
-            ask(host, port, wait)
-                .ok()
-                .filter(|r| r[0] & 0x07 == MODE_SERVER && (1..=15).contains(&r[1]))
-                .map(|r| r[1])
+        pub fn stratum(host: &str, port: u64, wait: Duration) -> Result<u8, String> {
+            let at = crate::shared::net::host_port(host, port);
+            let r = ask(host, port, wait).map_err(|e| format!("{at}: {e}"))?;
+            match (r[0] & 0x07, r[1]) {
+                (MODE_SERVER, n @ 1..=15) => Ok(n),
+                (MODE_SERVER, n) => Err(format!("{at}: stratum {n}, not synced")),
+                (mode, _) => Err(format!("{at}: mode {mode}, no server reply")),
+            }
         }
 
         // What: own NTP: on, address, answer, stratum.
@@ -15528,15 +15552,19 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let port = s.uint("NTP_PORT")?;
             let wait = Duration::from_millis(s.uint("NTP_PROBE_WAIT_MS")?);
             let host = ip.clone();
-            let st = match on {
-                true => tokio::task::spawn_blocking(move || stratum(&host, port, wait))
+            let (st, error) = match on {
+                true => match tokio::task::spawn_blocking(move || stratum(&host, port, wait))
                     .await
-                    .map_err(|e| e.to_string())?,
-                false => None,
+                    .map_err(|e| e.to_string())?
+                {
+                    Ok(n) => (Some(n), None),
+                    Err(e) => (None, Some(e)),
+                },
+                false => (None, None),
             };
             Ok(serde_json::json!({
                 "enabled": on, "address": ip, "port": port,
-                "answers": st.is_some(), "stratum": st
+                "answers": st.is_some(), "stratum": st, "error": error
             }))
         }
 
@@ -15642,7 +15670,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let v = status(&s).await?;
             println!("{v}");
             match (v["enabled"].as_bool(), v["answers"].as_bool()) {
-                (Some(true), Some(false)) => Err("ntp check: own NTP does not answer".into()),
+                (Some(true), Some(false)) => Err(format!(
+                    "ntp check: own NTP does not answer: {}",
+                    v["error"]
+                )),
                 _ => Ok(()),
             }
         }
