@@ -6598,10 +6598,11 @@ Usage: ./setup.sh update [install-dir]
 Updates an existing LanCache-NG installation, pulls fresh container images, and
 restarts the stack. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
 
-Applies the same ordered, health-gated sequence as auto-update below: every
-service except the Admin UI is brought up and verified healthy first, the
-Admin UI is recreated last, and a failed health check rolls back to the
-pre-update backup this command takes automatically.
+Applies the same ordered, health-gated sequence as auto-update below: the
+Admin UI is recreated and verified healthy first, because it writes the
+configs the other services start from; then every other service is brought
+up and verified, and a failed health check rolls back to the pre-update
+backup this command takes automatically.
 EOF
             ;;
         auto-update)
@@ -9449,7 +9450,7 @@ cmd_update_ip() {
 }
 
 # What: true if the live recursor config matches the setting
-# Why: the watchdog starts without upstream on a bad value
+# Why: a bad value keeps the old recursor file in place
 # From: Issue #1918 | PR #1858
 dns_upstream_is_live() {
     local install_dir="$1" env_file="$2" servers="$3" cid rc conf dns_svc
@@ -9469,8 +9470,8 @@ dns_upstream_is_live() {
         print_error "No dns container is running in $install_dir."
         return 1
     fi
-    # What: poll; the ui renders the file after its start.
-    # Why: the ui starts last in the ordered update.
+    # What: poll; the ui renders the file after the change.
+    # Why: the file lands a moment after the .env write.
     # From: Issue #1918
     poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0
     print_error "The recursor config in the dns container does not match the setting after ${wait}s (last read exit ${rc})."
