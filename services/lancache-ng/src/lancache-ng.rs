@@ -16368,7 +16368,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
     }
 
     // What: helpers of background tasks that loop.
-    // Why: ui and dns tasks end alike on a missing value.
+    // Why: every ui task ends alike on a missing value.
     // From: Issue #1683 | PR #2020
     pub mod task {
         // What: a setting a task cannot run without.
