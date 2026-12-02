@@ -13235,8 +13235,8 @@ mod shared {
         // From: Issue #1683 | PR #1980
         #[derive(Debug)]
         pub enum Error {
-            Timeout,
-            Status(u16),
+            Timeout(String),
+            Status(u16, String),
             Transport(String),
             Decode(String),
         }
@@ -13250,8 +13250,10 @@ mod shared {
             // From: Issue #1683 | PR #1980
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 match self {
-                    Self::Timeout => f.write_str("Docker API timed out"),
-                    Self::Status(code) => write!(f, "Docker API answered HTTP {code}"),
+                    Self::Timeout(e) => write!(f, "Docker API timed out: {e}"),
+                    Self::Status(code, text) => {
+                        write!(f, "Docker API answered HTTP {code}: {text}")
+                    }
                     Self::Transport(e) => write!(f, "Docker API: {e}"),
                     Self::Decode(e) => write!(f, "Docker API answer: {e}"),
                 }
@@ -13329,7 +13331,7 @@ mod shared {
             ) -> Result<Vec<u8>, Error> {
                 let fail = |e: reqwest::Error| {
                     if e.is_timeout() {
-                        Error::Timeout
+                        Error::Timeout(crate::shared::http::error_chain(&e))
                     } else {
                         Error::Transport(crate::shared::http::error_chain(&e))
                     }
@@ -13343,8 +13345,16 @@ mod shared {
                 }
                 let resp = req.send().await.map_err(fail)?;
                 let status = resp.status();
+                // What: a refusal keeps the engine text.
+                // Why: the code alone names no cause.
+                // From: Issue #1683 | PR #2020
                 if !status.is_success() && status != reqwest::StatusCode::NOT_MODIFIED {
-                    return Err(Error::Status(status.as_u16()));
+                    let read = crate::shared::http::read_text(resp, self.max_body, path).await;
+                    let text = match read {
+                        Ok(text) => text.trim().to_string(),
+                        Err(e) => format!("answer unread: {e}"),
+                    };
+                    return Err(Error::Status(status.as_u16(), text));
                 }
                 crate::shared::http::read_body(resp, self.max_body, path)
                     .await
@@ -22781,7 +22791,7 @@ mod watchdog {
         let conflict = |r: &Outcome| {
             matches!(
                 r,
-                Outcome::Failed(RunError::Api(docker::Error::Status(409)))
+                Outcome::Failed(RunError::Api(docker::Error::Status(409, _)))
             )
         };
         if results.iter().any(|(_, r)| conflict(r)) {
