@@ -5337,7 +5337,10 @@ mod dhcp {
             Ok(v) => v,
             Err(e) => return Ok(Err(e.to_string())),
         };
-        let idle = own["State"]["Running"] != true;
+        let idle = match docker::running(&own) {
+            Ok(running) => !running,
+            Err(e) => return Ok(Err(e)),
+        };
         let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
         if idle {
             let start = docker::Action::Start;
@@ -12751,6 +12754,23 @@ mod shared {
         // From: Issue #1683 | PR #2020
         const RUNNING: &str = "running";
 
+        // What: State.Status of an inspect answer.
+        // Why: one reader; missing is no stop.
+        // From: Issue #1683 | PR #2020
+        pub fn state(inspect: &Value) -> Result<&str, String> {
+            inspect
+                .pointer("/State/Status")
+                .and_then(Value::as_str)
+                .ok_or_else(|| format!("inspect without State.Status: {}", inspect["State"]))
+        }
+
+        // What: true while the container runs.
+        // Why: start and stop decide on it.
+        // From: Issue #1683 | PR #2020
+        pub fn running(inspect: &Value) -> Result<bool, String> {
+            Ok(state(inspect)? == RUNNING)
+        }
+
         // What: what a user wants of a container.
         // Why: the beambar, REST and CLI send it as a word.
         // From: Issue #1683 | PR #2020
@@ -12819,9 +12839,12 @@ mod shared {
             // Why: newest check output DEGRADED: refines ok
             // From: Issue #1296 | PR #1983
             pub fn from_inspect(inspect: &Value) -> Self {
-                let state = inspect.pointer("/State/Status").and_then(Value::as_str);
-                if state != Some(RUNNING) {
-                    return Health::Stopped(state.unwrap_or("unknown").into());
+                let state = match state(inspect) {
+                    Ok(state) => state,
+                    Err(e) => return Health::Unknown(e),
+                };
+                if state != RUNNING {
+                    return Health::Stopped(state.into());
                 }
                 let status = inspect
                     .pointer("/State/Health/Status")
@@ -13015,10 +13038,13 @@ mod shared {
                 // What: last health output when not green.
                 // Why: a fail count names no reason.
                 // From: Issue #1683 | PR #1980
-                let reason = match (&m.inspect, colour) {
-                    (Err(e), _) => format!("inspect: {e}"),
-                    (Ok(i), "red" | "yellow" | "amber") => last_check(i).trim().to_string(),
-                    (Ok(_), _) => String::new(),
+                let reason = match (&m.inspect, &health, colour) {
+                    (Err(e), _, _) => format!("inspect: {e}"),
+                    (Ok(i), Health::Unknown(why), _) if last_check(i).trim().is_empty() => {
+                        why.clone()
+                    }
+                    (Ok(i), _, "red" | "yellow" | "amber") => last_check(i).trim().to_string(),
+                    (Ok(_), _, _) => String::new(),
                 };
                 rows.push(
                     json!({"name": m.service, "status": colour, "health": m.status,
@@ -21501,7 +21527,7 @@ mod watchdog {
         m: &docker::Member,
     ) -> Result<&'static str, String> {
         let inspect = m.inspect.clone()?;
-        let running = !matches!(Health::from_inspect(&inspect), Health::Stopped(_));
+        let running = docker::running(&inspect)?;
         // What: an unwanted one with a running exec stays.
         // Why: the DHCP probe on demand runs by exec.
         // From: Issue #1683 | PR #2020
