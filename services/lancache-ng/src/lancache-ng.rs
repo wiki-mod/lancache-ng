@@ -48,6 +48,11 @@ mod cachehamster {
     // Why: the token is never stored as plain text.
     // From: Issue #1683 | PR #2020
     const TOKEN_FILE: &str = "session.sealed";
+
+    // What: the reason when no Steam login is stored.
+    // Why: status, queue and probes say it one way.
+    // From: Issue #871 | PR #2020
+    const LOGIN_MISSING: &str = "Steam login missing; scan the QR code first";
     // What: name of the machine binding file.
     // Why: it holds the features the key was frozen on.
     // From: Issue #1683 | PR #2020
@@ -397,6 +402,13 @@ mod cachehamster {
             .map_err(|e| format!("{TOKEN_FILE}: {e}"))
     }
 
+    // What: the session, or why there is none.
+    // Why: queue, library and probes name one reason.
+    // From: Issue #871 | PR #2020
+    fn session(dir: &Path, bind: &[String]) -> Result<Session, String> {
+        load_session(dir, bind)?.ok_or_else(|| LOGIN_MISSING.to_string())
+    }
+
     // What: seal and store a session.
     // Why: single writer of the token file.
     // From: Issue #871 | PR #1980
@@ -612,7 +624,7 @@ mod cachehamster {
     // Why: the library tab picks apps from this list.
     // From: Issue #871 | PR #1980
     async fn library(c: &Ctx, client: &reqwest::Client) -> Result<Value, String> {
-        let s = load_session(&c.dir, &c.bind)?.ok_or("not logged in")?;
+        let s = session(&c.dir, &c.bind)?;
         let token = access_token(c, client, &s).await?;
         let r = steam_api(
             client,
@@ -1060,10 +1072,7 @@ mod cachehamster {
             Ok(v) => json!({"ok": true, "detail": v}),
             Err(e) => json!({"ok": false, "error": e}),
         };
-        let session = part(load_session(&cfg.dir, &cfg.bind).and_then(|s| {
-            s.map(|s| json!(s.account))
-                .ok_or("Steam login missing".into())
-        }));
+        let session = part(session(&cfg.dir, &cfg.bind).map(|s| json!(s.account)));
         let api = part(
             cm_list(&cfg, &cfg.web)
                 .await
@@ -1601,7 +1610,7 @@ mod cachehamster {
         // Why: Steam takes refresh token as access_token.
         // From: Issue #871 | PR #1980
         async fn login(cfg: &SteamCfg, client: &reqwest::Client) -> Result<Self, String> {
-            let s = load_session(&cfg.dir, &cfg.bind)?.ok_or("Steam login missing")?;
+            let s = session(&cfg.dir, &cfg.bind)?;
             let steam_id: u64 = steam_id_of(&s.refresh_token)?
                 .parse()
                 .map_err(|e| format!("steam id: {e}"))?;
@@ -2221,12 +2230,13 @@ mod cachehamster {
                 return save_jobs(c, &list);
             }
             let now = clock::unix_secs();
-            let logged_in = crate::shared::fs::present(&c.path(TOKEN_FILE))?;
+            // What: a bad login blocks with its reason.
+            // Why: other jobs of the round still run.
+            // From: Issue #871 | PR #2020
+            let login = session(&c.dir, &c.bind).map(drop);
             for j in list.iter_mut().filter(|j| is_due(j, now)) {
-                if matches!(j.target, Target::SteamApp(_)) && !logged_in {
-                    j.set(State::Blocked(
-                        "Steam login missing; scan the QR code first".into(),
-                    ));
+                if let (Target::SteamApp(_), Err(why)) = (&j.target, &login) {
+                    j.set(State::Blocked(why.clone()));
                     continue;
                 }
                 if self.running.len() >= self.queues {
