@@ -22537,7 +22537,11 @@ mod watchdog {
                 Runner::Docker { name, .. } => format!("{name}: "),
                 Runner::Local { .. } => String::new(),
             };
-            match self.exec(cmd).await? {
+            let done = match self.exec(cmd).await {
+                Err(RunError::Api(e)) => Err(RunError::Command(format!("{at}{e}"))),
+                other => other,
+            };
+            match done? {
                 (0, out) => Ok(out),
                 (code, out) => Err(RunError::Command(format!(
                     "{at}{} exit {code}: {}",
@@ -22617,7 +22621,11 @@ mod watchdog {
                 let api = docker::client(&s).map_err(gateway)?;
                 let limit = docker::timeout(&s).map_err(gateway)?;
                 let (mut programs, mut errors) = (Vec::new(), Vec::new());
-                for m in docker::members(&api, &s).await.map_err(gateway)? {
+                // What: skip containers stopped on purpose.
+                // Why: no program to restart there.
+                // From: Issue #1683 | PR #2020
+                let members = docker::members(&api, &s).await.map_err(gateway)?;
+                for m in members.into_iter().filter(docker::Member::wanted) {
                     let r = Runner::Docker {
                         api: &api,
                         name: m.name.clone(),
