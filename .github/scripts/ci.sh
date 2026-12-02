@@ -6529,7 +6529,8 @@ _ci_sccache_env() {
 # Why: start and mid-build outage end it the same way.
 # From: Issue #1683 | PR #2020
 _ci_sccache_off() {
-    unset RUSTC_WRAPPER SCCACHE_REDIS SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
+    unset RUSTC_WRAPPER SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
+    _ci_sccache_backend "" "" ""
     _ci_sccache_stop || return 2
     unset SCCACHE_SERVER_UDS
 }
