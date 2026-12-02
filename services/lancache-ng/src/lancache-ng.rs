@@ -16757,16 +16757,11 @@ mod stack {
     // Why: its key shows in the page language.
     // From: Issue #1683 | PR #2020
     pub(crate) fn line_fault(lead: &str, v: &Value) -> Fault {
-        let lead = format!("{lead}{}", v["lead"].as_str().unwrap_or_default());
-        let text = match v["key"].as_str() {
-            Some(key) => {
-                let vals: Vec<(String, String)> =
-                    serde_json::from_value(v["vals"].clone()).unwrap_or_default();
-                crate::shared::fill(crate::ui::tr(key), &vals)
-            }
-            None => v["text"].as_str().unwrap_or_default().to_string(),
+        let Some(own) = v["lead"].as_str() else {
+            return Fault::Plain(format!("{lead}no \"lead\" in {v}"));
         };
-        Fault::Plain(format!("{lead}{text}"))
+        let text = crate::ui::unworded(v, "text").unwrap_or_else(|e| e);
+        Fault::Plain(format!("{lead}{own}{text}"))
     }
 
     // What: SOT keys and values of one change.
@@ -17464,6 +17459,22 @@ mod ui {
         }
     }
 
+    // What: a worded JSON message in the page language.
+    // Why: watchdog lines, alarms, REST errors alike.
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn unworded(v: &Value, plain: &str) -> Result<String, String> {
+        let Some(key) = v["key"].as_str() else {
+            return v[plain]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("no {plain:?} in {v}"));
+        };
+        match serde_json::from_value::<Vec<(String, String)>>(v["vals"].clone()) {
+            Ok(vals) => Ok(crate::shared::fill(tr(key), &vals)),
+            Err(e) => Err(format!("{key}: vals {}: {e}", v["vals"])),
+        }
+    }
+
     // What: report lines as texts in the request language.
     // Why: REST answers a list of texts.
     // From: Issue #1683 | PR #2020
@@ -17835,11 +17846,7 @@ mod ui {
             .into_iter()
             .flatten()
         {
-            if let Some(key) = a["key"].as_str() {
-                let vals: Vec<(String, String)> =
-                    serde_json::from_value(a["vals"].clone()).unwrap_or_default();
-                a["text"] = crate::shared::fill(tr(key), &vals).into();
-            }
+            a["text"] = unworded(a, "text").unwrap_or_else(|e| e).into();
         }
         // What: age of the report in seconds.
         // Why: an old report means a stopped watchdog.
@@ -19365,12 +19372,9 @@ mod ui {
         let code = StatusCode::from_u16(status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
         let v: Option<Value> = serde_json::from_str(&text).ok();
         if !code.is_success() {
-            let v = v.unwrap_or_default();
-            let vals: Vec<(String, String)> =
-                serde_json::from_value(v["vals"].clone()).unwrap_or_default();
-            let why = match v["key"].as_str() {
-                Some(key) => crate::shared::fill(tr(key), &vals),
-                None => v["error"].as_str().unwrap_or(&text).to_string(),
+            let why = match &v {
+                Some(v) => unworded(v, "error").unwrap_or_else(|e| e),
+                None => text,
             };
             return Err(Fail(code, why));
         }
