@@ -10445,14 +10445,9 @@ end
                 .await
                 .map_err(|e| crate::shared::http::failed(&url, &e))?;
             let status = answer.status();
-            let body = answer
-                .text()
-                .await
-                .map_err(|e| crate::shared::http::failed(&url, &e))?;
-            if !status.is_success() {
-                return Err(format!("{url}: {status}: {}", body.trim()));
-            }
-            Ok(serde_json::from_str(&body).unwrap_or(serde_json::Value::Null))
+            let max = crate::shared::http::max_body(s)?;
+            let body = crate::shared::http::read_text(answer, max, &url).await?;
+            crate::shared::http::answer_json(&url, status, &body)
         }
 
         // What: pdns API of one peer by its address.
@@ -12417,16 +12412,23 @@ mod shared {
             body: Body,
         ) -> Result<serde_json::Value, String> {
             let (status, text) = send(s, peer, route, body).await?;
-            let name = peer.keys().2;
+            answer_json(peer.keys().2, status, &text)
+        }
+
+        // What: a REST answer as JSON, or its error.
+        // Why: socket and TCP peers answer one way.
+        // From: Issue #1683 | PR #2020
+        pub fn answer_json(
+            name: &str,
+            status: reqwest::StatusCode,
+            text: &str,
+        ) -> Result<serde_json::Value, String> {
             if !status.is_success() && !status.is_redirection() {
                 // What: a JSON error answer shows its text.
                 // Why: the watchdog sends {"error": ...}.
                 // From: Issue #1683 | PR #2020
-                let v: Option<serde_json::Value> = serde_json::from_str(&text).ok();
-                let why = v
-                    .as_ref()
-                    .and_then(|v| v["error"].as_str())
-                    .unwrap_or(&text);
+                let v: Option<serde_json::Value> = serde_json::from_str(text).ok();
+                let why = v.as_ref().and_then(|v| v["error"].as_str()).unwrap_or(text);
                 return Err(format!("{name} {}: {why}", status.as_u16()));
             }
             // What: an empty answer (204, 303) is null.
@@ -12435,7 +12437,7 @@ mod shared {
             if text.trim().is_empty() {
                 return Ok(serde_json::Value::Null);
             }
-            serde_json::from_str(&text).map_err(|e| format!("{name} answer: {e}"))
+            serde_json::from_str(text).map_err(|e| format!("{name} answer: {e}"))
         }
 
         // What: serve a REST router on a Unix socket.
