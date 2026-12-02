@@ -5116,6 +5116,51 @@ mod dhcp {
         })
     }
 
+    // What: CLI word of the DHCP probe.
+    // Why: ui and setup.sh run it in the dhcp container.
+    // From: Issue #1683 | PR #1985
+    pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
+
+    // What: DHCP probe on demand in the dhcp container.
+    // Why: only it is on the host network; Err: far end.
+    // From: Issue #1683 | PR #1980
+    pub(crate) async fn probe_now(
+        s: &Settings,
+        docker: &crate::shared::docker::Api,
+    ) -> Result<Result<Value, String>, Fault> {
+        use crate::shared::docker;
+        let limit = docker::timeout(s)?;
+        let wait = std::time::Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
+        let service = s.text("DHCP_SERVICE")?;
+        let dhcp = docker::container_name(docker, s, &service).await?;
+        let own = match docker.inspect(&dhcp, limit).await {
+            Ok(v) => v,
+            Err(e) => return Ok(Err(e.to_string())),
+        };
+        let idle = own["State"]["Running"] != true;
+        let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
+        if idle {
+            let start = docker::Action::Start;
+            if let Err(e) = docker.act(&dhcp, start, grace, limit).await {
+                return Ok(Err(e.to_string()));
+            }
+        }
+        let cmd = ["lancache-ng", "ui", DHCP_PROBE_CMD];
+        let ran = docker.exec(&dhcp, &cmd, limit + wait).await;
+        // What: the watchdog brings it back to its wish.
+        // Why: DHCP_MODE off keeps it stopped.
+        // From: Issue #1683 | PR #2020
+        if idle {
+            crate::stack::converge(s, &service).await?;
+        }
+        let (code, out) = match ran {
+            Ok(r) => r,
+            Err(e) => return Ok(Err(e.to_string())),
+        };
+        let last = out.lines().last().unwrap_or_default();
+        Ok(serde_json::from_str(last).map_err(|e| format!("probe exit {code}: {e}: {out}")))
+    }
+
     // What: one DHCP probe; the report as JSON.
     // Why: runs on the host network, apart from the ui.
     // From: Issue #1683 | PR #1985
@@ -16588,17 +16633,6 @@ mod stack {
         Ok(updates.into_keys().collect())
     }
 
-    // What: container name of a compose service.
-    // Why: Docker calls need the real name.
-    // From: Issue #1683 | PR #1980
-    pub(crate) async fn container_of(
-        app: &Stack,
-        s: &Settings,
-        service: &str,
-    ) -> Result<String, Fault> {
-        docker::container_name(&app.docker, s, service).await
-    }
-
     // What: drop proxy render files no longer written.
     // Why: an old https.conf keeps the SSL server alive.
     // From: Issue #1683 | PR #2019
@@ -16931,8 +16965,8 @@ mod ui {
     use crate::shared::{access, docker, fs, http, human, render, secret};
     use crate::stack::Stack;
     use crate::stack::{
-        Fields, apply_all, apply_now, check_change, commit, commit_with, container_of,
-        issue_and_reload, list_change, render_now, render_plan, set_wanted, single_field,
+        Fields, apply_all, apply_now, check_change, commit, commit_with, issue_and_reload,
+        list_change, render_now, render_plan, set_wanted, single_field,
     };
     use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
     use axum::extract::{Form, Request, State};
@@ -16950,11 +16984,6 @@ mod ui {
     use std::sync::{Arc, RwLock};
     use std::time::Duration;
     use tera::{Context, Tera};
-
-    // What: CLI word of the DHCP probe.
-    // Why: ui and setup.sh run it in the dhcp container.
-    // From: Issue #1683 | PR #1985
-    pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
 
     // What: read the files of one mounted folder.
     // Why: page edits need no image build.
@@ -18395,39 +18424,9 @@ mod ui {
         headers: HeaderMap,
     ) -> Page {
         csrf.check_header(&headers)?;
-        let s = app.settings();
-        let limit = crate::shared::docker::timeout(&s)?;
-        let wait = Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
-        let service = s.text("DHCP_SERVICE")?;
-        let dhcp = container_of(&app, &s, &service).await?;
-        let bad = |e: docker::Error| Fail(StatusCode::BAD_GATEWAY, e.to_string());
-        let own = app.docker.inspect(&dhcp, limit).await.map_err(bad)?;
-        // What: the dhcp container runs the probe.
-        // Why: only it is on the host network.
-        // From: Issue #1683 | PR #1985
-        let idle = own["State"]["Running"] != true;
-        let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
-        if idle {
-            let start = docker::Action::Start;
-            app.docker
-                .act(&dhcp, start, grace, limit)
-                .await
-                .map_err(bad)?;
-        }
-        let cmd = ["lancache-ng", "ui", DHCP_PROBE_CMD];
-        let ran = app.docker.exec(&dhcp, &cmd, limit + wait).await;
-        // What: the watchdog brings it back to its wish.
-        // Why: DHCP_MODE off keeps it stopped.
-        // From: Issue #1683 | PR #2020
-        if idle {
-            crate::stack::converge(&s, &service).await?;
-        }
-        let (code, out) = ran.map_err(bad)?;
-        let last = out.lines().last().unwrap_or_default();
-        let report: Value = serde_json::from_str(last).map_err(|e| {
-            let text = format!("probe exit {code}: {e}: {out}");
-            Fail(StatusCode::BAD_GATEWAY, text)
-        })?;
+        let report = crate::dhcp::probe_now(&app.settings(), &app.docker)
+            .await?
+            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
         Ok(axum::Json(report).into_response())
     }
 
@@ -18571,7 +18570,7 @@ mod ui {
         };
         let mut errs = Vec::new();
         for tab in tabs {
-            let got = match container_of(app, s, &tab).await {
+            let got = match docker::container_name(&app.docker, s, &tab).await {
                 Ok(name) => app
                     .docker
                     .stats(&name, limit)
@@ -19973,8 +19972,8 @@ mod ui {
             crate::shared::cli::row(Cmd::Set(Set::Healthcheck), "healthcheck"),
         ),
         (
-            DHCP_PROBE_CMD,
-            crate::shared::cli::row(Cmd::Set(Set::DhcpProbe), DHCP_PROBE_CMD),
+            crate::dhcp::DHCP_PROBE_CMD,
+            crate::shared::cli::row(Cmd::Set(Set::DhcpProbe), crate::dhcp::DHCP_PROBE_CMD),
         ),
     ];
 
