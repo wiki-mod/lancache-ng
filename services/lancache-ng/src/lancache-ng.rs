@@ -3330,11 +3330,20 @@ mod config {
             let kind = match kind {
                 Kind::TEXT => Kind::Text,
                 Kind::BOOL => Kind::Bool,
-                Kind::UINT | Kind::UINT_CLAMP => Kind::Uint {
-                    min: bound(min, 0)?,
-                    max: bound(max, u64::MAX)?,
-                    clamp: kind == Kind::UINT_CLAMP,
-                },
+                Kind::UINT | Kind::UINT_CLAMP => {
+                    let (min, max) = (bound(min, 0)?, bound(max, u64::MAX)?);
+                    // What: min above max: bad schema row.
+                    // Why: clamp panics; no value passes.
+                    // From: Issue #1683 | PR #2020
+                    if min > max {
+                        return Err(format!("{key}: bound min {min} is above max {max}"));
+                    }
+                    Kind::Uint {
+                        min,
+                        max,
+                        clamp: kind == Kind::UINT_CLAMP,
+                    }
+                }
                 Kind::LIST => Kind::List,
                 Kind::PATH => Kind::Path,
                 Kind::SECRET => Kind::Secret,
