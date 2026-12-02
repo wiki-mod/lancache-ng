@@ -6967,14 +6967,18 @@ verify_stack_functional_health() {
     proxy_svc=$(prod_env_default PROXY_SERVICE) || exit $?
     dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
     wanted_stack_services probe "$_UPDATE_ENV_FILE" "$proxy_svc" "$dns_svc"
-    # What: a service the stack lacks is not probed
-    # Why: a secondary stack runs dns without a proxy
-    # From: Issue #1683 | PR #2017
-    stack_services_into stack_svcs "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" \
-        || die "Failed to list the services in $_UPDATE_STACK_DIR (exit $?)."
+    # What: probes only given services, else the stack's
+    # Why: ui step: not the old proxy; secondary: no proxy
+    # From: Issue #1683 | PR #2020
+    if (( $# > 0 )); then
+        stack_svcs=("$@")
+    else
+        stack_services_into stack_svcs "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" \
+            || die "Failed to list the services in $_UPDATE_STACK_DIR (exit $?)."
+    fi
 
     if ! list_has "$proxy_svc" "${stack_svcs[@]}"; then
-        print_skip "Proxy probe: this stack has no $proxy_svc"
+        print_skip "Proxy probe: $proxy_svc is not part of this check"
     elif ! list_has "$proxy_svc" "${probe[@]}"; then
         print_skip "Proxy probe: $proxy_svc is in SERVICES_STOPPED"
     else
@@ -6994,7 +6998,7 @@ verify_stack_functional_health() {
     # From: Issue #1149 | PR #1150
     test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
     if ! list_has "$dns_svc" "${stack_svcs[@]}"; then
-        print_skip "DNS probe: this stack has no $dns_svc"
+        print_skip "DNS probe: $dns_svc is not part of this check"
     elif ! list_has "$dns_svc" "${probe[@]}"; then
         print_skip "DNS probe: $dns_svc is in SERVICES_STOPPED"
     else
@@ -7138,7 +7142,7 @@ _stack_health_round() {
             pre_existing_unhealthy_services+=("$svc")
         fi
     done
-    if [[ "$all_healthy" = "1" ]] && verify_stack_functional_health; then
+    if [[ "$all_healthy" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
         if (( ${#pre_existing_unhealthy_services[@]} > 0 )); then
             print_warn "Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ${pre_existing_unhealthy_services[*]}"
         fi
