@@ -4290,6 +4290,9 @@ mod dhcp {
         Dns,
     }
 
+    // What: methods of the server probe Probe.
+    // Why: NTP and DNS servers answer their own way.
+    // From: Issue #1683 | PR #2020
     impl Probe {
         // What: does the server at ip answer at all.
         // Why: a kept address must still serve clients.
@@ -12212,6 +12215,9 @@ mod shared {
             Cachehamster,
         }
 
+        // What: methods of the socket peer Peer.
+        // Why: each peer has its own SOT socket keys.
+        // From: Issue #1683 | PR #2020
         impl Peer {
             // What: socket key, timeout key and name.
             // Why: the SOT holds where each one listens.
@@ -16627,6 +16633,9 @@ mod stack {
         pub(crate) change: tokio::sync::Mutex<()>,
     }
 
+    // What: methods of the shared ui state Stack.
+    // Why: settings swap and apply under one lock.
+    // From: Issue #1683 | PR #2020
     impl Stack {
         // What: copy of the current settings.
         // Why: a handler never sees half an update.
@@ -17297,6 +17306,9 @@ mod ui {
     // From: Issue #1683 | PR #1980
     pub(crate) struct Fail(StatusCode, String);
 
+    // What: axum response of a Fail.
+    // Why: handlers return Fail as an HTTP error.
+    // From: Issue #1683 | PR #2020
     impl IntoResponse for Fail {
         // What: status code plus text as the response.
         // Why: axum sends a handler error through it.
@@ -17306,6 +17318,9 @@ mod ui {
         }
     }
 
+    // What: a Fault turns into a Fail.
+    // Why: domain errors pass to handlers with ?.
+    // From: Issue #1683 | PR #2020
     impl From<Fault> for Fail {
         // What: a failure becomes status 500 with text.
         // Why: handlers pass domain errors on with ?.
@@ -17315,6 +17330,9 @@ mod ui {
         }
     }
 
+    // What: an error text turns into a Fail.
+    // Why: internal errors pass to handlers with ?.
+    // From: Issue #1683 | PR #2020
     impl From<String> for Fail {
         // What: an error text becomes status 500.
         // Why: handlers pass internal errors on with ?.
@@ -17361,6 +17379,9 @@ mod ui {
     // From: Issue #1683 | PR #1980
     pub(crate) type Shared = State<Arc<App>>;
 
+    // What: methods of the ui App.
+    // Why: pages and handlers share one render path.
+    // From: Issue #1683 | PR #2020
     impl App {
         // What: render a page with the shared context.
         // Why: menu, csrf and values on every page.
@@ -17431,6 +17452,9 @@ mod ui {
     #[derive(Clone)]
     pub(crate) struct Csrf(String, bool, String);
 
+    // What: methods of the form token Csrf.
+    // Why: token make and check sit with the type.
+    // From: Issue #1683 | PR #2020
     impl Csrf {
         // What: token: SHA-256 of key and session.
         // Why: each session has its own form token.
@@ -21144,6 +21168,9 @@ mod watchdog {
         heal: Value,
     }
 
+    // What: methods of the watchdog Findings.
+    // Why: checks add alarms here and keep running.
+    // From: Issue #1683 | PR #2020
     impl Findings {
         // What: records one alarm with level and source.
         // Why: a check reports here and keeps running.
@@ -21200,6 +21227,9 @@ mod watchdog {
         peers: Vec<crate::dns::PeerReport>,
     }
 
+    // What: methods of the watchdog Memory.
+    // Why: restart window and reports read one store.
+    // From: Issue #1683 | PR #2020
     impl Memory {
         // What: drop restarts older than the window.
         // Why: limit check and report count one way.
@@ -21436,7 +21466,7 @@ mod watchdog {
     // From: Issue #1683 | PR #2020
     pub(crate) const TIDY_STEPS: [&str; 4] = [PURGE, PRUNE, PACK, WIPE];
 
-    // What: CLI names of the three tidy steps.
+    // What: CLI names of the four tidy steps.
     // Why: list, dispatch and answers read these.
     // From: Issue #1683 | PR #2020
     const PURGE: &str = "purge-cache";
@@ -22151,6 +22181,9 @@ mod watchdog {
         },
     }
 
+    // What: methods of the command place Runner.
+    // Why: Docker exec and local run share one call.
+    // From: Issue #1683 | PR #2020
     impl Runner<'_> {
         // What: exit code and output of one command.
         // Why: status reads the code; list reads the text.
