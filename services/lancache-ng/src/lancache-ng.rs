@@ -9355,7 +9355,7 @@ mod dns {
         }
 
         // What: one dnsdist port and its recursor.
-        // Why: HTTP and HTTPS mode keep their own caches.
+        // Why: each DNS port is routed to its pool.
         // From: Issue #1683 | PR #2017
         pub struct Listener {
             pub port: u64,
@@ -9364,7 +9364,7 @@ mod dns {
         }
 
         // What: dnsdist Lua config from plain values.
-        // Why: no Settings needed; the tests call it.
+        // Why: render reads settings; this writes Lua only.
         // From: Issue #1683 | PR #2017
         pub fn body(
             listen: &[String],
