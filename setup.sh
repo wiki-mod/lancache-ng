@@ -14,9 +14,11 @@ if [ -z "${BASH_VERSION:-}" ]; then
 fi
 # What: stops on errors, unset names and failed pipes
 # Why: a half-run setup must never look like success
+# From: Issue #1683 | PR #2017
 set -euo pipefail
 # What: a fixed C locale for every tool this script calls
 # Why: parsed tool output must not change with the host
+# From: Issue #1683 | PR #2017
 export LANG=C LC_ALL=C
 # What: a fixed umask for every file and folder made here
 # Why: containers must read them; nobody else may write
@@ -185,6 +187,7 @@ utc_stamp() {
 
 # What: REPLY holds the last answer of ask()
 # Why: set -u needs the name before the first question
+# From: Issue #1683 | PR #2017
 REPLY=""
 # What: list-prompts makes ask()/confirm() record prompts
 # Why: one shared recorder keeps the prompt walk in sync
@@ -2003,11 +2006,6 @@ get_env_var() {
     _compose_parse_env_value "$raw"
 }
 
-# What: .env helpers for install, update and migration
-# Why: setup.sh owns these for curl | bash users
-# From: Issue #1683 | PR #1858
-
-
 # What: true for empty, CHANGE_ME_*, <...> and alike
 # Why: placeholders are replaced; real secrets are kept
 # From: Issue #1683 | PR #1858
@@ -2377,6 +2375,7 @@ readonly LEGACY_PDNS_SUBDIR=pdns-standard
 
 # What: the legacy path of state child $1, or the root
 # Why: one place joins root and child; pdns differs
+# From: Issue #1683 | PR #2017
 legacy_state_path() {
     local child="${1:-}"
 
@@ -4335,6 +4334,7 @@ host_unit_command() {
 
 # What: what the pause found and did, for the resume
 # Why: the resume restores exactly the state before it
+# From: Issue #1683 | PR #2017
 CONVERGENCE_TIMER_WAS_ACTIVE=0
 CONVERGENCE_TIMER_WAS_ENABLED=0
 CONVERGENCE_SERVICE_WAS_ACTIVE=0
@@ -5817,6 +5817,7 @@ backup_manifest() {
     fi
     # What: success even when the last test is false
     # Why: a false && test would become its return value
+    # From: Issue #1683 | PR #2017
     true
 }
 
@@ -6186,6 +6187,7 @@ cmd_backup() (
     umask 077
     # What: restarts a stopped stack, drops partial output
     # Why: any exit must leave the stack as it was found
+    # From: Issue #1683 | PR #2017
     backup_cleanup() {
         local status=$?
         if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
@@ -6241,6 +6243,7 @@ cmd_backup() (
 
     # What: copies every listed path that exists here
     # Why: the manifest also lists paths an install may lack
+    # From: Issue #1683 | PR #2017
     while IFS= read -r path; do
         [[ -e "$path" ]] || continue
         rel="${path#/}"
@@ -6300,6 +6303,7 @@ cmd_restore() (
     tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
     # What: restarts or keeps the stack, drops the workspace
     # Why: a failed restore must not start a partial stack
+    # From: Issue #1683 | PR #2017
     restore_cleanup() {
         local status=$? resume
         if [[ "$stack_stopped" = "1" ]]; then
@@ -9012,6 +9016,7 @@ reset_kea_to_last_known_good_config() {
 
     # What: without an id the newest snapshot is taken
     # Why: the warning names it before anything is restored
+    # From: Issue #1683 | PR #2017
     if [[ -z "$snapshot_id" ]]; then
         snapshot_id="${snapshot_ids[${#snapshot_ids[@]}-1]}"
         warn_newest_snapshot "$snapshot_id"
@@ -9192,6 +9197,7 @@ reset_dns_to_last_known_good_config() {
 
     # What: without an id the newest snapshot is taken
     # Why: the warning names it before anything is restored
+    # From: Issue #1683 | PR #2017
     if [[ -z "$snapshot_id" ]]; then
         snapshot_id="${entries[0]%% *}"
         warn_newest_snapshot "$snapshot_id"
@@ -10447,6 +10453,7 @@ if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
 
     # What: installs what the stack needs on this host
     # Why: every later step uses Docker, jq or the tools
+    # From: Issue #1683 | PR #2017
     ensure_stack_requirements_installed
 
     # What: no checkout here: the channel step clones it
@@ -11318,6 +11325,7 @@ run_kea_dhcp_activation_preflight "$ENV_FILE"
 
 # What: enables the units for boot, then starts the stack
 # Why: "Start now? n" still leaves the boot start set
+# From: Issue #1683 | PR #2017
 print_step "Starting stack"
 if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
     enable_stack_units

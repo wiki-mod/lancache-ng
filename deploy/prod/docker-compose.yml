@@ -374,6 +374,7 @@ services:
     network_mode: host
     # What: bind DHCP ports and change network settings.
     # Why: Kea and dnsmasq run on the host network.
+    # From: Issue #1683 | PR #1912
     cap_add:
       - NET_BIND_SERVICE
       - NET_ADMIN
@@ -464,6 +465,7 @@ services:
 
 # What: named volumes; proxy-cache binds the cache dir.
 # Why: the cache lives on the operator's chosen disk.
+# From: Issue #1683 | PR #1912
 volumes:
   shared-secrets:
   proxy-cache:

@@ -985,15 +985,6 @@ PR #2019):
   secondary's zones at once (b0828d40) and the dns helper lancache-dns makes the
   secondary's recursors follow; open until verified from a built
   dns image on the release candidate;
-- 10.5 monitoring: the secondary does not publish its PowerDNS API port, so the
-  Admin UI health check of a secondary on another host cannot reach it (PR #2017
-  publishes the port);
-- 10.5 same-host guard: `setup.sh secondary` takes the compose project name
-  from `--name` and does not check it; with `--name lancache-ng` it replaces the
-  primary's `dns` container and uses its volumes;
-- 10.5 update and update from 0.3.x: the README names no way to update a
-  secondary (`setup.sh secondary --rotate` re-registers it), and a secondary
-  of v0.3.x that is bound over NATS has no migration path;
 - 10.5 own endings: a secondary renders its recursor config without the
   primary's anchors and keeps the NTA, and it does not hold the top zones.
 

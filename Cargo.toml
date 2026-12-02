@@ -39,6 +39,7 @@ qrcode = { version = "*", default-features = false, features = ["svg"] }
 rand = "*"
 # What: reqwest without default features, on rustls.
 # Why: AG-REL-003 forbids openssl-sys; json decodes bodies.
+# From: Issue #1683 | PR #1905
 reqwest = { version = "*", default-features = false, features = ["json", "rustls", "form", "query"] }
 # What: rustix with fs and process, no default features.
 # Why: safe statvfs and SIGTERM; std has neither on stable.
@@ -59,6 +60,7 @@ subtle = "*"
 tera = "*"
 # What: tokio with all features.
 # Why: one feature set; net, process, sync, time are used.
+# From: Issue #1683 | PR #1905
 tokio = { version = "*", features = ["full"] }
 tokio-tungstenite = { version = "*", features = ["rustls-tls-webpki-roots"] }
 zip = { version = "*", default-features = false, features = ["deflate"] }
