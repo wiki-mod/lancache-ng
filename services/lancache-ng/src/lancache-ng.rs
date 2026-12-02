@@ -15174,16 +15174,14 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                                 (Some(k), Ok(w)) => kea_conf::holds(k, w),
                                 _ => false,
                             };
-                            let body = if keep {
-                                crate::shared::fs::read_text(Path::new(
+                            if keep {
+                                let text = crate::shared::fs::read_text(Path::new(
                                     path.as_deref().unwrap_or_default(),
-                                ))
+                                ));
+                                o.add_file("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", text);
                             } else {
-                                want.and_then(|v| {
-                                    serde_json::to_string_pretty(&v).map_err(|e| e.to_string())
-                                })
-                            };
-                            o.add_file("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", body);
+                                o.put_json("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", want);
+                            }
                         }
                         Err(e) => o.errs.push(e),
                     }
