@@ -2736,6 +2736,17 @@ mod cachehamster {
             Op::Add => submit(&c, &parse_add(&args[1..])?),
             Op::Start | Op::Cancel | Op::Remove => {
                 let id = args.get(1).ok_or("job id missing")?.clone();
+                // What: id names a job; running ones stay.
+                // Why: else the daemon drops it silently.
+                // From: Issue #871 | PR #2020
+                let jobs = read_json::<Vec<Job>>(&c.path(JOBS_FILE))?.unwrap_or_default();
+                match jobs.iter().find(|j| j.id == id) {
+                    None => return Err(format!("no job with id {id}")),
+                    Some(j) if op == Op::Remove && j.state == State::Running => {
+                        return Err(format!("job {id} is running; cancel it first"));
+                    }
+                    Some(_) => {}
+                }
                 let order = match op {
                     Op::Start => Order::Start { id },
                     Op::Cancel => Order::Cancel { id },
