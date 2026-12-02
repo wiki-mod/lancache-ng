@@ -6625,7 +6625,9 @@ Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
 Turns the Admin UI sign-in off when you are locked out. It asks first; only
 "y" (or --yes) changes anything. It removes the saved password hash and
 restarts the ui container. Afterwards open the Admin UI and
-set a new user name and password under General, Sign-in. If [install-dir] is
+set a new user name and password under General, Sign-in. If .env.local sets
+the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+that file wins; remove the line there first. If [install-dir] is
 omitted, ${DEFAULT_INSTALL_DIR} is used.
 EOF
             ;;
@@ -9305,7 +9307,7 @@ apply_env_change_gated() {
 # Why: a locked-out user needs a way back in
 # From: Issue #1683 | PR #1985
 cmd_reset_sign_in() {
-    local install_dir="$DEFAULT_INSTALL_DIR" assume_yes=0 env_file ui_svc
+    local install_dir="$DEFAULT_INSTALL_DIR" assume_yes=0 env_file ui_svc key
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --yes|-y) assume_yes=1 ;;
@@ -9315,6 +9317,14 @@ cmd_reset_sign_in() {
     done
     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
     require_root "reset-sign-in [install-dir]"
+    env_file=$(require_stack_env_file "$install_dir") || exit $?
+    # What: stops when .env.local sets a sign-in key
+    # Why: its value wins, and setup.sh never writes it
+    # From: Issue #1683 | PR #2020
+    for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+        ! env_raw_assignments "$key" "$env_file.local" exists only \
+            || die "$env_file.local sets $key, which wins over $env_file. Remove that line, then run reset-sign-in again; nothing was changed."
+    done
     # What: nothing changes without an explicit yes
     # Why: a curious run must not open the Admin UI
     # From: Issue #1683 | PR #1985
@@ -9322,7 +9332,6 @@ cmd_reset_sign_in() {
         print_warn "This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI."
         confirm "Turn the Admin UI sign-in off now?" "N" || die "Cancelled; nothing was changed."
     fi
-    env_file=$(require_stack_env_file "$install_dir") || exit $?
     # What: no converge run while the ui is recreated
     # Why: both recreate the ui and collide on its name
     # From: Issue #1683 | PR #2017
