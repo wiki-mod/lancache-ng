@@ -12900,7 +12900,7 @@ mod shared {
                 // Why: a read; secrets show as <secret>.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::Render), rest) if rest.len() <= 1 => {
-                    let v = crate::ui::render_preview(&s, rest.first().copied()).await?;
+                    let v = crate::stack::render_preview(&s, rest.first().copied()).await?;
                     println!("{v}");
                     return match v["errors"].as_array().map(Vec::len) {
                         Some(0) => Ok(()),
@@ -16678,6 +16678,36 @@ mod stack {
         proxy_reload(s, "proxy-prune").map(Some)
     }
 
+    // What: rendered bodies of an owner or one path.
+    // Why: shows a config before it is written.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn render_preview(s: &Settings, pick: Option<&str>) -> Result<Value, String> {
+        let files = match render_now(s).await? {
+            Ok(done) => done.files,
+            Err(errors) => return Ok(json!({"errors": errors})),
+        };
+        let hide = crate::shared::secret::all_values(s)?;
+        let mut list = Vec::new();
+        for (f, state) in render::file_states(&files)? {
+            let path = f.path.display().to_string();
+            if pick.is_some_and(|p| p != f.owner && p != path) {
+                continue;
+            }
+            // What: every secret value becomes <secret>.
+            // Why: rendered files embed keys and tokens.
+            // From: Issue #1683 | PR #2020
+            let mut body = f.body.clone();
+            for v in &hide {
+                body = body.replace(v.as_str(), "<secret>");
+            }
+            list.push(json!({"path": path, "owner": f.owner, "state": state, "body": body}));
+        }
+        match pick {
+            Some(p) if list.is_empty() => Err(format!("{p}: no rendered owner or file")),
+            _ => Ok(json!({"files": list, "errors": []})),
+        }
+    }
+
     // What: what an apply would write and whom it wakes.
     // Why: page, REST and CLI show one dry run.
     // From: Issue #1683 | PR #2020
@@ -16972,7 +17002,7 @@ mod ui {
     use crate::stack::Stack;
     use crate::stack::{
         Fields, apply_all, apply_now, check_change, commit, commit_with, issue_and_reload,
-        list_change, render_now, render_plan, set_wanted, single_field,
+        list_change, render_plan, render_preview, set_wanted, single_field,
     };
     use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
     use axum::extract::{Form, Request, State};
@@ -19111,36 +19141,6 @@ mod ui {
         let v = hamster(&app.settings(), &op, fields).await?;
         lower_cache_sum(&app, &v);
         Ok(axum::Json(v).into_response())
-    }
-
-    // What: rendered bodies of an owner or one path.
-    // Why: shows a config before it is written.
-    // From: Issue #1683 | PR #2020
-    pub(crate) async fn render_preview(s: &Settings, pick: Option<&str>) -> Result<Value, String> {
-        let files = match render_now(s).await? {
-            Ok(done) => done.files,
-            Err(errors) => return Ok(json!({"errors": errors})),
-        };
-        let hide = crate::shared::secret::all_values(s)?;
-        let mut list = Vec::new();
-        for (f, state) in render::file_states(&files)? {
-            let path = f.path.display().to_string();
-            if pick.is_some_and(|p| p != f.owner && p != path) {
-                continue;
-            }
-            // What: every secret value becomes <secret>.
-            // Why: rendered files embed keys and tokens.
-            // From: Issue #1683 | PR #2020
-            let mut body = f.body.clone();
-            for v in &hide {
-                body = body.replace(v.as_str(), "<secret>");
-            }
-            list.push(json!({"path": path, "owner": f.owner, "state": state, "body": body}));
-        }
-        match pick {
-            Some(p) if list.is_empty() => Err(format!("{p}: no rendered owner or file")),
-            _ => Ok(json!({"files": list, "errors": []})),
-        }
     }
 
     // What: GET UI_ROUTE_PROXY_CERTS: CA and leaves.
