@@ -1381,8 +1381,8 @@ mod cachehamster {
             }
             self.0.push(v as u8);
         }
-        // What: appends the tag: field number and wire type.
-        // Why: every field starts with it (field << 3 | type).
+        // What: appends the tag: field number, wire type.
+        // Why: each field starts with field << 3 | type.
         // From: Issue #871 | PR #2020
         fn tag(&mut self, field: u32, wire: u64) {
             self.varint((u64::from(field) << 3) | wire);
