@@ -22823,16 +22823,13 @@ mod watchdog {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 // What: only an *_EXEC row list of the SOT.
-                // Why: a caller names rows, not commands.
+                // Why: schema rows only, never env.
                 // From: Issue #1683 | PR #2020
                 let s = settings()?;
-                let rows = match key.ends_with("_EXEC") {
-                    true => s.list(&key).ok(),
-                    false => None,
-                };
-                let Some(rows) = rows else {
+                if !key.ends_with("_EXEC") || s.spec(&key).is_none() {
                     return Err((StatusCode::NOT_FOUND, Fault::from("no such exec rows")));
-                };
+                }
+                let rows = s.list(&key).map_err(gateway)?;
                 let api = docker::client(&s).map_err(gateway)?;
                 let limit = docker::timeout(&s).map_err(gateway)?;
                 let body = match docker::container_name(&api, &s, &owner).await {
