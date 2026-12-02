@@ -6522,7 +6522,14 @@ _ci_sccache_env() {
         [ "${prc}" -eq 0 ] && return 0
     done
     ci_error "[CI-WARN-CACHE-0004]" "prefix=\"${prefix}\" rc=${prc} reason=\"sccache unavailable; direct rustc\"" "${probe}"
-    unset RUSTC_WRAPPER
+    _ci_sccache_off
+}
+
+# What: sccache off: no wrapper, cache env or server.
+# Why: start and mid-build outage end it the same way.
+# From: Issue #1683 | PR #2020
+_ci_sccache_off() {
+    unset RUSTC_WRAPPER SCCACHE_REDIS SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
     _ci_sccache_stop || return 2
     unset SCCACHE_SERVER_UDS
 }
@@ -7669,8 +7676,48 @@ _ci_sccache_report() {
     ci_error "[CI-WARN-CACHE-0017]" "mode=${_CI_SCCACHE_MODE} errors=\"${errs# }\" log=\"${log}\" reason=\"sccache cache level fault; build compiled\"" "${cause}"
 }
 
-# What: cargo build; an sccache outage degrades (§72.2).
-# Why: a real build error fails at once, never degrades.
+# What: turn one rust-build layer off for the next try.
+# Why: §72.2: an outage drops it; one owner per layer.
+# From: Issue #1683 | PR #2020
+_ci_rb_layer_off() {
+    local layer="$1" masq="${_CI_RB_ACC}/masq" d keep=""
+    local -a dirs=()
+    case "${layer}" in
+        ccache)
+            # What: drivers lose the ccache prefix again.
+            # Why: plain names reach distcc via masq.
+            # From: Issue #1683 | PR #2020
+            unset CCACHE_REMOTE_STORAGE CCACHE_DIR CCACHE_PREFIX \
+                CCACHE_COMPILERCHECK CCACHE_EXTRAFILES CCACHE_BASEDIR
+            _CI_RB_CCACHE=0
+            _ci_rb_export_drivers ;;
+        distcc)
+            # What: pump stops, masq leaves PATH, env goes.
+            # Why: plain names then find the compiler.
+            # From: Issue #1683 | PR #2020
+            if [ -n "${INCLUDE_SERVER_PID:-}" ]; then
+                _ci_rust_stop_pump || return 2
+            fi
+            _CI_RB_DISTCC=0
+            IFS=: read -ra dirs <<< "${PATH}"
+            for d in "${dirs[@]}"; do
+                [ "${d}" = "${masq}" ] || keep="${keep:+${keep}:}${d}"
+            done
+            export PATH="${keep}"
+            unset DISTCC_HOSTS DISTCC_HOSTS_NO_PUMP DISTCC_POTENTIAL_HOSTS \
+                DISTCC_FALLBACK INCLUDE_SERVER_PORT INCLUDE_SERVER_PID
+            _ci_rb_export_drivers ;;
+        sccache)
+            _ci_sccache_off || return 2 ;;
+        *)
+            ci_log "[CI-ERROR-RUSTBUILD-0069]" "layer=\"${layer}\" reason=\"unknown accelerator layer\""
+            return 2 ;;
+    esac
+    ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${layer} reason=\"accelerator outage; retry without it\""
+}
+
+# What: cargo build; an accelerator outage degrades.
+# Why: §72.2: a real build error fails, never degrades.
 # From: Issue #1683 | PR #2019
 _ci_rust_cargo_build() {
     local crates="$1" musl_target="$2" cargo_jobs="$3" crate
@@ -7715,20 +7762,7 @@ _ci_rust_cargo_build() {
             ci_log "[CI-ERROR-RUSTBUILD-0014]" "rc=${cargo_status} reason=\"accelerator outage output but no accelerator left\""
             return "${cargo_status}"
         fi
-        case "${layers[0]}" in
-            ccache|distcc)
-                # What: ccache/distcc outage; kept failing.
-                # Why: §72.2 degrade is a follow-up here.
-                # From: Issue #1683 | PR #1912
-                ci_log "[CI-ERROR-RUSTBUILD-0011]" "rc=${cargo_status} layer=${layers[0]} reason=\"configured accelerator outage; no fallback (AG-CI-007)\""
-                return 2 ;;
-            sccache)
-                # What: sccache outage; drop it and retry.
-                # Why: §72.2: absence degrades; required.
-                # From: Issue #1683 | PR #2019
-                unset RUSTC_WRAPPER SCCACHE_REDIS SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
-                ci_log "[CI-WARN-RUSTBUILD-0013]" "reason=\"accelerator outage; retry without sccache\"" ;;
-        esac
+        _ci_rb_layer_off "${layers[0]}" || return 2
         layers=("${layers[@]:1}")
     done
 }

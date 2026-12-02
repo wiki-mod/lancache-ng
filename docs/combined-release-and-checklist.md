@@ -904,6 +904,13 @@ before (or has no baseline) and is unhealthy now.
   bounds for one `uint` and one `uint~` row and run `lancache-ng cachehamster
   status` (exit 1, "bound min ... is above max ..."); run `lancache-ng
   cachehamster start <unknown id>` (exit 1, "no job with id ...").
+- A ccache or distcc outage in the middle of a Rust build that ends the build
+  instead of dropping that layer and building on (`_ci_rb_layer_off`,
+  `_ci_rust_cargo_build`) has no CI check: a ci.bats test is new test code
+  and needs maintainer ACK (AG-CODE-010). Manual check: stop the distcc hosts
+  during a `rust-build`; the log shows `CI-WARN-RUSTBUILD-0013` for `ccache`
+  and `distcc`, then `CI-INFO-RUSTBUILD-0009`, and the image is built. A real
+  compile error still ends the build at once with `CI-ERROR-RUSTBUILD-0010`.
 - Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
   writers under `with_env_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
