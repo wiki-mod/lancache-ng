@@ -2670,16 +2670,14 @@ mod cachehamster {
     }
 
     // What: the command word of the arguments.
-    // Why: none runs the daemon; a wrong one lists all.
+    // Why: no word or a wrong one lists all; no daemon.
     // From: Issue #871 | PR #2020
     fn op_of(args: &[String]) -> Result<Op, String> {
         use crate::shared::cli;
-        match args.first().map(String::as_str) {
-            None => Ok(Op::Daemon),
-            Some(word) => cli::pick(&COMMANDS, word)
-                .map(|row| row.op.op)
-                .ok_or_else(|| cli::help(&COMMANDS)),
-        }
+        let word = args.first().ok_or_else(|| cli::help(&COMMANDS))?;
+        cli::pick(&COMMANDS, word)
+            .map(|row| row.op.op)
+            .ok_or_else(|| cli::help(&COMMANDS))
     }
 
     // What: one command but the daemon, as JSON.
@@ -6491,16 +6489,14 @@ mod dns {
     }
 
     // What: dns role entry: the loop or one command.
-    // Why: image rows call it bare; the CLI checks a round.
+    // Why: image rows pass daemon; the CLI checks a round.
     // From: Issue #1683 | PR #2020
     pub async fn run(args: &[String]) -> Result<(), String> {
         use crate::shared::cli;
-        let op = match args.first().map(String::as_str) {
-            None => Op::Daemon,
-            Some(word) => cli::pick(&COMMANDS, word)
-                .map(|row| row.op)
-                .ok_or_else(|| cli::help(&COMMANDS))?,
-        };
+        let word = args.first().ok_or_else(|| cli::help(&COMMANDS))?;
+        let op = cli::pick(&COMMANDS, word)
+            .map(|row| row.op)
+            .ok_or_else(|| cli::help(&COMMANDS))?;
         match op {
             Op::Daemon => follow().await,
             // What: one follow round, then exit with it.
@@ -20054,6 +20050,7 @@ mod ui {
     // From: Issue #1683 | PR #2020
     #[derive(Clone, Copy, PartialEq)]
     enum Cmd {
+        Daemon,
         HashPassword,
         EncodePasswordHash,
         Set(Set),
@@ -20075,10 +20072,11 @@ mod ui {
         DhcpProbe,
     }
 
-    // What: every command of ui role; none = the server.
+    // What: every command of ui role; daemon = server.
     // Why: help, errors and the choice read this table.
     // From: Issue #1683 | PR #2020
-    const COMMANDS: [(&str, crate::shared::cli::Entry<Cmd>); 11] = [
+    const COMMANDS: [(&str, crate::shared::cli::Entry<Cmd>); 12] = [
+        ("daemon", crate::shared::cli::row(Cmd::Daemon, "daemon")),
         (
             "hash-password",
             crate::shared::cli::row(Cmd::HashPassword, "hash-password"),
@@ -20527,21 +20525,15 @@ mod ui {
     pub async fn run(args: &[String]) -> Result<(), String> {
         use crate::shared::cli;
         let args: Vec<String> = args.to_vec();
-        // What: an unknown word fails with the list.
-        // Why: it must not start a second web server.
+        // What: no word or an unknown one fails with list.
+        // Why: only daemon starts the web server.
         // From: Issue #1683 | PR #2020
-        let cmd = match args.first().map(String::as_str) {
-            None => None,
-            Some(word) => Some(
-                cli::op_of(&COMMANDS, Some(&word.to_string()))
-                    .ok_or_else(|| format!("{} (none: web server)", cli::help(&COMMANDS)))?,
-            ),
-        };
+        let cmd = cli::op_of(&COMMANDS, args.first()).ok_or_else(|| cli::help(&COMMANDS))?;
         let set = match cmd {
-            Some(Cmd::HashPassword) => return hash_password(),
-            Some(Cmd::EncodePasswordHash) => return encode_password_hash(),
-            Some(Cmd::Set(set)) => Some(set),
-            None => None,
+            Cmd::HashPassword => return hash_password(),
+            Cmd::EncodePasswordHash => return encode_password_hash(),
+            Cmd::Set(set) => Some(set),
+            Cmd::Daemon => None,
         };
         let saved = config::saved_file();
         let s = Settings::from_process()?;
@@ -22701,6 +22693,7 @@ mod watchdog {
     // From: Issue #1683 | PR #2020
     #[derive(Clone, Copy, PartialEq)]
     enum Op {
+        Daemon,
         Healthcheck,
         Alarms,
         Check,
@@ -22711,7 +22704,8 @@ mod watchdog {
     // What: every watchdog command but the tidy steps.
     // Why: help, errors and the choice read this table.
     // From: Issue #1683 | PR #2020
-    const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 5] = [
+    const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 6] = [
+        ("daemon", crate::shared::cli::row(Op::Daemon, "daemon")),
         (
             "healthcheck",
             crate::shared::cli::row(Op::Healthcheck, "healthcheck"),
@@ -22735,7 +22729,7 @@ mod watchdog {
         use crate::shared::{cli, http};
         let first = args.first().map(String::as_str);
         match (first, cli::op_of(&COMMANDS, args.first())) {
-            (None, _) => {}
+            (_, Some(Op::Daemon)) => {}
             (_, Some(Op::Healthcheck)) => {
                 if let Err(e) = healthcheck() {
                     eprintln!("watchdog healthcheck: {e}");
@@ -22814,13 +22808,13 @@ mod watchdog {
                 }
                 return Ok(());
             }
-            // What: an unknown word fails with the list.
-            // Why: it must not start a second check loop.
+            // What: no word or an unknown one: the list.
+            // Why: only daemon starts the check loop.
             // From: Issue #1683 | PR #2020
-            (Some(_), None) => {
+            (None, _) | (Some(_), None) => {
                 let steps = TIDY_STEPS.join(" | ");
                 let own = cli::help(&COMMANDS);
-                return Err(format!("{own} | {steps} [--dry-run] (none: check loop)"));
+                return Err(format!("{own} | {steps} [--dry-run]"));
             }
         }
         use tokio::signal::unix::{SignalKind, signal};

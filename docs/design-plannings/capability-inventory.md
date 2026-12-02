@@ -18,12 +18,12 @@ properties are in `docs/threat-model.md`.
 | Proxy | HTTP cache, HTTPS-mode TLS termination, SNI passthrough | nginx (`proxy`) |
 | DNS | Cache routing (RPZ), authoritative LAN zones, upstream forwarding, replication | PowerDNS auth and one recursor (`dns`) |
 | DHCP | DHCPv4 server with DDNS, ProxyDHCP and PXE, DHCP relay | Kea or dnsmasq, by `DHCP_MODE` (`dhcp`) |
-| Admin UI | Settings, config rendering, container actions, status and statistics | `lancache-ng ui` (`ui`) |
-| Watchdog | Container health and restart, disk, certificate and log duties | `lancache-ng watchdog` (`services`) |
+| Admin UI | Settings, config rendering, container actions, status and statistics | `lancache-ng ui daemon` (`ui`) |
+| Watchdog | Container health and restart, disk, certificate and log duties | `lancache-ng watchdog daemon` (`services`) |
 | Logging | Central log store and forwarding | syslog-ng (`services`) |
 | NTP | LAN time server | chronyd (`services`) |
 | SNMP | Host and container figures | snmpd (`services`, `dns`) |
-| CacheHamster | Steam cache prefill | `lancache-ng cachehamster` (`services`) |
+| CacheHamster | Steam cache prefill | `lancache-ng cachehamster daemon` (`services`) |
 | setup.sh | Install, update, backup, restore, secondary setup | Bash (host) |
 
 The program list of each container is the SOT field `processes` in
@@ -119,7 +119,7 @@ Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
   secondary hold exactly its zones (`peer::match_zones` via `dns::peer_follows`): right
   after its own zones change and in every secondary check, over the secondary's
   pdns API, creating zones with TSIG and deleting the ones it no longer serves.
-  On the secondary the process `lancache-dns` (`lancache-ng dns`, `mod dns`)
+  On the secondary the process `lancache-dns` (`lancache-ng dns daemon`, `mod dns`)
   writes the dns configs from the zones its pdns holds, adds the TSIG key and
   the setup zones once without deleting, reloads the recursor and flushes a
   zone whose serial moved. It also takes the primary's own and switched-off
@@ -236,7 +236,7 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
 
 ## Watchdog
 
-`lancache-ng watchdog` runs `round` every `CHECK_INTERVAL` and writes the
+`lancache-ng watchdog daemon` runs `round` every `CHECK_INTERVAL` and writes the
 alarm file the Admin UI reads (`publish`, `WATCHDOG_ALARM_FILE`); each own
 alarm carries a language key, so the dashboard shows it in the page language.
 `lancache-ng watchdog check` runs the checks once, `alarms` prints the last

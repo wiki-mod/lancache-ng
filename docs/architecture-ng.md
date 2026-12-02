@@ -8,11 +8,16 @@ Dockerfiles and compose files name keys, never values.
 
 | Container | Programs | Started by |
 | --- | --- | --- |
-| `services` | lancache-watchdog (`lancache-ng watchdog`), lancache-cachehamster (`lancache-ng cachehamster daemon`), syslog-ng, chronyd, snmpd | OpenRC |
+| `services` | lancache-watchdog (`lancache-ng watchdog daemon`), lancache-cachehamster (`lancache-ng cachehamster daemon`), syslog-ng, chronyd, snmpd | OpenRC |
 | `proxy` | nginx, snmpd | OpenRC |
-| `dns` | dnsdist, PowerDNS auth, recursor `dns-recursor`, lancache-dns (`lancache-ng dns`), snmpd | OpenRC |
+| `dns` | dnsdist, PowerDNS auth, recursor `dns-recursor`, lancache-dns (`lancache-ng dns daemon`), snmpd | OpenRC |
 | `dhcp` | Kea (dhcp4, ctrl-agent, ddns) or dnsmasq | OpenRC, runlevel = `DHCP_MODE` |
-| `ui` | lancache-ui (`lancache-ng ui`), snmpd | OpenRC |
+| `ui` | lancache-ui (`lancache-ng ui daemon`), snmpd | OpenRC |
+
+A role starts its service only with the word `daemon`; the image rows in
+`.github/yaml/build-manifest.yml` pass it. Without a word, `lancache-ng ui`,
+`watchdog`, `dns` and `cachehamster` print their commands and exit 1, so a
+look at the commands never starts a second service.
 
 Which containers a host runs follows its role. In
 `deploy/prod/docker-compose.yml`, `services`, `proxy`, `dhcp` and `ui` take

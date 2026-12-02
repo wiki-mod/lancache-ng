@@ -74,7 +74,7 @@ services:
     # Why: ci.sh bakes them as LANCACHE_PROCESSES; one list.
     # From: Issue #1683
     processes:
-      - lancache-watchdog=/usr/local/bin/lancache-ng,watchdog
+      - lancache-watchdog=/usr/local/bin/lancache-ng,watchdog,daemon
       - lancache-cachehamster=/usr/local/bin/lancache-ng,cachehamster,daemon
       - syslog-ng=/usr/sbin/syslog-ng,-F,-f,@SYSLOG_CONF_FILE@
       - chronyd=/usr/sbin/chronyd,-d,-f,@CHRONY_CONF_FILE@
@@ -172,7 +172,7 @@ services:
     # From: Issue #1683
     crates: [lancache-ng]
     processes:
-      - lancache-dns=/usr/local/bin/lancache-ng,dns
+      - lancache-dns=/usr/local/bin/lancache-ng,dns,daemon
       - pdns=/usr/sbin/pdns_server,--config-dir=@CONFIG_DIR@/dns,--guardian=no,--daemon=no
       - dns-recursor=/usr/sbin/pdns_recursor,--config-dir=@CONFIG_DIR@/dns,--daemon=no
       - dnsdist=/usr/bin/dnsdist,--supervised,--disable-syslog,-u,dnsdist,-g,dnsdist,-C,@DNSDIST_CONF_FILE@
@@ -270,7 +270,7 @@ services:
     # Why: one start path; compose names no command.
     # From: Issue #1683
     processes:
-      - lancache-ui=/usr/local/bin/lancache-ng,ui
+      - lancache-ui=/usr/local/bin/lancache-ng,ui,daemon
       - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
     # What: a command argument runs the ui tool directly.
     # Why: dhcp-probe and older setup.sh calls skip OpenRC.
