@@ -5986,7 +5986,14 @@ mod dhcp {
             subnets
         }
 
-        // What: subnet DDNS suffix from its domain-name.
+        // What: the global DDNS suffix from LAN domain.
+        // Why: dhcp4 and subnets share one value.
+        // From: Issue #1683 | PR #2020
+        fn global_ddns_suffix(s: &Settings) -> Result<String, String> {
+            Ok(crate::dns::pdns::zone_id(&lan_domain(s)?))
+        }
+
+        // What: a subnet's DDNS suffix, always present.
         // Why: Kea D2 picks the zone by the FQDN suffix.
         // From: Issue #1683 | PR #2020
         pub fn subnet_ddns_suffix(s: &Settings, subnet: &mut Value) -> Result<(), String> {
@@ -5995,16 +6002,17 @@ mod dhcp {
             let zone = Some(domain)
                 .filter(|d| !d.is_empty())
                 .map(|d| crate::dns::canonical_zone(&d));
+            // What: own zone, else the global suffix.
+            // Why: a dropped key would never be written.
+            // From: Issue #1683 | PR #2020
+            let suffix = match zone.filter(|z| lans.iter().skip(1).any(|l| l == z)) {
+                Some(z) => z,
+                None => global_ddns_suffix(s)?,
+            };
             let Some(obj) = subnet.as_object_mut() else {
                 return Err("subnet is no JSON object".into());
             };
-            // What: the main domain uses the global suffix.
-            // Why: a foreign domain-name has no zone here.
-            // From: Issue #1683 | PR #2020
-            match zone.filter(|z| lans.iter().skip(1).any(|l| l == z)) {
-                Some(z) => obj.insert("ddns-qualifying-suffix".into(), Value::from(z)),
-                None => obj.remove("ddns-qualifying-suffix"),
-            };
+            obj.insert("ddns-qualifying-suffix".into(), Value::from(suffix));
             Ok(())
         }
 
@@ -6050,7 +6058,7 @@ mod dhcp {
         // Why: settings and the subnet form use one form.
         // From: Issue #1683 | PR #2017
         pub fn pool_text(start: &str, end: &str) -> String {
-            format!("{start} - {end}")
+            format!("{start}-{end}")
         }
 
         // What: subnet list of a Kea config; none: empty.
@@ -6075,6 +6083,21 @@ mod dhcp {
         pub fn pool_parts(pool: &str) -> (&str, &str) {
             let (start, end) = pool.split_once('-').unwrap_or(("", ""));
             (start.trim(), end.trim())
+        }
+
+        // What: true if kept already carries want.
+        // Why: Kea saves a fuller file; held = no rewrite.
+        // From: Issue #1683 | PR #2020
+        pub fn holds(kept: &Value, want: &Value) -> bool {
+            match (kept, want) {
+                (Value::Object(k), Value::Object(w)) => w
+                    .iter()
+                    .all(|(key, wv)| k.get(key).is_some_and(|kv| holds(kv, wv))),
+                (Value::Array(k), Value::Array(w)) => {
+                    k.len() == w.len() && k.iter().zip(w).all(|(kv, wv)| holds(kv, wv))
+                }
+                _ => kept == want,
+            }
         }
 
         // What: an option row given by code, not name.
@@ -6184,7 +6207,7 @@ mod dhcp {
                     "persist": true,
                     "name": s.text("KEA_LEASE_FILE")?
                 },
-                "control-socket": socket(s)?,
+                "control-sockets": [socket(s)?],
                 "hooks-libraries": [{"library": s.text("KEA_LEASE_CMDS_HOOK")?}],
                 "dhcp-ddns": {
                     "enable-updates": updates,
@@ -6199,7 +6222,7 @@ mod dhcp {
                 "ddns-override-client-update": true,
                 "ddns-replace-client-name": s.text("KEA_DDNS_REPLACE_CLIENT_NAME")?,
                 "ddns-generated-prefix": s.text("KEA_DDNS_GENERATED_PREFIX")?,
-                "ddns-qualifying-suffix": crate::dns::pdns::zone_id(&domain),
+                "ddns-qualifying-suffix": global_ddns_suffix(s)?,
                 "loggers": log_rows(s, &["kea-dhcp4", "kea-dhcp4.packets"])?
             }});
             set_subnets(&mut cfg, subnets);
@@ -15137,15 +15160,31 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                     // What: a bad Kea file stops this file.
                     // Why: a new file drops kept subnets.
                     // From: Issue #1683 | PR #2020
-                    let kept = s
-                        .text("KEA_DHCP4_CONF_FILE")
+                    let path = s.text("KEA_DHCP4_CONF_FILE");
+                    let kept = path
+                        .clone()
                         .and_then(|p| crate::shared::fs::read_json(Path::new(&p)));
                     match kept {
-                        Ok(kept) => o.put_json(
-                            "DHCP_SERVICE",
-                            "KEA_DHCP4_CONF_FILE",
-                            kea_conf::dhcp4(s, kept.as_ref()),
-                        ),
+                        Ok(kept) => {
+                            let want = kea_conf::dhcp4(s, kept.as_ref());
+                            // What: keep Kea's own text.
+                            // Why: a rewrite restarts dhcp.
+                            // From: Issue #1683 | PR #2020
+                            let keep = match (&kept, &want) {
+                                (Some(k), Ok(w)) => kea_conf::holds(k, w),
+                                _ => false,
+                            };
+                            let body = if keep {
+                                crate::shared::fs::read_text(Path::new(
+                                    path.as_deref().unwrap_or_default(),
+                                ))
+                            } else {
+                                want.and_then(|v| {
+                                    serde_json::to_string_pretty(&v).map_err(|e| e.to_string())
+                                })
+                            };
+                            o.add_file("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", body);
+                        }
                         Err(e) => o.errs.push(e),
                     }
                     o.put_json(
