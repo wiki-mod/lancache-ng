@@ -15808,6 +15808,19 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 .collect())
         }
 
+        // What: a line count; empty means the default.
+        // Why: REST and CLI refuse a wrong one alike.
+        // From: Issue #1683 | PR #2020
+        pub fn lines_of(raw: &str) -> Result<Option<usize>, String> {
+            match raw {
+                "" => Ok(None),
+                n => n
+                    .parse()
+                    .map(Some)
+                    .map_err(|e| format!("{n:?}: no number: {e}")),
+            }
+        }
+
         // What: programs, on/off switches, newest lines.
         // Why: page, REST and CLI read one log view.
         // From: Issue #1683 | PR #2020
@@ -15877,10 +15890,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 }
                 [p] if p.parse::<usize>().is_ok() => (None, p.parse().ok()),
                 [p] => (Some(p.as_str()), None),
-                [p, n] => (
-                    Some(p.as_str()),
-                    Some(n.parse().map_err(|_| format!("{n}: no number"))?),
-                ),
+                [p, n] => (Some(p.as_str()), lines_of(n)?),
                 _ => return Err(usage),
             };
             println!("{}", program_logs(&s, program, n)?);
@@ -18200,7 +18210,15 @@ mod ui {
     ) -> Response {
         let s = app.settings();
         let program = Some(field(&q, "program")).filter(|p| !p.is_empty());
-        let n = field(&q, "n").parse::<usize>().ok();
+        // What: a wrong line count is wrong input.
+        // Why: a silent default hides the caller's error.
+        // From: Issue #1683 | PR #2020
+        let n = match access::lines_of(&field(&q, "n")) {
+            Ok(n) => n,
+            Err(e) => {
+                return (StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response();
+            }
+        };
         let r =
             tokio::task::spawn_blocking(move || access::program_logs(&s, program.as_deref(), n))
                 .await
