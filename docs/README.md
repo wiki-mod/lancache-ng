@@ -5,7 +5,8 @@ server IP address, installing the CA certificate on clients, choosing a DHCP
 mode, rolling back known-good configurations, backing up and restoring, and
 tuning the host network.
 
-Valid for `current_dev` at `e223782d`. Section 9 lists what is not verified.
+Valid for PR #2020 (`cld/monolith`) at `95b7ad1b`. Section 9 lists what is
+not verified.
 
 ## Contents
 
@@ -253,7 +254,8 @@ client. The `dhcp` container runs one mode at a time on the host network;
 | `dnsmasq-relay` | dnsmasq forwards every client request to an upstream DHCP server on another segment and relays the reply. | the upstream DHCP server |
 
 The modes are mutually exclusive: Kea and dnsmasq both bind UDP port 67. The
-`dhcp` container renders `dnsmasq.conf` only for the two dnsmasq modes.
+ui renders `dnsmasq.conf` (`DNSMASQ_CONF_FILE` in the shared config volume)
+only for the two dnsmasq modes; the `dhcp` container reads it.
 `off` and `kea` start no dnsmasq. The mode is saved in the Admin UI settings
 (`POST /dhcp/mode`).
 
@@ -733,14 +735,15 @@ ls /sys/class/net/<iface>/queues/
 
 kTLS lets the kernel handle TLS record framing for data served through
 `sendfile()`. `services/ui/nginx/nginx.conf` sets `sendfile on;`.
-`services/ui/nginx/conf.d/https.conf` has no `ssl_conf_command Options KTLS;`
-directive, so kTLS is not enabled.
+`services/ui/nginx/conf.d/https.conf` sets
+`ssl_conf_command Options ${NGINX_SSL_CONF_OPTIONS};`, and the SOT default of
+`NGINX_SSL_CONF_OPTIONS` is `KTLS`, so nginx asks OpenSSL for kTLS.
 
 Preconditions to check on the host: the `tls` kernel module is loaded
 (`grep tls /proc/modules`), the `proxy` image's OpenSSL was built with kTLS and
 the nginx binary supports `ssl_conf_command` (`docker run --rm --entrypoint
-nginx <proxy image> -V`). Enabling kTLS is a change to `https.conf` plus a
-runtime check; the directive alone does not prove that it engages:
+nginx <proxy image> -V`). The directive alone does not prove that kTLS
+engages; check it at runtime:
 
 ```bash
 cat /proc/net/tls_stat    # TlsCurrTxSw and TlsCurrRxSw rise during HTTPS cache hits

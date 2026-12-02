@@ -273,7 +273,7 @@ services:
       - lancache-ui=/usr/local/bin/lancache-ng,ui,daemon
       - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
     # What: a command argument runs the ui tool directly.
-    # Why: dhcp-probe and older setup.sh calls skip OpenRC.
+    # Why: setup.sh v0.4.0 runs the image with dhcp-probe.
     # From: Issue #1683
     init_pre:
       - 'if [ "$#" -gt 0 ] && [ ! -d "@OPENRC_RUNLEVEL_DIR@/$1" ]; then exec /usr/local/bin/lancache-ng ui "$@"; fi'
@@ -984,7 +984,7 @@ runtime:
     # From: Issue #1683
     - OPENRC_INIT_DIR=/etc/init.d
     # What: 1 = dns answers private PTR zones itself.
-    # Why: private PTR answers are opt-in.
+    # Why: RFC 6303: private PTR queries stay in the LAN.
     # From: Issue #1918 | PR #1858
     - DNS_LOCAL_REVERSE_ZONES=1
     # What: 1 = recursor logs every DNS query.
@@ -1954,7 +1954,7 @@ runtime:
     # From: Issue #1683 | PR #2020
     - DNS_SECONDARY_NAME_MAX=32
   # What: key=kind;min;max;effect;owner; ? = optional.
-  # Why: config.rs checks every value against it.
+  # Why: mod config checks every value against it.
   # From: Issue #1683 | PR #1980
   schema:
     - AUTO_UPDATE_ENABLED=bool;;;live;ui
@@ -2288,7 +2288,7 @@ runtime:
     - UI_FLUSH_GRACE_SECONDS=uint;0;3600;live;ui
     - DNS_SECONDARY_NAME_MAX=uint;1;63;live;ui
     # What: keys the Rust code reads that had no row.
-    # Why: config.rs drops a default without a row.
+    # Why: mod config drops a default without a row.
     # From: Issue #1683 | PR #1980
     - CA_CERT_FILE=text;;;fixed;ui
     - CA_DAYS=uint;1;36500;live;ui

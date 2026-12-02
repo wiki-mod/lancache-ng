@@ -5601,12 +5601,12 @@ migrate_env_for_update() (
     case "$dhcp_mode" in
         dnsmasq-proxy)
             # What: an empty subnet start stays empty
-            # Why: shared.rs proxy_range owns the blank case
+            # Why: dnsmasq_conf::proxy_range owns blank
             # From: Issue #1683 | PR #2017
             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
             # What: an empty primary/secondary stays empty
-            # Why: config.rs owns the rule for empty
+            # Why: dhcp::dns_addrs owns the rule for empty
             # From: Issue #1683 | PR #1912
             [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
@@ -10716,7 +10716,7 @@ DHCP_RANGE_START=""
 DHCP_RANGE_END=""
 DHCP_SUBNET_START=""
 # What: both DHCP DNS values are empty unless set.
-# Why: config.rs owns the rule for empty; one owner.
+# Why: dhcp::dns_addrs owns the rule for empty.
 # From: Issue #1683 | PR #1912
 DHCP_DNS_PRIMARY=""
 DHCP_DNS_SECONDARY=""
@@ -10769,7 +10769,7 @@ elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
         || die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
 
     # What: blank = empty key: dnsmasq serves IP_HTTP's LAN
-    # Why: shared.rs proxy_range owns the blank case
+    # Why: dnsmasq_conf::proxy_range owns blank
     # From: Issue #1683 | PR #2017
     ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAULT" is_dnsmasq_subnet_start "Not a network address ending in .0" 1
 

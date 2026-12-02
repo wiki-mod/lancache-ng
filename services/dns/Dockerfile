@@ -2,7 +2,7 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# What: dns image: PowerDNS, recursors, dns helper.
+# What: dns image: PowerDNS, recursor, dns helper.
 # Why: OpenRC keeps each SOT process alive.
 # From: Issue #1683 | PR #1980
 

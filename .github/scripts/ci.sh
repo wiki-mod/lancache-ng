@@ -70,7 +70,7 @@ CI_ARG_GID=LANCACHE_RUNTIME_GID
 CI_ARG_IMAGE_SETUP=IMAGE_SETUP
 CI_ARG_DEFAULTS=LANCACHE_RUNTIME_DEFAULTS
 # What: build-arg and env name of the SOT settings schema.
-# Why: config.rs checks every value against it.
+# Why: mod config checks every value against it.
 # From: Issue #1683 | PR #1980
 CI_ARG_SCHEMA=LANCACHE_RUNTIME_SCHEMA
 
@@ -3976,7 +3976,7 @@ _ci_rust_content() {
                 continue
             fi
             # What: a binary file's items count in the id.
-            # Why: refs alone kept the key on main.rs edits.
+            # Why: an edit of the file must change the key.
             # From: Issue #1683 | PR #1858
             h="$(_ci_sha256_hex <<< "${items}")" || return 2
             printf '%s\t%s\n' "${line%%$'\t'*}" "${h}"
@@ -14265,7 +14265,7 @@ _ci_service_default_rows() {
             [ -z "${k}" ] || has_default["${k%%=*}"]=1
         done <<< "${d}"
     else
-        # What: raw rows; config.rs fills @KEY@ at load
+        # What: raw rows; mod config fills @KEY@ at load
         # Why: derived defaults follow operator values
         # From: Issue #1683 | PR #2017
         d="$(_ci_runtime_defaults)" || return 2
@@ -14329,7 +14329,7 @@ _ci_service_default_rows() {
         out+="${row}"$'\n'
     done <<< "${rows}"
     # What: rows an @KEY@ of a picked row names, chained
-    # Why: config.rs can fill @KEY@ only from baked rows
+    # Why: mod config fills @KEY@ only from baked rows
     # From: Issue #1683 | PR #2017
     if [ "${want}" != schema ]; then
         local -A bake_all=() bake_seen=()
@@ -14376,7 +14376,7 @@ _ci_service_defaults_arg() {
 }
 
 # What: the SOT schema rows of the keys one image reads.
-# Why: config.rs needs a spec for every read key.
+# Why: mod config needs a spec for every read key.
 # From: Issue #1683 | PR #1980
 _ci_service_schema_arg() {
     local rows

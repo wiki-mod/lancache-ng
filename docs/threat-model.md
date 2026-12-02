@@ -1,10 +1,10 @@
 # lancache-ng Threat Model
 
-> **Last reviewed against: `current_dev` at `ef21ed38524fcf6cd6b43e8d800d19c047fe46a9`**
-> **Last review date: 2026-11-07**
-> **Latest release tag at review time: `v0.3.2`. It is not contained in
-> `current_dev`; this document describes the five-container architecture of
-> `current_dev` (see `docs/architecture-ng.md`), not the v0.3.2 images.**
+> **Last reviewed against: PR #2020 (`cld/monolith`) at `95b7ad1be`**
+> **Last review date: 2026-12-03**
+> **Latest release tag at review time: `v0.4.0`. It is not contained in
+> this branch; this document describes the five-container architecture of
+> this branch (see `docs/architecture-ng.md`), not the v0.4.0 images.**
 
 This document outlines the security threats that lancache-ng is designed to
 protect against, the mitigations that actually exist in the current codebase,
@@ -94,7 +94,7 @@ protects *from the operator*. It is called out again in "Out of scope".
 │  │  - proxy (nginx): HTTP cache,        - Admin UI (`ui`, Docker)    │ │
 │  │    HTTPS-mode MITM cache, HTTP-      - PowerDNS HTTP API          │ │
 │  │    mode SNI passthrough              - Kea Control Agent API      │ │
-│  │  - DNS (dnsdist, auth, recursors)      (port 8000, host-net, G2)  │ │
+│  │  - DNS (dnsdist, auth, recursor)       (port 8000, host-net, G2)  │ │
 │  │  - DHCP (Kea) OR dnsmasq             - watchdog in `services`     │ │
 │  │                                        (Docker socket)            │ │
 │  │                                                                   │ │
@@ -124,8 +124,8 @@ authoritative description: see `docs/architecture-ng.md` and the per-component
 sources in the inventory table.
 
 - **Containers** — exactly five: `services` (watchdog, cachehamster, syslog-ng,
-  chronyd, snmpd), `proxy` (nginx), `dns` (dnsdist, PowerDNS auth and two
-  recursors),
+  chronyd, snmpd), `proxy` (nginx), `dns` (dnsdist, PowerDNS auth and one
+  recursor),
   `dhcp` (Kea or dnsmasq, selected by `DHCP_MODE`) and `ui`. Inside a
   container OpenRC keeps the programs alive; the watchdog in `services`
   restarts a sick container through the Docker API.

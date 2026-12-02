@@ -5,8 +5,8 @@ release-channel contract, the handling of external images, the provenance
 evidence of a release, and the validation hurdles a release candidate has to
 pass before it is released.
 
-Valid for `current_dev` at `e223782d`. Section 11.4 lists what is not
-verified.
+Valid for PR #2020 (`cld/monolith`) at `95b7ad1b`. Section 11.4 lists what
+is not verified.
 
 ## Contents
 
@@ -622,7 +622,7 @@ Further requirements:
 
   | Case | Input | Pass |
   | --- | --- | --- |
-  | loaded | start the stack | each recursor (HTTP, HTTPS, primary, secondary) logs a successful root zone load with valid DNSSEC and ZONEMD |
+  | loaded | start the stack | the recursor of the primary and of each secondary logs a successful root zone load with valid DNSSEC and ZONEMD |
   | effect | the same name lookups with and without the copy | fewer queries to root servers and the response times for names under uncached TLDs are recorded |
   | LAN names | `dig +adflag` for names under own endings while the copy is active | NOERROR, never NXDOMAIN from the root zone's denial |
   | upstream | upstream resolver for zone `.` | no copy is loaded; names go to the upstream |
@@ -699,10 +699,10 @@ With a real primary and at least one real secondary on another host
 
 | Case | Input | Pass |
 | --- | --- | --- |
-| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and both of its recursors answer every LAN name |
+| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and its recursor answers every LAN name |
 | transfer | NOTIFY from the primary; an AXFR without TSIG | the TSIG-signed AXFR runs; the unsigned AXFR is refused |
-| records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursors in both DNS modes answer it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
-| zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursors answer the new names and no longer the removed ones |
+| records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursor, with and without `IP_HTTPS`, answers it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
+| zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursor answers the new names and no longer the removed ones |
 | secondary down | stop the secondary, change zones and records on the primary, start it | zones, records and recursor answers match the primary again |
 | primary down | stop the primary, restart the secondary | the secondary keeps answering every LAN name and deletes no zone |
 | both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both DNS IPs answer new names |
@@ -783,7 +783,7 @@ only that the triggering call returned success.
 
 ### 10.10 NTP
 
-`chronyd` runs inside `services` while `NTP_ENABLED` is true (off in the SOT)
+`chronyd` runs inside `services` while `NTP_ENABLED` is true (on in the SOT)
 and the service is not stopped by the user; `NTP_UPSTREAM_SERVERS` and
 `NTP_ALLOWED_CLIENT_CIDRS` configure it. Clock discipline is live only.
 
