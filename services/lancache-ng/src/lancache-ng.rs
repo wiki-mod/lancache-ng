@@ -4271,22 +4271,18 @@ mod dhcp {
     use std::collections::BTreeMap;
 
     // What: DNS servers handed to DHCP clients.
-    // Why: setup.sh: blank is HTTP IP, then HTTPS IP.
+    // Why: setup.sh: empty means the stack, IP_HTTP.
     // From: Issue #1683 | PR #2020
     pub fn dns_addrs(s: &Settings) -> Result<Vec<String>, String> {
         let mut dns = s.list("DHCP_DNS_SERVERS")?;
         if dns.is_empty() {
-            dns.push(s.text("DHCP_DNS_PRIMARY").or_else(|_| s.text("IP_HTTP"))?);
-            // What: HTTPS IP only with HTTPS on, own IP.
-            // Why: HTTPS is optional; DNS listens there.
-            // From: Issue #1683 | PR #2020
-            let second = match s.text("DHCP_DNS_SECONDARY") {
-                Ok(ip) => Some(ip),
-                Err(_) => crate::dns::https_ip(s)?,
-            };
-            if let Some(ip) = second.filter(|ip| !dns.contains(ip)) {
-                dns.push(ip);
-            }
+            dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
+                .iter()
+                .filter_map(|k| s.text(k).ok())
+                .collect();
+        }
+        if dns.is_empty() {
+            dns.extend(s.text("IP_HTTP").ok());
         }
         ipv4_of(s, &dns, "DHCP_DNS_SERVERS", Probe::Dns)
     }
