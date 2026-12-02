@@ -132,8 +132,9 @@ sources in the inventory table.
 - **Who writes configs** — the `ui` renders every config from the SOT
   (`.github/yaml/build-manifest.yml`) and the saved settings (`shared::render::all` in
   `services/lancache-ng/src/lancache-ng.rs`), writes the changed files into the
-  `lancache-config` volume and wakes only the affected owner containers (reload
-  or restart through the Docker API, `apply::owner_effects`). The owner containers mount
+  `lancache-config` volume and tells the watchdog which owner containers need a
+  reload or restart (`apply::owner_effects`); the watchdog does it through the
+  Docker API. The owner containers mount
   that volume read-only. The watchdog never writes configs.
 - **DNS spoofing** — PowerDNS (authoritative + recursor) in the `dns`
   container. The `ui` builds an **RPZ zone** from `cdn-domains.txt`
@@ -176,8 +177,8 @@ sources in the inventory table.
   `ssl_preread`; the `$lancache_client_allowed` geo variable is http-context
   only — see T2.
 - **Admin UI** — Rust web service (`ui`). It saves settings, renders configs,
-  and holds the Docker socket to wake owner containers and to read container
-  state (see T3 for authentication and T6 for Docker access).
+  and holds the Docker socket to read container state and statistics (see T3
+  for authentication and T6 for Docker access).
 - **DHCP** — optional, mutually-exclusive modes (`off` / `kea` /
   `dnsmasq-proxy` / `dnsmasq-relay`) in the one `dhcp` container; the `ui`
   writes the mode file and OpenRC starts only that mode's programs, so clients
@@ -399,9 +400,9 @@ sensitive) · **Impact**: Critical (full host compromise)
 `services/lancache-ng/src/lancache-ng.rs` (`mod shared`)):
 - **Two containers mount the Docker socket read-write, with no socket proxy:
   `services` and `ui` (`${SOT_DOCKER_SOCKET}` in `deploy/prod/docker-compose.yml`).** The `ui`
-  mounts it "for apply and the overview": it wakes owner containers after it
-  writes configs and reads container state. The watchdog in `services` reads
-  container health and restarts sick containers.
+  mounts it "for status and statistics" and only reads container state. The
+  watchdog in `services` reads container health and does every start, stop,
+  restart, reload and exec, also the DHCP probe the ui asks for.
 - The shared client (`docker::Api`) can list the compose project, inspect,
   read stats, `exec` in a container, and start, stop, restart or HUP a
   container. The mounted socket itself grants the full Docker API, so a

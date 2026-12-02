@@ -5104,7 +5104,7 @@ mod dhcp {
                 _ => return Err(cli::usage(&COMMANDS, |o| *o == Op::KeaRollback)),
             },
             // What: the LAN DHCP probe via the ui socket.
-            // Why: the ui starts it on the host network.
+            // Why: the ui has the watchdog run it in dhcp.
             // From: Issue #1683 | PR #2020
             Op::Probe => {
                 let route = s.text("UI_ROUTE_DHCP_CHECK")?;
@@ -5343,49 +5343,6 @@ mod dhcp {
     // Why: ui and setup.sh run it in the dhcp container.
     // From: Issue #1683 | PR #1985
     pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
-
-    // What: DHCP probe on demand in the dhcp container.
-    // Why: only it is on the host network; Err: far end.
-    // From: Issue #1683 | PR #1980
-    pub(crate) async fn probe_now(
-        s: &Settings,
-        docker: &crate::shared::docker::Api,
-    ) -> Result<Result<Value, String>, Fault> {
-        use crate::shared::docker;
-        let limit = docker::timeout(s)?;
-        let wait = std::time::Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
-        let service = s.text("DHCP_SERVICE")?;
-        let dhcp = docker::container_name(docker, s, &service).await?;
-        let own = match docker.inspect(&dhcp, limit).await {
-            Ok(v) => v,
-            Err(e) => return Ok(Err(e.to_string())),
-        };
-        let idle = match docker::running(&own) {
-            Ok(running) => !running,
-            Err(e) => return Ok(Err(e)),
-        };
-        let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
-        if idle {
-            let start = docker::Action::Start;
-            if let Err(e) = docker.act(&dhcp, start, grace, limit).await {
-                return Ok(Err(e.to_string()));
-            }
-        }
-        let cmd = ["lancache-ng", "ui", DHCP_PROBE_CMD];
-        let ran = docker.exec(&dhcp, &cmd, limit + wait).await;
-        // What: the watchdog brings it back to its wish.
-        // Why: DHCP_MODE off keeps it stopped.
-        // From: Issue #1683 | PR #2020
-        if idle {
-            crate::stack::converge(s, &service).await?;
-        }
-        let (code, out) = match ran {
-            Ok(r) => r,
-            Err(e) => return Ok(Err(e.to_string())),
-        };
-        let last = out.lines().last().unwrap_or_default();
-        Ok(serde_json::from_str(last).map_err(|e| format!("probe exit {code}: {e}: {out}")))
-    }
 
     // What: one DHCP probe; the report as JSON.
     // Why: runs on the host network, apart from the ui.
@@ -18970,8 +18927,8 @@ mod ui {
         out
     }
 
-    // What: DHCP precheck on demand.
-    // Why: finds foreign servers; tests one lease.
+    // What: DHCP precheck on demand, run by the watchdog.
+    // Why: only the watchdog starts and execs containers.
     // From: Issue #1683 | PR #1980
     pub(crate) async fn dhcp_check(
         State(app): Shared,
@@ -18979,10 +18936,9 @@ mod ui {
         headers: HeaderMap,
     ) -> Page {
         csrf.check_header(&headers)?;
-        let report = crate::dhcp::probe_now(&app.settings(), &app.docker)
-            .await?
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
-        Ok(axum::Json(report).into_response())
+        let s = app.settings();
+        let route = s.text("UI_ROUTE_WATCHDOG_DHCP_PROBE")?;
+        to_watchdog(&s, &route, crate::shared::http::Body::Form(vec![])).await
     }
 
     // What: statistics page, one tab per range.
@@ -23087,6 +23043,55 @@ mod watchdog {
         )
     }
 
+    // What: POST UI_ROUTE_WATCHDOG_DHCP_PROBE.
+    // Why: ui and CLI ask; the watchdog starts and execs.
+    // From: Issue #1683 | PR #2020
+    async fn api_dhcp_probe() -> axum::response::Response {
+        answer(
+            async {
+                use axum::response::IntoResponse;
+                let s = settings()?;
+                let report = dhcp_probe(&s).await.map_err(gateway)?;
+                Ok(axum::Json(report).into_response())
+            }
+            .await,
+        )
+    }
+
+    // What: start dhcp if off, probe in it, back to wish.
+    // Why: only the dhcp container is on the host network.
+    // From: Issue #1683 | PR #1980
+    async fn dhcp_probe(s: &Settings) -> Result<Value, String> {
+        let api = docker::client(s)?;
+        let limit = docker::timeout(s)?;
+        let wait = Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
+        let service = s.text("DHCP_SERVICE")?;
+        let member = |list: Vec<docker::Member>| {
+            list.into_iter()
+                .find(|m| m.service == service)
+                .ok_or_else(|| format!("no container of {service}"))
+        };
+        let m = member(docker::members(&api, s).await?)?;
+        let idle = !docker::running(&m.inspect.clone()?)?;
+        if idle {
+            let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
+            api.act(&m.name, docker::Action::Start, grace, limit)
+                .await
+                .map_err(|e| format!("{}: {e}", m.name))?;
+        }
+        let cmd = ["lancache-ng", "ui", crate::dhcp::DHCP_PROBE_CMD];
+        let ran = api.exec(&m.name, &cmd, limit + wait).await;
+        // What: a started dhcp goes back to its wish.
+        // Why: mode off keeps it stopped; read it anew.
+        // From: Issue #1683 | PR #2020
+        if idle {
+            converge(&api, s, &member(docker::members(&api, s).await?)?).await?;
+        }
+        let (code, out) = ran.map_err(|e| format!("{}: {e}", m.name))?;
+        let last = out.lines().last().unwrap_or_default();
+        serde_json::from_str(last).map_err(|e| format!("probe exit {code}: {e}: {out}"))
+    }
+
     // What: GET UI_ROUTE_NTP_TRACKING: chrony here.
     // Why: chronyd runs in this container.
     // From: Issue #1683 | PR #2020
@@ -23133,6 +23138,10 @@ mod watchdog {
             .route(&s.text("UI_ROUTE_WATCHDOG_CONVERGE")?, post(api_converge))
             .route(&s.text("UI_ROUTE_WATCHDOG_APPLY")?, post(api_apply))
             .route(&s.text("UI_ROUTE_WATCHDOG_EXEC")?, post(api_exec))
+            .route(
+                &s.text("UI_ROUTE_WATCHDOG_DHCP_PROBE")?,
+                post(api_dhcp_probe),
+            )
             .route(&s.text("UI_ROUTE_NTP_TRACKING")?, get(api_tracking))
             .route(&s.text("UI_ROUTE_SYSTEM_TIME")?, get(api_time)))
     }

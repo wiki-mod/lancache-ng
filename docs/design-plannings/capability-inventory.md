@@ -150,8 +150,9 @@ Provided by `dhcp`, `kea_conf`, `kea`, `dhcp_probe` and `dnsmasq_conf` in
   `/dhcp/kea-rollback` restores one.
 - **Probe.** `dhcp_probe::run` sends DISCOVER, REQUEST and RELEASE and reports
   the answering servers and their options (route `/dhcp/check`). It runs in the
-  `dhcp` container, which holds the program and the host network; a stopped one
-  is started for it and brought back to its wish (`stack::converge`).
+  `dhcp` container, which holds the program and the host network. The ui asks
+  the watchdog (`/api/watchdog/dhcp-probe`, `watchdog::dhcp_probe`): it starts
+  a stopped `dhcp` container for the probe and brings it back to its wish.
 
 ### dnsmasq modes
 

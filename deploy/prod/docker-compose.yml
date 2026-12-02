@@ -410,8 +410,8 @@ services:
       # Why: the ui renders them; no image rebuild.
       # From: Issue #1683 | PR #1980
       - ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
-      # What: the Docker API for apply and the overview.
-      # Why: the ui restarts owners after it writes files.
+      # What: the Docker API for status and statistics.
+      # Why: the ui only reads; the watchdog acts on it.
       # From: Issue #1683 | PR #1980
       - ${SOT_DOCKER_SOCKET}:${SOT_DOCKER_SOCKET}
       # What: stack CA and leaf certs the ui issues.

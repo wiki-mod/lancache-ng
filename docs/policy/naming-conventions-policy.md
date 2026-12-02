@@ -115,9 +115,9 @@ check or retention rank can mistake it for a commit.
 ### Environment variables that refer to services or containers
 
 Rule: no operator environment variable names a service or a container. The
-ui and the watchdog in `services` talk to Docker: the ui renders the
-configs and wakes the owner containers, the watchdog checks health and
-restarts containers. Both find the stack by its compose project label, not
+ui and the watchdog in `services` talk to Docker: the ui reads container
+state, the watchdog starts, stops, restarts and reloads containers and checks
+their health. Both find the stack by its compose project label, not
 by a name list. The
 SOT `CONTAINER_NAME_*` keys are the one place a container name is written.
 

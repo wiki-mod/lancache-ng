@@ -647,7 +647,7 @@ UI derives each entry's registrable root domain and generates a wildcard
 certificate for it; there is no separate HTTPS domain file.
 
 After a manual file change, restart `ui`. It renders the DNS and proxy
-configuration and then restarts `dns` and `proxy`:
+configuration, and the watchdog then restarts `dns` and `proxy`:
 
 ```bash
 sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui

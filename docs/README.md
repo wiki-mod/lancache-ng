@@ -282,7 +282,8 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
 container, the only one on the host network (`lancache-ng ui dhcp-probe`). A
 `dhcp` container that does not run is started for it in runlevel `off`
 (`DHCP_RUNLEVEL`), whatever its stored mode, and stopped again. No extra container is used, and
-the probe does not start Kea. The Admin UI check works the same way.
+the probe does not start Kea. The Admin UI check works the same way; the
+watchdog starts and stops the container for it.
 
 | Probe result | `setup.sh` |
 | --- | --- |
