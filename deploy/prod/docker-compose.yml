@@ -69,7 +69,7 @@ x-environment:
     HTTPS_ENABLED: ${HTTPS_ENABLED:-}
     CACHE_MAX_GB: ${CACHE_MAX_GB:-}
     # What: nginx resolver; the ui renders nginx.conf
-    # Why: a .env value never reached the renderer
+    # Why: the renderer reads it from its environment
     # From: Issue #1683 | PR #1985
     NGINX_UPSTREAM_RESOLVER: ${NGINX_UPSTREAM_RESOLVER:-}
   dns-dhcp: &env-dns-dhcp
@@ -135,7 +135,7 @@ services:
     image: ${LANCACHE_IMAGE_REF_SERVICES:?LANCACHE_IMAGE_REF_SERVICES is required}
     environment:
       # What: stack values; IP_HTTP for the cachehamster.
-      # Why: without it the daemon failed at every start.
+      # Why: the cachehamster daemon needs it to start.
       # From: Issue #871 | PR #1980
       <<: [*env-stack, *env-services-ui]
       # What: operator values; the defaults are baked in.
@@ -194,7 +194,7 @@ services:
       # From: Issue #1683 | PR #2020
       - services-api:${SOT_SERVICES_API_DIR}
       # What: stack CA, read only, for the expiry check.
-      # Why: WATCHDOG_CERT_FILES names it; it was missing.
+      # Why: WATCHDOG_CERT_FILES names the CA file in it.
       # From: Issue #1683 | PR #1980
       - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}:ro
       - proxy-cache:${SOT_CACHE_DIR}
@@ -455,8 +455,8 @@ services:
     # From: Issue #1683 | PR #1912
     extra_hosts:
       - "${SOT_DHCP_API_HOST}:host-gateway"
-    # What: the UI probes itself; no watchdog runs here.
-    # Why: the UI image has no lancache-watchdog binary.
+    # What: the ui role checks its own process.
+    # Why: the watchdog role runs in services, not here.
     # From: Issue #1683 | PR #1912
     healthcheck:
       <<: *healthcheck-timing

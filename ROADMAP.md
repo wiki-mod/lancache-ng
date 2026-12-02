@@ -30,7 +30,7 @@ Channels: `docs/combined-release-and-checklist.md`.
 | DNS queries per device | recursor query log |
 | CacheHamster: prefill over HTTPS for HTTPS caching; available in `current_dev`, untested until a full release run verifies it | `mod cachehamster` in `services/lancache-ng/src/lancache-ng.rs` |
 | CacheHamster: platforms besides Steam | `mod cachehamster` in `services/lancache-ng/src/lancache-ng.rs` |
-| TLS for the links from the primary to a secondary (PowerDNS API, watchdog healing); a consideration of very low priority | `dns::peer::api_at` in `services/lancache-ng/src/lancache-ng.rs`; work list finding F-178 |
+| TLS for the links from the primary to a secondary (PowerDNS API, watchdog healing); a consideration of very low priority | `dns::peer::api_at` in `services/lancache-ng/src/lancache-ng.rs` |
 
 ## Not intended
 

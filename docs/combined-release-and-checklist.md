@@ -983,7 +983,7 @@ PR #2019):
 
 - 10.5 zone set and the zone part of secondary down: the primary sets each
   secondary's zones at once (b0828d40) and the dns helper lancache-dns makes the
-  secondary's recursors follow (work item 37); open until verified from a built
+  secondary's recursors follow; open until verified from a built
   dns image on the release candidate;
 - 10.5 monitoring: the secondary does not publish its PowerDNS API port, so the
   Admin UI health check of a secondary on another host cannot reach it (PR #2017

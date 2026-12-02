@@ -597,7 +597,7 @@ runtime:
     # From: Issue #1683 | PR #2020
     - HTTP_CLIENT_TIMEOUT=10
     # What: most bytes of one answer read into memory.
-    # Why: a far end must not fill the memory (F-139).
+    # Why: a far end must not fill the memory.
     # From: Issue #1683 | PR #2020
     - HTTP_RESPONSE_MAX_BYTES=268435456
     - HTTP_POOL_IDLE_TIMEOUT=90

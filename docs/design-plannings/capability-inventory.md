@@ -73,8 +73,8 @@ Provided by `services/ui/nginx/*` templates and the generator `nginx_conf` in
 
 ## DNS
 
-Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
-`services/lancache-ng/src/lancache-ng.rs` (`mod shared`).
+Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
+`snapshot` (`mod shared`), in `services/lancache-ng/src/lancache-ng.rs`.
 
 - **Cache routing.** `recursor_conf::rpz` builds the RPZ zone that answers every
   cache domain; `recursor_conf::lua` loads it and sets no-DNSSEC-check entries
@@ -127,8 +127,8 @@ Provided by `pdns_conf`, `recursor_conf`, `pdns`, `dns` and `snapshot` in
 
 ## DHCP
 
-Provided by `dhcp`, `kea_conf`, `kea`, `dhcp_probe` and `dnsmasq_conf` in
-`services/lancache-ng/src/lancache-ng.rs` (`mod shared`). The Admin UI writes the mode (`off`, `kea`,
+Provided by `mod dhcp` with its `kea_conf`, `kea`, `dhcp_probe` and `dnsmasq_conf` in
+`services/lancache-ng/src/lancache-ng.rs`. The Admin UI writes the mode (`off`, `kea`,
 `dnsmasq-proxy`, `dnsmasq-relay`) and OpenRC starts only that mode's programs.
 
 ### Kea mode
@@ -286,7 +286,7 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
 ## CacheHamster
 
 `mod cachehamster` in `services/lancache-ng/src/lancache-ng.rs` runs as a daemon in `services` and is controlled by
-JSON commands that the Admin UI executes in that container (`ui::hamster`).
+the Admin UI over its REST socket `CACHEHAMSTER_SOCKET` (`ui::hamster`).
 
 - **Steam login.** QR login (`cachehamster::login_begin`, `cachehamster::login_poll`); the session is stored
   sealed (`secret::seal`); `logout` removes it.

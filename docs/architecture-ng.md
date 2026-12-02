@@ -156,7 +156,8 @@ be switched per service in the ui; the ui re-renders the syslog-ng config.
 **How a service is connected.** A service in `deploy/prod/docker-compose.yml`
 takes `<<: *service`, which sets `logging: *logging` (`x-logging`): Docker's
 `syslog` driver, `udp://SOT_LOOPBACK_BIND_IP:SOT_LANCACHE_LOG_PORT`,
-`rfc5424`, tag `{{.Name}}` (the container name). Why each part:
+`rfc5424`, tag `{{.Name}}${ROLE_LOG_SUFFIX:-}` (the container name; on a
+secondary also its name). Why each part:
 - UDP (`SYSLOG_IN_TRANSPORT`): a container start never waits for syslog-ng;
   a lost line is the price, a hung start would be worse.
 - Loopback: the input `s_docker` (`shared::log`, `network()` on

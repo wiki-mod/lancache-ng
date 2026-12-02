@@ -540,7 +540,7 @@ networking publishes that API on every host interface unless something fences it
 **Likelihood**: Medium (only when Kea mode is enabled) · **Impact**: High
 (reprogramming DHCP-issued DNS redirects the whole LAN)
 
-**State in the code** (`services/lancache-ng/src/lancache-ng.rs` (`mod shared`)):
+**State in the code** (`services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`)):
 - **Authentication:** `kea_conf::ctrl_agent` writes a basic `authentication`
   block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and the UI's client
   (`kea::Api`) sends them with `basic_auth` (G2). `KEA_CTRL_TOKEN` is a
@@ -571,7 +571,7 @@ proxy-DHCP DNS options are not reliably honoured by ordinary clients.
 
 **Likelihood**: Medium · **Impact**: Low–Medium (cache bypass, not compromise)
 
-**Mitigations** (verified in `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) `dnsmasq_conf` and
+**Mitigations** (verified in `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) `dnsmasq_conf` and
 `docs/README.md`, section 5):
 - A render with a bad value fails instead of producing a config
   (`dnsmasq_conf::render` returns an error; `render::all` returns the errors

@@ -17,8 +17,9 @@ actually lives".
 ## Why this document exists
 
 A name is read in more than one place. Two examples:
-- The container name is the Docker `syslog` tag (`tag: "{{.Name}}"` in
-  `x-logging` of `deploy/prod/docker-compose.yml`), so it is the syslog-ng
+- The container name is the Docker `syslog` tag (`tag: "{{.Name}}${ROLE_LOG_SUFFIX:-}"`
+  in `x-logging` of `deploy/prod/docker-compose.yml`; the suffix names a
+  secondary), so it is the syslog-ng
   program name and the log store directory (`LanCache-NG-proxy/`, see the
   logging matrix in `docs/architecture-ng.md`). The per-service logging
   switches (`LOGGING_PROXY_ENABLED` and so on) are kept in the SOT only as
@@ -130,7 +131,9 @@ the rule above is included without a `setup.sh` change. Repo files that a
 Compose service mounts through `../../` are found the same way:
 `deploy_prod_repo_input_paths()` in `setup.sh` reads every `../../` path from
 the Compose files and keeps the ones that exist in the checkout (today
-`services/dns/cdn-domains.txt`). There is no hand-kept list.
+`services/dns/cdn-domains.txt` and the ui's `services/ui/nginx`,
+`services/ui/src/templates`, `services/ui/src/lang` and
+`services/ui/src/static`). There is no hand-kept list.
 
 ## Where each name actually lives
 

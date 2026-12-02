@@ -2,9 +2,9 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# What: root Cargo workspace for 5 first-party crates.
+# What: root Cargo workspace for the one crate.
 # Why: one workspace; ci.sh makes one lock per run.
-# From: Issue #1095
+# From: Issue #1683 | PR #2020
 
 [workspace]
 resolver = "3"

@@ -315,7 +315,7 @@ The Admin UI shows the live proxy values and hides the Kea-only subnet,
 reservation and lease editors while this mode is active.
 
 Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
-`services/lancache-ng/src/lancache-ng.rs` (`mod shared`)):
+`services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`)):
 
 | Setting | Rendered as | Note |
 | --- | --- | --- |
