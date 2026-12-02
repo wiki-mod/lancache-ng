@@ -15962,13 +15962,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // From: Issue #1683 | PR #1980
         pub const DAY: u64 = 86_400;
 
-        // What: the first second of the day a time lies in.
-        // Why: files of today are still written and stay.
-        // From: Issue #1683 | PR #2017
-        fn day_start(now: u64) -> u64 {
-            now - now % DAY
-        }
-
         // What: the path with links and ".." resolved.
         // Why: a part that does not exist yet stays.
         // From: Issue #1683 | PR #1980
@@ -16137,31 +16130,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             (items, errs)
         }
 
-        // What: split files into older than days, rest.
-        // Why: one age rule for the run and the dry run.
-        // From: Issue #1683 | PR #2020
-        pub fn older(all: Vec<Item>, days: u64, now: u64) -> (Vec<Item>, Vec<Item>) {
-            all.into_iter()
-                .partition(|f| now.saturating_sub(f.mtime) / DAY > days)
-        }
-
-        // What: oldest files to drop to fit the budget.
-        // Why: today counts too; no log grows past it.
-        // From: Issue #1683 | PR #2020
-        pub fn over_budget(mut all: Vec<Item>, budget: u64) -> (Vec<Item>, u64) {
-            let mut size: u64 = all.iter().map(|f| f.size).sum();
-            all.sort_by_key(|f| f.mtime);
-            let mut pick = Vec::new();
-            for f in all {
-                if size <= budget {
-                    break;
-                }
-                size = size.saturating_sub(f.size);
-                pick.push(f);
-            }
-            (pick, size)
-        }
-
         // What: remove the picked files.
         // Why: gives freed bytes; a gone file is no error.
         // From: Issue #1683 | PR #2020
@@ -16174,198 +16142,6 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 }
             }
             (freed, errs)
-        }
-
-        // What: file name ending of a packed log.
-        // Why: closed and pack read one name of the xz.
-        // From: Issue #1683 | PR #2020
-        const PACKED_EXT: &str = "xz";
-
-        // What: files closed before today, not yet xz.
-        // Why: past days are never written again.
-        // From: Issue #1683 | PR #2020
-        pub fn closed(dir: &Path, now: u64) -> (Vec<Item>, Vec<String>) {
-            let today = day_start(now);
-            let (all, errs) = files(dir);
-            let pick = all
-                .into_iter()
-                .filter(|f| f.mtime < today && f.path.extension().is_none_or(|e| e != PACKED_EXT))
-                .collect();
-            (pick, errs)
-        }
-
-        // What: xz every picked file.
-        // Why: saves log disk; returns the errors.
-        // From: Issue #1683 | PR #1980
-        pub fn pack(pick: &[Item], preset: u64) -> Vec<String> {
-            let mut errs = Vec::new();
-            for f in pick {
-                // What: late lines join existing .xz file.
-                // Why: a second stream; xz reads one file.
-                // From: Issue #1683 | PR #1985
-                let packed = super::fs::with_suffix(&f.path, &format!(".{PACKED_EXT}"));
-                if let Err(e) = pack_one(&f.path, &packed, preset) {
-                    errs.push(e);
-                }
-            }
-            errs
-        }
-
-        // What: xz one file into dst, then remove the file.
-        // Why: the source goes only after dst is complete.
-        // From: Issue #1683 | PR #2020
-        fn pack_one(src: &Path, dst: &Path, preset: u64) -> Result<(), String> {
-            use super::fs::{Owner, Place};
-            use std::io::{BufWriter, Write};
-            use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
-            let err = |p: &Path, e: std::io::Error| format!("{}: {e}", p.display());
-            let level = u32::try_from(preset)
-                .ok()
-                .filter(|p| *p <= 9)
-                .ok_or_else(|| format!("xz preset {preset} is not 0 to 9"))?;
-            let meta = std::fs::metadata(src).map_err(|e| err(src, e))?;
-            // What: the .xz file keeps owner and mode.
-            // Why: log folder readers can read it.
-            // From: Issue #1683 | PR #2020
-            let (uid, gid) = (rustix::process::geteuid(), rustix::process::getegid());
-            let owner = Owner {
-                uid: (meta.uid() != uid.as_raw()).then_some(meta.uid()),
-                gid: (meta.gid() != gid.as_raw()).then_some(meta.gid()),
-            };
-            let mode = meta.permissions().mode() & 0o7777;
-            let encode = |file: &mut std::fs::File| -> std::io::Result<()> {
-                let mut input = std::fs::File::open(src)?;
-                let options = lzma_rust2::XzOptions::with_preset(level);
-                let mut xz = lzma_rust2::XzWriter::new(BufWriter::new(file), options)?;
-                std::io::copy(&mut input, &mut xz)?;
-                xz.finish()?.flush()
-            };
-            if dst.exists() {
-                // What: append the stream to the .xz.
-                // Why: xz reads joined streams as one file.
-                // From: Issue #1683 | PR #1985
-                let part = super::fs::with_suffix(dst, ".part");
-                let joined = super::fs::write_with(&part, mode, Place::Replace, owner, encode)
-                    .map_err(|e| err(&part, e))
-                    .and_then(|()| {
-                        let mut from = std::fs::File::open(&part).map_err(|e| err(&part, e))?;
-                        let mut to = std::fs::OpenOptions::new()
-                            .append(true)
-                            .open(dst)
-                            .map_err(|e| err(dst, e))?;
-                        std::io::copy(&mut from, &mut to).map_err(|e| err(dst, e))?;
-                        to.sync_all().map_err(|e| err(dst, e))
-                    });
-                let left = super::fs::delete_file(&part);
-                joined.and(left)?;
-            } else {
-                super::fs::write_with(dst, mode, Place::Replace, owner, encode)
-                    .map_err(|e| err(dst, e))?;
-                // What: the .xz file keeps the log's time.
-                // Why: age rules read the .xz time.
-                // From: Issue #1683 | PR #2020
-                let when = meta.modified().map_err(|e| err(src, e))?;
-                std::fs::File::options()
-                    .write(true)
-                    .open(dst)
-                    .and_then(|f| f.set_modified(when))
-                    .map_err(|e| err(dst, e))?;
-            }
-            super::fs::delete_file(src)
-        }
-
-        // What: is a daily job due by its stamp.
-        // Why: a missing or future stamp means due.
-        // From: Issue #1683 | PR #1980
-        pub fn is_due(stamp: &Path, now: u64) -> bool {
-            let last = crate::shared::fs::read_text(stamp)
-                .ok()
-                .and_then(|t| t.trim().parse::<u64>().ok())
-                .filter(|t| *t <= now)
-                .unwrap_or(0);
-            now - last >= DAY
-        }
-
-        // What: write a stamp time.
-        // Why: next run waits a day from it.
-        // From: Issue #1683 | PR #1980
-        pub fn save_stamp(stamp: &Path, at: u64) -> Result<(), String> {
-            let body = at.to_string() + "\n";
-            crate::shared::fs::write(
-                stamp,
-                body.as_bytes(),
-                crate::shared::fs::PRIVATE_MODE,
-                crate::shared::fs::Place::Replace,
-                crate::shared::fs::Owner::default(),
-            )
-            .map_err(|e| format!("{}: {e}", stamp.display()))
-        }
-
-        // What: newest change time below a folder.
-        // Why: shows whether logs are still written.
-        // From: Issue #1683 | PR #1980
-        pub fn newest(dir: &Path) -> (u64, Vec<String>) {
-            let (all, errs) = files(dir);
-            (all.iter().map(|f| f.mtime).max().unwrap_or(0), errs)
-        }
-
-        // What: one syslog-ng socket command, its answer.
-        // Why: the socket answers it, no syslog-ng-ctl.
-        // From: Issue #1683 | PR #2020
-        fn syslog_ctl(s: &crate::config::Settings, command: &str) -> Result<String, String> {
-            use std::io::{BufRead, BufReader, Write};
-            let path = s.text("SYSLOG_CTL_SOCKET")?;
-            let wait = std::time::Duration::from_secs(s.uint("SYSLOG_CTL_TIMEOUT")?);
-            let err = |e: std::io::Error| format!("{path}: {e}");
-            let sock = std::os::unix::net::UnixStream::connect(&path).map_err(err)?;
-            sock.set_read_timeout(Some(wait)).map_err(err)?;
-            sock.set_write_timeout(Some(wait)).map_err(err)?;
-            (&sock)
-                .write_all(format!("{command}\n").as_bytes())
-                .map_err(err)?;
-            // What: the answer ends with a line of one dot.
-            // Why: the syslog-ng control protocol says so.
-            // From: Issue #1683 | PR #2020
-            let mut text = String::new();
-            for line in BufReader::new(&sock).lines() {
-                let line = line.map_err(err)?;
-                if line == "." {
-                    return Ok(text);
-                }
-                text.push_str(&line);
-                text.push('\n');
-            }
-            Err(format!("{path}: the answer has no end"))
-        }
-
-        // What: processed count of syslog-ng file outputs.
-        // Why: the control socket lists the store rows.
-        // From: Issue #1683 | PR #1980
-        pub fn syslog_processed(s: &crate::config::Settings) -> Result<u64, String> {
-            let text = syslog_ctl(s, "STATS CSV")?;
-            let mut total = 0;
-            for row in text.lines() {
-                let cols: Vec<&str> = row.split(';').collect();
-                // What: old dst.file rows or d_store row.
-                // Why: syslog-ng 4 shows only d_store row.
-                // From: Issue #1683 | PR #2020
-                let store = match cols.first() {
-                    Some(&"dst.file") => true,
-                    Some(&"destination") => cols.get(1) == Some(&super::log::STORE),
-                    _ => false,
-                };
-                if store && cols.get(4) == Some(&"processed") {
-                    total += cols.get(5).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
-                }
-            }
-            Ok(total)
-        }
-
-        // What: syslog-ng closes and reopens its log files.
-        // Why: a removed open file frees no disk till then.
-        // From: Issue #1683 | PR #2020
-        pub fn syslog_reopen(s: &crate::config::Settings) -> Result<(), String> {
-            syslog_ctl(s, "REOPEN").map(drop)
         }
     }
 }
@@ -21543,7 +21319,7 @@ mod watchdog {
     // From: Issue #1683 | PR #1980
     fn purge_cache(s: &Settings, now: u64, when: When) -> Result<Option<Tidied>, String> {
         let stamp = PathBuf::from(s.text("PURGE_STAMP")?);
-        if when == When::Due && !tidy::is_due(&stamp, now) {
+        if when == When::Due && !retention::is_due(&stamp, now) {
             return Ok(None);
         }
         let root = tidy::cache_root(s)?;
@@ -21557,7 +21333,7 @@ mod watchdog {
             eprintln!("watchdog: cache owner set on {fixed} entries");
         }
         let (all, unread) = tidy::files(&root);
-        let (pick, _) = tidy::older(all, s.uint("CACHE_VALID_DAYS")?, now);
+        let (pick, _) = retention::older(all, s.uint("CACHE_VALID_DAYS")?, now);
         let mut t = picked(s, PURGE, when, &pick)?;
         t.owner_fixed = Some(fixed);
         t.errors = owner_errs;
@@ -21567,7 +21343,7 @@ mod watchdog {
             let removed = t.count - failed.len();
             eprintln!("watchdog: cache purge removed {removed} files");
             t.errors.extend(failed);
-            tidy::save_stamp(&stamp, now)?;
+            retention::save_stamp(&stamp, now)?;
         }
         Ok(Some(t))
     }
@@ -21604,7 +21380,7 @@ mod watchdog {
     // From: Issue #1683 | PR #1980
     fn prune_logs(s: &Settings, now: u64, when: When) -> Result<Option<Tidied>, String> {
         let stamp = PathBuf::from(s.text("SYSLOG_PRUNE_STAMP")?);
-        if when == When::Due && !tidy::is_due(&stamp, now) {
+        if when == When::Due && !retention::is_due(&stamp, now) {
             return Ok(None);
         }
         let root = log_root(s)?;
@@ -21612,8 +21388,8 @@ mod watchdog {
             .ok_or("SYSLOG_MAX_GB is too big")?;
         let days = s.uint("SYSLOG_RETENTION_DAYS")?;
         let (all, unread) = tidy::files(&root);
-        let (mut pick, rest) = tidy::older(all, days, now);
-        let (more, mut size) = tidy::over_budget(rest, budget);
+        let (mut pick, rest) = retention::older(all, days, now);
+        let (more, mut size) = retention::over_budget(rest, budget);
         pick.extend(more);
         let mut t = picked(s, PRUNE, when, &pick)?;
         t.errors = unread;
@@ -21623,7 +21399,7 @@ mod watchdog {
             // Why: an open removed file frees no disk.
             // From: Issue #1683 | PR #2020
             if freed > 0
-                && let Err(e) = tidy::syslog_reopen(s)
+                && let Err(e) = retention::syslog_reopen(s)
             {
                 t.errors.push(e);
             }
@@ -21638,7 +21414,7 @@ mod watchdog {
             } else {
                 (now + wait).saturating_sub(tidy::DAY)
             };
-            tidy::save_stamp(&stamp, at)?;
+            retention::save_stamp(&stamp, at)?;
         }
         (t.size, t.budget) = (Some(size), Some(budget));
         Ok(Some(t))
@@ -21648,12 +21424,12 @@ mod watchdog {
     // Why: saves log disk; open files stay plain.
     // From: Issue #1683 | PR #1980
     fn pack_logs(s: &Settings, now: u64, when: When) -> Result<Option<Tidied>, String> {
-        let (pick, unread) = tidy::closed(&log_root(s)?, now);
+        let (pick, unread) = retention::closed(&log_root(s)?, now);
         let mut t = picked(s, PACK, when, &pick)?;
         t.errors = unread;
         if when != When::Dry {
             t.errors
-                .extend(tidy::pack(&pick, s.uint("SYSLOG_XZ_PRESET")?));
+                .extend(retention::pack(&pick, s.uint("SYSLOG_XZ_PRESET")?));
         }
         Ok(Some(t))
     }
@@ -21697,14 +21473,14 @@ mod watchdog {
     // Why: a full or read-only log disk hides itself.
     // From: Issue #1683 | PR #1980
     fn log_writing(s: &Settings, f: &mut Findings, m: &mut Memory) -> Result<(), String> {
-        let (newest, unread) = tidy::newest(Path::new(&s.text("SYSLOG_LOG_ROOT")?));
+        let (newest, unread) = retention::newest(Path::new(&s.text("SYSLOG_LOG_ROOT")?));
         if !unread.is_empty() {
             f.warn(
                 "logs",
                 Fault::key("alarm_logs_unread", [("files", unread.join("; "))]),
             );
         }
-        let count = tidy::syslog_processed(s)?;
+        let count = retention::syslog_processed(s)?;
         if let Some((was_count, was_newest)) = m.log_counter
             && count > was_count
             && newest == was_newest
@@ -22384,8 +22160,11 @@ mod watchdog {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let n =
-                    blocking(move || tidy::syslog_processed(&s), StatusCode::BAD_GATEWAY).await?;
+                let n = blocking(
+                    move || retention::syslog_processed(&s),
+                    StatusCode::BAD_GATEWAY,
+                )
+                .await?;
                 Ok(axum::Json(serde_json::json!({"processed": n})).into_response())
             }
             .await,
@@ -22897,6 +22676,248 @@ mod watchdog {
                 () = tokio::time::sleep(pause) => {}
                 _ = term.recv() => return Ok(()),
             }
+        }
+    }
+
+    // What: retention of cache and logs: due, pack, prune.
+    // Why: only the watchdog decides and runs them.
+    // From: Issue #1683 | PR #2020
+    pub mod retention {
+        use std::path::Path;
+
+        // What: the first second of the day a time lies in.
+        // Why: files of today are still written and stay.
+        // From: Issue #1683 | PR #2017
+        fn day_start(now: u64) -> u64 {
+            now - now % crate::shared::tidy::DAY
+        }
+
+        // What: split files into older than days, rest.
+        // Why: one age rule for the run and the dry run.
+        // From: Issue #1683 | PR #2020
+        pub fn older(
+            all: Vec<crate::shared::tidy::Item>,
+            days: u64,
+            now: u64,
+        ) -> (
+            Vec<crate::shared::tidy::Item>,
+            Vec<crate::shared::tidy::Item>,
+        ) {
+            all.into_iter()
+                .partition(|f| now.saturating_sub(f.mtime) / crate::shared::tidy::DAY > days)
+        }
+
+        // What: oldest files to drop to fit the budget.
+        // Why: today counts too; no log grows past it.
+        // From: Issue #1683 | PR #2020
+        pub fn over_budget(
+            mut all: Vec<crate::shared::tidy::Item>,
+            budget: u64,
+        ) -> (Vec<crate::shared::tidy::Item>, u64) {
+            let mut size: u64 = all.iter().map(|f| f.size).sum();
+            all.sort_by_key(|f| f.mtime);
+            let mut pick = Vec::new();
+            for f in all {
+                if size <= budget {
+                    break;
+                }
+                size = size.saturating_sub(f.size);
+                pick.push(f);
+            }
+            (pick, size)
+        }
+
+        // What: file name ending of a packed log.
+        // Why: closed and pack read one name of the xz.
+        // From: Issue #1683 | PR #2020
+        const PACKED_EXT: &str = "xz";
+
+        // What: files closed before today, not yet xz.
+        // Why: past days are never written again.
+        // From: Issue #1683 | PR #2020
+        pub fn closed(dir: &Path, now: u64) -> (Vec<crate::shared::tidy::Item>, Vec<String>) {
+            let today = day_start(now);
+            let (all, errs) = crate::shared::tidy::files(dir);
+            let pick = all
+                .into_iter()
+                .filter(|f| f.mtime < today && f.path.extension().is_none_or(|e| e != PACKED_EXT))
+                .collect();
+            (pick, errs)
+        }
+
+        // What: xz every picked file.
+        // Why: saves log disk; returns the errors.
+        // From: Issue #1683 | PR #1980
+        pub fn pack(pick: &[crate::shared::tidy::Item], preset: u64) -> Vec<String> {
+            let mut errs = Vec::new();
+            for f in pick {
+                // What: late lines join existing .xz file.
+                // Why: a second stream; xz reads one file.
+                // From: Issue #1683 | PR #1985
+                let packed = crate::shared::fs::with_suffix(&f.path, &format!(".{PACKED_EXT}"));
+                if let Err(e) = pack_one(&f.path, &packed, preset) {
+                    errs.push(e);
+                }
+            }
+            errs
+        }
+
+        // What: xz one file into dst, then remove the file.
+        // Why: the source goes only after dst is complete.
+        // From: Issue #1683 | PR #2020
+        fn pack_one(src: &Path, dst: &Path, preset: u64) -> Result<(), String> {
+            use crate::shared::fs::{Owner, Place};
+            use std::io::{BufWriter, Write};
+            use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+            let err = |p: &Path, e: std::io::Error| format!("{}: {e}", p.display());
+            let level = u32::try_from(preset)
+                .ok()
+                .filter(|p| *p <= 9)
+                .ok_or_else(|| format!("xz preset {preset} is not 0 to 9"))?;
+            let meta = std::fs::metadata(src).map_err(|e| err(src, e))?;
+            // What: the .xz file keeps owner and mode.
+            // Why: log folder readers can read it.
+            // From: Issue #1683 | PR #2020
+            let (uid, gid) = (rustix::process::geteuid(), rustix::process::getegid());
+            let owner = Owner {
+                uid: (meta.uid() != uid.as_raw()).then_some(meta.uid()),
+                gid: (meta.gid() != gid.as_raw()).then_some(meta.gid()),
+            };
+            let mode = meta.permissions().mode() & 0o7777;
+            let encode = |file: &mut std::fs::File| -> std::io::Result<()> {
+                let mut input = std::fs::File::open(src)?;
+                let options = lzma_rust2::XzOptions::with_preset(level);
+                let mut xz = lzma_rust2::XzWriter::new(BufWriter::new(file), options)?;
+                std::io::copy(&mut input, &mut xz)?;
+                xz.finish()?.flush()
+            };
+            if dst.exists() {
+                // What: append the stream to the .xz.
+                // Why: xz reads joined streams as one file.
+                // From: Issue #1683 | PR #1985
+                let part = crate::shared::fs::with_suffix(dst, ".part");
+                let joined =
+                    crate::shared::fs::write_with(&part, mode, Place::Replace, owner, encode)
+                        .map_err(|e| err(&part, e))
+                        .and_then(|()| {
+                            let mut from = std::fs::File::open(&part).map_err(|e| err(&part, e))?;
+                            let mut to = std::fs::OpenOptions::new()
+                                .append(true)
+                                .open(dst)
+                                .map_err(|e| err(dst, e))?;
+                            std::io::copy(&mut from, &mut to).map_err(|e| err(dst, e))?;
+                            to.sync_all().map_err(|e| err(dst, e))
+                        });
+                let left = crate::shared::fs::delete_file(&part);
+                joined.and(left)?;
+            } else {
+                crate::shared::fs::write_with(dst, mode, Place::Replace, owner, encode)
+                    .map_err(|e| err(dst, e))?;
+                // What: the .xz file keeps the log's time.
+                // Why: age rules read the .xz time.
+                // From: Issue #1683 | PR #2020
+                let when = meta.modified().map_err(|e| err(src, e))?;
+                std::fs::File::options()
+                    .write(true)
+                    .open(dst)
+                    .and_then(|f| f.set_modified(when))
+                    .map_err(|e| err(dst, e))?;
+            }
+            crate::shared::fs::delete_file(src)
+        }
+
+        // What: is a daily job due by its stamp.
+        // Why: a missing or future stamp means due.
+        // From: Issue #1683 | PR #1980
+        pub fn is_due(stamp: &Path, now: u64) -> bool {
+            let last = crate::shared::fs::read_text(stamp)
+                .ok()
+                .and_then(|t| t.trim().parse::<u64>().ok())
+                .filter(|t| *t <= now)
+                .unwrap_or(0);
+            now - last >= crate::shared::tidy::DAY
+        }
+
+        // What: write a stamp time.
+        // Why: next run waits a day from it.
+        // From: Issue #1683 | PR #1980
+        pub fn save_stamp(stamp: &Path, at: u64) -> Result<(), String> {
+            let body = at.to_string() + "\n";
+            crate::shared::fs::write(
+                stamp,
+                body.as_bytes(),
+                crate::shared::fs::PRIVATE_MODE,
+                crate::shared::fs::Place::Replace,
+                crate::shared::fs::Owner::default(),
+            )
+            .map_err(|e| format!("{}: {e}", stamp.display()))
+        }
+
+        // What: newest change time below a folder.
+        // Why: shows whether logs are still written.
+        // From: Issue #1683 | PR #1980
+        pub fn newest(dir: &Path) -> (u64, Vec<String>) {
+            let (all, errs) = crate::shared::tidy::files(dir);
+            (all.iter().map(|f| f.mtime).max().unwrap_or(0), errs)
+        }
+
+        // What: one syslog-ng socket command, its answer.
+        // Why: the socket answers it, no syslog-ng-ctl.
+        // From: Issue #1683 | PR #2020
+        fn syslog_ctl(s: &crate::config::Settings, command: &str) -> Result<String, String> {
+            use std::io::{BufRead, BufReader, Write};
+            let path = s.text("SYSLOG_CTL_SOCKET")?;
+            let wait = std::time::Duration::from_secs(s.uint("SYSLOG_CTL_TIMEOUT")?);
+            let err = |e: std::io::Error| format!("{path}: {e}");
+            let sock = std::os::unix::net::UnixStream::connect(&path).map_err(err)?;
+            sock.set_read_timeout(Some(wait)).map_err(err)?;
+            sock.set_write_timeout(Some(wait)).map_err(err)?;
+            (&sock)
+                .write_all(format!("{command}\n").as_bytes())
+                .map_err(err)?;
+            // What: the answer ends with a line of one dot.
+            // Why: the syslog-ng control protocol says so.
+            // From: Issue #1683 | PR #2020
+            let mut text = String::new();
+            for line in BufReader::new(&sock).lines() {
+                let line = line.map_err(err)?;
+                if line == "." {
+                    return Ok(text);
+                }
+                text.push_str(&line);
+                text.push('\n');
+            }
+            Err(format!("{path}: the answer has no end"))
+        }
+
+        // What: processed count of syslog-ng file outputs.
+        // Why: the control socket lists the store rows.
+        // From: Issue #1683 | PR #1980
+        pub fn syslog_processed(s: &crate::config::Settings) -> Result<u64, String> {
+            let text = syslog_ctl(s, "STATS CSV")?;
+            let mut total = 0;
+            for row in text.lines() {
+                let cols: Vec<&str> = row.split(';').collect();
+                // What: old dst.file rows or d_store row.
+                // Why: syslog-ng 4 shows only d_store row.
+                // From: Issue #1683 | PR #2020
+                let store = match cols.first() {
+                    Some(&"dst.file") => true,
+                    Some(&"destination") => cols.get(1) == Some(&crate::shared::log::STORE),
+                    _ => false,
+                };
+                if store && cols.get(4) == Some(&"processed") {
+                    total += cols.get(5).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+                }
+            }
+            Ok(total)
+        }
+
+        // What: syslog-ng closes and reopens its log files.
+        // Why: a removed open file frees no disk till then.
+        // From: Issue #1683 | PR #2020
+        pub fn syslog_reopen(s: &crate::config::Settings) -> Result<(), String> {
+            syslog_ctl(s, "REOPEN").map(drop)
         }
     }
 }
