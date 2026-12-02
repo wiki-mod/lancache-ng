@@ -7268,8 +7268,13 @@ rollback_stack_update() {
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
-            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
-            set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$install_dir/${_UPDATE_ENV_FILE##*/}"
+            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
+            # What: only the restored files get the channel
+            # Why: old .env.local wins over a new .env
+            # From: Issue #1683 | PR #2020
+            for f in "$install_dir/.env" "$install_dir/.env.local"; do
+                [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
+            done
             print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
         fi
         # What: old stack must be healthy before success
