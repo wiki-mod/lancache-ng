@@ -126,6 +126,14 @@ mod cachehamster {
         }
     }
 
+    // What: REST route of one cachehamster command.
+    // Why: ui and CLI fill the same SOT pattern.
+    // From: Issue #871 | PR #2020
+    pub(crate) fn api_route(s: &Settings, op: &str) -> Result<String, String> {
+        let to = s.text("UI_ROUTE_HAMSTER_API")?;
+        Ok(crate::shared::fill(to, &[("op", op.to_string())]))
+    }
+
     // What: the command word of a page's start time choice.
     // Why: the page sends now, later or at plus a time.
     // From: Issue #871 | PR #2020
@@ -2756,10 +2764,9 @@ mod cachehamster {
             }),
             (_, Some((word, fields))) => match Settings::from_process() {
                 Err(e) => Err(e),
-                Ok(s) => match s.text("UI_ROUTE_HAMSTER_API") {
+                Ok(s) => match api_route(&s, &word) {
                     Err(e) => Err(e),
-                    Ok(to) => {
-                        let route = crate::shared::fill(to, &[("op", word)]);
+                    Ok(route) => {
                         let body = http::Body::Form(fields);
                         http::call(&s, http::Peer::Cachehamster, &route, body).await
                     }
@@ -18967,7 +18974,7 @@ mod ui {
         fields: Vec<(String, String)>,
     ) -> Result<Value, Fail> {
         use crate::shared::http::{Body, Peer};
-        let route = crate::shared::fill(s.text("UI_ROUTE_HAMSTER_API")?, &[("op", op.to_string())]);
+        let route = crate::cachehamster::api_route(s, op)?;
         // What: service text behind a translated lead.
         // Why: Steam details stay as the service wrote.
         // From: Issue #871 | PR #1980
