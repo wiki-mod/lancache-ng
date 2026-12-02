@@ -22289,32 +22289,36 @@ mod watchdog {
             .map_err(|e| (code, Fault::from(e)))
     }
 
-    // What: one command in a container; output or why.
-    // Why: rc-service, rc-update and exec rows run so.
-    // From: Issue #1683 | PR #2020
-    async fn run_in(
-        api: &docker::Api,
-        name: &str,
-        cmd: &[&str],
-        limit: Duration,
-    ) -> Result<String, docker::Error> {
-        let (code, out) = api.exec(name, cmd, limit).await?;
-        match code {
-            0 => Ok(out),
-            code => Err(docker::Error::Transport(format!(
-                "{name}: {} exit {code}: {}",
-                cmd.join(" "),
-                out.trim()
-            ))),
-        }
-    }
-
     // What: name of this process, e.g. lancache-watchdog.
     // Why: it never restarts itself; it would not answer.
     // From: Issue #1683 | PR #2020
     fn own_program() -> String {
         let (role, _) = crate::invoked(std::env::args());
         format!("lancache-{role}")
+    }
+
+    // What: why a command did not run cleanly.
+    // Why: a 409 retries; a bad exit is no API error.
+    // From: Issue #1683 | PR #2020
+    #[derive(Debug)]
+    pub(crate) enum RunError {
+        Api(docker::Error),
+        Command(String),
+    }
+
+    // What: text of a RunError.
+    // Why: logs and the ui show one text.
+    // From: Issue #1683 | PR #2020
+    impl std::fmt::Display for RunError {
+        // What: the API text or the command text.
+        // Why: each names its own cause.
+        // From: Issue #1683 | PR #2020
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Api(e) => write!(f, "{e}"),
+                Self::Command(e) => f.write_str(e),
+            }
+        }
     }
 
     // What: where a program command runs.
@@ -22338,22 +22342,25 @@ mod watchdog {
         // What: exit code and output of one command.
         // Why: status reads the code; list reads the text.
         // From: Issue #1683 | PR #2020
-        async fn exec(&self, cmd: &[&str]) -> Result<(i64, String), String> {
+        async fn exec(&self, cmd: &[&str]) -> Result<(i64, String), RunError> {
+            let fail = RunError::Command;
             match self {
                 Runner::Docker { api, name, limit } => {
-                    api.exec(name, cmd, *limit).await.map_err(|e| e.to_string())
+                    api.exec(name, cmd, *limit).await.map_err(RunError::Api)
                 }
                 Runner::Local { limit } => {
-                    let (program, args) = cmd.split_first().ok_or("empty command")?;
+                    let (program, args) = cmd
+                        .split_first()
+                        .ok_or_else(|| fail("empty command".into()))?;
                     // What: runs on if the caller left.
                     // Why: a cut restart leaves it stopped.
                     // From: Issue #1683 | PR #2020
                     let run = tokio::process::Command::new(program).args(args).output();
                     let out = tokio::time::timeout(*limit, tokio::spawn(run))
                         .await
-                        .map_err(|_| format!("{program}: no answer in {limit:?}"))?
-                        .map_err(|e| format!("{program}: {e}"))?
-                        .map_err(|e| format!("{program}: {e}"))?;
+                        .map_err(|_| fail(format!("{program}: no answer in {limit:?}")))?
+                        .map_err(|e| fail(format!("{program}: {e}")))?
+                        .map_err(|e| fail(format!("{program}: {e}")))?;
                     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
                     text.push_str(&String::from_utf8_lossy(&out.stderr));
                     Ok((i64::from(out.status.code().unwrap_or(-1)), text))
@@ -22362,12 +22369,20 @@ mod watchdog {
         }
 
         // What: output of a command that must succeed.
-        // Why: a failed list or action names its exit code.
+        // Why: a failed list, action or exec row names it.
         // From: Issue #1683 | PR #2020
-        async fn run(&self, cmd: &[&str]) -> Result<String, String> {
+        async fn run(&self, cmd: &[&str]) -> Result<String, RunError> {
+            let at = match self {
+                Runner::Docker { name, .. } => format!("{name}: "),
+                Runner::Local { .. } => String::new(),
+            };
             match self.exec(cmd).await? {
                 (0, out) => Ok(out),
-                (code, out) => Err(format!("{} exit {code}: {}", cmd.join(" "), out.trim())),
+                (code, out) => Err(RunError::Command(format!(
+                    "{at}{} exit {code}: {}",
+                    cmd.join(" "),
+                    out.trim()
+                ))),
             }
         }
     }
@@ -22378,8 +22393,10 @@ mod watchdog {
     pub(crate) async fn programs_of(s: &Settings, r: &Runner<'_>) -> Result<Vec<String>, String> {
         let list = s.text("SERVICE_LIST_PROGRAM")?;
         let level = s.text("SERVICE_LEVEL_PROGRAM")?;
-        let level = r.run(&[level.as_str(), "-r"]).await?;
-        let out = r.run(&[list.as_str(), "show", level.trim()]).await?;
+        let level = r.run(&[level.as_str(), "-r"]).await;
+        let level = level.map_err(|e| e.to_string())?;
+        let out = r.run(&[list.as_str(), "show", level.trim()]).await;
+        let out = out.map_err(|e| e.to_string())?;
         let own = own_program();
         let names: std::collections::BTreeSet<String> = out
             .lines()
@@ -22559,7 +22576,7 @@ mod watchdog {
         Live,
         Done(docker::Action),
         NeedsRecreate,
-        Failed(docker::Error),
+        Failed(RunError),
     }
 
     // What: one report line: lead, text, key, values.
@@ -22596,8 +22613,13 @@ mod watchdog {
         owner: &str,
         limit: Duration,
     ) -> Outcome {
+        let r = Runner::Docker {
+            api,
+            name: name.to_string(),
+            limit,
+        };
         for cmd in crate::shared::apply::exec_cmds(exec, owner) {
-            if let Err(e) = run_in(api, name, &cmd, limit).await {
+            if let Err(e) = r.run(&cmd).await {
                 return Outcome::Failed(e);
             }
         }
@@ -22616,7 +22638,7 @@ mod watchdog {
     ) -> Outcome {
         match api.act(name, action, grace, limit).await {
             Ok(()) => Outcome::Done(action),
-            Err(e) => Outcome::Failed(e),
+            Err(e) => Outcome::Failed(RunError::Api(e)),
         }
     }
 
@@ -22722,7 +22744,12 @@ mod watchdog {
         // What: one more try for owners that got a 409.
         // Why: compose may recreate a container meanwhile.
         // From: Issue #1683 | PR #1980
-        let conflict = |r: &Outcome| matches!(r, Outcome::Failed(docker::Error::Status(409)));
+        let conflict = |r: &Outcome| {
+            matches!(
+                r,
+                Outcome::Failed(RunError::Api(docker::Error::Status(409)))
+            )
+        };
         if results.iter().any(|(_, r)| conflict(r)) {
             tokio::time::sleep(limit).await;
             let again: BTreeMap<_, _> = plan
