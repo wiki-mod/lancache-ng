@@ -4215,7 +4215,7 @@ mod config {
     ];
 
     // What: lancache-ng config: show, schema, set, validate
-    // Why: settings reads have their CLI with their owner.
+    // Why: the settings owner serves its own commands.
     // From: Issue #1683 | PR #2020
     pub async fn run(args: &[String]) -> Result<(), String> {
         let s = Settings::from_process()?;
@@ -5068,7 +5068,7 @@ mod dhcp {
     ];
 
     // What: lancache-ng dhcp <command>: JSON on stdout.
-    // Why: DHCP reads have their CLI with their owner.
+    // Why: the DHCP owner serves its own commands.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn run(args: &[String]) -> Result<(), String> {
         use crate::shared::cli;
@@ -13169,7 +13169,7 @@ mod shared {
         ];
 
         // What: lancache-ng system <command> for the stack.
-        // Why: stack reads have their CLI with their owner.
+        // Why: the stack owner serves its own commands.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
             let s = crate::config::Settings::from_process()?;
@@ -14392,7 +14392,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         ];
 
         // What: lancache-ng proxy status|log|psl|certs.
-        // Why: proxy reads have their CLI with their owner.
+        // Why: the proxy owner serves its own commands.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
             let s = crate::config::Settings::from_process()?;
