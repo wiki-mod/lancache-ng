@@ -1381,11 +1381,17 @@ mod cachehamster {
             }
             self.0.push(v as u8);
         }
+        // What: appends the tag: field number and wire type.
+        // Why: every field starts with it (field << 3 | type).
+        // From: Issue #871 | PR #2020
+        fn tag(&mut self, field: u32, wire: u64) {
+            self.varint((u64::from(field) << 3) | wire);
+        }
         // What: appends a varint field (wire type 0).
         // Why: the tag carries field number and type.
         // From: Issue #871 | PR #1980
         fn int(mut self, field: u32, v: u64) -> Self {
-            self.varint(u64::from(field) << 3);
+            self.tag(field, 0);
             self.varint(v);
             self
         }
@@ -1393,7 +1399,7 @@ mod cachehamster {
         // Why: the tag carries field number and type.
         // From: Issue #871 | PR #1980
         fn fixed64(mut self, field: u32, v: u64) -> Self {
-            self.varint((u64::from(field) << 3) | 1);
+            self.tag(field, 1);
             self.0.extend_from_slice(&v.to_le_bytes());
             self
         }
@@ -1401,7 +1407,7 @@ mod cachehamster {
         // Why: the tag carries field number and type.
         // From: Issue #871 | PR #1980
         fn fixed32(mut self, field: u32, v: u32) -> Self {
-            self.varint((u64::from(field) << 3) | 5);
+            self.tag(field, 5);
             self.0.extend_from_slice(&v.to_le_bytes());
             self
         }
@@ -1409,7 +1415,7 @@ mod cachehamster {
         // Why: texts and nested messages use it.
         // From: Issue #871 | PR #1980
         fn bytes(mut self, field: u32, v: &[u8]) -> Self {
-            self.varint((u64::from(field) << 3) | 2);
+            self.tag(field, 2);
             self.varint(v.len() as u64);
             self.0.extend_from_slice(v);
             self
