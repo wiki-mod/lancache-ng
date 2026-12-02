@@ -23086,7 +23086,7 @@ mod watchdog {
         ),
     ];
 
-    // What: healthcheck command, else the check loop.
+    // What: watchdog commands; daemon runs the loop.
     // Why: settings are reread; a bad round never exits.
     // From: Issue #1683 | PR #1858
     pub async fn run(args: &[String]) -> Result<(), String> {
