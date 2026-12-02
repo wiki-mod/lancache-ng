@@ -7713,7 +7713,6 @@ _ci_rb_layer_off() {
             ci_log "[CI-ERROR-RUSTBUILD-0069]" "layer=\"${layer}\" reason=\"unknown accelerator layer\""
             return 2 ;;
     esac
-    ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${layer} reason=\"accelerator outage; retry without it\""
 }
 
 # What: cargo build; an accelerator outage degrades.
@@ -7763,6 +7762,7 @@ _ci_rust_cargo_build() {
             return "${cargo_status}"
         fi
         _ci_rb_layer_off "${layers[0]}" || return 2
+        ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${layers[0]} reason=\"accelerator outage; retry without it\""
         layers=("${layers[@]:1}")
     done
 }
@@ -7884,7 +7884,7 @@ _ci_rb_export_drivers() {
 # Why: a running server never rereads SCCACHE_CONF.
 # From: Issue #1683 | PR #1912
 _ci_rb_sccache() {
-    local service="$1" dist
+    local service="$1" dist dist_out
     unset CARGO_MAKEFLAGS MAKEFLAGS
     # What: a builder stops without the runner's policy.
     # Why: the runner decides the chain once per run.
@@ -7896,8 +7896,12 @@ _ci_rb_sccache() {
     dist="$(_ci_secret_file sccache_dist_config)"
     if [ -s "${dist}" ]; then export SCCACHE_CONF="${dist}"; fi
     _ci_sccache_env "${service}" "${_CI_RB_ACC}/rustc-wrapper" || return 2
-    if [ -n "${SCCACHE_CONF:-}" ]; then
-        _ci_run "[CI-ERROR-RUSTBUILD-0054]" "reason=\"sccache dist status failed\"" sccache --dist-status || return 2
+    # What: an unreachable dist scheduler drops sccache.
+    # Why: §72.2: the build is the goal, not the farm.
+    # From: Issue #1683 | PR #2020
+    if [ -n "${SCCACHE_CONF:-}" ] && ! dist_out="$(sccache --dist-status 2>&1)"; then
+        ci_error "[CI-WARN-RUSTBUILD-0075]" "reason=\"sccache dist status failed; build without sccache\"" "${dist_out}"
+        _ci_sccache_off || return 2
     fi
 }
 
@@ -7949,8 +7953,9 @@ _ci_rb_distcc() {
             unset DISTCC_HOSTS
             local distcc_pump_env
             if ! distcc_pump_env="$(pump --startup 2>"${distcc_probe_dir}/distcc-pump.log")"; then
-                ci_error "[CI-ERROR-RUSTBUILD-0023]" "reason=\"distcc pump unavailable; no fallback (AG-CI-007)\"" "$(cat "${distcc_probe_dir}/distcc-pump.log")"
-                return 2
+                ci_error "[CI-WARN-RUSTBUILD-0070]" "reason=\"distcc pump unavailable; build without distcc\"" "$(cat "${distcc_probe_dir}/distcc-pump.log")"
+                _ci_rb_layer_off distcc || return 2
+                return 0
             fi
             eval "${distcc_pump_env}"
             local -a distcc_hosts_arr; read -ra distcc_hosts_arr <<<"${DISTCC_HOSTS:-}"
@@ -7965,8 +7970,9 @@ _ci_rb_distcc() {
         fi
         _ci_rb_write "${distcc_probe_dir}/distcc-probe.c" printf '%s\n' 'int main(void) { return 0; }' || return 2
         if ! cc -c "${distcc_probe_dir}/distcc-probe.c" -o "${distcc_probe_dir}/distcc-probe.o" >"${distcc_probe_dir}/distcc-probe.log" 2>&1; then
-            ci_error "[CI-ERROR-RUSTBUILD-0024]" "reason=\"distcc probe failed; no fallback (AG-CI-007)\"" "$(cat "${distcc_probe_dir}/distcc-probe.log")"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0071]" "reason=\"distcc probe failed; build without distcc\"" "$(cat "${distcc_probe_dir}/distcc-probe.log")"
+            _ci_rb_layer_off distcc || return 2
+            return 0
         fi
         _ci_rb_remote_toolchain_id "${distcc_probe_dir}/distcc-probe.o"
     else
@@ -8015,16 +8021,18 @@ _ci_rb_ccache() {
         local ccache_probe_cache_dir="${ccache_probe_dir}/probe-cache"
         _ci_run "[CI-ERROR-RUSTBUILD-0065]" "dir=\"${ccache_probe_cache_dir}\" reason=\"ccache probe dir not created\"" mkdir -p "${ccache_probe_cache_dir}" || return 2
         if ! ( cd "${ccache_probe_dir}" && CCACHE_DIR="${ccache_probe_cache_dir}" ccache "${_CI_RB_DRIVER_PATH[${_CI_RB_PAIRS%%=*}]}" -c ccache-probe.c -o ccache-probe.o ) >"${ccache_probe_dir}/ccache-probe.log" 2>&1; then
-            ci_error "[CI-ERROR-RUSTBUILD-0028]" "reason=\"ccache probe failed; no fallback (AG-CI-007)\"" "$(cat "${ccache_probe_dir}/ccache-probe.log")"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0072]" "reason=\"ccache probe failed; build without ccache\"" "$(cat "${ccache_probe_dir}/ccache-probe.log")"
+            _ci_rb_layer_off ccache || return 2
+            return 0
         fi
         local stats stat_err stat_ok
         stats="$(CCACHE_DIR="${ccache_probe_cache_dir}" _ci_run "[CI-ERROR-RUSTBUILD-0057]" "reason=\"ccache probe stats not readable\"" ccache --print-stats)" || return 2
         stat_err="$(_ci_capture 1 grep -E '^remote_storage_error[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         stat_ok="$(_ci_capture 1 grep -E '^remote_storage_(write|hit)[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         if [ -n "${stat_err}" ] || [ -z "${stat_ok}" ]; then
-            ci_error "[CI-ERROR-RUSTBUILD-0029]" "reason=\"ccache redis round trip failed; no fallback (AG-CI-007)\"" "${stats}"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0073]" "reason=\"ccache redis round trip failed; build without ccache\"" "${stats}"
+            _ci_rb_layer_off ccache || return 2
+            return 0
         fi
     else
         if [ "${_CI_RB_DISTCC}" != "1" ]; then
@@ -8142,9 +8150,9 @@ ci_cmd_rust_build() {
         _CI_RB_CA=1
         _ci_run "[CI-ERROR-RUSTBUILD-0058]" "reason=\"proxy CA not added to the trust store\"" update-ca-certificates || return 2
     fi
-    # What: an accelerator that fails stops the build.
-    # Why: AG-CI-007: a cache level has no silent fallback.
-    # From: Issue #1683 | PR #1858
+    # What: a down accelerator is dropped with a warning.
+    # Why: §72.2: build is the goal; wiring defects stop it.
+    # From: Issue #1683 | PR #2020
     _ci_rb_sccache "${service}" || return 2
     _ci_rb_distcc || return 2
     _ci_rb_ccache || return 2
@@ -8166,17 +8174,16 @@ ci_cmd_rust_build() {
     fi
     export CARGO_TARGET_DIR="${out}/target"
     _ci_rust_cargo_build "${crates}" "${musl_target}" "${cargo_jobs}" || return 2
-    # What: show ccache stats; a Redis error fails.
-    # Why: AG-CI-007: a dead cache level must not pass.
-    # From: Issue #1683 | PR #1912
+    # What: show ccache stats; a Redis error warns.
+    # Why: §72.2: a cache fault after a compile never fails.
+    # From: Issue #1683 | PR #2020
     if [ "${_CI_RB_CCACHE}" = 1 ]; then
         local stats final_err
         stats="$(_ci_run "[CI-ERROR-RUSTBUILD-0066]" "reason=\"ccache build stats not readable\"" ccache --print-stats)" || return 2
         printf '%s\n' "${stats}"
         final_err="$(_ci_capture 1 grep -E '^remote_storage_error[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         if [ -n "${final_err}" ]; then
-            ci_error "[CI-ERROR-RUSTBUILD-0041]" "reason=\"ccache redis error during the build\"" "${stats}"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0074]" "reason=\"ccache redis error during the build; build compiled\"" "${stats}"
         fi
     fi
     # What: copy each binary to <crate>-out in the WORKDIR.
