@@ -17761,9 +17761,20 @@ mod ui {
             return false;
         };
         let want = s.text_or_empty("UI_AUTH_USER");
-        let pass_ok = tokio::task::spawn_blocking(move || verify(&hash, &pass))
-            .await
-            .unwrap_or(false);
+        // What: a broken hash refuses with a log line.
+        // Why: else every login fails without a cause.
+        // From: Issue #1683 | PR #2020
+        let pass_ok = match tokio::task::spawn_blocking(move || verify(&hash, &pass)).await {
+            Ok(Ok(ok)) => ok,
+            Ok(Err(e)) => {
+                eprintln!("ui: login refused: {e}");
+                false
+            }
+            Err(e) => {
+                eprintln!("ui: login check failed: {e}");
+                false
+            }
+        };
         pass_ok & secret::equal(&user, &want)
     }
 
@@ -17927,7 +17938,7 @@ mod ui {
         let wrong = tr("err_password_wrong");
         let old = password_hash(&s);
         let hashed = tokio::task::spawn_blocking(move || {
-            if !old.is_empty() && !verify(&old, &current) {
+            if !old.is_empty() && !verify(&old, &current)? {
                 return Err(wrong);
             }
             env_hash(&new)
@@ -19860,25 +19871,24 @@ mod ui {
     // What: password against a stored PHC hash.
     // Why: one owner for login and change.
     // From: Issue #1683 | PR #1980
-    pub(crate) fn verify(hash: &str, pw: &str) -> bool {
-        let phc = stored_phc(hash);
-        let Ok(parsed) = PasswordHash::new(&phc) else {
-            return false;
-        };
-        Argon2::default()
-            .verify_password(pw.as_bytes(), &parsed)
-            .is_ok()
+    pub(crate) fn verify(hash: &str, pw: &str) -> Result<bool, String> {
+        let phc = stored_phc(hash)?;
+        let parsed = PasswordHash::new(&phc).map_err(|e| format!("stored password hash: {e}"))?;
+        match Argon2::default().verify_password(pw.as_bytes(), &parsed) {
+            Ok(()) => Ok(true),
+            Err(argon2::password_hash::Error::PasswordInvalid) => Ok(false),
+            Err(e) => Err(format!("stored password hash: {e}")),
+        }
     }
 
     // What: PHC string of a stored base64url hash.
     // Why: the stack .env bars "$", which every PHC has.
     // From: Issue #1683 | PR #2017
-    pub(crate) fn stored_phc(value: &str) -> String {
-        base64::engine::general_purpose::URL_SAFE_NO_PAD
+    pub(crate) fn stored_phc(value: &str) -> Result<String, String> {
+        let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
             .decode(value)
-            .ok()
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .unwrap_or_default()
+            .map_err(|e| format!("stored password hash: base64: {e}"))?;
+        String::from_utf8(bytes).map_err(|e| format!("stored password hash: {e}"))
     }
 
     // What: Argon2id PHC hash of a password, base64url.
