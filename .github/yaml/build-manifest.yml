@@ -1967,7 +1967,7 @@ runtime:
     - CACHEHAMSTER_SERVICE=text;;;fixed;ui
     - CACHEHAMSTER_THROUGHPUT_INTERVAL=uint;1;3600;live;services
     - CACHEHAMSTER_MAX_MBIT=uint;0;100000;restart;services
-    - CACHEHAMSTER_WINDOW=text;;;restart;services
+    - CACHEHAMSTER_WINDOW=window;;;restart;services
     - CDN_CUSTOM_DOMAINS=list?;;;reload;dns
     - CDN_DEFAULT_DOMAINS_FILE=path;;;fixed;dns
     - CDN_DISABLED_DOMAINS=list?;;;reload;dns

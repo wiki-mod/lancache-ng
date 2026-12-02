@@ -874,10 +874,10 @@ mod cachehamster {
     // What: daily window HH:MM-HH:MM; may cross midnight.
     // Why: downloads run from one time until another.
     // From: Issue #871 | PR #1980
-    fn window(text: &str) -> Result<(u32, u32), String> {
+    pub(crate) fn window(text: &str) -> Result<(u32, u32), String> {
         text.split_once('-')
             .and_then(|(a, b)| Some((minutes(a)?, minutes(b)?)))
-            .ok_or_else(|| format!("CACHEHAMSTER_WINDOW={text}: use HH:MM-HH:MM"))
+            .ok_or_else(|| format!("{text:?}: use HH:MM-HH:MM"))
     }
 
     // What: is the local time inside the window.
@@ -2922,6 +2922,7 @@ mod config {
         Hosts,
         Addrs,
         Peers,
+        Window,
     }
 
     // What: methods of the setting kind Kind.
@@ -2998,6 +2999,11 @@ mod config {
         // From: Issue #1683 | PR #2020
         const PEERS: &str = "peers";
 
+        // What: schema word of kind window: HH:MM-HH:MM.
+        // Why: the schema row and the schema output agree.
+        // From: Issue #871 | PR #2020
+        const WINDOW: &str = "window";
+
         // What: the schema word of a kind; uint is one.
         // Why: describe prints the word parse reads.
         // From: Issue #1683 | PR #2020
@@ -3016,6 +3022,7 @@ mod config {
                 Kind::Hosts => Self::HOSTS,
                 Kind::Addrs => Self::ADDRS,
                 Kind::Peers => Self::PEERS,
+                Kind::Window => Self::WINDOW,
             }
         }
     }
@@ -3335,6 +3342,7 @@ mod config {
                 Kind::HOSTS => Kind::Hosts,
                 Kind::ADDRS => Kind::Addrs,
                 Kind::PEERS => Kind::Peers,
+                Kind::WINDOW => Kind::Window,
                 other => return Err(format!("{key}: unknown kind {other:?}")),
             };
             Ok(Self {
@@ -3421,6 +3429,12 @@ mod config {
                     let note = read_note(key, raw, &items.join(" "));
                     Ok((Value::List(items), note))
                 }
+                // What: a daily window, read by its owner.
+                // Why: a typo fails at save, not on use.
+                // From: Issue #871 | PR #2020
+                Kind::Window => crate::cachehamster::window(raw)
+                    .map(|_| (Value::Text(raw.to_string()), None))
+                    .map_err(|e| format!("{key}: {e}")),
                 Kind::Uint { min, max, clamp } => {
                     let n =
                         parse_uint(raw).ok_or_else(|| format!("{key}: {raw:?} is no number"))?;
