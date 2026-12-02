@@ -13168,7 +13168,7 @@ mod shared {
             ),
         ];
 
-        // What: lancache-ng system status: stack as JSON.
+        // What: lancache-ng system <command> for the stack.
         // Why: stack reads have their CLI with their owner.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
