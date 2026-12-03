@@ -9235,14 +9235,26 @@ mod dns {
             // From: Issue #1683 | PR #2019
             pub async fn ds(&self, zone: &str) -> Result<Vec<String>, String> {
                 let path = zone_sub(zone, "cryptokeys");
-                let keys: Vec<Value> = self.fetch_json(&path, &format!("keys of {zone}")).await?;
-                Ok(keys
-                    .iter()
-                    .filter(|k| k["active"].as_bool() == Some(true))
-                    .flat_map(|k| k["ds"].as_array().cloned().unwrap_or_default())
-                    .filter_map(|d| d.as_str().map(str::to_string))
-                    .filter(|d| d.split_whitespace().nth(2) == Some("2"))
-                    .collect())
+                let from = format!("keys of {zone}");
+                let keys: Vec<Value> = self.fetch_json(&path, &from).await?;
+                let mut rows = Vec::new();
+                for k in keys.iter().filter(|k| k["active"].as_bool() == Some(true)) {
+                    // What: only ksk/csk carry DS rows.
+                    // Why: pdns omits "ds" for zsk keys.
+                    // From: Issue #1683 | PR #2020
+                    match k["keytype"].as_str() {
+                        Some("zsk") => continue,
+                        Some("ksk" | "csk") => {}
+                        other => return Err(format!("{from}: keytype {other:?}")),
+                    }
+                    for d in crate::shared::array_of(k, "ds", &from)? {
+                        let row = d.as_str().ok_or_else(|| format!("{from}: ds {d}"))?;
+                        if row.split_whitespace().nth(2) == Some("2") {
+                            rows.push(row.to_string());
+                        }
+                    }
+                }
+                Ok(rows)
             }
         }
     }
