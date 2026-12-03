@@ -4850,7 +4850,16 @@ mod dhcp {
         let (subnets, reservations) = kea_subnets(&live_config(&api).await?);
         let mut leases = Vec::new();
         for l in api.leases().await? {
-            let ends = l["cltt"].as_u64().unwrap_or(0) + l["valid-lft"].as_u64().unwrap_or(0);
+            // What: a lease without its times is an error.
+            // Why: 0 would show an end in 1970.
+            // From: Issue #1683 | PR #2020
+            let (Some(cltt), Some(lft)) = (l["cltt"].as_u64(), l["valid-lft"].as_u64()) else {
+                return Err(format!(
+                    "kea lease {}: no cltt or valid-lft",
+                    l["ip-address"]
+                ));
+            };
+            let ends = cltt.saturating_add(lft);
             leases.push(json!({
                 "ip": l["ip-address"], "mac": l["hw-address"], "hostname": l["hostname"],
                 "subnet_id": l["subnet-id"].as_u64(), "expires": ends.to_string(),
@@ -5817,7 +5826,13 @@ mod dhcp {
             // From: Issue #1683 | PR #1980
             pub async fn leases(&self) -> Result<Vec<Value>, String> {
                 let args = self.command("lease4-get-all", None).await?;
-                Ok(args["leases"].as_array().cloned().unwrap_or_default())
+                // What: null (result 3): none; else a list.
+                // Why: a lost list must not read as none.
+                // From: Issue #1683 | PR #2020
+                if args.is_null() {
+                    return Ok(Vec::new());
+                }
+                Ok(crate::shared::array_of(&args, "leases", "kea lease4-get-all")?.clone())
             }
 
             // What: delete one lease by address.
@@ -9083,13 +9098,16 @@ mod dns {
             // From: Issue #1683 | PR #2020
             pub async fn metadata(&self, zone: &str, kind: &str) -> Result<Vec<String>, String> {
                 let path = zone_sub(zone, &format!("metadata/{kind}"));
-                let v: Value = self.fetch_json(&path, &format!("metadata {kind}")).await?;
-                Ok(v["metadata"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|x| x.as_str().map(str::to_string))
-                    .collect())
+                let from = format!("metadata {kind} of {zone}");
+                let v: Value = self.fetch_json(&path, &from).await?;
+                crate::shared::array_of(&v, "metadata", &from)?
+                    .iter()
+                    .map(|x| {
+                        x.as_str()
+                            .map(str::to_string)
+                            .ok_or_else(|| format!("{from}: {x} is no text"))
+                    })
+                    .collect()
             }
 
             // What: primary address of one secondary zone.
