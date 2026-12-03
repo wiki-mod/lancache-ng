@@ -2854,9 +2854,7 @@ mod cachehamster {
                 h.update(chunk);
             }
         }
-        let mut key = [0u8; 32];
-        key.copy_from_slice(&h.finalize());
-        key
+        h.finalize().into()
     }
 
     // What: GET url, count and drop the body.
