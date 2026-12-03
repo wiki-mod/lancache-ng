@@ -22250,19 +22250,44 @@ mod watchdog {
             .unwrap_or(raw);
         let bare = bare.split(['?', '#']).next().unwrap_or_default();
         let (host, path) = match bare.split_once('/') {
-            Some((h, p)) => (h, format!("/{p}")),
-            None => (bare, String::new()),
+            Some((h, p)) => (h, nginx_uri(&format!("/{p}"))?),
+            None => (bare, "/".to_string()),
         };
         let host = host.to_ascii_lowercase();
         if host.is_empty() || !crate::config::safe(crate::config::Syntax::Nginx, &host) {
             return Err(format!("{raw:?} names no host"));
         }
-        let whole_host = path.is_empty() || path == "/";
-        let path = if whole_host { "/".to_string() } else { path };
         Ok(CacheTarget {
+            whole_host: path == "/",
             prefix: format!("{host}{path}"),
-            whole_host,
         })
+    }
+
+    // What: a path as nginx keeps it in $uri.
+    // Why: the key holds $uri: %XX, ., .. and // undone.
+    // From: Issue #1683 | PR #2020
+    fn nginx_uri(path: &str) -> Result<String, String> {
+        let text = percent_encoding::percent_decode_str(path)
+            .decode_utf8()
+            .map_err(|e| format!("{path:?}: {e}"))?;
+        if text.contains('\0') {
+            return Err(format!("{path:?}: NUL in the path"));
+        }
+        let mut parts = Vec::new();
+        for seg in text.split('/') {
+            match seg {
+                "" | "." => {}
+                ".." => {
+                    parts
+                        .pop()
+                        .ok_or_else(|| format!("{path:?} goes above the root"))?;
+                }
+                s => parts.push(s),
+            }
+        }
+        let last = text.rsplit('/').next().unwrap_or_default();
+        let slash = matches!(last, "" | "." | "..") && !parts.is_empty();
+        Ok(format!("/{}{}", parts.join("/"), if slash { "/" } else { "" }))
     }
 
     // What: log root, only inside the allowed prefix.

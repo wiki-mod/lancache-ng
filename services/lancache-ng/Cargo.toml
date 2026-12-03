@@ -26,6 +26,7 @@ futures-util = { workspace = true }
 hex = { workspace = true }
 jiff = { workspace = true }
 lzma-rust2 = { workspace = true }
+percent-encoding = { workspace = true }
 qrcode = { workspace = true }
 rand = { workspace = true }
 reqwest = { workspace = true, features = ["stream"] }
