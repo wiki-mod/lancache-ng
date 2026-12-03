@@ -513,5 +513,5 @@
   "cache_check_hint": "Markiert gespeicherte Dateien, sodass der nächste Download beim Ursprung nachfragt, ob sie sich geändert haben. Eine unveränderte Datei bleibt und kostet nur eine kurze Antwort, eine geänderte wird neu geladen; gelöscht wird nichts. Mit einer URL oder einem Host werden nur diese Dateien markiert. Ohne Eingabe wird jede Datei zurückgesetzt, die länger als die eingestellten Stunden frisch bliebe; das läuft auch einmal täglich von selbst.",
   "cache_check_url": "URL oder Host (leer: alle Dateien)",
   "cache_check_run": "Dateien prüfen",
-  "cache_checked": "{n} Dateien markiert"
+  "cache_checked": "Markierte Dateien: {n}"
 }

@@ -513,5 +513,5 @@
   "cache_check_hint": "Marks cached files so that the next download asks the origin whether they changed. An unchanged file stays and costs a short answer, a changed one is downloaded again; nothing is deleted. Enter a URL or a host to mark just those files. Left empty, every file kept fresh for longer than the fresh hours is set back; this also runs once a day by itself.",
   "cache_check_url": "URL or host (empty: all files)",
   "cache_check_run": "Check files",
-  "cache_checked": "{n} files marked"
+  "cache_checked": "Files marked: {n}"
 }
