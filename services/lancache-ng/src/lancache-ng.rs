@@ -4250,10 +4250,12 @@ mod config {
                 // What: validate posts as a dry run.
                 // Why: one save path checks both.
                 // From: Issue #1683 | PR #2020
-                let mut route = s.text("UI_ROUTE_SETTINGS")?;
-                if op == Op::Validate {
-                    route.push_str("?dry_run=1");
-                }
+                let dry: &[(&str, &str)] = if op == Op::Validate {
+                    &[("dry_run", "1")]
+                } else {
+                    &[]
+                };
+                let route = crate::shared::http::with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
                 let body = crate::shared::http::Body::Json(body.into());
                 let v = crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
                     .await?;
@@ -9207,7 +9209,9 @@ mod dns {
             // Why: a changed record answers at once.
             // From: Issue #1683 | PR #1980
             pub async fn flush(&self, name: &str, subtree: bool) -> Result<(), String> {
-                let path = format!("/cache/flush?domain={}&subtree={subtree}", zone_id(name));
+                let pairs = [("domain", zone_id(name)), ("subtree", subtree.to_string())];
+                let pairs = pairs.each_ref().map(|(k, v)| (*k, v.as_str()));
+                let path = crate::shared::http::with_query("/cache/flush", &pairs);
                 self.send(Method::PUT, &path, None).await
             }
 
@@ -12427,6 +12431,19 @@ mod shared {
             }
         }
 
+        // What: a path with form-encoded query pairs.
+        // Why: one encoder for every route; no fake URL.
+        // From: Issue #1683 | PR #2020
+        pub fn with_query(path: &str, pairs: &[(&str, &str)]) -> String {
+            if pairs.is_empty() {
+                return path.to_string();
+            }
+            let query = form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(pairs)
+                .finish();
+            format!("{path}?{query}")
+        }
+
         // What: one REST call to a peer: status, text.
         // Why: the ui passes watchdog answers on as sent.
         // From: Issue #1683 | PR #2020
@@ -13516,12 +13533,8 @@ mod shared {
                 limit: Duration,
             ) -> Result<Vec<Value>, Error> {
                 let filter = json!({"label": [format!("{PROJECT_LABEL}={project}")]}).to_string();
-                let url = reqwest::Url::parse_with_params(
-                    &format!("{SOCKET_HOST}/containers/json"),
-                    [("all", "1"), ("filters", filter.as_str())],
-                )
-                .map_err(|e| Error::Transport(e.to_string()))?;
-                let path = format!("{}?{}", url.path(), url.query().unwrap_or_default());
+                let pairs = [("all", "1"), ("filters", filter.as_str())];
+                let path = crate::shared::http::with_query("/containers/json", &pairs);
                 let body = self.call(Method::GET, &path, None, limit).await?;
                 decode(&body)
             }
@@ -13572,12 +13585,14 @@ mod shared {
                 grace: u32,
                 limit: Duration,
             ) -> Result<(), Error> {
-                let verb = match action {
-                    Action::Start => "start".to_string(),
-                    Action::Stop => format!("stop?t={grace}"),
-                    Action::Restart => format!("restart?t={grace}"),
-                    Action::Reload => "kill?signal=HUP".to_string(),
+                let grace = grace.to_string();
+                let (verb, pairs) = match action {
+                    Action::Start => ("start", None),
+                    Action::Stop => ("stop", Some(("t", grace.as_str()))),
+                    Action::Restart => ("restart", Some(("t", grace.as_str()))),
+                    Action::Reload => ("kill", Some(("signal", "HUP"))),
                 };
+                let verb = crate::shared::http::with_query(verb, pairs.as_slice());
                 let path = format!("/containers/{name}/{verb}");
                 // What: 304 is ok here; call() says so
                 // Why: stopping a stopped one is no error.
@@ -22339,20 +22354,16 @@ mod watchdog {
         dry: bool,
         url: Option<&str>,
     ) -> Result<String, String> {
-        let mut query = reqwest::Url::parse("http://query/").map_err(|e| e.to_string())?;
+        let mut pairs = Vec::new();
         if dry {
-            query.query_pairs_mut().append_pair("dry_run", "1");
+            pairs.push(("dry_run", "1"));
         }
         if let Some(u) = url.map(str::trim).filter(|u| !u.is_empty()) {
-            query.query_pairs_mut().append_pair("url", u);
+            pairs.push(("url", u));
         }
         let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
-        let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
-        if let Some(q) = query.query() {
-            route.push('?');
-            route.push_str(q);
-        }
-        Ok(route)
+        let route = crate::shared::fill(tidy, &[("op", step.to_string())]);
+        Ok(crate::shared::http::with_query(&route, &pairs))
     }
 
     // What: one tidy step by its CLI name.

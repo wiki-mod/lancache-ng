@@ -29,6 +29,10 @@ base64 = "*"
 chacha20poly1305 = "*"
 dhcproto = "*"
 flate2 = "*"
+# What: form_urlencoded for query pairs of a route.
+# Why: the url encoder; shared::http::with_query uses it.
+# From: Issue #1683 | PR #2020
+form_urlencoded = "*"
 futures-util = "*"
 hex = "*"
 # What: jiff for local time from a TZif file.
