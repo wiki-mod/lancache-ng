@@ -7018,8 +7018,8 @@ mod dns {
         headers: &axum::http::HeaderMap,
     ) -> Result<Settings, crate::watchdog::Refused> {
         use axum::http::StatusCode;
-        let s = Settings::from_process().map_err(crate::watchdog::gateway)?;
-        let key = secret::get(&s, "PDNS_API_KEY").map_err(crate::watchdog::gateway)?;
+        let s = Settings::from_process().map_err(crate::watchdog::refused)?;
+        let key = secret::get(&s, "PDNS_API_KEY").map_err(crate::watchdog::refused)?;
         let given = headers
             .get(pdns::KEY_HEADER)
             .and_then(|v| v.to_str().ok())
@@ -7033,7 +7033,7 @@ mod dns {
         let ip = peer.ip().to_string();
         let nets = s
             .list("PDNS_API_ALLOW_FROM")
-            .map_err(crate::watchdog::gateway)?;
+            .map_err(crate::watchdog::refused)?;
         if !nets.iter().any(|n| crate::shared::net::net_holds(n, &ip)) {
             return Err((
                 StatusCode::FORBIDDEN,
@@ -7074,7 +7074,7 @@ mod dns {
             async {
                 use axum::response::IntoResponse;
                 let s = rest_guard(peer, &headers)?;
-                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::gateway)?;
+                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::refused)?;
                 let r = crate::watchdog::Runner::Local { limit };
                 let list = crate::watchdog::programs_of(&s, &r)
                     .await
@@ -7102,11 +7102,11 @@ mod dns {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = rest_guard(peer, &headers)?;
-                if service != s.text("DNS_SERVICE").map_err(crate::watchdog::gateway)? {
+                if service != s.text("DNS_SERVICE").map_err(crate::watchdog::refused)? {
                     let no = Fault::from(format!("{service}: not here"));
                     return Err((StatusCode::NOT_FOUND, no));
                 }
-                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::gateway)?;
+                let limit = crate::shared::docker::timeout(&s).map_err(crate::watchdog::refused)?;
                 let r = crate::watchdog::Runner::Local { limit };
                 crate::watchdog::program_act(&s, &r, &program, &action).await?;
                 Ok(StatusCode::NO_CONTENT.into_response())
@@ -11208,6 +11208,22 @@ mod shared {
         Input,
         Peer,
         Server,
+    }
+
+    // What: the HTTP status of a cause.
+    // Why: ui and watchdog REST map causes one way.
+    // From: Issue #1683 | PR #2020
+    impl Cause {
+        // What: 400 input, 502 far end, 500 this server.
+        // Why: the one place that maps a cause to HTTP.
+        // From: Issue #1683 | PR #2020
+        pub(crate) fn status(self) -> axum::http::StatusCode {
+            match self {
+                Self::Input => axum::http::StatusCode::BAD_REQUEST,
+                Self::Peer => axum::http::StatusCode::BAD_GATEWAY,
+                Self::Server => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            }
+        }
     }
 
     // What: {name} places of a text filled with values.
@@ -17755,7 +17771,7 @@ mod ui {
         snapshot_zones, valid_peer_name, zone_snapshots,
     };
     use crate::shared::task::or_stop;
-    use crate::shared::{Cause, FALLBACK_LANG, Fault};
+    use crate::shared::{FALLBACK_LANG, Fault};
     use crate::shared::{access, docker, fs, http, human, render, secret};
     use crate::stack::Stack;
     use crate::stack::{
@@ -17940,15 +17956,10 @@ mod ui {
     // From: Issue #1683 | PR #2020
     impl From<Fault> for Fail {
         // What: status by cause: 400, 502 or 500.
-        // Why: the one place that maps a cause to HTTP.
+        // Why: Cause::status maps it for every REST border.
         // From: Issue #1683 | PR #2020
         fn from(e: Fault) -> Self {
-            let code = match e.cause() {
-                Cause::Input => StatusCode::BAD_REQUEST,
-                Cause::Peer => StatusCode::BAD_GATEWAY,
-                Cause::Server => StatusCode::INTERNAL_SERVER_ERROR,
-            };
-            Fail(code, say(&e))
+            Fail(e.cause().status(), say(&e))
         }
     }
 
@@ -21980,7 +21991,7 @@ mod watchdog {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let api = docker::client(&s).map_err(gateway)?;
+                let api = docker::client(&s).map_err(refused)?;
                 let members = docker::members(&api, &s).await.map_err(gateway)?;
                 let Some(m) = members.iter().find(|m| m.service == service) else {
                     let no = Fault::key("err_no_container", [("service", service.clone())]);
@@ -23052,6 +23063,10 @@ mod watchdog {
         let text = crate::ui::say(&what);
         match what {
             Fault::Key(key, vals) => (text, Some(key), vals),
+            // What: a marked cause keeps its key.
+            // Why: the ui words it in the page language.
+            // From: Issue #1683 | PR #2020
+            Fault::Input(inner) | Fault::Peer(inner) => worded(*inner),
             _ => (text, None, Vec::new()),
         }
     }
@@ -23080,18 +23095,22 @@ mod watchdog {
     // Why: a handler rereads them like the round.
     // From: Issue #1683 | PR #2020
     fn settings() -> Result<Settings, Refused> {
-        Settings::from_process()
-            .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.into()))
+        Settings::from_process().map_err(refused)
+    }
+
+    // What: a failure as a refusal, status by its cause.
+    // Why: an unmarked error is this server's (500).
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn refused(e: impl Into<Fault>) -> Refused {
+        let what = e.into();
+        (what.cause().status(), what)
     }
 
     // What: a failure of a far end as a 502 refusal.
     // Why: Docker, chronyc and syslog-ng answer so.
     // From: Issue #1683 | PR #2020
     pub(crate) fn gateway(e: impl ToString) -> Refused {
-        (
-            axum::http::StatusCode::BAD_GATEWAY,
-            Fault::from(e.to_string()),
-        )
+        refused(Fault::peer(e.to_string()))
     }
 
     // What: a blocking step on its own thread.
@@ -23099,13 +23118,12 @@ mod watchdog {
     // From: Issue #1683 | PR #2020
     async fn blocking<T: Send + 'static>(
         step: impl FnOnce() -> Result<T, String> + Send + 'static,
-        code: axum::http::StatusCode,
+        mark: fn(String) -> Fault,
     ) -> Result<T, Refused> {
-        let internal = axum::http::StatusCode::INTERNAL_SERVER_ERROR;
         tokio::task::spawn_blocking(step)
             .await
-            .map_err(|e| (internal, Fault::from(e.to_string())))?
-            .map_err(|e| (code, Fault::from(e)))
+            .map_err(|e| refused(e.to_string()))?
+            .map_err(|e| refused(mark(e)))
     }
 
     // What: name of this process, e.g. lancache-watchdog.
@@ -23242,7 +23260,7 @@ mod watchdog {
         use axum::http::StatusCode;
         if action != "restart" && action != "reload" {
             let no = Fault::key("err_action_restart_reload", []);
-            return Err((StatusCode::BAD_REQUEST, no));
+            return Err(refused(Fault::input(no)));
         }
         if !programs_of(s, r)
             .await
@@ -23253,7 +23271,7 @@ mod watchdog {
             let no = Fault::key("err_program_not_offered", []);
             return Err((StatusCode::NOT_FOUND, no));
         }
-        let control = s.text("SERVICE_CONTROL_PROGRAM").map_err(gateway)?;
+        let control = s.text("SERVICE_CONTROL_PROGRAM").map_err(refused)?;
         if action == "reload" {
             let status = [control.as_str(), program, "status"];
             let (code, _) = r.exec(&status).await.map_err(gateway)?;
@@ -23276,8 +23294,8 @@ mod watchdog {
             async {
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let api = docker::client(&s).map_err(gateway)?;
-                let limit = docker::timeout(&s).map_err(gateway)?;
+                let api = docker::client(&s).map_err(refused)?;
+                let limit = docker::timeout(&s).map_err(refused)?;
                 let (mut programs, mut errors) = (Vec::new(), Vec::new());
                 // What: skip containers stopped on purpose.
                 // Why: no program to restart there.
@@ -23318,11 +23336,11 @@ mod watchdog {
                 use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let api = docker::client(&s).map_err(gateway)?;
+                let api = docker::client(&s).map_err(refused)?;
                 let name = docker::container_name(&api, &s, &service)
                     .await
                     .map_err(|no| (StatusCode::NOT_FOUND, no))?;
-                let limit = docker::timeout(&s).map_err(gateway)?;
+                let limit = docker::timeout(&s).map_err(refused)?;
                 let r = Runner::Docker {
                     api: &api,
                     name,
@@ -23357,14 +23375,9 @@ mod watchdog {
     async fn api_processed() -> axum::response::Response {
         answer(
             async {
-                use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let n = blocking(
-                    move || retention::syslog_processed(&s),
-                    StatusCode::BAD_GATEWAY,
-                )
-                .await?;
+                let n = blocking(move || retention::syslog_processed(&s), Fault::peer).await?;
                 Ok(axum::Json(serde_json::json!({"processed": n})).into_response())
             }
             .await,
@@ -23377,10 +23390,9 @@ mod watchdog {
     async fn api_origin() -> axum::response::Response {
         answer(
             async {
-                use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                blocking(move || origin_probe(&s), StatusCode::BAD_GATEWAY).await?;
+                blocking(move || origin_probe(&s), Fault::peer).await?;
                 Ok(axum::Json(serde_json::json!({"reachable": true})).into_response())
             }
             .await,
@@ -23406,11 +23418,10 @@ mod watchdog {
                     .get("url")
                     .map(String::as_str)
                     .filter(|u| !u.trim().is_empty());
-                let target =
-                    tidy_target(&op, raw).map_err(|e| (StatusCode::BAD_REQUEST, Fault::from(e)))?;
+                let target = tidy_target(&op, raw).map_err(|e| refused(Fault::input(e)))?;
                 let s = settings()?;
                 let step = move || tidy_now(&s, &op, dry, target.as_ref());
-                let t = blocking(step, StatusCode::INTERNAL_SERVER_ERROR).await?;
+                let t = blocking(step, Fault::from).await?;
                 Ok(axum::Json(t).into_response())
             }
             .await,
@@ -23651,9 +23662,8 @@ mod watchdog {
     async fn api_apply(axum::Json(body): axum::Json<Value>) -> axum::response::Response {
         answer(
             async {
-                use axum::http::StatusCode;
                 use axum::response::IntoResponse;
-                let bad = |e: String| (StatusCode::BAD_REQUEST, Fault::from(e));
+                let bad = |e: String| refused(Fault::input(e));
                 let mut plan = BTreeMap::new();
                 let rows = crate::shared::object_of(&body, "plan", "apply").map_err(bad)?;
                 for (owner, word) in rows {
@@ -23689,9 +23699,9 @@ mod watchdog {
                 if !key.ends_with("_EXEC") || s.spec(&key).is_none() {
                     return Err((StatusCode::NOT_FOUND, Fault::from("no such exec rows")));
                 }
-                let rows = s.list(&key).map_err(gateway)?;
-                let api = docker::client(&s).map_err(gateway)?;
-                let limit = docker::timeout(&s).map_err(gateway)?;
+                let rows = s.list(&key).map_err(refused)?;
+                let api = docker::client(&s).map_err(refused)?;
+                let limit = docker::timeout(&s).map_err(refused)?;
                 let body = match docker::container_name(&api, &s, &owner).await {
                     Ok(name) => {
                         let r = reload_exec(&api, &name, &rows, &owner, limit).await;
@@ -23770,11 +23780,10 @@ mod watchdog {
     async fn api_tracking() -> axum::response::Response {
         answer(
             async {
-                use axum::http::StatusCode;
                 use axum::response::IntoResponse;
                 let s = settings()?;
                 let step = move || crate::shared::ntp::tracking_now(&s);
-                let v = blocking(step, StatusCode::BAD_GATEWAY).await?;
+                let v = blocking(step, Fault::peer).await?;
                 Ok(axum::Json(v).into_response())
             }
             .await,
@@ -23789,7 +23798,7 @@ mod watchdog {
             async {
                 use axum::response::IntoResponse;
                 let s = settings()?;
-                let v = clock::report(&s).map_err(gateway)?;
+                let v = clock::report(&s).map_err(refused)?;
                 Ok(axum::Json(v).into_response())
             }
             .await,
