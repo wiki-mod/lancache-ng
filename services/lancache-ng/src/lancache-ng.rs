@@ -6501,11 +6501,15 @@ mod dns {
     // What: dns configs for these zones; true if changed.
     // Why: keep_rpz: the lists of the primary are unread.
     // From: Issue #1683 | PR #2020
-    fn write_for(s: &Settings, zones: &[String], keep_rpz: bool) -> Result<bool, String> {
+    async fn write_for(s: &Settings, zones: &[String], keep_rpz: bool) -> Result<bool, String> {
         use recursor_conf::Which;
         let s = s.with("DNS_SECONDARY_ZONES", &crate::config::join_items(zones))?;
         let sec = render::secrets(&s)?;
-        let mut files = render::dns_only(&s, &sec).map_err(|e| e.join("; "))?;
+        // What: anchors from the keys this node serves.
+        // Why: own endings validate here as on the primary.
+        // From: Issue #1683 | PR #2019
+        let chain = dnssec_chain(&s).await;
+        let mut files = render::dns_only(&s, &sec, &chain).map_err(|e| e.join("; "))?;
         if keep_rpz {
             let rpz = [
                 s.text(Which::Http.rpz_key())?,
@@ -6612,7 +6616,7 @@ mod dns {
             None => s.clone(),
         };
         let s = &view;
-        if write_for(s, &names, kept)? {
+        if write_for(s, &names, kept).await? {
             done.reload_due = true;
         }
         let zones = live?;
@@ -7770,10 +7774,6 @@ mod dns {
                 Some((head, target)) => format!("{head} {}", dot(target)),
                 None => c.to_string(),
             },
-            // What: a DS digest in small hex letters.
-            // Why: pdns and its key list may differ in case
-            // From: Issue #1683 | PR #2019
-            "DS" => c.to_ascii_lowercase(),
             _ => c.to_string(),
         }
     }
@@ -8314,7 +8314,7 @@ mod dns {
         match fetch_chain(s).await {
             Ok((c, _)) => c,
             Err(e) => {
-                eprintln!("ui: DNSSEC anchors off: {e}");
+                eprintln!("lancache-ng: DNSSEC anchors off: {e}");
                 recursor_conf::Chain::default()
             }
         }
@@ -8419,36 +8419,36 @@ mod dns {
     ) -> Result<(recursor_conf::Chain, Vec<Value>), String> {
         let mut chain = recursor_conf::Chain::default();
         let mut errors = Vec::new();
-        if Role::from_settings(s)? != Role::Primary {
-            return Ok((chain, errors));
-        }
-        let tops = own_tops(s)?;
+        // What: both roles read the zones and keys served.
+        // Why: a secondary holds the keys only as records.
+        // From: Issue #1683 | PR #2019
+        let zones = served_zones(s)?;
+        let tops: Vec<String> = zones.iter().filter(|z| is_top(z)).cloned().collect();
         if tops.is_empty() {
             return Ok((chain, errors));
         }
-        let api = peer::own_api(s)?;
+        let at = own_dns(s).await?;
+        let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
         for top in &tops {
-            let ds = ds_or_none(&api, top, &mut errors).await;
+            let ds = ds_or_none(at, wait, top, &mut errors).await;
             if !ds.is_empty() {
                 chain.secured.push(top.clone());
             }
             chain.anchors.push((top.clone(), ds));
         }
-        let norm = |rows: Vec<String>| {
-            let mut v: Vec<String> = rows.iter().map(|r| canonical("DS", r)).collect();
-            v.sort();
-            v
-        };
-        for (zone, parent) in own_links(s, &tops)? {
+        for (zone, parent) in own_links(&zones, &tops) {
             let Some(parent) = parent else {
                 continue;
             };
             if !chain.secured.contains(&parent) {
                 continue;
             }
-            let want = norm(ds_or_none(&api, &zone, &mut errors).await);
-            let have = norm(rrset_contents(&api, &parent, &zone, "DS").await?);
-            if !want.is_empty() && want == have {
+            // What: each parent DS names a served KSK.
+            // Why: else the recursor answers SERVFAIL.
+            // From: Issue #1683 | PR #2019
+            let want = ds_or_none(at, wait, &zone, &mut errors).await;
+            let have = served_ds(at, wait, &zone, true).await?;
+            if !have.is_empty() && have.iter().all(|r| want.contains(r)) {
                 chain.secured.push(zone);
             }
         }
@@ -8534,27 +8534,81 @@ mod dns {
         Ok(zones)
     }
 
+    // What: the zones this node serves, by role.
+    // Why: a secondary gets the primary's list.
+    // From: Issue #1683 | PR #2019
+    fn served_zones(s: &Settings) -> Result<Vec<String>, String> {
+        match Role::from_settings(s)? {
+            Role::Primary => hosted_now(s),
+            Role::Secondary => managed_zones(s),
+        }
+    }
+
+    // What: a one-label zone such as lan.
+    // Why: only an own ending is hosted at the top.
+    // From: Issue #1683 | PR #2019
+    fn is_top(zone: &str) -> bool {
+        !crate::shared::net::bare_zone(zone).contains('.')
+    }
+
+    // What: the own dnsdist; no RD goes to own auth.
+    // Why: ui and dns both reach it by service name.
+    // From: Issue #1683 | PR #2019
+    async fn own_dns(s: &Settings) -> Result<SocketAddr, String> {
+        let host = s.text("DNS_SERVICE")?;
+        let port = s.num::<u16>("DNS_PORT")?;
+        tokio::net::lookup_host((host.as_str(), port))
+            .await
+            .map_err(|e| format!("{host}: {e}"))?
+            .next()
+            .ok_or_else(|| format!("{host}: no address"))
+    }
+
+    // What: DS rows of served keys or in the parent.
+    // Why: the wire reads block; run them off the loop.
+    // From: Issue #1683 | PR #2019
+    async fn served_ds(
+        at: SocketAddr,
+        wait: Duration,
+        zone: &str,
+        in_parent: bool,
+    ) -> Result<Vec<String>, String> {
+        let zone = zone.to_string();
+        tokio::task::spawn_blocking(move || {
+            if in_parent {
+                wire::parent_ds(at, &zone, wait)
+            } else {
+                wire::key_ds(at, &zone, wait)
+            }
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
     // What: DS rows of a zone; none plus error if unread.
     // Why: no DS: unchecked; wrong DS: SERVFAIL; shown.
     // From: Issue #1683 | PR #2020
-    async fn ds_or_none(api: &pdns::Api, zone: &str, errors: &mut Vec<Value>) -> Vec<String> {
-        api.ds(zone).await.unwrap_or_else(|e| {
-            eprintln!("ui: no DS for {zone}: {e}");
+    async fn ds_or_none(
+        at: SocketAddr,
+        wait: Duration,
+        zone: &str,
+        errors: &mut Vec<Value>,
+    ) -> Vec<String> {
+        served_ds(at, wait, zone, false).await.unwrap_or_else(|e| {
+            eprintln!("lancache-ng: no DS for {zone}: {e}");
             errors.push(json!({"zone": zone, "error": e}));
             Vec::new()
         })
     }
 
-    // What: LAN zones of own endings and their parent.
+    // What: zones below own endings and their parent.
     // Why: signing and the resolver chain walk one list.
     // From: Issue #1683 | PR #2019
-    pub(crate) fn own_links(
-        s: &Settings,
-        tops: &[String],
-    ) -> Result<Vec<(String, Option<String>)>, String> {
-        let mut signed: Vec<String> = crate::dns::lan_domains(s)?
-            .into_iter()
+    pub(crate) fn own_links(zones: &[String], tops: &[String]) -> Vec<(String, Option<String>)> {
+        let mut signed: Vec<String> = zones
+            .iter()
             .filter(|z| tops.iter().any(|t| is_within(z, t)))
+            .cloned()
             .collect();
         // What: parents before their children.
         // Why: a chain holds only if all links above hold.
@@ -8562,13 +8616,13 @@ mod dns {
         signed.sort_by_key(|z| z.matches('.').count());
         let mut parents = tops.to_vec();
         parents.extend(signed.iter().cloned());
-        Ok(signed
+        signed
             .into_iter()
             .map(|z| {
                 let p = parent_zone(&z, &parents);
                 (z, p)
             })
-            .collect())
+            .collect()
     }
 
     // What: sign own endings; parents hold NS and DS.
@@ -8585,7 +8639,7 @@ mod dns {
             api.secure(top).await?;
         }
         let mut wanted: Vec<(String, String)> = Vec::new();
-        for (zone, parent) in own_links(s, tops)? {
+        for (zone, parent) in own_links(&crate::dns::lan_domains(s)?, tops) {
             let zone = &zone;
             api.secure(zone).await?;
             let Some(parent) = parent else {
@@ -9825,7 +9879,10 @@ mod dns {
             // From: Issue #1683 | PR #2019
             for (zone, ds) in &chain.anchors {
                 if ds.is_empty() {
-                    out.push(crate::shared::net::bare_zone(zone).to_string());
+                    // What: once, also if listed.
+                    // Why: a secondary lists its top zones.
+                    // From: Issue #1683 | PR #2019
+                    crate::shared::add_once(&mut out, crate::shared::net::bare_zone(zone));
                 }
             }
             // What: no DNSSEC check for private domains.
@@ -11324,6 +11381,106 @@ end
         ) -> Result<Reply, String> {
             let (id, buf) = exchange(addr, &|id| query(id, name, qtype, rd), wait)?;
             reply(id, &buf)
+        }
+
+        // What: data of one record set; aa answer only.
+        // Why: only data the auth server holds counts.
+        // From: Issue #1683 | PR #2019
+        fn served(
+            addr: std::net::SocketAddr,
+            name: &str,
+            qtype: u16,
+            wait: std::time::Duration,
+        ) -> Result<Vec<String>, String> {
+            let r = ask(addr, name, qtype, false, wait)?;
+            if !r.authoritative || r.rcode != 0 || r.truncated {
+                return Err(format!(
+                    "{addr}: {name} type {qtype}: aa {}, rcode {}, tc {}",
+                    r.authoritative, r.rcode, r.truncated
+                ));
+            }
+            let want = bare_zone(name);
+            Ok(r.answers
+                .into_iter()
+                .filter(|a| a.rtype == qtype && bare_zone(&a.name).eq_ignore_ascii_case(want))
+                .map(|a| a.data)
+                .collect())
+        }
+
+        // What: SHA-256 DS row of a KSK; none for a ZSK.
+        // Why: RFC 4034 5.1.4 and B; anchors need no pdns.
+        // From: Issue #1683 | PR #2019
+        pub fn ds_of(owner: &str, dnskey: &str) -> Result<Option<String>, String> {
+            use sha2::{Digest, Sha256};
+            let rd = hex::decode(dnskey).map_err(|e| format!("DNSKEY of {owner}: {e}"))?;
+            if rd.len() < 5 || rd[2] != 3 {
+                return Err(format!("DNSKEY of {owner} is bad"));
+            }
+            // What: zone key with SEP flag only.
+            // Why: only the KSK of a zone gets a DS.
+            // From: Issue #1683 | PR #2019
+            let flags = u16::from_be_bytes([rd[0], rd[1]]);
+            if flags & 0x0101 != 0x0101 {
+                return Ok(None);
+            }
+            let mut acc: u32 = 0;
+            for (i, b) in rd.iter().enumerate() {
+                acc += if i % 2 == 0 {
+                    u32::from(*b) << 8
+                } else {
+                    u32::from(*b)
+                };
+            }
+            let tag = (acc + (acc >> 16)) & 0xffff;
+            let mut h = Sha256::new();
+            for label in bare_zone(owner).split('.').filter(|l| !l.is_empty()) {
+                h.update([label.len() as u8]);
+                h.update(label.to_ascii_lowercase().as_bytes());
+            }
+            h.update([0u8]);
+            h.update(&rd);
+            Ok(Some(format!(
+                "{tag} {} 2 {}",
+                rd[3],
+                hex::encode(h.finalize())
+            )))
+        }
+
+        // What: SHA-256 DS rows of the served KSKs.
+        // Why: a top zone is anchored by its own keys.
+        // From: Issue #1683 | PR #2019
+        pub fn key_ds(
+            addr: std::net::SocketAddr,
+            zone: &str,
+            wait: std::time::Duration,
+        ) -> Result<Vec<String>, String> {
+            let mut rows = Vec::new();
+            for key in served(addr, zone, TYPE_DNSKEY, wait)? {
+                rows.extend(ds_of(zone, &key)?);
+            }
+            Ok(rows)
+        }
+
+        // What: SHA-256 DS rows the parent serves.
+        // Why: a link holds if they match the child's keys.
+        // From: Issue #1683 | PR #2019
+        pub fn parent_ds(
+            addr: std::net::SocketAddr,
+            zone: &str,
+            wait: std::time::Duration,
+        ) -> Result<Vec<String>, String> {
+            let mut rows = Vec::new();
+            for data in served(addr, zone, TYPE_DS, wait)? {
+                let rd = hex::decode(&data).map_err(|e| format!("DS of {zone}: {e}"))?;
+                if rd.len() < 5 {
+                    return Err(format!("DS of {zone} is cut off"));
+                }
+                if rd[3] == 2 {
+                    let tag = u16::from_be_bytes([rd[0], rd[1]]);
+                    rows.push(format!("{tag} {} 2 {}", rd[2], hex::encode(&rd[4..])));
+                }
+            }
+            Ok(rows)
         }
     }
 }
@@ -15993,15 +16150,16 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // What: dns files and snmpd.conf, for a secondary.
         // Why: a secondary runs only the dns container.
         // From: Issue #1683 | PR #1980
-        pub fn dns_only(s: &Settings, sec: &Secrets) -> Result<Vec<File>, Vec<String>> {
+        pub fn dns_only(
+            s: &Settings,
+            sec: &Secrets,
+            chain: &Chain,
+        ) -> Result<Vec<File>, Vec<String>> {
             take_notes();
             let mut o = Out::new(s);
             let domains = crate::shared::cdn::effective(s).map_err(|e| vec![e])?;
-            // What: a secondary renders without anchors.
-            // Why: it keeps the NTA until the zone list.
-            // From: Issue #1683 | PR #2019
             let names = crate::shared::cdn::cdn_list(&domains).map_err(|e| vec![e])?;
-            dns_files(&mut o, sec, &names, &Chain::default());
+            dns_files(&mut o, sec, &names, chain);
             snmpd_file(&mut o);
             o.finish()
         }

@@ -104,6 +104,15 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   secondary role (`DNS_REPLICATION_ROLE`), NOTIFY to registered secondaries
   (`pdns_conf::secondary_ips`), AXFR by TSIG, dynamic updates on the primary,
   and the API settings.
+- **DNSSEC of own zones.** `dns::ensure_own_endings` signs the top zone of each
+  own ending (one the Public Suffix List lacks) and the LAN zones below it, and
+  puts NS and DS of each child zone in its parent. `dns::fetch_chain` builds the
+  chain on the primary and on a secondary alike from what the node serves:
+  DNSKEY and DS answers of its own authoritative server through dnsdist
+  (`DNS_SERVICE`, `DNS_PORT`, no recursion desired); `dns::wire::key_ds`
+  computes the SHA-256 DS of each KSK. A top zone with a DS becomes a trust
+  anchor (`addTA`); a zone stays unchecked (`addNTA`) until every DS in its
+  parent names a served KSK; a read error keeps the NTA.
 - **Zone management.** `pdns::Api` patches and replaces rrsets, creates primary
   and secondary zones, creates TSIG keys, sets zone metadata, exports a zone as
   BIND text, sends NOTIFY, retrieves a secondary zone and drops cached answers.
