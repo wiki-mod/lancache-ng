@@ -34,7 +34,8 @@ mod cachehamster {
     use crate::shared::{clock, http, human, secret};
     use base64::Engine as _;
     use chacha20poly1305::ChaCha20Poly1305;
-    use chacha20poly1305::aead::{Aead, KeyInit};
+    use chacha20poly1305::aead::array::typenum::Unsigned;
+    use chacha20poly1305::aead::{Aead, AeadCore, Generate, KeyInit, Nonce};
     use futures_util::{StreamExt, stream};
     use serde::{Deserialize, Serialize};
     use serde_json::{Value, json};
@@ -2814,20 +2815,23 @@ mod cachehamster {
     }
 
     // What: nonce length of ChaCha20-Poly1305.
-    // Why: fixed by the cipher (RFC 8439).
-    // From: Issue #1683 | PR #1858
-    const NONCE_LEN: usize = 12;
+    // Why: the cipher type is the one source.
+    // From: Issue #1683 | PR #2020
+    const NONCE_LEN: usize = <<ChaCha20Poly1305 as AeadCore>::NonceSize as Unsigned>::USIZE;
 
     // What: encrypt; output is nonce then ciphertext.
     // Why: stored login tokens are never plain text.
     // From: Issue #1683 | PR #1858
     fn seal(key: &[u8; 32], plain: &[u8]) -> Result<Vec<u8>, String> {
-        let mut nonce = [0u8; NONCE_LEN];
-        rand::fill(&mut nonce[..]);
+        // What: a fresh nonce from the system RNG.
+        // Why: the cipher crate's own generator; no panic.
+        // From: Issue #1683 | PR #2020
+        let nonce = Nonce::<ChaCha20Poly1305>::try_generate()
+            .map_err(|e| format!("no random nonce: {e}"))?;
         let mut out = nonce.to_vec();
         out.extend(
             ChaCha20Poly1305::new(key.into())
-                .encrypt(&nonce.into(), plain)
+                .encrypt(&nonce, plain)
                 .map_err(|_| "seal failed".to_string())?,
         );
         Ok(out)
@@ -2840,9 +2844,10 @@ mod cachehamster {
         let Some((nonce, body)) = sealed.split_at_checked(NONCE_LEN) else {
             return Err("sealed data too short".into());
         };
-        let nonce: [u8; NONCE_LEN] = nonce.try_into().map_err(|_| "bad nonce".to_string())?;
+        let nonce =
+            Nonce::<ChaCha20Poly1305>::try_from(nonce).map_err(|_| "bad nonce".to_string())?;
         ChaCha20Poly1305::new(key.into())
-            .decrypt(&nonce.into(), body)
+            .decrypt(&nonce, body)
             .map_err(|_| "sealed data is damaged or the key is wrong".to_string())
     }
 
