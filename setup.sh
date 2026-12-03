@@ -2460,6 +2460,17 @@ remove_env_key() {
     warn_env_key_overridden "$key" "$env_file"
 }
 
+# What: drops a set key that is no positive number
+# Why: the build-manifest.yml default then applies
+# From: Issue #1683 | PR #2020
+drop_non_positive_env_key() {
+    local key="$1" env_file="$2" value
+    value=$(get_env_var "$key" "$env_file") || exit $?
+    [[ -n "$value" ]] && ! is_positive_integer "$value" || return 0
+    remove_env_key "$key" "$env_file"
+    print_warn "$key '$value' is no positive number; removed, the build-manifest.yml default applies"
+}
+
 # What: an install's state root: env, own dir, legacy, SOT
 # Why: one answer for install, update, backup, logs, DHCP
 # From: Issue #1683 | PR #1858
@@ -5351,7 +5362,7 @@ migrate_env_for_update() (
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
-    local cache_dir cache_max_gb cache_max_size cache_gb cache_mem_mb cache_valid_days ip_https ui_password ui_password_hash ui_user
+    local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
     local state_keys state_key state_sub state_sub_dir legacy_path
     local state_dir ui_session_ttl legacy_ca_root
@@ -5548,19 +5559,11 @@ migrate_env_for_update() (
     # What: a broken CACHE_MEM_MB is removed, not replaced
     # Why: the image then takes the SOT default itself
     # From: Issue #1683 | PR #1912
-    cache_mem_mb=$(get_env_var CACHE_MEM_MB "$env_file") || exit $?
-    if [[ -n "$cache_mem_mb" ]] && ! is_positive_integer "$cache_mem_mb"; then
-        remove_env_key CACHE_MEM_MB "$env_file"
-        print_warn "CACHE_MEM_MB '$cache_mem_mb' is no positive number; removed, the build-manifest.yml default applies"
-    fi
+    drop_non_positive_env_key CACHE_MEM_MB "$env_file"
     # What: kept cache days below 1 are removed
     # Why: 0 empties the cache; the setting needs >= 1
     # From: Issue #1683 | PR #2020
-    cache_valid_days=$(get_env_var CACHE_VALID_DAYS "$env_file") || exit $?
-    if [[ -n "$cache_valid_days" ]] && ! is_positive_integer "$cache_valid_days"; then
-        remove_env_key CACHE_VALID_DAYS "$env_file"
-        print_warn "CACHE_VALID_DAYS '$cache_valid_days' is no positive number; removed, the build-manifest.yml default applies"
-    fi
+    drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
     migrate_proxy_security_mode_for_update "$env_file"
     migrate_dhcp_mode_for_update "$env_file"
     env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
