@@ -238,7 +238,8 @@ happens: `auto` (default) lets the watchdog probe `CACHE_OFFLINE_PROBE_HOSTS` th
 round; when every host fails `CACHE_OFFLINE_AFTER` times in a row, the proxy switches to offline
 and serves every stored file at once (`STALE`), while files it never stored fail at once with
 502. When a host answers again it switches back. `offline` keeps it offline, `online` never
-switches. While offline the dashboard shows an alarm.
+switches. While offline the dashboard shows an alarm. `lancache-ng watchdog origin-probe` runs
+the same probe once and changes nothing, to test the Internet path on demand.
 
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use

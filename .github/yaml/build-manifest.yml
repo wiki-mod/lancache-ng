@@ -807,6 +807,10 @@ runtime:
     - UI_ROUTE_STACK_SNAPSHOT_RESTORE=/api/stack/snapshots/restore
     - UI_ROUTE_WATCHDOG_CHECK=/api/watchdog/check
     - UI_ROUTE_WATCHDOG_PROCESSED=/api/watchdog/processed
+    # What: one origin probe of the offline auto mode.
+    # Why: ui, REST and CLI test the Internet on demand.
+    # From: Issue #1683 | PR #2020
+    - UI_ROUTE_WATCHDOG_ORIGIN_PROBE=/api/watchdog/origin-probe
     - UI_ROUTE_WATCHDOG_PROGRAMS=/api/watchdog/programs
     - UI_ROUTE_WATCHDOG_CONVERGE=/api/watchdog/converge/{service}
     - UI_ROUTE_WATCHDOG_APPLY=/api/watchdog/apply

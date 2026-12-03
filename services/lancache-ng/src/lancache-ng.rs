@@ -19761,6 +19761,15 @@ mod ui {
         to_watchdog(&s, &route, crate::shared::http::Body::None).await
     }
 
+    // What: GET UI_ROUTE_WATCHDOG_ORIGIN_PROBE on watchdog.
+    // Why: the watchdog probes; the ui passes it on.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn watchdog_origin(State(app): Shared) -> Page {
+        let s = app.settings();
+        let route = s.text("UI_ROUTE_WATCHDOG_ORIGIN_PROBE")?;
+        to_watchdog(&s, &route, crate::shared::http::Body::None).await
+    }
+
     // What: POST UI_ROUTE_WATCHDOG_TIDY via watchdog.
     // Why: the watchdog runs the step, ?dry_run=1&url=.
     // From: Issue #1683 | PR #2020
@@ -20910,6 +20919,7 @@ mod ui {
             route("UI_ROUTE_WATCHDOG_TIDY", Post, Api, watchdog_tidy),
             route("UI_ROUTE_WATCHDOG_CHECK", Get, Api, watchdog_check),
             route("UI_ROUTE_WATCHDOG_PROCESSED", Get, Api, watchdog_processed),
+            route("UI_ROUTE_WATCHDOG_ORIGIN_PROBE", Get, Api, watchdog_origin),
             route("UI_ROUTE_WATCHDOG_PROGRAMS", Get, Api, watchdog_programs),
             route("UI_ROUTE_ZONE_OVERVIEW", Get, Api, zone_overview),
             route("UI_ROUTE_DESIRED_STATE", Post, Api, container_state),
@@ -23289,6 +23299,22 @@ mod watchdog {
         )
     }
 
+    // What: GET UI_ROUTE_WATCHDOG_ORIGIN_PROBE: probe now.
+    // Why: the auto mode's test on demand; no state set.
+    // From: Issue #1683 | PR #2020
+    async fn api_origin() -> axum::response::Response {
+        answer(
+            async {
+                use axum::http::StatusCode;
+                use axum::response::IntoResponse;
+                let s = settings()?;
+                blocking(move || origin_probe(&s), StatusCode::BAD_GATEWAY).await?;
+                Ok(axum::Json(serde_json::json!({"reachable": true})).into_response())
+            }
+            .await,
+        )
+    }
+
     // What: POST UI_ROUTE_WATCHDOG_TIDY, ?dry_run=1&url=.
     // Why: the same tidy functions as the round.
     // From: Issue #1683 | PR #2020
@@ -23706,6 +23732,7 @@ mod watchdog {
         Ok(axum::Router::new()
             .route(&s.text("UI_ROUTE_WATCHDOG_CHECK")?, get(api_check))
             .route(&s.text("UI_ROUTE_WATCHDOG_PROCESSED")?, get(api_processed))
+            .route(&s.text("UI_ROUTE_WATCHDOG_ORIGIN_PROBE")?, get(api_origin))
             .route(&s.text("UI_ROUTE_WATCHDOG_PROGRAMS")?, get(api_programs))
             .route(&s.text("UI_ROUTE_WATCHDOG_TIDY")?, post(api_tidy))
             .route(&s.text("UI_ROUTE_SERVICE_ACTION")?, post(api_program))
@@ -23731,12 +23758,13 @@ mod watchdog {
         Check,
         Processed,
         Converge,
+        OriginProbe,
     }
 
     // What: every watchdog command but the tidy steps.
     // Why: help, errors and the choice read this table.
     // From: Issue #1683 | PR #2020
-    const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 6] = [
+    const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 7] = [
         ("daemon", crate::shared::cli::row(Op::Daemon, "daemon")),
         (
             "healthcheck",
@@ -23751,6 +23779,10 @@ mod watchdog {
         (
             "converge",
             crate::shared::cli::row(Op::Converge, "converge <service>"),
+        ),
+        (
+            "origin-probe",
+            crate::shared::cli::row(Op::OriginProbe, "origin-probe"),
         ),
     ];
 
@@ -23798,6 +23830,16 @@ mod watchdog {
             (_, Some(Op::Processed)) => {
                 let s = Settings::from_process()?;
                 let route = s.text("UI_ROUTE_WATCHDOG_PROCESSED")?;
+                let v = http::call(&s, http::Peer::Watchdog, &route, http::Body::None).await?;
+                println!("{v}");
+                return Ok(());
+            }
+            // What: one origin probe now; error when none.
+            // Why: the auto mode decides on this probe.
+            // From: Issue #1683 | PR #2020
+            (_, Some(Op::OriginProbe)) => {
+                let s = Settings::from_process()?;
+                let route = s.text("UI_ROUTE_WATCHDOG_ORIGIN_PROBE")?;
                 let v = http::call(&s, http::Peer::Watchdog, &route, http::Body::None).await?;
                 println!("{v}");
                 return Ok(());

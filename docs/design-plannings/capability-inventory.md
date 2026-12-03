@@ -277,6 +277,9 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
   `NGINX_ORIGIN_FILE` (`nginx_conf::origin_offline`): `$lancache_origin` is
   `$host` or the upstream `lancache_offline` with one down server, so nginx
   serves stale at once. `origin_alarm` warns while offline.
+  `lancache-ng watchdog origin-probe` (REST `GET /api/watchdog/origin-probe`,
+  also through the ui) runs the same `origin_probe` once and sets no state:
+  `{"reachable": true}`, or 502 with every host's error.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`
