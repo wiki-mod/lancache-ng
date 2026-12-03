@@ -18120,18 +18120,7 @@ mod ui {
             ctx.insert("page", page);
             ctx.insert("active_page", page);
             ctx.insert("v", &values);
-            // What: schema limits per key, from describe.
-            // Why: form fields copy no min or max.
-            // From: Issue #1683 | PR #2020
-            let lim: BTreeMap<String, serde_json::Value> = match s.describe(None)? {
-                serde_json::Value::Object(rows) => rows
-                    .into_iter()
-                    .map(|(k, mut row)| (k, row["limits"].take()))
-                    .filter(|(_, l)| !l.is_null())
-                    .collect(),
-                _ => BTreeMap::new(),
-            };
-            ctx.insert("lim", &lim);
+            ctx.insert("lim", &field_limits(&s)?);
             ctx.insert("login_enabled", &login);
             ctx.insert("pages", &pages);
             ctx.insert("routes", &routes);
@@ -20532,7 +20521,21 @@ mod ui {
         }
     }
 
-    // What: short names after routes. or pages.
+    // What: schema limits per key, from describe.
+    // Why: fields copy no min/max; the check reads it.
+    // From: Issue #1683 | PR #2020
+    fn field_limits(s: &Settings) -> Result<BTreeMap<String, Value>, String> {
+        Ok(match s.describe(None)? {
+            Value::Object(rows) => rows
+                .into_iter()
+                .map(|(k, mut row)| (k, row["limits"].take()))
+                .filter(|(_, l)| !l.is_null())
+                .collect(),
+            _ => BTreeMap::new(),
+        })
+    }
+
+    // What: short names after routes., pages. or lim.
     // Why: a name without SOT key fails on render.
     // From: Issue #1683 | PR #2020
     fn short_names<'a>(body: &'a str, prefix: &str) -> Vec<&'a str> {
@@ -20558,6 +20561,7 @@ mod ui {
         let dir = s.text("TEMPLATE_DIR")?;
         let (_, names, errors) = compile(&dir)?;
         let keys: std::collections::BTreeSet<&String> = s.texts().map(|(k, _)| k).collect();
+        let lim = field_limits(s)?;
         let mut unknown = std::collections::BTreeSet::new();
         for (name, body) in folder(&dir, "html")? {
             for (prefix, sot) in [("routes.", "UI_ROUTE_"), ("pages.", "UI_PAGE_")] {
@@ -20566,6 +20570,14 @@ mod ui {
                     if !keys.contains(&key) {
                         unknown.insert(format!("{name}: {prefix}{n} ({key})"));
                     }
+                }
+            }
+            // What: lim.KEY needs schema limits for KEY.
+            // Why: a key without limits fails on render.
+            // From: Issue #1683 | PR #2020
+            for n in short_names(&body, "lim.") {
+                if !lim.contains_key(n) {
+                    unknown.insert(format!("{name}: lim.{n} (no limits)"));
                 }
             }
         }
