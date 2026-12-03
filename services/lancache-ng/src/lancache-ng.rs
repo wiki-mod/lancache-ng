@@ -2881,6 +2881,7 @@ mod cachehamster {
 // Why: every role reads values through one checked set.
 // From: Issue #1683 | PR #2020
 mod config {
+    use crate::shared::Fault;
     use std::collections::{BTreeMap, BTreeSet};
     use std::fmt;
     use std::path::{Path, PathBuf};
@@ -3656,13 +3657,13 @@ mod config {
         path: &Path,
         current: &Settings,
         edits: &BTreeMap<String, Option<String>>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Fault> {
         let set: BTreeMap<String, String> = edits
             .iter()
             .filter_map(|(k, v)| v.clone().map(|v| (k.clone(), v)))
             .collect();
         check_updates(path, current, &set)?;
-        edit_lines(path, edits)
+        Ok(edit_lines(path, edits)?)
     }
 
     // What: the store checks without a write.
@@ -3672,28 +3673,28 @@ mod config {
         path: &Path,
         current: &Settings,
         updates: &BTreeMap<String, String>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Fault> {
         let over = override_path(path);
         let overridden = read_raw(&over)?;
         for (key, raw) in updates {
-            env_safe(key, raw)?;
+            env_safe(key, raw).map_err(Fault::input)?;
             // What: a key of <file>.local is refused here.
             // Why: its value wins; a save changes nothing.
             // From: Issue #1683 | PR #2017
             if overridden.contains_key(key) {
-                return Err(format!(
+                return Err(Fault::input(format!(
                     "{key}: set in {}, which wins; remove it there first",
                     over.display()
-                ));
+                )));
             }
             // What: a container or fixed key is refused.
             // Why: host paths and commands are no input.
             // From: Issue #1683 | PR #2020
             if let Some(why) = current.spec(key).and_then(|s| s.effect.refusal()) {
-                return Err(format!("{key}: {why}"));
+                return Err(Fault::input(format!("{key}: {why}")));
             }
             if !raw.is_empty() {
-                current.validate(key, raw)?;
+                current.validate(key, raw).map_err(Fault::input)?;
             }
         }
         Ok(())
@@ -3706,7 +3707,7 @@ mod config {
         path: &Path,
         current: &Settings,
         updates: &BTreeMap<String, String>,
-    ) -> Result<Settings, String> {
+    ) -> Result<Settings, Fault> {
         check_updates(path, current, updates)?;
         let copy = crate::shared::fs::with_suffix(path, ".trial");
         let files = [
@@ -3731,7 +3732,7 @@ mod config {
                 eprintln!("config: {} left behind: {e}", f.display());
             }
         }
-        new
+        Ok(new?)
     }
 
     // What: sets KEY=VALUE lines in place under the lock.
@@ -4776,13 +4777,13 @@ mod dhcp {
         let Some(api) = kea_api_in_kea_mode(s)? else {
             return Ok(None);
         };
-        Ok(Some(live_config(&api).await?))
+        Ok(Some(live_config(&api).await.map_err(|e| e.to_string())?))
     }
 
     // What: set a whole Kea config and keep it.
     // Why: a stack restore puts Kea back as it ran.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn kea_set(s: &Settings, cfg: Value) -> Result<(), String> {
+    pub(crate) async fn kea_set(s: &Settings, cfg: Value) -> Result<(), Fault> {
         let api = kea_api_required(s)?;
         apply_kea(&api, &kea_store(s)?, &cfg).await
     }
@@ -4790,9 +4791,9 @@ mod dhcp {
     // What: apply a Kea config and keep it as newest.
     // Why: set, restore and edit end the same way.
     // From: Issue #1683 | PR #2020
-    async fn apply_kea(api: &kea::Api, store: &snapshot::Store, cfg: &Value) -> Result<(), String> {
-        api.set_config(cfg.clone()).await?;
-        save_kea(store, cfg)
+    async fn apply_kea(api: &kea::Api, store: &snapshot::Store, cfg: &Value) -> Result<(), Fault> {
+        api.set_config(cfg.clone()).await.map_err(Fault::peer)?;
+        Ok(save_kea(store, cfg)?)
     }
 
     // What: the Kea API; none if the mode is not Kea.
@@ -4808,8 +4809,8 @@ mod dhcp {
     // What: the Kea API; an error when the mode is not Kea.
     // Why: set, rollback, edit and action stop alike.
     // From: Issue #1683 | PR #2020
-    fn kea_api_required(s: &Settings) -> Result<kea::Api, String> {
-        kea_api_in_kea_mode(s)?.ok_or_else(|| NOT_KEA.to_string())
+    fn kea_api_required(s: &Settings) -> Result<kea::Api, Fault> {
+        kea_api_in_kea_mode(s)?.ok_or_else(|| Fault::input(NOT_KEA))
     }
 
     // What: subnet rows and reservations of a Kea config.
@@ -4836,7 +4837,8 @@ mod dhcp {
         let Some(api) = kea_api_in_kea_mode(s)? else {
             return Ok(None);
         };
-        let (subnets, reservations) = kea_subnets(&live_config(&api).await?);
+        let live = live_config(&api).await.map_err(|e| e.to_string())?;
+        let (subnets, reservations) = kea_subnets(&live);
         let mut leases = Vec::new();
         for l in api.leases().await? {
             // What: a lease without its times is an error.
@@ -4897,7 +4899,7 @@ mod dhcp {
     fn read_subnet(s: &Settings, input: &SubnetInput) -> Result<SubnetInput, Fault> {
         use crate::shared::net::{canonical_ip, canonical_net, net_holds};
         let field = |name: &str, r: Result<String, String>| {
-            r.map_err(|e| Fault::Plain(format!("{name}: {e}")))
+            r.map_err(|e| Fault::input(format!("{name}: {e}")))
         };
         let subnet = field("subnet", canonical_net(&input.subnet))?;
         let gateway = match input.gateway.is_empty() {
@@ -4911,7 +4913,7 @@ mod dhcp {
         ] {
             let ip = field(name, canonical_ip(raw))?;
             if !net_holds(&subnet, &ip) {
-                return Err(Fault::Plain(format!("{name}: {ip} is outside {subnet}")));
+                return Err(Fault::input(format!("{name}: {ip} is outside {subnet}")));
             }
             pool.push(ip);
         }
@@ -4923,9 +4925,9 @@ mod dhcp {
             "" => None,
             raw => {
                 let n = config::parse_uint(raw)
-                    .ok_or_else(|| Fault::Plain(format!("lease_time: {raw:?} is no number")))?;
+                    .ok_or_else(|| Fault::input(format!("lease_time: {raw:?} is no number")))?;
                 let limits = crate::dhcp::lease_limits(s, n);
-                Some(limits.map_err(|e| Fault::Plain(format!("lease_time: {e}")))?)
+                Some(limits.map_err(|e| Fault::input(format!("lease_time: {e}")))?)
             }
         };
         Ok(SubnetInput {
@@ -4948,7 +4950,7 @@ mod dhcp {
         let parts: Vec<&str> = text.split([':', '-']).collect();
         let hex = |p: &&str| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit());
         if parts.len() != 6 || !parts.iter().all(hex) {
-            return Err(Fault::Plain(format!("mac: {text:?} is no MAC address")));
+            return Err(Fault::input(format!("mac: {text:?} is no MAC address")));
         }
         Ok(parts.join(":").to_ascii_lowercase())
     }
@@ -4982,7 +4984,7 @@ mod dhcp {
     pub(crate) async fn kea_change(app: &Stack, s: &Settings, edit: &KeaEdit) -> Result<(), Fault> {
         let main = s.uint("DHCP_SUBNET_ID")?;
         if matches!(edit, KeaEdit::SubnetRemove(id) if *id == main) {
-            return Err(Fault::key("err_main_subnet_remove", []));
+            return Err(Fault::input(Fault::key("err_main_subnet_remove", [])));
         }
         kea_action(s, edit).await?;
         match edit {
@@ -4996,10 +4998,7 @@ mod dhcp {
     // What: SOT keys the main subnet is kept in.
     // Why: the settings are the only source of it.
     // From: Issue #1683 | PR #2020
-    pub(crate) fn main_subnet_settings(
-        s: &Settings,
-        input: &SubnetInput,
-    ) -> Result<Fields, String> {
+    pub(crate) fn main_subnet_settings(s: &Settings, input: &SubnetInput) -> Result<Fields, Fault> {
         let mut f = Fields::new();
         for (key, value) in [
             ("DHCP_SUBNET", &input.subnet),
@@ -5096,7 +5095,7 @@ mod dhcp {
             // From: Issue #1683 | PR #2020
             Op::KeaRollback => match &args[1..] {
                 [id] => {
-                    kea_rollback(&s, id).await?;
+                    kea_rollback(&s, id).await.map_err(|e| crate::ui::say(&e))?;
                     json!({"restored": "kea", "snapshot": id})
                 }
                 _ => return Err(cli::usage(&COMMANDS, |o| *o == Op::KeaRollback)),
@@ -5139,7 +5138,7 @@ mod dhcp {
     // What: put the Kea config back to a snapshot.
     // Why: page and CLI repair Kea the same way.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn kea_rollback(s: &Settings, id: &str) -> Result<(), String> {
+    pub(crate) async fn kea_rollback(s: &Settings, id: &str) -> Result<(), Fault> {
         let api = kea_api_required(s)?;
         let store = kea_store(s)?;
         let cfg: Value = store.read(id)?;
@@ -5155,8 +5154,8 @@ mod dhcp {
     // What: the running Kea config without its hash.
     // Why: snapshots and edits hold what config-set takes.
     // From: Issue #1683 | PR #2020
-    async fn live_config(api: &kea::Api) -> Result<Value, String> {
-        let mut cfg = api.config().await?;
+    async fn live_config(api: &kea::Api) -> Result<Value, Fault> {
+        let mut cfg = api.config().await.map_err(Fault::peer)?;
         if let Some(top) = cfg.as_object_mut() {
             top.remove("hash");
         }
@@ -5224,7 +5223,7 @@ mod dhcp {
     // From: Issue #1683 | PR #1980
     pub(crate) fn subnet_mut(list: &mut [Value], id: u64) -> Result<&mut Value, Fault> {
         let found = list.iter_mut().find(|x| x["id"].as_u64() == Some(id));
-        found.ok_or_else(|| Fault::key("err_no_subnet", [("id", id.to_string())]))
+        found.ok_or_else(|| Fault::input(Fault::key("err_no_subnet", [("id", id.to_string())])))
     }
 
     // What: Kea subnet, option and host edits.
@@ -5291,7 +5290,7 @@ mod dhcp {
                 let mac = canonical_mac(mac)?;
                 let ip = match add {
                     true => crate::shared::net::canonical_ip(ip)
-                        .map_err(|e| Fault::Plain(format!("ip: {e}")))?,
+                        .map_err(|e| Fault::input(format!("ip: {e}")))?,
                     false => ip.clone(),
                 };
                 kea_edit(s, |l| {
@@ -5315,7 +5314,7 @@ mod dhcp {
             }
             KeaEdit::LeaseRelease(ip) => {
                 let ip = crate::shared::net::canonical_ip(ip)
-                    .map_err(|e| Fault::Plain(format!("ip: {e}")))?;
+                    .map_err(|e| Fault::input(format!("ip: {e}")))?;
                 let api = kea_api_required(s)?;
                 Ok(api.release(&ip).await?)
             }
@@ -6700,7 +6699,9 @@ mod dns {
             Op::SoaProbe => match &args[1..] {
                 [zone] | [zone, _] => {
                     let target = args.get(2).map_or("auth", String::as_str);
-                    let v = soa_probe(&Settings::from_process()?, zone, target).await?;
+                    let v = soa_probe(&Settings::from_process()?, zone, target)
+                        .await
+                        .map_err(|e| e.to_string())?;
                     println!("{v}");
                     match v["serves_zone"].as_bool() {
                         Some(true) => Ok(()),
@@ -7121,7 +7122,7 @@ mod dns {
         app: &Stack,
         form: Fields,
         before: &[String],
-    ) -> Result<(), String> {
+    ) -> Result<(), Fault> {
         commit(app, form).await?;
         delete_old_zones(&app.settings(), before).await;
         Ok(())
@@ -7239,14 +7240,17 @@ mod dns {
     fn in_lan_domains(lans: &[String], zone: &str, shown: &str) -> Result<(), Fault> {
         match lans.iter().any(|l| l == zone) {
             true => Ok(()),
-            false => Err(Fault::key("err_not_lan_domain", [("x", shown.to_string())])),
+            false => Err(Fault::input(Fault::key(
+                "err_not_lan_domain",
+                [("x", shown.to_string())],
+            ))),
         }
     }
 
     // What: settings that make one domain the main one.
     // Why: a former extra leaves the list; swap keeps both.
     // From: Issue #1683 | PR #2020
-    pub(crate) fn main_domain_fields(s: &Settings, main: &str) -> Result<Fields, String> {
+    pub(crate) fn main_domain_fields(s: &Settings, main: &str) -> Result<Fields, Fault> {
         let lans = crate::dns::lan_domains(s)?;
         let want = crate::dns::canonical_zone(main.trim());
         let plain = |z: &String| crate::shared::net::bare_zone(z).to_string();
@@ -7266,7 +7270,7 @@ mod dns {
         // What: the new set passes the LAN domain rule.
         // Why: one rule; else lan_domains fails everywhere.
         // From: Issue #1683 | PR #2020
-        crate::dns::validate_lan_domains(&plain(&want), &extra)?;
+        crate::dns::validate_lan_domains(&plain(&want), &extra).map_err(Fault::input)?;
         Ok(Fields::from([
             ("DHCP_DOMAIN".to_string(), plain(&want)),
             (
@@ -7351,10 +7355,10 @@ mod dns {
     // From: Issue #1683 | PR #1980
     pub(crate) async fn rollback(s: &Settings, zone: &str, id: &str) -> Result<(), Fault> {
         if !snapshot_zones(s)?.iter().any(|z| z == zone) {
-            return Err(Fault::key(
+            return Err(Fault::input(Fault::key(
                 "err_zone_no_snapshots",
                 [("zone", zone.to_string())],
-            ));
+            )));
         }
         let rows: Vec<Value> = zone_store(s, zone)?.read(id)?;
         restore_zone(s, zone, &rows).await?;
@@ -7588,23 +7592,27 @@ mod dns {
                 let mut extra: Vec<String> = lans.iter().skip(1).cloned().collect();
                 extra.push(name.clone());
                 let main = lans.first().cloned().unwrap_or_default();
-                crate::dns::validate_lan_domains(&main, &extra)?;
+                crate::dns::validate_lan_domains(&main, &extra).map_err(Fault::input)?;
                 list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
             }
             LanDomainEdit::Remove => {
                 if lans.first() == Some(&zone) {
-                    return Err(Fault::key("err_main_domain_remove", [("x", name)]));
+                    return Err(Fault::input(Fault::key(
+                        "err_main_domain_remove",
+                        [("x", name)],
+                    )));
                 }
                 in_lan_domains(&lans, &zone, &name)?;
                 // What: a domain with own records stays.
                 // Why: removing it drops names from DNS.
                 // From: Issue #1683 | PR #2020
-                let own = own_rrsets(&peer::own_api(s)?.rrsets(&zone).await?).len();
+                let sets = peer::own_api(s)?.rrsets(&zone).await;
+                let own = own_rrsets(&sets.map_err(Fault::peer)?).len();
                 if own > 0 {
-                    return Err(Fault::key(
+                    return Err(Fault::input(Fault::key(
                         "err_domain_has_records",
                         [("x", name), ("n", own.to_string())],
-                    ));
+                    )));
                 }
                 list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
             }
@@ -7613,7 +7621,7 @@ mod dns {
                 main_domain_fields(s, &name)?
             }
         };
-        Ok(commit_and_prune(app, change, &before).await?)
+        commit_and_prune(app, change, &before).await
     }
 
     // What: full name inside the LAN zone.
@@ -7659,7 +7667,10 @@ mod dns {
         let zone = chosen_lan_zone(s, &input.zone)?;
         let kind = input.kind.clone();
         if !s.list("DNS_LAN_RECORD_TYPES")?.contains(&kind) {
-            return Err(Fault::key("err_record_type", [("kind", kind)]));
+            return Err(Fault::input(Fault::key(
+                "err_record_type",
+                [("kind", kind)],
+            )));
         }
         let name = in_zone(&input.name, &zone);
         let mut contents = Vec::new();
@@ -7683,17 +7694,20 @@ mod dns {
         if add && kind == "A" && input.ptr {
             for ip in &contents {
                 let Some((rev, rz)) = served_reverse_place(s, ip)? else {
-                    return Err(Fault::key("err_ptr_no_zone", [("ip", ip.to_string())]));
+                    let no = Fault::key("err_ptr_no_zone", [("ip", ip.to_string())]);
+                    return Err(Fault::input(no));
                 };
-                let have = rrset_contents(&api, &rz, &rev, "PTR").await?;
+                let have = rrset_contents(&api, &rz, &rev, "PTR")
+                    .await
+                    .map_err(Fault::peer)?;
                 if let Some(other) = have.iter().find(|h| **h != host) {
-                    return Err(Fault::key(
+                    return Err(Fault::input(Fault::key(
                         "err_ptr_taken",
                         [
                             ("ip", ip.to_string()),
                             ("name", crate::shared::net::bare_zone(other).to_string()),
                         ],
-                    ));
+                    )));
                 }
                 places.push((rev, rz));
             }
@@ -7703,13 +7717,19 @@ mod dns {
         // From: Issue #1683 | PR #2019
         let mut gone = Vec::new();
         if kind == "A" {
-            gone = rrset_contents(&api, &zone, &name, "A").await?;
+            gone = rrset_contents(&api, &zone, &name, "A")
+                .await
+                .map_err(Fault::peer)?;
             gone.retain(|ip| !contents.contains(ip));
         }
-        write_rrset(s, &api, &zone, (&name, &kind), ttl, &contents).await?;
+        write_rrset(s, &api, &zone, (&name, &kind), ttl, &contents)
+            .await
+            .map_err(Fault::peer)?;
         for (rev, rz) in &places {
             let one = std::slice::from_ref(&host);
-            write_rrset(s, &api, rz, (rev, "PTR"), ttl, one).await?;
+            write_rrset(s, &api, rz, (rev, "PTR"), ttl, one)
+                .await
+                .map_err(Fault::peer)?;
         }
         for ip in &gone {
             let Some((rev, rz)) = served_reverse_place(s, ip)? else {
@@ -7718,8 +7738,11 @@ mod dns {
             // What: drop PTR only when it names this host.
             // Why: a PTR to another name: not ours to drop
             // From: Issue #1683 | PR #2019
-            if rrset_contents(&api, &rz, &rev, "PTR").await? == [host.clone()] {
-                write_rrset(s, &api, &rz, (&rev, "PTR"), 0, &[]).await?;
+            let have = rrset_contents(&api, &rz, &rev, "PTR").await;
+            if have.map_err(Fault::peer)? == [host.clone()] {
+                write_rrset(s, &api, &rz, (&rev, "PTR"), 0, &[])
+                    .await
+                    .map_err(Fault::peer)?;
             }
         }
         crate::stack::state_after(s).await;
@@ -7761,7 +7784,10 @@ mod dns {
     pub(crate) fn check_ttl(s: &Settings, ttl: u32) -> Result<u32, Fault> {
         let max = s.uint("DNS_RECORD_TTL_MAX")?;
         if ttl == 0 || u64::from(ttl) > max {
-            return Err(Fault::key("err_ttl_range", [("max", max.to_string())]));
+            return Err(Fault::input(Fault::key(
+                "err_ttl_range",
+                [("max", max.to_string())],
+            )));
         }
         Ok(ttl)
     }
@@ -7774,10 +7800,11 @@ mod dns {
         let name = if crate::dns::is_reverse_name(&ip) {
             ip
         } else {
-            reverse_name(&ip)?
+            reverse_name(&ip).map_err(Fault::input)?
         };
         let Some(zone) = reverse_zone(s, &name)? else {
-            return Err(Fault::key("err_ptr_no_reverse_zone", [("name", name)]));
+            let no = Fault::key("err_ptr_no_reverse_zone", [("name", name)]);
+            return Err(Fault::input(no));
         };
         let mut ttl = 0;
         let mut contents = Vec::new();
@@ -7786,7 +7813,9 @@ mod dns {
             contents.push(pdns::zone_id(&input.hostname));
         }
         let api = peer::own_api(s)?;
-        write_rrset(s, &api, &zone, (&name, "PTR"), ttl, &contents).await?;
+        write_rrset(s, &api, &zone, (&name, "PTR"), ttl, &contents)
+            .await
+            .map_err(Fault::peer)?;
         crate::stack::state_after(s).await;
         Ok(())
     }
@@ -7797,7 +7826,7 @@ mod dns {
     pub(crate) async fn save_secondaries(
         app: &Stack,
         list: &[(String, String)],
-    ) -> Result<(), String> {
+    ) -> Result<(), Fault> {
         let rows = crate::dns::peer::secondary_rows(list);
         commit(app, single_field("DNS_SECONDARIES", rows)).await
     }
@@ -8041,7 +8070,9 @@ mod dns {
         address: &str,
         heal: bool,
     ) -> Result<(Result<(), String>, Vec<pdns::Zone>), String> {
-        let aa = answers_aa(s, address, &crate::dns::lan_zone(s)?).await;
+        let aa = answers_aa(s, address, &crate::dns::lan_zone(s)?)
+            .await
+            .map_err(|e| e.to_string());
         let api = peer::api_at(s, address)?;
         if !heal {
             return Ok((aa, api.zones().await?));
@@ -8190,7 +8221,7 @@ mod dns {
         target: &str,
     ) -> Result<Value, String> {
         let qtype = crate::dns::wire::qtype(rtype)?;
-        let (addr, rd, wait) = target_addr(s, target)?;
+        let (addr, rd, wait) = target_addr(s, target).map_err(|e| e.to_string())?;
         let (n, ty) = (name.to_string(), qtype);
         let r = tokio::task::spawn_blocking(move || crate::dns::wire::ask(addr, &n, ty, rd, wait))
             .await
@@ -8201,9 +8232,15 @@ mod dns {
     // What: one SOA question without RD to a target.
     // Why: shows the serial one server holds for a zone.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn soa_probe(s: &Settings, zone: &str, target: &str) -> Result<Value, String> {
+    pub(crate) async fn soa_probe(s: &Settings, zone: &str, target: &str) -> Result<Value, Fault> {
+        // What: a bad zone name is wrong input.
+        // Why: only a sent question can fail at the peer.
+        // From: Issue #1683 | PR #2020
+        crate::dns::wire::soa_query(0, zone).map_err(Fault::input)?;
         let (addr, _, wait) = target_addr(s, target)?;
-        let soa = crate::dns::wire::soa_at(addr, zone, wait).await?;
+        let soa = crate::dns::wire::soa_at(addr, zone, wait)
+            .await
+            .map_err(Fault::peer)?;
         Ok(json!({"server": addr.to_string(), "zone": zone, "soa": soa,
             "serves_zone": soa.serves_zone()}))
     }
@@ -8211,7 +8248,7 @@ mod dns {
     // What: address, RD flag and wait of a target word.
     // Why: query and soa-probe name servers one way.
     // From: Issue #1683 | PR #2020
-    fn target_addr(s: &Settings, target: &str) -> Result<(SocketAddr, bool, Duration), String> {
+    fn target_addr(s: &Settings, target: &str) -> Result<(SocketAddr, bool, Duration), Fault> {
         let port = s.num::<u16>("DNS_PORT")?;
         // What: http, https, auth or ip[:port], [v6]:port.
         // Why: the SOT names each server; auth gets no RD.
@@ -8220,7 +8257,8 @@ mod dns {
             "http" => (s.text("IP_HTTP")?, port, true),
             "https" => {
                 let ip = crate::dns::https_ip(s)?;
-                (ip.ok_or("HTTPS has no IP of its own")?, port, true)
+                let no = || Fault::input("HTTPS has no IP of its own");
+                (ip.ok_or_else(no)?, port, true)
             }
             "auth" => (
                 s.text("PDNS_AUTH_ADDRESS")?,
@@ -8228,7 +8266,9 @@ mod dns {
                 false,
             ),
             other => {
-                let (ip, p) = crate::shared::net::parse_endpoint(other, false)?;
+                let typed = crate::shared::net::parse_endpoint(other, false);
+                let (ip, p) = typed.map_err(Fault::input)?;
+                crate::shared::net::parse_ip(&ip).map_err(Fault::input)?;
                 (ip, p.unwrap_or(port), true)
             }
         };
@@ -8298,15 +8338,17 @@ mod dns {
     // What: Ok when the address answers zone with aa.
     // Why: only an authoritative secondary may be an NS.
     // From: Issue #1683 | PR #2017
-    pub(crate) async fn answers_aa(s: &Settings, address: &str, zone: &str) -> Result<(), String> {
-        let soa = peer::soa_on_dns_port(s, address, zone).await?;
+    pub(crate) async fn answers_aa(s: &Settings, address: &str, zone: &str) -> Result<(), Fault> {
+        let soa = peer::soa_on_dns_port(s, address, zone)
+            .await
+            .map_err(Fault::peer)?;
         if soa.serves_zone() {
             return Ok(());
         }
-        Err(format!(
+        Err(Fault::peer(format!(
             "{address} answers {zone} with rcode {} and aa {}",
             soa.rcode, soa.authoritative
-        ))
+        )))
     }
 
     // What: create missing primary zones; set DDNS meta.
@@ -11137,14 +11179,26 @@ mod shared {
     // From: Issue #1683 | PR #2020
     pub const FALLBACK_LANG: &str = "en";
 
-    // What: an error as a text key and values, no language.
-    // Why: the ui picks the language at its border.
+    // What: an error as key and values, plus its cause.
+    // Why: the ui picks language and status at its border.
     // From: Issue #1683 | PR #2020
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub(crate) enum Fault {
         Plain(String),
         Key(&'static str, Vec<(&'static str, String)>),
         Lead(String, Box<Fault>),
+        Input(Box<Fault>),
+        Peer(Box<Fault>),
+    }
+
+    // What: whose fault a failure is.
+    // Why: wrong input, a far end, or this server.
+    // From: Issue #1683 | PR #2020
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub(crate) enum Cause {
+        Input,
+        Peer,
+        Server,
     }
 
     // What: {name} places of a text filled with values.
@@ -11218,6 +11272,32 @@ mod shared {
         pub(crate) fn lead(lead: String, cause: Fault) -> Self {
             Self::Lead(lead, Box::new(cause))
         }
+
+        // What: a failure caused by wrong input.
+        // Why: the caller must change the request.
+        // From: Issue #1683 | PR #2020
+        pub(crate) fn input(cause: impl Into<Fault>) -> Self {
+            Self::Input(Box::new(cause.into()))
+        }
+
+        // What: a failure of a far end, e.g. PowerDNS.
+        // Why: the request was fine; the peer failed.
+        // From: Issue #1683 | PR #2020
+        pub(crate) fn peer(cause: impl Into<Fault>) -> Self {
+            Self::Peer(Box::new(cause.into()))
+        }
+
+        // What: the cause; a line start keeps it.
+        // Why: no mark means this server failed.
+        // From: Issue #1683 | PR #2020
+        pub(crate) fn cause(&self) -> Cause {
+            match self {
+                Self::Input(_) => Cause::Input,
+                Self::Peer(_) => Cause::Peer,
+                Self::Lead(_, inner) => inner.cause(),
+                Self::Plain(_) | Self::Key(..) => Cause::Server,
+            }
+        }
     }
 
     // What: a text error becomes a plain failure.
@@ -11259,6 +11339,7 @@ mod shared {
                     vals.iter().try_for_each(|(k, v)| write!(f, " {k}={v}"))
                 }
                 Self::Lead(lead, cause) => write!(f, "{lead}{cause}"),
+                Self::Input(inner) | Self::Peer(inner) => write!(f, "{inner}"),
             }
         }
     }
@@ -14199,6 +14280,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
     // Why: zone and Kea rollbacks pick one by id.
     // From: Issue #1683 | PR #1980
     pub mod snapshot {
+        use crate::shared::Fault;
         use crate::shared::fs::{self, Owner, Place};
         use std::path::PathBuf;
 
@@ -14301,11 +14383,12 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // What: one snapshot, parsed as JSON.
             // Why: rollback restores exactly this.
             // From: Issue #1683 | PR #2020
-            pub fn read<T: serde::de::DeserializeOwned>(&self, id: &str) -> Result<T, String> {
+            pub fn read<T: serde::de::DeserializeOwned>(&self, id: &str) -> Result<T, Fault> {
                 if !is_id(id) {
-                    return Err(format!("bad snapshot id {id:?}"));
+                    return Err(Fault::input(format!("bad snapshot id {id:?}")));
                 }
-                fs::read_json(&self.path(id))?.ok_or_else(|| format!("snapshot {id}: not found"))
+                fs::read_json(&self.path(id))?
+                    .ok_or_else(|| Fault::input(format!("snapshot {id}: not found")))
             }
 
             // What: drop all but the newest keep.
@@ -16939,7 +17022,7 @@ mod stack {
     // What: put the stack back to one saved state.
     // Why: exactly that state, never a mix; backup first.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn state_restore(app: &Stack, id: &str) -> Result<(bool, Vec<Fault>), String> {
+    pub(crate) async fn state_restore(app: &Stack, id: &str) -> Result<(bool, Vec<Fault>), Fault> {
         let _held = app.change.lock().await;
         let state: Value = state_store(&app.settings())?.read(id)?;
         // What: every part is read before anything changes.
@@ -16991,7 +17074,7 @@ mod stack {
                 Ok(()) => report.push(Fault::Plain("kea: restored".into())),
                 Err(e) => {
                     ok = false;
-                    report.push(Fault::Plain(format!("kea: {e}")));
+                    report.push(Fault::lead("kea: ".into(), e));
                 }
             }
         }
@@ -17169,16 +17252,16 @@ mod stack {
     // What: save, reload, render, write, apply.
     // Why: one path for every setting change.
     // From: Issue #1683 | PR #1858
-    pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), String> {
-        commit_with(app, |_| Ok::<_, String>(form)).await
+    pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+        commit_with(app, |_| Ok::<_, Fault>(form)).await
     }
 
     // What: a change built from the settings it replaces.
     // Why: read, change, write under one lock; no loss.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn commit_with<E: From<String>>(
+    pub(crate) async fn commit_with<E: From<Fault> + From<B>, B>(
         app: &Stack,
-        build: impl FnOnce(&Settings) -> Result<Fields, E>,
+        build: impl FnOnce(&Settings) -> Result<Fields, B>,
     ) -> Result<(), E> {
         let _held = app.change.lock().await;
         let old = app.settings();
@@ -17191,7 +17274,7 @@ mod stack {
     // What: write a change and apply it; lock is held.
     // Why: commit_with is the one caller that locks.
     // From: Issue #1683 | PR #1858
-    async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), String> {
+    async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
         let edits = changes(&old, form)
             .into_iter()
             .map(|(k, v)| (k, Some(v)))
@@ -17206,7 +17289,7 @@ mod stack {
         app: &Stack,
         old: Settings,
         updates: BTreeMap<String, Option<String>>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Fault> {
         let path = saved_path(app)?;
         if updates.is_empty() {
             return Ok(());
@@ -17228,7 +17311,7 @@ mod stack {
                 .collect();
             config::edit_lines(&path, &back)
                 .map_err(|w| format!("{e}; old values not restored: {w}"))?;
-            return Err(e);
+            return Err(Fault::input(e));
         }
         for line in adopt(app, &old, new).await? {
             eprintln!("ui: apply: {line}");
@@ -17288,12 +17371,12 @@ mod stack {
     // What: keys a change would set, if it renders.
     // Why: config validate and ?dry_run=1 save nothing.
     // From: Issue #1683 | PR #2020
-    pub(crate) fn check_change(app: &Stack, form: Fields) -> Result<Vec<String>, String> {
+    pub(crate) fn check_change(app: &Stack, form: Fields) -> Result<Vec<String>, Fault> {
         let path = saved_path(app)?;
         let old = app.settings();
         let updates = changes(&old, form);
         if !updates.is_empty() {
-            render_check(&config::trial(&path, &old, &updates)?)?;
+            render_check(&config::trial(&path, &old, &updates)?).map_err(Fault::input)?;
         }
         Ok(updates.into_keys().collect())
     }
@@ -17625,13 +17708,15 @@ mod stack {
             .iter()
             .any(|x| x == service)
         {
-            return Err(Fault::key(
+            return Err(Fault::input(Fault::key(
                 "err_service_not_switchable",
                 [("service", service.to_string())],
-            ));
+            )));
         }
-        commit_with(app, |s| list_change(s, "SERVICES_STOPPED", service, !run)).await?;
-        converge(&app.settings(), service).await?;
+        commit_with::<Fault, _>(app, |s| list_change(s, "SERVICES_STOPPED", service, !run)).await?;
+        converge(&app.settings(), service)
+            .await
+            .map_err(Fault::peer)?;
         Ok(())
     }
 
@@ -17661,7 +17746,7 @@ mod ui {
         snapshot_zones, valid_peer_name, zone_snapshots,
     };
     use crate::shared::task::or_stop;
-    use crate::shared::{FALLBACK_LANG, Fault};
+    use crate::shared::{Cause, FALLBACK_LANG, Fault};
     use crate::shared::{access, docker, fs, http, human, render, secret};
     use crate::stack::Stack;
     use crate::stack::{
@@ -17766,6 +17851,7 @@ mod ui {
             Fault::Plain(text) => text.clone(),
             Fault::Key(key, vals) => crate::shared::fill(tr(key), vals),
             Fault::Lead(lead, cause) => format!("{lead}{}", say(cause)),
+            Fault::Input(inner) | Fault::Peer(inner) => say(inner),
         }
     }
 
@@ -17844,11 +17930,16 @@ mod ui {
     // Why: domain errors pass to handlers with ?.
     // From: Issue #1683 | PR #2020
     impl From<Fault> for Fail {
-        // What: a failure becomes status 500 with text.
-        // Why: handlers pass domain errors on with ?.
+        // What: status by cause: 400, 502 or 500.
+        // Why: the one place that maps a cause to HTTP.
         // From: Issue #1683 | PR #2020
         fn from(e: Fault) -> Self {
-            Fail(StatusCode::INTERNAL_SERVER_ERROR, say(&e))
+            let code = match e.cause() {
+                Cause::Input => StatusCode::BAD_REQUEST,
+                Cause::Peer => StatusCode::BAD_GATEWAY,
+                Cause::Server => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+            Fail(code, say(&e))
         }
     }
 
@@ -18256,15 +18347,14 @@ mod ui {
         }
         let wrong = tr("err_password_wrong");
         let old = password_hash(&s);
-        let hashed = tokio::task::spawn_blocking(move || {
+        let hashed = tokio::task::spawn_blocking(move || -> Result<String, Fault> {
             if !old.is_empty() && !verify(&old, &current)? {
-                return Err(wrong);
+                return Err(Fault::input(wrong));
             }
-            env_hash(&new)
+            Ok(env_hash(&new)?)
         })
         .await
-        .map_err(|e| e.to_string())?
-        .map_err(bad_request)?;
+        .map_err(|e| e.to_string())??;
         let mut change = Fields::from([("UI_AUTH_PASSWORD_HASH".to_string(), hashed)]);
         // What: the user name is set in the same form.
         // Why: the login name is free to choose.
@@ -18369,7 +18459,7 @@ mod ui {
         };
         crate::dns::peer::flush_zone(&app.settings(), &zone)
             .await
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+            .map_err(Fault::peer)?;
         Ok(axum::Json(json!({"flushed": zone})).into_response())
     }
 
@@ -18448,8 +18538,8 @@ mod ui {
     // What: end a form: redirect back or show error.
     // Why: every form handler ends the same way.
     // From: Issue #1683 | PR #1980
-    pub(crate) fn finish(result: Result<(), String>, back: &str) -> Page {
-        result.map_err(bad_request)?;
+    pub(crate) fn finish(result: Result<(), impl Into<Fail>>, back: &str) -> Page {
+        result.map_err(Into::into)?;
         Ok(Redirect::to(back).into_response())
     }
 
@@ -18498,7 +18588,7 @@ mod ui {
         // From: Issue #1683 | PR #2020
         let mut form = form;
         if let Some(d) = form.get("DHCP_DOMAIN").cloned() {
-            form.extend(main_domain_fields(&app.settings(), &d).map_err(bad_request)?);
+            form.extend(main_domain_fields(&app.settings(), &d)?);
         }
         // What: each upstream entry is checked before save.
         // Why: an upstream on this host loops queries.
@@ -18521,11 +18611,9 @@ mod ui {
         // Why: the same checks; nothing is applied.
         // From: Issue #1683 | PR #2020
         if dry {
-            return check_change(app, form).map_err(bad_request);
+            return Ok(check_change(app, form)?);
         }
-        commit_and_prune(app, form, &before)
-            .await
-            .map_err(bad_request)?;
+        commit_and_prune(app, form, &before).await?;
         Ok(Vec::new())
     }
 
@@ -18735,7 +18823,7 @@ mod ui {
         let domain = get("domain").to_ascii_lowercase();
         let result = match op {
             DnsOp::DnsAdd if crate::shared::cdn::cdn_entry(&domain).is_none() => {
-                Err(format!("{domain:?} is no valid domain entry"))
+                Err(Fault::input(format!("{domain:?} is no valid domain entry")))
             }
             DnsOp::DnsAdd => {
                 commit_with(&app, |s| {
@@ -18761,33 +18849,23 @@ mod ui {
             DnsOp::NsSwitch => commit(&app, single_field("DNS_SECONDARY_NS_ENABLED", on)).await,
             DnsOp::NsAuto => commit(&app, single_field("DNS_SECONDARY_NS_AUTO_REMOVE", on)).await,
             DnsOp::LanAdd | DnsOp::LanRemove => {
-                record(&s, matches!(op, DnsOp::LanAdd), &record_input(&get))
-                    .await
-                    .map_err(|e| say(&e))
+                record(&s, matches!(op, DnsOp::LanAdd), &record_input(&get)).await
             }
-            DnsOp::LanDomainAdd => lan_domain_action(&app, &s, LanDomainEdit::Add, &domain)
-                .await
-                .map_err(|e| say(&e)),
-            DnsOp::LanDomainRemove => lan_domain_action(&app, &s, LanDomainEdit::Remove, &domain)
-                .await
-                .map_err(|e| say(&e)),
-            DnsOp::LanDomainMain => lan_domain_action(&app, &s, LanDomainEdit::Main, &domain)
-                .await
-                .map_err(|e| say(&e)),
+            DnsOp::LanDomainAdd => lan_domain_action(&app, &s, LanDomainEdit::Add, &domain).await,
+            DnsOp::LanDomainRemove => {
+                lan_domain_action(&app, &s, LanDomainEdit::Remove, &domain).await
+            }
+            DnsOp::LanDomainMain => lan_domain_action(&app, &s, LanDomainEdit::Main, &domain).await,
             DnsOp::PtrAdd | DnsOp::PtrRemove => {
                 let input = crate::dns::PtrInput {
                     ip: get("ip"),
                     hostname: get("hostname"),
                     ttl: get("ttl").parse().unwrap_or(0),
                 };
-                ptr(&s, matches!(op, DnsOp::PtrAdd), &input)
-                    .await
-                    .map_err(|e| say(&e))
+                ptr(&s, matches!(op, DnsOp::PtrAdd), &input).await
             }
-            DnsOp::ZoneRollback => rollback(&s, &get("zone"), &get("snapshot_id"))
-                .await
-                .map_err(|e| say(&e)),
-            DnsOp::TsigRotate => rotate_tsig(&app).await,
+            DnsOp::ZoneRollback => rollback(&s, &get("zone"), &get("snapshot_id")).await,
+            DnsOp::TsigRotate => rotate_tsig(&app).await.map_err(Fault::from),
         };
         finish(result, &s.text("UI_PAGE_DOMAINS")?)
     }
@@ -18905,18 +18983,12 @@ mod ui {
                 if !s.flag("DNS_SECONDARY_NS_ENABLED")? {
                     return Err(bad_request(tr("err_secondary_ns_off")));
                 }
-                answers_aa(&s, &list[at].1, &crate::dns::lan_zone(&s)?)
-                    .await
-                    .map_err(bad_request)?;
-                commit_with(&app, |s| ns_change(s, &name, Some(true)))
-                    .await
-                    .map_err(bad_request)?;
+                answers_aa(&s, &list[at].1, &crate::dns::lan_zone(&s)?).await?;
+                commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(true))).await?;
                 Ok(StatusCode::NO_CONTENT.into_response())
             }
             SecondaryOp::NsRemove => {
-                commit_with(&app, |s| ns_change(s, &name, Some(false)))
-                    .await
-                    .map_err(bad_request)?;
+                commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(false))).await?;
                 Ok(StatusCode::NO_CONTENT.into_response())
             }
             SecondaryOp::Rotate => Ok(axum::Json(
@@ -18935,7 +19007,7 @@ mod ui {
                 if list[at].1 != a.address {
                     delete_peer_records(&s, &name, &list[at].1)
                         .await
-                        .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+                        .map_err(Fault::peer)?;
                 }
                 list[at].1 = a.address;
                 save_secondaries(&app, &list).await?;
@@ -19074,8 +19146,8 @@ mod ui {
                 commit(&app, dnsmasq_fields(&form, matches!(op, DhcpOp::Proxy))).await
             }
             other => match kea_edit_of(other, &get) {
-                Ok(edit) => kea_change(&app, &s, &edit).await.map_err(|e| say(&e)),
-                Err(e) => Err(e),
+                Ok(edit) => kea_change(&app, &s, &edit).await,
+                Err(e) => Err(Fault::input(e)),
             },
         };
         finish(result, &s.text("UI_PAGE_DHCP")?)
@@ -19274,8 +19346,7 @@ mod ui {
         let draw = move || crate::ui::rrd::png(&s, &g, &q.range, q.dark == 1);
         let png = tokio::task::spawn_blocking(draw)
             .await
-            .map_err(|e| e.to_string())?
-            .map_err(bad_request)?;
+            .map_err(|e| e.to_string())??;
         Ok(([(header::CONTENT_TYPE, "image/png")], png).into_response())
     }
 
@@ -19471,9 +19542,7 @@ mod ui {
     ) -> Page {
         let target = rest_target(&q, "target")?;
         let zone = field(&q, "zone");
-        let v = crate::dns::soa_probe(&app.settings(), &zone, &target)
-            .await
-            .map_err(bad_request)?;
+        let v = crate::dns::soa_probe(&app.settings(), &zone, &target).await?;
         Ok(axum::Json(v).into_response())
     }
 
@@ -19693,7 +19762,7 @@ mod ui {
     ) -> Result<(StatusCode, Option<Value>), Fail> {
         let (status, text) = crate::shared::http::send(s, peer, route, body)
             .await
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+            .map_err(Fault::peer)?;
         if !status.is_success() {
             let v: Option<Value> = serde_json::from_str(&text).ok();
             let why = match &v {
@@ -19705,8 +19774,7 @@ mod ui {
         // What: a 2xx answer is JSON, empty, or an error.
         // Why: broken JSON is no "no answer" (AG-INT-002).
         // From: Issue #1683 | PR #2020
-        let v = crate::shared::http::answer_json(route, status, &text)
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+        let v = crate::shared::http::answer_json(route, status, &text).map_err(Fault::peer)?;
         Ok((status, (!v.is_null()).then_some(v)))
     }
 
@@ -19855,7 +19923,7 @@ mod ui {
         let s = app.settings();
         let back = s.text("UI_PAGE_CACHEHAMSTER")?;
         let done = hamster(&s, word, fields).await.map(drop);
-        finish(done.map_err(|Fail(_, e)| e), &back)
+        finish(done, &back)
     }
 
     // What: JSON calls: QR login and library.
@@ -19945,9 +20013,7 @@ mod ui {
         Form(form): Form<Fields>,
     ) -> Page {
         csrf.check(&form)?;
-        let (ok, report) = crate::stack::state_restore(&app, &field(&form, "id"))
-            .await
-            .map_err(bad_request)?;
+        let (ok, report) = crate::stack::state_restore(&app, &field(&form, "id")).await?;
         Ok(axum::Json(json!({"ok": ok, "report": say_all(&report)})).into_response())
     }
 
@@ -19985,9 +20051,7 @@ mod ui {
     ) -> Page {
         csrf.check_header(&headers)?;
         let s = app.settings();
-        let lines = apply_all(&app, &s, &s, true)
-            .await
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+        let lines = apply_all(&app, &s, &s, true).await.map_err(Fault::peer)?;
         Ok(axum::Json(json!({"report": say_all(&lines)})).into_response())
     }
 
@@ -20195,9 +20259,7 @@ mod ui {
         let Some(wish) = docker::Wish::from_word(&want.state) else {
             return Err(bad_request(tr("err_state_running_stopped")));
         };
-        set_wanted(&app, &service, wish.runs())
-            .await
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, say(&e)))?;
+        set_wanted(&app, &service, wish.runs()).await?;
         Ok(StatusCode::NO_CONTENT.into_response())
     }
 
@@ -20215,7 +20277,7 @@ mod ui {
         let mut report = Vec::new();
         crate::stack::run_plan(&s, plan, &mut report)
             .await
-            .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
+            .map_err(Fault::peer)?;
         Ok(StatusCode::NO_CONTENT.into_response())
     }
 
@@ -21206,6 +21268,7 @@ mod ui {
     // From: Issue #1683 | PR #1980
     pub mod rrd {
         use crate::config::{Settings, Syntax};
+        use crate::shared::Fault;
         use std::path::{Path, PathBuf};
         use std::process::Command;
 
@@ -21409,7 +21472,7 @@ mod ui {
                         .into_iter()
                         .find(|g| g.name == *name)
                         .ok_or_else(|| format!("{name}: no such graph"))?;
-                    let png = png(&s, &g, range, false)?;
+                    let png = png(&s, &g, range, false).map_err(|e| e.to_string())?;
                     use crate::shared::fs::{self, Owner, Place};
                     let mode = s.mode("STATS_GRAPH_FILE_MODE")?;
                     fs::write(Path::new(out), &png, mode, Place::Replace, Owner::default())
@@ -21647,9 +21710,9 @@ mod ui {
         // What: PNG of one graph over a time range.
         // Why: rrdtool draws; the page shows the image.
         // From: Issue #1683 | PR #1980
-        pub fn png(s: &Settings, g: &Graph, range: &str, dark: bool) -> Result<Vec<u8>, String> {
+        pub fn png(s: &Settings, g: &Graph, range: &str, dark: bool) -> Result<Vec<u8>, Fault> {
             if !s.list("STATS_RANGES")?.iter().any(|r| r == range) {
-                return Err(format!("range {range} is not offered"));
+                return Err(Fault::input(format!("range {range} is not offered")));
             }
             let path = file(s, g)?;
             let mut cmd = Command::new("rrdtool");
@@ -21711,7 +21774,7 @@ mod ui {
                 cmd.arg(format!("GPRINT:{}:AVERAGE:avg %8.2lf{unit}", src.ds));
                 cmd.arg(format!("GPRINT:{}:MAX:max %8.2lf{unit}\\l", src.ds));
             }
-            crate::shared::tool::run(&mut cmd)
+            Ok(crate::shared::tool::run(&mut cmd)?)
         }
     }
 }
