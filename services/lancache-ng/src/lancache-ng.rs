@@ -4248,22 +4248,33 @@ mod config {
     ];
 
     // What: lancache-ng config: show, schema, set, validate
-    // Why: the settings owner serves its own commands.
+    // Why: the ui owns the settings; the CLI asks it.
     // From: Issue #1683 | PR #2020
     pub async fn run(args: &[String]) -> Result<(), String> {
+        use crate::shared::http::{Body, Peer, call, with_query};
         let s = Settings::from_process()?;
         let (op, rest) = crate::shared::cli::split(&COMMANDS, args);
         match (op, rest.as_slice()) {
-            (Some(Op::Show), []) => println!("{}", s.view_json()),
+            (Some(Op::Show), []) => {
+                let route = s.text("UI_ROUTE_SETTINGS")?;
+                println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+            }
             // What: schema row and origin of every setting.
             // Why: type, limits and why a value is set.
             // From: Issue #1683 | PR #2020
-            (Some(Op::Schema), []) => println!("{}", s.describe(None)?),
-            (Some(Op::Schema), [key]) => println!("{}", s.describe(Some(key))?),
-            (Some(Op::Show), [key]) => match s.view().get(*key) {
-                Some(v) => println!("{v}"),
-                None => return Err(format!("{key}: no such setting or a secret")),
-            },
+            (Some(Op::Schema), keys @ ([] | [_])) => {
+                let key: Vec<(&str, &str)> = keys.iter().map(|k| ("key", *k)).collect();
+                let route = with_query(&s.text("UI_ROUTE_SETTINGS_SCHEMA")?, &key);
+                println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+            }
+            (Some(Op::Show), [key]) => {
+                let route = s.text("UI_ROUTE_SETTINGS")?;
+                let v = call(&s, Peer::Ui, &route, Body::None).await?;
+                match v["values"][*key].as_str() {
+                    Some(v) => println!("{v}"),
+                    None => return Err(format!("{key}: no such setting or a secret")),
+                }
+            }
             // What: KEY=VALUE pairs go to the running ui.
             // Why: it saves, renders and applies at once.
             // From: Issue #1683 | PR #2020
@@ -4281,10 +4292,8 @@ mod config {
                 } else {
                     &[]
                 };
-                let route = crate::shared::http::with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
-                let body = crate::shared::http::Body::Json(body.into());
-                let v = crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
-                    .await?;
+                let route = with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
+                let v = call(&s, Peer::Ui, &route, Body::Json(body.into())).await?;
                 println!("{v}");
             }
             _ => return Err(crate::shared::cli::help(&COMMANDS)),
@@ -5111,10 +5120,23 @@ mod dhcp {
     pub(crate) async fn run(args: &[String]) -> Result<(), String> {
         use crate::shared::cli;
         let s = Settings::from_process()?;
+        let ui = |key: &str| s.text(key);
         let v = match cli::op_of(&COMMANDS, args.first()).ok_or_else(|| cli::help(&COMMANDS))? {
-            Op::State => kea_state(&s).await?.ok_or(NOT_KEA)?,
-            Op::KeaSnapshots => kea_snapshots(&s)?,
-            Op::Stats => json!(kea_stats(&s).await?.ok_or(NOT_KEA)?),
+            // What: Kea reads through the ui.
+            // Why: the ui holds the Kea API and snapshots.
+            // From: Issue #1683 | PR #2020
+            Op::State => {
+                let route = ui("UI_ROUTE_DHCP_STATE")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
+            Op::KeaSnapshots => {
+                let route = ui("UI_ROUTE_KEA_SNAPSHOTS")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
+            Op::Stats => {
+                let route = ui("UI_ROUTE_DHCP_STATS")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
             // What: rollback calls Kea itself, not the ui.
             // Why: a repair must work while the ui is down.
             // From: Issue #1683 | PR #2020
@@ -6640,7 +6662,11 @@ mod dns {
             // Why: same reader as the DNS page and REST.
             // From: Issue #1683 | PR #2020
             Op::SyncCheck => {
-                let v = zone_overview(&Settings::from_process()?).await?;
+                let s = Settings::from_process()?;
+                let v = match at_owner(&s, "UI_ROUTE_ZONE_OVERVIEW", &[]).await? {
+                    Some(v) => v,
+                    None => zone_overview(&s).await?,
+                };
                 println!("{v}");
                 match out_of_sync(&v)? {
                     0 => Ok(()),
@@ -6680,7 +6706,10 @@ mod dns {
             Op::Zones => {
                 let s = Settings::from_process()?;
                 match args.get(1).map(String::as_str) {
-                    None => println!("{}", zone_overview(&s).await?),
+                    None => match at_owner(&s, "UI_ROUTE_ZONE_OVERVIEW", &[]).await? {
+                        Some(v) => println!("{v}"),
+                        None => println!("{}", zone_overview(&s).await?),
+                    },
                     Some("ensure") => {
                         let route = s.text("UI_ROUTE_DNS_ZONES_ENSURE")?;
                         let body = crate::shared::http::Body::Form(vec![]);
@@ -6698,10 +6727,14 @@ mod dns {
                 Ok(())
             }
             // What: LAN domains, records, PTRs as JSON.
-            // Why: a read; it needs no running ui.
+            // Why: a read; the primary's ui answers it.
             // From: Issue #1683 | PR #2020
             Op::Records => {
-                let v = lan_view(&Settings::from_process()?).await?;
+                let s = Settings::from_process()?;
+                let v = match at_owner(&s, "UI_ROUTE_DNS_RECORDS", &[]).await? {
+                    Some(v) => v,
+                    None => lan_view(&s).await?,
+                };
                 println!("{v}");
                 match v["error"].as_str() {
                     Some(e) => Err(format!("records: {e}")),
@@ -6712,7 +6745,11 @@ mod dns {
             // Why: a read; rc 1 if file and pdns differ.
             // From: Issue #1683 | PR #2020
             Op::Tsig => {
-                let v = tsig_state(&Settings::from_process()?).await?;
+                let s = Settings::from_process()?;
+                let v = match at_owner(&s, "UI_ROUTE_DNS_TSIG", &[]).await? {
+                    Some(v) => v,
+                    None => tsig_state(&s).await?,
+                };
                 println!("{v}");
                 match v["ok"].as_bool() {
                     Some(true) => Ok(()),
@@ -6724,14 +6761,23 @@ mod dns {
             // From: Issue #1683 | PR #2020
             Op::Healthcheck => healthcheck(&Settings::from_process()?).await,
             // What: soa-probe ZONE [http/https/auth/ip]
-            // Why: the serial one server holds; no ui.
+            // Why: auth lives in dns; the ui asks others.
             // From: Issue #1683 | PR #2020
             Op::SoaProbe => match &args[1..] {
                 [zone] | [zone, _] => {
                     let target = args.get(2).map_or("auth", String::as_str);
-                    let v = soa_probe(&Settings::from_process()?, zone, target)
-                        .await
-                        .map_err(|e| e.to_string())?;
+                    let s = Settings::from_process()?;
+                    let ask = [("zone", zone.as_str()), ("target", target)];
+                    let owner = match target {
+                        "auth" => None,
+                        _ => at_owner(&s, "UI_ROUTE_DNS_SOA_PROBE", &ask).await?,
+                    };
+                    let v = match owner {
+                        Some(v) => v,
+                        None => soa_probe(&s, zone, target)
+                            .await
+                            .map_err(|e| e.to_string())?,
+                    };
                     println!("{v}");
                     match v["serves_zone"].as_bool() {
                         Some(true) => Ok(()),
@@ -6741,31 +6787,56 @@ mod dns {
                 _ => Err(cli::usage(&COMMANDS, |o| *o == Op::SoaProbe)),
             },
             // What: query NAME TYPE [http/https/auth/ip]
-            // Why: a real DNS answer; needs no running ui.
+            // Why: auth lives in dns; the ui asks others.
             // From: Issue #1683 | PR #2020
             Op::Query => match &args[1..] {
                 [n, ty] | [n, ty, _] => {
                     let target = args.get(3).map_or("http", String::as_str);
                     let s = Settings::from_process()?;
-                    let v = query(&s, n, ty, target).await;
-                    println!("{}", v.map_err(|e| e.to_string())?);
+                    let ask = [
+                        ("name", n.as_str()),
+                        ("type", ty.as_str()),
+                        ("server", target),
+                    ];
+                    let owner = match target {
+                        "auth" => None,
+                        _ => at_owner(&s, "UI_ROUTE_DNS_QUERY", &ask).await?,
+                    };
+                    let v = match owner {
+                        Some(v) => v,
+                        None => query(&s, n, ty, target).await.map_err(|e| e.to_string())?,
+                    };
+                    println!("{v}");
                     Ok(())
                 }
                 _ => Err(cli::usage(&COMMANDS, |o| *o == Op::Query)),
             },
             // What: DNSSEC anchors, proven zones, NTAs.
-            // Why: a read; it needs no running ui.
+            // Why: a read; the primary's ui answers it.
             // From: Issue #1683 | PR #2020
             Op::Dnssec => {
-                println!("{}", dnssec_status(&Settings::from_process()?).await?);
+                let s = Settings::from_process()?;
+                let v = match at_owner(&s, "UI_ROUTE_DNSSEC", &[]).await? {
+                    Some(v) => v,
+                    None => dnssec_status(&s).await?,
+                };
+                println!("{v}");
                 Ok(())
             }
             // What: PowerDNS APIs reachable; stats counts.
-            // Why: reads; they need no running ui.
+            // Why: reads; the primary's ui answers them.
             // From: Issue #1683 | PR #2020
             Op::ApiCheck | Op::Stats => {
                 let cmd = cli::word(&COMMANDS, op);
-                let v = peer::api_report(&Settings::from_process()?, op == Op::Stats).await?;
+                let s = Settings::from_process()?;
+                let key = match op {
+                    Op::Stats => "UI_ROUTE_DNS_STATS",
+                    _ => "UI_ROUTE_DNS_API_CHECK",
+                };
+                let v = match at_owner(&s, key, &[]).await? {
+                    Some(v) => v,
+                    None => peer::api_report(&s, op == Op::Stats).await?,
+                };
                 println!("{v}");
                 match v["ok"].as_bool() {
                     Some(true) => Ok(()),
@@ -6786,6 +6857,22 @@ mod dns {
                 Ok(())
             }
         }
+    }
+
+    // What: a dns read at its owner: the primary's ui.
+    // Why: a secondary has no ui; it answers itself.
+    // From: Issue #1683 | PR #2020
+    async fn at_owner(
+        s: &Settings,
+        key: &str,
+        query: &[(&str, &str)],
+    ) -> Result<Option<Value>, String> {
+        use crate::shared::http::{Body, Peer, call, with_query};
+        if Role::from_settings(s)? == Role::Secondary {
+            return Ok(None);
+        }
+        let route = with_query(&s.text(key)?, query);
+        call(s, Peer::Ui, &route, Body::None).await.map(Some)
     }
 
     // What: "secondary <name> <action> [address]".
@@ -12248,14 +12335,16 @@ mod shared {
             [("list", crate::shared::cli::row(Op::List, "list"))];
 
         // What: lancache-ng secret list: states as JSON.
-        // Why: the CLI of secret reads sits with them.
+        // Why: the ui reads them; the CLI asks it.
         // From: Issue #1683 | PR #2020
-        pub fn run(args: &[String]) -> Result<(), String> {
+        pub async fn run(args: &[String]) -> Result<(), String> {
             use crate::shared::cli;
+            use crate::shared::http::{Body, Peer, call};
             if cli::op_of(&COMMANDS, args.first()) != Some(Op::List) {
                 return Err(crate::shared::cli::help(&COMMANDS));
             }
-            let v = states(&crate::config::Settings::from_process()?)?;
+            let s = crate::config::Settings::from_process()?;
+            let v = call(&s, Peer::Ui, &s.text("UI_ROUTE_SECRETS")?, Body::None).await?;
             println!("{v}");
             let rows = v["secrets"].as_array().into_iter().flatten();
             let bad = rows
@@ -12590,7 +12679,7 @@ mod shared {
             // What: socket key, timeout key and name.
             // Why: the SOT holds where each one listens.
             // From: Issue #1683 | PR #2020
-            fn keys(self) -> (&'static str, &'static str, &'static str) {
+            pub(crate) fn keys(self) -> (&'static str, &'static str, &'static str) {
                 match self {
                     Peer::Ui => ("UI_CLI_SOCKET", "UI_CLI_WRITE_TIMEOUT_SECONDS", "ui"),
                     Peer::Watchdog => (
@@ -12629,6 +12718,21 @@ mod shared {
             route: &str,
             body: Body,
         ) -> Result<(reqwest::StatusCode, String), String> {
+            let (status, bytes) = send_bytes(s, peer, route, body).await?;
+            let text = String::from_utf8(bytes)
+                .map_err(|_| format!("{route}: answer is no UTF-8 text"))?;
+            Ok((status, text))
+        }
+
+        // What: one REST call to a peer: status, bytes.
+        // Why: a graph answers with a PNG, not text.
+        // From: Issue #1683 | PR #2020
+        pub async fn send_bytes(
+            s: &Settings,
+            peer: Peer,
+            route: &str,
+            body: Body,
+        ) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
             let (key, wait, name) = peer.keys();
             let path = s.text(key)?;
             // What: a redirect is read, never followed.
@@ -12654,8 +12758,7 @@ mod shared {
                 .await
                 .map_err(|e| format!("{path}: is the {name} running? {}", error_chain(&e)))?;
             let status = resp.status();
-            let text = read_text(resp, max_body(s)?, &path).await?;
-            Ok((status, text))
+            Ok((status, read_body(resp, max_body(s)?, &path).await?))
         }
 
         // What: REST call to a peer; JSON or the error.
@@ -13420,14 +13523,15 @@ mod shared {
         pub async fn run(args: &[String]) -> Result<(), String> {
             let s = crate::config::Settings::from_process()?;
             use crate::shared::cli;
-            use crate::shared::http::Body;
+            use crate::shared::http::{Body, Peer};
             let (op, rest) = cli::split(&COMMANDS, args);
             // What: start/stop/restart/reload go to the ui.
             // Why: the ui keeps SERVICES_STOPPED.
             // From: Issue #1683 | PR #2020
             let (route, body) = match (op, rest.as_slice()) {
                 (Some(Op::Status), []) => {
-                    let v = status_json(&client(&s)?, &s).await;
+                    let route = s.text("UI_ROUTE_CONTAINER_STATUS")?;
+                    let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
                     println!("{v}");
                     return match v["state"].as_str() {
                         Some("ok") => Ok(()),
@@ -13444,10 +13548,11 @@ mod shared {
                 }
                 (Some(Op::Ui), ["restart"]) => (s.text("UI_ROUTE_RESTART_UI")?, Body::Form(vec![])),
                 // What: dry run: render, compare, no write.
-                // Why: a read; it needs no running ui.
+                // Why: the ui renders; the CLI asks it.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::Plan), []) => {
-                    let v = crate::stack::render_plan(&s).await?;
+                    let route = s.text("UI_ROUTE_APPLY_PLAN")?;
+                    let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
                     println!("{v}");
                     return match v["errors"].as_array().map(Vec::len) {
                         Some(0) => Ok(()),
@@ -13470,16 +13575,17 @@ mod shared {
                 // Why: a read; it needs no running ui.
                 // From: Issue #871 | PR #2020
                 (Some(Op::Time), []) => {
-                    use crate::shared::http::{Body, Peer, call};
                     let route = s.text("UI_ROUTE_SYSTEM_TIME")?;
-                    println!("{}", call(&s, Peer::Watchdog, &route, Body::None).await?);
+                    let v = crate::shared::http::call(&s, Peer::Watchdog, &route, Body::None);
+                    println!("{}", v.await?);
                     return Ok(());
                 }
                 // What: Docker engine check; rc 1 on fail.
-                // Why: a read; it needs no running ui.
+                // Why: the ui holds the client; CLI asks.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::Docker), []) => {
-                    let v = engine_check(&client(&s)?, &s).await?;
+                    let route = s.text("UI_ROUTE_DOCKER")?;
+                    let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
                     println!("{v}");
                     return match v["ok"].as_bool() {
                         Some(true) => Ok(()),
@@ -13487,11 +13593,13 @@ mod shared {
                     };
                 }
                 // What: render bodies of an owner or path.
-                // Why: a read; secrets show as <secret>.
+                // Why: the ui renders; secrets as <secret>.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::Render), rest) if rest.len() <= 1 => {
-                    let v = crate::stack::render_preview(&s, rest.first().copied()).await;
-                    let v = v.map_err(|e| e.to_string())?;
+                    let pick: Vec<(&str, &str)> = rest.iter().map(|p| ("pick", *p)).collect();
+                    let route =
+                        crate::shared::http::with_query(&s.text("UI_ROUTE_APPLY_PREVIEW")?, &pick);
+                    let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
                     println!("{v}");
                     return match v["errors"].as_array().map(Vec::len) {
                         Some(0) => Ok(()),
@@ -13516,8 +13624,8 @@ mod shared {
             // Why: it runs and knows every program restart.
             // From: Issue #1683 | PR #2020
             let peer = match op {
-                Some(Op::Service | Op::Programs) => crate::shared::http::Peer::Watchdog,
-                _ => crate::shared::http::Peer::Ui,
+                Some(Op::Service | Op::Programs) => Peer::Watchdog,
+                _ => Peer::Ui,
             };
             let v = crate::shared::http::call(&s, peer, &route, body).await?;
             println!("{}", json!({"done": route, "answer": v}));
@@ -14642,28 +14750,37 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         // Why: the proxy owner serves its own commands.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
+            use crate::shared::http::{Body, Peer, call, with_query};
             let s = crate::config::Settings::from_process()?;
             use crate::shared::cli;
+            let route = |key: &str| s.text(key);
             let v = match cli::op_of(&COMMANDS, args.first()) {
-                Some(Op::Status) => live(&s).await?,
-                Some(Op::Log) => crate::shared::access::summary(&s).await?,
+                Some(Op::Status) => {
+                    call(&s, Peer::Ui, &route("UI_ROUTE_PROXY_STATUS")?, Body::None).await?
+                }
+                Some(Op::Log) => {
+                    call(&s, Peer::Ui, &route("UI_ROUTE_PROXY_LOG")?, Body::None).await?
+                }
                 // What: how the proxy maps one host name.
                 // Why: root, cache match and cert per host.
                 // From: Issue #1683 | PR #2020
                 Some(Op::Psl) => match args.get(1) {
-                    Some(host) => crate::shared::render::psl_lookup(&s, host)?,
+                    Some(host) => {
+                        let psl = with_query(&route("UI_ROUTE_PROXY_PSL")?, &[("host", host)]);
+                        call(&s, Peer::Ui, &psl, Body::None).await?
+                    }
                     None => return Err(cli::usage(&COMMANDS, |o| *o == Op::Psl)),
                 },
                 // What: certs list; check: rc 1; renew: ui.
-                // Why: renew reloads the proxy like apply.
+                // Why: the ui has the certs; renew reloads.
                 // From: Issue #1683 | PR #2020
                 Some(Op::Certs) => match args.get(1).map(String::as_str) {
-                    None | Some("check") => crate::shared::render::cert_list(&s)?,
+                    None | Some("check") => {
+                        call(&s, Peer::Ui, &route("UI_ROUTE_PROXY_CERTS")?, Body::None).await?
+                    }
                     Some("renew") => {
-                        let route = s.text("UI_ROUTE_PROXY_CERTS_RENEW")?;
-                        let body = crate::shared::http::Body::Form(vec![]);
-                        crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
-                            .await?
+                        let renew = route("UI_ROUTE_PROXY_CERTS_RENEW")?;
+                        call(&s, Peer::Ui, &renew, Body::Form(vec![])).await?
                     }
                     Some(x) => {
                         return Err(format!(
@@ -16045,25 +16162,25 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         ];
 
         // What: lancache-ng ntp check | tracking.
-        // Why: NTP reads have their CLI with their owner.
+        // Why: ui and watchdog answer; the CLI asks.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
             let s = crate::config::Settings::from_process()?;
             use crate::shared::cli;
+            use crate::shared::http::{Body, Peer, call};
             match cli::op_of(&COMMANDS, args.first()) {
                 Some(Op::Check) => {}
                 // What: tracking through the watchdog.
                 // Why: chronyc runs in services.
                 // From: Issue #1683 | PR #2020
                 Some(Op::Tracking) => {
-                    use crate::shared::http::{Body, Peer, call};
                     let route = s.text("UI_ROUTE_NTP_TRACKING")?;
                     println!("{}", call(&s, Peer::Watchdog, &route, Body::None).await?);
                     return Ok(());
                 }
                 None => return Err(crate::shared::cli::help(&COMMANDS)),
             }
-            let v = status(&s).await?;
+            let v = call(&s, Peer::Ui, &s.text("UI_ROUTE_NTP")?, Body::None).await?;
             println!("{v}");
             match (v["enabled"].as_bool(), v["answers"].as_bool()) {
                 (Some(true), Some(false)) => Err(format!(
@@ -16252,24 +16369,28 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         )];
 
         // What: lancache-ng logs [program] [n] as JSON.
-        // Why: a read; it needs no running ui.
+        // Why: the ui reads the logs; the CLI asks it.
         // From: Issue #1683 | PR #2020
-        pub fn run(args: &[String]) -> Result<(), String> {
+        pub async fn run(args: &[String]) -> Result<(), String> {
             use crate::shared::cli;
+            use crate::shared::http::{Body, Peer, call, with_query};
             let s = crate::config::Settings::from_process()?;
             let usage = cli::usage(&COMMANDS, |o| *o == Op::Help);
-            let (program, n) = match args {
-                [] => (None, None),
+            let query: Vec<(&str, &str)> = match args {
+                [] => vec![],
                 [_] if cli::op_of(&COMMANDS, args.first()) == Some(Op::Help) => {
                     return Err(usage);
                 }
-                [p] if p.parse::<usize>().is_ok() => (None, p.parse().ok()),
-                [p] => (Some(p.as_str()), None),
-                [p, n] => (Some(p.as_str()), lines_of(n)?),
+                [p] if p.parse::<usize>().is_ok() => vec![("n", p.as_str())],
+                [p] => vec![("program", p.as_str())],
+                [p, n] => {
+                    lines_of(n)?;
+                    vec![("program", p.as_str()), ("n", n.as_str())]
+                }
                 _ => return Err(usage),
             };
-            let v = program_logs(&s, program, n).map_err(|e| e.to_string())?;
-            println!("{v}");
+            let route = with_query(&s.text("UI_ROUTE_LOGS")?, &query);
+            println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
             Ok(())
         }
 
@@ -16612,7 +16733,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         ];
 
         // What: lancache-ng cdn list|add|remove|on|off.
-        // Why: list reads here; changes go to the ui.
+        // Why: the ui owns the list; the CLI asks it.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
             use crate::shared::http::{Body, Peer, call};
@@ -16622,7 +16743,8 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
             let (key, form) = match (op, rest.as_slice()) {
                 (Some(Op::List), []) => {
-                    println!("{}", listing(&s)?);
+                    let route = s.text("UI_ROUTE_CDN")?;
+                    println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
                     return Ok(());
                 }
                 (Some(Op::Add), [d]) => ("UI_ROUTE_DNS_ADD", vec![pair("domain", d)]),
@@ -16638,7 +16760,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 _ => return Err(crate::shared::cli::help(&COMMANDS)),
             };
             call(&s, Peer::Ui, &s.text(key)?, Body::Form(form)).await?;
-            println!("{}", listing(&Settings::from_process()?)?);
+            println!(
+                "{}",
+                call(&s, Peer::Ui, &s.text("UI_ROUTE_CDN")?, Body::None).await?
+            );
             Ok(())
         }
 
@@ -16858,20 +16983,18 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 1] =
             [("usage", crate::shared::cli::row(Op::Usage, "usage"))];
 
-        // What: lancache-ng cache usage: counts, then JSON.
-        // Why: cache reads have their CLI with their owner.
+        // What: lancache-ng cache usage as JSON.
+        // Why: the ui counts the cache; the CLI asks it.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
+            use crate::shared::http::{Body, Peer, call};
             let s = crate::config::Settings::from_process()?;
             use crate::shared::cli;
             match cli::op_of(&COMMANDS, args.first()) {
                 Some(Op::Usage) => {
-                    let (used, errs) = cache_bytes(&cache_root(&s)?);
-                    println!("{}", usage(&s, Some(used))?);
-                    match errs.is_empty() {
-                        true => Ok(()),
-                        false => Err(format!("cache usage: not read: {}", errs.join("; "))),
-                    }
+                    let route = s.text("UI_ROUTE_CACHE")?;
+                    println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+                    Ok(())
                 }
                 None => Err(crate::shared::cli::help(&COMMANDS)),
             }
@@ -18558,8 +18681,13 @@ mod ui {
     // What: GET schema rows, masked values and origins.
     // Why: REST read on the describer of the CLI.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn settings_schema_api(State(app): Shared) -> Response {
-        json_reply(app.settings().describe(None).map(Some), "")
+    pub(crate) async fn settings_schema_api(
+        State(app): Shared,
+        axum::extract::Query(q): axum::extract::Query<Fields>,
+    ) -> Response {
+        let key = field(&q, "key");
+        let only = (!key.is_empty()).then_some(key.as_str());
+        json_reply(app.settings().describe(only).map(Some), "")
     }
 
     // What: GET the cache domain rows and the list.
@@ -20784,6 +20912,13 @@ mod ui {
         NsRemove => "UI_ROUTE_SECONDARY_NS_REMOVE",
     });
 
+    // What: one GET to the running ui, as JSON.
+    // Why: ui reads of the CLI run in the ui daemon.
+    // From: Issue #1683 | PR #2020
+    async fn ask_self(s: &Settings, key: &str) -> Result<Value, String> {
+        http::call(s, http::Peer::Ui, &s.text(key)?, http::Body::None).await
+    }
+
     // What: command line uses besides the server.
     // Why: setup.sh and the healthcheck need them.
     // From: Issue #1683 | PR #1980
@@ -20803,7 +20938,7 @@ mod ui {
             // What: language files on disk, key check.
             // Why: a missing key would show raw on a page.
             // From: Issue #1683 | PR #2020
-            Some(Set::Lang) => Some(lang_check(s).and_then(|v| {
+            Some(Set::Lang) => Some(ask_self(s, "UI_ROUTE_LANG").await.and_then(|v| {
                 println!("{v}");
                 match v["equal"].as_bool() {
                     Some(true) => Ok(()),
@@ -20813,18 +20948,24 @@ mod ui {
             // What: route list and template check.
             // Why: the router's table, the start's loader.
             // From: Issue #1683 | PR #2020
-            Some(Set::Routes) => Some(route_list(s).map(|v| println!("{v}"))),
+            Some(Set::Routes) => Some(
+                ask_self(s, "UI_ROUTE_UI_ROUTES")
+                    .await
+                    .map(|v| println!("{v}")),
+            ),
             // What: change the password through the ui.
             // Why: stdin keeps it out of the process list.
             // From: Issue #1683 | PR #2020
             Some(Set::Password) => Some(password_cli(s, args.get(1)).await),
-            Some(Set::Templates) => Some(template_report(s).and_then(|v| {
-                println!("{v}");
-                match v["ok"].as_bool() {
-                    Some(true) => Ok(()),
-                    _ => Err("templates: errors or unknown names".into()),
-                }
-            })),
+            Some(Set::Templates) => {
+                Some(ask_self(s, "UI_ROUTE_UI_TEMPLATES").await.and_then(|v| {
+                    println!("{v}");
+                    match v["ok"].as_bool() {
+                        Some(true) => Ok(()),
+                        _ => Err("templates: errors or unknown names".into()),
+                    }
+                }))
+            }
             Some(Set::ZoneRollback) => Some(match &args[1..] {
                 [zone, id] => rollback(s, zone, id).await.map_err(|e| say(&e)).map(|()| {
                     println!("{}", json!({"restored": zone, "snapshot": id}));
@@ -21582,20 +21723,32 @@ mod ui {
         ];
 
         // What: lancache-ng stats list|graph|sample.
-        // Why: reads here; a sample round runs in the ui.
+        // Why: the ui owns the graphs; the CLI asks it.
         // From: Issue #1683 | PR #2020
         pub async fn run(args: &[String]) -> Result<(), String> {
+            use crate::shared::http::{Body, Peer, answer_json, call, send_bytes, with_query};
             let s = Settings::from_process()?;
             use crate::shared::cli;
             let (op, rest) = cli::split(&COMMANDS, args);
             match (op, rest.as_slice()) {
-                (Some(Op::List), []) => println!("{}", listing(&s)?),
+                (Some(Op::List), []) => {
+                    let route = s.text("UI_ROUTE_STATS_LIST")?;
+                    println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+                }
+                // What: the ui draws; the CLI saves it.
+                // Why: the file lands at the caller.
+                // From: Issue #1683 | PR #2020
                 (Some(Op::Graph), [name, range, out]) => {
-                    let g = all(&s)?
-                        .into_iter()
-                        .find(|g| g.name == *name)
-                        .ok_or_else(|| format!("{name}: no such graph"))?;
-                    let png = png(&s, &g, range, false).map_err(|e| e.to_string())?;
+                    let one = crate::shared::fill(
+                        s.text("UI_ROUTE_STATS_GRAPH")?,
+                        &[("name", name.to_string())],
+                    );
+                    let route = with_query(&one, &[("range", *range)]);
+                    let (status, png) = send_bytes(&s, Peer::Ui, &route, Body::None).await?;
+                    if !status.is_success() {
+                        let text = String::from_utf8_lossy(&png);
+                        answer_json(Peer::Ui.keys().2, status, &text)?;
+                    }
                     use crate::shared::fs::{self, Owner, Place};
                     let mode = s.mode("STATS_GRAPH_FILE_MODE")?;
                     fs::write(Path::new(out), &png, mode, Place::Replace, Owner::default())
@@ -21607,10 +21760,7 @@ mod ui {
                 }
                 (Some(Op::Sample), []) => {
                     let route = s.text("UI_ROUTE_STATS_SAMPLE")?;
-                    let body = crate::shared::http::Body::Form(vec![]);
-                    let v =
-                        crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &route, body)
-                            .await?;
+                    let v = call(&s, Peer::Ui, &route, Body::Form(vec![])).await?;
                     println!("{v}");
                     if !crate::shared::array_of(&v, "errors", "stats sample")?.is_empty() {
                         return Err("sample: a graph could not be recorded".into());
@@ -21620,7 +21770,8 @@ mod ui {
                 // Why: REST runs the same function.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::SnmpCheck), []) => {
-                    let v = snmp_check(&s)?;
+                    let route = s.text("UI_ROUTE_STATS_SNMP_CHECK")?;
+                    let v = call(&s, Peer::Ui, &route, Body::None).await?;
                     println!("{v}");
                     if v["ok"] != true {
                         return Err(format!("snmp-check: {}", v["error"]));
@@ -24437,11 +24588,11 @@ async fn main() -> std::process::ExitCode {
                 Some(Target::System) => code(shared::docker::run(&argv).await),
                 Some(Target::Proxy) => code(shared::nginx_conf::run(&argv).await),
                 Some(Target::Ntp) => code(shared::ntp::run(&argv).await),
-                Some(Target::Secret) => code(shared::secret::run(&argv)),
+                Some(Target::Secret) => code(shared::secret::run(&argv).await),
                 Some(Target::Cache) => code(shared::tidy::run(&argv).await),
                 Some(Target::Cdn) => code(shared::cdn::run(&argv).await),
                 Some(Target::Stats) => code(ui::rrd::run(&argv).await),
-                Some(Target::Logs) => code(shared::access::run(&argv)),
+                Some(Target::Logs) => code(shared::access::run(&argv).await),
                 None => {
                     eprintln!(
                         "lancache-ng: unknown role {other:?}; use {} or {}",

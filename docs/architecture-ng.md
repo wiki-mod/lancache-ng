@@ -76,6 +76,22 @@ through their REST routes on Unix sockets (`WATCHDOG_SOCKET`,
 else; without the socket it fails with "is the watchdog running?". The
 watchdog works without the ui.
 
+The commands of the ui's groups (`config`, `secret`, `system`, `ntp`,
+`logs`, `cdn`, `cache`, `stats`, `proxy`, `dhcp`, `dns`, `ui`) work the
+same way: reads and writes alike send their request to `UI_CLI_SOCKET`,
+the ui runs the owner function and the command prints the answer. A
+command therefore gives the same answer in every container that mounts
+`services-api`, and it fails with "is the ui running?" where the ui does
+not run. Only these run where they are called: the daemons and
+healthchecks; the `dns` commands on a secondary, which has no ui; `dns
+soa-probe` and `dns query` with the target `auth`, which listens only
+inside the `dns` container; and the repairs that must work while the ui
+is down (`dhcp kea-rollback`, `dns flush`, `ui zone-snapshots`, `ui
+zone-rollback`). `ui dhcp-probe` is the probe itself, which the watchdog
+runs inside the `dhcp` container; `ui registration-token` prints a secret
+of the ui container and has no route on purpose; `ui hash-password` and
+`ui encode-password-hash` only compute from their input.
+
 ## Failure handling
 
 | Failure | Noticed by | Action |

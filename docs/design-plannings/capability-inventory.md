@@ -231,10 +231,11 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
 - **Logs.** `/logs` shows the stored logs and `/logs/save` switches logging per
   service.
 - **REST and CLI.** Every route is a row of `ui::table` (`lancache-ng ui
-  routes` lists path, method and access). The CLI writes through the running
-  ui over the socket `UI_CLI_SOCKET` (mode 0600, in `SERVICES_API_DIR`, so
-  the watchdog reaches it too) on the same routes and
-  functions as the pages. The registration of a secondary, an open route with
+  routes` lists path, method and access). The CLI reads and writes through
+  the running ui over the socket `UI_CLI_SOCKET` (mode 0600, in
+  `SERVICES_API_DIR`, so the watchdog reaches it too) on the same routes and
+  functions as the pages; the few commands that run where they are called
+  are listed in `docs/architecture-ng.md`, section "Who decides what". The registration of a secondary, an open route with
   its own token, is there too: `lancache-ng dns secondary <name> register
   <address>|preview`. Role commands: `lancache-ng ui healthcheck`,
   `zone-snapshots`, `zone-rollback`, `dhcp-probe`, `lang`, `routes`,
