@@ -31,7 +31,7 @@ mod cachehamster {
 
     use crate::config::Settings;
     use crate::shared::fs::{Owner, PRIVATE_MODE, Place, read_json, write, write_json};
-    use crate::shared::{clock, http, human, secret};
+    use crate::shared::{Cause, Fault, clock, http, human, secret};
     use base64::Engine as _;
     use chacha20poly1305::ChaCha20Poly1305;
     use chacha20poly1305::aead::array::typenum::Unsigned;
@@ -506,7 +506,7 @@ mod cachehamster {
     // What: start a QR login; answers the QR as SVG.
     // Why: QR login is the primary login path.
     // From: Issue #871 | PR #1980
-    async fn login_begin(c: &Ctx, client: &reqwest::Client) -> Result<Value, String> {
+    async fn login_begin(c: &Ctx, client: &reqwest::Client) -> Result<Value, Fault> {
         let device = c.s.text("STEAM_DEVICE_NAME")?;
 
         // What: login as the Steam client platform (SOT).
@@ -523,24 +523,29 @@ mod cachehamster {
                 ("platform_type", &platform),
             ]),
         )
-        .await?;
+        .await
+        .map_err(Fault::peer)?;
+        // What: a Steam answer without a field is Steam's.
+        // Why: 502 names Steam, not this server.
+        // From: Issue #1683 | PR #2020
+        let no = |what: &str| Fault::peer(format!("no {what}"));
         let pending = Pending {
-            client_id: field(&r, "client_id").ok_or("no client_id")?,
-            request_id: field(&r, "request_id").ok_or("no request_id")?,
+            client_id: field(&r, "client_id").ok_or_else(|| no("client_id"))?,
+            request_id: field(&r, "request_id").ok_or_else(|| no("request_id"))?,
             interval: r
                 .get("interval")
                 .and_then(Value::as_u64)
-                .ok_or("no interval")?,
+                .ok_or_else(|| no("interval"))?,
         };
-        let url = field(&r, "challenge_url").ok_or("no challenge_url")?;
+        let url = field(&r, "challenge_url").ok_or_else(|| no("challenge_url"))?;
         write_json(&c.path(PENDING_FILE), &pending, PRIVATE_MODE)?;
-        qr_waiting(c, &url, pending.interval)
+        Ok(qr_waiting(c, &url, pending.interval)?)
     }
 
     // What: one poll of a pending QR login.
     // Why: on approval the refresh token is sealed at once.
     // From: Issue #871 | PR #1980
-    async fn login_poll(c: &Ctx, client: &reqwest::Client) -> Result<Value, String> {
+    async fn login_poll(c: &Ctx, client: &reqwest::Client) -> Result<Value, Fault> {
         let Some(mut p) = read_json::<Pending>(&c.path(PENDING_FILE))? else {
             return Ok(json!({"state": "idle"}));
         };
@@ -551,7 +556,8 @@ mod cachehamster {
             "IAuthenticationService/PollAuthSessionStatus",
             Req::Post(&[("client_id", &p.client_id), ("request_id", &p.request_id)]),
         )
-        .await?;
+        .await
+        .map_err(Fault::peer)?;
         if let Some(token) = field(&r, "refresh_token") {
             let session = Session {
                 account: field(&r, "account_name").unwrap_or_default(),
@@ -570,7 +576,7 @@ mod cachehamster {
             p.client_id = new_id;
             write_json(&c.path(PENDING_FILE), &p, PRIVATE_MODE)?;
             if let Some(url) = field(&r, "new_challenge_url") {
-                return qr_waiting(c, &url, p.interval);
+                return Ok(qr_waiting(c, &url, p.interval)?);
             }
         }
         let scanned = r
@@ -617,9 +623,9 @@ mod cachehamster {
     // What: the owned games of the logged-in account.
     // Why: the library tab picks apps from this list.
     // From: Issue #871 | PR #1980
-    async fn library(c: &Ctx, client: &reqwest::Client) -> Result<Value, String> {
+    async fn library(c: &Ctx, client: &reqwest::Client) -> Result<Value, Fault> {
         let s = session(&c.dir, &c.bind)?;
-        let token = access_token(c, client, &s).await?;
+        let token = access_token(c, client, &s).await.map_err(Fault::peer)?;
         let r = steam_api(
             client,
             http::max_body(&c.s)?,
@@ -632,7 +638,8 @@ mod cachehamster {
                 ("include_played_free_games", "1"),
             ]),
         )
-        .await?;
+        .await
+        .map_err(Fault::peer)?;
         let games: Vec<Value> = r
             .get("games")
             .and_then(Value::as_array)
@@ -1019,17 +1026,16 @@ mod cachehamster {
     // What: one ranged GET through the proxy.
     // Why: shows proxy reach, TLS trust, cache state.
     // From: Issue #871 | PR #2020
-    async fn fetch_check(c: &Ctx, args: &[String]) -> Result<Value, String> {
+    async fn fetch_check(c: &Ctx, args: &[String]) -> Result<Value, Fault> {
         let raw = match args {
             [u] => u,
             _ => {
-                return Err(crate::shared::cli::usage(&COMMANDS, |c| {
-                    c.op == Op::FetchCheck
-                }));
+                let usage = crate::shared::cli::usage(&COMMANDS, |c| c.op == Op::FetchCheck);
+                return Err(Fault::input(usage));
             }
         };
         let dl = Dl::load(&c.s, 1)?;
-        let url = dl.url(raw)?;
+        let url = dl.url(raw).map_err(Fault::input)?;
         let started = std::time::Instant::now();
         let resp = dl
             .client
@@ -1038,7 +1044,7 @@ mod cachehamster {
             .timeout(http::timeout(&c.s)?)
             .send()
             .await
-            .map_err(|e| http::failed(&url, &e))?;
+            .map_err(|e| Fault::peer(http::failed(&url, &e)))?;
         let head = |k: &str| {
             resp.headers()
                 .get(k)
@@ -1076,7 +1082,8 @@ mod cachehamster {
                 .map(|cm| json!({"steam_id": cm.steam_id})),
             _ => Err("skipped: no Steam login".into()),
         });
-        let cdn = part(fetch_check(c, &[format!("http://{}/", cfg.cdn_host)]).await);
+        let cdn = fetch_check(c, &[format!("http://{}/", cfg.cdn_host)]).await;
+        let cdn = part(cdn.map_err(|e| e.to_string()));
         let all = [&session, &api, &cm, &cdn]
             .iter()
             .all(|p| p["ok"].as_bool() == Some(true));
@@ -2109,10 +2116,11 @@ mod cachehamster {
     // What: depots of one app from PICS, then saved.
     // Why: games never preloaded have no saved depots.
     // From: Issue #871 | PR #1991
-    async fn lookup(c: &Ctx, app: u32) -> Result<Vec<u32>, String> {
+    async fn lookup(c: &Ctx, app: u32) -> Result<Vec<u32>, Fault> {
         let cfg = SteamCfg::load(c)?;
-        let mut cm = Cm::login(&cfg, &cfg.web).await?;
-        let ids = depot_ids(&app_info(&mut cm, app).await?);
+        let mut cm = Cm::login(&cfg, &cfg.web).await.map_err(Fault::peer)?;
+        let info = app_info(&mut cm, app).await.map_err(Fault::peer)?;
+        let ids = depot_ids(&info);
         save_depots(&c.dir, app, &ids)?;
         Ok(ids)
     }
@@ -2120,11 +2128,11 @@ mod cachehamster {
     // What: check or evict one app in the cache.
     // Why: one game can be emptied without the rest.
     // From: Issue #871 | PR #1991
-    async fn app_cache(c: &Ctx, args: &[String], evict: bool) -> Result<Value, String> {
+    async fn app_cache(c: &Ctx, args: &[String], evict: bool) -> Result<Value, Fault> {
         let app: u32 = args
             .first()
             .and_then(|a| a.parse().ok())
-            .ok_or("app id must be a number")?;
+            .ok_or_else(|| Fault::input("app id must be a number"))?;
         let ids = lookup(c, app).await?;
         let (mut sizes, mut freed) = (BTreeMap::new(), (0, 0));
         let dir = crate::shared::tidy::cache_root(&c.s)?;
@@ -2651,19 +2659,25 @@ mod cachehamster {
             // Why: "no such call" hid an empty id or url.
             // From: Issue #871 | PR #2020
             let (code, text) = match rest_of(&op) {
-                Rest::Url => (StatusCode::BAD_REQUEST, format!("{op} needs the field url")),
-                Rest::Id => (StatusCode::BAD_REQUEST, format!("{op} needs the field id")),
+                Rest::Url => (Cause::Input.status(), format!("{op} needs the field url")),
+                Rest::Id => (Cause::Input.status(), format!("{op} needs the field id")),
                 _ => (StatusCode::NOT_FOUND, "no such call".to_string()),
             };
             return (code, axum::Json(json!({"error": text}))).into_response();
         };
         let done = match (Ctx::load(), op_of(&args)) {
             (Ok(c), Ok(op)) => act(c, op, &args).await,
-            (Err(e), _) | (_, Err(e)) => Err(e),
+            (Err(e), _) | (_, Err(e)) => Err(Fault::from(e)),
         };
+        // What: status by the cause of the error.
+        // Why: Cause::status maps it for every REST border.
+        // From: Issue #1683 | PR #2020
         match done {
             Ok(v) => axum::Json(v).into_response(),
-            Err(e) => (StatusCode::BAD_GATEWAY, axum::Json(json!({"error": e}))).into_response(),
+            Err(e) => {
+                let body = axum::Json(json!({"error": e.to_string()}));
+                (e.cause().status(), body).into_response()
+            }
         }
     }
 
@@ -2673,7 +2687,7 @@ mod cachehamster {
     async fn command(c: Ctx, args: &[String]) -> Result<Value, String> {
         match op_of(args)? {
             Op::Daemon => daemon(c).await.map(|()| Value::Null),
-            op => act(c, op, args).await,
+            op => act(c, op, args).await.map_err(|e| e.to_string()),
         }
     }
 
@@ -2691,14 +2705,14 @@ mod cachehamster {
     // What: one command but the daemon, as JSON.
     // Why: the REST route never starts a daemon.
     // From: Issue #871 | PR #2020
-    async fn act(c: Ctx, op: Op, args: &[String]) -> Result<Value, String> {
+    async fn act(c: Ctx, op: Op, args: &[String]) -> Result<Value, Fault> {
         // What: the HTTP client, built when one is needed.
         // Why: the daemon and local commands need none.
         // From: Issue #871 | PR #2020
         let client = || http::client(&c.s);
         match op {
             Op::Daemon => Err("the daemon runs only as the service".into()),
-            Op::Status => status(&c),
+            Op::Status => Ok(status(&c)?),
             // What: probe: the daemon wrote jobs lately.
             // Why: the same rule as daemon_running.
             // From: Issue #871 | PR #2020
@@ -2709,26 +2723,32 @@ mod cachehamster {
             Op::LoginBegin => login_begin(&c, &client()?).await,
             Op::LoginPoll => login_poll(&c, &client()?).await,
             Op::LoginCancel => crate::shared::fs::delete_file(&c.path(PENDING_FILE))
-                .map(|()| json!({"state": "idle"})),
+                .map(|()| json!({"state": "idle"}))
+                .map_err(Fault::from),
             Op::Logout => crate::shared::fs::delete_file(&c.path(TOKEN_FILE))
-                .map(|()| json!({"logged_in": false})),
+                .map(|()| json!({"logged_in": false}))
+                .map_err(Fault::from),
             Op::Library => library(&c, &client()?).await,
-            Op::Cached => cached(&c),
+            Op::Cached => Ok(cached(&c)?),
             Op::FetchCheck => fetch_check(&c, &args[1..]).await,
-            Op::SteamCheck => steam_check(&c).await,
+            Op::SteamCheck => Ok(steam_check(&c).await?),
             Op::Lookup => app_cache(&c, &args[1..], false).await,
             Op::Evict => app_cache(&c, &args[1..], true).await,
-            Op::Add => submit(&c, &parse_add(&args[1..])?),
+            Op::Add => Ok(submit(&c, &parse_add(&args[1..]).map_err(Fault::input)?)?),
             Op::Start | Op::Cancel | Op::Remove => {
-                let id = args.get(1).ok_or("job id missing")?.clone();
+                // What: missing or unknown job id is input.
+                // Why: the caller names a job that exists.
+                // From: Issue #1683 | PR #2020
+                let id = args.get(1).ok_or(Fault::input("job id missing"))?.clone();
                 // What: id names a job; running ones stay.
                 // Why: else the daemon drops it silently.
                 // From: Issue #871 | PR #2020
                 let jobs = read_json::<Vec<Job>>(&c.path(JOBS_FILE))?.unwrap_or_default();
                 match jobs.iter().find(|j| j.id == id) {
-                    None => return Err(format!("no job with id {id}")),
+                    None => return Err(Fault::input(format!("no job with id {id}"))),
                     Some(j) if op == Op::Remove && j.state == State::Running => {
-                        return Err(format!("job {id} is running; cancel it first"));
+                        let busy = format!("job {id} is running; cancel it first");
+                        return Err(Fault::input(busy));
                     }
                     Some(_) => {}
                 }
@@ -2737,7 +2757,7 @@ mod cachehamster {
                     Op::Cancel => Order::Cancel { id },
                     _ => Order::Remove { id },
                 };
-                submit(&c, &order)
+                Ok(submit(&c, &order)?)
             }
         }
     }
