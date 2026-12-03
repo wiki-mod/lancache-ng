@@ -18118,6 +18118,18 @@ mod ui {
             ctx.insert("page", page);
             ctx.insert("active_page", page);
             ctx.insert("v", &values);
+            // What: schema limits per key, from describe.
+            // Why: form fields copy no min or max.
+            // From: Issue #1683 | PR #2020
+            let lim: BTreeMap<String, serde_json::Value> = match s.describe(None)? {
+                serde_json::Value::Object(rows) => rows
+                    .into_iter()
+                    .map(|(k, mut row)| (k, row["limits"].take()))
+                    .filter(|(_, l)| !l.is_null())
+                    .collect(),
+                _ => BTreeMap::new(),
+            };
+            ctx.insert("lim", &lim);
             ctx.insert("login_enabled", &login);
             ctx.insert("pages", &pages);
             ctx.insert("routes", &routes);
