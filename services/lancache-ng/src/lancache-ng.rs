@@ -8171,7 +8171,7 @@ mod dns {
     // From: Issue #1683 | PR #2019
     pub(crate) async fn dnssec_chain(s: &Settings) -> recursor_conf::Chain {
         match fetch_chain(s).await {
-            Ok(c) => c,
+            Ok((c, _)) => c,
             Err(e) => {
                 eprintln!("ui: DNSSEC anchors off: {e}");
                 recursor_conf::Chain::default()
@@ -8246,35 +8246,38 @@ mod dns {
         Ok((addr, rd, wait))
     }
 
-    // What: anchors, proven zones and NTAs as JSON.
+    // What: anchors, proven zones, NTAs, read errors.
     // Why: shows why a zone is or is not validated.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn dnssec_status(s: &Settings) -> Result<Value, String> {
-        let chain = fetch_chain(s).await?;
+        let (chain, errors) = fetch_chain(s).await?;
         let nta = recursor_conf::nta_zones(s, &chain)?;
         let anchors: Vec<Value> = chain
             .anchors
             .iter()
             .map(|(zone, ds)| json!({"zone": zone, "ds": ds}))
             .collect();
-        Ok(json!({"anchors": anchors, "secured": chain.secured, "nta": nta}))
+        Ok(json!({"anchors": anchors, "secured": chain.secured, "nta": nta, "errors": errors}))
     }
 
     // What: anchors of top zones; zones chained to them.
     // Why: a zone loses its NTA only on a proven chain.
     // From: Issue #1683 | PR #2019
-    pub(crate) async fn fetch_chain(s: &Settings) -> Result<recursor_conf::Chain, String> {
+    pub(crate) async fn fetch_chain(
+        s: &Settings,
+    ) -> Result<(recursor_conf::Chain, Vec<Value>), String> {
         let mut chain = recursor_conf::Chain::default();
+        let mut errors = Vec::new();
         if Role::from_settings(s)? != Role::Primary {
-            return Ok(chain);
+            return Ok((chain, errors));
         }
         let tops = own_tops(s)?;
         if tops.is_empty() {
-            return Ok(chain);
+            return Ok((chain, errors));
         }
         let api = peer::own_api(s)?;
         for top in &tops {
-            let ds = ds_or_none(&api, top).await;
+            let ds = ds_or_none(&api, top, &mut errors).await;
             if !ds.is_empty() {
                 chain.secured.push(top.clone());
             }
@@ -8292,13 +8295,13 @@ mod dns {
             if !chain.secured.contains(&parent) {
                 continue;
             }
-            let want = norm(ds_or_none(&api, &zone).await);
+            let want = norm(ds_or_none(&api, &zone, &mut errors).await);
             let have = norm(rrset_contents(&api, &parent, &zone, "DS").await?);
             if !want.is_empty() && want == have {
                 chain.secured.push(zone);
             }
         }
-        Ok(chain)
+        Ok((chain, errors))
     }
 
     // What: Ok when the address answers zone with aa.
@@ -8378,12 +8381,13 @@ mod dns {
         Ok(zones)
     }
 
-    // What: the DS rows of a zone; none if unreadable.
-    // Why: no DS: unchecked; wrong DS: SERVFAIL; logged.
-    // From: Issue #1683 | PR #2019
-    async fn ds_or_none(api: &pdns::Api, zone: &str) -> Vec<String> {
+    // What: DS rows of a zone; none plus error if unread.
+    // Why: no DS: unchecked; wrong DS: SERVFAIL; shown.
+    // From: Issue #1683 | PR #2020
+    async fn ds_or_none(api: &pdns::Api, zone: &str, errors: &mut Vec<Value>) -> Vec<String> {
         api.ds(zone).await.unwrap_or_else(|e| {
             eprintln!("ui: no DS for {zone}: {e}");
+            errors.push(json!({"zone": zone, "error": e}));
             Vec::new()
         })
     }
