@@ -143,6 +143,10 @@ services:
       # From: Issue #1683
       NTP_ENABLED: ${NTP_ENABLED:-}
       CACHE_VALID_DAYS: ${CACHE_VALID_DAYS:-}
+      # What: the resolver nginx uses, for the probe.
+      # Why: the origin probe must ask what nginx asks.
+      # From: Issue #1683 | PR #2020
+      NGINX_UPSTREAM_RESOLVER: ${NGINX_UPSTREAM_RESOLVER:-}
       NTP_UPSTREAM_SERVERS: ${NTP_UPSTREAM_SERVERS:-}
       # What: the watchdog checks the secondaries' serials.
       # Why: it reads the primary and each secondary API.

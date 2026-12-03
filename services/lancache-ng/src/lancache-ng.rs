@@ -80,16 +80,6 @@ mod cachehamster {
     // From: Issue #871 | PR #1991
     const DEPOT_PATH: &str = "/depot/";
 
-    // What: text nginx writes before a cache file key.
-    // Why: file head is a header, "\nKEY: ", the key, "\n".
-    // From: Issue #871 | PR #1991
-    const CACHE_KEY_MARKER: &[u8] = b"\nKEY: ";
-
-    // What: bytes of a cache file head key_depot reads.
-    // Why: nginx keeps header and key in its first block.
-    // From: Issue #871 | PR #1991
-    const CACHE_HEAD_BYTES: usize = 4096;
-
     // What: when a job may run.
     // Why: a download runs now, later or on a schedule.
     // From: Issue #871 | PR #1980
@@ -2042,7 +2032,8 @@ mod cachehamster {
     // Why: nginx writes the cache key into each file head.
     // From: Issue #871 | PR #1991
     fn key_depot(path: &Path) -> Result<Option<u32>, String> {
-        let head = crate::shared::fs::read_head_if_present(path, CACHE_HEAD_BYTES)?;
+        use crate::shared::nginx_cache;
+        let head = crate::shared::fs::read_head_if_present(path, nginx_cache::HEAD_BYTES)?;
         Ok(head.as_deref().and_then(depot_in))
     }
 
@@ -2050,12 +2041,7 @@ mod cachehamster {
     // Why: files of other CDNs carry no Steam depot.
     // From: Issue #871 | PR #1991
     fn depot_in(head: &[u8]) -> Option<u32> {
-        let at = head
-            .windows(CACHE_KEY_MARKER.len())
-            .position(|w| w == CACHE_KEY_MARKER)?
-            + CACHE_KEY_MARKER.len();
-        let end = head[at..].iter().position(|b| *b == b'\n')? + at;
-        let key = std::str::from_utf8(&head[at..end]).ok()?;
+        let key = crate::shared::nginx_cache::key(head)?;
         let rest = key.split_once(DEPOT_PATH)?.1;
         let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
         digits.parse().ok()
@@ -14859,6 +14845,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // Why: proxy-params.conf reads the first two.
             // From: Issue #1683 | PR #2019
             let mut out = vec![
+                (
+                    s.text("NGINX_ORIGIN_FILE")?,
+                    origin_file(&p, origin_offline(s)?),
+                ),
                 (p.acl.clone(), acl_file(&p)),
                 (s.text("NGINX_STREAM_TARGETS_FILE")?, stream_file(&p, &keys)),
                 (
@@ -14876,6 +14866,59 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             out.push((s.text("NGINX_HTTPS_LISTEN_FILE")?, listen));
             out.push((s.text("NGINX_HTTPS_DISPATCH_FILE")?, dispatch_file(&p, h)));
             Ok(out)
+        }
+
+        // What: name of the upstream with one down server.
+        // Why: offline, nginx serves stale and waits for none.
+        // From: Issue #1683 | PR #2020
+        pub const OFFLINE_UPSTREAM: &str = "lancache_offline";
+
+        // What: the origin switch file for the http block.
+        // Why: one map line flips; a reload picks it up.
+        // From: Issue #1683 | PR #2020
+        fn origin_file(p: &Plan, offline: bool) -> String {
+            let to = if offline { OFFLINE_UPSTREAM } else { "$host" };
+            format!(
+                "{HEAD}upstream {OFFLINE_UPSTREAM} {{\n    server {} down;\n}}\n\
+                 map $host $lancache_origin {{\n    default {to};\n}}\n",
+                p.refuse
+            )
+        }
+
+        // What: origins down as the watchdog last told.
+        // Why: the ui renders it; the watchdog alarms on it.
+        // From: Issue #1683 | PR #2020
+        pub fn origin_down(s: &Settings) -> Result<bool, String> {
+            let path = std::path::PathBuf::from(s.text("CACHE_OFFLINE_FILE")?);
+            let v: Option<serde_json::Value> = crate::shared::fs::read_json(&path)?;
+            Ok(v.is_some_and(|v| v["down"] == true))
+        }
+
+        // What: keep the told state; true when it changed.
+        // Why: only a change needs a render and a reload.
+        // From: Issue #1683 | PR #2020
+        pub fn set_origin_down(s: &Settings, down: bool) -> Result<bool, String> {
+            if origin_down(s)? == down {
+                return Ok(false);
+            }
+            let path = std::path::PathBuf::from(s.text("CACHE_OFFLINE_FILE")?);
+            let v = serde_json::json!({"down": down, "since": crate::shared::clock::unix_secs()});
+            crate::shared::fs::write_json(&path, &v, crate::shared::fs::PRIVATE_MODE)?;
+            Ok(true)
+        }
+
+        // What: does the proxy run offline: mode, state.
+        // Why: auto follows the watchdog; others are fixed.
+        // From: Issue #1683 | PR #2020
+        pub fn origin_offline(s: &Settings) -> Result<bool, String> {
+            match s.text("CACHE_OFFLINE_MODE")?.as_str() {
+                "online" => Ok(false),
+                "offline" => Ok(true),
+                "auto" => origin_down(s),
+                other => Err(format!(
+                    "CACHE_OFFLINE_MODE {other} is not auto/online/offline"
+                )),
+            }
         }
     }
 
@@ -16683,6 +16726,116 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             (freed, errs)
         }
     }
+
+    // What: nginx proxy cache files: head, key, expiry.
+    // Why: one owner of the nginx file cache header v5.
+    // From: Issue #1683 | PR #2020
+    pub mod nginx_cache {
+        use std::path::Path;
+
+        // What: text nginx writes before a cache file key.
+        // Why: head is header, "\nKEY: ", key, "\n".
+        // From: Issue #871 | PR #1991
+        const KEY_MARKER: &[u8] = b"\nKEY: ";
+
+        // What: head bytes the readers take.
+        // Why: nginx keeps header and key up front.
+        // From: Issue #871 | PR #1991
+        pub const HEAD_BYTES: usize = 4096;
+
+        // What: ngx_http_file_cache_header_t v5 on LP64.
+        // Why: offsets of src/http/ngx_http_cache.h fields.
+        // From: Issue #1683 | PR #2020
+        const VERSION: u64 = 5;
+        const VALID_AT: usize = 8;
+        const CRC_AT: usize = 48;
+        const HEADER_START_AT: usize = 54;
+        const BODY_START_AT: usize = 56;
+        const HEADER_LEN: usize = 336;
+
+        // What: the key of a cache file head, if any.
+        // Why: Steam evict and the check read one key.
+        // From: Issue #871 | PR #1991
+        pub fn key(head: &[u8]) -> Option<&str> {
+            let at = head
+                .windows(KEY_MARKER.len())
+                .position(|w| w == KEY_MARKER)?
+                + KEY_MARKER.len();
+            let end = head[at..].iter().position(|b| *b == b'\n')? + at;
+            std::str::from_utf8(&head[at..end]).ok()
+        }
+
+        // What: key and fresh-until of a valid head.
+        // Why: version, key crc32, starts as nginx.
+        // From: Issue #1683 | PR #2020
+        fn parse(head: &[u8]) -> Option<(&str, i64)> {
+            let bytes = |at: usize, n: usize| head.get(at..at + n);
+            let version = u64::from_ne_bytes(bytes(0, 8)?.try_into().ok()?);
+            let valid = i64::from_ne_bytes(bytes(VALID_AT, 8)?.try_into().ok()?);
+            let crc = u32::from_ne_bytes(bytes(CRC_AT, 4)?.try_into().ok()?);
+            let start = u16::from_ne_bytes(bytes(HEADER_START_AT, 2)?.try_into().ok()?);
+            let body = u16::from_ne_bytes(bytes(BODY_START_AT, 2)?.try_into().ok()?);
+            let rest = head.get(HEADER_LEN..)?;
+            if version != VERSION || !rest.starts_with(KEY_MARKER) {
+                return None;
+            }
+            let key = key(rest)?;
+            let mut sum = flate2::Crc::new();
+            sum.update(key.as_bytes());
+            let fits = usize::from(start) == HEADER_LEN + KEY_MARKER.len() + key.len() + 1;
+            (sum.sum() == crc && fits && body > start).then_some((key, valid))
+        }
+
+        // What: what cap did with one cache file.
+        // Why: the report counts set and unknown.
+        // From: Issue #1683 | PR #2020
+        #[derive(Debug, PartialEq)]
+        pub enum Capped {
+            Set,
+            Kept,
+            Unknown,
+        }
+
+        // What: late fresh-until set to at; times kept.
+        // Why: nginx asks again; purge reads mtime.
+        // From: Issue #1683 | PR #2020
+        pub fn cap(
+            path: &Path,
+            want: &dyn Fn(&str) -> bool,
+            (limit, at): (i64, i64),
+            apply: bool,
+        ) -> Result<Capped, String> {
+            use std::io::Read as _;
+            use std::os::unix::fs::FileExt as _;
+            let err = |e: std::io::Error| format!("{}: {e}", path.display());
+            let file = std::fs::OpenOptions::new()
+                .read(true)
+                .write(apply)
+                .open(path)
+                .map_err(err)?;
+            let mut head = Vec::with_capacity(HEAD_BYTES);
+            (&file)
+                .take(HEAD_BYTES as u64)
+                .read_to_end(&mut head)
+                .map_err(err)?;
+            let Some((key, valid)) = parse(&head) else {
+                return Ok(Capped::Unknown);
+            };
+            if !want(key) || valid <= limit {
+                return Ok(Capped::Kept);
+            }
+            if apply {
+                let meta = file.metadata().map_err(err)?;
+                let times = std::fs::FileTimes::new()
+                    .set_accessed(meta.accessed().map_err(err)?)
+                    .set_modified(meta.modified().map_err(err)?);
+                file.write_all_at(&at.to_ne_bytes(), VALID_AT as u64)
+                    .map_err(err)?;
+                file.set_times(times).map_err(err)?;
+            }
+            Ok(Capped::Set)
+        }
+    }
 }
 
 // What: change settings and apply them to the stack.
@@ -17108,6 +17261,15 @@ mod stack {
         };
         render_check(&new)?;
         adopt(app, &old, new).await
+    }
+
+    // What: render with unchanged settings, then wake.
+    // Why: a runtime input such as the origin state moved.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn rerender(app: &Stack) -> Result<Vec<Fault>, String> {
+        let _held = app.change.lock().await;
+        let now = app.settings();
+        apply_all(app, &now, &now, false).await
     }
 
     // What: keys a change would set, if it renders.
@@ -19587,7 +19749,7 @@ mod ui {
     }
 
     // What: POST UI_ROUTE_WATCHDOG_TIDY via watchdog.
-    // Why: the watchdog runs the step, ?dry_run=1 too.
+    // Why: the watchdog runs the step, ?dry_run=1&url=.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn watchdog_tidy(
         State(app): Shared,
@@ -19598,10 +19760,9 @@ mod ui {
     ) -> Page {
         csrf.check_header(&headers)?;
         let s = app.settings();
-        let mut route = crate::shared::fill(s.text("UI_ROUTE_WATCHDOG_TIDY")?, &[("op", op)]);
-        if field(&query, "dry_run") == "1" {
-            route.push_str("?dry_run=1");
-        }
+        let dry = field(&query, "dry_run") == "1";
+        let url = query.get("url").map(String::as_str);
+        let route = crate::watchdog::tidy_route(&s, &op, dry, url)?;
         let body = crate::shared::http::Body::Form(vec![]);
         let (code, v) = ask(&s, crate::shared::http::Peer::Watchdog, &route, body).await?;
         let v = v.unwrap_or_default();
@@ -19716,6 +19877,32 @@ mod ui {
         let dropped = render::delete_expiring(&s).map_err(bad_request)?;
         let report = say_all(&issue_and_reload(&s).await?);
         let v = json!({"renewed": dropped, "report": report, "certs": render::cert_list(&s)?});
+        Ok(axum::Json(v).into_response())
+    }
+
+    // What: POST UI_ROUTE_PROXY_OFFLINE down=1|0.
+    // Why: the watchdog tells; the ui renders, reloads.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn proxy_offline_api(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        Form(form): Form<Fields>,
+    ) -> Page {
+        csrf.check(&form)?;
+        let down = match field(&form, "down").as_str() {
+            "1" => true,
+            "0" => false,
+            other => return Err(bad_request(format!("down={other}: 1 or 0"))),
+        };
+        let s = app.settings();
+        let changed = crate::shared::nginx_conf::set_origin_down(&s, down).map_err(bad_request)?;
+        let report = if changed {
+            say_all(&crate::stack::rerender(&app).await?)
+        } else {
+            Vec::new()
+        };
+        let offline = crate::shared::nginx_conf::origin_offline(&s)?;
+        let v = json!({"down": down, "changed": changed, "offline": offline, "report": report});
         Ok(axum::Json(v).into_response())
     }
 
@@ -20695,6 +20882,7 @@ mod ui {
                 stack_snapshot_restore_api,
             ),
             route("UI_ROUTE_PROXY_CERTS_RENEW", Post, Api, certs_renew_api),
+            route("UI_ROUTE_PROXY_OFFLINE", Post, Api, proxy_offline_api),
             route("UI_ROUTE_DOCKER", Get, Api, docker_api),
             route("UI_ROUTE_STATS_GRAPH", Get, Api, graph),
             route("UI_ROUTE_STATS_LIST", Get, Api, stats_list_api),
@@ -21612,6 +21800,16 @@ mod watchdog {
         failing: BTreeMap<String, crate::dns::Failing>,
         peers_next: u64,
         peers: Vec<crate::dns::PeerReport>,
+        // What: the cache header check in flight.
+        // Why: it reads every file; the round goes on.
+        // From: Issue #1683 | PR #2020
+        cache_check: Option<tokio::task::JoinHandle<Result<Option<Tidied>, String>>>,
+        // What: origin probe in flight, misses, last told.
+        // Why: offline after misses in a row; tell once.
+        // From: Issue #1683 | PR #2020
+        origin_probe: Option<tokio::task::JoinHandle<Result<(), String>>>,
+        origin_misses: u64,
+        origin_told: Option<bool>,
     }
 
     // What: methods of the watchdog Memory.
@@ -21851,7 +22049,7 @@ mod watchdog {
     // What: the tidy steps the CLI and REST offer.
     // Why: one list for the command and the route.
     // From: Issue #1683 | PR #2020
-    pub(crate) const TIDY_STEPS: [&str; 4] = [PURGE, PRUNE, PACK, WIPE];
+    pub(crate) const TIDY_STEPS: [&str; 5] = [PURGE, PRUNE, PACK, WIPE, CHECK];
 
     // What: CLI names of the four tidy steps.
     // Why: list, dispatch and answers read these.
@@ -21860,6 +22058,7 @@ mod watchdog {
     const PRUNE: &str = "prune-logs";
     const PACK: &str = "pack-logs";
     const WIPE: &str = "wipe-cache";
+    const CHECK: &str = "check-cache-header";
 
     // What: what one tidy step picked and did.
     // Why: round, CLI and REST read one answer.
@@ -21883,6 +22082,8 @@ mod watchdog {
         freed: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         freed_human: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        unknown: Option<usize>,
     }
 
     // What: the answer for the picked files.
@@ -21957,6 +22158,100 @@ mod watchdog {
         Ok(Some(t))
     }
 
+    // What: no cache file fresh past CACHE_FRESH_HOURS.
+    // Why: old heads say 365 days; nginx then asks again.
+    // From: Issue #1683 | PR #2020
+    fn check_cache_header(
+        s: &Settings,
+        now: u64,
+        when: When,
+        target: Option<&CacheTarget>,
+    ) -> Result<Option<Tidied>, String> {
+        use crate::shared::nginx_cache::{Capped, cap};
+        let stamp = PathBuf::from(s.text("CACHE_CHECK_STAMP")?);
+        if when == When::Due && !retention::is_due(&stamp, now) {
+            return Ok(None);
+        }
+        let now_i = i64::try_from(now).map_err(|e| e.to_string())?;
+        let fresh =
+            i64::try_from(s.uint("CACHE_FRESH_HOURS")? * 3600).map_err(|e| e.to_string())?;
+        // What: a target expires its files now, all others
+        // Why: only past the fresh hours; then nginx asks.
+        // From: Issue #1683 | PR #2020
+        let limit = if target.is_some() {
+            now_i - 1
+        } else {
+            now_i + fresh
+        };
+        let want = |key: &str| target.is_none_or(|t| t.matches(key));
+        let (all, mut errors) = tidy::files(&tidy::cache_root(s)?);
+        let (mut hit, mut unknown) = (Vec::new(), 0);
+        for f in all {
+            match cap(&f.path, &want, (limit, now_i - 1), when != When::Dry) {
+                Ok(Capped::Set) => hit.push(f),
+                Ok(Capped::Unknown) => unknown += 1,
+                Ok(Capped::Kept) => {}
+                Err(e) => errors.push(e),
+            }
+        }
+        let mut t = picked(s, CHECK, when, &hit)?;
+        t.errors = errors;
+        t.unknown = Some(unknown);
+        if when != When::Dry && target.is_none() {
+            retention::save_stamp(&stamp, now)?;
+        }
+        Ok(Some(t))
+    }
+
+    // What: which cache keys a URL or a host names.
+    // Why: one URL means all its slices; a host all files.
+    // From: Issue #1683 | PR #2020
+    struct CacheTarget {
+        prefix: String,
+        whole_host: bool,
+    }
+
+    // What: methods of CacheTarget.
+    // Why: the check asks each key once.
+    // From: Issue #1683 | PR #2020
+    impl CacheTarget {
+        // What: key is the URL or one of its slices.
+        // Why: the nginx key is host, path, slice range.
+        // From: Issue #1683 | PR #2020
+        fn matches(&self, key: &str) -> bool {
+            let Some(rest) = key.strip_prefix(&self.prefix) else {
+                return false;
+            };
+            self.whole_host || rest.is_empty() || rest.starts_with("bytes=")
+        }
+    }
+
+    // What: URL or host as the cache key prefix.
+    // Why: scheme and query are no part of the key.
+    // From: Issue #1683 | PR #2020
+    fn cache_target(raw: &str) -> Result<CacheTarget, String> {
+        let raw = raw.trim();
+        let bare = raw
+            .strip_prefix("http://")
+            .or_else(|| raw.strip_prefix("https://"))
+            .unwrap_or(raw);
+        let bare = bare.split(['?', '#']).next().unwrap_or_default();
+        let (host, path) = match bare.split_once('/') {
+            Some((h, p)) => (h, format!("/{p}")),
+            None => (bare, String::new()),
+        };
+        let host = host.to_ascii_lowercase();
+        if host.is_empty() || !crate::config::safe(crate::config::Syntax::Nginx, &host) {
+            return Err(format!("{raw:?} names no host"));
+        }
+        let whole_host = path.is_empty() || path == "/";
+        let path = if whole_host { "/".to_string() } else { path };
+        Ok(CacheTarget {
+            prefix: format!("{host}{path}"),
+            whole_host,
+        })
+    }
+
     // What: log root, only inside the allowed prefix.
     // Why: cleanup must never delete outside the logs.
     // From: Issue #1683 | PR #1980
@@ -22026,12 +22321,54 @@ mod watchdog {
         Ok(Some(t))
     }
 
+    // What: the URL a step got, read before it runs.
+    // Why: wrong input is the caller's error, not ours.
+    // From: Issue #1683 | PR #2020
+    fn tidy_target(step: &str, raw: Option<&str>) -> Result<Option<CacheTarget>, String> {
+        match raw {
+            Some(_) if step != CHECK => Err(format!("{step}: only {CHECK} takes a URL")),
+            Some(r) => cache_target(r).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    // What: route of one tidy step with its query.
+    // Why: CLI and ui ask the watchdog the same way.
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn tidy_route(
+        s: &Settings,
+        step: &str,
+        dry: bool,
+        url: Option<&str>,
+    ) -> Result<String, String> {
+        let mut query = reqwest::Url::parse("http://query/").map_err(|e| e.to_string())?;
+        if dry {
+            query.query_pairs_mut().append_pair("dry_run", "1");
+        }
+        if let Some(u) = url.map(str::trim).filter(|u| !u.is_empty()) {
+            query.query_pairs_mut().append_pair("url", u);
+        }
+        let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
+        let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
+        if let Some(q) = query.query() {
+            route.push('?');
+            route.push_str(q);
+        }
+        Ok(route)
+    }
+
     // What: one tidy step by its CLI name.
     // Why: CLI and REST run the round's functions.
     // From: Issue #1683 | PR #2020
-    fn tidy_now(s: &Settings, step: &str, dry: bool) -> Result<Tidied, String> {
+    fn tidy_now(
+        s: &Settings,
+        step: &str,
+        dry: bool,
+        target: Option<&CacheTarget>,
+    ) -> Result<Tidied, String> {
         let (now, when) = (clock::unix_secs(), if dry { When::Dry } else { When::Now });
         let done = match step {
+            CHECK => check_cache_header(s, now, when, target)?,
             PURGE => purge_cache(s, now, when)?,
             PRUNE => prune_logs(s, now, when)?,
             PACK => pack_logs(s, now, when)?,
@@ -22385,7 +22722,121 @@ mod watchdog {
         if let Err(e) = secondaries(s, &mut f, m, heal).await {
             f.crit("dns", e);
         }
+        if let Err(e) = origin_alarm(s, &mut f) {
+            f.crit("origin", e);
+        }
         f
+    }
+
+    // What: warn while the proxy serves offline.
+    // Why: new downloads fail; the admin must see it.
+    // From: Issue #1683 | PR #2020
+    fn origin_alarm(s: &Settings, f: &mut Findings) -> Result<(), String> {
+        if crate::shared::nginx_conf::origin_offline(s)? {
+            let mode = s.text("CACHE_OFFLINE_MODE")?;
+            f.warn(
+                "origin",
+                Fault::key("alarm_origin_offline", [("mode", mode)]),
+            );
+        }
+        Ok(())
+    }
+
+    // What: one origin probe: each host until one works.
+    // Why: one dead CDN must not take the cache offline.
+    // From: Issue #1683 | PR #2020
+    fn origin_probe(s: &Settings) -> Result<(), String> {
+        let wait = Duration::from_millis(s.uint("CACHE_OFFLINE_PROBE_WAIT_MS")?);
+        let port = s.num::<u16>("CACHE_OFFLINE_PROBE_PORT")?;
+        let dns = s.num::<u16>("DNS_PORT")?;
+        let a = crate::dns::wire::qtype("A")?;
+        let mut errs = Vec::new();
+        for host in s.list("CACHE_OFFLINE_PROBE_HOSTS")? {
+            for raw in s.list("NGINX_UPSTREAM_RESOLVER")? {
+                // What: ask as nginx asks, then connect.
+                // Why: a cached name with a dead line is down.
+                // From: Issue #1683 | PR #2020
+                let try_one = || -> Result<(), String> {
+                    let (ip, p) = crate::shared::net::parse_endpoint(&raw, false)?;
+                    let ip = crate::shared::net::parse_ip(&ip)?;
+                    let at = std::net::SocketAddr::new(ip, p.unwrap_or(dns));
+                    let reply = crate::dns::wire::ask(at, &host, a, true, wait)?;
+                    let ip = reply
+                        .answers
+                        .iter()
+                        .find_map(|r| r.data.parse::<std::net::Ipv4Addr>().ok())
+                        .ok_or_else(|| format!("{host} via {at}: no A, rcode {}", reply.rcode))?;
+                    let to = std::net::SocketAddr::from((ip, port));
+                    std::net::TcpStream::connect_timeout(&to, wait)
+                        .map(drop)
+                        .map_err(|e| format!("{host} {to}: {e}"))
+                };
+                match try_one() {
+                    Ok(()) => return Ok(()),
+                    Err(e) => errs.push(e),
+                }
+            }
+        }
+        Err(errs.join("; "))
+    }
+
+    // What: probe in the background; tell the ui a flip.
+    // Why: auto mode follows the Internet by itself.
+    // From: Issue #1683 | PR #2020
+    async fn origin_round(s: &Settings, m: &mut Memory) -> Result<(), String> {
+        if s.text("CACHE_OFFLINE_MODE")? != "auto" {
+            (m.origin_misses, m.origin_told) = (0, None);
+            return Ok(());
+        }
+        match m.origin_probe.take() {
+            Some(run) if run.is_finished() => match run.await.map_err(|e| e.to_string())? {
+                Ok(()) => m.origin_misses = 0,
+                Err(e) => {
+                    m.origin_misses += 1;
+                    eprintln!("watchdog: origin probe {} failed: {e}", m.origin_misses);
+                }
+            },
+            Some(run) => m.origin_probe = Some(run),
+            None => {}
+        }
+        if m.origin_probe.is_none() {
+            let s2 = s.clone();
+            m.origin_probe = Some(tokio::task::spawn_blocking(move || origin_probe(&s2)));
+        }
+        let down = m.origin_misses >= s.uint("CACHE_OFFLINE_AFTER")?;
+        if m.origin_told == Some(down) {
+            return Ok(());
+        }
+        let route = s.text("UI_ROUTE_PROXY_OFFLINE")?;
+        let form = vec![("down".to_string(), u8::from(down).to_string())];
+        let body = crate::shared::http::Body::Form(form);
+        crate::shared::http::call(s, crate::shared::http::Peer::Ui, &route, body).await?;
+        eprintln!("watchdog: origins told down={down}");
+        m.origin_told = Some(down);
+        Ok(())
+    }
+
+    // What: the due cache check runs on its own thread.
+    // Why: a read per cache file outlasts the round.
+    // From: Issue #1683 | PR #2020
+    async fn cache_check_round(
+        s: &Settings,
+        now: u64,
+        m: &mut Memory,
+    ) -> Result<Option<Tidied>, String> {
+        match m.cache_check.take() {
+            Some(run) if run.is_finished() => run.await.map_err(|e| e.to_string())?,
+            Some(run) => {
+                m.cache_check = Some(run);
+                Ok(None)
+            }
+            None => {
+                let s = s.clone();
+                let run = move || check_cache_header(&s, now, When::Due, None);
+                m.cache_check = Some(tokio::task::spawn_blocking(run));
+                Ok(None)
+            }
+        }
     }
 
     // What: run every duty of one round.
@@ -22396,6 +22847,7 @@ mod watchdog {
         let now = clock::unix_secs();
         let tidy_steps = [
             ("cache purge", purge_cache(s, now, When::Due)),
+            ("cache check", cache_check_round(s, now, m).await),
             ("log prune", prune_logs(s, now, When::Due)),
             ("log pack", pack_logs(s, now, When::Due)),
         ];
@@ -22408,6 +22860,9 @@ mod watchdog {
         }
         if let Err(e) = log_writing(s, &mut f, m) {
             f.crit("logs", e);
+        }
+        if let Err(e) = origin_round(s, m).await {
+            f.warn("origin", e);
         }
         sort_alarms(&mut f);
         f
@@ -22799,7 +23254,7 @@ mod watchdog {
         )
     }
 
-    // What: POST UI_ROUTE_WATCHDOG_TIDY, ?dry_run=1.
+    // What: POST UI_ROUTE_WATCHDOG_TIDY, ?dry_run=1&url=.
     // Why: the same tidy functions as the round.
     // From: Issue #1683 | PR #2020
     async fn api_tidy(
@@ -22814,8 +23269,14 @@ mod watchdog {
                     return Err((StatusCode::NOT_FOUND, Fault::from("no such step")));
                 }
                 let dry = query.get("dry_run").map(String::as_str) == Some("1");
+                let raw = query
+                    .get("url")
+                    .map(String::as_str)
+                    .filter(|u| !u.trim().is_empty());
+                let target =
+                    tidy_target(&op, raw).map_err(|e| (StatusCode::BAD_REQUEST, Fault::from(e)))?;
                 let s = settings()?;
-                let step = move || tidy_now(&s, &op, dry);
+                let step = move || tidy_now(&s, &op, dry, target.as_ref());
                 let t = blocking(step, StatusCode::INTERNAL_SERVER_ERROR).await?;
                 Ok(axum::Json(t).into_response())
             }
@@ -23325,17 +23786,20 @@ mod watchdog {
             // Why: the watchdog runs it; rc 1 unless ok.
             // From: Issue #1683 | PR #2020
             (Some(step), None) if TIDY_STEPS.contains(&step) => {
-                let dry = match args.get(1).map(String::as_str) {
-                    None => false,
-                    Some("--dry-run") => true,
-                    Some(x) => return Err(format!("{x}: only --dry-run")),
-                };
-                let s = Settings::from_process()?;
-                let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
-                let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
-                if dry {
-                    route.push_str("?dry_run=1");
+                // What: --dry-run and a URL or host.
+                // Why: one URL or host alone.
+                // From: Issue #1683 | PR #2020
+                let (mut dry, mut url) = (false, None);
+                for a in &args[1..] {
+                    match a.as_str() {
+                        "--dry-run" => dry = true,
+                        x if x.starts_with('-') => return Err(format!("{x}: only --dry-run")),
+                        x if url.is_some() => return Err(format!("{x}: one URL or host")),
+                        x => url = Some(x),
+                    }
                 }
+                let s = Settings::from_process()?;
+                let route = tidy_route(&s, step, dry, url)?;
                 let body = http::Body::Form(vec![]);
                 let v = http::call(&s, http::Peer::Watchdog, &route, body).await?;
                 println!("{v}");
@@ -23350,7 +23814,7 @@ mod watchdog {
             (None, _) | (Some(_), None) => {
                 let steps = TIDY_STEPS.join(" | ");
                 let own = cli::help(&COMMANDS);
-                return Err(format!("{own} | {steps} [--dry-run]"));
+                return Err(format!("{own} | {steps} [--dry-run] | {CHECK} [URL|HOST]"));
             }
         }
         use tokio::signal::unix::{SignalKind, signal};

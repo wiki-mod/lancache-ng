@@ -43,7 +43,10 @@ Provided by `services/ui/nginx/*` templates and the generator `nginx_conf` in
   requests through `proxy-params.conf`: cache `lancache`, key
   `$host$uri$slice_range`, slice size `CACHE_SLICE_SIZE`, `proxy_cache_lock on`,
   hit and other validity from `CACHE_VALID_HIT` and `CACHE_VALID_ANY`, stale
-  answers on error, timeout and HTTP 500, 502, 503 and 504.
+  answers on error, timeout and HTTP 500, 502, 503 and 504. `CACHE_VALID_HIT`
+  is `CACHE_FRESH_HOURS` (Dashboard, default 24); after it nginx revalidates
+  with the stored `ETag`, or with `Last-Modified` only when no `ETag` is
+  stored (`proxy_cache_revalidate on`, map `$lancache_revalidate_since`).
 - **Upstream.** `proxy_pass $scheme://$host$request_uri` takes the destination
   from the client request; HTTPS origins use `proxy_ssl_verify on` with the
   system CA bundle; names resolve through `NGINX_UPSTREAM_RESOLVER`.
@@ -242,8 +245,9 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
 alarm file the Admin UI reads (`publish`, `WATCHDOG_ALARM_FILE`); each own
 alarm carries a language key, so the dashboard shows it in the page language.
 `lancache-ng watchdog check` runs the checks once, `alarms` prints the last
-file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
-(REST `/api/watchdog/check`, `/api/watchdog/{step}`):
+file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
+`check-cache-header [URL|HOST] [--dry-run]` run one step (REST
+`/api/watchdog/check`, `/api/watchdog/{step}`, `?dry_run=1&url=`):
 
 - `containers`: reads the health of every container and restarts sick ones
   within a restart limit; containers the user stopped (`SERVICES_STOPPED`) are
@@ -253,6 +257,26 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
 - `certs`: certificate expiry.
 - `purge_cache`, `prune_logs`, `pack_logs`: daily removal of old cache files,
   log pruning and log packing.
+- `check_cache_header`: daily (`CACHE_CHECK_STAMP`) reads the nginx header of
+  each cache file (`shared::nginx_cache`: version, key CRC32, header and body
+  start, as nginx checks them) and moves a stored freshness time later than
+  now + `CACHE_FRESH_HOURS` back to now, so nginx revalidates the file on the
+  next request; file times stay, nothing is deleted, unknown heads are only
+  counted. The daily run reads every cache file, so the round starts it on
+  its own thread (`cache_check_round`) and collects its result in a later
+  round; the alarm file keeps its cadence. With a URL (all its slices) or a
+  host it marks just those files stale at once. CLI and the ui route
+  `watchdog_tidy` build the request with `watchdog::tidy_route`; the General
+  page has the button and URL field.
+- `origin_round` (auto mode of `CACHE_OFFLINE_MODE`): runs `origin_probe` on
+  its own thread (each host of `CACHE_OFFLINE_PROBE_HOSTS`: A via
+  `NGINX_UPSTREAM_RESOLVER`, then TCP connect); after `CACHE_OFFLINE_AFTER`
+  misses in a row it posts `down=1` to `UI_ROUTE_PROXY_OFFLINE`, after one
+  success `down=0`, each change once. The ui keeps the state in
+  `CACHE_OFFLINE_FILE` (`nginx_conf::set_origin_down`) and renders
+  `NGINX_ORIGIN_FILE` (`nginx_conf::origin_offline`): `$lancache_origin` is
+  `$host` or the upstream `lancache_offline` with one down server, so nginx
+  serves stale at once. `origin_alarm` warns while offline.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`

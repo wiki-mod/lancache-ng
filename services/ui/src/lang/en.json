@@ -504,5 +504,21 @@
   "alarm_cert_expires": "expires in {days} days ({until})",
   "alarm_secondary_down": "secondary unreachable: {error}",
   "alarm_zone_state": "zone {zone} {state}: primary {primary} secondary {secondary}",
-  "alarm_extra_zone": "extra zone {zone} not on the primary"
+  "alarm_extra_zone": "extra zone {zone} not on the primary",
+  "cache_fresh_hours": "Fresh for (hours)",
+  "cache_keep_days": "Keep for (days)",
+  "cache_fresh_hint": "A cached file is served without asking for this many hours. After that LanCache-NG asks the origin whether the file changed: an unchanged file costs a short answer, a changed one is downloaded again. Files stay on disk for the keep days.",
+  "save_cache_times": "Save cache times",
+  "alarm_origin_offline": "Internet unreachable or offline set (mode {mode}): only stored files are served, new downloads fail",
+  "cache_offline_mode": "When the Internet is down",
+  "cache_offline_auto": "Automatic: detect it and serve stored files",
+  "cache_offline_online": "Always ask the origin",
+  "cache_offline_offline": "Offline: only stored files",
+  "cache_offline_hint": "Automatic checks every round whether known download servers answer. If none answers several times in a row, LanCache-NG serves stored files at once without waiting for the origin; files it never stored fail at once. When the servers answer again it switches back by itself.",
+  "save_offline_mode": "Save mode",
+  "cache_check_title": "Check cached files at the origin",
+  "cache_check_hint": "Marks cached files so that the next download asks the origin whether they changed. An unchanged file stays and costs a short answer, a changed one is downloaded again; nothing is deleted. Enter a URL or a host to mark just those files. Left empty, every file kept fresh for longer than the fresh hours is set back; this also runs once a day by itself.",
+  "cache_check_url": "URL or host (empty: all files)",
+  "cache_check_run": "Check files",
+  "cache_checked": "Files marked: {n}"
 }

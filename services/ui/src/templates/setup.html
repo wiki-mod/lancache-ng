@@ -119,6 +119,17 @@
       <button type="button" class="btn btn-danger" data-cache-wipe="{{ routes.watchdog_tidy | replace(from="{op}", to="wipe-cache") | safe }}">{{ t.cache_wipe }}</button>
       <span class="field-hint" data-cache-wipe-state style="margin:0;"></span>
     </div>
+    {# What: marks cache files for an origin check. #}
+    {# Why: one URL, one host or all; nothing deleted #}
+    {# From: Issue #1683 | PR #2020 #}
+    <div class="section-title">{{ t.cache_check_title }}</div>
+    <p class="section-sub">{{ t.cache_check_hint }}</p>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <input type="text" data-cache-check-url placeholder="{{ t.cache_check_url }}"
+             aria-label="{{ t.cache_check_url }}" style="flex:1 1 20em;min-width:0;">
+      <button type="button" class="btn" data-cache-check="{{ routes.watchdog_tidy | replace(from="{op}", to="check-cache-header") | safe }}">{{ t.cache_check_run }}</button>
+      <span class="field-hint" data-cache-check-state style="margin:0;"></span>
+    </div>
     <div class="section-title">{{ t.sign_in }}</div>
     {# What: set a password here to turn sign-in on. #}
     {# Why: sign-in off must be changeable on this page. #}

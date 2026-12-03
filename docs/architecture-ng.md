@@ -309,6 +309,7 @@ status of a wrong record type on the query route (5e047719).
 | LOGS | `shared::access::program_logs`, `access::tail_lines`, `ui::logs_save` | `GET /api/logs`: 200, answers<br>`POST /logs/save`: 303, answers | `system render dns`: 0, answers<br>`logs`: 0, answers |
 | NTP | `shared::ntp::status`, `shared::ntp::tracking`, `ui::chrony_tracking` | `GET /api/ntp`: 200, answers<br>`GET /api/ntp/tracking`: 502, needs chrony | `ntp check`: 1, needs chrony<br>`ntp tracking`: 1, needs chrony |
 | PROXY-CERTS | `render::issue_certs`, `render::wanted_leaves`, `shared::cert::state` | `GET /api/proxy/certs`: 200, answers<br>`POST /api/proxy/certs/renew`: 200, answers | `proxy certs`: 0, answers |
+| PROXY-OFFLINE | `nginx_conf::origin_offline`, `nginx_conf::set_origin_down`, `watchdog::origin_round` | `POST /api/proxy/offline`: 200, changes state | `config set CACHE_OFFLINE_MODE=auto\|online\|offline`: 0, changes state |
 | PROXY-LOG | `shared::access::summary`, `access::stats`, `access::tail` | `GET /api/proxy-log`: 200, answers | `proxy log`: 0, answers |
 | PROXY-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers<br>`GET /api/proxy/psl`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers<br>`proxy psl steamcontent.com`: 0, answers |
 | PROXY-STATUS | `shared::nginx_conf::live` | `GET /api/proxy-status`: 500, needs nginx | `proxy status`: 1, needs nginx |
@@ -321,7 +322,7 @@ status of a wrong record type on the query route (5e047719).
 | UI-VIEW | `ui::table`, `ui::compile`, `ui::template_report` | `GET /`: 200, answers<br>`GET /api/ui/routes`: 200, answers<br>`GET /api/ui/templates`: 200, answers<br>`GET /cachehamster`: 200, answers<br>`GET /dhcp`: 200, answers<br>`GET /domains`: 200, answers<br>`GET /logs`: 200, answers<br>`GET /setup`: 200, answers<br>`GET /stats`: 200, answers | `ui routes`: 0, answers<br>`ui templates`: 0, answers |
 | WD-CHECKS | `watchdog::checks`, `watchdog::api_check` | `GET /api/alarms`: 200, answers<br>`GET /api/watchdog/check`: 200, answers<br>`GET /api/watchdog/processed`: 502, needs syslog-ng | `watchdog alarms`: 0, answers<br>`watchdog check`: 1, needs syslog-ng |
 | WD-HEAL | `watchdog::containers`, `Memory::restart_allowed`, `watchdog::converge` | `GET /api/alarms`: 200, answers | `watchdog alarms`: 0, answers |
-| WD-TIDY | `watchdog::retention::older`, `watchdog::purge_cache` | `POST /api/watchdog/{op}`: 200, answers | `watchdog purge-cache\|prune-logs\|pack-logs\|wipe-cache [--dry-run]`: in help, changes state, not called |
+| WD-TIDY | `watchdog::retention::older`, `watchdog::purge_cache`, `watchdog::check_cache_header` | `POST /api/watchdog/{op}`: 200, answers | `watchdog purge-cache\|prune-logs\|pack-logs\|wipe-cache\|check-cache-header [--dry-run]`: in help, changes state, not called |
 
 ## Howto audit this file
 

@@ -618,11 +618,26 @@ runtime:
     # Why: nginx templates and the watchdog purge read them.
     # From: Issue #1683 | PR #2020
     - CACHE_SLICE_SIZE=8m
-    - CACHE_VALID_HIT=@CACHE_VALID_DAYS@d
+    - CACHE_VALID_HIT=@CACHE_FRESH_HOURS@h
     - CACHE_VALID_ANY=1m
     - CACHE_INACTIVE=@CACHE_VALID_DAYS@d
     - CACHE_MIN_FREE=1g
     - CACHE_VALID_DAYS=365
+    # What: hours a cached file counts as fresh.
+    # Why: then nginx asks the origin; keep days apart.
+    # From: Issue #1683 | PR #2020
+    - CACHE_FRESH_HOURS=24
+    # What: origin mode: auto, online or offline.
+    # Why: offline serves stored files, no origin wait.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_MODE=auto
+    # What: hosts, port, wait and misses of the probe.
+    # Why: offline only when every host fails in a row.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_PROBE_HOSTS=@SETUP_DNS_PROBE_NAME@ deb.debian.org www.msftconnecttest.com
+    - CACHE_OFFLINE_PROBE_PORT=80
+    - CACHE_OFFLINE_PROBE_WAIT_MS=3000
+    - CACHE_OFFLINE_AFTER=3
     # What: log budget, keep days and xz level.
     # Why: the watchdog prunes and packs logs by them.
     # From: Issue #1683 | PR #2020
@@ -783,6 +798,10 @@ runtime:
     - UI_ROUTE_CSRF=/api/csrf
     - UI_ROUTE_PROXY_CERTS=/api/proxy/certs
     - UI_ROUTE_PROXY_CERTS_RENEW=/api/proxy/certs/renew
+    # What: watchdog reports origins down=1 or up down=0.
+    # Why: the ui keeps the state and renders the switch.
+    # From: Issue #1683 | PR #2020
+    - UI_ROUTE_PROXY_OFFLINE=/api/proxy/offline
     - UI_ROUTE_STACK_SNAPSHOTS=/api/stack/snapshots
     - UI_ROUTE_STACK_SNAPSHOT_SAVE=/api/stack/snapshots/save
     - UI_ROUTE_STACK_SNAPSHOT_RESTORE=/api/stack/snapshots/restore
@@ -1028,12 +1047,17 @@ runtime:
     # Why: setup.sh and the setup page read it.
     # From: Issue #1683 | PR #2020
     - AUTO_UPDATE_ENABLED=0
-    # What: stamps of the last cache purge and log prune.
+    # What: stamps of cache purge, cache check, log prune.
     # Why: the watchdog runs each once a day, restarts too.
     # From: Issue #1683 | PR #2020
     - RETENTION_STATE_DIR=/var/lib/lancache-retention-state
     - PURGE_STAMP=@RETENTION_STATE_DIR@/purge.stamp
+    - CACHE_CHECK_STAMP=@RETENTION_STATE_DIR@/cache-check.stamp
     - SYSLOG_PRUNE_STAMP=@RETENTION_STATE_DIR@/syslog-prune.stamp
+    # What: origin state the watchdog found, ui-owned.
+    # Why: renders survive saves and restarts offline.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_FILE=@UI_DATA_DIR@/proxy-offline.json
     # What: watchdog state dir; it holds alarms.json.
     # Why: a named volume keeps alarms over restarts.
     # From: Issue #1683 | PR #2020
@@ -1229,6 +1253,10 @@ runtime:
     - NGINX_STREAM_TARGETS_FILE=stream.d/00-stream-targets.conf
     - NGINX_HTTPS_MAP_FILE=conf.d/00-https-map.conf
     - NGINX_HTTPS_DISPATCH_FILE=stream.d/01-https-dispatch.conf
+    # What: rendered origin switch, before the servers.
+    # Why: proxy-params.conf reads $lancache_origin.
+    # From: Issue #1683 | PR #2020
+    - NGINX_ORIGIN_FILE=conf.d/00-origin.conf
     # What: ports of DNS, DNS for HTTPS, pdns auth and NTP.
     # Why: compose and the rendered configs use them.
     # From: Issue #1683 | PR #2020
@@ -1924,6 +1952,12 @@ runtime:
     - DOCKER_TIMEOUT=uint;1;600;live;services
     - HTTPS_ENABLED=bool;;;reload;proxy
     - CACHE_MAX_GB=uint;1;1048576;reload;proxy
+    - CACHE_FRESH_HOURS=uint;1;8760;reload;proxy
+    - CACHE_OFFLINE_MODE=choice;auto,online,offline;;reload;proxy
+    - CACHE_OFFLINE_PROBE_HOSTS=list;;;live;services
+    - CACHE_OFFLINE_PROBE_PORT=uint;1;65535;live;services
+    - CACHE_OFFLINE_PROBE_WAIT_MS=uint;100;30000;live;services
+    - CACHE_OFFLINE_AFTER=uint;1;100;live;services
     - HTTP_CLIENT_TIMEOUT=uint;1;600;live;services
     - HTTP_RESPONSE_MAX_BYTES=uint;1048576;4294967296;live;services
     - HTTP_POOL_IDLE_TIMEOUT=uint;1;3600;live;services
@@ -1963,6 +1997,7 @@ runtime:
     - NGINX_REFUSE_RELAY_PORT=uint;1;65535;reload;proxy
     - NGINX_STREAM_TARGETS_FILE=text;;;fixed;proxy
     - NGINX_HTTPS_MAP_FILE=text;;;fixed;proxy
+    - NGINX_ORIGIN_FILE=text;;;fixed;proxy
     - NGINX_HTTPS_DISPATCH_FILE=text;;;fixed;proxy
     - NGINX_TEMPLATES=list;;;fixed;proxy
     - NGINX_TEMPLATE_DIR=path;;;fixed;proxy
@@ -2156,6 +2191,8 @@ runtime:
     - CACHE_VALID_DAYS=uint;0;36500;live;services
     - CACHE_DIR_ALLOWED_PREFIX=path;;;fixed;services
     - PURGE_STAMP=path;;;fixed;services
+    - CACHE_CHECK_STAMP=path;;;fixed;services
+    - CACHE_OFFLINE_FILE=path;;;fixed;ui
     - SYSLOG_RETENTION_DAYS=uint;0;36500;live;services
     - SYSLOG_MAX_GB=uint;1;100000;live;services
     - SYSLOG_PRUNE_RETRY_COOLDOWN=uint;0;86400;live;services

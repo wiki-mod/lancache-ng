@@ -214,6 +214,32 @@ query string. Many CDN download URLs include per-request signatures or expiry to
 query string. Including those values in the cache key would make each signed URL look like a
 different object and would greatly reduce cache hits. On a cache miss (or once the cached entry has expired), the full request URI including the query string is forwarded to the upstream CDN for validation. Cache hits within the configured validity window are served directly from the local cache without contacting upstream.
 
+A cached file counts as fresh for `CACHE_FRESH_HOURS` (default 24 hours). After that, the next
+request makes nginx ask the origin whether the file changed, using the stored `ETag` (or the
+stored `Last-Modified` date when the origin sent no `ETag`). An unchanged file costs a short
+`304` answer and is served from the cache; a changed file is downloaded again. This keeps
+mutable files such as package lists, release files and certificate lists current. How long a
+file may stay on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days). Both are
+set on the Dashboard of the Admin UI.
+
+nginx writes the freshness time into the header of each cache file. Files cached earlier, or
+under a longer setting, keep their old time. Once a day the watchdog reads these headers the way
+nginx does and moves any freshness time later than `CACHE_FRESH_HOURS` from now back to now, so
+nginx asks the origin on the next request. Nothing is deleted, and a file is only downloaded
+again when it changed. `lancache-ng watchdog check-cache-header` runs this check at once; given a
+URL or a host, it marks only those files to be checked on their next request, and `--dry-run`
+only lists them. The same check, with an optional URL or host, is on the General page of the
+Admin UI ("Check cached files at the origin").
+
+When the Internet is down, an expired file would make nginx wait for the origin (up to the
+resolver or connect timeout per 8 MiB slice). `CACHE_OFFLINE_MODE` on the Dashboard decides what
+happens: `auto` (default) lets the watchdog probe `CACHE_OFFLINE_PROBE_HOSTS` through
+`NGINX_UPSTREAM_RESOLVER` (DNS answer, then a TCP connect to `CACHE_OFFLINE_PROBE_PORT`) each
+round; when every host fails `CACHE_OFFLINE_AFTER` times in a row, the proxy switches to offline
+and serves every stored file at once (`STALE`), while files it never stored fail at once with
+502. When a host answers again it switches back. `offline` keeps it offline, `online` never
+switches. While offline the dashboard shows an alarm.
+
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use
 LanCache NG as a general-purpose proxy, and only add CDN domains that you understand and want
