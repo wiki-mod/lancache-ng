@@ -23130,7 +23130,16 @@ mod watchdog {
         // Why: mode off keeps it stopped; read it anew.
         // From: Issue #1683 | PR #2020
         if idle {
-            converge(&api, s, &member(docker::members(&api, s).await?)?).await?;
+            let back = async { converge(&api, s, &member(docker::members(&api, s).await?)?).await };
+            if let Err(e) = back.await {
+                // What: both faults show when both fail.
+                // Why: the probe fault is what was asked.
+                // From: Issue #1683 | PR #2020
+                return Err(match &ran {
+                    Ok(_) => e,
+                    Err(p) => format!("{}: {p}; then {e}", m.name),
+                });
+            }
         }
         let (code, out) = ran.map_err(|e| format!("{}: {e}", m.name))?;
         let last = out.lines().last().unwrap_or_default();
