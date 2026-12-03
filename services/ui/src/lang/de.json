@@ -507,7 +507,7 @@
   "alarm_extra_zone": "zusätzliche Zone {zone}, die der Primary nicht führt",
   "cache_fresh_hours": "Frisch für (Stunden)",
   "cache_keep_days": "Aufbewahren für (Tage)",
-  "cache_fresh_hint": "So viele Stunden liefert LanCache-NG eine gespeicherte Datei ohne Nachfrage aus. Danach fragt es beim Ursprung nach, ob sich die Datei geändert hat: Eine unveränderte Datei kostet nur eine kurze Antwort, eine geänderte wird neu geladen. Auf der Platte bleiben Dateien für die Aufbewahrungstage.",
+  "cache_fresh_hint": "So viele Stunden liefert LanCache-NG eine gespeicherte Datei ohne Nachfrage aus. Danach fragt es beim Ursprung nach, ob sich die Datei geändert hat: Eine unveränderte Datei kostet nur eine kurze Antwort, eine geänderte wird neu geladen. Eine Datei, die so viele Aufbewahrungstage niemand geladen hat, löscht der Proxy; ist die Platte voll, zuerst die am längsten ungenutzten.",
   "save_cache_times": "Cache-Zeiten speichern",
   "alarm_origin_offline": "Internet nicht erreichbar oder Offline eingestellt (Modus {mode}): nur gespeicherte Dateien werden ausgeliefert, neue Downloads scheitern",
   "cache_offline_mode": "Wenn das Internet ausfällt",

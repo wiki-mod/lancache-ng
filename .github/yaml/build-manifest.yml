@@ -1051,11 +1051,11 @@ runtime:
     # Why: setup.sh and the setup page read it.
     # From: Issue #1683 | PR #2020
     - AUTO_UPDATE_ENABLED=0
-    # What: stamps of cache purge, cache check, log prune.
+    # What: stamps of cache owner, cache check, log prune.
     # Why: the watchdog runs each once a day, restarts too.
     # From: Issue #1683 | PR #2020
     - RETENTION_STATE_DIR=/var/lib/lancache-retention-state
-    - PURGE_STAMP=@RETENTION_STATE_DIR@/purge.stamp
+    - CACHE_OWNER_STAMP=@RETENTION_STATE_DIR@/cache-owner.stamp
     - CACHE_CHECK_STAMP=@RETENTION_STATE_DIR@/cache-check.stamp
     - SYSLOG_PRUNE_STAMP=@RETENTION_STATE_DIR@/syslog-prune.stamp
     # What: origin state the watchdog found, ui-owned.
@@ -2194,7 +2194,7 @@ runtime:
     - DISK_ALARM_PCT=uint;1;100;live;services
     - CACHE_VALID_DAYS=uint;0;36500;live;services
     - CACHE_DIR_ALLOWED_PREFIX=path;;;fixed;services
-    - PURGE_STAMP=path;;;fixed;services
+    - CACHE_OWNER_STAMP=path;;;fixed;services
     - CACHE_CHECK_STAMP=path;;;fixed;services
     - CACHE_OFFLINE_FILE=path;;;fixed;ui
     - SYSLOG_RETENTION_DAYS=uint;0;36500;live;services

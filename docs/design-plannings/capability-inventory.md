@@ -256,8 +256,11 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
 - `cache_light`: cache free space against `DISK_WARN_PCT` and `DISK_ALARM_PCT`;
   `disks`: free space of each other watched path.
 - `certs`: certificate expiry.
-- `purge_cache`, `prune_logs`, `pack_logs`: daily removal of old cache files,
-  log pruning and log packing.
+- `cache_owner_due`: daily (`CACHE_OWNER_STAMP`) the cache gets the nginx
+  owner back; nginx alone ages cache files out (`inactive`).
+- `purge_cache`: on demand only, removal of cache files older than
+  `CACHE_VALID_DAYS`.
+- `prune_logs`, `pack_logs`: daily log pruning and log packing.
 - `check_cache_header`: daily (`CACHE_CHECK_STAMP`) reads the nginx header of
   each cache file (`shared::nginx_cache`: version, key CRC32, header and body
   start, as nginx checks them) and moves a stored freshness time later than

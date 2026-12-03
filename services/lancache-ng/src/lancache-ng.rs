@@ -22290,36 +22290,53 @@ mod watchdog {
         })
     }
 
-    // What: daily: drop cache files past their days.
-    // Why: CACHE_VALID_DAYS keeps the disk usable.
-    // From: Issue #1683 | PR #1980
-    fn purge_cache(s: &Settings, now: u64, when: When) -> Result<Option<Tidied>, String> {
-        let stamp = PathBuf::from(s.text("PURGE_STAMP")?);
-        if when == When::Due && !retention::is_due(&stamp, now) {
-            return Ok(None);
-        }
+    // What: the cache gets the nginx owner back.
+    // Why: nginx writes, ages and evicts every file.
+    // From: Issue #1683 | PR #2020
+    fn cache_owner(s: &Settings, apply: bool) -> Result<(u64, Vec<String>), String> {
         let root = tidy::cache_root(s)?;
-        // What: the cache gets the nginx owner back first.
-        // Why: nginx writes and the purge deletes it all.
-        // From: Issue #1683 | PR #2020
         let owner = (s.num::<u32>("NGINX_UID")?, s.num::<u32>("NGINX_GID")?);
-        let apply = when != When::Dry;
-        let (fixed, owner_errs) = crate::shared::fs::chown_tree(&root, owner.0, owner.1, apply);
+        let (fixed, errors) = crate::shared::fs::chown_tree(&root, owner.0, owner.1, apply);
         if apply && fixed > 0 {
             eprintln!("watchdog: cache owner set on {fixed} entries");
         }
-        let (all, unread) = tidy::files(&root);
+        Ok((fixed, errors))
+    }
+
+    // What: daily: the cache owner fix in the round.
+    // Why: aging is nginx inactive alone; no purge.
+    // From: Issue #1683 | PR #2020
+    fn cache_owner_due(s: &Settings, now: u64) -> Result<Option<Tidied>, String> {
+        let stamp = PathBuf::from(s.text("CACHE_OWNER_STAMP")?);
+        if !retention::is_due(&stamp, now) {
+            return Ok(None);
+        }
+        let (fixed, errors) = cache_owner(s, true)?;
+        retention::save_stamp(&stamp, now)?;
+        Ok(Some(Tidied {
+            owner_fixed: Some(fixed),
+            errors,
+            ..Tidied::default()
+        }))
+    }
+
+    // What: on demand: drop cache files past their days.
+    // Why: the user frees old files; nginx ages alone.
+    // From: Issue #1683 | PR #1980
+    fn purge_cache(s: &Settings, now: u64, when: When) -> Result<Option<Tidied>, String> {
+        let apply = when != When::Dry;
+        let (fixed, owner_errs) = cache_owner(s, apply)?;
+        let (all, unread) = tidy::files(&tidy::cache_root(s)?);
         let (pick, _) = retention::older(all, s.uint("CACHE_VALID_DAYS")?, now);
         let mut t = picked(s, PURGE, when, &pick)?;
         t.owner_fixed = Some(fixed);
         t.errors = owner_errs;
         t.errors.extend(unread);
-        if when != When::Dry {
+        if apply {
             let failed = tidy::delete(&pick).1;
             let removed = t.count - failed.len();
             eprintln!("watchdog: cache purge removed {removed} files");
             t.errors.extend(failed);
-            retention::save_stamp(&stamp, now)?;
         }
         Ok(Some(t))
     }
@@ -23051,7 +23068,7 @@ mod watchdog {
         let mut f = checks(s, m, true).await;
         let now = clock::unix_secs();
         let tidy_steps = [
-            ("cache purge", purge_cache(s, now, When::Due)),
+            ("cache owner", cache_owner_due(s, now)),
             ("cache check", cache_check_round(s, now, m).await),
             ("log prune", prune_logs(s, now, When::Due)),
             ("log pack", pack_logs(s, now, When::Due)),

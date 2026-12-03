@@ -507,7 +507,7 @@
   "alarm_extra_zone": "extra zone {zone} not on the primary",
   "cache_fresh_hours": "Fresh for (hours)",
   "cache_keep_days": "Keep for (days)",
-  "cache_fresh_hint": "A cached file is served without asking for this many hours. After that LanCache-NG asks the origin whether the file changed: an unchanged file costs a short answer, a changed one is downloaded again. Files stay on disk for the keep days.",
+  "cache_fresh_hint": "A cached file is served without asking for this many hours. After that LanCache-NG asks the origin whether the file changed: an unchanged file costs a short answer, a changed one is downloaded again. The proxy deletes a file nobody loaded for the keep days; when the disk is full, the longest unused first.",
   "save_cache_times": "Save cache times",
   "alarm_origin_offline": "Internet unreachable or offline set (mode {mode}): only stored files are served, new downloads fail",
   "cache_offline_mode": "When the Internet is down",

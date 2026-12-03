@@ -142,7 +142,9 @@ Each round (`CHECK_INTERVAL`) the watchdog:
 - checks free disk space of the cache (`DISK_WARN_PCT`, `DISK_ALARM_PCT`);
 - checks certificate expiry;
 - warns when host conntrack use reaches `WATCHDOG_CONNTRACK_WARN_PCT`;
-- once a day purges old cache files, prunes and packs logs (xz);
+- once a day gives the cache back to the nginx owner, prunes and packs logs (xz);
+  old cache files are aged out by nginx alone (`inactive`, `max_size`, `min_free`
+  in `proxy_cache_path`), the watchdog deletes cache files only on demand;
 - checks that syslog-ng still writes;
 - writes `WATCHDOG_ALARM_FILE` for the ui dashboard.
 
