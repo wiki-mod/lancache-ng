@@ -79,16 +79,6 @@ mod cachehamster {
     // From: Issue #871 | PR #1991
     const DEPOT_PATH: &str = "/depot/";
 
-    // What: text nginx writes before a cache file key.
-    // Why: file head is a header, "\nKEY: ", the key, "\n".
-    // From: Issue #871 | PR #1991
-    const CACHE_KEY_MARKER: &[u8] = b"\nKEY: ";
-
-    // What: bytes of a cache file head key_depot reads.
-    // Why: nginx keeps header and key in its first block.
-    // From: Issue #871 | PR #1991
-    const CACHE_HEAD_BYTES: usize = 4096;
-
     // What: when a job may run.
     // Why: a download runs now, later or on a schedule.
     // From: Issue #871 | PR #1980
@@ -2041,7 +2031,8 @@ mod cachehamster {
     // Why: nginx writes the cache key into each file head.
     // From: Issue #871 | PR #1991
     fn key_depot(path: &Path) -> Result<Option<u32>, String> {
-        let head = crate::shared::fs::read_head_if_present(path, CACHE_HEAD_BYTES)?;
+        use crate::shared::nginx_cache;
+        let head = crate::shared::fs::read_head_if_present(path, nginx_cache::HEAD_BYTES)?;
         Ok(head.as_deref().and_then(depot_in))
     }
 
@@ -2049,12 +2040,7 @@ mod cachehamster {
     // Why: files of other CDNs carry no Steam depot.
     // From: Issue #871 | PR #1991
     fn depot_in(head: &[u8]) -> Option<u32> {
-        let at = head
-            .windows(CACHE_KEY_MARKER.len())
-            .position(|w| w == CACHE_KEY_MARKER)?
-            + CACHE_KEY_MARKER.len();
-        let end = head[at..].iter().position(|b| *b == b'\n')? + at;
-        let key = std::str::from_utf8(&head[at..end]).ok()?;
+        let key = crate::shared::nginx_cache::key(head)?;
         let rest = key.split_once(DEPOT_PATH)?.1;
         let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
         digits.parse().ok()
@@ -16678,6 +16664,116 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             (freed, errs)
         }
     }
+
+    // What: nginx proxy cache files: head, key, expiry.
+    // Why: one owner of the nginx file cache header v5.
+    // From: Issue #1683 | PR #2020
+    pub mod nginx_cache {
+        use std::path::Path;
+
+        // What: text nginx writes before a cache file key.
+        // Why: head is header, "\nKEY: ", key, "\n".
+        // From: Issue #871 | PR #1991
+        const KEY_MARKER: &[u8] = b"\nKEY: ";
+
+        // What: head bytes the readers take.
+        // Why: nginx keeps header and key up front.
+        // From: Issue #871 | PR #1991
+        pub const HEAD_BYTES: usize = 4096;
+
+        // What: ngx_http_file_cache_header_t v5 on LP64.
+        // Why: offsets of src/http/ngx_http_cache.h fields.
+        // From: Issue #1683 | PR #2020
+        const VERSION: u64 = 5;
+        const VALID_AT: usize = 8;
+        const CRC_AT: usize = 48;
+        const HEADER_START_AT: usize = 54;
+        const BODY_START_AT: usize = 56;
+        const HEADER_LEN: usize = 336;
+
+        // What: the key of a cache file head, if any.
+        // Why: Steam evict and the check read one key.
+        // From: Issue #871 | PR #1991
+        pub fn key(head: &[u8]) -> Option<&str> {
+            let at = head
+                .windows(KEY_MARKER.len())
+                .position(|w| w == KEY_MARKER)?
+                + KEY_MARKER.len();
+            let end = head[at..].iter().position(|b| *b == b'\n')? + at;
+            std::str::from_utf8(&head[at..end]).ok()
+        }
+
+        // What: key and fresh-until of a valid head.
+        // Why: version, key crc32, starts as nginx.
+        // From: Issue #1683 | PR #2020
+        fn parse(head: &[u8]) -> Option<(&str, i64)> {
+            let bytes = |at: usize, n: usize| head.get(at..at + n);
+            let version = u64::from_ne_bytes(bytes(0, 8)?.try_into().ok()?);
+            let valid = i64::from_ne_bytes(bytes(VALID_AT, 8)?.try_into().ok()?);
+            let crc = u32::from_ne_bytes(bytes(CRC_AT, 4)?.try_into().ok()?);
+            let start = u16::from_ne_bytes(bytes(HEADER_START_AT, 2)?.try_into().ok()?);
+            let body = u16::from_ne_bytes(bytes(BODY_START_AT, 2)?.try_into().ok()?);
+            let rest = head.get(HEADER_LEN..)?;
+            if version != VERSION || !rest.starts_with(KEY_MARKER) {
+                return None;
+            }
+            let key = key(rest)?;
+            let mut sum = flate2::Crc::new();
+            sum.update(key.as_bytes());
+            let fits = usize::from(start) == HEADER_LEN + KEY_MARKER.len() + key.len() + 1;
+            (sum.sum() == crc && fits && body > start).then_some((key, valid))
+        }
+
+        // What: what cap did with one cache file.
+        // Why: the report counts set and unknown.
+        // From: Issue #1683 | PR #2020
+        #[derive(Debug, PartialEq)]
+        pub enum Capped {
+            Set,
+            Kept,
+            Unknown,
+        }
+
+        // What: late fresh-until set to at; times kept.
+        // Why: nginx asks again; purge reads mtime.
+        // From: Issue #1683 | PR #2020
+        pub fn cap(
+            path: &Path,
+            want: &dyn Fn(&str) -> bool,
+            (limit, at): (i64, i64),
+            apply: bool,
+        ) -> Result<Capped, String> {
+            use std::io::Read as _;
+            use std::os::unix::fs::FileExt as _;
+            let err = |e: std::io::Error| format!("{}: {e}", path.display());
+            let file = std::fs::OpenOptions::new()
+                .read(true)
+                .write(apply)
+                .open(path)
+                .map_err(err)?;
+            let mut head = Vec::with_capacity(HEAD_BYTES);
+            (&file)
+                .take(HEAD_BYTES as u64)
+                .read_to_end(&mut head)
+                .map_err(err)?;
+            let Some((key, valid)) = parse(&head) else {
+                return Ok(Capped::Unknown);
+            };
+            if !want(key) || valid <= limit {
+                return Ok(Capped::Kept);
+            }
+            if apply {
+                let meta = file.metadata().map_err(err)?;
+                let times = std::fs::FileTimes::new()
+                    .set_accessed(meta.accessed().map_err(err)?)
+                    .set_modified(meta.modified().map_err(err)?);
+                file.write_all_at(&at.to_ne_bytes(), VALID_AT as u64)
+                    .map_err(err)?;
+                file.set_times(times).map_err(err)?;
+            }
+            Ok(Capped::Set)
+        }
+    }
 }
 
 // What: change settings and apply them to the stack.
@@ -21846,7 +21942,7 @@ mod watchdog {
     // What: the tidy steps the CLI and REST offer.
     // Why: one list for the command and the route.
     // From: Issue #1683 | PR #2020
-    pub(crate) const TIDY_STEPS: [&str; 4] = [PURGE, PRUNE, PACK, WIPE];
+    pub(crate) const TIDY_STEPS: [&str; 5] = [PURGE, PRUNE, PACK, WIPE, CHECK];
 
     // What: CLI names of the four tidy steps.
     // Why: list, dispatch and answers read these.
@@ -21855,6 +21951,7 @@ mod watchdog {
     const PRUNE: &str = "prune-logs";
     const PACK: &str = "pack-logs";
     const WIPE: &str = "wipe-cache";
+    const CHECK: &str = "check-cache-header";
 
     // What: what one tidy step picked and did.
     // Why: round, CLI and REST read one answer.
@@ -21878,6 +21975,8 @@ mod watchdog {
         freed: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         freed_human: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        unknown: Option<usize>,
     }
 
     // What: the answer for the picked files.
@@ -21952,6 +22051,100 @@ mod watchdog {
         Ok(Some(t))
     }
 
+    // What: no cache file fresh past CACHE_FRESH_HOURS.
+    // Why: old heads say 365 days; nginx then asks again.
+    // From: Issue #1683 | PR #2020
+    fn check_cache_header(
+        s: &Settings,
+        now: u64,
+        when: When,
+        target: Option<&CacheTarget>,
+    ) -> Result<Option<Tidied>, String> {
+        use crate::shared::nginx_cache::{Capped, cap};
+        let stamp = PathBuf::from(s.text("CACHE_CHECK_STAMP")?);
+        if when == When::Due && !retention::is_due(&stamp, now) {
+            return Ok(None);
+        }
+        let now_i = i64::try_from(now).map_err(|e| e.to_string())?;
+        let fresh =
+            i64::try_from(s.uint("CACHE_FRESH_HOURS")? * 3600).map_err(|e| e.to_string())?;
+        // What: a target expires its files now, all others
+        // Why: only past the fresh hours; then nginx asks.
+        // From: Issue #1683 | PR #2020
+        let limit = if target.is_some() {
+            now_i - 1
+        } else {
+            now_i + fresh
+        };
+        let want = |key: &str| target.is_none_or(|t| t.matches(key));
+        let (all, mut errors) = tidy::files(&tidy::cache_root(s)?);
+        let (mut hit, mut unknown) = (Vec::new(), 0);
+        for f in all {
+            match cap(&f.path, &want, (limit, now_i - 1), when != When::Dry) {
+                Ok(Capped::Set) => hit.push(f),
+                Ok(Capped::Unknown) => unknown += 1,
+                Ok(Capped::Kept) => {}
+                Err(e) => errors.push(e),
+            }
+        }
+        let mut t = picked(s, CHECK, when, &hit)?;
+        t.errors = errors;
+        t.unknown = Some(unknown);
+        if when != When::Dry && target.is_none() {
+            retention::save_stamp(&stamp, now)?;
+        }
+        Ok(Some(t))
+    }
+
+    // What: which cache keys a URL or a host names.
+    // Why: one URL means all its slices; a host all files.
+    // From: Issue #1683 | PR #2020
+    struct CacheTarget {
+        prefix: String,
+        whole_host: bool,
+    }
+
+    // What: methods of CacheTarget.
+    // Why: the check asks each key once.
+    // From: Issue #1683 | PR #2020
+    impl CacheTarget {
+        // What: key is the URL or one of its slices.
+        // Why: the nginx key is host, path, slice range.
+        // From: Issue #1683 | PR #2020
+        fn matches(&self, key: &str) -> bool {
+            let Some(rest) = key.strip_prefix(&self.prefix) else {
+                return false;
+            };
+            self.whole_host || rest.is_empty() || rest.starts_with("bytes=")
+        }
+    }
+
+    // What: URL or host as the cache key prefix.
+    // Why: scheme and query are no part of the key.
+    // From: Issue #1683 | PR #2020
+    fn cache_target(raw: &str) -> Result<CacheTarget, String> {
+        let raw = raw.trim();
+        let bare = raw
+            .strip_prefix("http://")
+            .or_else(|| raw.strip_prefix("https://"))
+            .unwrap_or(raw);
+        let bare = bare.split(['?', '#']).next().unwrap_or_default();
+        let (host, path) = match bare.split_once('/') {
+            Some((h, p)) => (h, format!("/{p}")),
+            None => (bare, String::new()),
+        };
+        let host = host.to_ascii_lowercase();
+        if host.is_empty() || !crate::config::safe(crate::config::Syntax::Nginx, &host) {
+            return Err(format!("{raw:?} names no host"));
+        }
+        let whole_host = path.is_empty() || path == "/";
+        let path = if whole_host { "/".to_string() } else { path };
+        Ok(CacheTarget {
+            prefix: format!("{host}{path}"),
+            whole_host,
+        })
+    }
+
     // What: log root, only inside the allowed prefix.
     // Why: cleanup must never delete outside the logs.
     // From: Issue #1683 | PR #1980
@@ -22021,12 +22214,29 @@ mod watchdog {
         Ok(Some(t))
     }
 
+    // What: the URL a step got, read before it runs.
+    // Why: wrong input is the caller's error, not ours.
+    // From: Issue #1683 | PR #2020
+    fn tidy_target(step: &str, raw: Option<&str>) -> Result<Option<CacheTarget>, String> {
+        match raw {
+            Some(_) if step != CHECK => Err(format!("{step}: only {CHECK} takes a URL")),
+            Some(r) => cache_target(r).map(Some),
+            None => Ok(None),
+        }
+    }
+
     // What: one tidy step by its CLI name.
     // Why: CLI and REST run the round's functions.
     // From: Issue #1683 | PR #2020
-    fn tidy_now(s: &Settings, step: &str, dry: bool) -> Result<Tidied, String> {
+    fn tidy_now(
+        s: &Settings,
+        step: &str,
+        dry: bool,
+        target: Option<&CacheTarget>,
+    ) -> Result<Tidied, String> {
         let (now, when) = (clock::unix_secs(), if dry { When::Dry } else { When::Now });
         let done = match step {
+            CHECK => check_cache_header(s, now, when, target)?,
             PURGE => purge_cache(s, now, when)?,
             PRUNE => prune_logs(s, now, when)?,
             PACK => pack_logs(s, now, when)?,
@@ -22391,6 +22601,7 @@ mod watchdog {
         let now = clock::unix_secs();
         let tidy_steps = [
             ("cache purge", purge_cache(s, now, When::Due)),
+            ("cache check", check_cache_header(s, now, When::Due, None)),
             ("log prune", prune_logs(s, now, When::Due)),
             ("log pack", pack_logs(s, now, When::Due)),
         ];
@@ -22794,7 +23005,7 @@ mod watchdog {
         )
     }
 
-    // What: POST UI_ROUTE_WATCHDOG_TIDY, ?dry_run=1.
+    // What: POST UI_ROUTE_WATCHDOG_TIDY, ?dry_run=1&url=.
     // Why: the same tidy functions as the round.
     // From: Issue #1683 | PR #2020
     async fn api_tidy(
@@ -22809,8 +23020,14 @@ mod watchdog {
                     return Err((StatusCode::NOT_FOUND, Fault::from("no such step")));
                 }
                 let dry = query.get("dry_run").map(String::as_str) == Some("1");
+                let raw = query
+                    .get("url")
+                    .map(String::as_str)
+                    .filter(|u| !u.trim().is_empty());
+                let target =
+                    tidy_target(&op, raw).map_err(|e| (StatusCode::BAD_REQUEST, Fault::from(e)))?;
                 let s = settings()?;
-                let step = move || tidy_now(&s, &op, dry);
+                let step = move || tidy_now(&s, &op, dry, target.as_ref());
                 let t = blocking(step, StatusCode::INTERNAL_SERVER_ERROR).await?;
                 Ok(axum::Json(t).into_response())
             }
@@ -23320,16 +23537,23 @@ mod watchdog {
             // Why: the watchdog runs it; rc 1 unless ok.
             // From: Issue #1683 | PR #2020
             (Some(step), None) if TIDY_STEPS.contains(&step) => {
-                let dry = match args.get(1).map(String::as_str) {
-                    None => false,
-                    Some("--dry-run") => true,
-                    Some(x) => return Err(format!("{x}: only --dry-run")),
-                };
+                // What: --dry-run and a URL or host.
+                // Why: one URL or host alone.
+                // From: Issue #1683 | PR #2020
+                let mut query = reqwest::Url::parse("http://query/").map_err(|e| e.to_string())?;
+                for a in &args[1..] {
+                    match a.as_str() {
+                        "--dry-run" => query.query_pairs_mut().append_pair("dry_run", "1"),
+                        x if x.starts_with('-') => return Err(format!("{x}: only --dry-run")),
+                        url => query.query_pairs_mut().append_pair("url", url),
+                    };
+                }
                 let s = Settings::from_process()?;
                 let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
                 let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
-                if dry {
-                    route.push_str("?dry_run=1");
+                if let Some(q) = query.query() {
+                    route.push('?');
+                    route.push_str(q);
                 }
                 let body = http::Body::Form(vec![]);
                 let v = http::call(&s, http::Peer::Watchdog, &route, body).await?;
@@ -23345,7 +23569,7 @@ mod watchdog {
             (None, _) | (Some(_), None) => {
                 let steps = TIDY_STEPS.join(" | ");
                 let own = cli::help(&COMMANDS);
-                return Err(format!("{own} | {steps} [--dry-run]"));
+                return Err(format!("{own} | {steps} [--dry-run] | {CHECK} [URL|HOST]"));
             }
         }
         use tokio::signal::unix::{SignalKind, signal};

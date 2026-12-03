@@ -1032,11 +1032,12 @@ runtime:
     # Why: setup.sh and the setup page read it.
     # From: Issue #1683 | PR #2020
     - AUTO_UPDATE_ENABLED=0
-    # What: stamps of the last cache purge and log prune.
+    # What: stamps of cache purge, cache check, log prune.
     # Why: the watchdog runs each once a day, restarts too.
     # From: Issue #1683 | PR #2020
     - RETENTION_STATE_DIR=/var/lib/lancache-retention-state
     - PURGE_STAMP=@RETENTION_STATE_DIR@/purge.stamp
+    - CACHE_CHECK_STAMP=@RETENTION_STATE_DIR@/cache-check.stamp
     - SYSLOG_PRUNE_STAMP=@RETENTION_STATE_DIR@/syslog-prune.stamp
     # What: watchdog state dir; it holds alarms.json.
     # Why: a named volume keeps alarms over restarts.
@@ -2161,6 +2162,7 @@ runtime:
     - CACHE_VALID_DAYS=uint;0;36500;live;services
     - CACHE_DIR_ALLOWED_PREFIX=path;;;fixed;services
     - PURGE_STAMP=path;;;fixed;services
+    - CACHE_CHECK_STAMP=path;;;fixed;services
     - SYSLOG_RETENTION_DAYS=uint;0;36500;live;services
     - SYSLOG_MAX_GB=uint;1;100000;live;services
     - SYSLOG_PRUNE_RETRY_COOLDOWN=uint;0;86400;live;services

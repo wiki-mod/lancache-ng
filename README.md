@@ -222,6 +222,14 @@ mutable files such as package lists, release files and certificate lists current
 file may stay on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days). Both are
 set on the Dashboard of the Admin UI.
 
+nginx writes the freshness time into the header of each cache file. Files cached earlier, or
+under a longer setting, keep their old time. Once a day the watchdog reads these headers the way
+nginx does and moves any freshness time later than `CACHE_FRESH_HOURS` from now back to now, so
+nginx asks the origin on the next request. Nothing is deleted, and a file is only downloaded
+again when it changed. `lancache-ng watchdog check-cache-header` runs this check at once; given a
+URL or a host, it marks only those files to be checked on their next request, and `--dry-run`
+only lists them.
+
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use
 LanCache NG as a general-purpose proxy, and only add CDN domains that you understand and want

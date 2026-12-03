@@ -245,8 +245,9 @@ Provided by `mod ui` in `services/lancache-ng/src/lancache-ng.rs` and `services/
 alarm file the Admin UI reads (`publish`, `WATCHDOG_ALARM_FILE`); each own
 alarm carries a language key, so the dashboard shows it in the page language.
 `lancache-ng watchdog check` runs the checks once, `alarms` prints the last
-file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
-(REST `/api/watchdog/check`, `/api/watchdog/{step}`):
+file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
+`check-cache-header [URL|HOST] [--dry-run]` run one step (REST
+`/api/watchdog/check`, `/api/watchdog/{step}`, `?dry_run=1&url=`):
 
 - `containers`: reads the health of every container and restarts sick ones
   within a restart limit; containers the user stopped (`SERVICES_STOPPED`) are
@@ -256,6 +257,13 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` run one step
 - `certs`: certificate expiry.
 - `purge_cache`, `prune_logs`, `pack_logs`: daily removal of old cache files,
   log pruning and log packing.
+- `check_cache_header`: daily (`CACHE_CHECK_STAMP`) reads the nginx header of
+  each cache file (`shared::nginx_cache`: version, key CRC32, header and body
+  start, as nginx checks them) and moves a stored freshness time later than
+  now + `CACHE_FRESH_HOURS` back to now, so nginx revalidates the file on the
+  next request; file times stay, nothing is deleted, unknown heads are only
+  counted. With a URL (all its slices) or a host it marks just those files
+  stale at once.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`

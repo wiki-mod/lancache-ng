@@ -321,7 +321,7 @@ status of a wrong record type on the query route (5e047719).
 | UI-VIEW | `ui::table`, `ui::compile`, `ui::template_report` | `GET /`: 200, answers<br>`GET /api/ui/routes`: 200, answers<br>`GET /api/ui/templates`: 200, answers<br>`GET /cachehamster`: 200, answers<br>`GET /dhcp`: 200, answers<br>`GET /domains`: 200, answers<br>`GET /logs`: 200, answers<br>`GET /setup`: 200, answers<br>`GET /stats`: 200, answers | `ui routes`: 0, answers<br>`ui templates`: 0, answers |
 | WD-CHECKS | `watchdog::checks`, `watchdog::api_check` | `GET /api/alarms`: 200, answers<br>`GET /api/watchdog/check`: 200, answers<br>`GET /api/watchdog/processed`: 502, needs syslog-ng | `watchdog alarms`: 0, answers<br>`watchdog check`: 1, needs syslog-ng |
 | WD-HEAL | `watchdog::containers`, `Memory::restart_allowed`, `watchdog::converge` | `GET /api/alarms`: 200, answers | `watchdog alarms`: 0, answers |
-| WD-TIDY | `watchdog::retention::older`, `watchdog::purge_cache` | `POST /api/watchdog/{op}`: 200, answers | `watchdog purge-cache\|prune-logs\|pack-logs\|wipe-cache [--dry-run]`: in help, changes state, not called |
+| WD-TIDY | `watchdog::retention::older`, `watchdog::purge_cache`, `watchdog::check_cache_header` | `POST /api/watchdog/{op}`: 200, answers | `watchdog purge-cache\|prune-logs\|pack-logs\|wipe-cache\|check-cache-header [--dry-run]`: in help, changes state, not called |
 
 ## Howto audit this file
 
