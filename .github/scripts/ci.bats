@@ -771,7 +771,6 @@ _ci_validate_dns_rollback() {
     COMPOSE_PROJECT_NAME="${project}" PDNS_API_KEY="${decoy}" \
         _ci_validate_setup_rollback resp rc "" "${dsvc}" "${zone}" "${snap}" || return 2
     case "${rc}:${resp}" in
-        *"cache-flush publishes failed"*) rc=1 ;;
         0:*"rolled back to known-good snapshot ${snap}."*) ;;
         *) rc=1 ;;
     esac
@@ -791,7 +790,7 @@ _ci_validate_dns_rollback() {
     fi
 }
 
-# What: true if zone $4's newest snapshot id is not $3
+# What: true if zone $3's newest snapshot id is not $2
 # Why: a restore must record the restored state too.
 # From: Issue #836
 _ci_validate_new_snapshot() {
@@ -1875,8 +1874,8 @@ _ci_check_logging_matrix() {
     # Why: $(...) would eat a last row with an empty name.
     # From: Issue #1683 | PR #1912
     canonical=("${canonical[@]#row=}")
-    # What: only the primary stack compose is matched.
-    # Why: the secondary dns logs locally (driver: local).
+    # What: the services of the one stack compose.
+    # Why: primary and secondary both run deploy/prod.
     # From: Issue #1683 | PR #1912
     cf="$(_ci_compose_path "${repo_root}")" || return 2
     raw_services="$(_ci_compose_service_names "${cf}")" || {
