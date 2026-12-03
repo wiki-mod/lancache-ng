@@ -753,7 +753,12 @@
             text.textContent = msg + ' ' + Math.round((Date.now() - t0) / 1000) + ' s';
           }, 1000);
         } else {
-          hide = setTimeout(function () { bar.hidden = true; }, state === 'done' ? 3000 : 10000);
+          // What: done and failed stay as the SOT says.
+          // Why: no display time by hand in the page.
+          // From: Issue #1683 | PR #2020
+          const secs = state === 'done'
+            ? {{ v.UI_NOTICE_DONE_SECONDS }} : {{ v.UI_NOTICE_FAILED_SECONDS }};
+          hide = setTimeout(function () { bar.hidden = true; }, window.LancacheUi.ms(secs));
         }
       };
       const end = function (ok) {
@@ -1049,6 +1054,27 @@
       button.disabled = false;
     }
 
+    // What: reload once the restarted ui is healthy.
+    // Why: a fixed wait showed an error on a slow start.
+    // From: Issue #1683 | PR #2020
+    function reloadWhenUp(button) {
+      const step = window.LancacheUi.ms({{ v.APPLY_HEALTH_POLL_SECONDS }});
+      const until = Date.now() + window.LancacheUi.ms({{ v.APPLY_HEALTH_WAIT_SECONDS }});
+      const probe = function () {
+        fetch('{{ routes.health | safe }}', { cache: 'no-store' })
+          .then(function (r) {
+            if (r.ok) { location.reload(); return; }
+            throw new Error('ui health: HTTP ' + r.status);
+          })
+          .catch(function (err) {
+            if (Date.now() < until) { setTimeout(probe, step); return; }
+            button.disabled = false;
+            window.LancacheUi.fail(err);
+          });
+      };
+      setTimeout(probe, step);
+    }
+
     // What: copies an element's text to the clipboard
     // Why: no clipboard API on HTTP; use execCommand
     // From: Issue #1068 | PR #1912
@@ -1063,7 +1089,7 @@
         setTimeout(function () {
           button.textContent = LC_T.copy;
           button.classList.remove('text-green-400');
-        }, 1500);
+        }, window.LancacheUi.ms({{ v.UI_NOTICE_DONE_SECONDS }}));
       }
       // What: selects element text, copies by execCommand
       // Why: fallback when the Clipboard API is missing
@@ -1215,8 +1241,20 @@
           button.addEventListener('click', function () {
             if (!confirm(LC_T.restart_ui_ask)) { return; }
             button.disabled = true;
+            // What: a cut answer means the ui went down.
+            // Why: an HTTP error stays on screen.
+            // From: Issue #1683 | PR #2020
             csrfPost('{{ routes.restart_ui | safe }}')
-              .finally(function () { setTimeout(function () { location.reload(); }, 5000); });
+              .then(function (r) {
+                if (r.ok) { reloadWhenUp(button); return; }
+                return r.text().then(function (t) {
+                  throw new Error((t || r.statusText).slice(0, 300));
+                });
+              }, function () { reloadWhenUp(button); })
+              .catch(function (err) {
+                button.disabled = false;
+                window.LancacheUi.fail(err);
+              });
           });
         }
         // What: programs sit in a fold-out menu.

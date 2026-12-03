@@ -1796,6 +1796,11 @@ runtime:
     # Why: the dots and the dashboard refresh by it.
     # From: Issue #1683 | PR #2020
     - UI_STATUS_REFRESH=10
+    # What: how long the pages show done and failed.
+    # Why: one display time for every confirmation.
+    # From: Issue #1683 | PR #2020
+    - UI_NOTICE_DONE_SECONDS=3
+    - UI_NOTICE_FAILED_SECONDS=10
     # What: login user name of the ui.
     # Why: basic auth compares the user with it.
     # From: Issue #1683 | PR #2020
@@ -2167,6 +2172,8 @@ runtime:
     - UI_RECENT_REQUESTS=uint;1;1000;live;ui
     - UI_REQUEST_BODY_MAX_BYTES=uint;1024;104857600;restart;ui
     - UI_STATUS_REFRESH=uint;1;3600;live;ui
+    - UI_NOTICE_DONE_SECONDS=uint;1;3600;live;ui
+    - UI_NOTICE_FAILED_SECONDS=uint;1;3600;live;ui
     - UI_AUTH_USER=text;;;live;ui
     - UPSTREAM_DHCP_IP=ip?;;;reload;dhcp
     - WATCHDOG_ALARM_FILE=path;;;fixed;services

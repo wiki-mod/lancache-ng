@@ -207,7 +207,12 @@
       const words = { waiting: LC_T.waiting_for_the_scan, scanned: LC_T.scanned_please_confirm_in_the_steam, done: LC_T.logged_in };
       state.textContent = words[v.state] || v.state;
       if (v.state === 'done') { location.reload(); return; }
-      if (v.state !== 'idle') { setTimeout(function () { api('login-poll').then(show).catch(fail); }, (v.interval || 5) * 1000); }
+      if (v.state === 'idle') { return; }
+      // What: Steam names the poll gap; none is an error.
+      // Why: no second gap invented by the page.
+      // From: Issue #1683 | PR #2020
+      if (!(v.interval > 0)) { fail(new Error('Steam sent no poll interval')); return; }
+      setTimeout(function () { api('login-poll').then(show).catch(fail); }, window.LancacheUi.ms(v.interval));
     };
     const fail = function (e) { login.disabled = false; state.textContent = LC_T.login_failed; window.LancacheUi.fail(e); };
     login.addEventListener('click', function () {
@@ -228,7 +233,7 @@
       const jobs = document.querySelector('[data-ch-panel="jobs"]');
       const shown = jobs && jobs.classList.contains('active');
       if (shown && !typing && !document.querySelector('details[open]')) { location.reload(); }
-    }, 5000);
+    }, window.LancacheUi.ms({{ v.CACHEHAMSTER_POLL_INTERVAL }}));
   }
   const lib = document.getElementById('hamster-library');
   if (lib) {
