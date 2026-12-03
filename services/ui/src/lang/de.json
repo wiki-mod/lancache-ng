@@ -504,5 +504,9 @@
   "alarm_cert_expires": "läuft in {days} Tagen ab ({until})",
   "alarm_secondary_down": "Secondary nicht erreichbar: {error}",
   "alarm_zone_state": "Zone {zone} {state}: Primary {primary}, Secondary {secondary}",
-  "alarm_extra_zone": "zusätzliche Zone {zone}, die der Primary nicht führt"
+  "alarm_extra_zone": "zusätzliche Zone {zone}, die der Primary nicht führt",
+  "cache_fresh_hours": "Frisch für (Stunden)",
+  "cache_keep_days": "Aufbewahren für (Tage)",
+  "cache_fresh_hint": "So viele Stunden liefert LanCache-NG eine gespeicherte Datei ohne Nachfrage aus. Danach fragt es beim Ursprung nach, ob sich die Datei geändert hat: Eine unveränderte Datei kostet nur eine kurze Antwort, eine geänderte wird neu geladen. Auf der Platte bleiben Dateien für die Aufbewahrungstage.",
+  "save_cache_times": "Cache-Zeiten speichern"
 }

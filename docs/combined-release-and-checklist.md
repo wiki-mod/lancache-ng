@@ -688,6 +688,7 @@ Hurdles:
 | --- | --- | --- |
 | An HTTP-only origin works (nginx fetches with the client's scheme) | a file from a host without port 443, requested twice through port 80: both `200`, the second a HIT, bytes identical | any `502`, or `proxy_pass` fixed to `https://`; negative probe: set the scheme back to `https://` on a scratch stack and confirm the step fails |
 | An origin error is never cached | after a request that fails at the origin, the next request for the same URL reaches the origin again | a HIT on a `5xx` (only `404` may be held, see `proxy_cache_valid`) |
+| A changed origin file is fetched again | with `CACHE_FRESH_HOURS=1` on a scratch stack, a file requested again after more than one hour is `REVALIDATED` (`304` at the origin) when unchanged and `EXPIRED` with the new bytes when changed; a Steam chunk from another edge is `REVALIDATED`, not downloaded again | a `HIT` with the old bytes after the fresh hours, or a full download of an unchanged file that has an `ETag` |
 | The upstream resolver answers | after a download run the proxy log has no resolver failure; the default list is IPv4 only (`NGINX_UPSTREAM_RESOLVER`, `ipv6=off`) | a resolver address the host cannot reach turns every uncached lookup into a timeout |
 | The Admin UI shows the cache size | after the cached download the Dashboard cache storage is greater than 0 GB | `0.0 GB` with a non-empty cache |
 

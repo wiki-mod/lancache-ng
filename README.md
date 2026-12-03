@@ -214,6 +214,14 @@ query string. Many CDN download URLs include per-request signatures or expiry to
 query string. Including those values in the cache key would make each signed URL look like a
 different object and would greatly reduce cache hits. On a cache miss (or once the cached entry has expired), the full request URI including the query string is forwarded to the upstream CDN for validation. Cache hits within the configured validity window are served directly from the local cache without contacting upstream.
 
+A cached file counts as fresh for `CACHE_FRESH_HOURS` (default 24 hours). After that, the next
+request makes nginx ask the origin whether the file changed, using the stored `ETag` (or the
+stored `Last-Modified` date when the origin sent no `ETag`). An unchanged file costs a short
+`304` answer and is served from the cache; a changed file is downloaded again. This keeps
+mutable files such as package lists, release files and certificate lists current. How long a
+file may stay on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days). Both are
+set on the Dashboard of the Admin UI.
+
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use
 LanCache NG as a general-purpose proxy, and only add CDN domains that you understand and want

@@ -99,6 +99,25 @@
           <button type="submit" class="btn" style="margin-top:23px;">{{ t.resize_cache }}</button>
         </div>
       </form>
+      <!-- What: fresh hours and keep days of cached files
+           Why: after the fresh hours nginx asks the origin
+           From: Issue #1683 | PR #2020 -->
+      <form method="post" action="{{ routes.setup_save | safe }}" style="margin-top:14px;">
+        <input type="hidden" name="back" value="/">
+        {{ <csrf_field/> }}
+        <div class="field-row">
+          <div class="field">
+            <label for="cache_fresh">{{ t.cache_fresh_hours }}</label>
+            <input type="number" id="cache_fresh" name="CACHE_FRESH_HOURS" min="1" max="8760" step="1" value="{{ v.CACHE_FRESH_HOURS }}">
+          </div>
+          <div class="field">
+            <label for="cache_keep">{{ t.cache_keep_days }}</label>
+            <input type="number" id="cache_keep" name="CACHE_VALID_DAYS" min="0" max="36500" step="1" value="{{ v.CACHE_VALID_DAYS }}">
+          </div>
+          <button type="submit" class="btn" style="margin-top:23px;">{{ t.save_cache_times }}</button>
+        </div>
+        <p class="field-hint">{{ t.cache_fresh_hint }}</p>
+      </form>
     </div>
   </div>
 

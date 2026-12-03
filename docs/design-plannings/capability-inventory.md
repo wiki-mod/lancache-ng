@@ -43,7 +43,10 @@ Provided by `services/ui/nginx/*` templates and the generator `nginx_conf` in
   requests through `proxy-params.conf`: cache `lancache`, key
   `$host$uri$slice_range`, slice size `CACHE_SLICE_SIZE`, `proxy_cache_lock on`,
   hit and other validity from `CACHE_VALID_HIT` and `CACHE_VALID_ANY`, stale
-  answers on error, timeout and HTTP 500, 502, 503 and 504.
+  answers on error, timeout and HTTP 500, 502, 503 and 504. `CACHE_VALID_HIT`
+  is `CACHE_FRESH_HOURS` (Dashboard, default 24); after it nginx revalidates
+  with the stored `ETag`, or with `Last-Modified` only when no `ETag` is
+  stored (`proxy_cache_revalidate on`, map `$lancache_revalidate_since`).
 - **Upstream.** `proxy_pass $scheme://$host$request_uri` takes the destination
   from the client request; HTTPS origins use `proxy_ssl_verify on` with the
   system CA bundle; names resolve through `NGINX_UPSTREAM_RESOLVER`.

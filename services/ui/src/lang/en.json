@@ -504,5 +504,9 @@
   "alarm_cert_expires": "expires in {days} days ({until})",
   "alarm_secondary_down": "secondary unreachable: {error}",
   "alarm_zone_state": "zone {zone} {state}: primary {primary} secondary {secondary}",
-  "alarm_extra_zone": "extra zone {zone} not on the primary"
+  "alarm_extra_zone": "extra zone {zone} not on the primary",
+  "cache_fresh_hours": "Fresh for (hours)",
+  "cache_keep_days": "Keep for (days)",
+  "cache_fresh_hint": "A cached file is served without asking for this many hours. After that LanCache-NG asks the origin whether the file changed: an unchanged file costs a short answer, a changed one is downloaded again. Files stay on disk for the keep days.",
+  "save_cache_times": "Save cache times"
 }
