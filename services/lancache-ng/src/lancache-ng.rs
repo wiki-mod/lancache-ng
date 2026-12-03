@@ -18441,7 +18441,7 @@ mod ui {
         headers: HeaderMap,
     ) -> Page {
         csrf.check_header(&headers)?;
-        let lines = apply_now(&app).await.map_err(bad_request)?;
+        let lines = apply_now(&app).await?;
         Ok(axum::Json(json!({"report": say_all(&lines)})).into_response())
     }
 
@@ -18935,10 +18935,10 @@ mod ui {
                 if list[at].1 != a.address {
                     delete_peer_records(&s, &name, &list[at].1)
                         .await
-                        .map_err(bad_request)?;
+                        .map_err(|e| Fail(StatusCode::BAD_GATEWAY, e))?;
                 }
                 list[at].1 = a.address;
-                save_secondaries(&app, &list).await.map_err(bad_request)?;
+                save_secondaries(&app, &list).await?;
                 Ok(StatusCode::NO_CONTENT.into_response())
             }
             SecondaryOp::Health => {
@@ -19896,7 +19896,7 @@ mod ui {
     ) -> Page {
         csrf.check_header(&headers)?;
         let s = app.settings();
-        let dropped = render::delete_expiring(&s).map_err(bad_request)?;
+        let dropped = render::delete_expiring(&s)?;
         let report = say_all(&issue_and_reload(&s).await?);
         let v = json!({"renewed": dropped, "report": report, "certs": render::cert_list(&s)?});
         Ok(axum::Json(v).into_response())
@@ -19917,7 +19917,7 @@ mod ui {
             other => return Err(bad_request(format!("down={other}: 1 or 0"))),
         };
         let s = app.settings();
-        let changed = crate::shared::nginx_conf::set_origin_down(&s, down).map_err(bad_request)?;
+        let changed = crate::shared::nginx_conf::set_origin_down(&s, down)?;
         let report = if changed {
             say_all(&crate::stack::rerender(&app).await?)
         } else {
