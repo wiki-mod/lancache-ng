@@ -6717,7 +6717,8 @@ mod dns {
                 [n, ty] | [n, ty, _] => {
                     let target = args.get(3).map_or("http", String::as_str);
                     let s = Settings::from_process()?;
-                    println!("{}", query(&s, n, ty, target).await?);
+                    let v = query(&s, n, ty, target).await;
+                    println!("{}", v.map_err(|e| e.to_string())?);
                     Ok(())
                 }
                 _ => Err(cli::usage(&COMMANDS, |o| *o == Op::Query)),
@@ -8208,7 +8209,10 @@ mod dns {
         let target =
             crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
         let name = s.text("SETUP_DNS_PROBE_NAME")?;
-        query(s, &name, "A", &target).await.map(drop)
+        query(s, &name, "A", &target)
+            .await
+            .map(drop)
+            .map_err(|e| e.to_string())
     }
 
     // What: one DNS question to a stack server.
@@ -8219,13 +8223,17 @@ mod dns {
         name: &str,
         rtype: &str,
         target: &str,
-    ) -> Result<Value, String> {
-        let qtype = crate::dns::wire::qtype(rtype)?;
-        let (addr, rd, wait) = target_addr(s, target).map_err(|e| e.to_string())?;
+    ) -> Result<Value, Fault> {
+        // What: a wrong record type is wrong input.
+        // Why: 500 would blame the server for the caller.
+        // From: Issue #1683 | PR #2020
+        let qtype = crate::dns::wire::qtype(rtype).map_err(Fault::input)?;
+        let (addr, rd, wait) = target_addr(s, target)?;
         let (n, ty) = (name.to_string(), qtype);
         let r = tokio::task::spawn_blocking(move || crate::dns::wire::ask(addr, &n, ty, rd, wait))
             .await
-            .map_err(|e| e.to_string())??;
+            .map_err(|e| e.to_string())?
+            .map_err(Fault::peer)?;
         Ok(json!({"server": addr.to_string(), "name": name, "type": rtype, "rd": rd, "reply": r}))
     }
 
@@ -13420,7 +13428,8 @@ mod shared {
                 // Why: a read; secrets show as <secret>.
                 // From: Issue #1683 | PR #2020
                 (Some(Op::Render), rest) if rest.len() <= 1 => {
-                    let v = crate::stack::render_preview(&s, rest.first().copied()).await?;
+                    let v = crate::stack::render_preview(&s, rest.first().copied()).await;
+                    let v = v.map_err(|e| e.to_string())?;
                     println!("{v}");
                     return match v["errors"].as_array().map(Vec::len) {
                         Some(0) => Ok(()),
@@ -16129,7 +16138,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             s: &crate::config::Settings,
             only: Option<&str>,
             n: Option<usize>,
-        ) -> Result<serde_json::Value, String> {
+        ) -> Result<serde_json::Value, crate::shared::Fault> {
             let root = std::path::PathBuf::from(s.text("SYSLOG_LOG_ROOT")?);
             let max = n.unwrap_or(s.num::<usize>("UI_LOG_LINES")?);
             let chunk = s.uint("UI_LOG_TAIL_CHUNK")?;
@@ -16147,7 +16156,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             }
             let read: Vec<String> = match only {
                 Some(p) if names.iter().any(|x| x == p) => vec![p.to_string()],
-                Some(p) => return Err(format!("{p}: no such log program")),
+                Some(p) => {
+                    let no = format!("{p}: no such log program");
+                    return Err(crate::shared::Fault::input(no));
+                }
                 None => names.clone(),
             };
             let switches: Vec<serde_json::Value> = programs
@@ -16194,7 +16206,8 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                 [p, n] => (Some(p.as_str()), lines_of(n)?),
                 _ => return Err(usage),
             };
-            println!("{}", program_logs(&s, program, n)?);
+            let v = program_logs(&s, program, n).map_err(|e| e.to_string())?;
+            println!("{v}");
             Ok(())
         }
 
@@ -17447,7 +17460,7 @@ mod stack {
     // What: rendered bodies of an owner or one path.
     // Why: shows a config before it is written.
     // From: Issue #1683 | PR #2020
-    pub(crate) async fn render_preview(s: &Settings, pick: Option<&str>) -> Result<Value, String> {
+    pub(crate) async fn render_preview(s: &Settings, pick: Option<&str>) -> Result<Value, Fault> {
         let files = match render_now(s).await? {
             Ok(done) => done.files,
             Err(errors) => return Ok(json!({"errors": errors})),
@@ -17469,7 +17482,9 @@ mod stack {
             list.push(json!({"path": path, "owner": f.owner, "state": state, "body": body}));
         }
         match pick {
-            Some(p) if list.is_empty() => Err(format!("{p}: no rendered owner or file")),
+            Some(p) if list.is_empty() => {
+                Err(Fault::input(format!("{p}: no rendered owner or file")))
+            }
             _ => Ok(json!({"files": list, "errors": []})),
         }
     }
@@ -18415,12 +18430,6 @@ mod ui {
             }
         };
         let (s, name, rtype) = (app.settings(), field(&q, "name"), field(&q, "type"));
-        // What: a wrong record type is wrong input.
-        // Why: 500 would blame the server for the caller.
-        // From: Issue #1683 | PR #2020
-        if let Err(e) = crate::dns::wire::qtype(&rtype) {
-            return (StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response();
-        }
         json_reply(
             crate::dns::query(&s, &name, &rtype, &server)
                 .await
@@ -18646,7 +18655,7 @@ mod ui {
         let c = s.clone();
         let v = tokio::task::spawn_blocking(move || access::program_logs(&c, None, None))
             .await
-            .map_err(|e| e.to_string())??;
+            .map_err(|e| Fault::from(e.to_string()))??;
         let mut ctx = Context::new();
         ctx.insert("syslog_logs", &v["lines"]);
         ctx.insert("syslog_hosts", &v["hosts"]);
@@ -18669,14 +18678,12 @@ mod ui {
         // From: Issue #1683 | PR #2020
         let n = match access::lines_of(&field(&q, "n")) {
             Ok(n) => n,
-            Err(e) => {
-                return (StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response();
-            }
+            Err(e) => return json_reply(Err(Fault::input(e)), ""),
         };
         let r =
             tokio::task::spawn_blocking(move || access::program_logs(&s, program.as_deref(), n))
                 .await
-                .map_err(|e| e.to_string())
+                .map_err(|e| Fault::from(e.to_string()))
                 .and_then(|r| r);
         json_reply(r.map(Some), "")
     }
@@ -20159,7 +20166,11 @@ mod ui {
     // Why: REST diagnosis on the reader of page and CLI.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn dhcp_state(State(app): Shared) -> Response {
-        json_reply(kea_state(&app.settings()).await, crate::dhcp::NOT_KEA)
+        // What: a Kea failure is a far-end failure.
+        // Why: 502 names Kea, not this server.
+        // From: Issue #1683 | PR #2020
+        let r = kea_state(&app.settings()).await.map_err(Fault::peer);
+        json_reply(r, crate::dhcp::NOT_KEA)
     }
 
     // What: zone snapshots as JSON, as setup.sh reads them.
@@ -20205,16 +20216,23 @@ mod ui {
     // Why: REST diagnosis on the reader of page and CLI.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn proxy_status_api(State(app): Shared) -> Response {
+        // What: stub_status failing is a far-end failure.
+        // Why: 502 names nginx, not this server.
+        // From: Issue #1683 | PR #2020
         let r = crate::shared::nginx_conf::live(&app.settings()).await;
-        json_reply(r.map(Some), "")
+        json_reply(r.map(Some).map_err(Fault::peer), "")
     }
 
     // What: Kea counters as JSON.
     // Why: REST diagnosis on the reader of graphs and CLI.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn dhcp_stats_api(State(app): Shared) -> Response {
+        // What: a Kea failure is a far-end failure.
+        // Why: 502 names Kea, not this server.
+        // From: Issue #1683 | PR #2020
         let r = crate::dhcp::kea_stats(&app.settings()).await;
-        json_reply(r.map(|o| o.map(|m| json!(m))), crate::dhcp::NOT_KEA)
+        let r = r.map(|o| o.map(|m| json!(m))).map_err(Fault::peer);
+        json_reply(r, crate::dhcp::NOT_KEA)
     }
 
     // What: Kea config snapshots as JSON.
@@ -20228,13 +20246,13 @@ mod ui {
     // Why: REST diagnosis on the reader of pages and CLI.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn settings_api(State(app): Shared) -> Response {
-        json_reply(Ok(Some(app.settings().view_json())), "")
+        json_reply(Ok::<_, Fault>(Some(app.settings().view_json())), "")
     }
 
-    // What: 200 value, 503 not available, 500 error.
+    // What: 200 value, 503 not available, error by cause.
     // Why: every REST reader answers the same way.
     // From: Issue #1683 | PR #2020
-    fn json_reply(r: Result<Option<Value>, String>, none: &str) -> Response {
+    fn json_reply(r: Result<Option<Value>, impl Into<Fault>>, none: &str) -> Response {
         match r {
             Ok(Some(v)) => axum::Json(v).into_response(),
             Ok(None) => (
@@ -20242,11 +20260,10 @@ mod ui {
                 axum::Json(json!({"error": none})),
             )
                 .into_response(),
-            Err(e) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                axum::Json(json!({"error": e})),
-            )
-                .into_response(),
+            Err(e) => {
+                let Fail(code, text) = Fail::from(e.into());
+                (code, axum::Json(json!({"error": text}))).into_response()
+            }
         }
     }
 
