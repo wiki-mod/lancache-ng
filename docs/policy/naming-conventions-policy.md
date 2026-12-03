@@ -21,9 +21,8 @@ A name is read in more than one place. Two examples:
   in `x-logging` of `deploy/prod/docker-compose.yml`; the suffix names a
   secondary), so it is the syslog-ng
   program name and the log store directory (`LanCache-NG-proxy/`, see the
-  logging matrix in `docs/architecture-ng.md`). The per-service logging
-  switches (`LOGGING_PROXY_ENABLED` and so on) are kept in the SOT only as
-  defaults of an older layout; no code reads them.
+  logging matrix in `docs/architecture-ng.md`). The `/logs` page switches
+  logging per program name (`SYSLOG_MUTED`).
 - The watchdog keys `status.json` by the Compose service label of each
   container (`com.docker.compose.service`), and the Admin UI dashboard shows
   those keys.

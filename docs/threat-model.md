@@ -28,7 +28,7 @@ identifiers G1 to G3 are stable references used by code comments.
 | ID | Topic | State in the code | Threat |
 |---|---|---|---|
 | G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
-| G2 | Kea Control Agent | `kea_conf::ctrl_agent` writes a basic `authentication` block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. `KEA_CTRL_ALLOW_FROM` and `KEA_CTRL_CHAIN` exist only in the SOT; no code applies a firewall fence. | T12 |
+| G2 | Kea Control Agent | `kea_conf::ctrl_agent` writes a basic `authentication` block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. No code applies a firewall fence. | T12 |
 | G3 | nginx upstream resolver | `AG-OP-002` governs the nginx upstream resolver. `render::nginx_files` and the UI save path check every `NGINX_UPSTREAM_RESOLVER` entry with `recursor_conf::upstream_entry` (numeric address only; loopback, unspecified and this host's own addresses are refused as "would loop"). | T1 |
 
 ---
@@ -546,9 +546,8 @@ networking publishes that API on every host interface unless something fences it
   (`kea::Api`) sends them with `basic_auth` (G2). `KEA_CTRL_TOKEN` is a
   generated shared secret (`managed_secrets` in the SOT).
 - **Reachability:** the Control Agent is bound to `KEA_CTRL_ADDRESS`, whose SOT
-  default is `0.0.0.0`, on the host network. **No firewall fence exists:**
-  `KEA_CTRL_ALLOW_FROM` and `KEA_CTRL_CHAIN` appear only in the SOT, and no code
-  in `services/` or `setup.sh` calls `iptables`. The port is open to the LAN and
+  default is `0.0.0.0`, on the host network. **No firewall fence exists:** no
+  code in `services/` or `setup.sh` calls `iptables`. The port is open to the LAN and
   protected only by the basic-auth login.
 - `kea_conf::ddns` signs the Kea→PowerDNS dynamic updates with TSIG
   (`DDNS_TSIG_KEY`, algorithm `DDNS_TSIG_ALGORITHM`); the key is a shared secret

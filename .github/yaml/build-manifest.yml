@@ -511,10 +511,6 @@ runtime:
     # Why: other SOT values name them as @PRIVATE_NETS@.
     # From: Issue #1683 | PR #2020
     - PRIVATE_NETS=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8
-    # What: older allow list of the DNS API.
-    # Why: no release reads it; PDNS_API_ALLOW_FROM rules.
-    # From: Issue #1683 | PR #2020
-    - DNS_API_ALLOW_FROM=@PRIVATE_NETS@
     # What: clients the recursors answer.
     # Why: the dns render writes the allow list.
     # From: Issue #1683 | PR #2020
@@ -561,18 +557,6 @@ runtime:
     - RESTART_AFTER=3
     - DISK_WARN_PCT=85
     - DISK_ALARM_PCT=95
-    # What: timings of the old supervisor and Docker calls.
-    # Why: unread in every release; DOCKER_TIMEOUT is used.
-    # From: Issue #1683 | PR #2020
-    - DOCKER_API_TIMEOUT=5
-    - DOCKER_RESTART_TIMEOUT=30
-    - DOCKER_RESTART_GRACE=2
-    - SUPERVISE_TICK=2
-    - RETRY_BACKOFF_START=1
-    - RETRY_BACKOFF_MAX=30
-    - SUPERVISE_BACKOFF_RESET=60
-    - SUPERVISE_STOP_GRACE=8
-    - SUPERVISE_STATUS_MAX_AGE=30
     # What: ui wait for the one-shot DHCP probe, seconds.
     # Why: covers DHCP_PROBE_WINDOW_MS plus the lease wait.
     # From: Issue #1683 | PR #1985
@@ -602,10 +586,6 @@ runtime:
     - HTTP_RESPONSE_MAX_BYTES=268435456
     - HTTP_POOL_IDLE_TIMEOUT=90
     - HTTP_TCP_KEEPALIVE=60
-    # What: timeout of an older health probe.
-    # Why: unread in every release.
-    # From: Issue #1683 | PR #2020
-    - HEALTH_PROBE_TIMEOUT=2
     # What: compose healthcheck interval, timeout, retries.
     # Why: compose fills every healthcheck from them.
     # From: Issue #1683 | PR #2020
@@ -689,13 +669,6 @@ runtime:
     # Why: syslog-ng listens there; the renders send to it.
     # From: Issue #1683 | PR #2020
     - LANCACHE_LOG_PORT=5514
-    # What: log switches per service of an older layout.
-    # Why: no release has read them.
-    # From: Issue #1683 | PR #2020
-    - LOGGING_PROXY_ENABLED=1
-    - LOGGING_DNS_ENABLED=1
-    - LOGGING_DHCP_ENABLED=1
-    - LOGGING_UI_ENABLED=1
     # What: upstream resolver of the proxy nginx.
     # Why: nginx must not ask the LanCache DNS.
     # From: Issue #1683 | PR #2020
@@ -726,10 +699,6 @@ runtime:
     # Why: a new install is usable before a login exists
     # From: Issue #1683 | PR #1985
     - ALLOW_INSECURE_UI=true
-    # What: run dir of the old supervisor.
-    # Why: no release reads it; compose gets it unused.
-    # From: Issue #1683 | PR #2020
-    - SUPERVISE_RUN_DIR=/run/lancache
     # What: shared secret dir of the images.
     # Why: compose mounts it; the secrets live there.
     # From: Issue #1683 | PR #2020
@@ -738,10 +707,6 @@ runtime:
     # Why: compose mounts it; ui files sit below it.
     # From: Issue #1683 | PR #2020
     - UI_DATA_DIR=/data
-    # What: old desired-state file of the ui.
-    # Why: no release has read it; SERVICES_STOPPED rules.
-    # From: Issue #1683 | PR #2020
-    - DESIRED_STATE_FILE=@UI_DATA_DIR@/desired-state.json
     # What: dir and file of the stack .env in the containers
     # Why: one file for setup.sh, Compose and the ui
     # From: Issue #1683 | PR #2017
@@ -751,20 +716,6 @@ runtime:
     # Why: its values move into the stack .env, then it goes
     # From: Issue #1683 | PR #2017
     - UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
-    # What: older ui session secret and database files.
-    # Why: no release has read them.
-    # From: Issue #1683 | PR #2020
-    - UI_SESSION_SECRET_FILE=@UI_DATA_DIR@/lancache-ui-session.secret
-    - UI_DATABASE_FILE=@UI_DATA_DIR@/lancache-ui.db
-    # What: old path of the secondary registration token.
-    # Why: deprecated; the ui keeps it in the secret dir.
-    # From: Issue #1683 | PR #2020
-    - SECONDARY_REGISTRATION_TOKEN_FILE=@UI_DATA_DIR@/lancache-secondary-registration.token
-    # What: older ui log file and log page size.
-    # Why: no program reads them since v0.4.0.
-    # From: Issue #1683 | PR #2020
-    - UI_LOG_FILE=/var/log/lancache-ui/ui.log
-    - UI_LOGS_MAX_ENTRIES=200
     # What: port the ui listens on.
     # Why: compose and the ui image publish it.
     # From: Issue #1683 | PR #2020
@@ -781,10 +732,6 @@ runtime:
     # Why: a silent server is a result, not a hang.
     # From: Issue #1683 | PR #2020
     - DNS_QUERY_WAIT_SECONDS=4
-    # What: stored alarm history cap of the ui, newest kept.
-    # Why: deprecated; no release reads it, v0.1-v0.4.
-    # From: Issue #1683 | PR #2020
-    - UI_ALARMS_MAX=50
     # What: every ui page and route path the ui serves.
     # Why: one owner for ui, setup.sh, ci.sh (AG-CODE-011)
     # From: Issue #1683
@@ -911,25 +858,10 @@ runtime:
     - UI_ROUTE_STATS_GRAPH=/stats/graph/{name}
     - UI_ROUTE_SECONDARY_REGISTER=/api/secondary/register
     - UI_ROUTE_HEALTH=@PROXY_HEALTH_PATH@
-    # What: ui page refresh timings, in seconds.
-    # Why: deprecated; no release reads them, v0.1-v0.4.
-    # From: Issue #1683 | PR #2020
-    - UI_WATCHDOG_REFRESH_SECONDS=10
-    - UI_DASHBOARD_REFRESH_SECONDS=10
-    - UI_STATS_REFRESH_SECONDS=3
-    # What: restart page poll gap and first wait, seconds.
-    # Why: deprecated; no code has ever read them.
-    # From: Issue #1683 | PR #2020
-    - UI_RESTART_POLL_INTERVAL_SECONDS=1
-    - UI_RESTART_POLL_FIRST_DELAY_SECONDS=2
     # What: start_pre poll gap until a config file exists.
     # Why: the ui renders it; a program reads it at start.
     # From: Issue #1683 | PR #2020
     - CONFIG_WAIT_SECONDS=1
-    # What: samples the stats page charts keep per series.
-    # Why: no release has read it.
-    # From: Issue #1683 | PR #1912
-    - UI_STATS_POINTS=60
     # What: minutes between host convergence runs.
     # Why: setup.sh timer and ui texts read one value.
     # From: Issue #1683 | PR #1912
@@ -1009,11 +941,6 @@ runtime:
     # Why: Kea refuses a dir looser than 750.
     # From: Issue #1683 | PR #1980
     - KEA_SOCKET_DIR_MODE=750
-    # What: older Kea dhcp4 and DDNS socket paths.
-    # Why: no release has read them.
-    # From: Issue #1683 | PR #2020
-    - KEA4_SOCKET=@KEA_SOCKET_DIR@/kea4.sock
-    - KEA_DDNS_SOCKET=@KEA_SOCKET_DIR@/kea-ddns.sock
     # What: TSIG key name and algorithm of DDNS and AXFR.
     # Why: dns and Kea sign with one name; no Rust literal.
     # From: Issue #858 | PR #1858
@@ -1023,17 +950,6 @@ runtime:
     # Why: the proxy nginx ACLs admit this range.
     # From: Issue #1683 | PR #1912
     - DOCKER_BRIDGE_NET=172.16.0.0/12
-    # What: Kea control ACL, firewall chain and realm.
-    # Why: no program reads them in v0.4.0 or later.
-    # From: Issue #1683 | PR #2020
-    - KEA_CTRL_ALLOW_FROM=@DOCKER_BRIDGE_NET@ 127.0.0.0/8
-    - KEA_CTRL_CHAIN=LANCACHE_KEA_CTRL
-    - KEA_CTRL_REALM=kea-control
-    # What: Kea hook root and its search depth.
-    # Why: no release has read them.
-    # From: Issue #1683 | PR #2020
-    - KEA_HOOKS_ROOT=/usr/lib
-    - KEA_HOOKS_SEARCH_DEPTH=5
     # What: Kea lease commands hook file.
     # Why: the Kea render loads it for the lease API.
     # From: Issue #1683 | PR #2020
@@ -1049,10 +965,6 @@ runtime:
     # From: Issue #1683 | PR #2020
     - KEA_LOG_SEVERITY=INFO
     - KEA_LOG_DEBUGLEVEL=0
-    # What: Kea packet log severity of an older layout.
-    # Why: no release has read it; DHCP_LOG_PACKETS rules.
-    # From: Issue #1683 | PR #2020
-    - KEA_DHCP4_PACKET_LOG_SEVERITY=ERROR
     # What: dns state dir and pdns data dir.
     # Why: compose mounts them into the dns container.
     # From: Issue #1683 | PR #2020
@@ -1067,10 +979,6 @@ runtime:
     # Why: CI and other SOT URLs build on it.
     # From: Issue #1683 | PR #2020
     - RAW_CONTENT_URL=https://raw.githubusercontent.com
-    # What: path of setup.sh below RAW_CONTENT_URL.
-    # Why: no release has read it.
-    # From: Issue #1683 | PR #2020
-    - SETUP_SCRIPT_PATH=wiki-mod/lancache-ng/master/setup.sh
     # What: loopback addresses setup.sh tries to bind.
     # Why: a secondary may share its host with a resolver.
     # From: Issue #1683 | PR #2020
@@ -1120,11 +1028,6 @@ runtime:
     # Why: setup.sh and the setup page read it.
     # From: Issue #1683 | PR #2020
     - AUTO_UPDATE_ENABLED=0
-    # What: ui security headers and dev mode switches.
-    # Why: deprecated; unread since v0.4.0.
-    # From: Issue #1683 | PR #2020
-    - UI_SECURITY_HEADERS=true
-    - LANCACHE_DEV_MODE=false
     # What: stamps of the last cache purge and log prune.
     # Why: the watchdog runs each once a day, restarts too.
     # From: Issue #1683 | PR #2020
@@ -1135,10 +1038,6 @@ runtime:
     # Why: a named volume keeps alarms over restarts.
     # From: Issue #1683 | PR #2020
     - STATUS_DIR=/var/run/watchdog
-    # What: status.json path of the old watchdog.
-    # Why: deprecated; unread since v0.4.0.
-    # From: Issue #1683 | PR #2020
-    - STATUS_FILE=@STATUS_DIR@/status.json
     # What: REST sockets of watchdog and cachehamster.
     # Why: ui and CLI call them; services and ui mount it.
     # From: Issue #1683 | PR #2020
@@ -1164,10 +1063,6 @@ runtime:
     # Why: compose maps it to host-gateway for the ui.
     # From: Issue #1683 | PR #2020
     - DHCP_API_HOST=host.docker.internal
-    # What: URL of the dns service.
-    # Why: deprecated; no release has read it.
-    # From: Issue #1683 | PR #2020
-    - DNS_URL=http://dns
     # What: install defaults: HTTPS on, DHCP mode off.
     # Why: setup.sh and the ui change them later.
     # From: Issue #1683 | PR #2020
@@ -1193,10 +1088,6 @@ runtime:
     - PDNS_CONF_DIR=/etc/pdns
     - PDNS_RUN_DIR=/var/run/pdns
     - PDNS_SCHEMA_FILE=/usr/share/doc/pdns/schema.sqlite3.sql
-    # What: old mount path of filter-aaaa.lua in dns.
-    # Why: deprecated; no program and no mount reads it.
-    # From: Issue #1683 | PR #2020
-    - PDNS_LUA_DNS_SCRIPT=@PDNS_CONF_DIR@/filter-aaaa.lua
     # What: nginx config root of the proxy and the ui.
     # Why: templates and the cert dirs sit below it.
     # From: Issue #1683 | PR #2020
@@ -1230,10 +1121,6 @@ runtime:
     - LEAF_KEY_TYPE=rsa:2048
     - LEAF_SUBJECT=/CN=lancache-ng
     - LEAF_DAYS=3650
-    # What: old name of the default leaf cert.
-    # Why: deprecated; NGINX_DEFAULT_CERT names it.
-    # From: Issue #1683 | PR #2020
-    - DEFAULT_CERT_NAME=default
     # What: DNS name in the default leaf cert.
     # Why: clients without SNI or by IP get this cert.
     # From: Issue #1683 | PR #2020
@@ -1310,10 +1197,6 @@ runtime:
     - NGINX_DIRECTIO=4m
     - NGINX_RESOLVER_VALID=300s
     - NGINX_RESOLVER_TIMEOUT=5s
-    # What: old Kea NCR port; KEA_DDNS_PORT is used.
-    # Why: deprecated; no release has read it.
-    # From: Issue #1683 | PR #2020
-    - KEA_NCR_PORT=53001
     # What: rendered https listen file below NGINX_DIR.
     # Why: the ui writes it; https.conf includes it.
     # From: Issue #1683 | PR #2020
@@ -2321,7 +2204,7 @@ runtime:
   # What: defaults compose interpolates as SOT_<KEY>.
   # Why: setup.sh and ci.sh export them; no clash with .env.
   # From: Issue #1683 | PR #1912
-  compose_keys: LANCACHE_LOG_PORT RUN_DIR SUPERVISE_RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
   # What: managed secrets as "KEY generator owner".
   # Why: setup.sh and ci.sh filter one list.
   # From: Issue #1683 | PR #1912

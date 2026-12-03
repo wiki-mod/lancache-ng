@@ -756,10 +756,11 @@ and reads its Docker health each round (`CHECK_INTERVAL`).
   `${SYSLOG_NG_LOG_DIR}/LanCache-NG-<service>/YYYYMMDD.log`. There is no
   separate syslog container. Pass: real log lines of `proxy`, `dns`, `dhcp` and
   `ui` arrive there.
-- Logging is switched per service (`LOGGING_PROXY_ENABLED`,
-  `LOGGING_DNS_ENABLED`, `LOGGING_DHCP_ENABLED`, `LOGGING_UI_ENABLED`, default
-  `1`) on the Admin UI `/logs` page. Switch one service off: only its directory
-  stops growing; the others and `LanCache-NG-services/` keep growing.
+- Logging is switched per container on the Admin UI `/logs` page: a
+  container switched off goes into `SYSLOG_MUTED` (the page lists
+  `SYSLOG_PROGRAMS`; all are on by default), and syslog-ng in `services`
+  restarts without it. Switch one container off: only its directory stops
+  growing; the others keep growing.
 - With the proxy switch off the proxy access log gets no new lines, and the
   Admin UI statistics show no new traffic.
 - Silent log loss: when logs arrive but no file is written, the watchdog
