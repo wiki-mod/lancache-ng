@@ -5340,7 +5340,7 @@ mod dhcp {
     }
 
     // What: CLI word of the DHCP probe.
-    // Why: ui and setup.sh run it in the dhcp container.
+    // Why: watchdog and setup.sh run it in dhcp.
     // From: Issue #1683 | PR #1985
     pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
 

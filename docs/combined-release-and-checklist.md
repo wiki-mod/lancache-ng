@@ -984,7 +984,7 @@ PR #2019):
 
 - 10.5 zone set and the zone part of secondary down: the primary sets each
   secondary's zones at once (b0828d40) and the dns helper lancache-dns makes the
-  secondary's recursors follow; open until verified from a built
+  secondary's recursor follow; open until verified from a built
   dns image on the release candidate;
 - 10.5 own endings: a secondary renders its recursor config without the
   primary's anchors and keeps the NTA, and it does not hold the top zones.

@@ -557,7 +557,7 @@ runtime:
     - RESTART_AFTER=3
     - DISK_WARN_PCT=85
     - DISK_ALARM_PCT=95
-    # What: ui wait for the one-shot DHCP probe, seconds.
+    # What: watchdog wait for the one DHCP probe, seconds.
     # Why: covers DHCP_PROBE_WINDOW_MS plus the lease wait.
     # From: Issue #1683 | PR #1985
     - DHCP_PROBE_WAIT_TIMEOUT=30
