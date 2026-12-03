@@ -589,11 +589,7 @@ mod cachehamster {
     // What: a short-lived access token from the session.
     // Why: Web API calls need it; renewed one is not kept.
     // From: Issue #871 | PR #1980
-    async fn access_token(
-        c: &Ctx,
-        client: &reqwest::Client,
-        s: &Session,
-    ) -> Result<String, String> {
+    async fn access_token(c: &Ctx, client: &reqwest::Client, s: &Session) -> Result<String, Fault> {
         // What: sealed token while it lives long enough.
         // Why: CM login needs client token; see login_begin
         // From: Issue #871 | PR #1980
@@ -615,9 +611,10 @@ mod cachehamster {
                 ("steamid", &s.steam_id),
             ]),
         )
-        .await?;
-        field(&r, "access_token")
-            .ok_or_else(|| "Steam returned no access token; log out and scan the code again".into())
+        .await
+        .map_err(Fault::peer)?;
+        let no = "Steam returned no access token; log out and scan the code again";
+        field(&r, "access_token").ok_or_else(|| Fault::peer(no))
     }
 
     // What: the owned games of the logged-in account.
@@ -625,7 +622,7 @@ mod cachehamster {
     // From: Issue #871 | PR #1980
     async fn library(c: &Ctx, client: &reqwest::Client) -> Result<Value, Fault> {
         let s = session(&c.dir, &c.bind)?;
-        let token = access_token(c, client, &s).await.map_err(Fault::peer)?;
+        let token = access_token(c, client, &s).await?;
         let r = steam_api(
             client,
             http::max_body(&c.s)?,
@@ -1079,7 +1076,8 @@ mod cachehamster {
         let cm = part(match session["ok"].as_bool() {
             Some(true) => Cm::login(&cfg, &cfg.web)
                 .await
-                .map(|cm| json!({"steam_id": cm.steam_id})),
+                .map(|cm| json!({"steam_id": cm.steam_id}))
+                .map_err(|e| e.to_string()),
             _ => Err("skipped: no Steam login".into()),
         });
         let cdn = fetch_check(c, &[format!("http://{}/", cfg.cdn_host)]).await;
@@ -1605,24 +1603,28 @@ mod cachehamster {
         // What: log in with the sealed QR session token.
         // Why: Steam takes refresh token as access_token.
         // From: Issue #871 | PR #1980
-        async fn login(cfg: &SteamCfg, client: &reqwest::Client) -> Result<Self, String> {
+        async fn login(cfg: &SteamCfg, client: &reqwest::Client) -> Result<Self, Fault> {
             let s = session(&cfg.dir, &cfg.bind)?;
             let steam_id: u64 = steam_id_of(&s.refresh_token)?
                 .parse()
                 .map_err(|e| format!("steam id: {e}"))?;
+            // What: stored login is ours; the rest is CM's.
+            // Why: no login is 500 here, as in library.
+            // From: Issue #1683 | PR #2020
             let host = cm_list(cfg, client)
-                .await?
+                .await
+                .map_err(Fault::peer)?
                 .into_iter()
                 .next()
-                .ok_or("CM list: no websocket server")?;
+                .ok_or(Fault::peer("CM list: no websocket server"))?;
             // What: connect within the SOT request limit.
             // Why: a silent CM must not hang a lookup.
             // From: Issue #871 | PR #2020
             let url = format!("wss://{host}/cmsocket/");
             let (ws, _) = tokio::time::timeout(cfg.limit, tokio_tungstenite::connect_async(url))
                 .await
-                .map_err(|_| format!("CM {host}: connect timed out"))?
-                .map_err(|e| format!("CM {host}: {e}"))?;
+                .map_err(|_| Fault::peer(format!("CM {host}: connect timed out")))?
+                .map_err(|e| Fault::peer(format!("CM {host}: {e}")))?;
             let mut cm = Self {
                 ws,
                 steam_id,
@@ -1651,12 +1653,15 @@ mod cachehamster {
                 .bytes(96, b"")
                 .int(102, 0)
                 .bytes(108, s.refresh_token.as_bytes());
-            cm.send(EMSG_LOGON, PbOut::default(), &logon.0).await?;
-            let f = cm.wait(|f| f.emsg == EMSG_LOGON_RESPONSE).await?;
-            let body = pb_read(&f.body)?;
+            cm.send(EMSG_LOGON, PbOut::default(), &logon.0)
+                .await
+                .map_err(Fault::peer)?;
+            let f = cm.wait(|f| f.emsg == EMSG_LOGON_RESPONSE).await;
+            let f = f.map_err(Fault::peer)?;
+            let body = pb_read(&f.body).map_err(Fault::peer)?;
             match pb_int(&body, 1) {
                 Some(ERESULT_OK) => {}
-                r => return Err(format!("CM login refused, eresult {r:?}")),
+                r => return Err(Fault::peer(format!("CM login refused, eresult {r:?}"))),
             }
             cm.steam_id = pb_int(&f.header, 1).unwrap_or(steam_id);
             cm.session = pb_int(&f.header, 2).unwrap_or(0);
@@ -1923,7 +1928,7 @@ mod cachehamster {
         dl: &Dl,
         app: u32,
     ) -> Result<(Vec<String>, u64, Vec<String>), String> {
-        let mut cm = Cm::login(cfg, &cfg.web).await?;
+        let mut cm = Cm::login(cfg, &cfg.web).await.map_err(|e| e.to_string())?;
         let info = app_info(&mut cm, app).await?;
         // What: keep the depots for the library cache view.
         // Why: a preloaded game shows its size at once.
@@ -2118,7 +2123,7 @@ mod cachehamster {
     // From: Issue #871 | PR #1991
     async fn lookup(c: &Ctx, app: u32) -> Result<Vec<u32>, Fault> {
         let cfg = SteamCfg::load(c)?;
-        let mut cm = Cm::login(&cfg, &cfg.web).await.map_err(Fault::peer)?;
+        let mut cm = Cm::login(&cfg, &cfg.web).await?;
         let info = app_info(&mut cm, app).await.map_err(Fault::peer)?;
         let ids = depot_ids(&info);
         save_depots(&c.dir, app, &ids)?;
