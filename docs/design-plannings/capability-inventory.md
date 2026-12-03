@@ -268,6 +268,15 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
   host it marks just those files stale at once. CLI and the ui route
   `watchdog_tidy` build the request with `watchdog::tidy_route`; the General
   page has the button and URL field.
+- `origin_round` (auto mode of `CACHE_OFFLINE_MODE`): runs `origin_probe` on
+  its own thread (each host of `CACHE_OFFLINE_PROBE_HOSTS`: A via
+  `NGINX_UPSTREAM_RESOLVER`, then TCP connect); after `CACHE_OFFLINE_AFTER`
+  misses in a row it posts `down=1` to `UI_ROUTE_PROXY_OFFLINE`, after one
+  success `down=0`, each change once. The ui keeps the state in
+  `CACHE_OFFLINE_FILE` (`nginx_conf::set_origin_down`) and renders
+  `NGINX_ORIGIN_FILE` (`nginx_conf::origin_offline`): `$lancache_origin` is
+  `$host` or the upstream `lancache_offline` with one down server, so nginx
+  serves stale at once. `origin_alarm` warns while offline.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`

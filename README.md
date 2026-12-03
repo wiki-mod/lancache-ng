@@ -231,6 +231,15 @@ URL or a host, it marks only those files to be checked on their next request, an
 only lists them. The same check, with an optional URL or host, is on the General page of the
 Admin UI ("Check cached files at the origin").
 
+When the Internet is down, an expired file would make nginx wait for the origin (up to the
+resolver or connect timeout per 8 MiB slice). `CACHE_OFFLINE_MODE` on the Dashboard decides what
+happens: `auto` (default) lets the watchdog probe `CACHE_OFFLINE_PROBE_HOSTS` through
+`NGINX_UPSTREAM_RESOLVER` (DNS answer, then a TCP connect to `CACHE_OFFLINE_PROBE_PORT`) each
+round; when every host fails `CACHE_OFFLINE_AFTER` times in a row, the proxy switches to offline
+and serves every stored file at once (`STALE`), while files it never stored fail at once with
+502. When a host answers again it switches back. `offline` keeps it offline, `online` never
+switches. While offline the dashboard shows an alarm.
+
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use
 LanCache NG as a general-purpose proxy, and only add CDN domains that you understand and want

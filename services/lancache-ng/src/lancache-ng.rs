@@ -14840,6 +14840,10 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             // Why: proxy-params.conf reads the first two.
             // From: Issue #1683 | PR #2019
             let mut out = vec![
+                (
+                    s.text("NGINX_ORIGIN_FILE")?,
+                    origin_file(&p, origin_offline(s)?),
+                ),
                 (p.acl.clone(), acl_file(&p)),
                 (s.text("NGINX_STREAM_TARGETS_FILE")?, stream_file(&p, &keys)),
                 (
@@ -14857,6 +14861,59 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
             out.push((s.text("NGINX_HTTPS_LISTEN_FILE")?, listen));
             out.push((s.text("NGINX_HTTPS_DISPATCH_FILE")?, dispatch_file(&p, h)));
             Ok(out)
+        }
+
+        // What: name of the upstream with one down server.
+        // Why: offline, nginx serves stale and waits for none.
+        // From: Issue #1683 | PR #2020
+        pub const OFFLINE_UPSTREAM: &str = "lancache_offline";
+
+        // What: the origin switch file for the http block.
+        // Why: one map line flips; a reload picks it up.
+        // From: Issue #1683 | PR #2020
+        fn origin_file(p: &Plan, offline: bool) -> String {
+            let to = if offline { OFFLINE_UPSTREAM } else { "$host" };
+            format!(
+                "{HEAD}upstream {OFFLINE_UPSTREAM} {{\n    server {} down;\n}}\n\
+                 map $host $lancache_origin {{\n    default {to};\n}}\n",
+                p.refuse
+            )
+        }
+
+        // What: origins down as the watchdog last told.
+        // Why: the ui renders it; the watchdog alarms on it.
+        // From: Issue #1683 | PR #2020
+        pub fn origin_down(s: &Settings) -> Result<bool, String> {
+            let path = std::path::PathBuf::from(s.text("CACHE_OFFLINE_FILE")?);
+            let v: Option<serde_json::Value> = crate::shared::fs::read_json(&path)?;
+            Ok(v.is_some_and(|v| v["down"] == true))
+        }
+
+        // What: keep the told state; true when it changed.
+        // Why: only a change needs a render and a reload.
+        // From: Issue #1683 | PR #2020
+        pub fn set_origin_down(s: &Settings, down: bool) -> Result<bool, String> {
+            if origin_down(s)? == down {
+                return Ok(false);
+            }
+            let path = std::path::PathBuf::from(s.text("CACHE_OFFLINE_FILE")?);
+            let v = serde_json::json!({"down": down, "since": crate::shared::clock::unix_secs()});
+            crate::shared::fs::write_json(&path, &v, crate::shared::fs::PRIVATE_MODE)?;
+            Ok(true)
+        }
+
+        // What: does the proxy run offline: mode, state.
+        // Why: auto follows the watchdog; others are fixed.
+        // From: Issue #1683 | PR #2020
+        pub fn origin_offline(s: &Settings) -> Result<bool, String> {
+            match s.text("CACHE_OFFLINE_MODE")?.as_str() {
+                "online" => Ok(false),
+                "offline" => Ok(true),
+                "auto" => origin_down(s),
+                other => Err(format!(
+                    "CACHE_OFFLINE_MODE {other} is not auto/online/offline"
+                )),
+            }
         }
     }
 
@@ -17199,6 +17256,15 @@ mod stack {
         };
         render_check(&new)?;
         adopt(app, &old, new).await
+    }
+
+    // What: render with unchanged settings, then wake.
+    // Why: a runtime input such as the origin state moved.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn rerender(app: &Stack) -> Result<Vec<Fault>, String> {
+        let _held = app.change.lock().await;
+        let now = app.settings();
+        apply_all(app, &now, &now, false).await
     }
 
     // What: keys a change would set, if it renders.
@@ -19809,6 +19875,32 @@ mod ui {
         Ok(axum::Json(v).into_response())
     }
 
+    // What: POST UI_ROUTE_PROXY_OFFLINE down=1|0.
+    // Why: the watchdog tells; the ui renders, reloads.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn proxy_offline_api(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        Form(form): Form<Fields>,
+    ) -> Page {
+        csrf.check(&form)?;
+        let down = match field(&form, "down").as_str() {
+            "1" => true,
+            "0" => false,
+            other => return Err(bad_request(format!("down={other}: 1 or 0"))),
+        };
+        let s = app.settings();
+        let changed = crate::shared::nginx_conf::set_origin_down(&s, down).map_err(bad_request)?;
+        let report = if changed {
+            say_all(&crate::stack::rerender(&app).await?)
+        } else {
+            Vec::new()
+        };
+        let offline = crate::shared::nginx_conf::origin_offline(&s)?;
+        let v = json!({"down": down, "changed": changed, "offline": offline, "report": report});
+        Ok(axum::Json(v).into_response())
+    }
+
     // What: GET UI_ROUTE_STACK_SNAPSHOTS: saved states.
     // Why: a restore picks one of them by id.
     // From: Issue #1683 | PR #2020
@@ -20785,6 +20877,7 @@ mod ui {
                 stack_snapshot_restore_api,
             ),
             route("UI_ROUTE_PROXY_CERTS_RENEW", Post, Api, certs_renew_api),
+            route("UI_ROUTE_PROXY_OFFLINE", Post, Api, proxy_offline_api),
             route("UI_ROUTE_DOCKER", Get, Api, docker_api),
             route("UI_ROUTE_STATS_GRAPH", Get, Api, graph),
             route("UI_ROUTE_STATS_LIST", Get, Api, stats_list_api),
@@ -21706,6 +21799,12 @@ mod watchdog {
         // Why: it reads every file; the round goes on.
         // From: Issue #1683 | PR #2020
         cache_check: Option<tokio::task::JoinHandle<Result<Option<Tidied>, String>>>,
+        // What: origin probe in flight, misses, last told.
+        // Why: offline after misses in a row; tell once.
+        // From: Issue #1683 | PR #2020
+        origin_probe: Option<tokio::task::JoinHandle<Result<(), String>>>,
+        origin_misses: u64,
+        origin_told: Option<bool>,
     }
 
     // What: methods of the watchdog Memory.
@@ -22618,7 +22717,98 @@ mod watchdog {
         if let Err(e) = secondaries(s, &mut f, m, heal).await {
             f.crit("dns", e);
         }
+        if let Err(e) = origin_alarm(s, &mut f) {
+            f.crit("origin", e);
+        }
         f
+    }
+
+    // What: warn while the proxy serves offline.
+    // Why: new downloads fail; the admin must see it.
+    // From: Issue #1683 | PR #2020
+    fn origin_alarm(s: &Settings, f: &mut Findings) -> Result<(), String> {
+        if crate::shared::nginx_conf::origin_offline(s)? {
+            let mode = s.text("CACHE_OFFLINE_MODE")?;
+            f.warn(
+                "origin",
+                Fault::key("alarm_origin_offline", [("mode", mode)]),
+            );
+        }
+        Ok(())
+    }
+
+    // What: one origin probe: each host until one works.
+    // Why: one dead CDN must not take the cache offline.
+    // From: Issue #1683 | PR #2020
+    fn origin_probe(s: &Settings) -> Result<(), String> {
+        let wait = Duration::from_millis(s.uint("CACHE_OFFLINE_PROBE_WAIT_MS")?);
+        let port = s.num::<u16>("CACHE_OFFLINE_PROBE_PORT")?;
+        let dns = s.num::<u16>("DNS_PORT")?;
+        let a = crate::dns::wire::qtype("A")?;
+        let mut errs = Vec::new();
+        for host in s.list("CACHE_OFFLINE_PROBE_HOSTS")? {
+            for raw in s.list("NGINX_UPSTREAM_RESOLVER")? {
+                // What: ask as nginx asks, then connect.
+                // Why: a cached name with a dead line is down.
+                // From: Issue #1683 | PR #2020
+                let try_one = || -> Result<(), String> {
+                    let (ip, p) = crate::shared::net::parse_endpoint(&raw, false)?;
+                    let ip = crate::shared::net::parse_ip(&ip)?;
+                    let at = std::net::SocketAddr::new(ip, p.unwrap_or(dns));
+                    let reply = crate::dns::wire::ask(at, &host, a, true, wait)?;
+                    let ip = reply
+                        .answers
+                        .iter()
+                        .find_map(|r| r.data.parse::<std::net::Ipv4Addr>().ok())
+                        .ok_or_else(|| format!("{host} via {at}: no A, rcode {}", reply.rcode))?;
+                    let to = std::net::SocketAddr::from((ip, port));
+                    std::net::TcpStream::connect_timeout(&to, wait)
+                        .map(drop)
+                        .map_err(|e| format!("{host} {to}: {e}"))
+                };
+                match try_one() {
+                    Ok(()) => return Ok(()),
+                    Err(e) => errs.push(e),
+                }
+            }
+        }
+        Err(errs.join("; "))
+    }
+
+    // What: probe in the background; tell the ui a flip.
+    // Why: auto mode follows the Internet by itself.
+    // From: Issue #1683 | PR #2020
+    async fn origin_round(s: &Settings, m: &mut Memory) -> Result<(), String> {
+        if s.text("CACHE_OFFLINE_MODE")? != "auto" {
+            (m.origin_misses, m.origin_told) = (0, None);
+            return Ok(());
+        }
+        match m.origin_probe.take() {
+            Some(run) if run.is_finished() => match run.await.map_err(|e| e.to_string())? {
+                Ok(()) => m.origin_misses = 0,
+                Err(e) => {
+                    m.origin_misses += 1;
+                    eprintln!("watchdog: origin probe {} failed: {e}", m.origin_misses);
+                }
+            },
+            Some(run) => m.origin_probe = Some(run),
+            None => {}
+        }
+        if m.origin_probe.is_none() {
+            let s2 = s.clone();
+            m.origin_probe = Some(tokio::task::spawn_blocking(move || origin_probe(&s2)));
+        }
+        let down = m.origin_misses >= s.uint("CACHE_OFFLINE_AFTER")?;
+        if m.origin_told == Some(down) {
+            return Ok(());
+        }
+        let route = s.text("UI_ROUTE_PROXY_OFFLINE")?;
+        let form = vec![("down".to_string(), u8::from(down).to_string())];
+        let body = crate::shared::http::Body::Form(form);
+        crate::shared::http::call(s, crate::shared::http::Peer::Ui, &route, body).await?;
+        eprintln!("watchdog: origins told down={down}");
+        m.origin_told = Some(down);
+        Ok(())
     }
 
     // What: the due cache check runs on its own thread.
@@ -22665,6 +22855,9 @@ mod watchdog {
         }
         if let Err(e) = log_writing(s, &mut f, m) {
             f.crit("logs", e);
+        }
+        if let Err(e) = origin_round(s, m).await {
+            f.warn("origin", e);
         }
         sort_alarms(&mut f);
         f

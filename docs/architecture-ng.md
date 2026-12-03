@@ -309,6 +309,7 @@ status of a wrong record type on the query route (5e047719).
 | LOGS | `shared::access::program_logs`, `access::tail_lines`, `ui::logs_save` | `GET /api/logs`: 200, answers<br>`POST /logs/save`: 303, answers | `system render dns`: 0, answers<br>`logs`: 0, answers |
 | NTP | `shared::ntp::status`, `shared::ntp::tracking`, `ui::chrony_tracking` | `GET /api/ntp`: 200, answers<br>`GET /api/ntp/tracking`: 502, needs chrony | `ntp check`: 1, needs chrony<br>`ntp tracking`: 1, needs chrony |
 | PROXY-CERTS | `render::issue_certs`, `render::wanted_leaves`, `shared::cert::state` | `GET /api/proxy/certs`: 200, answers<br>`POST /api/proxy/certs/renew`: 200, answers | `proxy certs`: 0, answers |
+| PROXY-OFFLINE | `nginx_conf::origin_offline`, `nginx_conf::set_origin_down`, `watchdog::origin_round` | `POST /api/proxy/offline`: 200, changes state | `config set CACHE_OFFLINE_MODE=auto\|online\|offline`: 0, changes state |
 | PROXY-LOG | `shared::access::summary`, `access::stats`, `access::tail` | `GET /api/proxy-log`: 200, answers | `proxy log`: 0, answers |
 | PROXY-RENDER | `ui::render_now`, `render::all`, `ui::render_preview` | `GET /api/apply/plan`: 200, answers<br>`GET /api/apply/preview`: 200, answers<br>`GET /api/proxy/psl`: 200, answers | `system plan`: 0, answers<br>`system render dns`: 0, answers<br>`proxy psl steamcontent.com`: 0, answers |
 | PROXY-STATUS | `shared::nginx_conf::live` | `GET /api/proxy-status`: 500, needs nginx | `proxy status`: 1, needs nginx |

@@ -118,6 +118,25 @@
         </div>
         <p class="field-hint">{{ t.cache_fresh_hint }}</p>
       </form>
+      <!-- What: origin mode when the Internet is down
+           Why: offline serves stored files without a wait
+           From: Issue #1683 | PR #2020 -->
+      <form method="post" action="{{ routes.setup_save | safe }}" style="margin-top:14px;">
+        <input type="hidden" name="back" value="/">
+        {{ <csrf_field/> }}
+        <div class="field-row">
+          <div class="field">
+            <label for="cache_offline">{{ t.cache_offline_mode }}</label>
+            <select id="cache_offline" name="CACHE_OFFLINE_MODE">
+              <option value="auto"{% if v.CACHE_OFFLINE_MODE == "auto" %} selected{% endif %}>{{ t.cache_offline_auto }}</option>
+              <option value="online"{% if v.CACHE_OFFLINE_MODE == "online" %} selected{% endif %}>{{ t.cache_offline_online }}</option>
+              <option value="offline"{% if v.CACHE_OFFLINE_MODE == "offline" %} selected{% endif %}>{{ t.cache_offline_offline }}</option>
+            </select>
+          </div>
+          <button type="submit" class="btn" style="margin-top:23px;">{{ t.save_offline_mode }}</button>
+        </div>
+        <p class="field-hint">{{ t.cache_offline_hint }}</p>
+      </form>
     </div>
   </div>
 
