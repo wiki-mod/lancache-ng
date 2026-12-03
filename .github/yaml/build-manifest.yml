@@ -3332,9 +3332,6 @@ validation:
   compose_validation_env:
     - IP_HTTPS=127.0.0.2
     - IP_HTTP=@LOOPBACK_BIND_IP@
-    - LISTEN_IP=127.0.0.3
-    - LISTEN_IP_HTTPS=@LOOPBACK_BIND_IP@
-    - DNS_HTTPS_HOST_PORT=
     - ALLOW_INSECURE_UI=true
     - NGINX_UPSTREAM_RESOLVER
     - CACHE_MAX_GB
