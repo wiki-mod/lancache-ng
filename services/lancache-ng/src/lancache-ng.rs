@@ -457,7 +457,8 @@ mod cachehamster {
             return Err(http::refusal(method, status, &why));
         }
         let body: Value = http::read_json(resp, max, method).await?;
-        Ok(body.get("response").cloned().unwrap_or(Value::Null))
+        let part = crate::shared::object_of(&body, "response", method)?;
+        Ok(Value::Object(part.clone()))
     }
 
     // What: a string field of a Steam response.
@@ -1577,14 +1578,11 @@ mod cachehamster {
             Req::Get(&[("cellid", cfg.cell.as_str())]),
         )
         .await?;
-        Ok(list["serverlist_websockets"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default())
+        let rows = crate::shared::array_of(&list, "serverlist_websockets", "steam GetCMList")?;
+        Ok(rows
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect())
     }
 
     // What: our own CM session over a websocket.
@@ -7398,11 +7396,16 @@ mod dns {
             .unwrap_or(Value::Null);
         let want = crate::dns::tsig_secret(s);
         let pdns = match peer::own_api(s)?.tsigkey(&name).await {
-            Ok(Some(k)) => {
-                let have = k["key"].as_str().unwrap_or_default();
-                let same = want.as_ref().is_ok_and(|w| secret::equal(have, w));
-                json!({"present": true, "algorithm": k["algorithm"], "matches": same})
-            }
+            Ok(Some(k)) => match k["key"].as_str() {
+                Some(have) => {
+                    let same = want.as_ref().is_ok_and(|w| secret::equal(have, w));
+                    json!({"present": true, "algorithm": k["algorithm"], "matches": same})
+                }
+                // What: no key value is an error.
+                // Why: one-key GET always sends it.
+                // From: Issue #1683 | PR #2020
+                None => json!({"error": format!("pdns tsigkey {name}: no key")}),
+            },
             Ok(None) => json!({"present": false, "matches": false}),
             Err(e) => json!({"error": e}),
         };
