@@ -14869,7 +14869,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         }
 
         // What: name of the upstream with one down server.
-        // Why: offline, nginx serves stale and waits for none.
+        // Why: offline, nginx serves stale, waits for none.
         // From: Issue #1683 | PR #2020
         pub const OFFLINE_UPSTREAM: &str = "lancache_offline";
 
@@ -14886,7 +14886,7 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
         }
 
         // What: origins down as the watchdog last told.
-        // Why: the ui renders it; the watchdog alarms on it.
+        // Why: the ui shows it; the watchdog alarms on it.
         // From: Issue #1683 | PR #2020
         pub fn origin_down(s: &Settings) -> Result<bool, String> {
             let path = std::path::PathBuf::from(s.text("CACHE_OFFLINE_FILE")?);
@@ -22754,7 +22754,7 @@ mod watchdog {
         for host in s.list("CACHE_OFFLINE_PROBE_HOSTS")? {
             for raw in s.list("NGINX_UPSTREAM_RESOLVER")? {
                 // What: ask as nginx asks, then connect.
-                // Why: a cached name with a dead line is down.
+                // Why: a DNS answer alone is not reachable.
                 // From: Issue #1683 | PR #2020
                 let try_one = || -> Result<(), String> {
                     let (ip, p) = crate::shared::net::parse_endpoint(&raw, false)?;
