@@ -5778,6 +5778,20 @@ mod dhcp {
                 command: &str,
                 args: Option<Value>,
             ) -> Result<Value, String> {
+                match self.answer(command, args).await? {
+                    (RESULT_EMPTY, _) => Ok(Value::Null),
+                    (_, arguments) => Ok(arguments),
+                }
+            }
+
+            // What: result code (0 or 3) and arguments.
+            // Why: 3 must stay apart from a lost arguments.
+            // From: Issue #1683 | PR #2020
+            async fn answer(
+                &self,
+                command: &str,
+                args: Option<Value>,
+            ) -> Result<(i64, Value), String> {
                 let fail = |e: String| format!("kea {command}: {e}");
                 let mut body = json!({"command": command, "service": ["dhcp4"]});
                 if let Some(a) = args {
@@ -5799,8 +5813,9 @@ mod dhcp {
                     None => all,
                 };
                 match answer["result"].as_i64() {
-                    Some(RESULT_OK) => Ok(answer["arguments"].clone()),
-                    Some(RESULT_EMPTY) => Ok(Value::Null),
+                    Some(code @ (RESULT_OK | RESULT_EMPTY)) => {
+                        Ok((code, answer["arguments"].clone()))
+                    }
                     _ => Err(fail(answer["text"].as_str().unwrap_or("no result").into())),
                 }
             }
@@ -5809,7 +5824,13 @@ mod dhcp {
             // Why: subnets and reservations live there.
             // From: Issue #1683 | PR #1980
             pub async fn config(&self) -> Result<Value, String> {
-                self.command("config-get", None).await
+                // What: only result 0 with a Dhcp4 object.
+                // Why: edits write back what this reads.
+                // From: Issue #1683 | PR #2020
+                match self.answer("config-get", None).await? {
+                    (RESULT_OK, cfg) if cfg["Dhcp4"].is_object() => Ok(cfg),
+                    (code, _) => Err(format!("kea config-get: result {code}, no Dhcp4 object")),
+                }
             }
 
             // What: apply and save a new config.
@@ -5825,14 +5846,16 @@ mod dhcp {
             // Why: lease_cmds hook; the ui lists them.
             // From: Issue #1683 | PR #1980
             pub async fn leases(&self) -> Result<Vec<Value>, String> {
-                let args = self.command("lease4-get-all", None).await?;
-                // What: null (result 3): none; else a list.
+                // What: result 3 is none; 0 needs the list.
                 // Why: a lost list must not read as none.
                 // From: Issue #1683 | PR #2020
-                if args.is_null() {
-                    return Ok(Vec::new());
+                match self.answer("lease4-get-all", None).await? {
+                    (RESULT_EMPTY, _) => Ok(Vec::new()),
+                    (_, args) => {
+                        let from = "kea lease4-get-all";
+                        Ok(crate::shared::array_of(&args, "leases", from)?.clone())
+                    }
                 }
-                Ok(crate::shared::array_of(&args, "leases", "kea lease4-get-all")?.clone())
             }
 
             // What: delete one lease by address.
