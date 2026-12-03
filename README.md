@@ -228,7 +228,8 @@ nginx does and moves any freshness time later than `CACHE_FRESH_HOURS` from now 
 nginx asks the origin on the next request. Nothing is deleted, and a file is only downloaded
 again when it changed. `lancache-ng watchdog check-cache-header` runs this check at once; given a
 URL or a host, it marks only those files to be checked on their next request, and `--dry-run`
-only lists them.
+only lists them. The same check, with an optional URL or host, is on the General page of the
+Admin UI ("Check cached files at the origin").
 
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use

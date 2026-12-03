@@ -19678,7 +19678,7 @@ mod ui {
     }
 
     // What: POST UI_ROUTE_WATCHDOG_TIDY via watchdog.
-    // Why: the watchdog runs the step, ?dry_run=1 too.
+    // Why: the watchdog runs the step, ?dry_run=1&url=.
     // From: Issue #1683 | PR #2020
     pub(crate) async fn watchdog_tidy(
         State(app): Shared,
@@ -19689,10 +19689,9 @@ mod ui {
     ) -> Page {
         csrf.check_header(&headers)?;
         let s = app.settings();
-        let mut route = crate::shared::fill(s.text("UI_ROUTE_WATCHDOG_TIDY")?, &[("op", op)]);
-        if field(&query, "dry_run") == "1" {
-            route.push_str("?dry_run=1");
-        }
+        let dry = field(&query, "dry_run") == "1";
+        let url = query.get("url").map(String::as_str);
+        let route = crate::watchdog::tidy_route(&s, &op, dry, url)?;
         let body = crate::shared::http::Body::Form(vec![]);
         let (code, v) = ask(&s, crate::shared::http::Peer::Watchdog, &route, body).await?;
         let v = v.unwrap_or_default();
@@ -22225,6 +22224,31 @@ mod watchdog {
         }
     }
 
+    // What: route of one tidy step with its query.
+    // Why: CLI and ui ask the watchdog the same way.
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn tidy_route(
+        s: &Settings,
+        step: &str,
+        dry: bool,
+        url: Option<&str>,
+    ) -> Result<String, String> {
+        let mut query = reqwest::Url::parse("http://query/").map_err(|e| e.to_string())?;
+        if dry {
+            query.query_pairs_mut().append_pair("dry_run", "1");
+        }
+        if let Some(u) = url.map(str::trim).filter(|u| !u.is_empty()) {
+            query.query_pairs_mut().append_pair("url", u);
+        }
+        let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
+        let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
+        if let Some(q) = query.query() {
+            route.push('?');
+            route.push_str(q);
+        }
+        Ok(route)
+    }
+
     // What: one tidy step by its CLI name.
     // Why: CLI and REST run the round's functions.
     // From: Issue #1683 | PR #2020
@@ -23540,21 +23564,17 @@ mod watchdog {
                 // What: --dry-run and a URL or host.
                 // Why: one URL or host alone.
                 // From: Issue #1683 | PR #2020
-                let mut query = reqwest::Url::parse("http://query/").map_err(|e| e.to_string())?;
+                let (mut dry, mut url) = (false, None);
                 for a in &args[1..] {
                     match a.as_str() {
-                        "--dry-run" => query.query_pairs_mut().append_pair("dry_run", "1"),
+                        "--dry-run" => dry = true,
                         x if x.starts_with('-') => return Err(format!("{x}: only --dry-run")),
-                        url => query.query_pairs_mut().append_pair("url", url),
-                    };
+                        x if url.is_some() => return Err(format!("{x}: one URL or host")),
+                        x => url = Some(x),
+                    }
                 }
                 let s = Settings::from_process()?;
-                let tidy = s.text("UI_ROUTE_WATCHDOG_TIDY")?;
-                let mut route = crate::shared::fill(tidy, &[("op", step.to_string())]);
-                if let Some(q) = query.query() {
-                    route.push('?');
-                    route.push_str(q);
-                }
+                let route = tidy_route(&s, step, dry, url)?;
                 let body = http::Body::Form(vec![]);
                 let v = http::call(&s, http::Peer::Watchdog, &route, body).await?;
                 println!("{v}");

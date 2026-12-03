@@ -263,7 +263,8 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
   now + `CACHE_FRESH_HOURS` back to now, so nginx revalidates the file on the
   next request; file times stay, nothing is deleted, unknown heads are only
   counted. With a URL (all its slices) or a host it marks just those files
-  stale at once.
+  stale at once. CLI and the ui route `watchdog_tidy` build the request with
+  `watchdog::tidy_route`; the General page has the button and URL field.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`

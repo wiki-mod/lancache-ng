@@ -1294,6 +1294,12 @@
         }
         return wrap;
       }
+      // What: one watchdog tidy step, answer as JSON.
+      // Why: wipe and header check share one request.
+      // From: Issue #1683 | PR #2020
+      const tidyStep = function (url) {
+        return csrfPost(url).then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
+      };
       // What: wipe buttons empty the whole cache.
       // Why: a second click confirms the wipe.
       // From: Issue #871 | PR #1991
@@ -1302,14 +1308,31 @@
         b.addEventListener('click', function () {
           if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = LC_T.cache_wipe_sure; return; }
           b.disabled = true; b.textContent = LC_T.loading;
-          csrfPost(b.dataset.cacheWipe)
-            .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+          tidyStep(b.dataset.cacheWipe)
             .then(function (v) {
               st.textContent = LC_T.cache_freed.replace('{x}', v.freed_human);
               if (v.errors && v.errors.length) { window.LancacheUi.fail(new Error(v.errors.join('\n'))); }
             })
             .catch(function (e) { window.LancacheUi.fail(e); })
             .finally(function () { b.disabled = false; delete b.dataset.sure; b.textContent = LC_T.cache_wipe; });
+        });
+      });
+      // What: check buttons mark cache files stale.
+      // Why: nginx then asks the origin; URL, host, all.
+      // From: Issue #1683 | PR #2020
+      document.querySelectorAll('[data-cache-check]').forEach(function (b) {
+        const st = b.parentNode.querySelector('[data-cache-check-state]');
+        const field = b.parentNode.querySelector('[data-cache-check-url]');
+        b.addEventListener('click', function () {
+          const q = field.value.trim();
+          b.disabled = true; b.textContent = LC_T.loading; st.textContent = '';
+          tidyStep(b.dataset.cacheCheck + (q ? '?url=' + encodeURIComponent(q) : ''))
+            .then(function (v) {
+              st.textContent = LC_T.cache_checked.replace('{n}', v.count);
+              if (v.errors && v.errors.length) { window.LancacheUi.fail(new Error(v.errors.join('\n'))); }
+            })
+            .catch(function (e) { window.LancacheUi.fail(e); })
+            .finally(function () { b.disabled = false; b.textContent = LC_T.cache_check_run; });
         });
       });
       // What: click outside or Escape closes service menus.

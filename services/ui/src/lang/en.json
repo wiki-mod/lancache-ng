@@ -508,5 +508,10 @@
   "cache_fresh_hours": "Fresh for (hours)",
   "cache_keep_days": "Keep for (days)",
   "cache_fresh_hint": "A cached file is served without asking for this many hours. After that LanCache-NG asks the origin whether the file changed: an unchanged file costs a short answer, a changed one is downloaded again. Files stay on disk for the keep days.",
-  "save_cache_times": "Save cache times"
+  "save_cache_times": "Save cache times",
+  "cache_check_title": "Check cached files at the origin",
+  "cache_check_hint": "Marks cached files so that the next download asks the origin whether they changed. An unchanged file stays and costs a short answer, a changed one is downloaded again; nothing is deleted. Enter a URL or a host to mark just those files. Left empty, every file kept fresh for longer than the fresh hours is set back; this also runs once a day by itself.",
+  "cache_check_url": "URL or host (empty: all files)",
+  "cache_check_run": "Check files",
+  "cache_checked": "{n} files marked"
 }

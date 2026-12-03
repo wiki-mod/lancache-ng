@@ -508,5 +508,10 @@
   "cache_fresh_hours": "Frisch für (Stunden)",
   "cache_keep_days": "Aufbewahren für (Tage)",
   "cache_fresh_hint": "So viele Stunden liefert LanCache-NG eine gespeicherte Datei ohne Nachfrage aus. Danach fragt es beim Ursprung nach, ob sich die Datei geändert hat: Eine unveränderte Datei kostet nur eine kurze Antwort, eine geänderte wird neu geladen. Auf der Platte bleiben Dateien für die Aufbewahrungstage.",
-  "save_cache_times": "Cache-Zeiten speichern"
+  "save_cache_times": "Cache-Zeiten speichern",
+  "cache_check_title": "Gespeicherte Dateien beim Ursprung prüfen",
+  "cache_check_hint": "Markiert gespeicherte Dateien, sodass der nächste Download beim Ursprung nachfragt, ob sie sich geändert haben. Eine unveränderte Datei bleibt und kostet nur eine kurze Antwort, eine geänderte wird neu geladen; gelöscht wird nichts. Mit einer URL oder einem Host werden nur diese Dateien markiert. Ohne Eingabe wird jede Datei zurückgesetzt, die länger als die eingestellten Stunden frisch bliebe; das läuft auch einmal täglich von selbst.",
+  "cache_check_url": "URL oder Host (leer: alle Dateien)",
+  "cache_check_run": "Dateien prüfen",
+  "cache_checked": "{n} Dateien markiert"
 }
