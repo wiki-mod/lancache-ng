@@ -5833,10 +5833,11 @@ mod dhcp {
                 }
             }
 
-            // What: apply and save a new config.
-            // Why: config-set applies; config-write saves.
+            // What: test, apply and save a new config.
+            // Why: a refused config changes nothing.
             // From: Issue #1683 | PR #1980
             pub async fn set_config(&self, config: Value) -> Result<(), String> {
+                self.command("config-test", Some(config.clone())).await?;
                 self.command("config-set", Some(config)).await?;
                 self.command("config-write", Some(json!({}))).await?;
                 Ok(())

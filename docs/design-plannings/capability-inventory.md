@@ -136,8 +136,8 @@ Provided by `mod dhcp` with its `kea_conf`, `kea`, `dhcp_probe` and `dnsmasq_con
 - **Server.** `kea_conf::dhcp4` renders `kea-dhcp4.conf`; Kea keeps operator
   subnets and reservations that exist in the running config.
 - **Control Agent.** `kea_conf::ctrl_agent` renders the agent config;
-  `kea::Api` sends `config-get`, `config-set`, `config-write`, `lease4-get-all`
-  and `lease4-del`.
+  `kea::Api` sends `config-get`, `config-test`, `config-set`, `config-write`,
+  `lease4-get-all`, `lease4-del` and `statistic-get-all`.
 - **DDNS.** `kea_conf::ddns` renders forward and reverse updates to the local
   PowerDNS, signed with TSIG (`DDNS_TSIG_KEY`, `DDNS_TSIG_ALGORITHM`); one
   forward domain per LAN domain. `kea_conf::subnet_ddns_suffix` gives a subnet
