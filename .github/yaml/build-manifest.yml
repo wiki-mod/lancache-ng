@@ -2192,7 +2192,7 @@ runtime:
     - RESTART_AFTER=uint;1;100;live;services
     - DISK_WARN_PCT=uint;1;100;live;services
     - DISK_ALARM_PCT=uint;1;100;live;services
-    - CACHE_VALID_DAYS=uint;0;36500;live;services
+    - CACHE_VALID_DAYS=uint;1;36500;live;services
     - CACHE_DIR_ALLOWED_PREFIX=path;;;fixed;services
     - CACHE_OWNER_STAMP=path;;;fixed;services
     - CACHE_CHECK_STAMP=path;;;fixed;services

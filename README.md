@@ -219,7 +219,8 @@ request makes nginx ask the origin whether the file changed, using the stored `E
 stored `Last-Modified` date when the origin sent no `ETag`). An unchanged file costs a short
 `304` answer and is served from the cache; a changed file is downloaded again. This keeps
 mutable files such as package lists, release files and certificate lists current. How long a
-file nobody loads stays on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days):
+file nobody loads stays on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days,
+at least 1; an update replaces a stored 0 by the default):
 nginx deletes it after that many days without a request (`inactive`), and when the cache is
 full the longest unused files first (`CACHE_MAX_GB`, `CACHE_MIN_FREE`). Both are set on the
 Dashboard of the Admin UI. `lancache-ng watchdog purge-cache` deletes on demand every file
