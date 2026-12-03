@@ -8435,7 +8435,10 @@ mod dns {
                 continue;
             };
             ensure_rrset(api, &parent, zone, "NS", ttl, &ns).await?;
-            let ds = ds_or_none(api, zone).await;
+            // What: an unreadable DS list stops the step.
+            // Why: else the parent's valid DS is deleted.
+            // From: Issue #1683 | PR #2020
+            let ds = api.ds(zone).await?;
             ensure_rrset(api, &parent, zone, "DS", ttl, &ds).await?;
             wanted.push((parent, zone.clone()));
         }
