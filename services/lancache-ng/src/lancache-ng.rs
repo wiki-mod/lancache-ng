@@ -4351,7 +4351,7 @@ mod dhcp {
     // Why: DHCP options carry no port; clients use these.
     // From: Issue #1683 | PR #2020
     const NTP_STD_PORT: u16 = 123;
-    const DNS_STD_PORT: u16 = 53;
+    use crate::dns::DNS_STD_PORT;
 
     // What: how a handed-out server is checked.
     // Why: option 42 names NTP, option 6 DNS servers.
@@ -6454,6 +6454,11 @@ mod dns {
     use std::path::Path;
     use std::time::{Duration, Instant};
 
+    // What: the standard DNS port, the port of no port.
+    // Why: DHCP clients and pdns masters assume it.
+    // From: Issue #1683 | PR #2020
+    pub(crate) const DNS_STD_PORT: u16 = 53;
+
     // What: the zones the own pdns pulls, with serials.
     // Why: the primary sets them; the recursor follows.
     // From: Issue #1683 | PR #2020
@@ -8038,14 +8043,15 @@ mod dns {
         api: &pdns::Api,
         address: &str,
     ) -> Result<(), String> {
-        let masters = vec![crate::shared::net::host_port(
-            &s.text("IP_HTTP")?,
-            s.uint("PDNS_AUTH_PORT")?,
-        )];
+        let zones = hosted_now(s)?;
+        let masters = peer::primary_masters(s, zones.first()).await?;
         let who = format!("ui: secondary {address}");
         let key = s.text("DDNS_TSIG_NAME")?;
-        let zones = hosted_now(s)?;
-        peer::match_zones(api, &zones, &masters, &key, true, &who).await?;
+        // What: keep either port the primary serves XFR on.
+        // Why: v0.4.0 sets 5300, a new secondary 53.
+        // From: Issue #1683 | PR #2020
+        let keep = peer::primary_xfr_addresses(s)?;
+        peer::match_zones(api, &zones, (&masters, &keep), &key, true, &who).await?;
         // What: the cache domain edits, on each zone.
         // Why: the secondary reads its own pdns for them.
         // From: Issue #1683 | PR #2020
@@ -10315,15 +10321,11 @@ end
                 let id = |z: &String| crate::dns::pdns::zone_id(z);
                 zones.retain(|z| have.iter().any(|h| h.name == id(z)));
             }
-            let port = primary_xfr_port(s, zones.first()).await?;
-            let masters = vec![crate::shared::net::host_port(
-                &crate::dns::peer::primary_ip(s)?,
-                port,
-            )];
+            let masters = primary_masters(s, zones.first()).await?;
             // What: no removal; the primary's check prunes.
             // Why: this list is from setup, maybe stale.
             // From: Issue #1683 | PR #2020
-            match_zones(&api, &zones, &masters, key, false, "secondary").await
+            match_zones(&api, &zones, (&masters, &masters), key, false, "secondary").await
         }
 
         // What: a secondary holds exactly the wanted zones.
@@ -10332,16 +10334,20 @@ end
         pub async fn match_zones(
             api: &crate::dns::pdns::Api,
             zones: &[String],
-            masters: &[String],
+            (masters, keep): (&[String], &[String]),
             key: &str,
             prune: bool,
             who: &str,
         ) -> Result<(), String> {
             let have = api.zones().await?;
             let wanted: Vec<String> = zones.iter().map(|z| crate::dns::pdns::zone_id(z)).collect();
+            // What: masters naming a kept address stay.
+            // Why: others are reset, as on IP change.
+            // From: Issue #1683 | PR #2020
+            let kept = |m: &[String]| m == masters || matches!(m, [one] if keep.contains(one));
             for id in &wanted {
                 if let Some(z) = have.iter().find(|z| z.name == *id) {
-                    if z.masters != masters {
+                    if !kept(&z.masters) {
                         api.set_masters(id, masters).await?;
                     }
                 } else {
@@ -10366,25 +10372,54 @@ end
             Ok(())
         }
 
-        // What: port 53 if the primary answers aa there.
+        // What: primary IP, port 53 if it answers aa there.
         // Why: an old primary has the recursor on port 53.
         // From: Issue #1683 | PR #2017
-        pub async fn primary_xfr_port(s: &Settings, zone: Option<&String>) -> Result<u64, String> {
-            let fallback = s.uint("PDNS_AUTH_PORT")?;
-            let Some(zone) = zone else {
-                return Ok(fallback);
-            };
+        pub async fn primary_masters(
+            s: &Settings,
+            zone: Option<&String>,
+        ) -> Result<Vec<String>, String> {
             let primary = crate::dns::peer::primary_ip(s)?;
-            let probe = soa_on_dns_port(s, &primary, zone).await;
-            // What: no aa, no answer: keep PDNS_AUTH_PORT.
-            // Why: a failed probe must not stop zones step.
+            let fallback = s.uint("PDNS_AUTH_PORT")?;
+            // What: primary and secondary both ask this.
+            // Why: two rules reset each other's masters.
             // From: Issue #1683 | PR #2020
-            let chosen = match &probe {
-                Ok(soa) if soa.serves_zone() => s.uint("DNS_PORT")?,
-                _ => fallback,
+            let port = match zone {
+                None => fallback,
+                Some(zone) => {
+                    let probe = soa_on_dns_port(s, &primary, zone).await;
+                    // What: without aa the auth port stays.
+                    // Why: a failed probe stops no zones.
+                    // From: Issue #1683 | PR #2020
+                    let chosen = match &probe {
+                        Ok(soa) if soa.serves_zone() => s.uint("DNS_PORT")?,
+                        _ => fallback,
+                    };
+                    eprintln!("primary {primary}: {probe:?}; XFR port {chosen}");
+                    chosen
+                }
             };
-            eprintln!("primary {primary}: {probe:?}; XFR port {chosen}");
-            Ok(chosen)
+            Ok(vec![master_at(&primary, port)])
+        }
+
+        // What: one masters entry as pdns stores it.
+        // Why: pdns drops :53; else each round rewrites.
+        // From: Issue #1683 | PR #2020
+        fn master_at(host: &str, port: u64) -> String {
+            if port == u64::from(crate::dns::DNS_STD_PORT) {
+                host.to_string()
+            } else {
+                crate::shared::net::host_port(host, port)
+            }
+        }
+
+        // What: both addresses the primary serves AXFR on.
+        // Why: a v0.4.0 secondary keeps 5300, a new one 53.
+        // From: Issue #1683 | PR #2020
+        pub fn primary_xfr_addresses(s: &Settings) -> Result<Vec<String>, String> {
+            let primary = crate::dns::peer::primary_ip(s)?;
+            let at = |k: &str| s.uint(k).map(|p| master_at(&primary, p));
+            Ok(vec![at("DNS_PORT")?, at("PDNS_AUTH_PORT")?])
         }
 
         // What: non-RD SOA query to DNS_PORT of one address
