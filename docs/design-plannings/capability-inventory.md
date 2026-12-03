@@ -262,9 +262,12 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
   start, as nginx checks them) and moves a stored freshness time later than
   now + `CACHE_FRESH_HOURS` back to now, so nginx revalidates the file on the
   next request; file times stay, nothing is deleted, unknown heads are only
-  counted. With a URL (all its slices) or a host it marks just those files
-  stale at once. CLI and the ui route `watchdog_tidy` build the request with
-  `watchdog::tidy_route`; the General page has the button and URL field.
+  counted. The daily run reads every cache file, so the round starts it on
+  its own thread (`cache_check_round`) and collects its result in a later
+  round; the alarm file keeps its cadence. With a URL (all its slices) or a
+  host it marks just those files stale at once. CLI and the ui route
+  `watchdog_tidy` build the request with `watchdog::tidy_route`; the General
+  page has the button and URL field.
 - `log_writing`: checks that syslog-ng still writes.
 - `secondaries`: the one watcher of all secondaries (`dns::watch_round`), on
   its own cadence `DNS_SECONDARY_CHECK_SECONDS` (`DNS_SECONDARY_RECHECK_SECONDS`

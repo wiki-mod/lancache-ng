@@ -21702,6 +21702,10 @@ mod watchdog {
         failing: BTreeMap<String, crate::dns::Failing>,
         peers_next: u64,
         peers: Vec<crate::dns::PeerReport>,
+        // What: the cache header check in flight.
+        // Why: it reads every file; the round goes on.
+        // From: Issue #1683 | PR #2020
+        cache_check: Option<tokio::task::JoinHandle<Result<Option<Tidied>, String>>>,
     }
 
     // What: methods of the watchdog Memory.
@@ -22617,6 +22621,29 @@ mod watchdog {
         f
     }
 
+    // What: the due cache check runs on its own thread.
+    // Why: a read per cache file outlasts the round.
+    // From: Issue #1683 | PR #2020
+    async fn cache_check_round(
+        s: &Settings,
+        now: u64,
+        m: &mut Memory,
+    ) -> Result<Option<Tidied>, String> {
+        match m.cache_check.take() {
+            Some(run) if run.is_finished() => run.await.map_err(|e| e.to_string())?,
+            Some(run) => {
+                m.cache_check = Some(run);
+                Ok(None)
+            }
+            None => {
+                let s = s.clone();
+                let run = move || check_cache_header(&s, now, When::Due, None);
+                m.cache_check = Some(tokio::task::spawn_blocking(run));
+                Ok(None)
+            }
+        }
+    }
+
     // What: run every duty of one round.
     // Why: a broken duty is itself an alarm.
     // From: Issue #1683 | PR #1858
@@ -22625,7 +22652,7 @@ mod watchdog {
         let now = clock::unix_secs();
         let tidy_steps = [
             ("cache purge", purge_cache(s, now, When::Due)),
-            ("cache check", check_cache_header(s, now, When::Due, None)),
+            ("cache check", cache_check_round(s, now, m).await),
             ("log prune", prune_logs(s, now, When::Due)),
             ("log pack", pack_logs(s, now, When::Due)),
         ];
