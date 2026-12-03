@@ -22049,7 +22049,7 @@ mod watchdog {
     // From: Issue #1683 | PR #2020
     pub(crate) const TIDY_STEPS: [&str; 5] = [PURGE, PRUNE, PACK, WIPE, CHECK];
 
-    // What: CLI names of the four tidy steps.
+    // What: CLI names of the tidy steps.
     // Why: list, dispatch and answers read these.
     // From: Issue #1683 | PR #2020
     const PURGE: &str = "purge-cache";
