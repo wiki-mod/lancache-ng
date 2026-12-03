@@ -8292,26 +8292,20 @@ mod dns {
         // What: http, https, auth or ip[:port], [v6]:port.
         // Why: the SOT names each server; auth gets no RD.
         // From: Issue #1683 | PR #2020
-        let (host, port, rd) = match target {
-            "http" => (s.text("IP_HTTP")?, port, true),
+        use crate::shared::net::socket_addr;
+        let (addr, rd) = match target {
+            "http" => (socket_addr(&s.text("IP_HTTP")?, port)?, true),
             "https" => {
                 let ip = crate::dns::https_ip(s)?;
                 let no = || Fault::input("HTTPS has no IP of its own");
-                (ip.ok_or_else(no)?, port, true)
+                (socket_addr(&ip.ok_or_else(no)?, port)?, true)
             }
-            "auth" => (
-                s.text("PDNS_AUTH_ADDRESS")?,
-                s.num::<u16>("PDNS_AUTH_PORT")?,
-                false,
-            ),
-            other => {
-                let typed = crate::shared::net::parse_endpoint(other, false);
-                let (ip, p) = typed.map_err(Fault::input)?;
-                crate::shared::net::parse_ip(&ip).map_err(Fault::input)?;
-                (ip, p.unwrap_or(port), true)
+            "auth" => {
+                let at = s.text("PDNS_AUTH_ADDRESS")?;
+                (socket_addr(&at, s.num::<u16>("PDNS_AUTH_PORT")?)?, false)
             }
+            other => (socket_addr(other, port).map_err(Fault::input)?, true),
         };
-        let addr = SocketAddr::new(crate::shared::net::parse_ip(&host)?, port);
         let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
         Ok((addr, rd, wait))
     }
@@ -12458,6 +12452,14 @@ mod shared {
                 (host, Some(port)) => host_port(&host, port),
                 (host, None) => host,
             })
+        }
+
+        // What: "ip[:port]" as a socket address.
+        // Why: one reader; no port takes the default.
+        // From: Issue #1683 | PR #2020
+        pub fn socket_addr(text: &str, port: u16) -> Result<std::net::SocketAddr, String> {
+            let (ip, p) = parse_endpoint(text, false)?;
+            Ok(std::net::SocketAddr::new(parse_ip(&ip)?, p.unwrap_or(port)))
         }
 
         // What: host:port; an IPv6 address gets brackets.
@@ -22991,9 +22993,7 @@ mod watchdog {
                 // Why: a DNS answer alone is not reachable.
                 // From: Issue #1683 | PR #2020
                 let try_one = || -> Result<(), String> {
-                    let (ip, p) = crate::shared::net::parse_endpoint(&raw, false)?;
-                    let ip = crate::shared::net::parse_ip(&ip)?;
-                    let at = std::net::SocketAddr::new(ip, p.unwrap_or(dns));
+                    let at = crate::shared::net::socket_addr(&raw, dns)?;
                     let reply = crate::dns::wire::ask(at, &host, a, true, wait)?;
                     let ip = reply
                         .answers
