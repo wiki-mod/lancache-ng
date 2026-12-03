@@ -22188,8 +22188,8 @@ mod watchdog {
         let now_i = i64::try_from(now).map_err(|e| e.to_string())?;
         let fresh =
             i64::try_from(s.uint("CACHE_FRESH_HOURS")? * 3600).map_err(|e| e.to_string())?;
-        // What: a target expires its files now, all others
-        // Why: only past the fresh hours; then nginx asks.
+        // What: cut-off: a target now, others now + fresh.
+        // Why: a later fresh-until goes stale; nginx asks.
         // From: Issue #1683 | PR #2020
         let limit = if target.is_some() {
             now_i - 1
