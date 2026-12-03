@@ -5,7 +5,8 @@ server IP address, installing the CA certificate on clients, choosing a DHCP
 mode, rolling back known-good configurations, backing up and restoring, and
 tuning the host network.
 
-Valid for `current_dev` at `e223782d`. Section 9 lists what is not verified.
+Valid for PR #2020 (`cld/monolith`) at `95b7ad1b`. Section 9 lists what is
+not verified.
 
 ## Contents
 
@@ -59,7 +60,7 @@ Valid for `current_dev` at `e223782d`. Section 9 lists what is not verified.
   | `setup.sh restore <archive> [install-dir]` | restore a backup archive |
   | `setup.sh compose <install-dir> <compose arguments>` | runs Docker Compose with the stack's file list (used by units, recovery hints and this guide) |
   | `setup.sh configure-upstream-dns` | set the upstream DNS servers |
-  | `setup.sh reset-to-last-known-good-config <service> ...` | roll back a Kea configuration or a DNS zone (section 6) |
+  | `setup.sh reset-to-last-known-good-config <service> ...` | roll back the whole stack, a Kea configuration or a DNS zone (section 6) |
 
   `setup.sh --help` prints the usage with every command.
 
@@ -253,7 +254,8 @@ client. The `dhcp` container runs one mode at a time on the host network;
 | `dnsmasq-relay` | dnsmasq forwards every client request to an upstream DHCP server on another segment and relays the reply. | the upstream DHCP server |
 
 The modes are mutually exclusive: Kea and dnsmasq both bind UDP port 67. The
-`dhcp` container renders `dnsmasq.conf` only for the two dnsmasq modes.
+ui renders `dnsmasq.conf` (`DNSMASQ_CONF_FILE` in the shared config volume)
+only for the two dnsmasq modes; the `dhcp` container reads it.
 `off` and `kea` start no dnsmasq. The mode is saved in the Admin UI settings
 (`POST /dhcp/mode`).
 
@@ -278,9 +280,12 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
   (one or more names). The Admin UI mode form refuses `kea` without it.
 
 **Activation preflight.** Before the stack starts, `setup.sh`
-(`run_kea_dhcp_activation_preflight`) runs one DHCP probe from the `ui` image on
-the host network (`docker run --rm --network host ... <ui image> dhcp-probe`).
-It does not start Kea.
+(`run_kea_dhcp_activation_preflight`) runs one DHCP probe in the `dhcp`
+container, the only one on the host network (`lancache-ng ui dhcp-probe`). A
+`dhcp` container that does not run is started for it in runlevel `off`
+(`DHCP_RUNLEVEL`), whatever its stored mode, and stopped again. No extra container is used, and
+the probe does not start Kea. The Admin UI check works the same way; the
+watchdog starts and stops the container for it.
 
 | Probe result | `setup.sh` |
 | --- | --- |
@@ -312,7 +317,7 @@ The Admin UI shows the live proxy values and hides the Kea-only subnet,
 reservation and lease editors while this mode is active.
 
 Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
-`services/common/shared.rs`):
+`services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`)):
 
 | Setting | Rendered as | Note |
 | --- | --- | --- |
@@ -322,7 +327,7 @@ Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
 | `DHCP_PROXY_INTERFACE` | `interface=<value>` | optional |
 | `DHCP_PROXY_ROUTER` | `dhcp-option-pxe=3,<value>` | optional |
 | `DHCP_PROXY_DOMAIN` | `dhcp-option-pxe=15,<value>` | optional |
-| `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; host names are resolved to IPv4 addresses |
+| `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; a host name is resolved once and its IPv4 address kept in `DHCP_NAME_CACHE_FILE`; every `DHCP_NAME_CHECK_SECONDS` (SOT 1 day) the name must still resolve and the kept server must still answer, else an answering address of the name replaces it |
 | `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
 | `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
 | `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |
@@ -400,11 +405,13 @@ that is the limit described in 5.3.
 
 A snapshot is a stored copy of a configuration that was applied successfully.
 Snapshots are separate from the install backup (section 7): they keep a few
-recent configurations of one subject, not the whole install.
+recent configurations, not the whole install. A stack state (section 6.4)
+holds the storable settings, the Kea configuration and the own zones
+together; a Kea or zone snapshot holds one subject.
 
 ### 6.1 Snapshot store
 
-One store (`snapshot::Store`, `services/common/shared.rs`) owns the format:
+One store (`snapshot::Store`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`)) owns the format:
 
 - A snapshot id is a digit string, the nanoseconds since the Unix epoch; a
   longer or larger id is newer. A snapshot is one file named by the id, or a
@@ -420,6 +427,7 @@ The Admin UI is the only user of the store:
 | --- | --- | --- | --- |
 | Kea DHCP configuration | `KEA_CONFIG_SNAPSHOT_DIR` (`KEA_CONFIG_SNAPSHOT_FILE`) | `KEA_SNAPSHOT_KEEP` (SOT 20) | Admin UI DHCP page (`POST /dhcp/kea-rollback`); `setup.sh reset-to-last-known-good-config kea` |
 | Records of every LAN domain zone (`DHCP_DOMAIN`, `DNS_EXTRA_LAN_DOMAINS`) and the private reverse zones | `DNS_SNAPSHOT_DIR/<zone>` | `DNS_SNAPSHOT_KEEP` (SOT 20) | Admin UI domains page (`POST /domains/zone-rollback`); `setup.sh reset-to-last-known-good-config dns` |
+| Whole stack: storable settings, Kea configuration, own zones | `STACK_SNAPSHOT_DIR` (`STACK_SNAPSHOT_FILE`) | `STACK_SNAPSHOT_KEEP` (SOT 50) | REST `POST /api/stack/snapshots/restore`; CLI `lancache-ng system snapshot restore <id>`; `setup.sh reset-to-last-known-good-config stack` |
 
 Other zones, such as the RPZ, are not snapshotted. TSIG keys and zone metadata
 are not part of a zone snapshot.
@@ -444,12 +452,25 @@ the serial and sends NOTIFY; the secondaries pull the zone by AXFR. A zone
 rollback is never automatic: an older zone can undo leases and host names
 created since.
 
-### 6.4 Command line
+### 6.4 Stack states
+
+After every successful change the Admin UI keeps the new stack state
+(`stack::state_after`). `lancache-ng system snapshot list|save|restore <id>`
+and the REST routes `GET /api/stack/snapshots`, `POST
+/api/stack/snapshots/save` and `POST /api/stack/snapshots/restore` list,
+keep and give back one state. A restore first keeps the current state as a
+backup, runs under the change lock and reports each part (settings, Kea,
+every zone); a part that fails stops no other part, and a second run
+finishes it. A state leaves out the cache, leases, secrets, container keys,
+`.env.local` overrides, jobs and sessions.
+
+### 6.5 Command line
 
 `setup.sh reset-to-last-known-good-config` is the fallback when the Admin UI is
 not reachable:
 
 ```bash
+./setup.sh reset-to-last-known-good-config stack [install-dir] [snapshot-id] [--yes]
 ./setup.sh reset-to-last-known-good-config kea [install-dir] [snapshot-id] [--yes]
 ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]
 ```
@@ -457,25 +478,23 @@ not reachable:
 - `dhcp` is an alias of `kea`, `pdns` of `dns`.
 - Without a snapshot id the newest is offered after a confirmation; `--yes`
   skips the prompt.
+- `stack` lists the stack states and restores one through `lancache-ng
+  system snapshot` in the `ui` container. It needs the ui process; the
+  Admin UI page may be unreachable.
 - `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and
   applies the chosen one through the Kea control agent (`config-test`,
   `config-set`, `config-write`).
-- `dns` runs the rollback through `lancache-ui` in the `ui` container.
+- `dns` runs the rollback through `lancache-ng ui` in the `ui` container.
   PowerDNS keeps snapshots per zone, so `<zone>` is required; without it the
   command lists the zones that have snapshots.
 
-### 6.5 Settings without a consumer
+### 6.6 Settings without a consumer
 
-The SOT defines the snapshot directory `DNS_CONFIG_SNAPSHOT_DIR` in the volume
-`dns-config-snapshots`. No code in `services/` reads it: no automatic fall-back
-of nginx, dnsmasq or PowerDNS to an older configuration exists in this tree.
-The volume itself is in use: a secondary keeps its secrets in it
-(`SECONDARY_SHARED_SECRET_DIR`).
-
-Installs of earlier versions also hold the volumes `proxy-config-snapshots`
-and `dhcp-config-snapshots` and may hold `KEEP_KNOWN_GOOD_CONFIGS` in `.env`.
-Nothing reads them. `setup.sh` leaves them as they are; a backup still
-includes the two volumes. Remove them with `docker volume rm` when they are
+No automatic fall-back of nginx, dnsmasq or PowerDNS to an older configuration
+exists in this tree. Installs of earlier versions hold the volumes
+`dns-config-snapshots`, `proxy-config-snapshots` and `dhcp-config-snapshots`
+and may hold `KEEP_KNOWN_GOOD_CONFIGS` in `.env`. Nothing reads them.
+`setup.sh` leaves them as they are; a backup still includes the volumes. Remove them with `docker volume rm` when they are
 no longer needed.
 
 ---
@@ -684,7 +703,8 @@ tail -5 "${SYSLOG_NG_LOG_DIR}/LanCache-NG-proxy/$(date +%Y%m%d).log"
 
 nginx logs to stdout; Docker's `syslog` driver hands the log to syslog-ng in
 `services`, which stores it under `SYSLOG_NG_LOG_DIR` in the directory named
-after the proxy container. This needs `LOGGING_PROXY_ENABLED` on. If the
+after the proxy container. This needs the proxy logging switch on (Admin UI
+logs page; the container is not in `SYSLOG_MUTED`). If the
 logged address is the real client address already, disabling the userland
 proxy changes no behavior. If the address differs, record that as a separate
 finding.
@@ -715,14 +735,15 @@ ls /sys/class/net/<iface>/queues/
 
 kTLS lets the kernel handle TLS record framing for data served through
 `sendfile()`. `services/ui/nginx/nginx.conf` sets `sendfile on;`.
-`services/ui/nginx/conf.d/https.conf` has no `ssl_conf_command Options KTLS;`
-directive, so kTLS is not enabled.
+`services/ui/nginx/conf.d/https.conf` sets
+`ssl_conf_command Options ${NGINX_SSL_CONF_OPTIONS};`, and the SOT default of
+`NGINX_SSL_CONF_OPTIONS` is `KTLS`, so nginx asks OpenSSL for kTLS.
 
 Preconditions to check on the host: the `tls` kernel module is loaded
 (`grep tls /proc/modules`), the `proxy` image's OpenSSL was built with kTLS and
 the nginx binary supports `ssl_conf_command` (`docker run --rm --entrypoint
-nginx <proxy image> -V`). Enabling kTLS is a change to `https.conf` plus a
-runtime check; the directive alone does not prove that it engages:
+nginx <proxy image> -V`). The directive alone does not prove that kTLS
+engages; check it at runtime:
 
 ```bash
 cat /proc/net/tls_stat    # TlsCurrTxSw and TlsCurrRxSw rise during HTTPS cache hits
@@ -763,8 +784,9 @@ done
 
 ### 8.5 Connection tracking
 
-The fill level of the connection-tracking table is not monitored: the stack
-has no alarm for it.
+The watchdog warns when the host connection-tracking table reaches
+`WATCHDOG_CONNTRACK_WARN_PCT` (SOT 80) of `nf_conntrack_max`; a host without
+the table gets no check. To read the values by hand:
 
 ```bash
 cat /proc/sys/net/netfilter/nf_conntrack_count

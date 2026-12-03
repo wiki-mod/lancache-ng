@@ -5,8 +5,8 @@ release-channel contract, the handling of external images, the provenance
 evidence of a release, and the validation hurdles a release candidate has to
 pass before it is released.
 
-Valid for `current_dev` at `e223782d`. Section 11.4 lists what is not
-verified.
+Valid for PR #2020 (`cld/monolith`) at `95b7ad1b`. Section 11.4 lists what
+is not verified.
 
 ## Contents
 
@@ -74,8 +74,18 @@ first-party image, moved together by one promotion.
   (SOT `release.channels`).
 - `LANCACHE_IMAGE_CHANNEL=edge` and `=dev` are rejected with an error that
   names the valid channels (SOT `release.retired_channels`).
-- `pinned` is a valid `LANCACHE_IMAGE_CHANNEL` value for one specific
-  immutable tag. The interactive picker does not offer it.
+- A fixed install is not a channel: `LANCACHE_IMAGE_TAG` set to an immutable
+  `vX.Y.Z`, `vX.Y.Z-rc.N` or `sha-<40 hex>` tag pins images and code to it.
+  The former value `LANCACHE_IMAGE_CHANNEL=pinned` is a former name of `latest`
+  (SOT `release.channels.latest.former_names`); `setup.sh update` rewrites it.
+- Code and images come from one state. `setup.sh` reads the channel's digests
+  once, then checks out the newest commit of the channel's branch that fits
+  them: the newest `org.opencontainers.image.revision` of the five images, or
+  one of the up to `SETUP_CHANNEL_COMMITS_MAX` newest commits after it whose
+  `sha-<commit>` tags point to exactly these digests. It warns when that is not
+  the tip of the branch. Images without that label (not built by the CI) keep
+  the tip; images from outside the branch stop the run.
+  `LANCACHE_SETUP_GIT_REF` still names the code exactly.
 - A short `sha-` tag is rejected. A build-identity tag uses the prefix
   `identity-` (SOT `release.tag_identity_prefix`), never `sha-`.
 
@@ -126,7 +136,7 @@ SOT `base_images` block:
 
 | SOT key | Role |
 | --- | --- |
-| `base_images.alpine` | Base of the first-party images and of `build-tools`; `setup.sh` helper image |
+| `base_images.alpine` | Base of the first-party images and of `build-tools` |
 | `base_images.buildkit` | BuildKit daemon of the image builds |
 | `base_images.trivy` | Trivy image; `ci.sh` copies the binary out |
 
@@ -499,7 +509,7 @@ no hand-written validation record; a run on another commit does not count.
 
 | Subsystem | Gate | Fails when |
 | --- | --- | --- |
-| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig`, the HTTP and HTTPS answers differ) | no answer, or identical answers in both modes |
+| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig` on the HTTP and the HTTPS port) | no answer on either port |
 | Proxy cache | `ci.sh validate` (`_ci_validate_proxy`: a real MISS, then a HIT) | the second request is not a HIT |
 | Stack bring-up | `ci.sh validate` waits for every service it starts and ships state and logs of a failing one; `ci.bats` tests `compose_config` and `compose_healthchecks` | a service is unhealthy or restarting, a compose file does not render, or a service has no healthcheck |
 | `setup.sh` | `ci.bats` tests `prebuilt_prod` and `image_channel_resolution` | a test reports a finding |
@@ -547,8 +557,10 @@ itself. `ping`, `ss` or an open port alone never prove DNS or proxy health
 Further requirements:
 
 - `deploy/prod/docker-compose.yml` is the one deployment profile. It references
-  images by `image:`, not `build:`, and declares no compose profile: all five
-  services always start.
+  images by `image:`, not `build:`. `services`, `proxy`, `dhcp` and `ui` take
+  the compose profile `primary`; `dns` takes none. `setup.sh` passes the role
+  on every compose run: a primary starts all five services, a secondary only
+  `dns`.
 - A channel tag can point at an older commit than the one under test. Pin
   `sha-<full-sha>` through `LANCACHE_IMAGE_TAG`. The
   `org.opencontainers.image.revision` label names the commit whose CI run built
@@ -564,6 +576,14 @@ Further requirements:
 | HTTP | `IP_HTTP` | `IP_HTTP` | the CDN name resolves to the proxy; TLS to port 443 is passthrough: the presented certificate is the real CDN's, not the project CA |
 | HTTPS (MITM) | `IP_HTTPS` | `IP_HTTPS` | the CDN name resolves to the proxy; the presented certificate is signed by the project CA |
 
+- Split routing (manual release test; CI has no check, see 11.2). On a stack
+  with HTTPS on and an own `IP_HTTPS` (a LAN address, not loopback), ask the
+  same cache domain on both ports of the `dns` container, HTTP first, then
+  HTTPS, then once more in the other order after `rec_control wipe-cache`:
+  `dig +short -p 53 @<dns> <cdn domain>` and
+  `dig +short -p <DNS_HTTPS_PORT> @<dns> <cdn domain>`. Pass: port 53 answers
+  `IP_HTTP` and the HTTPS port answers `IP_HTTPS` in both orders; with HTTPS
+  off both answer `IP_HTTP`.
 - Query with `dig @<address> <cdn domain>`. Check TLS with
   `openssl s_client -connect <proxy>:443 -servername <cdn domain>`; in HTTPS
   mode add `-CAfile <ca.crt>`.
@@ -602,7 +622,7 @@ Further requirements:
 
   | Case | Input | Pass |
   | --- | --- | --- |
-  | loaded | start the stack | each recursor (HTTP, HTTPS, primary, secondary) logs a successful root zone load with valid DNSSEC and ZONEMD |
+  | loaded | start the stack | the recursor of the primary and of each secondary logs a successful root zone load with valid DNSSEC and ZONEMD |
   | effect | the same name lookups with and without the copy | fewer queries to root servers and the response times for names under uncached TLDs are recorded |
   | LAN names | `dig +adflag` for names under own endings while the copy is active | NOERROR, never NXDOMAIN from the root zone's denial |
   | upstream | upstream resolver for zone `.` | no copy is loaded; names go to the upstream |
@@ -668,6 +688,9 @@ Hurdles:
 | --- | --- | --- |
 | An HTTP-only origin works (nginx fetches with the client's scheme) | a file from a host without port 443, requested twice through port 80: both `200`, the second a HIT, bytes identical | any `502`, or `proxy_pass` fixed to `https://`; negative probe: set the scheme back to `https://` on a scratch stack and confirm the step fails |
 | An origin error is never cached | after a request that fails at the origin, the next request for the same URL reaches the origin again | a HIT on a `5xx` (only `404` may be held, see `proxy_cache_valid`) |
+| A changed origin file is fetched again | with `CACHE_FRESH_HOURS=1` on a scratch stack, a file requested again after more than one hour is `REVALIDATED` (`304` at the origin) when unchanged and `EXPIRED` with the new bytes when changed; a Steam chunk from another edge is `REVALIDATED`, not downloaded again | a `HIT` with the old bytes after the fresh hours, or a full download of an unchanged file that has an `ETag` |
+| The proxy serves stored files when the Internet is down | on a scratch stack in mode `auto`, cache a file, wait past `CACHE_FRESH_HOURS` (or run `check-cache-header` with its URL), then cut the uplink: after `CACHE_OFFLINE_AFTER` watchdog rounds the dashboard shows the offline alarm, the file comes at once as `STALE` and a never cached file fails at once; restore the uplink: the alarm goes and the next request is `REVALIDATED`; modes `online` and `offline` on the Dashboard override the probe | a request that waits for a timeout while offline, no switch back, or a switch in mode `online` |
+| A file cached under a longer freshness is checked again | on a scratch stack, cache a file, raise its stored freshness beyond `CACHE_FRESH_HOURS`, run `lancache-ng watchdog check-cache-header` (or the button on the General page of the Admin UI): the step counts the file, its file time stays, and the next request is `REVALIDATED`; a second run counts 0; with a URL only that URL's files are counted | the next request is a `HIT` without asking the origin, a changed file time, or a counted file outside the given URL |
 | The upstream resolver answers | after a download run the proxy log has no resolver failure; the default list is IPv4 only (`NGINX_UPSTREAM_RESOLVER`, `ipv6=off`) | a resolver address the host cannot reach turns every uncached lookup into a timeout |
 | The Admin UI shows the cache size | after the cached download the Dashboard cache storage is greater than 0 GB | `0.0 GB` with a non-empty cache |
 
@@ -679,13 +702,13 @@ With a real primary and at least one real secondary on another host
 
 | Case | Input | Pass |
 | --- | --- | --- |
-| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and both of its recursors answer every LAN name |
+| set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and its recursor answers every LAN name |
 | transfer | NOTIFY from the primary; an AXFR without TSIG | the TSIG-signed AXFR runs; the unsigned AXFR is refused |
-| records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursors in both DNS modes answer it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
-| zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursors answer the new names and no longer the removed ones |
+| records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursor, with and without `IP_HTTPS`, answers it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
+| zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursor answers the new names and no longer the removed ones |
 | secondary down | stop the secondary, change zones and records on the primary, start it | zones, records and recursor answers match the primary again |
 | primary down | stop the primary, restart the secondary | the secondary keeps answering every LAN name and deletes no zone |
-| both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both recursors answer new names |
+| both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both DNS IPs answer new names |
 | TSIG rotation | rotate the TSIG key in the Admin UI and run the secondary step that the README section "Secondary DNS" names | transfers to every secondary continue |
 | address change | change a secondary's address in the Admin UI | its health is checked at the new address |
 | removal | remove a secondary in the Admin UI | it no longer appears on the dashboard; the others keep working |
@@ -693,7 +716,7 @@ With a real primary and at least one real secondary on another host
 | same-host guard | `setup.sh secondary --name lancache-ng` on a primary host | the command stops; the primary keeps running unchanged |
 | update | `setup.sh update` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
 | update from 0.3.x | a secondary of v0.3.x (bound to its primary over NATS) after the primary was updated | `setup.sh` leads the operator through the migration; the secondary ends with every zone of the primary |
-| own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both recursors of the secondary answer its names with the AD flag, without an NTA for the ending |
+| own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both DNS IPs of the secondary answer its names with the AD flag, without an NTA for the ending |
 
 ### 10.6 Admin UI
 
@@ -702,14 +725,14 @@ With a real primary and at least one real secondary on another host
 | Reachability | `curl -u <user>:<pass> http://<ui host>:<port>/` succeeds. Without `UI_AUTH_USER` and `UI_AUTH_PASSWORD` and without `ALLOW_INSECURE_UI=true` the UI fails closed and restart-loops with `Admin-UI authentication is required` (AG-SEC-001); that is expected |
 | Container health on the dashboard | stop a monitored container and wait one watchdog round; its entry turns unhealthy (`GET /api/status`) and healthy again after a restart; a stale or missing status renders as stale or unavailable, never as the last known color |
 | Cache resize | change `CACHE_MAX_GB` on the Setup page; the ui writes it into `.env`, and the next `lancache-converge.timer` run recreates the proxy, whose environment changed. Pass: `docker exec <proxy container> nginx -T` shows the new `max_size=` on `proxy_cache_path`; an HTTP `200` or `303` from the form is not the proof |
-| Self-restart | `POST /api/restart-ui` (restart button) ends the UI process; compose `restart: always` starts it again. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later and the page reloads |
+| Self-restart | `POST /api/restart-ui` (restart button) has the watchdog restart the ui container. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later, and the page reloads once the ui answers its health route again (checked every `APPLY_HEALTH_POLL_SECONDS`, at most `APPLY_HEALTH_WAIT_SECONDS`); a refused restart shows its error and frees the button |
 | One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
 | Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
-| Start and stop of a container | the beam bar posts `{"state": "running"}` or `{"state": "stopped"}` to `POST /api/container/{service}`. Pass: a stopped service is listed as stopped by the user, the others stay healthy, Start brings it back |
+| Start and stop of a container | the beam bar posts `{"state": "running"}` or `{"state": "stopped"}` to `POST /api/container/{service}`. Pass: a stopped service is listed as stopped by the user, the others stay healthy, Start brings it back; `docker stop` of any of the five containers returns within a few seconds and `docker inspect --format '{{.State.ExitCode}}' <container>` is `130`; `137` means Docker killed `openrc-init` after the grace time |
 
 ### 10.7 Watchdog
 
-The watchdog (`services/watchdog`) lists every container of the compose project
+The watchdog (`mod watchdog` in `services/lancache-ng/src/lancache-ng.rs`) lists every container of the compose project
 and reads its Docker health each round (`CHECK_INTERVAL`).
 
 - A container whose health is failing for `RESTART_AFTER` rounds in a row is
@@ -736,10 +759,11 @@ and reads its Docker health each round (`CHECK_INTERVAL`).
   `${SYSLOG_NG_LOG_DIR}/LanCache-NG-<service>/YYYYMMDD.log`. There is no
   separate syslog container. Pass: real log lines of `proxy`, `dns`, `dhcp` and
   `ui` arrive there.
-- Logging is switched per service (`LOGGING_PROXY_ENABLED`,
-  `LOGGING_DNS_ENABLED`, `LOGGING_DHCP_ENABLED`, `LOGGING_UI_ENABLED`, default
-  `1`) on the Admin UI `/logs` page. Switch one service off: only its directory
-  stops growing; the others and `LanCache-NG-services/` keep growing.
+- Logging is switched per container on the Admin UI `/logs` page: a
+  container switched off goes into `SYSLOG_MUTED` (the page lists
+  `SYSLOG_PROGRAMS`; all are on by default), and syslog-ng in `services`
+  restarts without it. Switch one container off: only its directory stops
+  growing; the others keep growing.
 - With the proxy switch off the proxy access log gets no new lines, and the
   Admin UI statistics show no new traffic.
 - Silent log loss: when logs arrive but no file is written, the watchdog
@@ -763,7 +787,7 @@ only that the triggering call returned success.
 
 ### 10.10 NTP
 
-`chronyd` runs inside `services` while `NTP_ENABLED` is true (off in the SOT)
+`chronyd` runs inside `services` while `NTP_ENABLED` is true (on in the SOT)
 and the service is not stopped by the user; `NTP_UPSTREAM_SERVERS` and
 `NTP_ALLOWED_CLIENT_CIDRS` configure it. Clock discipline is live only.
 
@@ -817,7 +841,6 @@ before (or has no baseline) and is unhealthy now.
 
 | Failure class | Durable check |
 | --- | --- |
-| DNS split routing lost (HTTP and HTTPS answer alike) | `_ci_validate_dns` |
 | Cache not serving a HIT | `_ci_validate_proxy` |
 | A service crash-looping after `docker compose up` exits 0 | the health and stability wait of `ci.sh validate` for every service it starts |
 | Live pipe into an early-exit consumer under `pipefail` (exit 141); `$?` read from an `if` | `check shell-guards` |
@@ -829,6 +852,10 @@ before (or has no baseline) and is unhealthy now.
 
 ### 11.2 No durable check
 
+- DNS split routing lost (the HTTPS port answers with `IP_HTTP`). The CI check
+  was removed on 2026-11-28 (maintainer decision): its loopback addresses made
+  it fail whatever the code did. It is a manual release test: section 10.2
+  (split routing) and the release list 12.2.
 - `ci.bats` tests that are off by default (`<name>_is_enabled=false`; run
   with `ci.sh check ci-bats enable-all` or `enable-<name>`):
   `proxy_nginx_policy`, `proxy_cert_volume`, `dockerfiles`, `logging_matrix`,
@@ -874,7 +901,28 @@ before (or has no baseline) and is unhealthy now.
   (`result-gate`).
 - The `setup.sh` DHCP activation preflight (`run_kea_dhcp_activation_preflight`)
   has no CI check.
-- Two writers of the one settings file (`config::store`, the `setup.sh` env
+- A schema row whose min is above its max (`config::Spec::parse`) and a
+  cachehamster order for an unknown or running job (`cachehamster::act`) have
+  no CI check: a Rust test is new test code and needs maintainer ACK
+  (AG-CODE-010). Manual check: set `LANCACHE_RUNTIME_SCHEMA` with swapped
+  bounds for one `uint` and one `uint~` row and run `lancache-ng cachehamster
+  status` (exit 1, "bound min ... is above max ..."); run `lancache-ng
+  cachehamster start <unknown id>` (exit 1, "no job with id ...").
+- An accelerator outage that ends a Rust build instead of dropping that layer
+  and building on has no CI check: a ci.bats test is new test code and needs
+  maintainer ACK (AG-CODE-010). This covers a ccache or distcc outage in the
+  middle of the build (`_ci_rust_cargo_build`), a failed start probe of the
+  distcc pump, distcc, ccache or its Redis (`_ci_rb_distcc`,
+  `_ci_rb_ccache`), an unreachable sccache dist scheduler (`_ci_rb_sccache`)
+  and a ccache Redis error after the build compiled. Manual check: stop the
+  distcc hosts during a `rust-build`; the log shows `CI-WARN-RUSTBUILD-0013`
+  for `ccache` and `distcc`, then `CI-INFO-RUSTBUILD-0009`, and the image is
+  built. Start a `rust-build` with the distcc hosts or the ccache Redis down;
+  the log shows `CI-WARN-RUSTBUILD-0070`/`0071` or `0072`/`0073` and the
+  image is built. A real compile error still ends the build at once with
+  `CI-ERROR-RUSTBUILD-0010`; a missing distcc host list or toolchain identity
+  still stops it (`CI-ERROR-RUSTBUILD-0021`, `0067`).
+- Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
   writers under `with_env_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
@@ -939,17 +987,8 @@ PR #2019):
 
 - 10.5 zone set and the zone part of secondary down: the primary sets each
   secondary's zones at once (b0828d40) and the dns helper lancache-dns makes the
-  secondary's recursors follow (work item 37); open until verified from a built
+  secondary's recursor follow; open until verified from a built
   dns image on the release candidate;
-- 10.5 monitoring: the secondary does not publish its PowerDNS API port, so the
-  Admin UI health check of a secondary on another host cannot reach it (PR #2017
-  publishes the port);
-- 10.5 same-host guard: `setup.sh secondary` takes the compose project name
-  from `--name` and does not check it; with `--name lancache-ng` it replaces the
-  primary's `dns` container and uses its volumes;
-- 10.5 update and update from 0.3.x: the README names no way to update a
-  secondary (`setup.sh secondary --rotate` re-registers it), and a secondary
-  of v0.3.x that is bound over NATS has no migration path;
 - 10.5 own endings: a secondary renders its recursor config without the
   primary's anchors and keeps the NTA, and it does not hold the top zones.
 
@@ -961,6 +1000,7 @@ failure class.
 | Failure class | Scenario | Fix |
 | --- | --- | --- |
 | `DHCP_PROXY_INTERFACE` without schema row: Kea opens no socket | 10.3 | `dd8aa722` |
+| a container stop waits the full grace time and ends in SIGKILL (`openrc-init` may not halt) | 10.6 | `2c3927f6` |
 | secondary TSIG set as API metadata: PowerDNS refuses, no transfer | 10.5 | `9365bd5f` |
 | empty `DHCP_DNS_SERVERS`: empty DNS option to clients | 10.3 | `df805036` |
 | zone transfer and NOTIFY on port 53 instead of the pdns port | 10.5 | `14948d8d` |
@@ -1006,8 +1046,9 @@ ticked.
 ### 12.2 Part B pass (live stack on a real LAN)
 
 - [ ] 10.1 Bring-up: `Stack started`, five healthy containers.
-- [ ] 10.2 DNS in both modes, wildcard scope, upstream DNS cases, LAN domains
-  and PTR.
+- [ ] 10.2 DNS in both modes, split routing (HTTP port answers `IP_HTTP`,
+  HTTPS port `IP_HTTPS`, both orders), wildcard scope, upstream DNS cases,
+  LAN domains and PTR.
 - [ ] 10.3 DHCP in all three modes and the probe.
 - [ ] 10.4 Cache: HIT in HTTP and MITM HTTPS, query-string key, the four
   hurdles.

@@ -104,11 +104,11 @@ These fail a pull request:
 - a compose file of `deploy/prod` that `docker compose config` rejects
   (`ci.sh validate`, job `validate`)
 
-CodeQL Rust reports `macro expansion failed` for ordinary macros (`format!`,
-`assert_eq!`, `vec!`, `json!`, `tracing::*`). These extraction warnings are
-accepted; clippy warnings are not. A green CodeQL Rust job is not full
-coverage of the Rust code; the Rust gates are fmt, clippy and test in the
-`test` job.
+CodeQL Rust expands ordinary macros such as `format!`, `vec!` and `json!`
+without `macro expansion failed` warnings, because `ci.sh` hands its
+extractor the sysroot and the standard library source of `rustc`. A green
+CodeQL Rust job is not full coverage of the Rust code; the Rust gates are
+fmt, clippy and test in the `test` job.
 
 ## Tests
 

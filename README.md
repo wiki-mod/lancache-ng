@@ -37,7 +37,7 @@ LanCache NG combines several services into one Docker based stack:
   - optional Kea DHCP server
   - optional DHCP-Dnsmasq-based proxy helper
   - LanCache-NG-NTP server (chrony), disciplined against public NTP servers, serving LAN clients on UDP/123; asked at install (default: on)
-  - optional scheduled automatic updates (ordered, health-gated, Admin UI last)
+  - optional scheduled automatic updates (ordered, health-gated, Admin UI first)
   - watchdog and convergence checks
   - optional secondary DNS nodes synced by NOTIFY and AXFR
 
@@ -69,7 +69,7 @@ It can:
 - clone the code of that channel to `/opt/lancache-ng/latest` or
   `/opt/lancache-ng/nightly`
 - ask for the cache server IP
-- ask for a second LAN IP (always required) and HTTPS caching (default: on)
+- ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
 - ask for cache directory and cache size
 - optionally enable scheduled automatic updates (a host systemd timer)
 - create pre-update rollback backups
@@ -214,6 +214,37 @@ query string. Many CDN download URLs include per-request signatures or expiry to
 query string. Including those values in the cache key would make each signed URL look like a
 different object and would greatly reduce cache hits. On a cache miss (or once the cached entry has expired), the full request URI including the query string is forwarded to the upstream CDN for validation. Cache hits within the configured validity window are served directly from the local cache without contacting upstream.
 
+A cached file counts as fresh for `CACHE_FRESH_HOURS` (default 24 hours). After that, the next
+request makes nginx ask the origin whether the file changed, using the stored `ETag` (or the
+stored `Last-Modified` date when the origin sent no `ETag`). An unchanged file costs a short
+`304` answer and is served from the cache; a changed file is downloaded again. This keeps
+mutable files such as package lists, release files and certificate lists current. How long a
+file nobody loads stays on disk is a separate setting, `CACHE_VALID_DAYS` (default 365 days,
+at least 1; an update replaces a stored 0 by the default):
+nginx deletes it after that many days without a request (`inactive`), and when the cache is
+full the longest unused files first (`CACHE_MAX_GB`, `CACHE_MIN_FREE`). Both are set on the
+Dashboard of the Admin UI. `lancache-ng watchdog purge-cache` deletes on demand every file
+written more than `CACHE_VALID_DAYS` days ago; `wipe-cache` empties the whole cache.
+
+nginx writes the freshness time into the header of each cache file. Files cached earlier, or
+under a longer setting, keep their old time. Once a day the watchdog reads these headers the way
+nginx does and moves any freshness time later than `CACHE_FRESH_HOURS` from now back to now, so
+nginx asks the origin on the next request. Nothing is deleted, and a file is only downloaded
+again when it changed. `lancache-ng watchdog check-cache-header` runs this check at once; given a
+URL or a host, it marks only those files to be checked on their next request, and `--dry-run`
+only lists them. The same check, with an optional URL or host, is on the General page of the
+Admin UI ("Check cached files at the origin").
+
+When the Internet is down, an expired file would make nginx wait for the origin (up to the
+resolver or connect timeout per 8 MiB slice). `CACHE_OFFLINE_MODE` on the Dashboard decides what
+happens: `auto` (default) lets the watchdog probe `CACHE_OFFLINE_PROBE_HOSTS` through
+`NGINX_UPSTREAM_RESOLVER` (DNS answer, then a TCP connect to `CACHE_OFFLINE_PROBE_PORT`) each
+round; when every host fails `CACHE_OFFLINE_AFTER` times in a row, the proxy switches to offline
+and serves every stored file at once (`STALE`), while files it never stored fail at once with
+502. When a host answers again it switches back. `offline` keeps it offline, `online` never
+switches. While offline the dashboard shows an alarm. `lancache-ng watchdog origin-probe` runs
+the same probe once and changes nothing, to test the Internet path on demand.
+
 For the same reason, LanCache NG intentionally ignores selected upstream cache headers such as
 `Cache-Control`, `Expires`, `Vary` and `Set-Cookie` for cached download responses. Do not use
 LanCache NG as a general-purpose proxy, and only add CDN domains that you understand and want
@@ -240,10 +271,10 @@ You need:
 - enough disk space for the cache
 - port `53` free for DNS
 - port `80` free for HTTP cache traffic
-- port `443` free on both LAN IPs
+- port `443` free on the cache server IP, and on the second LAN IP in HTTPS mode
 - port `5300` free on the HTTP IP (zone transfer to secondary DNS nodes of older versions)
 - port `8080` for the Admin UI
-- a second LAN IP (always required; HTTPS mode answers on it)
+- a second LAN IP, only for HTTPS mode (HTTPS mode answers on it)
 - optional port `67/udp` if using the built in DHCP server
 
 Recommended storage:
@@ -305,8 +336,8 @@ The update command can:
 - pull the current repository state
 - update the compose file
 - pull newer images
-- restart every service except the Admin UI first, verify the whole non-UI
-  set is actually healthy, then restart the Admin UI last
+- restart the Admin UI first and verify it is healthy (it writes the configs the
+  other services wait for), then restart the others and verify the whole stack
 - automatically roll back to the pre-update backup if that health check fails
 - move the stack to the other code directory when the channel changed
   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
@@ -370,14 +401,17 @@ Compose. The interactive installer asks which channel to use, defaulting to
 - `nightly` is built from `current_dev`'s tip once a day plus on-demand
   (formerly `edge`). It is experimental, may break the stack and is not for
   production; `setup.sh` warns on install and on every update.
-- `pinned` with `LANCACHE_IMAGE_TAG` set to a release tag (`vX.Y.Z`,
-  `vX.Y.Z-rc.N`) or `sha-<40-hex commit SHA>` pins all stack services to one
-  immutable tag. Other tag values are rejected.
+- There are only these two channels. To run one fixed release instead, set
+  `LANCACHE_IMAGE_TAG` to a release tag (`vX.Y.Z`, `vX.Y.Z-rc.N`) or
+  `sha-<40-hex commit SHA>`; it pins all stack services to that immutable tag
+  and the code to the same tag or commit. Other tag values are rejected. An
+  older `.env` with `LANCACHE_IMAGE_CHANNEL=pinned` is rewritten to `latest`
+  by `setup.sh update`; its fixed tag stays.
 
 Recommended for production:
 
 - Use `latest` for normal deployments.
-- Use `pinned` with a release tag (for example `v1.2.3`) for pinned deployments.
+- Use `LANCACHE_IMAGE_TAG` with a release tag (for example `v1.2.3`) for a fixed deployment.
 - Use `nightly` or `sha-*` tags only for temporary test environments.
 
 ### Pinning the standalone installer's git ref
@@ -432,8 +466,8 @@ compressed, timestamped archive and prints its path:
 - a copy of `.env` and, if present, `.env.local` with every credential-shaped value (API keys,
   TSIG keys, passwords, tokens) redacted
 - host facts (Docker/Compose versions, kernel, disk space)
-- known-good-snapshot directory listings (file names only, no content) --
-  see `docs/README.md` (section 6)
+- directory listings of the zone, stack and Kea snapshots (file names
+  only, no content) -- see `docs/README.md` (section 6)
 
 Review the archive yourself before attaching it to an issue -- this command
 never uploads or attaches anything automatically.
@@ -604,11 +638,12 @@ optional additional LAN domains (`DNS_EXTRA_LAN_DOMAINS`, comma separated).
   `<domain>` (same names, snapshot of both zones first) and deletes it. If a
   name and type exist in both zones, the old zone stays and the log names the
   record.
-- A secondary follows the primary's LAN domains on its own. Right after a LAN
-  domain is added or removed, and in every secondary check, the primary sets the
-  zones of each registered secondary over that secondary's PowerDNS API: new zones
+- A secondary follows the primary's LAN domains and cache domains on its own.
+  Right after a change, and in every secondary check, the primary sets the zones
+  of each registered secondary over that secondary's PowerDNS API: new zones
   are created with the TSIG key and pulled, zones the primary no longer serves
-  are deleted. On the secondary the dns helper `lancache-dns` updates the
+  are deleted; added and switched-off cache domains go along as zone metadata.
+  On the secondary the dns helper `lancache-dns` updates the
   resolver's forward zones and flushes changed zones, so both answer a new or
   removed domain alike within seconds.
 
@@ -643,7 +678,7 @@ UI derives each entry's registrable root domain and generates a wildcard
 certificate for it; there is no separate HTTPS domain file.
 
 After a manual file change, restart `ui`. It renders the DNS and proxy
-configuration and then restarts `dns` and `proxy`:
+configuration, and the watchdog then restarts `dns` and `proxy`:
 
 ```bash
 sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
@@ -665,7 +700,7 @@ This is useful if:
 
 Secondary DNS nodes pull the zones from the primary by AXFR. The primary
 sends NOTIFY on every change. A secondary sends its logs to the primary by
-syslog.
+syslog; there each secondary has its own log, `LanCache-NG-dns-<name>`.
 
 Setup example:
 
@@ -691,29 +726,44 @@ The order is: check, ask, then act.
    on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
    change of its userland-proxy setting is asked first) and the container
    check runs once more.
-2. Ask: name, primary URL, token, whether the primary runs the latest channel,
-   the DNS IP of this secondary, whether the primary has HTTPS enabled and, if
-   so, whether this secondary supports it (then the primary's HTTPS IP and a
-   second DNS IP of this secondary). Each answer is checked at once.
+2. Ask: name, primary URL, token, the channel the primary runs and the DNS
+   IP of this secondary. setup.sh then reads the primary's settings without
+   registering; if the primary has HTTPS, it asks whether this secondary
+   supports it and for a second DNS IP of this secondary. Each answer is
+   checked at once.
 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
    clone the code of the channel as the primary install does, register at the
-   primary, write the files and start the container. If the primary runs
-   another channel than the one chosen, setup stops before it writes a file
-   and names the channel to rerun with; the rerun replaces the entry the
-   primary already holds for this name.
+   primary, write the `.env` in `deploy/prod` of that checkout (role
+   `secondary`, name, image pins), start only the `dns` service and, with
+   systemd or OpenRC, enable the host services for the start at boot and the
+   regular check (`lancache.service`, `lancache-converge.timer`). If the
+   primary runs another channel than the one chosen, setup stops before it
+   writes a file and names the channel to rerun with; the rerun replaces the
+   entry the primary already holds for this name.
 
-The cache IP (`IP_HTTP`) comes from the primary; `--ip-http <ip>` sets another
-one. Without a terminal, pass the values as arguments: `--primary`, `--token`,
-`--name`, `--listen-ip`, and for HTTPS
-`--ip-https <primary https ip> --listen-ip-https <second dns ip>`;
+The cache IP (`IP_HTTP`) is the primary's address and comes from the primary.
+Without a terminal, pass the values as arguments: `--primary`, `--token`,
+`--name`, `--listen-ip`, and, when the primary has HTTPS,
+`--listen-ip-https <second dns ip>` (the primary's HTTPS IP comes from the
+primary);
 `LANCACHE_IMAGE_CHANNEL` sets the channel.
 
 You can also view a ready command inside the Admin UI under the secondary DNS section.
 
-To renew the secondary's keys, rerun the same command with `--rotate`
-in that secondary's install directory. This rewrites the local secondary `.env` from the primary registration API
-without changing the secondary name. In a terminal, `--rotate` offers the stored
-values (primary URL, bind IPs); only the token is asked again.
+To update a secondary or renew its keys, run `setup.sh secondary --name <name>
+--rotate` on its host (`setup.sh update` refuses a secondary). It takes the
+primary's channel and image pins again and rewrites the secondary's `.env`
+without changing its name. In a terminal, `--rotate` offers the stored values
+(primary URL, bind IPs); only the token is asked again.
+
+A secondary from an older version lives in its own directory `./<name>` with
+its own compose file (also one from 0.3.x). Run the same `--rotate` command
+from the parent of that directory: after all answers and the registration,
+setup.sh pulls the images, stops the old secondary (its files and data volume
+stay), starts the new one from `deploy/prod` and pulls the zones again from the
+primary. If the new one does not start or stays unhealthy, the old one is
+started again; the same command can then be repeated. Update the primary first:
+until a secondary is moved, the primary reports it as not answering.
 
 After setup, point additional clients to the secondary DNS IP.
 
@@ -728,13 +778,18 @@ has two switches, both off by default:
 | Enter secondaries as name servers (NS) | `DNS_SECONDARY_NS_ENABLED` | A secondary that answers the LAN zone authoritatively (`aa`) on port 53 is added to the NS records of every managed zone. |
 | Take dead secondaries out as NS | `DNS_SECONDARY_NS_AUTO_REMOVE` | An entered secondary is taken out after it failed for longer than `DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS` (8 h) and at least `DNS_SECONDARY_NS_REMOVE_FAILS` (3) checks in a row. |
 
-The primary checks every secondary every `DNS_SECONDARY_CHECK_SECONDS`
+The primary's watchdog checks every secondary every `DNS_SECONDARY_CHECK_SECONDS`
 (4 h), and every `DNS_SECONDARY_RECHECK_SECONDS` (1 h) while one fails. A
 check compares the zone serials through the secondary's pdns-API and asks
 it for an AXFR of a zone that lags. A zone the secondary holds with a higher
 serial, as after a restore of the primary, first gets a serial above it on
 the primary, so the secondary takes the restored zone. A secondary of an older version answers
 port 53 with its recursor, not `aa`; it keeps syncing but is never entered.
+
+Every round the watchdog also asks each secondary for its health on port `8083`.
+After `RESTART_AFTER` failed rounds it restarts the programs in the secondary's
+`dns` container, at most `WATCHDOG_RESTART_LIMIT` times per
+`WATCHDOG_RESTART_WINDOW` seconds, and reports it.
 
 A secondary that was taken out, by hand or by the second switch, comes back
 only through "Enter NS" in its row; that button checks `aa` first.
@@ -757,8 +812,8 @@ changing `.env`, as a `.local` file does in fail2ban:
   them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
   change; the convergence timer does it within 5 minutes.
 - `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
-  its keys; a `setup.sh` change of such a key warns, and the Admin UI refuses
-  to save it.
+  its keys; a `setup.sh` change of such a key warns, `setup.sh reset-sign-in`
+  stops when it sets a sign-in key, and the Admin UI refuses to save it.
 - Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
   with `.env` alone again.
 - `setup.sh install` moves an existing `.env.local` aside to
@@ -817,7 +872,7 @@ CACHE_MAX_GB=50
 # validation gate. nightly (formerly called edge) is experimental, may break
 # the stack and is not for production.
 # setup.sh resolves a mutable channel to one sha256 digest per image before pull.
-# Do not change LANCACHE_IMAGE_TAG by hand unless LANCACHE_IMAGE_CHANNEL=pinned.
+# Set LANCACHE_IMAGE_TAG to a vX.Y.Z or sha-<40 hex> tag only for a fixed install.
 LANCACHE_IMAGE_REGISTRY=ghcr.io
 LANCACHE_IMAGE_PREFIX=wiki-mod/lancache-ng
 LANCACHE_IMAGE_CHANNEL=latest
@@ -833,9 +888,9 @@ LANCACHE_IMAGE_TAG=<set-by-setup>
 - `lazy` is the default and keeps the traditional LanCache-style behavior: if a client reaches the cache, nginx proxies the requested host upstream. This is the deliberate cache-first choice so new CDN hostnames keep working out of the box.
 - `strict` NOT RECOMMENDED! Only proxies hosts whose root domain is derived from `services/dns/cdn-domains.txt`; unknown hosts receive `403 Forbidden`. This reduces accidental or abusive proxying, but it can AND will break downloads until the missing CDN hostname is added to `cdn-domains.txt` — there is no separate file to maintain, but you still need to add every CDN hostname you want to cache by hand.
 
-`PROXY_ALLOWED_CLIENT_CIDRS` restricts who may use the proxy, for example `192.0.2.0/24 172.16.0.0/12`. An empty value keeps the default from `runtime.defaults` in `.github/yaml/build-manifest.yml` (the private networks and `fc00::/7`); it does not open the proxy to every client (`Settings::load` in `services/common/config.rs` treats an empty file or environment value as unset). Firewalling and Docker port bindings still define the outer boundary for the normal LAN-only deployment model.
+`PROXY_ALLOWED_CLIENT_CIDRS` restricts who may use the proxy, for example `192.0.2.0/24 172.16.0.0/12`. An empty value keeps the default from `runtime.defaults` in `.github/yaml/build-manifest.yml` (the private networks and `fc00::/7`); it does not open the proxy to every client (`config::Settings::load` in `services/lancache-ng/src/lancache-ng.rs` treats an empty file or environment value as unset). Firewalling and Docker port bindings still define the outer boundary for the normal LAN-only deployment model.
 
-The Admin UI keeps snapshots of the Kea DHCP configuration (`KEA_SNAPSHOT_KEEP`, default `20`) and of the lan and private reverse zone records (`DNS_SNAPSHOT_KEEP`, default `20`) for operator-selected rollback; see [docs/README.md](docs/README.md#6-known-good-snapshots-and-rollback).
+The Admin UI keeps snapshots of the Kea DHCP configuration (`KEA_SNAPSHOT_KEEP`, default `20`), of the lan and private reverse zone records (`DNS_SNAPSHOT_KEEP`, default `20`) and of the whole stack state after every change (`STACK_SNAPSHOT_KEEP`, default `50`) for operator-selected rollback (`setup.sh reset-to-last-known-good-config stack|kea|dns`); see [docs/README.md](docs/README.md#6-known-good-snapshots-and-rollback).
 
 `LANCACHE_IMAGE_CHANNEL` controls the mutable stack channel. `latest` (from
 `master`) is the install default (SOT `release.install_channel`). On update, a
@@ -847,9 +902,8 @@ production, and `setup.sh` warns on install and on every update with it.
 channel digest twice while no promotion runs, and writes each image as
 `LANCACHE_IMAGE_REF_<NAME>=<image>@<digest>`, which Docker Compose pulls
 (see [docs/combined-release-and-checklist.md](docs/combined-release-and-checklist.md)). If you install from a tagged release archive or a
-checked-out `vX.Y.Z` / `vX.Y.Z-rc.N` tag, set `LANCACHE_IMAGE_CHANNEL=pinned`
-and `LANCACHE_IMAGE_TAG` to that same release tag so the running containers
-match the source tree.
+checked-out `vX.Y.Z` / `vX.Y.Z-rc.N` tag, set `LANCACHE_IMAGE_TAG` to that
+same release tag so the running containers match the source tree.
 
 `LANCACHE_IMAGE_REGISTRY` and `LANCACHE_IMAGE_PREFIX` select where first-party images are pulled from. Keep the defaults for GHCR, or point both values at a private mirror that provides the complete stack package set.
 The resulting install/update path still stays pull-only and does not depend on
@@ -942,7 +996,7 @@ Recommended:
 - use enough disk space
 - enable nesting
 - keep the container inside your LAN
-- give the container a static IP and a second static IP (always required)
+- give the container a static IP, and a second static IP if you use HTTPS mode
 
 Example LXC config on the Proxmox host:
 
@@ -965,8 +1019,8 @@ cached there, for clients with the CA certificate installed.
 
 | Port | Protocol | Used for |
 |---|---|---|
-| `53` | TCP and UDP | DNS (both LAN IPs); dnsdist also passes zone transfer and NOTIFY to the authoritative server |
-| `80` | TCP | HTTP cache (both LAN IPs) |
+| `53` | TCP and UDP | DNS (cache server IP, and the second LAN IP in HTTPS mode); dnsdist also passes zone transfer and NOTIFY to the authoritative server |
+| `80` | TCP | HTTP cache (cache server IP, and the second LAN IP in HTTPS mode) |
 | `443` | TCP | TLS passthrough on the HTTP IP, HTTPS mode cache on the HTTPS IP |
 | `5300` | TCP and UDP | zone transfer to secondary DNS nodes of older versions (HTTP IP); a new secondary uses `53` |
 | `8080` | TCP | Admin UI |
@@ -975,7 +1029,10 @@ cached there, for clients with the CA certificate installed.
 | `123` | UDP | LanCache-NG-NTP server (HTTP IP) |
 
 A secondary DNS node uses `53` (and `53` on its second IP for HTTPS clients),
-`5300` and `8081` (PowerDNS API, read by the primary's health check).
+`5300`, `8081` (PowerDNS API, used by the primary) and `8083` (health and
+restart of its programs, used by the primary; both need the shared API key and an
+address of `PDNS_API_ALLOW_FROM`). It must reach `5514/udp` on the primary for
+its logs.
 
 Keep these ports inside your LAN.  
 Do not expose them directly to the internet.
@@ -986,15 +1043,13 @@ Important paths:
 
 ```text
 deploy/prod/             Production compose used by setup.sh
-deploy/secondary/        Secondary DNS compose file
 docs/                    Documentation
 services/watchdog/       services image: watchdog, cachehamster, syslog-ng, chrony, snmpd
 services/proxy/          Unified proxy for HTTP mode and HTTPS mode
 services/dns/            DNS image: dnsdist, PowerDNS auth and recursor
 services/dhcp/           DHCP image: Kea or dnsmasq proxy/relay
 services/ui/             Admin UI
-services/common/         Shared Rust crate
-services/cachehamster/   CacheHamster prefill daemon (Steam), built into services
+services/lancache-ng/    The one Rust program: ui, dns, watchdog and cachehamster roles, CLI tools
 ```
 
 ## Common problems
