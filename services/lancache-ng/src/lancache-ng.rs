@@ -10272,7 +10272,16 @@ end
         // Why: the zone list comes from registration.
         // From: Issue #1683 | PR #1858
         pub async fn ensure_secondary_zones(s: &Settings, key: &str) -> Result<(), String> {
-            let zones = s.list("DNS_SECONDARY_ZONES")?;
+            let api = own_api(s)?;
+            let have = api.zones().await?;
+            let mut zones = s.list("DNS_SECONDARY_ZONES")?;
+            // What: once zones exist, keep only those.
+            // Why: after setup the primary adds and drops.
+            // From: Issue #1683 | PR #2020
+            if have.iter().any(|z| z.kind == "Slave") {
+                let id = |z: &String| crate::dns::pdns::zone_id(z);
+                zones.retain(|z| have.iter().any(|h| h.name == id(z)));
+            }
             let port = primary_xfr_port(s, zones.first()).await?;
             let masters = vec![crate::shared::net::host_port(
                 &crate::dns::peer::primary_ip(s)?,
@@ -10281,7 +10290,7 @@ end
             // What: no removal; the primary's check prunes.
             // Why: this list is from setup, maybe stale.
             // From: Issue #1683 | PR #2020
-            match_zones(&own_api(s)?, &zones, &masters, key, false, "secondary").await
+            match_zones(&api, &zones, &masters, key, false, "secondary").await
         }
 
         // What: a secondary holds exactly the wanted zones.

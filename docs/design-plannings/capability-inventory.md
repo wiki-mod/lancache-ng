@@ -123,8 +123,9 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   after its own zones change and in every secondary check, over the secondary's
   pdns API, creating zones with TSIG and deleting the ones it no longer serves.
   On the secondary the process `lancache-dns` (`lancache-ng dns daemon`, `mod dns`)
-  writes the dns configs from the zones its pdns holds, adds the TSIG key and
-  the setup zones once without deleting, reloads the recursor and flushes a
+  writes the dns configs from the zones its pdns holds, adds the TSIG key and,
+  while its pdns holds no secondary zone yet, the setup zones without deleting
+  (after that only the primary adds zones), reloads the recursor and flushes a
   zone whose serial moved. It also takes the primary's own and switched-off
   cache domains from the zone metadata `X-LANCACHE-CDN` the primary sets.
 
