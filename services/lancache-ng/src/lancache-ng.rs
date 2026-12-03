@@ -22287,7 +22287,8 @@ mod watchdog {
         }
         let last = text.rsplit('/').next().unwrap_or_default();
         let slash = matches!(last, "" | "." | "..") && !parts.is_empty();
-        Ok(format!("/{}{}", parts.join("/"), if slash { "/" } else { "" }))
+        let tail = if slash { "/" } else { "" };
+        Ok(format!("/{}{tail}", parts.join("/")))
     }
 
     // What: log root, only inside the allowed prefix.
