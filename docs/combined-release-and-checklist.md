@@ -509,7 +509,7 @@ no hand-written validation record; a run on another commit does not count.
 
 | Subsystem | Gate | Fails when |
 | --- | --- | --- |
-| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig` on the HTTP and the HTTPS port) | no answer on either port |
+| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig` for the first `dns_test_domains` entry on the HTTP and the HTTPS port, retried for `CI_VALIDATE_DNS_WAIT` tries) | a port gives no answer or an address that is neither `IP_HTTP` nor `IP_HTTPS` of the stack, for example the public CDN address. Which side answers which address is the manual split-routing test (11.2) |
 | Proxy cache | `ci.sh validate` (`_ci_validate_proxy`: a real MISS, then a HIT) | the second request is not a HIT |
 | Stack bring-up | `ci.sh validate` waits for every service it starts and ships state and logs of a failing one; `ci.bats` tests `compose_config` and `compose_healthchecks` | a service is unhealthy or restarting, a compose file does not render, or a service has no healthcheck |
 | `setup.sh` | `ci.bats` tests `prebuilt_prod` and `image_channel_resolution` | a test reports a finding |

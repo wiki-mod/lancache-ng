@@ -426,24 +426,6 @@ _ci_validate_https_dispatch_map() {
         "[CI-ERROR-VALIDATE-0029]" "depth>=2 SNI dispatch entry routes to MITM, not passthrough relay :${relay}"
 }
 
-# What: retry a probe; print its last raw error on fail.
-# Why: a timeout must show why the probe never answered.
-# From: Issue #1683 | PR #1858
-_ci_validate_poll() {
-    local attempts="$1" pause="$2" i out
-    shift 2
-    for (( i = 1; i <= attempts; i++ )); do
-        if out="$("$@" 2>&1)"; then
-            return 0
-        fi
-        if [ "${i}" -lt "${attempts}" ]; then
-            sleep "${pause}"
-        fi
-    done
-    printf '%s\n' "${out}"
-    return 1
-}
-
 # What: http://<ip>:<port> of one ui container in the /27
 # Why: the image exposes one port; resolved once per probe
 # From: Issue #1683 | PR #1858
@@ -646,19 +628,6 @@ zone SOA:
 $(_ci_validate_dig +short -p "${port}" "@${ip}" SOA "${fqdn#*.}" 2>&1)
 service:
 $(_ci_validate_service_evidence "${project}" "${svc}")"
-    return 1
-}
-
-# What: one dig +short A answer against the expected set.
-# Why: dig stderr stays out of the compared answer.
-# From: Issue #1683 | PR #1858
-_ci_validate_dns_match() {
-    local port="$1" ip="$2" fqdn="$3" expected="$4" out got=""
-    if out="$(_ci_validate_dig +short -p "${port}" "@${ip}" A "${fqdn}")"; then
-        got="$(sort -u <<<"${out}")"
-    fi
-    [ "${got}" != "${expected}" ] || return 0
-    printf 'got=%s\n' "${got}"
     return 1
 }
 

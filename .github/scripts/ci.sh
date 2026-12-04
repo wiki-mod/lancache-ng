@@ -13402,16 +13402,25 @@ _ci_validate_service_evidence() {
     docker compose -p "${project}" logs --no-color "${svc}" 2>&1
 }
 
+# What: IP of one dns side (IP_HTTP, IP_HTTPS) in compose.
+# Why: port lookup and cache-address probe read one value.
+# From: Issue #1683 | PR #2019
+_ci_validate_dns_ip() {
+    local side="$1" cfg
+    cfg="$(_ci_validate_config_json)" || return 2
+    _ci_capture 0 jq -r --arg v "${side}" ".services.dns.environment[\$v] // \"\"" <<<"${cfg}"
+}
+
 # What: dns container port of one side, from compose.
 # Why: one dns container; each side is its own port.
 # From: Issue #1683 | PR #1912
 _ci_validate_dns_port() {
-    local side="$1" cfg dport port
+    local side="$1" cfg dport port ip
     cfg="$(_ci_validate_config_json)" || return 2
     dport="$(_ci_runtime_default DNS_PORT)" || return 2
-    port="$(_ci_capture 0 jq -r --arg v "${side}" --arg p "${dport}" \
-        ".services.dns as \$s | (\$s.environment[\$v] // \"\") as \$ip
-        | [\$s.ports[]? | select(\$ip != \"\" and .host_ip == \$ip
+    ip="$(_ci_validate_dns_ip "${side}")" || return 2
+    port="$(_ci_capture 0 jq -r --arg ip "${ip}" --arg p "${dport}" \
+        "[.services.dns.ports[]? | select(\$ip != \"\" and .host_ip == \$ip
             and .published == \$p and .protocol == \"udp\") | .target]
         | unique[]" <<<"${cfg}")" || return 2
     if [[ ! "${port}" =~ ^[0-9]+$ ]]; then
@@ -13421,11 +13430,46 @@ _ci_validate_dns_port() {
     printf '%s\n' "${port}"
 }
 
-# What: Prove both DNS sides answer a CDN domain.
-# Why: Real dig on the HTTP and the HTTPS port.
-# From: Issue #1683 | PR #1912
+# What: retry a probe; print its last raw error on fail.
+# Why: a timeout must show why the probe never answered.
+# From: Issue #1683 | PR #1858
+_ci_validate_poll() {
+    local attempts="$1" pause="$2" i out
+    shift 2
+    for (( i = 1; i <= attempts; i++ )); do
+        if out="$("$@" 2>&1)"; then
+            return 0
+        fi
+        if [ "${i}" -lt "${attempts}" ]; then
+            sleep "${pause}"
+        fi
+    done
+    printf '%s\n' "${out}"
+    return 1
+}
+
+# What: one dig +short A answer is one allowed address.
+# Why: dig stderr stays out of the compared answer.
+# From: Issue #1683 | PR #1858
+_ci_validate_dns_match() {
+    local port="$1" ip="$2" fqdn="$3" allowed="$4" out got="" a
+    local -a allow=()
+    if out="$(_ci_validate_dig +short -p "${port}" "@${ip}" A "${fqdn}")"; then
+        got="$(sort -u <<<"${out}")"
+    fi
+    read -r -a allow <<<"${allowed}"
+    for a in "${allow[@]}"; do
+        [ "${got}" != "${a}" ] || return 0
+    done
+    printf 'got=%s\n' "${got}"
+    return 1
+}
+
+# What: both DNS sides answer a CDN name with a cache IP.
+# Why: a public CDN address means the cache is bypassed.
+# From: Issue #1683 | PR #2019
 _ci_validate_dns() {
-    local project="$1" ip domain side port out svc
+    local project="$1" ip domain side port out svc a want="" attempts pause
     svc="$(_ci_validation_service dns)" || return 2
     ip="$(_ci_validate_container_ip "${project}" "${svc}")"
     domain="$(_ci_validation_dns_domain)"
@@ -13433,19 +13477,28 @@ _ci_validate_dns() {
         ci_log "[CI-ERROR-VALIDATE-0010]" "reason=\"missing dns container IP or test domain\""
         return 2
     fi
+    # What: allowed: IP_HTTP and IP_HTTPS of the stack.
+    # Why: side split stays a manual test (checklist 11.2).
+    # From: Issue #1683 | PR #2019
+    for side in IP_HTTP IP_HTTPS; do
+        a="$(_ci_validate_dns_ip "${side}")" || return 2
+        [ -z "${a}" ] || want+="${a} "
+    done
+    attempts="$(_ci_variable CI_VALIDATE_DNS_WAIT)" || return 2
+    pause="$(_ci_variable CI_VALIDATE_POLL_PAUSE)" || return 2
     for side in IP_HTTP IP_HTTPS; do
         port="$(_ci_validate_dns_port "${side}")" || return 2
-        out="$(_ci_run -s "[CI-ERROR-VALIDATE-0117]" "domain=\"${domain}\" side=\"${side}\" reason=\"dig failed\"" \
-            _ci_validate_dig +short -p "${port}" "@${ip}" A "${domain}")" || {
-            _ci_validate_service_evidence "${project}" "${svc}" >&2
-            _ci_validate_service_evidence "${project}" "$(_ci_validation_service ui)" >&2
-            return 2
-        }
-        out="$(_ci_capture 0 sort -u <<<"${out}")" || return 2
-        if [ -z "${out}" ]; then
-            ci_log "[CI-ERROR-VALIDATE-0011]" "domain=\"${domain}\" side=\"${side}\" reason=\"no DNS answer from a resolver side\""
-            return 1
-        fi
+        out="$(_ci_validate_poll "${attempts}" "${pause}" _ci_validate_dns_match "${port}" "${ip}" "${domain}" "${want}")" && continue
+        ci_error "[CI-ERROR-VALIDATE-0011]" "domain=\"${domain}\" side=\"${side}\" allowed=\"${want% }\" reason=\"answer is not a cache address of the stack\"" \
+            "last try:
+${out}
+full answer:
+$(_ci_validate_dig -p "${port}" "@${ip}" A "${domain}" 2>&1)
+dns service:
+$(_ci_validate_service_evidence "${project}" "${svc}")
+ui service:
+$(_ci_validate_service_evidence "${project}" "$(_ci_validation_service ui)")"
+        return 1
     done
 }
 
