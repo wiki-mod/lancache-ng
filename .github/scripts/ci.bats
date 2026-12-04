@@ -767,23 +767,23 @@ _ci_validate_new_snapshot() {
         | jq -e --arg p "$2" --arg z "$3" '(.zones[$z][0].id // "") as $i | $i != "" and $i != $p'
 }
 
-# What: http-port or user of the Kea control agent
+# What: http-port or user of the Kea HTTP control
 # Why: the SOT runtime.defaults owns both; dhcp renders them
 # From: Issue #763 | PR #1912
-_ci_validate_kea_agent() {
+_ci_validate_kea_control() {
     local field="$1"
     case "${field}" in
         http-port) _ci_runtime_default KEA_CTRL_PORT ;;
         user) _ci_runtime_default KEA_CTRL_USER ;;
-        *) ci_log "[CI-ERROR-VALIDATE-0109]" "field=\"${field}\" reason=\"unknown Kea agent field\""; return 2 ;;
+        *) ci_log "[CI-ERROR-VALIDATE-0109]" "field=\"${field}\" reason=\"unknown Kea control field\""; return 2 ;;
     esac
 }
 
-# What: One Kea Control Agent command; prints the reply.
+# What: One Kea HTTP control command; prints the reply.
 # Why: the product API as the ui sends it; no setup.sh load
 # From: Issue #763 | PR #1858
 _ci_validate_kea_cmd() {
-    _ci_run "[CI-ERROR-VALIDATE-0133]" "url=\"$1\" reason=\"Kea Control Agent command failed\"" \
+    _ci_run "[CI-ERROR-VALIDATE-0133]" "url=\"$1\" reason=\"Kea HTTP control command failed\"" \
         _ci_curl_secret user "$2:$3" --fail-with-body -sS -X POST -H 'Content-Type: application/json' -d "$4" "$1/"
 }
 
@@ -864,7 +864,7 @@ _ci_validate_kea_round_trip() {
     local project="$1" kip="$2" kport="$3" uname="$4" cfg token dir subnet resp sid ubase
     local jar csrf base snap snap_b n_a n_b rc=0 kbase kuser label mac_a mac_b snapdir mount snaps tries pause
     kbase="http://${kip}:${kport}"
-    kuser="$(_ci_validate_kea_agent user)" || return 2
+    kuser="$(_ci_validate_kea_control user)" || return 2
     label="$(_ci_variable CI_VALIDATE_PROBE_LABEL)" || return 2
     mac_a="$(_ci_validate_probe_mac 1)" && mac_b="$(_ci_validate_probe_mac 2)" || return 2
     cfg="$(_ci_validate_config_json)" || return 2
@@ -897,7 +897,7 @@ PROG
     _ci_validate_poll "${tries}" "${pause}" _ci_validate_kea_cmd "${kbase}" "${kuser}" "${token}" '{"command":"config-get","service":["dhcp4"]}' >&2 || prc=$?
     [ "${prc}" -eq 0 ] || ci_log "[CI-INFO-VALIDATE-0144]" "rc=${prc} reason=\"Kea agent wait ended without answer; the next call decides\""
     resp="$(_ci_capture 0 _ci_validate_kea_cmd "${kbase}" "${kuser}" "${token}" '{"command":"config-get","service":["dhcp4"]}')" || return 2
-    _ci_kea_reply_check "[CI-ERROR-VALIDATE-0090]" "ip=\"${kip}\" reason=\"Kea control agent config-get did not return result 0\"" "${resp}" || return 1
+    _ci_kea_reply_check "[CI-ERROR-VALIDATE-0090]" "ip=\"${kip}\" reason=\"Kea HTTP control config-get did not return result 0\"" "${resp}" || return 1
     sid="$(_ci_capture 0 jq -r --arg s "${subnet}" ".[0].arguments.Dhcp4.subnet4[]? | select(.subnet == \$s) | .id" <<< "${resp}")" || return 2
     if [ -z "${sid}" ]; then
         ci_log "[CI-ERROR-VALIDATE-0091]" "subnet=\"${subnet}\" reason=\"no Kea subnet4 entry for DHCP_SUBNET\""
@@ -966,7 +966,7 @@ _ci_validate_kea_rollback() {
     usvc="$(_ci_validation_service ui)" || return 2
     kname="${project}-kea"
     uname="${project}-kea-ui"
-    kport="$(_ci_validate_kea_agent http-port)" || return 2
+    kport="$(_ci_validate_kea_control http-port)" || return 2
     tail_lines="$(_ci_variable CI_VALIDATE_RUN_LOG_TAIL)" || return 2
     _ci_run "[CI-ERROR-VALIDATE-0096]" "project=\"${project}\" service=\"dhcp\" reason=\"Kea run container not started\"" \
         _ci_validate_compose "${project}" "${net}" "${pin}" run -d --no-deps --name "${kname}" \
