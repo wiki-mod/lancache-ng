@@ -7748,27 +7748,6 @@ mod dns {
                     )));
                 }
                 in_lan_domains(&lans, &zone, &name)?;
-                // What: a domain with own records stays.
-                // Why: removing it drops names from DNS.
-                // From: Issue #1683 | PR #2020
-                let sets = peer::own_api(s)?.rrsets(&zone).await;
-                let own = own_rrsets(&sets.map_err(Fault::peer)?).len();
-                if own > 0 {
-                    return Err(Fault::input(Fault::key(
-                        "err_domain_has_records",
-                        [("x", name), ("n", own.to_string())],
-                    )));
-                }
-                // What: a domain of a Kea subnet stays.
-                // Why: clients keep it; DDNS would move.
-                // From: Issue #1683 | PR #2019
-                let users = crate::dhcp::domain_subnets(s).await;
-                if let Some(nets) = users.map_err(Fault::peer)?.get(&zone) {
-                    return Err(Fault::input(Fault::key(
-                        "err_domain_in_subnet",
-                        [("x", name), ("y", nets.join(", "))],
-                    )));
-                }
                 list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
             }
             LanDomainEdit::Main => {
@@ -7777,6 +7756,54 @@ mod dns {
             }
         };
         commit_and_prune(app, change, &before).await
+    }
+
+    // What: a LAN domain in use stays in the list.
+    // Why: every stack save passes here; none drops one.
+    // From: Issue #1683 | PR #2019
+    pub(crate) async fn keep_used_domains(old: &Settings, new: &Settings) -> Result<(), Fault> {
+        let before = crate::dns::lan_domains(old)?;
+        let after = crate::dns::lan_domains(new)?;
+        let gone: Vec<&String> = before.iter().filter(|z| !after.contains(z)).collect();
+        if gone.is_empty() {
+            return Ok(());
+        }
+        let api = peer::own_api(old)?;
+        let have = zone_names(&api).await.map_err(Fault::peer)?;
+        let subnets = crate::dhcp::domain_subnets(old)
+            .await
+            .map_err(Fault::peer)?;
+        for zone in gone {
+            let name = crate::shared::net::bare_zone(zone).to_string();
+            // What: a domain with own records stays.
+            // Why: dropping it takes its names out of DNS.
+            // From: Issue #1683 | PR #2020
+            if have.contains(&pdns::zone_id(zone)) {
+                let own = own_rrsets(&api.rrsets(zone).await.map_err(Fault::peer)?).len();
+                if own > 0 {
+                    return Err(Fault::input(Fault::key(
+                        "err_domain_has_records",
+                        [("x", name), ("n", own.to_string())],
+                    )));
+                }
+            }
+            // What: subnets of the old main move along.
+            // Why: dhcp4 moves them to the new main.
+            // From: Issue #1683 | PR #2019
+            if before.first() == Some(zone) {
+                continue;
+            }
+            // What: a domain a Kea subnet hands out stays.
+            // Why: clients keep it; DDNS would move.
+            // From: Issue #1683 | PR #2019
+            if let Some(nets) = subnets.get(zone) {
+                return Err(Fault::input(Fault::key(
+                    "err_domain_in_subnet",
+                    [("x", name), ("y", nets.join(", "))],
+                )));
+            }
+        }
+        Ok(())
     }
 
     // What: full name inside the LAN zone.
@@ -17694,10 +17721,12 @@ mod stack {
     // Why: commit_with is the one caller that locks.
     // From: Issue #1683 | PR #1858
     async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
-        let edits = changes(&old, form)
-            .into_iter()
-            .map(|(k, v)| (k, Some(v)))
-            .collect();
+        let updates = changes(&old, form);
+        if !updates.is_empty() {
+            let new = config::trial(&saved_path(app)?, &old, &updates)?;
+            crate::dns::keep_used_domains(&old, &new).await?;
+        }
+        let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
         edit_and_adopt(app, old, edits).await
     }
 
@@ -17790,12 +17819,14 @@ mod stack {
     // What: keys a change would set, if it renders.
     // Why: config validate and ?dry_run=1 save nothing.
     // From: Issue #1683 | PR #2020
-    pub(crate) fn check_change(app: &Stack, form: Fields) -> Result<Vec<String>, Fault> {
+    pub(crate) async fn check_change(app: &Stack, form: Fields) -> Result<Vec<String>, Fault> {
         let path = saved_path(app)?;
         let old = app.settings();
         let updates = changes(&old, form);
         if !updates.is_empty() {
-            render_check(&config::trial(&path, &old, &updates)?).map_err(Fault::input)?;
+            let new = config::trial(&path, &old, &updates)?;
+            render_check(&new).map_err(Fault::input)?;
+            crate::dns::keep_used_domains(&old, &new).await?;
         }
         Ok(updates.into_keys().collect())
     }
@@ -19027,7 +19058,7 @@ mod ui {
         // Why: the same checks; nothing is applied.
         // From: Issue #1683 | PR #2020
         if dry {
-            return Ok(check_change(app, form)?);
+            return Ok(check_change(app, form).await?);
         }
         commit_and_prune(app, form, &before).await?;
         Ok(Vec::new())
