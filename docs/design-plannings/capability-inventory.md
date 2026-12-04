@@ -142,6 +142,9 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   outage; `watchdog::follow_peer` keeps the last matched `dns::follow_input`
   per secondary), over the secondary's
   pdns API, creating zones with TSIG and deleting the ones it no longer serves.
+  Without a readable Public Suffix List `dns::own_tops` fails, so no list
+  without the own endings reaches a delete: `watchdog::follow_peer` warns per
+  secondary, `dns::watch_round` stops before any secondary is counted.
   On the secondary the process `lancache-dns` (`lancache-ng dns daemon`, `mod dns`)
   writes the dns configs from the zones its pdns holds, adds the TSIG key and,
   while its pdns holds no secondary zone yet, the setup zones without deleting

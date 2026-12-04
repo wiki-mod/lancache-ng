@@ -791,7 +791,10 @@ A new secondary gets the primary's whole zone list at registration, own
 endings such as `lan` included. When a secondary missed a zone change, for
 example because it restarted or was unreachable, the watchdog gives it the
 zone list again in the first round in which it answers (`CHECK_INTERVAL`),
-not only in the check above.
+not only in the check above. If the primary cannot read the Public Suffix
+List, its own endings are unknown: no secondary zone is changed or removed,
+the watchdog reports a critical `dns` alarm and a warning per secondary, and
+the secondary's check does not count as failed.
 
 Every round the watchdog also asks each secondary for its health on port `8083`.
 After `RESTART_AFTER` failed rounds it restarts the programs in the secondary's

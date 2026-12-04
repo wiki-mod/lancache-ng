@@ -147,7 +147,8 @@ The ui also renders once at start, because the volume starts empty.
 nginx templates come from `services/ui/nginx` in the checkout (mounted into
 the ui at `NGINX_TEMPLATE_DIR`, and read only into services, whose watchdog
 needs the Public Suffix List for the own endings in the secondaries' zone
-list); the rendered files go to `NGINX_CONF_DIR`.
+list; without it `dns::own_tops` fails and no zone is changed or removed);
+the rendered files go to `NGINX_CONF_DIR`.
 Exception: `kea-dhcp4.conf` lives in `KEA_DATA_DIR`, which dhcp mounts
 writable, because Kea `config-write` (ui edits, `setup.sh` rollback) saves it
 in place.

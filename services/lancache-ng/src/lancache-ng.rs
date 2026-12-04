@@ -8116,6 +8116,12 @@ mod dns {
         heal: bool,
     ) -> Result<Vec<PeerReport>, String> {
         let ours = peer::own_api(s)?.zones().await?;
+        // What: our zone list first; no list, no round.
+        // Why: our own fault must not count against a peer.
+        // From: Issue #1683 | PR #2019
+        if heal {
+            follow_input(s)?;
+        }
         let peers = crate::dns::peer::secondaries(s)?;
         failing.retain(|n, _| peers.iter().any(|(p, _)| p == n));
         let enabled = s.flag("DNS_SECONDARY_NS_ENABLED")?;
@@ -8600,17 +8606,12 @@ mod dns {
         ensure_soa_nameserver(s, &api, &hosted).await
     }
 
-    // What: top zones of own endings; no PSL, none.
-    // Why: an ending we cannot check may be public.
+    // What: top zones of own endings; no PSL, an error.
+    // Why: none would be created; an empty list deletes.
     // From: Issue #1683 | PR #2019
     pub(crate) fn own_tops(s: &Settings) -> Result<Vec<String>, String> {
-        match render::psl(s) {
-            Ok(psl) => crate::dns::top_zones(s, &psl),
-            Err(e) => {
-                eprintln!("ui: no own top zones: {e}");
-                Ok(Vec::new())
-            }
-        }
+        let psl = render::psl(s).map_err(|e| format!("own endings unknown: {e}"))?;
+        crate::dns::top_zones(s, &psl)
     }
 
     // What: the hosted zones with the tops read now.
@@ -23304,29 +23305,38 @@ mod watchdog {
     // From: Issue #1683 | PR #2019
     async fn follow_peer(
         s: &Settings,
+        f: &mut Findings,
         m: &mut Memory,
         name: &str,
         address: &str,
-    ) -> Result<(), String> {
+    ) {
+        // What: only a match that worked is noted.
+        // Why: a failed one warns, tried next round.
+        // From: Issue #1683 | PR #2019
+        match follow_once(s, m, name, address).await {
+            Ok(true) => eprintln!("watchdog: secondary {name}: zones matched"),
+            Ok(false) => {}
+            Err(e) => f.warn(name, format!("zones not matched: {e}")),
+        }
+    }
+
+    // What: one match when the input changed; true if run.
+    // Why: no zone list, no match; the old zones stay.
+    // From: Issue #1683 | PR #2019
+    async fn follow_once(
+        s: &Settings,
+        m: &mut Memory,
+        name: &str,
+        address: &str,
+    ) -> Result<bool, String> {
         let (id, want) = (format!("{name}@{address}"), crate::dns::follow_input(s)?);
         if m.followed.get(&id) == Some(&want) {
-            return Ok(());
+            return Ok(false);
         }
-        let done = match crate::dns::peer::api_at(s, address) {
-            Ok(api) => crate::dns::peer_follows(s, &api, address).await,
-            Err(e) => Err(e),
-        };
-        // What: only a match that worked is noted.
-        // Why: a failed one is tried next round.
-        // From: Issue #1683 | PR #2019
-        match done {
-            Ok(()) => {
-                m.followed.insert(id, want);
-                eprintln!("watchdog: secondary {name}: zones matched");
-            }
-            Err(e) => eprintln!("watchdog: secondary {name}: zones not matched: {e}"),
-        }
-        Ok(())
+        let api = crate::dns::peer::api_at(s, address)?;
+        crate::dns::peer_follows(s, &api, address).await?;
+        m.followed.insert(id, want);
+        Ok(true)
     }
 
     // What: health of one secondary's dns; heal restarts.
@@ -23352,7 +23362,7 @@ mod watchdog {
                     m.followed.remove(&format!("{name}@{address}"));
                 }
                 if heal {
-                    follow_peer(s, m, name, address).await?;
+                    follow_peer(s, f, m, name, address).await;
                 }
                 return Ok(());
             }

@@ -992,7 +992,9 @@ the zone part of secondary down, with 23596f75: the registration sends the
 whole zone list, the watchdog matches a secondary that missed a change in
 the first round it answers, and services reads the Public Suffix List.
 Checked on 2026-12-04 from the CI images of that commit with a real primary
-and secondary.
+and secondary. The commit after it makes an unreadable Public Suffix List an
+alarm instead of an empty list: checked the same day, the secondary kept
+`lan` and its check did not count as failed.
 
 ### 11.5 Failure classes from the release run
 
