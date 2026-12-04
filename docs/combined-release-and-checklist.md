@@ -986,7 +986,20 @@ Not verified against the code or a live stack:
 - the pass criteria of sections 10.8 and 10.9, and of section 10.5 apart
   from set up, zone set and the zone part of secondary down.
 
-Known not met by `current_dev`: none. Each entry left this list with the
+Known not met by `current_dev`, each with its owner after PR #2019:
+
+- 10.5 zone set: after a LAN domain is removed, the secondary answers its
+  names with SERVFAIL for 3 to 12 s before NXDOMAIN. The primary deletes the
+  zone from the secondary's PowerDNS at once; the secondary's dns daemon
+  drops the recursor forward only in its next round (`DNS_FOLLOW_SECONDS`).
+  Fixed in the monolith management contract: the secondary needs a route
+  that drops the forward before the zone goes;
+- 10.5 set up without a terminal: `setup.sh secondary` checks that the
+  chosen address belongs to the host only when a terminal is attached, so
+  a scripted run stops later at the container start with "cannot assign
+  requested address". Fixed in the `setup.sh` development contract.
+
+Every other entry left this list with the
 commit that fixes it (tracked in PR #2019); the last one, 10.5 zone set and
 the zone part of secondary down, with 23596f75: the registration sends the
 whole zone list, the watchdog matches a secondary that missed a change in
