@@ -8048,10 +8048,10 @@ mod dns {
             // Why: a secondary binds a second DNS IP to it.
             // From: Issue #1683 | PR #2020
             "primary_https": crate::dns::https_ip(s)?.unwrap_or_default(),
-            // What: the zones the primary serves.
-            // Why: the secondary pulls each one by AXFR.
-            // From: Issue #1683 | PR #2020
-            "zones": crate::dns::managed_zones(s)?,
+            // What: the zones the primary serves, tops too.
+            // Why: the list peer_follows enforces later.
+            // From: Issue #1683 | PR #2019
+            "zones": hosted_now(s)?,
             "pdns_api_key": secret::get(s, "PDNS_API_KEY")?,
             "tsig_name": s.text("DDNS_TSIG_NAME")?,
             "tsig_secret": crate::dns::tsig_secret(s)?,
@@ -8201,6 +8201,28 @@ mod dns {
         Ok(reports)
     }
 
+    // What: what a secondary gets: zones, cache domains.
+    // Why: the watchdog matches again when it changed.
+    // From: Issue #1683 | PR #2019
+    #[derive(Clone, PartialEq)]
+    pub(crate) struct FollowInput {
+        zones: Vec<String>,
+        cdn: Vec<String>,
+    }
+
+    // What: the follow input from the settings now.
+    // Why: one reader for peer_follows and the watchdog.
+    // From: Issue #1683 | PR #2019
+    pub(crate) fn follow_input(s: &Settings) -> Result<FollowInput, String> {
+        Ok(FollowInput {
+            zones: hosted_now(s)?,
+            cdn: peer::cdn_meta(
+                &s.list("CDN_CUSTOM_DOMAINS")?,
+                &s.list("CDN_DISABLED_DOMAINS")?,
+            ),
+        })
+    }
+
     // What: one secondary gets our zones and cache domains.
     // Why: added or removed domains reach it alone.
     // From: Issue #1683 | PR #2020
@@ -8209,7 +8231,7 @@ mod dns {
         api: &pdns::Api,
         address: &str,
     ) -> Result<(), String> {
-        let zones = hosted_now(s)?;
+        let FollowInput { zones, cdn } = follow_input(s)?;
         let masters = peer::primary_masters(s, zones.first()).await?;
         let who = format!("ui: secondary {address}");
         let key = s.text("DDNS_TSIG_NAME")?;
@@ -8221,10 +8243,6 @@ mod dns {
         // What: the cache domain edits, on each zone.
         // Why: the secondary reads its own pdns for them.
         // From: Issue #1683 | PR #2020
-        let cdn = peer::cdn_meta(
-            &s.list("CDN_CUSTOM_DOMAINS")?,
-            &s.list("CDN_DISABLED_DOMAINS")?,
-        );
         for zone in &zones {
             let id = pdns::zone_id(zone);
             if api.metadata(&id, peer::CDN_META).await? != cdn {
@@ -22454,6 +22472,10 @@ mod watchdog {
         // Why: secondaries keep their own slower cadence.
         // From: Issue #1683 | PR #2020
         failing: BTreeMap<String, crate::dns::Failing>,
+        // What: per name@address, the input last matched.
+        // Why: a change it missed is matched next round.
+        // From: Issue #1683 | PR #2019
+        followed: BTreeMap<String, crate::dns::FollowInput>,
         peers_next: u64,
         peers: Vec<crate::dns::PeerReport>,
         // What: the cache header check in flight.
@@ -23252,7 +23274,10 @@ mod watchdog {
         heal: bool,
     ) -> Result<(), String> {
         let now = clock::unix_secs();
-        for (name, address) in crate::dns::peer::secondaries(s)? {
+        let peers = crate::dns::peer::secondaries(s)?;
+        m.followed
+            .retain(|id, _| peers.iter().any(|(n, a)| *id == format!("{n}@{a}")));
+        for (name, address) in peers {
             heal_peer(s, f, m, &name, &address, heal).await?;
         }
         if !heal {
@@ -23274,6 +23299,36 @@ mod watchdog {
         Ok(())
     }
 
+    // What: match a secondary whose input changed.
+    // Why: a restart or gap missed the ui's match.
+    // From: Issue #1683 | PR #2019
+    async fn follow_peer(
+        s: &Settings,
+        m: &mut Memory,
+        name: &str,
+        address: &str,
+    ) -> Result<(), String> {
+        let (id, want) = (format!("{name}@{address}"), crate::dns::follow_input(s)?);
+        if m.followed.get(&id) == Some(&want) {
+            return Ok(());
+        }
+        let done = match crate::dns::peer::api_at(s, address) {
+            Ok(api) => crate::dns::peer_follows(s, &api, address).await,
+            Err(e) => Err(e),
+        };
+        // What: only a match that worked is noted.
+        // Why: a failed one is tried next round.
+        // From: Issue #1683 | PR #2019
+        match done {
+            Ok(()) => {
+                m.followed.insert(id, want);
+                eprintln!("watchdog: secondary {name}: zones matched");
+            }
+            Err(e) => eprintln!("watchdog: secondary {name}: zones not matched: {e}"),
+        }
+        Ok(())
+    }
+
     // What: health of one secondary's dns; heal restarts.
     // Why: no Docker there; its programs restart instead.
     // From: Issue #1683 | PR #2020
@@ -23290,7 +23345,15 @@ mod watchdog {
         let health = s.text("DNS_ROUTE_HEALTH")?;
         let word = match peer::rest(s, address, reqwest::Method::GET, &health).await {
             Ok(_) => {
-                m.streak.remove(&key);
+                // What: back after misses: match it again.
+                // Why: it may have lost what it held.
+                // From: Issue #1683 | PR #2019
+                if m.streak.remove(&key).is_some() {
+                    m.followed.remove(&format!("{name}@{address}"));
+                }
+                if heal {
+                    follow_peer(s, m, name, address).await?;
+                }
                 return Ok(());
             }
             Err(e) => e,

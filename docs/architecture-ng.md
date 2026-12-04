@@ -145,7 +145,9 @@ Healthchecks:
 
 The ui also renders once at start, because the volume starts empty.
 nginx templates come from `services/ui/nginx` in the checkout (mounted into
-the ui at `NGINX_TEMPLATE_DIR`); the rendered files go to `NGINX_CONF_DIR`.
+the ui at `NGINX_TEMPLATE_DIR`, and read only into services, whose watchdog
+needs the Public Suffix List for the own endings in the secondaries' zone
+list); the rendered files go to `NGINX_CONF_DIR`.
 Exception: `kea-dhcp4.conf` lives in `KEA_DATA_DIR`, which dhcp mounts
 writable, because Kea `config-write` (ui edits, `setup.sh` rollback) saves it
 in place.
@@ -217,7 +219,9 @@ has no log file of its own inside the container.
 Its `IP_HTTP` is the primary's `IP_HTTP`: the registration sends it
 (`peer_kit` field `primary`) and `setup.sh secondary` writes it; zone
 transfer, NOTIFY, the PowerDNS API and the log target all read this one value
-(`dns::peer::primary_ip`). Its `IP_HTTPS` is likewise the primary's own
+(`dns::peer::primary_ip`). Its setup zone list is the primary's
+`dns::hosted_now` (`peer_kit` field `zones`, own endings included), the same
+list the primary enforces later. Its `IP_HTTPS` is likewise the primary's own
 HTTPS IP (`peer_kit` field `primary_https`, from `dns::https_ip`);
 `setup.sh secondary` reads the kit first with `preview: true` on the same
 token-checked register route, which registers nothing, so it asks only for

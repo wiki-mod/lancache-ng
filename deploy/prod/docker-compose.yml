@@ -197,6 +197,10 @@ services:
       # Why: ui and CLI call them, no exec.
       # From: Issue #1683 | PR #2020
       - services-api:${SOT_SERVICES_API_DIR}
+      # What: nginx templates and PSL, read only.
+      # Why: the watchdog's zone list needs own endings.
+      # From: Issue #1683 | PR #2019
+      - &mount-nginx-templates ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
       # What: stack CA, read only, for the expiry check.
       # Why: WATCHDOG_CERT_FILES names the CA file in it.
       # From: Issue #1683 | PR #1980
@@ -414,7 +418,7 @@ services:
       # What: nginx templates and PSL from the checkout.
       # Why: the ui renders them; no image rebuild.
       # From: Issue #1683 | PR #1980
-      - ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
+      - *mount-nginx-templates
       # What: the Docker API for status and statistics.
       # Why: the ui only reads; the watchdog acts on it.
       # From: Issue #1683 | PR #1980

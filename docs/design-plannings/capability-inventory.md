@@ -137,7 +137,10 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   rotates the TSIG key (`dns::rotate_tsig`).
 - **Secondary domain sync.** The primary's Admin UI makes each registered
   secondary hold exactly its zones (`peer::match_zones` via `dns::peer_follows`): right
-  after its own zones change and in every secondary check, over the secondary's
+  after its own zones change, in every secondary check, and in the next
+  watchdog round once a secondary answers that missed a change (restart,
+  outage; `watchdog::follow_peer` keeps the last matched `dns::follow_input`
+  per secondary), over the secondary's
   pdns API, creating zones with TSIG and deleting the ones it no longer serves.
   On the secondary the process `lancache-dns` (`lancache-ng dns daemon`, `mod dns`)
   writes the dns configs from the zones its pdns holds, adds the TSIG key and,
@@ -309,6 +312,8 @@ file, and `purge-cache`, `prune-logs`, `pack-logs [--dry-run]` and
   also gives a secondary the zone list and the cache domain edits (zone
   metadata `X-LANCACHE-CDN`), pulls a lag by AXFR and enters
   or takes out NS names through the ui routes; `watchdog check` only reads.
+  Every round it gives a secondary that answers the zone list again when
+  `dns::follow_input` changed since its last match or it was failing.
   Every round it also asks each secondary's lancache-dns for its health
   (`DNS_ROUTE_HEALTH` on `DNS_REST_PORT`, key `PDNS_API_KEY`, sources
   `PDNS_API_ALLOW_FROM`; served only in the secondary role). A failing one

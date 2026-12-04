@@ -787,6 +787,12 @@ serial, as after a restore of the primary, first gets a serial above it on
 the primary, so the secondary takes the restored zone. A secondary of an older version answers
 port 53 with its recursor, not `aa`; it keeps syncing but is never entered.
 
+A new secondary gets the primary's whole zone list at registration, own
+endings such as `lan` included. When a secondary missed a zone change, for
+example because it restarted or was unreachable, the watchdog gives it the
+zone list again in the first round in which it answers (`CHECK_INTERVAL`),
+not only in the check above.
+
 Every round the watchdog also asks each secondary for its health on port `8083`.
 After `RESTART_AFTER` failed rounds it restarts the programs in the secondary's
 `dns` container, at most `WATCHDOG_RESTART_LIMIT` times per
