@@ -120,7 +120,8 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   (`DNS_SERVICE`, `DNS_PORT`, no recursion desired); `dns::wire::key_ds`
   computes the SHA-256 DS of each KSK. A top zone with a DS becomes a trust
   anchor (`addTA`); a zone stays unchecked (`addNTA`) until every DS in its
-  parent names a served KSK; a read error keeps the NTA.
+  parent names a served KSK; a read error keeps the NTA of that zone only, so
+  a new zone not yet in its parent leaves the other zones validated.
 - **Zone management.** `pdns::Api` patches and replaces rrsets, creates primary
   and secondary zones, creates TSIG keys, sets zone metadata, exports a zone as
   BIND text, sends NOTIFY, retrieves a secondary zone and drops cached answers.

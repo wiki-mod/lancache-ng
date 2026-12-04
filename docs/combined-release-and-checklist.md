@@ -994,7 +994,10 @@ the first round it answers, and services reads the Public Suffix List.
 Checked on 2026-12-04 from the CI images of that commit with a real primary
 and secondary. The commit after it makes an unreadable Public Suffix List an
 alarm instead of an empty list: checked the same day, the secondary kept
-`lan` and its check did not count as failed.
+`lan` and its check did not count as failed. The CI images of that commit
+showed one more gap: adding a LAN domain took the AD flag from every own zone
+on the secondary for about 10 s; fixed in the commit after it, checked the
+same day.
 
 ### 11.5 Failure classes from the release run
 

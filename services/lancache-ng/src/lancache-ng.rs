@@ -8533,7 +8533,7 @@ mod dns {
         let at = own_dns(s).await?;
         let wait = Duration::from_secs(s.uint("DNS_QUERY_WAIT_SECONDS")?);
         for top in &tops {
-            let ds = ds_or_none(at, wait, top, &mut errors).await;
+            let ds = ds_or_none(at, wait, top, false, &mut errors).await;
             if !ds.is_empty() {
                 chain.secured.push(top.clone());
             }
@@ -8549,8 +8549,11 @@ mod dns {
             // What: each parent DS names a served KSK.
             // Why: else the recursor answers SERVFAIL.
             // From: Issue #1683 | PR #2019
-            let want = ds_or_none(at, wait, &zone, &mut errors).await;
-            let have = served_ds(at, wait, &zone, true).await?;
+            let want = ds_or_none(at, wait, &zone, false, &mut errors).await;
+            // What: no parent DS read: only this zone out.
+            // Why: a new zone may lack its parent DS yet.
+            // From: Issue #1683 | PR #2019
+            let have = ds_or_none(at, wait, &zone, true, &mut errors).await;
             if !have.is_empty() && have.iter().all(|r| want.contains(r)) {
                 chain.secured.push(zone);
             }
@@ -8690,13 +8693,16 @@ mod dns {
         at: SocketAddr,
         wait: Duration,
         zone: &str,
+        in_parent: bool,
         errors: &mut Vec<Value>,
     ) -> Vec<String> {
-        served_ds(at, wait, zone, false).await.unwrap_or_else(|e| {
-            eprintln!("lancache-ng: no DS for {zone}: {e}");
-            errors.push(json!({"zone": zone, "error": e}));
-            Vec::new()
-        })
+        served_ds(at, wait, zone, in_parent)
+            .await
+            .unwrap_or_else(|e| {
+                eprintln!("lancache-ng: no DS for {zone}: {e}");
+                errors.push(json!({"zone": zone, "error": e}));
+                Vec::new()
+            })
     }
 
     // What: zones below own endings and their parent.
