@@ -106,7 +106,10 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   and the API settings.
 - **DNSSEC of own zones.** `dns::ensure_own_endings` signs the top zone of each
   own ending (one the Public Suffix List lacks) and the LAN zones below it, and
-  puts NS and DS of each child zone in its parent. `dns::fetch_chain` builds the
+  puts NS and DS of each child zone in its parent. When a child zone goes, its
+  NS and DS go from the parent too, in a top zone and in a LAN zone alike
+  (`dns::stale_delegations`); in a LAN zone an NS to another name server is a
+  person's own delegation and stays. `dns::fetch_chain` builds the
   chain on the primary and on a secondary alike from what the node serves:
   DNSKEY and DS answers of its own authoritative server through dnsdist
   (`DNS_SERVICE`, `DNS_PORT`, no recursion desired); `dns::wire::key_ds`

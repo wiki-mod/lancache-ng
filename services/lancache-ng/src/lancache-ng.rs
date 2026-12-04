@@ -8649,7 +8649,8 @@ mod dns {
             api.secure(top).await?;
         }
         let mut wanted: Vec<(String, String)> = Vec::new();
-        for (zone, parent) in own_links(&crate::dns::lan_domains(s)?, tops) {
+        let links = own_links(&crate::dns::lan_domains(s)?, tops);
+        for (zone, parent) in links.iter().cloned() {
             let zone = &zone;
             api.secure(zone).await?;
             let Some(parent) = parent else {
@@ -8663,21 +8664,55 @@ mod dns {
             ensure_rrset(api, &parent, zone, "DS", ttl, &ds).await?;
             wanted.push((parent, zone.clone()));
         }
-        // What: drop delegations of gone zones in top zones
-        // Why: a top zone is ours; LAN zone keeps all rows.
+        // What: drop delegations of gone zones in parents.
+        // Why: a gone child's cut hides the parent's names.
         // From: Issue #1683 | PR #2019
-        for top in tops {
-            for r in api.rrsets(top).await? {
-                let (Some(name), Some(kind)) = (r["name"].as_str(), r["type"].as_str()) else {
-                    continue;
-                };
-                let child = (top.clone(), name.to_string());
-                if name != top && matches!(kind, "NS" | "DS") && !wanted.contains(&child) {
-                    api.set_rrset(top, name, kind, ttl, &[]).await?;
-                }
+        let lan_parents = links.iter().map(|(zone, _)| zone);
+        let parents = tops
+            .iter()
+            .map(|t| (t, None))
+            .chain(lan_parents.map(|z| (z, Some(&ns[..]))));
+        for (parent, own_ns) in parents {
+            let rows = api.rrsets(parent).await?;
+            for (name, kind) in stale_delegations(&rows, parent, &wanted, own_ns) {
+                api.set_rrset(parent, &name, kind, ttl, &[]).await?;
             }
         }
         Ok(())
+    }
+
+    // What: NS and DS below a parent no child wants.
+    // Why: one rule for top zones and LAN zones.
+    // From: Issue #1683 | PR #2019
+    pub(crate) fn stale_delegations(
+        rows: &[Value],
+        parent: &str,
+        wanted: &[(String, String)],
+        own_ns: Option<&[String]>,
+    ) -> Vec<(String, &'static str)> {
+        let mut out = Vec::new();
+        for r in rows {
+            let (Some(name), Some(kind)) = (r["name"].as_str(), r["type"].as_str()) else {
+                continue;
+            };
+            let child = (parent.to_string(), name.to_string());
+            if name == parent || wanted.contains(&child) {
+                continue;
+            }
+            // What: top zone all ours; LAN zone NS to us.
+            // Why: NS to another server is a user's own.
+            // From: Issue #1683 | PR #2019
+            let ours = own_ns.is_none_or(|ns| {
+                pdns::find_rrset(rows, name, "NS")
+                    .is_none_or(|n| pdns::record_texts(n).iter().any(|t| ns.contains(t)))
+            });
+            match kind {
+                "NS" if ours => out.push((name.to_string(), "NS")),
+                "DS" if ours => out.push((name.to_string(), "DS")),
+                _ => {}
+            }
+        }
+        out
     }
 
     // What: moves local.<domain> records into <domain>.
