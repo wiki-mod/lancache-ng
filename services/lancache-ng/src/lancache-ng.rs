@@ -7411,14 +7411,28 @@ mod dns {
         ]))
     }
 
-    // What: rrsets of a zone besides SOA, NS and DS.
+    // What: record types the stack writes itself.
+    // Why: SOA, NS and DS follow the zones, not a person.
+    // From: Issue #1683 | PR #2019
+    pub(crate) const STACK_TYPES: [&str; 3] = ["SOA", "NS", "DS"];
+
+    // What: rrsets of a zone besides the stack's types.
     // Why: only these are records a person added.
     // From: Issue #1683 | PR #2020
     pub(crate) fn own_rrsets(rows: &[Value]) -> Vec<Value> {
         rows.iter()
-            .filter(|r| !matches!(r["type"].as_str(), Some("SOA" | "NS" | "DS")))
+            .filter(|r| !STACK_TYPES.contains(&r["type"].as_str().unwrap_or_default()))
             .cloned()
             .collect()
+    }
+
+    // What: types a person may add, never the stack's.
+    // Why: a listed NS would be a cut the stack drops.
+    // From: Issue #1683 | PR #2019
+    pub(crate) fn lan_record_types(s: &Settings) -> Result<Vec<String>, String> {
+        let mut kinds = s.list("DNS_LAN_RECORD_TYPES")?;
+        kinds.retain(|k| !STACK_TYPES.contains(&k.as_str()));
+        Ok(kinds)
     }
 
     // What: zones that keep snapshots.
@@ -7803,7 +7817,7 @@ mod dns {
     pub(crate) async fn record(s: &Settings, add: bool, input: &RecordInput) -> Result<(), Fault> {
         let zone = chosen_lan_zone(s, &input.zone)?;
         let kind = input.kind.clone();
-        if !s.list("DNS_LAN_RECORD_TYPES")?.contains(&kind) {
+        if !lan_record_types(s)?.contains(&kind) {
             return Err(Fault::input(Fault::key(
                 "err_record_type",
                 [("kind", kind)],
@@ -8674,54 +8688,20 @@ mod dns {
             wanted.push((parent, zone.clone()));
         }
         // What: drop delegations of gone zones in parents.
-        // Why: a gone child's cut hides the parent's names.
+        // Why: NS and DS below an own zone's apex are ours.
         // From: Issue #1683 | PR #2019
-        let lan_parents = links.iter().map(|(zone, _)| zone);
-        let parents = tops
-            .iter()
-            .map(|t| (t, None))
-            .chain(lan_parents.map(|z| (z, Some(&ns[..]))));
-        for (parent, own_ns) in parents {
-            let rows = api.rrsets(parent).await?;
-            for (name, kind) in stale_delegations(&rows, parent, &wanted, own_ns) {
-                api.set_rrset(parent, &name, kind, ttl, &[]).await?;
+        for parent in tops.iter().chain(links.iter().map(|(zone, _)| zone)) {
+            for r in api.rrsets(parent).await? {
+                let (Some(name), Some(kind)) = (r["name"].as_str(), r["type"].as_str()) else {
+                    continue;
+                };
+                let child = (parent.clone(), name.to_string());
+                if name != parent && matches!(kind, "NS" | "DS") && !wanted.contains(&child) {
+                    api.set_rrset(parent, name, kind, ttl, &[]).await?;
+                }
             }
         }
         Ok(())
-    }
-
-    // What: NS and DS below a parent no child wants.
-    // Why: one rule for top zones and LAN zones.
-    // From: Issue #1683 | PR #2019
-    pub(crate) fn stale_delegations(
-        rows: &[Value],
-        parent: &str,
-        wanted: &[(String, String)],
-        own_ns: Option<&[String]>,
-    ) -> Vec<(String, &'static str)> {
-        let mut out = Vec::new();
-        for r in rows {
-            let (Some(name), Some(kind)) = (r["name"].as_str(), r["type"].as_str()) else {
-                continue;
-            };
-            let child = (parent.to_string(), name.to_string());
-            if name == parent || wanted.contains(&child) {
-                continue;
-            }
-            // What: top zone all ours; LAN zone NS to us.
-            // Why: NS to another server is a user's own.
-            // From: Issue #1683 | PR #2019
-            let ours = own_ns.is_none_or(|ns| {
-                pdns::find_rrset(rows, name, "NS")
-                    .is_none_or(|n| pdns::record_texts(n).iter().any(|t| ns.contains(t)))
-            });
-            match kind {
-                "NS" if ours => out.push((name.to_string(), "NS")),
-                "DS" if ours => out.push((name.to_string(), "DS")),
-                _ => {}
-            }
-        }
-        out
     }
 
     // What: moves local.<domain> records into <domain>.
@@ -19225,7 +19205,7 @@ mod ui {
             url = format!("http://{at}");
         }
         ctx.insert("primary_url", &url);
-        ctx.insert("lan_record_types", &s.list("DNS_LAN_RECORD_TYPES")?);
+        ctx.insert("lan_record_types", &crate::dns::lan_record_types(&s)?);
         ctx.insert("record_ttl_default", &s.uint("DNS_RECORD_TTL")?);
         ctx.insert("ttl_max", &s.uint("DNS_RECORD_TTL_MAX")?);
         ctx.insert("aaaa_filter_enabled", &s.flag("DNS_FILTER_AAAA")?);

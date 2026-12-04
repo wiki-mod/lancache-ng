@@ -646,7 +646,8 @@ Further requirements:
   | Internet ending | add `intern.de` | no zone `de.` is created; the LAN domain list tags `intern.de` as an Internet ending; its names answer without the AD flag |
   | special name | add `x.localhost` or `router.invalid` | the Admin UI refuses with a message; no zone is created |
   | last below an ending | remove the last LAN domain below `.test` | its zone and the zone `test.` are removed; the other top zones and their anchors stay |
-  | child below a LAN domain | with `buero.local` and `team.buero.local`, add an NS record `ext.buero.local` to another name server, then remove `team.buero.local` | `buero.local` no longer holds NS or DS of `team.buero.local`; `dig +dnssec @<address> x.team.buero.local A` answers NXDOMAIN with the AD flag; the NS of `ext.buero.local` stays |
+  | child below a LAN domain | with `buero.local` and `team.buero.local`, remove `team.buero.local` | `buero.local` no longer holds NS or DS of `team.buero.local`; `dig +dnssec @<address> x.team.buero.local A` answers NXDOMAIN with the AD flag |
+  | stack types | put `NS` into `DNS_LAN_RECORD_TYPES`, then add an NS record in a LAN domain | the record type list does not offer NS; the Admin UI, REST and CLI refuse the record |
   | dns down at start | stop the `dns` container, restart the `ui`, then start `dns` | while `dns` is down the recursor config holds an NTA for every own zone and ending; after `dns` is up again the anchors return without a further change and names under own endings answer with the AD flag |
 
   The secondary side of these cases is in section 10.5.
