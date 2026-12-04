@@ -627,9 +627,9 @@ optional additional LAN domains (`DNS_EXTRA_LAN_DOMAINS`, comma separated).
 - The main domain is the one DHCP hands to the main subnet; the name server
   names use it too.
 - Admin UI, DNS page, Primary DNS tab: the domain list adds a domain, makes a
-  domain the main domain or removes one. A domain that still has records cannot
-  be removed. The dropdown below picks the domain whose records the page shows
-  and edits.
+  domain the main domain or removes one. A domain that still has records, or
+  that a Kea subnet still hands out, cannot be removed. The dropdown below
+  picks the domain whose records the page shows and edits.
 - Admin UI, DHCP page: the domain of a Kea subnet is picked from the LAN
   domains. With DDNS on, Kea registers the clients of that subnet in that
   domain.

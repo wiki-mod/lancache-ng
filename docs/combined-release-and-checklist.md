@@ -636,6 +636,7 @@ Further requirements:
   | upstream refused | `configure-upstream-dns` with zone `lab.lan` | the zone is rejected as answered by LanCache-NG |
   | remove locked | remove `lab.lan` while `pve1` exists | the Admin UI refuses with the record count; the zone stays |
   | remove | remove `pve1`, then `lab.lan` | the zone is gone from PowerDNS; `dig pve1.lab.lan` no longer answers locally |
+  | remove in use | give a Kea subnet the domain `lab.lan`, then remove `lab.lan` | the Admin UI refuses and names the subnet; the zone stays |
   | swap | make `lab.lan` the main domain | `DHCP_DOMAIN=lab.lan`, the old main is in `DNS_EXTRA_LAN_DOMAINS`, both zones keep their records |
   | DDNS | Kea subnet with domain `lab.lan`, DDNS on, a client takes a lease | the client name appears in `lab.lan`, not in the main domain |
   | legacy zone | start the ui on a PowerDNS database that holds `local.<domain>` with one record | the record is in `<domain>` under the same name, `local.<domain>` is deleted, both snapshots exist; a second start changes nothing |

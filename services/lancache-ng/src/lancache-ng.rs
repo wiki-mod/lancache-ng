@@ -7736,6 +7736,16 @@ mod dns {
                         [("x", name), ("n", own.to_string())],
                     )));
                 }
+                // What: a domain of a Kea subnet stays.
+                // Why: clients keep it; DDNS would move.
+                // From: Issue #1683 | PR #2019
+                let users = crate::dhcp::domain_subnets(s).await;
+                if let Some(nets) = users.map_err(Fault::peer)?.get(&zone) {
+                    return Err(Fault::input(Fault::key(
+                        "err_domain_in_subnet",
+                        [("x", name), ("y", nets.join(", "))],
+                    )));
+                }
                 list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
             }
             LanDomainEdit::Main => {

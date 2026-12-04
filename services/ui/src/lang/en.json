@@ -109,6 +109,7 @@
   "entry": "entry",
   "err_cache_fit": "cache size {x} does not fit; at most {y}",
   "err_domain_has_records": "{x} still has {n} records. Remove them first, then remove the domain.",
+  "err_domain_in_subnet": "{x} is the domain of DHCP subnet {y}. Give the subnet another domain first, then remove this one.",
   "err_hamster_empty": "enter addresses or a Steam app ID",
   "err_ipv4": "enter a whole IPv4 address, e.g. 192.0.2.10",
   "err_main_domain_remove": "{x} is the main domain and cannot be removed. Make another domain the main domain first.",
