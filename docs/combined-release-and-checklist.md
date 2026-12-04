@@ -983,16 +983,16 @@ Not verified against the code or a live stack:
 - the proxy behavior of section 10.4 (blind passthrough in HTTP mode, shared
   cache key `$host$uri`, the four hurdles);
 - the `setup.sh update` flow of sections 10.11 and 10.12;
-- the pass criteria of sections 10.5, 10.8 and 10.9.
+- the pass criteria of sections 10.8 and 10.9, and of section 10.5 apart
+  from set up, zone set and the zone part of secondary down.
 
-Known not met by `current_dev`; the cases stay in the scenarios as the target,
-and each entry leaves this list with the commit that fixes it (tracked in
-PR #2019):
-
-- 10.5 zone set and the zone part of secondary down: the primary sets each
-  secondary's zones at once (b0828d40) and the dns helper lancache-dns makes the
-  secondary's recursor follow; open until verified from a built
-  dns image on the release candidate.
+Known not met by `current_dev`: none. Each entry left this list with the
+commit that fixes it (tracked in PR #2019); the last one, 10.5 zone set and
+the zone part of secondary down, with 23596f75: the registration sends the
+whole zone list, the watchdog matches a secondary that missed a change in
+the first round it answers, and services reads the Public Suffix List.
+Checked on 2026-12-04 from the CI images of that commit with a real primary
+and secondary.
 
 ### 11.5 Failure classes from the release run
 
