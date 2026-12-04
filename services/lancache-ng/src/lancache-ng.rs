@@ -4757,7 +4757,7 @@ mod dhcp {
         Ok(out)
     }
 
-    // What: Kea control agent of this stack.
+    // What: Kea dhcp4 HTTP control of this stack.
     // Why: host from env; basic auth with the stack token.
     // From: Issue #1683 | PR #1980
     pub(crate) fn kea_api(s: &Settings) -> Result<kea::Api, String> {
@@ -5756,7 +5756,7 @@ mod dhcp {
         }
     }
 
-    // What: Kea Control Agent client (REST, JSON).
+    // What: Kea dhcp4 HTTP control client (JSON).
     // Why: leases and subnets go through Kea itself.
     // From: Issue #1683 | PR #1980
     pub mod kea {
@@ -5771,8 +5771,8 @@ mod dhcp {
         // From: Issue #1683 | PR #2020
         const RESULT_EMPTY: i64 = 3;
 
-        // What: one control agent address.
-        // Why: commands reach dhcp4 behind it.
+        // What: one Kea dhcp4 HTTP control address.
+        // Why: commands reach dhcp4 through it.
         // From: Issue #1683 | PR #1980
         pub struct Api {
             client: reqwest::Client,
@@ -5786,8 +5786,8 @@ mod dhcp {
         // Why: each Kea command goes through command.
         // From: Issue #1683 | PR #2020
         impl Api {
-            // What: client for one agent URL and its login.
-            // Why: the agent asks for a basic auth login.
+            // What: client for one Kea URL and its login.
+            // Why: Kea asks for a basic auth login.
             // From: Issue #1683 | PR #1985
             pub fn new(
                 client: reqwest::Client,
@@ -5916,6 +5916,15 @@ mod dhcp {
         // Why: Kea accepts only these; not tunable.
         // From: Issue #1683 | PR #1980
         const SOCKET_KIND: &str = "unix";
+        // What: Kea socket type of the HTTP channel.
+        // Why: Kea accepts http or https here.
+        // From: Issue #2022
+        const HTTP_KIND: &str = "http";
+        // What: Kea HTTP auth type and realm.
+        // Why: Kea supports only basic auth.
+        // From: Issue #2022
+        const AUTH_KIND: &str = "basic";
+        const AUTH_REALM: &str = "lancache";
         // What: Kea lease database type.
         // Why: Kea accepts only this value here.
         // From: Issue #1683 | PR #2020
@@ -5963,6 +5972,23 @@ mod dhcp {
         fn socket(s: &Settings) -> Result<Value, String> {
             Ok(json!({"socket-type": SOCKET_KIND,
                   "socket-name": s.text("KEA_DHCP4_SOCKET")?}))
+        }
+
+        // What: the HTTP control socket of Kea DHCPv4.
+        // Why: Kea 3.2 dropped the agent; ui calls here.
+        // From: Issue #2022
+        fn http_socket(s: &Settings) -> Result<Value, String> {
+            Ok(json!({"socket-type": HTTP_KIND,
+            "socket-address": s.text("KEA_CTRL_ADDRESS")?,
+            "socket-port": s.uint("KEA_CTRL_PORT")?,
+            "authentication": {
+                "type": AUTH_KIND,
+                "realm": AUTH_REALM,
+                "clients": [{
+                    "user-file": s.text("KEA_CTRL_USER_FILE")?,
+                    "password-file": s.text("KEA_CTRL_TOKEN_FILE")?
+                }]
+            }}))
         }
 
         // What: domain-name, domain-search of kept subnets.
@@ -6238,7 +6264,7 @@ mod dhcp {
                     "persist": true,
                     "name": s.text("KEA_LEASE_FILE")?
                 },
-                "control-sockets": [socket(s)?],
+                "control-sockets": [socket(s)?, http_socket(s)?],
                 "hooks-libraries": [{"library": s.text("KEA_LEASE_CMDS_HOOK")?}],
                 "dhcp-ddns": {
                     "enable-updates": updates,
@@ -6260,27 +6286,10 @@ mod dhcp {
             Ok(cfg)
         }
 
-        // What: kea-ctrl-agent.conf with basic-auth login.
-        // Why: the agent port is on the LAN; it needs one.
-        // From: Issue #1683 | PR #1985
-        pub fn ctrl_agent(s: &Settings, token: &str) -> Result<Value, String> {
-            Ok(json!({"Control-agent": {
-                "http-host": s.text("KEA_CTRL_ADDRESS")?,
-                "http-port": s.uint("KEA_CTRL_PORT")?,
-                "authentication": {
-                    "type": "basic",
-                    "realm": "lancache",
-                    "clients": [{"user": s.text("KEA_CTRL_USER")?, "password": token}]
-                },
-                "control-sockets": {"dhcp4": socket(s)?},
-                "loggers": log_rows(s, &["kea-ctrl-agent"])?
-            }}))
-        }
-
         // What: kea-dhcp-ddns.conf, forward and reverse.
         // Why: name updates go to local pdns with TSIG.
         // From: Issue #1683 | PR #1980
-        pub fn ddns(s: &Settings, key: &str, secret: &str) -> Result<Value, String> {
+        pub fn ddns(s: &Settings, key: &str) -> Result<Value, String> {
             let target = json!([{
                 "ip-address": s.text("PDNS_AUTH_ADDRESS")?,
                 "port": s.uint("PDNS_AUTH_PORT")?
@@ -6303,7 +6312,7 @@ mod dhcp {
                 "tsig-keys": [{
                     "name": key,
                     "algorithm": s.text("DDNS_TSIG_ALGORITHM")?,
-                    "secret": secret
+                    "secret-file": s.text("KEA_DDNS_TSIG_FILE")?
                 }],
                 "forward-ddns": {"ddns-domains": forward},
                 "reverse-ddns": {"ddns-domains": reverse},
@@ -15765,12 +15774,16 @@ log {{ source(s_docker); filter(f_named); destination({STORE}); }};
                         }
                         Err(e) => o.errs.push(e),
                     }
-                    o.put_json(
-                        "DHCP_SERVICE",
-                        "KEA_CTRL_CONF_FILE",
-                        kea_conf::ctrl_agent(s, &sec.kea_ctrl_token),
-                    );
-                    let ddns = kea_conf::ddns(s, &sec.tsig_name, &sec.tsig_secret);
+                    // What: Kea login and TSIG key files.
+                    // Why: Kea 3 refuses clear text.
+                    // From: Issue #2022
+                    let user = s.text("KEA_CTRL_USER");
+                    o.add_file("DHCP_SERVICE", "KEA_CTRL_USER_FILE", user);
+                    let token = Ok(sec.kea_ctrl_token.clone());
+                    o.add_file("DHCP_SERVICE", "KEA_CTRL_TOKEN_FILE", token);
+                    let tsig = Ok(sec.tsig_secret.clone());
+                    o.add_file("DHCP_SERVICE", "KEA_DDNS_TSIG_FILE", tsig);
+                    let ddns = kea_conf::ddns(s, &sec.tsig_name);
                     o.put_json("DHCP_SERVICE", "KEA_DDNS_CONF_FILE", ddns);
                 }
                 Ok(mode) => o.add_file(

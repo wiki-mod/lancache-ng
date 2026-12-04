@@ -218,7 +218,7 @@ services:
   dhcp:
     context: services/dhcp
     labels: [dhcp, kea, dnsmasq]
-    description: "LanCache-NG dhcp: Kea DHCP with control agent and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
+    description: "LanCache-NG dhcp: Kea DHCP with HTTP control and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
     build_type: rust
     # What: crates (cargo -p) the dhcp image builds.
     # Why: the DHCP probe runs on its host network.
@@ -227,7 +227,6 @@ services:
     processes:
       - "off:"
       - kea:kea-dhcp4=/usr/sbin/kea-dhcp4,-c,@KEA_DHCP4_CONF_FILE@
-      - kea:kea-ctrl-agent=/usr/sbin/kea-ctrl-agent,-c,@KEA_CTRL_CONF_FILE@
       - kea:kea-dhcp-ddns=/usr/sbin/kea-dhcp-ddns,-c,@KEA_DDNS_CONF_FILE@
       - dnsmasq-proxy:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
       - dnsmasq-relay:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
@@ -243,7 +242,6 @@ services:
       - openrc
       - openrc-init
       - kea-dhcp4
-      - kea-ctrl-agent
       - kea-dhcp-ddns
       - kea-admin
       - kea-hook-lease-cmds
@@ -317,7 +315,7 @@ build_toolchain:
       - cargo
       - cargo-audit
       - ccache
-      - clang22
+      - clang
       - cmake
       - distcc
       - distcc-pump
@@ -332,7 +330,7 @@ build_toolchain:
       - github-cli
       - gnupg
       - iproute2
-      - lld22
+      - lld
       - lsof
       - make
       - musl-dev
@@ -670,7 +668,7 @@ runtime:
     # Why: DHCP_DDNS takes it as its default.
     # From: Issue #1683 | PR #2020
     - DHCP_DDNS_ENABLED=false
-    # What: Kea control agent user and port.
+    # What: Kea dhcp4 HTTP control user and port.
     # Why: the ui calls Kea there with basic auth.
     # From: Issue #1683 | PR #2020
     - KEA_CTRL_USER=admin
@@ -1422,7 +1420,7 @@ runtime:
     # From: Issue #1683 | PR #2020
     - DOCKER_ENDPOINT=unix://@DOCKER_SOCKET@
     - DOCKER_TIMEOUT=30
-    # What: Kea agent listens on all interfaces.
+    # What: Kea HTTP control on all interfaces.
     # Why: the ui reaches it from its own network.
     # From: Issue #1683 | PR #1980
     - KEA_CTRL_ADDRESS=@ANY_BIND_IP@
@@ -1595,11 +1593,16 @@ runtime:
     # Why: the ui writes there; the proxy image links it.
     # From: Issue #1683 | PR #2020
     - NGINX_CONF_DIR=@CONFIG_DIR@/proxy
-    # What: rendered dnsmasq and Kea agent and DDNS files.
+    # What: rendered dnsmasq and Kea DDNS files.
     # Why: the ui writes them; the dhcp image reads them.
     # From: Issue #1683 | PR #2020
     - DNSMASQ_CONF_FILE=@CONFIG_DIR@/dhcp/dnsmasq.conf
-    - KEA_CTRL_CONF_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-agent.conf
+    # What: Kea login and TSIG key files.
+    # Why: Kea 3 refuses them as clear text.
+    # From: Issue #2022
+    - KEA_CTRL_USER_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-user
+    - KEA_CTRL_TOKEN_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-token
+    - KEA_DDNS_TSIG_FILE=@CONFIG_DIR@/dhcp/kea-ddns-tsig
     - KEA_DDNS_CONF_FILE=@CONFIG_DIR@/dhcp/kea-dhcp-ddns.conf
     # What: rendered pdns, dnsdist and recursor files.
     # Why: the ui writes them; the dns image reads them.
@@ -2062,7 +2065,9 @@ runtime:
     - CHRONY_TRACKING_COMMAND=list;;;fixed;services
     - NGINX_CONF_DIR=path;;;container;proxy
     - DNSMASQ_CONF_FILE=path;;;container;dhcp
-    - KEA_CTRL_CONF_FILE=path;;;container;dhcp
+    - KEA_CTRL_USER_FILE=path;;;container;dhcp
+    - KEA_CTRL_TOKEN_FILE=path;;;container;dhcp
+    - KEA_DDNS_TSIG_FILE=path;;;container;dhcp
     - KEA_DDNS_CONF_FILE=path;;;container;dhcp
     - PDNS_CONF_FILE=path;;;container;dns
     - DNSDIST_CONF_FILE=path;;;container;dns

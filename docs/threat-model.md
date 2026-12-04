@@ -22,13 +22,13 @@ framed against that assumption.
 
 The statements in this document come from reading the code, its callers,
 defaults and alternate paths; no running stack exercised the Admin UI login,
-the Kea Control Agent or the nginx resolver check (`AG-INT-001`). The
+the Kea HTTP control API or the nginx resolver check (`AG-INT-001`). The
 identifiers G1 to G3 are stable references used by code comments.
 
 | ID | Topic | State in the code | Threat |
 |---|---|---|---|
 | G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
-| G2 | Kea Control Agent | `kea_conf::ctrl_agent` writes a basic `authentication` block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. No code applies a firewall fence. | T12 |
+| G2 | Kea HTTP control API | `kea_conf::dhcp4` gives kea-dhcp4 an HTTP control socket with a basic `authentication` block; user `KEA_CTRL_USER` and password `KEA_CTRL_TOKEN` are read from `KEA_CTRL_USER_FILE` and `KEA_CTRL_TOKEN_FILE`, because Kea 3 refuses them as clear text. `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. No code applies a firewall fence. | T12 |
 | G3 | nginx upstream resolver | `AG-OP-002` governs the nginx upstream resolver. `render::nginx_files` and the UI save path check every `NGINX_UPSTREAM_RESOLVER` entry with `recursor_conf::upstream_entry` (numeric address only; loopback, unspecified and this host's own addresses are refused as "would loop"). | T1 |
 
 ---
@@ -63,7 +63,7 @@ The table names the source of each component.
 3. **Client trust in the local CA (HTTPS mode only)** — the CA private key can mint
    certificates every client trusts. Its compromise is the highest-impact event
    in the whole system.
-4. **Control-plane integrity** — the Admin UI, PowerDNS API, Kea Control Agent
+4. **Control-plane integrity** — the Admin UI, PowerDNS API, Kea HTTP control API
    API, and the Docker control path. Anyone who can drive these
    can redirect traffic, poison the cache, or (via Docker) take the host.
 5. **Deployment confidentiality** — the appliance must not be reachable from
@@ -93,7 +93,7 @@ protects *from the operator*. It is called out again in "Out of scope".
 │  │  DATA PLANE                          CONTROL PLANE                │ │
 │  │  - proxy (nginx): HTTP cache,        - Admin UI (`ui`, Docker)    │ │
 │  │    HTTPS-mode MITM cache, HTTP-      - PowerDNS HTTP API          │ │
-│  │    mode SNI passthrough              - Kea Control Agent API      │ │
+│  │    mode SNI passthrough              - Kea HTTP control API       │ │
 │  │  - DNS (dnsdist, auth, recursor)       (port 8000, host-net, G2)  │ │
 │  │  - DHCP (Kea) OR dnsmasq             - watchdog in `services`     │ │
 │  │                                        (Docker socket)            │ │
@@ -533,7 +533,7 @@ spoofed host of that console's CDN.
 ### T12: DHCP control-plane exposure (Kea mode)
 
 **Threat**: In `kea` mode the appliance runs a full DHCP server with
-`network_mode: host` and `NET_ADMIN`. Its Kea Control Agent API (port 8000) can
+`network_mode: host` and `NET_ADMIN`. Its Kea HTTP control API (port 8000) can
 reconfigure DHCP (including the DNS servers handed to every client). Host
 networking publishes that API on every host interface unless something fences it.
 
@@ -541,16 +541,19 @@ networking publishes that API on every host interface unless something fences it
 (reprogramming DHCP-issued DNS redirects the whole LAN)
 
 **State in the code** (`services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`)):
-- **Authentication:** `kea_conf::ctrl_agent` writes a basic `authentication`
-  block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and the UI's client
+- **Authentication:** `kea_conf::dhcp4` writes a basic `authentication`
+  block into the HTTP control socket of kea-dhcp4; user `KEA_CTRL_USER` and
+  password `KEA_CTRL_TOKEN` come from `KEA_CTRL_USER_FILE` and
+  `KEA_CTRL_TOKEN_FILE` (Kea 3 refuses clear text), and the UI's client
   (`kea::Api`) sends them with `basic_auth` (G2). `KEA_CTRL_TOKEN` is a
   generated shared secret (`managed_secrets` in the SOT).
-- **Reachability:** the Control Agent is bound to `KEA_CTRL_ADDRESS`, whose SOT
+- **Reachability:** the HTTP control socket is bound to `KEA_CTRL_ADDRESS`, whose SOT
   default is `0.0.0.0`, on the host network. **No firewall fence exists:** no
   code in `services/` or `setup.sh` calls `iptables`. The port is open to the LAN and
   protected only by the basic-auth login.
 - `kea_conf::ddns` signs the Kea→PowerDNS dynamic updates with TSIG
-  (`DDNS_TSIG_KEY`, algorithm `DDNS_TSIG_ALGORITHM`); the key is a shared secret
+  (`DDNS_TSIG_KEY`, algorithm `DDNS_TSIG_ALGORITHM`, read by Kea from
+  `KEA_DDNS_TSIG_FILE`); the key is a shared secret
   resolved by `secret::resolve` like the PowerDNS API key (T4): an empty or
   template-like value is replaced by a generated one, so DDNS is
   TSIG-authenticated end to end by default.
@@ -655,7 +658,7 @@ The following are **not** addressed by lancache-ng:
 - Admin UI with a password set, bound to `127.0.0.1`, or consciously left
   unauthenticated on a trusted LAN.
 - Zone transfers to secondaries only TSIG-signed (default).
-- Kea mode off, or Kea Control Agent port 8000 reachable only from trusted
+- Kea mode off, or Kea HTTP control port 8000 reachable only from trusted
   hosts (the appliance does not fence it; the basic-auth login protects it).
 - Scheduled automatic updates left disabled (default) unless wanted — and even
   when enabled, they run on the host, not as a container with expanded socket
@@ -687,7 +690,7 @@ The following are **not** addressed by lancache-ng:
 3. Narrow `PROXY_ALLOWED_CLIENT_CIDRS` when the LAN is not fully trusted;
    `strict` proxy mode is an opt-in (`AG-OP-003`).
 4. Protect the local CA private key (`<CA_DIR>/ca.key`) in HTTPS mode.
-5. Restrict Kea Control Agent port 8000 at the host firewall while Kea mode is
+5. Restrict Kea HTTP control port 8000 at the host firewall while Kea mode is
    on; the appliance does not fence it.
 6. Monitor disk and activity, and keep images updated.
 
