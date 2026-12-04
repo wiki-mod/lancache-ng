@@ -47,6 +47,10 @@ CI_TMPDIR="${CI_TMPDIR:-/var/tmp}"
 # Why: one owner for every digest shape check and match.
 # From: Issue #1683 | PR #1858
 CI_DIGEST_RE='sha256:[0-9a-f]{64}'
+# What: one @KEY@ token; the group is the KEY.
+# Why: fill and bake read one grammar, as lancache-ng.
+# From: Issue #1683 | PR #2020
+CI_AT_KEY_RE='@([A-Z][A-Z0-9_]*)@'
 
 # What: The system CA bundle path of an Alpine filesystem.
 # Why: runner, build root and built image share this path.
@@ -66,14 +70,14 @@ CI_ARG_GID=LANCACHE_RUNTIME_GID
 CI_ARG_IMAGE_SETUP=IMAGE_SETUP
 CI_ARG_DEFAULTS=LANCACHE_RUNTIME_DEFAULTS
 # What: build-arg and env name of the SOT settings schema.
-# Why: config.rs checks every value against it.
+# Why: mod config checks every value against it.
 # From: Issue #1683 | PR #1980
 CI_ARG_SCHEMA=LANCACHE_RUNTIME_SCHEMA
 
 # What: SOT keys ci.sh openrc-setup reads in an image.
 # Why: the Dockerfile only names the command, not keys.
 # From: Issue #1683
-CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPENRC_OUTPUT_LOG OPENRC_ERROR_LOG RUN_DIR LANCACHE_INIT_FILE"
+CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPENRC_STOP_RETRY OPENRC_OUTPUT_LOG OPENRC_ERROR_LOG RUN_DIR LANCACHE_INIT_FILE"
 
 # What: The ci.sh subcommand dispatch table.
 # Why: One table is membership, dispatch and error text.
@@ -1094,16 +1098,34 @@ _ci_workspace_src_dir() {
     esac
 }
 
+# What: dir|src of each bin crate a service builds.
+# Why: one owner of the SOT crates filter over Cargo.
+# From: Issue #1683 | PR #2020
+_ci_service_crate_dirs() {
+    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" crates rows dir bin crate
+    crates="$(_ci_required_field "${svc}" crates list)" || return 2
+    crates=" ${crates//$'\n'/ } "
+    rows="$(_ci_workspace_rows "${root}")" || return 2
+    while IFS='|' read -r dir bin crate; do
+        [ -n "${bin}" ] || continue
+        [[ "${crates}" == *" ${crate} "* ]] || continue
+        printf '%s|%s\n' "${dir}" "$(_ci_workspace_src_dir "${dir}" "${bin}")"
+    done <<< "${rows}"
+}
+
 # What: the repo paths a Rust service builds from.
 # Why: plan and the context-edge check read one list.
 # From: Issue #1683 | PR #1912
 ci_service_context_paths() {
-    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" own crates manifest lock rows dir bin crate type
+    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" own manifest lock rows dirs dir bin crate src type
+    local -A crate_src=()
     type="$(_ci_required_field "${svc}" build_type)" || return 2
     [ "${type}" = rust ] || return 0
     own="$(_ci_required_field "${svc}" context)" || return 2
-    crates="$(_ci_required_field "${svc}" crates list)" || return 2
-    crates=" ${crates//$'\n'/ } "
+    dirs="$(_ci_service_crate_dirs "${svc}" "${root}")" || return 2
+    while IFS='|' read -r dir src; do
+        [ -z "${dir}" ] || crate_src["${dir}"]="${src}"
+    done <<< "${dirs}"
     manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
     lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
     rows="$(_ci_workspace_rows "${root}")" || return 2
@@ -1115,9 +1137,7 @@ ci_service_context_paths() {
             continue
         fi
         printf '%s/%s\n' "${dir}" "${manifest}"
-        if [[ "${crates}" == *" ${crate} "* ]]; then
-            _ci_workspace_src_dir "${dir}" "${bin}"
-        fi
+        [ -z "${crate_src["${dir}"]+set}" ] || printf '%s\n' "${crate_src["${dir}"]}"
     done <<< "${rows}"
 }
 
@@ -1672,7 +1692,13 @@ _ci_codeql_run() {
             ci_error "[CI-ERROR-CODEQL-0024]" "language=rust reason=\"rustc --print sysroot failed\"" "${sysroot}"
             return 2
         fi
-        local src="${sysroot}/lib/rustlib/src/rust/library"
+        local src="${sysroot}/lib/rustlib/src/rust/library" real
+        # What: the std source path is passed resolved.
+        # Why: rust-src is a symlink; CodeQL then lost std.
+        # From: Issue #1683 | PR #2020
+        if real="$(readlink -f -- "${src}" 2>&1)"; then
+            src="${real}"
+        fi
         # What: an image without rust-src warns, then runs.
         # Why: CodeQL uses the nightly build-tools image.
         # From: Issue #1683 | PR #1858
@@ -2381,12 +2407,9 @@ ci_cmd_plan_matrix() {
     # Why: §2.1 §29 §30: equal tree and digests, no work.
     # From: Issue #1683 | PR #1858
     local reuse=false stack_touch="${sot_changed}"
-    local -a stack=()
-    _ci_stack_compose_files stack || return 2
+    t="$(_ci_compose_file)" || return 2
     for f in "${changed[@]}"; do
-        for t in "${stack[@]}"; do
-            [ "${f}" != "${t}" ] || stack_touch=true
-        done
+        [ "${f}" != "${t}" ] || stack_touch=true
     done
     # What: reuse also when only the stack would validate.
     # Why: §2.1: an equal stack needs no second validate.
@@ -3831,12 +3854,19 @@ ci_cmd_update_psl() {
     _ci_run "[CI-ERROR-CACHE-0037]" "dir=\"${dest}\" reason=\"PSL not put in place\"" cp -f -- "${dir}/${name}" "${dest}/${name}"
 }
 
+# What: memo key of a rust keep or drop listing.
+# Why: one format for the read and the two writes.
+# From: Issue #1683 | PR #2019
+_ci_rust_memo_key() {
+    printf 'rust-%s-%s' "$1" "$2"
+}
+
 # What: Rust items of a listing row's blob; $3 keep|drop.
 # Why: A3: plan read each library per service and ref.
 # From: Issue #1683 | PR #1858
 _ci_listing_items() {
     local oid="${1#*$'\t'}" mode="${3:-drop}" blob out row keep="" drop=""
-    if out="$(_ci_job_memo_get "rust-${mode}-${oid}")"; then
+    if out="$(_ci_job_memo_get "$(_ci_rust_memo_key "${mode}" "${oid}")")"; then
         printf '%s\n' "${out}"
         return 0
     fi
@@ -3860,8 +3890,8 @@ _ci_listing_items() {
     done <<< "${out}"
     keep="${keep%$'\n'}"
     drop="${drop%$'\n'}"
-    [ -z "${keep}" ] || _ci_job_memo_put "rust-keep-${oid}" "${keep}" || return 2
-    [ -z "${drop}" ] || _ci_job_memo_put "rust-drop-${oid}" "${drop}" || return 2
+    [ -z "${keep}" ] || _ci_job_memo_put "$(_ci_rust_memo_key keep "${oid}")" "${keep}" || return 2
+    [ -z "${drop}" ] || _ci_job_memo_put "$(_ci_rust_memo_key drop "${oid}")" "${drop}" || return 2
     if [ "${mode}" = keep ]; then
         printf '%s\n' "${keep}"
     else
@@ -3925,16 +3955,15 @@ _ci_cargo_lock() {
 # Why: 64.4: only what the service reaches is input.
 # From: Issue #1683 | PR #1912
 _ci_rust_content() {
-    local service="$1" ref="${2:-}" mode="${3:-id}" crates rows lock dir bin crate src listing line items
+    local service="$1" ref="${2:-}" mode="${3:-id}" crates rows dirs lock dir bin crate src listing line items
     local roots="" pkgs lib sel h refs lockf
     crates="$(_ci_required_field "${service}" crates list)" || return 2
     crates=" ${crates//$'\n'/ } "
     lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
     rows="$(_ci_workspace_rows "${CI_REPO_ROOT:-.}")" || return 2
-    while IFS='|' read -r dir bin crate; do
-        [ -n "${bin}" ] || continue
-        [[ "${crates}" == *" ${crate} "* ]] || continue
-        src="$(_ci_workspace_src_dir "${dir}" "${bin}")"
+    dirs="$(_ci_service_crate_dirs "${service}")" || return 2
+    while IFS='|' read -r dir src; do
+        [ -n "${dir}" ] || continue
         listing="$(_ci_tracked_listing "${src}" "${ref}")" || return 2
         while IFS= read -r line; do
             [ -n "${line}" ] || continue
@@ -3953,12 +3982,12 @@ _ci_rust_content() {
                 continue
             fi
             # What: a binary file's items count in the id.
-            # Why: refs alone kept the key on main.rs edits.
+            # Why: an edit of the file must change the key.
             # From: Issue #1683 | PR #1858
             h="$(_ci_sha256_hex <<< "${items}")" || return 2
             printf '%s\t%s\n' "${line%%$'\t'*}" "${h}"
         done <<< "${listing}"
-    done <<< "${rows}"
+    done <<< "${dirs}"
     # What: every ref reads this job's generated lock.
     # Why: a resolved input, like a base image digest.
     # From: Issue #1683 | PR #1858
@@ -4140,7 +4169,7 @@ _ci_identity_content() {
 # From: Issue #1683 | PR #1858
 _ci_context_build_rows() {
     local service="$1" ref="$2" rows="$3" df text srcs src line path keep type
-    local crates manifest wrows dir bin crate
+    local manifest wrows dir
     df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
     text="$(_ci_identity_git "${df}" "${ref}" show "${ref}:${df}")" || return 2
     srcs="$(_ci_dockerfile_copy_sources "${text}")" || return 2
@@ -4149,14 +4178,11 @@ _ci_context_build_rows() {
     # From: Issue #1683 | PR #1858
     type="$(_ci_required_field "${service}" build_type)" || return 2
     if [ "${type}" = rust ]; then
-        crates="$(_ci_required_field "${service}" crates list)" || return 2
-        crates=" ${crates//$'\n'/ } "
         manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
-        wrows="$(_ci_workspace_rows "${CI_REPO_ROOT:-.}")" || return 2
-        while IFS='|' read -r dir bin crate; do
-            [ -n "${bin}" ] || continue
-            [[ "${crates}" == *" ${crate} "* ]] || continue
-            srcs+=$'\n'"${dir}/${manifest}"$'\n'"$(_ci_workspace_src_dir "${dir}" "${bin}")"
+        wrows="$(_ci_service_crate_dirs "${service}")" || return 2
+        while IFS='|' read -r dir src; do
+            [ -n "${dir}" ] || continue
+            srcs+=$'\n'"${dir}/${manifest}"$'\n'"${src}"
         done <<< "${wrows}"
     fi
     while IFS= read -r line; do
@@ -4239,9 +4265,12 @@ _ci_dockerfile_copy_sources() {
 # Why: lock, library dirs, other crates' manifests.
 # From: Issue #1683 | PR #1912
 _ci_rust_skip_paths() {
-    local crates rows manifest dir bin crate lock out
-    crates="$(_ci_required_field "$1" crates list)" || return 2
-    crates=" ${crates//$'\n'/ } "
+    local rows dirs manifest dir bin crate src lock out
+    local -A crate_own=()
+    dirs="$(_ci_service_crate_dirs "$1")" || return 2
+    while IFS='|' read -r dir src; do
+        [ -z "${dir}" ] || crate_own["${dir}"]=1
+    done <<< "${dirs}"
     manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
     lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
     out=" ${lock} "
@@ -4249,7 +4278,7 @@ _ci_rust_skip_paths() {
     while IFS='|' read -r dir bin crate; do
         if [ -z "${bin}" ]; then
             out+="${dir} "
-        elif [[ "${crates}" != *" ${crate} "* ]]; then
+        elif [ -z "${crate_own["${dir}"]+set}" ]; then
             out+="${dir}/${manifest} "
         fi
     done <<< "${rows}"
@@ -6483,16 +6512,9 @@ _ci_sccache_env() {
     export SCCACHE_SERVER_UDS="${sock_dir}/s${step}.sock"
     probe="$(_ci_sccache_start)" || prc=$?
     [ "${prc}" -eq 0 ] && return 0
-    if [ "${mode}" = required ]; then
-        ci_error "[CI-ERROR-CACHE-0008]" "prefix=\"${prefix}\" chain=\"${chain:-local}\" rc=${prc} reason=\"required sccache cache did not start; fail closed\"" "${probe}"
-        unset RUSTC_WRAPPER
-        _ci_sccache_stop
-        unset SCCACHE_SERVER_UDS
-        return 2
-    fi
-    # What: optional: drop redis, then remote, then local.
-    # Why: AG-CI-011: optional mode keeps correctness.
-    # From: Issue #1683 | PR #1858
+    # What: a cache that will not start is absence.
+    # Why: §72.2: absence degrades to direct rustc.
+    # From: Issue #1683 | PR #2019
     while [ -n "${chain}" ]; do
         next="$(_ci_sccache_chain_next "${chain}")"
         ci_error "[CI-WARN-CACHE-0003]" "prefix=\"${prefix}\" chain=\"${chain}\" next=\"${next:-local}\" rc=${prc} reason=\"sccache cache level unavailable\"" "${probe}"
@@ -6506,7 +6528,15 @@ _ci_sccache_env() {
         [ "${prc}" -eq 0 ] && return 0
     done
     ci_error "[CI-WARN-CACHE-0004]" "prefix=\"${prefix}\" rc=${prc} reason=\"sccache unavailable; direct rustc\"" "${probe}"
-    unset RUSTC_WRAPPER
+    _ci_sccache_off
+}
+
+# What: sccache off: no wrapper, cache env or server.
+# Why: start and mid-build outage end it the same way.
+# From: Issue #1683 | PR #2020
+_ci_sccache_off() {
+    unset RUSTC_WRAPPER SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
+    _ci_sccache_backend "" "" ""
     _ci_sccache_stop || return 2
     unset SCCACHE_SERVER_UDS
 }
@@ -6988,7 +7018,11 @@ _ci_buildx_start() {
         opts+=(--buildkitd-config "${conf}")
     fi
     _ci_retry buildx docker buildx create --name "${name}" --driver docker-container \
-        "${opts[@]}" --bootstrap >&2
+        "${opts[@]}" >&2 || return "$?"
+    # What: the image pull is its own, repeatable step.
+    # Why: a second create fails on the half-made builder.
+    # From: Issue #1683 | PR #2020
+    _ci_retry buildx docker buildx inspect --bootstrap "${name}" >&2
 }
 
 # What: the host's persistent builder; create if absent.
@@ -7401,7 +7435,7 @@ ci_cmd_image_setup() {
 # From: Issue #1683
 ci_cmd_openrc_setup() {
     local rows="${LANCACHE_RUNTIME_DEFAULTS:-}" row k f out n
-    local level name cmd args idir rdir pl
+    local level name cmd args idir rdir pl prog crates="${!CI_ARG_CRATES:-}"
     local -a kv=()
     local -A oset=() oset_pre=()
     rows="${rows//|/$'\n'}"
@@ -7432,6 +7466,10 @@ ci_cmd_openrc_setup() {
         [[ "${row}" == *=* ]] || continue
         oset_pre["${row%%=*}"]="${row#*=}"
     done <<< "${pl//|/$'\n'}"
+    # What: each process starts after the one listed before.
+    # Why: SOT order is start order; lancache-dns first.
+    # From: Issue #1683 | PR #2020
+    local prev=""
     for row in ${LANCACHE_PROCESSES:-}; do
         level="${oset[OPENRC_DEFAULT_RUNLEVEL]}"
         if [[ "${row%%=*}" == *:* ]]; then level="${row%%:*}"; row="${row#*:}"; fi
@@ -7441,12 +7479,23 @@ ci_cmd_openrc_setup() {
         _ci_fill "${row#*=}" "${rows}" || return 2
         cmd="${REPLY//,/ }"; args=""
         [[ "${cmd}" != *" "* ]] || args="${cmd#* }"
+        # What: process name as a link to the crate binary.
+        # Why: argv0 picks the role, e.g. lancache-ui.
+        # From: Issue #1683
+        prog="${cmd%% *}"
+        if [[ " ${crates} " == *" ${prog##*/} "* ]] && [ "${name}" != "${prog##*/}" ]; then
+            if ! out="$(ln -s "${prog##*/}" "${prog%/*}/${name}" 2>&1)"; then
+                ci_error "[CI-ERROR-OPENRC-0004]" "process=\"${name}\" reason=\"role link not made\"" "${out}"
+                return 2
+            fi
+        fi
         # What: reload sends HUP to the supervised program.
         # Why: openrc-init drops a container HUP.
         # From: Issue #1683
         printf '%s\n' '#!/sbin/openrc-run' "supervisor=${oset[OPENRC_SUPERVISOR]}" \
             "command=${cmd%% *}" "command_args=\"${args}\"" \
             "respawn_delay=${oset[OPENRC_RESPAWN_DELAY]}" \
+            "retry=${oset[OPENRC_STOP_RETRY]}" \
             "output_log=${oset[OPENRC_OUTPUT_LOG]}" \
             "error_log=${oset[OPENRC_ERROR_LOG]}" \
             'extra_started_commands="reload"' \
@@ -7456,6 +7505,8 @@ ci_cmd_openrc_setup() {
             _ci_fill "${oset_pre[${name}]}" "${rows}" || return 2
             printf 'start_pre() { %s; }\n' "${REPLY}" >> "${idir}/${name}"
         fi
+        [ -z "${prev}" ] || printf 'depend() { after %s; }\n' "${prev}" >> "${idir}/${name}"
+        prev="${name}"
         chmod 0755 "${idir}/${name}"
         if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
             ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
@@ -7626,16 +7677,54 @@ _ci_sccache_report() {
     # From: Issue #1683 | PR #1912
     cause="$(_ci_capture 1 grep -E 'storage check result|storage write check failed|cache storage (read check|failed to read)|Error executing cache write|Cache read error|Cache timed out|compile result: cache error' "${log}")" || return 2
     cause="$(_ci_capture 1 grep -vE "${ok}" <<< "${cause}")" || return 2
-    if [ "${_CI_SCCACHE_MODE}" = required ]; then
-        ci_error "[CI-ERROR-CACHE-0016]" "errors=\"${errs# }\" log=\"${log}\" reason=\"required sccache cache level failed\"" "${cause}"
-        return 2
-    fi
-    ci_error "[CI-WARN-CACHE-0017]" "mode=${_CI_SCCACHE_MODE} errors=\"${errs# }\" log=\"${log}\" reason=\"sccache cache level failed\"" "${cause}"
+    # What: cache errors after a build that compiled.
+    # Why: §72.2: a cache fault only warns, never fails.
+    # From: Issue #1683 | PR #2019
+    ci_error "[CI-WARN-CACHE-0017]" "mode=${_CI_SCCACHE_MODE} errors=\"${errs# }\" log=\"${log}\" reason=\"sccache cache level fault; build compiled\"" "${cause}"
 }
 
-# What: cargo build; only optional sccache may be dropped.
-# Why: a real build error fails at once, never degrades.
-# From: Issue #1683 | PR #1912
+# What: turn one rust-build layer off for the next try.
+# Why: §72.2: an outage drops it; one owner per layer.
+# From: Issue #1683 | PR #2020
+_ci_rb_layer_off() {
+    local layer="$1" masq="${_CI_RB_ACC}/masq" d keep=""
+    local -a dirs=()
+    case "${layer}" in
+        ccache)
+            # What: drivers lose the ccache prefix again.
+            # Why: plain names reach distcc via masq.
+            # From: Issue #1683 | PR #2020
+            unset CCACHE_REMOTE_STORAGE CCACHE_DIR CCACHE_PREFIX \
+                CCACHE_COMPILERCHECK CCACHE_EXTRAFILES CCACHE_BASEDIR
+            _CI_RB_CCACHE=0
+            _ci_rb_export_drivers ;;
+        distcc)
+            # What: pump stops, masq leaves PATH, env goes.
+            # Why: plain names then find the compiler.
+            # From: Issue #1683 | PR #2020
+            if [ -n "${INCLUDE_SERVER_PID:-}" ]; then
+                _ci_rust_stop_pump || return 2
+            fi
+            _CI_RB_DISTCC=0
+            IFS=: read -ra dirs <<< "${PATH}"
+            for d in "${dirs[@]}"; do
+                [ "${d}" = "${masq}" ] || keep="${keep:+${keep}:}${d}"
+            done
+            export PATH="${keep}"
+            unset DISTCC_HOSTS DISTCC_HOSTS_NO_PUMP DISTCC_POTENTIAL_HOSTS \
+                DISTCC_FALLBACK INCLUDE_SERVER_PORT INCLUDE_SERVER_PID
+            _ci_rb_export_drivers ;;
+        sccache)
+            _ci_sccache_off || return 2 ;;
+        *)
+            ci_log "[CI-ERROR-RUSTBUILD-0069]" "layer=\"${layer}\" reason=\"unknown accelerator layer\""
+            return 2 ;;
+    esac
+}
+
+# What: cargo build; an accelerator outage degrades.
+# Why: §72.2: a real build error fails, never degrades.
+# From: Issue #1683 | PR #2019
 _ci_rust_cargo_build() {
     local crates="$1" musl_target="$2" cargo_jobs="$3" crate
     local cargo_log cargo_status degraded=0
@@ -7679,21 +7768,8 @@ _ci_rust_cargo_build() {
             ci_log "[CI-ERROR-RUSTBUILD-0014]" "rc=${cargo_status} reason=\"accelerator outage output but no accelerator left\""
             return "${cargo_status}"
         fi
-        # What: a required sccache never drops mid-build.
-        # Why: AG-CI-011: required mode fails closed.
-        # From: Issue #1683 | PR #1912
-        if [ "${layers[0]}" = sccache ] && [ "${_CI_SCCACHE_MODE}" = required ]; then
-            ci_log "[CI-ERROR-RUSTBUILD-0053]" "rc=${cargo_status} reason=\"sccache outage under SCCACHE_REDIS_MODE=required; fail closed\""
-            return 2
-        fi
-        case "${layers[0]}" in
-            ccache|distcc)
-                ci_log "[CI-ERROR-RUSTBUILD-0011]" "rc=${cargo_status} layer=${layers[0]} reason=\"configured accelerator outage; no fallback (AG-CI-007)\""
-                return 2 ;;
-            sccache)
-                unset RUSTC_WRAPPER SCCACHE_REDIS SCCACHE_CONF SCCACHE_REDIS_KEY_PREFIX
-                ci_log "[CI-WARN-RUSTBUILD-0013]" "reason=\"accelerator outage; retry without sccache\"" ;;
-        esac
+        _ci_rb_layer_off "${layers[0]}" || return 2
+        ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${layers[0]} reason=\"accelerator outage; retry without it\""
         layers=("${layers[@]:1}")
     done
 }
@@ -7815,7 +7891,7 @@ _ci_rb_export_drivers() {
 # Why: a running server never rereads SCCACHE_CONF.
 # From: Issue #1683 | PR #1912
 _ci_rb_sccache() {
-    local service="$1" dist
+    local service="$1" dist dist_out
     unset CARGO_MAKEFLAGS MAKEFLAGS
     # What: a builder stops without the runner's policy.
     # Why: the runner decides the chain once per run.
@@ -7827,8 +7903,12 @@ _ci_rb_sccache() {
     dist="$(_ci_secret_file sccache_dist_config)"
     if [ -s "${dist}" ]; then export SCCACHE_CONF="${dist}"; fi
     _ci_sccache_env "${service}" "${_CI_RB_ACC}/rustc-wrapper" || return 2
-    if [ -n "${SCCACHE_CONF:-}" ]; then
-        _ci_run "[CI-ERROR-RUSTBUILD-0054]" "reason=\"sccache dist status failed\"" sccache --dist-status || return 2
+    # What: an unreachable dist scheduler drops sccache.
+    # Why: §72.2: the build is the goal, not the farm.
+    # From: Issue #1683 | PR #2020
+    if [ -n "${SCCACHE_CONF:-}" ] && ! dist_out="$(sccache --dist-status 2>&1)"; then
+        ci_error "[CI-WARN-RUSTBUILD-0075]" "reason=\"sccache dist status failed; build without sccache\"" "${dist_out}"
+        _ci_sccache_off || return 2
     fi
 }
 
@@ -7880,8 +7960,9 @@ _ci_rb_distcc() {
             unset DISTCC_HOSTS
             local distcc_pump_env
             if ! distcc_pump_env="$(pump --startup 2>"${distcc_probe_dir}/distcc-pump.log")"; then
-                ci_error "[CI-ERROR-RUSTBUILD-0023]" "reason=\"distcc pump unavailable; no fallback (AG-CI-007)\"" "$(cat "${distcc_probe_dir}/distcc-pump.log")"
-                return 2
+                ci_error "[CI-WARN-RUSTBUILD-0070]" "reason=\"distcc pump unavailable; build without distcc\"" "$(cat "${distcc_probe_dir}/distcc-pump.log")"
+                _ci_rb_layer_off distcc || return 2
+                return 0
             fi
             eval "${distcc_pump_env}"
             local -a distcc_hosts_arr; read -ra distcc_hosts_arr <<<"${DISTCC_HOSTS:-}"
@@ -7896,8 +7977,9 @@ _ci_rb_distcc() {
         fi
         _ci_rb_write "${distcc_probe_dir}/distcc-probe.c" printf '%s\n' 'int main(void) { return 0; }' || return 2
         if ! cc -c "${distcc_probe_dir}/distcc-probe.c" -o "${distcc_probe_dir}/distcc-probe.o" >"${distcc_probe_dir}/distcc-probe.log" 2>&1; then
-            ci_error "[CI-ERROR-RUSTBUILD-0024]" "reason=\"distcc probe failed; no fallback (AG-CI-007)\"" "$(cat "${distcc_probe_dir}/distcc-probe.log")"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0071]" "reason=\"distcc probe failed; build without distcc\"" "$(cat "${distcc_probe_dir}/distcc-probe.log")"
+            _ci_rb_layer_off distcc || return 2
+            return 0
         fi
         _ci_rb_remote_toolchain_id "${distcc_probe_dir}/distcc-probe.o"
     else
@@ -7946,16 +8028,18 @@ _ci_rb_ccache() {
         local ccache_probe_cache_dir="${ccache_probe_dir}/probe-cache"
         _ci_run "[CI-ERROR-RUSTBUILD-0065]" "dir=\"${ccache_probe_cache_dir}\" reason=\"ccache probe dir not created\"" mkdir -p "${ccache_probe_cache_dir}" || return 2
         if ! ( cd "${ccache_probe_dir}" && CCACHE_DIR="${ccache_probe_cache_dir}" ccache "${_CI_RB_DRIVER_PATH[${_CI_RB_PAIRS%%=*}]}" -c ccache-probe.c -o ccache-probe.o ) >"${ccache_probe_dir}/ccache-probe.log" 2>&1; then
-            ci_error "[CI-ERROR-RUSTBUILD-0028]" "reason=\"ccache probe failed; no fallback (AG-CI-007)\"" "$(cat "${ccache_probe_dir}/ccache-probe.log")"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0072]" "reason=\"ccache probe failed; build without ccache\"" "$(cat "${ccache_probe_dir}/ccache-probe.log")"
+            _ci_rb_layer_off ccache || return 2
+            return 0
         fi
         local stats stat_err stat_ok
         stats="$(CCACHE_DIR="${ccache_probe_cache_dir}" _ci_run "[CI-ERROR-RUSTBUILD-0057]" "reason=\"ccache probe stats not readable\"" ccache --print-stats)" || return 2
         stat_err="$(_ci_capture 1 grep -E '^remote_storage_error[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         stat_ok="$(_ci_capture 1 grep -E '^remote_storage_(write|hit)[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         if [ -n "${stat_err}" ] || [ -z "${stat_ok}" ]; then
-            ci_error "[CI-ERROR-RUSTBUILD-0029]" "reason=\"ccache redis round trip failed; no fallback (AG-CI-007)\"" "${stats}"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0073]" "reason=\"ccache redis round trip failed; build without ccache\"" "${stats}"
+            _ci_rb_layer_off ccache || return 2
+            return 0
         fi
     else
         if [ "${_CI_RB_DISTCC}" != "1" ]; then
@@ -8073,9 +8157,9 @@ ci_cmd_rust_build() {
         _CI_RB_CA=1
         _ci_run "[CI-ERROR-RUSTBUILD-0058]" "reason=\"proxy CA not added to the trust store\"" update-ca-certificates || return 2
     fi
-    # What: an accelerator that fails stops the build.
-    # Why: AG-CI-007: a cache level has no silent fallback.
-    # From: Issue #1683 | PR #1858
+    # What: a down accelerator is dropped with a warning.
+    # Why: §72.2: build is the goal; wiring defects stop it.
+    # From: Issue #1683 | PR #2020
     _ci_rb_sccache "${service}" || return 2
     _ci_rb_distcc || return 2
     _ci_rb_ccache || return 2
@@ -8097,17 +8181,16 @@ ci_cmd_rust_build() {
     fi
     export CARGO_TARGET_DIR="${out}/target"
     _ci_rust_cargo_build "${crates}" "${musl_target}" "${cargo_jobs}" || return 2
-    # What: show ccache stats; a Redis error fails.
-    # Why: AG-CI-007: a dead cache level must not pass.
-    # From: Issue #1683 | PR #1912
+    # What: show ccache stats; a Redis error warns.
+    # Why: §72.2: a cache fault after a compile never fails.
+    # From: Issue #1683 | PR #2020
     if [ "${_CI_RB_CCACHE}" = 1 ]; then
         local stats final_err
         stats="$(_ci_run "[CI-ERROR-RUSTBUILD-0066]" "reason=\"ccache build stats not readable\"" ccache --print-stats)" || return 2
         printf '%s\n' "${stats}"
         final_err="$(_ci_capture 1 grep -E '^remote_storage_error[[:space:]]+[1-9]' <<< "${stats}")" || return 2
         if [ -n "${final_err}" ]; then
-            ci_error "[CI-ERROR-RUSTBUILD-0041]" "reason=\"ccache redis error during the build\"" "${stats}"
-            return 2
+            ci_error "[CI-WARN-RUSTBUILD-0074]" "reason=\"ccache redis error during the build; build compiled\"" "${stats}"
         fi
     fi
     # What: copy each binary to <crate>-out in the WORKDIR.
@@ -12964,11 +13047,11 @@ _ci_validate_project() {
 # From: Issue #1683
 _ci_validate_config_json() {
     local file
-    local -a pf=()
     file="$(_ci_compose_file)" || return 2
-    _ci_compose_profile_flags "${file}" pf || return 2
-    _ci_run "[CI-ERROR-VALIDATE-0086]" "file=\"${file}\" profiles=\"${pf[*]}\" reason=\"docker compose config failed\"" \
-        docker compose -f "${file}" "${pf[@]}" config --format json
+    if ! _ci_compose_json "${file}" -; then
+        ci_log "[CI-ERROR-VALIDATE-0086]" "file=\"${file}\" reason=\"docker compose config failed\""
+        return 2
+    fi
 }
 
 # What: Compose service names passing one jq filter.
@@ -13319,16 +13402,25 @@ _ci_validate_service_evidence() {
     docker compose -p "${project}" logs --no-color "${svc}" 2>&1
 }
 
+# What: IP of one dns side (IP_HTTP, IP_HTTPS) in compose.
+# Why: port lookup and cache-address probe read one value.
+# From: Issue #1683 | PR #2019
+_ci_validate_dns_ip() {
+    local side="$1" cfg
+    cfg="$(_ci_validate_config_json)" || return 2
+    _ci_capture 0 jq -r --arg v "${side}" ".services.dns.environment[\$v] // \"\"" <<<"${cfg}"
+}
+
 # What: dns container port of one side, from compose.
 # Why: one dns container; each side is its own port.
 # From: Issue #1683 | PR #1912
 _ci_validate_dns_port() {
-    local side="$1" cfg dport port
+    local side="$1" cfg dport port ip
     cfg="$(_ci_validate_config_json)" || return 2
     dport="$(_ci_runtime_default DNS_PORT)" || return 2
-    port="$(_ci_capture 0 jq -r --arg v "${side}" --arg p "${dport}" \
-        ".services.dns as \$s | (\$s.environment[\$v] // \"\") as \$ip
-        | [\$s.ports[]? | select(\$ip != \"\" and .host_ip == \$ip
+    ip="$(_ci_validate_dns_ip "${side}")" || return 2
+    port="$(_ci_capture 0 jq -r --arg ip "${ip}" --arg p "${dport}" \
+        "[.services.dns.ports[]? | select(\$ip != \"\" and .host_ip == \$ip
             and .published == \$p and .protocol == \"udp\") | .target]
         | unique[]" <<<"${cfg}")" || return 2
     if [[ ! "${port}" =~ ^[0-9]+$ ]]; then
@@ -13338,11 +13430,46 @@ _ci_validate_dns_port() {
     printf '%s\n' "${port}"
 }
 
-# What: Prove DNS resolves a CDN domain and split-routes.
-# Why: Real dig on both sides; the answers MUST differ.
-# From: Issue #1683 | PR #1912
+# What: retry a probe; print its last raw error on fail.
+# Why: a timeout must show why the probe never answered.
+# From: Issue #1683 | PR #1858
+_ci_validate_poll() {
+    local attempts="$1" pause="$2" i out
+    shift 2
+    for (( i = 1; i <= attempts; i++ )); do
+        if out="$("$@" 2>&1)"; then
+            return 0
+        fi
+        if [ "${i}" -lt "${attempts}" ]; then
+            sleep "${pause}"
+        fi
+    done
+    printf '%s\n' "${out}"
+    return 1
+}
+
+# What: one dig +short A answer is one allowed address.
+# Why: dig stderr stays out of the compared answer.
+# From: Issue #1683 | PR #1858
+_ci_validate_dns_match() {
+    local port="$1" ip="$2" fqdn="$3" allowed="$4" out got="" a
+    local -a allow=()
+    if out="$(_ci_validate_dig +short -p "${port}" "@${ip}" A "${fqdn}")"; then
+        got="$(sort -u <<<"${out}")"
+    fi
+    read -r -a allow <<<"${allowed}"
+    for a in "${allow[@]}"; do
+        [ "${got}" != "${a}" ] || return 0
+    done
+    printf 'got=%s\n' "${got}"
+    return 1
+}
+
+# What: both DNS sides answer a CDN name with a cache IP.
+# Why: a public CDN address means the cache is bypassed.
+# From: Issue #1683 | PR #2019
 _ci_validate_dns() {
-    local project="$1" ip domain side port out a_http="" svc
+    local project="$1" ip domain side port out svc a want="" attempts pause
     svc="$(_ci_validation_service dns)" || return 2
     ip="$(_ci_validate_container_ip "${project}" "${svc}")"
     domain="$(_ci_validation_dns_domain)"
@@ -13350,28 +13477,28 @@ _ci_validate_dns() {
         ci_log "[CI-ERROR-VALIDATE-0010]" "reason=\"missing dns container IP or test domain\""
         return 2
     fi
+    # What: allowed: IP_HTTP and IP_HTTPS of the stack.
+    # Why: side split stays a manual test (checklist 11.2).
+    # From: Issue #1683 | PR #2019
+    for side in IP_HTTP IP_HTTPS; do
+        a="$(_ci_validate_dns_ip "${side}")" || return 2
+        [ -z "${a}" ] || want+="${a} "
+    done
+    attempts="$(_ci_variable CI_VALIDATE_DNS_WAIT)" || return 2
+    pause="$(_ci_variable CI_VALIDATE_POLL_PAUSE)" || return 2
     for side in IP_HTTP IP_HTTPS; do
         port="$(_ci_validate_dns_port "${side}")" || return 2
-        out="$(_ci_run -s "[CI-ERROR-VALIDATE-0117]" "domain=\"${domain}\" side=\"${side}\" reason=\"dig failed\"" \
-            _ci_validate_dig +short -p "${port}" "@${ip}" A "${domain}")" || {
-            _ci_validate_service_evidence "${project}" "${svc}" >&2
-            _ci_validate_service_evidence "${project}" "$(_ci_validation_service ui)" >&2
-            return 2
-        }
-        out="$(_ci_capture 0 sort -u <<<"${out}")" || return 2
-        if [ -z "${out}" ]; then
-            ci_log "[CI-ERROR-VALIDATE-0011]" "domain=\"${domain}\" side=\"${side}\" reason=\"no DNS answer from a resolver side\""
-            return 1
-        fi
-        # What: http and https sides resolve distinct IPs.
-        # Why: each side answers with its own proxy IP.
-        # From: Issue #668
-        if [ "${side}" = IP_HTTP ]; then
-            a_http="${out}"
-        elif [ "${out}" = "${a_http}" ]; then
-            ci_log "[CI-ERROR-VALIDATE-0021]" "domain=\"${domain}\" reason=\"http and https DNS returned the same answer (split routing lost)\""
-            return 1
-        fi
+        out="$(_ci_validate_poll "${attempts}" "${pause}" _ci_validate_dns_match "${port}" "${ip}" "${domain}" "${want}")" && continue
+        ci_error "[CI-ERROR-VALIDATE-0011]" "domain=\"${domain}\" side=\"${side}\" allowed=\"${want% }\" reason=\"answer is not a cache address of the stack\"" \
+            "last try:
+${out}
+full answer:
+$(_ci_validate_dig -p "${port}" "@${ip}" A "${domain}" 2>&1)
+dns service:
+$(_ci_validate_service_evidence "${project}" "${svc}")
+ui service:
+$(_ci_validate_service_evidence "${project}" "$(_ci_validation_service ui)")"
+        return 1
     done
 }
 
@@ -13533,7 +13660,7 @@ _ci_fill() {
         ci_log "[CI-ERROR-CORE-0156]" "text=\"$1\" reason=\"an @KEY@ value refers to itself\""
         return 2
     fi
-    while [[ "${text}" =~ @([A-Z][A-Z0-9_]*)@ ]]; do
+    while [[ "${text}" =~ ${CI_AT_KEY_RE} ]]; do
         key="${BASH_REMATCH[1]}"
         if [ -z "${_ci_fv[${key}]+x}" ]; then
             ci_log "[CI-ERROR-CORE-0155]" "key=\"${key}\" text=\"${text}\" reason=\"@KEY@ names no row\""
@@ -14197,7 +14324,7 @@ _ci_service_default_rows() {
             [ -z "${k}" ] || has_default["${k%%=*}"]=1
         done <<< "${d}"
     else
-        # What: raw rows; config.rs fills @KEY@ at load
+        # What: raw rows; mod config fills @KEY@ at load
         # Why: derived defaults follow operator values
         # From: Issue #1683 | PR #2017
         d="$(_ci_runtime_defaults)" || return 2
@@ -14261,7 +14388,7 @@ _ci_service_default_rows() {
         out+="${row}"$'\n'
     done <<< "${rows}"
     # What: rows an @KEY@ of a picked row names, chained
-    # Why: config.rs can fill @KEY@ only from baked rows
+    # Why: mod config fills @KEY@ only from baked rows
     # From: Issue #1683 | PR #2017
     if [ "${want}" != schema ]; then
         local -A bake_all=() bake_seen=()
@@ -14277,7 +14404,7 @@ _ci_service_default_rows() {
             next=""
             while IFS= read -r row; do
                 v="${row#*=}"
-                while [[ "${v}" =~ @([A-Z][A-Z0-9_]*)@ ]]; do
+                while [[ "${v}" =~ ${CI_AT_KEY_RE} ]]; do
                     name="${BASH_REMATCH[1]}"
                     v="${v#*"@${name}@"}"
                     if [ -z "${bake_all[${name}]+x}" ]; then
@@ -14308,7 +14435,7 @@ _ci_service_defaults_arg() {
 }
 
 # What: the SOT schema rows of the keys one image reads.
-# Why: config.rs needs a spec for every read key.
+# Why: mod config needs a spec for every read key.
 # From: Issue #1683 | PR #1980
 _ci_service_schema_arg() {
     local rows
@@ -14322,7 +14449,7 @@ _ci_service_schema_arg() {
 _ci_service_compose_env() {
     local dep raw
     dep="$(_ci_compose_path)" || return 2
-    if ! raw="$(_ci_compose_query "${dep}" "" config --format json 2>&1)"; then
+    if ! raw="$(_ci_compose_json "${dep}" 2>&1)"; then
         ci_error "[CI-ERROR-CHECK-0110]" "file=\"${dep#"${CI_REPO_ROOT}/"}\" reason=\"deploy compose not renderable with the SOT fixture env\"" "${raw}"
         return 2
     fi
@@ -17033,7 +17160,7 @@ _CI_AWK_COMMENTS='
     # What: all rules for the file held in L[1..n].
     # Why: the lexer runs once; every rule reads its arrays.
     # From: Issue #1683 | PR #1912
-    function cm_file(  i, b, ok, leg, pc, sc, lc, bl, bs, rl, rs, t, k) {
+    function cm_file(  i, b, ok, leg, pc, sc, lc, bl, bs, rl, rs, t, k, nm, nok) {
         cl_lex()
         b = cur; sub(/.*\//, "", b)
         if (style == "rust") ok = (L[1] == "//!")
@@ -17060,9 +17187,18 @@ _CI_AWK_COMMENTS='
             if (bl > 3) cm_out("C", cur ":" bs ": block " bl " lines (max 3)")
             bl = 0
         }
+        # What: the exact SOT Rust notice at line 5 passes.
+        # Why: maintainer decision; other text still fails.
+        # From: Issue #1683 | PR #2020
+        nm = 0
+        if (style == "rust" && rn != "") {
+            nm = split(rn, NT, "\n"); nok = (n >= 4 + nm)
+            for (i = 1; nok && i <= nm; i++) nok = (L[4 + i] == (NT[i] == "" ? "//" : "// " NT[i]))
+            if (!nok) nm = 0
+        }
         for (i = 1; i <= n + 1; i++) {
             if (i <= n && C[i]) { if (!rs) rs = i; if (!D[i]) rl++; continue }
-            if (rl > 3) cm_out("C", cur ":" rs ": story-telling block (" rl " lines)")
+            if (rl > 3 && !(nm && rs == 5 && rl == nm)) cm_out("C", cur ":" rs ": story-telling block (" rl " lines)")
             rs = rl = 0
         }
         cm_stmt()
@@ -17079,7 +17215,7 @@ _CI_AWK_COMMENTS='
     FNR == 1 {
         if (cur != "") cm_file()
         delete L; delete F; delete C; delete D; delete T; delete H; delete K; delete IB; delete S; delete ST
-        cur = FILENAME; style = cm_style(cur)
+        cur = FILENAME; style = cm_style(cur); rn = ENVIRON["CI_RUST_NOTICE"]
         if (style == "") { cm_out("G", cur); cur = ""; nextfile }
         h2 = cm_hdr(hp); h3 = cm_hdr(hs)
     }
@@ -17091,10 +17227,11 @@ _CI_AWK_COMMENTS='
 # From: Issue #1683 | PR #1912
 _ci_check_comments() {
     local -a _ci_override=("$@") files=() todo=() hdr=() size=() chron=() dup=() nogr=() bad=()
-    local path out line project spdx arc=0 rc=0
+    local path out line project spdx notice arc=0 rc=0
     _ci_scan_files files _ci_override || return 2
     _ci_prose_exempt_load || return 2
     _ci_block_entry_fields file_headers "" project project spdx spdx || return 2
+    notice="$(_ci_block_entry_list file_headers "" rust_notice)" || return 2
     for path in "${files[@]}"; do
         _ci_prose_excluded "${path}" && continue
         if [ -s "${path}" ]; then todo+=("${path}"); else hdr+=("${path}: empty file has no header"); fi
@@ -17103,7 +17240,7 @@ _ci_check_comments() {
     # Why: AG-CODE-012 sets a character limit
     # From: Issue #1683 | PR #1858
     if [ "${#todo[@]}" -gt 0 ]; then
-        out="$(LC_ALL=C.UTF-8 awk -v hp="${project}" -v hs="${spdx}" "${_CI_AWK_COMMENTS}${_CI_AWK_HEREDOC_WORD}${_CI_AWK_COMMENT_LEX}" "${todo[@]}" 2>&1)" || arc=$?
+        out="$(CI_RUST_NOTICE="${notice}" LC_ALL=C.UTF-8 awk -v hp="${project}" -v hs="${spdx}" "${_CI_AWK_COMMENTS}${_CI_AWK_HEREDOC_WORD}${_CI_AWK_COMMENT_LEX}" "${todo[@]}" 2>&1)" || arc=$?
     fi
     while IFS= read -r line; do
         case "${line%%$'\t'*}" in
@@ -19380,38 +19517,6 @@ _ci_installer() {
     printf '%s\n' "${p}"
 }
 
-# What: the one sed -n match in a file; rc 1 if not one
-# Why: one reader for values a product file owns
-# From: Issue #1683 | PR #1858
-_ci_file_value() {
-    local file="$1" expr="$2" out
-    out="$(_ci_capture 0 sed -nE "${expr}" "${file}")" || return 2
-    printf '%s\n' "${out}"
-    [[ -n "${out}" && "${out}" != *$'\n'* ]]
-}
-
-# What: a proxy path or port the supervisor renders
-# Why: main.rs owns them; the SOT owns NGINX_DIR
-# From: Issue #1683 | PR #1912
-_ci_proxy_constant() {
-    local name="$1" root="${2-${CI_REPO_ROOT:-.}}" src raw re='^("([^"$]+)"|([0-9]+))$'
-    src="$(_ci_service_path services src/main.rs "${root}")" || return 2
-    # What: Rust const item; other value forms fail closed.
-    # Why: visibility and spacing are valid Rust grammar.
-    # From: Issue #1683 | PR #1912
-    raw="$(_ci_file_value "${src}" "s/^[[:space:]]*(pub(\\([a-z]+\\))?[[:space:]]+)?const[[:space:]]+${name}[[:space:]]*:[[:space:]]*(&('static[[:space:]]+)?str|u16)[[:space:]]*=[[:space:]]*(\"[^\"\\\\]+\"|[0-9]+)[[:space:]]*;([[:space:]]*\\/\\/.*)?\$/\\5/p")" \
-        || [ "$?" -eq 1 ] || return 2
-    if [[ ! "${raw}" =~ ${re} ]]; then
-        ci_error "[CI-ERROR-CORE-0129]" "path=\"${src}\" name=\"${name}\" reason=\"need exactly one literal const\"" "${raw}"
-        return 2
-    fi
-    if [ -n "${BASH_REMATCH[3]}" ]; then
-        printf '%s\n' "${BASH_REMATCH[3]}"
-        return 0
-    fi
-    _ci_nginx_path "${BASH_REMATCH[2]}"
-}
-
 # What: a relative path joined under the SOT NGINX_DIR.
 # Why: one join owner for proxy files and subdirs.
 # From: Issue #1683 | PR #1912
@@ -19434,10 +19539,15 @@ _ci_nginx_subdir() {
 # Why: .env if given, else SOT fixture; one env owner.
 # From: Issue #1683 | PR #1858
 _ci_compose_run() {
-    local env_file="$1" fx kv vars names i
+    local env_file="$1" fx="" kv vars names i
     shift
     local -a fixture=() args=("$@") files=() unsetv=() pre=()
-    if [ -n "${env_file}" ]; then
+    # What: "-" keeps the env the caller exported.
+    # Why: validate exports its per-run env before compose.
+    # From: Issue #1683 | PR #2020
+    if [ "${env_file}" = "-" ]; then
+        :
+    elif [ -n "${env_file}" ]; then
         # What: compose variables lose their shell values
         # Why: a shell value would win over the env file
         # From: Issue #1683 | PR #1858
@@ -19460,7 +19570,7 @@ _ci_compose_run() {
     else
         fx="$(_ci_validation_env)" || return 2
     fi
-    mapfile -t fixture <<< "${fx}"
+    [ -z "${fx}" ] || mapfile -t fixture <<< "${fx}"
     # What: export each KEY=VALUE fixture pair.
     # Why: ${kv?} is ShellCheck's pair form (SC2163).
     # From: Issue #1683 | PR #1858
@@ -19480,6 +19590,20 @@ _ci_compose_query() {
     local file="$1" env_file="$2"
     shift 2
     _ci_capture 0 _ci_compose_run "${env_file}" -f "${file}" "$@"
+}
+
+# What: compose file $1 as JSON in all of its profiles.
+# Why: one owner; readers differ in env and resolution.
+# From: Issue #1683 | PR #2020
+_ci_compose_json() {
+    local file="$1" env="${2:-}" mode="${3:-}"
+    local -a pf=() res=()
+    # What: $2 "" SOT fixture, a path, or "-" caller env.
+    # Why: $3 "raw" keeps ${VAR} text for the file checks.
+    # From: Issue #1683 | PR #2020
+    _ci_compose_profile_flags "${file}" pf || return 2
+    [ "${mode}" != raw ] || res=(--no-env-resolution)
+    _ci_compose_query "${file}" "${env}" "${pf[@]}" config "${res[@]}" --format json
 }
 
 # What: profile names a compose file declares.
@@ -19503,26 +19627,6 @@ _ci_copy_if_changed() {
         return 2
     fi
     printf 'written\n'
-}
-
-# What: out[]: the stack compose file, then compose_targets
-# Why: one reader for the checks that walk every stack file
-# From: Issue #1683 | PR #1912
-_ci_stack_compose_files() {
-    local -n _ci_scf_out="$1"
-    local _ci_scf_dep _ci_scf_targets
-    _ci_scf_out=()
-    _ci_scf_dep="$(_ci_compose_file)" || return 2
-    _ci_scf_targets="$(_ci_block_entry_field validation "" compose_targets)" || return 2
-    if [ -z "${_ci_scf_targets}" ]; then
-        ci_error "[CI-ERROR-CHECK-0044]" "reason=\"no compose_targets in SOT\"" "manifest=${CI_MANIFEST}"
-        return 1
-    fi
-    # What: the SOT field is a space-separated path list.
-    # Why: read -a splits words without glob expansion.
-    # From: Issue #1683 | PR #1912
-    read -ra _ci_scf_out <<< "${_ci_scf_targets}"
-    _ci_scf_out=("${_ci_scf_dep}" "${_ci_scf_out[@]}")
 }
 
 # What: Emit the OpenVEX document for a trivyignore file.

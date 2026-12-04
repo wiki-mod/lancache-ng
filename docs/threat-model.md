@@ -1,10 +1,10 @@
 # lancache-ng Threat Model
 
-> **Last reviewed against: `current_dev` at `ef21ed38524fcf6cd6b43e8d800d19c047fe46a9`**
-> **Last review date: 2026-11-07**
-> **Latest release tag at review time: `v0.3.2`. It is not contained in
-> `current_dev`; this document describes the five-container architecture of
-> `current_dev` (see `docs/architecture-ng.md`), not the v0.3.2 images.**
+> **Last reviewed against: PR #2020 (`cld/monolith`) at `95b7ad1be`**
+> **Last review date: 2026-12-03**
+> **Latest release tag at review time: `v0.4.0`. It is not contained in
+> this branch; this document describes the five-container architecture of
+> this branch (see `docs/architecture-ng.md`), not the v0.4.0 images.**
 
 This document outlines the security threats that lancache-ng is designed to
 protect against, the mitigations that actually exist in the current codebase,
@@ -22,13 +22,13 @@ framed against that assumption.
 
 The statements in this document come from reading the code, its callers,
 defaults and alternate paths; no running stack exercised the Admin UI login,
-the Kea Control Agent or the nginx resolver check (`AG-INT-001`). The
+the Kea HTTP control API or the nginx resolver check (`AG-INT-001`). The
 identifiers G1 to G3 are stable references used by code comments.
 
 | ID | Topic | State in the code | Threat |
 |---|---|---|---|
-| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `main` in `services/ui/src/main.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash in `.env.local` after a lockout. | T3 |
-| G2 | Kea Control Agent | `kea_conf::ctrl_agent` writes a basic `authentication` block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. `KEA_CTRL_ALLOW_FROM` and `KEA_CTRL_CHAIN` exist only in the SOT; no code applies a firewall fence. | T12 |
+| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
+| G2 | Kea HTTP control API | `kea_conf::dhcp4` gives kea-dhcp4 an HTTP control socket with a basic `authentication` block; user `KEA_CTRL_USER` and password `KEA_CTRL_TOKEN` are read from `KEA_CTRL_USER_FILE` and `KEA_CTRL_TOKEN_FILE`, because Kea 3 refuses them as clear text. `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. No code applies a firewall fence. | T12 |
 | G3 | nginx upstream resolver | `AG-OP-002` governs the nginx upstream resolver. `render::nginx_files` and the UI save path check every `NGINX_UPSTREAM_RESOLVER` entry with `recursor_conf::upstream_entry` (numeric address only; loopback, unspecified and this host's own addresses are refused as "would loop"). | T1 |
 
 ---
@@ -39,17 +39,18 @@ The table names the source of each component.
 
 | Component | Primary source of truth | Threats |
 |---|---|---|
-| DNS spoofing (PowerDNS RPZ) | `services/common/shared.rs` (`recursor_conf::rpz`, `recursor_conf::yaml`, `pdns_conf::auth`), `services/dns/cdn-domains.txt` | T1, T4, T11 |
-| TLS interception + local CA | `services/common/shared.rs` (`cert::make_ca`, `cert::make_leaf`, `render::issue_certs`, `nginx_conf`), `services/ui/nginx/conf.d/https.conf` | T7, T8, T10 |
-| Proxy request policy (client CIDR + host allowlists) | `services/common/shared.rs` (`nginx_conf`), `services/ui/nginx/proxy-params.conf`, `services/ui/nginx/conf.d/*.conf` | T2, T9 |
-| Admin UI authentication | `services/ui/src/main.rs` (`login_ok`, `auth`, `Csrf`), `deploy/prod/docker-compose.yml`, `setup.sh` | T3 |
-| Docker access (socket in `services` and `ui`) | `deploy/prod/docker-compose.yml`, `services/common/shared.rs` (`docker::Api`) | T6 |
-| DHCP: Kea mode | `services/common/shared.rs` (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
-| DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/common/shared.rs` (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
-| Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/common/shared.rs` (`pdns_conf::auth`), `services/ui/src/main.rs` (`rotate_tsig`, `ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
-| Secondary-node registration | `services/ui/src/main.rs` (`register`, `registration_token`, `secondary_action`), `deploy/secondary/docker-compose.yml` | T5, T14 |
+| DNS spoofing (PowerDNS RPZ) | `services/lancache-ng/src/lancache-ng.rs` (`mod dns`) (`recursor_conf::rpz`, `recursor_conf::yaml`, `pdns_conf::auth`), `services/dns/cdn-domains.txt` | T1, T4, T11 |
+| TLS interception + local CA | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`cert::create_ca`, `cert::create_leaf`, `render::issue_certs`, `nginx_conf`), `services/ui/nginx/conf.d/https.conf` | T7, T8, T10 |
+| Proxy request policy (client CIDR + host allowlists) | `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`nginx_conf`), `services/ui/nginx/proxy-params.conf`, `services/ui/nginx/conf.d/*.conf` | T2, T9 |
+| Admin UI authentication | `services/lancache-ng/src/lancache-ng.rs` (`ui::login_ok`, `ui::auth`, `ui::Csrf`), `deploy/prod/docker-compose.yml`, `setup.sh` | T3 |
+| Docker access (socket in `services` and `ui`) | `deploy/prod/docker-compose.yml`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`docker::Api`) | T6 |
+| DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
+| DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
+| Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/lancache-ng/src/lancache-ng.rs` (`mod dns`) (`pdns_conf::auth`), `services/lancache-ng/src/lancache-ng.rs` (`dns::rotate_tsig`, `dns::peer::ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
+| Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
 | Console exclusion-by-omission | `services/dns/cdn-domains.txt`, `docs/README.md` (section 4) | T4, T10 |
-| Zone/record known-good snapshot + rollback | `services/ui/src/main.rs` (`rollback`, `zone_snapshots_cli`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |
+| Zone/record known-good snapshot + rollback | `services/lancache-ng/src/lancache-ng.rs` (`dns::rollback`, `dns::zone_snapshots`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |
+| Whole-stack state + rollback | `services/lancache-ng/src/lancache-ng.rs` (`stack::state_save`, `stack::state_restore`, routes `UI_ROUTE_STACK_SNAPSHOTS`, `UI_ROUTE_STACK_SNAPSHOT_SAVE`, `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot`), `setup.sh reset-to-last-known-good-config stack` | T3, T4 |
 
 ---
 
@@ -62,7 +63,7 @@ The table names the source of each component.
 3. **Client trust in the local CA (HTTPS mode only)** — the CA private key can mint
    certificates every client trusts. Its compromise is the highest-impact event
    in the whole system.
-4. **Control-plane integrity** — the Admin UI, PowerDNS API, Kea Control Agent
+4. **Control-plane integrity** — the Admin UI, PowerDNS API, Kea HTTP control API
    API, and the Docker control path. Anyone who can drive these
    can redirect traffic, poison the cache, or (via Docker) take the host.
 5. **Deployment confidentiality** — the appliance must not be reachable from
@@ -92,8 +93,8 @@ protects *from the operator*. It is called out again in "Out of scope".
 │  │  DATA PLANE                          CONTROL PLANE                │ │
 │  │  - proxy (nginx): HTTP cache,        - Admin UI (`ui`, Docker)    │ │
 │  │    HTTPS-mode MITM cache, HTTP-      - PowerDNS HTTP API          │ │
-│  │    mode SNI passthrough              - Kea Control Agent API      │ │
-│  │  - DNS (dnsdist, auth, recursors)      (port 8000, host-net, G2)  │ │
+│  │    mode SNI passthrough              - Kea HTTP control API       │ │
+│  │  - DNS (dnsdist, auth, recursor)       (port 8000, host-net, G2)  │ │
 │  │  - DHCP (Kea) OR dnsmasq             - watchdog in `services`     │ │
 │  │                                        (Docker socket)            │ │
 │  │                                                                   │ │
@@ -123,16 +124,17 @@ authoritative description: see `docs/architecture-ng.md` and the per-component
 sources in the inventory table.
 
 - **Containers** — exactly five: `services` (watchdog, cachehamster, syslog-ng,
-  chronyd, snmpd), `proxy` (nginx), `dns` (dnsdist, PowerDNS auth and two
-  recursors),
+  chronyd, snmpd), `proxy` (nginx), `dns` (dnsdist, PowerDNS auth and one
+  recursor),
   `dhcp` (Kea or dnsmasq, selected by `DHCP_MODE`) and `ui`. Inside a
   container OpenRC keeps the programs alive; the watchdog in `services`
   restarts a sick container through the Docker API.
 - **Who writes configs** — the `ui` renders every config from the SOT
-  (`.github/yaml/build-manifest.yml`) and the saved settings (`render::all` in
-  `services/common/shared.rs`), writes the changed files into the
-  `lancache-config` volume and wakes only the affected owner containers (reload
-  or restart through the Docker API, `apply::plan`). The owner containers mount
+  (`.github/yaml/build-manifest.yml`) and the saved settings (`shared::render::all` in
+  `services/lancache-ng/src/lancache-ng.rs`), writes the changed files into the
+  `lancache-config` volume and tells the watchdog which owner containers need a
+  reload or restart (`apply::owner_effects`); the watchdog does it through the
+  Docker API. The owner containers mount
   that volume read-only. The watchdog never writes configs.
 - **DNS spoofing** — PowerDNS (authoritative + recursor) in the `dns`
   container. The `ui` builds an **RPZ zone** from `cdn-domains.txt`
@@ -146,11 +148,11 @@ sources in the inventory table.
   (`DNS_PORT`, `DNS_HTTPS_PORT`). Its ACL holds `DNS_QUERY_ALLOW_FROM` and
   the replication peers. On `DNS_PORT` it sends NOTIFY, zone transfers and
   queries without recursion desired to the authoritative server and
-  everything else to the recursor of that port (`dnsdist_conf::body`). It
+  everything else to the recursor (`dnsdist_conf::body`). It
   reaches the authoritative server (`PDNS_AUTH_ADDRESS`, loopback by
-  default) and the two recursors (loopback) with the PROXY protocol from
+  default) and the recursor (loopback) with the PROXY protocol from
   one sender address (`DNSDIST_SOURCE_ADDRESS`, checked by
-  `dnsdist_conf::source`). PowerDNS and the recursors take a PROXY header
+  `dnsdist_conf::source`). PowerDNS and the recursor take a PROXY header
   only from that address (`proxy-protocol-from` in `pdns_conf`,
   `proxy_protocol_from` in `recursor_conf`), so their allow lists and logs
   see the client address.
@@ -159,7 +161,7 @@ sources in the inventory table.
   to the real CDN (no CA needed); **HTTPS mode** terminates TLS using a per-domain
   wildcard cert signed by the local CA, caches, then re-fetches from the origin
   over verified TLS.
-- **Local CA (HTTPS mode)** — created by the `ui` (`cert::make_ca`;
+- **Local CA (HTTPS mode)** — created by the `ui` (`cert::create_ca`;
   `CA_KEY_TYPE=rsa:4096`, `CA_DAYS=3650`, key file mode `0600`) in the CA state
   directory (`CA_DIR`). `ca.key` is the crown jewel and stays outside the
   checkout; `ca.crt` is a public certificate distributed to clients.
@@ -175,8 +177,8 @@ sources in the inventory table.
   `ssl_preread`; the `$lancache_client_allowed` geo variable is http-context
   only — see T2.
 - **Admin UI** — Rust web service (`ui`). It saves settings, renders configs,
-  and holds the Docker socket to wake owner containers and to read container
-  state (see T3 for authentication and T6 for Docker access).
+  and holds the Docker socket to read container state and statistics (see T3
+  for authentication and T6 for Docker access).
 - **DHCP** — optional, mutually-exclusive modes (`off` / `kea` /
   `dnsmasq-proxy` / `dnsmasq-relay`) in the one `dhcp` container; the `ui`
   writes the mode file and OpenRC starts only that mode's programs, so clients
@@ -236,8 +238,8 @@ proxy into caching attacker-controlled content under a legitimate key.
   upstream destination from the client `Host` or `$ssl_server_name`
   (`AG-KD-004`) and `$cdn_host_allowed` defaults to allow. In `strict` mode it
   defaults to deny and allows the hosts derived from `cdn-domains.txt` (rooted
-  via the vendored Public Suffix List; see `Psl` and `nginx_conf::hosts` in
-  `services/common/shared.rs`); other hosts get HTTP 403 in the `http{}` and
+  via the vendored Public Suffix List; see `net::Psl` and `nginx_conf::hosts` in
+  `services/lancache-ng/src/lancache-ng.rs` (`mod shared`)); other hosts get HTTP 403 in the `http{}` and
   `https{}` `location /` blocks, and the stream-level SNI listeners route an
   unlisted SNI to a closed backend.
 - `PROXY_ALLOWED_CLIENT_CIDRS` restricts which client networks the proxy will
@@ -269,11 +271,11 @@ untrusted network · **Impact**: Critical
 unauthenticated case. The setup flow generates `UI_AUTH_PASSWORD` and delivers
 only its Argon2id hash.
 
-**State in the code** (`services/ui/src/main.rs`):
+**State in the code** (`services/lancache-ng/src/lancache-ng.rs`, `mod ui`):
 - **Password set:** the UI reads `UI_AUTH_USER` and
   `UI_AUTH_PASSWORD_HASH` from the stack `.env` (G1). `login_ok` then requires HTTP Basic credentials, checked with
   Argon2id and a constant-time user compare (`secret::equal`).
-- **No password:** `main` stops the `ui` process when `UI_AUTH_PASSWORD_HASH`
+- **No password:** `ui::run` stops the `ui` process when `UI_AUTH_PASSWORD_HASH`
   is empty and `ALLOW_INSECURE_UI` is not true. With `ALLOW_INSECURE_UI=true`,
   `login_ok` accepts every request. Unauthenticated access is an explicit choice
   with a default of open (`ALLOW_INSECURE_UI=true` in the SOT runtime defaults):
@@ -281,7 +283,8 @@ only its Argon2id hash.
   No, "Allow Admin-UI without authentication?" (default from the SOT value);
   answering No to both repeats the question. An update appends
   `ALLOW_INSECURE_UI=true` to an install that has no login.
-  `setup.sh reset-sign-in` empties the saved hash after a lockout.
+  `setup.sh reset-sign-in` empties the saved hash after a lockout; when
+  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
 - Every state-changing request needs a CSRF token bound to the session
   (`Csrf::check`, `Csrf::check_header`); the session cookie is `HttpOnly` and
   `SameSite=Strict`.
@@ -298,6 +301,14 @@ only its Argon2id hash.
   and the Docker socket, so the mount adds no new privilege. The UI refuses
   values Compose would read differently (`$`, quotes, a backquote, a
   backslash, `#`, line breaks).
+- Settings with the schema effect `fixed` (program lines such as
+  `RELOAD_EXEC`, paths, URLs, service names) cannot be stored through the
+  settings form, REST or CLI, and a value for them in the stack `.env` is
+  ignored (`Effect::writable` in `mod config`). A `fixed` default that names a
+  storable `@KEY@` is a load error, so no stored value reaches a program line.
+- Address and network settings (schema kinds `ip`, `net`, `nets`, `addrs`,
+  `hosts`) are parsed by the address readers of `shared::net` and stored in
+  one form; anything else is refused.
 - The registration route for secondaries has its own token (T14).
 
 **Residual risk**: Depends on the operator's explicit choice. With a password
@@ -327,9 +338,15 @@ appliance spoofs.
   arbitrary clients.
 - **Zone/record rollback**: known-good snapshots are listed and restored by the
   `ui` (`rollback`; route `/domains/zone-rollback` behind the UI
-  authentication and CSRF check, and the CLI `lancache-ui zone-snapshots` /
+  authentication and CSRF check, and the CLI `lancache-ng ui zone-snapshots` /
   `zone-rollback`). Rollback is always operator-selected, never automatic on
   startup. It is therefore only as protected as the Admin UI itself (T3).
+- **Whole-stack rollback**: a saved stack state holds the storable settings,
+  the Kea config and the own zones (`stack::state_save`); a restore takes a
+  backup first and runs under the change lock (`stack::state_restore`,
+  REST `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot
+  restore`, `setup.sh reset-to-last-known-good-config stack`). It is behind
+  the same Admin UI authentication and CSRF check (T3).
 - The PowerDNS API key is a shared secret resolved by `secret::resolve`: the
   operator's value wins; an empty or template-like value
   (`secret::is_placeholder`) is replaced by a generated value stored in the
@@ -362,7 +379,7 @@ on a secondary until the next good transfer)
   answer (`register`, see T14).
 - Record changes are written only by the Admin UI through the PowerDNS API
   (`X-API-Key`); secondaries never publish records.
-- SOA serials are monotonic (RFC 1982); the watchdog (`dns_sync`) and the DNS
+- SOA serials are monotonic (RFC 1982); the watchdog (`secondaries`) and the DNS
   page (`secondary_health`) show a lagging secondary (lost NOTIFY or broken
   AXFR).
 
@@ -381,16 +398,24 @@ creates privileged containers or `exec`s into others, escaping to the host.
 sensitive) · **Impact**: Critical (full host compromise)
 
 **Actual exposure** (verified in `deploy/prod/docker-compose.yml` and
-`services/common/shared.rs`):
+`services/lancache-ng/src/lancache-ng.rs` (`mod shared`)):
 - **Two containers mount the Docker socket read-write, with no socket proxy:
   `services` and `ui` (`${SOT_DOCKER_SOCKET}` in `deploy/prod/docker-compose.yml`).** The `ui`
-  mounts it "for apply and the overview": it wakes owner containers after it
-  writes configs and reads container state. The watchdog in `services` reads
-  container health and restarts sick containers.
+  mounts it "for status and statistics" and only reads container state. The
+  watchdog in `services` reads container health and does every start, stop,
+  restart, reload and exec, also the DHCP probe the ui asks for.
 - The shared client (`docker::Api`) can list the compose project, inspect,
   read stats, `exec` in a container, and start, stop, restart or HUP a
   container. The mounted socket itself grants the full Docker API, so a
   compromise of either container is a host compromise.
+- The renderer of the `ui` writes only below `CONFIG_DIR` and
+  `KEA_DATA_DIR` (`render::confine`); a target outside them is an error and
+  nothing is written.
+- Every container holds `SYS_BOOT` (the `x-service` block in
+  `deploy/prod/docker-compose.yml`), so `openrc-init` can end its own
+  container on a stop instead of waiting for Docker's SIGKILL. No container
+  shares the host PID namespace (no `pid: host`), so the halt call ends only
+  that container's own PID namespace, never the host.
 - Reaching the `ui` through the network therefore reaches Docker; this makes
   the Admin UI authentication (T3) part of this threat; with the unauthenticated
   default, reaching the UI is enough.
@@ -508,25 +533,27 @@ spoofed host of that console's CDN.
 ### T12: DHCP control-plane exposure (Kea mode)
 
 **Threat**: In `kea` mode the appliance runs a full DHCP server with
-`network_mode: host` and `NET_ADMIN`. Its Kea Control Agent API (port 8000) can
+`network_mode: host` and `NET_ADMIN`. Its Kea HTTP control API (port 8000) can
 reconfigure DHCP (including the DNS servers handed to every client). Host
 networking publishes that API on every host interface unless something fences it.
 
 **Likelihood**: Medium (only when Kea mode is enabled) · **Impact**: High
 (reprogramming DHCP-issued DNS redirects the whole LAN)
 
-**State in the code** (`services/common/shared.rs`):
-- **Authentication:** `kea_conf::ctrl_agent` writes a basic `authentication`
-  block (user `KEA_CTRL_USER`, password `KEA_CTRL_TOKEN`) and the UI's client
+**State in the code** (`services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`)):
+- **Authentication:** `kea_conf::dhcp4` writes a basic `authentication`
+  block into the HTTP control socket of kea-dhcp4; user `KEA_CTRL_USER` and
+  password `KEA_CTRL_TOKEN` come from `KEA_CTRL_USER_FILE` and
+  `KEA_CTRL_TOKEN_FILE` (Kea 3 refuses clear text), and the UI's client
   (`kea::Api`) sends them with `basic_auth` (G2). `KEA_CTRL_TOKEN` is a
   generated shared secret (`managed_secrets` in the SOT).
-- **Reachability:** the Control Agent is bound to `KEA_CTRL_ADDRESS`, whose SOT
-  default is `0.0.0.0`, on the host network. **No firewall fence exists:**
-  `KEA_CTRL_ALLOW_FROM` and `KEA_CTRL_CHAIN` appear only in the SOT, and no code
-  in `services/` or `setup.sh` calls `iptables`. The port is open to the LAN and
+- **Reachability:** the HTTP control socket is bound to `KEA_CTRL_ADDRESS`, whose SOT
+  default is `0.0.0.0`, on the host network. **No firewall fence exists:** no
+  code in `services/` or `setup.sh` calls `iptables`. The port is open to the LAN and
   protected only by the basic-auth login.
 - `kea_conf::ddns` signs the Kea→PowerDNS dynamic updates with TSIG
-  (`DDNS_TSIG_KEY`, algorithm `DDNS_TSIG_ALGORITHM`); the key is a shared secret
+  (`DDNS_TSIG_KEY`, algorithm `DDNS_TSIG_ALGORITHM`, read by Kea from
+  `KEA_DDNS_TSIG_FILE`); the key is a shared secret
   resolved by `secret::resolve` like the PowerDNS API key (T4): an empty or
   template-like value is replaced by a generated one, so DDNS is
   TSIG-authenticated end to end by default.
@@ -546,7 +573,7 @@ proxy-DHCP DNS options are not reliably honoured by ordinary clients.
 
 **Likelihood**: Medium · **Impact**: Low–Medium (cache bypass, not compromise)
 
-**Mitigations** (verified in `services/common/shared.rs` `dnsmasq_conf` and
+**Mitigations** (verified in `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) `dnsmasq_conf` and
 `docs/README.md`, section 5):
 - A render with a bad value fails instead of producing a config
   (`dnsmasq_conf::render` returns an error; `render::all` returns the errors
@@ -631,7 +658,7 @@ The following are **not** addressed by lancache-ng:
 - Admin UI with a password set, bound to `127.0.0.1`, or consciously left
   unauthenticated on a trusted LAN.
 - Zone transfers to secondaries only TSIG-signed (default).
-- Kea mode off, or Kea Control Agent port 8000 reachable only from trusted
+- Kea mode off, or Kea HTTP control port 8000 reachable only from trusted
   hosts (the appliance does not fence it; the basic-auth login protects it).
 - Scheduled automatic updates left disabled (default) unless wanted — and even
   when enabled, they run on the host, not as a container with expanded socket
@@ -663,7 +690,7 @@ The following are **not** addressed by lancache-ng:
 3. Narrow `PROXY_ALLOWED_CLIENT_CIDRS` when the LAN is not fully trusted;
    `strict` proxy mode is an opt-in (`AG-OP-003`).
 4. Protect the local CA private key (`<CA_DIR>/ca.key`) in HTTPS mode.
-5. Restrict Kea Control Agent port 8000 at the host firewall while Kea mode is
+5. Restrict Kea HTTP control port 8000 at the host firewall while Kea mode is
    on; the appliance does not fence it.
 6. Monitor disk and activity, and keep images updated.
 

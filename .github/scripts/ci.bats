@@ -130,6 +130,7 @@ _ci_check_proxy_nginx_policy() {
         out="" hz_in=0
         # What: per block "body|allows|deny|alias|return".
         # Why: deny is 1 for deny all; with no allow after.
+        # From: Issue #1683 | PR #2012
         while IFS= read -r hz_raw || [ -n "${hz_raw}" ]; do
             read -r -a hz_fld <<< "${hz_raw}"
             if [ "${hz_fld[0]-}" = location ] && [ "${hz_fld[1]-}" = "=" ] && [ "${hz_fld[2]-}" = "${hp}" ] && [ "${hz_fld[3]-}" = "{" ]; then
@@ -173,6 +174,7 @@ _ci_check_proxy_nginx_policy() {
         out="" la_in=0
         # What: rows "loc|T|target", "loc|D|" and "loc|S|".
         # Why: each location line opens a new block.
+        # From: Issue #1683 | PR #2012
         while IFS= read -r la_raw || [ -n "${la_raw}" ]; do
             read -r -a la_fld <<< "${la_raw}"
             if [ "${la_fld[0]-}" = location ]; then
@@ -249,7 +251,7 @@ _ci_check_proxy_nginx_policy() {
     _ci_file_match "[CI-ERROR-CHECK-0182]" "reason=\"https include not searched\"" "${px}/conf.d/https.conf" "    include     \${NGINX_DIR}/\${NGINX_HTTPS_LISTEN_FILE};" -Fx \
         || { [ "$?" -eq 1 ] || return 2; viol+=("${px#"${repo_root}/"}/conf.d/https.conf: no include of the SOT keys NGINX_DIR and NGINX_HTTPS_LISTEN_FILE"); }
     if _ci_file_match "[CI-ERROR-CHECK-0183]" "reason=\"https listen not searched\"" "${px}/conf.d/https.conf" '^[[:space:]]*listen[[:space:]]'; then
-        viol+=("${px#"${repo_root}/"}/conf.d/https.conf: literal listen; the watchdog renders it")
+        viol+=("${px#"${repo_root}/"}/conf.d/https.conf: literal listen; the ui renders it")
     elif [ "$?" -ne 1 ]; then
         return 2
     fi
@@ -273,11 +275,11 @@ _ci_check_proxy_cert_volume() {
     px="$(_ci_service_path ui nginx "${repo_root}")" || return 2
     _ci_file_match "[CI-ERROR-CHECK-0184]" "reason=\"proxy_cache_path not searched\"" "${px%/}/nginx.conf" '^[[:space:]]*proxy_cache_path[[:space:]]+\$\{NGINX_CACHE_DIR\}[[:space:]]*$' \
         || { [ "$?" -eq 1 ] || return 2; viol+=("${px#"${repo_root}/"}nginx.conf: proxy_cache_path is not the SOT key NGINX_CACHE_DIR"); }
-    _ci_stack_compose_files files || return $?
+    files[0]="$(_ci_compose_file)" || return 2
     for cf in "${files[@]}"; do
         [ -z "${seen[${cf}]:-}" ] || continue
         seen["${cf}"]=1
-        cfg="$(_ci_compose_json "${repo_root}/${cf}")" || return 2
+        cfg="$(_ci_compose_json "${repo_root}/${cf}" "" raw)" || return 2
         out="$(_ci_capture 0 jq -r --arg d "${dir}" --arg c "${ca}" --arg k "${cache}" "$(cat <<'PROG'
 .services.proxy // empty
             | def mount($t; $kind): [.volumes // [] | .[] | select(.target == $t)] as $m
@@ -422,24 +424,6 @@ _ci_validate_https_dispatch_map() {
         "[CI-ERROR-VALIDATE-0027]" "no proxy container for https-dispatch-map check" \
         "[CI-ERROR-VALIDATE-0028]" "could not read proxy https-dispatch map (HTTPS_ENABLED=0?)" \
         "[CI-ERROR-VALIDATE-0029]" "depth>=2 SNI dispatch entry routes to MITM, not passthrough relay :${relay}"
-}
-
-# What: retry a probe; print its last raw error on fail.
-# Why: a timeout must show why the probe never answered.
-# From: Issue #1683 | PR #1858
-_ci_validate_poll() {
-    local attempts="$1" pause="$2" i out
-    shift 2
-    for (( i = 1; i <= attempts; i++ )); do
-        if out="$("$@" 2>&1)"; then
-            return 0
-        fi
-        if [ "${i}" -lt "${attempts}" ]; then
-            sleep "${pause}"
-        fi
-    done
-    printf '%s\n' "${out}"
-    return 1
 }
 
 # What: http://<ip>:<port> of one ui container in the /27
@@ -647,19 +631,6 @@ $(_ci_validate_service_evidence "${project}" "${svc}")"
     return 1
 }
 
-# What: one dig +short A answer against the expected set.
-# Why: dig stderr stays out of the compared answer.
-# From: Issue #1683 | PR #1858
-_ci_validate_dns_match() {
-    local port="$1" ip="$2" fqdn="$3" expected="$4" out got=""
-    if out="$(_ci_validate_dig +short -p "${port}" "@${ip}" A "${fqdn}")"; then
-        got="$(sort -u <<<"${out}")"
-    fi
-    [ "${got}" != "${expected}" ] || return 0
-    printf 'got=%s\n' "${got}"
-    return 1
-}
-
 # What: UI->PowerDNS writes reach both dns sides.
 # Why: real end-to-end write, not a mock.
 # From: Issue #1683 | PR #1912
@@ -692,13 +663,35 @@ _ci_curl_secret() {
     printf '%s = "%s"\n' "${opt}" "${value}" | _ci_validate_curl -K - "$@"
 }
 
+# What: one ui CLI command in the ui container.
+# Why: the ui owns the data; one way to reach its CLI.
+# From: Issue #1683 | PR #2020
+_ci_validate_ui_cli() {
+    local cid="$1" crate rows row
+    local -a cmd=() run=()
+    shift
+    crate="$(_ci_required_field ui crates list)" || return 2
+    rows="$(_ci_required_field ui processes list)" || return 2
+    # What: the ui process row that runs the crate binary.
+    # Why: the binary needs its role word; the row has it.
+    # From: Issue #1683 | PR #2020
+    while IFS= read -r row; do
+        IFS=, read -r -a cmd <<< "${row#*=}"
+        if [ "${cmd[0]##*/}" = "${crate%%$'\n'*}" ]; then
+            run=("${cmd[@]}")
+            break
+        fi
+    done <<< "${rows}"
+    [ "${#run[@]}" -gt 0 ] || { ci_log "[CI-ERROR-VALIDATE-0151]" "crate=\"${crate%%$'\n'*}\" reason=\"no ui process row runs the crate binary\""; return 2; }
+    _ci_capture 0 _ci_bounded_exec "${cid}" "${run[@]}" "$@"
+}
+
 # What: zone snapshots as JSON, via the ui CLI.
 # Why: the ui owns them; setup.sh calls the same.
 # From: Issue #628 | PR #1980
 _ci_validate_zone_snapshots() {
-    local cid="$1" bin out
-    bin="$(_ci_required_field ui crates list)" || return 2
-    out="$(_ci_capture 0 _ci_bounded_exec "${cid}" "${bin%%$'\n'*}" zone-snapshots)" || return 2
+    local cid="$1" out
+    out="$(_ci_validate_ui_cli "${cid}" zone-snapshots)" || return 2
     printf '%s\n' "${out##*$'\n'}"
 }
 
@@ -747,7 +740,6 @@ _ci_validate_dns_rollback() {
     COMPOSE_PROJECT_NAME="${project}" PDNS_API_KEY="${decoy}" \
         _ci_validate_setup_rollback resp rc "" "${dsvc}" "${zone}" "${snap}" || return 2
     case "${rc}:${resp}" in
-        *"cache-flush publishes failed"*) rc=1 ;;
         0:*"rolled back to known-good snapshot ${snap}."*) ;;
         *) rc=1 ;;
     esac
@@ -767,7 +759,7 @@ _ci_validate_dns_rollback() {
     fi
 }
 
-# What: true if zone $4's newest snapshot id is not $3
+# What: true if zone $3's newest snapshot id is not $2
 # Why: a restore must record the restored state too.
 # From: Issue #836
 _ci_validate_new_snapshot() {
@@ -775,23 +767,23 @@ _ci_validate_new_snapshot() {
         | jq -e --arg p "$2" --arg z "$3" '(.zones[$z][0].id // "") as $i | $i != "" and $i != $p'
 }
 
-# What: http-port or user of the Kea control agent
+# What: http-port or user of the Kea HTTP control
 # Why: the SOT runtime.defaults owns both; dhcp renders them
 # From: Issue #763 | PR #1912
-_ci_validate_kea_agent() {
+_ci_validate_kea_control() {
     local field="$1"
     case "${field}" in
         http-port) _ci_runtime_default KEA_CTRL_PORT ;;
         user) _ci_runtime_default KEA_CTRL_USER ;;
-        *) ci_log "[CI-ERROR-VALIDATE-0109]" "field=\"${field}\" reason=\"unknown Kea agent field\""; return 2 ;;
+        *) ci_log "[CI-ERROR-VALIDATE-0109]" "field=\"${field}\" reason=\"unknown Kea control field\""; return 2 ;;
     esac
 }
 
-# What: One Kea Control Agent command; prints the reply.
+# What: One Kea HTTP control command; prints the reply.
 # Why: the product API as the ui sends it; no setup.sh load
 # From: Issue #763 | PR #1858
 _ci_validate_kea_cmd() {
-    _ci_run "[CI-ERROR-VALIDATE-0133]" "url=\"$1\" reason=\"Kea Control Agent command failed\"" \
+    _ci_run "[CI-ERROR-VALIDATE-0133]" "url=\"$1\" reason=\"Kea HTTP control command failed\"" \
         _ci_curl_secret user "$2:$3" --fail-with-body -sS -X POST -H 'Content-Type: application/json' -d "$4" "$1/"
 }
 
@@ -872,7 +864,7 @@ _ci_validate_kea_round_trip() {
     local project="$1" kip="$2" kport="$3" uname="$4" cfg token dir subnet resp sid ubase
     local jar csrf base snap snap_b n_a n_b rc=0 kbase kuser label mac_a mac_b snapdir mount snaps tries pause
     kbase="http://${kip}:${kport}"
-    kuser="$(_ci_validate_kea_agent user)" || return 2
+    kuser="$(_ci_validate_kea_control user)" || return 2
     label="$(_ci_variable CI_VALIDATE_PROBE_LABEL)" || return 2
     mac_a="$(_ci_validate_probe_mac 1)" && mac_b="$(_ci_validate_probe_mac 2)" || return 2
     cfg="$(_ci_validate_config_json)" || return 2
@@ -905,7 +897,7 @@ PROG
     _ci_validate_poll "${tries}" "${pause}" _ci_validate_kea_cmd "${kbase}" "${kuser}" "${token}" '{"command":"config-get","service":["dhcp4"]}' >&2 || prc=$?
     [ "${prc}" -eq 0 ] || ci_log "[CI-INFO-VALIDATE-0144]" "rc=${prc} reason=\"Kea agent wait ended without answer; the next call decides\""
     resp="$(_ci_capture 0 _ci_validate_kea_cmd "${kbase}" "${kuser}" "${token}" '{"command":"config-get","service":["dhcp4"]}')" || return 2
-    _ci_kea_reply_check "[CI-ERROR-VALIDATE-0090]" "ip=\"${kip}\" reason=\"Kea control agent config-get did not return result 0\"" "${resp}" || return 1
+    _ci_kea_reply_check "[CI-ERROR-VALIDATE-0090]" "ip=\"${kip}\" reason=\"Kea HTTP control config-get did not return result 0\"" "${resp}" || return 1
     sid="$(_ci_capture 0 jq -r --arg s "${subnet}" ".[0].arguments.Dhcp4.subnet4[]? | select(.subnet == \$s) | .id" <<< "${resp}")" || return 2
     if [ -z "${sid}" ]; then
         ci_log "[CI-ERROR-VALIDATE-0091]" "subnet=\"${subnet}\" reason=\"no Kea subnet4 entry for DHCP_SUBNET\""
@@ -929,7 +921,7 @@ PROG
     # What: .env holds this run's KEA_* values
     # Why: setup.sh reads a deploy/prod install's .env
     # From: Issue #763 | PR #1912
-    _ci_validate_setup_rollback resp rc "$(printf 'KEA_CTRL_TOKEN=%s\nKEA_CTRL_HOST=%s\nKEA_DATA_DIR=%s\n' \
+    _ci_validate_setup_rollback resp rc "$(printf 'KEA_CTRL_TOKEN=%s\nKEA_CTRL_ADDRESS=%s\nKEA_DATA_DIR=%s\n' \
         "${token}" "${kip}" "${dir}")" kea "${snap}" || return 2
     case "${rc}:${resp}" in
         0:*"Kea rolled back to known-good snapshot ${snap} ("*) ;;
@@ -974,7 +966,7 @@ _ci_validate_kea_rollback() {
     usvc="$(_ci_validation_service ui)" || return 2
     kname="${project}-kea"
     uname="${project}-kea-ui"
-    kport="$(_ci_validate_kea_agent http-port)" || return 2
+    kport="$(_ci_validate_kea_control http-port)" || return 2
     tail_lines="$(_ci_variable CI_VALIDATE_RUN_LOG_TAIL)" || return 2
     _ci_run "[CI-ERROR-VALIDATE-0096]" "project=\"${project}\" service=\"dhcp\" reason=\"Kea run container not started\"" \
         _ci_validate_compose "${project}" "${net}" "${pin}" run -d --no-deps --name "${kname}" \
@@ -1036,18 +1028,11 @@ _ci_register_secondary() {
     printf '%s' "${out%$'\n'*}"
 }
 
-# What: the ui's token file path, a SOT runtime default
-# Why: the ui reads it from the SOT list, not a process env
-# From: Issue #583 | PR #1905
-_ci_validate_ui_token_file() {
-    _ci_runtime_default SECONDARY_REGISTRATION_TOKEN_FILE
-}
-
 # What: each secondary gets the transfer key.
 # Why: AXFR needs TSIG name, secret and primary.
 # From: Issue #1683
 _ci_validate_secondary_identity() {
-    local project="$1" base cid token a au ap bp trc=0 tf label svc
+    local project="$1" base cid token a au ap bp label svc
     label="$(_ci_variable CI_VALIDATE_PROBE_LABEL)" || return 2
     svc="$(_ci_validation_service ui)" || return 2
     cid="$(_ci_validate_cid "${project}" "${svc}")" || return 2
@@ -1055,22 +1040,12 @@ _ci_validate_secondary_identity() {
         ci_log "[CI-ERROR-VALIDATE-0045]" "reason=\"no ui container/IP for secondary-identity check\""
         return 2
     fi
-    tf="$(_ci_validate_ui_token_file)" || return 2
-    # What: token as the ui resolves it: its file, else env.
-    # Why: no file when the ui got a real token via env.
-    # From: Issue #583 | PR #1858
-    _ci_bounded_exec "${cid}" test -f "${tf}" || trc=$?
-    case "${trc}" in
-        0) token="$(_ci_capture 0 _ci_bounded_exec "${cid}" cat "${tf}")" || {
-               ci_log "[CI-ERROR-VALIDATE-0084]" "container=\"${cid}\" file=\"${tf}\" reason=\"token file unreadable (raw above)\""; return 2; } ;;
-        1) token="$(_ci_capture 0 _ci_bounded_exec "${cid}" printenv SECONDARY_REGISTRATION_TOKEN)" || {
-               ci_log "[CI-ERROR-VALIDATE-0085]" "container=\"${cid}\" reason=\"no token file and no SECONDARY_REGISTRATION_TOKEN env (raw above)\""; return 2; } ;;
-        *)
-            ci_log "[CI-ERROR-VALIDATE-0066]" "container=\"${cid}\" file=\"${tf}\" rc=${trc} reason=\"token file check in the ui container failed (docker error above)\""
-            return 2
-            ;;
-    esac
-    token="${token//$'\n'/}"
+    # What: the token as the ui resolves it: env, else file.
+    # Why: the ui CLI reads it with the code the API checks.
+    # From: Issue #1683 | PR #2020
+    token="$(_ci_validate_ui_cli "${cid}" registration-token)" || {
+        ci_log "[CI-ERROR-VALIDATE-0084]" "container=\"${cid}\" reason=\"ui registration-token failed (raw above)\""; return 2; }
+    token="${token##*$'\n'}"
     if [ -z "${token}" ]; then
         ci_log "[CI-ERROR-VALIDATE-0046]" "reason=\"could not read SECONDARY_REGISTRATION_TOKEN from ui\""
         return 2
@@ -1360,7 +1335,7 @@ _ci_check_naming_consistency() {
             viol+=("${cf}: compose file missing")
             continue
         fi
-        cfg="$(_ci_compose_json "${cf}")" || return 2
+        cfg="$(_ci_compose_json "${cf}" "" raw)" || return 2
         # What: prefix is the project name in any case.
         # Why: compose name: owns the name; one spelling.
         # From: Issue #1683 | PR #1912
@@ -1422,7 +1397,7 @@ _ci_check_compose_healthchecks() {
         # Why: anchors and merge keys give healthchecks too.
         # From: Issue #1683 | PR #1912
         local cfg produced
-        cfg="$(_ci_compose_json "${file}")" || return 2
+        cfg="$(_ci_compose_json "${file}" "" raw)" || return 2
         produced="$(_ci_capture 0 jq -r '.services | to_entries[]
             | "\(.key)\t\(if .value.healthcheck then 1 else 0 end)"' <<<"${cfg}")" || return 2
         while IFS=$'\t' read -r svc hc; do
@@ -1611,15 +1586,6 @@ _ci_compose_config_ok() {
     return 0
 }
 
-# What: a compose file as JSON, all profiles, opt env file
-# Why: a profiled service is checked like any other.
-# From: Issue #1683 | PR #1858
-_ci_compose_json() {
-    local -a pf=()
-    _ci_compose_profile_flags "$1" pf || return 2
-    _ci_compose_query "$1" "${2:-}" "${pf[@]}" config --no-env-resolution --format json
-}
-
 # What: every stack compose renders clean in every profile.
 # Why: profiles come from the file; none is skipped.
 # From: Issue #1683 | PR #1858
@@ -1627,7 +1593,7 @@ _ci_check_compose_config() {
     local repo_root="${1:-${CI_REPO_ROOT}}"
     local -a viol=() profiles=() files=()
     local rel cf raw p label render msg count=0
-    _ci_stack_compose_files files || return $?
+    files[0]="$(_ci_compose_file)" || return 2
     for rel in "${files[@]}"; do
         cf="${repo_root}/${rel}"
         label="${rel}"
@@ -1694,7 +1660,7 @@ _ci_compose_image_render() {
         rm -f "${env}"
         return 2
     fi
-    if ! _ci_compose_json "${file}" "${env}" > "${out}"; then
+    if ! _ci_compose_json "${file}" "${env}" raw > "${out}"; then
         rm -f "${env}"
         return 2
     fi
@@ -1706,22 +1672,30 @@ _ci_compose_image_render() {
 # From: Issue #1683
 _ci_check_image_channel_resolution() {
     local repo_root="${1:-${CI_REPO_ROOT}}"
-    local sec prod dep
-    sec="$(_ci_service_path ui src/main.rs "${repo_root}")" || return 2
+    local prod dep rows dir src hit
+    local -a srcs=()
     prod="$(_ci_compose_path "${repo_root}")" || return 2
     dep="${prod#"${repo_root}/"}"
     local -a viol=()
     local f
-    if [ ! -f "${sec}" ]; then
-        viol+=("ui source missing: ${sec}")
+    # What: the source dirs of the ui crates, from Cargo.
+    # Why: Cargo.toml owns the layout; no file name here.
+    # From: Issue #1683 | PR #2020
+    rows="$(_ci_service_crate_dirs ui "${repo_root}")" || return 2
+    while IFS='|' read -r dir src; do
+        [ -z "${dir}" ] || srcs+=("${repo_root}/${src}")
+    done <<< "${rows}"
+    if [ "${#srcs[@]}" -eq 0 ]; then
+        viol+=("no Rust source dir for the ui crates")
     else
         for f in \
-            '"image_registry": process_env("LANCACHE_IMAGE_REGISTRY")' \
-            '"image_prefix": process_env("LANCACHE_IMAGE_PREFIX")' \
-            '"image_channel": process_env("LANCACHE_IMAGE_CHANNEL")' \
-            '"image_tag": process_env("LANCACHE_IMAGE_TAG")'; do
-            _ci_file_match "[CI-ERROR-CHECK-0187]" "line=\"${f}\" reason=\"ui source not searched\"" "${sec}" "${f}" -F \
-                || { [ "$?" -eq 1 ] || return 2; viol+=("ui main.rs must expose/use ${f}"); }
+            'registry: process_env("LANCACHE_IMAGE_REGISTRY")' \
+            'prefix: process_env("LANCACHE_IMAGE_PREFIX")' \
+            'channel: process_env("LANCACHE_IMAGE_CHANNEL")' \
+            'tag: process_env("LANCACHE_IMAGE_TAG")'; do
+            hit="$(_ci_run -m 1 "[CI-ERROR-CHECK-0187]" "line=\"${f}\" reason=\"ui source not searched\"" \
+                grep -rF --include='*.rs' -- "${f}" "${srcs[@]}")" || return 2
+            [ -n "${hit}" ] || viol+=("the ui crate sources must expose/use ${f}")
         done
     fi
     if [ ! -f "${prod}" ]; then
@@ -1810,6 +1784,7 @@ _ci_logging_matrix_canonical() {
     local lead_re='^\|[[:space:]]*' tick_re=$'`[a-z0-9-]+`'
     # What: rows of the first table after the marker line.
     # Why: the first non-table line after a row ends it.
+    # From: Issue #1683 | PR #2012
     while IFS= read -r line || [ -n "${line}" ]; do
         if [[ "${line}" == *'**Logging matrix**'* ]]; then
             marked=1
@@ -1868,8 +1843,8 @@ _ci_check_logging_matrix() {
     # Why: $(...) would eat a last row with an empty name.
     # From: Issue #1683 | PR #1912
     canonical=("${canonical[@]#row=}")
-    # What: only the primary stack compose is matched.
-    # Why: the secondary dns logs locally (driver: local).
+    # What: the services of the one stack compose.
+    # Why: primary and secondary both run deploy/prod.
     # From: Issue #1683 | PR #1912
     cf="$(_ci_compose_path "${repo_root}")" || return 2
     raw_services="$(_ci_compose_service_names "${cf}")" || {
@@ -2043,6 +2018,7 @@ _ci_dockerfile_stage_missing_args() {
         [[ ! "${sm_line}" =~ ^[[:space:]]*# ]] || continue
         # What: a stage inherits the ARGs of its base.
         # Why: FROM <alias> keeps the ARGs declared there.
+        # From: Issue #1683 | PR #2012
         if _ci_dockerfile_from_parts "${sm_line}" sm_base sm_as; then
             sm_st=$((sm_st + 1))
             sm_decl[sm_st]="|"

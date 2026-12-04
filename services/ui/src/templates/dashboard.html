@@ -49,6 +49,27 @@
   {% endif %}
   </div>
 
+  <!-- What: alarms of the last watchdog check
+       Why: a fault shows on the first page
+       From: Issue #1683 | PR #2020 -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-head">
+      <h3>{{ t.watchdog_alarms }}</h3>
+      {% if alarms_age %}<span class="mono" style="font-size:12px;color:var(--mist-dim);">{{ t.alarms_age | replace(from="{x}", to=alarms_age) }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      {% if not alarms %}
+      <p class="status-line"><span class="beam-light off"></span>{{ t.alarms_missing }}</p>
+      {% elif alarms.alarms | length == 0 %}
+      <p class="status-line"><span class="beam-light"></span>{{ t.alarms_none }}</p>
+      {% else %}
+      {% for a in alarms.alarms %}
+      <p class="status-line"><span class="beam-light {% if a.level == "Crit" %}warn{% else %}off{% endif %}"></span><b>{{ a.source }}</b> {{ a.text }}</p>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
   <!-- What: cache figures from one shared CACHE_DIR
        Why: http and https share one cache; no per-side size
        From: Issue #1683 | PR #1912 -->
@@ -66,17 +87,55 @@
       <p class="field-hint" style="margin-top:12px;">{{ t.total_reflects_the_cache_size_configured }}</p>
       <form method="post" action="{{ routes.setup_save | safe }}" style="margin-top:14px;">
         <input type="hidden" name="back" value="/">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {{ <csrf_field/> }}
         <div class="field-row">
           <div class="field">
             <label for="cache_gb">{{ t.new_cache_size_in_gib_whole }}</label>
             <div style="position:relative;">
-            <input type="number" id="cache_gb" name="CACHE_MAX_GB" min="1" {% if cache_max_gib %}max="{{ cache_max_gib }}" {% endif %}step="1" placeholder="{{ v.CACHE_MAX_GB }}" style="padding-right:11em;">
+            <input type="number" id="cache_gb" name="CACHE_MAX_GB" min="{{ lim.CACHE_MAX_GB.min }}" {% if cache_max_gib %}max="{{ cache_max_gib }}" {% endif %}step="1" placeholder="{{ v.CACHE_MAX_GB }}" style="padding-right:11em;">
               {% if cache_max_gib %}<span class="field-hint" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0;pointer-events:none;">{{ t.cache_max_suffix | replace(from="{x}", to=cache_max_gib) }}</span>{% endif %}
             </div>
           </div>
           <button type="submit" class="btn" style="margin-top:23px;">{{ t.resize_cache }}</button>
         </div>
+      </form>
+      <!-- What: fresh hours and keep days of cached files
+           Why: after the fresh hours nginx asks the origin
+           From: Issue #1683 | PR #2020 -->
+      <form method="post" action="{{ routes.setup_save | safe }}" style="margin-top:14px;">
+        <input type="hidden" name="back" value="/">
+        {{ <csrf_field/> }}
+        <div class="field-row">
+          <div class="field">
+            <label for="cache_fresh">{{ t.cache_fresh_hours }}</label>
+            <input type="number" id="cache_fresh" name="CACHE_FRESH_HOURS" min="{{ lim.CACHE_FRESH_HOURS.min }}" max="{{ lim.CACHE_FRESH_HOURS.max }}" step="1" value="{{ v.CACHE_FRESH_HOURS }}">
+          </div>
+          <div class="field">
+            <label for="cache_keep">{{ t.cache_keep_days }}</label>
+            <input type="number" id="cache_keep" name="CACHE_VALID_DAYS" min="{{ lim.CACHE_VALID_DAYS.min }}" max="{{ lim.CACHE_VALID_DAYS.max }}" step="1" value="{{ v.CACHE_VALID_DAYS }}">
+          </div>
+          <button type="submit" class="btn" style="margin-top:23px;">{{ t.save_cache_times }}</button>
+        </div>
+        <p class="field-hint">{{ t.cache_fresh_hint }}</p>
+      </form>
+      <!-- What: origin mode when the Internet is down
+           Why: offline serves stored files without a wait
+           From: Issue #1683 | PR #2020 -->
+      <form method="post" action="{{ routes.setup_save | safe }}" style="margin-top:14px;">
+        <input type="hidden" name="back" value="/">
+        {{ <csrf_field/> }}
+        <div class="field-row">
+          <div class="field">
+            <label for="cache_offline">{{ t.cache_offline_mode }}</label>
+            <select id="cache_offline" name="CACHE_OFFLINE_MODE">
+              <option value="auto"{% if v.CACHE_OFFLINE_MODE == "auto" %} selected{% endif %}>{{ t.cache_offline_auto }}</option>
+              <option value="online"{% if v.CACHE_OFFLINE_MODE == "online" %} selected{% endif %}>{{ t.cache_offline_online }}</option>
+              <option value="offline"{% if v.CACHE_OFFLINE_MODE == "offline" %} selected{% endif %}>{{ t.cache_offline_offline }}</option>
+            </select>
+          </div>
+          <button type="submit" class="btn" style="margin-top:23px;">{{ t.save_offline_mode }}</button>
+        </div>
+        <p class="field-hint">{{ t.cache_offline_hint }}</p>
       </form>
     </div>
   </div>

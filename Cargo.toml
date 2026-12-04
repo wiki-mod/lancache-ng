@@ -2,17 +2,14 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# What: root Cargo workspace for 5 first-party crates.
+# What: root Cargo workspace for the one crate.
 # Why: one workspace; ci.sh makes one lock per run.
-# From: Issue #1095
+# From: Issue #1683 | PR #2020
 
 [workspace]
 resolver = "3"
 members = [
-    "services/ui",
-    "services/cachehamster",
-    "services/watchdog",
-    "services/common",
+    "services/lancache-ng",
 ]
 
 # What: license, edition from SOT release; no version.
@@ -32,17 +29,38 @@ base64 = "*"
 chacha20poly1305 = "*"
 dhcproto = "*"
 flate2 = "*"
+# What: form_urlencoded for query pairs of a route.
+# Why: the url encoder; shared::http::with_query uses it.
+# From: Issue #1683 | PR #2020
+form_urlencoded = "*"
 futures-util = "*"
 hex = "*"
+# What: jiff for local time from a TZif file.
+# Why: the host zone file is TZif; std has no zones.
+# From: Issue #871 | PR #2020
+jiff = { version = "*", default-features = false, features = ["std", "alloc"] }
+# What: percent-encoding to read %XX in a path.
+# Why: nginx decodes the cache key path; so does the check.
+# From: Issue #1683 | PR #2020
+percent-encoding = "*"
 qrcode = { version = "*", default-features = false, features = ["svg"] }
 rand = "*"
 # What: reqwest without default features, on rustls.
 # Why: AG-REL-003 forbids openssl-sys; json decodes bodies.
+# From: Issue #1683 | PR #1905
 reqwest = { version = "*", default-features = false, features = ["json", "rustls", "form", "query"] }
 # What: rustix with fs and process, no default features.
 # Why: safe statvfs and SIGTERM; std has neither on stable.
 # From: Issue #1683 | PR #1912
 rustix = { version = "*", default-features = false, features = ["std", "fs", "process"] }
+# What: snmp2 for SNMP v2c GET, no v3 and no async.
+# Why: stats ask snmpd natively; v3 would pull crypto.
+# From: Issue #1683 | PR #2020
+snmp2 = { version = "*", default-features = false }
+# What: lzma-rust2 for xz packing, pure Rust, no lzip.
+# Why: logs pack without the xz program; no unsafe tuning.
+# From: Issue #1683 | PR #2020
+lzma-rust2 = { version = "*", default-features = false, features = ["std", "encoder", "xz"] }
 serde = { version = "*", features = ["derive"] }
 serde_json = "*"
 sha2 = "*"
@@ -50,6 +68,7 @@ subtle = "*"
 tera = "*"
 # What: tokio with all features.
 # Why: one feature set; net, process, sync, time are used.
+# From: Issue #1683 | PR #1905
 tokio = { version = "*", features = ["full"] }
 tokio-tungstenite = { version = "*", features = ["rustls-tls-webpki-roots"] }
 zip = { version = "*", default-features = false, features = ["deflate"] }

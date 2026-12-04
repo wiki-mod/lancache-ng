@@ -17,13 +17,12 @@ actually lives".
 ## Why this document exists
 
 A name is read in more than one place. Two examples:
-- The container name is the Docker `syslog` tag (`tag: "{{.Name}}"` in
-  `x-logging` of `deploy/prod/docker-compose.yml`), so it is the syslog-ng
+- The container name is the Docker `syslog` tag (`tag: "{{.Name}}${ROLE_LOG_SUFFIX:-}"`
+  in `x-logging` of `deploy/prod/docker-compose.yml`; the suffix names a
+  secondary), so it is the syslog-ng
   program name and the log store directory (`LanCache-NG-proxy/`, see the
-  logging matrix in `docs/architecture-ng.md`). The per-service logging
-  switches name the container through its SOT key (`LOG_SWITCHES` in
-  `services/common/config.rs`: `LOGGING_PROXY_ENABLED` to
-  `CONTAINER_NAME_PROXY`, and so on).
+  logging matrix in `docs/architecture-ng.md`). The `/logs` page switches
+  logging per program name (`SYSLOG_MUTED`).
 - The watchdog keys `status.json` by the Compose service label of each
   container (`com.docker.compose.service`), and the Admin UI dashboard shows
   those keys.
@@ -39,9 +38,10 @@ a dashboard row.
 2. **Container name** (`LanCache-NG-proxy`, `LanCache-NG-dns`, and so on).
    It is the Docker Engine object name: the name `docker ps` shows, the
    syslog tag, and the name the Docker Engine API uses. The watchdog finds
-   the stack's containers by the compose project label of its own container,
-   not by a list of names (`own_project` and `project_containers` in
-   `services/watchdog/src/main.rs`).
+   the stack's containers by the compose project label (`COMPOSE_PROJECT`,
+   `docker::Api::project` and `docker::Api::stack` in
+   `services/lancache-ng/src/lancache-ng.rs`),
+   not by a list of names.
 
 The two are related by a fixed rule (see below) but are not the same string.
 
@@ -54,16 +54,10 @@ Rule: `deploy/prod/docker-compose.yml`, the one deployment profile
 network names and the names of the named volumes across `docker compose
 up`, `down` and `restart`, whatever the checkout directory is called.
 
-Documented exception: `deploy/secondary/docker-compose.yml` sets no project
-name. `setup.sh secondary` writes it onto a remote host that runs nothing
-else from this project; it has one service (`dns`).
-
 ### Compose service names
 
 Rule: lowercase, one word per container: `services`, `proxy`, `dns`,
-`dhcp`, `ui` in `deploy/prod`, and `dns` in `deploy/secondary`. A service
-keeps the same name in every file; it must not be `dns` in one file and
-`dns_server` in another.
+`dhcp`, `ui` in `deploy/prod`, for a primary and a secondary.
 
 ### Container names (`container_name:`)
 
@@ -78,7 +72,7 @@ literal into a Compose file or into code.
 ### Docker volumes
 
 Rule for new volumes: lowercase, hyphen-separated, named for what they hold
-(for example `proxy-cache`, `proxy-config-snapshots`, `watchdog-status`,
+(for example `proxy-cache`, `proxy-certs`, `watchdog-status`,
 `retention-state`, `ui-data`, `shared-secrets`).
 
 ### Host bind-mount directories
@@ -121,9 +115,9 @@ check or retention rank can mistake it for a commit.
 ### Environment variables that refer to services or containers
 
 Rule: no operator environment variable names a service or a container. The
-ui and the watchdog in `services` talk to Docker: the ui renders the
-configs and wakes the owner containers, the watchdog checks health and
-restarts containers. Both find the stack by its compose project label, not
+ui and the watchdog in `services` talk to Docker: the ui reads container
+state, the watchdog starts, stops, restarts and reloads containers and checks
+their health. Both find the stack by its compose project label, not
 by a name list. The
 SOT `CONTAINER_NAME_*` keys are the one place a container name is written.
 
@@ -136,18 +130,20 @@ the rule above is included without a `setup.sh` change. Repo files that a
 Compose service mounts through `../../` are found the same way:
 `deploy_prod_repo_input_paths()` in `setup.sh` reads every `../../` path from
 the Compose files and keeps the ones that exist in the checkout (today
-`services/dns/cdn-domains.txt`). There is no hand-kept list.
+`services/dns/cdn-domains.txt` and the ui's `services/ui/nginx`,
+`services/ui/src/templates`, `services/ui/src/lang` and
+`services/ui/src/static`). There is no hand-kept list.
 
 ## Where each name actually lives
 
 | Category | Canonical source | Also appears in |
 |---|---|---|
 | Compose project name | `deploy/prod/docker-compose.yml` `name:` | the compose project label the watchdog reads |
-| Compose service names | `deploy/prod/docker-compose.yml` and `deploy/secondary/docker-compose.yml` service keys | the `status.json` keys the watchdog writes |
-| Container names | `.github/yaml/build-manifest.yml` (`CONTAINER_NAME_PREFIX`, `CONTAINER_NAME_*`) | `container_name:` of both Compose files, `LOG_SWITCHES` in `services/common/config.rs` |
+| Compose service names | `deploy/prod/docker-compose.yml` service keys | the `status.json` keys the watchdog writes |
+| Container names | `.github/yaml/build-manifest.yml` (`CONTAINER_NAME_PREFIX`, `CONTAINER_NAME_*`) | `container_name:` of the Compose file |
 | Docker volumes | `deploy/prod/docker-compose.yml` top-level `volumes:` block | the service `volumes:` lists in the same file |
 | Host bind-mount directories | the required variables of `deploy/prod/docker-compose.yml` | `docs/README.md`, `setup.sh` |
-| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` and `deploy/secondary` |
+| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` |
 
 ## CI guard
 
