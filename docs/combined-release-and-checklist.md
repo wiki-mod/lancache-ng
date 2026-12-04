@@ -638,6 +638,7 @@ Further requirements:
   | remove | remove `pve1`, then `lab.lan` | the zone is gone from PowerDNS; `dig pve1.lab.lan` no longer answers locally |
   | remove in use | give a Kea subnet the domain `lab.lan`, then remove `lab.lan` on the DNS page, and once more with `config set DNS_EXTRA_LAN_DOMAINS=` without it | both are refused and name the subnet; the zone stays |
   | swap | make `lab.lan` the main domain | `DHCP_DOMAIN=lab.lan`, the old main is in `DNS_EXTRA_LAN_DOMAINS`, both zones keep their records |
+  | rename | set `DHCP_DOMAIN` to a new name while the main zone holds only the rows the stack writes (ns1), then once more with a record `pc1` in it | the first save passes, the old main zone is deleted and the DNS page lists no ns1 row as a record; Kea subnets of the old main domain move to the new one; the second save is refused with the record count |
   | DDNS | Kea subnet with domain `lab.lan`, DDNS on, a client takes a lease | the client name appears in `lab.lan`, not in the main domain |
   | legacy zone | start the ui on a PowerDNS database that holds `local.<domain>` with one record | the record is in `<domain>` under the same name, `local.<domain>` is deleted, both snapshots exist; a second start changes nothing |
   | PTR | add an A record with "PTR" ticked, then delete the A record | the PTR appears in its reverse zone and disappears with the A record; a PTR that names another host stays; an address outside every reverse zone shows a message; a second name on the same address does not silently replace the PTR |

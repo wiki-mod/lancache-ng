@@ -110,7 +110,11 @@ Provided by `mod dns` with its `pdns_conf`, `recursor_conf` and `pdns`, and by
   NS and DS go from the parent too, in a top zone and in a LAN zone alike.
   SOA, NS and DS are the stack's own types (`dns::STACK_TYPES`): a person
   cannot add them, even when `DNS_LAN_RECORD_TYPES` lists them
-  (`dns::lan_record_types`). `dns::fetch_chain` builds the
+  (`dns::lan_record_types`). The address and PTR rows of ns1, ns2 and each
+  secondary are the stack's too (`dns::stack_rows`, also the list
+  `ensure_soa_nameserver` writes); neither counts as a person's record. Before
+  NS or DS go from a LAN zone, the zone gets a snapshot, and the log names each
+  removed row. `dns::fetch_chain` builds the
   chain on the primary and on a secondary alike from what the node serves:
   DNSKEY and DS answers of its own authoritative server through dnsdist
   (`DNS_SERVICE`, `DNS_PORT`, no recursion desired); `dns::wire::key_ds`

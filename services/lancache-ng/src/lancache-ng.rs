@@ -7254,19 +7254,28 @@ mod dns {
         form: Fields,
         before: &[String],
     ) -> Result<(), Fault> {
+        let old = app.settings();
         commit(app, form).await?;
-        delete_old_zones(&app.settings(), before).await;
+        delete_old_zones(&old, &app.settings(), before).await;
         Ok(())
     }
 
     // What: remove zones a new LAN domain left behind.
     // Why: an old zone would keep answering its names.
     // From: Issue #1683 | PR #1980
-    pub(crate) async fn delete_old_zones(s: &Settings, before: &[String]) {
-        let read = (hosted_now(s), Role::from_settings(s), peer::own_api(s));
-        let (now, role, api) = match read {
-            (Ok(now), Ok(role), Ok(api)) => (now, role, api),
-            (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => {
+    pub(crate) async fn delete_old_zones(old: &Settings, s: &Settings, before: &[String]) {
+        // What: stack rows as the old settings wrote them.
+        // Why: a dropped zone holds the rows of its time.
+        // From: Issue #1683 | PR #2019
+        let read = (
+            hosted_now(s),
+            Role::from_settings(s),
+            peer::own_api(s),
+            stack_rows(old),
+        );
+        let (now, role, api, stack) = match read {
+            (Ok(now), Ok(role), Ok(api), Ok(stack)) => (now, role, api, stack),
+            (Err(e), _, _, _) | (_, Err(e), _, _) | (_, _, Err(e), _) | (_, _, _, Err(e)) => {
                 eprintln!("ui: old zones kept: {e}");
                 return;
             }
@@ -7279,7 +7288,7 @@ mod dns {
             // Why: a record the user added is never lost.
             // From: Issue #1683 | PR #1980
             let own = match api.rrsets(zone).await {
-                Ok(sets) => !own_rrsets(&sets).is_empty(),
+                Ok(sets) => !own_rrsets(&sets, &stack).is_empty(),
                 Err(e) => {
                     eprintln!("ui: zone {zone} kept: rrsets not read: {e}");
                     continue;
@@ -7416,12 +7425,19 @@ mod dns {
     // From: Issue #1683 | PR #2019
     pub(crate) const STACK_TYPES: [&str; 3] = ["SOA", "NS", "DS"];
 
-    // What: rrsets of a zone besides the stack's types.
+    // What: rrsets besides the stack's types and rows.
     // Why: only these are records a person added.
     // From: Issue #1683 | PR #2020
-    pub(crate) fn own_rrsets(rows: &[Value]) -> Vec<Value> {
+    pub(crate) fn own_rrsets(rows: &[Value], stack: &[(String, &str)]) -> Vec<Value> {
         rows.iter()
-            .filter(|r| !STACK_TYPES.contains(&r["type"].as_str().unwrap_or_default()))
+            .filter(|r| {
+                let (name, kind) = (r["name"].as_str(), r["type"].as_str());
+                let kind = kind.unwrap_or_default();
+                !STACK_TYPES.contains(&kind)
+                    && !stack
+                        .iter()
+                        .any(|(n, k)| Some(n.as_str()) == name && *k == kind)
+            })
             .cloned()
             .collect()
     }
@@ -7562,6 +7578,7 @@ mod dns {
     pub(crate) async fn lan_view(s: &Settings) -> Result<Value, String> {
         let lans = crate::dns::lan_domains(s)?;
         let lan = crate::dns::lan_zone(s)?;
+        let stack = stack_rows(s)?;
         let mut records: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         let (mut ptr, mut error) = (Vec::new(), None);
         match peer::own_api(s) {
@@ -7570,11 +7587,11 @@ mod dns {
             // From: Issue #1683 | PR #1980
             Ok(api) => match api.rrsets(&lan).await {
                 Ok(rows) => {
-                    records.insert(lan.clone(), own_rrsets(&rows));
+                    records.insert(lan.clone(), own_rrsets(&rows, &stack));
                     for zone in lans.iter().skip(1) {
                         match api.rrsets(zone).await {
                             Ok(rows) => {
-                                records.insert(zone.clone(), own_rrsets(&rows));
+                                records.insert(zone.clone(), own_rrsets(&rows, &stack));
                             }
                             Err(e) => error = Some(e),
                         }
@@ -7769,6 +7786,7 @@ mod dns {
             return Ok(());
         }
         let api = peer::own_api(old)?;
+        let stack = stack_rows(old)?;
         let have = zone_names(&api).await.map_err(Fault::peer)?;
         let subnets = crate::dhcp::domain_subnets(old)
             .await
@@ -7779,7 +7797,8 @@ mod dns {
             // Why: dropping it takes its names out of DNS.
             // From: Issue #1683 | PR #2020
             if have.contains(&pdns::zone_id(zone)) {
-                let own = own_rrsets(&api.rrsets(zone).await.map_err(Fault::peer)?).len();
+                let rows = api.rrsets(zone).await.map_err(Fault::peer)?;
+                let own = own_rrsets(&rows, &stack).len();
                 if own > 0 {
                     return Err(Fault::input(Fault::key(
                         "err_domain_has_records",
@@ -8718,14 +8737,24 @@ mod dns {
         // Why: NS and DS below an own zone's apex are ours.
         // From: Issue #1683 | PR #2019
         for parent in tops.iter().chain(links.iter().map(|(zone, _)| zone)) {
-            for r in api.rrsets(parent).await? {
-                let (Some(name), Some(kind)) = (r["name"].as_str(), r["type"].as_str()) else {
-                    continue;
-                };
-                let child = (parent.clone(), name.to_string());
-                if name != parent && matches!(kind, "NS" | "DS") && !wanted.contains(&child) {
-                    api.set_rrset(parent, name, kind, ttl, &[]).await?;
-                }
+            let rows = api.rrsets(parent).await?;
+            let gone: Vec<(&str, &str)> = rows
+                .iter()
+                .filter_map(|r| Some((r["name"].as_str()?, r["type"].as_str()?)))
+                .filter(|(name, kind)| {
+                    let child = (parent.clone(), name.to_string());
+                    *name != parent && matches!(*kind, "NS" | "DS") && !wanted.contains(&child)
+                })
+                .collect();
+            // What: a LAN zone is saved before rows go.
+            // Why: an old install may hold a person's NS.
+            // From: Issue #1683 | PR #2019
+            if !gone.is_empty() && !tops.contains(parent) {
+                snapshot(s, api, parent).await?;
+            }
+            for (name, kind) in gone {
+                api.set_rrset(parent, name, kind, ttl, &[]).await?;
+                eprintln!("ui: {parent}: {kind} of gone zone {name} removed");
             }
         }
         Ok(())
@@ -8748,9 +8777,10 @@ mod dns {
         if !have.contains(&id) || crate::dns::lan_domains(s)?.contains(&legacy) {
             return Ok(());
         }
-        let moved = own_rrsets(&api.rrsets(&legacy).await?);
+        let stack = stack_rows(s)?;
+        let moved = own_rrsets(&api.rrsets(&legacy).await?, &stack);
         let key = |r: &Value| (r["name"].to_string(), r["type"].to_string());
-        let parent = own_rrsets(&api.rrsets(lan).await?);
+        let parent = own_rrsets(&api.rrsets(lan).await?, &stack);
         // What: a clash keeps both zones and logs it.
         // Why: a record must never be overwritten silently.
         // From: Issue #1683 | PR #2020
@@ -8781,6 +8811,67 @@ mod dns {
         Ok(())
     }
 
+    // What: one address row the stack writes itself.
+    // Why: writer and record count read one list.
+    // From: Issue #1683 | PR #2019
+    pub(crate) struct StackRecord {
+        pub name: String,
+        pub kind: &'static str,
+        pub address: String,
+    }
+
+    // What: address rows of ns1, ns2 and each secondary.
+    // Why: an NS name needs an address; logs show names.
+    // From: Issue #1683 | PR #2017
+    pub(crate) fn stack_records(s: &Settings) -> Result<Vec<StackRecord>, String> {
+        let mname = soa_names(s)?.0;
+        let lan = crate::dns::lan_zone(s)?;
+        let mut out = Vec::new();
+        for (name, address) in crate::dns::peer::secondaries(s)? {
+            let kind = crate::dns::address_kind(&address);
+            out.push(StackRecord {
+                name: peer_host(s, &name)?,
+                kind,
+                address,
+            });
+        }
+        // What: A only when ns1 is in the LAN zone.
+        // Why: a foreign name has no home in managed zone.
+        // From: Issue #1683 | PR #2017
+        if crate::dns::is_below(&mname, &lan) {
+            out.push(StackRecord {
+                name: mname,
+                kind: "A",
+                address: s.text("IP_HTTP")?,
+            });
+        }
+        // What: ns2 for the HTTPS IP: A, never NS.
+        // Why: HTTPS is optional; another resolver answers.
+        // From: Issue #1683 | PR #2017
+        let https = crate::dns::https_ip(s)?.unwrap_or_default();
+        let ns2 = crate::dns::canonical_zone(&s.text("DNS_NS_HTTPS_NAME")?);
+        if !https.is_empty() && crate::dns::is_below(&ns2, &lan) {
+            out.push(StackRecord {
+                name: ns2,
+                kind: "A",
+                address: https,
+            });
+        }
+        Ok(out)
+    }
+
+    // What: name and type of every row the stack writes.
+    // Why: its address and PTR rows are no person's.
+    // From: Issue #1683 | PR #2019
+    pub(crate) fn stack_rows(s: &Settings) -> Result<Vec<(String, &'static str)>, String> {
+        let mut out = Vec::new();
+        for r in stack_records(s)? {
+            out.push((reverse_name(&r.address)?, "PTR"));
+            out.push((r.name, r.kind));
+        }
+        Ok(out)
+    }
+
     // What: NS and A record for the SOA's nameserver.
     // Why: the SOA nameserver needs a record of its name.
     // From: Issue #1683 | PR #2020
@@ -8790,39 +8881,17 @@ mod dns {
         hosted: &[String],
     ) -> Result<(), String> {
         let names = soa_names(s)?;
-        let mname = names.0.clone();
         let lan = crate::dns::lan_zone(s)?;
         let ttl = s.num::<u32>("DNS_RECORD_TTL")?;
-        let ns = ns_names(s, &mname)?;
+        let ns = ns_names(s, &names.0)?;
         for zone in hosted {
             ensure_rrset(api, zone, zone, "NS", ttl, &ns).await?;
             ensure_soa_names(api, zone, &names).await?;
         }
-        // What: A or AAAA and PTR of each secondary.
-        // Why: an NS name needs address; logs show names.
-        // From: Issue #1683 | PR #2017
-        for (name, address) in crate::dns::peer::secondaries(s)? {
-            let host = peer_host(s, &name)?;
-            let kind = crate::dns::address_kind(&address);
-            ensure_rrset(api, &lan, &host, kind, ttl, std::slice::from_ref(&address)).await?;
-            ensure_ptr(s, api, &address, &host, ttl).await?;
-        }
-        // What: A and PTR only when ns1 is in the LAN zone.
-        // Why: a foreign name has no home in managed zone.
-        // From: Issue #1683 | PR #2017
-        if crate::dns::is_below(&mname, &lan) {
-            let ip = s.text("IP_HTTP")?;
-            ensure_rrset(api, &lan, &mname, "A", ttl, std::slice::from_ref(&ip)).await?;
-            ensure_ptr(s, api, &ip, &mname, ttl).await?;
-        }
-        // What: ns2 for the HTTPS IP: A and PTR, never NS.
-        // Why: HTTPS is optional; another resolver answers.
-        // From: Issue #1683 | PR #2017
-        let https = crate::dns::https_ip(s)?.unwrap_or_default();
-        let ns2 = crate::dns::canonical_zone(&s.text("DNS_NS_HTTPS_NAME")?);
-        if !https.is_empty() && crate::dns::is_below(&ns2, &lan) {
-            ensure_rrset(api, &lan, &ns2, "A", ttl, std::slice::from_ref(&https)).await?;
-            ensure_ptr(s, api, &https, &ns2, ttl).await?;
+        for r in stack_records(s)? {
+            let address = std::slice::from_ref(&r.address);
+            ensure_rrset(api, &lan, &r.name, r.kind, ttl, address).await?;
+            ensure_ptr(s, api, &r.address, &r.name, ttl).await?;
         }
         Ok(())
     }
@@ -17508,9 +17577,9 @@ mod stack {
         }
         report.push(Fault::Plain(format!("settings: {} changed", edits.len())));
         let zones_before = crate::dns::snapshot_zones(&old)?;
-        edit_and_adopt(app, old, edits).await?;
+        edit_and_adopt(app, old.clone(), edits).await?;
         let s = app.settings();
-        crate::dns::delete_old_zones(&s, &zones_before).await;
+        crate::dns::delete_old_zones(&old, &s, &zones_before).await;
         let mut ok = true;
         // What: the parts after the settings each report.
         // Why: one failed part stops none; a rerun ends it.
