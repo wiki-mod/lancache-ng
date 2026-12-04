@@ -274,8 +274,8 @@ router as the DHCP server; only one DHCP server may be active on a LAN.
   server. Disabling the router first leaves clients, especially on Wi-Fi after
   a router reboot, without any DHCP server.
 - Kea hands out address, gateway and the LanCache NG DNS servers. The Admin UI
-  edits subnets, options, static reservations and leases through the Kea
-  control agent.
+  edits subnets, options, static reservations and leases through the HTTP
+  control API of kea-dhcp4.
 - Kea listens only on the network card set in `DHCP_PROXY_INTERFACE`
   (one or more names). The Admin UI mode form refuses `kea` without it.
 
@@ -482,7 +482,7 @@ not reachable:
   system snapshot` in the `ui` container. It needs the ui process; the
   Admin UI page may be unreachable.
 - `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and
-  applies the chosen one through the Kea control agent (`config-test`,
+  applies the chosen one through the HTTP control API of kea-dhcp4 (`config-test`,
   `config-set`, `config-write`).
 - `dns` runs the rollback through `lancache-ng ui` in the `ui` container.
   PowerDNS keeps snapshots per zone, so `<zone>` is required; without it the

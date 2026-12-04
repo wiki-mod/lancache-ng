@@ -6787,7 +6787,7 @@ Supported services:
                      lancache-ng system snapshot in the ui container.
                      Needs the ui process; it may be unreachable from
                      the browser.
-  kea, dhcp          Rolls back Kea's DHCP config via its Control Agent API
+  kea, dhcp          Rolls back Kea's DHCP config via its HTTP control API
                      (config-test -> config-set -> config-write), reading
                      snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
                      KEA_DATA_DIR state dir.
@@ -8909,7 +8909,7 @@ compose_config_value() {
     printf '%s\n' "$value"
 }
 
-# What: one Kea Control Agent command, as the UI sends it
+# What: one Kea HTTP control command, as the UI sends it
 # Why: the one sender in setup.sh; the UI sends the same
 # From: Issue #1683 | PR #1858
 kea_ctrl_send() {
@@ -8917,9 +8917,9 @@ kea_ctrl_send() {
     local http_status response
     http_post_json response http_status "$kea_ctrl_url" "$body" \
         "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
-        1) die "Failed to connect to Kea's Control Agent at ${kea_ctrl_url}. Is the dhcp container running?" ;;
-        2) die "Unrecognized response from Kea's Control Agent: ${response}" ;;
-        *) die "Kea's Control Agent rejected the request with HTTP ${http_status}. Response: ${response}" ;;
+        1) die "Failed to connect to Kea's control API at ${kea_ctrl_url}. Is the dhcp container running?" ;;
+        2) die "Unrecognized response from Kea's control API: ${response}" ;;
+        *) die "Kea's control API rejected the request with HTTP ${http_status}. Response: ${response}" ;;
     esac
     printf '%s\n' "$response"
 }
@@ -8940,12 +8940,12 @@ kea_ctrl_post() {
 kea_reply_check() {
     local response="$1" result_code result_text
     result_code=$(json_value 'if type == "array" then .[0] else . end | .result' "$response") \
-        || die "Unrecognized response from Kea's Control Agent: ${response}"
+        || die "Unrecognized response from Kea's control API: ${response}"
     result_text=$(json_value 'if type == "array" then .[0] else . end | .text' "$response") \
-        || die "Unrecognized response from Kea's Control Agent: ${response}"
-    [[ "$result_code" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's Control Agent: ${response}"
+        || die "Unrecognized response from Kea's control API: ${response}"
+    [[ "$result_code" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's control API: ${response}"
     if [[ "$result_code" != "0" ]]; then
-        die "Kea's Control Agent rejected the command (result=${result_code}): ${result_text:-<no message>}"
+        die "Kea's control API rejected the command (result=${result_code}): ${result_text:-<no message>}"
     fi
 }
 
@@ -8975,7 +8975,7 @@ kea_snapshot_host_dir() {
     esac
 }
 
-# What: rolls Kea back to a snapshot through Control Agent
+# What: rolls Kea back to a snapshot over HTTP control
 # Why: config-test, config-set and config-write run in order
 # From: Issue #1683 | PR #1858
 reset_kea_to_last_known_good_config() {
@@ -8990,7 +8990,7 @@ reset_kea_to_last_known_good_config() {
 
     kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "$env_file") || exit $?
     [[ -n "$kea_ctrl_token" ]] \
-        || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's Control Agent."
+        || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's control API."
 
     # What: the address and port Kea's agent really uses
     # Why: .env may change both; else the SOT default holds

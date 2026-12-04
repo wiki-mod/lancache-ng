@@ -1025,7 +1025,7 @@ cached there, for clients with the CA certificate installed.
 | `5300` | TCP and UDP | zone transfer to secondary DNS nodes of older versions (HTTP IP); a new secondary uses `53` |
 | `8080` | TCP | Admin UI |
 | `67` | UDP | optional DHCP server |
-| `8000` | TCP | optional Kea control agent |
+| `8000` | TCP | optional Kea HTTP control API |
 | `123` | UDP | LanCache-NG-NTP server (HTTP IP) |
 
 A secondary DNS node uses `53` (and `53` on its second IP for HTTPS clients),
