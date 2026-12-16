@@ -238,7 +238,7 @@ KORR = [
  ("J-44", "Sieben Stellen: Fehler weitergeben statt teils verschlucken",
   "An 7 Stellen (Schreiben der " + C(".env") + ", Backup-Aufräumen, Stack-Start) bricht ein Fehler auf manchen Wegen das Skript ab, auf anderen wird er verschluckt.",
   C("|| return $?") + ": Der Fehler geht an den Aufrufer. Wo dieser " + C("|| die") + " hat, erscheint eine Meldung statt eines stillen Endes.",
-  "Ein Schreibfehler der " + C(".env") + " kann unbemerkt bleiben.",
+  "Ein Schreibfehler der " + C(".env") + " kann unbemerkt bleiben. Zusätzlich: Das alte Verhalten hängt hier davon ab, wie der Aufrufer die Funktion aufruft. Ohne " + C("set -e") + " ließe es sich nur mit einem neuen Aufrufer-Parameter nachbauen (neuer Mechanismus, Manöverkritik §6.3). Ohne ACK bleiben an diesen 7 Stellen also ShellCheck-Befunde (SC2310), und das Ziel „null Befunde ohne Unterdrückung“ ist nicht erreichbar.",
   "H3 E-0122 §4 Punkt 3 (2179, 2202, 2265, 2267, 2459, 6282, 8048); H8 Analyse Stand 3; H10 U-13/U-14 (ShellCheck null Befunde)"),
  ("J-45", "Gewolltes Auslassen nicht als Warnung melden",
   "Zeile 5989 meldet einen bewusst übersprungenen Schritt mit ⚠.",
@@ -270,21 +270,12 @@ KORR = [
   "Farbe wird je Ausgabekanal entschieden (ein Owner).",
   "Logdateien enthalten Steuerzeichen.",
   "H3 E-0118 §4a; H8 Probe w1-probe-bf017; H10 Charge U-01"),
- ("EG-049", "Rückgabewert von " + C("stack_up") + ": zusammenführen per Parameter",
-  "Vier Aufrufer behandeln den Rückgabewert je eigen.",
-  "Ein Owner mit Parameter. Das Verhalten je Aufrufer bleibt gleich.",
-  "Vier Kopien bleiben.",
-  "H3 E-0114 §8 Kopf, Anhang A; H10 Charge U-06"),
- ("EG-143", "Timer „nur aktivieren“: zusammenführen per Parameter",
-  "Der Install-Abschluss schaltet den Timer mit eigener Logik.",
-  "Owner " + C("reconcile_auto_update_timer_state") + " mit Parameter. Das Verhalten bleibt gleich.",
-  "Zweite Logik bleibt.",
-  "H3 E-0114 Anhang A; H10 Charge U-07"),
 ]
 
 HINWEIS = [
  ("J-22", "bleibt: Kea-Rückweg in Bash (Umstellung auf " + C("lancache-ng dhcp kea-rollback") + " nur, wenn du sie ausdrücklich willst)"),
  ("J-51", "bleibt: Passwort-Hash in Bash, solange der Rust-Weg im alten UI-Image fehlt"),
+ ("EG-049/EG-143", "Zusammenführung mit Parameter, Verhalten gleich: Rückgabewert von " + C("stack_up") + " (vier Aufrufer) und Timer „nur aktivieren“ (Owner " + C("reconcile_auto_update_timer_state") + "), E-0114 §8 Kopf"),
  ("J-46", "technische Wahl ohne Vertragsänderung: ein Helfer für Auswahllisten, die Auswahl per ID bleibt"),
  ("P-W3-3", "Kandidat, Probe offen (P11), keine Entscheidung erbeten: Beim Update innerhalb eines Kanals ändern sich Vorlagen des laufenden Stacks vor dem Neustart (E-0119 §4)"),
  ("D10", "Meldungen an andere Owner, keine Antwort nötig, kein setup.sh-Schritt wartet darauf: D10-01 bis D10-06 (doppelte Regeln in Rust/CI), D10-09 (" + C("IP_HTTP") + " Schema-Typ), D10-10 (Platzhalter in Rust), D10-11 (Token-Rotation in Rust), D10-12 (UI-Kanalbefehl, gehört zu F-014). Liste im Arbeitsstand " + C("01-work-status.md") + ", Abschnitt D10"),
@@ -338,7 +329,7 @@ huerden = ("<ol>"
 alt = ("<ul><li>Ohne Antwort: setup.sh bleibt unverändert, und der PR kommt nicht zustande.</li>"
        "<li>Teilfreigabe: Umbau mit den freigegebenen Punkten, die übrigen behalten das alte Verhalten (Owner mit Parameter oder Stelle unverändert).</li></ul>")
 
-empf = "ACK für Grundsatz D06, D09, D15 (Vorschlag), AX-001, J-53 (eigene Änderung) und für alle Punkte unter 2."
+empf = "<code>ACK " + ", ".join(r[0] for r in GRUND + KORR) + "</code>. Begründung: Jede Korrektur behebt einen belegten Defekt mit genau einem Owner. Ohne sie bleibt der jeweilige Defekt bestehen."
 zust = "Auftrag Z. 556 und §12.1 Satz 3: Die Freigabe von P08 und jeder Verhaltenskorrektur liegt beim Maintainer."
 folge = "Nach der Antwort: Umbau P09 Charge für Charge (U-01 bis U-15), danach Proben P11 und PR gegen current_dev."
 
