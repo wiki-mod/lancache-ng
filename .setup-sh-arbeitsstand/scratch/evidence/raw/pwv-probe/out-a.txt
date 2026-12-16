@@ -1,0 +1,53 @@
+vorher: HEAD 25af36d c1 .env 7f4846809f6708d7
+rc=1
+Script started on 2026-12-16 07:16:35+00:00 [COMMAND="setpriv --reuid=65534 --regid=65534 --clear-groups bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+/p/shim/docker: line 2: /w/docker.log: Permission denied
+/p/shim/docker: line 2: /w/docker.log: Permission denied
+fatal: detected dubious ownership in repository at '/opt/lancache-ng/nightly'
+To add an exception for this directory, call:
+	git config --global --add safe.directory /opt/lancache-ng/nightly
+  ✗ Failed to read the branch of /opt/lancache-ng/nightly (exit 128).
+Script done on 2026-12-16 07:16:36+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 25af36d c1 .env 7f4846809f6708d7
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+vorher: HEAD bde2b87 c1 .env 7f4846809f6708d7
+rc=1
+Script started on 2026-12-16 07:16:45+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+From /w/origin
+   bde2b87..165535d  current_dev -> origin/current_dev
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of current_dev.
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --hash *
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+  ✓ Update needed: the code moves (move); the image pins change (nightly)
+▶ Capturing pre-update health baseline
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -a -q 
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml images --format json
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -q
+▶ Stopping stack for consistent backup/restore
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml stop
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:16:54+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD bde2b87 c1 .env 7f4846809f6708d7
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/opt/lancache-ng/nightly/.git/objects/9d/69e873d898422b3705926b8ed4a836c0c4687c
+/opt/lancache-ng/nightly/.git/objects/ab/d02ce32edc3fd6c92e6bb082b51880cb39ea83
+/opt/lancache-ng/nightly/.git/objects/56/0dbb53241d8843f24063b2b3389a33aef1f058
+/opt/lancache-ng/nightly/.git/objects/16/5535d8f91603f0aa8b52dc871929914c7f46a7
+/opt/lancache-ng/nightly/.git/objects/8c/1384d825dbbe41309b7dc18ee7991a9085c46e
+/opt/lancache-ng/nightly/.git/logs/refs/remotes/origin/current_dev
+/opt/lancache-ng/nightly/.git/FETCH_HEAD
+/opt/lancache-ng/nightly/.git/index
+/opt/lancache-ng/nightly/.git/refs/remotes/origin/current_dev

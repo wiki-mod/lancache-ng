@@ -1,0 +1,59 @@
+===== Lauf 1 (lauf1 rc=1)
+Script started on 2026-12-16 07:14:40+00:00 [COMMAND="bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+From /w/origin
+   bc27c95..ec7ce37  current_dev -> origin/current_dev
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of current_dev.
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --hash *
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+  ✓ Update needed: the code moves (move); the image pins change (nightly)
+▶ Capturing pre-update health baseline
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -a -q 
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml images --format json
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -q
+▶ Stopping stack for consistent backup/restore
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml stop
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:14:49+00:00 [COMMAND_EXIT_CODE="1"]
+===== Lauf 2 (lauf2 rc=1)
+Script started on 2026-12-16 07:14:46+00:00 [COMMAND="bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of current_dev.
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --hash *
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+  ✓ Update needed: the code moves (move); the image pins change (nightly)
+▶ Capturing pre-update health baseline
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -a -q 
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml images --format json
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -q
+▶ Stopping stack for consistent backup/restore
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml stop
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:14:50+00:00 [COMMAND_EXIT_CODE="1"]
+--- Backups:
+total 8
+drwxr-xr-x 2 root root 4096 Dec 16 07:14 .
+drwxr-xr-x 3 root root 4096 Dec 16 07:14 ..
+--- HEAD nightly: bc27c95 c1

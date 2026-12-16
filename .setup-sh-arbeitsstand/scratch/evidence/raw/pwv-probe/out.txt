@@ -1,0 +1,165 @@
+--- .env:
+DNS_REPLICATION_ROLE=primary
+COMPOSE_PROFILES=primary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+vorher: HEAD 10edd1b c1 .env e3c18642cea9f1c9
+rc=1
+Script started on 2026-12-16 07:17:12+00:00 [COMMAND="setpriv --reuid=65534 --regid=65534 --clear-groups bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+/p/shim/docker: line 2: /w/docker.log: Permission denied
+/p/shim/docker: line 2: /w/docker.log: Permission denied
+fatal: detected dubious ownership in repository at '/opt/lancache-ng/nightly'
+To add an exception for this directory, call:
+	git config --global --add safe.directory /opt/lancache-ng/nightly
+  ✗ Failed to read the branch of /opt/lancache-ng/nightly (exit 128).
+Script done on 2026-12-16 07:17:13+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 10edd1b c1 .env e3c18642cea9f1c9
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+--- .env:
+DNS_REPLICATION_ROLE=primary
+COMPOSE_PROFILES=primary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+LANCACHE_IMAGE_TAG=sha-
+vorher: HEAD 595b133 c1 .env 93546415d4206b48
+rc=1
+Script started on 2026-12-16 07:17:21+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Channel nightly has no LANCACHE_IMAGE_TAG; repository not updated.
+  ✗ LANCACHE_IMAGE_TAG 'sha-' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+Script done on 2026-12-16 07:17:22+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 595b133 c1 .env 93546415d4206b48
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+##### V-2
+--- .env:
+DNS_REPLICATION_ROLE=${ROLLE:-primary}
+COMPOSE_PROFILES=${ROLLE:-primary}
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+AUTO_UPDATE_ENABLED=1
+DNS_SECONDARY_NAME=sek1
+vorher: HEAD 3b308da c1 .env 2f418943411e9341
+rc=1
+Script started on 2026-12-16 07:17:45+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh auto-update" <not executed on terminal>]
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+▶ Scheduled automatic update: channel nightly moved  -> refs-30e19e29682f
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+From /w/origin
+   3b308da..7494831  current_dev -> origin/current_dev
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of current_dev.
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --hash *
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+  ✓ Update needed: the code moves (move); the image pins change (nightly)
+▶ Capturing pre-update health baseline
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -a -q 
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml images --format json
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -q
+▶ Stopping stack for consistent backup/restore
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml stop
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:17:54+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 3b308da c1 .env 2f418943411e9341
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/opt/lancache-ng/nightly/.git/objects/9d/69e873d898422b3705926b8ed4a836c0c4687c
+/opt/lancache-ng/nightly/.git/objects/ab/d02ce32edc3fd6c92e6bb082b51880cb39ea83
+/opt/lancache-ng/nightly/.git/objects/56/0dbb53241d8843f24063b2b3389a33aef1f058
+/opt/lancache-ng/nightly/.git/objects/8c/1384d825dbbe41309b7dc18ee7991a9085c46e
+/opt/lancache-ng/nightly/.git/objects/74/948311b7187d56a47b247b30c8a0ed5975af08
+/opt/lancache-ng/nightly/.git/logs/refs/remotes/origin/current_dev
+/opt/lancache-ng/nightly/.git/FETCH_HEAD
+/opt/lancache-ng/nightly/.git/index
+/opt/lancache-ng/nightly/.git/refs/remotes/origin/current_dev
+##### V-2 gültig
+### update
+--- .env:
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+AUTO_UPDATE_ENABLED=1
+vorher: HEAD b66f920 c1 .env 6b2f8323b22169fe
+rc=1
+Script started on 2026-12-16 07:18:12+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✗ No valid secondary name for /opt/lancache-ng/nightly/deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+  ✗ /opt/lancache-ng/nightly/deploy/prod is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name  --rotate (asks for a new token). Nothing was changed.
+Script done on 2026-12-16 07:18:12+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD b66f920 c1 .env 6b2f8323b22169fe
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+### auto-update
+--- .env:
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+AUTO_UPDATE_ENABLED=1
+vorher: HEAD 5253e61 c1 .env 6b2f8323b22169fe
+rc=1
+Script started on 2026-12-16 07:18:20+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh auto-update" <not executed on terminal>]
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+▶ Scheduled automatic update: channel nightly moved  -> refs-30e19e29682f
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ No valid secondary name for /opt/lancache-ng/nightly/deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+  ✗ Cannot render the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+Script done on 2026-12-16 07:18:21+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 5253e61 c1 .env 6b2f8323b22169fe
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+##### V-2 mit Name
+### update
+--- .env:
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+AUTO_UPDATE_ENABLED=1
+DNS_SECONDARY_NAME=sek1
+vorher: HEAD d8dfc20 c1 .env 1fbf3ddc2001e438
+rc=1
+Script started on 2026-12-16 07:18:33+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update" <not executed on terminal>]
+  ✗ /opt/lancache-ng/nightly/deploy/prod is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name sek1 --rotate (asks for a new token). Nothing was changed.
+Script done on 2026-12-16 07:18:33+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD d8dfc20 c1 .env 1fbf3ddc2001e438
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+### auto-update
+--- .env:
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+AUTO_UPDATE_ENABLED=1
+DNS_SECONDARY_NAME=sek1
+vorher: HEAD 9a3358c c1 .env 1fbf3ddc2001e438
+rc=1
+Script started on 2026-12-16 07:18:42+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh auto-update" <not executed on terminal>]
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+▶ Scheduled automatic update: channel nightly moved  -> refs-30e19e29682f
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ /opt/lancache-ng/nightly/deploy/prod is not a git checkout; its files stay as they are
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Update needed: the image pins change (nightly)
+▶ Capturing pre-update health baseline
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:18:46+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 9a3358c c1 .env 1fbf3ddc2001e438
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):

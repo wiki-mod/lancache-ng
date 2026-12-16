@@ -109,7 +109,7 @@ KORR = [
   "Die eigene LAN-Zone mit Schlusspunkt wird als Weiterleitung angenommen. Die Regel ist schmaler als Rust, „.“ gilt als „alle“.",
   "Normalisierung und Regelinhalt wie Rust, die Prüfung bleibt in Bash.",
   "Fehlkonfiguration möglich.",
-  "H3 BF-005, V-57, V-58; H10 Charge U-09"),
+  "H3 BF-005, V-57, V-58 (Befund niedrig, E-0092:839); H10 Charge U-09"),
  ("J-18", "DNS-Modus " + C("strict") + " nicht still umschreiben",
   C("strict") + " wird bei leerer CIDR-Liste still zu " + C("lazy") + ".",
   "Regel aus dem Schema. Bei Widerspruch Meldung statt stiller Änderung.",
@@ -166,12 +166,12 @@ KORR = [
   "Kopien laufen auseinander.",
   "H3 V-31 (EG-134), V-61; H10 Charge U-12"),
  ("J-31a", "Fester Image-Tag wird bei der Auflösung selbst geprüft (nur Teil a)",
-  "Bei einem festen Tag fehlt die Prüfung. Bei " + C("sha-…") + " meldet der erste Abbruch einen „fehlenden Tag“.",
+  "Bei einem festen Tag fehlt die Prüfung. Bei " + C("sha-…") + " meldet die erste Meldung einen „fehlenden Tag“, erst danach kommt der richtige Abbruch (Probe E-0129 §3, BF-027).",
   "Der Owner I-0266 prüft den Tag, drei Leerprüfungen entfallen. Teil b hängt an F-014.",
   "Irreführende Meldung.",
-  "H3 EG-092, V-4, V-16; H10 Charge U-05"),
+  "H3 EG-092, V-4, V-16; H8 Probe E-0129 §3 (BF-027); H10 Charge U-05"),
  ("J-32", "Prüfen und Schreiben der " + C(".env") + " unter einer Sperre, und nie zwei Updates gleichzeitig",
-  "Die Prüfung läuft vor der Sperre, das Rückschreiben ohne Sperre. Ein Kanalwechsel kopiert die " + C(".env") + " bei laufender UI. Zwei Updates (z. B. von Hand und das nächtliche Auto-Update) laufen ungehindert gleichzeitig. In der Probe brach einer mit einer irreführenden Meldung ab, der andere hing (E-0128, BF-024).",
+  "Die Prüfung läuft vor der Sperre, das Rückschreiben ohne Sperre. Ein Kanalwechsel kopiert die " + C(".env") + " bei laufender UI. Zwei Updates (z. B. von Hand und das nächtliche Auto-Update) laufen ungehindert gleichzeitig. In der Probe stoppten zwei überlappende Läufe beide den Stack; bei gleichzeitigem Start bricht einer mit einer irreführenden Git-Meldung ab (E-0128, BF-024).",
   "Prüfen und Schreiben unter " + C("with_env_lock") + ". Dazu kommt eine Ablaufsperre über denselben Mechanismus für update, auto-update, restore und backup: Ein zweiter Lauf bricht sofort mit einer Meldung ab, die den laufenden Vorgang nennt.",
   "Wettlauf mit der UI und zwischen zwei Update-Läufen möglich.",
   "H3 V-5, V-28, V-29, V-72 (EG-005, EG-101); H8 Probe E-0128 (BF-024); H10 Charge U-02/U-07"),
@@ -196,10 +196,10 @@ KORR = [
   "Das Fenster mit gemischtem Stand bleibt bestehen.",
   "H3 E-0119 §4, E-0125; H8 Probe E-0125 (Mechanismus und Tausch); H4 Owner = Kanalwechsel-Weg " + C("switch_channel_dir_and_resume") + "; H10 Charge U-06"),
  ("J-35", "Root- und Rollenprüfung am Anfang jedes Befehls",
-  "Die Prüfungen fehlen oder kommen spät. Beispiel: " + C("reset-sign-in") + " auf einem Secondary schreibt erst die " + C(".env") + " und scheitert dann.",
+  "Die Prüfungen fehlen oder kommen spät. Beispiel: " + C("reset-sign-in") + " auf einem Secondary schreibt erst die " + C(".env") + " und scheitert dann. " + C("auto-update") + " läuft auf einem Secondary den Primary-Update-Ablauf und stoppt den Stack, wenn dort von Hand Auto-Update eingeschaltet wurde (BF-026). " + C("update") + " als Nicht-Root bricht mit einer Git-Meldung statt „nur als root“ ab (BF-025).",
   "Vorbedingungen am Befehlsanfang über die Owner.",
   "Teiländerungen vor dem Abbruch.",
-  "H3 V-1, V-2, V-59, V-88 (EG-054, EG-056); H10 Charge U-04/U-11"),
+  "H3 V-1, V-2, V-59, V-88 (EG-054, EG-056); H8 Probe E-0129 §1–2 (BF-025, BF-026); H10 Charge U-04/U-11"),
  ("J-36", "Alle gebundenen Ports und Adressen vorab prüfen, auch gegen andere Geräte im LAN",
   "Geprüft wird nur " + C("DNS_PORT") + ". Eine " + C("%dev") + "-Bindung gilt als frei, und " + C("IP_HTTP") + " wird nicht am Host geprüft. Der Wizard fügt eine IP hinzu, die im LAN schon einem anderen Gerät gehört; Vorgabe ist „Ja“ (Probe E-0127, BF-023).",
   "Prüfung für alle gebundenen Ports und Adressen. Vor dem Hinzufügen einer IP prüft " + C("arping -D") + ", ob ein anderes Gerät sie schon nutzt. Wenn ja: kein Hinzufügen, Abbruch mit Meldung. Neues benötigtes Werkzeug: " + C("arping") + ".",
@@ -229,7 +229,7 @@ KORR = [
   "Ob ein Wert aus der Shell-Umgebung oder aus der " + C(".env") + " gilt, ist je Stelle verschieden, und " + C(".env") + "-Werte werden teils ungeprüft übernommen.",
   "Ein Leser mit der Rangfolge von Compose und Prüfung der Werte.",
   "setup.sh und Compose können verschiedene Werte sehen.",
-  "H3 V-9, V-19, V-20, V-24 (EG-094, EG-109, EG-127); H10 Charge U-02"),
+  "H3 V-19, V-20, V-24 (EG-094, EG-109, EG-127; V-9 statisch ohne Fehlwirkung, E-0129 §4); H10 Charge U-02"),
  ("J-42", "Paketnamen und " + C("os-release") + " korrekt",
   "Der Buildx-Paketname ist falsch, Buildx fehlt, wenn Docker schon installiert ist, und es gibt keinen Rückfall auf " + C("/usr/lib/os-release") + ".",
   "Paketname aus der Distribution, Buildx wird immer geprüft, os-release nach Norm.",
@@ -325,7 +325,7 @@ huerden = ("<ol>"
  "<li>Native Fähigkeiten: Compose-Grammatik und -Interpolation, Rust-Owner als Vorbild, ShellCheck-Primärquelle (J-44).</li>"
  "<li>Technische Recherche: Belege je Punkt in der Hürdenspalte der Untertabelle.</li>"
  "<li>Alternativen: je Punkt die Spalte „Ohne Antwort“ (altes Verhalten, E-0114 §2 Punkt 2).</li>"
- "<li>Verifikation: statisch oder per Probe belegt. Die früheren Verdachtsteile sind jetzt geprobt (E-0125 bis E-0128).</li>"
+ "<li>Verifikation: statisch oder per Probe belegt. Alle Verdachtseinträge der Liste sind geprobt oder statisch geschlossen (E-0125 bis E-0129). Einziger offener Verdacht ist V-76; er steht nicht in dieser Liste und braucht die laufende UI (P11).</li>"
  "<li>Zuständigkeit: Die Freigabe liegt beim Maintainer (Auftrag Z. 556, §12.1).</li>"
  "<li>Unvermeidbarkeit: Ohne Freigabe darf P09 nicht beginnen. Das ist der einzige verbleibende Weg zum PR.</li>"
  "<li>Keine FAQ: Weder Auftrag noch Doku beantworten das.</li></ol>")
