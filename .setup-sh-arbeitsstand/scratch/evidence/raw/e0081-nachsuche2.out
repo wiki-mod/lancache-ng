@@ -1,0 +1,58 @@
+
+$ grep -nE "gzip|zstd|xz |bzip2|tar -c|tar c|\.tar\.|\.gz\b" "$B/setup.sh" | cut -c1-150
+3620:    for f in "$dir"/*.gz; do
+3622:            ls -1t -- "$dir"/*.gz
+3628:# What: gzip copy of a PSL, named by its sha256; keep N.
+3638:    gz="$dir/${name%.*}-${sum%% *}.${name##*.}.gz"
+3640:        write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+3662:        gzip -dc "$f" > "$tmp" || continue
+6135:            exts) printf '.tar.%s\n' "${row[0]}" ;;
+6195:    # Why: zstd -T0 uses all cores; gzip used only one
+6198:    archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+7225:        if ! backups=$(find "$backup_root" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+8755:    archive="$dest_root/lancache-ng-issue-logs-${stamp}.tar.${ext}"
+[rc=0]
+
+$ sed -n "9650,9685p" "$B/setup.sh"
+
+# What: the rule for the name of a secondary, as one text
+# Why: help, question and --name check say it alike
+# From: Issue #1683 | PR #2017
+secondary_name_rule() {
+    local max
+    max=$(secondary_name_max) || exit $?
+    printf 'letters, digits and inner dashes, at most %s characters\n' "$max"
+}
+
+# What: 0 for an http or https URL without spaces
+# Why: the secondary wizard checks the primary URL at once
+# From: Issue #1683
+is_http_url() {
+    [[ "$1" =~ ^https?://[^[:space:]]+$ ]]
+}
+
+# What: 0 for a non-empty answer
+# Why: the secondary wizard asks again on an empty token
+# From: Issue #1683
+is_nonempty_value() {
+    [[ -n "$1" ]]
+}
+
+# What: 0 for a secondary name: one DNS label, no dot
+# Why: the name is a DNS label and the directory name
+# From: Issue #1683 | PR #2017
+is_secondary_name() {
+    local max
+    max=$(secondary_name_max) || exit $?
+    [[ "$1" != *.* && "${#1}" -le "$max" ]] && is_valid_dns_name "$1"
+}
+
+# What: true if both dirs are a secondary of one name
+# Why: an aborted move leaves it in its old and new dir
+# From: Issue #1683 | PR #2020
+[rc=0]
+
+$ grep -cw "lancache_sot_value" "$B/setup.sh"; grep -cw "lancache_sot_list" "$B/setup.sh"
+17
+15
+[rc=0]

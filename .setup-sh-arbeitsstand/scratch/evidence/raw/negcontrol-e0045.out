@@ -1,0 +1,14 @@
+# Negativkontrolle E-0045: I-0002 ohne P:env:LANG, I-0317 ohne &backup_cleanup@6224, I-0366 ohne P:proc:cwd, I-0290 ohne R:file:<migrate_snapshot>
+== 1 Umleitungen (ohne Heredoc/Here-String, ohne fd-Duplikat, ohne /dev/null)
+FEHLT	I-0290	5345	< "$migrate_snapshot"
+== 2 export / declare -x -> P:env:<NAME>
+FEHLT	I-0002	22	export LANG
+== 3 umask/cd ausserhalb von $( ) und <( ) -> P:proc:umask/cwd (main = Skriptprozess, subshell = bis Ende der Subshell, z. B. Funktionskörper ( ))
+CMDSUBST	I-0003	31	cd
+FEHLT	I-0366	7830	cd (main)
+CMDSUBST	I-0435	9702	cd
+CMDSUBST	I-0437	9794	cd
+== 4 trap-Handler-Strings (einzeln mit shfmt geparst) -> &name@zeile in calls
+FEHLT	I-0317	6224	&backup_cleanup@6224
+INFO	I-0372	8108	trap nur Zuweisung: OPENRC_LOOP_STOP=1
+== Summen

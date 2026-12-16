@@ -1,0 +1,10 @@
+
+=== A: IP_HTTP=10.0.0.20, UI_BIND_IP=10.0.0.10 (Kopie aus der Installation)
+          "host_ip": "10.0.0.10",
+          "published": "8080",
+[rc=0]
+
+=== B: IP_HTTP=10.0.0.20, kein UI_BIND_IP
+          "host_ip": "10.0.0.20",
+          "published": "8080",
+[rc=0]

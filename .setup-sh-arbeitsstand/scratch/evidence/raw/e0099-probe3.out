@@ -1,0 +1,6 @@
+debian:trixie: uid100= uid101= gid101= gid10001= nginx=
+ubuntu:24.04: uid100= uid101= gid101= gid10001= nginx=
+ubuntu:26.04: uid100= uid101= gid101= gid10001= nginx=
+fedora:41: uid100= uid101= gid101= gid10001= nginx=
+rockylinux:9: uid100= uid101= gid101= gid10001= nginx=
+alpine:3.22: uid100= uid101= gid101= gid10001= nginx=

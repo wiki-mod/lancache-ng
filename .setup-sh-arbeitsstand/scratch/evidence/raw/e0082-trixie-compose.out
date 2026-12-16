@@ -1,0 +1,4 @@
+docker-compose:
+  Candidate: 2.26.1-4
+docker.io:
+  Candidate: 26.1.5+dfsg1-9+deb13u1+b1

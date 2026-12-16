@@ -1,0 +1,25 @@
+## s7 C017: ip-Aufrufe (awk, ohne Kommentarzeilen) und LAN-Konfliktprüfung (arping, ping, ip neigh, /proc/net/, /sys/class/net)
+### ip-Aufrufe: awk /(^|[^A-Za-z0-9_.-])ip[[:space:]]/
+805 [I-0060 host_ipv4_addresses | C017 | (keine)] addrs=$(ip -4 addr show) || return $?
+855 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+860 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_ok "$ip already assigned"
+863 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_warn "$ip not yet assigned to an interface"
+866 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
+871 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_ok "$ip would be added (skipped: introspection mode)"
+872 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] elif ip addr add "$ip/$prefix" dev "$dev"; then
+873 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_ok "$ip added (not persistent)"
+879 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_warn "Add $ip to the interface that carries $ref."
+891 [I-0064 detect_lan_ip | C017 | - ] local ip routes addrs probe
+897 [I-0064 detect_lan_ip | C017 | - ] if routes=$(ip -4 route get "${probe%:*}"); then
+928 [I-0065 port_holders | C017 | EG-152 EG-153 ] if (ip == "0.0.0.0") {
+930 [I-0065 port_holders | C017 | EG-152 EG-153 ] } else if (local == ip || local == "0.0.0.0" || local == "*") {
+1870 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] install_missing_tools ip flock
+6722 [I-0323 print_command_help | C031;C023 | EG-017 ] on this host for "ip addr add", and the secondary registers and starts.
+7012 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] for ip in $ips; do
+7032 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] for ip in $ips; do
+### Selbsttest: 805, 872, 897 enthalten?
+805 gefunden
+872 gefunden
+897 gefunden
+### LAN-Konflikt: awk /arping|ping |ip neigh|\/proc\/net\/|\/sys\/class\/net|duplicate|in use by/
+### Ende

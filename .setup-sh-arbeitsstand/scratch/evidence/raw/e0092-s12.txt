@@ -1,0 +1,40 @@
+## s12 C018: alle Inventarzeilen mit C018 in Spalte 19 (nach Lauf d60c), Spalten id, name, capability, equiv_group, owner, disposition
+K-001	Secondary-SERVFAIL beim Entfernen einer LAN-Domain	C018;C016;C031
+I-0039	is_valid_dns_name	C018	EG-106	I-0039	retain
+I-0040	dns_name_normalized	C018	-	I-0040	retain
+I-0047	dns_upstream_split	C018	EG-107	I-0047	retain
+I-0048	dns_upstream_server_problem	C018	EG-023;EG-028@573;EG-154	I-0027;I-0019;RS:stack::check_change	consolidate;consolidate;consolidate
+I-0049	dns_upstream_zone_problem	C018	EG-023;EG-024@609,616;EG-154	I-0027;I-0049;RS:stack::check_change	consolidate;consolidate;consolidate
+I-0050	dns_names_joined	C018	-	I-0050	retain
+I-0051	dns_short_answer	C018	-	I-0051	retain
+I-0052	dns_upstream_answers	C018	EG-115@668	I-0293	consolidate
+I-0053	is_dns_forward_scope	C018	EG-080	I-0053	retain
+I-0054	lan_domain_problem	C018	EG-023;EG-154	I-0027;RS:stack::check_change	consolidate;consolidate
+I-0055	is_lan_domain	C018	EG-023	I-0027	consolidate
+I-0056	prompt_dns_upstream	C018;C022	EG-007@731;EG-080@746	SOT:schema;I-0053	consolidate;consolidate
+I-0057	prompt_dns_local_reverse_zones	C018;C019;C022	EG-077@769;EG-078@773	I-0030;I-0077	consolidate;consolidate
+I-0407	canonical_dns_zone	C018	EG-084	I-0407	retain
+I-0411	list_dns_zones_with_snapshots	C018;C026	EG-100	RS:ui::zone-snapshots	retain
+I-0412	dns_zone_snapshot_entries	C018;C026	EG-100	RS:ui::zone-snapshots	retain
+I-0415	reset_dns_to_last_known_good_config	C018;C026	EG-016@9192;EG-050@9204-9228;EG-115@9175	I-0244;I-0414;I-0293	consolidate;consolidate;consolidate
+I-0422	dns_upstream_is_live	C018;C033	EG-136@9496-9497	I-0325	consolidate
+I-0423	_dns_upstream_conf_round	C018	EG-052@9516,9523	I-0413	consolidate
+I-0424	cmd_configure_upstream_dns	C018;C031	EG-007@9568-9583;EG-025@9551-9556;EG-054@9536	SOT:schema;RS:dns::managed_zones;I-0444	consolidate;consolidate;consolidate
+I-0425	check_dns_upstream_or_restore	C018;C026	-	I-0425	retain
+I-0433	is_secondary_name	C016;C018	EG-026	I-0433	retain
+I-0449	(Install: LAN-Domain, Upstream-DNS)	C015;C018	EG-025@10700;EG-111@10678	RS:dns::managed_zones;SOT:schema	consolidate;consolidate
+I-0451	(Install: PTR und NTP)	C015;C018;C019	EG-035@10892-10893;EG-077@10888;EG-078@10890	I-0170;I-0030;I-0077	consolidate;consolidate;consolidate
+I-0459	(Install: Health, Upstream-Prüfung, Abschluss)	C015;C012;C018	EG-007@11384;EG-016@11388,11389,11430,11431;EG-064@11400;EG-055@11372	SOT:schema;I-0244;I-0406;I-0456	consolidate;consolidate;consolidate;retain
+### E-0062 24-27 (Definition EG-025)
+24: - Suche: `grep -n 'is no valid domain name\|is answered by\|== \*"\.\$'`, Aufrufer von prompt_dns_upstream (9566, 10701), Herkunft von `lan`.
+25: - In dns_upstream_zone_problem (I-0049) steht „gleich oder Unterzone“ zweimal (609, 616). EG-024: consolidate I-0049@609,616 auf eine Prüfung.
+26: - Die LAN-Zonenliste wird zweimal gebaut: cmd_configure_upstream_dns (I-0424, 9551–9556, aus der .env) und Install-TOP (I-0449, 10700, aus den
+27:   Antworten). EG-025: retain I-0424@9551-9556; consolidate I-0449@10700. Das Komma-zu-Leerzeichen dort ist doppelt, list_items_into macht es selbst (145).
+### setup.sh 9551-9556, 10700
+9551:     lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9552:     # What: extra LAN domains join the local zone list
+9553:     # Why: none of them may be forwarded upstream
+9554:     # From: Issue #1683
+9555:     extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "$env_file") || exit $?
+9556:     lan="${lan}${extra_lan:+ ${extra_lan//,/ }}"
+10700: install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"

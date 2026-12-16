@@ -1,0 +1,15 @@
+WIE-ERWARTET	n48	p1check	rc=1	FEHLER: inputs-Eintrag ausserhalb der Grammatik: I-0083: Global DHCP_MODE
+WIE-ERWARTET	n49	p1check	rc=1	FEHLER: I-0009 inputs nennt fd 2 ohne R:fd:2
+WIE-ERWARTET	n50	p1check	rc=1	FEHLER: I-0238 (resume_lancache_convergence_after_failed_update@4434) liest $? beim Eintritt, inputs ohne: -
+WIE-ERWARTET	n51	p1check	rc=1	FEHLER: I-0001 inputs nennt stdin ohne Lesung
+WIE-ERWARTET	n52	p1check	rc=1	FEHLER: I-0444 effects_direct R:fd:9 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n53	p1check	rc=1	FEHLER: I-0001 inputs nennt $? beim Eintritt ohne Lesung
+WIE-ERWARTET	n54	p1check	rc=1	FEHLER: fd-Lesestelle $WIZARD_INTROSPECT_ANSWERS_FD@215 in I-0024 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n55	p1check	rc=1	FEHLER: fd-Lesestelle 1@90 in I-0009 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n56	p1check	rc=1	FEHLER: fd-Lesestelle $tty_fd@252 in I-0026 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n57	p1check	rc=1	FEHLER: I-0346 (checkout_head@7409) liest $? beim Eintritt, inputs ohne: $1 Repo-Dir
+WIE-ERWARTET	n58	p1check	rc=1	FEHLER: I-0377 (lancache_selectable_channels@8208) liest $? beim Eintritt, inputs ohne: -
+WIE-ERWARTET	n59	p1check	rc=1	FEHLER: fd-Lesestelle 1@90 in I-0009 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n60	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n61	p1check	rc=1	FEHLER: /dev/stdin@7410 liest geerbtes stdin, inputs ohne stdin: I-0346
+WIE-ERWARTET	n62	p1check	rc=1	FEHLER: fd-Lesestelle 5@4003 in I-0213 ohne fd-Eintrag in inputs

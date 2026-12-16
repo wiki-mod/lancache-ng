@@ -1,0 +1,53 @@
+kopf.sh = head -n 10358 baseline
+=== P1 doppelter Schlüssel A=1, A=2, B=@A@
+  setup.sh runtime_defaults_expand:
+    A=2
+    A=2
+    B=2
+  setup.sh runtime_default_in A=2 B=2
+  ci.sh _ci_fill:
+    A=1
+    A=2
+    B=1
+  ci.sh _ci_default_in A=1 B=1
+=== P2 Wert mit @klein@: OPS=ops@host@example
+  setup.sh rc=1 : runtime.defaults: OPS names @host@, which is no entry
+OPS=ops@host@example
+X=1
+  ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+  ci.sh rc=0 : OPS=ops@host@example X=1
+=== P3 setup.sh-Leser auf der echten SOT -> /o/setup-lesung.txt
+  rc=0 Zeilen=728
+=== P4 YAML-Varianten im Leser lancache_sot_read
+  value.a -> [5 # Kommentar|]
+  value.b -> ['x'|]
+  list.c -> [  ✗ .github/yaml/build-manifest.yml defines no runtime.c list.|]
+  list.d -> [eins # Kommentar|]
+  list.e -> [x y|]
+=== P3 Vergleich mit yq (mikefarah v
+v4.54.1) auf derselben SOT
+  Zeilen setup.sh=705 yq=705
+--- /opt/lancache_ng/tmp/e0081/a
++++ /opt/lancache_ng/tmp/e0081/b
+@@ -11,7 +11,6 @@
+ runtime.archive_compressors	zst zstd -T0 -q -c
+ runtime.compose_file	deploy/prod/docker-compose.yml
+ runtime.compose_keys	LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+-runtime.defaults	'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
+ runtime.defaults	ALLOW_INSECURE_UI=true
+ runtime.defaults	ANY_BIND_IP=0.0.0.0
+ runtime.defaults	APPLY_HEALTH_POLL_SECONDS=1
+@@ -479,6 +478,7 @@
+ runtime.defaults	SYSLOG_FORWARD=
+ runtime.defaults	SYSLOG_FWD_TRANSPORT=tcp
+ runtime.defaults	SYSLOG_IN_TRANSPORT=udp
++runtime.defaults	SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n
+ runtime.defaults	SYSLOG_LOG_ROOT=/var/log/lancache-syslog-ng
+ runtime.defaults	SYSLOG_LOG_ROOT_ALLOWED_PREFIX=/var/log
+ runtime.defaults	SYSLOG_MAX_GB=10
+=== P4 yq auf denselben Varianten
+  runtime.a -> [5|]
+  runtime.b -> [x|]
+  runtime.c -> [eins|zwei|]
+  runtime.d -> [eins|]
+  runtime.e -> [x y|]

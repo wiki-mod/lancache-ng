@@ -1,0 +1,37 @@
+## s7 Nachtrag S2 (Leerstellen berichtigt) und S3 Teil 2: Aufrufer
+### validate_compose_config
+3175 [I-0176 migrate_quickstart_install | C027 | (keine)] validate_compose_config "$stack_dir"
+5916 [I-0302 validate_compose_config | C011 | - ] validate_compose_config() {
+6468 [I-0320 cmd_restore | C026;C031 | (keine)] validate_compose_config "$install_dir"
+7906 [I-0366 perform_stack_update_flow | C024 | (keine)] validate_compose_config "$install_dir"
+7923 [I-0366 perform_stack_update_flow | C024 | (keine)] validate_compose_config "$install_dir"
+### wait_for_stack_health
+7108 [I-0336 wait_for_stack_health | C012 | - ] wait_for_stack_health() {
+7194 [I-0338 wait_for_whole_stack | C012 | EG-051 ] wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
+7349 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_ui" "$ui_svc" \
+7353 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_services" "${all_services[@]}"; then
+### print_recovery_help
+4488 [I-0242 rollback_update_after_env_failure | C024;C029 | (keine)] print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+4504 [I-0244 print_recovery_help | C029;C033 | EG-016 ] print_recovery_help() {
+4515 [I-0245 die_with_recovery_help | C029 | EG-031 ] print_recovery_help "${2:-}"
+6343 [I-0321 restore_cleanup | C026;C029 | (keine)] print_recovery_help "$install_dir"
+### guard_project_is_own
+6071 [I-0311 guard_project_is_own | C035;C012 | (keine)] guard_project_is_own() {
+6098 [I-0312 guard_restore_shared_project_volumes | C026;C035 | (keine)] guard_project_is_own restore "$install_dir" "$project"
+6251 [I-0317 cmd_backup | C025;C031 | (keine)] guard_project_is_own backup "$install_dir" "$project"
+7852 [I-0366 perform_stack_update_flow | C024 | (keine)] guard_project_is_own update "$install_dir" "$project"
+### run_kea_dhcp_activation_preflight
+1234 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] run_kea_dhcp_activation_preflight() {
+11338 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] run_kea_dhcp_activation_preflight "$ENV_FILE"
+### check_dns_upstream_or_restore
+9586 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] check_dns_upstream_or_restore "$install_dir" "$env_file" "$snapshot" || apply_rc=$?
+9597 [I-0425 check_dns_upstream_or_restore | C018;C026 | (keine)] check_dns_upstream_or_restore() {
+11383 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] check_dns_upstream_or_restore "$INSTALL_DIR" "$ENV_FILE" \
+### require_root
+352 [I-0031 require_root | C002;C035 | (keine)] require_root() {
+1848 [I-0114 ensure_stack_requirements_installed | C003 | EG-054 ] require_root "install-requirements"
+9339 [I-0420 cmd_reset_sign_in | C021;C031 | EG-054 ] require_root "reset-sign-in [install-dir]"
+9381 [I-0421 cmd_update_ip | C017;C031 | EG-054 ] require_root "update-ip [install-dir]"
+9536 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-054 ] require_root "configure-upstream-dns [install-dir]"
+9867 [I-0438 cmd_secondary | C016;C031 | EG-054 ] require_root "secondary"
+10466 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | EG-054 ] require_root "install"

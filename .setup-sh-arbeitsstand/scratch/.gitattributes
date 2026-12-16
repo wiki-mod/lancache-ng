@@ -1,0 +1,4 @@
+# inventory.tsv: ein Tab am Zeilenende ist das leere letzte Feld (notes), kein Leerraum; Feldraender prueft p1check (E-0050)
+inventory.tsv whitespace=-blank-at-eol
+# Woertliche Abrufe der ShellCheck-Wiki: Leerraum am Zeilenende gehoert zur Quelle und bleibt byte-gleich (R13-6; E-0050 s18)
+evidence/raw/extern/shellcheck-wiki-*.md whitespace=-blank-at-eol

@@ -1,0 +1,11 @@
+F-010 Gesamtlauf create-logs-for-issue, 2026-12-15, Probe: docker run --rm --network none debian:trixie (sha256:f57405a51f52f), S = .arbeit/e0082-probe/setup.sh (= R:setup.sh) unter /w:ro
+Eingabe: /srv/stack/docker-compose.yml (ein Dienst), .env "KEA_CTRL_TOKEN=token-in-env-abc", .env.local "export UI_AUTH_PASSWORD_HASH=hash-geheim-123" und "KEA_CTRL_TOKEN = token-local-456"
+Aufruf: bash /w/setup.sh create-logs-for-issue /srv/stack --dest /out
+Ausgabe (gekürzt auf Statuszeilen):
+  ✓ Diagnostic bundle written: /out/lancache-ng-issue-logs-20261215T170509Z.tar.gz
+  rc=0
+Archiv entpackt, grep nach den drei Testwerten, vollständige Trefferliste:
+/x/.create-logs-for-issue-20261215T170509Z/env/.env.local:1:export UI_AUTH_PASSWORD_HASH=hash-geheim-123
+/x/.create-logs-for-issue-20261215T170509Z/env/.env.local:2:KEA_CTRL_TOKEN = token-local-456
+Gegenprobe: token-in-env-abc (kanonische Form in .env) ist im Bundle nicht im Klartext.
+Ohne Docker im Container: Teil compose-config.txt nicht ausgeführt ("Could not list the compose services").

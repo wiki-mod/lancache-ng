@@ -1,0 +1,28 @@
+## s11 Entfernen und Stack-Unit-Zustand
+3325 [I-0182 stack_unit_install_dir | C014;C005 | EG-081 ] init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "$STACK_UNIT")" || exit $?
+3339 [I-0183 write_lancache_openrc_services | C014 | EG-070 ] init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
+3396 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+4248 [I-0228 host_unit_exists | C014 | EG-081 ] init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+## Dispatcher-Befehle
+10360:     --secondary) setup_command=secondary ;;
+10361:     --reconfigure|reconfigure) setup_command=update-ip ;;
+10362:     install-requirements-primary|install-requirements-secondary)
+10376:     install)
+10386:     list-prompts)
+10400:     install-requirements)
+10402:     update)
+10404:     auto-update)
+10406:     converge-reconcile)
+10411:     converge-tick)
+10416:     openrc-loop)
+10421:     compose)
+10426:     debug)
+10428:     create-logs-for-issue)
+10430:     backup)
+10432:     restore)
+10434:     secondary)
+10436:     update-ip)
+10438:     configure-upstream-dns)
+10440:     reset-to-last-known-good-config)
+10442:     reset-sign-in)
+10444:     help|--help|-h) print_usage; exit 0 ;;

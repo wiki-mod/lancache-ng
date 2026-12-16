@@ -1,0 +1,14 @@
+## s7 Ohne-Dienstmanager
+1028 [I-0069 is_valid_dhcp_mode | C019 | EG-010 ] *) return 1 ;;
+1800 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if [[ -z "$(host_service_manager)" ]]; then
+1801 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] print_warn "Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set \"userland-pr
+3288 [I-0179 write_lancache_host_services | C014 | EG-015 ] print_warn "Neither systemd nor OpenRC found — host services were not written."
+4169 [I-0224 host_image_platform | C002;C032 | - ] *) return 1 ;;
+4251 [I-0228 host_unit_exists | C014 | (keine)] *) return 1 ;;
+4271 [I-0229 host_unit_active | C014 | (keine)] *) return 1 ;;
+4289 [I-0230 host_unit_enabled | C014 | (keine)] *) return 1 ;;
+4316 [I-0231 host_unit_action | C014 | (keine)] *) die "Neither systemd nor OpenRC runs here; cannot $action $unit." ;;
+5280 [I-0287 lancache_direct_image_tag | C032 | EG-037 ] *) return 1 ;;
+11315 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | EG-016 ] || { printf "\n  Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"; exit 0; }
+11351 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] printf "\n  Not started. Start later with:\n"
+11364 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-016 ] printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"

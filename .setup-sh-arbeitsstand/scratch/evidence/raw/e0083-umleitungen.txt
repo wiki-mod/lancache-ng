@@ -1,0 +1,3 @@
+2163:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+2194:    printf '%s%s=%s\n' "$lead" "$key" "$value" >> "$env_file" \
+8706:        logbundle_redact_env_file "$one_env" | logbundle_redact_stream "$secrets_file" > "$env_copy" \

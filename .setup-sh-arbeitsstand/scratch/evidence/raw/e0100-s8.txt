@@ -1,0 +1,89 @@
+## export/declare -x CONVERGENCE, set -a/allexport (S)
+(Ende; leer = kein Treffer)
+## grep -n convergence_resume_command S
+4497:    resume=$(convergence_resume_command) || exit $?
+4522:convergence_resume_command() {
+6351:            resume=$(convergence_resume_command)
+## S 4355-4357, 4362-4429, 7838-7842
+4355: UPDATE_CONVERGENCE_PAUSED=0
+4356: UPDATE_CONVERGENCE_COMPLETED=0
+4357: COMMAND_PAUSED_CONVERGENCE=0
+4362: pause_lancache_convergence_for_update() {
+4363:     CONVERGENCE_TIMER_WAS_ACTIVE=0
+4364:     CONVERGENCE_TIMER_WAS_ENABLED=0
+4365:     CONVERGENCE_SERVICE_WAS_ACTIVE=0
+4366:
+4367:     local timer_exists=0 service_exists=0
+4368:     host_unit_exists "$CONVERGE_TIMER_UNIT" && timer_exists=1
+4369:     host_unit_exists "$CONVERGE_SERVICE_UNIT" && service_exists=1
+4370:     if [[ "$timer_exists" = "0" && "$service_exists" = "0" ]]; then
+4371:         return 0
+4372:     fi
+4373:
+4374:     if [[ "$timer_exists" = "1" ]] && host_unit_active "$CONVERGE_TIMER_UNIT"; then
+4375:         CONVERGENCE_TIMER_WAS_ACTIVE=1
+4376:         print_step "Pausing convergence timer"
+4377:         host_unit_action "$CONVERGE_TIMER_UNIT" stop
+4378:     fi
+4379:
+4380:     if [[ "$service_exists" = "1" ]] && host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4381:         CONVERGENCE_SERVICE_WAS_ACTIVE=1
+4382:         print_step "Stopping active convergence service"
+4383:         host_unit_action "$CONVERGE_SERVICE_UNIT" stop
+4384:         if host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4385:             die "$(host_unit_name "$CONVERGE_SERVICE_UNIT") is still active after stop; refusing to update concurrently."
+4386:         fi
+4387:     fi
+4388:
+4389:     if [[ "$timer_exists" = "1" ]] && host_unit_enabled "$CONVERGE_TIMER_UNIT"; then
+4390:         CONVERGENCE_TIMER_WAS_ENABLED=1
+4391:         host_unit_action "$CONVERGE_TIMER_UNIT" disable
+4392:     fi
+4393: }
+4394:
+4395: # What: pauses convergence for an update or a migration
+4396: # Why: a failed exit resumes it through the EXIT trap
+4397: # From: Issue #1683 | PR #1858
+4398: start_update_convergence_pause() {
+4399:     UPDATE_CONVERGENCE_PAUSED=0
+4400:     UPDATE_CONVERGENCE_COMPLETED=0
+4401:     trap resume_lancache_convergence_after_failed_update EXIT
+4402:     UPDATE_CONVERGENCE_PAUSED=1
+4403:     pause_lancache_convergence_for_update
+4404: }
+4405:
+4406: # What: restores units that were active or enabled
+4407: # Why: keeps manual operator choices intact
+4408: # From: Issue #1683 | PR #1858
+4409: resume_lancache_convergence_after_update() {
+4410:     local restart_service="${1:-false}"
+4411:
+4412:     if [[ "$restart_service" = "true" ]] \
+4413:         && [[ "$CONVERGENCE_SERVICE_WAS_ACTIVE" = "1" ]] \
+4414:         && host_unit_exists "$CONVERGE_SERVICE_UNIT"; then
+4415:         host_unit_action "$CONVERGE_SERVICE_UNIT" start
+4416:     fi
+4417:
+4418:     if ! host_unit_exists "$CONVERGE_TIMER_UNIT"; then
+4419:         return 0
+4420:     fi
+4421:
+4422:     if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+4423:         host_unit_action "$CONVERGE_TIMER_UNIT" enable
+4424:     fi
+4425:
+4426:     if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+4427:         host_unit_action "$CONVERGE_TIMER_UNIT" start
+4428:     fi
+4429: }
+7838:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+7839:         update_resume_handoff
+7840:         UPDATE_CONVERGENCE_PAUSED=1
+7841:         trap resume_lancache_convergence_after_failed_update EXIT
+7842:     else
+## git show --numstat 25ea2e0
+1	1	01-work-status.md
+1	1	evidence/E-0098.md
+2	2	evidence/E-0099.md
+35	3	evidence/E-0100.md
+108	0	evidence/raw/e0100-s7.txt

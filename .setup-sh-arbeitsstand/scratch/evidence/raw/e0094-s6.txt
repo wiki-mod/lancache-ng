@@ -1,0 +1,183 @@
+## s6 C020: Rust-Speicherweg (lng.rs, Stand R)
+3690:         check_updates(path, current, &set)?;
+3691:         Ok(edit_lines(path, edits)?)
+3692:     }
+3693:
+3694:     // What: the store checks without a write.
+3695:     // Why: store and the trial run share them.
+3696:     // From: Issue #1683 | PR #2020
+3697:     fn check_updates(
+3698:         path: &Path,
+3699:         current: &Settings,
+3700:         updates: &BTreeMap<String, String>,
+3701:     ) -> Result<(), Fault> {
+3702:         let over = override_path(path);
+3703:         let overridden = read_raw(&over)?;
+3704:         for (key, raw) in updates {
+3705:             env_safe(key, raw).map_err(Fault::input)?;
+3706:             // What: a key of <file>.local is refused here.
+3707:             // Why: its value wins; a save changes nothing.
+3708:             // From: Issue #1683 | PR #2017
+3709:             if overridden.contains_key(key) {
+3710:                 return Err(Fault::input(format!(
+3711:                     "{key}: set in {}, which wins; remove it there first",
+3712:                     over.display()
+3713:                 )));
+3714:             }
+3715:             // What: a container or fixed key is refused.
+3716:             // Why: host paths and commands are no input.
+3717:             // From: Issue #1683 | PR #2020
+3718:             if let Some(why) = current.spec(key).and_then(|s| s.effect.refusal()) {
+3719:                 return Err(Fault::input(format!("{key}: {why}")));
+3720:             }
+3721:             if !raw.is_empty() {
+3722:                 current.validate(key, raw).map_err(Fault::input)?;
+3723:             }
+3724:         }
+3725:         Ok(())
+3726:     }
+4243:         ("set", crate::shared::cli::row(Op::Set, "set KEY=VALUE ...")),
+4278:             // What: KEY=VALUE pairs go to the running ui.
+4279:             // Why: it saves, renders and applies at once.
+4280:             // From: Issue #1683 | PR #2020
+4281:             (Some(op @ (Op::Set | Op::Validate)), pairs) if !pairs.is_empty() => {
+4282:                 let mut body = serde_json::Map::new();
+4283:                 for pair in pairs {
+4284:                     let (k, v) = crate::shared::cli::pair(pair, "KEY=VALUE")?;
+4285:                     body.insert(k.to_string(), v.into());
+4286:                 }
+4287:                 // What: validate posts as a dry run.
+4288:                 // Why: one save path checks both.
+4289:                 // From: Issue #1683 | PR #2020
+4290:                 let dry: &[(&str, &str)] = if op == Op::Validate {
+4291:                     &[("dry_run", "1")]
+4292:                 } else {
+4293:                     &[]
+4294:                 };
+4295:                 let route = with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
+4296:                 let v = call(&s, Peer::Ui, &route, Body::Json(body.into())).await?;
+4297:                 println!("{v}");
+4298:             }
+7252:     pub(crate) async fn commit_and_prune(
+7253:         app: &Stack,
+7254:         form: Fields,
+7255:         before: &[String],
+7256:     ) -> Result<(), Fault> {
+7257:         let old = app.settings();
+7258:         commit(app, form).await?;
+17765:     // What: keep only real changes of known keys.
+17766:     // Why: an empty secret field means keep it.
+17767:     // From: Issue #1683 | PR #1980
+17768:     pub(crate) fn changes(old: &Settings, form: Fields) -> Fields {
+17769:         let mut out = Fields::new();
+17770:         for (key, value) in form {
+17771:             let Some(spec) = old.spec(&key) else { continue };
+17772:             let secret = spec.is_secret();
+17773:             if secret && value.is_empty() {
+17774:                 continue;
+17775:             }
+17776:             if old.text(&key).ok().as_deref() != Some(value.as_str()) {
+17777:                 out.insert(key, value);
+17778:             }
+17779:         }
+17780:         out
+17795:     pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+17796:         commit_with(app, |_| Ok::<_, Fault>(form)).await
+17797:     }
+17798:
+17799:     // What: a change built from the settings it replaces.
+17800:     // Why: read, change, write under one lock; no loss.
+17801:     // From: Issue #1683 | PR #2020
+17802:     pub(crate) async fn commit_with<E: From<Fault> + From<B>, B>(
+17803:         app: &Stack,
+17804:         build: impl FnOnce(&Settings) -> Result<Fields, B>,
+17805:     ) -> Result<(), E> {
+17806:         let _held = app.change.lock().await;
+17807:         let old = app.settings();
+17808:         let form = build(&old)?;
+17809:         save_and_adopt(app, old, form).await?;
+17810:         state_after(&app.settings()).await;
+17811:         Ok(())
+17812:     }
+17813:
+17814:     // What: write a change and apply it; lock is held.
+17815:     // Why: commit_with is the one caller that locks.
+17816:     // From: Issue #1683 | PR #1858
+17817:     async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+17818:         let updates = changes(&old, form);
+17819:         if !updates.is_empty() {
+17820:             let new = config::trial(&saved_path(app)?, &old, &updates)?;
+17821:             crate::dns::keep_used_domains(&old, &new).await?;
+17822:         }
+17823:         let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
+17824:         edit_and_adopt(app, old, edits).await
+17825:     }
+19111:     pub(crate) async fn save_settings(
+19112:         app: &App,
+19113:         form: Fields,
+19114:         dry: bool,
+19115:     ) -> Result<Vec<String>, Fail> {
+19116:         // What: the hash only through the password form.
+19117:         // Why: it checks the old password and length.
+19118:         // From: Issue #1683 | PR #2020
+19119:         if form.contains_key("UI_AUTH_PASSWORD_HASH") {
+19120:             return Err(bad_request(tr("err_password_form")));
+19121:         }
+19122:         cache_room(
+19123:             &app.settings(),
+19124:             &form,
+19125:             app.cache_used.load(Ordering::Relaxed),
+19126:         )?;
+19127:         // What: a new main domain also updates the extras.
+19128:         // Why: an extra made main must leave extra list.
+19129:         // From: Issue #1683 | PR #2020
+19130:         let mut form = form;
+19131:         if let Some(d) = form.get("DHCP_DOMAIN").cloned() {
+19132:             form.extend(main_domain_fields(&app.settings(), &d)?);
+19133:         }
+19134:         // What: each upstream entry is checked before save.
+19135:         // Why: an upstream on this host loops queries.
+19136:         // From: Issue #1683 | PR #1985
+19137:         for key in ["DNS_UPSTREAM_SERVERS", "NGINX_UPSTREAM_RESOLVER"] {
+19138:             let items: Vec<&str> = form
+19139:                 .get(key)
+19140:                 .map(|v| config::list_items(v).collect())
+19141:                 .unwrap_or_default();
+19142:             crate::dns::recursor_conf::check_upstream(&app.settings(), key, &items)
+19143:                 .map_err(bad_request)?;
+19144:         }
+19145:         // What: the zones before save; none if unreadable.
+19146:         // Why: a save may repair the settings; it must run.
+19147:         // From: Issue #1683 | PR #2017
+19148:         let before = hosted_now(&app.settings())
+19149:             .inspect_err(|e| eprintln!("ui: zones before the save unknown: {e}"))
+19150:             .unwrap_or_default();
+19151:         // What: a dry run checks the change, saves none.
+19152:         // Why: the same checks; nothing is applied.
+19153:         // From: Issue #1683 | PR #2020
+19154:         if dry {
+19155:             return Ok(check_change(app, form).await?);
+19156:         }
+19157:         commit_and_prune(app, form, &before).await?;
+19158:         Ok(Vec::new())
+19159:     }
+21512:             route("UI_ROUTE_SETTINGS", Get, Api, settings_api),
+21513:             route("UI_ROUTE_SETTINGS", Post, Api, settings_set),
+21697:     pub(crate) async fn settings_set(
+21698:         State(app): Shared,
+21699:         Extension(csrf): Extension<Csrf>,
+21700:         axum::extract::Query(query): axum::extract::Query<Fields>,
+21701:         headers: HeaderMap,
+21702:         axum::Json(values): axum::Json<Fields>,
+21703:     ) -> Page {
+21704:         csrf.check_header(&headers)?;
+21705:         // What: ?dry_run=1 checks and names the keys.
+21706:         // Why: config validate saves nothing.
+21707:         // From: Issue #1683 | PR #2020
+21708:         if field(&query, "dry_run") == "1" {
+21709:             let keys = save_settings(&app, values, true).await?;
+21710:             return Ok(axum::Json(json!({"valid": true, "changes": keys})).into_response());
+21711:         }
+21712:         save_settings(&app, values, false).await?;
+21713:         Ok(axum::Json(app.settings().view_json()).into_response())
+21714:     }

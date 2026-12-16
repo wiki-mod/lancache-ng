@@ -1,0 +1,125 @@
+# R15 Vorsuche und Messung auf 512c37e, 2026-12-05 06:36:47 CET
+## 1 Verbraucher des Wort-Texts: grep -n 'wort_form|wort_literal|wort_lit|globw' evidence/raw/*.sh
+evidence/raw/cmpcalls.sh:13:# Jede CallExpr: Zeile des ersten Worts, Argumente (wort_literal oder <dyn>), getrennt durch \037
+evidence/raw/cmpcalls.sh:16: | [ (.Args[0].Pos.Line|tostring), (.Args | map(wort_lit | gsub("[\n\t]"; " ")) | join("\u001f")) ] | join("\t")' "$W/ast.json" >"$W/callexpr.tsv" || exit 2
+evidence/raw/cmpclosure.sh:21:# Alle CallExpr: Zeile, Argumente (wort_literal oder <dyn>, ohne Zeilenumbruch)
+evidence/raw/cmpclosure.sh:24: | [ (.Args[0].Pos.Line|tostring), (.Args | map(wort_lit | gsub("[\n\t]"; " ")) | join("\u001f")) ] | join("\t")' "$W/ast.json" >"$W/callexpr.tsv"
+evidence/raw/cmpclosure.sh:71:# globw fragt nach ungequoteten Zeichen (3.5.8: nur sie expandieren), daher am Lit-Teil und nicht am Wort-Text.
+evidence/raw/cmpclosure.sh:73: def globw: (.Parts // []) | any(.[]; .Type=="Lit" and (.Value|test("[*?]|\\[")));
+evidence/raw/cmpclosure.sh:74: (.. | objects | select(.Type=="CallExpr" and (.Args|length)>1) | .Args[1:][] | select(globw) | [(.Pos.Line|tostring), wort_form] | join("\t")),
+evidence/raw/cmpclosure.sh:75: (.. | objects | select(.Type=="WordIter") | .Items[]? | select(globw) | [(.Pos.Line|tostring), wort_form] | join("\t"))' "$W/ast.json" | sort -u >"$W/globs"
+evidence/raw/cmpclosure.sh:87:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause" and (.Variant.Value=="unset" or .Variant.Value=="export")) | select(any(.Args[]; (.Value|wort_literal)=="-n")) | (.Pos.Line|tostring)' "$W/ast.json"
+evidence/raw/cmpclosure.sh:109: | [($c.Args[0].Pos.Line|tostring), ($c.Args | map(wort_lit | gsub("[\n\t]"; " ")) | join("\u001f")), $src] | join("\t")' "$W/ast.json" >"$W/z3bcalls"
+evidence/raw/cmpclosure.sh:157:   (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^-[A-Za-z]*i"))] | length>0) | {k: "DeclClause-i", n: .}),
+evidence/raw/cmpclosure.sh:202:         ([$c.Args[] | wort_lit]) as $a | ($c.Args[0].Pos.Line) as $l
+evidence/raw/cmpclosure.sh:211: ( .. | objects | select(.Type=="DeclClause") | .Variant.Value as $v | ([.Args[] | select(.Name==null) | .Value | wort_literal // ""] | join(" ")) as $fl | .Args[] | select(.Name!=null) | emit(.Pos.Line; .Name.Value; $v + (if $fl=="" then "" else " "+$fl end) + (if .Naked then " ohne-wert" else "" end)) ),
+evidence/raw/cmpclosure.sh:245:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause" and .Variant.Value=="local" and any(.Args[]; (.Value|wort_literal)=="-n")) | .Args[] | select(.Name) | "\(.Pos.Line)\t\(.Name.Value)\t\(.Value | wort_form | if test("^\\$[A-Za-z0-9_]+$") then .[1:] else "?" end)"' "$W/ast.json" >"$W/nrefs"
+evidence/raw/cmpstate.sh:35:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause") | select(.Variant.Value=="export" or ((.Variant.Value=="declare" or .Variant.Value=="local" or .Variant.Value=="typeset" or .Variant.Value=="readonly") and any(.Args[]; (.Value | wort_literal // "") | test("^-[a-zA-Z]*x"))))
+evidence/raw/cmpstate.sh:42: | select(($c.Args|length)>0) | ($c.Args[0] | wort_literal // "") as $n | select($n=="cd" or $n=="umask")
+evidence/raw/cmpstate.sh:54:  names=$(printf '%s\n' "$h" | shfmt -ln bash --to-json | jq -r "$(worttext_jq)"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_lit')
+evidence/raw/codetexte.sh:48:def wort_literal: if (.Parts|length)>0 then (wort_teile(null) | if all(.!=null) then join("") else null end) else null end;
+evidence/raw/codetexte.sh:49:def wort_lit: wort_literal // "<dyn>";
+evidence/raw/codetexte.sh:50:def wort_form: wort_teile(if einfach_param then "$" + .Param.Value else "?" end) | join("");
+evidence/raw/codetexte.sh:51:def arith_wort: if any(.Parts[]?; .Type=="SglQuoted") then null else wort_literal end;
+evidence/raw/codetexte.sh:55:   def txt: wort_lit | if test("[\t\n]") then "<dyn>" else . end;
+evidence/raw/codetexte.sh:56:   def w($i): (.[$i] | wort_literal // "");
+evidence/raw/e0047-belege.sh:122:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | select((.Args[0]|wort_literal)=="realpath") | .Args[0].Pos.Line' "$W/ast.json" | sort -n >"$W/rp"
+evidence/raw/e0047-belege.sh:141:jq -r "$(worttext_jq)"'.. | objects | select(has("Cmd") and .Pos.Line==11015 and .Cmd.Type=="WhileClause") | .Redirs[]? | "Op=\(.Op) Zeile=\(.Pos.Line) Wort=\(.Word | wort_form)"' "$W/ast.json"
+evidence/raw/e0047-belege.sh:157: | [.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_literal | select(.!=null)] as $heads
+evidence/raw/e0047-belege.sh:218: (.. | objects | select(.Type=="ParamExp" and .Exp.Op=="@" and ((.Exp.Word|wort_literal)=="P")) | "\(.Pos.Line)\tParamExp-@P"),
+evidence/raw/e0047-belege.sh:219: (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^[-+][A-Za-z]*n"))] | length>0) | "\(.Pos.Line)\tnameref"),
+evidence/raw/e0047-belege.sh:220: (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^-[A-Za-z]*p"))] | length>0) | "\(.Pos.Line)\tauflisten(-p)"),
+evidence/raw/e0047-belege.sh:222: (.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | select((.Args[0]|wort_literal) as $c | $c=="test" or $c=="[") | select(any(.Args[]; wort_literal as $o | $o=="-v" or $o=="-R")) | "\(.Pos.Line)\ttest-v/-R"),
+evidence/raw/e0047-belege.sh:223: (.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_literal as $c | select($c!=null) | select(["eval","source",".","trap","let","set","env","printenv","compgen"] | index($c)) | "\(.Pos.Line)\tBefehl-\($c)"),
+evidence/raw/e0049-formen.sh:34:   row("3.6 Sonderdatei /dev/stdin"; [.. | objects | select(ist_wort and wort_form=="/dev/stdin") | .Pos.Line]),
+evidence/raw/e0049-formen.sh:35:   row("3.6 Sonderdatei /dev/fd/N"; [.. | objects | select(ist_wort and (wort_form|startswith("/dev/fd/"))) | "\(.Pos.Line)@\(wort_form)"]),
+evidence/raw/e0049-formen.sh:36:   row("3.6 Sonderdatei /dev/stdout|/dev/stderr"; [.. | objects | select(ist_wort and (wort_form=="/dev/stdout" or wort_form=="/dev/stderr")) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:37:   row("3.6 Sonderdatei /dev/tcp|/dev/udp"; [.. | objects | select(ist_wort and (wort_form|test("^/dev/(tcp|udp)/"))) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:38:   row("3.6 /dev/tty"; [.. | objects | select(ist_wort and wort_form=="/dev/tty") | .Pos.Line]),
+evidence/raw/e0049-formen.sh:41:   row("3.1.2.4 davon nicht entschluesselbar (NUL, nicht ASCII: wort_literal null)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" and .Dollar and (((.Value // "") | ansi_c_text) == null))) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:42:   row("3.1.2.5 Woerter mit $\"...\" (Locale, wort_literal null)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="DblQuoted" and .Dollar)) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:43:   row("read/mapfile mit Optionsargument im selben Wort (opt_args, z. B. -u0, -ru0)"; [.. | objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form)|test("^(read|mapfile|readarray)$"))) | (.Args|map(wort_form)) as $w | select(any(opt_args($w; $w[0]|lese_mit_arg); .[2])) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:46:   row("4.2 read/mapfile/readarray mit -u (opt_args)"; [.. | objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form) | test("^(read|mapfile|readarray)$"))) | (.Args|map(wort_form)) as $w | select(any(opt_args($w; $w[0]|lese_mit_arg); .[0]=="u")) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:47:   row("4.2 read/mapfile/readarray gesamt"; [.. | objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form) | test("^(read|mapfile|readarray)$"))) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:49:   row("test -t W ([[ ]], [ ], test)"; ([.. | objects | select(.Type=="UnaryTest" and .Op=="-t") | "\(.OpPos.Line)@\(.X|wort_form)"] + [.. | objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form) | test("^(\\[|test)$"))) | .Args as $a | range(1; $a|length) as $i | select(($a[$i]|wort_form)=="-t") | "\($a[0].Pos.Line)@\($a[$i+1]|wort_form)"]))
+evidence/raw/e0049-wort-probe.sh:18:  jq -j "$(worttext_jq)"'.Stmts[0].Cmd.Args[2] | wort_literal // "\u0000NULL"' "$T/ast" >"$T/owner"
+evidence/raw/p1check.sh:103:# Wort = jedes Wort mit literalem Text (wort_literal, codetexte.sh); dazu Namen in declare -f/-F. Soll: jedes solche Wort hat &name@zeile.
+evidence/raw/p1check.sh:108: | ( (.. | objects | select(ist_wort) | select(wort_literal as $x | $x != null and ($N|index($x)))
+evidence/raw/p1check.sh:109:     | select(("\(.Pos.Line):\(.Pos.Col)") as $p | ($heads|index($p))|not) | "\(wort_literal)@\(.Pos.Line)"),
+evidence/raw/p1check.sh:125: | ($a[0] | wort_literal // "") as $c
+evidence/raw/p1check.sh:127: | range(1; $a|length) as $i | ($a[$i] | wort_literal // "") as $v
+evidence/raw/p1check.sh:154:  (.. | objects | select(.Type=="CallExpr") | .Args[0] | select(.) | select(wort_literal=="shift") | "\(.Pos.Line)\tshift")' \
+evidence/raw/p1check.sh:233: | .Redirs[] | select(.N!=null) | select(((.Op=="<&" or .Op==">&") and ((.Word|wort_form) == "-")) | not)
+evidence/raw/stdinquelle.sh:16:# Definitionen (jq, alle aus stdin_quelle_jq; Wort-Text wort_form, ist_wort usw. aus worttext_jq in codetexte.sh):
+evidence/raw/stdinquelle.sh:62:def dup0: (.Op=="<&" and (.Word|wort_form)=="0");
+evidence/raw/stdinquelle.sh:64:def exec_ohne_befehl: (has("Redirs") and .Cmd.Type?=="CallExpr" and ((.Cmd.Args // [])|length)==1 and (.Cmd.Args[0]|wort_form)=="exec");
+evidence/raw/stdinquelle.sh:65:def dup_von_stdin: (.N!=null and .N.Value!="0" and (.Op=="<&" or .Op==">&") and ((.Word|wort_form)=="0"));
+evidence/raw/stdinquelle.sh:82:  | (paths(objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form)|test("^(read|mapfile|readarray)$")))) as $p
+evidence/raw/stdinquelle.sh:83:       | ($root|getpath($p)) as $c | ($c.Args|map(wort_form)) as $w
+evidence/raw/stdinquelle.sh:86:    (paths(objects | select(ist_wort and (wort_form | .=="/dev/stdin" or startswith("/dev/fd/")))) as $p
+evidence/raw/stdinquelle.sh:87:       | ($root|getpath($p)) as $x | ($x|wort_form) as $s
+evidence/raw/stdinquelle.sh:90:       | {p: $p, ln: $t.OpPos.Line, w: ($t.X|wort_form), f0: "[[ -t 0 ]]", f: "-t"}),
+evidence/raw/stdinquelle.sh:91:    (paths(objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form)|test("^(\\[|test)$")))) as $p | ($root|getpath($p)) as $c
+evidence/raw/stdinquelle.sh:92:       | ($c.Args|map(wort_form)) as $a | range(1; ($a|length)-1) as $i | select($a[$i]=="-t")
+evidence/raw/stdinquelle.sh:95:       | (.value.Word|wort_form) as $s | select($s!="-")
+evidence/raw/stdinquelle.sh:102:  (.. | objects | select(.Type=="CallExpr" and ((.Args[0]|wort_form)|test("^(read|mapfile|readarray)$")))
+evidence/raw/stdinquelle.sh:103:     | select(opt_dynamisch(.Args|map(wort_form))) | "\(.Args[0].Pos.Line)\t\(.Args[0]|wort_form) mit dynamischem Wort an Optionsposition"),
+## 2 Weitere Darstellungen von Expansionen (Synonyme): grep -niE 'tilde|brace|glob|HOME|\{.*,.*\}|ExtGlob|BraceExp' evidence/raw/*.sh
+evidence/raw/cmpclosure.sh:71:# globw fragt nach ungequoteten Zeichen (3.5.8: nur sie expandieren), daher am Lit-Teil und nicht am Wort-Text.
+evidence/raw/cmpclosure.sh:73: def globw: (.Parts // []) | any(.[]; .Type=="Lit" and (.Value|test("[*?]|\\[")));
+evidence/raw/cmpclosure.sh:74: (.. | objects | select(.Type=="CallExpr" and (.Args|length)>1) | .Args[1:][] | select(globw) | [(.Pos.Line|tostring), wort_form] | join("\t")),
+evidence/raw/cmpclosure.sh:75: (.. | objects | select(.Type=="WordIter") | .Items[]? | select(globw) | [(.Pos.Line|tostring), wort_form] | join("\t"))' "$W/ast.json" | sort -u >"$W/globs"
+evidence/raw/cmpclosure.sh:77: { e=elem($1+0); print (haseff(e,"^(via:[^:]+:)?(R:fs|R:file|T:tmp|P:fs|P:file|D:fs|D:file)")?"OK":"PRUEFEN")"\t"e"\t"$1"\t"$2 }' "$W/globs" | sort -t$'\t' -k3n >"$W/z2b"
+evidence/raw/codetexte.sh:30:# Nicht Teil des Wort-Texts (Verbraucher pruefen das selbst am AST): Pfad- und Tilde-Expansion (3.5.8, 3.5.2).
+evidence/raw/codetexte.sh:33:def einfach_param: (.Type=="ParamExp" and ([keys[] | select(IN("Dollar","End","Param","Pos","Short","Type","Rbrace")|not)] | length)==0);
+evidence/raw/e0047-negcontrol.sh:133:mkp n48; setf n48 I-0083 8 '$1 .env;Global DHCP_MODE' && run n48 1 '^FEHLER: inputs-Eintrag ausserhalb der Grammatik: I-0083: Global DHCP_MODE$' p1check
+evidence/raw/p1check.sh:68:note "== calls global"
+evidence/raw/p1check.sh:202:# Globale Namen stehen nur in vars_read, Umgebung/Dateien/SOT nur in effects_direct, transitive Eingaben in Pass 2 (E-0049).
+## 3 shfmt-AST-Form (Probe-Woerter)
+[{"T":"Lit","V":"cat"}]
+[{"T":"Lit","V":"/dev/{stdin,null}"}]
+[{"T":"Lit","V":"x{a,b}"}]
+[{"T":"Lit","V":"{1..3}"}]
+[{"T":"DblQuoted","V":null}]
+[{"T":"Lit","V":"\\{a,b}"}]
+[{"T":"Lit","V":"a{b}"}]
+[{"T":"ParamExp","V":null},{"T":"Lit","V":"{a,b}"}]
+[{"T":"Lit","V":"{"},{"T":"DblQuoted","V":null},{"T":"Lit","V":",b}"}]
+[{"T":"Lit","V":"cat"}]
+[{"T":"Lit","V":"/dev/std"},{"T":"Lit","V":"[i]n"}]
+[{"T":"Lit","V":"~"}]
+[{"T":"Lit","V":"~/x"}]
+[{"T":"Lit","V":"a~"}]
+[{"T":"Lit","V":"~root"}]
+[{"T":"DblQuoted","V":null}]
+[{"T":"Lit","V":"\\~"}]
+[{"T":"Lit","V":"a=~/x"}]
+[{"T":"Lit","V":"a:~/b"}]
+[{"T":"Lit","V":"["}]
+[{"T":"Lit","V":"]"}]
+[{"T":"DblQuoted","V":null}]
+[{"T":"Lit","V":"\\*"}]
+[{"T":"Lit","V":"~/a:~/b"}]
+[{"T":"Lit","V":"~/c"}]
+[{"T":"Lit","V":"shopt"}]
+[{"T":"Lit","V":"-s"}]
+[{"T":"Lit","V":"extglob"}]
+[{"T":"Lit","V":"echo"}]
+[{"T":"ExtGlob","V":null}]
+[{"T":"ExtGlob","V":null}]
+## 4 Baseline (Feldwoerter: CallExpr.Args, WordIter.Items, Umleitungswort ausser Heredoc/<<<, ArrayExpr-Elemente)
+feld gesamt 12214
+feld brace: 2611@$install_dir/docker-compose.override.{yml,yaml}
+feld pfad: 2922@$src/ca.* 3622@$dir/*.gz 2895@$src/ca.* 3620@$dir/*.gz 3947@$dir/*.local.env 8831@$snapshot_root/*/
+tilde alle Woerter: (leer; Leerzeichen am Zeilenende nachtraeglich durch diesen Vermerk ersetzt)
+nicht-Feld mit Brace-/Glob-Zeichen und bisher literal: 314
+ExtGlob: 0
+ArrayExpr: 0
+## 5 Shell-Optionen in der Baseline (set -f/+B, shopt, GLOBIGNORE)
+7737:    shopt -s execfail
+grep rc 0
+## 4b Korrektur: Array-Elemente haengen ohne Type an .Array.Elems[].Value (Assign ohne Type, Messung oben 0 ArrayExpr)
+{"T":null,"k":["Elems","End","Lparen","Pos","Rparen"],"e":[["End","Pos","Value"],["End","Pos","Value"],["End","Pos","Value"],["End","Pos","Value"]]}
+{"T":null,"k":["Elems","End","Lparen","Pos","Rparen"],"e":[["End","Pos","Value"]]}
+Array-Elemente gesamt 144
+davon mit Brace/Pfad/Tilde: 3222@$old_dir/*.rolledback-* 3577@$install_dir/docker-compose*.y*ml

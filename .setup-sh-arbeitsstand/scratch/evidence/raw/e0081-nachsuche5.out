@@ -1,0 +1,407 @@
+
+$ sed -n "13606,13632p;13646,13675p" "$CI"
+# What: the SOT runtime.defaults rows, @KEY@ resolved.
+# Why: ci.sh resolves them; setup.sh is the customer file.
+# From: Issue #1683 | PR #1912
+_ci_runtime_defaults() {
+    local rows
+    rows="$(_ci_required_field runtime defaults blocklist)" || return 2
+    _ci_fill "${rows}" "${rows}" || { ci_log "[CI-ERROR-VALIDATE-0127]" "reason=\"runtime.defaults not resolved (error above)\""; return 2; }
+    printf '%s\n' "${REPLY}"
+}
+
+# What: one key's value in a KEY=value row list.
+# Why: a bash read; no sed fork per key in env loops.
+# From: Issue #1683 | PR #1912
+_ci_default_in() {
+    local row val="" why="not in"
+    while IFS= read -r row; do
+        [[ "${row}" != "$2="* ]] || { val="${row#*=}"; why="empty in"; break; }
+    done <<< "$1"
+    # What: a missing key and an empty value read apart.
+    # Why: an empty value must not send to add the key.
+    # From: Issue #1683 | PR #1858
+    if [ -z "${val}" ]; then
+        ci_log "[CI-ERROR-VALIDATE-0125]" "key=\"$2\" reason=\"${why} the SOT runtime.defaults\""
+        return 2
+    fi
+    printf '%s' "${val}"
+}
+_ci_fill() {
+    local text="$1" depth="${3:-0}" key pre out=""
+    # What: the row table is built once, at the first level.
+    # Why: a chained value reads it; no rescan per token.
+    # From: Issue #1683 | PR #1912
+    if [ "${depth}" -eq 0 ]; then
+        local -A _ci_fv=()
+        local row
+        while IFS= read -r row; do
+            [[ "${row}" == *=* ]] || continue
+            [ -n "${_ci_fv[${row%%=*}]+x}" ] || _ci_fv["${row%%=*}"]="${row#*=}"
+        done <<< "$2"
+    fi
+    if [ "${depth}" -gt 16 ]; then
+        ci_log "[CI-ERROR-CORE-0156]" "text=\"$1\" reason=\"an @KEY@ value refers to itself\""
+        return 2
+    fi
+    while [[ "${text}" =~ ${CI_AT_KEY_RE} ]]; do
+        key="${BASH_REMATCH[1]}"
+        if [ -z "${_ci_fv[${key}]+x}" ]; then
+            ci_log "[CI-ERROR-CORE-0155]" "key=\"${key}\" text=\"${text}\" reason=\"@KEY@ names no row\""
+            return 2
+        fi
+        pre="${text%%"@${key}@"*}"
+        text="${text#*"@${key}@"}"
+        _ci_fill "${_ci_fv[${key}]}" "" $((depth + 1)) || return 2
+        out+="${pre}${REPLY}"
+    done
+    REPLY="${out}${text}"
+}
+[rc=0]
+
+$ sed -n "14286,14300p;14326,14335p;14380,14440p" "$CI"
+    printf '%s' "${out}"
+}
+
+# What: a service's setup tokens with SOT values filled in.
+# Why: @KEY@ is a runtime default; @GID@ the runtime gid.
+# From: Issue #1683 | PR #1912
+_ci_service_setup() {
+    local tokens rows gid
+    tokens="$(_ci_target_list "$1" setup)" || return 2
+    tokens="${tokens//$'\n'/ }"
+    rows="$(_ci_runtime_defaults)" || return 2
+    gid="$(_ci_required_field runtime gid block)" || return 2
+    _ci_fill "${tokens}" "${rows}"$'\n'"GID=${gid}" || return 2
+    printf '%s' "${REPLY}"
+}
+    else
+        # What: raw rows; mod config fills @KEY@ at load
+        # Why: derived defaults follow operator values
+        # From: Issue #1683 | PR #2017
+        d="$(_ci_runtime_defaults)" || return 2
+        rows="$(_ci_required_field runtime defaults blocklist)" || return 2
+    fi
+    type="$(_ci_required_field "${service}" build_type)" || return 2
+    if [ "${type}" = rust ]; then
+        text="$(_ci_rust_content "${service}" "" text)" || return 2
+        [ -n "${used["${row%%=*}"]+x}" ] || continue
+        # What: a schema row without default is optional.
+        # Why: compose or setup.sh sets it; load holds.
+        # From: Issue #1683 | PR #1980
+        if [ "${want}" = schema ] && [ -z "${has_default["${row%%=*}"]+x}" ]; then
+            k="${row#*=}"; k="${k%%;*}"
+            [[ "${k}" == *\? ]] || row="${row%%=*}=${k}?${row#*="${k}"}"
+        fi
+        out+="${row}"$'\n'
+    done <<< "${rows}"
+    # What: rows an @KEY@ of a picked row names, chained
+    # Why: mod config fills @KEY@ only from baked rows
+    # From: Issue #1683 | PR #2017
+    if [ "${want}" != schema ]; then
+        local -A bake_all=() bake_seen=()
+        local todo next v name
+        while IFS= read -r row; do
+            [ -z "${row}" ] || bake_all["${row%%=*}"]="${row}"
+        done <<< "${rows}"
+        while IFS= read -r row; do
+            [ -z "${row}" ] || bake_seen["${row%%=*}"]=1
+        done <<< "${out}"
+        todo="${out}"
+        while [ -n "${todo}" ]; do
+            next=""
+            while IFS= read -r row; do
+                v="${row#*=}"
+                while [[ "${v}" =~ ${CI_AT_KEY_RE} ]]; do
+                    name="${BASH_REMATCH[1]}"
+                    v="${v#*"@${name}@"}"
+                    if [ -z "${bake_all[${name}]+x}" ]; then
+                        ci_log "[CI-ERROR-BUILDARGS-0023]" "service=\"${service}\" key=\"${name}\" reason=\"@KEY@ names no runtime.defaults row\""
+                        return 2
+                    fi
+                    [ -z "${bake_seen[${name}]+x}" ] || continue
+                    bake_seen["${name}"]=1
+                    out+="${bake_all[${name}]}"$'\n'
+                    next+="${bake_all[${name}]}"$'\n'
+                done
+            done <<< "${todo}"
+            todo="${next}"
+        done
+    fi
+    [ -n "${out}" ] || return 0
+    _ci_job_memo_put "${memo}" "${out%$'\n'}" || return 2
+    printf '%s' "${out}"
+}
+
+# What: one image's SOT defaults as one pipe-joined list.
+# Why: the build arg and the test env carry one value.
+# From: Issue #1683 | PR #1858
+_ci_service_defaults_arg() {
+    local rows
+    rows="$(_ci_service_default_rows "$1")" || return 2
+    printf '%s' "${rows//$'\n'/|}"
+}
+
+# What: the SOT schema rows of the keys one image reads.
+# Why: mod config needs a spec for every read key.
+# From: Issue #1683 | PR #1980
+_ci_service_schema_arg() {
+[rc=0]
+
+$ grep -n "_ci_runtime_defaults\b\|_ci_runtime_default\b\|_ci_default_in\b" "$CI" | cut -c1-150
+3809:    name="$(_ci_runtime_default NGINX_PSL_FILE)" || return 2
+3810:    url="$(_ci_runtime_default NGINX_PSL_URL)" || return 2
+3815:    dest="${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)" || return 2
+13420:    dport="$(_ci_runtime_default DNS_PORT)" || return 2
+13510:    port="$(_ci_runtime_default PROXY_HTTP_PORT)" || return 2
+13609:_ci_runtime_defaults() {
+13619:_ci_default_in() {
+13637:_ci_runtime_default() {
+13639:    list="$(_ci_runtime_defaults)" || return 2
+13640:    _ci_default_in "${list}" "$1"
+13833:    if [ ! -s "${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)/$(_ci_runtime_default NGINX_PSL_FILE)" ]; then
+14296:    rows="$(_ci_runtime_defaults)" || return 2
+14322:        d="$(_ci_runtime_defaults)" || return 2
+14330:        d="$(_ci_runtime_defaults)" || return 2
+14538:        val="$(_ci_runtime_default "${key}")" || return 2
+15454:    probe="$(_ci_runtime_default ROUTE_PROBE_TARGET)" || return 2
+18647:    raw="$(_ci_runtime_default RAW_CONTENT_URL)" || return 2
+19413:    rows="$(_ci_runtime_defaults)" || return 2
+19418:            *) v="$(_ci_default_in "${rows}" "${k}")" || return 2; v="${k}=${v}" ;;
+19423:    [ -n "${state}" ] || state="$(_ci_default_in "${rows}" LANCACHE_STATE_DIR)" || return 2
+19525:    dir="$(_ci_runtime_default NGINX_DIR)" || return 2
+19534:    sub="$(_ci_runtime_default "$1")" || return 2
+[rc=0]
+
+$ sed -n "2910,2935p;3495,3600p;3850,3875p" "$RS"
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::fmt;
+    use std::path::{Path, PathBuf};
+
+    // What: env key of the baked default rows.
+    // Why: the SOT bakes defaults into each image.
+    // From: Issue #1683 | PR #1980
+    const DEFAULTS_KEY: &str = "LANCACHE_RUNTIME_DEFAULTS";
+
+    // What: env key of the baked schema rows.
+    // Why: kind, range, effect and owner per key.
+    // From: Issue #1683 | PR #1980
+    const SCHEMA_KEY: &str = "LANCACHE_RUNTIME_SCHEMA";
+
+    // What: env name of the saved settings file.
+    // Why: needed before any setting can be read.
+    // From: Issue #1683 | PR #2019
+    pub const SETTINGS_FILE_ENV: &str = "LANCACHE_SETTINGS_FILE";
+
+    // What: separator of baked rows.
+    // Why: the SOT joins rows with a pipe.
+    // From: Issue #1683 | PR #1980
+    const ROW_SEP: char = '|';
+
+    // What: type of a value.
+    // Why: the schema kind decides parsing and ui field.
+    // From: Issue #1683 | PR #2020
+    fn read_note(key: &str, raw: &str, shown: &str) -> Option<String> {
+        let same = shown == list_items(raw).collect::<Vec<_>>().join(" ");
+        (!same).then(|| format!("{key}: {raw:?} read as {shown}"))
+    }
+
+    // What: non-empty rows of a baked list.
+    // Why: an empty row is no entry.
+    // From: Issue #1683 | PR #1980
+    fn baked_rows(baked: &str) -> impl Iterator<Item = &str> {
+        baked
+            .split(ROW_SEP)
+            .map(str::trim)
+            .filter(|r| !r.is_empty())
+    }
+
+    // What: the env value of a key; empty counts as unset.
+    // Why: Compose passes KEY= for a key nobody set.
+    // From: Issue #1683 | PR #2017
+    pub fn env_set(env: &dyn Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+        env(key).filter(|v| !v.is_empty())
+    }
+
+    // What: where a setting's value came from.
+    // Why: CLI and REST show why a value is set.
+    // From: Issue #1683 | PR #2020
+    #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Origin {
+        File,
+        Env,
+        Default,
+    }
+
+    // What: file, else env, else default; fills @KEY@.
+    // Why: KEY= in file means default; env is a stale copy.
+    // From: Issue #1683 | PR #2017
+    fn effective(
+        key: &str,
+        file: &BTreeMap<String, String>,
+        env: &dyn Fn(&str) -> Option<String>,
+        defaults: &BTreeMap<&str, &str>,
+        depth: u8,
+    ) -> Result<Option<(String, Origin)>, String> {
+        match file.get(key) {
+            Some(v) if !v.is_empty() => return Ok(Some((v.clone(), Origin::File))),
+            Some(_) => {}
+            None => {
+                if let Some(v) = env_set(env, key) {
+                    return Ok(Some((v, Origin::Env)));
+                }
+            }
+        }
+        match defaults.get(key).filter(|v| !v.is_empty()) {
+            Some(v) => {
+                expand_default(v, file, env, defaults, depth).map(|v| Some((v, Origin::Default)))
+            }
+            None => Ok(None),
+        }
+    }
+
+    // What: each @KEY@ of a default replaced by its value.
+    // Why: the SOT names other keys; image bakes them raw.
+    // From: Issue #1683 | PR #2017
+    fn expand_default(
+        value: &str,
+        file: &BTreeMap<String, String>,
+        env: &dyn Fn(&str) -> Option<String>,
+        defaults: &BTreeMap<&str, &str>,
+        depth: u8,
+    ) -> Result<String, String> {
+        if depth > 16 {
+            return Err(format!("default {value:?}: @KEY@ refers to itself"));
+        }
+        let mut out = String::new();
+        let mut rest = value;
+        while let Some((at, name)) = next_at_key(rest) {
+            out.push_str(&rest[..at]);
+            let (got, _) = effective(name, file, env, defaults, depth + 1)?
+                .ok_or_else(|| format!("default {value:?} names @{name}@, which has no value"))?;
+            out.push_str(&got);
+            rest = &rest[at + name.len() + 2..];
+        }
+        out.push_str(rest);
+        Ok(out)
+    }
+
+    // What: first @KEY@ of a text: its offset and KEY.
+    // Why: one reader of the @KEY@ form for fill and check.
+    // From: Issue #1683 | PR #2020
+    fn next_at_key(text: &str) -> Option<(usize, &str)> {
+        let key_char = |b: &u8| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'_';
+        let mut from = 0;
+        while let Some(i) = text[from..].find('@') {
+            let at = from + i;
+            let after = &text[at + 1..];
+            let len = after.bytes().take_while(key_char).count();
+            // What: a KEY starts with a capital letter.
+            // Why: ci.sh CI_AT_KEY_RE reads one grammar.
+            // From: Issue #1683 | PR #2020
+            let lead = after.bytes().next().is_some_and(|b| b.is_ascii_uppercase());
+            if lead && len > 0 && after[len..].starts_with('@') {
+                return Some((at, &after[..len]));
+            }
+            from = at + 1;
+        }
+        }
+
+        // What: load schema, then file > env > default.
+        // Why: the file is live .env; env is from start.
+        // From: Issue #1683 | PR #2017
+        pub fn load(
+            env: &dyn Fn(&str) -> Option<String>,
+            saved_file: Option<&Path>,
+        ) -> Result<Self, String> {
+            let schema = env(SCHEMA_KEY).ok_or_else(|| format!("{SCHEMA_KEY} is not set"))?;
+            let baked = env(DEFAULTS_KEY).unwrap_or_default();
+            let defaults: BTreeMap<&str, &str> = baked_rows(&baked)
+                .filter_map(|r| r.split_once('='))
+                .collect();
+            let mut set = Self::default();
+            let mut errors = Vec::new();
+            let mut specs = Vec::new();
+            for row in baked_rows(&schema) {
+                match Spec::parse(row) {
+                    Ok(spec) => specs.push(spec),
+                    Err(e) => errors.push(e),
+                }
+            }
+            let mut file = match saved_file {
+                Some(path) => read_file(path)?,
+                None => BTreeMap::new(),
+[rc=0]
+
+$ grep -n "fn expand_default\|expand_default(\|fn effective\|effective(" "$RS" | cut -c1-150
+3532:    fn effective(
+3550:                expand_default(v, file, env, defaults, depth).map(|v| Some((v, Origin::Default)))
+3559:    fn expand_default(
+3573:            let (got, _) = effective(name, file, env, defaults, depth + 1)?
+3901:                let raw = match effective(&spec.key, &file, env, &defaults, 0) {
+3931:                    None => match expand_default(value, &file, env, &defaults, 0) {
+15912:            let hosts = cache_hosts(s, &crate::shared::cdn::effective(s)?)?;
+16098:            let hosts = cache_hosts(s, &crate::shared::cdn::effective(s)?)?;
+16281:            let domains = match crate::shared::cdn::effective(s) {
+16319:            let domains = crate::shared::cdn::effective(s).map_err(|e| vec![e])?;
+17090:        pub fn effective(s: &Settings) -> Result<String, String> {
+[rc=0]
+
+$ grep -n "schema" "$B" | cut -c1-150
+[rc=0]
+
+$ grep -cn "^  schema:" "$S"; grep -n "^  schema:" "$S"
+1
+1882:  schema:
+[rc=0]
+
+$ grep -n "runtime schema\|schema runtime\|schema blocklist" "$B" | cut -c1-150
+[rc=0]
+
+$ grep -nE "only|must be|one of|use one of|allowed|at most|at least" "$B" | grep -E "[A-Z_]{4,}=|[A-Z_]{6,}" | grep -v "^\s*[0-9]*:\s*#" | cut -c1-170
+1048:        || die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
+1714:    local apt_list="$APT_DOCKER_ENGINE, one of ${APT_COMPOSE_PACKAGES[*]}, Buildx when the index has one"
+1719:        apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="$DOCKER_COMPOSE_PLUGIN"
+2345:    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "$env_file") || exit $?
+2369:readonly LEGACY_STATE_ROOT="/srv/lancache"
+2370:readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+2374:readonly LEGACY_PDNS_SUBDIR=pdns-standard
+2531:    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+2539:    elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
+3082:    if ! env_raw_assignments LANCACHE_STATE_DIR "$new_env" exists only; then
+4571:        || die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+4624:        || die "LANCACHE_IMAGE_CHANNEL=$channel is no longer supported ($reason). Set LANCACHE_IMAGE_CHANNEL to one of: $valid; then re-run setup.sh."
+4625:    die "LANCACHE_IMAGE_CHANNEL must be one of: $valid."
+4704:        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
+4713:        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
+5628:                || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the pr
+5633:                || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5635:                || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5637:                || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5639:                || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5643:                || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5645:                || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5655:                die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-
+8096:                || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '$calendar'."
+9970:        || die "--primary must be an http(s) URL: ${PRIMARY_URL_EXAMPLE}"
+10806:    print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to ordinary DHCP clients -- see docs/READM
+10812:        ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp_ntp_list "Invalid NTP servers list
+10952:        print_warn "Note the password now; only its hash is stored in $ENV_FILE"
+10961:        print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
+[rc=0]
+
+$ sed -n "8088,8095p" "$B"
+            first=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+            interval=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+            first=$(timespan_seconds "${first}min")
+            interval=$(timespan_seconds "${interval}min")
+            ;;
+        auto-update)
+            calendar=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+            [[ "$calendar" = daily ]] \
+[rc=0]
+
+$ grep -n "AUTO_UPDATE_TIMER_CALENDAR" "$S" "$RS" "$CI" | cut -c1-170
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:895:    - AUTO_UPDATE_TIMER_CALENDAR=daily
+[rc=0]

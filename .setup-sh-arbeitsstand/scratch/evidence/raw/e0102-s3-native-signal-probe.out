@@ -1,0 +1,8 @@
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+INT top: rc=130 | cleanup status=0
+INT sub: rc=130 | cleanup status=130
+TERM top: rc=143 | cleanup status=0
+TERM sub: rc=143 | cleanup status=143
+HUP top: rc=129 | cleanup status=0
+/p.sh: line 15:    39 Hangup                  env --default-signal=INT setsid bash -c "set -euo pipefail; $body" > /dev/null 2>&1
+HUP sub: rc=129 | cleanup status=129

@@ -1,0 +1,29 @@
+## s4 Abschluss und Texte gegen andere Abläufe
+### service_published_ips
+7007 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$proxy_svc" tcp "$port") || exit $?
+7027 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$dns_svc" udp "$port") || exit $?
+11399 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_url=$(service_published_ips "$INSTALL_DIR" "$ENV_FILE" "$ui_svc" tcp "$ui_port") ||
+### print_result_banner
+9477 [I-0421 cmd_update_ip | C017;C031 | (keine)] print_result_banner "$GREEN" "Reconfiguration complete!"
+11406 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_result_banner "$YELLOW" "LanCache-NG started, but not all containers are healthy
+11408 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_result_banner "$GREEN" "LanCache-NG is running!"
+### health-gated
+6619 [I-0323 print_command_help | C031;C023 | EG-017 ] Applies the same ordered, health-gated sequence as auto-update below: the
+6635 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] exact same ordered, health-gated update as ./setup.sh update. If
+6657 [I-0323 print_command_help | C031;C023 | EG-017 ] existing installation. The stack then restarts through the same health-gated
+6674 [I-0323 print_command_help | C031;C023 | EG-017 ] active. The stack then restarts through the same health-gated steps as
+10666 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_ok "Scheduled automatic updates enabled (ordered, health-gated, daily)"
+11285 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Scheduled updates:"        "enabled (ordered, health-gated, daily)"
+### [Dd]aily
+1144 [I-0078 warn_experimental_channel | C032;C022 | EG-083 ] print_warn "The $1 channel is experimental: untested daily builds that may break the stack; not for production us
+1191 [I-0080 choose_lancache_channel | C032;C022 | EG-083 ] printf "  %s — experimental daily builds; they may break; not for production.\n" "$offered"
+8095 [I-0372 cmd_openrc_loop | C014;C030 | EG-070 ] [[ "$calendar" = daily ]] \
+8096 [I-0372 cmd_openrc_loop | C014;C030 | EG-070 ] || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '$calendar'."
+10666 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_ok "Scheduled automatic updates enabled (ordered, health-gated, daily)"
+11285 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Scheduled updates:"        "enabled (ordered, health-gated, daily)"
+### CA_CERT_FILE
+2893 [I-0173 migrate_legacy_ca | C027;C020 | (keine)] ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
+11418 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_defaul
+### SECONDARY_REGISTRATION_TOKEN
+11112 [I-0454 render_initial_env | C010 | EG-006 ] SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN}
+11436 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATIO

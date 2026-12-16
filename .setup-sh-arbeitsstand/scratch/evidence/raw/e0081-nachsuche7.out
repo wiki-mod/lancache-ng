@@ -1,0 +1,59 @@
+
+$ yq -r ".runtime.schema[]" "$S" | grep -E "^(CONTAINER_NAME_PREFIX|CONFIG_DIR|STACK_ENV_DIR|KEA_DATA_DIR|ANY_BIND_IP|LOOPBACK_BIND_IP|PROXY_HTTP_PORT|PROXY_HEALTH_PATH|UI_DATA_DIR)="
+KEA_DATA_DIR=path;;;container;dhcp
+LOOPBACK_BIND_IP=text;;;container;services
+PROXY_HTTP_PORT=uint;1;65535;container;proxy
+CONFIG_DIR=path;;;container;ui
+[rc=0]
+
+$ yq -r ".runtime.schema[]" "$S" | grep -cE "^(CONTAINER_NAME_PREFIX|CONFIG_DIR|STACK_ENV_DIR|KEA_DATA_DIR|ANY_BIND_IP|LOOPBACK_BIND_IP|PROXY_HTTP_PORT|PROXY_HEALTH_PATH|UI_DATA_DIR)="
+4
+[rc=0]
+
+$ sed -n "/^  schema:/,/^  [a-z_]*:/p" "$S" | grep -n "^ *#" | sed -n "1,12p"
+345:    # What: keys the Rust code reads that had no row.
+346:    # Why: mod config drops a default without a row.
+347:    # From: Issue #1683 | PR #1980
+376:  # What: defaults compose interpolates as SOT_<KEY>.
+377:  # Why: setup.sh and ci.sh export them; no clash with .env.
+378:  # From: Issue #1683 | PR #1912
+[rc=0]
+
+$ grep -n "CONTAINER_NAME_DNS\|KEA_CONFIG_SNAPSHOT_DIR\|KEA_CTRL_ADDRESS\|PROXY_HEALTH_URL\|RECURSOR_CONF_FILE\|UI_SETTINGS_FILE_RETIRED" "$B" | cut -c1-170
+6792:                     snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
+6960:    health_url=$(prod_env_default PROXY_HEALTH_URL) || exit $?
+8229:    name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
+8961:# What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
+8966:    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+8974:        *) die "KEA_CONFIG_SNAPSHOT_DIR ($snapshot_dir) is not under the Kea data mount $target." ;;
+8998:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "$env_file") || exit $?
+9491:    conf=$(prod_env_default RECURSOR_CONF_FILE) || exit $?
+9736:    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+10286:    cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
+10321:        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_N
+[rc=0]
+
+$ grep -n "CONTAINER_NAME_PREFIX\|PROXY_HTTP_PORT\|LOOPBACK_BIND_IP\|KEA_DATA_DIR\|UI_DATA_DIR\|CONFIG_DIR\b" "$B" | cut -c1-170
+958:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+6793:                     KEA_DATA_DIR state dir.
+6941:    port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+7006:        port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+8712:    # Why: the ui keeps them below UI_DATA_DIR (SOT)
+8715:    ui_data=$(prod_env_default UI_DATA_DIR) || exit $?
+8719:            || die "$snap_key ($snap_dir) is not below UI_DATA_DIR ($ui_data)."
+8727:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+8728:        || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+9001:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+9012:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+9013:        || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+9922:        loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10194:        listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10733:KEA_DATA_DIR=""
+10767:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10768:    ask_checked KEA_DATA_DIR "Kea data directory (config + leases, absolute path)" "$kea_default" is_absolute_path "Not an absolute path"
+10907:UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+11063:KEA_DATA_DIR=${KEA_DATA_DIR}
+11198:if [[ -n "$KEA_DATA_DIR" ]]; then
+11199:    mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11200:    print_ok "Kea data:       $KEA_DATA_DIR"
+[rc=0]

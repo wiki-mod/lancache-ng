@@ -1,0 +1,33 @@
+WIE-ERWARTET	n00	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+WIE-ERWARTET	n01	cmpclosure	rc=1	FEHLT lesen	I-0190	3554	realpath	dateioperanden=1
+WIE-ERWARTET	n02	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0214	4050	cat ohne Datei-Operand
+WIE-ERWARTET	n03	cmpclosure	rc=1	FEHLT	I-0456	11210	SYSLOG_NG_LOG_DIR	K1K3(:-)
+WIE-ERWARTET	n04	cmpclosure	rc=1	FEHLT	I-0291	5526	pdns_default	K3
+WIE-ERWARTET	n05	cmpclosure	rc=1	FEHLT	I-0438	9976	listen_ip_https	K3
+WIE-ERWARTET	n06	cmpclosure	rc=1	FEHLT	I-0340	7260	LANCACHE_UPDATE_REPO
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n00	cmpcalls	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpstate	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpeffects	rc=0	Treffer: 16
+WIE-ERWARTET	n00	e0047-belege	rc=0	Soll erfuellt
+WIE-ERWARTET	n37	p1check	rc=0	== Ergebnis: fail=0
+WIE-ERWARTET	n38	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: stack_up@7347
+WIE-ERWARTET	n65	p1check	rc=1	Stellen ausser read/mapfile: /dev/stdin@4001(umleitung) /dev/stdin@4003(umleitung) /dev/stdin@8209(pipeline)
+WIE-ERWARTET	n65	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n67	p1check	rc=1	selbst geoeffnete Deskriptoren: 249@{tty_fd} 2163@{fd} 10396@9
+WIE-ERWARTET	n67	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n69	p1check	rc=1	Stellen: 103 (2 /dev/stdin:umleitung 101 read/mapfile:umleitung)
+WIE-ERWARTET	n69	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n83	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n84	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n85	p1check	rc=1	FEHLER: read -u 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n86	p1check	rc=1	FEHLER: fd-Lesestelle 3@8209 in I-0377 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n86	p1check	nur die zwei Blob-FEHLER und: FEHLER: fd-Lesestelle 3@8209 in I-0377 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n87	p1check	rc=1	FEHLER: [[ -t 0 ]]@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n88	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: read mit dynamischem Wort an Optionsposition@8209
+WIE-ERWARTET	n89	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0323	6559	cat ohne Datei-Operand
+WIE-ERWARTET	n90	cmpclosure	rc=1	FEHLT	I-0377	8209	neuvar	read
+WIE-ERWARTET	n91	cmpclosure	rc=1	FEHLT	I-0377	8209	neuarith
+WIE-ERWARTET	n92	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: lancache_other_channels@8209
+Summe: alle Faelle wie erwartet (gefiltert: ^(n00|n0[1-6]|n12b|n37|n38|n65|n67|n69|n8[3-9]|n9[0-2])$, kein Volllauf)

@@ -1,0 +1,225 @@
+### ref /opt/lancache_ng/tmp/setup-ref-0277c046.sh sha256 458a1fed012167db73aa5ac1bdac7f754df92e32929c796e3e270ac7c76a58bf
+
+## S02 Funktionsdefinitionen (Spalte 0)
+304
+## S02 alle Funktionsdefinitionen (auch eingerueckt)
+307
+
+## S05 Namen mit Grossbuchstaben (Namensschnitt)
+exit=1
+## S05 Schluesselwort function
+2781:        function ex(k, d,   v, n, s, l) {
+3615:        function unq(s) { sub(/^"/, "", s); sub(/"$/, "", s); return s }
+
+## S06 echo -e
+0
+## S06 Backticks (Zeilen)
+3025:# What: `uname -m` to its OCI platform name (Docker naming)
+3290:# Why: a timer `compose up` must not race manual recovery
+
+## S07 What-Zeilen
+577
+
+## S08 read (ohne Kommentare)
+45:read -r LANCACHE_ARCHIVE_REF <<'EOF'
+99:    while IFS= read -r line; do
+129:        && { IFS= read -r line <&"$WIZARD_INTROSPECT_ANSWERS_FD" || [[ -n "$line" ]]; }; then
+151:    read -r REPLY < /dev/tty
+256:    IFS='.' read -r -a labels <<< "$domain"
+291:    IFS=. read -r a b c d <<< "$ip"
+293:    IFS=. read -r a b c d <<< "$net"
+321:    read -r -a loopback_nets <<< "$nets"
+348:    read -r -a forwarded_zones <<< "${forwarded//,/ }"
+431:        read -r -a entries <<< "${REPLY//,/ }"
+454:            read -r -a entries <<< "${REPLY//,/ }"
+471:        [[ "${REPLY,,}" = "none" ]] || read -r -a entries <<< "${REPLY//,/ }"
+611:    while read -r candidate _; do
+688:    IFS='.' read -r -a octets <<< "$ip"
+737:    IFS=',' read -r -a profiles <<< "$existing"
+792:        server_identifier=$(json_value .conflict.output "$output") || die "Cannot read the probe answer (exit $?)."
+898:        || die "Cannot read the apt candidate of $1 (exit $?)."
+918:        || die "Cannot read the apt candidate of $APT_LEGACY_COMPOSE (exit $?)."
+989:    }' /etc/os-release || die "Failed to read $1 from /etc/os-release (exit $?)."
+1103:        || die "Failed to read the rpm package database (exit $?)."
+1168:    while IFS= read -r package; do
+1433:        || die "Failed to read $key from $env_file (exit $?)."
+1443:        || die "Cannot read $1 from $2 (exit $?)."
+1453:        || die "Cannot read $1 from $2 (exit $?)."
+1470:        || die "Cannot read $key from $env_file (exit $?)."
+1471:    while IFS= read -r raw; do
+1488:    [[ "$rc" -le 1 ]] || die "Failed to read $env_file while looking up $key (exit $rc)."
+1928:        || die "Cannot read LANCACHE_STATE_DIR from $env_file (exit $?)."
+2048:        while IFS= read -r p; do
+2092:        || die "Failed to read $record (exit $?)."
+2117:        entries=$(ls -A -- "$dir") || die "Cannot read $dir (exit $?); nothing was copied."
+2152:    while read -r row_key name; do
+2169:    while read -r row_key name; do
+2180:    while read -r volume key; do
+2192:        || die "Cannot read $key from $env_file (exit $?)."
+2195:            || die "Cannot read LANCACHE_STATE_DIR from $env_file (exit $?)."
+2197:        sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
+2303:        value=$(get_env_var "$key" "$env_local") || die "Cannot read $key from $env_local (exit $?)."
+2312:    while IFS= read -r key; do
+2315:            old_value=$(get_env_var "$key" "$old_env") || die "Cannot read $key from $old_env (exit $?)."
+2316:            new_raw=$(get_env_var "$key" "$env_local") || die "Cannot read $key from $env_local (exit $?)."
+2320:            old_raw=$(get_env_assignment_value_raw "$key" "$old_env") || die "Cannot read $key from $old_env (exit $?)."
+2321:            new_raw=$(get_env_assignment_value_raw "$key" "$env_local") || die "Cannot read $key from $env_local (exit $?)."
+2340:    while IFS= read -r volume; do
+2378:    while IFS= read -r copy; do
+2398:        || { print_error "Failed to read $record (exit $?). Manual recovery required."; return 1; }
+2399:    while IFS= read -r dir; do
+2580:    [[ "$rc" -le 1 ]] || die "Failed to read origin/HEAD of $repo_dir (exit $rc)."
+2584:            || die "Failed to read the remote origin of $repo_dir (exit $?)."
+2609:        || die "Failed to read the git status of $repo_dir (exit $?)."
+2697:        }' "${composes[@]}") || die "Failed to read the compose files of $install_dir (exit $?)."
+2699:    while IFS= read -r rel; do
+2870:    while read -r svc key target; do
+2879:            || die "Cannot read $key from $local_env (exit $?)."
+2885:            || die "Cannot read $target from $env_file (exit $?)."
+2912:            || die "Failed to read HEAD:$rel in $repo_root (exit $?)."
+2918:            while IFS= read -r key; do
+2921:                    || die "Cannot read $key from $template (exit $?)."
+2923:                    || die "Cannot read $key from HEAD:$rel (exit $?)."
+3075:    while IFS= read -r plat_line; do
+3363:        }' <<< "$text") || die "Failed to read the release block of ${sot}."
+3366:    read -r n_channel n_release n_pinned <<< "$counts"
+3441:            while IFS= read -r line; do
+3604:        || die "Failed to read the first-party image refs from $PROD_COMPOSE."
+3625:        || die "Failed to read ${block}.${key} from ${sot}."
+3659:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; s
+3674:    while read -r var slug; do
+3721:        || die "Cannot read release.install_lock_tries (exit $?)."
+3723:        || die "Cannot read release.install_lock_poll_seconds (exit $?)."
+3725:        || die "Cannot read release.promote_lock_ref (exit $?)."
+3738:                || die "First read of channel ${channel} failed (exit $?)."
+3741:                    || die "Second read of channel ${channel} failed (exit $?)."
+3748:                    while IFS= read -r line; do
+3785:    while read -r var slug; do
+3797:    while IFS= read -r line; do
+3803:    while read -r var _; do
+3804:        current=$(<"$env_file") || die "Failed to read ${env_file} (exit $?)."
+3806:        while IFS= read -r line; do
+3980:        || die "Failed to read the image pins from $env_file (exit $?)."
+4067:    while IFS= read -r state_key; do
+4069:            || die "Cannot read the default directory of $state_key (exit $?)."
+4105:    ip_http=$(get_env_var IP_HTTP "$env_file") || die "Cannot read IP_HTTP from $env_file (exit $?)."
+4173:                IFS=',' read -r -a _dhcp_ntp_check <<< "$dhcp_ntp_servers"
+4238:    while read -r secret_key secret_kind; do
+4352:    while IFS= read -r copy; do
+4360:    while IFS= read -r key; do
+4365:        sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
+4497:            || die "Failed to read $compose_dir/docker-compose.yml (exit $?)."
+4515:        || die "Failed to read $PROD_COMPOSE (exit $?)."
+4531:    while IFS= read -r container; do
+4534:            || die "Failed to read the volumes of container $container (exit $?)."
+4581:    while IFS= read -r volume; do
+4608:    while IFS= read -r archive; do
+4631:    while IFS= read -r container; do
+4634:            || die "Failed to read the working directory label of container $container (exit $?)."
+4672:    while read -r -a row; do
+4739:    while IFS= read -r path; do
+4752:    while IFS= read -r path; do
+4854:            || die "Failed to read $backup_dir/README.txt (exit $?)."
+4900:    while IFS= read -r path; do
+5281:        || { print_error "Failed to read the health of $service ($container_id, exit $?)."; return 1; }
+5288:        || { print_error "Failed to read the state of $service ($container_id, exit $?)."; return 1; }
+5292:        || { print_error "Failed to read the restart policy of $service ($container_id, exit $?)."; return 1; }
+5295:            || { print_error "Failed to read the exit code of $service ($container_id, exit $?)."; return 1; }
+5337:    while IFS= read -r binding; do
+5634:    [[ "$rc" -le 1 ]] || die "Failed to read the branch of $repo_dir (exit $rc)."
+5651:    changes=$(git -C "$repo_dir" status --porcelain) || die "Failed to read the git status of $repo_dir (exit $?)."
+5656:    old=$(git -C "$repo_dir" rev-parse HEAD) || die "Failed to read HEAD of $repo_dir (exit $?)."
+5666:    new=$(git -C "$repo_dir" rev-parse HEAD) || die "Failed to read HEAD of $repo_dir (exit $?)."
+5941:        || die "Failed to read the image pins from $env_file (exit $?)."
+6012:    [[ "$rc" -eq 0 ]] || die "Cannot check the Docker volume $volume; the UI settings were not read."
+6017:        || die "Failed to read the UI settings from Docker volume $volume (exit $?)."
+6021:    while IFS= read -r line; do
+6037:        || die "Cannot read AUTO_UPDATE_ENABLED from $env_file (exit $?)."
+6053:        || die "Cannot read the UI setting $key (exit $?)."
+6093:        || die "Cannot read the UI setting AUTO_UPDATE_ENABLED (exit $?)."
+6116:        || die "Cannot read the UI setting CACHE_MAX_GB (exit $?)."
+6156:        while IFS= read -r svc; do
+6256:    while IFS= read -r key; do
+6264:        [[ "$rc" -le 1 ]] || die "Failed to read the keys of $env_file (exit $rc); no log bundle was written."
+6265:        while IFS= read -r key; do
+6275:                || die "Cannot read $key from $env_file (exit $?); no log bundle was written."
+6298:    content=$(cat && printf .) || die "Cannot read the log bundle input for redaction (exit $?)."
+6301:        while IFS= read -r secret; do
+6332:    while IFS= read -r line || [[ -n "$line" ]]; do
+6351:    while read -r -a row; do
+6657:        || die "Cannot read $filter from the compose config of $install_dir (exit $?)."
+6900:        || die "Cannot read secret_value_is_placeholder (exit $?)."
+6903:    exec_err=$(cat "$err_file") || die "Cannot read $err_file (exit $?)."
+7122:    saved_env=$(cat -- "$deploy_env") || die "Cannot read $deploy_env (exit $?); nothing was changed."
+7204:            print_error "Cannot read the recursor config in the dns container (exit $rc)."
+7310:        cat -- "$local_file" || die "Failed to read $local_file (exit $?)."
+7473:                || die "Cannot read LANCACHE_IMAGE_REGISTRY from $preflight_env_file (exit $?)."
+7475:                || die "Cannot read LANCACHE_IMAGE_PREFIX from $preflight_env_file (exit $?)."
+7477:                || die "Cannot read LANCACHE_IMAGE_CHANNEL from $preflight_env_file (exit $?)."
+7479:                || die "Cannot read LANCACHE_IMAGE_TAG from $preflight_env_file (exit $?)."
+7634:            || die "Failed to read LANCACHE_IMAGE_REF_DNS from the image pins (exit $?)."
+7933:        read -r http_prefix http_dev <<< "$http_link"
+7974:    || die "Cannot read the default state root from $INSTALL_DIR (exit $?)."
+8036:    while IFS= read -r offered; do
+8233:            IFS=',' read -r -a _dhcp_ntp_check <<< "$DHCP_NTP_SERVERS"
+8420:while read -r secret_key secret_kind; do
+8566:        || die "Cannot read render_initial_env_local (exit $?)."
+8567:    while IFS= read -r line; do
+## S08 Farbcodes
+78:    BOLD="\033[1m"; GREEN="\033[0;32m"; YELLOW="\033[0;33m"
+79:    RED="\033[0;31m"; CYAN="\033[0;36m"; RESET="\033[0m"
+87:print_step() { printf "\n${BOLD}${CYAN}▶ %s${RESET}\n" "$*"; }
+88:print_ok()   { printf "  ${GREEN}✓${RESET} %s\n" "$*"; }
+89:print_warn() { printf "  ${YELLOW}⚠${RESET} %s\n" "$*"; }
+90:print_error(){ printf "  ${RED}✗${RESET} %s\n" "$*" >&2; }
+91:print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+150:    printf '  %s%s%s [%s]: ' "${BOLD}" "$prompt" "${RESET}" "$default"
+2736:    print_ok "Admin UI user $user, password: ${BOLD}${password}${RESET}"
+3680:${RED}✗${RESET} Cannot resolve the '${alias:-$release}' release channel (published as the '${release}' pointer image).
+3733:    printf '\n%s%s▶ Resolving image channel %s%s\n' "${BOLD}" "${CYAN}" "$channel" "${RESET}" >&2
+6158:            printf '\n%s--- %s ---%s\n' "${BOLD}" "$svc" "${RESET}"
+6557:    printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "$archive"
+7052:    printf '%s╔═══════════════════════════════════════╗%s\n' "${BOLD}" "${RESET}"
+7053:    printf '%s║  LanCache-NG — Reconfigure IPs        ║%s\n' "${BOLD}" "${RESET}"
+7054:    printf '%s╚═══════════════════════════════════════╝%s\n' "${BOLD}" "${RESET}"
+7087:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+7102:    printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+7163:    printf '%s%s════════════════════════════════════════%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+7164:    printf '%s%s  Reconfiguration complete!%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+7165:    printf '%s%s════════════════════════════════════════%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+7219:    printf '%s╔═══════════════════════════════════════╗%s\n' "${BOLD}" "${RESET}"
+7220:    printf '%s║  LanCache-NG — External DNS server    ║%s\n' "${BOLD}" "${RESET}"
+7221:    printf '%s╚═══════════════════════════════════════╝%s\n' "${BOLD}" "${RESET}"
+7245:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+7262:    printf '\n  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+7821:printf '%s╔══════════════════════════════════════════╗%s\n' "${BOLD}" "${RESET}"
+7822:printf '%s║      LanCache-NG — Initial Setup        ║%s\n' "${BOLD}" "${RESET}"
+7823:printf '%s╚══════════════════════════════════════════╝%s\n' "${BOLD}" "${RESET}"
+7910:printf '  %sSecond LAN IP%s: the HTTPS DNS/proxy address, always required.\n\n' "${BOLD}" "${RESET}"
+7956:printf '  %sHTTPS mode%s: also caches HTTPS downloads (Epic, EA, Blizzard…)\n' "${BOLD}" "${RESET}"
+8373:        printf '    User:     %s%s%s\n' "${BOLD}" "$UI_AUTH_USER" "${RESET}"
+8374:        printf '    Password: %s%s%s\n' "${BOLD}" "$UI_AUTH_PASSWORD" "${RESET}"
+8634:printf '%s┌──────────────────────────────────────────────┐%s\n' "${BOLD}" "${RESET}"
+8635:printf '%s│              Configuration                   │%s\n' "${BOLD}" "${RESET}"
+8636:printf '%s├──────────────────────────────────────────────┤%s\n' "${BOLD}" "${RESET}"
+8695:printf '%s└──────────────────────────────────────────────┘%s\n\n' "${BOLD}" "${RESET}"
+8750:printf '%s%s══════════════════════════════════════════════════%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+8751:printf '%s%s  LanCache-NG is running!%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+8752:printf '%s%s══════════════════════════════════════════════════%s\n' "${BOLD}" "${GREEN}" "${RESET}"
+8755:    printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "$ui_url" "$UI_AUTH_USER"
+8757:    printf '  %sAdmin-UI:%s    %s\n' "${BOLD}" "${RESET}" "$ui_url"
+8761:    printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+8767:printf '  %sConfigure DNS on clients:%s\n' "${BOLD}" "${RESET}"
+8773:printf '  %sCommands:%s\n' "${BOLD}" "${RESET}"
+## S08 Terminalerkennung
+77:if [[ -t 1 ]]; then
+141:# What: ask() reads from /dev/tty, not stdin
+151:    read -r REPLY < /dev/tty
+662:        if ! [[ -t 0 && -t 1 ]]; then
+
+## S09 Dispatcher-case
+7746:case "$setup_command" in
+7757:case "$setup_command" in
+
+## S12 Unterdrueckungen
+exit=1

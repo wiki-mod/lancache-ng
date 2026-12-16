@@ -1,0 +1,72 @@
+Stand: git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here rev-parse origin/current_dev = 37921576e8fef2ac73365dc2116e254d421c20f8, 2026-12-05 09:51:39 CET
+Treiber (.arbeit/regel-suche.sh):
+cat: .arbeit/regel-suche.sh: No such file or directory
+
+$ git show origin/current_dev:AGENTS.md >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/agents-current_dev.md && sha256sum /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/agents-current_dev.md | cut -d' ' -f1 && grep -cE '^\* \[AG-' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/agents-current_dev.md
+6e3920552e463c26f4f8ef8a8e1569e9c9dfd6748300208f6e182e65f674e3e0
+223
+rc 0
+
+# F-002 abhaengiger Schritt auf ungeprueftem Zustand
+
+$ treffer 'exit status|non-zero status|propagat|MUST NOT proceed|after a failed|must fail|fail closed|fail-closed|\|\| true|semantic result|reported as success|MUST NOT produce .PASS'
+AG-CC-003: propagat
+AG-CI-001: fail-closed
+AG-CI-005: must fail
+AG-CI-007: fail-closed must fail
+AG-CI-011: propagat
+AG-CI-013: must fail
+AG-CI-015: propagat
+AG-CI-022: must fail
+AG-GH-008: must fail
+AG-GH-018: must fail
+AG-HDR-009: must fail
+AG-INT-002: semantic result propagat must not produce `pass
+AG-OP-008: fail-closed
+AG-SEC-001: must fail
+AG-VAL-001: reported as success
+AG-VAL-004: || true
+AG-VAL-030: propagat non-zero status
+AG-WF-019: must not proceed after a failed
+AG-WF-036: exit status must fail
+AG-WF-038: propagat
+AG-WF-041: exit status
+rc 0
+
+# F-003 Pruefung aus vorhandenen Stellen statt aus der Grammatik
+
+$ treffer 'grammar|heuristic|documented relevant variations|current example|RTFM|syntax|all documented'
+AG-CI-013: syntax
+AG-CODE-010: syntax
+AG-HDR-001: syntax
+AG-INT-001: syntax
+AG-OP-002: syntax
+AG-REL-001: syntax
+AG-VAL-003: syntax
+AG-VAL-011: syntax
+AG-VAL-023: rtfm syntax
+AG-VAL-025: syntax
+AG-VAL-036: heuristic syntax grammar all documented current example
+rc 0
+
+# F-004 Ersetzungstext mit Sonderzeichen des Werkzeugs
+
+$ treffer 'search pattern|shell-significant|quoted|replacement|[`( ]sed[` )]|stream editor|escape|reinterpret|text transformation'
+AG-REL-001: text transformation
+AG-VAL-003: search pattern shell-significant quoted reinterpret
+AG-VAL-028: replacement
+AG-VAL-032: `sed
+AG-WF-032: escape
+AG-WF-038: reinterpret
+rc 0
+
+# F-005 teurer Volllauf vor der gezielten Pruefung
+
+$ treffer 'narrowest|targeted|complete pass|second check|full run|batch|before fixes|cheapest'
+AG-CI-012: second check
+AG-CI-019: targeted
+AG-VAL-006: narrowest
+AG-VAL-027: full run
+AG-WF-003: cheapest
+AG-WF-040: batch before fixes second check complete pass
+rc 0

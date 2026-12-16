@@ -1,0 +1,144 @@
+136:    printf '%s%s  %s%s\n' "${BOLD}" "$colour" "$text" "${RESET}"
+298:    [[ -n "$none_word" && "${text,,}" = "$none_word" ]] || list_items_into items "$text"
+342:    case "$value" in
+345:        *) die "The SOT default of $1 is '$value', not 0/1 or true/false." ;;
+361:    if [[ -z "$value" || "$value" == --* ]]; then
+380:    [[ "$value" =~ ^[0-9]+$ ]] || return 1
+381:    n="${value#"${value%%[!0]*}"}"
+769:    [[ "$current" != 1 ]] || yn="Y"
+832:        print_warn "$text${3:+ $3}"
+834:        print_error "$text"
+947:        [[ "$candidate" = "$current" ]] && continue
+962:        [[ "$candidate" = "$current" ]] && continue
+1047:    uint_in_range "$value" 1 "$max" \
+1169:        if [[ "$current" != "$LANCACHE_IMAGE_CHANNEL" ]]; then
+1170:            print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+1171:            LANCACHE_IMAGE_CHANNEL="$current"
+1795:    [[ "$current" == "$want" ]] && return 0
+1796:    print_step "Docker userland-proxy: ${current} -> ${want}"
+1935:    value="${value#"${value%%[![:space:]]*}"}"
+1937:    if [[ "$value" == \"* ]]; then
+1941:        rest="${value#\"}"
+1943:    elif [[ "$value" == \'* ]]; then
+1944:        rest="${value#\'}"
+1947:        value="${value%%[[:space:]]\#*}"
+1948:        value="${value%"${value##*[![:space:]]}"}"
+1951:    printf '%s' "$value"
+2014:    normalized=$(printf '%s' "$value" | tr '[:upper:]-' '[:lower:]_')
+2025:    case "$value" in
+2037:    ! secret_value_is_placeholder "$value"
+2052:    printf '%s\n' "${value//$'\n'/}"
+2075:                chunk="${chunk//[^A-Za-z0-9]/}"
+2076:                value+="$chunk"
+2078:            value="${value:0:20}"
+2085:    [[ -n "$value" ]] || die "Generated empty secret for $name."
+2086:    printf '%s\n' "$value"
+2111:    [[ -z "$value" ]] && return 0
+2113:    env_value_is_safe "$value" && return 0
+2117:    local shown=" Value: $value"
+2194:    printf '%s%s=%s\n' "$lead" "$key" "$value" >> "$env_file" \
+2210:    out=$(ENV_KEY="$key" ENV_VALUE="$value" ENV_MODE="$mode" awk -F= '
+2239:    validate_env_value "$key" "$value"
+2240:    set_env_assignment "$key" "$value" "$env_file"
+2277:    validate_env_value "$key" "$value"
+2301:        elif [[ -n "$value" ]] || env_raw_assignments "$key" "$env_file" exists only; then
+2302:            set_env_key "$key" "$value" "$env_file"
+2306:    set_env_assignment "$key" "$value" "$env_file"
+2322:            [[ -n "$value" ]] || value=$(get_env_var "${pair#*:}" "$env_file") || exit $?
+2323:            printf '%s\n' "$value"
+2469:    [[ -n "$value" ]] && ! is_positive_integer "$value" || return 0
+2471:    print_warn "$key '$value' is no positive number; removed, the build-manifest.yml default applies"
+3090:        [[ -n "$value" && "$value" != /* ]] || continue
+3091:        set_env_key "$key" "$(realpath -m "$old_dir/$value")" "$new_env"
+3735:    phc=$(printf '%s' "$password" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+3737:    hash=$(phc_env_form "$phc") || die "Failed to encode the Admin UI password hash (exit $?)."
+3738:    set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
+3748:        set_ui_password_hash "$env_file" "$password"
+3762:    [[ -n "$user" && -z "$hash" ]] || return 0
+3764:    set_ui_password_hash "$env_file" "$password"
+3766:    print_ok "Admin UI user $user, password: ${BOLD}${password}${RESET}"
+3785:    [[ -n "$value" ]] || value=$(prod_env_default "$1") || exit $?
+3786:    printf '%s\n' "$value"
+3794:    if [[ -z "$value" && -n "$env_file" && -f "$env_file" ]]; then
+3797:    printf '%s\n' "$value"
+3870:        printf 'SOT_%s=%s\n' "$key" "$value"
+3876:    read -ra words <<< "$value"
+3880:    [[ -n "$dir" ]] || die "No file of the SOT HOST_MACHINE_ID_SOURCES exists: $value."
+3938:        [[ "$raw" == "$current" ]] \
+3939:            || die "$key=$raw in $local_env differs from $target=$current in $env_file; both must be the same address. Set $target, remove $key from $local_env, then rerun setup.sh update."
+4069:    printf '%s' "${text%x}" | write_file_atomically "$file" \
+4079:    [[ -n "$value" ]] \
+4113:    [[ "$value" != "$current" ]] || return 0
+4114:    set_env_key "$key" "$value" "$env_file"
+4593:        }' <<< "$text") || die "Failed to read the release block of ${sot}."
+4860:    vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "$text" \
+4882:        l { exit }' <<< "$text") \
+4884:    [[ -n "$value" ]] || die "${sot} defines no ${block}.${key} ${kind}."
+4885:    printf '%s\n' "$value"
+4943:    if [[ ! "$text" =~ ^sha256:[0-9a-f]{64}$ && "$text" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
+4946:    printf '%s\n' "$text"
+5261:        elif [[ $'\n'"$current"$'\n' != *$'\n'"${var}=${want}"$'\n'* ]]; then
+5717:    if [[ -z "$ui_user" && -z "$ui_password" && -z "$ui_password_hash" ]]; then
+8260:                    if [[ "$value" == '$'* ]]; then
+8261:                        value=$(phc_env_form "$value") \
+8269:            env_value_is_safe "$value" \
+8271:            validate_env_value "$key" "$value"
+8273:            merge_values+=("$value")
+8481:            [[ -n "$value" ]] || continue
+8485:            secret_value_is_placeholder "$value" && continue
+8486:            printf '%s\n' "$value"
+8504:    content="${content%.}"
+8507:            [[ -n "$secret" ]] || continue
+8508:            content="${content//"$secret"/[REDACTED]}"
+8511:    printf '%s' "$content"
+8522:    logbundle_redact_stream "$secrets_file" <<< "$text" > "$out" \
+8853:        -K <(curl_user_config "$user" "$token") "$url") || return 1
+8905:    value=$(json_value "$filter" "$cfg" "${args[@]}") \
+8907:    [[ "$1" != --project && "$1" != --volume || -n "$value" ]] \
+8909:    printf '%s\n' "$value"
+8919:        "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
+8921:        2) die "Unrecognized response from Kea's control API: ${response}" ;;
+8922:        *) die "Kea's control API rejected the request with HTTP ${http_status}. Response: ${response}" ;;
+8924:    printf '%s\n' "$response"
+8933:    kea_reply_check "$response"
+8934:    printf '%s\n' "$response"
+8942:    result_code=$(json_value 'if type == "array" then .[0] else . end | .result' "$response") \
+8943:        || die "Unrecognized response from Kea's control API: ${response}"
+8944:    result_text=$(json_value 'if type == "array" then .[0] else . end | .text' "$response") \
+8945:        || die "Unrecognized response from Kea's control API: ${response}"
+8946:    [[ "$result_code" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's control API: ${response}"
+8992:    [[ -n "$kea_ctrl_token" ]] \
+9045:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-test "$config_json"
+9049:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-set "$config_json"
+9053:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-write
+9757:    request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \
+9761:    http_post_json _kit_out code "${primary}${route}" "$request" || case $? in
+9936:        [[ -n "$token" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The token is required"
+9967:        "--primary=$primary" "--token=$token"
+9974:    local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
+10011:    secondary_register_post kit "$primary" "$token" "$name" "" true
+10113:    secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
+10119:    kit_https=$(json_value .primary_https "$response") || die "$bad_response"
+10122:    pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
+10123:    tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
+10128:    secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
+10130:    ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
+10131:    ip_http=$(json_value .primary "$response") || die "$bad_response"
+10136:    local_reverse=$(json_value .dns_local_reverse_zones "$response") || die "$bad_response"
+10140:        "pdns_api_key=$pdns_api_key" "tsig_name=$tsig_name" \
+10142:        "ddns_tsig_key=$ddns_tsig_key" "primary=$ip_http"
+10212:PDNS_API_KEY=${pdns_api_key}
+10213:SNMP_COMMUNITY=${snmp_community}
+10214:DDNS_TSIG_KEY=${ddns_tsig_key}
+10222:    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+10951:        printf '    Password: %s%s%s\n' "${BOLD}" "$UI_AUTH_PASSWORD" "${RESET}"
+11017:    printf -v "$secret_key" '%s' "$secret_value"
+11104:KEA_CTRL_TOKEN=${KEA_CTRL_TOKEN?}
+11105:DDNS_TSIG_KEY=${DDNS_TSIG_KEY?}
+11106:PDNS_API_KEY=${PDNS_API_KEY?}
+11107:SNMP_COMMUNITY=${SNMP_COMMUNITY?}
+11112:SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN}
+11145:UI_AUTH_PASSWORD_HASH=${UI_AUTH_PASSWORD_HASH}
+11331:if [[ -n "$UI_AUTH_PASSWORD" ]]; then
+11332:    set_ui_password_hash "$ENV_FILE" "$UI_AUTH_PASSWORD"
+11436:printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"

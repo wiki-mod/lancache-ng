@@ -1,0 +1,184 @@
+## s6 C018: Advisor-Runde 2 – Lesungen
+### setup.sh 9295-9324 (apply_env_change_gated)
+9295: apply_env_change_gated() {
+9296:     local -n _change_snapshot_ref="$1"
+9297:     local install_dir="$2" env_file="$3" what="$4" hint="$5" pair rc=0
+9298:     local -a keys=()
+9299:     shift 5
+9300:     for pair in "$@"; do
+9301:         keys+=("${pair%%=*}")
+9302:     done
+9303:     # What: no converge run while the change is applied
+9304:     # Why: both recreate the same containers and collide
+9305:     # From: Issue #1683 | PR #2017
+9306:     pause_convergence_until_exit
+9307:     install_health_gate_tools
+9308:     print_step "Capturing health baseline"
+9309:     capture_stack_health_baseline "$install_dir" "$env_file"
+9310:     _change_snapshot_ref=$(env_keys_snapshot "$env_file" "${keys[@]}") \
+9311:         || die "Cannot read $env_file (exit $?); nothing was changed."
+9312:     print_step "Saving configuration"
+9313:     for pair in "$@"; do
+9314:         set_env_key "${pair%%=*}" "${pair#*=}" "$env_file"
+9315:     done
+9316:     print_ok "Updated: $env_file (${keys[*]})"
+9317:     apply_stack_update_ordered "$install_dir" rollback_env_keys "$install_dir" "$env_file" "$what" \
+9318:         "$_change_snapshot_ref" || rc=$?
+9319:     case "$rc" in
+9320:         0) ;;
+9321:         1) die_with_recovery_help "The new $what failed the health gate; the stack is back to the previous $what.${hint:+ $hint}" "$install_dir" ;;
+9322:         *) die_with_recovery_help "The new $what failed the health gate, and going back to the previous $what failed too. Manual recovery required." "$install_dir" ;;
+9323:     esac
+9324: }
+### setup.sh 3720-3739 (set_ui_password_hash, argon2 auf dem Host)
+3720: # What: stores the Argon2id hash of an Admin UI password
+3721: # Why: only the hash is kept; a hash cannot be read back
+3722: # From: Issue #1683 | PR #1912
+3723: set_ui_password_hash() {
+3724:     local env_file="$1" password="$2" salt args phc hash
+3725:     local -a argon_args=()
+3726:     # What: the argon2 tool takes at most 127 bytes
+3727:     # Why: a clear text before any step, not its error
+3728:     # From: Issue #1683 | PR #2020
+3729:     [[ "${#password}" -le 127 ]] \
+3730:         || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+3731:     install_missing_tools argon2
+3732:     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+3733:     read -ra argon_args <<< "$args"
+3734:     salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+3735:     phc=$(printf '%s' "$password" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+3736:         || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+3737:     hash=$(phc_env_form "$phc") || die "Failed to encode the Admin UI password hash (exit $?)."
+3738:     set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
+3739: }
+### setup.sh: Aufrufe des Rust-Binärs (awk, Positivtest in E-0092 §4.6)
+1255:     output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+6763: compose file ("lancache-ng" for every primary), not from install-dir, so two
+6787:                      lancache-ng system snapshot in the ui container.
+9131:     body=$(ui_container_exec "$install_dir" "$env_file" lancache-ng system snapshot list)
+9157:         lancache-ng system snapshot restore "$snapshot_id")
+10830:     print_warn "Optional: PXE boot-pointer support. This makes dnsmasq start REPLYING to every PXE-tagged client on this segment, pointing them at an EXISTING external PXE/TFTP boot server -- lancache-ng does not host boot files itself. See docs/README.md."
+### setup.sh: docker run / compose run (awk)
+### build-manifest: alle 'until [ -s' (Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+86:       - 'chronyd=x="${NTP_ENABLED:-1}"; f=@STACK_ENV_FILE@; v=""; for g in "$f" "$f.local"; do if [ -r "$g" ] && grep -q "^NTP_ENABLED=" "$g"; then v="$(sed -n "s/^NTP_ENABLED=//p" "$g")"; fi; done; if [ -n "$v" ]; then x="${v##*[[:space:]]}"; fi; if [ "$x" = 0 -o "$x" = false ]; then einfo "NTP_ENABLED=$x: chronyd off"; command=/bin/sleep; command_args=2147483647; return 0; fi; chown chrony:chrony @NTP_STATE_DIR@; until [ -s @CHRONY_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+90:       - 'syslog-ng=until [ -s @SYSLOG_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+91:       - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+136:       - 'nginx=until [ -s @NGINX_CONF_DIR@/nginx.conf ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+137:       - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+193:       - 'dns-recursor=until [ -s @RECURSOR_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+194:       - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+198:       - 'dnsdist=ulimit -n @DNSDIST_OPEN_FILES@ && until [ -s @DNSDIST_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+199:       - 'pdns=until [ -s @PDNS_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done; [ -e @PDNS_DATABASE@ ] && return 0; sqlite3 @PDNS_DATABASE@ < @PDNS_SCHEMA_FILE@ && chown pdns:pdns @PDNS_DATABASE@ && return 0; rm -f @PDNS_DATABASE@; return 1'
+280:       - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+### lng.rs 8425-8437 (dns healthcheck), 13906-13919 (CLI render über REST), 17768-17783 (changes), 3982-3993 (view), 17795-17850 (commit/save)
+8425:
+8426:     // What: SETUP_DNS_PROBE_NAME A on the loopback.
+8427:     // Why: the probe uses the stack's own DNS client.
+8428:     // From: Issue #1683 | PR #2020
+8429:     pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
+8430:         let target =
+8431:             crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+8432:         let name = s.text("SETUP_DNS_PROBE_NAME")?;
+8433:         query(s, &name, "A", &target)
+8434:             .await
+8435:             .map(drop)
+8436:             .map_err(|e| e.to_string())
+8437:     }
+13906:                 }
+13907:                 // What: render bodies of an owner or path.
+13908:                 // Why: the ui renders; secrets as <secret>.
+13909:                 // From: Issue #1683 | PR #2020
+13910:                 (Some(Op::Render), rest) if rest.len() <= 1 => {
+13911:                     let pick: Vec<(&str, &str)> = rest.iter().map(|p| ("pick", *p)).collect();
+13912:                     let route =
+13913:                         crate::shared::http::with_query(&s.text("UI_ROUTE_APPLY_PREVIEW")?, &pick);
+13914:                     let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
+13915:                     println!("{v}");
+13916:                     return match v["errors"].as_array().map(Vec::len) {
+13917:                         Some(0) => Ok(()),
+13918:                         _ => Err("render: the render has errors".into()),
+13919:                     };
+17768:     pub(crate) fn changes(old: &Settings, form: Fields) -> Fields {
+17769:         let mut out = Fields::new();
+17770:         for (key, value) in form {
+17771:             let Some(spec) = old.spec(&key) else { continue };
+17772:             let secret = spec.is_secret();
+17773:             if secret && value.is_empty() {
+17774:                 continue;
+17775:             }
+17776:             if old.text(&key).ok().as_deref() != Some(value.as_str()) {
+17777:                 out.insert(key, value);
+17778:             }
+17779:         }
+17780:         out
+17781:     }
+17782:
+17783:     // What: the settings file, or an error when unset.
+3982:         // What: every value as text, unset spec keys empty.
+3983:         // Why: pages, REST and CLI show one masked view.
+3984:         // From: Issue #1683 | PR #2020
+3985:         pub fn view(&self) -> BTreeMap<String, String> {
+3986:             let mut values: BTreeMap<String, String> = self
+3987:                 .specs()
+3988:                 .filter(|sp| !sp.is_secret())
+3989:                 .map(|sp| (sp.key.clone(), String::new()))
+3990:                 .collect();
+3991:             values.extend(self.texts().map(|(k, v)| (k.clone(), v)));
+3992:             values
+3993:         }
+17795:     pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+17796:         commit_with(app, |_| Ok::<_, Fault>(form)).await
+17797:     }
+17798:
+17799:     // What: a change built from the settings it replaces.
+17800:     // Why: read, change, write under one lock; no loss.
+17801:     // From: Issue #1683 | PR #2020
+17802:     pub(crate) async fn commit_with<E: From<Fault> + From<B>, B>(
+17803:         app: &Stack,
+17804:         build: impl FnOnce(&Settings) -> Result<Fields, B>,
+17805:     ) -> Result<(), E> {
+17806:         let _held = app.change.lock().await;
+17807:         let old = app.settings();
+17808:         let form = build(&old)?;
+17809:         save_and_adopt(app, old, form).await?;
+17810:         state_after(&app.settings()).await;
+17811:         Ok(())
+17812:     }
+17813:
+17814:     // What: write a change and apply it; lock is held.
+17815:     // Why: commit_with is the one caller that locks.
+17816:     // From: Issue #1683 | PR #1858
+17817:     async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+17818:         let updates = changes(&old, form);
+17819:         if !updates.is_empty() {
+17820:             let new = config::trial(&saved_path(app)?, &old, &updates)?;
+17821:             crate::dns::keep_used_domains(&old, &new).await?;
+17822:         }
+17823:         let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
+17824:         edit_and_adopt(app, old, edits).await
+17825:     }
+17826:
+17827:     // What: write sets and drops, check, then apply.
+17828:     // Why: a save and a restore end the same way.
+17829:     // From: Issue #1683 | PR #2020
+17830:     async fn edit_and_adopt(
+17831:         app: &Stack,
+17832:         old: Settings,
+17833:         updates: BTreeMap<String, Option<String>>,
+17834:     ) -> Result<(), Fault> {
+17835:         let path = saved_path(app)?;
+17836:         if updates.is_empty() {
+17837:             return Ok(());
+17838:         }
+17839:         let before = config::read_raw(&path)?;
+17840:         config::save_edits(&path, &old, &updates)?;
+17841:         let new = Settings::load(&process_env, Some(&path))?;
+17842:         if let Err(e) = render_check(&new) {
+17843:             // What: refused save is logged, not only shown.
+17844:             // Why: the error must leave trace in the logs.
+17845:             // From: Issue #1683 | PR #1991
+17846:             eprintln!("ui: save refused: {e}");
+17847:             // What: only changed keys get their old values.
+17848:             // Why: a whole-file write undoes setup.sh edits
+17849:             // From: Issue #1683 | PR #2017
+17850:             let back = updates

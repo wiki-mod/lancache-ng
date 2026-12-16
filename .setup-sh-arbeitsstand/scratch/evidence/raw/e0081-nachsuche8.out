@@ -1,0 +1,86 @@
+
+$ git -C "$M" show origin/current_dev:deploy/prod/docker-compose.yml | grep -n "PROXY_HTTP_PORT\|LOOPBACK_BIND_IP\|CONFIG_DIR\|KEA_DATA_DIR\|CONTAINER_NAME_PREFIX" | cut -c1-170
+16:    syslog-address: "udp://${ROLE_LOG_HOST:-${SOT_LOOPBACK_BIND_IP:?SOT_LOOPBACK_BIND_IP is required}}:${SOT_LANCACHE_LOG_PORT:?SOT_LANCACHE_LOG_PORT is required}"
+159:      - "${SOT_LOOPBACK_BIND_IP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
+169:      - lancache-config:${SOT_CONFIG_DIR}:ro
+249:      test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+273:      - lancache-config:${SOT_CONFIG_DIR}:ro
+278:      - "${IP_HTTP}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+280:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+317:      - lancache-config:${SOT_CONFIG_DIR}:${ROLE_CONFIG_MODE:-ro}
+338:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+339:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+378:      - lancache-config:${SOT_CONFIG_DIR}:ro
+381:      - &mount-kea-data ${KEA_DATA_DIR:?KEA_DATA_DIR is required}:${SOT_KEA_DATA_DIR}
+417:      - lancache-config:${SOT_CONFIG_DIR}
+[rc=0]
+
+$ sed -n "6936,6965p;7000,7010p" "$B"
+# Why: an open port may belong to another container
+# From: Issue #849
+_verify_healthz_endpoint() {
+    local proxy_svc="$1" ip="$2" proxy_container_id port
+
+    port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+    if ! _tcp_port_reachable "$ip" "$port"; then
+        print_error "Functional check failed: TCP connect to ${ip}:${port}"
+        return 1
+    fi
+
+    proxy_container_id=$(service_container_id "$proxy_svc") || exit $?
+    if [[ -z "$proxy_container_id" ]]; then
+        print_error "Functional check failed: no running '$proxy_svc' container to probe /healthz through"
+        return 1
+    fi
+
+    if ! _proxy_container_publishes_port "$proxy_container_id" "$ip" "$port"; then
+        print_error "Functional check failed: the '$proxy_svc' container's own Docker port binding does not include ${ip}:${port} -- the published port may be mapped to a different service"
+        return 1
+    fi
+
+    require_functional_check_tool curl "the proxy-container-loopback /healthz probe" || return 1
+    local health_url health_answer
+    health_url=$(prod_env_default PROXY_HEALTH_URL) || exit $?
+    if ! health_answer=$(docker exec "$proxy_container_id" curl -sSf "$health_url" 2>&1); then
+        print_error "Functional check failed: $health_url inside the proxy container: $health_answer"
+        return 1
+    fi
+    print_ok "$health_url inside the proxy container answered: $health_answer"
+
+    if ! list_has "$proxy_svc" "${stack_svcs[@]}"; then
+        print_skip "Proxy probe: $proxy_svc is not part of this check"
+    elif ! list_has "$proxy_svc" "${probe[@]}"; then
+        print_skip "Proxy probe: $proxy_svc is in SERVICES_STOPPED"
+    else
+        port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+        ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$proxy_svc" tcp "$port") || exit $?
+        if [[ -z "$ips" ]]; then
+            print_error "Functional check failed: $proxy_svc publishes port ${port} on no host IP"
+            return 1
+[rc=0]
+
+$ sed -n "8960,8976p;9488,9493p" "$B"
+
+# What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
+# Why: the UI writes there; the dir is a SOT default
+# From: Issue #1683 | PR #1858
+kea_snapshot_host_dir() {
+    local install_dir="$1" env_file="$2" kea_dir="$3" snapshot_dir target ui_svc
+    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+    target=$(compose_config_value "$install_dir" "$env_file" \
+        "[.services[\$svc].volumes[]? | select(.source == \$src) | .target] | first" \
+        --arg src "$kea_dir" --arg svc "$ui_svc") || exit $?
+    [[ -n "$target" ]] || die "The ui service of $install_dir does not mount $kea_dir."
+    case "$snapshot_dir" in
+        "$target"/*) printf '%s/%s\n' "$kea_dir" "${snapshot_dir#"$target"/}" ;;
+        *) die "KEA_CONFIG_SNAPSHOT_DIR ($snapshot_dir) is not under the Kea data mount $target." ;;
+    esac
+}
+    # What: the recursor file the ui renders
+    # Why: the wait below reads it; /run holds no copy
+    # From: Issue #1918
+    conf=$(prod_env_default RECURSOR_CONF_FILE) || exit $?
+    wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+[rc=0]

@@ -1,0 +1,86 @@
+
+### SOT=cur
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+  install              Run the guided first-time setup. Without a command,
+                       setup.sh only prints this help; curl | bash passes
+                       the command as: bash -s -- install
+  install-requirements
+                       Install only the prerequisites, the same for primary
+                       and secondary; './setup.sh install-requirements
+                       --help' lists them. install and secondary run it on
+                       their own.
+                       Aliases: install-
+[rc=0]
+
+### SOT=v040
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+  install              Run the guided first-time setup. Without a command,
+                       setup.sh only prints this help; curl | bash passes
+                       the command as: bash -s -- install
+  install-requirements
+                       Install only the prerequisites, the same for primary
+                       and secondary; './setup.sh install-requirements
+                       --help' lists them. install and secondary run it on
+                       their own.
+                       Aliases: install-
+[rc=0]
+
+### Teil 2 SOT=cur
+compose_file runtime                     rc=0 deploy/prod/docker-compose.yml
+compose_keys runtime                     rc=0 LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA
+docker_daemon_json runtime               rc=0 /etc/docker/daemon.json
+docker_userland_proxy runtime            rc=0 false
+gid runtime                              rc=0 10001
+install_channel release                  rc=0 latest
+install_lock_poll_seconds release        rc=0 10
+install_lock_tries release               rc=0 30
+promote_lock_ref release                 rc=0 refs/ci/promote-lock
+registry release                         rc=0 ghcr.io
+setup_required_repairs validation        rc=0 DDNS_TSIG_KEY KEA_CTRL_TOKEN LANCACHE_IMAGE_CHANNEL LANCACHE
+tag_commit release                       rc=0 ^sha-[0-9a-f]{40}$
+tag_final release                        rc=0 ^v[0-9]+\.[0-9]+\.[0-9]+$
+tag_prerelease release                   rc=0 ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+prod_env_default-Fehler: 0 von 67
+
+### Teil 2 SOT=v040
+compose_file runtime                     rc=0 deploy/prod/docker-compose.yml
+compose_keys runtime                     rc=0 LANCACHE_LOG_PORT RUN_DIR SUPERVISE_RUN_DIR LANCACHE_SHARED_
+docker_daemon_json runtime               rc=0 /etc/docker/daemon.json
+docker_userland_proxy runtime            rc=0 false
+gid runtime                              rc=0 10001
+install_channel release                  rc=0 latest
+install_lock_poll_seconds release        rc=0 10
+install_lock_tries release               rc=0 30
+promote_lock_ref release                 rc=0 refs/ci/promote-lock
+registry release                         rc=0 ghcr.io
+setup_required_repairs validation        rc=0 DDNS_TSIG_KEY KEA_CTRL_TOKEN LANCACHE_IMAGE_CHANNEL LANCACHE
+tag_commit release                       rc=0 ^sha-[0-9a-f]{40}$
+tag_final release                        rc=0 ^v[0-9]+\.[0-9]+\.[0-9]+$
+tag_prerelease release                   rc=0 ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+fehlt/Fehler: DNS_EXTRA_LAN_DOMAINS
+fehlt/Fehler: ENV_LOCK_WAIT_SECONDS
+fehlt/Fehler: PROXY_SERVICE
+fehlt/Fehler: RECURSOR_CONF_FILE
+fehlt/Fehler: SETUP_ARGON2_ARGS
+fehlt/Fehler: SETUP_CHANNEL_COMMITS_MAX
+fehlt/Fehler: SETUP_DOCKER_WAIT_SECONDS
+fehlt/Fehler: STATE_ROLE_KEYS
+fehlt/Fehler: UI_SETTINGS_FILE_RETIRED
+prod_env_default-Fehler: 9 von 67
+
+### Teil 3 SOT=cur
+wait=60
+[rc=0]
+
+### Teil 3 SOT=v040
+  ✗ The SOT runtime.defaults holds no default for SETUP_DOCKER_WAIT_SECONDS.

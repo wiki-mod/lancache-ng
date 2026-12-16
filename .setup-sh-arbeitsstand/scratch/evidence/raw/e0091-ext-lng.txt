@@ -1,0 +1,20 @@
+## lng.rs: Adress-, Routen-, Port- und Erreichbarkeitslogik (grep, Stand 37921576e8fef2ac73365dc2116e254d421c20f8, byte-gleich)
+2320:        // Why: the values in use must be visible in log.
+3002:        const IP: &str = "ip";
+4859:                    "ip": r["ip-address"], "hostname": r["hostname"],
+4889:                "ip": l["ip-address"], "mac": l["hw-address"], "hostname": l["hostname"],
+5649:            let sock = match UdpSocket::bind((Ipv4Addr::UNSPECIFIED, CLIENT_PORT))
+7133:        let sock = tokio::net::TcpListener::bind(&listen)
+7661:                rows.push(json!({"ip": r["name"], "ttl": r["ttl"], "hostname": host}));
+7680:            .filter_map(|r| r["ip"].as_str())
+7700:                    all.push(json!({"ip": ip, "hostname": r["name"], "ttl": r["ttl"]}));
+7778:    // What: a LAN domain in use stays in the list.
+7894:                    let no = Fault::key("err_ptr_no_zone", [("ip", ip.to_string())]);
+7904:                            ("ip", ip.to_string()),
+12419:            // What: bytes in use: total minus free.
+12426:            // What: percent of the disk in use.
+12881:            std::net::UdpSocket::bind(if v6 { "[::]:0" } else { "0.0.0.0:0" })
+19400:                    ip: get("ip"),
+19730:                ip: get("ip"),
+19751:            DhcpOp::LeaseRelease => KeaEdit::LeaseRelease(get("ip")),
+21835:        let sock = tokio::net::TcpListener::bind(&listen)

@@ -1,0 +1,192 @@
+## s16 C018: Advisor-Runde 12 – Aufrufer der Engstelle über save_edits (ungekürzt), Formularfelder der UI
+### grep -c -F 'commit_with(': 4 (Zeilen mit _commit_with( ausgeblendet)
+17796:        commit_with(app, |_| Ok::<_, Fault>(form)).await
+19368:                commit_with(&app, |s| {
+19374:                commit_with(&app, |s| {
+19380:                commit_with(&app, |s| {
+### grep -c -F 'commit(': 15 (Zeilen mit _commit( ausgeblendet)
+5026:                Ok(commit(app, main_subnet_settings(s, input)?).await?)
+7258:        commit(app, form).await?;
+8028:        commit(app, single_field("DNS_SECONDARIES", rows)).await
+17795:    pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+18909:        finish(commit(&app, change).await, &back)
+19229:        finish(commit(&app, change).await, &back)
+19385:            DnsOp::AaaaFilter => commit(&app, single_field("DNS_FILTER_AAAA", on)).await,
+19386:            DnsOp::QueryLog => commit(&app, single_field("DNS_QUERY_LOG", on)).await,
+19387:            DnsOp::DdnsUnsigned => commit(&app, single_field("DDNS_ALLOW_UNSIGNED", on)).await,
+19388:            DnsOp::NsSwitch => commit(&app, single_field("DNS_SECONDARY_NS_ENABLED", on)).await,
+19389:            DnsOp::NsAuto => commit(&app, single_field("DNS_SECONDARY_NS_AUTO_REMOVE", on)).await,
+19516:                commit(&app, form).await?;
+19681:                commit(&app, f).await
+19683:            DhcpOp::Ddns => commit(&app, single_field("DHCP_DDNS", on)).await,
+19685:                commit(&app, dnsmasq_fields(&form, matches!(op, DhcpOp::Proxy))).await
+### grep -c -F 'commit_and_prune(': 3 (Zeilen mit _commit_and_prune( ausgeblendet)
+7252:    pub(crate) async fn commit_and_prune(
+7775:        commit_and_prune(app, change, &before).await
+19157:        commit_and_prune(app, form, &before).await?;
+### grep -c -F 'save_settings(': 4 (Zeilen mit _save_settings( ausgeblendet)
+19104:        save_settings(&app, form, false).await?;
+19111:    pub(crate) async fn save_settings(
+21709:            let keys = save_settings(&app, values, true).await?;
+21712:        save_settings(&app, values, false).await?;
+### grep -c -F 'save_and_adopt(': 2 (Zeilen mit _save_and_adopt( ausgeblendet)
+17809:        save_and_adopt(app, old, form).await?;
+17817:    async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+### grep -c -F 'edit_and_adopt(': 3 (Zeilen mit _edit_and_adopt( ausgeblendet)
+17605:        edit_and_adopt(app, old.clone(), edits).await?;
+17824:        edit_and_adopt(app, old, edits).await
+17830:    async fn edit_and_adopt(
+### lng.rs 19090-19105 (Formular-Handler save → save_settings)
+    pub(crate) async fn save(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        Form(form): Form<Fields>,
+    ) -> Page {
+        csrf.check(&form)?;
+        // What: back to the sending page; a local path.
+        // Why: browsers read "\\" as "/": "/\\x" is a host.
+        // From: Issue #1683 | PR #2020
+        let back = form
+            .get("back")
+            .filter(|b| b.starts_with('/') && !b.starts_with("//") && !b.contains('\\'))
+            .cloned()
+            .map_or_else(|| app.settings().text("UI_PAGE_SETUP"), Ok)?;
+        save_settings(&app, form, false).await?;
+        Ok(Redirect::to(&back).into_response())
+### lng.rs 7250-7261 (commit_and_prune, form unverändert)
+    // Why: LAN domain edits and settings saves end alike.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn commit_and_prune(
+        app: &Stack,
+        form: Fields,
+        before: &[String],
+    ) -> Result<(), Fault> {
+        let old = app.settings();
+        commit(app, form).await?;
+        delete_old_zones(&old, &app.settings(), before).await;
+        Ok(())
+    }
+### lng.rs 5018-5027, 5035-5060 (kea_change → main_subnet_settings → main_domain_fields)
+    pub(crate) async fn kea_change(app: &Stack, s: &Settings, edit: &KeaEdit) -> Result<(), Fault> {
+        let main = s.uint("DHCP_SUBNET_ID")?;
+        if matches!(edit, KeaEdit::SubnetRemove(id) if *id == main) {
+            return Err(Fault::input(Fault::key("err_main_subnet_remove", [])));
+        }
+        kea_action(s, edit).await?;
+        match edit {
+            KeaEdit::SubnetUpdate(id, input) if *id == main => {
+                Ok(commit(app, main_subnet_settings(s, input)?).await?)
+            }
+    pub(crate) fn main_subnet_settings(s: &Settings, input: &SubnetInput) -> Result<Fields, Fault> {
+        let mut f = Fields::new();
+        for (key, value) in [
+            ("DHCP_SUBNET", &input.subnet),
+            ("DHCP_RANGE_START", &input.pool_start),
+            ("DHCP_RANGE_END", &input.pool_end),
+            ("DHCP_GATEWAY", &input.gateway),
+            ("DHCP_NTP_SERVERS", &input.ntp_servers),
+        ] {
+            f.insert(key.into(), value.clone());
+        }
+        // What: main subnet domain sets main LAN domain.
+        // Why: picking an extra swaps it with the old main.
+        // From: Issue #1683 | PR #2020
+        if !input.domain.is_empty() {
+            f.extend(main_domain_fields(s, &input.domain)?);
+        }
+        if !input.lease_time.trim().is_empty() {
+            f.insert(
+                "DHCP_LEASE_TIME".into(),
+                input.lease_time.trim().to_string(),
+            );
+        }
+        f.insert("DHCP_DNS_SERVERS".into(), config::join_items(&input.dns));
+        Ok(f)
+    }
+### lng.rs 19665-19686, 19765-19783 (DHCP-Handler, dnsmasq_fields reicht dhcp_*-Felder durch)
+        let asked = DhcpMode::from_word(&get("dhcp_mode")).ok();
+        let relay = matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::DnsmasqRelay);
+        if relay && s.text_or_empty("UPSTREAM_DHCP_IP").is_empty() {
+            return Err(bad_request(tr("err_relay_needs_upstream")));
+        }
+        // What: the Kea server needs a network card.
+        // Why: without a card Kea answers nobody.
+        // From: Issue #1683 | PR #2020
+        let cards = get("dhcp_proxy_interface");
+        if matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::Kea) && cards.is_empty() {
+            return Err(bad_request(tr("err_kea_needs_interface")));
+        }
+        let result = match op {
+            DhcpOp::Mode => {
+                let mut f = single_field("DHCP_MODE", get("dhcp_mode"));
+                f.insert("DHCP_PROXY_INTERFACE".into(), cards);
+                commit(&app, f).await
+            }
+            DhcpOp::Ddns => commit(&app, single_field("DHCP_DDNS", on)).await,
+            DhcpOp::Proxy | DhcpOp::Relay => {
+                commit(&app, dnsmasq_fields(&form, matches!(op, DhcpOp::Proxy))).await
+            }
+    pub(crate) fn dnsmasq_fields(form: &Fields, proxy: bool) -> Fields {
+        let mut out = Fields::new();
+        for (k, v) in form {
+            let ours = k.starts_with("dhcp_") || k.starts_with("upstream_");
+            if !ours || k.starts_with("dhcp_dns_") {
+                continue;
+            }
+            let key = k
+                .to_ascii_uppercase()
+                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+            out.insert(key, v.trim().to_string());
+        }
+        if proxy {
+            let get = |k: &str| field(form, k);
+            let dns = dns_pair(get("dhcp_dns_primary"), get("dhcp_dns_secondary"));
+            out.insert("DHCP_DNS_SERVERS".into(), crate::config::join_items(&dns));
+        }
+        out
+    }
+### lng.rs 17597-17605 (Restore → edit_and_adopt)
+        for key in now
+            .keys()
+            .filter(|k| state_key(&old, k) && !want.contains_key(*k))
+        {
+            edits.insert(key.clone(), None);
+        }
+        report.push(Fault::Plain(format!("settings: {} changed", edits.len())));
+        let zones_before = crate::dns::snapshot_zones(&old)?;
+        edit_and_adopt(app, old.clone(), edits).await?;
+### Repo 37921576e8fef2ac73365dc2116e254d421c20f8: Formularfelder dhcp_* in services/ui/src/templates (name="dhcp_…")
+      1 name="dhcp_dns_primary"
+      1 name="dhcp_dns_secondary"
+      2 name="dhcp_mode"
+      1 name="dhcp_ntp_servers"
+      1 name="dhcp_proxy_boot_filename"
+      1 name="dhcp_proxy_boot_server"
+      1 name="dhcp_proxy_custom_options"
+      1 name="dhcp_proxy_domain"
+      1 name="dhcp_proxy_interface"
+      1 name="dhcp_proxy_router"
+      1 name="dhcp_relay_local_addr"
+      1 name="dhcp_subnet_start"
+### Repo: domain_select (Feldname domain), dhcp.html 29-36
+{% component domain_select(label, tone, domains, value="", optional=true, none_label="", foreign_label="") %}<div>
+              <label class="block text-xs text-slate-400 mb-1">{{ label }}</label>
+              <select name="domain" class="w-full px-3 py-2 border rounded text-white text-sm {{ tone }}">
+                {% if optional %}<option value=""{% if not value %} selected{% endif %}>{{ none_label }}</option>{% endif %}
+                {% for d in domains %}<option value="{{ d }}"{% if d == value %} selected{% endif %}>{{ d }}</option>{% endfor %}
+                {% if value and value not in domains %}<option value="{{ value }}" selected>{{ value }} {{ foreign_label }}</option>{% endif %}
+              </select>
+            </div>{% endcomponent domain_select %}
+### Repo: 'extra_lan' (ohne Groß/Klein) in services/ui: Dateien
+0
+### Repo: dhcp_domain außerhalb .md
+37921576e8fef2ac73365dc2116e254d421c20f8:services/lancache-ng/src/lancache-ng.rs:19592:        ctx.insert("dhcp_domain", &opt("DHCP_DOMAIN"));
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/de.json:76:  "dhcp_domain_foreign": "(keine LAN-Domain, bitte wählen)",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/de.json:77:  "dhcp_domain_none": "(keine Domain)",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/de.json:440:  "dhcp_domain_label": "Domain",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/en.json:76:  "dhcp_domain_foreign": "(not a LAN domain, pick one)",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/en.json:77:  "dhcp_domain_none": "(no domain)",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/lang/en.json:440:  "dhcp_domain_label": "Domain",
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/templates/dhcp.html:49:            {{ <domain_select label={t.dhcp_domain_label} tone={tone} domains={domains} value={domain} optional={not main} none_label={t.dhcp_domain_none} foreign_label={t.dhcp_domain_foreign}/> }}
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/templates/dhcp.html:180:            {{ <text_field label={t.domain_option_optional_pxe_scoped} name="dhcp_proxy_domain" value={dhcp_proxy_domain} placeholder={dhcp_domain}/> }}
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/templates/dhcp.html:306:        {{ <subnet_fields t={t} tone={raised_tone} ntp_auto={ntp_auto_dhcp_active} ntp_url={pages.setup} domains={lan_domain_names} dns_primary={dhcp_dns_primary} dns_secondary={dhcp_dns_secondary} lease_time={default_lease_time} domain={dhcp_domain} ntp_servers={dhcp_ntp_servers}/> }}

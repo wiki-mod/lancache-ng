@@ -1,0 +1,11 @@
+id	zeile	klasse	nachweis
+I-0026	248	ausgabetext	Name im Text von die "..."
+I-0026	249	ausgabetext	Name im Text von die "..."
+I-0029	324	ausgabetext	Name im Text von die "..."
+I-0383	2065	ausgabetext	Name im Text von die "..."
+I-0454	11166	ausgabetext	Name im Text von die "..."
+I-0026	6503	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0026	6598	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0074	6673	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0026	6714	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0368	2604	suchmuster	Name in einem '...'-Muster von grep

@@ -1,0 +1,15 @@
+$ bash lauf-d02.sh
+WARN: CACHE_MEM_MB is also set in .env.local, which wins over .env; remove it there to use the value of .env.
+WARN: DNS_DATA_DIR is also set in .env.local, which wins over .env; remove it there to use the value of .env.
+--- .env vorher:
+IP_HTTP=192.0.2.10
+CACHE_MEM_MB=
+--- .env nachher:
+IP_HTTP=192.0.2.10
+CACHE_MEM_MB=999
+DNS_DATA_DIR=/srv/probe
+--- .env.local:
+CACHE_MEM_MB=999
+DNS_DATA_DIR=/srv/probe
+rc=0
+2026-12-05 23:07:43 CET

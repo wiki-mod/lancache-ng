@@ -1,0 +1,467 @@
+## Quelle origin/current_dev = 37921576e8fef2ac73365dc2116e254d421c20f8 (git -C maincheckout show 37921576e8fef2ac73365dc2116e254d421c20f8:<pfad>)
+### .github/yaml/build-manifest.yml 490-495
+490:   # What: KEY=value defaults; @KEY@ names another entry.
+491:   # Why: images bake them; no .env template holds any.
+492:   # From: Issue #1683 | PR #1912
+493:   defaults:
+494:     # What: pdns API ports of auth and the recursor.
+495:     # Why: pdns.conf and the recursor ports build on them.
+### .github/yaml/build-manifest.yml 700-716
+700:     - CACHE_MAX_GB=50
+701:     - CACHE_MEM_MB=512
+702:     # What: default DHCP subnet, range, gateway and NTP.
+703:     # Why: setup.sh and the Kea render start from them.
+704:     # From: Issue #1683 | PR #2020
+705:     - DHCP_SUBNET=10.0.0.0/24
+706:     - DHCP_SUBNET_ID=1
+707:     - DHCP_RANGE_START=10.0.0.128
+708:     - DHCP_RANGE_END=10.0.0.254
+709:     - DHCP_GATEWAY=10.0.0.1
+710:     - DHCP_NTP_SERVERS=debian.pool.ntp.org,time.nist.gov
+711:     # What: the Admin UI is open until a login is set
+712:     # Why: a new install is usable before a login exists
+713:     # From: Issue #1683 | PR #1985
+714:     - ALLOW_INSECURE_UI=true
+715:     # What: shared secret dir of the images.
+716:     # Why: compose mounts it; the secrets live there.
+### .github/yaml/build-manifest.yml 885-895
+885:     - CONFIG_WAIT_SECONDS=1
+886:     # What: minutes between host convergence runs.
+887:     # Why: setup.sh timer and ui texts read one value.
+888:     # From: Issue #1683 | PR #1912
+889:     - CONVERGE_TIMER_INTERVAL_MINUTES=5
+890:     # What: other timings of the host units setup.sh writes.
+891:     # Why: setup.sh reads them here; no unit text literal.
+892:     # From: Issue #819 | PR #1912
+893:     - CONVERGE_TIMER_BOOT_DELAY_MINUTES=2
+894:     - STACK_UNIT_RESTART_SECONDS=10
+895:     - AUTO_UPDATE_TIMER_CALENDAR=daily
+### .github/yaml/build-manifest.yml 1232-1247
+1232:     # From: Issue #1683 | PR #2020
+1233:     - NGINX_HEALTHZ_FILE=lancache-healthz-body.txt
+1234:     - NGINX_HEALTHZ_BODY=ok
+1235:     # What: PSL file name and its download URL.
+1236:     # Why: setup.sh and CI fetch it; the ui reads it.
+1237:     # From: Issue #1683 | PR #2020
+1238:     - NGINX_PSL_FILE=public_suffix_list.dat
+1239:     - NGINX_PSL_URL=https://publicsuffix.org/list/public_suffix_list.dat
+1240:     # What: PSL place in the checkout, checks, backups.
+1241:     # Why: setup.sh loads it; a broken list never lands.
+1242:     # From: Issue #1683 | PR #1984
+1243:     - NGINX_PSL_REPO_DIR=services/ui/nginx
+1244:     - NGINX_PSL_MARKERS===BEGIN ICANN DOMAINS===,===END ICANN DOMAINS===,===BEGIN PRIVATE DOMAINS===,===END PRIVATE DOMAINS===
+1245:     - NGINX_PSL_BACKUP_SUBDIR=psl
+1246:     - NGINX_PSL_BACKUP_KEEP=3
+1247:     # What: loopback ports that refuse uncovered TLS hosts.
+### .github/yaml/build-manifest.yml 1360-1364
+1360:     # What: registered secondaries and the zones they hold.
+1361:     # Why: the ui keeps them; the secondary reads its zones.
+1362:     # From: Issue #1683 | PR #2020
+1363:     - DNS_SECONDARIES=
+1364:     - DNS_SECONDARY_ZONES=
+### .github/yaml/build-manifest.yml 1780-1812
+1780:     # What: ui password hash and minimum password length.
+1781:     # Why: login checks the hash; a new password, length.
+1782:     # From: Issue #1683 | PR #2020
+1783:     - UI_AUTH_PASSWORD_HASH=
+1784:     - UI_PASSWORD_MIN_LENGTH=12
+1785:     # What: largest request body the Admin UI accepts.
+1786:     # Why: a body is held in memory before it is read.
+1787:     # From: Issue #1683 | PR #2017
+1788:     - UI_REQUEST_BODY_MAX_BYTES=2097152
+1789:     # What: ui port and its public URL.
+1790:     # Why: the install command shows this address.
+1791:     # From: Issue #1683 | PR #2020
+1792:     - UI_PORT=@UI_LISTEN_PORT@
+1793:     - UI_PUBLIC_URL=
+1794:     # What: recent requests the dashboard shows.
+1795:     # Why: the dashboard keeps this many rows.
+1796:     # From: Issue #1683 | PR #2020
+1797:     - UI_RECENT_REQUESTS=50
+1798:     # What: status poll interval of the pages, seconds.
+1799:     # Why: the dots and the dashboard refresh by it.
+1800:     # From: Issue #1683 | PR #2020
+1801:     - UI_STATUS_REFRESH=10
+1802:     # What: how long the pages show done and failed.
+1803:     # Why: one display time for every confirmation.
+1804:     # From: Issue #1683 | PR #2020
+1805:     - UI_NOTICE_DONE_SECONDS=3
+1806:     - UI_NOTICE_FAILED_SECONDS=10
+1807:     # What: login user name of the ui.
+1808:     # Why: basic auth compares the user with it.
+1809:     # From: Issue #1683 | PR #2020
+1810:     - UI_AUTH_USER=admin
+1811:     # What: upstream DHCP server of the relay mode.
+1812:     # Why: the dnsmasq relay forwards to it.
+### .github/yaml/build-manifest.yml 1940-1946
+1940:     - DNS_RECORD_TTL=uint;1;86400;live;ui
+1941:     - DNS_RECORD_TTL_MAX=uint;1;604800;live;ui
+1942:     - DNS_TXT_MAX_BYTES=uint;1;255;live;ui
+1943:     - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+1944:     - DNS_SECONDARIES=peers?;;;restart;dns
+1945:     - DNS_FOLLOW_SECONDS=uint;2;3600;restart;dns
+1946:     - DNS_SECONDARY_CHECK_SECONDS=uint;60;604800;live;services
+### .github/yaml/build-manifest.yml 2005-2009
+2005:     - NGINX_LINK_PARTS=list;;;container;proxy
+2006:     - NGINX_HTTPS_LISTEN_FILE=text;;;fixed;proxy
+2007:     - NGINX_PSL_FILE=text;;;fixed;proxy
+2008:     - NGINX_DISCARD_PORT=uint;1;65535;reload;proxy
+2009:     - NGINX_REFUSE_RELAY_PORT=uint;1;65535;reload;proxy
+### .github/yaml/build-manifest.yml 2153-2184
+2153:     - SYSLOG_CTL_SOCKET=path;;;fixed;services
+2154:     - SYSLOG_CTL_TIMEOUT=uint;1;60;live;services
+2155:     - SYSLOG_FORWARD=list?;;;restart;services
+2156:     - SYSLOG_LINE_TEMPLATE=text;;;restart;services
+2157:     - SYSLOG_LOG_ROOT=path;;;container;services
+2158:     - SYSLOG_MUTED=list?;;;restart;services
+2159:     - SYSLOG_PROGRAMS=list;;;live;ui
+2160:     - SYSLOG_TIME_REAP=uint;1;3600;restart;services
+2161:     - SYSLOG_DIR_PERM=text;;;fixed;services
+2162:     - SYSLOG_FILE_PERM=text;;;fixed;services
+2163:     - SYSLOG_IN_TRANSPORT=choice;udp,tcp;;restart;services
+2164:     - SYSLOG_FWD_TRANSPORT=choice;udp,tcp;;restart;services
+2165:     - UI_CONTROLLABLE_SERVICES=list;;;fixed;ui
+2166:     - DHCP_MODES=list;;;live;ui
+2167:     - UI_LANG_DEFAULT=text;;;live;ui
+2168:     - UI_LISTEN=ip;;;restart;ui
+2169:     - UI_LOG_LINES=uint;10;100000;live;ui
+2170:     - UI_LOG_TAIL_CHUNK=uint;1024;10485760;live;ui
+2171:     - UI_AUTH_PASSWORD_HASH=secret?;;;live;ui
+2172:     - UI_PASSWORD_MIN_LENGTH=uint;8;128;live;ui
+2173:     - UI_SESSION_TTL_SECONDS=uint;1;;live;ui
+2174:     - UI_SESSION_TTL_MAX_SECONDS=uint;1;;live;ui
+2175:     - UI_PORT=uint;1;65535;recreate;ui
+2176:     - UI_PUBLIC_URL=text?;;;fixed;ui
+2177:     - UI_RECENT_REQUESTS=uint;1;1000;live;ui
+2178:     - UI_REQUEST_BODY_MAX_BYTES=uint;1024;104857600;restart;ui
+2179:     - UI_STATUS_REFRESH=uint;1;3600;live;ui
+2180:     - UI_NOTICE_DONE_SECONDS=uint;1;3600;live;ui
+2181:     - UI_NOTICE_FAILED_SECONDS=uint;1;3600;live;ui
+2182:     - UI_AUTH_USER=text;;;live;ui
+2183:     - UPSTREAM_DHCP_IP=ip?;;;reload;dhcp
+2184:     - WATCHDOG_ALARM_FILE=path;;;fixed;services
+### .github/yaml/build-manifest.yml 2258-2277
+2258:   # Why: setup.sh and ci.sh export them; no clash with .env.
+2259:   # From: Issue #1683 | PR #1912
+2260:   compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+2261:   # What: managed secrets as "KEY generator owner".
+2262:   # Why: setup.sh and ci.sh filter one list.
+2263:   # From: Issue #1683 | PR #1912
+2264:   managed_secrets:
+2265:     - KEA_CTRL_TOKEN hex32 stack
+2266:     - PDNS_API_KEY hex32 stack
+2267:     - SNMP_COMMUNITY hex32 stack
+2268:     - SECONDARY_REGISTRATION_TOKEN hex32 stack
+2269:     - DDNS_TSIG_KEY base64_32 stack
+2270:     - UI_AUTH_PASSWORD alnum20 ui
+2271:     - UI_AUTH_PASSWORD_HASH argon2id ui
+2272:   # What: "kind command" that makes one secret kind.
+2273:   # Why: setup.sh and ci.sh run it; no generator copy.
+2274:   # From: Issue #1683 | PR #1858
+2275:   secret_generators:
+2276:     - hex32 openssl rand -hex 32
+2277:     - base64_32 openssl rand -base64 32
+### .github/yaml/build-manifest.yml 3375-3392
+3375:   proxy_service: proxy
+3376:   ui_service: ui
+3377:   dhcp_service: dhcp
+3378:   # What: Cacheable HTTP URL for the proxy MISS/HIT probe.
+3379:   # Why: Only HTTP is cached; a real HIT proves the path.
+3380:   # From: Issue #1683 | PR #1858
+3381:   proxy_cache_probe_url: http://deb.debian.org/debian/dists/stable/InRelease
+3382:   # What: compose env rows; a bare KEY takes its default.
+3383:   # Why: operator keys are :?-required; one owner.
+3384:   # From: Issue #1683 | PR #1858
+3385:   compose_validation_env:
+3386:     - IP_HTTPS=127.0.0.2
+3387:     - IP_HTTP=@LOOPBACK_BIND_IP@
+3388:     - ALLOW_INSECURE_UI=true
+3389:     - NGINX_UPSTREAM_RESOLVER
+3390:     - CACHE_MAX_GB
+3391:     - CACHE_MEM_MB
+3392:     - DHCP_SUBNET
+### deploy/prod/docker-compose.yml 1-12
+1:
+2: # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+3: # SPDX-License-Identifier: AGPL-3.0-or-later
+4: #
+5: name: lancache-ng
+6:
+7: # What: Docker syslog driver into syslog-ng in services.
+8: # Why: UDP never blocks a container start without receiver.
+9: # From: Issue #1683
+10: x-logging: &logging
+11:   driver: syslog
+12:   options:
+### deploy/prod/docker-compose.yml 50-66
+50: # What: operator values; one map per set of consumers.
+51: # Why: a key two services read has one line to change.
+52: # From: Issue #1683 | PR #1912
+53: x-environment:
+54:   stack: &env-stack
+55:     LANCACHE_SETTINGS_FILE: ${SOT_STACK_ENV_FILE:?SOT_STACK_ENV_FILE is required}
+56:     SNMP_COMMUNITY: ${SNMP_COMMUNITY}
+57:     IP_HTTP: ${IP_HTTP:?IP_HTTP is required}
+58:     # What: IP_HTTPS may be empty: HTTPS is optional.
+59:     # Why: a second LAN IP exists only with HTTPS on.
+60:     # From: Issue #1683 | PR #2020
+61:     IP_HTTPS: ${IP_HTTPS:-}
+62:   services-ui: &env-services-ui
+63:     # What: compose project name for container lookups.
+64:     # Why: -p or .env may rename it; labels must match.
+65:     # From: Issue #1683 | PR #1980
+66:     COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
+### deploy/prod/docker-compose.yml 400-412
+400:       - ${SOT_RUN_DIR}
+401:     container_name: ${SOT_CONTAINER_NAME_UI}
+402:     image: ${LANCACHE_IMAGE_REF_UI:?LANCACHE_IMAGE_REF_UI is required}
+403:     environment:
+404:       <<: [*env-stack, *env-services-ui, *env-proxy-ui, *env-dns-dhcp-ui, *env-dns-ui, *env-dhcp-ui]
+405:       LANCACHE_IMAGE_REGISTRY: ${LANCACHE_IMAGE_REGISTRY:?LANCACHE_IMAGE_REGISTRY is required}
+406:       LANCACHE_IMAGE_PREFIX: ${LANCACHE_IMAGE_PREFIX:?LANCACHE_IMAGE_PREFIX is required}
+407:       LANCACHE_IMAGE_CHANNEL: ${LANCACHE_IMAGE_CHANNEL:-}
+408:       LANCACHE_IMAGE_TAG: ${LANCACHE_IMAGE_TAG:?LANCACHE_IMAGE_TAG is required}
+409:       ALLOW_INSECURE_UI: ${ALLOW_INSECURE_UI:-}
+410:       UI_SESSION_TTL_SECONDS: ${UI_SESSION_TTL_SECONDS:-}
+411:       KEA_CTRL_TOKEN: ${KEA_CTRL_TOKEN:-}
+412:       SECONDARY_REGISTRATION_TOKEN: ${SECONDARY_REGISTRATION_TOKEN:-}
+### deploy/prod/docker-compose.yml 430-436
+430:       - proxy-certs:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CERTS}
+431:       - *mount-secrets
+432:       - ui-data:${SOT_UI_DATA_DIR}
+433:       # What: this dir with the .env; the ui writes it.
+434:       # Why: one file for setup.sh, Compose and the ui.
+435:       # From: Issue #1683 | PR #2017
+436:       - .:${SOT_STACK_ENV_DIR}
+### README.md 60-90
+60: It is a pull-only installer: it resolves and pulls prebuilt first-party images,
+61: so Redis-backed sccache, distcc and other build accelerators do not affect
+62: normal setup or update paths.
+63:
+64: It can:
+65:
+66: - check the required tools
+67: - install missing dependencies such as Docker, curl or git without a question
+68: - ask for the release channel first (`latest` or `nightly`)
+69: - clone the code of that channel to `/opt/lancache-ng/latest` or
+70:   `/opt/lancache-ng/nightly`
+71: - ask for the cache server IP
+72: - ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
+73: - ask for cache directory and cache size
+74: - optionally enable scheduled automatic updates (a host systemd timer)
+75: - create pre-update rollback backups
+76: - create config-only or full backups
+77: - restore setup-script backups
+78: - optionally enable DHCP
+79: - optionally protect the Admin UI with a password
+80: - write `deploy/prod/.env` in the channel's code directory
+81: - create required directories
+82: - start the Docker stack
+83: - install systemd startup and convergence checks
+84:
+85: Default installation path:
+86:
+87: ```text
+88: /opt/lancache-ng            data (cache, DNS, DHCP, CA, ...)
+89: /opt/lancache-ng/latest     code of the latest channel (master)
+90: /opt/lancache-ng/nightly    code of the nightly channel (current_dev)
+### README.md 818-828
+818:   the same key in `.env`; `KEY=` means the built-in default. Keys it does not
+819:   name keep their `.env` value.
+820: - `setup.sh compose` passes `.env` and then `.env.local` to Docker Compose;
+821:   `setup.sh` and the ui and services containers, which mount the folder, read
+822:   them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
+823:   change; the convergence timer does it within 5 minutes.
+824: - `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
+825:   its keys; a `setup.sh` change of such a key warns, `setup.sh reset-sign-in`
+826:   stops when it sets a sign-in key, and the Admin UI refuses to save it.
+827: - Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
+828:   with `.env` alone again.
+### README.md 955-960
+955: - 64 hex characters (`openssl rand -hex 32`): `KEA_CTRL_TOKEN`, `PDNS_API_KEY`, `SNMP_COMMUNITY`, `SECONDARY_REGISTRATION_TOKEN`
+956: - 44 base64 characters (`openssl rand -base64 32`): `DDNS_TSIG_KEY`
+957: - 20 alphanumeric characters: the Admin UI password. It is shown once; only its Argon2id hash is stored as `UI_AUTH_PASSWORD_HASH`.
+958:   The General page of the Admin UI can change it (old password required, at least 12 characters). The new Argon2id hash is saved base64url-coded as `UI_AUTH_PASSWORD_HASH` in `.env`; to reset a lost password, run `sudo ./setup.sh reset-sign-in`, which turns the sign-in off until a new password is set on the General page.
+959:
+960: Store your actual secret values securely if you need to rotate them manually. The setup script will not regenerate them unless you explicitly delete or clear the `.env` entry.
+### SECURITY.md 86-97
+86:
+87: ### Admin UI authentication
+88:
+89: - With a password hash set, the Admin UI requires HTTP Basic authentication.
+90: - Without a hash, the `ui` process does not start unless
+91:   `ALLOW_INSECURE_UI=true`.
+92: - `setup.sh install` asks "Protect Admin-UI with password? [y/N]"; on No it asks
+93:   "Allow Admin-UI without authentication?". The default is open access.
+94: - `setup.sh reset-sign-in` turns the sign-in off after a lockout.
+95: - On shared or untrusted networks, set a password and do not use
+96:   `ALLOW_INSECURE_UI=true`. Never expose the Admin UI to the internet.
+97:
+### docs/threat-model.md 276-290
+276:   `UI_AUTH_PASSWORD_HASH` from the stack `.env` (G1). `login_ok` then requires HTTP Basic credentials, checked with
+277:   Argon2id and a constant-time user compare (`secret::equal`).
+278: - **No password:** `ui::run` stops the `ui` process when `UI_AUTH_PASSWORD_HASH`
+279:   is empty and `ALLOW_INSECURE_UI` is not true. With `ALLOW_INSECURE_UI=true`,
+280:   `login_ok` accepts every request. Unauthenticated access is an explicit choice
+281:   with a default of open (`ALLOW_INSECURE_UI=true` in the SOT runtime defaults):
+282:   `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on
+283:   No, "Allow Admin-UI without authentication?" (default from the SOT value);
+284:   answering No to both repeats the question. An update appends
+285:   `ALLOW_INSECURE_UI=true` to an install that has no login.
+286:   `setup.sh reset-sign-in` empties the saved hash after a lockout; when
+287:   `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+288: - Every state-changing request needs a CSRF token bound to the session
+289:   (`Csrf::check`, `Csrf::check_header`); the session cookie is `HttpOnly` and
+290:   `SameSite=Strict`.
+### docs/design-plannings/capability-inventory.md 368-392
+368: Commands of the dispatcher: `install`, `install-requirements` (aliases
+369: `install-requirements-primary`, `install-requirements-secondary`; `install`
+370: and `secondary` run it on their own), `list-prompts`, `update`,
+371: `auto-update`, `update-ip`, `configure-upstream-dns`, `debug`, `compose`,
+372: `create-logs-for-issue`, `secondary`, `backup`, `restore`,
+373: `reset-to-last-known-good-config` and `reset-sign-in`. Internal commands,
+374: not in the usage text: `converge-reconcile` and `openrc-loop`.
+375:
+376: - `install` runs the wizard and writes the environment file for `deploy/prod`;
+377:   `secondary` takes the registration token of a primary (`--token`), reads the
+378:   primary's kit first (`preview`), registers, and writes the secondary's `.env`
+379:   in `deploy/prod` of its channel checkout (profile `secondary`).
+380: - `update` and `auto-update` resolve the image channel and tag and pin each
+381:   image to its channel digest (`docs/combined-release-and-checklist.md`);
+382:   `auto-update` and `converge-reconcile` run from host units for `systemd` or OpenRC.
+383: - `install` and `update` call `ensure_docker_userland_proxy`: it sets
+384:   `userland-proxy` in `docker_daemon_json` to `docker_userland_proxy` (SOT) and
+385:   restarts Docker once after a confirmation; without a terminal it leaves Docker
+386:   unchanged.
+387: - `reset-sign-in` asks first (`--yes` skips the question), empties
+388:   `UI_AUTH_PASSWORD_HASH`, sets `ALLOW_INSECURE_UI=true` in `.env` and
+389:   restarts the `ui` container. When `.env.local` sets one of the two keys, it
+390:   stops before the question and changes nothing, because that file wins.
+391: - `backup` and `restore` cover the persistent state; `reset-to-last-known-good-config
+392:   <service>` restores a DNS zone snapshot (`ui zone-rollback`) or a Kea
+### docs/combined-release-and-checklist.md 540-548
+540:    0 even when a container later crash-loops, so check `docker compose ps` and
+541:    `docker inspect --format='{{.State.Health.Status}}' <container>` per
+542:    container.
+543: 2. On a Linux host with Docker, Compose v2 and `expect`, derive the current
+544:    prompt sequence with `bash setup.sh list-prompts <answers-file>` (no root or
+545:    Docker required). Without a detected LAN address the server-IP prompt has no
+546:    default, so the answers file names it; `list-prompts` fails instead of
+547:    looping when a prompt rejects its answer.
+548: 3. Feed that sequence through `expect` to run `bash setup.sh install`; without a
+### AGENTS.md 155-155
+155: * [AG-SEC-001] The `ui` service MUST fail closed and MAY restart-loop when neither `UI_AUTH_USER` and `UI_AUTH_PASSWORD` nor `ALLOW_INSECURE_UI=true` is configured. A restarting UI logging `Admin-UI authentication is required` MUST be treated as expected security behavior until logs are verified.  `ALLOW_INSECURE_UI=true` MUST remain a valid explicit operator choice for intentional unauthenticated UI, including trusted LAN deployments.
+### services/ui/Dockerfile 85-92
+85: # From: Issue #1683 | PR #1980
+86: ARG LANCACHE_RUNTIME_GID
+87: ARG LANCACHE_RUNTIME_DEFAULTS
+88: ARG LANCACHE_RUNTIME_SCHEMA
+89: ENV LANCACHE_RUNTIME_GID=${LANCACHE_RUNTIME_GID} \
+90:     LANCACHE_RUNTIME_DEFAULTS=${LANCACHE_RUNTIME_DEFAULTS} \
+91:     LANCACHE_RUNTIME_SCHEMA=${LANCACHE_RUNTIME_SCHEMA}
+92:
+### ci.sh 9428-9442, 14516-14530 und _ci_service_default_rows
+dfc2908394cdd7708bff47d85c50c7f78421a7f57271a4dba55e014ef74829c6  /opt/lancache_ng/tmp/ci.sh.out
+9428:     # What: tests get the env the service container gets.
+9429:     # Why: no test invents a value (AG-CODE-010).
+9430:     # From: Issue #1683 | PR #1858
+9431:     defaults="$(_ci_service_defaults_arg "${service}")" || return 2
+9432:     schema="$(_ci_service_schema_arg "${service}")" || return 2
+9433:     rows="$(_ci_service_compose_env "${service}")" || return 2
+9434:     _ci_cargo_lock || return 2
+9435:     ( _ci_sccache_env "${service}" || exit "${setup_rc}"
+9436:         trap _ci_sccache_stop EXIT
+9437:         while IFS= read -r kv; do
+9438:             [ -z "${kv}" ] || export "${kv?}"
+9439:         done <<< "${rows}"
+9440:         export "${CI_ARG_DEFAULTS}=${defaults}"
+9441:         export "${CI_ARG_SCHEMA}=${schema}"
+9442:         cd "${CI_REPO_ROOT:-.}" \
+14516:     # From: Issue #1683
+14517:     val="$(_ci_target_list "${service}" init_pre)" || return 2
+14518:     [ -z "${val}" ] || out="${out}${prefix}${CI_ARG_INIT_PRE}=${val//$'\n'/|}"$'\n'
+14519:     # What: the SOT runtime gid the images share.
+14520:     # Why: the Dockerfiles bake it; compose names none.
+14521:     # From: Issue #1683 | PR #1912
+14522:     val="$(_ci_required_field runtime gid block)" || return 2
+14523:     out="${out}${prefix}${CI_ARG_GID}=${val}"$'\n'
+14524:     # What: the SOT defaults this image reads.
+14525:     # Why: the Dockerfiles bake them; compose names none.
+14526:     # From: Issue #1683 | PR #1912
+14527:     val="$(_ci_service_defaults_arg "${service}")" || return 2
+14528:     out="${out}${prefix}${CI_ARG_DEFAULTS}=${val}"$'\n'
+14529:     val="$(_ci_service_schema_arg "${service}")" || return 2
+14530:     out="${out}${prefix}${CI_ARG_SCHEMA}=${val}"$'\n'
+14302: # What: runtime.defaults rows a service image reads.
+14303: # Why: 64.4: a default rebuilds only images that read it.
+14304: # From: Issue #1683 | PR #1912
+14305: _ci_service_default_rows() {
+14306:     local service="$1" want="${2:-defaults}" rows type text="" paths p part field tracked memo out="" d k
+14307:     local -a specs=() files=()
+14308:     # What: one call builds a service's rows once.
+14309:     # Why: A3: plan built them per platform, 2.1 s each.
+14310:     # From: Issue #1683 | PR #1858
+14311:     memo="${want}-rows-${_CI_CALL_KEY}-${service}"
+14312:     if out="$(_ci_job_memo_get "${memo}")"; then
+14313:         printf '%s\n' "${out}"
+14314:         return 0
+14315:     fi
+14316:     # What: defaults rows, or schema rows for want=schema.
+14317:     # Why: keys without default still need a spec.
+14318:     # From: Issue #1683 | PR #1980
+14319:     local -A has_default=()
+14320:     if [ "${want}" = schema ]; then
+14321:         rows="$(_ci_required_field runtime schema blocklist)" || return 2
+14322:         d="$(_ci_runtime_defaults)" || return 2
+14323:         while IFS= read -r k; do
+14324:             [ -z "${k}" ] || has_default["${k%%=*}"]=1
+14325:         done <<< "${d}"
+14326:     else
+14327:         # What: raw rows; mod config fills @KEY@ at load
+14328:         # Why: derived defaults follow operator values
+14329:         # From: Issue #1683 | PR #2017
+14330:         d="$(_ci_runtime_defaults)" || return 2
+14331:         rows="$(_ci_required_field runtime defaults blocklist)" || return 2
+14332:     fi
+14333:     type="$(_ci_required_field "${service}" build_type)" || return 2
+14334:     if [ "${type}" = rust ]; then
+14335:         text="$(_ci_rust_content "${service}" "" text)" || return 2
+14336:     fi
+14337:     # What: non-Rust files and SOT lists of the image.
+14338:     # Why: templates and processes name keys too.
+14339:     # From: Issue #1683 | PR #1912
+14340:     paths="$(_ci_target_plain_paths "${service}")" || return 2
+14341:     while IFS= read -r p; do
+14342:         [ -n "${p}" ] || continue
+14343:         specs+=("${p}")
+14344:     done <<< "${paths}"
+14345:     # What: tracked image files without Rust sources.
+14346:     # Why: _ci_rust_content already reads the Rust text.
+14347:     # From: Issue #1683 | PR #1912
+14348:     tracked="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-files --cached -- "${specs[@]}")" || return 2
+14349:     while IFS= read -r p; do
+14350:         case "${p}" in '' | *.rs) continue ;; esac
+14351:         files+=("${p}")
+14352:     done <<< "${tracked}"
+14353:     if [ "${#files[@]}" -gt 0 ]; then
+14354:         part="$(_ci_run -m 1 "[CI-ERROR-BUILDARGS-0022]" "service=\"${service}\" reason=\"tracked files not read\"" \
+14355:             git -C "${CI_REPO_ROOT}" grep --cached -I -h -o -E '[A-Z][A-Z0-9_]*' -- "${files[@]}")" || return 2
+14356:         text+=$'\n'"${part}"
+14357:         # What: openrc-setup images read its keys.
+14358:         # Why: the Dockerfile names only the command.
+14359:         # From: Issue #1683
+14360:         if git -C "${CI_REPO_ROOT}" grep --cached -q -F openrc-setup -- "${files[@]}"; then
+14361:             text+=$'\n'"${CI_OPENRC_KEYS}"
+14362:         fi
+14363:     fi
+14364:     for field in processes process_pre init_pre setup default_args; do
+14365:         part="$(_ci_target_list "${service}" "${field}")" || return 2
+### git ls-tree 37921576e8fef2ac73365dc2116e254d421c20f8 deploy/prod/ (Filter .env)
+(keine .env getrackt)
+### git grep reset-sign-in -l (nur .sh/.yml/.yaml, setup.sh eingeschlossen)
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh
+### agents.md.out
+6e3920552e463c26f4f8ef8a8e1569e9c9dfd6748300208f6e182e65f674e3e0  /opt/lancache_ng/tmp/agents.md.out
+agents.md.out = 37921576e8fef2ac73365dc2116e254d421c20f8:AGENTS.md
+### reflog origin/current_dev
+37921576 refs/remotes/origin/current_dev@{2026-12-04 14:24:18 +0100}: fetch -q origin current_dev: fast-forward

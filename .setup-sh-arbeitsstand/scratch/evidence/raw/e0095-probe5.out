@@ -1,0 +1,23 @@
+  trap lief
+Fall ok: rc=0, liegengebliebene Kopien=0
+  DIE Abbruch
+  trap lief
+Fall die: rc=1, liegengebliebene Kopien=0
+  trap lief
+  Terminated                 ( snap=$(mktemp "$TMPDIR/.env.before.XXXXXX"); trap 'rm -f -- "$snap"; echo "trap lief" >&2' EXIT; printf 'geheim-test\n' > "$snap"; inner; case "$1" in
+      die)
+          die "Abbruch"
+      ;;
+      term)
+          kill -TERM "$BASHPID"; sleep 1
+      ;;
+      int)
+          kill -INT "$BASHPID"; sleep 1
+      ;;
+      ok)
+          :
+      ;;
+  esac )
+Fall term: rc=143, liegengebliebene Kopien=0
+  trap lief
+Fall int: rc=130, liegengebliebene Kopien=0

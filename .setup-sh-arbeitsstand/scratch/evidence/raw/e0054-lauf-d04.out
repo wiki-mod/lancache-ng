@@ -1,0 +1,5 @@
+$ bash lauf-d04.sh
+--- .env nach rewrite_env_key ... set auf fehlenden Schlüssel:
+IP_HTTP=192.0.2.10
+rc=0
+2026-12-05 23:11:36 CET

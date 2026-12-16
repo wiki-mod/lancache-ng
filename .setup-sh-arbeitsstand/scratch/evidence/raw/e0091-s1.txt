@@ -1,0 +1,181 @@
+## s1 C017: Code der ungruppierten Funktionen und alle Aufrufer
+### 844-885
+844:
+848: ensure_host_ipv4() {
+849:     local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev
+853:     if addrs=$(host_ipv4_addresses); then
+854:         list_has "$ip" "$(cut -d" " -f1 <<< "$addrs")" && assigned=1
+855:         link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+856:     else
+857:         print_host_addresses_failed "$?" warn
+858:     fi
+859:     if [[ "$assigned" = 1 ]]; then
+860:         print_ok "$ip already assigned"
+861:         return 0
+862:     fi
+863:     print_warn "$ip not yet assigned to an interface"
+864:     if [[ -n "$link" ]]; then
+865:         read -r prefix dev <<< "$link"
+866:         if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
+867:             if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+871:                 print_ok "$ip would be added (skipped: introspection mode)"
+872:             elif ip addr add "$ip/$prefix" dev "$dev"; then
+873:                 print_ok "$ip added (not persistent)"
+874:             else
+875:                 print_warn "Adding failed (exit $?) — please add manually"
+876:             fi
+877:         fi
+878:     else
+879:         print_warn "Add $ip to the interface that carries $ref."
+880:     fi
+881:     printf "\n"
+882:     print_warn "For persistent configuration after reboot:"
+883:     printf "    netplan:    sudo nano /etc/netplan/01-netcfg.yaml\n"
+884:     printf "    interfaces: sudo nano /etc/network/interfaces\n"
+885: }
+### 886-914
+886:
+890: detect_lan_ip() {
+891:     local ip routes addrs probe
+892:
+896:     probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
+897:     if routes=$(ip -4 route get "${probe%:*}"); then
+898:         ip=$(awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}' <<< "$routes")
+899:         if [[ -n "$ip" ]] && is_valid_ipv4 "$ip"; then
+900:             printf '%s\n' "$ip"
+901:             return 0
+902:         fi
+903:     fi
+904:
+905:     addrs=$(host_ipv4_addresses lan) \
+906:         || { print_host_addresses_failed "$?"; return 2; }
+907:     ip=$(awk 'NR == 1 { print $1 }' <<< "$addrs")
+908:     if [[ -n "$ip" ]] && is_valid_ipv4 "$ip"; then
+909:         printf '%s\n' "$ip"
+910:         return 0
+911:     fi
+912:
+913:     return 1
+914: }
+### 915-935
+915:
+919: port_holders() {
+920:     local listen_ip="$1" port="$2" sockets
+921:
+922:     sockets=$(ss -H -ltnup "( sport = :${port} )") \
+923:         || die "Failed to list the port ${port} listeners of this host (exit $?)."
+924:     awk -v ip="$listen_ip" '
+925:         {
+926:             local = $5
+927:             sub(/:[0-9]+$/, "", local)
+928:             if (ip == "0.0.0.0") {
+929:                 print
+930:             } else if (local == ip || local == "0.0.0.0" || local == "*") {
+931:                 print
+932:             }
+933:         }
+934:     ' <<< "$sockets"
+935: }
+### 971-1012
+971:
+975: choose_bind_ip() {
+976:     local -n _bind_ref="$1"
+977:     local port="$2" keep="${3:-}" loopback="${4:-0}" conflicts suggestion
+978:
+979:     while true; do
+983:         [[ -n "$keep" && "$_bind_ref" = "$keep" ]] && return 0
+984:         conflicts="$(port_holders "$_bind_ref" "$port")" || exit $?
+985:         [[ -z "$conflicts" ]] && return 0
+986:
+987:         print_warn "Port ${port} is already in use for bind IP ${_bind_ref}."
+988:         {
+989:             printf '%s\n' "$conflicts" | sed 's/^/    /'
+993:             if command_available fuser; then
+994:                 fuser -v "${port}/tcp" "${port}/udp" 2>&1 | sed 's/^/    /' || printf '    (fuser exit %s)\n' "$?"
+995:             fi
+996:             if command_available lsof; then
+997:                 lsof -nP "-iTCP:${port}" "-iUDP:${port}" -sTCP:LISTEN 2>&1 | sed 's/^/    /' || printf '    (lsof exit %s)\n' "$?"
+998:             fi
+999:         } >&2
+1000:
+1004:         if ! terminal_available; then
+1005:             return 1
+1006:         fi
+1007:
+1008:         suggestion=$(free_bind_ip_suggestion "$_bind_ref" "$port" "$loopback") \
+1009:             || (( $? == 1 )) || exit 2
+1010:         ask_checked "$1" "Use another bind IP" "${suggestion:-$_bind_ref}" is_valid_ipv4 "Invalid IPv4 address"
+1011:     done
+1012: }
+### 529-541
+529:
+533: ipv4_in_cidr() {
+534:     local ip="$1" net bits a b c d n m
+535:     is_valid_ipv4 "$ip" && ipv4_cidr_split "$2" net bits || return 1
+536:     IFS=. read -r a b c d <<< "$ip"
+537:     n=$(( (a << 24) | (b << 16) | (c << 8) | d ))
+538:     IFS=. read -r a b c d <<< "$net"
+539:     m=$(( (a << 24) | (b << 16) | (c << 8) | d ))
+540:     (( bits == 0 || (n >> (32 - bits)) == (m >> (32 - bits)) ))
+541: }
+### 825-836
+825:
+829: print_host_addresses_failed() {
+830:     local text="Failed to list the IPv4 addresses of this host (exit $1)."
+831:     if [[ "${2:-}" = warn ]]; then
+832:         print_warn "$text${3:+ $3}"
+833:     else
+834:         print_error "$text"
+835:     fi
+836: }
+### 6968-6976
+6968:
+6972: service_published_ips() {
+6973:     compose_config_value "$1" "$2" \
+6974:         "[.services[\$svc].ports[]? | select(.protocol == \$proto and (.published | tostring) == \$port and (.host_ip // \"\") != \"\") | .host_ip] | unique | .[]" \
+6975:         --arg svc "$3" --arg proto "$4" --arg port "$5"
+6976: }
+### Aufrufer ensure_host_ipv4
+9452 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
+9453 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+10045 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ensure_host_ipv4 "$listen_ip" "$host_ref"
+10046 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+10971 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-053 ] [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+### Aufrufer detect_lan_ip
+9952 [I-0438 cmd_secondary | C016;C031 | EG-053 ] listen_default=$(detect_lan_ip) \
+9992 [I-0438 cmd_secondary | C016;C031 | EG-053 ] listen_ip=$(detect_lan_ip) \
+10043 [I-0438 cmd_secondary | C016;C031 | EG-053 ] host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
+10555 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] detected_ip=$(detect_lan_ip) || detect_rc=$?
+### Aufrufer port_holders
+948 [I-0066 free_bind_ip_suggestion | C017 | EG-085 ] conflicts=$(port_holders "$candidate" "$port") || return 2
+963 [I-0066 free_bind_ip_suggestion | C017 | EG-085 ] conflicts=$(port_holders "$candidate" "$port") || return 2
+984 [I-0067 choose_bind_ip | C017 | (keine)] conflicts="$(port_holders "$_bind_ref" "$port")" || exit $?
+### Aufrufer choose_bind_ip
+4100 [I-0218 secondary_https_bind | C016;C017;C020 | EG-053 ] choose_bind_ip "$1" "$dns_port" "$keep" 1 \
+9433 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] choose_bind_ip new_ip_http "$dns_port" "$current_ip_http" \
+9436 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] choose_bind_ip new_ip_https "$dns_port" "$current_ip_https" \
+10004 [I-0438 cmd_secondary | C016;C031 | EG-053 ] choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
+10594 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
+10597 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
+### Aufrufer ipv4_in_cidr
+592 [I-0048 dns_upstream_server_problem | C018 | EG-023 ] if { ip_value_form "$net" other && [[ "$other" = "$addr" ]]; } || ipv4_in_cidr "$addr" "$net"; then
+### Aufrufer print_host_addresses_failed
+857 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] print_host_addresses_failed "$?" warn
+906 [I-0064 detect_lan_ip | C017 | (keine)] || { print_host_addresses_failed "$?"; return 2; }
+944 [I-0066 free_bind_ip_suggestion | C017 | (keine)] || { print_host_addresses_failed "$?"; return 2; }
+8390 [I-0382 cmd_debug | C033;C031 | (keine)] print_host_addresses_failed "$?"
+10157 [I-0438 cmd_secondary | C016;C031 | EG-055 ] print_host_addresses_failed "$?" warn
+10559 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] print_host_addresses_failed "$?" warn "Enter them below."
+### Aufrufer service_published_ips
+7007 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$proxy_svc" tcp "$port") || exit $?
+7027 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$dns_svc" udp "$port") || exit $?
+11399 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_url=$(service_published_ips "$INSTALL_DIR" "$ENV_FILE" "$ui_svc" tcp "$ui_port") || ui_url_rc=$?
+### Aufrufer host_ipv4_addresses
+853 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if addrs=$(host_ipv4_addresses); then
+905 [I-0064 detect_lan_ip | C017 | (keine)] addrs=$(host_ipv4_addresses lan) \
+943 [I-0066 free_bind_ip_suggestion | C017 | (keine)] addrs=$(host_ipv4_addresses lan) \
+8387 [I-0382 cmd_debug | C033;C031 | (keine)] if addrs=$(host_ipv4_addresses lan); then
+10152 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if host_addrs=$(host_ipv4_addresses); then
+10551 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] if lan_addresses=$(host_ipv4_addresses lan); then
+### Aufrufer free_bind_ip_suggestion
+1008 [I-0067 choose_bind_ip | C017 | (keine)] suggestion=$(free_bind_ip_suggestion "$_bind_ref" "$port" "$loopback") \

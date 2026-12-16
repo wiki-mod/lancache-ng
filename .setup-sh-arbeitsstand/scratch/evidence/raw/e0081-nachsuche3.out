@@ -1,0 +1,125 @@
+
+$ grep -c "\.gz\b\|gzip\|GzDecoder\|flate2" "$T/lng.rs"
+4
+[rc=0]
+
+$ grep -n "\.gz\b\|gzip\|GzDecoder\|flate2" "$T/lng.rs" | cut -c1-150
+1710:        // Why: Multi frames bundle many, maybe gzipped.
+1736:                    flate2::read::GzDecoder::new(packed.as_slice()),
+1738:                    "Multi gzip",
+17419:            let mut sum = flate2::Crc::new();
+[rc=0]
+
+$ awk "/^  archive_compressors:/{f=1;next} f&&/^  [a-z]/{exit} f" "$B/.github/yaml/build-manifest.yml"
+    - zst zstd -T0 -q -c
+    - bz2 bzip2 -c
+    - gz gzip -c
+
+# What: external tools: repository, asset; latest release.
+# Why: no third-party pin; ci.sh resolves tag and sha256.
+# From: Issue #1683
+external_versions:
+  # What: CodeQL CLI bundle the codeql job downloads.
+  # Why: the only owner; codeql.yml names no version.
+  # From: Issue #1683 | PR #1858
+[rc=0]
+
+$ sed -n "6120,6145p;3600,3670p" "$B/setup.sh"
+    IFS=, read -ra list <<< "$markers"
+    for marker in "${list[@]}"; do
+        grep -qF -- "$marker" "$file" || return 1
+    done
+}
+
+# What: the dir that holds the PSL backups
+# Why: backup and restore name one place; SOT subdir
+# From: Issue #1683 | PR #1984
+psl_backup_dir() {
+    local sub
+    sub=$(prod_env_default NGINX_PSL_BACKUP_SUBDIR) || exit $?
+    printf '%s/%s\n' "$BACKUP_ROOT" "$sub"
+}
+
+# What: the PSL backups of dir $1, newest first
+# Why: backup keeps the newest N; restore tries them
+# From: Issue #1683 | PR #1984
+psl_backup_list() {
+    local dir="$1" f
+    for f in "$dir"/*.gz; do
+        if [[ -f "$f" ]]; then
+            ls -1t -- "$dir"/*.gz
+        fi
+        break
+    done
+}
+
+# What: gzip copy of a PSL, named by its sha256; keep N.
+# Why: a bad new list can go back to a kept old one.
+# From: Issue #1683 | PR #1984
+psl_backup() {
+    local file="$1" name dir keep sum gz n=0 f list
+    name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+    keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
+    dir=$(psl_backup_dir) || exit $?
+    mkdir -p "$dir" || die "Failed to create the PSL backup dir $dir (exit $?)."
+    sum=$(sha256sum "$file") || die "Failed to hash $file (exit $?)."
+    gz="$dir/${name%.*}-${sum%% *}.${name##*.}.gz"
+    if [[ ! -s "$gz" ]]; then
+        write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+            || die "Failed to back up $file to $gz (exit $?)."
+    fi
+    touch "$gz" || die "Failed to mark $gz as newest backup (exit $?)."
+    list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+    while IFS= read -r f; do
+        [[ -n "$f" ]] || continue
+        n=$((n + 1))
+        [[ "$n" -le "$keep" ]] || rm -f -- "$f" || die "Failed to remove the old PSL backup $f (exit $?)."
+    done <<< "$list"
+    print_ok "Old Public Suffix List backed up to $gz"
+}
+
+# What: put the newest valid PSL backup in place.
+# Why: no list at all would stop the stack from starting.
+# From: Issue #1683 | PR #1984
+psl_restore_backup() {
+    local dest="$1" tmp="$2" dir f list
+    dir=$(psl_backup_dir) || exit $?
+    list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+    while IFS= read -r f; do
+        [[ -n "$f" ]] || continue
+        gzip -dc "$f" > "$tmp" || continue
+        psl_file_is_valid "$tmp" || continue
+        write_file_atomically "$dest" 0644 < "$tmp" || die "Failed to restore $f to $dest (exit $?)."
+        print_warn "Public Suffix List restored from backup $f"
+        return 0
+    done <<< "$list"
+    return 1
+}
+
+    printf '%s\n' "$revisions" > "$output" || die "Failed to write $output (exit $?)."
+}
+
+# What: archive_compressors: best ext, cmd of ext, or exts
+# Why: one reader of the SOT rows "ext command args"
+# From: Issue #1683 | PR #1912
+archive_compressor() {
+    local mode="$1" ext="${2:-}" rows
+    local -a row
+    rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+    while read -r -a row; do
+        [[ ${#row[@]} -gt 0 ]] || continue
+        case "$mode" in
+            best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
+            command) [[ "${row[0]}" = "$ext" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
+            exts) printf '.tar.%s\n' "${row[0]}" ;;
+        esac
+    done <<< "$rows"
+    case "$mode" in
+        best) die "No compressor of runtime.archive_compressors is installed." ;;
+        command) die "No compressor for .$ext archives in runtime.archive_compressors." ;;
+    esac
+}
+
+# What: tars one entry through the compressor of <ext>
+# Why: bash waits for both ends; no half-written archive
+[rc=0]

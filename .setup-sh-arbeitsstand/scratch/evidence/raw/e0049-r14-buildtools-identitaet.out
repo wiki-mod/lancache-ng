@@ -1,0 +1,11 @@
+# Gepinnte build-tools-Identitaet fuer current_dev (ci.sh _ci_build_tools_resolve_image / _ci_build_tools_accepted, origin/current_dev 37921576)
+# Abfrage 2026-12-05 03:18:19 CET
+SOT release.default_channel: default_channel: nightly
+SOT CI_LEDGER_REF: refs/ci/acceptance/ledger CI_LEDGER_FILE: records CI_GIT_REMOTE: origin
+build-tools:nightly Index-Digest: sha256:ecb6f8ea3f0f5e7c6a2415aaa4832c3fe6fc3cab4a566733afcc4b5b6bfc7406 (docker buildx imagetools inspect)
+Kinder (imagetools inspect --raw):
+  linux/amd64=sha256:00a76d0d3a7d77eec9d42172f67f3960da19945a6981eee7254a2222b97f7c94
+  linux/arm64=sha256:549e14497a2d0e31e3f6397370a2208d7c2cdda0f72afa8708190af10333cccd
+Ledger refs/ci/acceptance/ledger = f12dd7a2fea35806c8747901c4efe4880271ed7c (git ls-remote / git fetch), Datei records, 570 Zeilen; Treffer build-tools je Kind:
+  df905f2a4c404c3d804c79e5ceec758ddc4191c05512ad32f73df71acf55fee3	build-tools	linux/amd64	ACCEPTED	sha256:00a76d0d3a7d77eec9d42172f67f3960da19945a6981eee7254a2222b97f7c94
+  17f47a13c034e7dc2a2395a8c953236beb3b64cc9633e3e369a6acffc258ab6e	build-tools	linux/arm64	ACCEPTED	sha256:549e14497a2d0e31e3f6397370a2208d7c2cdda0f72afa8708190af10333cccd

@@ -1,0 +1,45 @@
+kopf.sh = head -n 10358 baseline
+=== Q1 .env ohne Schlüssel, .env.local AUTO_UPDATE_ENABLED=1
+  .env:
+    IP_HTTP=192.0.2.10
+  .env.local:
+    AUTO_UPDATE_ENABLED=1
+  out:   ⚠ AUTO_UPDATE_ENABLED is also set in /opt/t/deploy/prod/.env.local, which wins over /opt/t/deploy/prod/.env; remove it there to use the value of /opt/t/deploy/prod/.env.
+  [rc=0] nachher:
+  .env:
+    IP_HTTP=192.0.2.10
+    AUTO_UPDATE_ENABLED=1
+  .env.local:
+    AUTO_UPDATE_ENABLED=1
+
+=== Q2 .env AUTO_UPDATE_ENABLED=0, .env.local AUTO_UPDATE_ENABLED=1
+  .env:
+    AUTO_UPDATE_ENABLED=0
+  .env.local:
+    AUTO_UPDATE_ENABLED=1
+  out:   ⚠ AUTO_UPDATE_ENABLED is also set in /opt/t/deploy/prod/.env.local, which wins over /opt/t/deploy/prod/.env; remove it there to use the value of /opt/t/deploy/prod/.env.
+  [rc=0] nachher:
+  .env:
+    AUTO_UPDATE_ENABLED=1
+  .env.local:
+    AUTO_UPDATE_ENABLED=1
+
+=== Q3 Gegenprobe ohne .env.local
+  .env:
+    AUTO_UPDATE_ENABLED=0
+  [rc=0] nachher:
+  .env:
+    AUTO_UPDATE_ENABLED=0
+
+=== Q4 absent: .env ohne Schlüssel, .env.local UI_AUTH_USER=test
+  .env:
+    IP_HTTP=192.0.2.10
+  .env.local:
+    UI_AUTH_USER=test
+  out:   ⚠ UI_AUTH_USER is also set in /opt/t/deploy/prod/.env.local, which wins over /opt/t/deploy/prod/.env; remove it there to use the value of /opt/t/deploy/prod/.env.
+  [rc=0] nachher:
+  .env:
+    IP_HTTP=192.0.2.10
+    UI_AUTH_USER=
+  .env.local:
+    UI_AUTH_USER=test

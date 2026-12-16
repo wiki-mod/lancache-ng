@@ -1,0 +1,277 @@
+T	E-0013:11	Inventarbau	I-0186 … I-0200: 15 FUNC, lückenlos 3489–3739.
+A	E-0013:25	I-0200 Längenprüfung zählt Zeichen, Tool begrenzt Bytes → S2	- I-0200: Die Längenprüfung zählt Zeichen, das Tool begrenzt aber Bytes.
+T	E-0013:29	Inventarbau	Bereits erfasst: secret_generator_output I-0125.
+T	E-0030:31	Inventarbau	Alle Aufrufziele sind schon erfasst (unter anderem I-0113, I-0115, I-0116, I-0142, I-0172, I-0173, I-0179, I-0188, I-0191, I-0198, I-0201, I-0204, I-0212, I-0213, I-0221, I-0236 bi
+T	E-0015:28	Inventarbau	Bereits erfasst: is_valid_ipv4 I-0033, uint_in_range I-0034, choose_bind_ip I-0067, command_available I-0084, get_or_generate_secret I-0127.
+T	E-0042:29	Inventarbau	| I-0452 | 10899–10971 | Admin-UI |
+X	E-0042:46	ensure_host_ipv4 EG-053 (C018/C020)	- I-0452 bietet ensure_host_ipv4 nur für die HTTPS-IP an.
+T	E-0037:23	Inventarbau	- I-0420:
+T	E-0008:16	Inventarbau	- Vokabular `R:random(<quelle>)` nachgetragen. In I-0125 wurde es im selben Commit verwendet, die Reihenfolge war knapp verletzt; seitdem korrigiert.
+A	E-0008:23	I-0126 Status nicht weitergereicht → S2 Fehlerpfad Erzeugung	- I-0126: Ein Status wird nicht weitergereicht (`managed=$(…)`).
+T	E-0008:27	Inventarbau	assert_prebuilt_image_platform_supported, install_missing_tools, lancache_sot_list, managed_secret_env_keys, generate_managed_secret, env_key_is_secret, write_file_atomically.
+X	E-0079:67	Projektschutz/optionale Dateien (C033 Sammeln)	guard_project_is_own 6066–6090, old_secondary_act 10270–10282, logbundle_collect_secret_values 8460–8480; Inventarnotiz I-0442.
+X	E-0079:131	Projektschutz/optionale Dateien (C033 Sammeln)	  Nicht dazu: 8467/8478 (logbundle_collect_secret_values) überspringen fehlende optionale Dateien (`.env.local`) mit `continue` –
+T	E-0032:7	Inventarbau	Methode: Read-Tool, 8289–8528 vollständig und ungekürzt. Verhalten nur aus dem Code. Die Inventarzeilen von I-0121, I-0123, I-0126 und I-0228 bis I-0231 wurden nachgelesen, die Def
+T	E-0032:11	Inventarbau	I-0379 … I-0389: 11 FUNC, lückenlos 8289–8524. Der alleinstehende Kommentarblock 8405–8407 gehört nach der Elementregel zu I-0383.
+G	E-0032:24	EG-009	- I-0383 und I-0384 lesen dieselben SOT-Zeilen mit je eigenem awk.
+A	E-0032:25	I-0386 Namensheuristik, SOT je Aufruf → S2/S4	- I-0386: Die Einstufung als Secret folgt einer Namensheuristik mit Literalen. Jeder Aufruf liest die SOT neu.
+A	E-0032:26	I-0387 die in Pipeline beendet nur Subshell → S2 (AG-VAL-030)	- I-0387: Ein die im Pipeline-Teil beendet nur eine Subshell ([AG-VAL-030]).
+T	E-0048:118	Inventarbau	- inputs `Terminal` → `-` (7 Zeilen): I-0447, I-0448, I-0449, I-0450, I-0451, I-0452 und I-0457.
+T	E-0048:122	Inventarbau	- locals `-` → leer (23 Zeilen): I-0180, I-0181, I-0185, I-0189, I-0199, I-0205, I-0207, I-0208, I-0210, I-0224, I-0226, I-0227, I-0234, I-0236, I-0239, I-0240, I-0241, I-0245, I-0
+T	E-0044:67	Inventarbau	- poll_until, secret_generator_output, with_env_lock, write_file_atomically
+T	E-0051:24	Zählung	C014 20, C015 13, C016 18, C017 21, C018 26, C019 20, C020 9, C021 19, C022 23, C023 18, C024 22, C025 10, C026 21,
+G	E-0056:1	EG-009	# E-0056 D-06: SOT lesen – Gruppen EG-008 (YAML-Ausschnittparser) und EG-009 (Zeilen managed_secrets)
+G	E-0056:10	EG-009	  awk über die Zeilen einer SOT-Liste mit festen Feldpositionen (managed_secret_*).
+G	E-0056:28	EG-009	## Beobachtung 2: Zeilenlayout von managed_secrets doppelt
+G	E-0056:29	EG-009	- managed_secret_env_keys liest Feld 1, managed_secret_rows Felder 1–3 derselben SOT-Liste. Die Feldbedeutung steht zweimal im Code.
+G	E-0056:30	EG-009	  Owner-Kandidat: managed_secret_rows; die Schlüsselliste daraus ableiten.
+G	E-0056:31	EG-009	- env_key_is_secret (I-0386) ergänzt die SOT-Liste um ein Namensmuster. Das ist eine eigene Regel für nicht verwaltete Schlüssel,
+G	E-0056:36	EG-009	- EG-009 „Zeilen von runtime.managed_secrets“: retain I-0384; consolidate I-0383.
+X	E-0068:34	Host-Angebot EG-053	- Dieselbe Folge aus Fragen, Trennungsprüfung, Portwahl und Host-Angebot steht dreimal: Install-TOP (I-0447, 10551–10599; Host-Angebot I-0452, 10971),
+X	E-0068:41	Host-Angebot EG-053	  I-0438@9952-10046, I-0452@10971.
+T	E-0046:32	Werkzeug	| A21 | Standardeingabe ohne Umleitung (read, mapfile, cat ohne Operand) | geerbte stdin, also eine Eingabe des Elements | cmpclosure Z3: Quelle über die Vorfahren im AST (eigene o
+T	E-0046:105	Werkzeug	- stdin aus den inputs von I-0388 entfernt
+T	E-0046:111	Werkzeug	- Z3: „FEHLT(stdin nicht in inputs) I-0388 8503“
+T	E-0021:19	Inventarbau	- Ohne local zugewiesen (grep): migrate_target, migrate_done, migrate_snapshot_ok, migrate_snapshot (für den Trap I-0290), pdns_default (5525), secret_rows (5695), secret_key (5696
+T	E-0021:31	Inventarbau	Noch nicht erfasst: managed_secret_rows (8421), merge_retired_ui_settings (8216).
+T	E-0033:11	Inventarbau	I-0390 … I-0393: 4 FUNC, lückenlos 8525–8762. I-0394: NFUNC logbundle_cleanup (8629–8637), parent I-0393.
+G	E-0033:23	EG-001 eigener Parser in I-0390 (BF-001)	- I-0390 führt ein eigenes `^NAME=`-Muster für .env-Zeilen. Dasselbe Muster steht als awk in env_file_keys (I-0121), dazu kommt get_env_var (I-0122). Das sind mehrere Parser dersel
+T	E-0033:25	Inventarbau	- I-0393: Die Host-Fakten-Gruppe und die Pipelines 8687 und 8706 werden nicht eigens geprüft, es greifen nur set -e und pipefail ([AG-VAL-030]). Die Literale 'ui-data', 'kea-data'
+X	E-0080:13	Zustandsverzeichnis-Vorschlag (Secrets-Unterverzeichnis) → nur S2a lesen	2. **Unterverzeichnis je Zweck:** Cache, DNS, DHCP/Kea, NTP, Logs, CA, Secrets, UI-Daten, Status; je Rolle (primär, secondary/<name>).
+X	E-0080:48	Zustandsverzeichnis-Vorschlag (Secrets-Unterverzeichnis) → nur S2a lesen	(3) Literale: Namen der Unterverzeichnisse (cache, dns, kea, ntp, logs, ca, secrets), `_DIR`, `STATE_ROLE_KEYS`, `mkdir -p`, `chown`,
+A	E-0047:47	SOT-Zuweisung managed_secrets per printf -v → S2/S4	  - SOT: Zuweisung je Zeile `runtime.managed_secrets … stack` (build-manifest.yml 2265–2269) per `printf -v` 11015–11018.
+T	E-0047:74	Werkzeug	- `tr` und `argon2` immer
+T	E-0047:85	Werkzeug	- 3 mit geerbter stdin, alle mit `stdin` in inputs: I-0207 3828 awk, I-0214 4050 cat, I-0388 8503 cat
+T	E-0047:104	Werkzeug	  - `printf -v "$key"` ist dynamisch und mit `<SOT-Secret-Schlüssel per printf -v>` in I-0453 erfasst
+T	E-0047:105	Werkzeug	- Ergebnis vorher 3 FEHLT (I-0291 5525 pdns_default, 5695 secret_rows, 5696 secret_key), nachher 0 (3396 OK).
+T	E-0047:137	Werkzeug	| I-0291 | vars_written | +pdns_default; +secret_rows; +secret_key |
+T	E-0047:148	Werkzeug	7. Entscheidung I-0454 KEA_CTRL_TOKEN gelöscht
+T	E-0047:234	Werkzeug	- **11018 ist keine eigene Anweisung.** `done <<< "$secret_rows"` ist die Umleitung der WhileClause ab 11015 (Beleg B1).
+T	E-0047:736	Werkzeug	| n42 | p1check | inputs von I-0199 `-` | rc 1, Positionsparameter, aber keiner in inputs: I-0199 |
+T	E-0045:64	Werkzeug	- Umleitungen auf eigene Temp-Dateien sind durch T:tmp erfasst (I-0027, I-0198, I-0357, I-0393 secrets).
+T	E-0053:22	Probe-Stubs	- Ausgeführt: I-0021, I-0035, I-0119–I-0150, I-0214, I-0386 und is_absolute_path aus der Baseline, unverändert.
+T	E-0053:23	Probe-Stubs	  Stubs: install_missing_tools (no-op, flock ist auf dem Host vorhanden), managed_secret_env_keys, `_ENV_LOCK_WAIT=10`
+X	E-0069:14	require_root	- require_root (353) wird an sechs Stellen mit eigenem Befehlstext aufgerufen: I-0114 (1848), I-0420 (9339), I-0421 (9381), I-0424 (9536), I-0438 (9867),
+W	E-0090:25	Secondary-Geheimnisse ohne SOT-Rolle (P07)	- Die Geheimnisse der Secondary haben keine SOT-Rolle (Vormerkung P07).
+A	E-0090:153	register prüft Token mit secret::equal → S3	  - `register` 19445–19479 prüft den Token mit `secret::equal`.
+A	E-0090:164	SNMP_COMMUNITY bei --rotate erhalten → S6b	  `PDNS_API_KEY`, TSIG, Zonen) und zugleich ihr einziger Update-Weg (7963, README 754–758).
+A	E-0090:165	SNMP_COMMUNITY bei --rotate erhalten → S6b	- Der einzige Wert, den die Secondary selbst erzeugt, ist `SNMP_COMMUNITY`. Er kommt über `get_or_generate_secret` (I-0127,
+A	E-0090:166	SNMP_COMMUNITY bei --rotate erhalten → S6b	  EG-110) und bleibt bei `--rotate` erhalten.
+A	E-0090:167	SNMP_COMMUNITY bei --rotate erhalten → S6b	- S3 findet keine weitere Erzeugung und keinen weiteren Wechsel von Geheimnissen in 9638–10323.
+V	E-0090:236	V-48	- Der Token gilt bis zur Erneuerung in der UI (10418–10430). Mit `preview` liefert er ohne Eintrag das Kit samt `PDNS_API_KEY` und
+V	E-0090:237	V-48	  TSIG-Secret (8042–8063).
+V	E-0090:239	V-48	  Weg über die Frage. Der widerspricht der Absicht in Kommentar 9756 („no secret in any argv“).
+V	E-0090:241	V-48	- Bezug C021.
+V	E-0090:332	V-48	- **C021:** V-48.
+V	E-0090:488	V-48	  - Gewichtung: Der UI-Befehl des Produkts setzt den Token selbst als Argument. Bezug C021.
+V	E-0090:543	V-48	- **C021:** V-48.
+G	E-0090:591	EG-059	    - EG-059 → I-0397 (I-0398 retain; I-0401, I-0436 consolidate);
+G	E-0090:705	EG-059	| Registrierung, Sender | `http_post_json` I-0397 (auch I-0398) | I-0401, I-0436 | EG-059 |
+V	E-0090:720	V-48	  - Der UI-Befehl des Produkts setzt den Token selbst als Argument. Bezug C021.
+V	E-0090:768	V-48	- **C021:** V-48.
+T	E-0071:42	Werkzeug	- Erwartet laut Name (ensure_* richtet ein): I-0063, I-0097, I-0100, I-0113, I-0114, I-0115, I-0198, I-0201, I-0219, I-0353.
+T	E-0049:87	Werkzeug	   - Ergebnis: I-0207, I-0214, I-0388.
+T	E-0049:396	Werkzeug	  - cat ohne Datei-Operand: cmpclosure Z3b. Die zwei früheren z3r-Fälle 4050 (I-0214) und 8503 (I-0388) stehen dort als `GEERBT(inputs:stdin)`, zusammen mit 3828 (I-0207, awk ohne
+T	E-0049:681	Werkzeug	    - cmpclosure: Z2b-Anzeige über `wort_form` (F-1); der Abschnitt „read/mapfile/readarray und cat ohne Datei-Operand“ und z3r entfallen (R14-B, Zuordnung dort); in Z3b ist QUELLE
+A	E-0084:49	Erzeugen von Geheimnissen als Teilfähigkeit → S2	- Erzeugen von Geheimnissen und Zufallswerten.
+W	E-0084:151	I-0385 bei C021	  - Geheimnisse: `get_or_generate_secret` I-0127, `generate_managed_secret` I-0385.
+W	E-0084:152	I-0385 bei C021	  - Ohne Spalte 20 sind davon I-0143, I-0211 und I-0385. Sie gehören zu C027 bzw. C021 und werden dort eingeordnet.
+W	E-0084:229	ED-10 (P07)	  - ED-10 für P07: Die Vorlage schreibt für übernommene Vorgaben leer bzw. gar nicht, ausgenommen Zustimmungs-, Geheimnis- und
+W	E-0084:294	I-0385 bei C021	  - I-0143 und I-0211 bei C027, I-0385 bei C021.
+A	E-0084:331	Install erzeugt managed_secrets 11014–11017 → S2/S6b	  - die UI-Anmeldung (10928–10938, I-0452),
+A	E-0084:332	Install erzeugt managed_secrets 11014–11017 → S2/S6b	  - die verwalteten Geheimnisse über `get_or_generate_secret` (11014–11017, I-0127, EG-110), darunter `KEA_CTRL_TOKEN` und
+A	E-0084:333	Install erzeugt managed_secrets 11014–11017 → S2/S6b	    `SECONDARY_REGISTRATION_TOKEN` über `printf -v` 11017 (das erklärt „keine Zuweisung“ in S5),
+A	E-0084:335	Install erzeugt managed_secrets 11014–11017 → S2/S6b	- Die Mechanismen haben schon gemeinsame Owner: IP-Vorgaben EG-053 → I-0447, Geheimnisse I-0127, Profile I-0072.
+T	E-0014:11	Inventarbau	I-0201 … I-0213: 13 FUNC, lückenlos 3740–4012.
+A	E-0014:22	I-0201 Klartext-Passwort auf stdout, nicht interaktive Pfade → S6/Redaction	- I-0201: Das generierte Klartext-Passwort geht auf stdout. Pass 2 klärt, ob die Funktion auch in nicht interaktiven Pfaden erreichbar ist.
+T	E-0014:27	Inventarbau	Bereits erfasst: lines_joined I-0020, env_raw_assignments I-0120, env_key_has_usable_secret I-0124, set_env_assignment I-0140, remove_env_key I-0150.
+T	E-0014:28	Inventarbau	Noch nicht erfasst, Definitionen per grep gefunden: lancache_sot_value 4891, generate_managed_secret 8430. Setzer des Caches RUNTIME_DEFAULTS_ROWS: 10335–10336.
+T	E-0061:28	Suche	- Suche: `grep -n 'install_missing_tools\|install_health_gate_tools\|REQUIREMENTS_TEXT\|install_secret_generator_tools'`.
+X	E-0061:30	Werkzeuginstallation (C0xx Pakete)	  Secret-Generatoren (1871) und Docker. curl und jq stehen damit zweimal im selben Ablauf (wirkungslos, da install_missing_tools nur Fehlendes installiert).
+A	E-0083:25	Geheimnisse nicht anzeigen / Erkennung ↔ Anzeigen → S2	Gültigkeit eines Schlüsselnamens, Zeichensatz eines Werts (env-safe), Quoting beim Schreiben, Geheimnisse nicht anzeigen, Warnung bei
+A	E-0083:53	Geheimnisse nicht anzeigen / Erkennung ↔ Anzeigen → S2	Suche); Zeichensatzregel env-safe ↔ Rust `env_safe`; Geheimnis-Erkennung ↔ Lesen/Anzeigen; Override-Erkennung `.env.local` ↔ Rust
+W	E-0083:133	Kopie 7641, ob Geheimnisse landen (C027) → S2a	es in origin/current_dev nicht; ob dort Geheimnisse landen, gehört zu C027, Vormerkung). Statisch nicht ausgeschlossen: 7641 (Kopie im
+T	E-0083:229	Zählung	drop_non_positive_env_key (2), append_env_line (1), ensure_secret_env_key (1), set_optional_env_path_override_if_needed (1), ohne
+G	E-0092:396	EG-097/EG-146	  - Der Satz 10939 „stored as a hash after the image pull“ meint den Hash über `argon2` auf dem Host (3731–3738), nicht das Image.
+G	E-0092:708	EG-097/EG-146	    - Wie beim Vorbild EG-097 (`RS:ui::env_hash`, E-0076 177–182: Nutzung vor dem Start auf dem Host, P05-Vormerkung „ob der Hash erst [berichtigt in §4.13: Vorbild trägt nicht, ha
+G	E-0092:755	EG-097/EG-146	Nicht blockierend: die Gleichsetzung mit dem Vorbild EG-097.
+G	E-0092:789	EG-097/EG-146	- **Vorbild EG-097, berichtigt:**
+G	E-0092:792	EG-097/EG-146	  - Für EG-097 gibt es damit einen Weg innerhalb von setup.sh, nämlich das Image nach dem Pull auszuführen. Für I-0054 gibt es keinen,
+G	E-0092:1030	EG-097/EG-146	    - Die übrigen fünf: Z.261 (EG-055), Z.330 (EG-146), Z.522 und Z.524 (EG-133), Z.836 (EG-051).
+G	E-0092:1031	EG-097/EG-146	    - In allen fünf liegen die genannten setup.sh-Zeilen in der Gruppe: I-0458@11325-11367, I-0438@10098-10261, I-0452@10926-10959, I-0450@10804/10832-10846, I-0338/I-0341. Die gen
+A	E-0093:302	KEA_CTRL_TOKEN_FILE über secret::get → S3	  - `kea_snapshot_host_dir` setzt einen Mount in der ui voraus (8967–8971). Das Token liest Rust über `secret::get` (`KEA_CTRL_TOKEN_FILE`).
+A	E-0050:66	secret_generator_output führt SOT-Befehl aus → S2/S4	| secret_generator_output ?cmd@2051 | Befehl aus `lancache_sot_list secret_generators runtime` (2046) | selbst, extern (SOT) |
+G	E-0062:14	EG-074	- secret_value_is_placeholder (I-0123, 2014) nutzt `tr '[:upper:]-' '[:lower:]_'`: Kleinschreibung plus Bindestrich zu Unterstrich, also eine
+T	E-0062:64	andere Gruppe	  Wie EG-009. EG-029: retain I-0167; consolidate I-0168.
+W	01-work-status:4	Statuszeile	0. AKTUELLER STAND (2026-12-09 11:16 CET gemessen): Fokus laut Manöverkritik ist allein die AG-CODE-011-Untersuchung der setup.sh; die Punkte 4 und 5 unten stammen aus der Werkzeug
+V	01-work-status:108	BF-001	| BF-001 | I-0387, I-0390, I-0393 | Secrets in Compose-lesbaren, von setup.sh nicht erkannten Zeilenformen (`export KEY=`, Einrückung, `KEY = v`, `KEY: v`) in `.env`/`.env.local` s
+A	E-0082:260	Secret-Erzeugung braucht openssl → S2	| Kontrolle: dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org | läuft am Prüfblock vorbei bis 5697 (Secret-Erzeugung, openssl fehlt im Container) |
+A	E-0082:295	KEA_CTRL_TOKEN nicht leer als Gebrauchsbedingung → S2	| 8993 | I-0406 | KEA_CTRL_TOKEN nicht leer | `secret?` | Gebrauchsbedingung der Kea-Rücksetzung, keine Typregel; kein Eintrag |
+T	E-0082:339	Zählung	I-0291 (I-0291, I-0421, I-0447, I-0448, I-0450); EG-053 → I-0447 (I-0217, I-0218, I-0421, I-0438, I-0447, I-0452). Keine
+T	E-0082:438	Zählung	I-0447, I-0452); EG-111 → `SOT:schema`; EG-010 → `SOT:DHCP_MODES`. Keine Produktänderung.
+T	E-0077:38	Werkzeug/Pakete	(z. B. Sperre, Health-Gate, Secrets, DNS-Prüfung – Bericht 5.13 nennt I-0052 Paketinstallation während einer DNS-Prüfung). Die
+T	E-0077:47	Werkzeug/Pakete	(Literalsuche nach Paketnamen: docker-ce, docker-compose-plugin, bind-utils, dnsutils, argon2, flock/util-linux, jq, curl, git,
+T	E-0077:61	Werkzeug/Pakete	install_health_gate_tools, install_secret_generator_tools, install_docker_parts, tool_usable, require_functional_check_tool,
+T	E-0077:68	Werkzeug/Pakete	  668 I-0052 (dig, DNS-Prüfung), 2161 I-0132 (flock, .env-Sperre), 2957 I-0175 (jq), 3682 I-0198 (curl), 3731 I-0200 (argon2),
+X	E-0077:71	Paketinstallation/require_root (abgeschlossene Capability)	- install_health_gate_tools: 1866, 7828, 9307. install_secret_generator_tools: 1871, 6313, 7818.
+T	E-0077:92	Werkzeug/Pakete	busybox, argon2, rsync, host_tools (vollständige Ausgabe: `evidence/raw/e0077-suche.out`). Treffer außerhalb setup.sh und Bewertung:
+X	E-0077:103	Paketinstallation/require_root (abgeschlossene Capability)	- **SOT `secret_generators`** (2275): Owner der Generatorbefehle; I-0116 leitet die Werkzeuge schon daraus ab (Feld 2), ci.sh 19440
+X	E-0077:174	Paketinstallation/require_root (abgeschlossene Capability)	  daraus ab; *wann* installiert wird (git nur ohne Kopie, argon2 nur beim Hashen) bleibt an der Aufrufstelle – kein Mehr an
+T	E-0077:176	Werkzeug/Pakete	  I-0052@668, I-0132@2161, I-0175@2957, I-0198@3682, I-0200@3731, I-0317@6188, I-0320@6312–6313, I-0366@7818,7828, I-0367@7976,
+T	E-0077:247	Werkzeug/Pakete	ensure_public_suffix_list I-0198 (B:pkg, curl 3682, EG-115), ensure_ui_password_hash I-0201 (B:pkg über set_ui_password_hash 3731
+T	E-0077:248	Werkzeug/Pakete	argon2 und über die .env-Sperre flock 2161), ensure_secret_env_key I-0219 (B:pkg über set_env_key → .env-Sperre flock 2161),
+X	E-0077:254	Paketinstallation/require_root (abgeschlossene Capability)	Root: `require_root` hat sechs Aufrufer (1848 install-requirements, 9339 reset-sign-in, 9381 update-ip, 9536 configure-upstream-dns,
+V	E-0087:306	V-36	**V-36 (Prämisse widerlegt, Probe 1): `reset-sign-in` startet die ui mit `restart` neu, „the compose config is unchanged“.**
+V	E-0087:320	V-36	  nur einen Restart aus. Sie braucht eine antwortende ui (`Peer::Ui`, CSRF-Prüfung 20823) und den Watchdog. `reset-sign-in` ist
+G	E-0087:351	EG-049	| Dienste starten bzw. geänderte Konfiguration anwenden | `stack_up` I-0369 | zusätzlich I-0420@9368-9369 (V-36) | EG-049 |
+G	E-0087:383	EG-049	- I-0420 `EG-049@9368-9369` consolidate (Owner I-0369).
+G	E-0074:36	EG-074	- EG-074 Platzhalter-Regel: secret_value_is_placeholder (I-0123, 2012) und lng.rs `is_placeholder` (12465). Gleiche Liste (`change_me`, `changeme*`,
+G	E-0074:37	EG-074	  `your_*`, `*_here`, `<…>`, leer, `-`→`_`, Kleinschreibung). Abweichungen: Rust trimmt Leerraum und kennt `lancache_*_secret` nicht; Rust prüft `<…>`
+A	E-0074:48	ALLOW_INSECURE_UI true statt 1 → S3a	  ALLOW_INSECURE_UI (I-0452, 10959) nutzt `true` statt 1, vorgegeben durch [AG-SEC-001]; andere Darstellung, nicht aufgenommen.
+G	E-0074:73	EG-059	- EG-059 (http_post_json, Owner I-0397): curl_user_config (I-0398), einziger Aufrufer I-0397@8853; retain.
+G	E-0074:92	I-0199 einziger Encoder	- I-0199 phc_env_form: einziger Encoder; lng.rs 481 `URL_SAFE_NO_PAD` ist der JWT-Decoder, nicht der Leser dieser Form. Leser in der UI: P05.
+W	E-0074:107	PHC-Leser zu I-0199 (P05)	  Upstream-Einträge; dhcp_mode_normalized (I-0070) gegen DHCP_MODES; PHC-Leser zu I-0199; CACHE_MAX_SIZE-Grammatik zu I-0220; Plattformnamen zu I-0224
+T	E-0094:123	Zählung	  - Außerhalb von C020 einzeln gelesen: I-0176, I-0291, I-0366, I-0421, I-0438, I-0447, I-0452, I-0454, I-0457–I-0459, I-0160, I-0142, I-0210 und die übrigen Einzeltreffer (§3.7).
+X	E-0094:259	EG-053	- I-0452 10971: `ensure_host_ipv4` (EG-053/EG-151, V-55).
+T	E-0089:38	Suchplan/Zählung/Advisor	  (I-0424), `reset-sign-in` (I-0420); Pull/Start/Health gegen den Update-Fluss (I-0366).
+T	E-0089:60	Suchplan/Zählung/Advisor	- S3: Fragen- und Geheimnis-Bausteine gegen `configure-upstream-dns` (I-0424), `reset-sign-in` (I-0420), Update-Migration (I-0291).
+G	E-0089:68	EG-146/EG-005/EG-109/EG-049	**EG-146 (neu) [erweitert in §6] Passwort der Admin-UI: vorhandenes übernehmen, sonst erzeugen, einmal zeigen, nur als Hash speichern.** Owner
+G	E-0089:69	EG-146/EG-005/EG-109/EG-049	`ensure_ui_password_hash` I-0201 (3744–3770, vorher offen). consolidate I-0452@10926-10953 (Install: vorhandenen Hash oder Klartext
+G	E-0089:70	EG-146/EG-005/EG-109/EG-049	übernehmen, sonst `generate_managed_secret UI_AUTH_PASSWORD ui`, Zugangsdaten zeigen) und I-0458@11331-11333 (Hash nach dem Pull über
+G	E-0089:74	EG-146/EG-005/EG-109/EG-049	  (3742 bzw. 11329, `render_initial_env` schreibt nur `UI_AUTH_PASSWORD_HASH` 11145).
+G	E-0089:76	EG-146/EG-005/EG-109/EG-049	  - Der Install vergleicht den Benutzernamen, bevor er übernimmt (10930–10931); I-0201 tut das nicht.
+G	E-0089:77	EG-146/EG-005/EG-109/EG-049	  - Der Install arbeitet im Speicher, bevor es eine `.env` gibt; I-0201 arbeitet auf einer `.env`.
+W	E-0089:95	Vormerkungen (P07, C021)	- Geheimnisse: Der Install erzeugt alle `managed_secrets` des Owners `stack` (11014–11018), die Secondary nur `SNMP_COMMUNITY`
+W	E-0089:96	Vormerkungen (P07, C021)	  (10177, Kommentar 10173–10174: „the secondary render needs an SNMP community“). Das ist rollenspezifisch. Welche Geheimnisse eine
+W	E-0089:97	Vormerkungen (P07, C021)	  Secondary braucht, steht nur dort, die SOT kennt keine Rolle je Geheimnis. Vorgemerkt für P07, keine Gruppe.
+G	E-0089:113	EG-146/EG-005/EG-109/EG-049	- EG-146 „ohne Wirkung“ setzt voraus, dass jeder Install-Fluss mit erzeugtem Passwort 11331 erreicht.
+G	E-0089:126	EG-146/EG-005/EG-109/EG-049	| Passwort der Admin-UI | `ensure_ui_password_hash` I-0201 | I-0452@10926-10953, I-0458@11331-11333 | EG-146 (neu) |
+T	E-0089:132	Suchplan/Zählung/Advisor	Tokens 684 → 692. Stand 407/461, 54 offen (I-0201 neu gruppiert).
+T	E-0089:134	Suchplan/Zählung/Advisor	Eine neue Gruppe (EG-146), zwei erweitert (EG-055, EG-070), kein neuer Verdachtsfall. P07: README 83 (OpenRC fehlt, Reihenfolge),
+W	E-0089:135	Vormerkungen (P07, C021)	Geheimnisse der Secondary ohne SOT-Rolle. Keine Produktänderung, keine Maintainer-Frage.
+T	E-0089:142	Suchplan/Zählung/Advisor	3. EG-146 war nicht über alle Leser geprüft (Ursache 2), die Vorbedingung war offen (Ursache 4).
+T	E-0089:148	Suchplan/Zählung/Advisor	- **S5** (`evidence/raw/e0089-s5.txt`): alle Zeilen mit `UI_AUTH_PASSWORD` (Klartext) und `UI_AUTH_USER`. Die Treffer mit
+T	E-0089:149	Suchplan/Zählung/Advisor	  `UI_AUTH_PASSWORD_HASH` stehen in s3.
+A	E-0089:159	Rust password schreibt Hash über commit → S3	  - Passwort ändern: `password` 18871–18910 schreibt `UI_AUTH_PASSWORD_HASH` und gegebenenfalls `UI_AUTH_USER` über `commit`
+G	E-0089:165	EG-146/EG-005/EG-109/EG-049	### 6.2 EG-146 über alle Leser und Schreiber (Ursache 2)
+G	E-0089:168	EG-146/EG-005/EG-109/EG-049	bleibt `ensure_ui_password_hash` I-0201.
+G	E-0089:172	EG-146/EG-005/EG-109/EG-049	| I-0201 3744–3770 | Klartext wird zum Hash; Benutzer ohne Hash erhält ein neues Passwort | Owner |
+G	E-0089:173	EG-146/EG-005/EG-109/EG-049	| I-0452 10926–10959 | Install: übernehmen, erzeugen, zeigen; „ohne Anmeldung“ setzt `ALLOW_INSECURE_UI=true` | consolidate (Bereich erweitert) |
+G	E-0089:176	EG-146/EG-005/EG-109/EG-049	| I-0420 9362–9363 | reset-sign-in: Hash leer, `ALLOW_INSECURE_UI=true`, Benutzer bleibt | consolidate (neu) |
+G	E-0089:177	EG-146/EG-005/EG-109/EG-049	| I-0200 3722–3738 | Hash bilden | eigener Owner (EG-097) |
+V	E-0089:183	V-42/V-45	für sich, und I-0201 liest `ALLOW_INSECURE_UI` nicht (3744–3770). Das führt direkt zu V-42.
+V	E-0089:187	V-42/V-45	**V-42 reset-sign-in wird vom nächsten Update stillschweigend aufgehoben, das neue Passwort steht nur in der Ausgabe des Updates.** [Zugangswege in §7.3]
+V	E-0089:188	V-42/V-45	- Zustand nach `reset-sign-in`: `UI_AUTH_PASSWORD_HASH=""`, `ALLOW_INSECURE_UI=true` (9362–9363). `UI_AUTH_USER` bleibt stehen.
+V	E-0089:199	V-42/V-45	  - Vorbedingung: Der Betreiber hat nach `reset-sign-in` kein neues Passwort in der ui gesetzt. Genau diesen Zustand lässt
+V	E-0089:208	V-42/V-45	- Für P05/P08: Die Ursache ist die getrennte Entscheidung in EG-146. Die Behebung gehört zum Owner I-0201.
+A	E-0089:224	Install erhält Geheimnisse/Token/Hash → S6b	- Erhalten bleiben die Geheimnisse (11014–11018), der Hash bei gleichem Benutzer (10930–10934) und die ui-Altschlüssel über
+W	E-0089:254	Vormerkungen (P07, C021)	| Fragen DNS/DHCP/NTP/UI | I-0448–I-0452 | keine (Secondary hat nur DNS) | rollenspezifisch |
+W	E-0089:255	Vormerkungen (P07, C021)	| Geheimnisse | alle `stack`-Geheimnisse 11014–11018 | nur `SNMP_COMMUNITY` 10177 | rollenspezifisch, P07 (§3) |
+G	E-0089:278	EG-146/EG-005/EG-109/EG-049	- **Update-Fluss I-0366.** Pull mit Rücknahme (7915–7920), `ensure_ui_password_hash` 7922 (EG-146), `validate_compose_config`
+G	E-0089:289	EG-146/EG-005/EG-109/EG-049	- I-0291 EG-146@5708-5719 und I-0420 EG-146@9362-9363 (consolidate, Owner I-0201).
+G	E-0089:290	EG-146/EG-005/EG-109/EG-049	- I-0452: Bereich 10926-10953 → 10926-10959.
+G	E-0089:298	EG-146/EG-005/EG-109/EG-049	| Anmeldezustand der Admin-UI | `ensure_ui_password_hash` I-0201 | I-0452@10926-10959, I-0458@11331-11333, I-0291@5708-5719, I-0420@9362-9363 | EG-146 (neu) |
+N	E-0089:304	Wiederholung in Endständen	- Läufe d57a und d57b. Eine neue Gruppe (EG-146, erweitert), zwei erweitert (EG-055, EG-070).
+N	E-0089:305	Wiederholung in Endständen	- Drei neue Verdachtsfälle für P05: V-42 (reset-sign-in und Update), V-43 (Secondary ohne Host-Dienste), V-44 (Overwrite ohne
+N	E-0089:309	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle.
+T	E-0089:315	Suchplan/Zählung/Advisor	1. EG-146 schließt `ALLOW_INSECURE_UI` ein, nach dem Schlüssel wurde aber nie gesucht. Die Repositorybreite für V-42 fehlt.
+T	E-0089:319	Suchplan/Zählung/Advisor	Nicht blockierend: Markierungen an §4 und §5, Name von EG-146 in der Statuszeile, Kea-Vorprüfung als C019-Vormerkung,
+G	E-0089:326	EG-146/EG-005/EG-109/EG-049	| 5718 | Update-Migration: Opt-out für eine Installation ohne Anmeldung | EG-146 |
+G	E-0089:328	EG-146/EG-005/EG-109/EG-049	| 9344–9347 | reset-sign-in: Abbruch, wenn `.env.local` den Hash oder das Opt-out setzt | EG-005 (neu, siehe unten) |
+G	E-0089:329	EG-146/EG-005/EG-109/EG-049	| 9363 | reset-sign-in setzt das Opt-out | EG-146 |
+G	E-0089:330	EG-146/EG-005/EG-109/EG-049	| 10913, 10957, 10959 | Install: Startwert, SOT-Vorgabe (`yn_default`), Antwort | EG-146 (10957–10959); 10913 ist eine Initialisierung |
+G	E-0089:338	EG-146/EG-005/EG-109/EG-049	  - reset-sign-in 9344–9347 prüft mit `env_raw_assignments "$key" "$env_file.local" exists only`, ob `.env.local` den
+G	E-0089:341	EG-146/EG-005/EG-109/EG-049	  - Die unterschiedliche Folge (Abbruch statt Warnung) ist gewollt und dokumentiert: README 825–826 „`setup.sh reset-sign-in`
+G	E-0089:343	EG-146/EG-005/EG-109/EG-049	  - Die Erkennung ist dieselbe. Lauf d57c: I-0420 EG-005@9344-9347, consolidate, Owner I-0136.
+A	E-0089:346	Doku SECURITY/capability-inventory/threat-model → S5	- SECURITY.md 94: „`setup.sh reset-sign-in` turns the sign-in off after a lockout.“
+A	E-0089:347	Doku SECURITY/capability-inventory/threat-model → S5	- capability-inventory.md 387–390 beschreibt die Schritte von reset-sign-in.
+A	E-0089:349	Doku SECURITY/capability-inventory/threat-model → S5	  - „`ui::run` stops the `ui` process when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true“.
+A	E-0089:351	Doku SECURITY/capability-inventory/threat-model → S5	  - reset-sign-in „empties the saved hash after a lockout“.
+A	E-0089:353	Doku SECURITY/capability-inventory/threat-model → S5	  dass ein Update eine Installation ohne Anmeldung offen lässt (threat-model 285). Für eine Installation nach reset-sign-in
+W	E-0089:355	Vormerkungen (P07, C021)	- Tests: `reset-sign-in` kommt außerhalb von setup.sh in keiner `.sh`- oder `.yml`-Datei vor (`git grep -l` nur `setup.sh`).
+W	E-0089:356	Vormerkungen (P07, C021)	  **P07-Befund: kein CI-Test für reset-sign-in, auch nicht für „reset-sign-in, dann update“.**
+G	E-0089:358	EG-146/EG-005/EG-109/EG-049	### 7.2 Owner-Aufrufe von EG-146
+V	E-0089:365	V-42/V-45	| Weg | Zustand danach | Was die ui tut | Nächster Aufruf von I-0201 | Ausgabe des neuen Passworts |
+V	E-0089:367	V-42/V-45	| a) `reset-sign-in` (9362–9363) | Benutzer, Hash leer, Opt-out `true` | offen (lng.rs 18713–18714) | jedes Update: manuell oder Auto-Update (8178–8179) | Terminal bzw. Journal (34
+G	E-0089:419	EG-146/EG-005/EG-109/EG-049	| Anmeldezustand der Admin-UI | `ensure_ui_password_hash` I-0201 | I-0452@10926-10959, I-0458@11331-11333, I-0291@5708-5719, I-0420@9362-9363 | EG-146 (neu) |
+G	E-0089:421	EG-146/EG-005/EG-109/EG-049	| `.env.local` überschreibt einen geschriebenen Schlüssel | `rewrite_env_key_locked` I-0136 (Prüfung in I-0137) | I-0420@9344-9347 | EG-005 (erweitert) |
+N	E-0089:426	Wiederholung in Endständen	- Läufe d57a, d57b und d57c. Lauf d57c: I-0420 EG-005@9344-9347. FEST-GLEICH, BASIS-GLEICH, Tokens 694 → 695, Stand 407/461,
+N	E-0089:428	Wiederholung in Endständen	- Eine neue Gruppe (EG-146), drei erweitert (EG-055, EG-070, EG-005).
+N	E-0089:437	Wiederholung in Endständen	    - Geheimnisse der Secondary ohne SOT-Rolle.
+N	E-0089:438	Wiederholung in Endständen	    - Kein CI-Test für reset-sign-in.
+V	E-0089:492	V-42/V-45	- Statisch belegt, keine Probe. Ursache wie bei V-42: Der Anmeldezustand (EG-146) wird verteilt hergestellt, die `.env` wird vor
+V	E-0089:494	V-42/V-45	- Für P05/P08: Reihenfolge Hash vor `.env` oder Opt-out `false` bis zum Hash, beim Owner I-0201 entscheiden.
+V	E-0089:496	V-42/V-45	**V-42 Weg a bleibt unverändert.** Nach reset-sign-in ist die ui offen. Das nächste Update schaltet die Anmeldung mit einem
+A	E-0089:509	Install erhält Geheimnisse/Token/Hash → S6b	- **`SECONDARY_REGISTRATION_TOKEN`** steht in `managed_secrets` mit Owner `stack` (build-manifest 2268). Er bleibt über 11014–11018
+A	E-0089:510	Install erhält Geheimnisse/Token/Hash → S6b	  erhalten (`get_or_generate_secret` behält einen nutzbaren Wert). Die Secondaries können sich mit dem alten Token erneut anmelden.
+G	E-0089:535	EG-146/EG-005/EG-109/EG-049	- reset-sign-in 9344–9347 (Abbruch „wins over“);
+G	E-0089:539	EG-146/EG-005/EG-109/EG-049	Die beiden Meldungen „wins over“ (I-0137, I-0420) sind Darstellungen der Vorrangregel aus EG-109 (Owner I-0120). Lauf d57d:
+G	E-0089:540	EG-146/EG-005/EG-109/EG-049	I-0137 EG-109@2230-2231 und I-0420 EG-109@9344-9347, consolidate. EG-005 bleibt daneben bestehen (§7.1, Erkennung beim Schreiben).
+G	E-0089:548	EG-146/EG-005/EG-109/EG-049	- I-0137 EG-109@2230-2231 und I-0420 EG-109@9344-9347 über `eg-anhaengen.awk`.
+G	E-0089:558	EG-146/EG-005/EG-109/EG-049	| Anmeldezustand der Admin-UI | `ensure_ui_password_hash` I-0201 | I-0452@10926-10959, I-0458@11331-11333, I-0291@5708-5719, I-0420@9362-9363 | EG-146 (neu) |
+G	E-0089:560	EG-146/EG-005/EG-109/EG-049	| `.env.local` überschreibt einen geschriebenen Schlüssel | `rewrite_env_key_locked` I-0136 (Prüfung I-0137) | I-0420@9344-9347 | EG-005 (erweitert) |
+G	E-0089:561	EG-146/EG-005/EG-109/EG-049	| Vorrang der Wertquellen | `env_raw_assignments` I-0120 | I-0137@2230-2231, I-0420@9344-9347 | EG-109 (erweitert) |
+N	E-0089:567	Wiederholung in Endständen	- Läufe d57a–d57d. Eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Tokens 684 → 697, Stand
+N	E-0089:570	Wiederholung in Endständen	  - V-42 (reset-sign-in, dann Update)
+N	E-0089:576	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle; kein CI-Test für reset-sign-in.
+W	E-0089:586	Vormerkungen (P07, C021)	Nicht blockierend: falsche Darstellungen in s8, Vormerkung C021, Dienstwirkung von V-44, Beleg für die Negativaussage in §8.3, ein
+W	E-0089:589	Vormerkungen (P07, C021)	Abschlussregel des Advisors: Weitere Fragen zur Anmeldelogik (Semantik in lng.rs, reset-sign-in, Opt-out) gehören zu C021 und werden
+A	E-0089:595	AG-SEC-001 Wortlaut, Kommentar 9360 → S3a	„The `ui` service MUST fail closed and MAY restart-loop when neither `UI_AUTH_USER` and `UI_AUTH_PASSWORD` nor
+W	E-0089:612	Vormerkungen (P07, C021)	  Vorgemerkt für P05/7.2 und C021.
+G	E-0089:647	EG-146/EG-005/EG-109/EG-049	  I-0369 (EG-049; reset-sign-in nutzt `stack_compose … restart` 9368–9369). Der Install nutzt sie im Fall „Stack läuft schon“ nicht.
+A	E-0089:655	AG-SEC-001 Wortlaut, Kommentar 9360 → S3a	  - Kommentar reset-sign-in 9360 „no hash and no opt-out stop the ui (fail closed)“: Das gilt nur bei einem ausdrücklichen Wert
+W	E-0089:662	Vormerkungen (P07, C021)	- **Vormerkung C021 (nicht verfolgt):**
+W	E-0089:664	Vormerkungen (P07, C021)	  - reset-sign-in schreibt den Wert in die `.env` und ruft dann `compose restart` auf (9368–9369). Ob `restart` eine geänderte
+W	E-0089:666	Vormerkungen (P07, C021)	  - Steht `false` ausdrücklich in der `.env`, könnte die ui nach reset-sign-in ohne Hash und mit dem alten Opt-out stehen bleiben.
+N	E-0089:693	Wiederholung in Endständen	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133).
+N	E-0089:698	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle; kein CI-Test für reset-sign-in.
+N	E-0089:700	Wiederholung in Endständen	  - C021: `compose restart` und Opt-out bei reset-sign-in.
+T	E-0089:716	Suchplan/Zählung/Advisor	  `pause_convergence_until_exit`), `apply_env_change_gated` 9306, reset-sign-in 9358.
+X	E-0089:739	Pause im Install (V-47)	- Für P05: Der Install sollte die Pause wie Update und reset-sign-in nutzen (Owner `pause_convergence_until_exit` bzw. I-0239).
+N	E-0089:776	Wiederholung in Endständen	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen,
+N	E-0089:779	Wiederholung in Endständen	  - V-42 (reset-sign-in, dann Update)
+N	E-0089:788	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle; kein CI-Test für reset-sign-in.
+N	E-0089:790	Wiederholung in Endständen	  - C021: `compose restart` und Opt-out bei reset-sign-in.
+N	E-0089:851	Wiederholung in Endständen	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen.
+N	E-0089:859	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle; kein CI-Test für reset-sign-in.
+N	E-0089:861	Wiederholung in Endständen	  - C021: `compose restart` und Opt-out bei reset-sign-in.
+N	E-0089:924	Wiederholung in Endständen	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen.
+N	E-0089:932	Wiederholung in Endständen	  - P07: README 83; Geheimnisse der Secondary ohne SOT-Rolle; kein CI-Test für reset-sign-in.
+N	E-0089:936	Wiederholung in Endständen	  - C021: `compose restart` und Opt-out bei reset-sign-in.
+A	E-0089:1018	Install erhält Geheimnisse/Token/Hash → S6b	  liegende `.env.local` löst „Overwrite?“ aus (10525–10528) und wird ohne Kopie überschrieben. Erhalten bleiben die Geheimnisse
+G	E-0089:1091	EG-146/EG-005/EG-109/EG-049	| Anmeldezustand der Admin-UI | `ensure_ui_password_hash` I-0201 | I-0452@10926-10959, I-0458@11331-11333, I-0291@5708-5719, I-0420@9362-9363 (consolidate) | EG-146 (neu) |
+G	E-0089:1094	EG-146/EG-005/EG-109/EG-049	| `.env.local` erkennen beim Schreiben | `rewrite_env_key_locked` I-0136 (Prüfung I-0137) | I-0420@9344-9347 (consolidate) | EG-005 (erweitert) |
+G	E-0089:1095	EG-146/EG-005/EG-109/EG-049	| Vorrang der Wertquellen | `env_raw_assignments` I-0120 | I-0137@2230-2231, I-0420@9344-9347 (consolidate) | EG-109 (erweitert) |
+V	E-0089:1109	V-42/V-45	  - Nach `reset-sign-in` (Benutzer bleibt, Hash leer, Opt-out `true`) schaltet das nächste Update über `ensure_ui_password_hash`
+N	E-0089:1146	Wiederholung in Endständen	  - Die Geheimnisse der Secondary haben keine SOT-Rolle.
+N	E-0089:1147	Wiederholung in Endständen	  - Kein CI-Test für reset-sign-in.
+N	E-0089:1156	Wiederholung in Endständen	  - Bekannt aus C015: Tabelle 6.5, V-43, EG-055, Geheimnisse, Umzug 10236–10240.
+W	E-0089:1161	Vormerkungen (P07, C021)	- **C021:** `compose restart` und Opt-out bei reset-sign-in.
+N	E-0089:1169	Wiederholung in Endständen	- **Gruppen:** neu EG-146 und EG-147, erweitert EG-055, EG-070, EG-005, EG-109 und EG-133.
+N	E-0089:1170	Wiederholung in Endständen	- **Zahlen:** Tokens 684 → 699, Stand 406 → 407/461 (I-0201 neu gruppiert), 54 offen.
+T	E-0028:16	Inventarbau	- 2 sind Namen in Zeichenketten, kein Aufruf: I-0126 managed_secret_env_keys@2065 (Fehlertext), I-0159 cmd_compose@2604 (grep-Muster `'^cmd_compose()'`). Für Pass 2 wichtig: I-0159
+T	E-0052:18	Werkzeug/Probeaufbau	   I-0119, I-0120, I-0121, I-0136, I-0285, I-0286, I-0390. Die übrigen Leser (I-0211, I-0213, I-0387 u. a.) rufen diese auf.
+T	E-0052:29	Werkzeug/Probeaufbau	| Zeile | Compose v5.8.0 | get_env_var (I-0122) | env_file_keys (I-0121) | logbundle_redact_env_file (I-0390) | Rust line_entry (gelesen, nicht ausgeführt) |
+V	E-0052:42	BF-001	- Feststellung (beobachtet): logbundle_redact_env_file gibt die Formen `export`, Einrückung, `KEY = v` und `KEY: v`
+V	E-0052:44	BF-001	  logbundle_collect_secret_values (I-0387) ihre Werte auch nicht für die Schwärzung des übrigen Bundles.
+V	E-0052:45	BF-001	  Folge: Ein Secret in einer solchen Zeile gelangt ungeschwärzt in das Log-Bundle für ein Issue.
+G	E-0052:72	EG-001	  I-0390 (eigene Regex).
+T	E-0052:83	Werkzeug/Probeaufbau	- Ausgeführt: I-0119–I-0123, I-0386–I-0388, I-0390 und list_has I-0021 aus der Baseline, unverändert. Einziger Stub ist
+T	E-0052:84	Werkzeug/Probeaufbau	  managed_secret_env_keys (SOT-Liste); die beiden Testschlüssel sind über das Namensmuster in env_key_is_secret ohnehin Secrets.
+V	E-0052:85	BF-001	- Eingabe: `.env` mit `KEA_CTRL_TOKEN=token-in-env-abc`; `.env.local` mit `export UI_AUTH_PASSWORD_HASH=hash-geheim-123`
+V	E-0052:86	BF-001	  und ` KEA_CTRL_TOKEN = token-local-456`; Compose-Datei mit beiden Variablen in `environment`.
+V	E-0052:88	BF-001	  logbundle_redact_stream (8677), Kopie jeder env-Datei durch logbundle_redact_env_file und logbundle_redact_stream (8704–8708).
+V	E-0052:90	BF-001	  die Kopie von `.env.local` ebenfalls. Gegenprobe: die kanonische Zeile in `.env` erscheint als `KEA_CTRL_TOKEN=[REDACTED]`.
+G	E-0052:104	EG-001	  I-0286 `EG-001@5253-5261`, I-0390 `EG-001@8536`. Die übrigen Teile dieser Funktionen sind von EG-001 nicht betroffen.
+G	E-0076:177	EG-097	- **EG-097** Passworthash in .env-Form: setup.sh `set_ui_password_hash` (I-0200@3731-3737: argon2-CLI + `phc_env_form`),
+G	E-0076:178	EG-097	  `merge_retired_ui_settings` (I-0378@8260-8263), `phc_env_form` (I-0199). Rust besitzt dieselbe Fähigkeit (`env_hash`, `env_form`)
+G	E-0076:181	EG-097	  `Argon2::default()` (argon2 0.6.0 im lokalen Cargo-Register: `DEFAULT_M_COST = 19 * 1024`, `DEFAULT_T_COST = 2`,
+G	E-0076:182	EG-097	  `DEFAULT_P_COST = 1`, src/params.rs 48/58/67). Der Workspace fordert `argon2 = "*"` (Cargo.toml 26) ohne eingecheckte
+G	E-0076:184	EG-097	  kann. Berichtigung: Die Strich-Begründung zu I-0199 in E-0074 (Bezug auf Rust 481 `URL_SAFE_NO_PAD`) war falsch, 481 ist der
+T	E-0076:229	Zählung	I-0045, I-0047, I-0058, I-0068, I-0070, I-0199, I-0210, I-0220, I-0403, I-0411, I-0412; berichtigt I-0119 und I-0122 (EG-001
+G	E-0076:234	EG-009/EG-110	EG-111; EG-004 um I-0153 und I-0298; EG-009 um I-0386; EG-101 um I-0419 (`.arbeit/d43-*`).
+G	E-0076:273	EG-009/EG-110	- **EG-110 Secret behalten oder erzeugen.** Owner I-0127 get_or_generate_secret; I-0124 env_key_has_usable_secret und I-0219
+G	E-0076:274	EG-009/EG-110	  ensure_secret_env_key consolidate. Rust-Gegenstück `secret::resolve` (Umgebungswert, sonst Datei im Secret-Verzeichnis, einmal
+G	E-0076:276	EG-009/EG-110	  ersetzt). Kopplung über `runtime.managed_secrets` der SOT; P05.
+G	E-0076:282	EG-009/EG-110	- **EG-009** um I-0386 env_key_is_secret: verwaltete Secrets plus Namensheuristik; das Schema kennt den Typ `secret` (Rust
+G	E-0076:283	EG-009/EG-110	  `Kind::Secret`), der dieselbe Frage beantwortet. consolidate.

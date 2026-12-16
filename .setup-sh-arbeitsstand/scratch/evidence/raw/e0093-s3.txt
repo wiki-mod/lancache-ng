@@ -1,0 +1,432 @@
+## s3 C019: lng.rs (nur gelesen)
+### mod dhcp 4308-6469: Funktionen
+4320 dns_addrs
+4337 own_ntp
+4344 ntp_addrs
+4381 answers
+4421 ipv4_of
+4476 lookup
+4495 pick
+4576 from_settings
+4583 from_word
+4596 is_dnsmasq
+4604 off_service
+4670 option_data
+4681 option_code
+4698 custom_options
+4726 lease_limits
+4741 domain_subnets
+4763 kea_api
+4782 subnet_row
+4810 kea_config
+4820 kea_set
+4828 apply_kea
+4836 kea_api_in_kea_mode
+4846 kea_api_required
+4853 kea_subnets
+4870 kea_state
+4903 kea_store
+4933 read_subnet
+4983 canonical_mac
+5018 kea_change
+5035 main_subnet_settings
+5065 kea_stats
+5120 run
+5181 kea_snapshots
+5188 kea_rollback
+5204 live_config
+5215 save_kea
+5224 kea_edit
+5241 subnet_from
+5271 subnet_mut
+5279 kea_action
+5375 stays_off
+5394 probe_cli
+5506 option_text
+5525 read
+5556 is
+5563 message
+5593 send
+5603 listen
+5637 run
+5948 log_rows
+5964 lan_domain
+5972 socket
+5980 http_socket
+5997 follow_domain
+6020 follow_ntp
+6049 global_ddns_suffix
+6056 subnet_ddns_suffix
+6079 option_rows
+6093 named_rows
+6117 pool_text
+6124 subnets
+6133 set_subnets
+6140 pool_parts
+6148 holds
+6163 coded_row
+6170 row_code
+6177 is_coded
+6188 coded_options
+6196 dhcp4
+6292 ddns
+6365 base
+6379 pxe
+6409 proxy_range
+6423 render
+### dns_addrs 4317-4332
+    // What: DNS servers handed to DHCP clients.
+    // Why: setup.sh: empty means the stack, IP_HTTP.
+    // From: Issue #1683 | PR #2020
+    pub fn dns_addrs(s: &Settings) -> Result<Vec<String>, String> {
+        let mut dns = s.list("DHCP_DNS_SERVERS")?;
+        if dns.is_empty() {
+            dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
+                .iter()
+                .filter_map(|k| s.text(k).ok())
+                .collect();
+        }
+        if dns.is_empty() {
+            dns.extend(s.text("IP_HTTP").ok());
+        }
+        ipv4_of(s, &dns, "DHCP_DNS_SERVERS", Probe::Dns)
+    }
+### Settings::text 4049-4060 (Rückfall auf Prozessumgebung)
+        // What: value as text; missing is an error.
+        // Why: the error names the key.
+        // From: Issue #1683 | PR #1980
+        pub fn text(&self, key: &str) -> Result<String, String> {
+            // What: a compose-only key falls back to env.
+            // Why: operator keys like IP_HTTPS: no SOT row.
+            // From: Issue #1683 | PR #1980
+            self.get(key)
+                .map(Value::to_string)
+                .or_else(|| env_set(&process_env, key))
+                .ok_or_else(|| format!("{key} is not set"))
+        }
+### Mode 4560-4591
+    // From: Issue #1683 | PR #1980
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum Mode {
+        Off,
+        Kea,
+        DnsmasqProxy,
+        DnsmasqRelay,
+    }
+
+    // What: methods of the DHCP Mode.
+    // Why: a word and a mode map both ways.
+    // From: Issue #1683 | PR #2020
+    impl Mode {
+        // What: mode from DHCP_MODE.
+        // Why: an unknown word is an error.
+        // From: Issue #1683 | PR #1980
+        pub fn from_settings(s: &Settings) -> Result<Self, String> {
+            Self::from_word(&s.text("DHCP_MODE")?)
+        }
+
+        // What: mode from its SOT word.
+        // Why: a form sends same word as the setting.
+        // From: Issue #1683 | PR #2017
+        pub fn from_word(word: &str) -> Result<Self, String> {
+            match word {
+                "off" => Ok(Self::Off),
+                "kea" => Ok(Self::Kea),
+                "dnsmasq-proxy" => Ok(Self::DnsmasqProxy),
+                "dnsmasq-relay" => Ok(Self::DnsmasqRelay),
+                other => Err(format!("DHCP_MODE {other:?} has no handler")),
+            }
+        }
+### dhcp CLI 5095-5160
+
+    // What: every command of the dhcp group.
+    // Why: help, errors and the choice read this table.
+    // From: Issue #1683 | PR #2020
+    const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 6] = [
+        ("state", crate::shared::cli::row(Op::State, "state")),
+        (
+            "kea-snapshots",
+            crate::shared::cli::row(Op::KeaSnapshots, "kea-snapshots"),
+        ),
+        ("stats", crate::shared::cli::row(Op::Stats, "stats")),
+        (
+            "kea-rollback",
+            crate::shared::cli::row(Op::KeaRollback, "kea-rollback <snapshot-id>"),
+        ),
+        ("probe", crate::shared::cli::row(Op::Probe, "probe")),
+        (
+            "do",
+            crate::shared::cli::row(Op::Do, "do <action> field=value ..."),
+        ),
+    ];
+
+    // What: lancache-ng dhcp <command>: JSON on stdout.
+    // Why: the DHCP owner serves its own commands.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn run(args: &[String]) -> Result<(), String> {
+        use crate::shared::cli;
+        let s = Settings::from_process()?;
+        let ui = |key: &str| s.text(key);
+        let v = match cli::op_of(&COMMANDS, args.first()).ok_or_else(|| cli::help(&COMMANDS))? {
+            // What: Kea reads through the ui.
+            // Why: the ui holds the Kea API and snapshots.
+            // From: Issue #1683 | PR #2020
+            Op::State => {
+                let route = ui("UI_ROUTE_DHCP_STATE")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
+            Op::KeaSnapshots => {
+                let route = ui("UI_ROUTE_KEA_SNAPSHOTS")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
+            Op::Stats => {
+                let route = ui("UI_ROUTE_DHCP_STATS")?;
+                http::call(&s, http::Peer::Ui, &route, http::Body::None).await?
+            }
+            // What: rollback calls Kea itself, not the ui.
+            // Why: a repair must work while the ui is down.
+            // From: Issue #1683 | PR #2020
+            Op::KeaRollback => match &args[1..] {
+                [id] => {
+                    kea_rollback(&s, id).await.map_err(|e| crate::ui::say(&e))?;
+                    json!({"restored": "kea", "snapshot": id})
+                }
+                _ => return Err(cli::usage(&COMMANDS, |o| *o == Op::KeaRollback)),
+            },
+            // What: the LAN DHCP probe via the ui socket.
+            // Why: the ui has the watchdog run it in dhcp.
+            // From: Issue #1683 | PR #2020
+            Op::Probe => {
+                let route = s.text("UI_ROUTE_DHCP_CHECK")?;
+                let body = http::Body::Form(vec![]);
+                http::call(&s, http::Peer::Ui, &route, body).await?
+            }
+            // What: a DHCP page action via the ui socket.
+            // Why: the ui checks, saves and applies it.
+            // From: Issue #1683 | PR #2020
+### kea_rollback 5184-5200
+
+    // What: put the Kea config back to a snapshot.
+    // Why: page and CLI repair Kea the same way.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn kea_rollback(s: &Settings, id: &str) -> Result<(), Fault> {
+        let api = kea_api_required(s)?;
+        let store = kea_store(s)?;
+        let cfg: Value = store.read(id)?;
+        // What: the state before is kept as a snapshot.
+        // Why: a rollback can itself be rolled back.
+        // From: Issue #1683 | PR #2020
+        save_kea(&store, &live_config(&api).await?)?;
+        apply_kea(&api, &store, &cfg).await?;
+        crate::stack::state_after(s).await;
+        Ok(())
+    }
+
+### probe_cli 5386-5399
+    // What: CLI word of the DHCP probe.
+    // Why: watchdog and setup.sh run it in dhcp.
+    // From: Issue #1683 | PR #1985
+    pub(crate) const DHCP_PROBE_CMD: &str = "dhcp-probe";
+
+    // What: one DHCP probe; the report as JSON.
+    // Why: runs on the host network, apart from the ui.
+    // From: Issue #1683 | PR #1985
+    pub(crate) fn probe_cli(s: &Settings) -> Result<(), String> {
+        let report = crate::dhcp::dhcp_probe::run(s);
+        println!(
+            "{}",
+            serde_json::to_string(&report).map_err(|e| e.to_string())?
+        );
+### Kea option_rows 6076-6088, dnsmasq proxy/pxe 6376-6386, 6440-6466
+        // What: the option rows of the SOT subnet.
+        // Why: router, DNS, domain and NTP come from SOT.
+        // From: Issue #1683 | PR #1980
+        fn option_rows(s: &Settings, domain: &str) -> Result<Vec<Value>, String> {
+            let dns = crate::dhcp::dns_addrs(s)?;
+            let ntp = crate::dhcp::ntp_addrs(s)?;
+            let mut rows = named_rows(&s.text("DHCP_GATEWAY")?, &dns, domain, &ntp);
+            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
+            for (code, data) in crate::dhcp::custom_options(s, &raw)? {
+                rows.push(coded_row(code, &data));
+            }
+            Ok(rows)
+        }
+        // What: pxe-service rows for BIOS and UEFI clients.
+        // Why: no server or no file: nothing to offer.
+        // From: Issue #1683 | PR #1980
+        fn pxe(s: &Settings, c: &mut Conf) -> Result<(), String> {
+            let get = |k: &str| s.text_or_empty(k);
+            let server = get("DHCP_PROXY_PXE_BOOT_SERVER");
+            let bios = get("DHCP_PROXY_PXE_BOOT_FILENAME_BIOS");
+            let uefi = get("DHCP_PROXY_PXE_BOOT_FILENAME_UEFI");
+            if server.is_empty() || (bios.is_empty() && uefi.is_empty()) {
+                return Ok(());
+            }
+                })?;
+                c.add(&format!("dhcp-relay={local},{upstream}"))?;
+                return Ok(c.0);
+            }
+            if mode != Mode::DnsmasqProxy {
+                return Err(format!("no dnsmasq in DHCP mode {mode:?}"));
+            }
+            let get = |k: &str| s.text_or_empty(k);
+            c.add(&format!("dhcp-range={}", proxy_range(s)?))?;
+            c.add_if("interface=", &s.list("DHCP_PROXY_INTERFACE")?.join(","))?;
+            use crate::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
+            let by_code = |m: crate::dhcp::Managed| format!("dhcp-option-pxe={},", m.code);
+            c.add_if(&by_code(ROUTERS), &get("DHCP_PROXY_ROUTER"))?;
+            c.add_if(&by_code(DNS_SERVERS), &crate::dhcp::dns_addrs(s)?.join(","))?;
+            c.add_if(&by_code(DOMAIN_NAME), &get("DHCP_PROXY_DOMAIN"))?;
+            c.add_if(&by_code(NTP_SERVERS), &crate::dhcp::ntp_addrs(s)?.join(","))?;
+            let file = get("DHCP_PROXY_BOOT_FILENAME");
+            if !file.is_empty() {
+                let server = get("DHCP_PROXY_BOOT_SERVER");
+                c.add(&format!("dhcp-boot={file},,{server}"))?;
+            }
+            let raw = get("DHCP_CUSTOM_OPTIONS");
+            for (code, data) in crate::dhcp::custom_options(s, &raw)? {
+                c.add(&format!("dhcp-option-pxe={code},{data}"))?;
+            }
+            pxe(s, &mut c)?;
+            Ok(c.0)
+### ui dhcp_check 19784-19797, DHCP-Seite 19585-19592, DhcpOp 19660-19686, dnsmasq_fields 19765-19783, dns_pair
+        // Why: Tera stops on any missing variable.
+        // From: Issue #1683 | PR #1980
+        let opt = |k: &str| s.text_or_empty(k);
+        let dns = s.list("DHCP_DNS_SERVERS")?;
+        ctx.insert("dhcp_dns_primary", dns.first().map_or("", String::as_str));
+        ctx.insert("dhcp_dns_secondary", dns.get(1).map_or("", String::as_str));
+        ctx.insert("default_lease_time", &opt("DHCP_LEASE_TIME"));
+        ctx.insert("dhcp_domain", &opt("DHCP_DOMAIN"));
+        let get = |k: &str| field(&form, k);
+        let on = config::parse_bool(&get("enabled")).unwrap_or(false);
+        // What: relay without the real server: plain hint.
+        // Why: a bare key name tells the user nothing.
+        // From: Issue #1683 | PR #1991
+        let asked = DhcpMode::from_word(&get("dhcp_mode")).ok();
+        let relay = matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::DnsmasqRelay);
+        if relay && s.text_or_empty("UPSTREAM_DHCP_IP").is_empty() {
+            return Err(bad_request(tr("err_relay_needs_upstream")));
+        }
+        // What: the Kea server needs a network card.
+        // Why: without a card Kea answers nobody.
+        // From: Issue #1683 | PR #2020
+        let cards = get("dhcp_proxy_interface");
+        if matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::Kea) && cards.is_empty() {
+            return Err(bad_request(tr("err_kea_needs_interface")));
+        }
+        let result = match op {
+            DhcpOp::Mode => {
+                let mut f = single_field("DHCP_MODE", get("dhcp_mode"));
+                f.insert("DHCP_PROXY_INTERFACE".into(), cards);
+                commit(&app, f).await
+            }
+            DhcpOp::Ddns => commit(&app, single_field("DHCP_DDNS", on)).await,
+            DhcpOp::Proxy | DhcpOp::Relay => {
+                commit(&app, dnsmasq_fields(&form, matches!(op, DhcpOp::Proxy))).await
+            }
+    pub(crate) fn dnsmasq_fields(form: &Fields, proxy: bool) -> Fields {
+        let mut out = Fields::new();
+        for (k, v) in form {
+            let ours = k.starts_with("dhcp_") || k.starts_with("upstream_");
+            if !ours || k.starts_with("dhcp_dns_") {
+                continue;
+            }
+            let key = k
+                .to_ascii_uppercase()
+                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+            out.insert(key, v.trim().to_string());
+        }
+        if proxy {
+            let get = |k: &str| field(form, k);
+            let dns = dns_pair(get("dhcp_dns_primary"), get("dhcp_dns_secondary"));
+            out.insert("DHCP_DNS_SERVERS".into(), crate::config::join_items(&dns));
+        }
+        out
+    }
+
+    // What: DHCP precheck on demand, run by the watchdog.
+    // Why: only the watchdog starts and execs containers.
+    // From: Issue #1683 | PR #1980
+    pub(crate) async fn dhcp_check(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        headers: HeaderMap,
+    ) -> Page {
+        csrf.check_header(&headers)?;
+        let s = app.settings();
+        let route = s.text("UI_ROUTE_WATCHDOG_DHCP_PROBE")?;
+        to_watchdog(&s, &route, crate::shared::http::Body::Form(vec![])).await
+    }
+    pub(crate) fn dns_pair(first: String, second: String) -> Vec<String> {
+        [first, second]
+            .into_iter()
+            .filter(|d| !d.is_empty())
+            .collect()
+    }
+### watchdog api_dhcp_probe/dhcp_probe 24363-24418
+    // What: POST UI_ROUTE_WATCHDOG_DHCP_PROBE.
+    // Why: ui and CLI ask; the watchdog starts and execs.
+    // From: Issue #1683 | PR #2020
+    async fn api_dhcp_probe() -> axum::response::Response {
+        answer(
+            async {
+                use axum::response::IntoResponse;
+                let s = settings()?;
+                let report = dhcp_probe(&s).await.map_err(gateway)?;
+                Ok(axum::Json(report).into_response())
+            }
+            .await,
+        )
+    }
+
+    // What: start dhcp if off, probe in it, back to wish.
+    // Why: only the dhcp container is on the host network.
+    // From: Issue #1683 | PR #1980
+    async fn dhcp_probe(s: &Settings) -> Result<Value, String> {
+        let api = docker::client(s)?;
+        let limit = docker::timeout(s)?;
+        let wait = Duration::from_secs(s.uint("DHCP_PROBE_WAIT_TIMEOUT")?);
+        let service = s.text("DHCP_SERVICE")?;
+        let member = |list: Vec<docker::Member>| {
+            list.into_iter()
+                .find(|m| m.service == service)
+                .ok_or_else(|| format!("no container of {service}"))
+        };
+        let m = member(docker::members(&api, s).await?)?;
+        let idle = !docker::running(&m.inspect.clone()?)?;
+        if idle {
+            let grace = s.num::<u32>("WATCHDOG_STOP_GRACE")?;
+            api.act(&m.name, docker::Action::Start, grace, limit)
+                .await
+                .map_err(|e| format!("{}: {e}", m.name))?;
+        }
+        let cmd = ["lancache-ng", "ui", crate::dhcp::DHCP_PROBE_CMD];
+        let ran = api.exec(&m.name, &cmd, limit + wait).await;
+        // What: a started dhcp goes back to its wish.
+        // Why: mode off keeps it stopped; read it anew.
+        // From: Issue #1683 | PR #2020
+        if idle {
+            let back = async { converge(&api, s, &member(docker::members(&api, s).await?)?).await };
+            if let Err(e) = back.await {
+                // What: both faults show when both fail.
+                // Why: the probe fault is what was asked.
+                // From: Issue #1683 | PR #2020
+                return Err(match &ran {
+                    Ok(_) => e,
+                    Err(p) => format!("{}: {p}; then {e}", m.name),
+                });
+            }
+        }
+        let (code, out) = ran.map_err(|e| format!("{}: {e}", m.name))?;
+        let last = out.lines().last().unwrap_or_default();
+        serde_json::from_str(last).map_err(|e| format!("probe exit {code}: {e}: {out}"))
+### grep -c '"disabled"' lng.rs: 1
+9357:                        .map(|c| json!({"content": c, "disabled": false}))
+### grep -n DHCP_DNS_(PRIMARY|SECONDARY|SERVERS) lng.rs
+4321:        let mut dns = s.list("DHCP_DNS_SERVERS")?;
+4323:            dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
+4331:        ipv4_of(s, &dns, "DHCP_DNS_SERVERS", Probe::Dns)
+5058:        f.insert("DHCP_DNS_SERVERS".into(), config::join_items(&input.dns));
+19588:        let dns = s.list("DHCP_DNS_SERVERS")?;
+19780:            out.insert("DHCP_DNS_SERVERS".into(), crate::config::join_items(&dns));

@@ -1,0 +1,53 @@
+=== bash setup.sh
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh help
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh --help
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh -h
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh help install
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh help update-ip
+--- rc=0 stdout=61 Zeilen stderr=0 Zeilen
+--- stdout (Kopf 4):
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+--- stderr (alles):
+=== bash setup.sh gibtesnicht
+--- rc=1 stdout=0 Zeilen stderr=1 Zeilen
+--- stdout (Kopf 4):
+--- stderr (alles):
+  ✗ Unknown command: gibtesnicht. Run './setup.sh --help' for available commands.

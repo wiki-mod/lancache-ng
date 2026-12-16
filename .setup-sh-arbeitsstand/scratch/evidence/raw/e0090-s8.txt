@@ -1,0 +1,35 @@
+## s8 Aufrufer von legacy_repo_root (3910-3920, 5544-5552, 7932-7940) und Entfernen/Umbenennen einer .env, ganze Datei
+### 3910-3920
+3910: # What: moves those keys from <svc>.local.env to the .env
+3911: # Why: compose environment would shadow them silently
+3912: # From: Issue #1683 | PR #1858
+3913: adopt_moved_config_prod_keys() {
+3914:     local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
+3915:     install_dir_is prod "$install_dir" || return 0
+3916:     repo_root=$(legacy_repo_root "$install_dir") \
+3917:         || die "Cannot resolve the repository root of $install_dir (exit $?)."
+3918:     rows=$(config_prod_moved_keys)
+3919:     # What: copy runs in the update, drop after it succeeds
+3920:     # Why: a failed update must never lose an operator value
+### 5544-5552
+5544:     done <<< "$state_keys"
+5545:     # What: the checkout CA becomes the CA state dir
+5546:     # Why: the old compose mounted ../../certs
+5547:     # From: Issue #1683 | PR #1912
+5548:     legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+5549:     migrate_legacy_ca "$legacy_ca_root/certs" "$env_file"
+5550:
+5551:     # What: a user cache size fills its missing partner key
+5552:     # Why: no size set means the SOT default; none is copied
+### 7932-7940
+7932:         resume_lancache_convergence_after_update
+7933:         die_with_recovery_help "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." "$install_dir"
+7934:     fi
+7935:
+7936:     local legacy_ca_root
+7937:     legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+7938:     migrate_legacy_ca "$legacy_ca_root/certs" "$_UPDATE_ENV_FILE" 1
+7939:     # What: the root keeps no code once a channel dir runs
+7940:     # Why: switch and quickstart migration both leave it
+### rm/mv/unlink mit .env oder CHANNEL_STACK_FILES
+6295 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] mv "$install_dir/.env.local" "$stale_target" \

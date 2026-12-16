@@ -1,0 +1,25 @@
+
+=== (a) minimal, debian:trixie --network none
+Kind vor der Zuweisung: X=1
+Kind nach X=0: X=0; declare -x X="0"
+Enkel sieht: X=0
+[rc=0]
+
+=== (a) minimal, lokal 5.3.9(1)-release
+Kind vor der Zuweisung: X=1
+Kind nach X=0: X=0; declare -x X="0"
+Enkel sieht: X=0
+[rc=0]
+
+=== (b) kopf.sh, debian:trixie --network none
+nach dem Laden: TIMER_WAS_ACTIVE=0 TIMER_WAS_ENABLED=0 SERVICE_WAS_ACTIVE=0
+-- wie geladen
+   handoff:   ✓ Continuing the update with /r/setup.sh
+   Wiederaufnahme-Befehl fuer den Bediener: []
+-- Kontrolle: Werte nach dem Laden wieder 1
+   handoff:   ✓ Continuing the update with /r/setup.sh
+ACTION start lancache-converge.service
+ACTION enable lancache-converge.timer
+ACTION start lancache-converge.timer
+   Wiederaufnahme-Befehl fuer den Bediener: [systemctl enable lancache-converge.timer && systemctl start lancache-converge.timer]
+[rc=0]

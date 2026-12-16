@@ -1,0 +1,29 @@
+== t.sh (Eingabe fuer ShellCheck, nicht ausgefuehrt)
+     1	#!/usr/bin/env bash
+     2	set -euo pipefail
+     3	a(){ echo "$(true)" $?; }
+     4	b(){ echo "$(echo)" $?; }
+     5	c(){ echo "$(:)" $?; }
+     6	d(){ echo "$(printf '')" $?; }
+     7	e(){ echo "$(set +e)" $?; }
+     8	f(){ echo "$(true || :)" $?; }
+     9	a; b; c; d; e; f
+-- shellcheck --norc -x --enable=all --severity=style -f gcc t.sh
+t.sh:3:14: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+t.sh:5:14: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+rc 1
+== alt.sh (Eingabe fuer ShellCheck, nicht ausgefuehrt)
+     1	#!/usr/bin/env bash
+     2	set -euo pipefail
+     3	a1(){ { cat /dev/stdin; } | cat; }
+     4	a2(){ cat -- /dev/stdin | cat; }
+     5	b1(){ printf '%s\n' "$(cat)" <<<H; }
+     6	b2(){ printf '%s\n' "$(read -r l; printf '%s' "${l}")" <<<H; }
+     7	b3(){ printf '%s\n' "$(< /dev/stdin)" <<<H; }
+     8	b4(){ printf '%s\n' "$(IFS= read -r l || :; printf '%s' "${l}")" <<<H; }
+     9	c1(){ for x in $(printf 'H\n'); do echo "${x}"; done; }
+    10	a1; a2; b1; b2; b3; b4; c1
+-- shellcheck --norc -x --enable=all --severity=style -f gcc alt.sh
+alt.sh:5:24: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+alt.sh:6:24: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+rc 1

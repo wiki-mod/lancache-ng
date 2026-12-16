@@ -1,0 +1,38 @@
+
+$ grep -n "SYSLOG_LINE_TEMPLATE" "$B/setup.sh"
+[rc=1]
+
+$ grep -c "SYSLOG_LINE_TEMPLATE" "$B/setup.sh"
+0
+[rc=1]
+
+$ grep -n "SYSLOG_LINE_TEMPLATE" "$B/.github/yaml/build-manifest.yml"
+1748:    - 'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
+2156:    - SYSLOG_LINE_TEMPLATE=text;;;restart;services
+[rc=0]
+
+$ grep -n "runtime_defaults_list\|runtime_defaults_expand\|RUNTIME_DEFAULTS_ROWS" "$B/setup.sh"
+3338:    defaults=$(runtime_defaults_list) || exit $?
+3395:    defaults=$(runtime_defaults_list) || exit $?
+3775:    list=$(runtime_defaults_list) || exit $?
+3811:runtime_defaults_list() {
+3816:    if [[ -n "${RUNTIME_DEFAULTS_ROWS:-}" ]]; then
+3817:        printf '%s\n' "$RUNTIME_DEFAULTS_ROWS"
+3821:    runtime_defaults_expand <<< "$rows"
+3827:runtime_defaults_expand() {
+3863:    list=$(runtime_defaults_list) || exit $?
+8085:    defaults=$(runtime_defaults_list) || exit $?
+10335:    RUNTIME_DEFAULTS_ROWS=""
+10336:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+[rc=0]
+
+$ grep -n "^  - '" "$B/.github/yaml/build-manifest.yml"
+[rc=1]
+
+$ grep -c "^    - '" "$B/.github/yaml/build-manifest.yml"
+1
+[rc=0]
+
+$ grep -n "^    - '" "$B/.github/yaml/build-manifest.yml"
+1748:    - 'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
+[rc=0]

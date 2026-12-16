@@ -1,0 +1,5 @@
+plugins: /usr/libexec/docker/cli-plugins/:
+docker-compose
+Docker Compose version 2.26.1-4
+      --variables               Print model variables and default values.
+help-rc=0

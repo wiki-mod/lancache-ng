@@ -1,0 +1,47 @@
+Gegenprobe zu .arbeit/eingaben-e0050.sh (pipefail, geteilte Schritte), 2026-12-05 18:32:22 CET, HEAD b63a000
+Kopien mit einer fehlenden Datei evidence/raw/fehlt-gegenprobe.sh in SK (awk ueber ENVIRON: SK-Zeile, genau 1 Ersetzung). alt = .arbeit-git HEAD 67167f7, neu = Arbeitsstand (sha256 84fe9ae38cfc372c…). Befehle auf 70 Zeichen gekuerzt, rechts ohne Leerraum.
+== alt: bash .arbeit/tmp/eingaben-alt-neg.sh fb056fd; rc je Schritt (alle Schritte)
+Skript-rc 0
+rc 2	$ grep -nE '^[^#]*\b(D|INV|SRC|MAN|DEC)=' evidence/raw/p1check.sh evid
+rc 0	$ grep -noE '\$\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\}?"?(/[^ "'\'');|]*)?'
+rc 0	$ grep -nE '\$\{?D\}?"([^/]|$)' evidence/raw/p1check.sh evidence/raw/c
+rc 0	$ grep -nE '^[^#]*(evidence/|inventory\.tsv|baseline/|0[01]-|maintaine
+rc 0	$ grep -nE 'BASH_SOURCE|\.\./|E-[0-9*]|\.md' evidence/raw/p1check.sh e
+rc 2	$ grep -n '/opt/lancache_ng/scratch' evidence/raw/p1check.sh evidence/
+rc 2	$ grep -nE '01-work-status|00-baseline|fragenliste' evidence/raw/p1che
+rc 0	$ git diff --name-status fb056fd -- ; git status --short
+rc 1	$ git diff --stat fb056fd -- inventory.tsv baseline evidence/raw/*.sh
+rc 0	$ for f in $( { git diff --name-only fb056fd -- 'evidence/raw/*.sh'; g
+rc 0	$ grep -nE '(evidence|raw|\$D|\$R|\$\{D\}|E-)[^ ;|]*[*?[]' evidence/ra
+rc 0	$ grep -nE '(raw|\$R)/[^ "]*\.out|\.md' evidence/raw/p1check.sh eviden
+rc 0	$ git diff --name-status --diff-filter=ADR fb056fd -- 'evidence/E-*.md
+rc 0	$ awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^r
+rc 0	$ grep -nE '"\$\{?M\}?"' evidence/raw/p1check.sh evidence/raw/cmpclosu
+-- Zeilen mit 'fehlt-gegenprobe.sh: No such file':
+15
+== neu: bash .arbeit/tmp/eingaben-neu-neg.sh fb056fd; rc je Schritt (alle Schritte)
+Skript-rc 0
+rc 2	$ grep -nE '^[^#]*\b(D|INV|SRC|MAN|DEC)=' evidence/raw/p1check.sh evid
+rc 2	$ grep -noE '\$\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\}?"?(/[^ "'\'');|]*)?'
+rc 2	$ grep -nE '\$\{?D\}?"([^/]|$)' evidence/raw/p1check.sh evidence/raw/c
+rc 2	$ grep -nE '^[^#]*(evidence/|inventory\.tsv|baseline/|0[01]-|maintaine
+rc 2	$ grep -nE 'BASH_SOURCE|\.\./|E-[0-9*]|\.md' evidence/raw/p1check.sh e
+rc 2	$ grep -n '/opt/lancache_ng/scratch' evidence/raw/p1check.sh evidence/
+rc 2	$ grep -nE '01-work-status|00-baseline|fragenliste' evidence/raw/p1che
+rc 0	$ git diff --name-status fb056fd --
+rc 0	$ git status --short
+rc 0	$ git diff --stat fb056fd -- inventory.tsv baseline evidence/raw/*.sh
+rc 1	$ git diff --quiet fb056fd -- inventory.tsv baseline evidence/raw/*.sh
+rc 0	$ { git diff --name-only fb056fd -- 'evidence/raw/*.sh' && git ls-file
+rc 2	$ ( while IFS= read -r f; do n=${f##*/}; case " evidence/raw/p1check.s
+rc 2	$ grep -nE '(evidence|raw|\$D|\$R|\$\{D\}|E-)[^ ;|]*[*?[]' evidence/ra
+rc 2	$ grep -nE '(raw|\$R)/[^ "]*\.out|\.md' evidence/raw/p1check.sh eviden
+rc 0	$ git diff --name-status --diff-filter=ADR fb056fd -- 'evidence/E-*.md
+rc 0	$ git status --porcelain -- 'evidence/E-*.md' | awk '/^[?][?]/{n++} EN
+rc 0	$ awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^r
+rc 0	$ xargs git diff --quiet fb056fd -- <.arbeit/tmp/inv-raw
+rc 2	$ grep -nE '"\$\{?M\}?"' evidence/raw/p1check.sh evidence/raw/cmpclosu
+rc 0	$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here re
+rc 0	$ rm -- .arbeit/tmp/eingaben-neu-sh .arbeit/tmp/inv-raw
+-- Zeilen mit 'fehlt-gegenprobe.sh: No such file':
+11

@@ -1,0 +1,26 @@
+$ grep -nw render_initial_env (ohne Definition, ohne Kommentarzeilen)
+11165:    body=$(declare -f render_initial_env) \
+11166:        || die "Cannot read render_initial_env (exit $?)."
+11185:with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+$ grep -nw validate_initial_env (ohne Definition, ohne Kommentarzeilen)
+11184:validate_initial_env
+$ grep -nw replace_literal_in_file (ohne Definition, ohne Kommentarzeilen)
+6428:                replace_literal_in_file "$path" "$archived_install" "$install_dir"
+$ grep -nw migrate_env_for_update (ohne Definition, ohne Kommentarzeilen)
+3114:    migrate_env_for_update "$stack_dir" \
+6466:        migrate_env_for_update "$install_dir" 1 || exit $?
+7905:    migrate_env_for_update "$install_dir"
+$ grep -nw migrate_quickstart_install (ohne Definition, ohne Kommentarzeilen)
+6455:        migrate_quickstart_install "$install_dir" || exit $?
+7820:        migrate_quickstart_install "$install_dir" || exit $?
+$ grep -nw merge_retired_ui_settings (ohne Definition, ohne Kommentarzeilen)
+5484:    merge_retired_ui_settings "$install_dir" "$env_file" merge
+11190:merge_retired_ui_settings "$INSTALL_DIR" "$ENV_FILE" retire
+$ grep -nw set_compose_profiles (ohne Definition, ohne Kommentarzeilen)
+5703:    set_compose_profiles "$install_dir" "$env_file"
+10225:    set_compose_profiles "$install_dir" "$secondary_env_file" "$own_profiles"
+11189:set_compose_profiles "$INSTALL_DIR" "$ENV_FILE" ""
+$ grep -nw write_lancache_image_refs (ohne Definition, ohne Kommentarzeilen)
+5465:    [[ "$keep_image_refs" = "1" ]] || write_lancache_image_refs "$env_file" "$lancache_image_refs"
+10224:    write_lancache_image_refs "$secondary_env_file" "$secondary_refs"
+11188:write_lancache_image_refs "$ENV_FILE" "$LANCACHE_IMAGE_REFS"

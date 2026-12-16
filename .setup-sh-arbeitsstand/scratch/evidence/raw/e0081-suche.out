@@ -1,0 +1,289 @@
+
+$ grep -nw -- 'yn_default' "$B" | grep -v '^[0-9]*:yn_default() [({]' | wc -l; grep -nw -- 'yn_default' "$B" | grep -v '^[0-9]*:yn_default() [({]' | cut -c1-110 | sed -n '1,12p'
+4
+10573:https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+10659:auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+10884:ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+10957:    insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+[rc=0]
+
+$ grep -nw -- 'prod_env_default' "$B" | grep -v '^[0-9]*:prod_env_default() [({]' | wc -l; grep -nw -- 'prod_env_default' "$B" | grep -v '^[0-9]*:prod_env_default() [({]' | cut -c1-110 | sed -n '1,12p'
+102
+341:    value=$(prod_env_default "$1") || exit $?
+572:    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+814:    skip=$(prod_env_default STATS_HOST_IF_SKIP) || exit $?
+896:    probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
+958:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+959:    count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
+1046:    max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
+1078:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1079:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+1248:    svc=$(prod_env_default DHCP_SERVICE) || exit $?
+1777:    wait=$(prod_env_default SETUP_DOCKER_WAIT_SECONDS) || exit $?
+1778:    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+[rc=0]
+
+$ grep -nw -- 'env_or_sot_default' "$B" | grep -v '^[0-9]*:env_or_sot_default() [({]' | wc -l; grep -nw -- 'env_or_sot_default' "$B" | grep -v '^[0-9]*:env_or_sot_default() [({]' | cut -c1-110 | sed -n '1,12p'
+8
+7094:    dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+8165:    auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
+8299:    desired=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") \
+8998:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "$env_file") || exit $?
+8999:    kea_ctrl_port=$(env_or_sot_default KEA_CTRL_PORT "$env_file") || exit $?
+9547:    old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
+9548:    dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+9551:    lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+[rc=0]
+
+$ grep -nw -- 'shell_or_env_value' "$B" | grep -v '^[0-9]*:shell_or_env_value() [({]' | wc -l; grep -nw -- 'shell_or_env_value' "$B" | grep -v '^[0-9]*:shell_or_env_value() [({]' | cut -c1-110 | sed -n '1,12p'
+12
+4722:    registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$env_file") || exit $?
+4736:    prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$env_file") || exit $?
+4748:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
+4749:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+5309:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+5317:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
+5326:    [[ -n "$tag" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+7662:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$_UPDATE_ENV_FILE") || exit $?
+7972:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+8167:    fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+10059:    lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$existing_env_file") || exit $
+10063:    lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$existing_env_file") || exit $?
+[rc=0]
+
+$ grep -nw -- 'ensure_default_install_dir' "$B" | grep -v '^[0-9]*:ensure_default_install_dir() [({]' | wc -l; grep -nw -- 'ensure_default_install_dir' "$B" | grep -v '^[0-9]*:ensure_default_install_dir() [({]' | cut -c1-110 | sed -n '1,12p'
+1
+10346:ensure_default_install_dir
+[rc=0]
+
+$ grep -nw -- 'runtime_defaults_list' "$B" | grep -v '^[0-9]*:runtime_defaults_list() [({]' | wc -l; grep -nw -- 'runtime_defaults_list' "$B" | grep -v '^[0-9]*:runtime_defaults_list() [({]' | cut -c1-110 | sed -n '1,12p'
+6
+3338:    defaults=$(runtime_defaults_list) || exit $?
+3395:    defaults=$(runtime_defaults_list) || exit $?
+3775:    list=$(runtime_defaults_list) || exit $?
+3863:    list=$(runtime_defaults_list) || exit $?
+8085:    defaults=$(runtime_defaults_list) || exit $?
+10336:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+[rc=0]
+
+$ grep -nw -- 'runtime_defaults_expand' "$B" | grep -v '^[0-9]*:runtime_defaults_expand() [({]' | wc -l; grep -nw -- 'runtime_defaults_expand' "$B" | grep -v '^[0-9]*:runtime_defaults_expand() [({]' | cut -c1-110 | sed -n '1,12p'
+1
+3821:    runtime_defaults_expand <<< "$rows"
+[rc=0]
+
+$ grep -nw -- 'runtime_default_in' "$B" | grep -v '^[0-9]*:runtime_default_in() [({]' | wc -l; grep -nw -- 'runtime_default_in' "$B" | grep -v '^[0-9]*:runtime_default_in() [({]' | cut -c1-110 | sed -n '1,12p'
+16
+3339:    init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
+3340:    log_dir=$(runtime_default_in "$defaults" OPENRC_LOG_DIR) || exit $?
+3341:    stop_seconds=$(runtime_default_in "$defaults" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+3396:    unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+3397:    converge_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+3398:    boot_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+3399:    restart_seconds=$(runtime_default_in "$defaults" STACK_UNIT_RESTART_SECONDS) || exit $?
+3400:    update_calendar=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+3401:    update_spread=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+3776:    runtime_default_in "$list" "$1"
+3869:        value=$(runtime_default_in "$list" "$key") || exit $?
+3875:    value=$(runtime_default_in "$list" HOST_MACHINE_ID_SOURCES) || exit $?
+[rc=0]
+
+$ grep -nw -- 'sot_compose_env' "$B" | grep -v '^[0-9]*:sot_compose_env() [({]' | wc -l; grep -nw -- 'sot_compose_env' "$B" | grep -v '^[0-9]*:sot_compose_env() [({]' | cut -c1-110 | sed -n '1,12p'
+2
+2618:    rows=$(sot_compose_env "$env_file" "$state") || exit $?
+3849:# Why: sot_compose_env reads the list once, not per key
+[rc=0]
+
+$ grep -nw -- 'lancache_release_rows' "$B" | grep -v '^[0-9]*:lancache_release_rows() [({]' | wc -l; grep -nw -- 'lancache_release_rows' "$B" | grep -v '^[0-9]*:lancache_release_rows() [({]' | cut -c1-110 | sed -n '1,12p'
+20
+1227:    retired=$(lancache_release_rows retired) || exit $?
+4607:    channels=$(lancache_release_rows channel) || exit $?
+4608:    formers=$(lancache_release_rows former) || exit $?
+4620:    valid=$(lancache_release_rows channel) || exit $?
+4752:    release=$(lancache_release_rows release) || exit $?
+4789:    formers=$(lancache_release_rows former) || exit $?
+4799:    sources=$(lancache_release_rows source) || exit $?
+4955:    release=$(lancache_release_rows release) || exit $?
+5179:    channels=$(lancache_release_rows channel) || exit $?
+5421:    stack_channels=$(lancache_release_rows channel) || exit $?
+6561:(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+7483:    pointers=$(lancache_release_rows channel) || exit $?
+[rc=0]
+
+$ grep -nw -- 'lancache_sot_read' "$B" | grep -v '^[0-9]*:lancache_sot_read() [({]' | wc -l; grep -nw -- 'lancache_sot_read' "$B" | grep -v '^[0-9]*:lancache_sot_read() [({]' | cut -c1-110 | sed -n '1,12p'
+2
+4892:    lancache_sot_read value "$1" "$2"
+4899:    lancache_sot_read list "$1" "$2"
+[rc=0]
+
+$ grep -nw -- 'lancache_sot_value' "$B" | grep -v '^[0-9]*:lancache_sot_value() [({]' | wc -l; grep -nw -- 'lancache_sot_value' "$B" | grep -v '^[0-9]*:lancache_sot_value() [({]' | cut -c1-110 | sed -n '1,12p'
+16
+1161:    install_channel=$(lancache_sot_value install_channel release) || exit $?
+1788:    file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
+1789:    want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
+3862:    keys=$(lancache_sot_value compose_keys runtime) || exit $?
+4539:    final=$(lancache_sot_value tag_final release) || exit $?
+4540:    pre=$(lancache_sot_value tag_prerelease release) || exit $?
+4549:    commit=$(lancache_sot_value tag_commit release) || exit $?
+4724:        registry=$(lancache_sot_value registry release) || exit $?
+5010:    max=$(lancache_sot_value install_lock_tries release) \
+5012:    backoff=$(lancache_sot_value install_lock_poll_seconds release) \
+5014:    lock_ref=$(lancache_sot_value promote_lock_ref release) \
+5024:    install_channel=$(lancache_sot_value install_channel release) \
+[rc=0]
+
+$ grep -nw -- 'lancache_sot_list' "$B" | grep -v '^[0-9]*:lancache_sot_list() [({]' | wc -l; grep -nw -- 'lancache_sot_list' "$B" | grep -v '^[0-9]*:lancache_sot_list() [({]' | cut -c1-110 | sed -n '1,12p'
+14
+1905:    generators=$(lancache_sot_list secret_generators runtime) || exit $?
+2046:    rows=$(lancache_sot_list secret_generators runtime) || exit $?
+2792:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+2809:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+2820:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+3039:    path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
+3041:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+3127:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+3128:    kept_list=$(lancache_sot_list quickstart_volumes_kept runtime) || exit $?
+3820:    rows=$(lancache_sot_list defaults runtime) || exit $?
+5811:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+6129:    rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+[rc=0]
+
+$ grep -nw -- 'archive_compressor' "$B" | grep -v '^[0-9]*:archive_compressor() [({]' | wc -l; grep -nw -- 'archive_compressor' "$B" | grep -v '^[0-9]*:archive_compressor() [({]' | cut -c1-110 | sed -n '1,12p'
+5
+6150:    command=$(archive_compressor command "$ext") || exit $?
+6197:    archive_ext=$(archive_compressor best)
+6307:    [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compress
+6751:Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-di
+8754:    ext=$(archive_compressor best)
+[rc=0]
+
+$ grep -nw -- 'secondary_name_max' "$B" | grep -v '^[0-9]*:secondary_name_max() [({]' | wc -l; grep -nw -- 'secondary_name_max' "$B" | grep -v '^[0-9]*:secondary_name_max() [({]' | cut -c1-110 | sed -n '1,12p'
+2
+9656:    max=$(secondary_name_max) || exit $?
+9679:    max=$(secondary_name_max) || exit $?
+[rc=0]
+
+$ grep -nw -- 'load_script_dir_sot' "$B" | grep -v '^[0-9]*:load_script_dir_sot() [({]' | wc -l; grep -nw -- 'load_script_dir_sot' "$B" | grep -v '^[0-9]*:load_script_dir_sot() [({]' | cut -c1-110 | sed -n '1,12p'
+2
+9980:    load_script_dir_sot
+10341:load_script_dir_sot
+[rc=0]
+
+$ grep -nw -- 'lancache_repo_file_text' "$B" | grep -v '^[0-9]*:lancache_repo_file_text() [({]' | wc -l; grep -nw -- 'lancache_repo_file_text' "$B" | grep -v '^[0-9]*:lancache_repo_file_text() [({]' | cut -c1-110 | sed -n '1,12p'
+2
+4859:    text=$(lancache_repo_file_text "$PROD_COMPOSE_REL") || exit $?
+10334:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+[rc=0]
+
+$ grep -n -- "LANCACHE_SOT_TEXT\|RUNTIME_DEFAULTS_ROWS\|\bLANCACHE_SOT\b\|build-manifest" "$B" | cut -c1-140
+2464:# Why: the build-manifest.yml default then applies
+2471:    print_warn "$key '$value' is no positive number; removed, the build-manifest.yml default applies"
+3771:# Why: build-manifest.yml is the one owner; no .env copy
+3816:    if [[ -n "${RUNTIME_DEFAULTS_ROWS:-}" ]]; then
+3817:        printf '%s\n' "$RUNTIME_DEFAULTS_ROWS"
+4578:    local kind="$1" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" rows counts n_channel n_release
+4847:    [[ -n "$ref" ]] || die "${LANCACHE_SOT} defines no release.channels.${channel}.source_ref."
+4871:    local kind="$1" key="$2" block="$3" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" value
+10328:LANCACHE_SOT=.github/yaml/build-manifest.yml
+10334:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+10335:    RUNTIME_DEFAULTS_ROWS=""
+10336:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+[rc=0]
+
+$ grep -n -- "^lancache_repo_file_text() {" "$B"
+9615:lancache_repo_file_text() {
+[rc=0]
+
+$ grep -noE -- "lancache_sot_(value|list) [a-z_]+ [a-z_]+" "$B" | awk -F: "{print \$3}" | sort | uniq -c | sort -rn
+     30
+[rc=0]
+
+$ grep -noE -- "@[A-Z_0-9]+@" "$B" | cut -c1-80 | sed -n "1,20p"
+3808:@KEY@
+3824:@KEY@
+3845:@KEY@
+[rc=0]
+
+$ grep -n -- "awk .*[.]github\|<<< \"\$text\"\|<<< \"\$LANCACHE_SOT_TEXT\"" "$B" | cut -c1-140
+4593:        }' <<< "$text") || die "Failed to read the release block of ${sot}."
+4860:    vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "$text" \
+4882:        l { exit }' <<< "$text") \
+8522:    logbundle_redact_stream "$secrets_file" <<< "$text" > "$out" \
+[rc=0]
+
+$ awk -F= "/^  defaults:/{f=1;next} f&&/^  [a-z]/{exit} f&&/^    - /{k=substr(\$1,7); c[k]++} END{for(k in c) if(c[k]>1) print c[k], k}" "$SOT"
+[rc=0]
+
+$ grep -n -- "^_ci_required_field() {\|^_ci_default_in() {\|^_ci_sot_[a-z_]*() {\|^_ci_runtime_defaults[a-z_]*() {\|@\[A-Za-z0-9_\]\|runtime_defaults_expand\|setup.sh.*runtime" "$CI" | cut -c1-150
+755:_ci_sot_expand() {
+787:_ci_sot_index() {
+862:_ci_sot_load() {
+877:_ci_sot_view() {
+1008:_ci_required_field() {
+1825:_ci_sot_named_paths() {
+13609:_ci_runtime_defaults() {
+13619:_ci_default_in() {
+19342:_ci_sot_compose_env() {
+[rc=0]
+
+$ grep -n -- "build-manifest" "$CI" | wc -l
+1
+[rc=0]
+
+$ grep -n -- "build-manifest\|runtime.defaults\|runtime_defaults\|fn expand\|@.*@" "$RS" | cut -c1-150 | sed -n "1,40p"
+3529:    // What: file, else env, else default; fills @KEY@.
+3556:    // What: each @KEY@ of a default replaced by its value.
+3559:    fn expand_default(
+3567:            return Err(format!("default {value:?}: @KEY@ refers to itself"));
+3574:                .ok_or_else(|| format!("default {value:?} names @{name}@, which has no value"))?;
+3582:    // What: first @KEY@ of a text: its offset and KEY.
+3583:    // Why: one reader of the @KEY@ form for fill and check.
+3604:    // What: every KEY a text names as @KEY@.
+3889:                // Why: a stored @KEY@ part undoes the fix.
+3896:                            "{}: fixed, but its default names @{name}@, which a save can change",
+9993:                "$TTL {}\n@ SOA {mname} {} {serial} {} {} {} {}\n@ NS {mname}\n",
+[rc=0]
+
+$ grep -n -- "archive_compressors\|DNS_SECONDARY_NAME_MAX\|state_dir_keys\|quickstart_volume_keys" "$RS" "$CI" | cut -c1-150
+/opt/lancache_ng/tmp/lng.rs:8035:        let max = s.num::<usize>("DNS_SECONDARY_NAME_MAX")?;
+/opt/lancache_ng/tmp/ci.sh.cur:19328:# What: the state keys of SOT runtime.state_dir_keys.
+/opt/lancache_ng/tmp/ci.sh.cur:19333:    rows="$(_ci_required_field runtime state_dir_keys blocklist)" || return 2
+[rc=0]
+
+$ git -C "$M" grep -l -- "build-manifest" origin/current_dev | sed "s/^origin.current_dev://"
+.github/build-tools/Dockerfile
+.github/scripts/ci.bats
+.github/scripts/ci.sh
+.github/yaml/build-manifest.yml
+CONTRIBUTING.md
+README.md
+ROADMAP.md
+docs/architecture-ng.md
+docs/ci-2.0-architecture.md
+docs/combined-release-and-checklist.md
+docs/design-plannings/capability-inventory.md
+docs/policy/howto-audit-documentation.md
+docs/policy/naming-conventions-policy.md
+docs/threat-model.md
+setup.sh
+[rc=0]
+
+$ command -v yq; command -v python3; grep -n -- "yq\b\|python3\|ruby\b" "$B" | cut -c1-140
+/usr/bin/yq
+/usr/bin/python3
+4575:# Why: AG-REL-010; hosts lack yq; channels are nested
+4868:# Why: one reader for flat keys; yq is not on a host
+4896:# Why: the installer reads lists too; yq is not on a host
+[rc=0]
+
+$ grep -n -- "Subcommand\|fn main\|\"sot\"\|\"config\" *=>\|args.get(1)" "$RS" | cut -c1-140 | sed -n "1,30p"
+2643:            Rest::AppId => Some((format!("{word}-{}", args.get(1)?), vec![])),
+2747:                let id = args.get(1).ok_or(Fault::input("job id missing"))?.clone();
+5035:    pub(crate) fn main_subnet_settings(s: &Settings, input: &SubnetInput) -> Result<Fields, Fault> {
+6721:                match args.get(1).map(String::as_str) {
+7393:    pub(crate) fn main_domain_fields(s: &Settings, main: &str) -> Result<Fields, Fault> {
+15079:                Some(Op::Psl) => match args.get(1) {
+15089:                Some(Op::Certs) => match args.get(1).map(String::as_str) {
+15107:            let check = args.get(1).is_some_and(|a| a == "check");
+21280:            Some(Set::Password) => Some(password_cli(s, args.get(1)).await),
+24928:async fn main() -> std::process::ExitCode {
+[rc=0]

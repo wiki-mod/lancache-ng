@@ -1,0 +1,13 @@
+WIE-ERWARTET	n00	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n00	cmpcalls	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpstate	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpeffects	rc=0	Treffer: 16
+WIE-ERWARTET	n00	e0047-belege	rc=0	Soll erfuellt
+WIE-ERWARTET	n92	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: lancache_other_channels@8209
+WIE-ERWARTET	n93	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: Wort mit Expansion (pfad) kann /dev/stdin bzw. /dev/fd/N ergeben: /dev/std[i]n@8209
+WIE-ERWARTET	n94	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: lancache_other_channels@8209
+WIE-ERWARTET	n95	p1check	rc=1	FEHLER: Tilde-Expansion (3.5.2) nicht abgebildet: ~@8209
+WIE-ERWARTET	n96	cmpclosure	rc=1	PRUEFEN	I-0377	8209	/tmp/*
+Summe: alle Faelle wie erwartet (gefiltert: ^(n00|n12b|n9[2-6])$, kein Volllauf)

@@ -1,0 +1,43 @@
+## s3 Aktionen
+1831 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
+1880 [I-0114 ensure_stack_requirements_installed | C003 | (keine)] host_unit_action "$DOCKER_UNIT" enable
+1881 [I-0114 ensure_stack_requirements_installed | C003 | (keine)] host_unit_action "$DOCKER_UNIT" start
+3298 [I-0180 enable_stack_units | C014 | (keine)] host_unit_action "$STACK_UNIT" enable
+3299 [I-0180 enable_stack_units | C014 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" enable
+3308 [I-0181 start_stack_units | C014 | (keine)] host_unit_action "$STACK_UNIT" start
+3309 [I-0181 start_stack_units | C014 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" start
+3317 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] host_unit_exists "$STACK_UNIT" || return 0
+3479 [I-0184 write_lancache_systemd_units | C014 | (keine)] systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+4236 [I-0228 host_unit_exists | C014 | (keine)] host_unit_exists() {
+4258 [I-0229 host_unit_active | C014 | (keine)] host_unit_active() {
+4262 [I-0229 host_unit_active | C014 | (keine)] systemd) systemctl is-active --quiet "$unit" ;;
+4278 [I-0230 host_unit_enabled | C014 | (keine)] host_unit_enabled() {
+4282 [I-0230 host_unit_enabled | C014 | (keine)] systemd) systemctl is-enabled --quiet "$unit" ;;
+4296 [I-0231 host_unit_action | C014 | (keine)] host_unit_action() {
+4334 [I-0233 host_unit_command | C014 | EG-018 ] host_unit_command() {
+4368 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_exists "$CONVERGE_TIMER_UNIT" && timer_exists=1
+4369 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_exists "$CONVERGE_SERVICE_UNIT" && service_exists=1
+4374 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_active "$CONVERGE_TIMER_UNIT"; then
+4377 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" stop
+4380 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$service_exists" = "1" ]] && host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4383 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_SERVICE_UNIT" stop
+4384 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4389 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_enabled "$CONVERGE_TIMER_UNIT"; then
+4391 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" disable
+4414 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] && host_unit_exists "$CONVERGE_SERVICE_UNIT"; then
+4415 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_SERVICE_UNIT" start
+4418 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if ! host_unit_exists "$CONVERGE_TIMER_UNIT"; then
+4423 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" enable
+4427 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" start
+4525 [I-0246 convergence_resume_command | C030;C014 | (keine)] resume=$(host_unit_command "$CONVERGE_TIMER_UNIT" enable)
+4528 [I-0246 convergence_resume_command | C030;C014 | (keine)] cmd=$(host_unit_command "$CONVERGE_TIMER_UNIT" start)
+8295 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] if ! host_unit_exists "$unit"; then
+8302 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] host_unit_enabled "$unit" || host_unit_action "$unit" enable
+8303 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] host_unit_active "$unit" || host_unit_action "$unit" start
+8305 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] if host_unit_enabled "$unit"; then host_unit_action "$unit" disable; fi
+8306 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] if host_unit_active "$unit"; then host_unit_action "$unit" stop; fi
+9727 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
+11346 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
+11352 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] printf '    %s\n' "$(host_unit_command "$STACK_UNIT" start)" "$(host_unit_command "$CONVERGE_TIMER_UNIT" start)"
+11353 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || printf '    %s\n' "$(host_unit_command "$AUTO_UPDATE_TIMER_UNIT" start)"
+11359 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] host_unit_action "$AUTO_UPDATE_TIMER_UNIT" start

@@ -1,0 +1,241 @@
+## s3 C020: lng.rs (Kopie /opt/lancache_ng/tmp/lng.rs, Stand R)
+### 1. Leser von IP_HTTPS/HTTPS_ENABLED/LISTEN_IP_HTTPS: 10 Zeilen
+4054:            // Why: operator keys like IP_HTTPS: no SOT row.
+10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+11017:        let https = s.text_or_empty("IP_HTTPS");
+11022:        // Why: IP_HTTPS must not wake HTTPS when off.
+11024:        Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
+15957:            let https = s.flag("HTTPS_ENABLED")?;
+16032:            if !s.flag("HTTPS_ENABLED")? {
+16124:            if !s.flag("HTTPS_ENABLED")? {
+19320:            "primary_ip_https",
+23250:        if !s.flag("HTTPS_ENABLED")? {
+### 2. PSL: 36 Zeilen
+7622:        let psl = match render::psl(s) {
+7634:                let public = psl
+8612:    // What: top zones of own endings; no PSL, an error.
+8616:        let psl = render::psl(s).map_err(|e| format!("own endings unknown: {e}"))?;
+8617:        crate::dns::top_zones(s, &psl)
+11150:    pub fn top_zones(s: &Settings, psl: &crate::shared::net::Psl) -> Result<Vec<String>, String> {
+11154:            if !psl.is_tld(last) {
+12884:        // What: Public Suffix List rules.
+12888:        pub struct Psl {
+12894:        // What: methods of the suffix list Psl.
+12897:        impl Psl {
+12898:            // What: read the PSL text format.
+12902:                let mut p = Psl::default();
+12922:            // What: label count of the public suffix.
+12942:            // Why: PSL rule; unknown TLD counts as suffix.
+15044:            Psl,
+15054:            ("psl", crate::shared::cli::row(Op::Psl, "psl <host>")),
+15061:        // What: lancache-ng proxy status|log|psl|certs.
+15079:                Some(Op::Psl) => match args.get(1) {
+15081:                        let psl = with_query(&route("UI_ROUTE_PROXY_PSL")?, &[("host", host)]);
+15082:                        call(&s, Peer::Ui, &psl, Body::None).await?
+15084:                    None => return Err(cli::usage(&COMMANDS, |o| *o == Op::Psl)),
+15133:        pub fn hosts(domains: &str, psl: &super::net::Psl) -> Result<Hosts, String> {
+15136:                let root = psl
+15903:            nginx_conf::hosts(domains, &psl(s)?)
+15907:        // Why: the same PSL and host map nginx gets.
+15909:        pub fn psl_lookup(s: &Settings, host: &str) -> Result<serde_json::Value, String> {
+15911:            let list = psl(s)?;
+15935:        // What: the Public Suffix List next to templates.
+15938:        pub fn psl(s: &Settings) -> Result<crate::shared::net::Psl, String> {
+15940:            let text = crate::shared::fs::read_text(&dir.join(s.text("NGINX_PSL_FILE")?))?;
+15941:            Ok(crate::shared::net::Psl::parse(&text))
+19040:    // What: GET psl ?host=: how the proxy maps it.
+19043:    pub(crate) async fn proxy_psl_api(
+19049:            crate::shared::render::psl_lookup(&app.settings(), &host).map(Some),
+21538:            route("UI_ROUTE_PROXY_PSL", Get, Api, proxy_psl_api),
+### 3. Lesungen
+4048:
+4049:         // What: value as text; missing is an error.
+4050:         // Why: the error names the key.
+4051:         // From: Issue #1683 | PR #1980
+4052:         pub fn text(&self, key: &str) -> Result<String, String> {
+4053:             // What: a compose-only key falls back to env.
+4054:             // Why: operator keys like IP_HTTPS: no SOT row.
+4055:             // From: Issue #1683 | PR #1980
+4056:             self.get(key)
+4057:                 .map(Value::to_string)
+4058:                 .or_else(|| env_set(&process_env, key))
+4059:                 .ok_or_else(|| format!("{key} is not set"))
+4060:         }
+10155:
+10156:         // What: the addresses this LanCache-NG answers on.
+10157:         // Why: one list for every upstream loop check.
+10158:         // From: Issue #1683 | PR #1985
+10159:         pub fn own_ips(s: &Settings) -> Vec<String> {
+10160:             ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+10161:                 .iter()
+10162:                 .filter_map(|k| s.text(k).ok())
+10163:                 .collect()
+10164:         }
+10165:
+11013:     // What: HTTPS IP when HTTPS has its own LAN IP.
+11014:     // Why: RPZ answer, ns2 and DNS page share a rule.
+11015:     // From: Issue #1683 | PR #1980
+11016:     pub fn https_ip(s: &Settings) -> Result<Option<String>, String> {
+11017:         let https = s.text_or_empty("IP_HTTPS");
+11018:         let own = !https.is_empty()
+11019:             && https != s.text("IP_HTTP")?
+11020:             && !crate::shared::net::is_loopback(&https);
+11021:         // What: no HTTPS part while HTTPS is off.
+11022:         // Why: IP_HTTPS must not wake HTTPS when off.
+11023:         // From: Issue #1683 | PR #1980
+11024:         Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
+11025:     }
+12884:         // What: Public Suffix List rules.
+12885:         // Why: CDN roots and own top zones read one list.
+12886:         // From: Issue #1683 | PR #1980
+12887:         #[derive(Default)]
+12888:         pub struct Psl {
+12889:             plain: std::collections::BTreeSet<String>,
+12890:             wild: std::collections::BTreeSet<String>,
+12891:             except: std::collections::BTreeSet<String>,
+12892:         }
+12893:
+12894:         // What: methods of the suffix list Psl.
+12895:         // Why: parse, root and TLD test share the rules.
+12896:         // From: Issue #1683 | PR #2020
+12897:         impl Psl {
+12898:             // What: read the PSL text format.
+12899:             // Why: publicsuffix.org rows: x, *.x, !x.
+12900:             // From: Issue #1683 | PR #1980
+12901:             pub fn parse(text: &str) -> Self {
+12902:                 let mut p = Psl::default();
+12903:                 for row in text.lines() {
+12904:                     let Some(rule) = row.split_whitespace().next() else {
+12905:                         continue;
+12906:                     };
+12907:                     if rule.starts_with("//") {
+12908:                         continue;
+12909:                     }
+12910:                     let rule = rule.to_ascii_lowercase();
+12911:                     if let Some(r) = rule.strip_prefix('!') {
+12912:                         p.except.insert(r.into());
+12913:                     } else if let Some(r) = rule.strip_prefix("*.") {
+12914:                         p.wild.insert(r.into());
+12915:                     } else {
+12916:                         p.plain.insert(rule);
+12917:                     }
+12918:                 }
+12919:                 p
+12920:             }
+15935:         // What: the Public Suffix List next to templates.
+15936:         // Why: cache names and own endings read one list.
+15937:         // From: Issue #1683 | PR #2019
+15938:         pub fn psl(s: &Settings) -> Result<crate::shared::net::Psl, String> {
+15939:             let dir = PathBuf::from(s.text("NGINX_TEMPLATE_DIR")?);
+15940:             let text = crate::shared::fs::read_text(&dir.join(s.text("NGINX_PSL_FILE")?))?;
+15941:             Ok(crate::shared::net::Psl::parse(&text))
+15942:         }
+15955:             crate::dns::recursor_conf::check_upstream(s, "NGINX_UPSTREAM_RESOLVER", &resolvers)?;
+15956:             let hosts = cache_hosts(s, domains)?;
+15957:             let https = s.flag("HTTPS_ENABLED")?;
+15958:             let proxy = s.text("PROXY_SERVICE")?;
+15959:             for name in s.list("NGINX_TEMPLATES")? {
+15960:                 if !https && name.ends_with("https.conf") {
+15961:                     continue;
+15962:                 }
+16006:
+16007:         // What: folder of the stack CA from SOT keys.
+16008:         // Why: the ui issues CA; cachehamster trusts it.
+16009:         // From: Issue #871 | PR #2017
+16010:         pub fn ca_dir(s: &Settings) -> Result<PathBuf, String> {
+16011:             Ok(PathBuf::from(s.text("NGINX_DIR")?).join(s.text("NGINX_SUBDIR_CA")?))
+16012:         }
+16013:
+16014:         // What: folder of the leaf certificates and keys.
+16015:         // Why: the issuer and every reader use this folder.
+16016:         // From: Issue #1683 | PR #2020
+16017:         fn certs_dir(s: &Settings) -> Result<PathBuf, String> {
+16018:             Ok(PathBuf::from(s.text("NGINX_DIR")?).join(s.text("NGINX_SUBDIR_CERTS")?))
+16019:         }
+16020:
+16021:         // What: the stack CA certificate file.
+16022:         // Why: one path for the issuer and every reader.
+16023:         // From: Issue #871 | PR #2017
+16024:         pub fn ca_cert(s: &Settings) -> Result<PathBuf, String> {
+16025:             Ok(ca_dir(s)?.join(s.text("CA_CERT_FILE")?))
+16026:         }
+16027:
+16028:         // What: make the CA and every missing leaf cert.
+16029:         // Why: HTTPS mode needs one cert per map name.
+16030:         // From: Issue #1683 | PR #1980
+16031:         pub fn issue_certs(s: &Settings) -> Result<usize, String> {
+16032:             if !s.flag("HTTPS_ENABLED")? {
+16033:                 return Ok(0);
+16034:             }
+16035:             let ca = ca_dir(s)?;
+16036:             let dir = certs_dir(s)?;
+16037:             let (ca_key, ca_crt) = (ca.join(s.text("CA_KEY_FILE")?), ca_cert(s)?);
+16038:             let serial = ca.join(s.text("CA_SERIAL_FILE")?);
+16039:             let gid = Some(s.num::<u32>("LANCACHE_RUNTIME_GID")?);
+16040:             for d in [&ca, &dir] {
+16041:                 std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+16042:             }
+16043:             // What: group and mode of one cert path.
+16044:             // Why: nginx workers read keys by shared gid.
+16045:             // From: Issue #1683 | PR #2020
+16046:             let grant = |p: &Path, gid: Option<u32>, mode: u32| {
+16047:                 let owner = crate::shared::fs::Owner { uid: None, gid };
+16048:                 crate::shared::fs::set_path_owner(p, owner, Some(mode))
+16049:                     .map_err(|e| format!("{}: {e}", p.display()))
+16050:             };
+16051:             grant(&dir, gid, s.mode("CERT_DIR_MODE")?)?;
+16052:             if !(crate::shared::fs::present(&ca_crt)? && crate::shared::fs::present(&ca_key)?) {
+16053:                 crate::shared::cert::create_ca(
+16054:                     &ca_key,
+16055:                     &ca_crt,
+16056:                     &s.text("CA_SUBJECT")?,
+16057:                     s.uint("CA_DAYS")?,
+16058:                     &s.text("CA_KEY_TYPE")?,
+16059:                 )?;
+16060:                 eprintln!(
+16061:                     "cert: ACTION REQUIRED: new CA {}; every HTTPS client must install it",
+16062:                     ca_crt.display()
+16063:                 );
+16064:             }
+16065:             grant(&ca_key, None, s.mode("CA_KEY_MODE")?)?;
+16066:             delete_stale_leaves(&ca_crt, &dir, &dir.join(s.text("CA_STAMP_FILE")?))?;
+16067:             let (key_mode, crt_mode) = (s.mode("CERT_KEY_MODE")?, s.mode("CERT_FILE_MODE")?);
+16068:             let mut made = 0;
+16069:             for (name, sans) in wanted_leaves(s)? {
+16070:                 let (key, crt) = leaf_files(s, &name)?;
+16071:                 if !(crate::shared::fs::present(&crt)? && crate::shared::fs::present(&key)?) {
+16072:                     let ca = crate::shared::cert::Ca {
+16073:                         key: &ca_key,
+16074:                         crt: &ca_crt,
+16075:                         serial: &serial,
+16118:         }
+16119:
+16120:         // What: the stack CA and every needed leaf.
+16121:         // Why: CLI and REST see what HTTPS serves.
+16122:         // From: Issue #1683 | PR #2020
+16123:         pub fn cert_list(s: &Settings) -> Result<serde_json::Value, String> {
+16124:             if !s.flag("HTTPS_ENABLED")? {
+16125:                 return Ok(
+16126:                     serde_json::json!({"https": false, "ok": true, "ca": null, "leaves": []}),
+16127:                 );
+16128:             }
+19316:         // What: HTTPS proxy IP when it is a second LAN IP.
+19317:         // Why: the copied command then sets HTTPS DNS bind.
+19318:         // From: Issue #1683 | PR #1980
+19319:         ctx.insert(
+19320:             "primary_ip_https",
+19321:             &crate::dns::https_ip(&s)?.unwrap_or_default(),
+19322:         );
+23244:     // Why: warn before clients reject proxy or ui.
+23245:     // From: Issue #1683 | PR #1980
+23246:     fn certs(s: &Settings, f: &mut Findings) -> Result<(), String> {
+23247:         // What: no certificate check while HTTPS is off.
+23248:         // Why: the CA is only made in HTTPS mode.
+23249:         // From: Issue #1683 | PR #2020
+23250:         if !s.flag("HTTPS_ENABLED")? {
+23251:             return Ok(());
+23252:         }
+23253:         let within = s.uint("WATCHDOG_CERT_WARN_SECS")?;
+23254:         for path in s.list("WATCHDOG_CERT_FILES")? {
+23255:             let v = cert::state(Path::new(&path), within);
+23256:             match (v["error"].as_str(), v["renew"] == true) {

@@ -1,0 +1,21 @@
+HEAD db2e586, 2026-12-05 08:56:54 CET
+$ git diff --check 6a899d0 HEAD | grep -v "^+" | cut -d: -f1 | sort | uniq -c
+      6 evidence/raw/e0049-r12-altfassung-n57.out
+      6 evidence/raw/e0049-r12-altfassung-n58.out
+      6 evidence/raw/e0049-r12-altfassung-n59.out
+      2 evidence/raw/e0049-r13-vorabtest.out
+      1 evidence/raw/extern/shellcheck-wiki-SC1073.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2013.md
+      3 evidence/raw/extern/shellcheck-wiki-SC2016.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2034.md
+      2 evidence/raw/extern/shellcheck-wiki-SC2155.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2261.md
+rc 2 (Treffer = rc 2)
+$ for f in evidence/raw/*.sh; do bash -n "$f"; done
+rc 0
+$ shellcheck --version (Host): version: 0.11.0
+$ (cd evidence/raw && shellcheck -x --severity=warning ./*.sh)
+rc 0
+$ docker run --rm --network none -v <D>/evidence/raw:/w:ro -w /w <build-tools@sha256:ecb6f8ea…> shellcheck -x --severity=warning ./*.sh
+version: 0.11.0
+rc 0

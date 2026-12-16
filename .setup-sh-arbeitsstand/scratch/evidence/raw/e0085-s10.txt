@@ -1,0 +1,29 @@
+origin/current_dev:.github/scripts/ci.bats:1570:# Why: docker compose warnings hide real drift; fail closed.
+origin/current_dev:.github/scripts/ci.sh:13052:        ci_log "[CI-ERROR-VALIDATE-0086]" "file=\"${file}\" reason=\"docker compose config failed\""
+origin/current_dev:.github/scripts/ci.sh:13136:    _ci_capture 0 docker compose -p "${project}" ps "${flag}" "${svc}"
+origin/current_dev:.github/scripts/ci.sh:13202:            docker compose -p "${project}" -f "${compose}" \
+origin/current_dev:.github/scripts/ci.sh:13282:# What: docker compose on the validate stack with its args.
+origin/current_dev:.github/scripts/ci.sh:13291:    docker compose -p "${project}" -f "${file}" \
+origin/current_dev:.github/scripts/ci.sh:13399:    cid="$(docker compose -p "${project}" ps -aq "${svc}" 2>&1)"
+origin/current_dev:.github/scripts/ci.sh:13402:    docker compose -p "${project}" logs --no-color "${svc}" 2>&1
+origin/current_dev:.github/scripts/ci.sh:19323:        ci_error "[CI-ERROR-VALIDATE-0063]" "reason=\"docker compose plugin unusable\"" "${out}"
+origin/current_dev:.github/scripts/ci.sh:19538:# What: docker compose with the env the file renders under.
+origin/current_dev:.github/scripts/ci.sh:19563:            docker compose --env-file "${env_file}" "${files[@]}" config --variables --format json)" || return 2
+origin/current_dev:.github/scripts/ci.sh:19582:        docker compose "${pre[@]}" "$@"
+origin/current_dev:AGENTS.md:173:* [AG-VAL-009] Dockerfile or Compose changes MUST run `docker compose config` against every affected deployment file and MUST perform a relevant image build when pract
+origin/current_dev:AGENTS.md:174:* [AG-VAL-010] Every `deploy/*/docker-compose.yml` MUST be validated using the `.env` resolution semantics of the Compose file's own directory. A changed value MUST be
+origin/current_dev:CONTRIBUTING.md:104:- a compose file of `deploy/prod` that `docker compose config` rejects
+origin/current_dev:CONTRIBUTING.md:184:`docker compose -f deploy/prod/docker-compose.yml up -d`. Compose pulls only a
+origin/current_dev:CONTRIBUTING.md:226:| Compose (no container needed) | `docker compose -f deploy/prod/docker-compose.yml config` |
+origin/current_dev:README.md:465:- `docker compose logs`/`ps`/`config` output
+origin/current_dev:docs/README.md:544:`docker compose pull`.
+origin/current_dev:docs/README.md:697:docker compose -f deploy/prod/docker-compose.yml up -d
+origin/current_dev:docs/combined-release-and-checklist.md:538:1. Use a real `setup.sh install`, not a direct `docker compose up`. `setup.sh`
+origin/current_dev:docs/combined-release-and-checklist.md:539:   installs the checkout's `deploy/prod` (AG-KD-008). `docker compose up` exits
+origin/current_dev:docs/combined-release-and-checklist.md:540:   0 even when a container later crash-loops, so check `docker compose ps` and
+origin/current_dev:docs/combined-release-and-checklist.md:569:  `docker compose -f deploy/prod/docker-compose.yml down -v`; section 10.9
+origin/current_dev:docs/combined-release-and-checklist.md:732:| Self-restart | `POST /api/restart-ui` (restart button) has the watchdog restart the ui container. Pass: `docker inspect --format '{{.Sta
+origin/current_dev:docs/combined-release-and-checklist.md:788:| `docker compose down -v` removes every container and named volume | `docker ps -a --filter "label=com.docker.compose.project=lancache-ng
+origin/current_dev:docs/combined-release-and-checklist.md:789:| A recreated proxy (cache resize) leaves no second container | `docker compose -f deploy/prod/docker-compose.yml ps -a proxy` right after
+origin/current_dev:docs/combined-release-and-checklist.md:815:`docker compose down -v`, so named volumes and bind mounts stay.
+origin/current_dev:docs/combined-release-and-checklist.md:849:| A service crash-looping after `docker compose up` exits 0 | the health and stability wait of `ci.sh validate` for every service it start

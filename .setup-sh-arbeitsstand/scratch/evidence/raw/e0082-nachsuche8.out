@@ -1,0 +1,13 @@
+deploy/prod/docker-compose.yml:311:      LISTEN_IP: ${ROLE_DNS_IP:-}
+deploy/prod/docker-compose.yml:312:      LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+deploy/prod/docker-compose.yml:326:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+deploy/prod/docker-compose.yml:327:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+deploy/prod/docker-compose.yml:328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+deploy/prod/docker-compose.yml:329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+deploy/prod/docker-compose.yml:333:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
+deploy/prod/docker-compose.yml:334:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+deploy/prod/docker-compose.yml:338:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+deploy/prod/docker-compose.yml:339:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+docs/architecture-ng.md:28:it before the old signs (path `deploy/prod`, `LISTEN_IP`). Every compose run of
+docs/architecture-ng.md:246:serves a small REST on `DNS_REST_PORT` (published on its `LISTEN_IP`;
+services/lancache-ng/src/lancache-ng.rs:10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]

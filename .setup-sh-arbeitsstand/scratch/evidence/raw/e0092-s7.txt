@@ -1,0 +1,793 @@
+## s7 C018: Advisor-Runde 3 – Lesungen (Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+### Compose deploy/prod/docker-compose.yml 53-100, 286-320, 394-440
+53: x-environment:
+54:   stack: &env-stack
+55:     LANCACHE_SETTINGS_FILE: ${SOT_STACK_ENV_FILE:?SOT_STACK_ENV_FILE is required}
+56:     SNMP_COMMUNITY: ${SNMP_COMMUNITY}
+57:     IP_HTTP: ${IP_HTTP:?IP_HTTP is required}
+58:     # What: IP_HTTPS may be empty: HTTPS is optional.
+59:     # Why: a second LAN IP exists only with HTTPS on.
+60:     # From: Issue #1683 | PR #2020
+61:     IP_HTTPS: ${IP_HTTPS:-}
+62:   services-ui: &env-services-ui
+63:     # What: compose project name for container lookups.
+64:     # Why: -p or .env may rename it; labels must match.
+65:     # From: Issue #1683 | PR #1980
+66:     COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
+67:     NTP_ALLOWED_CLIENT_CIDRS: ${NTP_ALLOWED_CLIENT_CIDRS:-}
+68:   proxy-ui: &env-proxy-ui
+69:     HTTPS_ENABLED: ${HTTPS_ENABLED:-}
+70:     CACHE_MAX_GB: ${CACHE_MAX_GB:-}
+71:     # What: nginx resolver; the ui renders nginx.conf
+72:     # Why: the renderer reads it from its environment
+73:     # From: Issue #1683 | PR #1985
+74:     NGINX_UPSTREAM_RESOLVER: ${NGINX_UPSTREAM_RESOLVER:-}
+75:   dns-dhcp: &env-dns-dhcp
+76:     DDNS_TSIG_KEY: ${DDNS_TSIG_KEY}
+77:   dns-dhcp-ui: &env-dns-dhcp-ui
+78:     DHCP_DOMAIN: ${DHCP_DOMAIN:-}
+79:     DNS_EXTRA_LAN_DOMAINS: ${DNS_EXTRA_LAN_DOMAINS:-}
+80:     DNS_LOCAL_REVERSE_ZONES: ${DNS_LOCAL_REVERSE_ZONES:-}
+81:   dns-ui: &env-dns-ui
+82:     PDNS_API_KEY: ${PDNS_API_KEY}
+83:     # What: optional upstream resolver; empty = SOT.
+84:     # Why: the ui renders recursor.yml from these.
+85:     # From: Issue #1918 | PR #1980
+86:     DNS_UPSTREAM_SERVERS: ${DNS_UPSTREAM_SERVERS:-}
+87:     DNS_UPSTREAM_ZONES: ${DNS_UPSTREAM_ZONES:-}
+88:     DNS_UPSTREAM_UNSIGNED_ZONES: ${DNS_UPSTREAM_UNSIGNED_ZONES:-}
+89:   dhcp-ui: &env-dhcp-ui
+90:     # What: Kea subnet, pool and gateway of the install.
+91:     # Why: the ui renders kea-dhcp4.conf from these keys.
+92:     # From: Issue #1683 | PR #2017
+93:     DHCP_SUBNET: ${DHCP_SUBNET:-}
+94:     DHCP_RANGE_START: ${DHCP_RANGE_START:-}
+95:     DHCP_RANGE_END: ${DHCP_RANGE_END:-}
+96:     DHCP_GATEWAY: ${DHCP_GATEWAY:-}
+97:     DHCP_MODE: ${DHCP_MODE:-}
+98:     DHCP_NTP_SERVERS: ${DHCP_NTP_SERVERS:-}
+99:     DHCP_SUBNET_START: ${DHCP_SUBNET_START:-}
+100:     DHCP_DNS_PRIMARY: ${DHCP_DNS_PRIMARY:-}
+286:   dns:
+287:     <<: *service
+288:     # What: a real DNS query; any reply counts.
+289:     # Why: a dead upstream must not restart the dns.
+290:     # From: Issue #1683 | PR #1980
+291:     healthcheck:
+292:       <<: *healthcheck-timing
+293:       test: ["CMD", "lancache-ng", "dns", "healthcheck"]
+294:     # What: /run as tmpfs for OpenRC.
+295:     # Why: OpenRC mounts /run itself; Docker denies it.
+296:     # From: Issue #1683 | PR #1980
+297:     tmpfs:
+298:       - ${SOT_RUN_DIR}
+299:     container_name: ${SOT_CONTAINER_NAME_DNS}
+300:     image: ${LANCACHE_IMAGE_REF_DNS:?LANCACHE_IMAGE_REF_DNS is required}
+301:     environment:
+302:       <<: [*env-stack, *env-dns-dhcp, *env-dns-dhcp-ui, *env-dns-ui]
+303:       LOG_QUERIES: ${LOG_QUERIES:-}
+304:       ROOT_ZONE_MIRROR: ${ROOT_ZONE_MIRROR:-}
+305:       # What: secondary keys; empty on a primary.
+306:       # Why: an empty value is unset; the SOT default holds.
+307:       # From: Issue #1683 | PR #2020
+308:       DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
+309:       DNS_SECONDARY_ZONES: ${DNS_SECONDARY_ZONES:-}
+310:       DDNS_TSIG_NAME: ${DDNS_TSIG_NAME:-}
+311:       LISTEN_IP: ${ROLE_DNS_IP:-}
+312:       LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+313:     volumes:
+314:       # What: rendered configs; the ui writes, owners read.
+315:       # Why: on a secondary lancache-dns writes them.
+316:       # From: Issue #1683 | PR #2020
+317:       - lancache-config:${SOT_CONFIG_DIR}:${ROLE_CONFIG_MODE:-ro}
+318:       - *mount-secrets
+319:       - *mount-cdn-domains
+320:       - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
+394:   ui:
+395:     <<: *primary-service
+396:     # What: /run as tmpfs for OpenRC.
+397:     # Why: OpenRC mounts /run itself; Docker denies it.
+398:     # From: Issue #1683
+399:     tmpfs:
+400:       - ${SOT_RUN_DIR}
+401:     container_name: ${SOT_CONTAINER_NAME_UI}
+402:     image: ${LANCACHE_IMAGE_REF_UI:?LANCACHE_IMAGE_REF_UI is required}
+403:     environment:
+404:       <<: [*env-stack, *env-services-ui, *env-proxy-ui, *env-dns-dhcp-ui, *env-dns-ui, *env-dhcp-ui]
+405:       LANCACHE_IMAGE_REGISTRY: ${LANCACHE_IMAGE_REGISTRY:?LANCACHE_IMAGE_REGISTRY is required}
+406:       LANCACHE_IMAGE_PREFIX: ${LANCACHE_IMAGE_PREFIX:?LANCACHE_IMAGE_PREFIX is required}
+407:       LANCACHE_IMAGE_CHANNEL: ${LANCACHE_IMAGE_CHANNEL:-}
+408:       LANCACHE_IMAGE_TAG: ${LANCACHE_IMAGE_TAG:?LANCACHE_IMAGE_TAG is required}
+409:       ALLOW_INSECURE_UI: ${ALLOW_INSECURE_UI:-}
+410:       UI_SESSION_TTL_SECONDS: ${UI_SESSION_TTL_SECONDS:-}
+411:       KEA_CTRL_TOKEN: ${KEA_CTRL_TOKEN:-}
+412:       SECONDARY_REGISTRATION_TOKEN: ${SECONDARY_REGISTRATION_TOKEN:-}
+413:     volumes:
+414:       # What: rendered configs; the ui writes, owners read.
+415:       # Why: one owner per file; programs read SOT paths.
+416:       # From: Issue #1683 | PR #1980
+417:       - lancache-config:${SOT_CONFIG_DIR}
+418:       # What: nginx templates and PSL from the checkout.
+419:       # Why: the ui renders them; no image rebuild.
+420:       # From: Issue #1683 | PR #1980
+421:       - *mount-nginx-templates
+422:       # What: the Docker API for status and statistics.
+423:       # Why: the ui only reads; the watchdog acts on it.
+424:       # From: Issue #1683 | PR #1980
+425:       - ${SOT_DOCKER_SOCKET}:${SOT_DOCKER_SOCKET}
+426:       # What: stack CA and leaf certs the ui issues.
+427:       # Why: the proxy reads them; the ui owns openssl.
+428:       # From: Issue #1683 | PR #1980
+429:       - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+430:       - proxy-certs:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CERTS}
+431:       - *mount-secrets
+432:       - ui-data:${SOT_UI_DATA_DIR}
+433:       # What: this dir with the .env; the ui writes it.
+434:       # Why: one file for setup.sh, Compose and the ui.
+435:       # From: Issue #1683 | PR #2017
+436:       - .:${SOT_STACK_ENV_DIR}
+437:       - *mount-cdn-domains
+438:       - proxy-cache:${SOT_CACHE_DIR}:ro
+439:       - *mount-pdns-filter
+440:       - *mount-kea-data
+### build-manifest 656-658, 1265, 1272
+656:     - DNS_UPSTREAM_SERVERS=
+657:     - DNS_UPSTREAM_ZONES=.
+658:     - DNS_UPSTREAM_UNSIGNED_ZONES=
+1265:     - DNS_PORT=53
+1272:     - LOOPBACK_BIND_IP=127.0.0.1
+### lng.rs 3844-3935 (Settings::from_process/load), effective/env_set, read_raw/read_file, 4225-4300 (CLI config), 17913-17927 (check_change), 21510-21514 (Routen)
+3844:     impl Settings {
+3845:         // What: settings of this process and its saved file
+3846:         // Why: ui, watchdog and cachehamster start alike.
+3847:         // From: Issue #1683 | PR #2019
+3848:         pub fn from_process() -> Result<Self, String> {
+3849:             Self::load(&process_env, saved_file().as_deref())
+3850:         }
+3851:
+3852:         // What: load schema, then file > env > default.
+3853:         // Why: the file is live .env; env is from start.
+3854:         // From: Issue #1683 | PR #2017
+3855:         pub fn load(
+3856:             env: &dyn Fn(&str) -> Option<String>,
+3857:             saved_file: Option<&Path>,
+3858:         ) -> Result<Self, String> {
+3859:             let schema = env(SCHEMA_KEY).ok_or_else(|| format!("{SCHEMA_KEY} is not set"))?;
+3860:             let baked = env(DEFAULTS_KEY).unwrap_or_default();
+3861:             let defaults: BTreeMap<&str, &str> = baked_rows(&baked)
+3862:                 .filter_map(|r| r.split_once('='))
+3863:                 .collect();
+3864:             let mut set = Self::default();
+3865:             let mut errors = Vec::new();
+3866:             let mut specs = Vec::new();
+3867:             for row in baked_rows(&schema) {
+3868:                 match Spec::parse(row) {
+3869:                     Ok(spec) => specs.push(spec),
+3870:                     Err(e) => errors.push(e),
+3871:                 }
+3872:             }
+3873:             let mut file = match saved_file {
+3874:                 Some(path) => read_file(path)?,
+3875:                 None => BTreeMap::new(),
+3876:             };
+3877:             // What: file sets only keys the ui may store.
+3878:             // Why: host paths and fixed SOT values stay.
+3879:             // From: Issue #1683 | PR #2017
+3880:             let ui_keys: BTreeSet<&str> = specs
+3881:                 .iter()
+3882:                 .filter(|s| s.effect.writable())
+3883:                 .map(|s| s.key.as_str())
+3884:                 .collect();
+3885:             file.retain(|k, _| ui_keys.contains(k.as_str()));
+3886:             let stored: BTreeSet<String> = ui_keys.iter().map(|k| k.to_string()).collect();
+3887:             for spec in specs {
+3888:                 // What: fixed values hold only fixed parts.
+3889:                 // Why: a stored @KEY@ part undoes the fix.
+3890:                 // From: Issue #1683 | PR #2020
+3891:                 if spec.effect == Effect::Fixed {
+3892:                     let raw = defaults.get(spec.key.as_str()).copied().unwrap_or_default();
+3893:                     let names: BTreeSet<&str> = at_keys(raw).into_iter().collect();
+3894:                     for name in names.into_iter().filter(|k| stored.contains(*k)) {
+3895:                         errors.push(format!(
+3896:                             "{}: fixed, but its default names @{name}@, which a save can change",
+3897:                             spec.key
+3898:                         ));
+3899:                     }
+3900:                 }
+3901:                 let raw = match effective(&spec.key, &file, env, &defaults, 0) {
+3902:                     Ok(raw) => raw,
+3903:                     Err(e) => {
+3904:                         errors.push(e);
+3905:                         continue;
+3906:                     }
+3907:                 };
+3908:                 match raw {
+3909:                     Some((raw, origin)) => match spec.check(&raw) {
+3910:                         Ok((value, note)) => {
+3911:                             set.warnings.extend(note);
+3912:                             set.values.insert(spec.key.clone(), value);
+3913:                             set.origins.insert(spec.key.clone(), origin);
+3914:                         }
+3915:                         Err(e) => errors.push(e),
+3916:                     },
+3917:                     None if spec.required => errors.push(format!("{} is not set", spec.key)),
+3918:                     None => {}
+3919:                 }
+3920:                 set.specs.insert(spec.key.clone(), spec);
+3921:             }
+3922:             // What: SOT defaults, no schema row, as text.
+3923:             // Why: templates read fixed keys; env overrides
+3924:             // From: Issue #1683 | PR #1980
+3925:             for (key, value) in &defaults {
+3926:                 if set.specs.contains_key(*key) {
+3927:                     continue;
+3928:                 }
+3929:                 let (raw, origin) = match env_set(env, key) {
+3930:                     Some(raw) => (raw, Origin::Env),
+3931:                     None => match expand_default(value, &file, env, &defaults, 0) {
+3932:                         Ok(raw) => (raw, Origin::Default),
+3933:                         Err(e) => {
+3934:                             errors.push(e);
+3935:                             continue;
+3511:     // What: the env value of a key; empty counts as unset.
+3512:     // Why: Compose passes KEY= for a key nobody set.
+3513:     // From: Issue #1683 | PR #2017
+3514:     pub fn env_set(env: &dyn Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+3515:         env(key).filter(|v| !v.is_empty())
+3516:     }
+3517:
+3518:     // What: where a setting's value came from.
+3519:     // Why: CLI and REST show why a value is set.
+3520:     // From: Issue #1683 | PR #2020
+3521:     #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+3522:     #[serde(rename_all = "lowercase")]
+3523:     pub enum Origin {
+3524:         File,
+3525:         Env,
+3526:         Default,
+3527:     }
+3528:
+3529:     // What: file, else env, else default; fills @KEY@.
+3530:     // Why: KEY= in file means default; env is a stale copy.
+3531:     // From: Issue #1683 | PR #2017
+3532:     fn effective(
+3533:         key: &str,
+3534:         file: &BTreeMap<String, String>,
+3535:         env: &dyn Fn(&str) -> Option<String>,
+3536:         defaults: &BTreeMap<&str, &str>,
+3537:         depth: u8,
+3538:     ) -> Result<Option<(String, Origin)>, String> {
+3539:         match file.get(key) {
+3540:             Some(v) if !v.is_empty() => return Ok(Some((v.clone(), Origin::File))),
+3541:             Some(_) => {}
+3542:             None => {
+3543:                 if let Some(v) = env_set(env, key) {
+3544:                     return Ok(Some((v, Origin::Env)));
+3545:                 }
+3546:             }
+3547:         }
+3548:         match defaults.get(key).filter(|v| !v.is_empty()) {
+3549:             Some(v) => {
+3550:                 expand_default(v, file, env, defaults, depth).map(|v| Some((v, Origin::Default)))
+3551:             }
+3552:             None => Ok(None),
+3553:         }
+3554:     }
+3555:
+3556:     // What: each @KEY@ of a default replaced by its value.
+3557:     // Why: the SOT names other keys; image bakes them raw.
+3626:     // What: the raw KEY=VALUE lines of the stack .env.
+3627:     // Why: a missing file means no values yet.
+3628:     // From: Issue #1683 | PR #2017
+3629:     pub fn read_raw(path: &Path) -> Result<BTreeMap<String, String>, String> {
+3630:         Ok(crate::shared::fs::read_text_if_present(path)?
+3631:             .unwrap_or_default()
+3632:             .lines()
+3633:             .filter_map(line_entry)
+3634:             .map(|(k, v)| (k.to_string(), v.to_string()))
+3635:             .collect())
+3636:     }
+3637:
+3638:     // What: the values of stack .env; "$" values left out.
+3639:     // Why: setup.sh keeps ${VAR} that only Compose expands.
+3640:     // From: Issue #1683 | PR #2017
+3641:     fn read_file(path: &Path) -> Result<BTreeMap<String, String>, String> {
+3642:         let mut all = read_raw(path)?;
+3643:         // What: a key of <file>.local replaces file's one.
+3644:         // Why: Compose reads it as the second env file.
+3645:         // From: Issue #1683 | PR #2017
+3646:         all.extend(read_raw(&override_path(path))?);
+3647:         all.retain(|_, v| !v.contains('$'));
+3648:         Ok(all)
+3649:     }
+4225:     // From: Issue #1683 | PR #2020
+4226:     #[derive(Clone, Copy, PartialEq)]
+4227:     enum Op {
+4228:         Show,
+4229:         Schema,
+4230:         Set,
+4231:         Validate,
+4232:     }
+4233:
+4234:     // What: every command of the config group.
+4235:     // Why: help, errors and the choice read this table.
+4236:     // From: Issue #1683 | PR #2020
+4237:     const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 4] = [
+4238:         ("show", crate::shared::cli::row(Op::Show, "show [KEY]")),
+4239:         (
+4240:             "schema",
+4241:             crate::shared::cli::row(Op::Schema, "schema [KEY]"),
+4242:         ),
+4243:         ("set", crate::shared::cli::row(Op::Set, "set KEY=VALUE ...")),
+4244:         (
+4245:             "validate",
+4246:             crate::shared::cli::row(Op::Validate, "validate KEY=VALUE ..."),
+4247:         ),
+4248:     ];
+4249:
+4250:     // What: lancache-ng config: show, schema, set, validate
+4251:     // Why: the ui owns the settings; the CLI asks it.
+4252:     // From: Issue #1683 | PR #2020
+4253:     pub async fn run(args: &[String]) -> Result<(), String> {
+4254:         use crate::shared::http::{Body, Peer, call, with_query};
+4255:         let s = Settings::from_process()?;
+4256:         let (op, rest) = crate::shared::cli::split(&COMMANDS, args);
+4257:         match (op, rest.as_slice()) {
+4258:             (Some(Op::Show), []) => {
+4259:                 let route = s.text("UI_ROUTE_SETTINGS")?;
+4260:                 println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+4261:             }
+4262:             // What: schema row and origin of every setting.
+4263:             // Why: type, limits and why a value is set.
+4264:             // From: Issue #1683 | PR #2020
+4265:             (Some(Op::Schema), keys @ ([] | [_])) => {
+4266:                 let key: Vec<(&str, &str)> = keys.iter().map(|k| ("key", *k)).collect();
+4267:                 let route = with_query(&s.text("UI_ROUTE_SETTINGS_SCHEMA")?, &key);
+4268:                 println!("{}", call(&s, Peer::Ui, &route, Body::None).await?);
+4269:             }
+4270:             (Some(Op::Show), [key]) => {
+4271:                 let route = s.text("UI_ROUTE_SETTINGS")?;
+4272:                 let v = call(&s, Peer::Ui, &route, Body::None).await?;
+4273:                 match v["values"][*key].as_str() {
+4274:                     Some(v) => println!("{v}"),
+4275:                     None => return Err(format!("{key}: no such setting or a secret")),
+4276:                 }
+4277:             }
+4278:             // What: KEY=VALUE pairs go to the running ui.
+4279:             // Why: it saves, renders and applies at once.
+4280:             // From: Issue #1683 | PR #2020
+4281:             (Some(op @ (Op::Set | Op::Validate)), pairs) if !pairs.is_empty() => {
+4282:                 let mut body = serde_json::Map::new();
+4283:                 for pair in pairs {
+4284:                     let (k, v) = crate::shared::cli::pair(pair, "KEY=VALUE")?;
+4285:                     body.insert(k.to_string(), v.into());
+4286:                 }
+4287:                 // What: validate posts as a dry run.
+4288:                 // Why: one save path checks both.
+4289:                 // From: Issue #1683 | PR #2020
+4290:                 let dry: &[(&str, &str)] = if op == Op::Validate {
+4291:                     &[("dry_run", "1")]
+4292:                 } else {
+4293:                     &[]
+4294:                 };
+4295:                 let route = with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
+4296:                 let v = call(&s, Peer::Ui, &route, Body::Json(body.into())).await?;
+4297:                 println!("{v}");
+4298:             }
+4299:             _ => return Err(crate::shared::cli::help(&COMMANDS)),
+4300:         }
+17913:     // What: keys a change would set, if it renders.
+17914:     // Why: config validate and ?dry_run=1 save nothing.
+17915:     // From: Issue #1683 | PR #2020
+17916:     pub(crate) async fn check_change(app: &Stack, form: Fields) -> Result<Vec<String>, Fault> {
+17917:         let path = saved_path(app)?;
+17918:         let old = app.settings();
+17919:         let updates = changes(&old, form);
+17920:         if !updates.is_empty() {
+17921:             let new = config::trial(&path, &old, &updates)?;
+17922:             render_check(&new).map_err(Fault::input)?;
+17923:             crate::dns::keep_used_domains(&old, &new).await?;
+17924:         }
+17925:         Ok(updates.into_keys().collect())
+17926:     }
+17927:
+21510:             route("UI_ROUTE_ALARMS", Get, Api, alarms),
+21511:             route("UI_ROUTE_DHCP_STATE", Get, Api, dhcp_state),
+21512:             route("UI_ROUTE_SETTINGS", Get, Api, settings_api),
+21513:             route("UI_ROUTE_SETTINGS", Post, Api, settings_set),
+21514:             route("UI_ROUTE_ZONE_SNAPSHOTS", Get, Api, zone_snapshots_api),
+### setup.sh 603-628, 719-757, 2620-2671, 7083-7211, 7321-7362, 8010-8049, 9531-9591
+603: dns_upstream_zone_problem() {
+604:     local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
+605:     local -a forwarded_zones lan_zones
+606:     zone=$(dns_name_normalized "$raw")
+607:     list_items_into forwarded_zones "$forwarded"
+608:     for item in "${forwarded_zones[@]}"; do
+609:         [[ "$zone" = "$item" || "$zone" == *".$item" ]] && inside=1
+610:     done
+611:     # What: every LAN domain is answered here
+612:     # Why: multi-domain: each one is a local zone
+613:     # From: Issue #1683
+614:     list_items_into lan_zones "$lans"
+615:     for item in "${lan_zones[@]}"; do
+616:         [[ "$zone" = "$item" || "$zone" == *".$item" ]] && local_zone=1
+617:     done
+618:     # What: "_" counts as a letter in zone names
+619:     # Why: zone names like _msdcs.home.lan hold underscores
+620:     # From: Issue #1918
+621:     if ! is_valid_dns_name "${zone//_/a}"; then
+622:         printf "'%s' is no valid domain name\n" "$raw"
+623:     elif [[ "$local_zone" = 1 ]]; then
+624:         printf "'%s' is answered by LanCache-NG itself\n" "$raw"
+625:     elif [[ -n "$forwarded" && "$inside" = 0 ]]; then
+626:         printf "'%s' is not inside a forwarded domain\n" "$raw"
+627:     fi
+628: }
+719: # What: asks the optional upstream DNS questions
+720: # Why: install and configure-upstream-dns ask the same
+721: # From: Issue #1918 | PR #1858
+722: prompt_dns_upstream() {
+723:     local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+724:     local use_yn="N" scope="all"
+725:     local -a entries
+726:     [[ -z "$servers" ]] || use_yn="Y"
+727:     [[ -z "$zones" ]] || scope="domains"
+728:     printf "  Names LanCache-NG does not know (for example your NAS) are\n"
+729:     printf "  resolved from the internet. A router or firewall that knows\n"
+730:     printf "  them can answer instead. Game CDN names stay with LanCache-NG.\n\n"
+731:     DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+732:     if ! confirm "Use an external DNS server?" "$use_yn"; then
+733:         return 0
+734:     fi
+735:     while true; do
+736:         ask_list entries "DNS server IPs (space or comma separated)" "$servers" "DNS server" dns_upstream_server_problem "$own"
+737:         dns_upstream_answers "${entries[@]}" && break
+738:         confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+739:     done
+740:     DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+741:     printf "  all: every name LanCache-NG does not answer itself goes to\n"
+742:     printf "  this server. domains: only the domains you list (for example\n"
+743:     printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
+744:     printf "  other names on the internet itself.\n"
+745:     ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or 'domains'"
+746:     if [[ "${scope,,}" = "domains" ]]; then
+747:         ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
+748:         DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+749:     fi
+750:     printf "  DNSSEC checks stay on. Private domains of your network have\n"
+751:     printf "  no signature; name them here, or their lookups fail.\n"
+752:     printf "  Example: fritz.box lan.local. With none, such names stop\n"
+753:     printf "  resolving. Your own LAN zones (%s) always work.\n" "$lan"
+754:     ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private domain" \
+755:         dns_upstream_zone_problem "$lan" "$DNS_UPSTREAM_ZONES"
+756:     DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+757: }
+2620:     # What: <file>.local as the second env file
+2621:     # Why: compose takes a key from the later file
+2622:     # From: Issue #1683 | PR #2017
+2623:     env_args=(--env-file "$env_file")
+2624:     [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
+2625:     # What: the role profile goes with every compose run
+2626:     # Why: an .env from before the profiles names no role
+2627:     # From: Issue #1683 | PR #2020
+2628:     existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+2629:     if [[ -f "$env_file.local" ]]; then
+2630:         local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+2631:         [[ -z "$local_profiles" ]] || existing="$local_profiles"
+2632:     fi
+2633:     profiles=$(compose_profiles_for "$install_dir" "$existing") || exit $?
+2634:     # What: ROLE_* values of a secondary for the prod file
+2635:     # Why: a primary keeps them empty, its own values hold
+2636:     # From: Issue #1683 | PR #2020
+2637:     if install_dir_is secondary "$install_dir"; then
+2638:         role_env_into role_env "$env_file"
+2639:     fi
+2640:     # What: compose takes the image values from .env only
+2641:     # Why: a shell value would start old code on new images
+2642:     # From: Issue #1683 | PR #2020
+2643:     env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+2644:         "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2645: }
+2646:
+2647: # What: fills array $1 with the ROLE_* rows of a secondary
+2648: # Why: values from its own .env; a primary sets none
+2649: # From: Issue #1683 | PR #2020
+2650: role_env_into() {
+2651:     local -n _role_out="$1"
+2652:     local env_file="$2" primary listen listen_https https_port name
+2653:     primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+2654:     name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+2655:     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+2656:     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+2657:     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
+2658:     _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+2659:         "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+2660:         "ROLE_LOG_SUFFIX=${name:+-$name}")
+2661: }
+2662:
+2663: # What: fills an array with the services of a stack
+2664: # Why: one reader of the compose service list; rc on failure
+2665: # From: Issue #1683 | PR #2017
+2666: stack_services_into() {
+2667:     local -n _stack_services_ref="$1"
+2668:     local list
+2669:     list=$(stack_compose "$2" "$3" config --services) || return $?
+2670:     mapfile -t _stack_services_ref <<< "$list"
+2671: }
+7083: # What: the services of $@ that should run
+7084: # Why: SERVICES_STOPPED and dhcp in mode off stay down
+7085: # From: Issue #1683 | PR #2017
+7086: wanted_stack_services() {
+7087:     local -n _wait_ref="$1"
+7088:     local env_file="$2"
+7089:     shift 2
+7090:     local dhcp_svc dhcp_mode stopped svc
+7091:     local -a stopped_list=()
+7092:
+7093:     dhcp_svc=$(prod_env_default DHCP_SERVICE) || exit $?
+7094:     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+7095:     stopped=$(get_env_var SERVICES_STOPPED "$env_file") || exit $?
+7096:     list_items_into stopped_list "$stopped"
+7097:     _wait_ref=()
+7098:     for svc in "$@"; do
+7099:         [[ "$dhcp_mode" = "off" && "$svc" = "$dhcp_svc" ]] && continue
+7100:         ! list_has "$svc" "${stopped_list[@]}" || continue
+7101:         _wait_ref+=("$svc")
+7102:     done
+7103: }
+7104:
+7105: # What: polls health and functional probe until timeout
+7106: # Why: pre-update unhealthy services do not block the update
+7107: # From: Issue #1683 | PR #1858
+7108: wait_for_stack_health() {
+7109:     local timeout_seconds="$1"
+7110:     shift
+7111:     local -a services=()
+7112:     local interval_seconds start svc
+7113:     local -a regressed_services=() pre_existing_unhealthy_services=() failed_services=()
+7114:
+7115:     interval_seconds=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+7116:     wanted_stack_services services "$_UPDATE_ENV_FILE" "$@"
+7117:     # What: the limit counts wall time, as in docker waits
+7118:     # Why: each round takes seconds; sleeps alone stretch it
+7119:     # From: Issue #1683
+7120:     start=$SECONDS
+7121:     poll_until "$timeout_seconds" "$interval_seconds" _stack_health_round && return 0
+7122:
+7123:     if (( ${#regressed_services[@]} > 0 )); then
+7124:         print_error "Service(s) not healthy after this start: ${regressed_services[*]}"
+7125:         # What: dumps each unhealthy service's recent logs
+7126:         # Why: the operator needs the cause
+7127:         # From: Issue #1683 | PR #1858
+7128:         local log_lines
+7129:         log_lines=$(prod_env_default SETUP_REGRESSION_LOG_LINES) || exit $?
+7130:         for svc in "${regressed_services[@]}"; do
+7131:             local container_id
+7132:             # What: container id lookup is an if condition
+7133:             # Why: set -e would abort the update
+7134:             # From: Issue #1683 | PR #1858
+7135:             if container_id=$(service_container_id "$svc") && [[ -n "$container_id" ]]; then
+7136:                 print_warn "Last $log_lines log lines for unhealthy service '$svc' (container $container_id):"
+7137:                 docker logs --tail "$log_lines" "$container_id" 2>&1 | sed 's/^/    /' || print_warn "Could not retrieve logs for '$svc' (container may already be gone)."
+7138:             else
+7139:                 print_warn "No container found for unhealthy service '$svc'; cannot dump its logs."
+7140:             fi
+7141:         done
+7142:     fi
+7143:     return 1
+7144: }
+7145:
+7146: # What: one round of wait_for_stack_health over its lists
+7147: # Why: poll_until repeats it; rc 2 = Docker marked a failure
+7148: # From: Issue #1683 | PR #1858
+7149: _stack_health_round() {
+7150:     local all_healthy=1 state baseline
+7151:     regressed_services=()
+7152:     pre_existing_unhealthy_services=()
+7153:     failed_services=()
+7154:     for svc in "${services[@]}"; do
+7155:         state=$(service_container_state "$svc") || exit $?
+7156:         [[ "$state" != healthy ]] || continue
+7157:         baseline="${_UPDATE_HEALTH_BASELINE[$svc]-1}"
+7158:         if [[ "$baseline" = "1" ]]; then
+7159:             all_healthy=0
+7160:             regressed_services+=("$svc")
+7161:             [[ "$state" != failed ]] || failed_services+=("$svc")
+7162:         else
+7163:             pre_existing_unhealthy_services+=("$svc")
+7164:         fi
+7165:     done
+7166:     if [[ "$all_healthy" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
+7167:         if (( ${#pre_existing_unhealthy_services[@]} > 0 )); then
+7168:             print_warn "Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ${pre_existing_unhealthy_services[*]}"
+7169:         fi
+7170:         return 0
+7171:     fi
+7172:     # What: a service Docker marks failed ends the wait
+7173:     # Why: waiting on keeps a broken stack running
+7174:     # From: Issue #1683
+7175:     if (( ${#failed_services[@]} > 0 )); then
+7176:         print_error "Docker reports ${failed_services[*]} as unhealthy or stopped after $((SECONDS - start)) s; the gate ends now."
+7177:         return 2
+7178:     fi
+7179:     return 1
+7180: }
+7181:
+7182: # What: waits for a stack whose services all started at once
+7183: # Why: services and ui limits add up; rc 2 = no service list
+7184: # From: Issue #1683 | PR #2017
+7185: wait_for_whole_stack() {
+7186:     local stack_dir="$1" env_file="$2" wait_services wait_ui
+7187:     local -a started_services=()
+7188:     _UPDATE_STACK_DIR="$stack_dir"
+7189:     _UPDATE_ENV_FILE="$env_file"
+7190:     wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+7191:     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+7192:     stack_services_into started_services "$stack_dir" "$env_file" \
+7193:         || { print_error "Failed to list the services in $stack_dir (exit $?)."; return 2; }
+7194:     wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
+7195: }
+7196:
+7197: # What: the update's health gate after a first start
+7198: # Why: install and secondary check a start the same way
+7199: # From: Issue #1683 | PR #1980
+7200: started_stack_health_gate() {
+7201:     local rc=0
+7202:     print_step "Waiting for healthy containers"
+7203:     wait_for_whole_stack "$1" "$2" || rc=$?
+7204:     [[ "$rc" -ne 2 ]] || die "Cannot check the stack in $1 without its service list."
+7205:     if [[ "$rc" -eq 0 ]]; then
+7206:         print_ok "All containers are healthy"
+7207:         return 0
+7208:     fi
+7209:     print_warn "See: $SCRIPT_DIR/setup.sh debug, or docker logs <container>"
+7210:     return 1
+7211: }
+7321: apply_stack_update_ordered() {
+7322:     local install_dir="$1"
+7323:     local -a all_services other_services rollback=("${@:2}")
+7324:     [[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "$install_dir")
+7325:     local svc wait_services wait_ui ui_svc
+7326:
+7327:     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+7328:     wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+7329:     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+7330:     stack_services_into all_services "$install_dir" "$_UPDATE_ENV_FILE" \
+7331:         || die "Cannot list the services of $install_dir (exit $?); nothing was started."
+7332:     other_services=()
+7333:     for svc in "${all_services[@]}"; do
+7334:         [[ "$svc" = "$ui_svc" ]] && continue
+7335:         other_services+=("$svc")
+7336:     done
+7337:     # What: fails closed if no other service exists
+7338:     # Why: empty args would make compose start every service
+7339:     # From: Issue #1683 | PR #2020
+7340:     (( ${#other_services[@]} > 0 )) \
+7341:         || die "Only the Admin UI is in this compose configuration; nothing was started."
+7342:
+7343:     # What: old services stop with the second step
+7344:     # Why: DNS answers on until the new configs are written
+7345:     # From: Issue #1683 | PR #2020
+7346:     if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
+7347:             stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d "$ui_svc" \
+7348:         && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
+7349:             wait_for_stack_health "$wait_ui" "$ui_svc" \
+7350:         && stack_update_step "Starting the other services" "Failed to start the other services." \
+7351:             stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+7352:         && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
+7353:             wait_for_stack_health "$wait_services" "${all_services[@]}"; then
+7354:         print_ok "Whole stack verified healthy"
+7355:         return 0
+7356:     fi
+7357:     # What: 1 = rolled back, 2 = the rollback failed too
+7358:     # Why: callers must not claim a rollback that failed
+7359:     # From: Issue #1683 | PR #1858
+7360:     "${rollback[@]}" || return 2
+7361:     return 1
+7362: }
+8010: stack_up() {
+8011:     local install_dir="$1" env_file="$2" svc wait=0 rc=0
+8012:     local -a flags=() services=() wanted=() idle=()
+8013:     shift 2
+8014:     while [[ $# -gt 0 && "$1" = -* ]]; do
+8015:         # What: --wait-healthy: 0 ok, 1/2 gate, 3 up failed
+8016:         # Why: callers tell a failed start from a sick stack
+8017:         # From: Issue #1683 | PR #1858
+8018:         if [[ "$1" = --wait-healthy ]]; then
+8019:             wait=1
+8020:         else
+8021:             flags+=("$1")
+8022:         fi
+8023:         shift
+8024:     done
+8025:     if [[ "$wait" = 1 ]]; then
+8026:         stack_up "$install_dir" "$env_file" "${flags[@]}" "$@" || return 3
+8027:         wait_for_whole_stack "$install_dir" "$env_file" || rc=$?
+8028:         return "$rc"
+8029:     fi
+8030:     services=("$@")
+8031:     if (( ${#services[@]} == 0 )); then
+8032:         stack_services_into services "$install_dir" "$env_file" || {
+8033:             print_error "Cannot list the services of $install_dir (exit $?); nothing was started."
+8034:             return 1
+8035:         }
+8036:     fi
+8037:     wanted_stack_services wanted "$env_file" "${services[@]}"
+8038:     for svc in "${services[@]}"; do
+8039:         list_has "$svc" "${wanted[@]}" || idle+=("$svc")
+8040:     done
+8041:     # What: created with the current config, not started
+8042:     # Why: the ui can only start a container that exists
+8043:     # From: Issue #1683
+8044:     if (( ${#idle[@]} > 0 )); then
+8045:         stack_compose "$install_dir" "$env_file" up --no-start "${idle[@]}" || return $?
+8046:     fi
+8047:     (( ${#wanted[@]} > 0 )) || return 0
+8048:     stack_compose "$install_dir" "$env_file" up "${flags[@]}" "${wanted[@]}"
+8049: }
+9531: cmd_configure_upstream_dns() {
+9532:     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+9533:
+9534:     print_title_box "External DNS server"
+9535:
+9536:     require_root "configure-upstream-dns [install-dir]"
+9537:     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+9538:
+9539:     print_step "Reading current configuration"
+9540:
+9541:     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+9542:     local old_servers old_zones old_unsigned old_reverse dhcp_mode
+9543:     env_file=$(require_stack_env_file "$install_dir") || exit $?
+9544:     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
+9545:     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
+9546:     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
+9547:     old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
+9548:     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+9549:     ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+9550:     ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+9551:     lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9552:     # What: extra LAN domains join the local zone list
+9553:     # Why: none of them may be forwarded upstream
+9554:     # From: Issue #1683
+9555:     extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "$env_file") || exit $?
+9556:     lan="${lan}${extra_lan:+ ${extra_lan//,/ }}"
+9557:
+9558:     printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+9559:     printf "    DNS servers:        %s\n" "${old_servers:-none (LanCache-NG resolves names itself)}"
+9560:     printf "    Forwarded domains:  %s\n" "${old_zones:-all}"
+9561:     printf "    No DNSSEC:          %s\n" "${old_unsigned:-none}"
+9562:     printf "    Local PTR zones:    %s\n\n" "$([[ "$old_reverse" = 1 ]] && echo on || echo off)"
+9563:
+9564:     print_step "Prompt for the new setting"
+9565:
+9566:     prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+9567:     prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+9568:     if [[ "$DNS_UPSTREAM_SERVERS" = "$old_servers" && "$DNS_UPSTREAM_ZONES" = "$old_zones" \
+9569:         && "$DNS_UPSTREAM_UNSIGNED_ZONES" = "$old_unsigned" \
+9570:         && "$DNS_LOCAL_REVERSE_ZONES" = "$old_reverse" ]]; then
+9571:         print_ok "No change. Nothing was written and no container was restarted."
+9572:         exit 0
+9573:     fi
+9574:
+9575:     printf '\n  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+9576:     printf "    DNS servers:        %s\n" "${DNS_UPSTREAM_SERVERS:-none (LanCache-NG resolves names itself)}"
+9577:     printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
+9578:     printf "    No DNSSEC:          %s\n" "${DNS_UPSTREAM_UNSIGNED_ZONES:-none}"
+9579:     printf "    Local PTR zones:    %s\n\n" "$([[ "$DNS_LOCAL_REVERSE_ZONES" = 1 ]] && echo on || echo off)"
+9580:
+9581:     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+9582:     apply_env_change_gated snapshot "$install_dir" "$env_file" "external DNS setting" "" \
+9583:         "DNS_UPSTREAM_SERVERS=$DNS_UPSTREAM_SERVERS" "DNS_UPSTREAM_ZONES=$DNS_UPSTREAM_ZONES" \
+9584:         "DNS_UPSTREAM_UNSIGNED_ZONES=$DNS_UPSTREAM_UNSIGNED_ZONES" \
+9585:         "DNS_LOCAL_REVERSE_ZONES=$DNS_LOCAL_REVERSE_ZONES"
+9586:     check_dns_upstream_or_restore "$install_dir" "$env_file" "$snapshot" || apply_rc=$?
+9587:     case "$apply_rc" in
+9588:         0) print_ok "External DNS setting applied and active in the dns container" ;;
+9589:         1) die "The new external DNS setting did not work after the start; the previous setting is active again." ;;
+9590:         *) die_with_recovery_help "The new external DNS setting did not work, and restoring the previous one failed. Manual recovery required." "$install_dir" ;;
+9591:     esac
+### Aufrufer apply_env_change_gated (awk)
+9474:     apply_env_change_gated snapshot "$install_dir" "$deploy_env" IPs \
+9582:     apply_env_change_gated snapshot "$install_dir" "$env_file" "external DNS setting" "" \
+### RTFM Docker Compose Profiles
+https://docs.docker.com/compose/how-tos/profiles/ – ein ausdrücklich auf der Kommandozeile genannter Dienst mit Profil startet samt seinem Profil, auch ohne aktiviertes Profil (WebSearch-Zusammenfassung 2026-12-09).

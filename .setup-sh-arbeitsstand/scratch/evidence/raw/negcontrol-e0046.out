@@ -1,0 +1,14 @@
+# Negativkontrolle E-0046: I-0157 effects=-, I-0009 effects=-, I-0450 ohne P:env:DHCP_MODE, I-0388 inputs ohne stdin, I-0195 effects=- (Glob-Element)
+== Z1 Externe Werkzeuge mit Datei-Operanden bzw. schreibender Form
+FEHLT lesen	I-0399	8874	jq	dateioperanden=1
+== Z2 Dateitests ([[ ]] und test/[) -> R:fs bzw. R:tty
+FEHLT	I-0009	90	-t
+FEHLT	I-0157	2576	-f
+FEHLT	I-0195	3621	-f
+== Z2b Pfadnamen-Expansion (ungequotete * ? [ in Befehlsargumenten und for-Listen) -> R:fs
+PRUEFEN	I-0195	3620	$/*.gz
+PRUEFEN	I-0195	3622	$/*.gz
+== Z3 Builtins auf Befehlsposition (geschlossene Liste mit Anzahl)
+FEHLT(stdin nicht in inputs)	I-0388	8503	cat	inputs=$1 Secret-Datei
+== Z4 Umgebung ueber Zuweisung (3.7.4): vars_written ∩ (R:env ∪ P:env) inventarweit
+OFFEN	I-0450	(Install: DHCP)	DHCP_MODE

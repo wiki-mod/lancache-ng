@@ -1,0 +1,214 @@
+HEAD fb056fd, 2026-12-05 17:57:24 CET
+Treiber (.arbeit/eingaben-e0050.sh), Lauf-Commit fb056fd:
+#!/usr/bin/env bash
+# Aufruf: bash .arbeit/eingaben-e0050.sh <Lauf-Commit>   (im Scratch-Wurzelverzeichnis; schreibt nach stdout)
+# Welche Dateien unter dem Scratch-Verzeichnis lesen die Pruefskripte, und hat sich davon seit <Lauf-Commit> etwas geaendert?
+# Gibt Treiber, jeden Befehl und sein Ergebnis aus. Methode wie raw/e0049-r15-4-eingaben.out, Lauf-Commit als Argument.
+set -u
+B=${1:?Lauf-Commit fehlt}
+cd /opt/lancache_ng/scratch/setup.sh || exit 2
+git rev-parse --verify -q "${B}^{commit}" >/dev/null || { echo "FEHLER: kein Commit: ${B}"; exit 2; }
+R=evidence/raw
+SK="${R}/p1check.sh ${R}/cmpclosure.sh ${R}/cmpcalls.sh ${R}/cmpstate.sh ${R}/cmpeffects.sh ${R}/e0047-belege.sh ${R}/e0049-formen.sh ${R}/e0050-gegenprobe.sh ${R}/e0047-negcontrol.sh ${R}/codetexte.sh ${R}/stdinquelle.sh ${R}/pruef-stderr.sh"
+schritt() { printf '\n$ %s\n' "$*"; eval "$*"; printf 'rc %s\n' "$?"; }
+kurz() { awk '{ if (length($0) > 160) $0 = substr($0, 1, 160) "…"; print }'; }  # gekuerzte Zeilen enden mit …
+kopf=$(git rev-parse --short HEAD) || { echo "FEHLER: git rev-parse HEAD"; exit 2; }
+jetzt=$(TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z') || { echo "FEHLER: date"; exit 2; }
+echo "HEAD ${kopf}, ${jetzt}"
+echo "Treiber (.arbeit/eingaben-e0050.sh), Lauf-Commit ${B}:"
+cat "$0"
+echo "Skripte: die neun vom Volllauf (.arbeit/lauf-e0050b.sh) ausgefuehrten (sechs Pruefskripte, e0049-formen, e0050-gegenprobe, Negativkontrolle) und die drei per source geladenen Helfer."
+# 1. Variablen, die aus dem Scratch-Argument ($1 bzw. D) gebildet werden
+schritt "grep -nE '^[^#]*\\b(D|INV|SRC|MAN|DEC)=' ${SK}"
+# 2. jede Verwendung dieser Variablen mit Pfad (auch \"\$D\"/…, \${D}), ohne Kommentarzeilen
+schritt "grep -noE '\\\$\\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\\}?\"?(/[^ \"'\\'');|]*)?' ${SK} | grep -v ':[0-9]*:#' | sort -t: -k3 | awk -F: '{print \$3}' | sort | uniq -c"
+# 2b. Stellen mit blossem "$D" (ohne Pfad): wohin wird das Scratch-Verzeichnis weitergereicht?
+schritt "grep -nE '\\\$\\{?D\\}?\"([^/]|\$)' ${SK} | kurz"
+# 3. scratch-relative Pfade ohne Variable (evidence/, inventory, baseline, 01-work-status, 00-baseline, maintainer_fragenliste)
+schritt "grep -nE '^[^#]*(evidence/|inventory\\.tsv|baseline/|0[01]-|maintainer_fragenliste)' ${SK} | grep -vE '\\\$\\{?(D|INV|SRC|MAN|DEC)\\}?\"?/' | kurz"
+# 3b. breite Suche: Pfade ueber das eigene Skriptverzeichnis (BASH_SOURCE), Elternverzeichnis (..), E-Dateien, .md
+schritt "grep -nE 'BASH_SOURCE|\\.\\./|E-[0-9*]|\\.md' ${SK} | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz"
+# 4. absolute Pfade auf das Scratch-Verzeichnis
+schritt "grep -n '/opt/lancache_ng/scratch' ${SK}"
+# 5. Dateien, die keines der Ziele aus 2. ist: 01-work-status.md, 00-baseline.md, maintainer_fragenliste.html
+schritt "grep -nE '01-work-status|00-baseline|fragenliste' ${SK}"
+# 5b. alle Aenderungen seit dem Lauf (Arbeitsbaum eingeschlossen)
+schritt "git diff --name-status ${B} -- ; git status --short"
+# 6. wirksame Eingaben seit dem Lauf unveraendert (inklusive der callers-Tabellen, die mk seit E-0050 kopiert)
+schritt "git diff --stat ${B} -- inventory.tsv baseline ${R}/*.sh ${R}/a3b-decisions.tsv ${R}/gnu-bash-manual-5.3.txt ${R}/p2-dyn-kandidaten.tsv ${R}/p2-einstiege.tsv ${R}/p2-extern-stellen.txt ${R}/p2-grep-rest-klassen.tsv; git diff --quiet ${B} -- inventory.tsv baseline ${R}/*.sh ${R}/a3b-decisions.tsv ${R}/gnu-bash-manual-5.3.txt ${R}/p2-dyn-kandidaten.tsv ${R}/p2-einstiege.tsv ${R}/p2-extern-stellen.txt ${R}/p2-grep-rest-klassen.tsv"
+# 6b. $R/*.sh in 6. umfasst mehr als die Pruefskripte: jede seit dem Lauf geaenderte oder neue .sh unter $R
+#     mit den Pruefskripten, die ihren Namen enthalten (leer: keines liest oder startet sie)
+schritt "for f in \$( { git diff --name-only ${B} -- '${R}/*.sh'; git ls-files --others --exclude-standard -- '${R}/*.sh'; } | sort -u); do n=\${f##*/}; printf '%s in SK: %s, wird gelesen von: [%s]\\n' \"\$f\" \"\$(case \" ${SK} \" in *\" \$f \"*) echo ja;; *) echo nein;; esac)\" \"\$(grep -l -F -- \"\$n\" ${SK} | paste -sd' ' -)\"; done"
+# 6c. Globs und Endungen in den Pfaden der Pruefskripte: ein Glob kann eine neue Datei ohne ihren Namen erfassen
+#     (Treffer einordnen: E-*.md -> Schritt 7, raw/* als case-Muster -> Schritt 8); dazu .out- und .md-Ziele
+schritt "grep -nE '(evidence|raw|\\\$D|\\\$R|\\\$\\{D\\}|E-)[^ ;|]*[*?[]' ${SK} | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz"
+schritt "grep -nE '(raw|\\\$R)/[^ \"]*\\.out|\\.md' ${SK} | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz"
+# 7. Menge der E-Dateinamen seit dem Lauf unveraendert (p1check prueft Existenz und listet Namen)
+schritt "git diff --name-status --diff-filter=ADR ${B} -- 'evidence/E-*.md' | wc -l; git status --porcelain -- 'evidence/E-*.md' | awk '/^[?][?]/{n++} END{print n+0}'"
+# 8. im Inventar referenzierte Rohbelege (negcontrol kopiert sie, p1check prueft Existenz) seit dem Lauf unveraendert
+schritt "awk -F'\\t' 'NR>1{n=split(\$15,a,\";\"); for(i=1;i<=n;i++) if(a[i] ~ /^raw\\//) print \"evidence/\" a[i]}' inventory.tsv | sort -u | tee .arbeit/tmp/inv-raw | wc -l; xargs git diff --quiet ${B} -- <.arbeit/tmp/inv-raw"
+# 9. Main-Checkout: p1check liest origin/current_dev und origin/current_dev:setup.sh, e0047-belege den festen Commit 37921576
+schritt "grep -nE '\"\\\$\\{?M\\}?\"' ${SK} | kurz; git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here rev-parse origin/current_dev origin/current_dev:setup.sh"
+Skripte: die neun vom Volllauf (.arbeit/lauf-e0050b.sh) ausgefuehrten (sechs Pruefskripte, e0049-formen, e0050-gegenprobe, Negativkontrolle) und die drei per source geladenen Helfer.
+
+$ grep -nE '^[^#]*\b(D|INV|SRC|MAN|DEC)=' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh
+evidence/raw/p1check.sh:4:D=$1; M=$2
+evidence/raw/p1check.sh:14:INV=${D}/inventory.tsv; SRC=${D}/baseline/setup.sh
+evidence/raw/cmpclosure.sh:5:D=$1; W=$2
+evidence/raw/cmpclosure.sh:15:INV=${D}/inventory.tsv; SRC=${D}/baseline/setup.sh
+evidence/raw/cmpclosure.sh:141:MAN=${D}/evidence/raw/gnu-bash-manual-5.3.txt; DEC=${DEC:-${D}/evidence/raw/a3b-decisions.tsv}
+evidence/raw/cmpclosure.sh:190:awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v K="${W}/envkeys" -v SV="${W}/shellvars" -v VWF="${W}/z5vw" -v DEC="${DEC}" "${elem_awk}"'
+evidence/raw/cmpclosure.sh:260:awk -F'\t' -v EL="${W}/elems" -v INV="${INV}" -v Z6="${W}/z6assign" 'BEGIN{while((getline l<EL)>0){split(l,v,"\t");m++;id[m]=v[1];k[m]=v[2];fa[m]=v[3];fz[m]=v[4]} while((getline l<INV)>0){split(l,v,"\t"); NM[v[1]]=v[5]; VW[v[1]]=";"v[12]";"v[13]";"} while((getline l<Z6)>0){split(l,v,"\t"); ZL[++zn]=v[1]; ZN[zn]=v[2]; ZF[zn]=v[3]}}
+evidence/raw/cmpcalls.sh:5:D=$1; W=$2
+evidence/raw/cmpcalls.sh:12:INV=${D}/inventory.tsv; SRC=${D}/baseline/setup.sh
+evidence/raw/cmpcalls.sh:147:awk -F'\t' -v OFS='\t' -v W="${W}" -v DYNT="${DYNT}" -v EINT="${EINT}" -v EXTS="${EXTS}" -v SRC="${SRC}" -v INV="${INV}" '
+evidence/raw/cmpstate.sh:5:D=$1; W=$2
+evidence/raw/cmpstate.sh:6:INV=${D}/inventory.tsv; SRC=${D}/baseline/setup.sh
+evidence/raw/cmpeffects.sh:5:INV=$1/inventory.tsv
+evidence/raw/e0047-belege.sh:5:D=$1; W=$2; M=$3
+evidence/raw/e0047-belege.sh:6:SRC=${D}/baseline/setup.sh; INV=${D}/inventory.tsv
+evidence/raw/e0047-belege.sh:79:DEC=${D}/evidence/raw/a3b-decisions.tsv
+evidence/raw/e0047-belege.sh:207:MAN=${D}/evidence/raw/gnu-bash-manual-5.3.txt
+evidence/raw/e0049-formen.sh:8:D=$1
+evidence/raw/e0050-gegenprobe.sh:6:D=$1 W=$2
+evidence/raw/e0050-gegenprobe.sh:7:INV=${D}/inventory.tsv SRC=${D}/baseline/setup.sh
+evidence/raw/e0047-negcontrol.sh:8:D=$1; W=$2; M=$3; F=${4:-}
+rc 0
+
+$ grep -noE '\$\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\}?"?(/[^ "'\'');|]*)?' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | grep -v ':[0-9]*:#' | sort -t: -k3 | awk -F: '{print $3}' | sort | uniq -c
+      1 $SRC
+      5 ${D
+      1 ${DEC
+      3 ${DEC}"
+      2 ${D}"
+      2 ${D}"/evidence/E-*.md
+      9 ${D}/baseline/setup.sh
+      2 ${D}/evidence/${r}
+      1 ${D}/evidence/${r}.md
+      4 ${D}/evidence/raw/${sk}.sh
+      3 ${D}/evidence/raw/a3b-decisions.tsv
+      3 ${D}/evidence/raw/gnu-bash-manual-5.3.txt
+      3 ${D}/evidence/raw/p2-dyn-kandidaten.tsv
+      2 ${D}/evidence/raw/p2-einstiege.tsv
+      2 ${D}/evidence/raw/p2-extern-stellen.txt
+      1 ${D}/evidence/raw/p2-grep-rest-klassen.tsv
+      8 ${D}/inventory.tsv
+     58 ${INV}"
+      5 ${MAN}"
+      1 ${SRC}
+     18 ${SRC}"
+rc 0
+
+$ grep -nE '\$\{?D\}?"([^/]|$)' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | kurz
+evidence/raw/e0047-belege.sh:150:cc_rc=0; bash "$(dirname "${BASH_SOURCE[0]}")/cmpclosure.sh" "${D}" "${W}/cc" >"${W}/cc.out" || cc_rc=$?
+evidence/raw/e0047-belege.sh:151:cl_rc=0; bash "$(dirname "${BASH_SOURCE[0]}")/cmpcalls.sh" "${D}" "${W}/cl" >"${W}/cl.out" || cl_rc=$?
+rc 0
+
+$ grep -nE '^[^#]*(evidence/|inventory\.tsv|baseline/|0[01]-|maintainer_fragenliste)' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | grep -vE '\$\{?(D|INV|SRC|MAN|DEC)\}?"?/' | kurz
+evidence/raw/p1check.sh:160:note "== Pflichtfelder Pass 1 und Leerwerte (Konvention 01-work-status)"
+evidence/raw/cmpeffects.sh:5:INV=$1/inventory.tsv
+evidence/raw/e0047-belege.sh:203:echo "   Formen nach bash-Handbuch 5.3 (evidence/raw/gnu-bash-manual-5.3.txt), Fundstellen unten:"
+evidence/raw/e0047-negcontrol.sh:44:  { mkdir -p "${t}/baseline" "${t}/evidence/raw" \
+evidence/raw/e0047-negcontrol.sh:49:          "${t}/evidence/raw/"; } \
+evidence/raw/e0047-negcontrol.sh:53:  local f=${W}/$1/inventory.tsv
+evidence/raw/e0047-negcontrol.sh:59:  local f=${W}/$1/inventory.tsv
+evidence/raw/e0047-negcontrol.sh:65:  local f=${W}/$1/evidence/raw/a3b-decisions.tsv
+evidence/raw/e0047-negcontrol.sh:71:  local f=${W}/$1/baseline/setup.sh neu zeile n
+evidence/raw/e0047-negcontrol.sh:112:mk n08; printf 'I-0005\tLANCACHE_BACKUP_ROOT\tNegativkontrolle\n' >>"${W}/n08/evidence/raw/a3b-decisions.tsv"; run n08 1 '^…
+evidence/raw/e0047-negcontrol.sh:140:mk n20; rm -- "${W}/n20/evidence/raw/gnu-bash-manual-5.3.txt"; run n20 1 '^FEHLER Werkzeugmeldungen auf stderr:'
+evidence/raw/e0047-negcontrol.sh:141:mk n21; rm -- "${W}/n21/inventory.tsv"; run n21 2 '^FEHLER Werkzeugmeldungen auf stderr:' cmpeffects
+evidence/raw/e0047-negcontrol.sh:147:mk n24; printf 'I-0005\tNEGKONTROLLE\tD2: 10342 Negativkontrolle\n' >>"${W}/n24/evidence/raw/a3b-decisions.tsv"; run n24 1 …
+evidence/raw/e0047-negcontrol.sh:158:mk n29; sed -i 's/I-0268 I-0013; e0047-belege B2/I-0268; e0047-belege B2/' "${W}/n29/evidence/raw/a3b-decisions.tsv"; grep …
+evidence/raw/e0047-negcontrol.sh:196:mk n40; awk -F'\t' -v OFS='\t' '$1=="I-0001"{$3=12} {print}' "${W}/n40/inventory.tsv" >"${W}/n40/inv.neu" && mv "${W}/n40/i…
+evidence/raw/e0047-negcontrol.sh:199:  local f=${W}/$1/inventory.tsv
+evidence/raw/e0047-negcontrol.sh:369:  local f=${W}/$1/evidence/raw/$2
+evidence/raw/e0047-negcontrol.sh:410:mk n117; printf 'proz\tI-0372@8118\tcompose\n' >>"${W}/n117/evidence/raw/p2-einstiege.tsv" && run n117 1 '^CALLERS-FEHLER\t…
+evidence/raw/e0047-negcontrol.sh:411:mk n118; printf 'proz\tI-0159@2605\tcompose\n' >>"${W}/n118/evidence/raw/p2-einstiege.tsv" && run n118 1 '^CALLERS-FEHLER\t…
+rc 0
+
+$ grep -nE 'BASH_SOURCE|\.\./|E-[0-9*]|\.md' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz
+evidence/raw/p1check.sh:9:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${ERRLOG}"
+evidence/raw/p1check.sh:11:source "$(dirname "${BASH_SOURCE[0]}")/stdinquelle.sh"
+evidence/raw/p1check.sh:63:    E-[0-9][0-9][0-9][0-9]) [[ -f "${D}/evidence/${r}.md" ]] || bad "Evidenzdatei fehlt: ${r}" ;;
+evidence/raw/p1check.sh:70:for f in "${D}"/evidence/E-*.md; do e=$(basename "${f}" .md)
+evidence/raw/p1check.sh:222:note "== inputs geschlossen (E-0049): Eintrag = Positionsparameter | \$? beim Eintritt | stdin | /dev/tty | fd <ziel> | indirekt: ..…
+evidence/raw/p1check.sh:276:geerbt=$(awk -F'\t' '$1=="z3b" && $2=="GEERBT"{print $3}' "$(dirname "${BASH_SOURCE[0]}")/cmpclosure.sh" | sort -u)
+evidence/raw/cmpclosure.sh:8:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${W}/stderr.log"
+evidence/raw/cmpclosure.sh:10:source "$(dirname "${BASH_SOURCE[0]}")/codetexte.sh"
+evidence/raw/cmpclosure.sh:12:source "$(dirname "${BASH_SOURCE[0]}")/stdinquelle.sh"
+evidence/raw/cmpcalls.sh:8:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${W}/stderr.log"
+evidence/raw/cmpcalls.sh:10:source "$(dirname "${BASH_SOURCE[0]}")/codetexte.sh"
+evidence/raw/cmpcalls.sh:259:echo "== callers (E-0050)"
+evidence/raw/cmpcalls.sh:261:echo "== Form 8, Interpreter-Stellen (E-0050 §16; Element, Zeile, Befehlswort, Interpreter, Pfadform, Unterbefehl, Einordnung)"
+evidence/raw/cmpstate.sh:9:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${W}/stderr.log"
+evidence/raw/cmpstate.sh:11:source "$(dirname "${BASH_SOURCE[0]}")/codetexte.sh"
+evidence/raw/cmpeffects.sh:10:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${ERRLOG}"
+evidence/raw/e0047-belege.sh:9:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${W}/stderr.log"
+evidence/raw/e0047-belege.sh:11:source "$(dirname "${BASH_SOURCE[0]}")/codetexte.sh"
+evidence/raw/e0047-belege.sh:113:r=$(realpath -m "${t}/fehlt/../x" | sed "s|^${t}|<t>|"); echo "realpath -m    fehlt/../x -> ${r}"
+evidence/raw/e0047-belege.sh:150:cc_rc=0; bash "$(dirname "${BASH_SOURCE[0]}")/cmpclosure.sh" "${D}" "${W}/cc" >"${W}/cc.out" || cc_rc=$?
+evidence/raw/e0047-belege.sh:151:cl_rc=0; bash "$(dirname "${BASH_SOURCE[0]}")/cmpcalls.sh" "${D}" "${W}/cl" >"${W}/cl.out" || cl_rc=$?
+evidence/raw/e0047-belege.sh:180:echo "== B10 Lesungen zu E-0047 (Ziele der Schreibwirkungen, exec-Grenze, Aufrufer)"
+evidence/raw/e0049-formen.sh:10:source "$(dirname "${BASH_SOURCE[0]}")/stdinquelle.sh"
+evidence/raw/e0047-negcontrol.sh:11:source "$(dirname "${BASH_SOURCE[0]}")/pruef-stderr.sh" "${W}/stderr.log"
+evidence/raw/e0047-negcontrol.sh:41:mk(){ # Fall anlegen: Kopie der Eingaben von cmpclosure.sh und cmpcalls.sh (callers-Tabellen, E-0050)
+evidence/raw/e0047-negcontrol.sh:105:mk n01; del n01 I-0190 14 "R:fs:\$install_dir/../..(realpath)" && run n01 1 '^FEHLT lesen\tI-0190\t3554\t'
+evidence/raw/e0047-negcontrol.sh:186:mkp(){ if ! { mk "$1" && cp "${D}"/evidence/E-*.md "${W}/$1/evidence/" \
+evidence/raw/stdinquelle.sh:40:source "$(dirname "${BASH_SOURCE[0]}")/codetexte.sh"
+evidence/raw/pruef-stderr.sh:12:trap 'pruef_fehler "$?" "${BASH_SOURCE[0]##*/}" "${LINENO}" "${BASH_COMMAND}"' ERR
+rc 0
+
+$ grep -n '/opt/lancache_ng/scratch' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh
+evidence/raw/e0050-gegenprobe.sh:8:export TMPDIR=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp LC_ALL=C
+rc 0
+
+$ grep -nE '01-work-status|00-baseline|fragenliste' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh
+evidence/raw/p1check.sh:160:note "== Pflichtfelder Pass 1 und Leerwerte (Konvention 01-work-status)"
+evidence/raw/e0047-negcontrol.sh:5:# Mit Fallfilter (Vorabtest neuer Faelle, 01-work-status Schritt 5) laufen nur passende Faelle; die Summe nennt den Filter,
+rc 0
+
+$ git diff --name-status fb056fd -- ; git status --short
+?? evidence/raw/e0050e-eingaben-fb056fd.out
+?? evidence/raw/e0050e-lauf-b.out
+?? evidence/raw/e0050e-trap-stellen-b.out
+rc 0
+
+$ git diff --stat fb056fd -- inventory.tsv baseline evidence/raw/*.sh evidence/raw/a3b-decisions.tsv evidence/raw/gnu-bash-manual-5.3.txt evidence/raw/p2-dyn-kandidaten.tsv evidence/raw/p2-einstiege.tsv evidence/raw/p2-extern-stellen.txt evidence/raw/p2-grep-rest-klassen.tsv; git diff --quiet fb056fd -- inventory.tsv baseline evidence/raw/*.sh evidence/raw/a3b-decisions.tsv evidence/raw/gnu-bash-manual-5.3.txt evidence/raw/p2-dyn-kandidaten.tsv evidence/raw/p2-einstiege.tsv evidence/raw/p2-extern-stellen.txt evidence/raw/p2-grep-rest-klassen.tsv
+rc 0
+
+$ for f in $( { git diff --name-only fb056fd -- 'evidence/raw/*.sh'; git ls-files --others --exclude-standard -- 'evidence/raw/*.sh'; } | sort -u); do n=${f##*/}; printf '%s in SK: %s, wird gelesen von: [%s]\n' "$f" "$(case " evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh " in *" $f "*) echo ja;; *) echo nein;; esac)" "$(grep -l -F -- "$n" evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | paste -sd' ' -)"; done
+rc 0
+
+$ grep -nE '(evidence|raw|\$D|\$R|\$\{D\}|E-)[^ ;|]*[*?[]' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz
+evidence/raw/p1check.sh:63:    E-[0-9][0-9][0-9][0-9]) [[ -f "${D}/evidence/${r}.md" ]] || bad "Evidenzdatei fehlt: ${r}" ;;
+evidence/raw/p1check.sh:64:    raw/*) [[ -f "${D}/evidence/${r}" ]] || bad "Rohquelle fehlt: ${r}" ;;
+evidence/raw/p1check.sh:70:for f in "${D}"/evidence/E-*.md; do e=$(basename "${f}" .md)
+evidence/raw/cmpcalls.sh:79: END{ for(l in P){ q=(l in Q)?Q[l]:0; if(q<P[l]) print "DYN-OHNE-Q\t"l"\t"PV[l]"\tparser="P[l]"\tcalls="q; else print "DYN-OK\t"l"\t…
+evidence/raw/cmpcalls.sh:80:      for(l in Q) if(!(l in P) || Q[l]>P[l]) print "Q-OHNE-DYN\t"l"\t"QI[l]"\tcalls="Q[l] }' "${W}/ppos.tsv" "${W}/calls.tsv" | LC_A…
+evidence/raw/e0047-negcontrol.sh:186:mkp(){ if ! { mk "$1" && cp "${D}"/evidence/E-*.md "${W}/$1/evidence/" \
+rc 0
+
+$ grep -nE '(raw|\$R)/[^ "]*\.out|\.md' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | kurz
+evidence/raw/p1check.sh:63:    E-[0-9][0-9][0-9][0-9]) [[ -f "${D}/evidence/${r}.md" ]] || bad "Evidenzdatei fehlt: ${r}" ;;
+evidence/raw/p1check.sh:70:for f in "${D}"/evidence/E-*.md; do e=$(basename "${f}" .md)
+evidence/raw/e0047-negcontrol.sh:186:mkp(){ if ! { mk "$1" && cp "${D}"/evidence/E-*.md "${W}/$1/evidence/" \
+rc 0
+
+$ git diff --name-status --diff-filter=ADR fb056fd -- 'evidence/E-*.md' | wc -l; git status --porcelain -- 'evidence/E-*.md' | awk '/^[?][?]/{n++} END{print n+0}'
+0
+0
+rc 0
+
+$ awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^raw\//) print "evidence/" a[i]}' inventory.tsv | sort -u | tee .arbeit/tmp/inv-raw | wc -l; xargs git diff --quiet fb056fd -- <.arbeit/tmp/inv-raw
+1
+rc 0
+
+$ grep -nE '"\$\{?M\}?"' evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/cmpeffects.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0050-gegenprobe.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh evidence/raw/pruef-stderr.sh | kurz; git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here rev-parse origin/current_dev origin/current_dev:setup.sh
+evidence/raw/p1check.sh:23:o=$(git -C "${M}" rev-parse origin/current_dev); ob=$(git -C "${M}" rev-parse origin/current_dev:setup.sh)
+evidence/raw/e0047-belege.sh:103:git -C "${M}" rev-parse --verify "37921576^{commit}"
+evidence/raw/e0047-belege.sh:104:git -C "${M}" show 37921576:.github/yaml/build-manifest.yml >"${W}/build-manifest.yml" || { echo "FEHLT: git show build-manifes…
+evidence/raw/e0047-negcontrol.sh:92:  elif [[ "${sk}" == e0047-belege ]]; then bash "${D}/evidence/raw/${sk}.sh" "${W}/$1" "${W}/$1.${sk}.w" "${M}" >"${W}/$1.${…
+evidence/raw/e0047-negcontrol.sh:93:  elif [[ "${sk}" == p1check ]]; then bash "${D}/evidence/raw/${sk}.sh" "${W}/$1" "${M}" >"${W}/$1.${sk}.out" 2>&1 || rc=$?
+37921576e8fef2ac73365dc2116e254d421c20f8
+42d7557843df1c7caa97d4917dd9741d6a77536d
+rc 0

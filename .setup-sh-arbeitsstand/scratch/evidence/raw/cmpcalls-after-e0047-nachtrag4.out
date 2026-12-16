@@ -1,0 +1,10 @@
+Parser-Positionen: 4675  calls-Einträge: 3102  FuncDecl: 426
+      1 OHNE_POSITION	I-0159
+== Summe (Exitcode 1 bei FEHLT/ZUVIEL oder abweichenden Handfaellen)
+OHNE_POSITION	I-0159	docker@2644	calls=1	ref=nein	I-0159
+      1 DYN-OHNE-Q
+     16 DYN-OK
+DYN-OHNE-Q	2643	W(env)	parser=1	calls=0
+offen: 0
+INFO	dynamische Befehlsnamen im AST: 17
+INFO	Builtin-Positionen mit calls-Eintrag: 0

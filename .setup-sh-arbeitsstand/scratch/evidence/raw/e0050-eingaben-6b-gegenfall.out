@@ -1,0 +1,5 @@
+Gegenfall zu Schritt 6b von .arbeit/eingaben-e0050.sh: derselbe Schleifenrumpf, aber mit festen Dateien statt der geänderten; 2026-12-05 12:18:21 CET, HEAD ee062b1
+Soll: cmpcalls.sh und codetexte.sh 'in SK: ja' mit nichtleerer Leserliste; e0050-gegenprobe.sh 'nein' mit leerer Liste []
+evidence/raw/cmpcalls.sh in SK: ja, wird gelesen von: [evidence/raw/cmpcalls.sh evidence/raw/e0047-belege.sh evidence/raw/e0047-negcontrol.sh]
+evidence/raw/codetexte.sh in SK: ja, wird gelesen von: [evidence/raw/p1check.sh evidence/raw/cmpclosure.sh evidence/raw/cmpcalls.sh evidence/raw/cmpstate.sh evidence/raw/e0047-belege.sh evidence/raw/e0049-formen.sh evidence/raw/e0047-negcontrol.sh evidence/raw/codetexte.sh evidence/raw/stdinquelle.sh]
+evidence/raw/e0050-gegenprobe.sh in SK: nein, wird gelesen von: []

@@ -1,0 +1,7 @@
+== Fall nur_local, vorher: .env.local docker-compose.yml
+  ⚠ Renamed /opt/lancache_ng/tmp/e0071dbg.1Fgrrh/nur_local/.env.local to /opt/lancache_ng/tmp/e0071dbg.1Fgrrh/nur_local/.env: .env holds the settings, a new .env.local only overrides single keys.
+env_file=nur_local/.env
+   nachher: .env docker-compose.yml
+== Fall beide, vorher: .env .env.local docker-compose.yml
+env_file=beide/.env
+   nachher: .env .env.local docker-compose.yml

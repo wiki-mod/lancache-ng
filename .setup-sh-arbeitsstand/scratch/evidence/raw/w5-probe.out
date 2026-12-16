@@ -1,0 +1,12 @@
+1 lokal:
+src=[/w/s.sh] dir=[/w]
+stdin=notty
+2 pipe:
+src=[] dir=[/w/a]
+stdin=notty
+3 procsubst:
+src=[/dev/fd/63] dir=[/dev/fd]
+stdin=notty
+4 pipe ohne Argument:
+src=[] dir=[/w/a]
+stdin=notty

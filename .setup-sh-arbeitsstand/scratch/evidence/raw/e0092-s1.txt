@@ -1,0 +1,210 @@
+## s1 C018: Code offener/teilweiser Zeilen und alle Aufrufer
+### 429-436
+429:
+430: # What: a DNS name in lower case without its final dot
+431: # Why: one spelling, so names compare and store alike
+432: # From: Issue #1683 | PR #2017
+433: dns_name_normalized() {
+434:     local name="${1,,}"
+435:     printf '%s\n' "${name%.}"
+436: }
+### 629-681
+629:
+630: # What: entries lower case, without final dot, comma-joined
+631: # Why: .env keeps one spelling, so reruns compare equal
+632: # From: Issue #1918 | PR #1858
+633: dns_names_joined() {
+634:     local item out=""
+635:     for item in "$@"; do
+636:         item=$(dns_name_normalized "$item")
+637:         out+="${out:+,}${item}"
+638:     done
+639:     printf '%s\n' "$out"
+640: }
+641:
+642: # What: the +short answer of one DNS query, else the error
+643: # Why: the health check and the upstream probe ask alike
+644: # From: Issue #1918 | PR #1858
+645: dns_short_answer() {
+646:     local server="$1" port="$2" type="$3" name="$4" answer rc=0
+647:     local -a args=(+time=2 +tries=1 +short)
+648:     [[ -z "$port" ]] || args+=(-p "$port")
+649:     answer=$(dig "${args[@]}" @"$server" "$type" "$name" 2>&1) || rc=$?
+650:     if [[ "$rc" -ne 0 || -z "$answer" || "$answer" == *";;"* ]]; then
+651:         printf '%s\n' "${answer:-empty answer (exit $rc)}"
+652:         return 1
+653:     fi
+654:     printf '%s\n' "$answer"
+655: }
+656:
+657: # What: one real DNS query to each upstream server
+658: # Why: the user sees at once whether a server answers
+659: # From: Issue #1918 | PR #1858
+660: dns_upstream_answers() {
+661:     local entry host port answer failed=0
+662:     # What: list-prompts sends no query
+663:     # Why: the walk must not touch the network
+664:     # From: Issue #1918 | PR #1858
+665:     if [[ "$WIZARD_INTROSPECT_MODE" = 1 ]]; then
+666:         return 0
+667:     fi
+668:     install_missing_tools dig
+669:     for entry in "$@"; do
+670:         if ! dns_upstream_split "$entry" host port; then
+671:             print_warn "$entry has no port after the colon; not queried"
+672:             failed=1
+673:         elif answer=$(dns_short_answer "$host" "$port" NS .); then
+674:             print_ok "$entry answers DNS queries"
+675:         else
+676:             print_warn "$entry did not answer a DNS query: $answer"
+677:             failed=1
+678:         fi
+679:     done
+680:     [[ "$failed" = 0 ]]
+681: }
+### 9480-9526
+9480:
+9481: # What: true if the live recursor config matches the setting
+9482: # Why: a bad value keeps the old recursor file in place
+9483: # From: Issue #1918 | PR #1858
+9484: dns_upstream_is_live() {
+9485:     local install_dir="$1" env_file="$2" servers="$3" cid rc conf dns_svc
+9486:     local wait poll
+9487:     local -a wanted=()
+9488:     # What: the recursor file the ui renders
+9489:     # Why: the wait below reads it; /run holds no copy
+9490:     # From: Issue #1918
+9491:     conf=$(prod_env_default RECURSOR_CONF_FILE) || exit $?
+9492:     wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+9493:     poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+9494:     list_items_into wanted "$servers"
+9495:     dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
+9496:     cid=$(stack_compose "$install_dir" "$env_file" ps -q "$dns_svc") \
+9497:         || die "Failed to look up the dns container of $install_dir (exit $?)."
+9498:     if [[ -z "$cid" ]]; then
+9499:         print_error "No dns container is running in $install_dir."
+9500:         return 1
+9501:     fi
+9502:     # What: poll; the ui renders the file after the change.
+9503:     # Why: the file lands a moment after the .env write.
+9504:     # From: Issue #1918
+9505:     poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0
+9506:     print_error "The recursor config in the dns container does not match the setting after ${wait}s (last read exit ${rc})."
+9507:     return 1
+9508: }
+9509:
+9510: # What: one read of the recursor file, live check
+9511: # Why: poll_until repeats it; rc is kept for the error text
+9512: # From: Issue #1918
+9513: _dns_upstream_conf_round() {
+9514:     local ok=1 server
+9515:     rc=0
+9516:     docker exec "$cid" grep -q -e 'forward_zones_recurse:' "$conf" || rc=$?
+9517:     case "$rc" in
+9518:         0) (( ${#wanted[@]} > 0 )) || ok=0 ;;
+9519:         1) (( ${#wanted[@]} == 0 )) || ok=0 ;;
+9520:         *) ok=0 ;;
+9521:     esac
+9522:     for server in "${wanted[@]}"; do
+9523:         docker exec "$cid" grep -q -F -e "\"${server}\"" "$conf" || ok=0
+9524:     done
+9525:     (( ok == 1 ))
+9526: }
+### 9593-9610
+9593:
+9594: # What: new upstream setting live and answering, else undo
+9595: # Why: install and configure-upstream-dns promise a rollback
+9596: # From: Issue #1918 | PR #1858
+9597: check_dns_upstream_or_restore() {
+9598:     local install_dir="$1" env_file="$2" snapshot="$3"
+9599:     local -a new_entries
+9600:     # What: the dns container took the setting, then answers
+9601:     # Why: a dead resolver must not stay active
+9602:     # From: Issue #1683
+9603:     list_items_into new_entries "$DNS_UPSTREAM_SERVERS"
+9604:     if dns_upstream_is_live "$install_dir" "$env_file" "$DNS_UPSTREAM_SERVERS" \
+9605:         && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
+9606:         return 0
+9607:     fi
+9608:     rollback_env_keys "$install_dir" "$env_file" "external DNS setting" "$snapshot" || return 2
+9609:     return 1
+9610: }
+### 6995-7045
+6995:         stack_svcs=("$@")
+6996:     else
+6997:         stack_services_into stack_svcs "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" \
+6998:             || die "Failed to list the services in $_UPDATE_STACK_DIR (exit $?)."
+6999:     fi
+7000:
+7001:     if ! list_has "$proxy_svc" "${stack_svcs[@]}"; then
+7002:         print_skip "Proxy probe: $proxy_svc is not part of this check"
+7003:     elif ! list_has "$proxy_svc" "${probe[@]}"; then
+7004:         print_skip "Proxy probe: $proxy_svc is in SERVICES_STOPPED"
+7005:     else
+7006:         port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+7007:         ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$proxy_svc" tcp "$port") || exit $?
+7008:         if [[ -z "$ips" ]]; then
+7009:             print_error "Functional check failed: $proxy_svc publishes port ${port} on no host IP"
+7010:             return 1
+7011:         fi
+7012:         for ip in $ips; do
+7013:             _verify_healthz_endpoint "$proxy_svc" "$ip" || return 1
+7014:         done
+7015:     fi
+7016:
+7017:     # What: dig an exact, non-wildcard cdn-domains.txt host
+7018:     # Why: wildcard-only RPZ entries never match their apex
+7019:     # From: Issue #1149 | PR #1150
+7020:     test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
+7021:     if ! list_has "$dns_svc" "${stack_svcs[@]}"; then
+7022:         print_skip "DNS probe: $dns_svc is not part of this check"
+7023:     elif ! list_has "$dns_svc" "${probe[@]}"; then
+7024:         print_skip "DNS probe: $dns_svc is in SERVICES_STOPPED"
+7025:     else
+7026:         port=$(prod_env_default DNS_PORT) || exit $?
+7027:         ips=$(service_published_ips "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" "$dns_svc" udp "$port") || exit $?
+7028:         if [[ -z "$ips" ]]; then
+7029:             print_error "Functional check failed: $dns_svc publishes port ${port} on no host IP"
+7030:             return 1
+7031:         fi
+7032:         for ip in $ips; do
+7033:             require_functional_check_tool dig "the DNS resolution probe" || return 1
+7034:             if ! resolved=$(dns_short_answer "$ip" "" A "$test_fqdn"); then
+7035:                 print_error "Functional check failed: DNS did not resolve ${test_fqdn} via ${ip}: ${resolved}"
+7036:                 return 1
+7037:             fi
+7038:         done
+7039:     fi
+7040:
+7041:     return 0
+7042: }
+7043:
+7044: # What: records pre-change health of every stack service
+7045: # Why: gate fails only on regressions; several stable reads
+### Aufrufer dns_short_answer
+673 [I-0052 dns_upstream_answers | C018 | (keine)] elif answer=$(dns_short_answer "$host" "$port" NS .); then
+7034 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] if ! resolved=$(dns_short_answer "$ip" "" A "$test_fqdn"); then
+### Aufrufer check_dns_upstream_or_restore
+9586 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] check_dns_upstream_or_restore "$install_dir" "$env_file" "$snapshot" || apply_rc=$?
+11383 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] check_dns_upstream_or_restore "$INSTALL_DIR" "$ENV_FILE" \
+### Aufrufer dns_upstream_is_live
+9604 [I-0425 check_dns_upstream_or_restore | C018;C026 | (keine)] if dns_upstream_is_live "$install_dir" "$env_file" "$DNS_UPSTREAM_SERVERS" \
+### Aufrufer dns_name_normalized
+306 [I-0028 _list_answer_ok | C022 | (keine)] key=$(dns_name_normalized "$entry")
+606 [I-0049 dns_upstream_zone_problem | C018 | EG-023 ] zone=$(dns_name_normalized "$raw")
+636 [I-0050 dns_names_joined | C018 | - ] item=$(dns_name_normalized "$item")
+695 [I-0054 lan_domain_problem | C018 | EG-023 ] entry=$(dns_name_normalized "$1")
+9064 [I-0407 canonical_dns_zone | C018 | EG-084 ] printf '%s.\n' "$(dns_name_normalized "$1")"
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan;
+### Aufrufer dns_names_joined
+740 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+748 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+756 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+10689 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+### Aufrufer dns_upstream_answers
+737 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] dns_upstream_answers "${entries[@]}" && break
+9605 [I-0425 check_dns_upstream_or_restore | C018;C026 | (keine)] && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
+### Aufrufer _dns_upstream_conf_round
+9505 [I-0422 dns_upstream_is_live | C018;C033 | (keine)] poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0
+### Aufrufer canonical_dns_zone
+9195 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | (keine)] zone_canon=$(canonical_dns_zone "$zone")

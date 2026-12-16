@@ -1,0 +1,21 @@
+## s12 mkdir/install -d/chown, ganze Datei
+1817 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
+2767 [I-0166 copy_volume_to_dir | C027 | (keine)] mkdir -p -- "$parent" || die "Failed to create $parent (exit $?)."
+2894 [I-0173 migrate_legacy_ca | C027;C020 | (keine)] mkdir -p "$dest" || die "Failed to create the CA state dir $dest (exit $?)."
+3023 [I-0175 restore_quickstart_mounts | C027 | (keine)] mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)."
+3636 [I-0196 psl_backup | C020 | (keine)] mkdir -p "$dir" || die "Failed to create the PSL backup dir $dir (exit $?)."
+4039 [I-0214 write_file_atomically | C036 | EG-034 ] chown --reference="$target" "$tmp" || die "Failed to preserve the owner of $target (exit $?)."
+5966 [I-0305 copy_with_attributes | C036 | EG-033 ] mkdir -p "$dst" || die "Failed to create $dst (exit $?)."
+5969 [I-0305 copy_with_attributes | C036 | EG-033 ] mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
+5980 [I-0306 backup_compose_volumes | C025 | (keine)] mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
+6199 [I-0317 cmd_backup | C025;C031 | (keine)] mkdir -p "$backup_root" || die "Failed to create $backup_root (exit $?)."
+6225 [I-0317 cmd_backup | C025;C031 | (keine)] mkdir -p "$dest/rootfs" || die "Failed to create $dest/rootfs (exit $?)."
+7494 [I-0353 ensure_channel_checkout | C004 | (keine)] mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+8639 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] mkdir -p "$dest_root" "$dest/logs" "$dest/env" "$dest/known-good-snapshots" \
+10620 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-147 ] mkdir -p "$LANCACHE_STATE_DIR" || die "Failed to create $LANCACHE_STATE_DIR (exit $?)."
+11196 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$CACHE_DIR" || die "Failed to create $CACHE_DIR (exit $?)."
+11199 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit
+11203 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$NTP_DATA_DIR" || die "Failed to create $NTP_DATA_DIR (exit
+11211 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$syslog_ng_log_dir" || die "Failed to create $syslog_ng_log_
+11213 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] if chown_err=$(chown "$runtime_id:$runtime_id" "$syslog_ng_log_dir" 2>&1); th
+11219 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] print_warn "Could not chown $syslog_ng_log_dir to uid $runtime_id ($chown_err

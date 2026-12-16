@@ -1,0 +1,31 @@
+## grep EUID|id -u|require_root|as root
+349:# What: dies unless setup.sh runs as root; $1 = command
+352:require_root() {
+353:    [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+883:    printf "    netplan:    sudo nano /etc/netplan/01-netcfg.yaml\n"
+884:    printf "    interfaces: sudo nano /etc/network/interfaces\n"
+1848:    require_root "install-requirements"
+4506:    print_error "Logs for a bug report: sudo $SCRIPT_DIR/setup.sh create-logs-for-issue $dir"
+4915:        || die "The Docker volume $1 is at $dir, which is not readable here. Run setup.sh as root on the Docker host."
+6563:passes it: ... | sudo bash -s -- install [<channel>]
+6587:Must be run as root.
+6641:Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+9339:    require_root "reset-sign-in [install-dir]"
+9381:    require_root "update-ip [install-dir]"
+9536:    require_root "configure-upstream-dns [install-dir]"
+9867:    require_root "secondary"
+10463:    # What: install runs as root only
+10466:    require_root "install"
+## Aufrufer cmd_restore/restore_compose_volumes
+6002:restore_compose_volumes() {
+6092:guard_restore_shared_project_volumes() {
+6288:restore_clear_stale_env_local_if_unarchived() {
+6303:cmd_restore() (
+6321:    restore_cleanup() {
+6359:    trap restore_cleanup EXIT
+6400:    guard_restore_shared_project_volumes "$install_dir" "$archived_here" "$archived_project"
+6419:        restore_clear_stale_env_local_if_unarchived "$root/$rel_install" "$install_dir"
+6444:    restore_compose_volumes "$install_dir" "$backup_dir/docker-volumes"
+6477:    restore_cleanup
+7214:# Why: reuses cmd_restore instead of a second rollback path
+10433:        shift; cmd_restore "$@"; exit 0 ;;

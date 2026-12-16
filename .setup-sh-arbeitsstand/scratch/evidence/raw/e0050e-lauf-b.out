@@ -1,0 +1,131 @@
+Treiber (.arbeit/lauf-e0050b.sh):
+#!/usr/bin/env bash
+# Aufruf: bash .arbeit/lauf-e0050b.sh   (im Scratch-Wurzelverzeichnis; schreibt das Protokoll nach stdout)
+# Sechs Pruefskripte, e0049-formen, die Gegenprobe (E-0050 §13) und die Negativkontrolle auf dem aktuellen HEAD; Ausgaben in .arbeit/lauf-e0050b,
+# danach cmp gegen die committeten Belege. Gibt jeden Befehl, Start-/Endzeit und rc aus.
+set -u
+D=/opt/lancache_ng/scratch/setup.sh
+M=/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here
+O=/opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b
+export TMPDIR=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp
+cd "${D:?}" || exit 2
+rm -rf "${O:?}"; mkdir -p "${O:?}"
+zeit(){ TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z'; }
+lauf(){ # Name Befehl...: stdout nach $O/Name.out, stderr nach $O/Name.err
+  local n=$1 t rc=0; shift
+  printf '\n$ %s >%s.out 2>%s.err\n' "$*" "${n}" "${n}"
+  t=$(zeit) || exit 2
+  printf 'Start %s\n' "${t}"
+  "$@" >"${O}/${n}.out" 2>"${O}/${n}.err" || rc=$?
+  t=$(zeit) || exit 2
+  printf 'Ende %s, rc %s\n' "${t}" "${rc}"
+}
+vergleich(){ # Name Beleg
+  printf '$ cmp %s.out %s: ' "$1" "$2"
+  if cmp -s "${O}/$1.out" "$2"; then echo gleich; else echo ABWEICHUNG; fi
+}
+echo "Treiber (.arbeit/lauf-e0050b.sh):"
+cat "$0"
+echo
+kopf=$(git rev-parse --short HEAD) || exit 2
+git status --short >"${O}/git-status.txt" || exit 2
+n_st=$(awk 'END{print NR}' "${O}/git-status.txt")
+t=$(zeit) || exit 2
+echo "HEAD ${kopf}, git status --short: ${n_st} Zeilen, ${t}"
+np=$(nproc) || exit 2
+echo "nproc ${np}"
+lauf negcontrol bash evidence/raw/e0047-negcontrol.sh "${D}" "${O}/neg-w" "${M}" &
+lauf_neg=$!
+{
+  lauf p1check bash evidence/raw/p1check.sh "${D}" "${M}"
+  lauf cmpclosure bash evidence/raw/cmpclosure.sh "${D}" "${O}/w-closure"
+  lauf cmpcalls bash evidence/raw/cmpcalls.sh "${D}" "${O}/w-calls"
+  lauf cmpstate bash evidence/raw/cmpstate.sh "${D}" "${O}/w-state"
+  lauf cmpeffects bash evidence/raw/cmpeffects.sh "${D}"
+  lauf belege bash evidence/raw/e0047-belege.sh "${D}" "${O}/w-belege" "${M}"
+  lauf formen bash evidence/raw/e0049-formen.sh "${D}"
+  lauf gegenprobe bash evidence/raw/e0050-gegenprobe.sh "${D}" "${O}/w-gegen"
+} >"${O}/sechs.log"
+rc_neg=0; wait "${lauf_neg}" || rc_neg=$?
+cat "${O}/sechs.log"
+if [[ ${rc_neg} -ne 0 ]]; then echo "FEHLER: Hintergrundlauf negcontrol (Treiber) rc ${rc_neg}"; fi
+echo
+vergleich p1check evidence/raw/p1check-after-e0050.out
+vergleich cmpclosure evidence/raw/cmpclosure-after-e0049.out
+vergleich cmpcalls evidence/raw/cmpcalls-after-e0050c.out
+vergleich cmpstate evidence/raw/cmpstate-after-e0049.out
+vergleich cmpeffects evidence/raw/cmpeffects-after-e0049.out
+vergleich belege evidence/raw/e0047-belege-after-e0050c.out
+vergleich formen evidence/raw/e0049-formen.out
+vergleich negcontrol evidence/raw/e0050c-negcontrol.out
+# Der Beleg ist das Protokoll von .arbeit/gegenprobe-beleg.sh; das Skript allein gibt nur dessen Block "gültiger Fall" aus
+sed -n '/^\$ gültiger Fall$/,/^rc /p' evidence/raw/e0050-gegenprobe.out >"${O}/gegenprobe-block.txt" || exit 2
+sed '1d;$d' "${O}/gegenprobe-block.txt" >"${O}/gegenprobe-soll.txt" || exit 2
+vergleich gegenprobe "${O}/gegenprobe-soll.txt"
+for n in p1check cmpclosure cmpcalls cmpstate cmpeffects belege formen gegenprobe negcontrol; do
+  z_err=$(awk 'END{print NR}' "${O}/${n}.err")
+  z_ohne=$(awk '!/^INFO/{n++} END{print n+0}' "${O}/${n}.err")
+  printf '%s.err: %s Zeilen, davon ohne INFO: %s\n' "${n}" "${z_err}" "${z_ohne}"
+done
+t=$(zeit) || exit 2
+echo "Ende Treiber ${t}"
+
+HEAD fb056fd, git status --short: 0 Zeilen, 2026-12-05 17:41:04 CET
+nproc 20
+
+$ bash evidence/raw/e0047-negcontrol.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/neg-w /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here >negcontrol.out 2>negcontrol.err
+Start 2026-12-05 17:41:04 CET
+Ende 2026-12-05 17:57:13 CET, rc 0
+
+$ bash evidence/raw/p1check.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here >p1check.out 2>p1check.err
+Start 2026-12-05 17:41:04 CET
+Ende 2026-12-05 17:42:38 CET, rc 0
+
+$ bash evidence/raw/cmpclosure.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/w-closure >cmpclosure.out 2>cmpclosure.err
+Start 2026-12-05 17:42:38 CET
+Ende 2026-12-05 17:43:58 CET, rc 0
+
+$ bash evidence/raw/cmpcalls.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/w-calls >cmpcalls.out 2>cmpcalls.err
+Start 2026-12-05 17:43:58 CET
+Ende 2026-12-05 17:44:26 CET, rc 0
+
+$ bash evidence/raw/cmpstate.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/w-state >cmpstate.out 2>cmpstate.err
+Start 2026-12-05 17:44:26 CET
+Ende 2026-12-05 17:44:44 CET, rc 0
+
+$ bash evidence/raw/cmpeffects.sh /opt/lancache_ng/scratch/setup.sh >cmpeffects.out 2>cmpeffects.err
+Start 2026-12-05 17:44:44 CET
+Ende 2026-12-05 17:44:44 CET, rc 0
+
+$ bash evidence/raw/e0047-belege.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/w-belege /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here >belege.out 2>belege.err
+Start 2026-12-05 17:44:44 CET
+Ende 2026-12-05 17:47:38 CET, rc 0
+
+$ bash evidence/raw/e0049-formen.sh /opt/lancache_ng/scratch/setup.sh >formen.out 2>formen.err
+Start 2026-12-05 17:47:38 CET
+Ende 2026-12-05 17:49:04 CET, rc 0
+
+$ bash evidence/raw/e0050-gegenprobe.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/w-gegen >gegenprobe.out 2>gegenprobe.err
+Start 2026-12-05 17:49:04 CET
+Ende 2026-12-05 17:49:17 CET, rc 0
+
+$ cmp p1check.out evidence/raw/p1check-after-e0050.out: gleich
+$ cmp cmpclosure.out evidence/raw/cmpclosure-after-e0049.out: gleich
+$ cmp cmpcalls.out evidence/raw/cmpcalls-after-e0050c.out: gleich
+$ cmp cmpstate.out evidence/raw/cmpstate-after-e0049.out: gleich
+$ cmp cmpeffects.out evidence/raw/cmpeffects-after-e0049.out: gleich
+$ cmp belege.out evidence/raw/e0047-belege-after-e0050c.out: gleich
+$ cmp formen.out evidence/raw/e0049-formen.out: gleich
+$ cmp negcontrol.out evidence/raw/e0050c-negcontrol.out: gleich
+$ cmp gegenprobe.out /opt/lancache_ng/scratch/setup.sh/.arbeit/lauf-e0050b/gegenprobe-soll.txt: gleich
+p1check.err: 0 Zeilen, davon ohne INFO: 0
+cmpclosure.err: 0 Zeilen, davon ohne INFO: 0
+cmpcalls.err: 0 Zeilen, davon ohne INFO: 0
+cmpstate.err: 0 Zeilen, davon ohne INFO: 0
+cmpeffects.err: 0 Zeilen, davon ohne INFO: 0
+belege.err: 0 Zeilen, davon ohne INFO: 0
+formen.err: 0 Zeilen, davon ohne INFO: 0
+gegenprobe.err: 0 Zeilen, davon ohne INFO: 0
+negcontrol.err: 0 Zeilen, davon ohne INFO: 0
+Ende Treiber 2026-12-05 17:57:13 CET
+treiber-rc=0

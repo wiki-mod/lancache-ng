@@ -1,0 +1,10 @@
+channel nightly
+channel latest
+release latest
+ref latest refs/heads/master
+source nightly refs/heads/current_dev
+source latest refs/heads/master
+former stable latest
+former pinned latest
+retired edge renamed to nightly in v0.3.0
+retired dev retired in v0.3.0

@@ -1,0 +1,57 @@
+## S1 Dienstmanager-Erkennung
+1800 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if [[ -z "$(host_service_manager)" ]]; then
+3281 [I-0179 write_lancache_host_services | C014 | EG-015 ] manager=$(host_service_manager)
+3285 [I-0179 write_lancache_host_services | C014 | EG-015 ] openrc) write_lancache_openrc_services "$stack_dir" ;;
+3318 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] case "$(host_service_manager)" in
+3320 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] out=$(systemctl show -p WorkingDirectory --value "$STACK_UNIT" 2>&1) || rc=$?
+3324 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] openrc)
+3325 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "$STACK_UNIT")" || exit $?
+3335 [I-0183 write_lancache_openrc_services | C014 | (keine)] write_lancache_openrc_services() {
+3375 [I-0183 write_lancache_openrc_services | C014 | (keine)] command_args="openrc-loop ${job} ${stack_dir}"
+3479 [I-0184 write_lancache_systemd_units | C014 | (keine)] systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+4213 [I-0226 host_service_manager | C014;C002 | (keine)] host_service_manager() {
+4214 [I-0226 host_service_manager | C014;C002 | (keine)] if command_available systemctl && [[ -d /run/systemd/system ]]; then
+4216 [I-0226 host_service_manager | C014;C002 | (keine)] elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+4217 [I-0226 host_service_manager | C014;C002 | (keine)] printf 'openrc\n'
+4224 [I-0227 openrc_service_for_unit | C014 | EG-081 ] openrc_service_for_unit() {
+4238 [I-0228 host_unit_exists | C014 | (keine)] manager=$(host_service_manager)
+4241 [I-0228 host_unit_exists | C014 | (keine)] out=$(systemctl list-unit-files --no-legend "$unit" 2>&1) || rc=$?
+4245 [I-0228 host_unit_exists | C014 | (keine)] openrc)
+4246 [I-0228 host_unit_exists | C014 | (keine)] name=$(openrc_service_for_unit "$unit")
+4260 [I-0229 host_unit_active | C014 | (keine)] manager=$(host_service_manager)
+4262 [I-0229 host_unit_active | C014 | (keine)] systemd) systemctl is-active --quiet "$unit" ;;
+4263 [I-0229 host_unit_active | C014 | (keine)] openrc)
+4264 [I-0229 host_unit_active | C014 | (keine)] name=$(openrc_service_for_unit "$unit")
+4266 [I-0229 host_unit_active | C014 | (keine)] out=$(rc-service "$name" status 2>&1) || rc=$?
+4268 [I-0229 host_unit_active | C014 | (keine)] || print_warn "rc-service $name status ended with exit $rc: $out"
+4280 [I-0230 host_unit_enabled | C014 | (keine)] manager=$(host_service_manager)
+4282 [I-0230 host_unit_enabled | C014 | (keine)] systemd) systemctl is-enabled --quiet "$unit" ;;
+4283 [I-0230 host_unit_enabled | C014 | (keine)] openrc)
+4284 [I-0230 host_unit_enabled | C014 | (keine)] name=$(openrc_service_for_unit "$unit")
+4286 [I-0230 host_unit_enabled | C014 | (keine)] runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+4298 [I-0231 host_unit_action | C014 | (keine)] manager=$(host_service_manager)
+4305 [I-0231 host_unit_action | C014 | EG-018 ] systemd) out=$(timeout "$limit" systemctl "$action" "$unit" 2>&1) || rc=$? ;;
+4306 [I-0231 host_unit_action | C014 | EG-018 ] openrc)
+4307 [I-0231 host_unit_action | C014 | EG-018 ] name=$(openrc_service_for_unit "$unit")
+4310 [I-0231 host_unit_action | C014 | EG-018 ] start|stop|restart) out=$(timeout "$limit" rc-service "$name" "$action" 2>&1) || rc=$? ;;
+4311 [I-0231 host_unit_action | C014 | EG-018 ] enable) out=$(rc-update add "$name" default 2>&1) || rc=$? ;;
+4312 [I-0231 host_unit_action | C014 | EG-018 ] disable) out=$(rc-update del "$name" default 2>&1) || rc=$? ;;
+4327 [I-0232 host_unit_name | C014 | (keine)] [[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
+4336 [I-0233 host_unit_command | C014 | EG-018 ] manager=$(host_service_manager)
+4337 [I-0233 host_unit_command | C014 | EG-018 ] if [[ "$manager" = openrc ]]; then
+4340 [I-0233 host_unit_command | C014 | EG-018 ] enable) printf 'rc-update add %s default\n' "$name" ;;
+4341 [I-0233 host_unit_command | C014 | EG-018 ] disable) printf 'rc-update del %s default\n' "$name" ;;
+4342 [I-0233 host_unit_command | C014 | EG-018 ] *) printf 'rc-service %s %s\n' "$name" "$action" ;;
+4345 [I-0233 host_unit_command | C014 | EG-018 ] printf 'systemctl %s %s\n' "$action" "$unit"
+8067 [I-0371 openrc_loop_sleep | C014 | (keine)] openrc_loop_sleep() {
+8081 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] cmd_openrc_loop() {
+8084 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
+8102 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] *) die "Unknown openrc-loop job '$job'; use converge or auto-update." ;;
+8109 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] openrc_loop_sleep "$first"
+8114 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] (( spread == 0 )) || openrc_loop_sleep "$(( (RANDOM * 32768 + RANDOM) % spread ))"
+8122 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+8124 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] openrc_loop_sleep "$interval"
+8126 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] print_ok "openrc-loop $job stopped"
+10369 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+10416 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] openrc-loop)
+10420 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] shift; cmd_openrc_loop "$@"; exit 0 ;;

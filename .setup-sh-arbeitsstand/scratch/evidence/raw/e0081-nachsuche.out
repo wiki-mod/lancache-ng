@@ -1,0 +1,358 @@
+
+$ grep -n -- "^_ci_fill() {\|CI_AT_KEY_RE=" "$CI"
+53:CI_AT_KEY_RE='@([A-Z][A-Z0-9_]*)@'
+13646:_ci_fill() {
+[rc=0]
+
+$ n=$(grep -n "^_ci_fill() {" "$CI" | cut -d: -f1); sed -n "$((n-4)),$((n+45))p" "$CI"
+
+# What: REPLY = $1, each @KEY@ set from KEY=value rows $2.
+# Why: the one @KEY@ replacer; a value may name another key.
+# From: Issue #1683 | PR #1912
+_ci_fill() {
+    local text="$1" depth="${3:-0}" key pre out=""
+    # What: the row table is built once, at the first level.
+    # Why: a chained value reads it; no rescan per token.
+    # From: Issue #1683 | PR #1912
+    if [ "${depth}" -eq 0 ]; then
+        local -A _ci_fv=()
+        local row
+        while IFS= read -r row; do
+            [[ "${row}" == *=* ]] || continue
+            [ -n "${_ci_fv[${row%%=*}]+x}" ] || _ci_fv["${row%%=*}"]="${row#*=}"
+        done <<< "$2"
+    fi
+    if [ "${depth}" -gt 16 ]; then
+        ci_log "[CI-ERROR-CORE-0156]" "text=\"$1\" reason=\"an @KEY@ value refers to itself\""
+        return 2
+    fi
+    while [[ "${text}" =~ ${CI_AT_KEY_RE} ]]; do
+        key="${BASH_REMATCH[1]}"
+        if [ -z "${_ci_fv[${key}]+x}" ]; then
+            ci_log "[CI-ERROR-CORE-0155]" "key=\"${key}\" text=\"${text}\" reason=\"@KEY@ names no row\""
+            return 2
+        fi
+        pre="${text%%"@${key}@"*}"
+        text="${text#*"@${key}@"}"
+        _ci_fill "${_ci_fv[${key}]}" "" $((depth + 1)) || return 2
+        out+="${pre}${REPLY}"
+    done
+    REPLY="${out}${text}"
+}
+
+# What: writes a deploy/prod install's .env, mode 600.
+# Why: setup.sh reads it; validate never overwrites one.
+# From: Issue #763 | PR #1912
+_ci_validate_env_file() {
+    local inst="$1" content="$2" f
+    # What: no .env and no .env.local may exist yet
+    # Why: an .env.local would win over the run's values
+    # From: Issue #1683 | PR #2017
+    for f in "${inst}/.env" "${inst}/.env.local"; do
+        if [ -e "${f}" ]; then
+            ci_log "[CI-ERROR-VALIDATE-0113]" "path=\"${f}\" reason=\"the file exists; validate never overwrites it\""
+            return 2
+        fi
+    done
+    if ! (umask 077 && printf '%s' "${content:+${content}$'\n'}" > "${inst}/.env"); then
+[rc=0]
+
+$ n=$(grep -n "CI_AT_KEY_RE=" "$CI" | head -1 | cut -d: -f1); sed -n "$((n-3)),$((n+1))p" "$CI"
+# What: one @KEY@ token; the group is the KEY.
+# Why: fill and bake read one grammar, as lancache-ng.
+# From: Issue #1683 | PR #2020
+CI_AT_KEY_RE='@([A-Z][A-Z0-9_]*)@'
+
+[rc=0]
+
+$ git -C "$M" show origin/current_dev:.github/scripts/ci.bats > /opt/lancache_ng/tmp/ci.bats.cur; grep -n -- "lancache_sot_read\|lancache_sot_list\|lancache_sot_value\|runtime_defaults_expand\|prod_env_default\|lancache_release_rows\|yq is not\|setup.sh.*SOT\|SOT.*setup.sh" /opt/lancache_ng/tmp/ci.bats.cur "$CI" | cut -c1-170
+/opt/lancache_ng/tmp/ci.bats.cur:1638:        || { [ "$?" -eq 1 ] || return 2; viol+=("setup.sh LANCACHE_REPO_URL differs from SOT runtime.defaults LANCACHE_REPO_URL (${r
+/opt/lancache_ng/tmp/ci.bats.cur:2169:# What: the setup.sh bootstrap repo equals the SOT value.
+/opt/lancache_ng/tmp/ci.sh.cur:19329:# Why: the SOT owns the list; ci.sh loads no setup.sh.
+/opt/lancache_ng/tmp/ci.sh.cur:19339:# What: SOT_ and state-dir rows setup.sh compose sets.
+/opt/lancache_ng/tmp/ci.sh.cur:19440:    # Why: SOT secret_generators; no setup.sh load.
+/opt/lancache_ng/tmp/ci.sh.cur:19461:    # What: setup.sh compose adds the SOT_ and state rows.
+[rc=0]
+
+$ grep -noE -- "lancache_sot_(value|list) [a-z_]+ [a-z_]+" "$B" | cut -d: -f2 | sort | uniq -c | sort -rn
+      3 lancache_sot_value install_channel release
+      2 lancache_sot_list state_dir_keys runtime
+      2 lancache_sot_list secret_generators runtime
+      2 lancache_sot_list quickstart_volume_keys runtime
+      2 lancache_sot_list quickstart_bundle_copies runtime
+      2 lancache_sot_list managed_secrets runtime
+      1 lancache_sot_value tag_prerelease release
+      1 lancache_sot_value tag_final release
+      1 lancache_sot_value tag_commit release
+      1 lancache_sot_value setup_required_repairs validation
+      1 lancache_sot_value registry release
+      1 lancache_sot_value promote_lock_ref release
+      1 lancache_sot_value install_lock_tries release
+      1 lancache_sot_value install_lock_poll_seconds release
+      1 lancache_sot_value gid runtime
+      1 lancache_sot_value docker_userland_proxy runtime
+      1 lancache_sot_value docker_daemon_json runtime
+      1 lancache_sot_value compose_keys runtime
+      1 lancache_sot_value compose_file runtime
+      1 lancache_sot_list quickstart_volumes_kept runtime
+      1 lancache_sot_list quickstart_path_keys runtime
+      1 lancache_sot_list defaults runtime
+      1 lancache_sot_list archive_compressors runtime
+[rc=0]
+
+$ awk "/^  defaults:/{f=1;next} f&&/^  [a-z]/{exit} f&&/@[A-Za-z0-9_]+@/" "$SOT" | grep -c .
+89
+[rc=0]
+
+$ awk "/^  defaults:/{f=1;next} f&&/^  [a-z]/{exit} f" "$SOT" | grep -oE "@[A-Za-z0-9_]+@" | grep -vE "^@[A-Z][A-Z0-9_]*@$"
+[rc=1]
+
+$ awk "/^  defaults:/{f=1;next} f&&/^  [a-z]/{exit} f&&/@[A-Z][A-Z0-9_]*@/{sub(/^ *- /,\"\"); print}" "$SOT" | cut -c1-110
+    # Why: other SOT values name them as @PRIVATE_NETS@.
+DNS_QUERY_ALLOW_FROM=@PRIVATE_NETS@ fc00::/7
+CACHE_VALID_HIT=@CACHE_FRESH_HOURS@h
+CACHE_INACTIVE=@CACHE_VALID_DAYS@d
+CACHE_OFFLINE_PROBE_HOSTS=@SETUP_DNS_PROBE_NAME@ deb.debian.org www.msftconnecttest.com
+KEA_CONFIG_SNAPSHOT_DIR=@KEA_DATA_DIR@/config-snapshots
+STACK_ENV_FILE=@STACK_ENV_DIR@/.env
+UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
+UI_ROUTE_HEALTH=@PROXY_HEALTH_PATH@
+DNS_QUERY_LOG=@LOG_QUERIES@
+KEA_LEASE_FILE=@KEA_DATA_DIR@/kea-leases4.csv
+CONTAINER_NAME_SERVICES=@CONTAINER_NAME_PREFIX@-services
+CONTAINER_NAME_PROXY=@CONTAINER_NAME_PREFIX@-proxy
+CONTAINER_NAME_DNS=@CONTAINER_NAME_PREFIX@-dns
+CONTAINER_NAME_DHCP=@CONTAINER_NAME_PREFIX@-dhcp
+CONTAINER_NAME_UI=@CONTAINER_NAME_PREFIX@-ui
+NTP_DRIFT_FILE=@NTP_STATE_DIR@/drift
+CACHE_OWNER_STAMP=@RETENTION_STATE_DIR@/cache-owner.stamp
+CACHE_CHECK_STAMP=@RETENTION_STATE_DIR@/cache-check.stamp
+SYSLOG_PRUNE_STAMP=@RETENTION_STATE_DIR@/syslog-prune.stamp
+CACHE_OFFLINE_FILE=@UI_DATA_DIR@/proxy-offline.json
+WATCHDOG_SOCKET=@SERVICES_API_DIR@/watchdog.sock
+CACHEHAMSTER_SOCKET=@SERVICES_API_DIR@/cachehamster.sock
+PROXY_STATUS_URL=http://@PROXY_SERVICE@@PROXY_STATUS_PATH@
+PROXY_HEALTH_URL=http://@LOOPBACK_BIND_IP@:@PROXY_HTTP_PORT@@PROXY_HEALTH_PATH@
+PROXY_HEALTH_HTTPS_URL=https://@LOOPBACK_BIND_IP@:@NGINX_HEALTH_HTTPS_PORT@@PROXY_HEALTH_PATH@
+CACHEHAMSTER_SERVICE=@SERVICES_SERVICE@
+CDN_DEFAULT_DOMAINS_FILE=@CDN_DOMAINS_FILE@
+DHCP_DDNS=@DHCP_DDNS_ENABLED@
+DNS_SNAPSHOT_DIR=@UI_DATA_DIR@/dns-snapshots
+STACK_SNAPSHOT_DIR=@UI_DATA_DIR@/stack-snapshots
+DHCP_NAME_CACHE_FILE=@UI_DATA_DIR@/dhcp-names.json
+DOCKER_ENDPOINT=unix://@DOCKER_SOCKET@
+KEA_CTRL_ADDRESS=@ANY_BIND_IP@
+KEA_DDNS_ADDRESS=@LOOPBACK_BIND_IP@
+KEA_DHCP4_CONF_FILE=@KEA_DATA_DIR@/kea-dhcp4.conf
+NGINX_CLIENT_ACL_FILE=@NGINX_CONF_DIR@/conf.d/client-acl.inc
+NTP_ALLOWED_CLIENT_CIDRS=@PRIVATE_NETS@
+PDNS_API_ALLOW_FROM=@LOOPBACK_BIND_IP@ @PRIVATE_NETS@
+PDNS_AUTH_ADDRESS=@LOOPBACK_BIND_IP@
+PDNS_DATABASE=@PDNS_DATA_DIR@/pdns.sqlite3
+PDNS_DEFAULT_SOA=ns1.@DHCP_DOMAIN@ hostmaster.@DHCP_DOMAIN@ 0 30 10 604800 300
+DNS_NS_HTTPS_NAME=ns2.@DHCP_DOMAIN@
+PDNS_DNSUPDATE_FROM=@PRIVATE_NETS@
+PDNS_PRIMARY_API_URL=http://@DNS_SERVICE@:@PDNS_AUTH_API_PORT@@PDNS_API_PATH@
+PROXY_ALLOWED_CLIENT_CIDRS=@PRIVATE_NETS@ fc00::/7
+PROXY_LOG_PROGRAM=@CONTAINER_NAME_PROXY@
+RECURSOR_DNS_SCRIPT_FILE=@CONFIG_DIR@/dns/recursor-script.lua
+CHRONY_CONF_FILE=@CONFIG_DIR@/services/chrony.conf
+DHCP_MODE_FILE=@CONFIG_DIR@/dhcp/mode
+RELOAD_EXEC=dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+reload-lua-config dns:rec_control+--socket-dir=@RE
+SNMPD_RELOAD_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+snmpd+reload proxy:@SERVICE_CONTROL_PROGRAM@+snmpd+reload ui:@
+PDNS_RESTART_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+pdns+restart
+DNSDIST_RESTART_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+dnsdist+restart
+DNSMASQ_RESTART_EXEC=dhcp:@SERVICE_CONTROL_PROGRAM@+dnsmasq+restart
+NGINX_CONF_DIR=@CONFIG_DIR@/proxy
+DNSMASQ_CONF_FILE=@CONFIG_DIR@/dhcp/dnsmasq.conf
+KEA_CTRL_USER_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-user
+KEA_CTRL_TOKEN_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-token
+KEA_DDNS_TSIG_FILE=@CONFIG_DIR@/dhcp/kea-ddns-tsig
+KEA_DDNS_CONF_FILE=@CONFIG_DIR@/dhcp/kea-dhcp-ddns.conf
+PDNS_CONF_FILE=@CONFIG_DIR@/dns/pdns.conf
+DNSDIST_CONF_FILE=@CONFIG_DIR@/dns/dnsdist.conf
+RECURSOR_CONF_FILE=@CONFIG_DIR@/dns/recursor.yml
+RECURSOR_LUA_FILE=@CONFIG_DIR@/dns/recursor.lua
+RECURSOR_HTTP_RPZ_FILE=@CONFIG_DIR@/dns/http.rpz
+RECURSOR_HTTPS_RPZ_FILE=@CONFIG_DIR@/dns/https.rpz
+RECURSOR_LISTEN=@LOOPBACK_BIND_IP@
+RECURSOR_API_PORT=@PDNS_HTTP_API_PORT@
+SNMPD_CONF_FILE=@CONFIG_DIR@/services/snmpd.conf
+SYSLOG_CONF_FILE=@CONFIG_DIR@/services/syslog-ng.conf
+RECURSOR_API_URLS=http://@DNS_SERVICE@:@PDNS_HTTP_API_PORT@@PDNS_API_PATH@
+REPO_URL=@LANCACHE_REPO_URL@
+SECRETS_DIR=@LANCACHE_SHARED_SECRET_DIR@
+SETUP_SCRIPT_URL=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF@/setup.sh
+SETUP_SCRIPT_URL_NIGHTLY=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF_NIGHTLY@/setup.sh
+SNMP_LISTEN=udp:@ANY_BIND_IP@:161
+STATS_CONTAINERS=@PROXY_SERVICE@ @DNS_SERVICE@ @DHCP_SERVICE@ @UI_SERVICE@ @CACHEHAMSTER_SERVICE@
+STATS_DIR=@UI_DATA_DIR@/stats
+STATS_SERVICE_GRAPHS=machine.network:in=host:rx=DERIVE+out=host:tx=DERIVE proxy.requests:per_s=nginx:requests=
+STATS_SNMP_TARGET=udp:@CACHEHAMSTER_SERVICE@:161
+SYSLOG_BUFFER_DIR=@SYSLOG_LOG_ROOT@/buffer
+SYSLOG_PROGRAMS=@CONTAINER_NAME_PROXY@ @CONTAINER_NAME_DNS@ @CONTAINER_NAME_DHCP@ @CONTAINER_NAME_UI@ @CONTAIN
+UI_CLI_SOCKET=@SERVICES_API_DIR@/lancache-ui.sock
+UI_PORT=@UI_LISTEN_PORT@
+WATCHDOG_ALARM_FILE=@STATUS_DIR@/alarms.json
+WATCHDOG_CERT_FILES=@NGINX_DIR@/@NGINX_SUBDIR_CA@/ca.crt
+WATCHDOG_DISK_PATHS=@CACHE_DIR@ @SYSLOG_LOG_ROOT@
+CACHEHAMSTER_BIND_FILES=@HOST_MACHINE_ID_FILE@ /sys/class/dmi/id/product_uuid /sys/class/dmi/id/board_serial
+[rc=0]
+
+$ grep -n -- "\[\|{" "$SOT" | grep -v "^ *[0-9]*: *#" | grep -E "^[0-9]+:  [a-z_]+: *\[|^[0-9]+:  [a-z_]+: *\{" | cut -c1-120
+2362:  platforms: [linux/amd64, linux/arm64]
+2418:  required: [plan]
+2425:  actionlint: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+2435:  comments: ["**"]
+2450:  shellcheck: ["@shell"]
+2524:  refresh_events: [workflow_dispatch, schedule]
+2542:  mount_ids: [project_selfhosted_proxy_ca, sccache_policy, sccache_redis_url, ccache_redis_url, sccache_gha, sccach
+2543:  bake_env_prefixes: [HTTP_PROXY, HTTPS_PROXY, http_proxy, https_proxy, GOPROXY, SCCACHE_, CCACHE_, DISTCC_, ACTION
+2557:  queries: [security-extended, security-and-quality]
+2558:  paths_ignore: ["**/target/**"]
+2674:  setup: [setup.sh, "deploy/**"]
+2675:  docker: ["deploy/**", "**/Dockerfile"]
+2676:  rust: ["**/*.rs"]
+2677:  ci: ["@{ci_variables.CI_WORKFLOW_DIR}/**", ".github/scripts/**", ".github/yaml/**"]
+2678:  github_actions: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+2679:  documentation: ["docs/**", "**/*.md"]
+2701:  draft_refs: [refs/heads/current_dev, refs/heads/master]
+3065:  template_scripts: [prepare-proxmox-template.sh]
+3118:  pve_services: [pveproxy, pvedaemon, pvestatd, pvescheduler, spiceproxy, pve-ha-crm, pve-ha-lrm, pve-firewall, pro
+3122:  pve_keep: [proxmox-kernel, proxmox-default-kernel, proxmox-kernel-helper, pve-firmware, pve-edk2-firmware]
+3126:  pve_package_families: [pve-, proxmox-, pmxcfs, corosync]
+3130:  pve_unit_families: [pve, corosync, proxmox, pmxcfs]
+3135:  pve_cron_dirs: [/etc/cron.d, /etc/cron.daily, /etc/cron.hourly]
+3139:  pve_process_families: [pve, pmxcfs, corosync, spiceproxy, qmeventd]
+3143:  pve_autoremove_families: [pve-, proxmox-, libpve-, libproxmox-, pmxcfs, corosync, spice]
+3151:  sccache_bins: [sccache, sccache-dist]
+3191:  stray_archive_globs: ["*.tgz", "*.tar.gz"]
+3193:  runner_credential_files: [.credentials, .credentials_rsaparams]
+3223:  ssh_units: [ssh, sshd]
+3233:  apt_log_globs: [/var/log/apt/history.log*, /var/log/dpkg.log*]
+3241:  backports_pin: ["Package: *", "Pin: release a=stable-backports", "Pin-Priority: 500"]
+3254:  sccache_stale_files: [.config/sccache/config, sccache-dist/client.conf]
+3255:  sccache_stale_dirs: [.config/sccache, sccache-dist]
+3293:  rust: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, CI_TOOLCHAIN_COMPILERS, CI_CACHE_PREFIX, C
+3303:  plain: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, PROJECT_NIGHTLY_REF, PROJECT_SELFHOSTED_R
+3307:  self_hosted: [PROJECT_SELFHOSTED_PROXY_HTTP, PROJECT_SELFHOSTED_PROXY_HTTPS, PROJECT_SELFHOSTED_PROXY_EXCLUSION,
+3313:  ci_sh: [CI_RETRY_MAX_ATTEMPTS, CI_RETRY_BACKOFF_BASE_SECONDS, CI_DOWNLOAD_CONNECT_TIMEOUT, CI_DOWNLOAD_STALL_SECO
+3319:  title_types: [feat, fix, docs, refactor, perf, test, build, ci, chore, style, revert, security]
+3323:  title_scopes_extra: [setup, ci, governance, docs, scripts, tests]
+3351:  long_lived: [history/current_dev_old_ci_1.x]
+3366:  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+3370:  dns_test_domains: [deb.debian.org, download.epicgames.com]
+[rc=0]
+
+$ grep -nE -- "^  (compose_file|compose_keys|docker_daemon_json|docker_userland_proxy|gid|install_channel|install_lock_poll_seconds|install_lock_tries|promote_lock_ref|registry|tag_commit|tag_final|tag_prerelease):" "$SOT" | cut -c1-140
+480:  gid: 10001
+484:  compose_file: deploy/prod/docker-compose.yml
+488:  docker_daemon_json: /etc/docker/daemon.json
+489:  docker_userland_proxy: false
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT
+2577:  registry: ghcr.io
+2581:  tag_final: ^v[0-9]+\.[0-9]+\.[0-9]+$
+2582:  tag_prerelease: ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+2586:  tag_commit: ^sha-[0-9a-f]{40}$
+2641:  install_channel: latest
+2645:  promote_lock_ref: refs/ci/promote-lock
+2653:  install_lock_tries: 30
+2654:  install_lock_poll_seconds: 10
+[rc=0]
+
+$ grep -nE -- "^  (secret_generators|state_dir_keys|quickstart_volume_keys|quickstart_path_keys|quickstart_bundle_copies|quickstart_volumes_kept|defaults|archive_compressors):" "$SOT"
+493:  defaults:
+2275:  secret_generators:
+2281:  quickstart_path_keys:
+2289:  quickstart_bundle_copies:
+2295:  quickstart_volume_keys:
+2302:  quickstart_volumes_kept:
+2324:  state_dir_keys:
+2336:  archive_compressors:
+[rc=0]
+
+$ grep -nE -- "^[a-z_]+:" "$SOT" | cut -c1-80
+8:schema: build-manifest/v1
+13:image_base:
+57:services:
+299:build_toolchain:
+450:base_images:
+464:github_actions:
+479:runtime:
+2344:external_versions:
+2361:build_matrix:
+2367:platform_arch:
+2390:ci_job_timeouts:
+2417:ci_result_gate:
+2423:ci_check_inputs:
+2459:status_reports:
+2505:build_identity:
+2523:build_admission:
+2529:build_runtime:
+2541:build_secrets:
+2549:git_bot:
+2556:codeql:
+2563:codeql_languages:
+2576:release:
+2673:pr_labels:
+2684:release_notes:
+2714:release_notes_categories:
+2739:ci_variables:
+3003:runner_host:
+3260:file_headers:
+3292:build_variables:
+3298:repo_variables:
+3312:stage_variables:
+3318:pr_policy:
+3346:branch_policy:
+3362:validation:
+[rc=0]
+
+$ grep -n -- "fn load_defaults\|build-manifest\|DEFAULTS_BAKED\|baked\b\|env!(\|include_str!" "$RS" | cut -c1-150 | sed -n "1,25p"
+2914:    // What: env key of the baked default rows.
+2919:    // What: env key of the baked schema rows.
+2929:    // What: separator of baked rows.
+3501:    // What: non-empty rows of a baked list.
+3504:    fn baked_rows(baked: &str) -> impl Iterator<Item = &str> {
+3505:        baked
+3860:            let baked = env(DEFAULTS_KEY).unwrap_or_default();
+3861:            let defaults: BTreeMap<&str, &str> = baked_rows(&baked)
+21041:    const BUILT_IN_EN: &str = include_str!("../../ui/src/lang/en.json");
+[rc=0]
+
+$ grep -n -- "runtime.defaults\|RUNTIME_DEFAULTS\|LNG_DEFAULTS\|defaults blocklist" "$CI" /opt/lancache_ng/tmp/ci.bats.cur | cut -c1-160 | sed -n "1,30p"
+/opt/lancache_ng/tmp/ci.sh.cur:71:CI_ARG_DEFAULTS=LANCACHE_RUNTIME_DEFAULTS
+/opt/lancache_ng/tmp/ci.sh.cur:7437:    local rows="${LANCACHE_RUNTIME_DEFAULTS:-}" row k f out n
+/opt/lancache_ng/tmp/ci.sh.cur:13606:# What: the SOT runtime.defaults rows, @KEY@ resolved.
+/opt/lancache_ng/tmp/ci.sh.cur:13609:_ci_runtime_defaults() {
+/opt/lancache_ng/tmp/ci.sh.cur:13611:    rows="$(_ci_required_field runtime defaults blocklist)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:13612:    _ci_fill "${rows}" "${rows}" || { ci_log "[CI-ERROR-VALIDATE-0127]" "reason=\"runtime.defaults not resolved (error abov
+/opt/lancache_ng/tmp/ci.sh.cur:13628:        ci_log "[CI-ERROR-VALIDATE-0125]" "key=\"$2\" reason=\"${why} the SOT runtime.defaults\""
+/opt/lancache_ng/tmp/ci.sh.cur:13634:# What: one value of the SOT runtime.defaults list.
+/opt/lancache_ng/tmp/ci.sh.cur:13639:    list="$(_ci_runtime_defaults)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:14296:    rows="$(_ci_runtime_defaults)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:14302:# What: runtime.defaults rows a service image reads.
+/opt/lancache_ng/tmp/ci.sh.cur:14322:        d="$(_ci_runtime_defaults)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:14330:        d="$(_ci_runtime_defaults)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:14331:        rows="$(_ci_required_field runtime defaults blocklist)" || return 2
+/opt/lancache_ng/tmp/ci.sh.cur:14411:                        ci_log "[CI-ERROR-BUILDARGS-0023]" "service=\"${service}\" key=\"${name}\" reason=\"@KEY@ names no
+/opt/lancache_ng/tmp/ci.sh.cur:19411:    # Why: the SOT runtime.defaults owns each default value.
+/opt/lancache_ng/tmp/ci.sh.cur:19413:    rows="$(_ci_runtime_defaults)" || return 2
+/opt/lancache_ng/tmp/ci.bats.cur:567:        ci_log "[CI-ERROR-VALIDATE-0106]" "reason=\"no DHCP_DOMAIN in the stack env or the SOT runtime.defaults\""
+/opt/lancache_ng/tmp/ci.bats.cur:771:# Why: the SOT runtime.defaults owns both; dhcp renders them
+/opt/lancache_ng/tmp/ci.bats.cur:1445:        # Why: an empty one falls back to runtime.defaults
+/opt/lancache_ng/tmp/ci.bats.cur:1638:        || { [ "$?" -eq 1 ] || return 2; viol+=("setup.sh LANCACHE_REPO_URL differs from SOT runtime.defaults LANCACHE_REP
+[rc=0]
+
+$ git -C "$M" show origin/current_dev:.github/build-tools/Dockerfile | grep -n -- "build-manifest\|yq" | cut -c1-150
+10:# Why: build-manifest.yml is the sole owner of the pin.
+[rc=0]
+
+$ git -C "$M" grep -n -- "build-manifest\|BAKED\|defaults" origin/current_dev -- "services/*Dockerfile*" "**/Dockerfile" | cut -c1-170 | sed -n "1,20p"
+origin/current_dev:.github/build-tools/Dockerfile:10:# Why: build-manifest.yml is the sole owner of the pin.
+origin/current_dev:services/dhcp/Dockerfile:83:# What: shared gid, SOT defaults and SOT schema.
+origin/current_dev:services/dns/Dockerfile:83:# What: shared gid, SOT defaults and SOT schema.
+origin/current_dev:services/proxy/Dockerfile:43:# What: shared gid, SOT defaults and SOT schema.
+origin/current_dev:services/ui/Dockerfile:83:# What: shared gid, SOT defaults and SOT schema.
+origin/current_dev:services/watchdog/Dockerfile:83:# What: shared gid, SOT defaults and SOT schema.
+[rc=0]

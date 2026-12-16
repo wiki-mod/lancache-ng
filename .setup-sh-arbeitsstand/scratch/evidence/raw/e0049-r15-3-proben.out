@@ -1,0 +1,41 @@
+# E-0049 R15-3: Proben der parallelen Negativkontrolle (Skriptkopien in der Arbeitsablage, ohne Filter)
+# Pruefstand: evidence/, inventory.tsv, baseline/ gleich ce28099 (git diff --quiet ce28099 HEAD vor Probe 1: gleich)
+# Referenz: raw/e0047-negcontrol.out (sequenziell, ce28099, 07:01:49-08:55:29 CET, Commit 82fe8e5)
+
+Probe 1: Fassung mit synchronem Warten in nur_blob/n12b, JOBS=6, 2026-12-05 07:33:24-07:56:08 CET, rc 0
+Probe 2: Fassung mit danach und Fertig-Marken, JOBS=6, 2026-12-05 07:56:21-08:17:41 CET, rc 0
+Probe 3: wie Probe 2, JOBS=10 (= uebernommene Datei, cmp gleich), 2026-12-05 08:18:33-08:33:56 CET, rc 0
+
+Probe 1: /usr/bin/time: wall 1364.12 s, maxrss 362660 KB
+Probe 1: sha256 5634f06d9bffddce25fc8b862354c8906d03f0996973bb35ef7554c853856af7, Zeilen 108, Endleerraum 0
+Probe 1: cmp gegen Referenz: gleich
+Probe 2: /usr/bin/time: wall 1279.80 s, maxrss 371944 KB
+Probe 2: sha256 5634f06d9bffddce25fc8b862354c8906d03f0996973bb35ef7554c853856af7, Zeilen 108, Endleerraum 0
+Probe 2: cmp gegen Referenz: gleich
+Probe 3: /usr/bin/time: wall 923.70 s, maxrss 372732 KB
+Probe 3: sha256 5634f06d9bffddce25fc8b862354c8906d03f0996973bb35ef7554c853856af7, Zeilen 108, Endleerraum 0
+Probe 3: cmp gegen Referenz: gleich
+Referenz: sha256 5634f06d9bffddce25fc8b862354c8906d03f0996973bb35ef7554c853856af7
+Probe 3 Skript gegen evidence/raw/e0047-negcontrol.sh (db2e586): gleich
+Umgebung: nproc 20, MemTotal 8130440 kB
+
+Abnahmelauf der uebernommenen Fassung: bash evidence/raw/e0047-negcontrol.sh <D> <W> <M> auf db2e586 (ohne Filter), 2026-12-05 08:56:11-09:10:36 CET, rc 0
+Abnahmelauf: /usr/bin/time: wall 865.38 s, maxrss 340888 KB
+Abnahmelauf: sha256 5634f06d9bffddce25fc8b862354c8906d03f0996973bb35ef7554c853856af7, Zeilen 108, Endleerraum 0, stderr ausser INFO: leer
+Abnahmelauf: cmp gegen Referenz: gleich
+Waehrend des Abnahmelaufs (zwischen 08:56 und 08:58 CET) entstanden raw/e0049-r15-3-proben.out und raw/e0049-r15-prechecks.out und 01-work-status.md wurde geaendert (Commit a09af38); keine dieser Dateien wird von der Negativkontrolle gelesen (mk/mkp kopieren nur inventory.tsv, baseline, a3b-decisions, das Handbuch, E-*.md und die im Inventar genannten raw-Belege).
+
+Fallfilter (uebernommene Fassung, db2e586): bash evidence/raw/e0047-negcontrol.sh <D> <W> <M> '^(n12b|n65|n93)$', 2026-12-05 09:11:48-09:12:55 CET, rc 0; Ausgabe:
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n65	p1check	rc=1	Stellen ausser read/mapfile: /dev/stdin@4001(umleitung) /dev/stdin@4003(umleitung) /dev/stdin@8209(pipeline)
+WIE-ERWARTET	n65	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n93	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: Wort mit Expansion (pfad) kann /dev/stdin bzw. /dev/fd/N ergeben: /dev/std[i]n@8209
+Summe: alle Faelle wie erwartet (gefiltert: ^(n12b|n65|n93)$, kein Volllauf)
+Fallzeilen n12b/n65/n93 gleich den Zeilen der Referenz (diff leer).
+
+Fehlerpfad (Kopie mit zwei absichtlich falschen Erwartungen: Muster von n93 in run_job, grep-Muster von n12b im danach-Pfad), Filter '^(n12b|n93)$', 2026-12-05 nach 09:12:55 CET (Zeit nicht gesondert erfasst), rc 1; Ausgabe:
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+ABWEICHUNG	n12b	Z1-Zeile I-0306 5994 nicht OK
+ABWEICHUNG	n93	p1check	rc=1 (erwartet 1, Muster ^ABSICHTLICH-FALSCH stdin-Modell bildet die Form nicht ab: Wort mit Expansion \(pfad\) kann /dev/stdin bzw\. /dev/fd/N ergeben: /dev/std\[i\]n@8209$)
+Summe: mindestens eine ABWEICHUNG (gefiltert: ^(n12b|n93)$, kein Volllauf)

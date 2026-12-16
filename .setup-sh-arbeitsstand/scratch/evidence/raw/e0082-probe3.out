@@ -1,0 +1,48 @@
+
+=== (a) DHCP_NTP_SERVERS=pool.ntp.org:123
+▶ Checking runtime .env
+  ✗ DHCP_NTP_SERVERS in deploy/prod/.env must be a comma-separated list of IPv4 addresses or host names.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_NTP_SERVERS=2001:db8::1
+▶ Checking runtime .env
+  ✗ DHCP_NTP_SERVERS in deploy/prod/.env must be a comma-separated list of IPv4 addresses or host names.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_PROXY_INTERFACE=eth0 eth1
+▶ Checking runtime .env
+  ✗ DHCP_PROXY_INTERFACE in deploy/prod/.env must be a valid interface name (letters, digits, '.', '-', '_') or empty.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_SUBNET_START=10.0.0.5
+▶ Checking runtime .env
+  ✗ DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in deploy/prod/.env. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_NTP_SERVERS=pool.ntp.org
+▶ Checking runtime .env
+  ✗ Failed to generate KEA_CTRL_TOKEN with openssl (exit 127).
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_MODE=dnsmasq-relay
+UPSTREAM_DHCP_IP=2001:db8::1
+▶ Checking runtime .env
+  ✗ DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in deploy/prod/.env. Set it, then rerun setup.sh update.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (a) DHCP_MODE=dnsmasq-relay
+UPSTREAM_DHCP_IP=192.0.2.1
+▶ Checking runtime .env
+  ✗ Failed to generate KEA_CTRL_TOKEN with openssl (exit 127).
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== (b) .env: MAX=63072000, TTL=40000000
+  ✗ UI_SESSION_TTL_SECONDS in deploy/prod/.env must be a whole number of seconds from 1 to 31536000.
+[rc=1]

@@ -1,0 +1,12 @@
+Docker Compose version v5.8.0
+=== /o/real/stack
+        source: /o/real/stack/x
+rc=0
+a 6ec05bc6d8ed8939a98deb77527b45122a63d05acbbcf92c88b7b27c0e9a605e
+rc=0
+=== /link/stack
+        source: /link/stack/x
+rc=0
+a 2a574c168dfe86d9bdfc40aa96f79cb8da7107accde6194df84a15f2fea90299
+rc=0
+=== realpath /link/stack: /o/real/stack

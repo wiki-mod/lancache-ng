@@ -1,0 +1,23 @@
+## s4 C017: Portprüfung je Port und Start im Install (ganze Datei)
+### Muster: PROXY_HTTP_PORT|PROXY_HTTPS_PORT|UI_LISTEN_PORT|NTP_PORT|PDNS_AUTH_PORT|LANCACHE_LOG_PORT|DHCP.*PORT|DNS_PORT
+4099 [I-0218 secondary_https_bind | C016;C017;C020 | EG-053 ] dns_port=$(prod_env_default DNS_PORT) || exit $?
+6941 [I-0331 _verify_healthz_endpoint | C033 | (keine)] port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+7006 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+7026 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] port=$(prod_env_default DNS_PORT) || exit $?
+9432 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] dns_port=$(prod_env_default DNS_PORT) || exit $?
+9995 [I-0438 cmd_secondary | C016;C031 | EG-053 ] dns_port=$(prod_env_default DNS_PORT) || exit $?
+10192 [I-0438 cmd_secondary | C016;C031 | EG-055 ] dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10593 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] dns_port=$(prod_env_default DNS_PORT) || exit $?
+10885 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] ntp_port=$(prod_env_default NTP_PORT) || exit $?
+11398 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_port=$(prod_env_default UI_LISTEN_PORT) || exit $?
+### Muster: address already in use|already allocated|Address in use|port is already
+### Install: Start des Stacks (stack_up/cmd_compose/compose up ab 10600)
+10939 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
+11230 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-144 ] write_lancache_host_services "$INSTALL_DIR"
+11232 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] || print_ok "Host services installed; they will be enabled after image pull succeeds"
+11315 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | EG-016 ] || { printf "\n  Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"; exit 0; }
+11325 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] stack_compose "$INSTALL_DIR" "$ENV_FILE" pull \
+11326 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh."
+11357 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] start_stack_units
+11364 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-016 ] printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"
+11367 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] stack_up "$INSTALL_DIR" "$ENV_FILE" -d || die "Failed to start the stack in $INSTALL_DIR (exit $?)."

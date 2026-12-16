@@ -1,0 +1,4 @@
+start A: A=started B=started
+restart B: A=starting B=started
+stop B: A=stopped B=stopped
+start B: A=stopped B=started

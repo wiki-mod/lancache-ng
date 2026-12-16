@@ -1,0 +1,13 @@
+0022
+== A fehlende Datei
+644 4
+K=v
+== B gleicher Wert
+inode vorher=1273350 nachher=1273352 modus=600
+K=v
+== C Modus 0640
+nach Anhaengen: 640
+nach Ersetzen: 640
+K=w
+L=1
+[rc=0]

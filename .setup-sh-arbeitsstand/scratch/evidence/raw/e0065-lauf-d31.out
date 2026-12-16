@@ -1,0 +1,6 @@
+channel words: nightly latest stable pinned
+release row:   latest
+CHANNEL=latest   TAG=nightly                                            -> channel=latest     tag=nightly
+CHANNEL=nightly  TAG=latest                                             -> channel=nightly    tag=latest
+CHANNEL=latest   TAG=v1.2.3                                             -> channel=latest     tag=v1.2.3
+CHANNEL=nightly  TAG=sha-0123456789abcdef0123456789abcdef01234567       -> channel=nightly    tag=sha-0123456789abcdef0123456789abcdef01234567

@@ -1,0 +1,171 @@
+# E-0101 s3b: statische Belege I-0143 / V-78 (Stand R=37921576e8fef2ac73365dc2116e254d421c20f8)
+## lng.rs = R:services/lancache-ng/src/lancache-ng.rs
+cmp: gleich
+### lng.rs 2927-2927
+  2927	    pub const SETTINGS_FILE_ENV: &str = "LANCACHE_SETTINGS_FILE";
+### lng.rs 3508-3553
+  3508	            .filter(|r| !r.is_empty())
+  3509	    }
+  3510
+  3511	    // What: the env value of a key; empty counts as unset.
+  3512	    // Why: Compose passes KEY= for a key nobody set.
+  3513	    // From: Issue #1683 | PR #2017
+  3514	    pub fn env_set(env: &dyn Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+  3515	        env(key).filter(|v| !v.is_empty())
+  3516	    }
+  3517
+  3518	    // What: where a setting's value came from.
+  3519	    // Why: CLI and REST show why a value is set.
+  3520	    // From: Issue #1683 | PR #2020
+  3521	    #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+  3522	    #[serde(rename_all = "lowercase")]
+  3523	    pub enum Origin {
+  3524	        File,
+  3525	        Env,
+  3526	        Default,
+  3527	    }
+  3528
+  3529	    // What: file, else env, else default; fills @KEY@.
+  3530	    // Why: KEY= in file means default; env is a stale copy.
+  3531	    // From: Issue #1683 | PR #2017
+  3532	    fn effective(
+  3533	        key: &str,
+  3534	        file: &BTreeMap<String, String>,
+  3535	        env: &dyn Fn(&str) -> Option<String>,
+  3536	        defaults: &BTreeMap<&str, &str>,
+  3537	        depth: u8,
+  3538	    ) -> Result<Option<(String, Origin)>, String> {
+  3539	        match file.get(key) {
+  3540	            Some(v) if !v.is_empty() => return Ok(Some((v.clone(), Origin::File))),
+  3541	            Some(_) => {}
+  3542	            None => {
+  3543	                if let Some(v) = env_set(env, key) {
+  3544	                    return Ok(Some((v, Origin::Env)));
+  3545	                }
+  3546	            }
+  3547	        }
+  3548	        match defaults.get(key).filter(|v| !v.is_empty()) {
+  3549	            Some(v) => {
+  3550	                expand_default(v, file, env, defaults, depth).map(|v| Some((v, Origin::Default)))
+  3551	            }
+  3552	            None => Ok(None),
+  3553	        }
+### lng.rs 3855-3860
+  3855	        pub fn load(
+  3856	            env: &dyn Fn(&str) -> Option<String>,
+  3857	            saved_file: Option<&Path>,
+  3858	        ) -> Result<Self, String> {
+  3859	            let schema = env(SCHEMA_KEY).ok_or_else(|| format!("{SCHEMA_KEY} is not set"))?;
+  3860	            let baked = env(DEFAULTS_KEY).unwrap_or_default();
+### lng.rs 3873-3888
+  3873	            let mut file = match saved_file {
+  3874	                Some(path) => read_file(path)?,
+  3875	                None => BTreeMap::new(),
+  3876	            };
+  3877	            // What: file sets only keys the ui may store.
+  3878	            // Why: host paths and fixed SOT values stay.
+  3879	            // From: Issue #1683 | PR #2017
+  3880	            let ui_keys: BTreeSet<&str> = specs
+  3881	                .iter()
+  3882	                .filter(|s| s.effect.writable())
+  3883	                .map(|s| s.key.as_str())
+  3884	                .collect();
+  3885	            file.retain(|k, _| ui_keys.contains(k.as_str()));
+  3886	            let stored: BTreeSet<String> = ui_keys.iter().map(|k| k.to_string()).collect();
+  3887	            for spec in specs {
+  3888	                // What: fixed values hold only fixed parts.
+### lng.rs 4120-4135
+  4120
+  4121	        // What: value as items; a known key may be empty.
+  4122	        // Why: an unknown key is an error, as in text.
+  4123	        // From: Issue #1683 | PR #1980
+  4124	        pub fn list(&self, key: &str) -> Result<Vec<String>, String> {
+  4125	            let raw = match self.get(key) {
+  4126	                Some(Value::List(items)) => return Ok(items.clone()),
+  4127	                Some(other) => other.to_string(),
+  4128	                // What: a compose-only key reads the env.
+  4129	                // Why: same rule as text; one rule per key.
+  4130	                // From: Issue #1683 | PR #2020
+  4131	                None => match env_set(&process_env, key) {
+  4132	                    Some(t) => t,
+  4133	                    None if self.spec(key).is_some() => String::new(),
+  4134	                    None => return Err(format!("{key} is not set")),
+  4135	                },
+### lng.rs 4187-4192
+  4187	    // What: path of the saved settings file, if one is set.
+  4188	    // Why: the ui also writes this file on a save.
+  4189	    // From: Issue #1683 | PR #2019
+  4190	    pub fn saved_file() -> Option<PathBuf> {
+  4191	        process_env(SETTINGS_FILE_ENV).map(PathBuf::from)
+  4192	    }
+### lng.rs 15262-15272
+ 15262	        fn load_plan(s: &Settings) -> Result<Plan, String> {
+ 15263	            let strict = match s.text("PROXY_SECURITY_MODE")?.as_str() {
+ 15264	                "strict" => true,
+ 15265	                "lazy" => false,
+ 15266	                other => return Err(format!("PROXY_SECURITY_MODE {other} is not lazy/strict")),
+ 15267	            };
+ 15268	            let lo = s.text("LOOPBACK_BIND_IP")?;
+ 15269	            // What: values that stand in nginx statements.
+ 15270	            // Why: ; braces or line break end a statement.
+ 15271	            // From: Issue #1683 | PR #2020
+ 15272	            let cidrs = s.list("PROXY_ALLOWED_CLIENT_CIDRS")?;
+### lng.rs 15306-15318
+ 15306	            })
+ 15307	        }
+ 15308
+ 15309	        // What: allow rows per client range, then deny.
+ 15310	        // Why: no range set means no restriction.
+ 15311	        // From: Issue #1683 | PR #1980
+ 15312	        fn acl_file(p: &Plan) -> String {
+ 15313	            let mut out = HEAD.to_string();
+ 15314	            for c in &p.cidrs {
+ 15315	                out.push_str(&format!("allow {c};\n"));
+ 15316	            }
+ 15317	            if !p.cidrs.is_empty() {
+ 15318	                out.push_str("deny all;\n");
+### lng.rs 15386-15392
+ 15386	            for c in &p.cidrs {
+ 15387	                map_row(&mut out, c, "1");
+ 15388	            }
+ 15389	            out.push_str("}\n");
+ 15390	            out
+ 15391	        }
+ 15392
+## build-manifest.yml
+727:     - STACK_ENV_FILE=@STACK_ENV_DIR@/.env
+1501:     - PROXY_ALLOWED_CLIENT_CIDRS=@PRIVATE_NETS@ fc00::/7
+2042:     - PROXY_ALLOWED_CLIENT_CIDRS=nets;;;reload;proxy
+2045:     - PROXY_SECURITY_MODE=choice;lazy,strict;;reload;proxy
+## deploy/prod/docker-compose.yml
+55:    LANCACHE_SETTINGS_FILE: ${SOT_STACK_ENV_FILE:?SOT_STACK_ENV_FILE is required}
+258:      PROXY_SECURITY_MODE: ${PROXY_SECURITY_MODE:-}
+259:      PROXY_ALLOWED_CLIENT_CIDRS: ${PROXY_ALLOWED_CLIENT_CIDRS:-}
+## README.md 897-901
+
+- `lazy` is the default and keeps the traditional LanCache-style behavior: if a client reaches the cache, nginx proxies the requested host upstream. This is the deliberate cache-first choice so new CDN hostnames keep working out of the box.
+- `strict` NOT RECOMMENDED! Only proxies hosts whose root domain is derived from `services/dns/cdn-domains.txt`; unknown hosts receive `403 Forbidden`. This reduces accidental or abusive proxying, but it can AND will break downloads until the missing CDN hostname is added to `cdn-domains.txt` — there is no separate file to maintain, but you still need to add every CDN hostname you want to cache by hand.
+
+`PROXY_ALLOWED_CLIENT_CIDRS` restricts who may use the proxy, for example `192.0.2.0/24 172.16.0.0/12`. An empty value keeps the default from `runtime.defaults` in `.github/yaml/build-manifest.yml` (the private networks and `fc00::/7`); it does not open the proxy to every client (`config::Settings::load` in `services/lancache-ng/src/lancache-ng.rs` treats an empty file or environment value as unset). Firewalling and Docker port bindings still define the outer boundary for the normal LAN-only deployment model.
+## setup.sh I-0143 2337-2351 und Aufruf
+  2337	# What: sets strict proxy mode to default if no allowlist
+  2338	# Why: no allowlist means no strict policy to preserve
+  2339	# From: Issue #563 | PR #572
+  2340	migrate_proxy_security_mode_for_update() {
+  2341	    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
+  2342
+  2343	    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "$env_file") || exit $?
+  2344	    default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
+  2345	    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "$env_file") || exit $?
+  2346
+  2347	    if [[ "$proxy_security_mode" = "strict" && -z "$proxy_allowed_client_cidrs" ]]; then
+  2348	        set_env_key PROXY_SECURITY_MODE "$default_mode" "$env_file"
+  2349	        print_ok "Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to $default_mode"
+  2350	    fi
+  2351	}
+2340:migrate_proxy_security_mode_for_update() {
+5567:    migrate_proxy_security_mode_for_update "$env_file"
+## render_initial_env: Proxy-Schlüssel
+render_initial_env ab 11028
+Ende 11158
+Treffer PROXY_ in 11028-11158: 0

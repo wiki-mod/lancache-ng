@@ -1,0 +1,10 @@
+== CRLF, A ersetzt
+0000000   #       c  \r  \n   A   =   9  \n   B   =   2  \r  \n
+0000016
+== ohne Zeilenende, A ersetzt
+0000000   A   =   9  \n   B   =   2  \n
+0000010
+== ohne Zeilenende, C angehaengt
+0000000   A   =   1  \n   B   =   2  \n   C   =   3  \n
+0000014
+[rc=0]

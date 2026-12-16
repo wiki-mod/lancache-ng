@@ -1,0 +1,50 @@
+## s5 Identität: Name, Rolle, Primary-URL
+1061 [I-0072 set_compose_profiles | C011;C009 | EG-103 ] result=$(compose_profiles_for "$stack_dir" "$existing") || exit $?
+1066 [I-0072 set_compose_profiles | C011;C009 | (keine)] set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "$env_file"
+1072 [I-0073 compose_profiles_for | C011;C016 | EG-103 ] compose_profiles_for() {
+1078 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1079 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+1081 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] ! install_dir_is secondary "$stack_dir" || result="$secondary"
+2495 [I-0152 install_state_root | C006 | (keine)] if install_dir_is quickstart "$install_dir" || install_dir_is secondary "$install_dir"; then
+2531 [I-0155 install_dir_is | C005 | EG-004 EG-125 ] stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+2532 [I-0155 install_dir_is | C005 | EG-125 ] secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2633 [I-0159 stack_compose | C011 | EG-103 ] profiles=$(compose_profiles_for "$install_dir" "$existing") || exit $?
+2637 [I-0159 stack_compose | C011 | (keine)] if install_dir_is secondary "$install_dir"; then
+2638 [I-0159 stack_compose | C011 | (keine)] role_env_into role_env "$env_file"
+2644 [I-0159 stack_compose | C011 | (keine)] "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2650 [I-0160 role_env_into | C011;C016 | (keine)] role_env_into() {
+2654 [I-0160 role_env_into | C011;C016 | EG-061 ] name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+2840 [I-0170 prod_state_dir_for_key | C006 | EG-035 ] role_sub=$(prod_state_role_sub "$key" "$env_file") || exit $?
+2855 [I-0171 prod_state_role_sub | C006;C016 | (keine)] prod_state_role_sub() {
+2861 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+2862 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+2866 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2867 [I-0171 prod_state_role_sub | C006;C016 | (keine)] name=$(secondary_name_of "${env_file%/*}") || exit $?
+2874 [I-0172 secondary_name_of | C016 | EG-061 ] secondary_name_of() {
+2876 [I-0172 secondary_name_of | C016 | EG-004 EG-061 ] name=$(get_env_var DNS_SECONDARY_NAME "$dir/.env") || exit $?
+2880 [I-0172 secondary_name_of | C016 | EG-061 ] is_secondary_name "$name" \
+2881 [I-0172 secondary_name_of | C016 | EG-061 ] || die "No valid secondary name for $dir: set DNS_SECONDARY_NAME ($(secondary_name_rule)) or run setup.sh secondary --ro
+6729 [I-0323 print_command_help | C031;C023 | EG-017 ] --primary <url>    Primary LanCache UI/API URL, for example ${PRIMARY_URL_EXAMPLE}
+7962 [I-0367 cmd_update | C024;C031 | EG-056 ] ! install_dir_is secondary "$install_dir" \
+7963 [I-0367 cmd_update | C024;C031 | EG-056 ] || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(se
+9642 [I-0428 PRIMARY_URL_EXAMPLE | C016;C023 | - ] PRIMARY_URL_EXAMPLE='http://<primary-ip>:<ui-port>'
+9648 [I-0429 secondary_name_max | C016;C007 | EG-070 ] prod_env_default DNS_SECONDARY_NAME_MAX
+9677 [I-0433 is_secondary_name | C016;C018 | EG-026 ] is_secondary_name() {
+9688 [I-0434 same_secondary | C016 | (keine)] install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9689 [I-0434 same_secondary | C016 | (keine)] [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+9785 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9786 [I-0437 own_secondary_dir | C016;C005 | (keine)] [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
+9793 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9795 [I-0437 own_secondary_dir | C016;C005 | EG-004 EG-061 ] [[ "$(get_env_var DNS_SECONDARY_NAME "$dir/.env")" = "$name" || "${dir##*/}" = "$name" ]] && found+=("$dir")
+9877 [I-0438 cmd_secondary | C016;C031 | EG-142 ] [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+9878 [I-0438 cmd_secondary | C016;C031 | EG-026 ] ask_checked name "Name of this secondary (a-z, 0-9, -)" "$name_default" is_secondary_name "Not a valid name ($(secondary
+9881 [I-0438 cmd_secondary | C016;C031 | (keine)] is_secondary_name "$name" \
+9912 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_primary=$(get_env_var PRIMARY_URL "$existing_env_file") \
+9913 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read PRIMARY_URL from $existing_env_file (exit $?)."
+9935 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$primary_arg" ]] || ask_checked primary "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "$stored_primary" is_http
+9970 [I-0438 cmd_secondary | C016;C031 | EG-053 ] || die "--primary must be an http(s) URL: ${PRIMARY_URL_EXAMPLE}"
+10159 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value PRIMARY_URL "$primary"
+10201 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10204 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] env_text="PRIMARY_URL=${primary}
+10205 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DNS_SECONDARY_NAME=${name}
+10206 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DNS_REPLICATION_ROLE=${role_secondary}

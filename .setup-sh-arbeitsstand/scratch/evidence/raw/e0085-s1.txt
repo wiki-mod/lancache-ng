@@ -1,0 +1,61 @@
+$ S1: Funktionsnamen nach Synonymen aus §1
+1054:set_compose_profiles() {
+1072:compose_profiles_for() {
+1374:apt_docker_compose_is_v2() {
+1385:apt_compose_package() {
+1428:compose_v2_version() {
+1511:resolve_apt_compose_package() {
+1929:_compose_parse_env_value() {
+1994:env_file_keys() {
+2550:runtime_env_file_for_install_dir() {
+2585:docker_volume_exists() {
+2597:stack_compose() {
+2666:stack_services_into() {
+2720:volume_copy_recorded() {
+2741:copy_volume_to_dir() {
+2818:quickstart_volume_dirs() {
+3230:remove_empty_dirs_up() {
+3279:write_lancache_host_services() {
+3307:start_stack_units() {
+3335:write_lancache_openrc_services() {
+3859:sot_compose_env() {
+4213:host_service_manager() {
+4224:openrc_service_for_unit() {
+4905:volume_dir() {
+4922:volume_file() {
+5859:require_stack_env_file() {
+5870:compose_stack_available() {
+5883:compose_stack_start() {
+5900:stop_stack_noting_state() {
+5916:validate_compose_config() {
+5929:compose_project_volumes() {
+5942:compose_volume_names() {
+5977:backup_compose_volumes() {
+6002:restore_compose_volumes() {
+6045:container_compose_dirs() {
+6057:remove_containers_of_dir() {
+6071:guard_project_is_own() {
+6092:guard_restore_shared_project_volumes() {
+6827:service_container_id() {
+6838:service_container_state() {
+6889:service_container_is_healthy() {
+6924:_proxy_container_publishes_port() {
+6972:service_published_ips() {
+7086:wanted_stack_services() {
+7216:rollback_stack_update() {
+7321:apply_stack_update_ordered() {
+7367:stack_update_step() {
+7768:stack_container_drift() {
+7809:perform_stack_update_flow() {
+7986:cmd_compose() {
+8010:stack_up() {
+8529:logbundle_redact_env_file() {
+8550:logbundle_named_volume_listing() {
+8880:compose_config_value() {
+9111:ui_container_exec() (
+
+$ Aufrufer compose_config_value, validate_compose_config, role_env_into, stack_up
+compose_config_value: 3138 3156 5946 5982 6250 6398 6973 7851 8222 8557 8968
+validate_compose_config: 3175 6468 7906 7923
+role_env_into: 2638
+stack_up: 3267 5890 7347 7351 8001 8026 9283 10240 11367

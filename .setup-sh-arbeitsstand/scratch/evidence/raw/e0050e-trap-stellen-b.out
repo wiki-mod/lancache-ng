@@ -1,0 +1,4 @@
+      2 cmpclosure.sh:142: cut -d: -f1
+      1 cmpclosure.sh:142: e=$(grep -n '^6 Bash Features' "${MAN}" | tail -1 | cut -d: -f1)
+      1 cmpclosure.sh:142: s=$(grep -n '^5\.1 Bourne Shell Variables' "${MAN}" | cut -d: -f1)
+      1 cmpclosure.sh:144: sort -u > "${W}/shellvars"

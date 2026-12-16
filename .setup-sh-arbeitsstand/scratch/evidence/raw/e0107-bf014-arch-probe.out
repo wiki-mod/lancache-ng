@@ -1,0 +1,20 @@
+# Probe BF-014, 2026-12-15, docker run --rm --network none debian:trixie
+# Funktionen baseline 4132-4171 unveraendert, uname/die/print_ok als Stubs
+die() { printf 'DIE: %s\n' "$*"; exit 1; }
+print_ok() { printf 'OK: %s\n' "$*"; }
+source /w/f.sh
+for a in x86_64 aarch64 armv7l armv6l i686 ppc64le s390x riscv64 mips; do
+  uname() { printf '%s\n' "$A"; }
+  A=$a
+  ( assert_prebuilt_image_platform_supported; printf 'rc=%s\n' "$?" ) 2>&1 | tr '\n' ' '; echo " [$a]"
+done
+# --- Ausgabe
+OK: Host architecture x86_64 maps to image platform linux/amd64 rc=0  [x86_64]
+OK: Host architecture aarch64 maps to image platform linux/arm64 rc=0  [aarch64]
+OK: Host architecture armv7l maps to image platform linux/arm/v7 rc=0  [armv7l]
+OK: Host architecture armv6l maps to image platform linux/arm/v6 rc=0  [armv6l]
+OK: Host architecture i686 maps to image platform linux/386 rc=0  [i686]
+OK: Host architecture ppc64le maps to image platform linux/ppc64le rc=0  [ppc64le]
+OK: Host architecture s390x maps to image platform linux/s390x rc=0  [s390x]
+OK: Host architecture riscv64 maps to image platform linux/riscv64 rc=0  [riscv64]
+DIE: This host's architecture 'mips' has no container image platform; LanCache-NG cannot run here.  [mips]

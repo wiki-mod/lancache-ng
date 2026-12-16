@@ -1,0 +1,109 @@
+# Vorabpruefungen auf 7600a49, 2026-12-05 05:01:53 CET
+## 1 bash -n + shellcheck --severity=warning, Image ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:ecb6f8ea3f0f5e7c6a2415aaa4832c3fe6fc3cab4a566733afcc4b5b6bfc7406
+ShellCheck - shell script analysis tool
+version: 0.11.0
+bash -n rc 0
+shellcheck rc 0
+14
+## 1b Host
+shellcheck host rc 0
+## 2 git diff --check 6a899d0 HEAD (Treffer je Datei)
+      6 evidence/raw/e0049-r12-altfassung-n57.out
+      6 evidence/raw/e0049-r12-altfassung-n58.out
+      6 evidence/raw/e0049-r12-altfassung-n59.out
+      2 evidence/raw/e0049-r13-vorabtest.out
+      1 evidence/raw/extern/shellcheck-wiki-SC1073.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2013.md
+      3 evidence/raw/extern/shellcheck-wiki-SC2016.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2034.md
+      2 evidence/raw/extern/shellcheck-wiki-SC2155.md
+      1 evidence/raw/extern/shellcheck-wiki-SC2261.md
+## 3 sha256 codetexte.sh
+840263abb982aa4e4cd06c93f42e61459a256018d53adacd570062f60f31314c  evidence/raw/codetexte.sh
+## 4 Leser in e0047-negcontrol.sh
+43:  if [[ "$sk" == cmpeffects ]]; then bash "$D/evidence/raw/$sk.sh" "$W/$1" >"$W/$1.$sk.out" 2>&1; rc=$?
+44:  elif [[ "$sk" == e0047-belege ]]; then bash "$D/evidence/raw/$sk.sh" "$W/$1" "$W/$1.$sk.w" "$M" >"$W/$1.$sk.out" 2>&1; rc=$?
+45:  elif [[ "$sk" == p1check ]]; then bash "$D/evidence/raw/$sk.sh" "$W/$1" "$M" >"$W/$1.$sk.out" 2>&1; rc=$?
+46:  else bash "$D/evidence/raw/$sk.sh" "$W/$1" "$W/$1.$sk.w" >"$W/$1.$sk.out" 2>&1; rc=$?; fi
+47:  if [[ $rc -eq $2 ]] && grep -q -P "$3" "$W/$1.$sk.out"; then
+48:    echo "WIE-ERWARTET	$1	$sk	rc=$rc	$(grep -m1 -P "$3" "$W/$1.$sk.out" | cut -c1-160 | sed 's/[[:space:]]*$//')"
+152:  x=$(grep '^FEHLER' "$W/$f.p1check.out" | grep -v -x -F "${erl[@]}")
+153:  if [[ -z "$x" && $(grep -c '^FEHLER' "$W/$f.p1check.out") -eq $((2 + $#)) ]]; then printf 'WIE-ERWARTET\t%s\tp1check\tnur die zwei Blob-FEHLER%s\n' "$f" "${1:+ und: $*}"
+171:# E-0049 Gate R14: je neu bewachte fd-0-Form ein Fall (Probe raw/e0049-fd-probe.out); I-0377 (8204-8211) hat inputs '-'
+grep rc 0
+## 4b Dateien, die negcontrol aus D kopiert oder liest (mk, mkp, Aufrufe)
+mk: inventory.tsv baseline/setup.sh evidence/raw/a3b-decisions.tsv evidence/raw/gnu-bash-manual-5.3.txt
+mkp: evidence/E-*.md und die raw/-Eintraege aus inventory.tsv Spalte 15:
+raw/maint-report-2026-12-04.md
+Aufrufe: evidence/raw/<skript>.sh, Ausgaben nur nach W
+Schnitt mit den Volllauf-Ausgaben (after-e0049, e0047-belege.out, e0049-formen.out, e0047-negcontrol.out): keiner
+## 5 Nachsuche F-1 auf 7600a49
+### grep -nE 'def (lit|lv|txt|w|wt)\b|Parts\[0\]|SglQuoted|DblQuoted|\blit\b|\blv\b|\btxt\b' evidence/raw/*.sh
+evidence/raw/cmpclosure.sh:142:MAN=$D/evidence/raw/gnu-bash-manual-5.3.txt; DEC=${DEC:-$D/evidence/raw/a3b-decisions.tsv}
+evidence/raw/codetexte.sh:4:# Quellen (gnu-bash-manual-5.3.txt bzw. flock --help, util-linux 2.42.4):
+evidence/raw/codetexte.sh:45:    elif .Type=="SglQuoted" then (if .Dollar then (((.Value // "") | ansi_c_text) as $t | if $t==null then sonst else $t end) else (.Value // "") end)
+evidence/raw/codetexte.sh:46:    elif .Type=="DblQuoted" and (.Dollar|not) then (.Parts[]? | if .Type=="Lit" then ((.Value // "") | gsub("\\\\(?<c>[$`\"\\\\\n])"; if .c=="\n" then "" else .c end)) else sonst end)
+evidence/raw/codetexte.sh:51:def arith_wort: if any(.Parts[]?; .Type=="SglQuoted") then null else wort_literal end;
+evidence/raw/codetexte.sh:55:   def txt: wort_lit | if test("[\t\n]") then "<dyn>" else . end;
+evidence/raw/codetexte.sh:56:   def w($i): (.[$i] | wort_literal // "");
+evidence/raw/codetexte.sh:57:   def t($a; $j): if $j < ($a|length) then ($a[$j] | txt) else "" end;
+evidence/raw/e0047-belege.sh:159:echo "-- Funktionsnamen als Wort (Lit/SglQuoted, auch in trap-Texten und Argumenten) in diesen Anweisungen; erwartet genau 10341 load_script_dir_sot"
+evidence/raw/e0047-belege.sh:163: | .. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | .Pos.Line as $l
+evidence/raw/e0047-belege.sh:197:echo "   Formen nach bash-Handbuch 5.3 (evidence/raw/gnu-bash-manual-5.3.txt), Fundstellen unten:"
+evidence/raw/e0047-belege.sh:201:MAN=$D/evidence/raw/gnu-bash-manual-5.3.txt
+evidence/raw/e0047-belege.sh:215:# also nicht den Text eines ganzen Worts; ebenso B9 oben die Funktionsnamen in Lit/SglQuoted.
+evidence/raw/e0047-belege.sh:225: (.. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | select((.Value // "")|test("ENVIRON")) | "\(.Pos.Line)\tENVIRON")' "$W/ast.json" >"$W/b11ast"
+evidence/raw/e0047-negcontrol.sh:19:    && cp "$D/evidence/raw/a3b-decisions.tsv" "$D/evidence/raw/gnu-bash-manual-5.3.txt" "$t/evidence/raw/"; } \
+evidence/raw/e0047-negcontrol.sh:83:mk n20; rm -- "$W/n20/evidence/raw/gnu-bash-manual-5.3.txt"; run n20 1 '^FEHLER Werkzeugmeldungen auf stderr:'
+evidence/raw/e0049-formen.sh:3:# Quellen (gnu-bash-manual-5.3.txt): 3.2.3 Pipelines, 3.2.6 Coprozesse, 3.6 Umleitungen und Sonderdateien,
+evidence/raw/e0049-formen.sh:39:   "3.1.2 Woerter mit Quoting oder Backslash (Anzahl, ohne Stellenliste)\t\([.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" or .Type=="DblQuoted" or (.Type=="Lit" and (.Value|test("\\\\")))))] | length)",
+evidence/raw/e0049-formen.sh:40:   row("3.1.2.4 Woerter mit $'"'"'...'"'"' (ansi_c_text)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" and .Dollar)) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:41:   row("3.1.2.4 davon nicht entschluesselbar (NUL, nicht ASCII: wort_literal null)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" and .Dollar and (((.Value // "") | ansi_c_text) == null))) | .Pos.Line]),
+evidence/raw/e0049-formen.sh:42:   row("3.1.2.5 Woerter mit $\"...\" (Locale, wort_literal null)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="DblQuoted" and .Dollar)) | .Pos.Line]),
+evidence/raw/stdinquelle.sh:4:# Quellen (gnu-bash-manual-5.3.txt) und Messung (raw/e0049-fd-probe.out, Host und build-tools gleich):
+rc 0
+### grep -nE '"Lit"|\.Value\b' evidence/raw/*.sh
+evidence/raw/cmpcalls.sh:18:jq -r '.. | objects | select(.Type=="FuncDecl") | [(.Name.Value), (.Pos.Line|tostring)] | join("\t")' "$W/ast.json" >"$W/funcdecl.tsv"
+evidence/raw/cmpcalls.sh:86:  jq -r '.. | objects | select(.Type=="DeclClause") | "\(.Variant.Pos.Line)\t\(.Variant.Value)\tDecl"' "$W/ast.json"
+evidence/raw/cmpclosure.sh:73: def globw: (.Parts // []) | any(.[]; .Type=="Lit" and (.Value|test("[*?]|\\[")));
+evidence/raw/cmpclosure.sh:87:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause" and (.Variant.Value=="unset" or .Variant.Value=="export")) | select(any(.Args[]; (.Value|wort_literal)=="-n")) | (.Pos.Line|tostring)' "$W/ast.json"
+evidence/raw/cmpclosure.sh:147:jq_pe='.. | objects | select(.Type=="ParamExp") | select(.Param.Value|test("^[A-Za-z_][A-Za-z0-9_]*$")) | [(if $z=="" then (.Pos.Line|tostring) else $z end), .Param.Value, (.Exp.Op // "")] | join("\t")'
+evidence/raw/cmpclosure.sh:157:   (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^-[A-Za-z]*i"))] | length>0) | {k: "DeclClause-i", n: .}),
+evidence/raw/cmpclosure.sh:200:   | ( if ($c.Args|length)==0 then ($c.Assigns[]? | emit(.Pos.Line; .Name.Value; "zuweisung")) else empty end ),
+evidence/raw/cmpclosure.sh:211: ( .. | objects | select(.Type=="DeclClause") | .Variant.Value as $v | ([.Args[] | select(.Name==null) | .Value | wort_literal // ""] | join(" ")) as $fl | .Args[] | select(.Name!=null) | emit(.Pos.Line; .Name.Value; $v + (if $fl=="" then "" else " "+$fl end) + (if .Naked then " ohne-wert" else "" end)) ),
+evidence/raw/cmpclosure.sh:212: ( .. | objects | select(.Type=="ForClause" and .Loop.Type=="WordIter") | emit(.Loop.Name.Pos.Line; .Loop.Name.Value; "for") ),
+evidence/raw/cmpclosure.sh:215: ( .. | objects | select(.Redirs?) | .Redirs[] | select(.N!=null and (.N.Value|test("^\\{[A-Za-z_][A-Za-z0-9_]*\\}$"))) | emit(.N.Pos.Line; (.N.Value|ltrimstr("{")|rtrimstr("}")); "redir {var}") )
+evidence/raw/cmpclosure.sh:245:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause" and .Variant.Value=="local" and any(.Args[]; (.Value|wort_literal)=="-n")) | .Args[] | select(.Name) | "\(.Pos.Line)\t\(.Name.Value)\t\(.Value | wort_form | if test("^\\$[A-Za-z0-9_]+$") then .[1:] else "?" end)"' "$W/ast.json" >"$W/nrefs"
+evidence/raw/cmpstate.sh:23: | [(.OpPos.Line|tostring), .Op, (.N.Value // "-"), (.Word.Pos.Offset|tostring), (.Word.End.Offset|tostring)] | join("|")' "$W/ast.json" >"$W/redirs_raw"
+evidence/raw/cmpstate.sh:35:jq -r "$(worttext_jq)"'.. | objects | select(.Type=="DeclClause") | select(.Variant.Value=="export" or ((.Variant.Value=="declare" or .Variant.Value=="local" or .Variant.Value=="typeset" or .Variant.Value=="readonly") and any(.Args[]; (.Value | wort_literal // "") | test("^-[a-zA-Z]*x"))))
+evidence/raw/cmpstate.sh:36: | . as $d | .Args[] | select(.Name) | [($d.Pos.Line|tostring), .Name.Value] | join("\t")' "$W/ast.json" >"$W/exports"
+evidence/raw/codetexte.sh:44:def wort_teile(sonst): [.Parts[]? | if .Type=="Lit" then ((.Value // "") | gsub("\\\\(?<c>.)"; "\(.c)"; "s"))
+evidence/raw/codetexte.sh:45:    elif .Type=="SglQuoted" then (if .Dollar then (((.Value // "") | ansi_c_text) as $t | if $t==null then sonst else $t end) else (.Value // "") end)
+evidence/raw/codetexte.sh:46:    elif .Type=="DblQuoted" and (.Dollar|not) then (.Parts[]? | if .Type=="Lit" then ((.Value // "") | gsub("\\\\(?<c>[$`\"\\\\\n])"; if .c=="\n" then "" else .c end)) else sonst end)
+evidence/raw/codetexte.sh:50:def wort_form: wort_teile(if einfach_param then "$" + .Param.Value else "?" end) | join("");
+evidence/raw/e0047-belege.sh:163: | .. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | .Pos.Line as $l
+evidence/raw/e0047-belege.sh:164: | (.Value // "") | [scan("[A-Za-z_][A-Za-z0-9_]*")] | unique[] | select(. as $v | any($fn[]; .==$v)) | "\($l)\t\(.)"' "$W/ast.json" | sort -u >"$W/b9fn"
+evidence/raw/e0047-belege.sh:219: (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^[-+][A-Za-z]*n"))] | length>0) | "\(.Pos.Line)\tnameref"),
+evidence/raw/e0047-belege.sh:220: (.. | objects | select(.Type=="DeclClause") | select([.Args[]? | select(.Naked==true) | .Value | wort_literal // "" | select(test("^-[A-Za-z]*p"))] | length>0) | "\(.Pos.Line)\tauflisten(-p)"),
+evidence/raw/e0047-belege.sh:225: (.. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | select((.Value // "")|test("ENVIRON")) | "\(.Pos.Line)\tENVIRON")' "$W/ast.json" >"$W/b11ast"
+evidence/raw/e0049-formen.sh:16: def nv: if .N==null then "-" elif (.N.Value|test("^\\{")) then "{VAR}" else .N.Value end;
+evidence/raw/e0049-formen.sh:39:   "3.1.2 Woerter mit Quoting oder Backslash (Anzahl, ohne Stellenliste)\t\([.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" or .Type=="DblQuoted" or (.Type=="Lit" and (.Value|test("\\\\")))))] | length)",
+evidence/raw/e0049-formen.sh:41:   row("3.1.2.4 davon nicht entschluesselbar (NUL, nicht ASCII: wort_literal null)"; [.. | objects | select(ist_wort and any(.Parts[]?; .Type=="SglQuoted" and .Dollar and (((.Value // "") | ansi_c_text) == null))) | .Pos.Line]),
+evidence/raw/p1check.sh:111:     | select(.Value as $x | $N|index($x)) | "\(.Value)@\(.ValuePos.Line)") )' "$PT/ast.json" | LC_ALL=C sort -u >"$PT/p1_fnword" || bad "jq rc $?"
+evidence/raw/p1check.sh:153:jq -r "$(worttext_jq)"'(.. | objects | select(.Type=="ParamExp") | select(.Param.Value|test("^([1-9][0-9]*|@|\\*|#)$")) | "\(.Param.Pos.Line)\t$\(.Param.Value)"),
+evidence/raw/p1check.sh:189:jq -r '.. | objects | select(.Type=="ParamExp" and .Excl==true and .Index==null and .Names==null) | "\(.Param.Pos.Line)\t${!\(.Param.Value)}"' "$PT/ast.json" >"$PT/p1_indir" || bad "jq rc $?"
+evidence/raw/p1check.sh:214: | ([$s | .. | objects | select(.Type=="ParamExp" and .Param.Value=="?") | .Pos.Offset] | min) as $o | select($o!=null)
+evidence/raw/p1check.sh:216: | "\($f.Pos.Line)\t\($f.Name.Value)"' "$PT/ast.json" >"$PT/p1_status" || bad "jq rc $?"
+evidence/raw/p1check.sh:220: | (if ($f.Body.Cmd.Type!="Block" and $f.Body.Cmd.Type!="Subshell") then "\($f.Pos.Line)\t\($f.Name.Value)\tKoerper \($f.Body.Cmd.Type)" else empty end),
+evidence/raw/p1check.sh:222:      | .. | objects | select(.Type=="ParamExp" and .Param.Value=="?")] | select(length>0) | "\($f.Pos.Line)\t\($f.Name.Value)\t$? in Umleitungswort/Heredoc")' \
+evidence/raw/p1check.sh:234: | select($ex or (.N.Value|test("^\\{[A-Za-z_][A-Za-z0-9_]*\\}$"))) | "\(.OpPos.Line)\t\(.N.Value)"' "$PT/ast.json" >"$PT/p1_execfd" || bad "jq rc $?"
+evidence/raw/stdinquelle.sh:61:def stdin_umleitung: ((.N==null or .N.Value=="0") and (.Op=="<" or .Op=="<<<" or .Op=="<<" or .Op=="<<-" or .Op=="<&" or .Op=="<>"));
+evidence/raw/stdinquelle.sh:65:def dup_von_stdin: (.N!=null and .N.Value!="0" and (.Op=="<&" or .Op==">&") and ((.Word|wort_form)=="0"));
+evidence/raw/stdinquelle.sh:105:     | "\(.OpPos.Line)\t\(.N.Value)\(.Op)0 (Duplikat von stdin)"),
+rc 0
+## 5 Einstufung der Treffer (Zeilen oben)
+- Owner: codetexte.sh 44-57 (worttext_jq, codetexte txt/w/t als Aufrufer).
+- Namensknoten (Typ Lit, kein Wort; shfmt liefert sie nur fuer ungequotete Namen): .Name.Value (FuncDecl, Assign, DeclClause-Name, Loop.Name), .Variant.Value, .Param.Value, .N.Value (fd-Nummer bzw. {VAR}) in cmpcalls 18 86, cmpclosure 87 147 157 200 211 212 215 245, cmpstate 23 35 36, e0049-formen 16, p1check 111 153 189 214 216 220 222 234, stdinquelle 61 65 105.
+- Dokumentierte Ausnahmen (E-0049 R14-F F-1): cmpclosure 73 globw (3.5.8), e0047-belege 163-164 B9 und 225 ENVIRON (Zeichenfolgensuche), e0049-formen 39-42 (zaehlen die Quoting-Form).
+- Treffer nur in Kommentaren oder Pfaden (gnu-bash-manual, a3b): cmpclosure 142, codetexte 4, e0047-belege 159 197 201 215, e0047-negcontrol 19 83, e0049-formen 3, stdinquelle 4.
+- Kein weiterer Darsteller des Wort-Texts.

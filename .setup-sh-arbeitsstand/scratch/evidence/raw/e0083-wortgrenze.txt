@@ -1,0 +1,27 @@
+1308:    apt-get install -y --no-install-recommends "$@"
+1332:        dnf|yum) "$manager" install -y "${packages[@]}" ;;
+1493:    install -m 0755 -d "$key_dir" || die "Failed to create $key_dir (exit $?)."
+1693:        dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
+1700:        dnf install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1702:        yum install -y yum-utils || die "Failed to install yum-utils (exit $?)."
+1704:        yum install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1820:        cp -p -- "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
+1833:            cp -p -- "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+2556:        mv -- "$env_file.local" "$env_file" \
+2770:        cp -a -- "$src" "$stage" \
+2778:        mv -- "$stage" "$dir" || die "Failed to move $stage to $dir (exit $?)."
+2906:            cp -p -- "$f" "$dest/$to" \
+3075:        install -m 0600 "$old_env" "$new_env" || die "Failed to create $new_env from $old_env."
+3257:        mv -- "$dir" "$dir.rolledback-$stamp" \
+4052:    mv -- "$tmp" "$target" || die "Failed to replace $target (exit $?)."
+5386:    cp -p -- "$env_file" "$migrate_snapshot" || die "Cannot snapshot $env_file (exit $?)."
+5967:        rsync -aH --numeric-ids "$src/" "$dst/"
+5970:        rsync -aH --numeric-ids "$src" "$(dirname "$dst")/"
+6188:    install_missing_tools tar rsync
+6295:    mv "$install_dir/.env.local" "$stale_target" \
+6312:    install_missing_tools tar rsync
+7251:            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
+7506:    ln -sfn "${dir##*/}" "$link" || die "Failed to point $link at $dir (exit $?)."
+7635:        cp -p -- "$install_dir/$f" "$dir/$PROD_STACK_REL/$f" \
+8286:    cmp -s "$dir/$name" "$dir/$name.merged" || cp -p -- "$dir/$name" "$dir/$name.merged" \
+10989:    mv -- "$ENV_FILE.local" "$install_override" \

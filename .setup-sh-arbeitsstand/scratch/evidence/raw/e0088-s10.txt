@@ -1,0 +1,181 @@
+## s10 Wiederholung S1–S7 nach d56a/d56b (vereinigtes Muster)
+35 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] STACK_UNIT="lancache.service"
+36 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] CONVERGE_SERVICE_UNIT="lancache-converge.service"
+37 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] CONVERGE_TIMER_UNIT="lancache-converge.timer"
+38 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] AUTO_UPDATE_SERVICE_UNIT="lancache-auto-update.service"
+39 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] AUTO_UPDATE_TIMER_UNIT="lancache-auto-update.timer"
+40 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] DOCKER_UNIT="docker.service"
+44 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] OPENRC_STACK_SERVICE="lancache"
+45 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] OPENRC_CONVERGE_SERVICE="lancache-converge"
+46 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] OPENRC_AUTO_UPDATE_SERVICE="lancache-auto-update"
+47 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] OPENRC_DOCKER_SERVICE="docker"
+1800 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if [[ -z "$(host_service_manager)" ]]; then
+1831 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
+1880 [I-0114 ensure_stack_requirements_installed | C003 | (keine)] host_unit_action "$DOCKER_UNIT" enable
+1881 [I-0114 ensure_stack_requirements_installed | C003 | (keine)] host_unit_action "$DOCKER_UNIT" start
+3188 [I-0176 migrate_quickstart_install | C027 | EG-144 ] write_lancache_host_services "$stack_dir"
+3279 [I-0179 write_lancache_host_services | C014 | EG-015 EG-144 ] write_lancache_host_services() {
+3281 [I-0179 write_lancache_host_services | C014 | EG-015 EG-144 ] manager=$(host_service_manager)
+3282 [I-0179 write_lancache_host_services | C014 | EG-015 EG-144 ] HOST_SERVICES_AVAILABLE=1
+3285 [I-0179 write_lancache_host_services | C014 | EG-015 EG-144 ] openrc) write_lancache_openrc_services "$stack_dir" ;;
+3287 [I-0179 write_lancache_host_services | C014 | EG-015 EG-144 ] HOST_SERVICES_AVAILABLE=0
+3297 [I-0180 enable_stack_units | C014 | - ] enable_stack_units() {
+3298 [I-0180 enable_stack_units | C014 | - ] host_unit_action "$STACK_UNIT" enable
+3299 [I-0180 enable_stack_units | C014 | - ] host_unit_action "$CONVERGE_TIMER_UNIT" enable
+3300 [I-0180 enable_stack_units | C014 | - ] print_ok "$(host_unit_name "$STACK_UNIT") enabled for boot"
+3301 [I-0180 enable_stack_units | C014 | - ] print_ok "$(host_unit_name "$CONVERGE_TIMER_UNIT") enabled for boot"
+3307 [I-0181 start_stack_units | C014 | EG-145 ] start_stack_units() {
+3308 [I-0181 start_stack_units | C014 | EG-145 ] host_unit_action "$STACK_UNIT" start
+3309 [I-0181 start_stack_units | C014 | EG-145 ] host_unit_action "$CONVERGE_TIMER_UNIT" start
+3315 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] stack_unit_install_dir() {
+3317 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] host_unit_exists "$STACK_UNIT" || return 0
+3318 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] case "$(host_service_manager)" in
+3320 [I-0182 stack_unit_install_dir | C014;C005 | EG-015 ] out=$(systemctl show -p WorkingDirectory --value "$STACK_UNIT" 2>&1) || rc=$?
+3321 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] [[ "$rc" -eq 0 ]] || die "Failed to read the directory of $STACK_UNIT (exit $rc): $out"
+3324 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] openrc)
+3325 [I-0182 stack_unit_install_dir | C014;C005 | EG-081 ] init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "$STACK_UNIT")" || exit $?
+3335 [I-0183 write_lancache_openrc_services | C014 | (keine)] write_lancache_openrc_services() {
+3336 [I-0183 write_lancache_openrc_services | C014 | EG-144 ] local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" defaults init_dir log_dir stop_seconds
+3339 [I-0183 write_lancache_openrc_services | C014 | EG-070 ] init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
+3343 [I-0183 write_lancache_openrc_services | C014 | EG-034 EG-081 ] cat > "$init_dir/$OPENRC_STACK_SERVICE" <<EOF || die "Failed to write $init_dir/$OPENRC_STACK_SERVICE."
+3347 [I-0183 write_lancache_openrc_services | C014 | (keine)] depend() {
+3348 [I-0183 write_lancache_openrc_services | C014 | (keine)] need ${OPENRC_DOCKER_SERVICE}
+3363 [I-0183 write_lancache_openrc_services | C014 | (keine)] chmod 0755 "$init_dir/$OPENRC_STACK_SERVICE" || die "Failed to make $init_dir/$OPENRC_STACK_SERVICE executable (exit $?)
+3368 [I-0183 write_lancache_openrc_services | C014 | EG-081 ] name="$OPENRC_CONVERGE_SERVICE"
+3369 [I-0183 write_lancache_openrc_services | C014 | EG-081 ] [[ "$job" = converge ]] || name="$OPENRC_AUTO_UPDATE_SERVICE"
+3375 [I-0183 write_lancache_openrc_services | C014 | EG-015 ] command_args="openrc-loop ${job} ${stack_dir}"
+3380 [I-0183 write_lancache_openrc_services | C014 | (keine)] depend() {
+3381 [I-0183 write_lancache_openrc_services | C014 | (keine)] need ${OPENRC_DOCKER_SERVICE}
+3392 [I-0184 write_lancache_systemd_units | C014 | EG-144 ] local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" unit_dir
+3393 [I-0184 write_lancache_systemd_units | C014 | (keine)] local docker_unit="$DOCKER_UNIT" timer_target="timers.target" defaults
+3396 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+3399 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] restart_seconds=$(runtime_default_in "$defaults" STACK_UNIT_RESTART_SECONDS) || exit $?
+3406 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$STACK_UNIT" <<EOF || die "Failed to write $STACK_UNIT."
+3407 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3412 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3415 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] WorkingDirectory=${stack_dir}
+3416 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStart=${compose} up -d
+3417 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStop=${compose} down
+3427 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$CONVERGE_SERVICE_UNIT" <<EOF || die "Failed to write $CONVERGE_SERVICE_UNIT."
+3428 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3432 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3434 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] WorkingDirectory=${stack_dir}
+3435 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStart=${setup_sh} converge-tick ${stack_dir}
+3437 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$CONVERGE_TIMER_UNIT" <<EOF || die "Failed to write $CONVERGE_TIMER_UNIT."
+3438 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3441 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Timer]
+3444 [I-0184 write_lancache_systemd_units | C014 | (keine)] Unit=${CONVERGE_SERVICE_UNIT}
+3452 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$AUTO_UPDATE_SERVICE_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_SERVICE_UNIT."
+3453 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3458 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3460 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] WorkingDirectory=${stack_dir}
+3461 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStart=${setup_sh} auto-update ${stack_dir}
+3466 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$AUTO_UPDATE_TIMER_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_TIMER_UNIT."
+3467 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3470 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Timer]
+3474 [I-0184 write_lancache_systemd_units | C014 | (keine)] Unit=${AUTO_UPDATE_SERVICE_UNIT}
+3479 [I-0184 write_lancache_systemd_units | C014 | (keine)] systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+4213 [I-0226 host_service_manager | C014;C002 | (keine)] host_service_manager() {
+4214 [I-0226 host_service_manager | C014;C002 | (keine)] if command_available systemctl && [[ -d /run/systemd/system ]]; then
+4216 [I-0226 host_service_manager | C014;C002 | EG-070 ] elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+4217 [I-0226 host_service_manager | C014;C002 | (keine)] printf 'openrc\n'
+4224 [I-0227 openrc_service_for_unit | C014 | EG-081 ] openrc_service_for_unit() {
+4226 [I-0227 openrc_service_for_unit | C014 | EG-081 ] "$STACK_UNIT") printf '%s\n' "$OPENRC_STACK_SERVICE" ;;
+4227 [I-0227 openrc_service_for_unit | C014 | EG-081 ] "$CONVERGE_TIMER_UNIT") printf '%s\n' "$OPENRC_CONVERGE_SERVICE" ;;
+4228 [I-0227 openrc_service_for_unit | C014 | EG-081 ] "$AUTO_UPDATE_TIMER_UNIT") printf '%s\n' "$OPENRC_AUTO_UPDATE_SERVICE" ;;
+4229 [I-0227 openrc_service_for_unit | C014 | EG-081 ] "$DOCKER_UNIT") printf '%s\n' "$OPENRC_DOCKER_SERVICE" ;;
+4236 [I-0228 host_unit_exists | C014 | (keine)] host_unit_exists() {
+4238 [I-0228 host_unit_exists | C014 | (keine)] manager=$(host_service_manager)
+4241 [I-0228 host_unit_exists | C014 | (keine)] out=$(systemctl list-unit-files --no-legend "$unit" 2>&1) || rc=$?
+4245 [I-0228 host_unit_exists | C014 | (keine)] openrc)
+4246 [I-0228 host_unit_exists | C014 | (keine)] name=$(openrc_service_for_unit "$unit")
+4248 [I-0228 host_unit_exists | C014 | EG-081 ] init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+4258 [I-0229 host_unit_active | C014 | - ] host_unit_active() {
+4260 [I-0229 host_unit_active | C014 | - ] manager=$(host_service_manager)
+4262 [I-0229 host_unit_active | C014 | - ] systemd) systemctl is-active --quiet "$unit" ;;
+4263 [I-0229 host_unit_active | C014 | - ] openrc)
+4264 [I-0229 host_unit_active | C014 | - ] name=$(openrc_service_for_unit "$unit")
+4266 [I-0229 host_unit_active | C014 | - ] out=$(rc-service "$name" status 2>&1) || rc=$?
+4268 [I-0229 host_unit_active | C014 | - ] || print_warn "rc-service $name status ended with exit $rc: $out"
+4278 [I-0230 host_unit_enabled | C014 | - ] host_unit_enabled() {
+4280 [I-0230 host_unit_enabled | C014 | - ] manager=$(host_service_manager)
+4282 [I-0230 host_unit_enabled | C014 | - ] systemd) systemctl is-enabled --quiet "$unit" ;;
+4283 [I-0230 host_unit_enabled | C014 | - ] openrc)
+4284 [I-0230 host_unit_enabled | C014 | - ] name=$(openrc_service_for_unit "$unit")
+4286 [I-0230 host_unit_enabled | C014 | - ] runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+4296 [I-0231 host_unit_action | C014 | (keine)] host_unit_action() {
+4298 [I-0231 host_unit_action | C014 | (keine)] manager=$(host_service_manager)
+4305 [I-0231 host_unit_action | C014 | EG-018 ] systemd) out=$(timeout "$limit" systemctl "$action" "$unit" 2>&1) || rc=$? ;;
+4306 [I-0231 host_unit_action | C014 | EG-018 ] openrc)
+4307 [I-0231 host_unit_action | C014 | EG-018 ] name=$(openrc_service_for_unit "$unit")
+4310 [I-0231 host_unit_action | C014 | EG-018 ] start|stop|restart) out=$(timeout "$limit" rc-service "$name" "$action" 2>&1) || rc=$? ;;
+4311 [I-0231 host_unit_action | C014 | EG-018 ] enable) out=$(rc-update add "$name" default 2>&1) || rc=$? ;;
+4312 [I-0231 host_unit_action | C014 | EG-018 ] disable) out=$(rc-update del "$name" default 2>&1) || rc=$? ;;
+4325 [I-0232 host_unit_name | C014 | - ] host_unit_name() {
+4327 [I-0232 host_unit_name | C014 | - ] [[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
+4334 [I-0233 host_unit_command | C014 | EG-018 ] host_unit_command() {
+4336 [I-0233 host_unit_command | C014 | EG-018 ] manager=$(host_service_manager)
+4337 [I-0233 host_unit_command | C014 | EG-018 ] if [[ "$manager" = openrc ]]; then
+4338 [I-0233 host_unit_command | C014 | EG-018 ] name=$(host_unit_name "$unit")
+4340 [I-0233 host_unit_command | C014 | EG-018 ] enable) printf 'rc-update add %s default\n' "$name" ;;
+4341 [I-0233 host_unit_command | C014 | EG-018 ] disable) printf 'rc-update del %s default\n' "$name" ;;
+4342 [I-0233 host_unit_command | C014 | EG-018 ] *) printf 'rc-service %s %s\n' "$name" "$action" ;;
+4345 [I-0233 host_unit_command | C014 | EG-018 ] printf 'systemctl %s %s\n' "$action" "$unit"
+4368 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_exists "$CONVERGE_TIMER_UNIT" && timer_exists=1
+4369 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_exists "$CONVERGE_SERVICE_UNIT" && service_exists=1
+4374 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_active "$CONVERGE_TIMER_UNIT"; then
+4377 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" stop
+4380 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$service_exists" = "1" ]] && host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4383 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_SERVICE_UNIT" stop
+4384 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4385 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] die "$(host_unit_name "$CONVERGE_SERVICE_UNIT") is still active after stop; refusing to update concurrently."
+4389 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_enabled "$CONVERGE_TIMER_UNIT"; then
+4391 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" disable
+4414 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] && host_unit_exists "$CONVERGE_SERVICE_UNIT"; then
+4415 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_SERVICE_UNIT" start
+4418 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if ! host_unit_exists "$CONVERGE_TIMER_UNIT"; then
+4423 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" enable
+4427 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] host_unit_action "$CONVERGE_TIMER_UNIT" start
+4525 [I-0246 convergence_resume_command | C030;C014 | (keine)] resume=$(host_unit_command "$CONVERGE_TIMER_UNIT" enable)
+4528 [I-0246 convergence_resume_command | C030;C014 | (keine)] cmd=$(host_unit_command "$CONVERGE_TIMER_UNIT" start)
+7944 [I-0366 perform_stack_update_flow | C024 | EG-144 ] write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+8067 [I-0371 openrc_loop_sleep | C014 | - ] openrc_loop_sleep() {
+8081 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] cmd_openrc_loop() {
+8084 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
+8102 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] *) die "Unknown openrc-loop job '$job'; use converge or auto-update." ;;
+8109 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] openrc_loop_sleep "$first"
+8114 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] (( spread == 0 )) || openrc_loop_sleep "$(( (RANDOM * 32768 + RANDOM) % spread ))"
+8122 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+8124 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] openrc_loop_sleep "$interval"
+8126 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] print_ok "openrc-loop $job stopped"
+8294 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] local env_file="$1" desired unit="$AUTO_UPDATE_TIMER_UNIT"
+8295 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] if ! host_unit_exists "$unit"; then
+8296 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] print_skip "Syncing the auto-update timer: $(host_unit_name "$unit") is not installed"
+8302 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] host_unit_enabled "$unit" || host_unit_action "$unit" enable
+8303 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] host_unit_active "$unit" || host_unit_action "$unit" start
+8305 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] if host_unit_enabled "$unit"; then host_unit_action "$unit" disable; fi
+8306 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] if host_unit_active "$unit"; then host_unit_action "$unit" stop; fi
+9726 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] unit_dir=$(stack_unit_install_dir) || exit $?
+9727 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
+9728 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] || die "This host holds a LanCache-NG install (host service $(host_unit_name "$STACK_UNIT")). A secondary needs its own
+10257 [I-0438 cmd_secondary | C016;C031 | EG-055 ] write_lancache_host_services "$unit_dir"
+10258 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+10259 [I-0438 cmd_secondary | C016;C031 | (keine)] enable_stack_units
+10260 [I-0438 cmd_secondary | C016;C031 | (keine)] start_stack_units
+10369 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+10416 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] openrc-loop)
+10420 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] shift; cmd_openrc_loop "$@"; exit 0 ;;
+10534 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] host_unit_owner=$(stack_unit_install_dir) || exit $?
+10535 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | EG-042 ] if [[ -n "$host_unit_owner" && "$host_unit_owner" != "$INSTALL_DIR" ]]; then
+10536 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_warn "Host services now run the install in $host_unit_owner."
+10538 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] || die "Stopped; host services stay with $host_unit_owner. Nothing was changed."
+11230 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-144 ] write_lancache_host_services "$INSTALL_DIR"
+11231 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] [[ "$HOST_SERVICES_AVAILABLE" != "1" ]] \
+11344 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
+11345 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] enable_stack_units
+11346 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
+11352 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-145 ] printf '    %s\n' "$(host_unit_command "$STACK_UNIT" start)" "$(host_unit_command "$CONVERGE_TIMER_UNIT" start)"
+11353 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || printf '    %s\n' "$(host_unit_command "$AUTO_UPDATE_TIMER_UNIT" start)"
+11357 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] start_stack_units
+11359 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] host_unit_action "$AUTO_UPDATE_TIMER_UNIT" start
+11360 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] print_ok "$(host_unit_name "$AUTO_UPDATE_TIMER_UNIT") enabled (scheduled automatic updates)"

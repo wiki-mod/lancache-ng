@@ -1,0 +1,56 @@
+## s2 C017: Darstellungen über die ganze Datei (ohne Kommentarzeilen)
+### Muster: (^|[^a-z_])ss( |$)
+922 [I-0065 port_holders | C017 | (keine)] sockets=$(ss -H -ltnup "( sport = :${port} )") \
+1857 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] install_missing_tools curl realpath grep tar ss
+### Muster: netstat
+### Muster: lsof
+996 [I-0067 choose_bind_ip | C017 | (keine)] if command_available lsof; then
+997 [I-0067 choose_bind_ip | C017 | (keine)] lsof -nP "-iTCP:${port}" "-iUDP:${port}" -sTCP:LISTEN 2>&1 | sed 's/^/    /' || printf '    (lsof exit %s)\n' "$?"
+### Muster: fuser
+993 [I-0067 choose_bind_ip | C017 | (keine)] if command_available fuser; then
+994 [I-0067 choose_bind_ip | C017 | (keine)] fuser -v "${port}/tcp" "${port}/udp" 2>&1 | sed 's/^/    /' || printf '    (fuser exit %s)\n' "$?"
+### Muster: (^|[^a-z_-])ip (-[0-9a-z]+ )*(addr|address|a|route|r|link|-o|-br)( |$)
+872 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] elif ip addr add "$ip/$prefix" dev "$dev"; then
+### Muster: hostname -I
+### Muster: /dev/(tcp|udp)
+6914 [I-0329 _tcp_port_reachable | C033;C017 | (keine)] err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "$ip" "$port" 2>&1) || rc=$?
+### Muster: (^|[^a-z_])nc
+### Muster: dig .*@
+649 [I-0051 dns_short_answer | C018 | (keine)] answer=$(dig "${args[@]}" @"$server" "$type" "$name" 2>&1) || rc=$?
+### Muster: ROUTE_PROBE_TARGET
+896 [I-0064 detect_lan_ip | C017 | (keine)] probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
+### Muster: host_ip
+802 [I-0060 host_ipv4_addresses | C017 | (keine)] host_ipv4_addresses() {
+848 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] ensure_host_ipv4() {
+853 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if addrs=$(host_ipv4_addresses); then
+905 [I-0064 detect_lan_ip | C017 | (keine)] addrs=$(host_ipv4_addresses lan) \
+943 [I-0066 free_bind_ip_suggestion | C017 | (keine)] addrs=$(host_ipv4_addresses lan) \
+6974 [I-0332 service_published_ips | C011;C017 | - ] "[.services[\$svc].ports[]? | select(.protocol == \$proto and (.published | tostring) == \$port and (.host_ip // \"\") !
+8387 [I-0382 cmd_debug | C033;C031 | (keine)] if addrs=$(host_ipv4_addresses lan); then
+9452 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
+9453 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+10045 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ensure_host_ipv4 "$listen_ip" "$host_ref"
+10046 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+10152 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if host_addrs=$(host_ipv4_addresses); then
+10551 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] if lan_addresses=$(host_ipv4_addresses lan); then
+10971 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-053 ] [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+### Muster: docker-proxy|userland.proxy|userland-proxy
+1786 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] ensure_docker_userland_proxy() {
+1789 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
+1792 [I-0113 ensure_docker_userland_proxy | C003 | EG-069 ] current=$(jq -r 'if has("userland-proxy") then ."userland-proxy" | tostring else "unset" end' "$file") \
+1796 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] print_step "Docker userland-proxy: ${current} -> ${want}"
+1801 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] print_warn "Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set \"userland-pr
+1821 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
+1824 [I-0113 ensure_docker_userland_proxy | C003 | EG-060 ] new=$(jq -n --argjson v "$want" '{"userland-proxy": $v}') \
+1840 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] print_ok "Docker userland-proxy is ${want}"
+1889 [I-0114 ensure_stack_requirements_installed | C003 | (keine)] ensure_docker_userland_proxy
+6581 [I-0323 print_command_help | C031;C023 | EG-017 ] userland-proxy setting differs from the one LanCache-NG needs, it asks
+7829 [I-0366 perform_stack_update_flow | C024 | (keine)] ensure_docker_userland_proxy
+### Muster: 0\.0\.0\.0
+579 [I-0048 dns_upstream_server_problem | C018 | EG-023 ] elif [[ "$addr" = 0.0.0.0 || "$addr" = 0:0:0:0:0:0:0:0 ]]; then
+928 [I-0065 port_holders | C017 | (keine)] if (ip == "0.0.0.0") {
+930 [I-0065 port_holders | C017 | (keine)] } else if (local == ip || local == "0.0.0.0" || local == "*") {
+6929 [I-0330 _proxy_container_publishes_port | C033;C012 | - ] "0.0.0.0:${port}"|"${ip}:${port}"|"[::]:${port}") return 0 ;;
+### Muster: \[::\]|::1|in6addr|ipv6
+464 [I-0043 is_valid_ipv6 | C017 | EG-096 ] is_valid_ipv6() {
+6929 [I-0330 _proxy_container_publishes_port | C033;C012 | - ] "0.0.0.0:${port}"|"${ip}:${port}"|"[::]:${port}") return 0 ;;

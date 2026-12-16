@@ -1,0 +1,33 @@
+## s8 ALLOW_INSECURE_UI
+5718 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] env_key_fill ALLOW_INSECURE_UI "$env_file" absent true
+6647 [I-0323 print_command_help | C031;C023 | EG-017 ] the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+9344 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+9363 [I-0420 cmd_reset_sign_in | C021;C031 | EG-146 ] set_env_key ALLOW_INSECURE_UI true "$env_file"
+10913 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ALLOW_INSECURE_UI=""
+10957 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+10959 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] ALLOW_INSECURE_UI=true
+10961 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
+11146 [I-0454 render_initial_env | C010 | EG-006 ] ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
+11298 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$ALLOW_INSECURE_UI" = "true" ]]; then
+## s8 Repositorybreite (origin/current_dev, ohne setup.sh)
+origin/current_dev:.github/yaml/build-manifest.yml:714:    - ALLOW_INSECURE_UI=true
+origin/current_dev:.github/yaml/build-manifest.yml:3388:    - ALLOW_INSECURE_UI=true
+origin/current_dev:AGENTS.md:155:* [AG-SEC-001] The `ui` service MUST fail closed and MAY restart-loop when neither `UI_AUTH_USER` and `UI_AUTH_PASSWORD` nor `ALLOW_INSECURE_UI=true` is configured. A
+origin/current_dev:README.md:825:  its keys; a `setup.sh` change of such a key warns, `setup.sh reset-sign-in`
+origin/current_dev:README.md:958:  The General page of the Admin UI can change it (old password required, at least 12 characters). The new Argon2id hash is saved base64url-coded as `UI_AUTH_PASSWORD_H
+origin/current_dev:SECURITY.md:91:  `ALLOW_INSECURE_UI=true`.
+origin/current_dev:SECURITY.md:94:- `setup.sh reset-sign-in` turns the sign-in off after a lockout.
+origin/current_dev:SECURITY.md:96:  `ALLOW_INSECURE_UI=true`. Never expose the Admin UI to the internet.
+origin/current_dev:deploy/prod/docker-compose.yml:409:      ALLOW_INSECURE_UI: ${ALLOW_INSECURE_UI:-}
+origin/current_dev:docs/combined-release-and-checklist.md:729:| Reachability | `curl -u <user>:<pass> http://<ui host>:<port>/` succeeds. Without `UI_AUTH_USER` and `UI_AUTH_PASSWORD` and without `ALL
+origin/current_dev:docs/design-plannings/capability-inventory.md:373:`reset-to-last-known-good-config` and `reset-sign-in`. Internal commands,
+origin/current_dev:docs/design-plannings/capability-inventory.md:387:- `reset-sign-in` asks first (`--yes` skips the question), empties
+origin/current_dev:docs/design-plannings/capability-inventory.md:388:  `UI_AUTH_PASSWORD_HASH`, sets `ALLOW_INSECURE_UI=true` in `.env` and
+origin/current_dev:docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a ke
+origin/current_dev:docs/threat-model.md:279:  is empty and `ALLOW_INSECURE_UI` is not true. With `ALLOW_INSECURE_UI=true`,
+origin/current_dev:docs/threat-model.md:281:  with a default of open (`ALLOW_INSECURE_UI=true` in the SOT runtime defaults):
+origin/current_dev:docs/threat-model.md:285:  `ALLOW_INSECURE_UI=true` to an install that has no login.
+origin/current_dev:docs/threat-model.md:286:  `setup.sh reset-sign-in` empties the saved hash after a lockout; when
+origin/current_dev:docs/threat-model.md:287:  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+origin/current_dev:docs/threat-model.md:676:  (`ALLOW_INSECURE_UI=true`).
+origin/current_dev:docs/threat-model.md:688:   `ALLOW_INSECURE_UI=true` (`AG-SEC-001`) is not for anything reachable from an

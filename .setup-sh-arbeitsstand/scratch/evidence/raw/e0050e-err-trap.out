@@ -1,0 +1,59 @@
+Probe: .arbeit/err-trap/probe.sh (sha256 071d29db6fb5d22372f7a5fcb8579942541588f532c9c999219b09d75864245a), Helfer evidence/raw/pruef-stderr.sh (sha256 4f3fe8e0a00a6f760cbe3869bca786cceee6809548dfb41bfef82236d9823afe), bash 5.3.9(1)-release
+Aufruf je Fall: bash probe.sh <log> <fall> <w>; danach stdout, rc und die Logdatei
+== gueltig: rc 0
+-- stdout:
+ok
+INFO	x
+-- log:
+INFO	x
+== ohneinfo: rc 0
+-- stdout:
+ok
+-- log:
+== cmp: rc 1
+-- stdout:
+nach cmp
+FEHLER Werkzeugmeldungen auf stderr:
+FEHLER rc 1 probe.sh:11: cmp -s "${w}/a" "${w}/b"
+-- log:
+FEHLER rc 1 probe.sh:11: cmp -s "${w}/a" "${w}/b"
+== pipe: rc 1
+-- stdout:
+nach pipe
+FEHLER Werkzeugmeldungen auf stderr:
+FEHLER rc 1 probe.sh:12: cat
+-- log:
+FEHLER rc 1 probe.sh:12: cat
+== subst: rc 1
+-- stdout:
+nach subst x=
+FEHLER Werkzeugmeldungen auf stderr:
+FEHLER rc 1 probe.sh:13: false
+FEHLER rc 1 probe.sh:13: x=$(false)
+-- log:
+FEHLER rc 1 probe.sh:13: false
+FEHLER rc 1 probe.sh:13: x=$(false)
+== arg: rc 1
+-- stdout:
+y
+nach arg
+FEHLER Werkzeugmeldungen auf stderr:
+FEHLER rc 1 probe.sh:14: false
+-- log:
+FEHLER rc 1 probe.sh:14: false
+== funk: rc 1
+-- stdout:
+f weiter
+nach funk
+FEHLER Werkzeugmeldungen auf stderr:
+FEHLER rc 1 probe.sh:7: cat /nicht/da > /dev/null 2>&1
+-- log:
+FEHLER rc 1 probe.sh:7: cat /nicht/da > /dev/null 2>&1
+== erwartet: rc 0
+-- stdout:
+rc 1
+-- log:
+== bedingung: rc 0
+-- stdout:
+nein
+-- log:

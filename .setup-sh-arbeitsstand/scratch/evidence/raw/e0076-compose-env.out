@@ -1,0 +1,37 @@
+--- compose config --environment (K_*)
+compose rc=0
+K_DOLLAR=a
+K_DQ=a b # c
+K_DQESC=a"b
+K_DUP=second
+K_EL=
+K_EMPTY=
+K_EXP=1
+K_HASH=val#nocomment
+K_INL=val
+K_LEAD=1
+K_LOC=fromlocal
+K_PLAIN=abc
+K_REF=abc
+K_SPEQ=spaced
+K_SQ=x y
+K_TRAIL=abc
+--- setup.sh get_env_var
+K_PLAIN=[abc]
+K_DQ=[a b # c]
+K_SQ=[x y]
+K_INL=[val]
+K_HASH=[val#nocomment]
+K_LEAD=[]
+K_DUP=[second]
+K_EL=[]
+K_DOLLAR=[a$b]
+K_REF=[${K_PLAIN}]
+K_TRAIL=[abc]
+K_EXP=[]
+K_DQESC=[a\]
+K_SPEQ=[]
+K_EMPTY=[]
+K_LOC=[fromlocal]
+--- setup.sh env_file_keys
+K_PLAIN K_DQ K_SQ K_INL K_HASH K_DUP K_EL K_DOLLAR K_REF K_DQESC K_EMPTY K_TRAIL

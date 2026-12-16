@@ -1,0 +1,288 @@
+## s5 C018: Advisor-Runde 1 – Lesungen
+### setup.sh 296-310 (_list_answer_ok)
+290:
+291: # What: false and the first problem of a list answer
+292: # Why: the list check of ask_list, run by ask_checked
+293: # From: Issue #1683
+294: _list_answer_ok() {
+295:     local text="$1" label="$2" none_word="$3" optional="$4" check="$5" entry key problem=""
+296:     local -a items=() seen=()
+297:     shift 5
+298:     [[ -n "$none_word" && "${text,,}" = "$none_word" ]] || list_items_into items "$text"
+299:     (( ${#items[@]} > 0 || optional == 1 )) || problem="enter at least one ${label}"
+300:     for entry in "${items[@]}"; do
+301:         [[ -z "$problem" ]] || break
+302:         problem=$("$check" "$entry" "$@") || exit $?
+303:         # What: the same value twice is refused
+304:         # Why: a list names each server or domain once
+305:         # From: Issue #1683
+306:         key=$(dns_name_normalized "$entry")
+307:         [[ -n "$problem" ]] || ! list_has "$key" "${seen[@]}" || problem="'${entry}' is listed twice"
+308:         seen+=("$key")
+309:     done
+310:     [[ -z "$problem" ]] && return 0
+311:     printf '%s\n' "$problem"
+312:     return 1
+### setup.sh resolve_stack_dir_checked @ 2516
+2516: resolve_stack_dir_checked() {
+2517:     local dir
+2518:     dir=$(resolve_stack_dir "$1") || exit $?
+2519:     [[ -f "$dir/docker-compose.yml" ]] || die_no_stack_found "$dir"
+2520:     printf '%s\n' "$dir"
+2521: }
+2522:
+2523: # What: dir $2 has role $1: prod, secondary or quickstart
+2524: # Why: one owner of the roles and of how they exclude
+2525: # From: Issue #1683 | PR #1858
+2526: install_dir_is() {
+2527:     local role="$1" dir="${2%/}" found=none stored secondary
+2528:     # What: the role setup.sh stored in this .env, if any
+2529:     # Why: one stored value; .env.local never sets it
+2530:     # From: Issue #1683 | PR #2020
+2531:     stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+2532:     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2533:     # What: deploy/prod is the primary unless stored else
+2534:     # Why: a hand-set LISTEN_IP must not change its role
+2535:     # From: Issue #1683 | PR #2017
+2536:     if [[ "$dir" = "$PROD_STACK_REL" || "$dir" = */"$PROD_STACK_REL" ]]; then
+### setup.sh: Rollenprüfungen in Befehlen (install_dir_is secondary / refuses a secondary)
+1081 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] ! install_dir_is secondary "$stack_dir" || result="$secondary"
+2495 [I-0152 install_state_root | C006 | (keine)] if install_dir_is quickstart "$install_dir" || install_dir_is secondary "$install_dir"; then
+2637 [I-0159 stack_compose | C011 | (keine)] if install_dir_is secondary "$install_dir"; then
+2861 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+7962 [I-0367 cmd_update | C024;C031 | EG-056 ] ! install_dir_is secondary "$install_dir" \
+9688 [I-0434 same_secondary | C016 | - ] install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9785 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9793 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9877 [I-0438 cmd_secondary | C016;C031 | EG-142 ] [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+### Repo: Schreiber von DNS_UPSTREAM_* ausser setup.sh und lng.rs (git grep, Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+.github/yaml/build-manifest.yml:656:    - DNS_UPSTREAM_SERVERS=
+.github/yaml/build-manifest.yml:657:    - DNS_UPSTREAM_ZONES=.
+.github/yaml/build-manifest.yml:658:    - DNS_UPSTREAM_UNSIGNED_ZONES=
+.github/yaml/build-manifest.yml:1960:    - DNS_UPSTREAM_SERVERS=addrs?;;;reload;dns
+.github/yaml/build-manifest.yml:1961:    - DNS_UPSTREAM_UNSIGNED_ZONES=list?;;;reload;dns
+.github/yaml/build-manifest.yml:1962:    - DNS_UPSTREAM_ZONES=list?;;;reload;dns
+README.md:894:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) kee
+deploy/prod/docker-compose.yml:86:    DNS_UPSTREAM_SERVERS: ${DNS_UPSTREAM_SERVERS:-}
+deploy/prod/docker-compose.yml:87:    DNS_UPSTREAM_ZONES: ${DNS_UPSTREAM_ZONES:-}
+deploy/prod/docker-compose.yml:88:    DNS_UPSTREAM_UNSIGNED_ZONES: ${DNS_UPSTREAM_UNSIGNED_ZONES:-}
+docs/combined-release-and-checklist.md:603:- Upstream DNS (`DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES`,
+docs/combined-release-and-checklist.md:604:  `DNS_UPSTREAM_UNSIGNED_ZONES`) is set by `setup.sh install` or
+docs/combined-release-and-checklist.md:609:  | none | `DNS_UPSTREAM_SERVERS` empty | a public name resolves from the root servers |
+docs/combined-release-and-checklist.md:611:  | DNSSEC kept | as change, private zone unsigned, `DNS_UPSTREAM_UNSIGNED_ZONES` empty | the private name gives `SERVFAIL`; `dnssec-failed.org` gives `SERVF
+docs/combined-release-and-checklist.md:612:  | unsigned zone | as before, `DNS_UPSTREAM_UNSIGNED_ZONES=<private zone>` | the private name answers; `dnssec-failed.org` still gives `SERVFAIL` |
+docs/combined-release-and-checklist.md:615:  | bad unsigned zone | `DNS_UPSTREAM_UNSIGNED_ZONES=.` | the entry is rejected, as in none |
+docs/design-plannings/capability-inventory.md:96:- **Upstream forwarding.** `DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES` and
+docs/design-plannings/capability-inventory.md:97:  `DNS_UPSTREAM_UNSIGNED_ZONES` render forward entries; a local zone never goes
+docs/threat-model.md:144:  (`DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES`) can take names outside the
+docs/threat-model.md:146:  `DNS_UPSTREAM_UNSIGNED_ZONES`.
+services/ui/src/templates/domains.html:432:        <div class="field"><label for="up-servers">{{ t.upstream_servers }}</label><input id="up-servers" name="DNS_UPSTREAM_SERVERS" placeholder="192.0.2.23
+services/ui/src/templates/domains.html:433:        <div class="field"><label for="up-zones">{{ t.upstream_zones }}</label><input id="up-zones" name="DNS_UPSTREAM_ZONES" placeholder="firma.local" value
+services/ui/src/templates/domains.html:434:        <div class="field"><label for="up-unsigned">{{ t.upstream_unsigned }}</label><input id="up-unsigned" name="DNS_UPSTREAM_UNSIGNED_ZONES" placeholder="
+### lng.rs: Rust-Dateien im Repo (git ls-tree)
+services/lancache-ng/src/lancache-ng.rs
+### lng.rs: Render-Fehler und Start (15690-15726, 16275-16330, 17860-17872, 18068-18080, 21746-21766)
+15690:
+15691:             // What: the files, or errors, each text once.
+15692:             // Why: no list leaves with a target outside.
+15693:             // From: Issue #1683 | PR #1991
+15694:             fn finish(mut self) -> Result<Vec<File>, Vec<String>> {
+15695:                 if self.errs.is_empty()
+15696:                     && let Err(e) = confine(self.s, &self.files)
+15697:                 {
+15698:                     self.errs.push(e);
+15699:                 }
+15700:                 let mut seen = std::collections::HashSet::new();
+15701:                 self.errs.retain(|e| seen.insert(e.clone()));
+15702:                 if self.errs.is_empty() {
+15703:                     Ok(self.files)
+15704:                 } else {
+15705:                     Err(self.errs)
+15706:                 }
+15707:             }
+15708:
+15709:             // What: adds file of service a SOT key names.
+15710:             // Why: a render reports all errors at once.
+15711:             // From: Issue #1683 | PR #1980
+15712:             fn add_file(
+15713:                 &mut self,
+15714:                 service_key: &str,
+15715:                 path_key: &str,
+15716:                 body: Result<String, String>,
+15717:             ) {
+15718:                 let owner = self.s.text(service_key);
+15719:                 match (owner, self.s.text(path_key), body) {
+15720:                     (Ok(owner), Ok(p), Ok(body)) => self.files.push(File {
+15721:                         owner,
+15722:                         path: PathBuf::from(p),
+15723:                         body,
+15724:                     }),
+15725:                     (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => self.errs.push(e),
+15726:                 }
+16275:         // What: render all files; report every error.
+16276:         // Why: one call for the ui; nothing half written.
+16277:         // From: Issue #1683 | PR #1980
+16278:         pub fn all(s: &Settings, sec: &Secrets, chain: &Chain) -> Result<Rendered, Vec<String>> {
+16279:             take_notes();
+16280:             let mut o = Out::new(s);
+16281:             let domains = match crate::shared::cdn::effective(s) {
+16282:                 Ok(d) => d,
+16283:                 Err(e) => {
+16284:                     o.errs.push(e);
+16285:                     String::new()
+16286:                 }
+16287:             };
+16288:             services_files(&mut o);
+16289:             let names = crate::shared::cdn::cdn_list(&domains);
+16290:             dns_files(&mut o, sec, names.as_deref().unwrap_or_default(), chain);
+16291:             dhcp_files(&mut o, sec);
+16292:             if let Err(e) = nginx_files(&mut o, &domains) {
+16293:                 o.errs.push(e);
+16294:             }
+16295:             // What: a bad list row is told once.
+16296:             // Why: the nginx files name the same row.
+16297:             // From: Issue #1683 | PR #2020
+16298:             if let Err(e) = names
+16299:                 && !o.errs.contains(&e)
+16300:             {
+16301:                 o.errs.push(e);
+16302:             }
+16303:             o.finish().map(|files| Rendered {
+16304:                 files,
+16305:                 notes: take_notes(),
+16306:             })
+16307:         }
+16308:
+16309:         // What: dns files and snmpd.conf, for a secondary.
+16310:         // Why: a secondary runs only the dns container.
+16311:         // From: Issue #1683 | PR #1980
+16312:         pub fn dns_only(
+16313:             s: &Settings,
+16314:             sec: &Secrets,
+16315:             chain: &Chain,
+16316:         ) -> Result<Vec<File>, Vec<String>> {
+16317:             take_notes();
+16318:             let mut o = Out::new(s);
+16319:             let domains = crate::shared::cdn::effective(s).map_err(|e| vec![e])?;
+16320:             let names = crate::shared::cdn::cdn_list(&domains).map_err(|e| vec![e])?;
+16321:             dns_files(&mut o, sec, &names, chain);
+16322:             snmpd_file(&mut o);
+16323:             o.finish()
+16324:         }
+16325:     }
+16326:
+16327:     // What: one SNTP query (RFC 4330).
+16328:     // Why: the ui shows whether chrony answers.
+16329:     // From: Issue #1683 | PR #1980
+16330:     pub mod ntp {
+17860:         }
+17861:         Ok(())
+17862:     }
+17863:
+17864:     // What: a value that cannot render is not kept.
+17865:     // Why: a bad value must not reach the files.
+17866:     // From: Issue #1683 | PR #1980
+17867:     pub(crate) fn render_check(new: &Settings) -> Result<(), String> {
+17868:         let none = crate::dns::recursor_conf::Chain::default();
+17869:         let sec = render::secrets(new)?;
+17870:         render::all(new, &sec, &none).map_err(|e| e.join("; "))?;
+17871:         Ok(())
+17872:     }
+18068:
+18069:     // What: render with the live chain, then write.
+18070:     // Why: apply and start share one way to the files.
+18071:     // From: Issue #1683 | PR #2019
+18072:     pub(crate) async fn render_and_write(
+18073:         s: &Settings,
+18074:     ) -> Result<(Vec<render::File>, Vec<String>, Vec<config::Change>), String> {
+18075:         let done = render_now(s).await?.map_err(|e| e.join("; "))?;
+18076:         let written = render::write_files(s, &done.files)?;
+18077:         Ok((done.files, done.notes, written))
+18078:     }
+18079:
+18080:     // What: render, write and wake the owners.
+21746:
+21747:     // What: render and apply once, then check the zones.
+21748:     // Why: the page is up first; a save waits for it.
+21749:     // From: Issue #1683 | PR #2020
+21750:     async fn apply_at_start(app: Arc<App>) {
+21751:         apply_saved(&app, "start").await;
+21752:         zones_at_start(app).await;
+21753:     }
+21754:
+21755:     // What: render and apply the current settings.
+21756:     // Why: start and the name check share one way.
+21757:     // From: Issue #1683 | PR #2020
+21758:     async fn apply_saved(app: &App, why: &str) {
+21759:         let _held = app.change.lock().await;
+21760:         let s = app.settings();
+21761:         match apply_all(app, &s, &s, false).await {
+21762:             Ok(lines) => say_all(&lines)
+21763:                 .iter()
+21764:                 .for_each(|l| eprintln!("ui: {why}: {l}")),
+21765:             Err(e) => eprintln!("ui: {why} render: {e}"),
+21766:         }
+### lng.rs: CLI-Tabelle system (13796-13830)
+13796:
+13797:         // What: every command of the system group.
+13798:         // Why: help, errors and the choice read this table.
+13799:         // From: Issue #1683 | PR #2020
+13800:         const COMMANDS: [(&str, crate::shared::cli::Entry<Op>); 11] = [
+13801:             ("status", crate::shared::cli::row(Op::Status, "status")),
+13802:             ("docker", crate::shared::cli::row(Op::Docker, "docker")),
+13803:             ("plan", crate::shared::cli::row(Op::Plan, "plan")),
+13804:             ("apply", crate::shared::cli::row(Op::Apply, "apply")),
+13805:             (
+13806:                 "render",
+13807:                 crate::shared::cli::row(Op::Render, "render [owner|path]"),
+13808:             ),
+13809:             (
+13810:                 "container",
+13811:                 crate::shared::cli::row(Op::Container, "container <service> start|stop"),
+13812:             ),
+13813:             ("ui", crate::shared::cli::row(Op::Ui, "ui restart")),
+13814:             (
+13815:                 "service",
+13816:                 crate::shared::cli::row(
+13817:                     Op::Service,
+13818:                     "service <container> <program> restart|reload",
+13819:                 ),
+13820:             ),
+13821:             (
+13822:                 "programs",
+13823:                 crate::shared::cli::row(Op::Programs, "programs"),
+13824:             ),
+13825:             ("time", crate::shared::cli::row(Op::Time, "time")),
+13826:             (
+13827:                 "snapshot",
+13828:                 crate::shared::cli::row(Op::Snapshot, "snapshot list|save|restore <id>"),
+13829:             ),
+13830:         ];
+### build-manifest 170-196
+170:     # What: crates (cargo -p) the dns image builds.
+171:     # Why: the dns helper runs in the dns container.
+172:     # From: Issue #1683
+173:     crates: [lancache-ng]
+174:     processes:
+175:       - lancache-dns=/usr/local/bin/lancache-ng,dns,daemon
+176:       - pdns=/usr/sbin/pdns_server,--config-dir=@CONFIG_DIR@/dns,--guardian=no,--daemon=no
+177:       - dns-recursor=/usr/sbin/pdns_recursor,--config-dir=@CONFIG_DIR@/dns,--daemon=no
+178:       - dnsdist=/usr/bin/dnsdist,--supervised,--disable-syslog,-u,dnsdist,-g,dnsdist,-C,@DNSDIST_CONF_FILE@
+179:       - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
+180:     # What: start script lines before openrc-init.
+181:     # Why: stale OpenRC state blocks the services.
+182:     # From: Issue #1683 | PR #1980
+183:     init_pre:
+184:       - "rm -rf '@OPENRC_STATE_DIR@'"
+185:       # What: a secondary starts without old configs.
+186:       # Why: programs wait for what lancache-dns writes.
+187:       # From: Issue #1683 | PR #2020
+188:       - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@'' ''@SNMPD_CONF_FILE@'''
+189:     # What: start_pre: wait for the ui config; seed the DB.
+190:     # Why: a fresh stack has no config and no PowerDNS DB.
+191:     # From: Issue #1683 | PR #1980
+192:     process_pre:
+193:       - 'dns-recursor=until [ -s @RECURSOR_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+194:       - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+195:       # What: raise the soft open-files limit first.
+196:       # Why: dnsdist needs more than the default 1024.

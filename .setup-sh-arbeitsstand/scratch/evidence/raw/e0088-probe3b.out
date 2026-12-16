@@ -1,0 +1,6 @@
+start A: A=started B=started
+restart B sofort: A=starting B=started
+restart B nach 0 s: A=started B=started
+stop B: A=stopped B=stopped
+start B: A=stopped B=started
+start B nach 2 s: A=stopped B=started

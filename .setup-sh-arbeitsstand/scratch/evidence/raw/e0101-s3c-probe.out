@@ -1,0 +1,50 @@
+kopf.sh = head -n 10358 baseline
+baseline = R:setup.sh
+Optionen: ehuBc  pipefail=on
+SOT-Default PROXY_SECURITY_MODE=[lazy]
+SOT-Default PROXY_ALLOWED_CLIENT_CIDRS=[10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 fc00::/7]
+
+=== P1 strict, CIDRs leer (README-Vorlage)
+  vorher:
+    PROXY_SECURITY_MODE=strict
+    PROXY_ALLOWED_CLIENT_CIDRS=
+  ✓ Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to lazy
+  [rc=0]
+  nachher:
+    PROXY_SECURITY_MODE=lazy
+    PROXY_ALLOWED_CLIENT_CIDRS=
+
+=== P2 strict, CIDRs fehlen
+  vorher:
+    PROXY_SECURITY_MODE=strict
+  ✓ Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to lazy
+  [rc=0]
+  nachher:
+    PROXY_SECURITY_MODE=lazy
+
+=== P3 strict, CIDRs gesetzt
+  vorher:
+    PROXY_SECURITY_MODE=strict
+    PROXY_ALLOWED_CLIENT_CIDRS=192.0.2.0/24
+  [rc=0]
+  nachher:
+    PROXY_SECURITY_MODE=strict
+    PROXY_ALLOWED_CLIENT_CIDRS=192.0.2.0/24
+
+=== P4 lazy, CIDRs leer
+  vorher:
+    PROXY_SECURITY_MODE=lazy
+    PROXY_ALLOWED_CLIENT_CIDRS=
+  [rc=0]
+  nachher:
+    PROXY_SECURITY_MODE=lazy
+    PROXY_ALLOWED_CLIENT_CIDRS=
+
+=== P5 zweiter Lauf nach P1 (Idempotenz)
+  vorher:
+    PROXY_SECURITY_MODE=lazy
+    PROXY_ALLOWED_CLIENT_CIDRS=
+  [rc=0]
+  nachher:
+    PROXY_SECURITY_MODE=lazy
+    PROXY_ALLOWED_CLIENT_CIDRS=

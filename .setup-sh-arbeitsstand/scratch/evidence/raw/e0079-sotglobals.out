@@ -1,0 +1,51 @@
+## A: Zuweisungen GROSSNAME=$(... SOT-Leser ...) ausserhalb von local
+3805:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+10336:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+10337:    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+10675:DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10685:DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10728:DHCP_SUBNET_DEFAULT=$(prod_env_default DHCP_SUBNET) || exit $?
+10729:DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
+10730:DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
+10731:DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
+10732:DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
+10907:UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+rc=0
+## B: Caches/Sperren der Form [[ -n "${X:-}" ]] (einmal-Werte)
+3804:    [[ -n "${DEFAULT_INSTALL_DIR:-}" ]] && return 0
+rc=0
+## C: _NAME-Caches mit SOT-Leser
+2162:    [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+3805:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+10337:    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+10675:DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10685:DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10728:DHCP_SUBNET_DEFAULT=$(prod_env_default DHCP_SUBNET) || exit $?
+10729:DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
+10730:DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
+10731:DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
+10732:DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
+10907:UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+rc=0
+## D: Neu gesetzt beim Wechsel (load_script_dir_sot 10331-10340, cmd_secondary 9975-9985)
+    [[ -z "$listen_ip" ]] || again+=(--listen-ip "$listen_ip")
+    [[ -z "$listen_ip_https" ]] || again+=(--listen-ip-https "$listen_ip_https")
+    [[ "$rotate" -ne 1 ]] || again+=(--rotate)
+    install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
+    SCRIPT_DIR="$CHANNEL_CODE_DIR"
+    load_script_dir_sot
+    # What: the secondary runs from deploy/prod of the clone
+    # Why: one compose file; the stored role picks dns only
+    # From: Issue #1683 | PR #2020
+    install_dir="${PROD_COMPOSE%/*}"
+    secondary_env_file="$install_dir/.env"
+# Why: one read per code dir; the SOT owns compose_file
+# From: Issue #1683 | PR #2017
+load_script_dir_sot() {
+    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+    RUNTIME_DEFAULTS_ROWS=""
+    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+    PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
+    PROD_COMPOSE="$SCRIPT_DIR/$PROD_COMPOSE_REL"
+}

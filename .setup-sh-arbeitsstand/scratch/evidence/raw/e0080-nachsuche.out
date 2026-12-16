@@ -1,0 +1,286 @@
+
+$ grep -n -- "STATE_SUBDIR_\|- LANCACHE_STATE_DIR=\|DNS_REPLICATION_ROLE\|- UI_DATA_DIR=\|SNAPSHOT_DIR=" "$SOT" | cut -c1-160
+188:      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@''
+679:    - KEA_CONFIG_SNAPSHOT_DIR=@KEA_DATA_DIR@/config-snapshots
+722:    - UI_DATA_DIR=/data
+997:    - DNS_REPLICATION_ROLE=primary
+998:    - DNS_REPLICATION_ROLE_SECONDARY=secondary
+1104:    - LANCACHE_STATE_DIR=/opt/lancache-ng
+1289:    - STATE_SUBDIR_SYSLOG_NG=syslog-ng
+1290:    - STATE_SUBDIR_NTP=ntp
+1291:    - STATE_SUBDIR_CACHEHAMSTER=cachehamster
+1292:    - STATE_SUBDIR_PDNS=pdns
+1293:    - STATE_SUBDIR_PDNS_FILTER=pdns-filter-state
+1294:    - STATE_SUBDIR_KEA=kea
+1295:    - STATE_SUBDIR_CACHE=cache
+1296:    - STATE_SUBDIR_CA=ca
+1405:    - DNS_SNAPSHOT_DIR=@UI_DATA_DIR@/dns-snapshots
+1410:    - STACK_SNAPSHOT_DIR=@UI_DATA_DIR@/stack-snapshots
+1943:    - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+1955:    - DNS_SNAPSHOT_DIR=path;;;fixed;ui
+1957:    - STACK_SNAPSHOT_DIR=path;;;fixed;ui
+1994:    - KEA_CONFIG_SNAPSHOT_DIR=path;;;fixed;ui
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR
+2321:  # What: prod state dir keys as "KEY STATE_SUBDIR_NAME".
+2325:    - SYSLOG_NG_LOG_DIR STATE_SUBDIR_SYSLOG_NG
+2326:    - NTP_DATA_DIR STATE_SUBDIR_NTP
+2327:    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+2328:    - CA_DIR STATE_SUBDIR_CA
+2329:    - PDNS_DIR STATE_SUBDIR_PDNS
+2330:    - PDNS_FILTER_STATE_DIR STATE_SUBDIR_PDNS_FILTER
+2331:    - KEA_DATA_DIR STATE_SUBDIR_KEA
+2332:    - CACHE_DIR STATE_SUBDIR_CACHE
+[rc=0]
+
+$ grep -n -- "SYSLOG_NG_LOG_DIR\|CACHEHAMSTER_DATA_DIR\|PDNS_FILTER_STATE_DIR\|NTP_DATA_DIR\|CA_DIR\b" "$SOT" | cut -c1-160
+1023:    - CACHEHAMSTER_DATA_DIR=/var/lib/lancache-cachehamster
+1300:    - STATE_ROLE_KEYS=PDNS_DIR PDNS_FILTER_STATE_DIR
+1886:    - CACHEHAMSTER_DATA_DIR=path;;;container;services
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR
+2284:    - NTP_DATA_DIR
+2285:    - CACHEHAMSTER_DATA_DIR
+2297:    - pdns-filter-state PDNS_FILTER_STATE_DIR
+2298:    - logs-syslog-ng SYSLOG_NG_LOG_DIR
+2325:    - SYSLOG_NG_LOG_DIR STATE_SUBDIR_SYSLOG_NG
+2326:    - NTP_DATA_DIR STATE_SUBDIR_NTP
+2327:    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+2328:    - CA_DIR STATE_SUBDIR_CA
+2330:    - PDNS_FILTER_STATE_DIR STATE_SUBDIR_PDNS_FILTER
+[rc=0]
+
+$ sed -n "19320,19370p" "$CI"
+        return 2
+    fi
+    if ! out="$(docker compose version 2>&1)"; then
+        ci_error "[CI-ERROR-VALIDATE-0063]" "reason=\"docker compose plugin unusable\"" "${out}"
+        return 2
+    fi
+}
+
+# What: the state keys of SOT runtime.state_dir_keys.
+# Why: the SOT owns the list; ci.sh loads no setup.sh.
+# From: Issue #1683 | PR #1858
+_ci_state_keys() {
+    local rows key sub
+    rows="$(_ci_required_field runtime state_dir_keys blocklist)" || return 2
+    while read -r key sub; do
+        [ -z "${key}" ] || printf '%s\n' "${key}"
+    done <<< "${rows}"
+}
+
+# What: SOT_ and state-dir rows setup.sh compose sets.
+# Why: setup.sh owns them; ci.sh runs it, $1 = .env text.
+# From: Issue #1683 | PR #1858
+_ci_sot_compose_env() {
+    local out rc err keys line k miss=""
+    keys="$(_ci_state_keys)" || return 2
+    err="$(_ci_mktemp "${CI_TMPDIR}/ci-setup-err.XXXXXX")" || return 2
+    _ci_setup_run out rc "${err}" "$1" compose @INST@ config --environment || { rm -f "${err}"; return 2; }
+    # What: stderr only as raw; stdout holds all env values.
+    # Why: a warning fails; secrets must not reach the log.
+    # From: Issue #1683 | PR #1858
+    if [ "${rc}" -ne 0 ] || [ -s "${err}" ]; then
+        ci_error "[CI-ERROR-VALIDATE-0134]" "rc=${rc} reason=\"setup.sh compose config --environment failed or wrote stderr\"" "$(<"${err}")"
+        rm -f "${err}"
+        return 2
+    fi
+    rm -f "${err}"
+    local -A seen=()
+    while IFS= read -r line; do
+        k="${line%%=*}"
+        case "${k}" in
+            SOT_*) printf '%s\n' "${line}" ;;
+            *) [[ $'\n'"${keys}"$'\n' != *$'\n'"${k}"$'\n'* ]] || { printf '%s\n' "${line}"; seen["${k}"]=1; } ;;
+        esac
+    done <<< "${out}"
+    while IFS= read -r k; do
+        [ -n "${seen[${k}]:-}" ] || miss+=" ${k}"
+    done <<< "${keys}"
+    if [ -n "${miss}" ]; then
+        ci_log "[CI-ERROR-VALIDATE-0135]" "keys=\"${miss# }\" reason=\"setup.sh compose set no such state dir\""
+        return 2
+    fi
+[rc=0]
+
+$ grep -n -- "prod_state\|STATE_SUBDIR\|LANCACHE_STATE_DIR" "$CI" | cut -c1-160
+13240:    if [ -n "${LANCACHE_STATE_DIR:-}" ] && [ -d "${LANCACHE_STATE_DIR}" ]; then
+13248:        elif ! out="$(_ci_bounded_run "${LANCACHE_STATE_DIR}:/s" "${base}" \
+13249:                find /s -mindepth 1 -delete 2>&1 && rmdir "${LANCACHE_STATE_DIR}" 2>&1)"; then
+13773:    export LANCACHE_STATE_DIR="${state}"
+13774:    if ! up_out="$(mkdir -p "${LANCACHE_STATE_DIR}/cache" 2>&1)"; then
+13775:        ci_error "[CI-ERROR-VALIDATE-0052]" "dir=\"${LANCACHE_STATE_DIR}/cache\" project=\"${project}\" reason=\"per-run state root not creatable\"" "${up
+13782:    compose_copy="$(_ci_compose_path "${LANCACHE_STATE_DIR}/repo")" || { _ci_validate_teardown "${holder}" "${project}"; return 2; }
+13783:    if ! _ci_validate_stage "${LANCACHE_STATE_DIR}/repo"; then
+19423:    [ -n "${state}" ] || state="$(_ci_default_in "${rows}" LANCACHE_STATE_DIR)" || return 2
+19464:    v="$(_ci_sot_compose_env "${body}"$'\n'"LANCACHE_STATE_DIR=${state}")" || return 2
+[rc=0]
+
+$ git -C "$M" show origin/current_dev:deploy/prod/docker-compose.yml > /opt/lancache_ng/tmp/compose.yml && grep -n -- "SYSLOG_NG\|CACHE_DIR\|proxy-cache\|driver_opts\|device:\|create_host_path\|^volumes:\|bind:" /opt/lancache_ng/tmp/compose.yml
+208:      - proxy-cache:${SOT_CACHE_DIR}
+209:      - ${SYSLOG_NG_LOG_DIR:?SYSLOG_NG_LOG_DIR is required}:${SOT_SYSLOG_LOG_ROOT}
+268:      - proxy-cache:${SOT_NGINX_CACHE_DIR}
+438:      - proxy-cache:${SOT_CACHE_DIR}:ro
+441:      - ${SYSLOG_NG_LOG_DIR:?SYSLOG_NG_LOG_DIR is required}:${SOT_SYSLOG_LOG_ROOT}:ro
+474:# What: named volumes; proxy-cache binds the cache dir.
+477:volumes:
+479:  proxy-cache:
+481:    driver_opts:
+484:      device: ${CACHE_DIR:?CACHE_DIR is required}
+[rc=0]
+
+$ grep -n -- "SYSLOG_NG_LOG_DIR\|NTP_DATA_DIR\|CACHEHAMSTER_DATA_DIR\|PDNS_FILTER_STATE_DIR" "$B" | cut -c1-160
+5821:        case "$key" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
+10893:NTP_DATA_DIR="$LANCACHE_STATE_DIR/$ntp_subdir"
+11099:NTP_DATA_DIR=${NTP_DATA_DIR}
+11202:if [[ "$NTP_ENABLED" = "1" && -n "$NTP_DATA_DIR" ]]; then
+11203:    mkdir -p "$NTP_DATA_DIR" || die "Failed to create $NTP_DATA_DIR (exit $?)."
+11204:    print_ok "NTP data:       $NTP_DATA_DIR"
+11210:syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-$LANCACHE_STATE_DIR/$syslog_ng_subdir}"
+[rc=0]
+
+$ grep -n -- "^ask_checked() {\|^ask() {\|^confirm_flag() {\|WIZARD_PRESET\|LANCACHE_SETUP_ANSWER\|_from_env\b" "$B" | cut -c1-160
+237:ask() {
+265:ask_checked() {
+1135:confirm_flag() {
+4121:cache_size_gb_from_env() {
+5556:    if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-$cache_max_gb}"); then
+10632:default_cache_gb=$(cache_size_gb_from_env "$(prod_env_default CACHE_MAX_GB)") \
+[rc=0]
+
+$ grep -n -- "/primary\|role_sub\|STATE_ROLE\|replication_role\|secondary/" "$RS" | cut -c1-160 | head -30
+[rc=0]
+
+$ grep -n -- "SYSLOG_NG_LOG_DIR\|syslog.ng.*log_dir\|LOG_ROOT" "$RS" | cut -c1-160 | head -20
+14540:            let root = s.text("SYSLOG_LOG_ROOT")?;
+14548:                    "SYSLOG_LOG_ROOT and SYSLOG_BUFFER_DIR must be plain absolute paths".into(),
+16638:            let root = std::path::PathBuf::from(s.text("SYSLOG_LOG_ROOT")?);
+16789:            let dir = Path::new(&s.text("SYSLOG_LOG_ROOT")?).join(s.text("PROXY_LOG_PROGRAM")?);
+22988:            &s.text("SYSLOG_LOG_ROOT")?,
+22989:            &s.text("SYSLOG_LOG_ROOT_ALLOWED_PREFIX")?,
+23129:        let (newest, unread) = retention::newest(Path::new(&s.text("SYSLOG_LOG_ROOT")?));
+[rc=0]
+
+$ git -C "$M" grep -n -- "LANCACHE_STATE_DIR\|state_dir_keys\|STATE_SUBDIR" origin/current_dev -- . ":!setup.sh" ":!**/lng.rs" | cut -c1-170 | head -60
+origin/current_dev:.github/scripts/ci.bats:502:    if [ -z "${LANCACHE_STATE_DIR:-}" ]; then
+origin/current_dev:.github/scripts/ci.bats:503:        ci_log "[CI-ERROR-VALIDATE-0132]" "svc=\"${_ci_sr_svc}\" reason=\"no per-run LANCACHE_STATE_DIR to hand setup.sh\""
+origin/current_dev:.github/scripts/ci.bats:506:    _ci_sr_env="LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}${_ci_sr_env:+$'\n'${_ci_sr_env}}"
+origin/current_dev:.github/scripts/ci.bats:1512:# What: Check prod state derives from LANCACHE_STATE_DIR.
+origin/current_dev:.github/scripts/ci.bats:1513:# Why: AG-SETUP-001: LANCACHE_STATE_DIR is state root.
+origin/current_dev:.github/scripts/ci.bats:1529:        ci_log "[CI-ERROR-CHECK-0174]" "reason=\"SOT runtime.state_dir_keys names no state key\""
+origin/current_dev:.github/scripts/ci.bats:1539:    # What: compose mounts exactly the SOT state_dir_keys.
+origin/current_dev:.github/scripts/ci.bats:1560:        || viol+=("${dep} state mounts differ from SOT runtime.state_dir_keys: compose=[${mounted//$'\n'/ }] sot=[${want//
+origin/current_dev:.github/scripts/ci.sh:13240:    if [ -n "${LANCACHE_STATE_DIR:-}" ] && [ -d "${LANCACHE_STATE_DIR}" ]; then
+origin/current_dev:.github/scripts/ci.sh:13248:        elif ! out="$(_ci_bounded_run "${LANCACHE_STATE_DIR}:/s" "${base}" \
+origin/current_dev:.github/scripts/ci.sh:13249:                find /s -mindepth 1 -delete 2>&1 && rmdir "${LANCACHE_STATE_DIR}" 2>&1)"; then
+origin/current_dev:.github/scripts/ci.sh:13773:    export LANCACHE_STATE_DIR="${state}"
+origin/current_dev:.github/scripts/ci.sh:13774:    if ! up_out="$(mkdir -p "${LANCACHE_STATE_DIR}/cache" 2>&1)"; then
+origin/current_dev:.github/scripts/ci.sh:13775:        ci_error "[CI-ERROR-VALIDATE-0052]" "dir=\"${LANCACHE_STATE_DIR}/cache\" project=\"${project}\" reason=\"per-run st
+origin/current_dev:.github/scripts/ci.sh:13782:    compose_copy="$(_ci_compose_path "${LANCACHE_STATE_DIR}/repo")" || { _ci_validate_teardown "${holder}" "${project}"; re
+origin/current_dev:.github/scripts/ci.sh:13783:    if ! _ci_validate_stage "${LANCACHE_STATE_DIR}/repo"; then
+origin/current_dev:.github/scripts/ci.sh:19328:# What: the state keys of SOT runtime.state_dir_keys.
+origin/current_dev:.github/scripts/ci.sh:19333:    rows="$(_ci_required_field runtime state_dir_keys blocklist)" || return 2
+origin/current_dev:.github/scripts/ci.sh:19423:    [ -n "${state}" ] || state="$(_ci_default_in "${rows}" LANCACHE_STATE_DIR)" || return 2
+origin/current_dev:.github/scripts/ci.sh:19464:    v="$(_ci_sot_compose_env "${body}"$'\n'"LANCACHE_STATE_DIR=${state}")" || return 2
+origin/current_dev:.github/yaml/build-manifest.yml:1104:    - LANCACHE_STATE_DIR=/opt/lancache-ng
+origin/current_dev:.github/yaml/build-manifest.yml:1287:    # Why: setup.sh reads them through state_dir_keys.
+origin/current_dev:.github/yaml/build-manifest.yml:1289:    - STATE_SUBDIR_SYSLOG_NG=syslog-ng
+origin/current_dev:.github/yaml/build-manifest.yml:1290:    - STATE_SUBDIR_NTP=ntp
+origin/current_dev:.github/yaml/build-manifest.yml:1291:    - STATE_SUBDIR_CACHEHAMSTER=cachehamster
+origin/current_dev:.github/yaml/build-manifest.yml:1292:    - STATE_SUBDIR_PDNS=pdns
+origin/current_dev:.github/yaml/build-manifest.yml:1293:    - STATE_SUBDIR_PDNS_FILTER=pdns-filter-state
+origin/current_dev:.github/yaml/build-manifest.yml:1294:    - STATE_SUBDIR_KEA=kea
+origin/current_dev:.github/yaml/build-manifest.yml:1295:    - STATE_SUBDIR_CACHE=cache
+origin/current_dev:.github/yaml/build-manifest.yml:1296:    - STATE_SUBDIR_CA=ca
+origin/current_dev:.github/yaml/build-manifest.yml:2321:  # What: prod state dir keys as "KEY STATE_SUBDIR_NAME".
+origin/current_dev:.github/yaml/build-manifest.yml:2324:  state_dir_keys:
+origin/current_dev:.github/yaml/build-manifest.yml:2325:    - SYSLOG_NG_LOG_DIR STATE_SUBDIR_SYSLOG_NG
+origin/current_dev:.github/yaml/build-manifest.yml:2326:    - NTP_DATA_DIR STATE_SUBDIR_NTP
+origin/current_dev:.github/yaml/build-manifest.yml:2327:    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+origin/current_dev:.github/yaml/build-manifest.yml:2328:    - CA_DIR STATE_SUBDIR_CA
+origin/current_dev:.github/yaml/build-manifest.yml:2329:    - PDNS_DIR STATE_SUBDIR_PDNS
+origin/current_dev:.github/yaml/build-manifest.yml:2330:    - PDNS_FILTER_STATE_DIR STATE_SUBDIR_PDNS_FILTER
+origin/current_dev:.github/yaml/build-manifest.yml:2331:    - KEA_DATA_DIR STATE_SUBDIR_KEA
+origin/current_dev:.github/yaml/build-manifest.yml:2332:    - CACHE_DIR STATE_SUBDIR_CACHE
+origin/current_dev:.github/yaml/build-manifest.yml:3393:    - LANCACHE_STATE_DIR
+origin/current_dev:AGENTS.md:163:* [AG-SETUP-001] Production deployment MUST use an `IP_HTTP` LAN address. HTTPS mode is optional; when it is enabled, a separate `IP_HTTP
+origin/current_dev:README.md:580:(`CA_DIR`, by default below `LANCACHE_STATE_DIR`). `setup.sh` prints its path.
+origin/current_dev:README.md:868:LANCACHE_STATE_DIR=/opt/lancache-ng
+origin/current_dev:README.md:871:# the cache on a separate disk; setup.sh derives it from LANCACHE_STATE_DIR.
+origin/current_dev:docs/README.md:49:- The state root is `LANCACHE_STATE_DIR` (default `/opt/lancache-ng`). The
+origin/current_dev:docs/README.md:172:default the `STATE_SUBDIR_CA` folder (`ca`) below `LANCACHE_STATE_DIR`.
+origin/current_dev:docs/README.md:540:| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache director
+origin/current_dev:docs/README.md:556:- PowerDNS state (named volumes, `LANCACHE_STATE_DIR`, optional `PDNS_DIR` and
+origin/current_dev:docs/README.md:558:- Kea data (`LANCACHE_STATE_DIR`, optional `KEA_DATA_DIR`, legacy
+origin/current_dev:docs/README.md:560:- the HTTPS CA (`ca.crt`, `ca.key`) from `LANCACHE_STATE_DIR` or `CA_DIR`;
+origin/current_dev:docs/README.md:561:- chrony and CacheHamster data (`LANCACHE_STATE_DIR`, optional `NTP_DATA_DIR`
+origin/current_dev:docs/README.md:566:`LANCACHE_STATE_DIR/syslog-ng`), because it is rotated application output, and
+origin/current_dev:docs/architecture-ng.md:35:below `LANCACHE_STATE_DIR` as `<subdir>/primary` or
+origin/current_dev:docs/policy/naming-conventions-policy.md:87:`LANCACHE_STATE_DIR` contract; this document does not repeat it.
+[rc=0]
+
+$ grep -n -- "^[[:space:]]*source \|^[[:space:]]*\. \|set -a\|set -o allexport" "$B"
+[rc=1]
+
+$ awk "NR>=5357 && NR<=5532 && /(^|[^_a-z])(return|exit)([^_a-z]|\$)/" "$B" | grep -v "|| exit \\\$?\|die "
+[rc=1]
+
+$ for n in 3114 3882 6466 7905; do awk -v n=$n "NR<=n && /^[a-z_]+\\(\\) *[({]/ {l=NR\": \"\$0} END{print n\" in \"l}" "$B"; done
+3114 in 3034: migrate_quickstart_install() (
+3882 in 3859: sot_compose_env() {
+6466 in 6303: cmd_restore() (
+7905 in 7809: perform_stack_update_flow() {
+[rc=0]
+
+$ grep -n -- "_ci_state_keys() {\|_ci_sot_compose_env() {" "$CI"
+19331:_ci_state_keys() {
+19342:_ci_sot_compose_env() {
+[rc=0]
+
+$ grep -c -- "@LANCACHE_STATE_DIR@" "$SOT"
+0
+[rc=1]
+
+$ grep -c -- ":-/\|:-\\\$" /opt/lancache_ng/tmp/compose.yml
+12
+[rc=0]
+
+$ grep -c -- "/primary\|role_sub\|STATE_ROLE\|replication_role\|secondary/" "$RS"
+0
+[rc=1]
+
+$ sed -n "11205,11208p" "$B"
+fi
+# What: pre-creates syslog log root as the runtime uid
+# Why: Docker would create it root-owned, unwritable
+# From: Issue #1683 | PR #1912
+[rc=0]
+
+$ grep -n -- ":-/\|:-\\$" /opt/lancache_ng/tmp/compose.yml | cut -c1-120
+16:    syslog-address: "udp://${ROLE_LOG_HOST:-${SOT_LOOPBACK_BIND_IP:?SOT_LOOPBACK_BIND_IP is required}}:${SOT_LANCACHE
+280:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+281:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTPS_PORT}:${SOT_PROXY_HTTPS_PORT}"
+326:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+327:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${
+329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${
+333:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
+334:      - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+338:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+339:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+461:      - "${UI_BIND_IP:-${IP_HTTP}}:${SOT_UI_LISTEN_PORT}:${SOT_UI_LISTEN_PORT}"
+[rc=0]
+
+$ grep -n -- "perform_stack_update_flow\b\|^cmd_update() \|^    update) \|^    update)" "$B" | cut -c1-140
+7809:perform_stack_update_flow() {
+7956:cmd_update() {
+7980:    perform_stack_update_flow "$install_dir"
+8179:        perform_stack_update_flow "$install_dir"
+10402:    update)
+[rc=0]
+
+$ grep -n -- "chown" "$B" | cut -c1-120
+4039:        chown --reference="$target" "$tmp" || die "Failed to preserve the owner of $target (exit $?)."
+11213:if chown_err=$(chown "$runtime_id:$runtime_id" "$syslog_ng_log_dir" 2>&1); then
+11216:    # What: a failed chown is only a warning
+11219:    print_warn "Could not chown $syslog_ng_log_dir to uid $runtime_id ($chown_err) -- the services container may n
+[rc=0]

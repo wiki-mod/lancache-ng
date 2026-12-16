@@ -1,0 +1,38 @@
+# S9 Rust lng.rs (origin/current_dev, cmp-gleich): Status/Health/Drift
+2773:    pub async fn run(args: &[String]) -> std::process::ExitCode {
+2780:            return std::process::ExitCode::SUCCESS;
+2814:                std::process::ExitCode::FAILURE
+2818:                std::process::ExitCode::SUCCESS
+2823:                std::process::ExitCode::FAILURE
+3070:        Recreate,
+3280:            ("recreate", Self::Recreate),
+8429:    pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
+13434:        pub const PROJECT_LABEL: &str = "com.docker.compose.project";
+13439:        pub const SERVICE_LABEL: &str = "com.docker.compose.service";
+13453:                .ok_or_else(|| format!("inspect without State.Status: {}", inspect["State"]))
+13545:                    "healthy" if degraded => Health::Degraded,
+13546:                    "healthy" | "none" => Health::Healthy,
+13548:                    "unhealthy" => Health::Unhealthy,
+13558:                    Health::Healthy => "healthy".into(),
+13561:                    Health::Unhealthy => "unhealthy".into(),
+14119:                    info["ExitCode"].as_i64().unwrap_or(-1),
+15573:                Effect::Live | Effect::Fixed | Effect::Recreate => None,
+20276:    pub(crate) async fn watchdog_programs(State(app): Shared) -> Page {
+20356:    pub(crate) async fn watchdog_check(State(app): Shared) -> Page {
+20365:    pub(crate) async fn watchdog_processed(State(app): Shared) -> Page {
+20374:    pub(crate) async fn watchdog_origin(State(app): Shared) -> Page {
+20383:    pub(crate) async fn watchdog_tidy(
+20836:    pub(crate) async fn health(State(app): Shared) -> Response {
+21388:    pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
+23683:    fn healthcheck() -> Result<(), String> {
+24076:    // Why: the report names it; Recreate needs compose.
+24082:        NeedsRecreate,
+24180:                None if effect == Effect::Recreate => Outcome::NeedsRecreate,
+24208:    async fn wait_healthy(
+24928:async fn main() -> std::process::ExitCode {
+24937:            std::process::ExitCode::SUCCESS
+24949:            std::process::ExitCode::SUCCESS
+24977:                    std::process::ExitCode::from(2)
+25034:fn code(r: Result<(), String>) -> std::process::ExitCode {
+25036:        Ok(()) => std::process::ExitCode::SUCCESS,
+25039:            std::process::ExitCode::FAILURE

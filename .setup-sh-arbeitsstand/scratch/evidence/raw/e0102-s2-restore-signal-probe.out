@@ -1,0 +1,9 @@
+fail: rc=1
+  calls: resume_convergence_for_command PAUSED=0|
+  console:   ✗ simulated restore failure|  ⚠ Restore failed; leaving the stack stopped at /srv/x for manual recovery.|  ⚠ Investigate the error above, then run: /w/setup.sh compose "/srv/x" up -d|  ⚠ Convergence stays paused; after recovery run: systemctl start lancache-converge.timer|
+INT: rc=130
+  calls: compose_stack_start /srv/x 1|resume_convergence_for_command PAUSED=1|
+  console:
+TERM: rc=143
+  calls: compose_stack_start /srv/x 1|resume_convergence_for_command PAUSED=1|
+  console: Terminated|

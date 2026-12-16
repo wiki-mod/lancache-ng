@@ -1,0 +1,77 @@
+
+$ sed -n "3770,3790p;3856,3890p" "$B/setup.sh"
+# What: default of a key, read from the SOT runtime.defaults
+# Why: build-manifest.yml is the one owner; no .env copy
+# From: Issue #1683 | PR #1912
+prod_env_default() {
+    local list
+    list=$(runtime_defaults_list) || exit $?
+    runtime_default_in "$list" "$1"
+}
+
+# What: a key's .env value, else its SOT default
+# Why: .env holds only user values; no guessed default
+# From: Issue #1683 | PR #1912
+env_or_sot_default() {
+    local value
+    value=$(get_env_var "$1" "$2") || exit $?
+    [[ -n "$value" ]] || value=$(prod_env_default "$1") || exit $?
+    printf '%s\n' "$value"
+}
+
+# What: a key's value from the shell env, else an env file
+# Why: an exported value wins over the stored one
+# What: compose env rows: SOT_<KEY> and each state dir
+# Why: one owner; compose and ci.sh get resolved paths
+# From: Issue #1683 | PR #1912
+sot_compose_env() {
+    local env_file="${1:-}" state="${2:-}" keys key value list dir
+    local -a words=()
+    keys=$(lancache_sot_value compose_keys runtime) || exit $?
+    list=$(runtime_defaults_list) || exit $?
+    # What: key lists split by read -a, no glob
+    # Why: an unquoted loop word would expand * or ?
+    # From: Issue #1683 | PR #1858
+    list_items_into words "$keys"
+    for key in "${words[@]}"; do
+        value=$(runtime_default_in "$list" "$key") || exit $?
+        printf 'SOT_%s=%s\n' "$key" "$value"
+    done
+    # What: the first host machine-id file that exists.
+    # Why: a missing bind source would become a directory.
+    # From: Issue #871
+    value=$(runtime_default_in "$list" HOST_MACHINE_ID_SOURCES) || exit $?
+    read -ra words <<< "$value"
+    for dir in "${words[@]}" ""; do
+        [[ -z "$dir" || -f "$dir" || -c "$dir" ]] && break
+    done
+    [[ -n "$dir" ]] || die "No file of the SOT HOST_MACHINE_ID_SOURCES exists: $value."
+    printf 'SOT_HOST_MACHINE_ID_SOURCE=%s\n' "$dir"
+    keys=$(prod_state_keys) || exit $?
+    list_items_into words "$keys"
+    for key in "${words[@]}"; do
+        dir=$(prod_state_dir_for_key "$key" "$env_file" "$state") || exit $?
+        printf '%s=%s\n' "$key" "$dir"
+    done
+}
+
+# What: "svc KEY [TARGET]" rows moved out of config/prod
+[rc=0]
+
+$ grep -n "\$defaults\"\|\$list\"\|\${defaults}\|\${list}" "$B/setup.sh" | grep -v runtime_default_in
+1640:    done <<< "$list"
+2670:    mapfile -t _stack_services_ref <<< "$list"
+3649:    done <<< "$list"
+3667:    done <<< "$list"
+3980:    mapfile -t changed <<< "$list"
+7591:    git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
+7595:    done < "$list"
+7596:    rm -f -- "$list" || die "Failed to remove $list (exit $?)."
+[rc=0]
+
+$ grep -n "export.*RUNTIME_DEFAULTS\|declare -x RUNTIME\|RUNTIME_DEFAULTS_ROWS" "$B/setup.sh"
+3816:    if [[ -n "${RUNTIME_DEFAULTS_ROWS:-}" ]]; then
+3817:        printf '%s\n' "$RUNTIME_DEFAULTS_ROWS"
+10335:    RUNTIME_DEFAULTS_ROWS=""
+10336:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+[rc=0]

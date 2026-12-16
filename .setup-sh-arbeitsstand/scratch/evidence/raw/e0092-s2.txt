@@ -1,0 +1,31 @@
+## s2 C018: Darstellungen über die ganze Datei (awk-Programm .arbeit/e0092-s2.awk, Kommentarzeilen ausgenommen)
+### Positivtest
+WERKZEUG 1: x=$(dig +short @1.1.1.1 a b)
+ANTWORT 1: x=$(dig +short @1.1.1.1 a b)
+WERKZEUG 2: nslookup a
+WERKZEUG 3: host -t A a
+WERKZEUG 4: getent hosts a
+WERKZEUG 5: cat /etc/resolv.conf
+ANTWORT 6: status: SERVFAIL
+NAMENSFORM 7: n="${1,,}"
+NAMENSFORM 8: n="${n%.}"
+NAMENSFORM 9: 1.168.192.in-addr.arpa
+### Treffer setup.sh
+NAMENSFORM 298 [I-0028 _list_answer_ok | C022 | (keine)] [[ -n "$none_word" && "${text,,}" = "$none_word" ]] || list_items_into items "$text"
+NAMENSFORM 333 [I-0029 ask_list | C022 | (keine)] [[ -n "$none_word" && "${answer,,}" = "$none_word" ]] || list_items_into _ask_list_ref "$answer"
+NAMENSFORM 434 [I-0040 dns_name_normalized | C018 | - ] local name="${1,,}"
+NAMENSFORM 435 [I-0040 dns_name_normalized | C018 | - ] printf '%s\n' "${name%.}"
+NAMENSFORM 604 [I-0049 dns_upstream_zone_problem | C018 | EG-023 ] local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
+ANTWORT 647 [I-0051 dns_short_answer | C018 | (keine)] local -a args=(+time=2 +tries=1 +short)
+WERKZEUG 649 [I-0051 dns_short_answer | C018 | (keine)] answer=$(dig "${args[@]}" @"$server" "$type" "$name" 2>&1) || rc=$?
+WERKZEUG 668 [I-0052 dns_upstream_answers | C018 | EG-115 ] install_missing_tools dig
+NAMENSFORM 687 [I-0053 is_dns_forward_scope | C018 | EG-080 ] [[ "${1,,}" = "all" || "${1,,}" = "domains" ]]
+NAMENSFORM 746 [I-0056 prompt_dns_upstream | C018;C022 | EG-080 ] if [[ "${scope,,}" = "domains" ]]; then
+NAMENSFORM 1036 [I-0070 dhcp_mode_normalized | C019 | EG-010 ] local mode="${1,,}"
+NAMENSFORM 1129 [I-0076 lower_case | C036 | - ] printf '%s\n' "${1,,}"
+WERKZEUG 1896 [I-0115 install_health_gate_tools | C003 | EG-115 ] install_missing_tools curl dig jq
+NAMENSFORM 2014 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] normalized=$(printf '%s' "$value" | tr '[:upper:]-' '[:lower:]_')
+NAMENSFORM 4123 [I-0220 cache_size_gb_from_env | C028 | EG-105 ] cache_max_size="${cache_max_size,,}"
+WERKZEUG 7033 [I-0333 verify_stack_functional_health | C033;C012 | EG-115 ] require_functional_check_tool dig "the DNS resolution probe" || return 1
+NAMENSFORM 8504 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] content="${content%.}"
+NAMENSFORM 8721 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] "$dest/known-good-snapshots/${snap_key,,}.txt"

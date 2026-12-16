@@ -1,0 +1,7 @@
+binary: /usr/local/bin/lancache-ng
+Fall 1 Datei, keine Umgebung: probe-file-1
+Fall 2 Datei und Umgebung: probe-env-1
+Fall 3 Datei geloescht (wie renew_token), Umgebung gesetzt: probe-env-1
+Fall 3 Datei danach vorhanden: nein
+Fall 4 Datei geloescht, Umgebung leer: [64 Hexzeichen, Zufallswert der Wegwerf-Probe, geschwaerzt]
+Fall 4 Datei danach vorhanden: ja, Laenge 64

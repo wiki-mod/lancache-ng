@@ -1,0 +1,16 @@
+.github/scripts/ci.sh:15354:# What: cleanup mode: rotate the log, run into the log.
+.github/scripts/ci.sh:15933:    printf '\n--- Private SSH client keys (report only; rotate by hand) ---\n'
+.github/scripts/ci.sh:19429:    secrets="$(_ci_required_field runtime managed_secrets blocklist)" || return 2
+.github/scripts/ci.sh:19436:        ci_log "[CI-ERROR-VALIDATE-0101]" "reason=\"no SOT runtime.managed_secrets stack or secondary row\""
+.github/scripts/ci.sh:19440:    # Why: SOT secret_generators; no setup.sh load.
+.github/scripts/ci.sh:19442:    gens="$(_ci_required_field runtime secret_generators blocklist)" || return 2
+.github/scripts/ci.sh:19449:            ci_log "[CI-ERROR-VALIDATE-0100]" "key=\"${k}\" kind=\"${kind}\" reason=\"no SOT runtime.secret_generators row\""
+.github/yaml/build-manifest.yml:714:    - ALLOW_INSECURE_UI=true
+.github/yaml/build-manifest.yml:845:    - UI_ROUTE_TSIG_ROTATE=/domains/tsig-rotate
+.github/yaml/build-manifest.yml:847:    - UI_ROUTE_SECONDARY_ROTATE=/api/secondary/{name}/rotate
+.github/yaml/build-manifest.yml:1650:    - SECRETS_DIR=@LANCACHE_SHARED_SECRET_DIR@
+.github/yaml/build-manifest.yml:2096:    - SECRETS_DIR=path;;;container;services
+.github/yaml/build-manifest.yml:2264:  managed_secrets:
+.github/yaml/build-manifest.yml:2275:  secret_generators:
+.github/yaml/build-manifest.yml:3388:    - ALLOW_INSECURE_UI=true
+deploy/prod/docker-compose.yml:409:      ALLOW_INSECURE_UI: ${ALLOW_INSECURE_UI:-}

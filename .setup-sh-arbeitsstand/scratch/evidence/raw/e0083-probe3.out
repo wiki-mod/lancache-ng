@@ -1,0 +1,10 @@
+== vorher .env.local
+IP_STANDARD=10.0.0.99
+== nach add .env.local
+IP_STANDARD=10.0.0.99
+IP_HTTP=10.0.0.99
+== nach move .env.local
+IP_HTTP=10.0.0.99
+== .env
+IP_HTTP=10.0.0.10
+[rc=0]

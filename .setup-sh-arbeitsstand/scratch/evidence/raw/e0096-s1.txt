@@ -1,0 +1,398 @@
+A	E-0025:25	Hilfetexte zu check/ask/act und --yes gegen Code → S5	- Die Hilfetexte machen Aussagen über das Verhalten (Health-Gate, Rollback, „check, ask, then act“). Pass 2 prüft sie gegen den Code ([AG-DOC-002]).
+A	E-0002:16	Verhalten ohne TTY bei secondary (K-002) → S2/S6	- Laufzeitverhalten ohne TTY, Verhalten von `confirm` ohne TTY ("needs a terminal"), Registrierung beim Primary vor dem Start, fehlender Rollback der Registrierung – Pass 1/Pass 2
+A	E-0003:19	Prüffunktion läuft in &&-Liste 283, errexit dort aus; _list_answer_ok 302/306 → S3/S6	- I-0027 und I-0028: Die Check-Funktion von ask_checked läuft in einer &&-Liste (Zeile 283). Darin wirkt set -e nicht. In _list_answer_ok bricht ein Fehler von dns_name_normalized
+A	E-0003:21	Frage auf stdout, Antwort von /dev/tty: Ausgabestrom der Frage → S3	- I-0026: Die Frage geht auf stdout, die Antwort kommt von /dev/tty.
+A	E-0006:25	confirm mit Vorgabe klein y: Hinweis und Verhalten → S2	- I-0074: Bei Default `y` (Kleinbuchstabe) widersprechen sich Anzeige und Verhalten.
+A	E-0007:23	I-0113 ohne Terminal nur Warnung, TTY-Gate-Klasse → S2	- I-0113: Ohne Terminal bleibt die Abweichung bestehen, es folgt nur eine Warnung, die Rückgabe ist 0. Das gehört zur selben TTY-Gate-Klasse wie K-002 (Hypothese, Pass 2: alle `ter
+A	E-0035:28	I-0410 gemeinsamer Rollback-Helfer, ohne Gruppe → S2	- I-0408, I-0409 und I-0410 sind gemeinsame Helfer für die Kea- und DNS-Rollbacks.
+A	E-0073:56	Adapter is_positive_integer/is_nonempty_value/lower_case für ask_checked: Begründung des Getrenntbleibens → S2/§3	- I-0035 is_positive_integer, I-0432 is_nonempty_value: Prädikate als Funktionsname für ask_checked (Rückruf); Logik liegt in uint_in_range bzw. `-n`.
+A	E-0073:57	Adapter is_positive_integer/is_nonempty_value/lower_case für ask_checked: Begründung des Getrenntbleibens → S2/§3	- I-0076 lower_case: Rückruf-Adapter für ask_checked (1111, 1198); die Operation selbst ist natives `${x,,}` (Präzedenz D-22).
+A	E-0089:267	ask im Update liest /dev/tty → S2	  (`ask` liest `/dev/tty`, 237–249). Einen früheren Zustand, auf den er zurückfallen könnte, gibt es nicht. Das Update fällt
+A	E-0089:995	list-prompts außerhalb setup.sh → S5	- Der Modus wird über `list-prompts` ausgelöst (Dispatch 10386–10391, `WIZARD_INTROSPECT_MODE=1`). Außerhalb von setup.sh nennen
+A	E-0050:86	CI führt setup.sh aus: wie werden Fragen beantwortet → S5	- ext: auf origin/current_dev 37921576 führt nur `_ci_setup_run` (ci.sh 13539) setup.sh aus: `bash "${_ci_su_bin}"` mit `_ci_su_bin=$(_ci_installer)` = SOT `CI_INSTALLER: setup.sh`
+A	E-0093:288	Abbruch nach abgelehnter Bestätigung (die) → S2	  - Die Wege 1259–1279 sind: Probe-Fehler → Warnung → `confirm` mit Vorgabe N → bei Nein `die` „Cancelled DHCP activation“. Fremder Server → Warnung → `confirm` N → ebenso.
+G	E-0003:20	EG-023 Prüfvertrag	- I-0027 und I-0028: Zwei Check-Verträge. Bei ask_checked entscheidet der Exit-Status, stdout liefert die Begründung. Bei den Element-Checks von ask_list liefert stdout das Problem
+G	E-0039:23	EG-026	- I-0430 hält die Namensregel als Text, I-0433 und I-0039 als Prüfung.
+G	E-0006:21	EG-089	- I-0080: Die Bestätigung für experimentelle Kanäle gibt es zweimal. Preset- und Prompt-Pfad prüfen dabei unterschiedliche Bedingungen.
+G	E-0075:31	EG-088/EG-089	  Owner-Kandidat SOT:release.install_channel; ob beide Schlüssel dieselbe Bedeutung haben, klärt P05. consolidate I-0080@1177,1188,1202,
+G	E-0075:33	EG-088/EG-089	- EG-089 zweites Ja für einen experimentellen Kanal bei install: confirm_experimental_channel (I-0079) und zweimal dieselbe Bedingung und Folge in
+G	E-0075:35	EG-088/EG-089	  Owner-Kandidat I-0079; consolidate I-0080@1177-1182,1202-1203.
+G	E-0075:63	EG-041	- EG-041 (gültige Kanalnamen, Owner I-0081): lancache_selectable_channels (I-0377) ist die Menge des Owners; retain. validate_lancache_image_channel
+G	E-0075:66	EG-083	- EG-083: choose_lancache_channel 1191 (vorgemerkt in E-0074); consolidate.
+G	E-0075:69	I-0082 retain	- I-0082 retired_channel_reason: einziger Leser der ausgemusterten Gründe (Nutzer 1217, 4622).
+G	E-0065:43	EG-041	- is_offered_channel (I-0081) prüft mit Grund für ausgemusterte Namen; der Dispatcher (I-0444, 10381–10382) prüft `install <kanal>` selbst und
+G	E-0065:44	EG-041	  ohne diesen Grund; cmd_secondary (I-0438, 9944) prüft den gespeicherten Kanal selbst. EG-041: retain I-0081; consolidate I-0444@10381-10382, I-0438@9944.
+G	E-0084:146	EG-077	  - Vorgaben: `prod_env_default` I-0202, `yn_default` 339, `runtime_default*` I-0206–I-0208, `env_or_sot_default` I-0203.
+G	E-0084:171	EG-078 Rücksetzen vor confirm_flag	  (`prod_env_default`, `yn_default`, `prod_state_dir_for_key`, `cache_size_gb_from_env(prod_env_default …)`, 10573–10919). Die
+G	E-0084:172	EG-078 Rücksetzen vor confirm_flag	  Literale `=0` und `=""` setzen nur zurück, bevor `confirm_flag`/`ask_checked` fragt. Die SOT-Vorgaben stehen in
+G	E-0084:276	EG-070	| Vorgabewerte | `SOT runtime.defaults` über I-0202 `prod_env_default` | EG-070; Ausschreiben übernommener Vorgaben: ED-10 |
+G	E-0076:153	EG-105	| EG-105 | Zahl im Bereich | I-0034 uint_in_range | I-0035 is_positive_integer (Ein-Argument-Adapter für `ask_checked`), I-0220 cache_size_gb_from_env | `Kind::Uint` |
+G	E-0055:38	EG-007	- EG-007 „Schlüsselmenge Upstream-DNS“, Owner-Kandidat `SOT:schema` (kein Inventarelement): consolidate I-0056@731,
+G	E-0061:55	EG-023	- Vorab: Fähigkeit C022, „ist eine Eingabe gültig, und warum nicht“. Darstellungen: Exit-Status mit optionalem Grund auf stdout
+G	E-0061:56	EG-023	  (ask_checked, 261–289: `"$check" … > "$reason_file" && break`), Problemtext mit Status 0 (Listenprüfungen, 302: `problem=$("$check" …) || exit $?`).
+G	E-0061:58	EG-023	- Zwei Verträge: ask_checked wertet den Status aus; _list_answer_ok (I-0028) erwartet Status 0 und einen Problemtext und übersetzt ihn
+G	E-0061:59	EG-023	  in den Vertrag von ask_checked. is_lan_domain (I-0055) übersetzt lan_domain_problem (I-0054) für ask_checked (10678) und verwirft dabei
+G	E-0061:60	EG-023	  den Grund; die Meldung ist der feste Text aus 10678. Dieselbe Prüfung läuft als Liste über ask_list (10688) mit Grund.
+G	E-0061:62	EG-023	- EG-023, Owner-Kandidat I-0027 ask_checked (Vertrag: Status plus Grund auf stdout): retain I-0027; consolidate I-0028@302, I-0055,
+G	E-0073:32	EG-070	- EG-070 SOT-Laufzeitwert lesen: prod_env_default (I-0202) = runtime_default_in (I-0208) über runtime_defaults_list (I-0206), Auflösung der
+G	E-0092:22	EG-023	  - EG-023 Prüfvertrag: I-0048, I-0049, I-0054, I-0055.
+G	E-0092:25	EG-080	  - EG-080 Weiterleitungsbereich: I-0053, I-0056.
+G	E-0092:26	EG-077/EG-078	  - EG-077/EG-078 Reverse-Zonen: I-0057, I-0451.
+G	E-0092:32	EG-026	  - EG-026: I-0433.
+G	E-0092:50	Upstream-Fragen und Regeln, Gruppen berichtigt	- **E-0089:** `prompt_dns_upstream` und `prompt_dns_local_reverse_zones` teilen sich Install und `configure-upstream-dns` (EG-025). [EG-025 hier falsch zugeordnet: EG-025 ist die L
+G	E-0092:134	Upstream-Fragen und Regeln, Gruppen berichtigt	- **Erfragen:** `prompt_dns_upstream` I-0056 teilt sich Install (10701) und `configure-upstream-dns` (9566). Das ist bekannt aus
+G	E-0092:135	Upstream-Fragen und Regeln, Gruppen berichtigt	  EG-025. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+G	E-0092:137	EG-023	- **Regel „nicht selbst“:** `dns_upstream_server_problem` (EG-023, ED-11).
+G	E-0092:138	EG-023	- **Bereich:** `dns_upstream_zone_problem` (EG-023, EG-024@609,616).
+G	E-0092:214	Upstream-Fragen und Regeln, Gruppen berichtigt	    `ask_list` und `_list_answer_ok` entfernen Dubletten über `dns_name_normalized` (306). [berichtigt in §4.5: Dubletten werden abgelehnt, nicht entfernt]
+G	E-0092:235	Upstream-Fragen und Regeln, Gruppen berichtigt	| Upstream erfragen | `prompt_dns_upstream` I-0056 | – | EG-025 (Install/configure) [berichtigt in §4.14/§4.15: I-0056 trägt EG-007@731/EG-080@746; EG-025 ist I-0424@9551-9556 und
+G	E-0092:236	Upstream-Fragen und Regeln, Gruppen berichtigt	| Upstream-Server-Regel | `dns_upstream_server_problem` I-0048 | extern Rust `upstream_entry` | EG-023; ED-11 [berichtigt in §4.11: Owner Rust check_change, EG-154] |
+G	E-0092:237	Upstream-Fragen und Regeln, Gruppen berichtigt	| Bereich und lokale Zone | `dns_upstream_zone_problem` I-0049 | extern Rust `upstream_zones`/`managed_zones` | EG-023, EG-024; V-57 [berichtigt in §4.11: Owner Rust check_change,
+G	E-0092:238	Upstream-Fragen und Regeln, Gruppen berichtigt	| LAN-Domain-Regel | `lan_domain_problem` I-0054 | extern Rust `validate_lan_domains` | EG-023; ED-13 [berichtigt in §4.11: Owner Rust check_change, EG-154] |
+G	E-0092:673	Upstream-Fragen und Regeln, Gruppen berichtigt	    - Die bestehenden Gruppen EG-023 (Prüfvertrag, Owner I-0027), EG-028 und EG-024 betreffen die Form, nicht den Inhalt, und bleiben.
+G	E-0092:702	Upstream-Fragen und Regeln, Gruppen berichtigt	  - Aufrufer: `is_lan_domain` (715) und der Install, nämlich `ask_checked DHCP_DOMAIN … is_lan_domain` (10678) und die
+G	E-0092:810	Upstream-Fragen und Regeln, Gruppen berichtigt	| Upstream erfragen | I-0056 `prompt_dns_upstream`: EG-007@731 → SOT:schema, EG-080@746 → I-0053; consolidate | **Berichtigung:** In §4.7 stand EG-025. Das gehört zu I-0424@9551-95
+G	E-0092:811	Upstream-Fragen und Regeln, Gruppen berichtigt	| Inhalt der Regeln Upstream-Server, Bereich/lokale Zone, LAN-Domain | **EG-154 → `RS:stack::check_change`**, consolidate auf I-0048, I-0049 und I-0054 (Lauf d60b) | Form: EG-023 →
+G	E-0092:812	Upstream-Fragen und Regeln, Gruppen berichtigt	| Listenantwort, Dubletten | I-0028 `_list_answer_ok`: EG-023@302 → I-0027, consolidate | Dubletten werden abgelehnt („listed twice“), nicht entfernt |
+G	E-0092:973	Upstream-Fragen und Regeln, Gruppen berichtigt	    `prompt_dns_local_reverse_zones`). Das sind aber Nutzungen von I-0056 und I-0057, und I-0057 trägt EG-077/EG-078.
+G	E-0082:146	EG-133/SOT:schema Typprüfung	Rust `Spec::check` beim Speichern), im Installationsassistenten (`ask_checked … <prüfer>`, 10568–10864) und im Update-Prüfblock
+G	E-0082:152	EG-133/SOT:schema Typprüfung	I-0453@11023, I-0220@4125, Owner `SOT:schema`, consolidate. Nach Advisor-Prüfung aufgeteilt: schemafreie Schlüssel in EG-133, siehe §12. Die Typprüfer selbst bleiben bei ihren Grup
+G	E-0082:284	kein Schlüsselbezug (ask_list, confirm, Bereich)	| 330, 1111 | I-0029 ask_list, I-0074 confirm | keiner (Antwort einer Auswahl/Ja-Nein) | – | kein Schlüsselbezug |
+G	E-0082:285	kein Schlüsselbezug (ask_list, confirm, Bereich)	| 745 | I-0056 prompt_dns_upstream | Bereich der DNS-Weiterleitung, kein Laufzeitschlüssel | – | kein Schlüsselbezug |
+G	E-0082:298	EG-026	| 9878 | I-0438 cmd_secondary | Secondary-Name | – | bereits EG-026 |
+G	E-0089:103	EG-025 berichtigt	  LAN domains“ (10687) fragt nur der Install, `dns_names_joined` ist der gemeinsame Owner. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gem
+G	E-0089:330	EG-146	| 10913, 10957, 10959 | Install: Startwert, SOT-Vorgabe (`yn_default`), Antwort | EG-146 (10957–10959); 10913 ist eine Initialisierung |
+G	E-0089:525	EG-077/EG-078	| 10659/10664, 10884/10891 | `yn_default` / `confirm_flag` | Nutzung der Owner I-0030 (EG-077) / I-0077 (EG-078) |
+G	E-0089:527	EG-077/EG-078	| 10875–10876 | PTR-Fragen | EG-025-Owner `prompt_dns_local_reverse_zones` (§3) [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fr
+G	E-0091:36	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	- **Vier Politiken ohne Terminal** (E-0090 §3.6):
+G	E-0091:37	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	  - `ask` bricht ab;
+G	E-0091:219	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	### 3.6 Politiken ohne Terminal: keine Gruppe
+G	E-0091:221	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	- Die Erkennung hat genau einen Owner, `terminal_available` I-0025 (230–231). S5 findet keine zweite Darstellung (`-t 1` in 90
+G	E-0091:224	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	  - `ask`/`confirm` brechen ab (247–249, 1111);
+G	E-0091:228	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	- Fehlerhaft ist nur, dass eine Prüfung an der Frage hängt (3.5, K-002) bzw. dass Werte wegfallen (V-49). Beides steht bei seinem
+G	E-0091:262	Politiken ohne Terminal, terminal_available einziger Owner (§3.6)	| Terminal vorhanden | `terminal_available` I-0025 | – | keine Gruppe (§3.6) |
+G	E-0062:9	Kleinschreibung nativ ${x,,}, keine Gruppe	- Vorab: Fähigkeit C022, „Eingaben in eine Schreibweise bringen“. Darstellungen: `${x,,}`, `tr`, Funktionen `lower_case`,
+G	E-0062:12	Kleinschreibung nativ ${x,,}, keine Gruppe	- Kleinschreibung steht überall als Bash-Mittel `${x,,}` (298, 333, 434, 604, 687, 746, 1036, 1129, 4123, 8721). lower_case (I-0076) gibt es,
+G	E-0062:13	Kleinschreibung nativ ${x,,}, keine Gruppe	  weil ask_checked einen Funktionsnamen als Normalisierer braucht (1111, 1198). Keine zweite Logik; keine Gruppe.
+G	E-0062:18	EG-080	- Beobachtung: Die Bereichsantwort `scope` (745) läuft ohne Normalisierer durch ask_checked; Prüfung (687) und Vergleich (746) machen je selbst
+G	E-0062:40	EG-026	- Vorab: Fähigkeit C022, „Text, der eine Prüfregel beschreibt“. Darstellungen: Funktion mit Text, Literal in Prompt und Meldung.
+G	E-0062:44	EG-026	  Text secondary_name_rule (I-0430: „letters, digits and inner dashes, at most N“); Prompt 9878 (I-0438) mit eigenem Text „(a-z, 0-9, -)“,
+G	E-0062:45	EG-026	  der Großbuchstaben nicht nennt, die die Regel annimmt. EG-026: retain I-0433; consolidate I-0430, I-0438@9878.
+G	E-0062:51	list_items_into	- Vorab: Fähigkeit C022, „Liste aus Text in Einträge“. Darstellungen: list_items_into (I-0019: Komma, Leerraum, LF), `read -ra`, `IFS=, read -ra`,
+G	E-0081:19	EG-077/EG-109 Vorrang	4. **Vorrang:** `.env`/`.env.local` vor SOT-Standard, Shell vor `.env` (EG-109), Ja/Nein-Vorgaben (yn_default).
+G	E-0081:81	EG-070 und bestätigte Gruppen	  Liste/Nachschlagen selbst zusammen (EG-070, E-0073). secondary_name_max 9647–9649 (I-0429) ist `prod_env_default DNS_SECONDARY_NAME_MAX`.
+G	E-0081:82	EG-077/EG-109 Vorrang	- **Vorrang:** env_or_sot_default (I-0203) und shell_or_env_value (EG-109, E-0079/E-0080); yn_default (I-0030, EG-077).
+G	E-0081:155	EG-070 und bestätigte Gruppen	- **runtime.defaults-Auflösung (I-0207) bleibt Baustein von EG-070.** Für den Kundenhost ist sie der einzige verfügbare Owner (§5).
+G	E-0081:158	EG-070 und bestätigte Gruppen	- Unverändert bestätigt: I-0030 EG-077, I-0167/I-0168 EG-029, I-0202/I-0206/I-0207/I-0208 EG-070, I-0203 EG-109, I-0205 EG-124/EG-127,
+G	E-0081:159	EG-070 und bestätigte Gruppen	  I-0209 EG-028/EG-070, I-0441 EG-075, I-0442 EG-124.
+G	E-0074:40	EG-076	- EG-076 Ja/Nein-Wortschatz: is_yes_no (I-0075, 1120 `y|yes|n|no`) und confirm (I-0074, 1112 `y || yes`). Eine Spracherweiterung müsste beide
+G	E-0074:41	EG-076	  Stellen ändern. Owner-Kandidat I-0075; consolidate I-0074@1112. Andere Auswertungen der Antwort: keine (`grep '[Yy]'`).
+G	E-0074:42	EG-077	- EG-077 Default-Darstellung Y/N: yn_default (I-0030, 343–344 `1|true`→Y, `0|false`→N) erzeugt sie, confirm liest sie (1106, Vertrag des
+G	E-0074:44	EG-077	  10661 und 10888 lesen „Y“ zurück, um enabled/disabled anzuzeigen. Owner-Kandidat I-0030; retain I-0074@1106; consolidate I-0057@769,
+G	E-0074:46	EG-078	- EG-078 Ja-Antwort als Flag 0/1: confirm_flag (I-0077) setzt nur die 1; die 0 setzen die Aufrufer vorher selbst (I-0057 773, I-0447 10574,
+G	E-0074:47	EG-078	  I-0448 10663, I-0451 10890). Die Darstellung des Flags ist damit auf zwei Stellen verteilt. Owner-Kandidat I-0077; consolidate die vier Setzer.
+G	E-0074:52	EG-080	  ask_checked läuft dort ohne Normalisierer, daher die doppelte Kleinschreibung. Owner-Kandidat I-0053; consolidate I-0056@746.
+G	E-0074:57	EG-083	- EG-083 Warntext experimenteller Kanal: warn_experimental_channel (I-0078, „one owner of the warning text“) und inline 4978 (lancache_channel_ref_pass,
+G	E-0074:58	EG-083	  „experimental, may break, not for production“) sowie 1191 (choose_lancache_channel, vorgemerkt). Owner-Kandidat I-0078; consolidate I-0275@4978.
+G	E-0074:82	I-0023 retain	- I-0023 Prompt-Globals: Zustand der ask-Familie für `set -u`; keine zweite Initialisierung.
+G	E-0074:83	I-0032 retain	- I-0032 require_value: einzige Prüfung „Wert fehlt oder ist eine Option“; 320 (`= --*`) erkennt Optionen in ask_list, andere Fähigkeit.
+G	E-0074:111	EG-083	- I-0257@4737 → EG-071 (mit C032), I-0080@1191 → EG-083 (mit C022), I-0067@984 → Bestimmung zu EG-085 (mit C017).
+G	E-0095:112	ALLOW_INSECURE_UI ohne K-012-Gegenstück	- **S3a `ALLOW_INSECURE_UI` als C021-Fall von K-012:**
+G	E-0095:366	ALLOW_INSECURE_UI ohne K-012-Gegenstück	- setup.sh liest den Wert über `yn_default` 343–344 (SOT-Vorgabe, `1|true`) und in 11298 (eigene Variable).
+G	E-0095:367	ALLOW_INSECURE_UI ohne K-012-Gegenstück	- Kein Gegenstück zu K-012, kein Befund.
+G	E-0093:19	EG-077/EG-078	  - EG-077/EG-078: I-0057, I-0451.
+G	E-0093:27	EG-077/EG-078	  - EG-035/EG-077/EG-078: I-0451.
+G	E-0093:289	confirm ohne Terminal geklärt	  - `confirm` (1101–1113) geht über `ask_checked`. Wie die Antwort ohne Terminal gelesen wird (`curl|bash`), gehört zu C022 und ist hier nicht beurteilt.
+G	E-0093:475	confirm ohne Terminal geklärt	    - `ask` liest von `/dev/tty`.
+G	E-0093:524	confirm ohne Terminal geklärt	**`confirm` ohne Terminal (Übergabe an C022 aus §3.9, hier geklärt)**
+G	E-0093:525	confirm ohne Terminal geklärt	- `ask` (237–259) prüft `terminal_available`. Ohne Terminal endet es mit „setup.sh needs a terminal“ (247–248), auch unter `curl|bash`, denn es liest von `/dev/tty`.
+G	E-0093:526	confirm ohne Terminal geklärt	- Die Bestätigung der Kea-Vorprüfung kann also ohne Terminal nicht still „ja“ werden, der Install bricht dann ab.
+G	E-0093:527	confirm ohne Terminal geklärt	- Die Übergabe an C022 entfällt.
+N	E-0092:434	Endstände	| Upstream erfragen | `prompt_dns_upstream` I-0056 | – | EG-025 [berichtigt in §4.14/§4.15: I-0056 trägt EG-007@731/EG-080@746; EG-025 ist I-0424@9551-9556 und I-0449@10700] |
+N	E-0092:435	Endstände	| Upstream-Server-Regel | `dns_upstream_server_problem` I-0048 | extern Rust `upstream_entry` | EG-023; ED-11 [berichtigt in §4.11: Owner Rust check_change, EG-154] |
+N	E-0092:436	Endstände	| Bereich und lokale Zone | `dns_upstream_zone_problem` I-0049 | extern Rust `upstream_zones`/`managed_zones` | EG-023, EG-024; V-57 [berichtigt in §4.11: Owner Rust check_change,
+N	E-0092:437	Endstände	| LAN-Domain-Regel | `lan_domain_problem` I-0054 | extern Rust `validate_lan_domains` | EG-023; ED-13 [berichtigt in §4.11: Owner Rust check_change, EG-154] |
+N	E-0092:438	Endstände	| Listenantwort, Dubletten | `_list_answer_ok` I-0028 | – | (C022) |
+N	E-0092:943	Endstände	    - I-0055 `is_lan_domain` (EG-023 → I-0027).
+N	E-0092:944	Endstände	    - I-0433 `is_secondary_name` (EG-026, retain; C016).
+N	E-0092:946	Endstände	    - I-0057 `prompt_dns_local_reverse_zones` (EG-077/EG-078, C019 und C022).
+N	E-0092:948	Endstände	    - I-0451 (EG-035/EG-077/EG-078, C019).
+N	E-0092:949	Endstände	    - I-0459 (EG-007/EG-016/EG-064/EG-055, C015/C012).
+N	E-0092:952	Endstände	    - I-0415 (EG-016/EG-050/EG-115).
+N	E-0090:525	Endstände	- **K-002:**
+N	E-0090:534	Endstände	  - README 757, `--rotate` ohne Terminal.
+N	E-0090:541	Endstände	  - Prüfteil ohne Terminal (K-002).
+N	E-0090:542	Endstände	  - Die vier Politiken ohne Terminal (§3.6).
+N	E-0090:563	Endstände	  - K-002;
+N	E-0090:565	Endstände	  - die vier Politiken ohne Terminal;
+N	E-0090:721	Endstände	- **V-49: `--rotate` ohne Terminal.** Regel AG-OP-009, Anforderung an V-30/EG-006. Wer README 746–750 folgt, ist nicht betroffen.
+N	E-0090:728	Endstände	  - Ohne Terminal kommt K-002 hinzu.
+N	E-0090:754	Endstände	- **K-002:** Pflicht für P08 (Checkliste 997–1000). Die Gruppierung von I-0063, I-0064 und I-0067 folgt mit C017.
+N	E-0090:759	Endstände	  2. README 757: `--rotate` ohne Terminal ist nicht beschrieben.
+N	E-0090:767	Endstände	- **C017:** Gruppierung von `ensure_host_ipv4`, `detect_lan_ip` und `choose_bind_ip`; K-002; die vier Politiken ohne Terminal.
+N	E-0089:134	Endstände	Eine neue Gruppe (EG-146), zwei erweitert (EG-055, EG-070), kein neuer Verdachtsfall. P07: README 83 (OpenRC fehlt, Reihenfolge),
+N	E-0089:304	Endstände	- Läufe d57a und d57b. Eine neue Gruppe (EG-146, erweitert), zwei erweitert (EG-055, EG-070).
+N	E-0089:428	Endstände	- Eine neue Gruppe (EG-146), drei erweitert (EG-055, EG-070, EG-005).
+N	E-0089:567	Endstände	- Läufe d57a–d57d. Eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Tokens 684 → 697, Stand
+N	E-0089:693	Endstände	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133).
+N	E-0089:776	Endstände	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen,
+N	E-0089:851	Endstände	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen.
+N	E-0089:924	Endstände	- Läufe d57a–d57d, eine neue Gruppe (EG-146), fünf erweitert (EG-055, EG-070, EG-005, EG-109, EG-133). Stand 407/461, 54 offen.
+N	E-0089:1169	Endstände	- **Gruppen:** neu EG-146 und EG-147, erweitert EG-055, EG-070, EG-005, EG-109 und EG-133.
+N	E-0091:279	Endstände	- **K-002:** Ursache in §3.5, Lösungsrichtung für P08. Die K-Zeile bleibt offen bis P08.
+N	E-0091:281	Endstände	  - V-49: Die Route-IP aus `detect_lan_ip` ersetzt ohne Terminal die gespeicherten Bind-IPs.
+N	E-0091:470	Endstände	| Terminal vorhanden | `terminal_available` I-0025 | – | keine Gruppe (§3.6) |
+N	E-0091:510	Endstände	- **K-002 (bleibt offen bis P08).**
+N	E-0094:718	Endstände	  - **K-012:** Textform und Vorgabe von Bool-Werten (setup.sh ↔ Rust).
+N	E-0094:723	Endstände	  - K-008 bis K-012.
+N	E-0094:843	Endstände	  - K-012: Textform und Vorgabe von Bool-Werten (setup.sh ↔ Rust).
+N	E-0094:848	Endstände	  - K-008 bis K-012.
+N	E-0094:937	Endstände	  - **K-012:** Textform und Vorgabe von Bool-Werten.
+N	E-0094:942	Endstände	  - K-008 bis K-012.
+N	E-0094:946	Endstände	  - Ein Bool-Leser mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe (K-012, Gruppe bei C022). Er schließt auch den Secondary-Fall von V-65.
+N	E-0094:953	Endstände	  - Bool-Leser-Gruppe und K-012 an C022.
+N	E-0094:1031	Endstände	  - K-012: Textform und Vorgabe von Bool-Werten.
+N	E-0094:1036	Endstände	  - K-008 bis K-012.
+N	E-0094:1039	Endstände	  2. **Bool-Leser** mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe (K-012, Gruppe bei C022).
+N	E-0094:1117	Endstände	  - K-012: Textform und Vorgabe von Bool-Werten.
+N	E-0094:1122	Endstände	  - K-008 bis K-012.
+N	E-0094:1124	Endstände	  - **Bool-Leser** mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe (K-012, Gruppe bei C022).
+N	E-0094:1135	Endstände	  - Bool-Leser-Gruppe und K-012 an C022, mit der Bedingung „`update-ip` beachtet vorher die Rolle“.
+N	E-0093:329	Endstände	- **Übergaben:** EG-099 an C026; `confirm` ohne Terminal an C022; erneuter Install nach Abbruch an C015.
+N	E-0093:431	Endstände	- **Übergaben:** EG-099 an C026; `confirm` ohne Terminal an C022; erneuter Install nach Abbruch an C015; E-0021:23 an C010. [berichtigt in §3.11: confirm ohne Terminal geklärt]
+T	E-0025:18	Inventarbau	- Vollständigkeit (`grep -nw` über die 429 Funktionsnamen): Übrig sind nur die Definitionszeilen und Wörter im Hilfetext (ask@6503, ask@6598, ask@6714, confirm@6673, start@6621). K
+T	E-0003:5	Inventarbau	Bereich: 1–347 (Ende `yn_default`; 348 ist Leerzeile vor `require_root`, gehört zum nächsten Element)
+T	E-0003:11	Inventarbau	I-0001 … I-0030 (10 TOP, 20 FUNC), lückenlos 1–347.
+T	E-0003:30	Inventarbau	- I-0029 calls um `&_list_answer_ok@330` ergänzt: Der Name wird als Check-Argument übergeben, ohne Eintrag hätte I-0028 keinen abgeleiteten Aufrufer.
+T	E-0003:31	Inventarbau	- effects_direct präzisiert: I-0003 R:fs, I-0022 R:clock, I-0024 R:fd, I-0025 und I-0026 R:tty, I-0027 T:tmp.
+T	E-0037:7	Inventarbau	Methode: Read-Tool, 9291–9485 vollständig und ungekürzt. Verhalten nur aus dem Code. Zum Abgleich der Verträge wurden die Inventarzeilen I-0017, I-0018, I-0027, I-0031, I-0033, I-0
+T	E-0039:11	Inventarbau	I-0430 … I-0437: 8 FUNC, lückenlos 9650–9810.
+T	E-0039:29	Inventarbau	secondary_name_rule (I-0430) und is_secondary_name (I-0433) sind jetzt erfasst. Offen bleibt nur noch der Dispatcher ab 10444, der in der Dateireihenfolge folgt.
+T	E-0005:11	Inventarbau	I-0056 … I-0073 (18 FUNC), lückenlos 718–1096.
+T	E-0005:26	Inventarbau	confirm, confirm_flag, env_value_is_safe, command_available, get_env_var, set_env_key, install_dir_is.
+T	E-0051:24	Zählung	C014 20, C015 13, C016 18, C017 21, C018 26, C019 20, C020 9, C021 19, C022 23, C023 18, C024 22, C025 10, C026 21,
+T	E-0006:11	Inventarbau	I-0074 … I-0098 (25 FUNC), lückenlos 1097–1457.
+T	E-0048:109	Inventarbau	  - Transitive Eingaben werden nicht erfasst. Pass 2 leitet sie ab (z. B. Terminal über ask/terminal_available).
+T	E-0048:112	Inventarbau	- inputs leer → `-` (18 Zeilen). In keinem dieser Elemente gibt es Positionsparameter, read/mapfile ohne Quelle, `/dev/tty` oder `${!…}` (AST-Abfragen in dieser Runde; p1check nach
+T	E-0048:113	Inventarbau	  - I-0002, I-0004, I-0006, I-0007, I-0008, I-0023, I-0117, I-0129, I-0145
+T	E-0048:114	Inventarbau	  - I-0428, I-0429, I-0430, I-0441, I-0443, I-0445, I-0453, I-0456, I-0459
+T	E-0048:118	Inventarbau	- inputs `Terminal` → `-` (7 Zeilen): I-0447, I-0448, I-0449, I-0450, I-0451, I-0452 und I-0457.
+T	E-0048:120	Inventarbau	  - Keines dieser 8 Elemente liest selbst vom Terminal: kein `/dev/tty`, kein `-t`. Sie rufen ask, ask_checked, ask_list, confirm, confirm_flag bzw. terminal_available auf (AST-Abf
+T	E-0048:121	Inventarbau	  - Direkt lesen nur I-0025 und I-0026 (`/dev/tty`, `R:tty`).
+T	E-0048:133	Inventarbau	- Terminal: inputs nennt Terminal oder `/dev/tty` genau dann, wenn effects_direct `R:tty` enthält (2 Elemente).
+T	E-0038:7	Inventarbau	Methode: Read-Tool, 9480–9649 vollständig und ungekürzt. Verhalten nur aus dem Code. Zum Abgleich der Verträge wurden die Inventarzeilen I-0019, I-0052, I-0056, I-0057, I-0110 und
+T	E-0042:12	Inventarbau	- Check- und Normalisierungsargumente in ask_checked-/ask_list-Zeilen sind als `&`-Referenz kodiert (inklusive lan_domain_problem@10688).
+T	E-0004:5	Inventarbau	Bereich: 348–717. Beginn: Leerzeile nach yn_default. Ende: `}` von is_lan_domain. Ab 718 folgt der Kommentar der nächsten Funktion.
+T	E-0017:29	Inventarbau	Bereits erfasst: retired_channel_reason I-0082 (Definition 1225).
+T	E-0028:14	Inventarbau	- 39 sind Wörter, die zugleich Funktionsnamen sind. start, stop und depend sind nur im Heredoc-Text I-0183 definiert (3347, 3351, 3357, 3380). ask (237) und confirm (1101) stehen n
+T	E-0028:15	Inventarbau	  I-0056 stop@752; I-0083 start@1253, stop@1257; I-0114 start@1881; I-0176 stop@3164, stop@3165; I-0178 stop@3250, stop@3251; I-0181 start@3308, start@3309; I-0183 depend@3347, dep
+T	E-0040:11	Inventarbau	- Check-Argumente von ask_checked (9878, 9935, 9936, 9956, 10030) und das with_env_lock-Argument write_file_atomically (10222) als `&`-Referenz kodiert.
+T	E-0044:66	Inventarbau	- ask_checked, ask_list, _list_answer_ok
+T	E-0044:80	Inventarbau	- rm@288 (I-0027) löscht die eigene Temp-Datei. Das ist durch `T:tmp:mktemp(anlegen,löschen)` erfasst.
+T	E-0045:29	Inventarbau	   - Ziel `/dev/tty` braucht R:tty.
+T	E-0045:53	Inventarbau	| 2 | I-0079 1153 `export LANCACHE_CHANNEL_CONFIRMED` | fehlte: P:env:LANCACHE_CHANNEL_CONFIRMED |
+T	E-0045:64	Inventarbau	- Umleitungen auf eigene Temp-Dateien sind durch T:tmp erfasst (I-0027, I-0198, I-0357, I-0393 secrets).
+T	E-0045:79	Inventarbau	| I-0079 | effects_direct | `-` → P:env:LANCACHE_CHANNEL_CONFIRMED |
+T	E-0019:28	Inventarbau	Bereits erfasst: warn_experimental_channel I-0078.
+T	E-0046:63	Inventarbau	| I-0080, I-0438 | effects_direct | +P:env:LANCACHE_IMAGE_CHANNEL(…) | A18 |
+T	E-0065:1	Titel	# E-0065 D-31: Kanal- und Tag-Auflösung – Gruppen EG-037 bis EG-041, Zusatz EG-027, Befund BF-006
+T	E-0069:25	Gruppenliste	- Frühere Gruppen decken Teile ab: EG-006 (.env-Vorlage), EG-053 (IP-Erfassung), EG-041 (Kanalnamen), EG-004 (Pfad der .env).
+T	E-0084:223	Datenfluss/Liste	  `CACHE_MEM_MB` aus `prod_env_default` 10641 über `ask_checked` 10646 in 11048, `CACHE_MAX_GB` 10632 → 11053, `DHCP_MODE`,
+T	E-0084:351	Datenfluss/Liste	- Bisher ist I-0048 nur über den Prüfvertrag (EG-023) und die Adressform (EG-028@573) eingeordnet, nicht über den Inhalt der Regel.
+T	E-0043:60	Inventarbau	- **IDs:** I-0001…I-0459 fortlaufend und ohne Duplikat, dazu K-001 und K-002.
+T	E-0043:79	Inventarbau	- ID: I-0457 → I-0458. Gemeldet: „doppelt I-0458“ und „erwartet I-0457, ist I-0458“.
+T	E-0076:144	Aufrufstellen	  den Aufrufstellen (`ask_checked … <prüfer>`, Validierungen im Update). Die Aufrufstellen werden in den jeweiligen
+T	E-0080:7	Laufliste	Läufe (EG-003, EG-004, EG-013, EG-016, EG-028, EG-029, EG-035, EG-077, EG-078, EG-125, EG-127). Aus C005 (E-0079) kommt mit: Ein
+T	E-0049:20	Inventarbau	  | /dev/tty | 2 |
+T	E-0049:31	Inventarbau	  | POSITIONSINHALT | 4 | Optionen in Positionsparametern: `--optional` und `--none WORT` (I-0029), `$2..` (I-0185), `-- Befehl` (I-0214). |
+T	E-0049:49	Inventarbau	  | `/dev/tty` | genau dann, wenn effects_direct `R:tty` enthält |
+T	E-0049:64	Inventarbau	| nur noch Positionsparameter | I-0080, 0083, 0425, 0438 |
+T	E-0049:65	Inventarbau	| Positionsinhalt umgeschrieben | I-0029 (`$@ führende Optionen --optional und --none WORT (per shift entfernt)`), I-0185 (`${@:2} Pfadangaben`), I-0214 (`$@ Befehl nach -- (option
+T	E-0049:67	Inventarbau	| `fd WIZARD_INTROSPECT_ANSWERS_FD` → `fd $WIZARD_INTROSPECT_ANSWERS_FD` | I-0024 (gleich wie `R:fd:$WIZARD_INTROSPECT_ANSWERS_FD`) |
+T	E-0049:78	Inventarbau	   - Zusätzlich gilt: Jede fd-Lesestelle aus dem AST braucht `fd W` in inputs, außer W ist im Element selbst geöffnet. Lesestellen sind `<&W` mit W ungleich `-`, `-t W` und `read`/
+T	E-0049:80	Inventarbau	     - Die erste Fassung prüfte nur `read -u` über p1_readsrc. Das sind 0 Stellen, die Prüfung war also leer. Alle 100 read-Stellen gehen über eine Umleitung, die fd-Lesung in I-00
+T	E-0049:100	Inventarbau	| n54 | I-0024 inputs ohne fd | `FEHLER: fd-Lesestelle $WIZARD_INTROSPECT_ANSWERS_FD@215 in I-0024 ohne fd-Eintrag in inputs` |
+T	E-0049:102	Inventarbau	| n56 | Runde 11: setup.sh 249 `exec {tty_fd}<` → `: {tty_fd}<`; seit R13-4: 249 → `    true` | `FEHLER: fd-Lesestelle $tty_fd@252 in I-0026 ohne fd-Eintrag in inputs` (die schließ
+T	E-0049:277	Inventarbau	- Empfindlichkeit: n67 (249 `: {tty_fd}< /dev/tty || die …`) ergibt die Notiz `selbst geoeffnete Deskriptoren: 249@{tty_fd} …` und nur die zwei Blob-FEHLER.
+T	E-0023:35	Inventarbau	Bereits erfasst: I-0011, I-0012, I-0013, I-0014, I-0015, I-0022, I-0032, I-0084, I-0154, I-0156, I-0159, I-0214, I-0239, I-0240, I-0270, I-0295, I-0296, I-0298, I-0299, I-0300, I-0
+T	E-0087:22	Gruppenliste	- Vorhandene Gruppen mit C013-Bezug laut Inventar: EG-016, EG-049, EG-051, EG-055, EG-005, EG-101, EG-115, EG-013, EG-015,
+T	E-0061:1	Titel	# E-0061 D-17 bis D-21: Paketmanager, Paketnamen, Werkzeugmenge, Werkzeugprüfung, Prüfvertrag – Gruppen EG-019 bis EG-023
+T	E-0073:1	Titel/Liste	# E-0073 P04-Restdurchgang, Charge 1: C036 und SOT-Laufzeitwerte – EG-066 bis EG-070, Zusatz EG-060, 10 Elemente ohne Gruppe
+T	E-0073:10	Titel/Liste	- Offene Elemente mit C036 (14): I-0020, I-0021, I-0022, I-0034, I-0035, I-0036, I-0076, I-0165, I-0177, I-0215, I-0370, I-0399, I-0431,
+T	E-0079:7	Gruppenliste	der Suche sind nur Namen, Zeilenbereiche und die Gruppen früherer Läufe (EG-004, EG-011–EG-016, EG-039, EG-040, EG-042, EG-048,
+T	E-0079:143	Gruppenliste	  EG-016 (I-0297). legacy_repo_root I-0191: Variablen in E-0078 §9.3.
+T	01-work-status:36	Inventarbau/Status	  `/dev/tty` (genau dann, wenn R:tty), `fd <ziel>`
+T	01-work-status:96	Inventarbau/Status	| P02 Inventur Pass 2 | STATIC_VERIFIED – 2026-12-06 02:46 CET (gemessen): Spalte 17 callers 461/461 (E-0050), Spalte 18 effect_transitive 459/459 Code-Elemente (E-0071, Kanten-Geg
+T	E-0047:54	Inventarbau/Kanten	- D4 LANCACHE_IMAGE_CHANNEL in I-0446 10512: choose_lancache_channel (10506) behält auf jedem Rückkehrpfad den geerbten Wert oder weist über ask_checked zu (1157–1208 gelesen). Das
+T	E-0047:55	Inventarbau/Kanten	- ask_checked weist über `local -n` vor jedem `break` zu (gelesen 266–284).
+T	E-0047:107	Inventarbau/Kanten	  - Von Hand aufgelöst: 2× OPTION-VOR-REF bei ask_list (754 `--none none entries`, 10687 `--optional extra_entries`; ask_list wertet führende Optionen aus, Ziel `entries` bzw. `ext
+T	E-0047:108	Inventarbau/Kanten	  - 1× DYN: I-0067 1010 `ask_checked "$1"` in choose_bind_ip. Die Aufrufer übergeben 4100 (über secondary_https_bind, dessen Aufrufer 10019/10031 `listen_ip_https` in I-0438 führen
+T	E-0047:124	Inventarbau/Kanten	| I-0080 | effects_direct | +R:env:LANCACHE_IMAGE_CHANNEL; +R:env:LANCACHE_CHANNEL_CONFIRMED |
+T	E-0047:225	Inventarbau/Kanten	- **Z4-Fund im Commit 7c4212c übersehen ([AG-INT-002]).** `cmpclosure-after-e0047.out` enthält drei Zeilen `OFFEN` (I-0132 _ENV_LOCK_HELD, _ENV_LOCK_WAIT; I-0205 DEFAULT_INSTALL_DI
+T	E-0047:227	Inventarbau/Kanten	  - cmpclosure: DYN I-0067 1010, OPTION-VOR-REF I-0056 754 und I-0449 10687, UNBESTIMMT I-0399 8874 (oben)
+T	E-0047:263	Inventarbau/Kanten	- B8: Funktionskörper von ask_checked, choose_lancache_channel, lancache_expected_image_pins (5210 unbedingt, sonst exit), update_resume_handoff, export_update_resume_state, ensure
+T	E-0047:326	Inventarbau/Kanten	- B2: `?`-Einträge je Mitglied werden ausgegeben. Nur ask_checked (I-0027) hat welche: `?normalize@281`, `?check@283`. In der Menge von choose_lancache_channel rufen zwei Mitgliede
+T	E-0047:328	Inventarbau/Kanten	  - confirm (I-0074) 1111 mit `&is_yes_no`, `&lower_case`
+T	E-0047:329	Inventarbau/Kanten	  Alle drei Rückrufe sind Mitglieder der Menge (I-0081, I-0076, I-0075). Die Mengen von load_script_dir_sot und lancache_repo_file_text haben keine `?`-Einträge. Damit sind die Beg
+T	E-0047:419	Inventarbau/Kanten	- confirm I-0074: calls `ask_checked@1111;&is_yes_no@1111;&lower_case@1111`, Quelltext 1111.
+T	E-0047:447	Inventarbau/Kanten	| n22 | cmpcalls | `?check@283` aus I-0027 entfernt | rc 1, ABWEICHUNG Handfaelle |
+T	E-0047:653	Inventarbau/Kanten	- Ergebnis: 76 Wörter, alle mit &-Eintrag. Das umfasst Argumente (z. B. ask_checked-Validatoren, with_env_lock, poll_until, logbundle_capture), Array-Elemente (`rollback=(rollback_
+T	E-0047:740	Inventarbau/Kanten	| n46 | p1check | locals von I-0430 `-` | rc 1, Strich statt leer: I-0430 Spalte 13 |
+T	E-0092:994	Methode	  die Bewertung erfolgt in der jeweiligen Capability (C016, C019, C022, C026, C015/C012)“.
+T	E-0092:1031	Methode	    - In allen fünf liegen die genannten setup.sh-Zeilen in der Gruppe: I-0458@11325-11367, I-0438@10098-10261, I-0452@10926-10959, I-0450@10804/10832-10846, I-0338/I-0341. Die gen
+T	E-0092:1034	Methode	    - Z.109 (EG-016): Die Bereiche 11242–11304 und 11411–11438 enthalten 11287, 11430 und 11431. Das Skript prüft nur die Endpunkte.
+T	E-0090:75	Methode	4. Jede Wirkungsaussage nennt ihre Vorbedingung. Die Suche prüft Flüsse, in denen sie nicht gilt (TTY/ohne TTY, erste Secondary/
+T	E-0071:18	Kanten	  eine `&`-Kante vom Übergeber (Abfrage über Spalte 17, Liste im Lauf vom 2026-12-06: I-0028 … I-0454). Ohne K2 bekäme z. B. poll_until die
+T	E-0088:15	Gruppenliste	  Owner I-0233, E-0060), EG-034 (Datei atomar schreiben), EG-070 (SOT-Laufzeitwerte, E-0073), EG-081 (OpenRC-Dienst eines
+T	E-0088:16	Gruppenliste	  Units/Jobs, Owner I-0227, E-0074), EG-016 (Befehlshinweise), EG-055 (Install/Secondary). Ausgangspunkt, keine Grenze.
+T	E-0088:21	Gruppenliste	- E-0060 (EG-018), E-0073/E-0074 (EG-070, EG-081).
+T	E-0082:29	Suchplan/Rohdateien	**Darstellungsformen.** awk-Zeilenleser, Bash-Parameterexpansion, `source`/`set -a`, `case`/Regex-Prüfer, `ask_checked … <prüfer>`,
+T	E-0082:39	Suchplan/Rohdateien	**Teilfähigkeiten in größeren Funktionen.** Wertprüfungen im Update (5600–5660), Assistent (`ask_checked`), Image-Referenzen
+T	E-0082:46	Suchplan/Rohdateien	setup.sh-Stellen, die einen Konfigurationswert prüfen (`die`/`print_warn` mit Schlüsselnamen, `ask_checked`, `is_*`-Prüfer an Schlüsseln),
+T	E-0082:55	Suchplan/Rohdateien	| e0082-suche.sh/.out | Aufrufzahlen der 13 Elemente, die-Texte mit Regeln, `ask_checked`-Zuordnungen, `.env.local` repositoryweit, Platzhalter |
+T	E-0082:60	Suchplan/Rohdateien	| e0082-nachsuche5.sh/.out | jede `ask_checked`-Prüfung und jeder Prüferaufruf an einem Schlüssel mit der Schemazeile des Schlüssels |
+T	E-0082:109	Suchplan/Rohdateien	(e0082-nachsuche3: 1171, 1197 über `ask_checked`, 7563, 7974, 9964, 10383, 10997–11004) sind die gewählte bzw. angeforderte
+T	E-0082:191	Suchplan/Rohdateien	| LANCACHE_IMAGE_REGISTRY/PREFIX/CHANNEL/TAG | Prozess (Betreiber), `ask_checked` 1197, 1171, 7563, 7974, 9964, 10383, 10997–11004 | `shell_or_env_value`, Installationsvorlage | gl
+T	E-0082:278	Suchplan/Rohdateien	**(1) Nachsuche 7 (`e0082-nachsuche7.sh/.out`).** Die Suche nach `ask_checked`-Prüfern in §11 erfasste nur Zielvariablen in
+T	E-0089:180	Zuordnung	| I-0457 11295–11301, I-0459 11410–11413 | Text aus Globals | Nutzung |
+T	E-0050:61	Kanten	| ask_checked ?normalize@281 | `normalize="${7:-}"` (267), Aufruf `"$normalize" "$REPLY"` nur wenn nicht leer (281) | direkt, arg 7 |
+T	E-0050:62	Kanten	| ask_checked ?check@283 | `check="$4"` (267) | direkt, arg 4 |
+T	E-0050:63	Kanten	| _list_answer_ok ?check@302 | `check="$5"` (295); ask_list ruft ask_checked mit `_list_answer_ok … "$check"` (330–331), `check="$5"` nach den Optionen (320–328) | quelle ask_list,
+T	E-0050:82	Kanten	Ergebnis gegenüber dem Arbeitsstand der Vorbereitung (`pass2-arbeitsstand/pass2-dyn-aufgeloest.md`) gleich: 18 Prüffunktionen an ?check@283 (is_valid_ipv4 17-mal), drei Normalisier
+T	E-0091:84	Methode/Suchplan	4. Jede Wirkungsaussage nennt ihre Vorbedingung, etwa mit/ohne Terminal, mit/ohne `ss`, Userland-Proxy an/aus, oder Listener auf
+T	E-0091:104	Methode/Suchplan	| S5 | Politiken ohne Terminal: `terminal_available`, `-t`, `/dev/tty`, `tty=`, `confirm` | `evidence/raw/e0091-s5.txt` |
+T	E-0081:6	Listen	221): I-0030, I-0167, I-0168, I-0202, I-0203, I-0205–I-0209, I-0250, I-0268–I-0270, I-0314, I-0429, I-0441–I-0443. Offen ohne Gruppe:
+T	E-0081:8	Listen	EG-070, EG-075, EG-077, EG-109, EG-124, EG-127), BF-009 (Skript und SOT aus verschiedenen Refs), ED-1, ED-2, EG-124 mit dem offenen
+T	E-0081:202	Listen	Angehängt mit `.arbeit/eg-anhaengen.awk` (`.arbeit/d50a.tsv`, 6 Zeilen): I-0269 und I-0270 EG-008 (I-0268, consolidate); I-0429 EG-070
+T	E-0081:210	Listen	I-0202 (EG-070), SOT-abgeleitete Globals I-0442 (EG-124), Kompressorbefehl I-0314 (ohne Gruppe, nach d50b); externe Doppelpflege ED-3
+T	E-0074:10	Leseliste	  I-0030, I-0057, I-0066, I-0074, I-0077 (ganz gelesen). Teilweise gelesene offene Partner (I-0067, I-0080, I-0257) bekommen ihren Eintrag in
+T	E-0095:77	Methode	- **Lesen von Schaltern und Vorgaben:** Wo setup.sh einen Wert liest, den auch Rust liest, vergleiche ich Textform, Vorgabe und Leerwert (Lehre aus V-65/K-012).
+T	E-0095:153	Methode	    - I-0457/I-0459: Ausgabe des Benutzers bzw. des Tokens.
+T	E-0086:20	Gruppenliste	- Vorhandene Gruppen mit C012-Bezug laut Inventar: EG-011, EG-016, EG-042, EG-051, EG-052, EG-064, EG-065, EG-113, EG-114,
+T	E-0094:123	Methode	  - Außerhalb von C020 einzeln gelesen: I-0176, I-0291, I-0366, I-0421, I-0438, I-0447, I-0452, I-0454, I-0457–I-0459, I-0160, I-0142, I-0210 und die übrigen Einzeltreffer (§3.7).
+T	E-0094:261	Methode	- I-0457 und I-0459: Zusammenfassung und CA-Hinweis (Ausgabe).
+T	E-0094:530	Methode	  - 68 gehören zu einer anderen Capability mit Ziel (A): C017 (E-0091, `ensure_host_ipv4`, V-55, V-53), C018 (E-0092, eigene IPs), C015 (E-0086), C006/C022.
+T	E-0093:104	Methode	  - Treffer außerhalb von C019 wurden einzeln gelesen: I-0144, I-0210, I-0291, I-0421, I-0454, I-0457 und einzelne Kommentarzeilen. [berichtigt in §3.6: I-0457 und weitere Treffer
+T	E-0093:483	Methode	- Die meisten Treffer sind Gruppenzuordnungen (EG-010, EG-028, EG-035, EG-036, EG-050, EG-052, EG-059, EG-060, EG-064, EG-067, EG-073, EG-077, EG-078, EG-099, EG-111, EG-133, EG-13
+V	E-0000:25	K-002	- Risk: "`setup.sh secondary` checks the chosen address only with a terminal (`setup.sh` development contract)" → K-002.
+V	E-0002:1	K-002	# E-0002 Statische Prüfung der Fundstellen aus Maintainer-Bericht #2 (K-002)
+V	E-0002:12	K-002	- Innerhalb ensure_host_ipv4: nicht zugewiesen + kein passendes Link → `print_warn` und weiter; `confirm` = Nein → weiter ohne Abbruch; `ip addr add` fehlgeschlagen → `print_warn`
+V	E-0090:17	K-002	  - Ohne Gruppe: K-001 (SERVFAIL beim Entfernen einer LAN-Domain, laut Bericht im Monolith), K-002 (Secondary ohne Terminal
+V	E-0090:63	K-002	  - K-002 (TTY-Schutz 10042, `ensure_host_ipv4`).
+V	E-0090:100	K-002	  - TTY-Schalter in `cmd_secondary`;
+V	E-0090:106	V-49	Zielbild I-0454) und E-0082 (4) (Vormerkung „`--rotate` ohne Terminal“). Sie standen nicht in §1 unter „bekannt vor der Suche“.
+V	E-0090:210	K-002	- **K-002:**
+V	E-0090:211	K-002	  - Der TTY-Schalter 10042 umschließt auch die Prüfung, ob die Bind-Adresse zum Host gehört. `ensure_host_ipv4` vereint Prüfen,
+V	E-0090:212	K-002	    Fragen und Hinzufügen (844–885). `confirm` bricht ohne Terminal ab (`ask` 247–248).
+V	E-0090:214	K-002	  - Die Checkliste nennt K-002 ausdrücklich: „Fixed in the `setup.sh` development contract“ (37921576
+V	E-0090:218	K-002	    - `ask`/`confirm` bricht ab (247–248), weil ein nötiger Wert fehlt.
+V	E-0090:224	K-002	    Die gemeinsame Ursache von V-49 und K-002 ist diese Kopplung, kein fehlender Owner.
+V	E-0090:243	V-49	**V-49: `--rotate` ohne Terminal verwirft die gespeicherten Bind-IPs (statisch). Das löst die Vormerkung E-0082 (4) auf.**
+V	E-0090:245	V-49	  - Eine Secondary mit HTTPS verliert ohne Terminal und ohne `--listen-ip-https` ihr HTTPS. 10020 wird übersprungen, 10037 setzt
+V	E-0090:257	V-49	  ohne Terminal, ist dies der Weg.
+V	E-0090:260	V-49	- Anforderung an EG-053 (I-0447) und an V-30/EG-006: Gespeicherte Werte gelten ohne Terminal wie mit Terminal. Prüfungen laufen
+V	E-0090:261	V-49	  unabhängig vom Terminal (K-002). [berichtigt in §3.10]
+V	E-0090:269	V-49	  - **Danach:** Schreiben 10222, Pull 10229, Start 10240 und, ohne Terminal, K-002 beim Containerstart.
+V	E-0090:324	V-49	  - README 757: `--rotate` ohne Terminal ist nicht beschrieben.
+V	E-0090:330	K-002	- **C017:** Gruppierung von `ensure_host_ipv4`, `detect_lan_ip` und `choose_bind_ip`. Prüfteil von `ensure_host_ipv4` ohne Terminal
+V	E-0090:331	K-002	  (K-002).
+V	E-0090:391	V-49	  - README 746–750 verlangt für den Lauf ohne Terminal ausdrücklich `--listen-ip` und, bei HTTPS, `--listen-ip-https`. Wer der Doku
+V	E-0090:393	V-49	  - Betroffen ist, wer sich auf das Übernehmen verlässt, wie es der Code für `--primary` ohne Terminal tut (9958–9959), obwohl README
+V	E-0090:489	V-49	- **V-49: `--rotate` ohne Terminal.**
+V	E-0090:494	V-49	  - Regel: AG-OP-009. Anforderung an V-30/EG-006: Gespeicherte Werte gelten ohne Terminal wie mit Terminal.
+V	E-0090:498	V-49	  - Ohne Terminal kommt K-002 beim Containerstart hinzu.
+V	E-0090:595	V-49	  - Richtig heißt es: **Jedes `--rotate` überschreibt eine in der UI gesetzte Adresse**, mit und ohne Terminal.
+V	E-0082:390	V-49	(10194, ohne HTTPS auf dem Primary oder ohne Terminal und ohne Argument). Die Regel
+V	E-0082:471	V-49	beschreibt den Terminalfall. Erreichbarkeit (`--rotate` ohne Terminal, etwa über den UI-Befehl aus V-16) und Wirkung sind bei der
+V	E-0082:472	V-49	Secondary-Capability zu prüfen; verwandt mit K-002.
+V	E-0091:16	K-002	  - K-002;
+V	E-0091:31	K-002	- **K-002:**
+V	E-0091:34	K-002	  - `ensure_host_ipv4` vereint Prüfen, Fragen und Hinzufügen; `confirm` bricht ohne Terminal ab.
+V	E-0091:41	V-49	- **V-49:** `--rotate` ohne Terminal verwirft gespeicherte Bind-IPs. `detect_lan_ip` liefert die IP der Route, und `choose_bind_ip`
+V	E-0091:91	K-002	- Für K-002 wird ein Prüfteil ohne Frage gebraucht. Ob es ihn schon gibt, klärt S2.
+V	E-0091:202	V-55	### 3.5 V-55 und die Ursache von K-002: `ensure_host_ipv4` bündelt Prüfen und Anbieten [ergänzt in §4.5]
+V	E-0091:211	K-002	- **K-002, Ursache:**
+V	E-0091:212	K-002	  - `ensure_host_ipv4` vereint die reine Prüfung (853–862) mit dem Anbieten (`confirm`, 866) und dem Hinzufügen (872).
+V	E-0091:213	K-002	  - Weil `confirm` ohne Terminal abbricht, ruft `cmd_secondary` die Funktion nur bei `tty=1` auf (10042). Damit fällt ohne Terminal
+V	E-0091:358	V-55	- **V-55, Vergleichssatz:** Die Secondary prüft beide IPs **nur mit Terminal** (10042, K-002). `update-ip` prüft immer, braucht aber
+V	E-0091:359	V-55	  wegen `confirm` (9447) ohnehin ein Terminal.
+V	E-0094:40	V-49	- **E-0090 (V-49, EG-053):** Gespeicherte Werte gelten ohne Terminal wie mit Terminal. Das ist eine Anforderung an EG-053.
+V	E-0094:429	V-49	| E-0090 V-49, E-0090:246 | gespeicherte Werte ohne Terminal | bleibt V-49 (C016), Anforderung an EG-053. Aus-Wert über EG-158 (3) |
+V	E-0094:642	V-64	    - `update-ip` leert eine gesetzte `IP_HTTPS` (9423 → 9456). Aus einer funktionierenden HTTPS-Installation (`true` und gesetzte IP) wird so der Zustand von V-64. Das verstößt ge
+V	E-0094:659	V-64	  - Das gilt auch für den zweiten Auslöser des Loopback-Werts aus E-0082:389: Primary mit HTTPS, Secondary ohne Terminal und ohne Argument. Auch dort bleibt `listen_ip_https` leer,
+V	E-0094:879	V-64	  - Das verstößt gegen AG-OP-009. Sichtbar ist es nur in der Vorschau „HTTPS IP:“ (leer, 9444), vor `confirm` mit der Vorgabe N.
+W	01-work-status:4	Vormerkung Bool-Leser-Gruppe/K-012 an C022	0. AKTUELLER STAND (2026-12-09 14:31 CET gemessen): Fokus laut Manöverkritik ist allein die AG-CODE-011-Untersuchung der setup.sh; die Punkte 4 und 5 unten stammen aus der Werkzeug
+W	E-0081:244	Vormerkung C008/C022 Wert eines Schlüssels prüfen	  drop_non_positive_env_key 2466–2472. Das ist dieselbe Fähigkeit „Wert eines Schlüssels prüfen“ in zwei Darstellungen → Vormerkung C008/C022
+W	E-0094:622	Bool-Leser, K-012, Bedingung update-ip	- **Leser in setup.sh:** `= 1` bzw. `!= 1` bei 3053 (Quickstart), 5397 (Update) und 9423 (`update-ip`). Der Install setzt seinen Wert selbst (`confirm_flag`, 10574–10575) und ist n
+W	E-0094:648	Bool-Leser, K-012, Bedingung update-ip	  - **K-012 (neu, Kopplung setup.sh ↔ Rust): Textform und Vorgabe von Bool-Werten.**
+W	E-0094:650	Bool-Leser, K-012, Bedingung update-ip	    - setup.sh liest `1`, nur `yn_default` auch `true` (343–344, EG-077), ohne Vorgabe.
+W	E-0094:652	Bool-Leser, K-012, Bedingung update-ip	  - **Richtung P07/P08:** ein Bool-Leser in setup.sh mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe. Owner-Kandidat neben `yn_default` (I-0030, EG-077).
+W	E-0094:653	Bool-Leser, K-012, Bedingung update-ip	    - Die Gruppe wird bei der Capability mit EG-077 gebildet, weil sie über C020 hinausgeht. Das Inventar von C020 bleibt deshalb unverändert. [Ziel C022, §3.11 (3)]
+W	E-0094:730	Bool-Leser, K-012, Bedingung update-ip	  - Ein Bool-Leser mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe (K-012). Die Gruppe entsteht bei der Capability mit EG-077.
+W	E-0094:736	Bool-Leser, K-012, Bedingung update-ip	  - V-65 und K-012 für die übrigen Bool-Schlüssel an die Capability mit EG-077. [Ziel C022, §3.11 (3)]
+W	E-0094:787	Bool-Leser, K-012, Bedingung update-ip	- I-0030 `yn_default` hat die Capability `C022;C007`, Gruppe EG-077 (`inventory.tsv`).
+W	E-0094:788	Bool-Leser, K-012, Bedingung update-ip	- C007 ist abgeschlossen (E-0081). C022 (Abfragen und Antworten des Assistenten) ist offen, es gibt noch keine E-Datei.
+W	E-0094:789	Bool-Leser, K-012, Bedingung update-ip	- **Ziel ist C022.** Dort wird die Gruppe „Bool-Text lesen“ gebildet: `= 1` bei 3053, 5397, 9423 und 8301 gegenüber `yn_default` 343–344.
+W	E-0094:852	Bool-Leser, K-012, Bedingung update-ip	  - Ein Bool-Leser mit dem Wortschatz von `parse_bool` und der SOT-Vorgabe (K-012, Gruppe bei C022).
+W	E-0094:858	Bool-Leser, K-012, Bedingung update-ip	  - Die Gruppe „Bool-Text lesen“ und K-012 für die übrigen Bool-Schlüssel an **C022**.
+W	E-0094:885	Bool-Leser, K-012, Bedingung update-ip	- Die Rollenprüfung (E-0092, P08-Option 1) würde diesen Weg schließen. Ein Bool-Leser mit SOT-Vorgabe (K-012) würde ihn ebenfalls schließen, weil er auf der Secondary `1` liefert.
+W	E-0094:890	Bool-Leser, K-012, Bedingung update-ip	  - Install 11045: Wert aus `confirm_flag`, `0` oder `1`.
+W	E-0094:998	Bool-Leser, K-012, Bedingung update-ip	  - Der Satz „Ein Bool-Leser mit SOT-Vorgabe (K-012) würde ihn ebenfalls schließen“ in §3.12 (1) ist falsch. Den Secondary-Fall schließt nur die Rollenprüfung in `update-ip`. [zu e
+W	E-0094:999	Bool-Leser, K-012, Bedingung update-ip	  - **Bedingung:** Die Rollenprüfung in `update-ip` ist Voraussetzung für den Bool-Leser (K-012) und für EG-158. Ohne sie bedroht der Bool-Leser die Invariante. [zu weit und zu eng
+W	E-0094:1000	Bool-Leser, K-012, Bedingung update-ip	  - Dieselbe Bedingung gilt für die Weiterleitung an C022.
+W	E-0094:1048	Bool-Leser, K-012, Bedingung update-ip	  - Bool-Leser-Gruppe und K-012 an **C022**, mit der Bedingung „erst nach der Rollenprüfung in `update-ip`“.
+X	E-0005:19	C017 ensure_host_ipv4 (EG-151, V-55)	- I-0063 ensure_host_ipv4: Alle Fehl- und Nein-Pfade enden mit Rückgabe 0. Prüfung (Adresse vorhanden?) und Mutation (ip addr add) stecken in einer Funktion. Das deckt sich statisc
+X	E-0068:30	C015/C017 IP-Erfassung	- Vorab: Fähigkeit C015/C016/C017, „LAN-IP(s) erfragen, prüfen, Port-Konflikte lösen, fehlende IP am Host anbieten“. Darstellungen: ask_checked mit
+X	E-0068:32	C015/C017 IP-Erfassung	- Suche: `grep -n 'require_separate_lan_ips\|ensure_host_ipv4\|ask_checked …IP\|port_holders\|host_ipv4_addresses'`; Aufrufer von detect_lan_ip,
+X	E-0087:355	EG-016	| Schreibweise von Befehlshinweisen (Nebenbefund) | `print_recovery_help` I-0244 | +11 Zeilen aus der Suchlücke von E-0059 (§10, Lauf d55e) | EG-016 (erweitert) |
+X	E-0087:417	EG-016	EG-016 als Nebenbefund erweitert (§10), vier Verdachtsfälle (V-37 aus §11–§14):
+X	E-0087:579	EG-016	2604 und die Hinweistexte 3289, 6342, 7308 (EG-016). §7 ist entsprechend zu lesen.
+X	E-0087:581	EG-016	**Nebenbefund EG-016 (Schreibweise von Befehlshinweisen, E-0059).**
+X	E-0087:585	EG-016	  `%s compose`, `$0`), gefiltert auf Zeilen ohne EG-016. Übersehene Hinweise: 353, 6488, 6541, 6544, 6661, 10445, 10455, 11315,
+X	E-0087:592	EG-016	- Gezielt per awk (Spalte 20): I-0322 `EG-016@6488,6496,6505,6541,6544`, I-0323 zusätzlich 6661, I-0445 `@10454,10455`,
+X	E-0087:593	EG-016	  I-0457 `@11287,11315`, I-0459 `@11388,11389,11430,11431`.
+X	E-0087:594	EG-016	- Danach `eg-anhaengen.awk` mit `.arbeit/d55e.tsv`: I-0031 `EG-016@353`, I-0444 `EG-016@10445`, I-0458 `EG-016@11364`, je Owner
+X	E-0087:647	EG-016	**2. Dieselbe Fehlerklasse wie beim EG-016-Nebenbefund an zwei Stellen** (`evidence/raw/e0087-r4-2.txt` und die Liste unten):
+X	E-0087:652	EG-016	- EG-016: `${SCRIPT_DIR}/setup.sh`, `"$SCRIPT_DIR"/setup.sh`, `"$0"`, `$0"`, `${0}`, `${BASH_SOURCE…}` ohne EG-016: nur 31
+X	E-0087:659	EG-016	`EG-016@353`); der Grund „würde beim nächsten Boot die gescheiterte Instanz starten“ in §10 ist als statische Folgerung gekennzeichnet.
+X	E-0092:34	I-0459 C015/C012	  - EG-007/EG-016/EG-064/EG-055: I-0459.
+X	E-0090:185	C016 Name/Rolle/EG-007	- **Name:** `secondary_name_of` I-0172 (EG-061), Regel `is_secondary_name` I-0433 (EG-026), Länge aus dem SOT (EG-070).
+X	E-0090:471	C016 Name/Rolle/EG-007	| Name, Rolle, Profile | I-0172, I-0433, I-0155, I-0073, I-0160 | §3.5 | EG-061, EG-026, EG-070, EG-125, EG-103, EG-028 (unverändert) |
+X	E-0090:588	C016 Name/Rolle/EG-007	    - EG-007: Owner `SOT:schema`; I-0056, I-0424, I-0438, I-0454, I-0459 consolidate.
+X	E-0090:592	C016 Name/Rolle/EG-007	    - EG-061 → I-0172; EG-026 → I-0433; EG-070 → I-0202; EG-125 → I-0155; EG-103 → I-0073; EG-028 → I-0019;
+X	E-0090:708	C016 Name/Rolle/EG-007	| Übernommene Upstream-Schlüssel | `SOT:schema` | I-0056, I-0424, I-0438, I-0454, I-0459 | EG-007 |
+X	E-0090:709	C016 Name/Rolle/EG-007	| Name, Regel, Länge, Rolle, Profile | I-0172, I-0433, I-0202, I-0155, I-0073, I-0019 | §3.5 | EG-061, EG-026, EG-070, EG-125, EG-103, EG-028 |
+X	E-0088:169	EG-070/EG-016 (C014)	**EG-070 erweitert: SOT-Laufzeitwert lesen.** `host_service_manager` I-0226@4216 prüft `[[ -d /run/openrc ]]` als Literal; die SOT
+X	E-0088:192	EG-070/EG-016 (C014)	- [Nachtrag §11] EG-070@4216 → P07, nur über 7.2: SOT-Kommentar zu `OPENRC_STATE_DIR` auf den Host erweitern; der Owner muss einen
+X	E-0088:202	EG-070/EG-016 (C014)	| Dienstmanager erkennen | `host_service_manager` I-0226 | – (Literal `/run/openrc` → SOT) | EG-070 (erweitert) |
+X	E-0088:218	EG-070/EG-016 (C014)	Ergebnis C014: drei neue Gruppen (EG-143, EG-144, EG-145 aus §8/§9), drei erweitert (EG-015, EG-070, EG-081), vier Zeilen geprüft
+X	E-0088:290	EG-070/EG-016 (C014)	- Nicht blockierend, für P07: Liest `host_service_manager` künftig `OPENRC_STATE_DIR` aus der SOT (EG-070@4216), kann die Funktion
+X	E-0088:435	EG-070/EG-016 (C014)	Kein Inventarlauf: V-40 betrifft einen Meldungstext (EG-016-Bereich 3289 schon zugeordnet), der Grenzfall gehört zu C011/C012.
+X	E-0088:452	EG-070/EG-016 (C014)	**2. Zusammenfassungen nachgezogen:** §5 „Offen für andere Capabilities“ (V-35, V-38–V-41, Abbauweg, EG-070@4216 über 7.2,
+X	E-0088:455	EG-070/EG-016 (C014)	- drei erweiterte (EG-015, EG-070, EG-081);
+X	E-0088:520	EG-070/EG-016 (C014)	- die P07-Befunde aus E-0088: Host-Units ohne CI-Test, kein Abbauweg, Checkliste 731, EG-070@4216 über 7.2.
+X	E-0089:90	EG-070 Literal im Text	**EG-070 erweitert (SOT-Laufzeitwert als Literal).** Die Texte 10666 und 11285 nennen „daily“ als Literal. Die SOT führt
+X	E-0089:92	EG-070 Literal im Text	SOT-Wert, bleiben die Texte falsch. consolidate I-0448@10666, I-0457@11285, Owner I-0202.
+X	E-0089:109	EG-016	- Zusammenfassung 11242–11304 und Abschluss 11411–11438: nur Text aus Globals. Die Befehlshinweise sind in EG-016, der Pfad zum CA
+X	E-0089:127	EG-070 Literal im Text	| SOT-Laufzeitwert (Kalender im Text) | `prod_env_default` I-0202 | I-0448@10666, I-0457@11285 | EG-070 (erweitert) |
+X	E-0089:299	EG-070 Literal im Text	| SOT-Laufzeitwert (Kalender im Text) | `prod_env_default` I-0202 | I-0448@10666, I-0457@11285 | EG-070 (erweitert) |
+X	E-0089:420	EG-070 Literal im Text	| SOT-Laufzeitwert (Kalender im Text) | `prod_env_default` I-0202 | I-0448@10666, I-0457@11285 | EG-070 (erweitert) |
+X	E-0089:520	EG-010	| 10723 | Modus über `ask_checked` + `is_valid_dhcp_mode` | EG-010 (vorhanden) |
+X	E-0089:559	EG-070 Literal im Text	| SOT-Laufzeitwert (Kalender im Text) | `prod_env_default` I-0202 | I-0448@10666, I-0457@11285 | EG-070 (erweitert) |
+X	E-0089:1093	EG-070 Literal im Text	| SOT-Laufzeitwert als Literal im Text | `prod_env_default` I-0202 | I-0448@10666, I-0457@11285 (consolidate) | EG-070 (erweitert) |
+X	E-0059:1	EG-016 Befehlshinweise (C012/C013)	# E-0059 D-12 (stack-lokale Dateien), D-13 (Befehl der Host-Units), D-14 (Befehlshinweise): Gruppen EG-014 bis EG-016
+X	E-0059:35	EG-016 Befehlshinweise (C012/C013)	- Elemente mit den Formen `./setup.sh`, `$SCRIPT_DIR/setup.sh`, `$code/setup.sh`, `$0` (22): siehe Spalte 20 `EG-016@zeilen`. [Nachtrag: Suche übersah Hinweise ohne Kleinbuchstaben
+X	E-0059:36	EG-016 Befehlshinweise (C012/C013)	- EG-016, Owner-Kandidat I-0244 print_recovery_help (formatiert schon einen Hinweis mit `sudo <SCRIPT_DIR>/setup.sh`): retain I-0244;
+X	E-0081:141	C016 EG-026 mit RS:valid_peer_name	- **EG-070 SOT-Laufzeitwert (Owner I-0202).** I-0429 → consolidate: Einzeiler von prod_env_default ohne eigene Regel. Die Längenregel selbst
+X	E-0081:142	C016 EG-026 mit RS:valid_peer_name	  (is_secondary_name I-0433, EG-026) hat in Rust `valid_peer_name` eine zweite Darstellung; der Kommentar 9645 nennt diese Kopplung →
+X	E-0081:143	C016 EG-026 mit RS:valid_peer_name	  Vormerkung C016 (EG-026 mit RS:valid_peer_name prüfen).
+X	E-0074:108	C019 Reverse-Zonen bei kea	  und ci.sh; Regel „Kea erzwingt lokale Reverse-Zonen“ (I-0057 765; lng.rs 10343/11141 lesen nur das Flag).
+X	E-0094:30	C017	- **K-002, E-0002:13, E-0005:19:** `ensure_host_ipv4` bündelt Prüfung und Mutation (`ip addr add`), alle Nein-Pfade geben 0 zurück. EG-151 und V-55 wurden in C017 (E-0091 §3.5) beh
+X	E-0094:257	EG-016	- I-0322 und I-0323: Hilfetexte (EG-016/EG-017).
+X	E-0094:421	C017	| K-002, E-0002:13, E-0005:19 | `ensure_host_ipv4` prüft und mutiert | in C017 behandelt (E-0091 §3.5, EG-151, V-55). Owner I-0063 gelesen (848–885), EG-151@853-854 bestätigt |
+X	E-0093:223	C019	| I-0057 `prompt_dns_local_reverse_zones` | EG-077@769, EG-078@773 | bei `kea` wird `DNS_LOCAL_REVERSE_ZONES=1` erzwungen (764–767) | Rust erzwingt das nicht. `DNS_LOCAL_REVERSE_ZO
+X	E-0093:235	C019	| I-0451 (Install: PTR und NTP) | EG-035, EG-077, EG-078 | Reverse-Frage, NTP | wie I-0057 | Bestätigt |
+X	E-0093:241	C019	- **I-0457, Install-Zusammenfassung 11257–11276:** gibt die DHCP-DNS-Server nicht aus, ist also kein Mitglied von EG-155.
+X	E-0093:245	C026	- **I-0395:** Verteiler des Resets `kea|dhcp`, EG-063/EG-016 (C026).
+X	E-0093:246	C026	- **I-0408 bis I-0410, I-0414 und I-0415:** nur Kommentare und Texte mit „Kea“ (C023/C026).
+X	E-0093:247	C018	- **I-0424:** 9548/9567. `configure-upstream-dns` liest `DHCP_MODE` für die Reverse-Frage I-0057 (C018).

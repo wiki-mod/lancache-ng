@@ -1,0 +1,84 @@
+
+$ for k in IP_HTTPS CACHE_MEM_MB DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY DHCP_PROXY_ROUTER DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI DHCP_DOMAIN; do printf "%s: %s\n" "$k" "$(grep -c "\"$k\"" "$R")"; done
+IP_HTTPS: 2
+CACHE_MEM_MB: 0
+DHCP_DNS_PRIMARY: 1
+DHCP_DNS_SECONDARY: 1
+DHCP_PROXY_ROUTER: 1
+DHCP_PROXY_DOMAIN: 1
+DHCP_PROXY_BOOT_FILENAME: 1
+DHCP_PROXY_BOOT_SERVER: 1
+DHCP_PROXY_PXE_BOOT_SERVER: 1
+DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: 1
+DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: 1
+DHCP_DOMAIN: 4
+[rc=0]
+
+$ grep -n "unknown key\|no such setting\|not a setting\|is no setting\|not in the schema\|fn validate" "$R" | head -20
+4044:                Some(k) if out.is_empty() => Err(format!("{k}: no such setting")),
+4122:        // Why: an unknown key is an error, as in text.
+4143:        pub fn validate(&self, key: &str, raw: &str) -> Result<Value, String> {
+4275:                    None => return Err(format!("{key}: no such setting or a secret")),
+11081:    pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
+[rc=0]
+
+$ grep -n "pub fn canonical_ip" -A25 "$R" | head -35
+12734:        pub fn canonical_ip(text: &str) -> Result<String, String> {
+12735-            parse_ip(text).map(|ip| ip.to_string())
+12736-        }
+12737-
+12738-        // What: network and prefix length of "addr/len".
+12739-        // Why: one reader; host bits are cleared.
+12740-        // From: Issue #1683 | PR #2020
+12741-        pub fn parse_net(text: &str) -> Result<(std::net::IpAddr, u8), String> {
+12742-            use std::net::IpAddr;
+12743-            let bad = || format!("{text:?} is no network (address/length)");
+12744-            let (addr, len) = text.split_once('/').ok_or_else(bad)?;
+12745-            let ip = parse_ip(addr).map_err(|_| bad())?;
+12746-            let max: u8 = if ip.is_ipv4() { 32 } else { 128 };
+12747-            let len: u8 = len
+12748-                .parse()
+12749-                .ok()
+12750-                .filter(|n| *n <= max && !len.starts_with('+'))
+12751-                .ok_or_else(bad)?;
+12752-            let net = match ip {
+12753-                IpAddr::V4(v) => {
+12754-                    let mask = u32::MAX.checked_shl(32 - u32::from(len)).unwrap_or(0);
+12755-                    IpAddr::V4((u32::from(v) & mask).into())
+12756-                }
+12757-                IpAddr::V6(v) => {
+12758-                    let mask = u128::MAX.checked_shl(128 - u32::from(len)).unwrap_or(0);
+12759-                    IpAddr::V6((u128::from(v) & mask).into())
+[rc=0]
+
+$ sed -n "4112,4130p" "$B"
+    value=$(get_or_generate_secret "$key" "$env_file" "$owner") || exit $?
+    [[ "$value" != "$current" ]] || return 0
+    set_env_key "$key" "$value" "$env_file"
+    print_ok "Generated missing or placeholder secret: $key"
+}
+
+# What: "50g"/"50G"/"50" as bare GB; rc 1 unless above 0
+# Why: callers pick the fallback from the SOT defaults
+# From: Issue #1683 | PR #1858
+cache_size_gb_from_env() {
+    local cache_max_size="$1"
+    cache_max_size="${cache_max_size,,}"
+    cache_max_size="${cache_max_size%g}"
+    uint_in_range "$cache_max_size" 1 || return 1
+    printf '%s\n' "$(( 10#$cache_max_size ))"
+}
+
+# What: dies unless this host's arch has an OCI platform
+# Why: published platforms are the registry's; checked later
+[rc=0]
+
+$ grep -n "\"DHCP_PROXY_ROUTER\"\|\"IP_HTTPS\"\|\"DHCP_DOMAIN\"" "$R" | head -20 | cut -c1-170
+6452:            c.add_if(&by_code(ROUTERS), &get("DHCP_PROXY_ROUTER"))?;
+7415:            ("DHCP_DOMAIN".to_string(), plain(&want)),
+10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+11017:        let https = s.text_or_empty("IP_HTTPS");
+11123:        Ok(canonical_zone(&s.text("DHCP_DOMAIN")?))
+19131:        if let Some(d) = form.get("DHCP_DOMAIN").cloned() {
+19592:        ctx.insert("dhcp_domain", &opt("DHCP_DOMAIN"));
+[rc=0]

@@ -1,0 +1,36 @@
+
+=== A/B Timer-Abgleich, AUTO_UPDATE_ENABLED=true (Timer ist aktiv und eingeschaltet)
+AKTION: disable lancache-auto-update.timer
+AKTION: stop lancache-auto-update.timer
+[rc=0]
+
+=== C/D Auto-Update-Entscheidung, Wert true
+skip: AUTO_UPDATE_ENABLED is not 1
+[rc=1]
+
+=== A/B Timer-Abgleich, AUTO_UPDATE_ENABLED=1 (Timer ist aktiv und eingeschaltet)
+[rc=0]
+
+=== C/D Auto-Update-Entscheidung, Wert 1
+skip: channel latest is already at v1
+[rc=1]
+
+=== E/F PTR-Frage (configure-upstream-dns), gespeicherter Wert true, DHCP_MODE=off
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+
+PROMPT	Answer private reverse lookups locally? [y/N]	N
+Ergebnis DNS_LOCAL_REVERSE_ZONES=0
+Anzeige 9562: off
+[rc=0]
+
+=== E/F PTR-Frage (configure-upstream-dns), gespeicherter Wert 1, DHCP_MODE=off
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+
+PROMPT	Answer private reverse lookups locally? [Y/n]	Y
+Ergebnis DNS_LOCAL_REVERSE_ZONES=1
+Anzeige 9562: on
+[rc=0]

@@ -1,0 +1,12 @@
+
+=== A: docker compose -f deploy/prod/docker-compose.yml config -q (wie Doku)
+99
+error while interpolating services.dhcp.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating services.dhcp.healthcheck.interval: required variable SOT_HEALTHCHECK_INTERVAL is missing a value: SOT_HEALTHCHECK_INTERVAL is required
+error while interpolating services.dhcp.healthcheck.retries: required variable SOT_HEALTHCHECK_RETRIES is missing a value: SOT_HEALTHCHECK_RETRIES is required
+compose-rc=1
+[rc=0]
+
+=== B: setup.sh compose deploy/prod config -q
+compose-rc=0
+[rc=0]

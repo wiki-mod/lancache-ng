@@ -1,0 +1,99 @@
+# S3 Aufrufer der C013-Funktionen (Baseline 37921576), ohne Kommentarzeilen und ohne Definitionen
+## stack_up
+3267:    stack_up "$old_dir" "$old_dir/.env" -d --wait-healthy || rc=$?
+5890:    stack_up "$install_dir" "$env_file" "${flags[@]}" || rc=$?
+7347:            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d "$ui_svc" \
+7351:            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+8001:        stack_up "$install_dir" "$env_file" "$@"
+8026:        stack_up "$install_dir" "$env_file" "${flags[@]}" "$@" || return 3
+9283:    stack_up "$install_dir" "$env_file" -d --wait-healthy || rc=$?
+10240:    stack_up "$install_dir" "$secondary_env_file" -d \
+11367:    stack_up "$INSTALL_DIR" "$ENV_FILE" -d || die "Failed to start the stack in $INSTALL_DIR (exit $?)."
+## compose_stack_start
+6213:            compose_stack_start "$install_dir" "$wait" || start_rc=$?
+6332:                    if ! compose_stack_start "$install_dir" 1; then
+## stop_stack_noting_state
+6256:    stop_stack_noting_state "$install_dir"
+6410:    stop_stack_noting_state "$install_dir"
+## cmd_compose
+2604:    if [[ -n "${STACK_SETUP_SH:-}" ]] && grep -q '^cmd_compose()' "$STACK_SETUP_SH"; then
+8317:    cmd_compose "$stack_dir" up -d --remove-orphans
+10425:        shift; cmd_compose "$@"; exit 0 ;;
+## cmd_converge_tick
+10415:        cmd_converge_tick "${2:-$DEFAULT_INSTALL_DIR}"; exit $? ;;
+## cmd_converge_reconcile
+8315:    ( cmd_converge_reconcile "$stack_dir" ) || rc=$?
+10410:        cmd_converge_reconcile "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+## apply_env_change_gated
+9474:    apply_env_change_gated snapshot "$install_dir" "$deploy_env" IPs \
+9582:    apply_env_change_gated snapshot "$install_dir" "$env_file" "external DNS setting" "" \
+## rollback_env_keys
+9317:    apply_stack_update_ordered "$install_dir" rollback_env_keys "$install_dir" "$env_file" "$what" \
+9608:    rollback_env_keys "$install_dir" "$env_file" "external DNS setting" "$snapshot" || return 2
+## rollback_quickstart_migration
+3180:    apply_stack_update_ordered "$stack_dir" rollback_quickstart_migration "$old_dir" "$record" "$stack_dir" "$new_env" || apply_rc=$?
+## remove_containers_of_dir
+7246:        remove_containers_of_dir "$install_dir" || return 1
+10283:        remove_containers_of_dir "$dir"
+## old_secondary_act
+10236:        old_secondary_act stop "$move_from" \
+10247:        [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
+10320:    old_secondary_act start "$old" \
+## secondary_start_failed
+10237:            || secondary_start_failed "$move_from" "$install_dir" "the old one did not stop (exit $?)"
+10241:        || secondary_start_failed "$move_from" "$install_dir" "start failed (exit $?)"
+10263:        secondary_start_failed "$move_from" "$install_dir" "not healthy"
+## start_stack_units
+10260:            start_stack_units
+11357:    start_stack_units
+## enable_stack_units
+10259:            enable_stack_units
+11345:    enable_stack_units
+## host_unit_action
+1831:    if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
+1880:        host_unit_action "$DOCKER_UNIT" enable
+1881:        host_unit_action "$DOCKER_UNIT" start
+3298:    host_unit_action "$STACK_UNIT" enable
+3299:    host_unit_action "$CONVERGE_TIMER_UNIT" enable
+3308:    host_unit_action "$STACK_UNIT" start
+3309:    host_unit_action "$CONVERGE_TIMER_UNIT" start
+4377:        host_unit_action "$CONVERGE_TIMER_UNIT" stop
+4383:        host_unit_action "$CONVERGE_SERVICE_UNIT" stop
+4391:        host_unit_action "$CONVERGE_TIMER_UNIT" disable
+4415:        host_unit_action "$CONVERGE_SERVICE_UNIT" start
+4423:        host_unit_action "$CONVERGE_TIMER_UNIT" enable
+4427:        host_unit_action "$CONVERGE_TIMER_UNIT" start
+8302:        host_unit_enabled "$unit" || host_unit_action "$unit" enable
+8303:        host_unit_active "$unit" || host_unit_action "$unit" start
+8305:        if host_unit_enabled "$unit"; then host_unit_action "$unit" disable; fi
+8306:        if host_unit_active "$unit"; then host_unit_action "$unit" stop; fi
+11346:    [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
+11359:        host_unit_action "$AUTO_UPDATE_TIMER_UNIT" start
+# S4/S12 Vorzustands- und Steuervariablen
+4355:UPDATE_CONVERGENCE_PAUSED=0
+4399:    UPDATE_CONVERGENCE_PAUSED=0
+4402:    UPDATE_CONVERGENCE_PAUSED=1
+4438:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
+4451:    [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != "1" ]] || return 0
+5906:    [[ -z "$running" ]] || stack_was_running=1
+5907:    stack_stopped=1
+6190:    stack_stopped=0
+6191:    stack_was_running=0
+6207:        if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
+6211:            local wait=0 start_rc=0
+6212:            [[ "$status" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+6213:            compose_stack_start "$install_dir" "$wait" || start_rc=$?
+6214:            if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
+6248:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "$install_dir"; then
+6315:    stack_stopped=0
+6316:    stack_was_running=0
+6323:        if [[ "$stack_stopped" = "1" ]]; then
+6328:                if [[ "$stack_was_running" = "1" ]]; then
+6452:            stack_stopped=0
+6473:        stack_stopped=0
+7840:        UPDATE_CONVERGENCE_PAUSED=1
+8107:    OPENRC_LOOP_STOP=0
+8108:    trap 'OPENRC_LOOP_STOP=1' TERM
+8110:    while [[ "$OPENRC_LOOP_STOP" = 0 ]]; do
+8115:        [[ "$OPENRC_LOOP_STOP" = 0 ]] || break
+8123:        [[ "$OPENRC_LOOP_STOP" = 0 ]] || break

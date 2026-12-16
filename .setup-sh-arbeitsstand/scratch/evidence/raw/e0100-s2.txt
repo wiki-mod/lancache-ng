@@ -1,0 +1,28 @@
+## def copy_with_attributes
+5963:copy_with_attributes() {
+## def replace_literal_in_file
+4058:replace_literal_in_file() {
+## def stop_stack_noting_state
+5900:stop_stack_noting_state() {
+## def install_missing_tools
+5768:install_missing_tools() {
+## def volume_dir
+4905:volume_dir() {
+## def with_env_lock
+2148:with_env_lock() {
+## def migrate_env_restore
+5343:migrate_env_restore() {
+## def archive_compressor
+6126:archive_compressor() {
+## migrate_env_restore alle
+5343:migrate_env_restore() {
+5385:    trap migrate_env_restore EXIT
+## with_env_lock alle
+2148:with_env_lock() {
+2179:    with_env_lock "$1" append_env_line_locked "$@"
+2182:# What: the append itself; with_env_lock holds the lock
+2202:    with_env_lock "$1" rewrite_env_key_locked "$@"
+2205:# What: the rewrite itself; with_env_lock holds the lock
+9275:    with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+10222:    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+11185:with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \

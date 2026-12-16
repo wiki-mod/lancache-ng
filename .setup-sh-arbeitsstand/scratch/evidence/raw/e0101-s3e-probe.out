@@ -1,0 +1,24 @@
+kopf.sh = head -n 10358 baseline
+vorher .env:
+  DHCP_NTP_SERVERS=192.0.2.1
+  DHCP_PROXY_DOMAIN=lan
+vorher .env.local:
+  DHCP_NTP_SERVERS=198.51.100.7
+  out:   ⚠ DHCP_NTP_SERVERS is also set in /opt/t/deploy/prod/.env.local, which wins over /opt/t/deploy/prod/.env; remove it there to use the value of /opt/t/deploy/prod/.env.
+[rc=0]
+nachher .env:
+  DHCP_NTP_SERVERS=198.51.100.7
+  DHCP_PROXY_DOMAIN=lan
+  DHCP_SUBNET_START=
+  DHCP_DNS_PRIMARY=
+  DHCP_DNS_SECONDARY=
+  UPSTREAM_DHCP_IP=
+  DHCP_RELAY_LOCAL_ADDR=
+  DHCP_PROXY_INTERFACE=
+  DHCP_PROXY_ROUTER=
+  DHCP_PROXY_BOOT_FILENAME=
+  DHCP_PROXY_BOOT_SERVER=
+  DHCP_PROXY_PXE_BOOT_SERVER=
+  DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+  DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
+nach Löschen von .env.local liest get_env_var DHCP_NTP_SERVERS: [198.51.100.7]

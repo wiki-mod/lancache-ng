@@ -1,0 +1,129 @@
+6195:     # Why: zstd -T0 uses all cores; gzip used only one
+6196:     # From: Issue #1683
+6197:     archive_ext=$(archive_compressor best)
+6198:     archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+6199:     mkdir -p "$backup_root" || die "Failed to create $backup_root (exit $?)."
+6200:     old_umask=$(umask)
+6201:     umask 077
+6202:     # What: restarts a stopped stack, drops partial output
+6203:     # Why: any exit must leave the stack as it was found
+6204:     # From: Issue #1683 | PR #2017
+6205:     backup_cleanup() {
+6206:         local status=$?
+6207:         if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
+6208:             # What: a lone backup waits for the restart
+6209:             # Why: in an update, the update's gate follows
+6210:             # From: Issue #1683 | PR #2017
+6211:             local wait=0 start_rc=0
+6212:             [[ "$status" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+6213:             compose_stack_start "$install_dir" "$wait" || start_rc=$?
+6214:             if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
+6215:                 print_warn "The backup is complete, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+6216:             fi
+6217:         fi
+6218:         resume_convergence_for_command
+6219:         rm -rf "$dest" || print_error "Failed to remove the unfinished backup $dest (exit $?)."
+6220:         umask "$old_umask"
+6221:         trap - EXIT
+6222:         return "$status"
+6223:     }
+6224:     trap backup_cleanup EXIT
+6225:     mkdir -p "$dest/rootfs" || die "Failed to create $dest/rootfs (exit $?)."
+6226:
+6227:     # What: pauses convergence unless cmd_update did
+6228:     # Why: a second pause would overwrite saved timer state
+6229:     # From: Issue #1683 | PR #1858
+6230:     pause_convergence_for_command
+6231:
+6232:     print_step "Creating $mode backup"
+6233:     manifest=$(backup_manifest "$install_dir" "$mode") \
+6234:         || die "Cannot list the paths to back up from $install_dir (exit $?)."
+6235:     sort -u <<< "$manifest" > "$dest/manifest.txt" \
+6236:         || die "Failed to write $dest/manifest.txt (exit $?)."
+6237:     while IFS= read -r path; do
+6238:         [[ -e "$path" ]] || continue
+6239:         if path_is_inside "$backup_root" "$path"; then
+6240:             die "Backup destination must not be inside included path: $path"
+6241:         fi
+6242:     done < "$dest/manifest.txt"
+6243:
+6244:     record_image_revisions "$install_dir" "$dest/image-revisions.txt"
+6245:     # What: a lone backup only stops its own install
+6246:     # Why: in an update or migration, the update has checked
+6247:     # From: Issue #1683 | PR #2020
+6248:     if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "$install_dir"; then
+6249:         env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+6250:         project=$(compose_config_value "$install_dir" "$env_file" --project) || exit $?
+6251:         guard_project_is_own backup "$install_dir" "$project"
+6252:     fi
+6253:     # What: records whether the stack was running
+6254:     # Why: cleanup restarts only a stack that was running
+6255:     # From: Issue #1683 | PR #1858
+6256:     stop_stack_noting_state "$install_dir"
+6257:
+6258:     # What: copies every listed path that exists here
+6259:     # Why: the manifest also lists paths an install may lack
+6260:     # From: Issue #1683 | PR #2017
+6261:     while IFS= read -r path; do
+6262:         [[ -e "$path" ]] || continue
+7866:         fi
+7867:         # What: health baseline before sync, backup, restart
+7868:         # Why: a later restart bakes regressions into it
+7869:         # From: Issue #1391
+7870:         print_step "Capturing pre-update health baseline"
+7871:         capture_stack_health_baseline "$install_dir" "$_UPDATE_ENV_FILE"
+7872:         start_update_convergence_pause
+7873:     fi
+7874:
+7875:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7876:         print_step "Creating pre-update rollback backup"
+7877:         if ! ( cmd_backup --config "$install_dir" ); then
+7878:             trap - EXIT
+7879:             resume_lancache_convergence_after_update true
+7880:             UPDATE_CONVERGENCE_COMPLETED=1
+7881:             die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
+7882:         fi
+7883:     fi
+7884:
+7885:     # What: template edits move out after the backup
+7886:     # Why: a rollback needs them where the old code reads
+7887:     # From: Issue #1683 | PR #2020
+7888:     if install_dir_is prod "$install_dir"; then
+7889:         adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+7890:     fi
+7891:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7892:         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+7893:     fi
+7894:
+7895:     # What: after a code move a failed .env step rolls back
+7896:     # Why: the moved code must not stay with the old stack
+7897:     # From: Issue #1683 | PR #1858
+7898:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7899:         _UPDATE_ROLLBACK_DIR="$install_dir"
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7905:     migrate_env_for_update "$install_dir"
+7906:     validate_compose_config "$install_dir"
+7907:     trap resume_lancache_convergence_after_failed_update EXIT
+7908:
+7909:     print_step "Pulling selected images"
+7910:     if ! stack_compose "$install_dir" "$_UPDATE_ENV_FILE" pull; then
+7911:         # What: a failed pull restores code and .env
+7912:         # Why: new code with an old stack would mix
+7913:         # From: Issue #1683 | PR #1858
+7914:         trap - EXIT
+7915:         UPDATE_CONVERGENCE_COMPLETED=1
+7916:         rollback_stack_update "$install_dir" \
+7917:             || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "$install_dir"
+7918:         resume_lancache_convergence_after_update
+7919:         die_with_recovery_help "Failed to pull required container images; the update was rolled back. Check network access and GHCR authentication, then rerun setup.sh update." "$install_dir"
+7920:     fi
+7921:
+7922:     ensure_ui_password_hash "$_UPDATE_ENV_FILE"
+7923:     validate_compose_config "$install_dir"
+7924:
+7925:     local apply_rc=0
+7926:     apply_stack_update_ordered "$install_dir" || apply_rc=$?

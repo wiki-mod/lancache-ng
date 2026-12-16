@@ -1,0 +1,110 @@
+## s8 C017: Ausweichadressen und Positivtest der LAN-Suche
+### build-manifest.yml: HTTPS_OFF_BIND_IP, LOOPBACK_BIND_IP, DNS_HTTPS_PORT, PDNS_AUTH_API_PORT, DNS_REST_PORT, LANCACHE_LOG_PORT (git grep, Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+.github/yaml/build-manifest.yml:497:    - PDNS_AUTH_API_PORT=8081
+.github/yaml/build-manifest.yml:502:    - DNS_REST_PORT=8083
+.github/yaml/build-manifest.yml:684:    - LANCACHE_LOG_PORT=5514
+.github/yaml/build-manifest.yml:1265:    - DNS_PORT=53
+.github/yaml/build-manifest.yml:1266:    - DNS_HTTPS_PORT=1053
+.github/yaml/build-manifest.yml:1272:    - LOOPBACK_BIND_IP=127.0.0.1
+.github/yaml/build-manifest.yml:1276:    - HTTPS_OFF_BIND_IP=127.0.0.2
+.github/yaml/build-manifest.yml:1998:    - LANCACHE_LOG_PORT=uint;1;65535;container;services
+.github/yaml/build-manifest.yml:2000:    - LOOPBACK_BIND_IP=text;;;container;services
+.github/yaml/build-manifest.yml:2027:    - PDNS_AUTH_API_PORT=uint;1;65535;fixed;dns
+.github/yaml/build-manifest.yml:2028:    - DNS_REST_PORT=uint;1;65535;fixed;dns
+### setup.sh: ROLE_DNS_HTTPS_HOST_PORT, HTTPS_OFF_BIND_IP, dns_https_host_port (ohne Kommentarzeilen)
+2659 [I-0160 role_env_into | C011;C016 | (keine)] "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+9822 [I-0438 cmd_secondary | C016;C031 | (keine)] local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+10190 [I-0438 cmd_secondary | C016;C031 | EG-055 ] dns_https_host_port=""
+10192 [I-0438 cmd_secondary | C016;C031 | EG-055 ] dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10211 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DNS_HTTPS_HOST_PORT=${dns_https_host_port}
+### setup.sh 10186-10200
+10186:
+10187:     # What: https bind: given IP on DNS port, else loopback
+10188:     # Why: compose derives nothing; the SOT owns both values
+10189:     # From: Issue #1683 | PR #1912
+10190:     dns_https_host_port=""
+10191:     if [[ -n "$listen_ip_https" ]]; then
+10192:         dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10193:     else
+10194:         listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10195:     fi
+10196:
+10197:     # What: the .env of the secondary, checked, then locked
+10198:     # Why: one writer at a time; a bad value writes nothing
+10199:     # From: Issue #1683 | PR #2020
+10200:     local role_secondary env_text
+### Positivtest: Testzeilen durch dasselbe awk-Programm der LAN-Suche (S7)
+Treffer: arping -D -I eth0 192.0.2.1
+Treffer: ip neigh show
+Treffer: cat /proc/net/arp
+Treffer: ls /sys/class/net
+Treffer: ping -c1 192.0.2.1
+Treffer: Duplicate address detected
+2636:     # From: Issue #1683 | PR #2020
+2637:     if install_dir_is secondary "$install_dir"; then
+2638:         role_env_into role_env "$env_file"
+2639:     fi
+2640:     # What: compose takes the image values from .env only
+2641:     # Why: a shell value would start old code on new images
+2642:     # From: Issue #1683 | PR #2020
+2643:     env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+2644:         "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2645: }
+2646:
+2647: # What: fills array $1 with the ROLE_* rows of a secondary
+2648: # Why: values from its own .env; a primary sets none
+2649: # From: Issue #1683 | PR #2020
+2650: role_env_into() {
+2651:     local -n _role_out="$1"
+2652:     local env_file="$2" primary listen listen_https https_port name
+2653:     primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+2654:     name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+2655:     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+2656:     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+2657:     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
+2658:     _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+2659:         "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+2660:         "ROLE_LOG_SUFFIX=${name:+-$name}")
+2661: }
+2662:
+### Nachtrag Runde 4: build-manifest.yml Portwerte (git grep, Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+.github/yaml/build-manifest.yml:735:    - UI_LISTEN_PORT=8080
+.github/yaml/build-manifest.yml:1175:    - PROXY_HTTP_PORT=80
+.github/yaml/build-manifest.yml:1176:    - PROXY_HTTPS_PORT=443
+.github/yaml/build-manifest.yml:1181:    - NGINX_PASSTHROUGH_PORT=8443
+.github/yaml/build-manifest.yml:1267:    - PDNS_AUTH_PORT=5300
+.github/yaml/build-manifest.yml:1268:    - NTP_PORT=123
+.github/yaml/build-manifest.yml:2020:    - NTP_PORT=uint;1;65535;container;services
+.github/yaml/build-manifest.yml:2030:    - PDNS_AUTH_PORT=uint;1;65535;container;dns
+.github/yaml/build-manifest.yml:2043:    - PROXY_HTTP_PORT=uint;1;65535;container;proxy
+.github/yaml/build-manifest.yml:2250:    - NGINX_PASSTHROUGH_PORT=uint;1;65535;container;proxy
+.github/yaml/build-manifest.yml:2255:    - PROXY_HTTPS_PORT=uint;1;65535;container;proxy
+### Nachtrag Runde 4: setup.sh 10225-10262 (Start der Secondary)
+10225:     set_compose_profiles "$install_dir" "$secondary_env_file" "$own_profiles"
+10226:     print_ok ".env written: $secondary_env_file"
+10228:     print_step "Pulling images"
+10229:     stack_compose "$install_dir" "$secondary_env_file" pull \
+10230:         || die "Failed to pull the images (exit $?); nothing was started or stopped."
+10234:     if [[ -n "$move_from" ]]; then
+10235:         print_step "Stopping the old secondary in ${move_from}"
+10236:         old_secondary_act stop "$move_from" \
+10237:             || secondary_start_failed "$move_from" "$install_dir" "the old one did not stop (exit $?)"
+10238:     fi
+10239:     print_step "Starting secondary DNS container"
+10240:     stack_up "$install_dir" "$secondary_env_file" -d \
+10241:         || secondary_start_failed "$move_from" "$install_dir" "start failed (exit $?)"
+10242:     if started_stack_health_gate "$install_dir" "$secondary_env_file"; then
+10243:         print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
+10247:         [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
+10248:             || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+10252:         print_step "Installing host services"
+10253:         unit_dir="$install_dir"
+10254:         if [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]]; then
+10255:             unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+10256:         fi
+10257:         write_lancache_host_services "$unit_dir"
+10258:         if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+10259:             enable_stack_units
+10260:             start_stack_units
+10261:         fi
+10262:     elif [[ -n "$move_from" ]]; then

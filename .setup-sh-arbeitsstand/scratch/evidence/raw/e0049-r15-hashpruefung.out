@@ -1,0 +1,151 @@
+HEAD 2337150, 2026-12-05 09:53:37 CET
+Treiber (.arbeit/hashpruefung.sh):
+# Aufruf: bash .arbeit/hashpruefung.sh   (im Scratch-Wurzelverzeichnis; schreibt nach stdout)
+# Prueft die Hashtabellen in E-0049 mechanisch; gibt Treiber und Parser aus, dann jeden Befehl vor seinem Ergebnis.
+# Jeder Schritt endet mit rc 1, wenn sein Pruefergebnis negativ ist (Zaehlschritte pruefen ihren Sollwert).
+set -u
+cd /opt/lancache_ng/scratch/setup.sh || exit 2
+E=evidence/E-0049.md
+H=.arbeit/hashtab-check.sh
+T=.arbeit/tmp
+SELBST=evidence/raw/e0049-r15-hashpruefung.out
+schritt() { printf '\n$ %s\n' "$*"; eval "$*"; printf 'rc %s\n' "$?"; }
+soll() { # erwarteter Wert, Befehl...: gibt den Wert aus, rc 1 wenn er abweicht
+  local s=$1 w; shift; w=$("$@"); echo "$w (Soll $s)"; [[ $w == "$s" ]]; }
+r15() { bash "$H" "$1" '**Aktueller Stand nach Runde 15:**' '**Stand nach Runde 14'; }
+r13() { bash "$H" "$E" '**Stand nach Runde 13' '**Stand nach Runde 12'; }
+vollstaendig() { # E-Datei: Tabelle R15 gegen alle seit 926a57f geaenderten Pfade (evidence/raw und inventory.tsv), beide Richtungen
+  git diff --name-only 926a57f HEAD -- evidence/raw inventory.tsv | sort >"$T/geaendert-alle"
+  r15 "$1" | awk '{print $2}' | sort >"$T/tabelle"
+  { comm -23 "$T/geaendert-alle" "$T/tabelle" | sed 's/^/fehlt in Tabelle: /'
+    comm -13 "$T/geaendert-alle" "$T/tabelle" | sed 's/^/in Tabelle, aber nicht geaendert: /'; } \
+  | awk -v selbst="fehlt in Tabelle: $SELBST" '{print} $0!=selbst{a++} END{print a+0 " unerwartete Zeilen"; exit (a>0)}'
+}
+echo "HEAD $(git rev-parse --short HEAD), $(TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z')"
+echo "Treiber (.arbeit/hashpruefung.sh):"
+cat "$0"
+echo "Parser ($H):"
+cat "$H"
+schritt "r15 $E | sha256sum -c"
+schritt "soll 48 eval 'r15 $E | wc -l'"
+schritt "git diff --name-only 926a57f HEAD -- evidence/raw inventory.tsv | sort >$T/geaendert; r13 | awk '{print \$2}' | sort >$T/r13-pfade; soll 33 eval 'wc -l <$T/r13-pfade'"
+schritt "soll 20 eval 'comm -23 $T/r13-pfade $T/geaendert | wc -l'"
+schritt "comm -23 $T/r13-pfade $T/geaendert | while read -r p; do grep -F \"  \$p\" <(r13); done | sha256sum -c"
+schritt "vollstaendig $E"
+schritt "awk '/\\| raw\\/stdinquelle.sh \\|/{sub(/raw\\/stdinquelle.sh/, \"raw/a3b-decisions.tsv\")} {print}' $E >$T/E-0049-gegenprobe.md; vollstaendig $T/E-0049-gegenprobe.md; test \$? -eq 1 && echo 'Gegenprobe vollstaendig: Kopie mit raw/a3b-decisions.tsv statt raw/stdinquelle.sh, beide Richtungen gemeldet, rc 1 wie erwartet'"
+schritt "soll 0 eval 'r15 $E | wc -l'; test \$? -eq 1 && echo 'Gegenprobe soll: falscher Sollwert 0 erkannt, rc 1 wie erwartet'"
+schritt "bash $H $E '**Stand nach Runde 14' '**Stand nach Runde 13' | while read -r h p; do printf '%s  -\n' \"\$h\" >$T/soll; git show 512c37e:\"\$p\" | sha256sum -c --quiet $T/soll >/dev/null 2>&1 && echo \"\$p: OK (512c37e)\" || echo \"\$p: ABWEICHUNG (512c37e)\"; done | awk '/: OK \\(512c37e\\)\$/{o++; next} {a++; print} END{print o+0 \" OK, \" a+0 \" ABWEICHUNG\"; exit (a>0 || o==0)}'"
+Parser (.arbeit/hashtab-check.sh):
+# Aufruf: bash hashtab-check.sh <E-Datei> <Startmuster> <Endmuster>  (im Scratch-Wurzelverzeichnis)
+# Liest die Tabellenzeilen "| datei[, datei] | <64hex> ... |" zwischen Start- und Endmuster und gibt sha256sum -c-Eingabe aus.
+awk -v A="$2" -v B="$3" 'index($0,A){on=1; next} on && index($0,B){exit} on' "$1" \
+ | awk -F'|' 'NF>=4 { f=$2; h=$3; gsub(/^ +| +$/,"",f); if (match(h,/[0-9a-f]{64}/)==0) next; h=substr(h,RSTART,64)
+     n=split(f,x,/, */); for(i=1;i<=n;i++){ p=x[i]; if(p ~ /^raw\//) p="evidence/" p; print h"  "p } }'
+
+$ r15 evidence/E-0049.md | sha256sum -c
+evidence/raw/cmpcalls.sh: OK
+evidence/raw/cmpclosure-after-e0049.out: OK
+evidence/raw/cmpclosure.sh: OK
+evidence/raw/cmpeffects.sh: OK
+evidence/raw/cmpstate.sh: OK
+evidence/raw/codetexte.sh: OK
+evidence/raw/e0047-belege.sh: OK
+evidence/raw/e0047-negcontrol.out: OK
+evidence/raw/e0047-negcontrol.sh: OK
+evidence/raw/e0049-dollarq-probe-buildtools-ecb6f8ea.out: OK
+evidence/raw/e0049-fd-probe-buildtools-ecb6f8ea.out: OK
+evidence/raw/e0049-fd-probe.out: OK
+evidence/raw/e0049-fd-probe.sh: OK
+evidence/raw/e0049-formen.out: OK
+evidence/raw/e0049-formen.sh: OK
+evidence/raw/e0049-r13-cmpclosure-z3b.tsv: OK
+evidence/raw/e0049-r14-buildtools-identitaet.out: OK
+evidence/raw/e0049-r14-vorabtest-abgebrochen.out: OK
+evidence/raw/e0049-r14-vorabtest.out: OK
+evidence/raw/e0049-r14f-prechecks-7600a49.out: OK
+evidence/raw/e0049-r14f-vorabtest.out: OK
+evidence/raw/e0049-r15-2-regelsuche.out: OK
+evidence/raw/e0049-r15-3-proben.out: OK
+evidence/raw/e0049-r15-3-probenkopien.txt: OK
+evidence/raw/e0049-r15-4-eingaben.out: OK
+evidence/raw/e0049-r15-lauf-head.out: OK
+evidence/raw/e0049-r15-prechecks.out: OK
+evidence/raw/e0049-r15-unveraendert.out: OK
+evidence/raw/e0049-r15-vorabtest.out: OK
+evidence/raw/e0049-r15-vorsuche.out: OK
+evidence/raw/e0049-r15-wort-probe-gegenprobe.out: OK
+evidence/raw/e0049-wort-probe-buildtools-ecb6f8ea.out: OK
+evidence/raw/e0049-wort-probe.out: OK
+evidence/raw/e0049-wort-probe.sh: OK
+evidence/raw/extern/shellcheck-wiki-Directive.md: OK
+evidence/raw/extern/shellcheck-wiki-SC1072.md: OK
+evidence/raw/extern/shellcheck-wiki-SC1073.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2005.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2013.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2015.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2016.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2086.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2088.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2259.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2261.md: OK
+evidence/raw/p1check-2026-12-04-after-e0049.out: OK
+evidence/raw/p1check.sh: OK
+evidence/raw/stdinquelle.sh: OK
+rc 0
+
+$ soll 48 eval 'r15 evidence/E-0049.md | wc -l'
+48 (Soll 48)
+rc 0
+
+$ git diff --name-only 926a57f HEAD -- evidence/raw inventory.tsv | sort >.arbeit/tmp/geaendert; r13 | awk '{print $2}' | sort >.arbeit/tmp/r13-pfade; soll 33 eval 'wc -l <.arbeit/tmp/r13-pfade'
+33 (Soll 33)
+rc 0
+
+$ soll 20 eval 'comm -23 .arbeit/tmp/r13-pfade .arbeit/tmp/geaendert | wc -l'
+20 (Soll 20)
+rc 0
+
+$ comm -23 .arbeit/tmp/r13-pfade .arbeit/tmp/geaendert | while read -r p; do grep -F "  $p" <(r13); done | sha256sum -c
+evidence/raw/a3b-decisions.tsv: OK
+evidence/raw/cmpcalls-after-e0049.out: OK
+evidence/raw/cmpeffects-after-e0049.out: OK
+evidence/raw/cmpstate-after-e0049.out: OK
+evidence/raw/e0047-belege.out: OK
+evidence/raw/e0049-dollarq-erste-anweisungen.out: OK
+evidence/raw/e0049-dollarq-kriterium.out: OK
+evidence/raw/e0049-dollarq-probe-buildtools.out: OK
+evidence/raw/e0049-dollarq-probe.out: OK
+evidence/raw/e0049-dollarq-probe.sh: OK
+evidence/raw/e0049-r12-altfassung-n57.out: OK
+evidence/raw/e0049-r12-altfassung-n58.out: OK
+evidence/raw/e0049-r12-altfassung-n59.out: OK
+evidence/raw/e0049-r12-vorabtest.out: OK
+evidence/raw/e0049-r13-vorabtest.out: OK
+evidence/raw/extern/shellcheck-wiki-SC1064.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2034.md: OK
+evidence/raw/extern/shellcheck-wiki-SC2155.md: OK
+evidence/raw/pruef-stderr.sh: OK
+inventory.tsv: OK
+rc 0
+
+$ vollstaendig evidence/E-0049.md
+fehlt in Tabelle: evidence/raw/e0049-r15-hashpruefung.out
+0 unerwartete Zeilen
+rc 0
+
+$ awk '/\| raw\/stdinquelle.sh \|/{sub(/raw\/stdinquelle.sh/, "raw/a3b-decisions.tsv")} {print}' evidence/E-0049.md >.arbeit/tmp/E-0049-gegenprobe.md; vollstaendig .arbeit/tmp/E-0049-gegenprobe.md; test $? -eq 1 && echo 'Gegenprobe vollstaendig: Kopie mit raw/a3b-decisions.tsv statt raw/stdinquelle.sh, beide Richtungen gemeldet, rc 1 wie erwartet'
+fehlt in Tabelle: evidence/raw/e0049-r15-hashpruefung.out
+fehlt in Tabelle: evidence/raw/stdinquelle.sh
+in Tabelle, aber nicht geaendert: evidence/raw/a3b-decisions.tsv
+2 unerwartete Zeilen
+Gegenprobe vollstaendig: Kopie mit raw/a3b-decisions.tsv statt raw/stdinquelle.sh, beide Richtungen gemeldet, rc 1 wie erwartet
+rc 0
+
+$ soll 0 eval 'r15 evidence/E-0049.md | wc -l'; test $? -eq 1 && echo 'Gegenprobe soll: falscher Sollwert 0 erkannt, rc 1 wie erwartet'
+48 (Soll 0)
+Gegenprobe soll: falscher Sollwert 0 erkannt, rc 1 wie erwartet
+rc 0
+
+$ bash .arbeit/hashtab-check.sh evidence/E-0049.md '**Stand nach Runde 14' '**Stand nach Runde 13' | while read -r h p; do printf '%s  -\n' "$h" >.arbeit/tmp/soll; git show 512c37e:"$p" | sha256sum -c --quiet .arbeit/tmp/soll >/dev/null 2>&1 && echo "$p: OK (512c37e)" || echo "$p: ABWEICHUNG (512c37e)"; done | awk '/: OK \(512c37e\)$/{o++; next} {a++; print} END{print o+0 " OK, " a+0 " ABWEICHUNG"; exit (a>0 || o==0)}'
+32 OK, 0 ABWEICHUNG
+rc 0

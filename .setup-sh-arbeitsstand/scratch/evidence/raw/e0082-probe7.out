@@ -1,0 +1,26 @@
+
+=== IP_HTTP=2001:db8::10
+Docker Compose version v5.8.0
+config-rc=0
+151:        host_ip: 2001:db8::10
+153:        published: "53"
+156:        host_ip: 2001:db8::10
+158:        published: "53"
+161:        host_ip: 127.0.0.2
+163:        published: "53"
+166:        host_ip: 127.0.0.2
+168:        published: "53"
+[rc=1]
+
+=== IP_HTTP=10.0.0.10
+Docker Compose version v5.8.0
+config-rc=0
+151:        host_ip: 10.0.0.10
+153:        published: "53"
+156:        host_ip: 10.0.0.10
+158:        published: "53"
+161:        host_ip: 127.0.0.2
+163:        published: "53"
+166:        host_ip: 127.0.0.2
+168:        published: "53"
+[rc=1]

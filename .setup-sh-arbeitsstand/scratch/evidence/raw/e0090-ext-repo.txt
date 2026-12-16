@@ -1,0 +1,181 @@
+## Quelle origin/current_dev = 37921576e8fef2ac73365dc2116e254d421c20f8 (git -C maincheckout show 37921576e8fef2ac73365dc2116e254d421c20f8:<pfad>)
+### deploy/prod/docker-compose.yml 1-8
+1:
+2: # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+3: # SPDX-License-Identifier: AGPL-3.0-or-later
+4: #
+5: name: lancache-ng
+6:
+7: # What: Docker syslog driver into syslog-ng in services.
+8: # Why: UDP never blocks a container start without receiver.
+### deploy/prod/docker-compose.yml 286-342
+286:   dns:
+287:     <<: *service
+288:     # What: a real DNS query; any reply counts.
+289:     # Why: a dead upstream must not restart the dns.
+290:     # From: Issue #1683 | PR #1980
+291:     healthcheck:
+292:       <<: *healthcheck-timing
+293:       test: ["CMD", "lancache-ng", "dns", "healthcheck"]
+294:     # What: /run as tmpfs for OpenRC.
+295:     # Why: OpenRC mounts /run itself; Docker denies it.
+296:     # From: Issue #1683 | PR #1980
+297:     tmpfs:
+298:       - ${SOT_RUN_DIR}
+299:     container_name: ${SOT_CONTAINER_NAME_DNS}
+300:     image: ${LANCACHE_IMAGE_REF_DNS:?LANCACHE_IMAGE_REF_DNS is required}
+301:     environment:
+302:       <<: [*env-stack, *env-dns-dhcp, *env-dns-dhcp-ui, *env-dns-ui]
+303:       LOG_QUERIES: ${LOG_QUERIES:-}
+304:       ROOT_ZONE_MIRROR: ${ROOT_ZONE_MIRROR:-}
+305:       # What: secondary keys; empty on a primary.
+306:       # Why: an empty value is unset; the SOT default holds.
+307:       # From: Issue #1683 | PR #2020
+308:       DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
+309:       DNS_SECONDARY_ZONES: ${DNS_SECONDARY_ZONES:-}
+310:       DDNS_TSIG_NAME: ${DDNS_TSIG_NAME:-}
+311:       LISTEN_IP: ${ROLE_DNS_IP:-}
+312:       LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+313:     volumes:
+314:       # What: rendered configs; the ui writes, owners read.
+315:       # Why: on a secondary lancache-dns writes them.
+316:       # From: Issue #1683 | PR #2020
+317:       - lancache-config:${SOT_CONFIG_DIR}:${ROLE_CONFIG_MODE:-ro}
+318:       - *mount-secrets
+319:       - *mount-cdn-domains
+320:       - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
+321:       - &mount-pdns-filter ${PDNS_FILTER_STATE_DIR:?PDNS_FILTER_STATE_DIR is required}:${SOT_DNS_STATE_DIR}
+322:     # What: DNS on IP_HTTP, on a secondary on its own IP.
+323:     # Why: HTTPS optional: no HTTPS IP binds loopback.
+324:     # From: Issue #1683 | PR #2020
+325:     ports:
+326:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+327:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+328:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+329:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+330:       # What: PowerDNS AXFR listener on IP_HTTP, UDP+TCP.
+331:       # Why: secondaries pull zones from this port.
+332:       # From: Issue #1683 | PR #1912
+333:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
+334:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+335:       # What: pdns API and dns REST of a secondary.
+336:       # Why: watchdog reads and heals; loopback on primary.
+337:       # From: Issue #1683 | PR #2020
+338:       - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+339:       - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+340:
+341:   # What: Kea or dnsmasq proxy/relay, one mode at a time.
+342:   # Why: DHCP needs the host network for broadcasts.
+### services/ui/src/templates/domains.html 615-640
+615:       {# Why: the ui renders the token and primary URL #}
+616:       <div data-sec-panel="add" class="hidden">
+617:         <div class="section-title" style="margin-top:0;">{{ t.run_this_on_the_secondary_box }}</div>
+618:         <p class="section-sub">{{ t.one_command_installs_it_registers_it }}</p>
+619:         <div class="field" style="max-width:320px;">
+620:           <label for="secondary-name">Name</label>
+621:           <input type="text" id="secondary-name" maxlength="63" pattern="[A-Za-z0-9-]+" placeholder="{{ t.name_to_identify_the_secondary_no }}" autocomplete="off">
+622:         </div>
+623:         {% if primary_ip_https %}<div class="field" style="max-width:320px;">
+624:           <label for="secondary-https-ip">{{ t.second_ip_of_the_secondary_for }}</label>
+625:           <input type="text" id="secondary-https-ip" maxlength="15" placeholder="192.0.2.11" autocomplete="off">
+626:         </div>{% else %}<p class="field-hint">{{ t.https_off_hint }}</p>{% endif %}
+627:         <div class="copy-row" style="max-width:none; align-items:flex-start; font-size:12.5px;">
+628:           <code id="install-cmd" style="white-space:pre-wrap; overflow-x:visible;">LANCACHE_SETUP_GIT_REF={{ setup_git_ref }} bash &lt;(curl -fsSL {{ setup_script_url }}) secondary \
+629:   --primary {{ primary_url }} \
+630:   --token {{ registration_token }} \
+631:   --name <span id="secondary-name-out">NAME</span>{% if primary_ip_https %}<span id="secondary-https-out" hidden> \
+632:   --listen-ip-https <span id="secondary-https-ip-out">IP</span></span>{% endif %}</code>
+633:           <button type="button" data-copy="install-cmd">{{ t.copy }}</button>
+634:         </div>
+635:         <p class="field-hint">{{ t.if_port_53_on_that_box }} <code>--listen-ip</code>{{ t.the_installer_shows_the_conflict_instead }}</p>
+636:       </div>
+637:     </section>
+638:
+639:     {# What: loaded serial of each zone on every server
+640:        Why: one table shows a lagging zone on any secondary
+### docs/threat-model.md 46-52
+46: | Docker access (socket in `services` and `ui`) | `deploy/prod/docker-compose.yml`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`docker::Api`) | T6 |
+47: | DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
+48: | DHCP: dnsmasq-proxy and dnsmasq-relay modes | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`dnsmasq_conf`), `docs/README.md` (section 5) | T12, T13 |
+49: | Zone transfer to secondaries (TSIG, NOTIFY, AXFR) | `services/lancache-ng/src/lancache-ng.rs` (`mod dns`) (`pdns_conf::auth`), `services/lancache-ng/src/lancache-ng.rs` (`dns::rotate_tsig`, `dns::peer::ensure_tsig`: `TSIG-ALLOW-AXFR`, `slave_tsig_key_ids`) | T5 |
+50: | Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
+51: | Console exclusion-by-omission | `services/dns/cdn-domains.txt`, `docs/README.md` (section 4) | T4, T10 |
+52: | Zone/record known-good snapshot + rollback | `services/lancache-ng/src/lancache-ng.rs` (`dns::rollback`, `dns::zone_snapshots`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |
+### docs/threat-model.md 600-630
+600:
+601: ### T14: Rogue secondary DNS node registration
+602:
+603: **Threat**: An attacker registers a forged "secondary" DNS node to receive DNS
+604: updates or obtain the TSIG key.
+605:
+606: **Likelihood**: Low · **Impact**: Medium (information disclosure of DNS state; a
+607: copy of all zones)
+608:
+609: **Mitigations**:
+610: - The registration route is public but checks the registration token with a
+611:   constant-time compare (`register`, `secret::equal`): a wrong token gets
+612:   `401`, and when no token can be read or created the route answers `503`
+613:   (`registration_token`). The token is a generated 64-hex-digit secret
+614:   (`SECONDARY_REGISTRATION_TOKEN`); the UI can renew it (`renew_token`, action
+615:   `rotate`).
+616: - A registered secondary receives the TSIG key and the primary address; it
+617:   then pulls zones by signed AXFR only (T5). It cannot publish DNS records.
+618: - A secondary can be removed (`/api/secondary/{name}/remove`, behind the UI
+619:   authentication and CSRF header check) without affecting the others; removal
+620:   calls `rotate_tsig` at once, so the removed node's key stops working.
+621:
+622: **Residual risk**: Low–Medium — bounded by keeping the registration token and
+623: the TSIG key secret, and by the Admin UI authentication (T3, unauthenticated by default) for the
+624: remove and rotate actions. The bootstrap authorization is one shared token, not
+625: a one-time token bound to one secondary.
+626:
+627: ---
+628:
+629: ## Out of scope
+630:
+### README.md 322-358
+322: http://<http-ip>:8080
+323: ```
+324:
+325: ## Updating
+326:
+327: If you installed with the setup script, update with:
+328:
+329: ```bash
+330: sudo /opt/lancache-ng/current/setup.sh update
+331: ```
+332:
+333: The update command can:
+334:
+335: - create a config-only rollback backup before changing the stack
+336: - pull the current repository state
+337: - update the compose file
+338: - pull newer images
+339: - restart the Admin UI first and verify it is healthy (it writes the configs the
+340:   other services wait for), then restart the others and verify the whole stack
+341: - automatically roll back to the pre-update backup if that health check fails
+342: - move the stack to the other code directory when the channel changed
+343:   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
+344:   `/opt/lancache-ng/current/deploy/prod/.env`, or
+345:   `sudo LANCACHE_IMAGE_CHANNEL=nightly /opt/lancache-ng/current/setup.sh update`);
+346:   the moved `.env` keeps the new channel, and a failed move points
+347:   `/opt/lancache-ng/current` back. `nightly` is experimental and not for
+348:   production; `setup.sh` warns when it is selected
+349: - move an old install cloned straight into `/opt/lancache-ng` to
+350:   `/opt/lancache-ng/latest` or `/opt/lancache-ng/nightly`; only its unchanged
+351:   code files are removed afterwards, its data stays. If that old checkout
+352:   still has an older `setup.sh`, run `sudo git -C /opt/lancache-ng pull` once
+353:   first, then `sudo /opt/lancache-ng/setup.sh update`
+354:
+355: Setup and update always consume prebuilt runtime images. They do not build the
+356: production stack locally, so host-side build acceleration is never a runtime
+357: or install dependency.
+358:
+### git ls-tree 37921576e8fef2ac73365dc2116e254d421c20f8 (Wurzel, Filter compose)
+(keine Compose-Datei in der Wurzel)
+### git grep registration_token (ohne *.rs)
+37921576e8fef2ac73365dc2116e254d421c20f8:docs/threat-model.md:50:| Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
+37921576e8fef2ac73365dc2116e254d421c20f8:docs/threat-model.md:613:  (`registration_token`). The token is a generated 64-hex-digit secret
+37921576e8fef2ac73365dc2116e254d421c20f8:services/ui/src/templates/domains.html:630:  --token {{ registration_token }} \
+### reflog origin/current_dev
+37921576 refs/remotes/origin/current_dev@{2026-12-04 14:24:18 +0100}: fetch -q origin current_dev: fast-forward

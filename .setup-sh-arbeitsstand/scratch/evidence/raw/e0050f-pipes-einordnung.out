@@ -1,0 +1,328 @@
+Einordnung jedes Verbraucher-Glieds (Glied >= 2) in Skripten mit pipefail aus raw/e0050f-pipes.out, 2026-12-05 18:23:12 CET
+Regeln in dieser Reihenfolge: head; grep mit -q/-m/-l/-L; sed mit q/Q; awk mit exit -> ENDET-VOR-EOF. Filterkoepfe (sort uniq cut tr wc paste tail comm jq shfmt awk sed grep cat git gitg) ohne Dateiargument bzw. mit - oder /dev/stdin, /dev/fd/0, <&0 -> LIEST (von Hand je Zeile geprueft).
+Danach Einzeltabelle (Datei:Zeile) fuer die uebrigen Koepfe: Block, Subshell, WhileClause, echo, Funktionen, tar. Ohne Eintrag: UNKLASSIFIZIERT.
+Einzeltabelle:
+e0049-fd-probe.sh:12	LIEST	cat liest bis EOF
+e0049-fd-probe.sh:14	LIEST-EIN-WERT	read bis Zeilenende; Erzeuger printf schreibt einmal, bevor read endet
+e0049-fd-probe.sh:16	LIEST-EIN-WERT	wie 14
+e0049-fd-probe.sh:17	LIEST-EIN-WERT	wie 14
+e0049-fd-probe.sh:20	LIEST-EIN-WERT	wie 14
+e0049-fd-probe.sh:21	LIEST-EIN-WERT	wie 14
+e0049-fd-probe.sh:22	LIEST-EIN-WERT	read -d u; wie 14
+e0049-fd-probe.sh:23	LIEST	mapfile liest bis EOF
+e0049-fd-probe.sh:13	LIEST	cat /dev/stdin liest bis EOF
+e0049-fd-probe.sh:27	LIEST-NICHT	[[ -t ]] liest nicht: Race (F-008-Original, nicht uebernommen)
+e0049-fd-probe.sh:29	LIEST-NICHT	wie 27
+e0049-fd-probe.sh:40	LIEST-NICHT	( f_exec ) liest /dev/null, nicht die Pipe (Messung): Race (F-008-Original)
+e0049-fd-probe.sh:43	LIEST	$(cat) liest die Pipe (Messung P)
+e0049-fd-probe.sh:44	LIEST	Messung P
+e0049-fd-probe.sh:45	LIEST	Messung P
+e0049-fd-probe.sh:46	LIEST	<(cat) liest die Pipe (Messung P)
+e0049-fd-probe.sh:47	LIEST-NICHT	Messung H: Pipe ungelesen, Race (F-008-Original)
+e0049-fd-probe.sh:48	LIEST-NICHT	wie 47
+e0049-fd-probe.sh:49	LIEST-NICHT	wie 47
+e0049-fd-probe.sh:50	LIEST-NICHT	wie 47
+e0049-fd-probe.sh:51	LIEST-NICHT	wie 47
+e0049-fd-probe.sh:54	LIEST	< <(cat) liest die Pipe (Messung P)
+e0049-fd-probe.sh:57	LIEST	echo "$(cat)" liest die Pipe (Messung P)
+e0049-fd-probe.sh:63	LIEST	f_hdoc: $(cat) im Heredoc liest die Pipe (Messung P)
+e0049-fd-probe.sh:68	LIEST	f_hdoc_block: Messung HP
+e0049-fd-probe.sh:75	LIEST	f_bg_pipe: cat & liest die Pipe (Messung [P])
+f008-e0049-fd-probe.sh:17	LIEST	cat liest bis EOF
+f008-e0049-fd-probe.sh:18	LIEST	cat /dev/stdin liest bis EOF
+f008-e0049-fd-probe.sh:19	LIEST-EIN-WERT	read bis Zeilenende; Erzeuger printf schreibt einmal, bevor read endet
+f008-e0049-fd-probe.sh:21	LIEST-EIN-WERT	wie 19
+f008-e0049-fd-probe.sh:22	LIEST-EIN-WERT	wie 19
+f008-e0049-fd-probe.sh:25	LIEST-EIN-WERT	wie 19
+f008-e0049-fd-probe.sh:26	LIEST-EIN-WERT	wie 19
+f008-e0049-fd-probe.sh:27	LIEST-EIN-WERT	read -d u; wie 19
+f008-e0049-fd-probe.sh:28	LIEST	mapfile liest bis EOF
+f008-e0049-fd-probe.sh:32	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:34	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:45	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:48	LIEST	Messung P
+f008-e0049-fd-probe.sh:49	LIEST	Messung P
+f008-e0049-fd-probe.sh:50	LIEST	Messung P
+f008-e0049-fd-probe.sh:51	LIEST	<(cat) liest die Pipe (Messung P)
+f008-e0049-fd-probe.sh:52	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:53	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:54	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:55	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:56	LIEST	cat >/dev/null leert die Pipe
+f008-e0049-fd-probe.sh:59	LIEST	< <(cat) liest die Pipe (Messung P)
+f008-e0049-fd-probe.sh:62	LIEST	echo "$(cat)" liest die Pipe (Messung P)
+f008-e0049-fd-probe.sh:68	LIEST	f_hdoc: Messung P
+f008-e0049-fd-probe.sh:73	LIEST	f_hdoc_block: Messung HP
+f008-e0049-fd-probe.sh:80	LIEST	f_bg_pipe: Messung [P]
+e0050e-race.sh:6	LIEST-NICHT	gewollt: misst die Race
+e0047-negcontrol.sh:188	LIEST	while read bis EOF; endet frueher nur mit exit 1 bei cp-Fehler, der Fehler wird gemeldet
+sicherung.sh:306	LIEST	while read -d '' bis EOF, kein break
+sicherung.sh:249	LIEST	tar -x: 0 von 300 Laeufen rc != 0 (raw/e0050f-tar-probe.out)
+Ergebnis je Verbraucher (Klasse, Datei:Zeile, Kopf, Text):
+LIEST	e0049-fd-probe.sh:12	Block	{ cat | wc -c; }
+LIEST	e0049-fd-probe.sh:13	Block	{ cat /dev/stdin | cat; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:14	Block	{ read -r v; echo "${v}"; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:16	Block	{ read -r -u 0 v; echo "${v}"; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:17	Block	{ read -r -u 3 v 3<&0; echo "${v}"; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:20	Block	{ read -ru0 v; echo "${v}"; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:21	Block	{ read -r -u3 v 3<&0; echo "${v}"; }
+LIEST-EIN-WERT	e0049-fd-probe.sh:22	Block	{ read -rdu v; echo "${v}"; }
+LIEST	e0049-fd-probe.sh:23	Block	{ mapfile -tu0 a; echo "${a[0]}"; }
+LIEST-NICHT	e0049-fd-probe.sh:27	Block	{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; }
+LIEST-NICHT	e0049-fd-probe.sh:29	Block	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }
+LIEST	e0049-fd-probe.sh:43	Block	{ echo "$(cat)" <<<H; }
+LIEST	e0049-fd-probe.sh:44	Block	{ x=$(cat) <<<H; echo "${x}"; }
+LIEST	e0049-fd-probe.sh:45	Block	{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }
+LIEST	e0049-fd-probe.sh:46	Block	{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }
+LIEST-NICHT	e0049-fd-probe.sh:47	Block	{ { echo "$(cat)"; } <<<H; }
+LIEST-NICHT	e0049-fd-probe.sh:48	Block	{ for x in $(cat); do echo "${x}"; done <<<H; }
+LIEST-NICHT	e0049-fd-probe.sh:49	Block	{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; }
+LIEST-NICHT	e0049-fd-probe.sh:50	Block	{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; }
+LIEST-NICHT	e0049-fd-probe.sh:51	Block	{ while x=$(cat); do echo "${x}"; break; done <<<H; }
+LIEST	e0049-fd-probe.sh:54	Block	{ while read -r a; do echo "${a}"; done < <(cat); }
+LIEST-NICHT	e0050e-race.sh:6	Block	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }
+LIEST	f008-e0049-fd-probe.sh:17	Block	{ cat | wc -c; }
+LIEST	f008-e0049-fd-probe.sh:18	Block	{ cat /dev/stdin | cat; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:19	Block	{ read -r v; echo "${v}"; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:21	Block	{ read -r -u 0 v; echo "${v}"; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:22	Block	{ read -r -u 3 v 3<&0; echo "${v}"; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:25	Block	{ read -ru0 v; echo "${v}"; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:26	Block	{ read -r -u3 v 3<&0; echo "${v}"; }
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:27	Block	{ read -rdu v; echo "${v}"; }
+LIEST	f008-e0049-fd-probe.sh:28	Block	{ mapfile -tu0 a; echo "${a[0]}"; }
+LIEST	f008-e0049-fd-probe.sh:32	Block	{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:34	Block	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:45	Block	{ ( f_exec ); cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:48	Block	{ echo "$(cat)" <<<H; }
+LIEST	f008-e0049-fd-probe.sh:49	Block	{ x=$(cat) <<<H; echo "${x}"; }
+LIEST	f008-e0049-fd-probe.sh:50	Block	{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }
+LIEST	f008-e0049-fd-probe.sh:51	Block	{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }
+LIEST	f008-e0049-fd-probe.sh:52	Block	{ { echo "$(cat)"; } <<<H; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:53	Block	{ for x in $(cat); do echo "${x}"; done <<<H; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:54	Block	{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:55	Block	{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:56	Block	{ while x=$(cat); do echo "${x}"; break; done <<<H; cat >/dev/null; }
+LIEST	f008-e0049-fd-probe.sh:59	Block	{ while read -r a; do echo "${a}"; done < <(cat); }
+LIEST-NICHT	e0049-fd-probe.sh:40	Subshell	( f_exec )
+LIEST	e0047-negcontrol.sh:188	WhileClause	while read -r r; do cp "${D}/evidence/${r}" "${W}/$1/evidence/${r}" || exit 1; done
+LIEST	sicherung.sh:306	WhileClause	while IFS= read -r -d '' f; do       if [[ -L ${f} ]]; then z=$(readlink -- "${f}"); printf '%s\tl\t-\t%s\n' "${f}" "${z}"       else x=-; i…
+LIEST	e0047-belege.sh:138	awk	awk -v f="${f}" '$0 !~ ("^[0-9]+:[[:space:]]*(#|" f "\\(\\))") { print "   " $0 }'
+LIEST	e0047-belege.sh:192	awk	awk '$0 !~ /^[0-9]+:[[:space:]]*(#|exec_setup_sh\(\))/ { print "   " $0 }'
+LIEST	e0050-gegenprobe.sh:61	awk	awk -v id="${id}" -v f="${f}" '{ l=$0; sub(/:.*/, "", l); t=$0; sub(/^[0-9]+:/, "", t); print id "\t" f "\t" l "\t" t }'
+LIEST	p1check.sh:90	awk	awk 'NR==FNR{s[$1]=1; next} !($2 in s){printf "%s%s:%s", (n++ ? " " : ""), $2, $1} END{print ""}' "${PT}/p1_syms" -
+LIEST	sicherung.sh:92	awk	awk '$1 != "160000" {print $2}'
+LIEST	sicherung.sh:93	awk	awk '$2 == "missing" {print $1}'
+LIEST	e0049-fd-probe.sh:13	cat	cat
+LIEST	e0049-fd-probe.sh:15	cat	cat /dev/fd/0
+LIEST	e0049-fd-probe.sh:18	cat	cat <&0
+LIEST	e0049-fd-probe.sh:25	cat	cat '/dev/stdin'
+LIEST	e0049-fd-probe.sh:26	cat	cat /dev/"fd"/0
+LIEST	e0049-fd-probe.sh:28	cat	cat
+LIEST	e0050e-err-trap-probe.sh:12	cat	cat
+LIEST	e0050e-err-trap-probe.sh:17	cat	cat
+LIEST	f008-e0049-fd-probe.sh:18	cat	cat
+LIEST	f008-e0049-fd-probe.sh:20	cat	cat /dev/fd/0
+LIEST	f008-e0049-fd-probe.sh:23	cat	cat <&0
+LIEST	f008-e0049-fd-probe.sh:30	cat	cat '/dev/stdin'
+LIEST	f008-e0049-fd-probe.sh:31	cat	cat /dev/"fd"/0
+LIEST	f008-e0049-fd-probe.sh:33	cat	cat
+LIEST	e0047-belege.sh:236	comm	LC_ALL=C comm -23 - "${W}/b11alle.c"
+LIEST	cmpclosure.sh:142	cut	cut -d: -f1
+LIEST	cmpclosure.sh:142	cut	cut -d: -f1
+LIEST	e0047-belege.sh:14	cut	cut -d' ' -f1
+LIEST	e0047-belege.sh:14	cut	cut -d' ' -f1
+LIEST	e0047-belege.sh:35	cut	cut -f3
+LIEST	e0047-belege.sh:95	cut	cut -f1
+LIEST	e0047-negcontrol.sh:96	cut	cut -c1-160
+LIEST	e0047-negcontrol.sh:382	cut	cut -c1-160
+LIEST	sicherung.sh:235	cut	cut -f1
+LIEST	e0049-fd-probe.sh:57	echo	echo "$(cat)"
+LIEST	f008-e0049-fd-probe.sh:62	echo	echo "$(cat)"
+LIEST	e0049-fd-probe.sh:75	f_bg_pipe	f_bg_pipe
+LIEST	f008-e0049-fd-probe.sh:80	f_bg_pipe	f_bg_pipe
+LIEST	e0049-fd-probe.sh:63	f_hdoc	f_hdoc
+LIEST	f008-e0049-fd-probe.sh:68	f_hdoc	f_hdoc
+LIEST	e0049-fd-probe.sh:68	f_hdoc_block	f_hdoc_block
+LIEST	f008-e0049-fd-probe.sh:73	f_hdoc_block	f_hdoc_block
+LIEST	sicherung.sh:201	git	GIT_INDEX_FILE="${I:?}" git --git-dir="${G}" --work-tree="${B}" update-index -z --add --stdin
+LIEST	sicherung.sh:93	gitg	gitg cat-file --batch-check
+LIEST	sicherung.sh:96	gitg	gitg hash-object -w --no-filters --stdin >/dev/null
+LIEST	sicherung.sh:206	gitg	gitg hash-object -w --stdin
+LIEST	sicherung.sh:215	gitg	gitg hash-object -w --stdin
+LIEST	sicherung.sh:219	gitg	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}" -p "${P}"
+LIEST	sicherung.sh:222	gitg	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}"
+LIEST	cmpclosure.sh:144	grep	grep -oP "^${lq}\\K[A-Z_][A-Z0-9_]*(?=${rq}\$)"
+LIEST	e0047-belege.sh:88	grep	grep -o -P 'I-\d+'
+LIEST	e0047-belege.sh:96	grep	grep -o -P 'I-\d+'
+LIEST	e0049-dollarq-probe.sh:8	grep	grep -E '^pipefail'
+LIEST	e0049-fd-probe.sh:8	grep	grep -E '^pipefail'
+LIEST	f008-e0049-dollarq-probe.sh:9	grep	grep -E '^pipefail'
+LIEST	f008-e0049-fd-probe.sh:10	grep	grep -E '^pipefail'
+LIEST	gegenprobe-beleg.sh:69	grep	grep -c 'is_valid_ipv6@'
+LIEST	gegenprobe-beleg.sh:70	grep	grep '@10568$'
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:7	head	head -1
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:52	head	head -1
+ENDET-VOR-EOF	e0049-fd-probe.sh:7	head	head -1
+LIEST	cmpstate.sh:55	jq	jq -r "${wt_jq}"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_lit'
+LIEST	cmpcalls.sh:102	paste	paste -sd' '
+LIEST	e0047-belege.sh:244	paste	paste -sd' '
+LIEST	e0049-fd-probe.sh:40	paste	paste -sd' '
+LIEST	e0049-wort-probe.sh:32	paste	paste -sd' '
+LIEST	f008-e0049-fd-probe.sh:45	paste	paste -sd' '
+LIEST	p1check.sh:196	paste	paste -sd' '
+LIEST	e0047-belege.sh:35	sed	sed -E 's/build-manifest\.yml [0-9]+(-[0-9]+)?//g; s/I-[0-9]+//g' >"${W}/b1text"
+LIEST	e0047-belege.sh:92	sed	sed 's/^ *//; s/ *$//'
+LIEST	e0047-belege.sh:111	sed	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:112	sed	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:113	sed	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:241	sed	sed 's/^\(Arithmetik\|dynamisch\)-.*/\1/'
+LIEST	e0047-negcontrol.sh:96	sed	sed 's/[[:space:]]*$//'
+LIEST	e0047-negcontrol.sh:382	sed	sed 's/[[:space:]]*$//'
+LIEST	e0049-wort-probe.sh:32	sed	sed 's/^ //'
+LIEST	p1check.sh:95	sed	sed -E 's/^([0-9]+):\s*(function\s+)?([A-Za-z_][A-Za-z0-9_]*).*/\1 \3/' >"${PT}/p1_rx"
+LIEST	cmpclosure.sh:179	shfmt	shfmt -ln bash --to-json >"${W}/ct.json"
+LIEST	cmpstate.sh:55	shfmt	shfmt -ln bash --to-json
+LIEST	e0049-wort-probe.sh:25	shfmt	shfmt -ln bash --to-json >"${T}/ast"
+LIEST	e0049-wort-probe.sh:38	shfmt	shfmt -ln bash --to-json >"${T}/ast"
+LIEST	cmpcalls.sh:20	sort	sort -u >"${W}/builtins"
+LIEST	cmpcalls.sh:21	sort	sort -u >"${W}/syms"
+LIEST	cmpcalls.sh:63	sort	sort -t$'\t' -k1,1 -k3,3 >"${W}/cmp.tsv"
+LIEST	cmpcalls.sh:71	sort	sort
+LIEST	cmpcalls.sh:80	sort	LC_ALL=C sort -t$'\t' -k2n >"${W}/dyn.tsv"
+LIEST	cmpcalls.sh:81	sort	sort
+LIEST	cmpcalls.sh:87	sort	LC_ALL=C sort
+LIEST	cmpcalls.sh:88	sort	LC_ALL=C sort
+LIEST	cmpcalls.sh:98	sort	LC_ALL=C sort -t$'\t' -k2,2n -k3,3 -s >"${W}/builtin_sites.tsv"
+LIEST	cmpcalls.sh:102	sort	sort
+LIEST	cmpcalls.sh:102	sort	sort -rn
+LIEST	cmpclosure.sh:19	sort	sort -u >"${W}/builtins"
+LIEST	cmpclosure.sh:58	sort	sort -t$'\t' -k3n >"${W}/z1"
+LIEST	cmpclosure.sh:59	sort	sort
+LIEST	cmpclosure.sh:68	sort	sort -t$'\t' -k3n
+LIEST	cmpclosure.sh:68	sort	sort -u >"${W}/z2"
+LIEST	cmpclosure.sh:69	sort	sort
+LIEST	cmpclosure.sh:73	sort	sort -u >"${W}/globs"
+LIEST	cmpclosure.sh:75	sort	sort -t$'\t' -k3n >"${W}/z2b"
+LIEST	cmpclosure.sh:79	sort	sort >"${W}/z3"
+LIEST	cmpclosure.sh:95	sort	sort -k4,4 -k2,2 >"${W}/z4"
+LIEST	cmpclosure.sh:134	sort	sort -t$'\t' -k3n >"${W}/z3b"
+LIEST	cmpclosure.sh:135	sort	sort
+LIEST	cmpclosure.sh:144	sort	sort -u >"${W}/shellvars"
+LIEST	cmpclosure.sh:151	sort	sort -u >"${W}/z5reads.pe"
+LIEST	cmpclosure.sh:162	sort	LC_ALL=C sort -u
+LIEST	cmpclosure.sh:162	sort	sort -t$'\t' -k1,1n -s >"${W}/z5arith.ctx"
+LIEST	cmpclosure.sh:167	sort	sort -u >"${W}/z5reads.ar"
+LIEST	cmpclosure.sh:203	sort	sort -t$'\t' -k3n >"${W}/z5"
+LIEST	cmpclosure.sh:204	sort	sort
+LIEST	cmpclosure.sh:207	sort	sort -t$'\t' -k2,2 -k3,3
+LIEST	cmpclosure.sh:230	sort	sort -u >"${W}/z6assign"
+LIEST	cmpclosure.sh:231	sort	sort
+LIEST	cmpclosure.sh:240	sort	sort -t$'\t' -k3n >"${W}/z6"
+LIEST	cmpclosure.sh:241	sort	sort
+LIEST	cmpclosure.sh:253	sort	sort -t$'\t' -k3n >"${W}/z7"
+LIEST	cmpclosure.sh:255	sort	sort
+LIEST	cmpclosure.sh:264	sort	sort -t$'\t' -k3n >"${W}/z6n"
+LIEST	cmpclosure.sh:267	sort	sort
+LIEST	cmpclosure.sh:304	sort	LC_ALL=C sort
+LIEST	cmpeffects.sh:35	sort	LC_ALL=C sort
+LIEST	cmpeffects.sh:36	sort	LC_ALL=C sort
+LIEST	cmpstate.sh:32	sort	sort -t$'\t' -k3n >"${W}/r1"
+LIEST	cmpstate.sh:39	sort	sort -t$'\t' -k3n >"${W}/r2"
+LIEST	cmpstate.sh:46	sort	sort -u >"${W}/procstate"
+LIEST	cmpstate.sh:49	sort	sort -t$'\t' -k3n >"${W}/r3"
+LIEST	cmpstate.sh:59	sort	sort -u >"${W}/builtins"
+LIEST	cmpstate.sh:64	sort	sort -t$'\t' -k3n >"${W}/r4"
+LIEST	cmpstate.sh:69	sort	sort
+LIEST	cmpstate.sh:72	sort	sort
+LIEST	cmpstate.sh:73	sort	sort
+LIEST	e0047-belege.sh:37	sort	sort -n -u >"${W}/b1zeilen"
+LIEST	e0047-belege.sh:48	sort	LC_ALL=C sort -u
+LIEST	e0047-belege.sh:48	sort	sort -t$'\t' -k1,1n -s >"${W}/anc_alle"
+LIEST	e0047-belege.sh:88	sort	sort
+LIEST	e0047-belege.sh:89	sort	sort
+LIEST	e0047-belege.sh:92	sort	sort
+LIEST	e0047-belege.sh:93	sort	sort
+LIEST	e0047-belege.sh:96	sort	sort
+LIEST	e0047-belege.sh:97	sort	sort
+LIEST	e0047-belege.sh:127	sort	sort -n >"${W}/rp"
+LIEST	e0047-belege.sh:158	sort	sort -u >"${W}/fnames"
+LIEST	e0047-belege.sh:169	sort	sort -u >"${W}/b9fn"
+LIEST	e0047-belege.sh:234	sort	sort -t$'\t' -k1,1n -s >"${W}/b11alle"
+LIEST	e0047-belege.sh:241	sort	sort
+LIEST	e0047-negcontrol.sh:187	sort	sort -u
+LIEST	gegenprobe-beleg.sh:59	sort	sort
+LIEST	gegenprobe-beleg.sh:61	sort	sort -u >"${A}/q-tab"
+LIEST	gegenprobe-beleg.sh:62	sort	sort -u >"${A}/q-17"
+LIEST	p1check.sh:51	sort	sort
+LIEST	p1check.sh:52	sort	sort
+LIEST	p1check.sh:60	sort	sort -u
+LIEST	p1check.sh:76	sort	sort -u >"${PT}/p1_syms"
+LIEST	p1check.sh:90	sort	sort
+LIEST	p1check.sh:90	sort	sort -k2
+LIEST	p1check.sh:97	sort	sort >"${PT}/p1_inv_names"
+LIEST	p1check.sh:112	sort	LC_ALL=C sort -u >"${PT}/p1_ref"
+LIEST	p1check.sh:120	sort	LC_ALL=C sort -u >"${PT}/p1_fnword"
+LIEST	p1check.sh:138	sort	LC_ALL=C sort -u >"${PT}/p1_cmdnames"
+LIEST	p1check.sh:144	sort	LC_ALL=C sort -u >"${PT}/p1_wrap_alle"
+LIEST	p1check.sh:146	sort	LC_ALL=C sort -u >"${PT}/p1_builtins"
+LIEST	p1check.sh:154	sort	LC_ALL=C sort
+LIEST	p1check.sh:157	sort	LC_ALL=C sort
+LIEST	p1check.sh:196	sort	sort -k2
+LIEST	p1check.sh:276	sort	sort -u
+LIEST	sicherung.sh:56	sort	sort
+LIEST	sicherung.sh:92	sort	sort -u
+LIEST	sicherung.sh:305	sort	sort -z
+LIEST	cmpclosure.sh:142	tail	tail -1
+LIEST	sicherung.sh:249	tar	tar -x -C "${Z}"
+LIEST	cmpclosure.sh:82	tr	tr '\037' ' '
+LIEST	cmpclosure.sh:84	tr	tr '\037' ' '
+LIEST	e0047-belege.sh:92	tr	tr ',' '\n'
+LIEST	e0047-belege.sh:244	tr	tr '\t' ' '
+LIEST	e0049-wort-probe.sh:27	tr	tr -s ' '
+LIEST	e0049-wort-probe.sh:32	tr	tr -s ' '
+LIEST	gegenprobe-beleg.sh:69	tr	tr ';' '\n'
+LIEST	gegenprobe-beleg.sh:70	tr	tr ';' '\n'
+LIEST	p1check.sh:256	tr	tr '\n' ' '
+LIEST	cmpcalls.sh:71	uniq	uniq -c
+LIEST	cmpcalls.sh:81	uniq	uniq -c
+LIEST	cmpcalls.sh:102	uniq	uniq -c
+LIEST	cmpclosure.sh:59	uniq	uniq -c
+LIEST	cmpclosure.sh:69	uniq	uniq -c
+LIEST	cmpclosure.sh:135	uniq	uniq -c
+LIEST	cmpclosure.sh:204	uniq	uniq -c
+LIEST	cmpclosure.sh:231	uniq	uniq -c
+LIEST	cmpclosure.sh:241	uniq	uniq -c
+LIEST	cmpclosure.sh:255	uniq	uniq -c
+LIEST	cmpclosure.sh:267	uniq	uniq -c
+LIEST	cmpstate.sh:69	uniq	uniq -c
+LIEST	e0047-belege.sh:241	uniq	uniq -c
+LIEST	p1check.sh:51	uniq	uniq -c
+LIEST	p1check.sh:52	uniq	uniq -c
+LIEST	p1check.sh:90	uniq	uniq -c
+LIEST	cmpclosure.sh:182	wc	wc -l
+LIEST	e0047-negcontrol.sh:23	wc	wc -l
+LIEST	e0049-fd-probe.sh:12	wc	wc -c
+LIEST	f008-e0049-fd-probe.sh:17	wc	wc -c
+LIEST	gegenprobe-beleg.sh:25	wc	wc -l
+LIEST	sicherung.sh:168	wc	wc -l
+LIEST	sicherung.sh:194	wc	wc -l
+LIEST	sicherung.sh:232	wc	wc -l
+Zusammenfassung:
+      3 ENDET-VOR-EOF
+    224 LIEST
+     12 LIEST-EIN-WERT
+      9 LIEST-NICHT
+Nicht LIEST/LIEST-EIN-WERT:
+LIEST-NICHT	e0049-fd-probe.sh:27	Block
+LIEST-NICHT	e0049-fd-probe.sh:29	Block
+LIEST-NICHT	e0049-fd-probe.sh:47	Block
+LIEST-NICHT	e0049-fd-probe.sh:48	Block
+LIEST-NICHT	e0049-fd-probe.sh:49	Block
+LIEST-NICHT	e0049-fd-probe.sh:50	Block
+LIEST-NICHT	e0049-fd-probe.sh:51	Block
+LIEST-NICHT	e0050e-race.sh:6	Block
+LIEST-NICHT	e0049-fd-probe.sh:40	Subshell
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:7	head
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:52	head
+ENDET-VOR-EOF	e0049-fd-probe.sh:7	head
+Tabelleneintraege ohne Verbraucher (muss leer sein):

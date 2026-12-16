@@ -1,0 +1,43 @@
+$ grep -nwE 'compose|podman' ohne Kommentarzeilen, ohne stack_compose/compose_*-Funktionsnamen, ohne Meldungstexte mit 'setup.sh compose'
+66:DOCKER_COMPOSE_PLUGIN="docker-compose-plugin"
+76:APT_LEGACY_COMPOSE="docker-compose"
+77:APT_COMPOSE_PACKAGES=("$DOCKER_COMPOSE_PLUGIN" docker-compose-v2 "$APT_LEGACY_COMPOSE")
+79:PACMAN_COMPOSE="docker-compose"
+84:APK_COMPOSE="docker-cli-compose"
+1429:    docker compose version 2>&1
+1537:    if [[ "$part" = compose ]]; then
+1616:        rpm_installed_package_list podman-docker
+1624:            podman \
+1716:    if [[ "$part" = compose ]]; then
+1887:        install_docker_parts compose
+2605:        bash "$STACK_SETUP_SH" compose "$install_dir" "$@"
+2644:        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+3326:            sed -n 's/^[[:space:]]*[^[:space:]]* compose \(.*\) up -d$/\1/p' "$init_file" \
+3342:    local compose="${setup_sh} compose ${stack_dir}"
+3353:	${compose} up -d
+3359:	${compose} down
+3405:    local compose="${setup_sh} compose ${stack_dir}"
+3416:ExecStart=${compose} up -d
+3417:ExecStop=${compose} down
+3577:    composes=("$install_dir"/docker-compose*.y*ml)
+5930:    local -a filters=(--filter "label=com.docker.compose.project=$1")
+5934:    [[ -z "${2:-}" ]] || filters+=(--filter "label=com.docker.compose.volume=$2")
+6050:        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+6060:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+6073:    containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+6518:  compose <install-dir> <compose args>
+6519:                       Run docker compose with the files and settings of the
+6520:                       stack, for example: compose <install-dir> ps
+6692:Bundles docker compose logs/ps/config, a secret-redacted copy of .env, host
+6710:creates a local compose directory, writes the secondary .env file, and starts
+6763:compose file ("lancache-ng" for every primary), not from install-dir, so two
+7783:        have=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$id") \
+8742:  compose-ps.txt               docker compose ps
+8743:  compose-config.txt           docker compose config (resolved)
+8744:  logs/<service>.log           docker compose logs --tail=${log_lines} per service
+9803:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+10279:        bash "${dir%/"$PROD_STACK_REL"}/setup.sh" compose "$dir" up -d
+10287:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+10369:    && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+10421:    compose)
+10490:    if compose_version="$(docker compose version --short)"; then

@@ -1,0 +1,19 @@
+Probe der .gitattributes-Ausnahme fuer evidence/raw/extern/shellcheck-wiki-*.md, 2026-12-05 18:18:09 CET, Klon von HEAD 909d6eb plus .gitattributes und Wiki-Seiten aus dem Arbeitsbaum
+Ausgabe von git diff --check je Fall ueber cat -A (Zeilenende als $), damit der Beleg selbst keinen Endleerraum hat.
+$ git add -A && git diff --cached --check   (zehn neue Wiki-Seiten, 7 davon mit Endleerraum; erwartet rc 0)
+rc 0
+$ Gegenprobe 1: evidence/raw/e0050f-x.out mit Endleerraum (erwartet rc 2)
+evidence/raw/e0050f-x.out:1: trailing whitespace.$
++a $
+rc 2
+$ Gegenprobe 2: evidence/raw/extern/anderes.md mit Endleerraum (erwartet rc 2)
+evidence/raw/extern/anderes.md:1: trailing whitespace.$
++a $
+rc 2
+$ Gegenprobe 3: evidence/raw/shellcheck-wiki-SC9999.md ausserhalb extern mit Endleerraum (erwartet rc 2)
+evidence/raw/shellcheck-wiki-SC9999.md:1: trailing whitespace.$
++a $
+rc 2
+$ Gegenprobe 4: SC2001-Seite (endet ohne Zeilenende) plus "\n\n", also eine Leerzeile am Dateiende (blank-at-eof, erwartet rc 2)
+evidence/raw/extern/shellcheck-wiki-SC2001.md:56: new blank line at EOF.$
+rc 2

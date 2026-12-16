@@ -1,0 +1,9 @@
+zstd=missing
+bzip2=missing
+gzip=/usr/bin/gzip
+tar=/usr/bin/tar
+tar (child): zstd: Cannot exec: No such file or directory
+tar (child): Error is not recoverable: exiting now
+tar: Child returned status 2
+tar: Error is not recoverable: exiting now
+rc=2

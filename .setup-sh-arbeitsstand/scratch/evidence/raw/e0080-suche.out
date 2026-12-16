@@ -1,0 +1,398 @@
+
+$ grep -nw -- 'legacy_state_path' "$B" | grep -v '^[0-9]*:legacy_state_path() {' | cut -c1-150
+2400:        [[ -d "$(legacy_state_path "$child")" ]] && return 0
+2411:    if [[ "$legacy_dir" = "$(legacy_state_path)" ]]; then
+2499:    legacy_dir_or_default "$(legacy_state_path)" "$state"
+5516:        cache_dir=$(legacy_dir_or_default "$(legacy_state_path cache)" "$cache_dir")
+5540:            legacy_path=$(legacy_state_path "$state_sub") || exit $?
+5826:        [[ -d "$(legacy_state_path "$sub")" ]] && printf '%s\n' "$(legacy_state_path "$sub")"
+5830:        [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+[rc=0]
+
+$ grep -nw -- 'legacy_state_root_has_known_children' "$B" | grep -v '^[0-9]*:legacy_state_root_has_known_children() {' | cut -c1-150
+2412:        ! legacy_state_root_has_known_children || held=1
+[rc=0]
+
+$ grep -nw -- 'legacy_dir_or_default' "$B" | grep -v '^[0-9]*:legacy_dir_or_default() {' | cut -c1-150
+2499:    legacy_dir_or_default "$(legacy_state_path)" "$state"
+5516:        cache_dir=$(legacy_dir_or_default "$(legacy_state_path cache)" "$cache_dir")
+5541:            state_sub_dir=$(legacy_dir_or_default "$legacy_path" "$state_sub_dir") || exit $?
+[rc=0]
+
+$ grep -nw -- 'set_optional_env_path_override_if_needed' "$B" | grep -v '^[0-9]*:set_optional_env_path_override_if_needed() {' | cut -c1-150
+5543:        set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+[rc=0]
+
+$ grep -nw -- 'install_state_root' "$B" | grep -v '^[0-9]*:install_state_root() {' | cut -c1-150
+2509:    _state_ref=$(install_state_root "$install_dir" "$_env_ref") \
+2616:    state=$(install_state_root "$install_dir" "$env_file") \
+2835:        [[ -n "$state" || -z "$env_file" ]] || state=$(install_state_root "${env_file%/*}" "$env_file") \
+5497:    state_dir=$(install_state_root "$install_dir" "$env_file") \
+9010:    state_dir=$(install_state_root "$install_dir" "$env_file") \
+10609:STATE_ROOT_DEFAULT=$(install_state_root "$INSTALL_DIR" "$ENV_FILE") \
+[rc=0]
+
+$ grep -nw -- 'stack_env_context' "$B" | grep -v '^[0-9]*:stack_env_context() {' | cut -c1-150
+5802:    stack_env_context "$install_dir" env_file state_dir
+8614:    stack_env_context "$install_dir" env_file state_dir
+[rc=0]
+
+$ grep -nw -- 'prod_state_subdir' "$B" | grep -v '^[0-9]*:prod_state_subdir() {' | cut -c1-150
+2838:        sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
+5535:        state_sub=$(prod_state_subdir "$state_key") \
+5825:        sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
+[rc=0]
+
+$ grep -nw -- 'prod_state_keys' "$B" | grep -v '^[0-9]*:prod_state_keys() {' | cut -c1-150
+3882:    keys=$(prod_state_keys) || exit $?
+5533:    state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+5819:    keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+[rc=0]
+
+$ grep -nw -- 'quickstart_volume_dirs' "$B" | grep -v '^[0-9]*:quickstart_volume_dirs() {' | cut -c1-150
+3151:    copies=$(quickstart_volume_dirs "$new_env") \
+[rc=0]
+
+$ grep -nw -- 'prod_state_dir_for_key' "$B" | grep -v '^[0-9]*:prod_state_dir_for_key() {' | cut -c1-150
+2822:        dir=$(prod_state_dir_for_key "$key" "$env_file") || die "Cannot resolve the directory of $key (exit $?)."
+2892:    dest=$(prod_state_dir_for_key CA_DIR "$env_file") || exit $?
+3885:        dir=$(prod_state_dir_for_key "$key" "$env_file" "$state") || exit $?
+5515:        cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
+5525:    pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "$state_dir") || exit $?
+5803:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
+5822:        dir=$(prod_state_dir_for_key "$key" "$env_file" "$state_dir") \
+8727:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+8891:            cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file") || exit $?
+9012:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+10629:cache_default=$(prod_state_dir_for_key CACHE_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10767:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+11418:    printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_default CA_CERT_FILE)"
+[rc=0]
+
+$ grep -nw -- 'prod_state_role_sub' "$B" | grep -v '^[0-9]*:prod_state_role_sub() {' | cut -c1-150
+2840:        role_sub=$(prod_state_role_sub "$key" "$env_file") || exit $?
+[rc=0]
+
+$ grep -nw -- 'LEGACY_STATE_ROOT' "$B" | grep -v '^[0-9]*:LEGACY_STATE_ROOT() {' | cut -c1-150
+2369:readonly LEGACY_STATE_ROOT="/srv/lancache"
+2387:        printf '%s/%s\n' "$LEGACY_STATE_ROOT" "$child"
+2389:        printf '%s\n' "$LEGACY_STATE_ROOT"
+[rc=0]
+
+$ grep -nw -- 'LEGACY_STATE_CHILDREN' "$B" | grep -v '^[0-9]*:LEGACY_STATE_CHILDREN() {' | cut -c1-150
+2370:readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+2399:    for child in "${LEGACY_STATE_CHILDREN[@]}"; do
+5539:        if list_has "$state_sub" "${LEGACY_STATE_CHILDREN[@]}"; then
+[rc=0]
+
+$ grep -nw -- 'LEGACY_PDNS_SUBDIR' "$B" | grep -v '^[0-9]*:LEGACY_PDNS_SUBDIR() {' | cut -c1-150
+2374:readonly LEGACY_PDNS_SUBDIR=pdns-standard
+2385:    [[ "$child" != pdns ]] || child=$LEGACY_PDNS_SUBDIR
+5526:    if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+[rc=0]
+
+$ grep -nw -- 'STATE_ROOT_DEFAULT' "$B" | grep -v '^[0-9]*:STATE_ROOT_DEFAULT() {' | cut -c1-150
+10609:STATE_ROOT_DEFAULT=$(install_state_root "$INSTALL_DIR" "$ENV_FILE") \
+10613:ask "Data folder (not the install folder)" "$STATE_ROOT_DEFAULT"
+[rc=0]
+
+$ grep -n -- "state_dir_keys\|quickstart_volume_keys\|STATE_ROLE_KEYS\|_SUBDIR\b\|_subdir=" "$B" | cut -c1-150
+2374:readonly LEGACY_PDNS_SUBDIR=pdns-standard
+2385:    [[ "$child" != pdns ]] || child=$LEGACY_PDNS_SUBDIR
+2788:# Why: state_dir_keys names the SOT subdir entry; one owner
+2792:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+2801:    die "The SOT runtime.state_dir_keys names no directory for $key."
+2809:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+2815:# What: "volume dir" per row of quickstart_volume_keys
+2820:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+2858:    keys=$(prod_env_default STATE_ROLE_KEYS) || exit $?
+3127:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+3611:    sub=$(prod_env_default NGINX_PSL_BACKUP_SUBDIR) || exit $?
+5526:    if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+10892:ntp_subdir=$(prod_env_default STATE_SUBDIR_NTP) || exit $?
+11209:syslog_ng_subdir=$(prod_env_default STATE_SUBDIR_SYSLOG_NG) || exit $?
+[rc=0]
+
+$ grep -n -- "\$LANCACHE_STATE_DIR/\|\${LANCACHE_STATE_DIR}/\|\$state/\|\$state_dir/\|\$state_root/" "$B" | cut -c1-150
+2839:        dir="$state/$sub"
+5526:    if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+5538:        state_sub_dir="$state_dir/$state_sub"
+5543:        set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+10893:NTP_DATA_DIR="$LANCACHE_STATE_DIR/$ntp_subdir"
+11210:syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-$LANCACHE_STATE_DIR/$syslog_ng_subdir}"
+[rc=0]
+
+$ grep -n -- "/srv/lancache\|pdns-standard\|LEGACY_" "$B" | cut -c1-150
+76:APT_LEGACY_COMPOSE="docker-compose"
+77:APT_COMPOSE_PACKAGES=("$DOCKER_COMPOSE_PLUGIN" docker-compose-v2 "$APT_LEGACY_COMPOSE")
+1377:    version=$(apt_package_candidate_version "$APT_LEGACY_COMPOSE") \
+1378:        || die "Cannot read the apt candidate of $APT_LEGACY_COMPOSE (exit $?)."
+1392:        if [[ "$package" = "$APT_LEGACY_COMPOSE" ]] && ! apt_docker_compose_is_v2; then
+2369:readonly LEGACY_STATE_ROOT="/srv/lancache"
+2370:readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+2374:readonly LEGACY_PDNS_SUBDIR=pdns-standard
+2382:    # What: old installs keep PowerDNS data in pdns-standard
+2385:    [[ "$child" != pdns ]] || child=$LEGACY_PDNS_SUBDIR
+2387:        printf '%s/%s\n' "$LEGACY_STATE_ROOT" "$child"
+2389:        printf '%s\n' "$LEGACY_STATE_ROOT"
+2394:# Why: an unrelated /srv/lancache dir is not legacy state
+2399:    for child in "${LEGACY_STATE_CHILDREN[@]}"; do
+5526:    if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+5539:        if list_has "$state_sub" "${LEGACY_STATE_CHILDREN[@]}"; then
+[rc=0]
+
+$ grep -n -- "mkdir -p\|install -d\|chown \|chmod \|chgrp " "$B" | cut -c1-150
+1500:    chmod a+r "$key_file" || die "Failed to make Docker's apt signing key readable (exit $?)."
+1817:    mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
+2767:        mkdir -p -- "$parent" || die "Failed to create $parent (exit $?)."
+2894:    mkdir -p "$dest" || die "Failed to create the CA state dir $dest (exit $?)."
+3023:        mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)."
+3025:        chmod "$perms" "$src" || die "Failed to set the mode of $src (exit $?)."
+3363:    chmod 0755 "$init_dir/$OPENRC_STACK_SERVICE" || die "Failed to make $init_dir/$OPENRC_STACK_SERVICE executable (exit $?)."
+3384:        chmod 0755 "$init_dir/$name" || die "Failed to make $init_dir/$name executable (exit $?)."
+3636:    mkdir -p "$dir" || die "Failed to create the PSL backup dir $dir (exit $?)."
+4034:        chmod "$mode" "$tmp" || die "Failed to set mode $mode on $tmp (exit $?)."
+4039:        chown --reference="$target" "$tmp" || die "Failed to preserve the owner of $target (exit $?)."
+4040:        chmod --reference="$target" "$tmp" || die "Failed to preserve the mode of $target (exit $?)."
+4042:        chmod 0600 "$tmp" || die "Failed to restrict $tmp (exit $?)."
+5966:        mkdir -p "$dst" || die "Failed to create $dst (exit $?)."
+5969:        mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
+5980:    mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
+6199:    mkdir -p "$backup_root" || die "Failed to create $backup_root (exit $?)."
+6225:    mkdir -p "$dest/rootfs" || die "Failed to create $dest/rootfs (exit $?)."
+7494:        mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+7736:    chmod +x "$script" || die "Failed to make $script executable (exit $?)."
+8639:    mkdir -p "$dest_root" "$dest/logs" "$dest/env" "$dest/known-good-snapshots" \
+8642:    chmod 600 "$secrets_file" || die "Failed to restrict $secrets_file (exit $?)."
+10620:    mkdir -p "$LANCACHE_STATE_DIR" || die "Failed to create $LANCACHE_STATE_DIR (exit $?)."
+11196:mkdir -p "$CACHE_DIR" || die "Failed to create $CACHE_DIR (exit $?)."
+11199:    mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11203:    mkdir -p "$NTP_DATA_DIR" || die "Failed to create $NTP_DATA_DIR (exit $?)."
+11211:mkdir -p "$syslog_ng_log_dir" || die "Failed to create $syslog_ng_log_dir (exit $?)."
+11213:if chown_err=$(chown "$runtime_id:$runtime_id" "$syslog_ng_log_dir" 2>&1); then
+11216:    # What: a failed chown is only a warning
+11219:    print_warn "Could not chown $syslog_ng_log_dir to uid $runtime_id ($chown_err) -- the services container may not be able to write logs there
+[rc=0]
+
+$ grep -n -- "is_absolute_path\|== /\*\|= /\*\|\^/" "$B" | cut -c1-150
+396:is_absolute_path() {
+397:    [[ -n "${1:-}" && "$1" == /* ]]
+989:            printf '%s\n' "$conflicts" | sed 's/^/    /'
+994:                fuser -v "${port}/tcp" "${port}/udp" 2>&1 | sed 's/^/    /' || printf '    (fuser exit %s)\n' "$?"
+997:                lsof -nP "-iTCP:${port}" "-iUDP:${port}" -sTCP:LISTEN 2>&1 | sed 's/^/    /' || printf '    (lsof exit %s)\n' "$?"
+2435:        elif [[ "$existing_assignment" == *'$'* ]] || is_absolute_path "$existing_assignment"; then
+2487:        [[ "$state" =~ ^/[^[:space:]]*$ ]] \
+2678:    [[ "$dir" = /* ]] || dir=$(volume_dir "$dir") || exit $?
+3090:        [[ -n "$value" && "$value" != /* ]] || continue
+3102:            [[ -z "$old_value" || "$old_value" == /* ]] || old_value=$(realpath -m "$old_dir/$old_value")
+4913:    [[ "$dir" = /* ]] || dir="${rows%%|*}"
+7137:                docker logs --tail "$log_lines" "$container_id" 2>&1 | sed 's/^/    /' || print_warn "Could not retrieve logs for '$svc' (contain
+9158:    json_value '.answer.report[]?' "$resp" | sed 's/^/  /'
+9737:    rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+10630:ask_checked CACHE_DIR "Cache directory (absolute path)" "$cache_default" is_absolute_path "Not an absolute path"
+10768:    ask_checked KEA_DATA_DIR "Kea data directory (config + leases, absolute path)" "$kea_default" is_absolute_path "Not an absolute path"
+[rc=0]
+
+$ grep -n -- "volume_dir\|Mountpoint" "$B" | cut -c1-150
+2678:    [[ "$dir" = /* ]] || dir=$(volume_dir "$dir") || exit $?
+2769:        src=$(volume_dir "$volume") || exit $?
+2818:quickstart_volume_dirs() {
+3151:    copies=$(quickstart_volume_dirs "$new_env") \
+4905:volume_dir() {
+4907:    rows=$(docker volume inspect --format '{{.Mountpoint}}|{{with .Options}}{{index . "device"}}{{end}}' "$1") \
+4924:    dir=$(volume_dir "$1") || return $?
+5993:        dir=$(volume_dir "$volume") || exit $?
+6020:        dir=$(volume_dir "$volume") || exit $?
+8285:    dir=$(volume_dir "$volume") || exit $?
+8574:    if ! dir=$(volume_dir "$volume" 2>&1); then
+[rc=0]
+
+$ grep -nE -- "(CACHE|KEA_DATA|NTP_DATA|PDNS|CA|SYSLOG_NG_LOG|UI_DATA|STATUS|RETENTION_STATE|SERVICES_API|RUN)_DIR" "$B" | cut -c1-150
+2315:        PDNS_DIR:PDNS_STANDARD_DIR; do
+2372:# Why: legacy move and PDNS_DIR rename read one name
+2892:    dest=$(prod_state_dir_for_key CA_DIR "$env_file") || exit $?
+5501:    # What: CACHE_DIR is the canonical cache path
+5504:    cache_dir=$(get_env_var CACHE_DIR "$env_file") || exit $?
+5505:    legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "$env_file") || exit $?
+5506:    legacy_cache_https=$(get_env_var CACHE_DIR_SSL "$env_file") || exit $?
+5509:            die "CACHE_DIR_STANDARD and CACHE_DIR_SSL point to different paths in $env_file. Set CACHE_DIR to one shared cache directory before r
+5515:        cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
+5518:    set_env_key CACHE_DIR "$cache_dir" "$env_file"
+5519:    remove_env_key CACHE_DIR_STANDARD "$env_file"
+5520:    remove_env_key CACHE_DIR_SSL "$env_file"
+5522:    # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
+5525:    pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "$state_dir") || exit $?
+5526:    if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+5537:        [[ "$state_key" != CACHE_DIR ]] || continue
+5803:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
+5821:        case "$key" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
+6793:                     KEA_DATA_DIR state dir.
+8352:    cache_dir=$(get_env_var CACHE_DIR "$env_file") || exit $?
+8712:    # Why: the ui keeps them below UI_DATA_DIR (SOT)
+8715:    ui_data=$(prod_env_default UI_DATA_DIR) || exit $?
+8719:            || die "$snap_key ($snap_dir) is not below UI_DATA_DIR ($ui_data)."
+8727:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+8728:        || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+8891:            cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file") || exit $?
+8893:            # Why: v0.3 binds CACHE_DIR; mix or none = error
+8899:                  else error(\"CACHE_DIR \\(\$dir): \\(\$n | length) volume(s), \\(\$b | length) bind mount(s)\") end"
+9012:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+9013:        || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+10628:CACHE_DIR=""
+10629:cache_default=$(prod_state_dir_for_key CACHE_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10630:ask_checked CACHE_DIR "Cache directory (absolute path)" "$cache_default" is_absolute_path "Not an absolute path"
+10733:KEA_DATA_DIR=""
+10767:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10768:    ask_checked KEA_DATA_DIR "Kea data directory (config + leases, absolute path)" "$kea_default" is_absolute_path "Not an absolute path"
+10893:NTP_DATA_DIR="$LANCACHE_STATE_DIR/$ntp_subdir"
+11047:CACHE_DIR=${CACHE_DIR}
+11063:KEA_DATA_DIR=${KEA_DATA_DIR}
+11099:NTP_DATA_DIR=${NTP_DATA_DIR}
+11196:mkdir -p "$CACHE_DIR" || die "Failed to create $CACHE_DIR (exit $?)."
+11197:print_ok "Cache:          $CACHE_DIR"
+11198:if [[ -n "$KEA_DATA_DIR" ]]; then
+11199:    mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11200:    print_ok "Kea data:       $KEA_DATA_DIR"
+11202:if [[ "$NTP_ENABLED" = "1" && -n "$NTP_DATA_DIR" ]]; then
+11203:    mkdir -p "$NTP_DATA_DIR" || die "Failed to create $NTP_DATA_DIR (exit $?)."
+11204:    print_ok "NTP data:       $NTP_DATA_DIR"
+11210:syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-$LANCACHE_STATE_DIR/$syslog_ng_subdir}"
+11254:printf "  %-26s %s\n"    "Cache:"                   "$CACHE_DIR"
+11418:    printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_default CA_CERT_FILE)"
+[rc=0]
+
+$ grep -n -A12 -- "^  state_dir_keys:\|^  quickstart_volume_keys:" "$SOT" | cut -c1-150
+2295:  quickstart_volume_keys:
+2296-    - pdns-data-standard PDNS_DIR
+2297-    - pdns-filter-state PDNS_FILTER_STATE_DIR
+2298-    - logs-syslog-ng SYSLOG_NG_LOG_DIR
+2299-  # What: v0.3.2 quickstart volumes left as they are.
+2300-  # Why: logs, snapshots, DNS db, NATS, Netdata; no home.
+2301-  # From: Issue #1683 | PR #1858
+2302-  quickstart_volumes_kept:
+2303-    - logs
+2304-    - dns-logs-standard
+2305-    - dns-logs-ssl
+2306-    - proxy-logs
+2307-    - syslog-data
+--
+2324:  state_dir_keys:
+2325-    - SYSLOG_NG_LOG_DIR STATE_SUBDIR_SYSLOG_NG
+2326-    - NTP_DATA_DIR STATE_SUBDIR_NTP
+2327-    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+2328-    - CA_DIR STATE_SUBDIR_CA
+2329-    - PDNS_DIR STATE_SUBDIR_PDNS
+2330-    - PDNS_FILTER_STATE_DIR STATE_SUBDIR_PDNS_FILTER
+2331-    - KEA_DATA_DIR STATE_SUBDIR_KEA
+2332-    - CACHE_DIR STATE_SUBDIR_CACHE
+2333-  # What: archive compressors, best first: ext command args.
+2334-  # Why: logbundle takes the first present; tar writes it.
+2335-  # From: Issue #1683 | PR #1912
+2336-  archive_compressors:
+[rc=0]
+
+$ grep -n -- "_SUBDIR=\|STATE_ROLE_KEYS\|@LANCACHE_STATE_DIR@" "$SOT" | cut -c1-150
+1245:    - NGINX_PSL_BACKUP_SUBDIR=psl
+1300:    - STATE_ROLE_KEYS=PDNS_DIR PDNS_FILTER_STATE_DIR
+[rc=0]
+
+$ git -C "$M" grep -n -- "_DIR}" origin/current_dev -- deploy/prod/docker-compose.yml | cut -c1-150 | head -40
+origin/current_dev:deploy/prod/docker-compose.yml:133:      - ${SOT_RUN_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:169:      - lancache-config:${SOT_CONFIG_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:181:      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:189:      - &mount-secrets shared-secrets:${SOT_LANCACHE_SHARED_SECRET_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:190:      - &mount-ui-data-ro ui-data:${SOT_UI_DATA_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:194:      - .:${SOT_STACK_ENV_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:195:      - watchdog-status:${SOT_STATUS_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:199:      - services-api:${SOT_SERVICES_API_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:203:      - &mount-nginx-templates ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:207:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:208:      - proxy-cache:${SOT_CACHE_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:210:      - retention-state:${SOT_RETENTION_STATE_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:211:      - ${NTP_DATA_DIR:?NTP_DATA_DIR is required}:${SOT_NTP_STATE_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:212:      - ${CACHEHAMSTER_DATA_DIR:?CACHEHAMSTER_DATA_DIR is required}:${SOT_CACHEHAMSTER_DATA_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:243:      - ${SOT_RUN_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:266:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+origin/current_dev:deploy/prod/docker-compose.yml:268:      - proxy-cache:${SOT_NGINX_CACHE_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:269:      - proxy-certs:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CERTS}
+origin/current_dev:deploy/prod/docker-compose.yml:273:      - lancache-config:${SOT_CONFIG_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:298:      - ${SOT_RUN_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:317:      - lancache-config:${SOT_CONFIG_DIR}:${ROLE_CONFIG_MODE:-ro}
+origin/current_dev:deploy/prod/docker-compose.yml:320:      - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:321:      - &mount-pdns-filter ${PDNS_FILTER_STATE_DIR:?PDNS_FILTER_STATE_DIR is required}:${SOT_DNS
+origin/current_dev:deploy/prod/docker-compose.yml:360:      - ${SOT_RUN_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:378:      - lancache-config:${SOT_CONFIG_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:381:      - &mount-kea-data ${KEA_DATA_DIR:?KEA_DATA_DIR is required}:${SOT_KEA_DATA_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:400:      - ${SOT_RUN_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:417:      - lancache-config:${SOT_CONFIG_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:429:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+origin/current_dev:deploy/prod/docker-compose.yml:430:      - proxy-certs:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CERTS}
+origin/current_dev:deploy/prod/docker-compose.yml:432:      - ui-data:${SOT_UI_DATA_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:436:      - .:${SOT_STACK_ENV_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:438:      - proxy-cache:${SOT_CACHE_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:442:      - watchdog-status:${SOT_STATUS_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:446:      - services-api:${SOT_SERVICES_API_DIR}
+origin/current_dev:deploy/prod/docker-compose.yml:450:      - ../../services/ui/src/templates:${SOT_TEMPLATE_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:451:      - ../../services/ui/src/lang:${SOT_LANG_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:452:      - ../../services/ui/src/static:${SOT_STATIC_DIR}:ro
+[rc=0]
+
+$ git -C "$M" grep -n -- "LANCACHE_STATE_DIR\|:-/\|:-\$" origin/current_dev -- deploy/prod/docker-compose.yml | cut -c1-150 | head -20
+[rc=0]
+
+$ grep -n -- "state_dir_keys\|STATE_ROLE_KEYS\|_SUBDIR\|role_sub\|/primary\|/secondary/" "$RS" | cut -c1-150 | head -40
+16011:            Ok(PathBuf::from(s.text("NGINX_DIR")?).join(s.text("NGINX_SUBDIR_CA")?))
+16018:            Ok(PathBuf::from(s.text("NGINX_DIR")?).join(s.text("NGINX_SUBDIR_CERTS")?))
+[rc=0]
+
+$ grep -n -- "CACHE_DIR\|KEA_DATA_DIR\|NTP_DATA_DIR\|PDNS_DIR" "$RS" | cut -c1-150 | head -30
+16180:            let roots = [s.text("CONFIG_DIR")?, s.text("KEA_DATA_DIR")?];
+17226:            inside(&s.text("CACHE_DIR")?, &s.text("CACHE_DIR_ALLOWED_PREFIX")?)
+17235:            let dir = s.text("CACHE_DIR")?;
+20227:            let Some(dir) = or_stop("cache count", s.text("CACHE_DIR")) else {
+23151:        let dir = s.text("CACHE_DIR")?;
+[rc=0]
+
+$ grep -n -- "create_dir_all\|set_permissions\|chown" "$RS" | cut -c1-150 | head -30
+12068:        // Why: fchown on the handle avoids a path race.
+12072:                std::os::unix::fs::fchown(file, owner.uid, owner.gid)?;
+12075:                Some(m) => file.set_permissions(fs::Permissions::from_mode(m)),
+12111:                fs::create_dir_all(dir)?;
+12383:        pub fn chown_tree(root: &Path, uid: u32, gid: u32, apply: bool) -> (u64, Vec<String>) {
+12395:                    true => std::os::unix::fs::lchown(&path, Some(uid), Some(gid)),
+13131:            std::fs::set_permissions(&side, std::fs::Permissions::from_mode(fs::PRIVATE_MODE))
+16041:                std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+22242:                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+22801:        let (fixed, errors) = crate::shared::fs::chown_tree(&root, owner.0, owner.1, apply);
+[rc=0]
+
+$ grep -n -- "state_dir_keys\|STATE_ROLE_KEYS\|_SUBDIR\|/srv/lancache\|quickstart_volume_keys" "$CI" | cut -c1-150 | head -30
+19328:# What: the state keys of SOT runtime.state_dir_keys.
+19333:    rows="$(_ci_required_field runtime state_dir_keys blocklist)" || return 2
+[rc=0]
+
+$ git -C "$M" grep -n -- "/srv/lancache\|pdns-standard" origin/current_dev | cut -c1-150 | head -20
+origin/current_dev:CHANGELOG.md:120:- Cache location normalized to single `/srv/lancache/cache` directory (from multi-mount)
+origin/current_dev:docs/README.md:540:| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy
+origin/current_dev:docs/README.md:557:  `PDNS_FILTER_STATE_DIR`, legacy directories below `/srv/lancache`);
+origin/current_dev:docs/README.md:559:  `/srv/lancache/kea`);
+origin/current_dev:docs/README.md:562:  and `CACHEHAMSTER_DATA_DIR`, legacy `/srv/lancache/ntp` and
+origin/current_dev:docs/README.md:563:  `/srv/lancache/cachehamster`).
+origin/current_dev:docs/README.md:814:- the backup manifest paths of section 7.3 (`/srv/lancache/*`, the legacy
+origin/current_dev:setup.sh:2369:readonly LEGACY_STATE_ROOT="/srv/lancache"
+origin/current_dev:setup.sh:2374:readonly LEGACY_PDNS_SUBDIR=pdns-standard
+origin/current_dev:setup.sh:2382:    # What: old installs keep PowerDNS data in pdns-standard
+origin/current_dev:setup.sh:2394:# Why: an unrelated /srv/lancache dir is not legacy state
+[rc=0]
+
+$ git -C "$M" grep -n -- "/opt/lancache-ng/cache\|data directory\|Data folder" origin/current_dev -- README.md docs | cut -c1-150 | head -20
+origin/current_dev:README.md:307:| data directory | `/opt/lancache-ng` |
+origin/current_dev:README.md:309:| cache directory (shared) | `/opt/lancache-ng/cache` |
+origin/current_dev:README.md:853:`/opt/lancache-ng` is the data directory; a clone directly into it is moved to
+origin/current_dev:README.md:872:# CACHE_DIR=/opt/lancache-ng/cache
+[rc=0]

@@ -1,0 +1,194 @@
+
+$ git -C "$M" grep -n "SYSLOG_LINE_TEMPLATE" origin/current_dev -- . ":!setup.sh" | cut -c1-200
+origin/current_dev:.github/yaml/build-manifest.yml:1748:    - 'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
+origin/current_dev:.github/yaml/build-manifest.yml:2156:    - SYSLOG_LINE_TEMPLATE=text;;;restart;services
+origin/current_dev:services/lancache-ng/src/lancache-ng.rs:14542:            let template = s.text("SYSLOG_LINE_TEMPLATE")?;
+origin/current_dev:services/lancache-ng/src/lancache-ng.rs:14552:                .map_err(|e| format!("SYSLOG_LINE_TEMPLATE: {e}"))?;
+[rc=0]
+
+$ grep -c "^    - '" "$S"
+1
+[rc=0]
+
+$ sed -n "3335,3341p;3392,3401p;8081,8099p" "$B"
+write_lancache_openrc_services() {
+    local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" defaults init_dir log_dir stop_seconds
+    local name job
+    defaults=$(runtime_defaults_list) || exit $?
+    init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
+    log_dir=$(runtime_default_in "$defaults" OPENRC_LOG_DIR) || exit $?
+    stop_seconds=$(runtime_default_in "$defaults" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+    local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" unit_dir
+    local docker_unit="$DOCKER_UNIT" timer_target="timers.target" defaults
+    local converge_minutes boot_minutes restart_seconds update_calendar update_spread
+    defaults=$(runtime_defaults_list) || exit $?
+    unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+    converge_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+    boot_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+    restart_seconds=$(runtime_default_in "$defaults" STACK_UNIT_RESTART_SECONDS) || exit $?
+    update_calendar=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+    update_spread=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+cmd_openrc_loop() {
+    local job="${1:-}" stack_dir="${2:-}" defaults first interval spread=0 calendar rc
+    [[ -n "$job" && -n "$stack_dir" ]] \
+        || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
+    defaults=$(runtime_defaults_list) || exit $?
+    case "$job" in
+        converge)
+            first=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+            interval=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+            first=$(timespan_seconds "${first}min")
+            interval=$(timespan_seconds "${interval}min")
+            ;;
+        auto-update)
+            calendar=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+            [[ "$calendar" = daily ]] \
+                || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '$calendar'."
+            spread=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+            spread=$(timespan_seconds "$spread")
+            first=0
+[rc=0]
+
+$ sed -n "1636p;2669p;3644p;3659p;3979p" "$B"
+    list=$(rpm_conflicting_docker_packages) \
+    list=$(stack_compose "$2" "$3" config --services) || return $?
+    list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+    list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+    list=$(config_prod_edited_files "$repo_root") || exit $?
+[rc=0]
+
+$ sed -n "4574,4600p" "$B"
+# What: SOT release rows of one kind, fields after it
+# Why: AG-REL-010; hosts lack yq; channels are nested
+# From: Issue #1683 | PR #1858
+lancache_release_rows() {
+    local kind="$1" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" rows counts n_channel n_release
+    rows=$(awk '
+        /^[^ #]/ { top = $0; sub(/:.*/, "", top); next }
+        top != "release" || /^ *#/ || /^ *$/ { next }
+        { depth = match($0, /[^ ]/) - 1; line = substr($0, depth + 1)
+          key = line; sub(/:.*/, "", key); val = line; sub(/^[^:]*: */, "", val) }
+        depth == 2 { sec = key; next }
+        depth == 4 && sec == "channels" { ch = key; print "channel", ch; next }
+        depth == 4 && sec == "retired_channels" { gsub(/^"|"$/, "", val); print "retired", key, val; next }
+        depth == 6 && sec == "channels" && key == "release_tags" && val == "true" { print "release", ch; next }
+        depth == 6 && sec == "channels" && key == "ref" { print "ref", ch, val; next }
+        depth == 6 && sec == "channels" && key == "source_ref" { print "source", ch, val; next }
+        depth == 6 && sec == "channels" && key == "former_names" {
+            gsub(/^\[|\] *$/, "", val); n = split(val, list, / *, */)
+            for (i = 1; i <= n; i++) if (list[i] != "") print "former", list[i], ch
+        }' <<< "$text") || die "Failed to read the release block of ${sot}."
+    counts=$(awk '$1 == "channel" { c++ } $1 == "release" { r++ }
+        END { print c + 0, r + 0 }' <<< "$rows") || die "Failed to count the release rows of ${sot}."
+    read -r n_channel n_release <<< "$counts"
+    [[ "$n_channel" -ge 1 && "$n_release" -eq 1 ]] \
+        || die "${sot} needs release channels and one release_tags channel."
+    awk -v k="$kind" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "$rows"
+}
+[rc=0]
+
+$ sed -n "4866,4900p" "$B"
+
+# What: one SOT key of a block: a scalar or its - items
+# Why: one reader for flat keys; yq is not on a host
+# From: Issue #1683 | PR #1912
+lancache_sot_read() {
+    local kind="$1" key="$2" block="$3" sot="$LANCACHE_SOT" text="$LANCACHE_SOT_TEXT" value
+    value=$(awk -v b="${block}:" -v k="  ${key}:" -v kind="$kind" '
+        function unq(s) { sub(/^"/, "", s); sub(/"$/, "", s); return s }
+        $0 == b { f = 1; next }
+        f && /^[^ #]/ { exit }
+        f && !l && kind == "value" && index($0, k) == 1 {
+            v = substr($0, length(k) + 1); sub(/^ +/, "", v); print unq(v); exit
+        }
+        f && !l && kind == "list" && $0 == k { l = 1; next }
+        l && /^    - / { print unq(substr($0, 7)); next }
+        l && /^    #/ { next }
+        l { exit }' <<< "$text") \
+        || die "Failed to read ${block}.${key} from ${sot}."
+    [[ -n "$value" ]] || die "${sot} defines no ${block}.${key} ${kind}."
+    printf '%s\n' "$value"
+}
+
+# What: one value of KEY in a named SOT block
+# Why: setup.sh reads product values, never copies them
+# From: Issue #1683 | PR #1858
+lancache_sot_value() {
+    lancache_sot_read value "$1" "$2"
+}
+
+# What: the entries of one SOT block list, one per line
+# Why: the installer reads lists too; yq is not on a host
+# From: Issue #1683 | PR #1912
+lancache_sot_list() {
+    lancache_sot_read list "$1" "$2"
+}
+[rc=0]
+
+$ grep -n "tar -x\|tar -t\|gzip -dc\|gzip -c" "$B" | cut -c1-150
+3640:        write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+3662:        gzip -dc "$f" > "$tmp" || continue
+6024:        tar -tf "$archive" >/dev/null \
+[rc=0]
+
+$ sed -n "6146,6150p;6194,6198p;6307p;6751p;8754,8756p" "$B"
+# From: Issue #1683 | PR #1858
+write_compressed_tar() {
+    local ext="$1" archive="$2" parent="$3" entry="$4" command
+    local -a compressor=()
+    command=$(archive_compressor command "$ext") || exit $?
+    # What: backup packs with the best present compressor
+    # Why: zstd -T0 uses all cores; gzip used only one
+    # From: Issue #1683
+    archive_ext=$(archive_compressor best)
+    archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+    [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+    ext=$(archive_compressor best)
+    archive="$dest_root/lancache-ng-issue-logs-${stamp}.tar.${ext}"
+    write_compressed_tar "$ext" "$archive" "$dest_root" "$(basename "$dest")" \
+[rc=0]
+
+$ sed -n "8030,8037p" "$RS"
+
+    // What: checks a secondary name: one label, SOT length.
+    // Why: the name becomes a DNS label and file name.
+    // From: Issue #1683 | PR #2017
+    pub(crate) fn valid_peer_name(s: &Settings, name: &str) -> Result<bool, String> {
+        let max = s.num::<usize>("DNS_SECONDARY_NAME_MAX")?;
+        Ok(name.len() <= max && crate::dns::peer::peer_label(name))
+    }
+[rc=0]
+
+$ grep -cw "lancache_sot_value" "$B"; grep -cw "lancache_sot_list" "$B"
+17
+15
+[rc=0]
+
+$ sed -n "9643,9649p;10329,10346p" "$B"
+
+# What: the longest name of a secondary, from the SOT
+# Why: the primary checks the same key at registration
+# From: Issue #1683 | PR #2019
+secondary_name_max() {
+    prod_env_default DNS_SECONDARY_NAME_MAX
+}
+
+# What: loads the SOT of SCRIPT_DIR and the prod paths
+# Why: one read per code dir; the SOT owns compose_file
+# From: Issue #1683 | PR #2017
+load_script_dir_sot() {
+    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+    RUNTIME_DEFAULTS_ROWS=""
+    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+    PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
+    PROD_COMPOSE="$SCRIPT_DIR/$PROD_COMPOSE_REL"
+}
+load_script_dir_sot
+
+# What: DEFAULT_INSTALL_DIR is set before any command
+# Why: the help and every command read it
+# From: Issue #1683 | PR #1912
+ensure_default_install_dir
+[rc=0]

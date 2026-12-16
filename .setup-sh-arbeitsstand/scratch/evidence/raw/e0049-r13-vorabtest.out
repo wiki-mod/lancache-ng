@@ -1,0 +1,11 @@
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3r z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n56	p1check	rc=1	FEHLER: fd-Lesestelle $tty_fd@252 in I-0026 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n63	p1check	rc=1	FEHLER: $?-Kriterium bildet die Form nicht ab: lancache_selectable_channels@8208 ($? in Umleitungswort/Heredoc)
+WIE-ERWARTET	n64	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n65	p1check	rc=1	Stellen: /dev/stdin@4001(umleitung) /dev/stdin@4003(umleitung) /dev/stdin@8209(pipeline) 
+WIE-ERWARTET	n65	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n66	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0377	8209	cat	inputs=-
+WIE-ERWARTET	n67	p1check	rc=1	selbst geoeffnete Deskriptoren: 249@{tty_fd} 2163@{fd} 10396@9 
+WIE-ERWARTET	n67	p1check	nur die zwei Blob-FEHLER
+Summe: alle Faelle wie erwartet (gefiltert: ^n(12b|56|6[3-7])$, kein Volllauf)

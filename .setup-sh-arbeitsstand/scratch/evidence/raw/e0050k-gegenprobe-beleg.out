@@ -1,0 +1,293 @@
+Treiber (.arbeit/gegenprobe-beleg.sh):
+#!/usr/bin/env bash
+# Aufruf: bash .arbeit/gegenprobe-beleg.sh   (im Scratch-Wurzelverzeichnis; Protokoll nach stdout)
+# Gegenprobe Spalte 17 (E-0050 §13, §15): gültiger Fall, sechs Negativfälle, Zahlenabgleich calls gegen Spalte 17.
+# Der rc jeder Gegenprobe ist Ergebnis (Ausgabe "rc n"); jeder andere Befehl mit unausgewertetem rc != 0 setzt
+# rc >= 1 (pruef-stderr.sh, Log unter TMPDIR, am Ende geloescht).
+set -u
+# pipefail: ein scheiternder Befehl vor dem letzten in einer Pipeline zählt; jede Pipeline prüft ihren rc.
+set -o pipefail
+D=/opt/lancache_ng/scratch/setup.sh
+A=/opt/lancache_ng/scratch/setup.sh/.arbeit/gegenprobe-lauf
+N=${A}/neg
+export TMPDIR=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp LC_ALL=C
+cd "${D:?}" || exit 2
+rm -rf "${A:?}"; mkdir -p "${A:?}" || exit 2
+PRUEF_AUFRAEUMEN="${TMPDIR}/gegenprobe-beleg-stderr.log"
+# shellcheck source=SCRIPTDIR/../evidence/raw/pruef-stderr.sh
+source evidence/raw/pruef-stderr.sh "${TMPDIR}/gegenprobe-beleg-stderr.log" || exit 2
+zeit(){ TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z'; }
+# frische Kopie der Eingaben der Gegenprobe für jeden Negativfall
+neu(){ rm -rf "${N:?}" && mkdir -p "${N:?}/baseline" "${N:?}/evidence/raw" \
+  && cp baseline/setup.sh "${N}/baseline/" && cp inventory.tsv "${N}/" \
+  && cp evidence/raw/p2-grep-rest-klassen.tsv evidence/raw/p2-dyn-kandidaten.tsv "${N}/evidence/raw/"; }
+spalte17(){ # id neuer-Wert
+  awk -F'\t' -v OFS='\t' -v id="$1" -v w="$2" '$1==id{$17=w} {print}' inventory.tsv >"${N}/inventory.tsv"; }
+fall(){ echo; echo "\$ $1"; local rc=0; bash evidence/raw/e0050-gegenprobe.sh "${N}" "${N}/w" || rc=$?; echo "rc ${rc}"; }
+echo "Treiber (.arbeit/gegenprobe-beleg.sh):"; cat "$0"; echo
+echo "Skript (evidence/raw/e0050-gegenprobe.sh):"; cat evidence/raw/e0050-gegenprobe.sh; echo
+echo "Klassentabelle (evidence/raw/p2-grep-rest-klassen.tsv):"; cat evidence/raw/p2-grep-rest-klassen.tsv; echo
+kopf=$(git rev-parse --short HEAD) || { echo "FEHLER: git rev-parse HEAD"; exit 2; }
+stz=$(git status --short | wc -l) || { echo "FEHLER: git status"; exit 2; }
+jetzt=$(zeit) || { echo "FEHLER: date"; exit 2; }
+echo "HEAD ${kopf}, git status --short: ${stz} Zeilen, ${jetzt}"
+echo; echo '$ gültiger Fall'
+rc=0; bash evidence/raw/e0050-gegenprobe.sh "${D}" "${A}/w" || rc=$?; echo "rc ${rc}"
+neu || exit 2; spalte17 I-0372 '-' || exit 2
+fall 'Negativfall 1: Spalte 17 von I-0372 auf - (Kante I-0444@10420 fehlt), Soll rc 1'
+neu || exit 2; spalte17 I-0043 '&I-0447@10568' || exit 2
+fall 'Negativfall 2: Spalte 17 von I-0043 auf &I-0447@10568 (Kante ohne AST-Wort), Soll rc 1'
+neu || exit 2
+awk -F'\t' -v OFS='\t' '$1=="I-0012"{ $17=$17 ";"; sub(/I-0318@6215;/, "I-0317@6215;", $17); sub(/;$/, "", $17) } {print}' inventory.tsv >"${N}/inventory.tsv" || exit 2
+grep -c 'I-0317@6215' "${N}/inventory.tsv" || exit 2
+fall 'Negativfall 3: Kante I-0318@6215 an I-0012 auf die äußere Funktion I-0317 verschoben (Fehlerklasse aus §13), Soll rc 1'
+neu || exit 2; printf '%s\n' "trap 'true; is_valid_ipv6' EXIT" >>"${N}/baseline/setup.sh" || exit 2
+fall 'Negativfall 4: Aufruf nur in einem Trap-Text (Zeile ans Ende der Baseline-Kopie angehängt), Soll rc 1 UNERKLAERT'
+neu || exit 2
+awk -F'\t' -v OFS='\t' '$2=="2604"{$3="ausgabetext"} {print}' evidence/raw/p2-grep-rest-klassen.tsv >"${N}/evidence/raw/p2-grep-rest-klassen.tsv" || exit 2
+fall 'Negativfall 5: Klasse von 2604 auf ausgabetext (falsch), Soll rc 1 KLASSE-FALSCH'
+neu || exit 2; printf 'I-0043\t464\thilfetext\tNegativkontrolle\n' >>"${N}/evidence/raw/p2-grep-rest-klassen.tsv" || exit 2
+fall 'Negativfall 6: überzählige Zeile in der Klassentabelle, Soll rc 1 UEBERZAEHLIG'
+echo; echo '$ Zahlenabgleich Spalte 10 (calls) gegen Spalte 17'
+awk -F'\t' '
+ NR==FNR { if (FNR>1 && ($2=="FUNC"||$2=="NFUNC")) f[$5]=1; next }
+ FNR>1 { n=split($10,a,";"); for(i=1;i<=n;i++){ x=a[i]; if(x=="") continue
+   if (x ~ /^\?/) { q++; continue }
+   amp=(x ~ /^&/); if(amp) x=substr(x,2)
+   split(x,b,"@"); nm=b[1]
+   if (amp) { at++; if (nm in f) { af++; ua[nm SUBSEP $1 SUBSEP b[2]]=1 } else print "& an Nicht-Funktion:", $1, a[i] }
+   else { dt++; if (nm in f) { df++; c[$1 " " x]++ } else dx++
+          if (x !~ /^[A-Za-z_][A-Za-z0-9_]*@[0-9]+$/) print "direkt, Name kein Bezeichner:", $1, a[i] } } }
+ END { nd=0; for(k in c) { nd++; if (c[k]>1) print "mehrfach in einer Zeile:", k, c[k] }
+   na=0; for(k in ua) na++
+   print "direkt gesamt", dt, "an Funktion", df, "an Befehl/Builtin", dx, "eindeutig (Ziel,Einheit,Zeile)", nd
+   print "& gesamt", at, "an Funktion", af, "eindeutig", na
+   print "? gesamt", q }' inventory.tsv inventory.tsv | sort || { echo "FEHLER: Zahlenabgleich"; exit 2; }
+echo; echo '$ ?-Paare: Kandidatentabelle (Kandidat I-NNNN, ?Stelle@Zeile) gegen Spalte 17'
+awk -F'\t' 'NR>1 && $8 ~ /^I-/ {print $8, "?"$1"@"$2}' evidence/raw/p2-dyn-kandidaten.tsv | sort -u >"${A}/q-tab" || { echo "FEHLER: q-tab"; exit 2; }
+awk -F'\t' 'NR>1{n=split($17,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^\?I-/) print $1, a[i]}' inventory.tsv | sort -u >"${A}/q-17" || { echo "FEHLER: q-17"; exit 2; }
+nt=$(wc -l <"${A}/q-tab") || { echo "FEHLER: wc q-tab"; exit 2; }
+n17=$(wc -l <"${A}/q-17") || { echo "FEHLER: wc q-17"; exit 2; }
+printf 'Tabelle %s, Spalte 17 %s, ' "${nt}" "${n17}"
+if cmp -s "${A}/q-tab" "${A}/q-17"; then echo "cmp gleich"; else echo "cmp ABWEICHUNG"; fi
+echo; echo '$ Stichprobe I-0043: Vorkommen von is_valid_ipv6 in der Baseline und in Spalte 10'
+rc=0; grep -n 'is_valid_ipv6' baseline/setup.sh || rc=$?; echo "rc ${rc}"
+awk -F'\t' 'NR>1{print $10}' inventory.tsv >"${A}/sp10" || exit 2
+tr ';' '\n' <"${A}/sp10" >"${A}/sp10-zeilen" || exit 2
+rc=0; grep -c 'is_valid_ipv6@' "${A}/sp10-zeilen" || rc=$?; echo "rc ${rc} (grep -c ohne Treffer: rc 1)"
+awk -F'\t' '$1=="I-0447"{print $10}' inventory.tsv >"${A}/i0447" || exit 2
+tr ';' '\n' <"${A}/i0447" >"${A}/i0447-zeilen" || exit 2
+rc=0; grep '@10568$' "${A}/i0447-zeilen" || rc=$?; echo "rc ${rc}"
+jetzt=$(zeit) || { echo "FEHLER: date"; exit 2; }
+echo "Ende Treiber ${jetzt}"
+
+Skript (evidence/raw/e0050-gegenprobe.sh):
+#!/usr/bin/env bash
+# Gegenprobe Spalte 17 (direkt und &) auf einem zweiten Weg: shfmt-AST der Baseline, Funktionsnamen und Zeilenbereiche
+# aus den Pass-1-Spalten 1-5. Liest weder Spalte 10 noch cmpcalls oder dessen Tabellen. Nur lesend.
+# Aufruf: bash evidence/raw/e0050-gegenprobe.sh <D> <W>   (E-0050 §13; schreibt <W>/ast-kanten.tsv, <W>/spalte17-kanten.tsv, Unterschiede nach stdout)
+set -u -o pipefail  # pipefail: Fehler von grep in der Pipeline der Textsuche (Teil 2) wird sichtbar
+D=$1 W=$2
+INV=${D}/inventory.tsv SRC=${D}/baseline/setup.sh
+export TMPDIR=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp LC_ALL=C
+mkdir -p "${W:?}" || exit 2
+shfmt -ln bash --to-json <"${SRC}" >"${W}/ast.json" || { echo "FEHLER: shfmt"; exit 2; }
+# Jedes Wort jedes CallExpr: Zeile des Befehlsworts, Index, Zeile des Worts, Literalwert (leer, wenn nicht rein literal)
+jq -r '
+  def lit: if .Type=="Lit" then .Value
+           elif .Type=="SglQuoted" then .Value
+           elif .Type=="DblQuoted" then ([.Parts[]? | lit] | if all(.!=null) then join("") else null end)
+           else null end;
+  def wort: [.Parts[]? | lit] | if length>0 and all(.!=null) then join("") else null end;
+  ( .. | objects | select(.Type=="CallExpr" and (.Args|length)>0)
+    | (.Args[0].Pos.Line) as $l
+    | .Args | to_entries[]
+    | [ ($l|tostring), (.key|tostring), (.value.Pos.Line|tostring), ((.value|wort) // "") ] ),
+  # declare/local/export usw.: nackte Namen und Werte sind Wörter, kein Befehlswort (Index 1)
+  ( .. | objects | select(.Type=="DeclClause") | .Args[]? | select(.Naked==true)
+    | [ (.Pos.Line|tostring), "1", (.Pos.Line|tostring), (.Name.Value // ((.Value|wort) // "")) ] ),
+  # Elemente von Array-Zuweisungen (x=(...)) sind Wörter (Index 1)
+  ( .. | objects | select(.Array? != null) | .Array.Elems[]? | select(.Value != null)
+    | [ (.Value.Pos.Line|tostring), "1", (.Value.Pos.Line|tostring), ((.Value|wort) // "") ] )
+  | join("\t")' "${W}/ast.json" >"${W}/woerter.tsv" || { echo "FEHLER: jq"; exit 2; }
+awk -F'\t' -v OFS='\t' -v A="${W}/ast-kanten.tsv" -v S="${W}/spalte17-kanten.tsv" '
+ FNR==1 { datei++ }
+ datei==1 && FNR>1 {
+   nu++; uid[nu]=$1; uv[nu]=$3+0; ub[nu]=$4+0
+   if ($2=="FUNC" || $2=="NFUNC") fid[$5]=$1
+   # Spalte 17: nur direkte und &-Einträge, ? und Einstiege bleiben außen vor
+   n=split($17, e, ";")
+   for (i=1;i<=n;i++) if (e[i] ~ /^&?I-[0-9]+@[0-9]+$/) print $1, e[i] > S
+   next }
+ # innerste Einheit: verschachtelte Funktionen (NFUNC) liegen im Bereich ihrer äußeren
+ function einheit(z,   i, r, w){ r="KEINE"; w=-1; for (i=1;i<=nu;i++) if (z>=uv[i] && z<=ub[i] && (w<0 || ub[i]-uv[i]<w)) { r=uid[i]; w=ub[i]-uv[i] } return r }
+ datei==2 {
+   if ($4=="" || !($4 in fid)) next
+   if ($2==0) print fid[$4], einheit($1+0) "@" $1 > A
+   else       print fid[$4], "&" einheit($3+0) "@" $3 > A
+ }' "${INV}" "${W}/woerter.tsv" || exit 2
+sort -u "${W}/ast-kanten.tsv" -o "${W}/ast-kanten.tsv" || exit 2
+sort -u "${W}/spalte17-kanten.tsv" -o "${W}/spalte17-kanten.tsv" || exit 2
+n_ast=$(wc -l <"${W}/ast-kanten.tsv") || exit 2; n_17=$(wc -l <"${W}/spalte17-kanten.tsv") || exit 2
+printf 'AST-Kanten: %s  Spalte-17-Kanten (direkt und &): %s\n' "${n_ast}" "${n_17}"
+comm -23 "${W}/ast-kanten.tsv" "${W}/spalte17-kanten.tsv" >"${W}/nur-ast.tsv" || exit 2
+comm -13 "${W}/ast-kanten.tsv" "${W}/spalte17-kanten.tsv" >"${W}/nur-17.tsv" || exit 2
+n=$(wc -l <"${W}/nur-ast.tsv") || exit 2; printf 'nur im AST: %s\n' "${n}"; cat "${W}/nur-ast.tsv" || exit 2
+n=$(wc -l <"${W}/nur-17.tsv") || exit 2; printf 'nur in Spalte 17: %s\n' "${n}"; cat "${W}/nur-17.tsv" || exit 2
+# Teil 2, Textsuche je FUNC/NFUNC-Name (grep -nw): sieht Namen auch in Strings, Heredocs und Trap-Texten,
+# die das AST nicht als Wort liefert. Abgezogen werden Definition, Kommentarzeilen, Zeilen mit einer AST-Kante
+# zu diesem Ziel und Zeilen der Kandidatentabelle; jeder Rest muss in der Klassentabelle stehen und seine Klasse
+# am Code erfüllen. Jede unerklärte Zeile kann ein Aufruf sein, den beide Wege übersehen.
+KL=${D}/evidence/raw/p2-grep-rest-klassen.tsv DYN=${D}/evidence/raw/p2-dyn-kandidaten.tsv
+[[ -f "${KL}" && -f "${DYN}" ]] || { echo "FEHLER: Klassen- oder Kandidatentabelle fehlt"; exit 2; }
+awk -F'\t' 'NR>1 && ($2=="FUNC"||$2=="NFUNC"){print $1"\t"$5}' "${INV}" >"${W}/funcs.tsv" || exit 2
+while IFS=$'\t' read -r id f; do
+  grep -nw -- "${f}" "${SRC}" | awk -v id="${id}" -v f="${f}" '{ l=$0; sub(/:.*/, "", l); t=$0; sub(/^[0-9]+:/, "", t); print id "\t" f "\t" l "\t" t }' \
+    || { echo "FEHLER: Textsuche ${f}" >&2; exit 2; }  # stdout der Schleife ist treffer.tsv
+done <"${W}/funcs.tsv" >"${W}/treffer.tsv"
+jq -r '.. | objects | select(.Hdoc? != null and .Hdoc != null) | "\(.Hdoc.Pos.Line)\t\(.Hdoc.End.Line)"' "${W}/ast.json" >"${W}/hdoc.tsv" || exit 2
+awk -F'\t' -v OFS='\t' -v R="${W}/rest.tsv" '
+ FILENAME==ARGV[1] { z=$2; sub(/^&/, "", z); split(z, b, "@"); ok[$1 SUBSEP b[2]]=1; next }
+ FILENAME==ARGV[2] { if (FNR>1 && $8 ~ /^I-/) { ok[$8 SUBSEP $6]=1; if ($9!="-") ok[$8 SUBSEP $9]=1 } next }
+ FILENAME==ARGV[3] { hv[++nh]=$1+0; hb[nh]=$2+0; next }
+ FILENAME==ARGV[4] { if (FNR>1) { kl[$1 SUBSEP $2]=$3; nk++ } next }
+ function im_hdoc(z,  i){ for (i=1;i<=nh;i++) if (z>hv[i] && z<hb[i]) return 1; return 0 }
+ { nt++; t=$4
+   if (t ~ /^[ \t]*#/) next
+   if (t ~ ("^[ \t]*(function[ \t]+)?" $2 "[ \t]*\\(\\)")) next
+   if (($1 SUBSEP $3) in ok) next
+   nr++; k=$1 SUBSEP $3; print $1, $3, (k in kl ? kl[k] : "-") > R
+   if (!(k in kl)) { print "UNERKLAERT", $1, $2, $3, t; f=1; next }
+   gesehen[k]=1; c=kl[k]
+   if (c=="ausgabetext" && t !~ ("(die|print_[a-z_]+)[ \t]+\"[^\"]*" $2)) { print "KLASSE-FALSCH", $1, $3, c; f=1 }
+   else if (c=="hilfetext" && !im_hdoc($3+0)) { print "KLASSE-FALSCH", $1, $3, c; f=1 }
+   else if (c=="suchmuster" && t !~ ("grep[^\x27]*\x27[^\x27]*" $2 "[^\x27]*\x27")) { print "KLASSE-FALSCH", $1, $3, c; f=1 }
+   else if (c!="ausgabetext" && c!="hilfetext" && c!="suchmuster") { print "KLASSE-UNBEKANNT", $1, $3, c; f=1 } }
+ END { for (k in kl) if (!(k in gesehen)) { split(k, b, SUBSEP); print "UEBERZAEHLIG", b[1], b[2]; f=1 }
+   print "Textsuche: Treffer " nt+0 ", Rest nach Abzug " nr+0 ", Klassentabelle " nk+0
+   exit f }' "${W}/ast-kanten.tsv" "${DYN}" "${W}/hdoc.tsv" "${KL}" "${W}/treffer.tsv"
+rc2=$?
+# rc 1 bei jedem Unterschied oder unerklärten Rest, sonst 0
+[[ ! -s "${W}/nur-ast.tsv" && ! -s "${W}/nur-17.tsv" && "${rc2}" -eq 0 ]] || { echo "Ende: UNTERSCHIEDE"; exit 1; }
+echo "Ende: gleich"
+
+Klassentabelle (evidence/raw/p2-grep-rest-klassen.tsv):
+id	zeile	klasse	nachweis
+I-0026	248	ausgabetext	Name im Text von die "..."
+I-0026	249	ausgabetext	Name im Text von die "..."
+I-0029	324	ausgabetext	Name im Text von die "..."
+I-0383	2065	ausgabetext	Name im Text von die "..."
+I-0454	11166	ausgabetext	Name im Text von die "..."
+I-0026	6503	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0026	6598	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0074	6673	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0026	6714	hilfetext	Zeile im Heredoc-Körper (AST Hdoc)
+I-0368	2604	suchmuster	Name in einem '...'-Muster von grep
+
+HEAD 810c899, git status --short: 18 Zeilen, 2026-12-05 21:43:42 CET
+
+$ gültiger Fall
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 0
+nur in Spalte 17: 0
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: gleich
+rc 0
+
+$ Negativfall 1: Spalte 17 von I-0372 auf - (Kante I-0444@10420 fehlt), Soll rc 1
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2660
+nur im AST: 1
+I-0372	I-0444@10420
+nur in Spalte 17: 0
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: UNTERSCHIEDE
+rc 1
+
+$ Negativfall 2: Spalte 17 von I-0043 auf &I-0447@10568 (Kante ohne AST-Wort), Soll rc 1
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2662
+nur im AST: 0
+nur in Spalte 17: 1
+I-0043	&I-0447@10568
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: UNTERSCHIEDE
+rc 1
+1
+
+$ Negativfall 3: Kante I-0318@6215 an I-0012 auf die äußere Funktion I-0317 verschoben (Fehlerklasse aus §13), Soll rc 1
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 1
+I-0012	I-0318@6215
+nur in Spalte 17: 1
+I-0012	I-0317@6215
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: UNTERSCHIEDE
+rc 1
+
+$ Negativfall 4: Aufruf nur in einem Trap-Text (Zeile ans Ende der Baseline-Kopie angehängt), Soll rc 1 UNERKLAERT
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 0
+nur in Spalte 17: 0
+UNERKLAERT	I-0043	is_valid_ipv6	11439	trap 'true; is_valid_ipv6' EXIT
+Textsuche: Treffer 3160, Rest nach Abzug 11, Klassentabelle 10
+Ende: UNTERSCHIEDE
+rc 1
+
+$ Negativfall 5: Klasse von 2604 auf ausgabetext (falsch), Soll rc 1 KLASSE-FALSCH
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 0
+nur in Spalte 17: 0
+KLASSE-FALSCH	I-0368	2604	ausgabetext
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: UNTERSCHIEDE
+rc 1
+
+$ Negativfall 6: überzählige Zeile in der Klassentabelle, Soll rc 1 UEBERZAEHLIG
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 0
+nur in Spalte 17: 0
+UEBERZAEHLIG	I-0043	464
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 11
+Ende: UNTERSCHIEDE
+rc 1
+
+$ Zahlenabgleich Spalte 10 (calls) gegen Spalte 17
+& an Nicht-Funktion: I-0196 &gzip@3640
+& an Nicht-Funktion: I-0214 &rm@4029
+& gesamt 78 an Funktion 76 eindeutig 76
+? gesamt 16
+direkt gesamt 3008 an Funktion 2595 an Befehl/Builtin 413 eindeutig (Ziel,Einheit,Zeile) 2585
+direkt, Name kein Bezeichner: I-0086 apt-get@1308
+direkt, Name kein Bezeichner: I-0088 apt-get@1331
+direkt, Name kein Bezeichner: I-0091 apt-cache@1367
+direkt, Name kein Bezeichner: I-0099 apt-get@1490
+direkt, Name kein Bezeichner: I-0099 apt-get@1505
+direkt, Name kein Bezeichner: I-0101 apt-get@1532
+direkt, Name kein Bezeichner: I-0108 yum-config-manager@1703
+direkt, Name kein Bezeichner: I-0229 rc-service@4266
+direkt, Name kein Bezeichner: I-0230 rc-update@4286
+direkt, Name kein Bezeichner: I-0231 rc-service@4310
+direkt, Name kein Bezeichner: I-0231 rc-update@4311
+direkt, Name kein Bezeichner: I-0231 rc-update@4312
+mehrfach in einer Zeile: I-0152 install_dir_is@2495 2
+mehrfach in einer Zeile: I-0226 command_available@4216 2
+mehrfach in einer Zeile: I-0295 legacy_state_path@5826 2
+mehrfach in einer Zeile: I-0295 legacy_state_path@5830 2
+mehrfach in einer Zeile: I-0308 is_channel_layout_repo@6039 2
+mehrfach in einer Zeile: I-0320 install_dir_is@6384 2
+mehrfach in einer Zeile: I-0393 os_release_field@8659 2
+mehrfach in einer Zeile: I-0434 install_dir_is@9688 2
+mehrfach in einer Zeile: I-0434 secondary_name_of@9689 2
+mehrfach in einer Zeile: I-0458 host_unit_command@11352 2
+
+$ ?-Paare: Kandidatentabelle (Kandidat I-NNNN, ?Stelle@Zeile) gegen Spalte 17
+Tabelle 46, Spalte 17 46, cmp gleich
+
+$ Stichprobe I-0043: Vorkommen von is_valid_ipv6 in der Baseline und in Spalte 10
+464:is_valid_ipv6() {
+rc 0
+0
+rc 1 (grep -c ohne Treffer: rc 1)
+ask_checked@10568
+&is_valid_ipv4@10568
+rc 0
+Ende Treiber 2026-12-05 21:46:35 CET

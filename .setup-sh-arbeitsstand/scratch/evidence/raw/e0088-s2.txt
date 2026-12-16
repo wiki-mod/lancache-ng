@@ -1,0 +1,34 @@
+## s2 Unit-Texte
+35 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] STACK_UNIT="lancache.service"
+36 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] CONVERGE_SERVICE_UNIT="lancache-converge.service"
+37 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] CONVERGE_TIMER_UNIT="lancache-converge.timer"
+38 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] AUTO_UPDATE_SERVICE_UNIT="lancache-auto-update.service"
+39 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] AUTO_UPDATE_TIMER_UNIT="lancache-auto-update.timer"
+40 [I-0004 (Unit- und OpenRC-Namen) | C014 | - ] DOCKER_UNIT="docker.service"
+2960 [I-0175 restore_quickstart_mounts | C027 | EG-069 ] sources=$(jq -r '.services[].volumes[]? | select(.type == "bind") | .source' <<< "$json") \
+3325 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "$STACK_UNIT")" || exit $?
+3339 [I-0183 write_lancache_openrc_services | C014 | EG-070 ] init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
+3347 [I-0183 write_lancache_openrc_services | C014 | (keine)] depend() {
+3380 [I-0183 write_lancache_openrc_services | C014 | (keine)] depend() {
+3396 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+3407 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3412 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3416 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStart=${compose} up -d
+3417 [I-0184 write_lancache_systemd_units | C014 | EG-015 ] ExecStop=${compose} down
+3421 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Install]
+3428 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3432 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3435 [I-0184 write_lancache_systemd_units | C014 | (keine)] ExecStart=${setup_sh} converge-tick ${stack_dir}
+3438 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3441 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Timer]
+3446 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Install]
+3453 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3458 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Service]
+3461 [I-0184 write_lancache_systemd_units | C014 | (keine)] ExecStart=${setup_sh} auto-update ${stack_dir}
+3467 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Unit]
+3470 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Timer]
+3476 [I-0184 write_lancache_systemd_units | C014 | (keine)] [Install]
+4248 [I-0228 host_unit_exists | C014 | (keine)] init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+6974 [I-0332 service_published_ips | C011;C017 | - ] "[.services[\$svc].ports[]? | select(.protocol == \$proto and (.published | tostring) == \$port and (.host_ip // \"\") !
+8896 [I-0400 compose_config_value | C011 | EG-012 ] | [.services[]?.volumes[]? | select(.type == \"bind\" and .source == \$dir)] as \$b
+8969 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] "[.services[\$svc].volumes[]? | select(.source == \$src) | .target] | first" \

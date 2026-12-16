@@ -1,0 +1,66 @@
+## volle Zeilen ss -H -ltnup ( sport = :5301 )
+tcp LISTEN 0 5 0.0.0.0:5301 0.0.0.0:* users:(("socat",pid=7,fd=5))
+udp UNCONN 0 0 0.0.0.0:5301 0.0.0.0:* users:(("socat",pid=14,fd=5))
+## Port 5301
+### ss -H -ltnup ( sport = :5301 )
+tcp 0.0.0.0:5301
+udp 0.0.0.0:5301
+### port_holders 127.0.0.5 5301
+Konflikt gemeldet: 2 Zeilen
+### echter bind 127.0.0.5:5301 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5302
+### ss -H -ltnup ( sport = :5302 )
+tcp *:5302
+udp *:5302
+### port_holders 127.0.0.5 5302
+Konflikt gemeldet: 2 Zeilen
+### echter bind 127.0.0.5:5302 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5303
+### ss -H -ltnup ( sport = :5303 )
+tcp [::]:5303
+udp [::]:5303
+### port_holders 127.0.0.5 5303
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5303 (socat; rc 124 = bind ok und gewartet)
+tcp rc=124
+udp rc=124
+## Port 5304
+### ss -H -ltnup ( sport = :5304 )
+tcp 0.0.0.0%lo:5304
+udp 0.0.0.0%lo:5304
+### port_holders 127.0.0.5 5304
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5304 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5305
+### ss -H -ltnup ( sport = :5305 )
+tcp 127.0.0.1:5305
+udp 127.0.0.1:5305
+### port_holders 127.0.0.5 5305
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5305 (socat; rc 124 = bind ok und gewartet)
+tcp rc=124
+udp rc=124
+## Port 5306
+### ss -H -ltnup ( sport = :5306 )
+tcp [::ffff:127.0.0.5]:5306
+udp [::ffff:127.0.0.5]:5306
+### port_holders 127.0.0.5 5306
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5306 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5307
+### ss -H -ltnup ( sport = :5307 )
+tcp 127.0.0.5%lo:5307
+udp 127.0.0.5%lo:5307
+### port_holders 127.0.0.5 5307
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5307 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use

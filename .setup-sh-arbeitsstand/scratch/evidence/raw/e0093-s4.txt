@@ -1,0 +1,55 @@
+## s4 C019: SOT, Compose, ui-Vorlagen (Main-Checkout 37921576e8fef2ac73365dc2116e254d421c20f8, nur gelesen)
+### Manifest: DHCP_DNS_*, DHCP_MODES, DHCP_ENABLED, disabled
+1330:    - DHCP_DNS_SERVERS=
+1761:    - DHCP_MODES=off kea dnsmasq-proxy dnsmasq-relay
+1904:    - DHCP_DNS_SERVERS=hosts?;;;reload;dhcp
+2166:    - DHCP_MODES=list;;;live;ui
+disabled mit dhcp/mode: 0
+### Manifest dhcp-Image 225-240
+    # From: Issue #1683 | PR #2020
+    crates: [lancache-ng]
+    processes:
+      - "off:"
+      - kea:kea-dhcp4=/usr/sbin/kea-dhcp4,-c,@KEA_DHCP4_CONF_FILE@
+      - kea:kea-dhcp-ddns=/usr/sbin/kea-dhcp-ddns,-c,@KEA_DDNS_CONF_FILE@
+      - dnsmasq-proxy:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
+      - dnsmasq-relay:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
+    # What: start script lines before openrc-init.
+    # Why: /run is tmpfs; stale state and pids go.
+    # From: Issue #1683 | PR #1980
+    init_pre:
+      - "rm -rf '@OPENRC_STATE_DIR@'; rm -f '@KEA_SOCKET_DIR@'/*.pid"
+      - "mkdir -p '@KEA_SOCKET_DIR@'; chmod @KEA_SOCKET_DIR_MODE@ '@KEA_SOCKET_DIR@'"
+      - 'm="$(cat ''@DHCP_MODE_FILE@'' 2>/dev/null)"; set -- "${DHCP_RUNLEVEL:-${m:-@DHCP_MODE@}}"'
+    final_base: alpine
+### Manifest UI_ROUTE_WATCHDOG_DHCP_PROBE, DHCP_PROBE_WAIT_TIMEOUT, DHCP_SERVICE
+561:    - DHCP_PROBE_WAIT_TIMEOUT=30
+816:    - UI_ROUTE_WATCHDOG_DHCP_PROBE=/api/watchdog/dhcp-probe
+1348:    - DHCP_SERVICE=dhcp
+1924:    - DHCP_SERVICE=text;;;fixed;services
+### Compose 89-101
+  dhcp-ui: &env-dhcp-ui
+    # What: Kea subnet, pool and gateway of the install.
+    # Why: the ui renders kea-dhcp4.conf from these keys.
+    # From: Issue #1683 | PR #2017
+    DHCP_SUBNET: ${DHCP_SUBNET:-}
+    DHCP_RANGE_START: ${DHCP_RANGE_START:-}
+    DHCP_RANGE_END: ${DHCP_RANGE_END:-}
+    DHCP_GATEWAY: ${DHCP_GATEWAY:-}
+    DHCP_MODE: ${DHCP_MODE:-}
+    DHCP_NTP_SERVERS: ${DHCP_NTP_SERVERS:-}
+    DHCP_SUBNET_START: ${DHCP_SUBNET_START:-}
+    DHCP_DNS_PRIMARY: ${DHCP_DNS_PRIMARY:-}
+    DHCP_DNS_SECONDARY: ${DHCP_DNS_SECONDARY:-}
+### Repo DHCP_DNS_(PRIMARY|SECONDARY) außer .md/setup.sh
+37921576e8fef2ac73365dc2116e254d421c20f8:deploy/prod/docker-compose.yml:100:    DHCP_DNS_PRIMARY: ${DHCP_DNS_PRIMARY:-}
+37921576e8fef2ac73365dc2116e254d421c20f8:deploy/prod/docker-compose.yml:101:    DHCP_DNS_SECONDARY: ${DHCP_DNS_SECONDARY:-}
+37921576e8fef2ac73365dc2116e254d421c20f8:services/lancache-ng/src/lancache-ng.rs:4323:            dns = ["DHCP_DNS_PRIMARY", "DHCP_DNS_SECONDARY"]
+### Repo DHCP_RUNLEVEL außer .md
+37921576e8fef2ac73365dc2116e254d421c20f8:.github/yaml/build-manifest.yml:239:      - 'm="$(cat ''@DHCP_MODE_FILE@'' 2>/dev/null)"; set -- "${DHCP_RUNLEVEL:-${m:-@DHCP_MODE@}}"'
+37921576e8fef2ac73365dc2116e254d421c20f8:deploy/prod/docker-compose.yml:373:      DHCP_RUNLEVEL: ${DHCP_RUNLEVEL:-}
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:1252:        DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+### dhcp.html dhcp_dns_*
+176:            {{ <text_field label={t.dns_server_1} name="dhcp_dns_primary" value={dhcp_dns_primary} placeholder="192.0.2.10"/> }}
+177:            {{ <text_field label={t.dns_server_2} name="dhcp_dns_secondary" value={dhcp_dns_secondary} placeholder="192.0.2.11"/> }}
+306:        {{ <subnet_fields t={t} tone={raised_tone} ntp_auto={ntp_auto_dhcp_active} ntp_url={pages.setup} domains={lan_domain_names} dns_primary={dhcp_dns_primary} dns_secondary={dhcp_dns_secondary} lease_time={default_lease_time} domain={dhcp_domain} ntp_servers={dhcp_ntp_servers}/> }}

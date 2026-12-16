@@ -1,0 +1,101 @@
+## s14 C018: Advisor-Runde 10 – Befundvollständigkeit, Erreichbarkeit BF-005, Fehlerklasse EG-Zuordnung in E-0089
+### Statustabelle: BF-Zeilen gesamt / mit C018-ID (ungekürzt)
+10
+112: | BF-005 | I-0049, I-0424 | dns_upstream_zone_problem vergleicht die normalisierte Zone mit einer nur klein geschriebenen LAN-Liste (604); steht DHCP_DOMAIN oder DNS_EXTRA_LAN_DOMAINS in der `.env` mit Schlusspunkt, wird die eigene LAN-Zone zur Weiterleitung angenommen. Die UI (Rust `upstream_zones`) lehnt dieselbe Zone beim Rendern ab. Funktionsprobe reproduziert, Ende-zu-Ende nicht ausgeführt; nur nach Handänderung der `.env` erreichbar. | E-0062 D-23, raw/e0062-lauf-d23.out | Root Fix mit EG-025 und P05 (eine Zonenregel) (P07) |
+### Evidence: V-/ED-/BF-Kennungen auf Zeilen mit C018-IDs, Funktionsnamen oder Upstream-Bezug (ungekürzt)
+ED-11	 evidence/E-0084.md:343 evidence/E-0092.md:37 evidence/E-0092.md:137 evidence/E-0092.md:182 evidence/E-0092.md:236 evidence/E-0092.md:322 evidence/E-0092.md:435 evidence/E-0092.md:464
+ED-13	 evidence/E-0092.md:238 evidence/E-0092.md:437
+V-30	 evidence/E-0084.md:275
+V-57	 evidence/E-0092.md:237 evidence/E-0092.md:436 evidence/E-0092.md:464 evidence/E-0092.md:717 evidence/E-0092.md:859
+V-59	 evidence/E-0092.md:529 evidence/E-0092.md:570 evidence/E-0092.md:586
+### setup.sh: Vergleich 604/614-616, Normalisierer 433-436, Install-Eingaben 10678 (Normalisierer), 10689, dns_names_joined 633-640
+433: dns_name_normalized() {
+434:     local name="${1,,}"
+435:     printf '%s\n' "${name%.}"
+436: }
+604:     local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
+614:     list_items_into lan_zones "$lans"
+615:     for item in "${lan_zones[@]}"; do
+616:         [[ "$zone" = "$item" || "$zone" == *".$item" ]] && local_zone=1
+633: dns_names_joined() {
+634:     local item out=""
+635:     for item in "$@"; do
+636:         item=$(dns_name_normalized "$item")
+637:         out+="${out:+,}${item}"
+638:     done
+639:     printf '%s\n' "$out"
+640: }
+10689: DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+10678: …lid)" 0 dns_name_normalized
+### lng.rs: check (Text roh) 3396-3399, save_edits 3681-3692, check_updates 3720-3722, canonical_zone 10973-10978, validate_lan_domains 11081-11108
+        fn check(&self, raw: &str) -> Result<(Value, Option<String>), String> {
+            let key = &self.key;
+            match &self.kind {
+                Kind::Text | Kind::Secret => Ok((Value::Text(raw.to_string()), None)),
+    pub fn save_edits(
+        path: &Path,
+        current: &Settings,
+        edits: &BTreeMap<String, Option<String>>,
+    ) -> Result<(), Fault> {
+        let set: BTreeMap<String, String> = edits
+            .iter()
+            .filter_map(|(k, v)| v.clone().map(|v| (k.clone(), v)))
+            .collect();
+        check_updates(path, current, &set)?;
+        Ok(edit_lines(path, edits)?)
+    }
+            }
+            if !raw.is_empty() {
+                current.validate(key, raw).map_err(Fault::input)?;
+    // What: lowercase zone name with one final dot.
+    // Why: zone names compare equal in one form.
+    // From: Issue #1683 | PR #1980
+    pub fn canonical_zone(zone: &str) -> String {
+        crate::dns::pdns::zone_id(&zone.to_ascii_lowercase())
+    }
+    pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
+        let mut out: Vec<String> = Vec::new();
+        for raw in std::iter::once(main).chain(extra.iter().map(String::as_str)) {
+            let zone = canonical_zone(raw);
+            let name = crate::shared::net::bare_zone(&zone);
+            // What: one label like "lan" is allowed.
+            // Why: setup.sh offers it; NTA covers it.
+            // From: Issue #1683 | PR #2020
+            if !crate::shared::net::is_dns_name(name, false, false) {
+                return Err(format!("LAN domain {raw:?} is no domain name"));
+            }
+            // What: reverse, RFC 6761 endings refused
+            // Why: localhost, invalid stay local
+            // From: Issue #1683 | PR #2019
+            match ending(name) {
+                "arpa" => return Err(format!("LAN domain {raw:?} is a reverse zone")),
+                e @ ("localhost" | "invalid") => {
+                    return Err(format!("LAN domain {raw:?} ends in the special name {e}"));
+                }
+                _ => {}
+            }
+            if out.contains(&zone) {
+                return Err(format!("LAN domain {name} is listed twice"));
+            }
+            out.push(zone);
+        }
+        Ok(out)
+    }
+### EG-Abgleich E-0089 (Skripte .arbeit/e0092-egjoin.awk, .arbeit/e0092-egzeilen.awk)
+102: EG-025 nicht in Spalte 20 von I-0057 I-0056
+geprüft=84 abweichend=11 zeilen_ohne_bezug=45
+103: EG-025 nicht in Spalte 20 von I-0057 I-0050 I-0056
+103: EG-025 nicht in Spalte 20 von I-0057 I-0050 I-0056
+261: EG-055 nicht in Spalte 20 von I-0369
+330: EG-146 nicht in Spalte 20 von I-0030
+522: EG-133 nicht in Spalte 20 von I-0058
+524: EG-133 nicht in Spalte 20 von I-0059 I-0015
+527: EG-025 nicht in Spalte 20 von I-0057 I-0056
+527: EG-025 nicht in Spalte 20 von I-0057 I-0056
+527: EG-025 nicht in Spalte 20 von I-0057 I-0056
+836: EG-051 nicht in Spalte 20 von I-0311 I-0245
+109: EG-016 trifft keine genannte Zeile
+geprüft=17 abweichend=3 ohne_zeilenbezug=29
+252: EG-142 trifft keine genannte Zeile
+259: EG-145 trifft keine genannte Zeile
+29

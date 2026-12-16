@@ -1,0 +1,127 @@
+Start 2026-12-05 18:24:40 CET; Tag ghcr.io/wiki-mod/lancache-ng/build-tools:nightly; Praefix e0050f
+
+$ docker buildx imagetools inspect --raw ghcr.io/wiki-mod/lancache-ng/build-tools:nightly >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-index.json
+rc 0
+
+$ sha256sum /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-index.json
+a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926  /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-index.json
+rc 0
+Index-Digest = sha256 der rohen Index-Bytes: sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926; Image ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+
+$ jq -r '.manifests[] | [.digest, .platform.os + "/" + .platform.architecture] | @tsv' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-index.json >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder.tsv
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder.tsv
+sha256:efc4f0d9c05d338fc2b99d718bfda52110df6f4a51ac1e88b3fb855091ee9b63	linux/amd64
+sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802	linux/arm64
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here ls-remote origin refs/ci/acceptance/ledger >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-ledger-ref
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-ledger-ref
+5a176c3f4f666f5b3b212827015d365d1a84943c	refs/ci/acceptance/ledger
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here fetch -q origin refs/ci/acceptance/ledger
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here show 5a176c3f4f666f5b3b212827015d365d1a84943c:records >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records
+rc 0
+
+$ awk 'END{print NR " Zeilen"}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records
+582 Zeilen
+rc 0
+
+$ awk -F'\t' '{print $4}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records | sort | uniq -c
+    582 ACCEPTED
+rc 0
+
+$ awk -F'\t' -v K=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder.tsv 'BEGIN{while((getline l < K)>0){split(l,v,"\t"); w[v[2] "\t" v[1]]=1; n++}} $2=="build-tools" && $4=="ACCEPTED" && (($3 "\t" $5) in w){print; delete w[$3 "\t" $5]; m++} END{print "Kinder " n ", davon ACCEPTED " m+0; exit (n>0 && m==n)?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records
+0c7db545d98a31a60f0742462ca3277a1959da3f56942b90af17f6897fa85596	build-tools	linux/amd64	ACCEPTED	sha256:efc4f0d9c05d338fc2b99d718bfda52110df6f4a51ac1e88b3fb855091ee9b63
+3f6836c45e8cfa829b8a412499fa48d3c0a873495f86f1258cf1db5e000e081d	build-tools	linux/arm64	ACCEPTED	sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802
+Kinder 2, davon ACCEPTED 2
+rc 0
+
+$ awk -F'\t' -v OFS='\t' 'NR==1{$1="sha256:" sprintf("%064d", 0)} 1' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder.tsv >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder-falsch.tsv
+rc 0
+
+$ ! awk -F'\t' -v K=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder-falsch.tsv 'BEGIN{while((getline l < K)>0){split(l,v,"\t"); w[v[2] "\t" v[1]]=1; n++}} $2=="build-tools" && $4=="ACCEPTED" && (($3 "\t" $5) in w){print; delete w[$3 "\t" $5]; m++} END{print "Kinder " n ", davon ACCEPTED " m+0; exit (n>0 && m==n)?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records
+3f6836c45e8cfa829b8a412499fa48d3c0a873495f86f1258cf1db5e000e081d	build-tools	linux/arm64	ACCEPTED	sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802
+Kinder 2, davon ACCEPTED 1
+rc 0
+
+$ docker pull -q ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+rc 0
+
+$ docker image inspect --format '{{.Id}} {{json .RepoDigests}}' ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 ["ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926"]
+rc 0
+
+$ sha256sum /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-buildtools-lauf.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/pruef-stderr.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/codetexte.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out
+52d7d5b4cf012098d09309440a4bd24f883aee41ece5fe05384bc2468fec53ad  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-buildtools-lauf.sh
+9f2e1860a625c2acb75b3cf503f18d26163eea451bc460123b4a69137250059c  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh
+555283b67aaef0b9a5f1e0baae59db2ee39eaf4fc074a3b713f0fc1b901e9f07  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-probe.sh
+4f3fe8e0a00a6f760cbe3869bca786cceee6809548dfb41bfef82236d9823afe  /opt/lancache_ng/scratch/setup.sh/evidence/raw/pruef-stderr.sh
+d847c61913347bbccca07858ca017c3468123360d961cc06e38f568a006227d2  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh
+2ad513e36d9680fcdc07f8c7a3919a0edc78c1ff6f99c6677cc86e685f2f892f  /opt/lancache_ng/scratch/setup.sh/evidence/raw/codetexte.sh
+80e4c4393be04678a60502581fbb796f69761cca0ae6d7f29cb710703b4663a6  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+55f4c7cde69ca24c4a896f802037524b27c7f8c3db2f2da59aef151808765ddc  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh
+79a284ab70b04fae4439387697087ce4bb6c33033042f18949e86fc946b0bbc5  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh
+3c25e10da511a792ab50823ecff333b59aa4812d18bd9ee06f1c1eca715e2ead  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh
+6cfc6fb2c3fb229f2c4cd65c2036c49785552d15c70de7407b6ba678a2ac5285  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+a24e0f99f4adcf7fd475a39120db0330febd71a34e4a87d81722f73cbf8247e9  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-err-trap-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-err-trap-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-err-trap-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-err-trap-buildtools-a062a6c4.out
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-wort-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-wort-probe-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-wort-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-wort-probe-buildtools-a062a6c4.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+rc 0
+
+$ mkdir /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-dq && bash /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-dq >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-f008-dollarq-host.out 2>&1
+rc 0
+
+$ rmdir -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-dq
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 -c 'w=$(mktemp -d) && bash /p.sh "${w}"' >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-f008-dollarq-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-f008-dollarq-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-f008-dollarq-buildtools-a062a6c4.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+rc 0
+
+$ ( for i in $(seq 1 30); do printf 'S\n' | bash /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-host-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-host-${i}.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out || exit 1; done; echo 'Host: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+Host: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out
+rc 0
+
+$ ( for i in $(seq 1 30); do printf 'S\n' | docker run --rm --network none -i -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /p.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-bt-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-bt-${i}.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out || exit 1; done; echo 'build-tools: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+build-tools: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh
+fehlschlaege=1 von 3000, rc: 141 letztes=kein-tty
+rc 0
+
+$ rm -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-index.json /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-kinder-falsch.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-ledger-ref /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-records /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-wort-host.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-host-*.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050f-fd-bt-*.out
+rc 0
+Ende 2026-12-05 18:25:00 CET; fehl 0

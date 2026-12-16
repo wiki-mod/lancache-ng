@@ -1,0 +1,12 @@
+# Kriterium aus p1check (Abschnitt $? beim Eintritt) auf dem AST von e0049-dollarq-probe.sh; Messwert aus e0049-dollarq-probe.out
+## als Eintritt eingestuft:
+11	f01
+14	f02
+17	f03
+38	f08
+45	f10
+51	f12
+57	f15
+## Formen, die das Kriterium nicht abbildet (p1check meldet sie fail-closed):
+29	f06
+35	f07

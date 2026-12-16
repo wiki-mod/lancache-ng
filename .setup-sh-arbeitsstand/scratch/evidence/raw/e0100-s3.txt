@@ -1,0 +1,41 @@
+## archive_compressor Aufrufe
+6150:    command=$(archive_compressor command "$ext") || exit $?
+6197:    archive_ext=$(archive_compressor best)
+6307:    [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+6751:Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+8754:    ext=$(archive_compressor best)
+## README / Install directory / Mode: / manifest.txt
+6235:    sort -u <<< "$manifest" > "$dest/manifest.txt" \
+6236:        || die "Failed to write $dest/manifest.txt (exit $?)."
+6242:    done < "$dest/manifest.txt"
+6266:    done < "$dest/manifest.txt"
+6269:    cat > "$dest/README.txt" <<EOF || die "Failed to write $dest/README.txt."
+6271:Mode: $mode
+6272:Install directory: $install_dir
+6369:    if [[ -e "$backup_dir/README.txt" ]]; then
+6370:        archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "$backup_dir/README.txt") \
+6371:            || die "Failed to read $backup_dir/README.txt (exit $?)."
+6375:    # Why: rootfs and manifest.txt hold it; current may move
+6443:    done < "$backup_dir/manifest.txt"
+8654:        printf 'Install directory: %s\n' "$install_dir"
+8736:    cat > "$dest/README.txt" <<EOF || die "Failed to write $dest/README.txt."
+8738:Install directory: $install_dir
+## Inventar migrate_env_restore, env_keys
+I-0214 4013-4053 write_file_atomically C036 EG-034 I-0214 retain
+I-0215 4054-4071 replace_literal_in_file C036 - I-0215 retain
+I-0290 5339-5352 migrate_env_restore C027;C029 EG-101 I-0416 consolidate
+I-0291 5353-5735 migrate_env_for_update C027;C024 EG-027@5413;EG-033@5386;EG-073@5656-5658;EG-086@5421-5423,5432;EG-102@5471-5475,5504-5520;EG-126@5373-5376;EG-035@5538,5543;EG-128@5516,5539-5540;EG-129@5526-5527;EG-111@5392,5400,5490,5566,5620-5621,5632-5633,5636-5637,5664-5667,5670,5673;EG-133@5398-5400,5562,5625-5628,5634-5635,5638-5659,5671-5672;EG-010@5585;EG-101@5382-5387;EG-134@5569;EG-146@5708-5719;EG-155@5601-5602,5622-5628,5678-5679;EG-077@5397 SOT:release.tag_commit,tag_final,tag_prerelease;I-0305;I-0059;I-0260;I-0142;I-0298;I-0170;I-0146;I-0148;SOT:schema;I-0291;SOT:DHCP_MODES;I-0416;NATIVE:compose-interpolation;I-0201;RS:dhcp::dns_addrs;I-0030 consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;retain;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate
+I-0301 5896-5911 stop_stack_noting_state C013 EG-139 I-0301 retain
+I-0305 5959-5972 copy_with_attributes C036 EG-033 I-0305 retain
+I-0314 6122-6142 archive_compressor C025;C007 - I-0314 retain
+I-0416 9238-9253 env_keys_snapshot C008;C026 EG-101 I-0416 retain
+I-0417 9254-9268 _env_keys_restore_locked C009;C026 EG-101 I-0416 consolidate
+I-0418 9269-9290 rollback_env_keys C009;C026;C013 EG-049@9283-9288 I-0369 consolidate
+## env_keys Aufrufer
+9242:env_keys_snapshot() {
+9258:_env_keys_restore_locked() {
+9273:rollback_env_keys() {
+9275:    with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+9310:    _change_snapshot_ref=$(env_keys_snapshot "$env_file" "${keys[@]}") \
+9317:    apply_stack_update_ordered "$install_dir" rollback_env_keys "$install_dir" "$env_file" "$what" \
+9608:    rollback_env_keys "$install_dir" "$env_file" "external DNS setting" "$snapshot" || return 2

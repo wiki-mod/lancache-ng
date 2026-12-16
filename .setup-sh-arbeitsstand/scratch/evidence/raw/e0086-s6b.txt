@@ -1,0 +1,7 @@
+# S6b NTP/HTTPS, Profile, Docker-Zugriff (origin/current_dev)
+deploy/prod/docker-compose.yml:69:    HTTPS_ENABLED: ${HTTPS_ENABLED:-}
+deploy/prod/docker-compose.yml:144:      NTP_ENABLED: ${NTP_ENABLED:-}
+## Docker-Zugriff in Compose
+## SOT DOCKER_ENDPOINT
+.github/yaml/build-manifest.yml:1421:    - DOCKER_ENDPOINT=unix://@DOCKER_SOCKET@
+.github/yaml/build-manifest.yml:1963:    - DOCKER_ENDPOINT=text;;;container;services

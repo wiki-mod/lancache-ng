@@ -1,0 +1,176 @@
+## s11 C019: Advisor-Runde 6, errexit-Kontext der Aufrufkette bis 7905
+### 1. Dispatch: oberste Ebene, case 10375-10446 (kein umschließender Funktionsaufruf, keine Bedingung)
+10359: case "$setup_command" in
+10364: esac
+10375: case "$setup_command" in
+10402:     update)
+10403:         cmd_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10404:     auto-update)
+10405:         cmd_auto_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10446: esac
+### 2. cmd_update 7956-7981 (Aufruf 7980 nackt)
+7956: cmd_update() {
+7957:     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+7958:     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+7959:     # What: update refuses a secondary dir
+7960:     # Why: it would migrate the secondary into a primary
+7961:     # From: Issue #1683 | PR #2017
+7962:     ! install_dir_is secondary "$install_dir" \
+7963:         || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(secondary_name_of "$install_dir") --rotate (asks for a new token). Nothing was changed."
+7964:     # What: a lone setup.sh first fetches its channel code
+7965:     # Why: without it a v0.3 quickstart is not migrated
+7966:     # From: Issue #1683
+7967:     if [[ ! -f "$PROD_COMPOSE" ]]; then
+7968:         local env_file channel tag
+7969:         env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+7970:         [[ -f "$env_file" ]] || die_no_stack_found "$install_dir"
+7971:         channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+7972:         tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+7973:         if is_commit_image_tag "$tag" || is_release_tag "$tag"; then
+7974:             export LANCACHE_IMAGE_TAG="$tag"
+7975:         fi
+7976:         install_missing_tools git
+7977:         install_repo_follow_channel "$channel" update "$install_dir"
+7978:         die "setup.sh did not continue from the code of channel $channel; the stack in $install_dir was not changed."
+7979:     fi
+7980:     perform_stack_update_flow "$install_dir"
+7981: }
+### 3. cmd_auto_update 8154-8184 (8179 im then-Zweig, nicht in der Bedingung)
+8154: cmd_auto_update() {
+8155:     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+8156:     local env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
+8157:     local fixed_tag kind
+8158:
+8159:     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+8160:     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+8161:
+8162:     # What: re-checks AUTO_UPDATE_ENABLED before acting
+8163:     # Why: a timer may stay enabled after .env is edited
+8164:     # From: Issue #1683 | PR #1858
+8165:     auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
+8166:     current_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+8167:     fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+8168:     kind=$(lancache_tag_kind "$fixed_tag") || exit $?
+8169:     [[ "$kind" = fixed ]] || fixed_tag=""
+8170:     # What: pin fingerprints, only if enabled and not fixed
+8171:     # Why: digests move under one word; else no registry
+8172:     # From: Issue #1683 | PR #2020
+8173:     if [[ "$auto_update_enabled" = "1" && -z "$fixed_tag" ]]; then
+8174:         image_pin_fingerprints current_tag deployed_tag "$env_file"
+8175:     fi
+8176:
+8177:     if decision=$(lancache_auto_update_should_proceed "$auto_update_enabled" "$current_channel" "$current_tag" "$deployed_tag" "$fixed_tag"); then
+8178:         print_step "Scheduled automatic update: ${decision#proceed: }"
+8179:         perform_stack_update_flow "$install_dir"
+8180:     else
+8181:         print_ok "${decision#skip: }"
+8182:         return 0
+8183:     fi
+8184: }
+### 4. perform_stack_update_flow 7809-7907 (Aufruf 7905 nackt; 7820 mit || exit)
+7809: perform_stack_update_flow() {
+7810:     local install_dir="$1" migrated=0
+7811:     # What: refuses an unsupported arch before any change
+7812:     # Why: the quickstart migration below already mutates
+7813:     # From: Issue #1683 | PR #1858
+7814:     assert_prebuilt_image_platform_supported
+7815:     # What: secret tools before the migration and .env step
+7816:     # Why: both may make a secret; nothing changed yet
+7817:     # From: Issue #1683 | PR #2017
+7818:     install_secret_generator_tools
+7819:     if install_dir_is quickstart "$install_dir"; then
+7820:         migrate_quickstart_install "$install_dir" || exit $?
+7821:         install_dir="${PROD_COMPOSE%/*}"
+7822:         migrated=1
+7823:     fi
+7824:     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+7825:     # What: installs curl, dig and jq before any mutation
+7826:     # Why: the functional health gate must not silently skip
+7827:     # From: Issue #1683 | PR #1858
+7828:     install_health_gate_tools
+7829:     ensure_docker_userland_proxy
+7830:     cd "$install_dir"
+7831:     _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+7832:     _UPDATE_STACK_DIR="$install_dir"
+7833:     # What: new key names join before the first compose call
+7834:     # Why: after git pull the new compose needs them at once
+7835:     # From: Issue #1683 | PR #1912
+7836:     env_key_or_old_name "$_UPDATE_ENV_FILE" add
+7837:     UPDATE_CONVERGENCE_COMPLETED=0
+7838:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+7839:         update_resume_handoff
+7840:         UPDATE_CONVERGENCE_PAUSED=1
+7841:         trap resume_lancache_convergence_after_failed_update EXIT
+7842:     else
+7843:         # What: an update without work keeps the stack up
+7844:         # Why: the backup would stop it for nothing
+7845:         # From: Issue #1683
+7846:         local plan_action plan_repo plan_channel plan_target pending project
+7847:         # What: the dir must be the one the project uses
+7848:         # Why: the backup would stop another install's stack
+7849:         # From: Issue #1683 | PR #2020
+7850:         if [[ "$migrated" = 0 ]]; then
+7851:             project=$(compose_config_value "$install_dir" "$_UPDATE_ENV_FILE" --project) || exit $?
+7852:             guard_project_is_own update "$install_dir" "$project"
+7853:         fi
+7854:         update_code_plan plan_action plan_repo plan_channel plan_target "$install_dir"
+7855:         if [[ "$migrated" = 0 ]]; then
+7856:             pending=$(update_pending_reasons "$install_dir" "$plan_action") || exit $?
+7857:             if [[ -z "$pending" ]]; then
+7858:                 # What: old key names leave on a no-op
+7859:                 # Why: no code move or rollback needs them
+7860:                 # From: Issue #1683 | PR #1912
+7861:                 env_key_or_old_name "$_UPDATE_ENV_FILE" move
+7862:                 print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
+7863:                 return 0
+7864:             fi
+7865:             print_ok "Update needed: $(lines_joined '; ' "$pending")"
+7866:         fi
+7867:         # What: health baseline before sync, backup, restart
+7868:         # Why: a later restart bakes regressions into it
+7869:         # From: Issue #1391
+7870:         print_step "Capturing pre-update health baseline"
+7871:         capture_stack_health_baseline "$install_dir" "$_UPDATE_ENV_FILE"
+7872:         start_update_convergence_pause
+7873:     fi
+7874:
+7875:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7876:         print_step "Creating pre-update rollback backup"
+7877:         if ! ( cmd_backup --config "$install_dir" ); then
+7878:             trap - EXIT
+7879:             resume_lancache_convergence_after_update true
+7880:             UPDATE_CONVERGENCE_COMPLETED=1
+7881:             die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
+7882:         fi
+7883:     fi
+7884:
+7885:     # What: template edits move out after the backup
+7886:     # Why: a rollback needs them where the old code reads
+7887:     # From: Issue #1683 | PR #2020
+7888:     if install_dir_is prod "$install_dir"; then
+7889:         adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+7890:     fi
+7891:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7892:         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+7893:     fi
+7894:
+7895:     # What: after a code move a failed .env step rolls back
+7896:     # Why: the moved code must not stay with the old stack
+7897:     # From: Issue #1683 | PR #1858
+7898:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7899:         _UPDATE_ROLLBACK_DIR="$install_dir"
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7905:     migrate_env_for_update "$install_dir"
+7906:     validate_compose_config "$install_dir"
+7907:     trap resume_lancache_convergence_after_failed_update EXIT
+### 5. update_repo_and_resume ohne exec: 7702 (stay), 7710-7712 (schon am Ziel)
+7702:         stay) return 0 ;;
+7710:     if [[ "$new" = "$old" ]]; then
+7711:         print_ok "Repository already at $new"
+7712:         return 0
+### 6. Quickstart-Migration im Restore: 6455
+6455:         migrate_quickstart_install "$install_dir" || exit $?

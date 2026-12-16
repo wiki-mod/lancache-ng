@@ -1,0 +1,6 @@
+
+=== A: compose-rc=0
+{"name":"lancache-ng","volumes":{"lancache-config":"lancache-ng_lancache-config","proxy-cache":"lancache-ng_proxy-cache","proxy-certs":"lancache-ng_proxy-certs","retention-state":"lancache-ng_retention-state","services-api":"lancache-ng_services-api","shared-secrets":"lancache-ng_shared-secrets","ui-data":"lancache-ng_ui-data","watchdog-status":"lancache-ng_watchdog-status"},"networks":{"default":"lancache-ng_default"},"container_name":{"dhcp":"LanCache-NG-dhcp","dns":"LanCache-NG-dns","proxy":"LanCache-NG-proxy","services":"LanCache-NG-services","ui":"LanCache-NG-ui"}}
+
+=== B: compose-rc=0
+{"name":"probe","volumes":{"lancache-config":"probe_lancache-config","proxy-cache":"probe_proxy-cache","proxy-certs":"probe_proxy-certs","retention-state":"probe_retention-state","services-api":"probe_services-api","shared-secrets":"probe_shared-secrets","ui-data":"probe_ui-data","watchdog-status":"probe_watchdog-status"},"networks":{"default":"probe_default"},"container_name":{"dhcp":"LanCache-NG-dhcp","dns":"LanCache-NG-dns","proxy":"LanCache-NG-proxy","services":"LanCache-NG-services","ui":"LanCache-NG-ui"}}

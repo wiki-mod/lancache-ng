@@ -1,0 +1,1171 @@
+GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)
+ShellCheck - shell script analysis tool
+version: 0.11.0
+license: GNU General Public License, version 3
+website: https://www.shellcheck.net
+shfmt (devel)
+jq-1.8.2
+Bestand: 31 Dateien (evidence/raw/*.sh .arbeit/*.sh /opt/lancache_ng/scripts/sicherung.sh)
+== bash -n je Datei
+rc 0 evidence/raw/cmpcalls.sh
+rc 0 evidence/raw/cmpclosure.sh
+rc 0 evidence/raw/cmpeffects.sh
+rc 0 evidence/raw/cmpstate.sh
+rc 0 evidence/raw/codetexte.sh
+rc 0 evidence/raw/e0047-belege.sh
+rc 0 evidence/raw/e0047-negcontrol.sh
+rc 0 evidence/raw/e0049-dollarq-probe.sh
+rc 0 evidence/raw/e0049-fd-probe.sh
+rc 0 evidence/raw/e0049-formen.sh
+rc 0 evidence/raw/e0049-wort-probe.sh
+rc 0 evidence/raw/e0050-gegenprobe.sh
+rc 0 evidence/raw/e0050e-buildtools-lauf.sh
+rc 0 evidence/raw/e0050e-err-trap-lauf.sh
+rc 0 evidence/raw/e0050e-err-trap-probe.sh
+rc 0 evidence/raw/e0050e-race.sh
+rc 0 evidence/raw/e0050f-pipes.sh
+rc 0 evidence/raw/e0050g-statisch.sh
+rc 0 evidence/raw/p1check.sh
+rc 0 evidence/raw/pruef-stderr.sh
+rc 0 evidence/raw/schritt.sh
+rc 0 evidence/raw/stdinquelle.sh
+rc 0 .arbeit/eingaben-e0050.sh
+rc 0 .arbeit/f008-e0049-dollarq-probe.sh
+rc 0 .arbeit/f008-e0049-fd-probe.sh
+rc 0 .arbeit/gegenprobe-beleg.sh
+rc 0 .arbeit/lauf-e0050b.sh
+rc 0 .arbeit/p2-erreichbarkeit.sh
+rc 0 .arbeit/sicherung-test.sh
+rc 0 /opt/lancache_ng/scripts/sicherung.sh
+rc 0 evidence/raw/e0050h-neg-pipes.txt
+== shellcheck --norc -x --enable=all --severity=style -f gcc <Bestand>
+rc 1
+Befunde je Datei (nur Dateien mit Befund):
+3	.arbeit/f008-e0049-dollarq-probe.sh
+14	.arbeit/f008-e0049-fd-probe.sh
+41	evidence/raw/e0049-dollarq-probe.sh
+72	evidence/raw/e0049-fd-probe.sh
+3	evidence/raw/e0050h-neg-pipes.txt
+Befunde je Code:
+2	SC2002
+6	SC2005
+2	SC2013
+23	SC2016
+1	SC2148
+1	SC2154
+1	SC2259
+1	SC2310
+96	SC2312
+Alle Befunde:
+evidence/raw/e0049-dollarq-probe.sh:8:31: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:12:19: note: This function is invoked in an || condition so set -e will be disabled. Invoke separately if failures should cause the script to exit. [SC2310]
+evidence/raw/e0049-dollarq-probe.sh:15:36: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:15:45: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:18:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:18:23: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:18:32: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:20:16: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:21:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:21:26: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:21:35: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:24:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:24:36: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:24:45: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:27:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:27:41: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:27:50: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:33:29: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:33:38: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:36:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:36:21: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:36:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:39:19: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:39:28: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:42:21: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:43:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:43:32: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:43:41: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:46:19: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:46:28: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:49:41: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:49:50: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:51:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:52:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-dollarq-probe.sh:52:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:52:39: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:52:45: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:55:27: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:55:36: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:58:47: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-dollarq-probe.sh:58:56: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:8:31: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:12:56: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:12:62: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:13:61: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:13:65: note: Useless cat. Consider 'cmd < file | ..' or 'cmd file | ..' instead. [SC2002]
+evidence/raw/e0049-fd-probe.sh:13:78: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:14:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:14:63: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:15:51: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:16:59: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:17:64: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:18:45: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:20:56: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:21:63: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:22:72: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:23:59: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:25:54: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:26:53: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:27:40: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:28:58: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:29:38: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:33:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:33:45: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:36:40: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:40:66: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:40:77: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:43:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:43:58: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+evidence/raw/e0049-fd-probe.sh:43:61: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:44:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:44:52: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:45:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:45:64: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:45:77: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:45:104: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:46:79: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:46:106: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:46:113: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:47:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:47:63: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+evidence/raw/e0049-fd-probe.sh:47:66: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:48:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:48:70: note: To read lines rather than words, pipe/redirect to a 'while read' loop. [SC2013]
+evidence/raw/e0049-fd-probe.sh:48:72: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:49:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:49:63: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:50:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:50:62: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:50:67: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:51:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:51:83: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:51:105: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:54:59: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:54:95: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:57:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:57:53: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+evidence/raw/e0049-fd-probe.sh:57:56: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:60:3: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:63:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:63:44: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:65:4: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:68:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:68:50: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:73:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:73:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:75:50: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:77:29: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:78:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:78:40: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0049-fd-probe.sh:81:113: warning: CO_PID is referenced but not assigned. [SC2154]
+evidence/raw/e0049-fd-probe.sh:82:3: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]
+evidence/raw/e0049-fd-probe.sh:82:40: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-dollarq-probe.sh:24:16: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-dollarq-probe.sh:46:21: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-dollarq-probe.sh:56:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:18:22: note: Useless cat. Consider 'cmd < file | ..' or 'cmd file | ..' instead. [SC2002]
+.arbeit/f008-e0049-fd-probe.sh:48:27: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+.arbeit/f008-e0049-fd-probe.sh:48:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:50:42: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:51:77: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:52:29: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+.arbeit/f008-e0049-fd-probe.sh:52:32: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:53:31: note: To read lines rather than words, pipe/redirect to a 'while read' loop. [SC2013]
+.arbeit/f008-e0049-fd-probe.sh:55:30: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:59:64: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:62:25: note: Useless echo? Instead of 'echo $(cmd)', just use 'cmd'. [SC2005]
+.arbeit/f008-e0049-fd-probe.sh:62:28: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:65:3: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+.arbeit/f008-e0049-fd-probe.sh:70:4: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+evidence/raw/e0050h-neg-pipes.txt:1:1: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]
+evidence/raw/e0050h-neg-pipes.txt:7:16: error: This redirection overrides piped input. To use both, merge or pass filenames. [SC2259]
+evidence/raw/e0050h-neg-pipes.txt:8:12: note: Consider invoking this command separately to avoid masking its return value (or use '|| true' to ignore). [SC2312]
+== Pipes, Ebene 0: bash evidence/raw/e0050f-pipes.sh <Bestand>
+evidence/raw/cmpcalls.sh	PIPEFAIL	ja
+evidence/raw/cmpcalls.sh	PIPE 1	Glied 1/2	Zeile 20	compgen	stdin -	Rest 0		compgen -b
+evidence/raw/cmpcalls.sh	PIPE 1	Glied 2/2	Zeile 20	sort	stdin pipe	Rest 0		sort -u >"${W}/builtins"
+evidence/raw/cmpcalls.sh	PIPE 2	Glied 1/2	Zeile 21	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1 && ($2=="FUNC"||$2=="NFUNC"){print $5}' "${INV}"
+evidence/raw/cmpcalls.sh	PIPE 2	Glied 2/2	Zeile 21	sort	stdin pipe	Rest 0		sort -u >"${W}/syms"
+evidence/raw/cmpcalls.sh	PIPE 3	Glied 1/2	Zeile 48	awk	stdin -	Rest 5	  FILENAME==W"/builtins"{B[$1]=1; next}  FILENAME==W"/syms"{S[$1]=1; next}  FILENAME==W"/ppos.tsv"{ k=$2"@"$1; if($2=="<dyn>") {dyn++; next}     if($2 in S) cls="proj"; else if($2 in B) cls="builtin"; else cls="ext"     P[k]++; PC[k]=cls; PV[k]=$3; next }  FILENAME==W"/calls.tsv"{ if($2=="D"){ k=$3"@"$4; C[k]++; CID[k]=$1 } else if($2=="R"){ R[$3"@"$4]++ } next }  END{    for(k in P){ c=(k in C)?C[k]:0      if(PC[k]=="builtin"){ if(c>0) bi_rec++; continue }      if(c<P[k]) print "FEHLT\t"PC[k]"\t"k"\tparser="P[k]"\tcalls="c"\t"PV[k]      if(c>P[k]) print "ZUVIEL\t"PC[k]"\t"k"\tparser="P[k]"\tcalls="c }    for(k in C) if(!(k in P)) print "OHNE_POSITION\t"CID[k]"\t"k"\tcalls="C[k]"\tref="((k in R)?"ja":"nein")    print "INFO\tdynamische Befehlsnamen im AST: "dyn+0 > "/dev/stderr"    print "INFO\tBuiltin-Positionen mit calls-Eintrag: "bi_rec+0 > "/dev/stderr"  } <dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v W="${W}" '  FILENAME==W"/builtins"{B[$1]=1; next}  FILENAME==W"/syms"{S[$1]=1; next}  FILENAME==W"/ppos.tsv"{ k=$2"@"$1; if($2=="<dyn>") {dyn++; next}     if($2 in S) cls="proj"; else if($2 in B) cls="builtin"; else cls="ext"     P[k]++; PC[k]=cls; PV[k]=$3; next }  FILENAME==W"/calls.tsv"{ if($2=="D"){ k=$3"@"$4; C[k]++; CID[k]=$1 } else if($2=="R"){ R[$3"@"$4]++ } next }  END{    for(k in P){ c=(k in C)?C[k]:0      if(PC[k]=="builtin"){ if(c>0) bi_rec++; continue }      if(c<P[k]) print "FEHLT\t"PC[k]"\t"k"\tparser="P[k]"\tcalls="c"\t"PV[k]      if(c>P[k]) print "ZUVIEL\t"PC[k]"\t"k"\tparser="P[k]"\tcalls="c }    for(k in C) if(!(k in P)) print "OHNE_POSITION\t"CID[k]"\t"k"\tcalls="C[k]"\tref="((k in R)?"ja":"nein")    print "INFO\tdynamische Befehlsnamen im AST: "dyn+0 > "/dev/stderr"    print "INFO\tBuiltin-Positionen mit calls-Eintrag: "bi_rec+0 > "/dev/stderr"  }' "${W}/builtins" "${W}/syms" "${W}/ppos.tsv" "${W}/calls.tsv"
+evidence/raw/cmpcalls.sh	PIPE 3	Glied 2/2	Zeile 63	sort	stdin pipe	Rest 0		sort -t$'\t' -k1,1 -k3,3 >"${W}/cmp.tsv"
+evidence/raw/cmpcalls.sh	PIPE 4	Glied 1/3	Zeile 71	cut	stdin -	Rest 1	<dyn>	cut -f1,2 "${W}/cmp_el.tsv"
+evidence/raw/cmpcalls.sh	PIPE 4	Glied 2/3	Zeile 71	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpcalls.sh	PIPE 4	Glied 3/3	Zeile 71	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpcalls.sh	PIPE 5	Glied 1/2	Zeile 77	awk	stdin -	Rest 3	FILENAME==W"/ppos.tsv"{ if($2=="<dyn>"){ P[$1]++; PV[$1]=$3 } next }  $2=="Q"{ Q[$4]++; QI[$4]=$1 }  END{ for(l in P){ q=(l in Q)?Q[l]:0; if(q<P[l]) print "DYN-OHNE-Q\t"l"\t"PV[l]"\tparser="P[l]"\tcalls="q; else print "DYN-OK\t"l"\t"PV[l]"\t"QI[l] }       for(l in Q) if(!(l in P) || Q[l]>P[l]) print "Q-OHNE-DYN\t"l"\t"QI[l]"\tcalls="Q[l] } <dyn> <dyn>	awk -F'\t' -v W="${W}" 'FILENAME==W"/ppos.tsv"{ if($2=="<dyn>"){ P[$1]++; PV[$1]=$3 } next }  $2=="Q"{ Q[$4]++; QI[$4]=$1 }  END{ for(l in P){ q=(l in Q)?Q[l]:0; if(q<P[l]) print "DYN-OHNE-Q\t"l"\t"PV[l]"\tparser="P[l]"\tcalls="q; else print "DYN-OK\t"l"\t"PV[l]"\t"QI[l] }       for(l in Q) if(!(l in P) || Q[l]>P[l]) print "Q-OHNE-DYN\t"l"\t"QI[l]"\tcalls="Q[l] }' "${W}/ppos.tsv" "${W}/calls.tsv"
+evidence/raw/cmpcalls.sh	PIPE 5	Glied 2/2	Zeile 80	sort	stdin pipe	Rest 0		LC_ALL=C sort -t$'\t' -k2n >"${W}/dyn.tsv"
+evidence/raw/cmpcalls.sh	PIPE 6	Glied 1/3	Zeile 81	cut	stdin -	Rest 1	<dyn>	cut -f1 "${W}/dyn.tsv"
+evidence/raw/cmpcalls.sh	PIPE 6	Glied 2/3	Zeile 81	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpcalls.sh	PIPE 6	Glied 3/3	Zeile 81	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpcalls.sh	PIPE 7	Glied 1/2	Zeile 87	printf	stdin -	Rest 7	%s\t%s\t%s\n DYN-OHNE-Q 2643 W(env) OHNE_POSITION I-0159 docker@2644	printf '%s\t%s\t%s\n' DYN-OHNE-Q 2643 'W(env)' OHNE_POSITION I-0159 docker@2644
+evidence/raw/cmpcalls.sh	PIPE 7	Glied 2/2	Zeile 87	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/cmpcalls.sh	PIPE 8	Glied 1/2	Zeile 88	Block	stdin -	Rest ?		{ awk -F'\t' '$1=="OHNE_POSITION"{print $1"\t"$2"\t"$3}' "${W}/cmp_el.tsv"; awk -F'\t' '$1=="DYN-OHNE-Q"{print $1"\t"$2"\t"$3}' "${W}/dyn.tsv"; }
+evidence/raw/cmpcalls.sh	PIPE 8	Glied 2/2	Zeile 88	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/cmpcalls.sh	PIPE 9	Glied 1/2	Zeile 96	awk	stdin -	Rest 3	FILENAME==W"/elems"{id[NR]=$1; k[NR]=$2; a[NR]=$3; z[NR]=$4; m=NR; next}  { ln=$1+0; e=""; for(i=1;i<=m;i++) if(ln>=a[i] && ln<=z[i]){ if(k[i]=="NFUNC"){e=id[i]; break} if(e=="") e=id[i] }    print (e==""?"OHNE-ELEMENT":e)"\t"$1"\t"$2"\t"$3 } <dyn> <dyn>	awk -F'\t' -v W="${W}" 'FILENAME==W"/elems"{id[NR]=$1; k[NR]=$2; a[NR]=$3; z[NR]=$4; m=NR; next}  { ln=$1+0; e=""; for(i=1;i<=m;i++) if(ln>=a[i] && ln<=z[i]){ if(k[i]=="NFUNC"){e=id[i]; break} if(e=="") e=id[i] }    print (e==""?"OHNE-ELEMENT":e)"\t"$1"\t"$2"\t"$3 }' "${W}/elems" "${W}/bsites0"
+evidence/raw/cmpcalls.sh	PIPE 9	Glied 2/2	Zeile 98	sort	stdin pipe	Rest 0		LC_ALL=C sort -t$'\t' -k2,2n -k3,3 -s >"${W}/builtin_sites.tsv"
+evidence/raw/cmpcalls.sh	PIPE 10	Glied 1/5	Zeile 102	cut	stdin -	Rest 1	<dyn>	cut -f3 "${W}/builtin_sites.tsv"
+evidence/raw/cmpcalls.sh	PIPE 10	Glied 2/5	Zeile 102	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpcalls.sh	PIPE 10	Glied 3/5	Zeile 102	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpcalls.sh	PIPE 10	Glied 4/5	Zeile 102	sort	stdin pipe	Rest 0		sort -rn
+evidence/raw/cmpcalls.sh	PIPE 10	Glied 5/5	Zeile 102	paste	stdin pipe	Rest 0		paste -sd' '
+evidence/raw/cmpclosure.sh	PIPEFAIL	ja
+evidence/raw/cmpclosure.sh	PIPE 1	Glied 1/2	Zeile 19	compgen	stdin -	Rest 0		compgen -b
+evidence/raw/cmpclosure.sh	PIPE 1	Glied 2/2	Zeile 19	sort	stdin pipe	Rest 0		sort -u >"${W}/builtins"
+evidence/raw/cmpclosure.sh	PIPE 2	Glied 1/2	Zeile 29	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  BEGIN{ split("awk sed grep jq",P1," "); for(i in P1) PROG[P1[i]]=1         split("cat sort cut sha256sum stat cmp du readlink realpath tail head base64 find ls tar gzip",F1," "); for(i in F1) FILES[F1[i]]=1         # Optionen mit eigenem Argument je Werkzeug         OA["awk"]="-F -v -f"; OA["sed"]="-e -f"; OA["grep"]="-e -f -m -A -B -C"; OA["jq"]="--arg --argjson -f --slurpfile --rawfile"         OA["sort"]="-t -k -o -S -T"; OA["cut"]="-d -f -c -b"; OA["tail"]="-n -c"; OA["head"]="-n -c"; OA["stat"]="-c --format --printf"         OA["base64"]="-w"; OA["du"]="--max-depth -d"; OA["tar"]="-C -f --exclude"; OA["find"]=""; OA["readlink"]=""; OA["realpath"]="--relative-to"  }  { n=split($2,ar,"\037"); t=ar[1]; if(!(t in PROG) && !(t in FILES)) next    e=elem($1+0); nf=0; wr=""; prog=(t in PROG)?1:0; split(OA[t],oa," "); delete OPT; for(j in oa) OPT[oa[j]]=1    if(t=="jq") { OPT["--arg"]=2; OPT["--argjson"]=2; OPT["--slurpfile"]=2; OPT["--rawfile"]=2 }    tstd=0; unb=0    for(i=2;i<=n;i++){ x=ar[i]      if(prog && x=="<dyn>" && (t=="jq"||t=="awk"||t=="sed"||t=="grep")){ unb=1; prog=0; continue }      if(t=="sed" && x ~ /^-i/) wr=wr" sed-i"; if(t=="sort" && (x=="-o"||x ~ /^-o./)) wr=wr" sort-o"      if(t=="find" && (x=="-delete"||x=="-exec"||x=="-execdir")) wr=wr" find"x      if(t=="tar" && x ~ /^-?[a-zA-Z]*x/ && x !~ /^--/) wr=wr" tar-x"; if(t=="tar" && x ~ /^-?[a-zA-Z]*c/ && x !~ /^--/) wrc=1      if(t=="tar" && x !~ /^--/ && x ~ /^-?[a-zA-Z]*f$/){ if(ar[i+1]=="-") tstd=1; else nf++; i++; continue }      if(t=="gzip" && x ~ /^-[a-z]*c/) gzc=1      if(x ~ /^-/ && x!="-" && x!="--"){ if(x in OPT){ i+=(OPT[x]==2?2:1); if((t=="awk"||t=="sed"||t=="grep") && (x=="-e"||x=="-f")) prog=0 } continue }      if(x=="--") continue      if(t=="find"){ if(x ~ /^[(!)]$/ || x ~ /^-/) continue; if(nf==0 || x !~ /^-/) { nf++; } break }      if(prog){ prog=0; continue }      nf++ }    if(t=="gzip" && !gzc) wr=wr" gzip-inplace"; gzc=0    if(t=="tar" && wrc && !tstd) wr=wr" tar-c"; wrc=0    if(t=="find" && nf==0) nf=1    need=""; if(nf>0 && !haseff(e,"^(via:[^:]+:)?(R:file|R:fs|R:sys|R:dotenv|R:fd|T:tmp|P:file|P:fs|D:file|D:fs|B:file|R:git)")) need=need" lesen"    if(wr!="" && !haseff(e,"^(via:[^:]+:)?(P:file|P:fs|D:file|D:fs|T:tmp|B:file)")) need=need" schreiben("wr")"    print (need==""?"OK":(unb?"UNBESTIMMT(dynamisches Argument vor dem Programm)"need:"FEHLT"need))"\t"e"\t"$1"\t"t"\tdateioperanden="nf (wr==""?"":"\tschreibend="wr) }' "${W}/callexpr.tsv"
+evidence/raw/cmpclosure.sh	PIPE 2	Glied 2/2	Zeile 58	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z1"
+evidence/raw/cmpclosure.sh	PIPE 3	Glied 1/3	Zeile 59	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z1"
+evidence/raw/cmpclosure.sh	PIPE 3	Glied 2/3	Zeile 59	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 3	Glied 3/3	Zeile 59	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 4	Glied 1/3	Zeile 66	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  { e=elem($1+0); re=($2=="-t")?"^(R:tty|R:fd)":"^(via:[^:]+:)?(R:fs|R:file|R:dotenv|R:sys|R:git|T:tmp|P:fs|P:file|D:fs|D:file|B:file)"    print (haseff(e,re)?"OK":"FEHLT")"\t"e"\t"$1"\t"$2 }' "${W}/utests"
+evidence/raw/cmpclosure.sh	PIPE 4	Glied 2/3	Zeile 68	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n
+evidence/raw/cmpclosure.sh	PIPE 4	Glied 3/3	Zeile 68	sort	stdin pipe	Rest 0		sort -u >"${W}/z2"
+evidence/raw/cmpclosure.sh	PIPE 5	Glied 1/3	Zeile 69	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z2"
+evidence/raw/cmpclosure.sh	PIPE 5	Glied 2/3	Zeile 69	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 5	Glied 3/3	Zeile 69	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 6	Glied 1/2	Zeile 73	jq	stdin -	Rest 1	<dyn>	jq -r "${wt_jq}"'feldwoerter | select(wort_expansion | index("pfad")) | [(.Pos.Line|tostring), wort_form] | join("\t")' "${W}/ast.json"
+evidence/raw/cmpclosure.sh	PIPE 6	Glied 2/2	Zeile 73	sort	stdin pipe	Rest 0		sort -u >"${W}/globs"
+evidence/raw/cmpclosure.sh	PIPE 7	Glied 1/2	Zeile 74	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  { e=elem($1+0); print (haseff(e,"^(via:[^:]+:)?(R:fs|R:file|T:tmp|P:fs|P:file|D:fs|D:file)")?"OK":"PRUEFEN")"\t"e"\t"$1"\t"$2 }' "${W}/globs"
+evidence/raw/cmpclosure.sh	PIPE 7	Glied 2/2	Zeile 75	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z2b"
+evidence/raw/cmpclosure.sh	PIPE 8	Glied 1/2	Zeile 79	awk	stdin -	Rest 2	BEGIN{while((getline l < BI)>0) B[l]=1} {split($2,a,"\037"); if(a[1] in B) c[a[1]]++} END{for(k in c) print k"\t"c[k]} <dyn>	awk -F'\t' -v BI="${W}/builtins" 'BEGIN{while((getline l < BI)>0) B[l]=1} {split($2,a,"\037"); if(a[1] in B) c[a[1]]++} END{for(k in c) print k"\t"c[k]}' "${W}/callexpr.tsv"
+evidence/raw/cmpclosure.sh	PIPE 8	Glied 2/2	Zeile 79	sort	stdin pipe	Rest 0		sort >"${W}/z3"
+evidence/raw/cmpclosure.sh	PIPE 9	Glied 1/2	Zeile 82	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{n=split($2,a,"\037"); if(a[1]=="exec" && n>1) print $1"\t"$2}' "${W}/callexpr.tsv"
+evidence/raw/cmpclosure.sh	PIPE 9	Glied 2/2	Zeile 82	tr	stdin pipe	Rest 0		tr '\037' ' '
+evidence/raw/cmpclosure.sh	PIPE 10	Glied 1/2	Zeile 84	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{n=split($2,a,"\037"); if(a[1]=="unset" || (a[1]=="export" && a[2]=="-n")) print $1"\t"$2}' "${W}/callexpr.tsv"
+evidence/raw/cmpclosure.sh	PIPE 10	Glied 2/2	Zeile 84	tr	stdin pipe	Rest 0		tr '\037' ' '
+evidence/raw/cmpclosure.sh	PIPE 11	Glied 1/2	Zeile 95	awk	stdin -	Rest 2	BEGIN{while((getline l < K)>0) EK[l]=1} NR>1{ n=split($12,x,";"); for(j=1;j<=n;j++){ v=x[j]; sub(/[^A-Za-z0-9_].*$/,"",v); if(v in EK){ m=split($14,y,";"); ok=0; for(q=1;q<=m;q++){ if(y[q] ~ ("^P:env:" v "($|[^A-Za-z0-9_])")) ok=1; if(y[q] ~ /^P:env:unset\(/){ u=y[q]; sub(/^P:env:unset\(/,"",u); sub(/\)$/,"",u); nu=split(u,uu,","); for(r=1;r<=nu;r++){ p=uu[r]; if(p ~ /\*$/){ sub(/\*$/,"",p); if(index(v,p)==1) ok=1 } else if(p==v) ok=1 } } } print (ok?"OK":"OFFEN")"\t"$1"\t"$5"\t"v } } } <dyn>	awk -F'\t' -v K="${W}/envkeys" 'BEGIN{while((getline l < K)>0) EK[l]=1} NR>1{ n=split($12,x,";"); for(j=1;j<=n;j++){ v=x[j]; sub(/[^A-Za-z0-9_].*$/,"",v); if(v in EK){ m=split($14,y,";"); ok=0; for(q=1;q<=m;q++){ if(y[q] ~ ("^P:env:" v "($|[^A-Za-z0-9_])")) ok=1; if(y[q] ~ /^P:env:unset\(/){ u=y[q]; sub(/^P:env:unset\(/,"",u); sub(/\)$/,"",u); nu=split(u,uu,","); for(r=1;r<=nu;r++){ p=uu[r]; if(p ~ /\*$/){ sub(/\*$/,"",p); if(index(v,p)==1) ok=1 } else if(p==v) ok=1 } } } print (ok?"OK":"OFFEN")"\t"$1"\t"$5"\t"v } } }' "${INV}"
+evidence/raw/cmpclosure.sh	PIPE 11	Glied 2/2	Zeile 95	sort	stdin pipe	Rest 0		sort -k4,4 -k2,2 >"${W}/z4"
+evidence/raw/cmpclosure.sh	PIPE 12	Glied 1/2	Zeile 109	awk	stdin -	Rest 4	<dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v Z1="${W}/z1" "${elem_awk}"'  BEGIN{ while((getline l < Z1)>0){ split(l,v,"\t"); nf=v[5]; sub(/^dateioperanden=/,"",nf); Z1N[v[3]"\t"v[4]]=nf }         split("awk sed grep jq cat sort cut tail head base64 sha256sum gzip",F," "); for(i in F) FILT[F[i]]=1 }  function inner(a,n,   i,t){ i=1; t=a[1]    while(t=="env"||t=="timeout"||t=="flock"){ i++      while(i<=n && (a[i] ~ /^-/ || (t=="env" && a[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) || (t=="env" && a[i-1]=="-u") || (t=="timeout" && a[i-1] ~ /^-(k|s)$/) || (t=="flock" && a[i-1] ~ /^-(w|E)$/) || a[i]=="<dyn>")){ if(t=="env" && a[i]=="<dyn>") { i++; continue } ; i++ }      if(t=="timeout"||t=="flock") i++      if(i>n) return 0; t=a[i] }    return i }  { n=split($2,ar,"\037"); s=inner(ar,n); if(s==0) next; t=ar[s]; ln=$1; src=$3; form=""    if(t in FILT){ kz=ln"\t"t; if((kz in Z1N) && Z1N[kz]==0) form=t" ohne Datei-Operand"; for(i=s+1;i<=n;i++) if(ar[i]=="-") form=t" mit Operand -"; if(t=="jq") for(i=s+1;i<=n;i++) if(ar[i]=="-n"||ar[i]=="--null-input") form="" }    else if(t=="tr"||t=="argon2") form=t    else if(t=="gpg"){ nfo=0; for(i=s+1;i<=n;i++){ if(ar[i]=="-o"||ar[i]=="--output"){i++;continue} if(ar[i] !~ /^-/) nfo++ } if(nfo==0) form="gpg ohne Datei-Operand" }    else if(t=="cmp"){ nfo=0; dash=0; for(i=s+1;i<=n;i++){ if(ar[i]=="--") continue; if(ar[i]=="-") dash=1; else if(ar[i] !~ /^-/) nfo++ } if(nfo<2||dash) form="cmp mit stdin" }    else if(t=="curl"){ for(i=s+1;i<=n;i++) if(ar[i] ~ /^@-$/ || (ar[i]=="-T" && ar[i+1]=="-") || ar[i] ~ /=@-$/) form="curl @-" }    else if(t=="tar"){ for(i=s+1;i<=n;i++) if((ar[i] ~ /^-?[a-zA-Z]*f$/ && ar[i+1]=="-") && ar[i] ~ /x|t/) form="tar -f - lesend" }    else if(t=="docker"||t=="stack_compose"){ ic=0; ex=0; cmp=0; T=0; ld=0; ii=0; ps=0      for(i=s+1;i<=n;i++){ if(ar[i]=="compose") cmp=1; if(ar[i]=="exec"||ar[i]=="run") ex=1; if(ar[i]=="-T") T=1; if(ar[i] ~ /^-[a-zA-Z]*i[a-zA-Z]*$/ || ar[i]=="--interactive") ii=1; if(ar[i]=="load") ld=1; if(ar[i]=="--password-stdin") ps=1 }      if(t=="stack_compose") cmp=1      if(ex && ((cmp && !T) || (!cmp && ii))) form=t" "(cmp?"compose ":"")"exec/run mit stdin"; if(ld && !ii) form="docker load"; if(ps) form="docker login --password-stdin" }    else if(t=="bash"||t=="sh"){ sc=0; ss=0; cc=0; for(i=s+1;i<=n;i++){ if(ar[i]=="-s") ss=1; else if(ar[i]=="-c"){cc=1; break} else if(ar[i] !~ /^-/){ sc=1; break } }      if(ss || (!sc && !cc)) form=t" liest Skript von stdin"; else if(sc) form="KIND:"t" <skript> erbt stdin" }    if(form=="") next    e=elem(ln+0); inp=IN[e]    if(src=="async") st="FEHLT(async: Quelle haengt vom Aufrufer ab, nicht abgebildet)"; else if(src!="GEERBT") st="QUELLE:"src; else if(form ~ /^KIND:/) st=(inp ~ /(^|;)stdin/)?"KIND(inputs:stdin)":"KIND(stdin an Kindprozess, Pass 2)"; else st=(inp ~ /(^|;)stdin/)?"GEERBT(inputs:stdin)":"FEHLT(stdin nicht in inputs)"    print st"\t"e"\t"ln"\t"form }' "${W}/z3bcalls"
+evidence/raw/cmpclosure.sh	PIPE 12	Glied 2/2	Zeile 134	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z3b"
+evidence/raw/cmpclosure.sh	PIPE 13	Glied 1/3	Zeile 135	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z3b"
+evidence/raw/cmpclosure.sh	PIPE 13	Glied 2/3	Zeile 135	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 13	Glied 3/3	Zeile 135	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 14	Glied 1/2	Zeile 142	grep	stdin -	Rest 1	<dyn>	grep -n '^5\.1 Bourne Shell Variables' "${MAN}"
+evidence/raw/cmpclosure.sh	PIPE 14	Glied 2/2	Zeile 142	cut	stdin pipe	Rest 0		cut -d: -f1
+evidence/raw/cmpclosure.sh	PIPE 15	Glied 1/3	Zeile 142	grep	stdin -	Rest 1	<dyn>	grep -n '^6 Bash Features' "${MAN}"
+evidence/raw/cmpclosure.sh	PIPE 15	Glied 2/3	Zeile 142	tail	stdin pipe	Rest 0		tail -1
+evidence/raw/cmpclosure.sh	PIPE 15	Glied 3/3	Zeile 142	cut	stdin pipe	Rest 0		cut -d: -f1
+evidence/raw/cmpclosure.sh	PIPE 16	Glied 1/3	Zeile 144	sed	stdin -	Rest 1	<dyn>	sed -n "${s},${e}p" "${MAN}"
+evidence/raw/cmpclosure.sh	PIPE 16	Glied 2/3	Zeile 144	grep	stdin pipe	Rest 0		grep -oP "^${lq}\\K[A-Z_][A-Z0-9_]*(?=${rq}\$)"
+evidence/raw/cmpclosure.sh	PIPE 16	Glied 3/3	Zeile 144	sort	stdin pipe	Rest 0		sort -u >"${W}/shellvars"
+evidence/raw/cmpclosure.sh	PIPE 17	Glied 1/2	Zeile 151	jq	stdin -	Rest 3	 <dyn> <dyn>	jq -r --arg z "" "${jq_pe}" "${W}/ast.json"
+evidence/raw/cmpclosure.sh	PIPE 17	Glied 2/2	Zeile 151	sort	stdin pipe	Rest 0		sort -u >"${W}/z5reads.pe"
+evidence/raw/cmpclosure.sh	PIPE 18	Glied 1/3	Zeile 162	jq	stdin -	Rest 1	<dyn>	jq -r "${jq_arith}"' ctx | "\(.n.Pos.Line)\t\(.k)"' "${W}/ast.json"
+evidence/raw/cmpclosure.sh	PIPE 18	Glied 2/3	Zeile 162	sort	stdin pipe	Rest 0		LC_ALL=C sort -u
+evidence/raw/cmpclosure.sh	PIPE 18	Glied 3/3	Zeile 162	sort	stdin pipe	Rest 0		sort -t$'\t' -k1,1n -s >"${W}/z5arith.ctx"
+evidence/raw/cmpclosure.sh	PIPE 19	Glied 1/2	Zeile 167	jq	stdin -	Rest 3	 <dyn> <dyn>	jq -r --arg z "" "${jq_arith}${jq_ar}" "${W}/ast.json"
+evidence/raw/cmpclosure.sh	PIPE 19	Glied 2/2	Zeile 167	sort	stdin pipe	Rest 0		sort -u >"${W}/z5reads.ar"
+evidence/raw/cmpclosure.sh	PIPE 20	Glied 1/2	Zeile 179	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${h}"
+evidence/raw/cmpclosure.sh	PIPE 20	Glied 2/2	Zeile 179	shfmt	stdin pipe	Rest 1	bash	shfmt -ln bash --to-json >"${W}/ct.json"
+evidence/raw/cmpclosure.sh	PIPE 21	Glied 1/2	Zeile 182	sort	stdin -	Rest 1	<dyn>	sort -u "${W}/z5reads.ct"
+evidence/raw/cmpclosure.sh	PIPE 21	Glied 2/2	Zeile 182	wc	stdin pipe	Rest 0		wc -l
+evidence/raw/cmpclosure.sh	PIPE 22	Glied 1/2	Zeile 190	awk	stdin -	Rest 7	<dyn> <dyn> <dyn> <dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v K="${W}/envkeys" -v SV="${W}/shellvars" -v VWF="${W}/z5vw" -v DEC="${DEC}" "${elem_awk}"'  BEGIN{ while((getline l < K)>0) EK[l]=1; while((getline l < SV)>0) SH[l]=1    while((getline l < VWF)>0){ split(l,v,"\t"); n=split(v[2],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); WR[w]=1 } n=split(v[3],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); WR[w]=1; LOC[v[1]";"w]=1 } }    while((getline l < DEC)>0){ if(l ~ /^#/ || l=="") continue; split(l,v,"\t"); DC[v[1]";"v[2]]=v[3]; DUSED[v[1]";"v[2]]=0; if(v[1]=="*") OWN[v[2]]=v[4] } }  { e=elem($1+0); nm=$2; op=$3    if(nm in SH) next; if((e";"nm) in LOC) next    kk=""; if(op==":-"||op=="-"||op==":+"||op=="?") kk=kk"K1"; if(nm in EK) kk=kk"K2"; if(!(nm in WR)) kk=kk"K3"    if(kk=="") next    r=haseff(e,"^R:env:" nm "($|[^A-Za-z0-9_])"); d=((e";"nm) in DC); w=(("*;"nm) in DC)    if(w && e==OWN[nm]) st=(r ? "R:env" : "FEHLT(festlegendes Element ohne R:env)")    else if(w && r) st="WIDERSPRUCH(R:env ausserhalb des festlegenden Elements " OWN[nm] ")"    else if(r && d) st="WIDERSPRUCH"; else if(r) st="R:env"; else if(d){ st="DOMINIERT(" DC[e";"nm] ")"; DUSED[e";"nm]=1 } else if(w){ st="DOMINIERT(* " DC["*;"nm] ")"; DUSED["*;"nm]=1 } else st="FEHLT"    sx=(op=="")?"":"("op")"; print st"\t"e"\t"$1"\t"nm"\t"kk sx }  END{ for(dk in DUSED) if(!DUSED[dk]) print "DECISION-UNBENUTZT\t"dk }' "${W}/z5reads"
+evidence/raw/cmpclosure.sh	PIPE 22	Glied 2/2	Zeile 203	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z5"
+evidence/raw/cmpclosure.sh	PIPE 23	Glied 1/3	Zeile 204	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{s=$1; sub(/\(.*/,"",s); print s}' "${W}/z5"
+evidence/raw/cmpclosure.sh	PIPE 23	Glied 2/3	Zeile 204	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 23	Glied 3/3	Zeile 204	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 24	Glied 1/2	Zeile 207	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{k=$2"\t"$4; s=$1; sub(/\(.*/,"",s); S[k]=S[k]=="" ? s : (index(S[k],s)?S[k]:S[k]"/"s); L[k]=L[k]" "$3} END{for(k in S) print S[k]"\t"k"\t"L[k]}' "${W}/z5"
+evidence/raw/cmpclosure.sh	PIPE 24	Glied 2/2	Zeile 207	sort	stdin pipe	Rest 0		sort -t$'\t' -k2,2 -k3,3
+evidence/raw/cmpclosure.sh	PIPE 25	Glied 1/2	Zeile 211	jq	stdin -	Rest 1	<dyn>	jq -r "${sq_jq}"'  def emit($l; $n; $f): [($l|tostring), $n, $f] | join("\t");  ( .. | objects | select(.Type=="CallExpr") | . as $c    | ( if ($c.Args|length)==0 then ($c.Assigns[]? | emit(.Pos.Line; .Name.Value; "zuweisung")) else empty end ),      ( if ($c.Args|length)>0 then          ([$c.Args[] | wort_lit]) as $a | ($c.Args[0].Pos.Line) as $l          | if $a[0]=="read" then              ([opt_args($a; "read"|lese_mit_arg) | select(.[0]=="a") | .[1]] + $a[opt_ende($a; "read"|lese_mit_arg):])[] | emit($l; .; "read")            elif ($a[0]=="mapfile" or $a[0]=="readarray") then              emit($l; ($a[opt_ende($a; "mapfile"|lese_mit_arg):] | last) // "MAPFILE"; "mapfile")            elif $a[0]=="printf" and ($a|length)>2 and $a[1]=="-v" then emit($l; $a[2]; "printf -v")            elif $a[0]=="getopts" and ($a|length)>2 then emit($l; $a[2]; "getopts")            else empty end        else empty end ) ),  ( .. | objects | select(.Type=="DeclClause") | .Variant.Value as $v | ([.Args[] | select(.Name==null) | .Value | wort_literal // ""] | join(" ")) as $fl | .Args[] | select(.Name!=null) | emit(.Pos.Line; .Name.Value; $v + (if $fl=="" then "" else " "+$fl end) + (if .Naked then " ohne-wert" else "" end)) ),  ( .. | objects | select(.Type=="ForClause" and .Loop.Type=="WordIter") | emit(.Loop.Name.Pos.Line; .Loop.Name.Value; "for") ),  ( .. | objects | select(.Type=="BinaryArithm" and (.Op|test("^([-+*/%&|^]|<<|>>)?=$"))) | select(.X.Type=="Word") | emit(.X.Pos.Line; (.X|arith_wort) // "<dyn>"; "arith "+.Op) ),  ( .. | objects | select(.Type=="UnaryArithm" and (.Op=="++" or .Op=="--")) | select(.X.Type=="Word") | emit(.X.Pos.Line; (.X|arith_wort) // "<dyn>"; "arith "+.Op) ),  ( .. | objects | select(.Redirs?) | .Redirs[] | select(.N!=null and (.N.Value|test("^\\{[A-Za-z_][A-Za-z0-9_]*\\}$"))) | emit(.N.Pos.Line; (.N.Value|ltrimstr("{")|rtrimstr("}")); "redir {var}") ) ' "${W}/ast.json"
+evidence/raw/cmpclosure.sh	PIPE 25	Glied 2/2	Zeile 230	sort	stdin pipe	Rest 0		sort -u >"${W}/z6assign"
+evidence/raw/cmpclosure.sh	PIPE 26	Glied 1/3	Zeile 231	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $3}' "${W}/z6assign"
+evidence/raw/cmpclosure.sh	PIPE 26	Glied 2/3	Zeile 231	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 26	Glied 3/3	Zeile 231	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 27	Glied 1/2	Zeile 232	awk	stdin -	Rest 5	<dyn> <dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v VWF="${W}/z5vw" -v SV="${W}/shellvars" "${elem_awk}"'  BEGIN{ while((getline l < SV)>0) SH[l]=1    while((getline l < VWF)>0){ split(l,v,"\t"); n=split(v[2],x,";"); for(j=1;j<=n;j++){ w=x[j]; if(w ~ /^</) DYN[v[1]]=1; sub(/[^A-Za-z0-9_].*$/,"",w); OK[v[1]";"w]=1 } n=split(v[3],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); OK[v[1]";"w]=1 } } }  { e=elem($1+0); nm=$2    if(nm=="<dyn>" || nm !~ /^[A-Za-z_][A-Za-z0-9_]*$/){ print (DYN[e] ? "DYNAMISCH-ERFASST" : "DYNAMISCH-FEHLT")"\t"e"\t"$1"\t"nm"\t"$3; next }    if($3 ~ /^declare .*-[a-zA-Z]*[fF]/){ print "FUNKTIONSNAME\t"e"\t"$1"\t"nm"\t"$3; next }    if($3 ~ /^(export|readonly).* ohne-wert$/){ print "ATTRIBUT\t"e"\t"$1"\t"nm"\t"$3; next }    if(nm=="_"){ print "AUSGENOMMEN(_ wird nach jedem Befehl neu gesetzt, Handbuch 5.2)\t"e"\t"$1"\t"nm"\t"$3; next }    print ((e";"nm) in OK ? "OK" : "FEHLT")"\t"e"\t"$1"\t"nm"\t"$3 }' "${W}/z6assign"
+evidence/raw/cmpclosure.sh	PIPE 27	Glied 2/2	Zeile 240	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z6"
+evidence/raw/cmpclosure.sh	PIPE 28	Glied 1/3	Zeile 241	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z6"
+evidence/raw/cmpclosure.sh	PIPE 28	Glied 2/3	Zeile 241	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 28	Glied 3/3	Zeile 241	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 29	Glied 1/2	Zeile 246	awk	stdin -	Rest 6	<dyn> <dyn> <dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v VWF="${W}/z5vw" -v VRF="${W}/z7vr" -v SV="${W}/shellvars" "${elem_awk}"'  BEGIN{ while((getline l < SV)>0) SH[l]=1    while((getline l < VWF)>0){ split(l,v,"\t"); n=split(v[2],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); WR[v[1]";"w]=1 } n=split(v[3],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); LO[v[1]";"w]=1 } }    while((getline l < VRF)>0){ split(l,v,"\t"); n=split(v[2],x,";"); for(j=1;j<=n;j++){ w=x[j]; sub(/[^A-Za-z0-9_].*$/,"",w); RD[v[1]";"w]=1 } } }  { e=elem($1+0); nm=$2    if(nm in SH) next; if((e";"nm) in LO) next    if((e";"nm) in RD) st="OK"; else if((e";"nm) in WR) st="SELBST-GESCHRIEBEN"; else st="FEHLT"    print st"\t"e"\t"$1"\t"nm }' "${W}/z5reads"
+evidence/raw/cmpclosure.sh	PIPE 29	Glied 2/2	Zeile 253	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z7"
+evidence/raw/cmpclosure.sh	PIPE 30	Glied 1/3	Zeile 255	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z7"
+evidence/raw/cmpclosure.sh	PIPE 30	Glied 2/3	Zeile 255	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 30	Glied 3/3	Zeile 255	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 31	Glied 1/2	Zeile 260	awk	stdin -	Rest 5	<dyn> <dyn> BEGIN{while((getline l<EL)>0){split(l,v,"\t");m++;id[m]=v[1];k[m]=v[2];fa[m]=v[3];fz[m]=v[4]} while((getline l<INV)>0){split(l,v,"\t"); NM[v[1]]=v[5]; VW[v[1]]=";"v[12]";"v[13]";"} while((getline l<Z6)>0){split(l,v,"\t"); ZL[++zn]=v[1]; ZN[zn]=v[2]; ZF[zn]=v[3]}}  function elem(ln, i,e){e="";for(i=1;i<=m;i++) if(ln>=fa[i]&&ln<=fz[i]){if(k[i]=="NFUNC")return id[i]; if(e=="")e=id[i]} return e}  FILENAME==ARGV[1]{ e=elem($1+0); w=0; for(j=1;j<=zn;j++) if(ZN[j]==$2 && ZF[j] !~ /^local -n/ && elem(ZL[j]+0)==e) w++; F[NM[e]]=F[NM[e]]" "$3":"$2":"w; next }  { n=split($2,ar,"\037"); f=ar[1]; if(!(f in F)) next; c=split(F[f],P," "); for(i=1;i<=c;i++){ split(P[i],q,":"); if(q[3]==0) continue; pos=q[1]+1; if(pos>n) continue; nm=ar[pos]; ce=elem($1+0)    if(nm=="<dyn>"){ print "DYN\t"ce"\t"$1"\t"f"\t$"q[1]; continue } if(nm ~ /^-/){ print "OPTION-VOR-REF\t"ce"\t"$1"\t"f"\t"nm; continue } st=(index(VW[ce],";"nm";")?"OK":"FEHLT"); print st"\t"ce"\t"$1"\t"f"\t"nm } } <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v INV="${INV}" -v Z6="${W}/z6assign" 'BEGIN{while((getline l<EL)>0){split(l,v,"\t");m++;id[m]=v[1];k[m]=v[2];fa[m]=v[3];fz[m]=v[4]} while((getline l<INV)>0){split(l,v,"\t"); NM[v[1]]=v[5]; VW[v[1]]=";"v[12]";"v[13]";"} while((getline l<Z6)>0){split(l,v,"\t"); ZL[++zn]=v[1]; ZN[zn]=v[2]; ZF[zn]=v[3]}}  function elem(ln, i,e){e="";for(i=1;i<=m;i++) if(ln>=fa[i]&&ln<=fz[i]){if(k[i]=="NFUNC")return id[i]; if(e=="")e=id[i]} return e}  FILENAME==ARGV[1]{ e=elem($1+0); w=0; for(j=1;j<=zn;j++) if(ZN[j]==$2 && ZF[j] !~ /^local -n/ && elem(ZL[j]+0)==e) w++; F[NM[e]]=F[NM[e]]" "$3":"$2":"w; next }  { n=split($2,ar,"\037"); f=ar[1]; if(!(f in F)) next; c=split(F[f],P," "); for(i=1;i<=c;i++){ split(P[i],q,":"); if(q[3]==0) continue; pos=q[1]+1; if(pos>n) continue; nm=ar[pos]; ce=elem($1+0)    if(nm=="<dyn>"){ print "DYN\t"ce"\t"$1"\t"f"\t$"q[1]; continue } if(nm ~ /^-/){ print "OPTION-VOR-REF\t"ce"\t"$1"\t"f"\t"nm; continue } st=(index(VW[ce],";"nm";")?"OK":"FEHLT"); print st"\t"ce"\t"$1"\t"f"\t"nm } }' "${W}/nrefs" "${W}/callexpr.tsv"
+evidence/raw/cmpclosure.sh	PIPE 31	Glied 2/2	Zeile 264	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/z6n"
+evidence/raw/cmpclosure.sh	PIPE 32	Glied 1/3	Zeile 267	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1}' "${W}/z6n"
+evidence/raw/cmpclosure.sh	PIPE 32	Glied 2/3	Zeile 267	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpclosure.sh	PIPE 32	Glied 3/3	Zeile 267	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpclosure.sh	PIPE 33	Glied 1/2	Zeile 302	ForClause	stdin -	Rest ?		for f in "${zs[@]}"; do awk -F'\t' -v F="${f}" '{s=$1; sub(/\(.*/,"",s); sub(/ .*/,"",s)   if(s ~ /^(OK|R:env|DOMINIERT|SELBST-GESCHRIEBEN|FEHLT|WIDERSPRUCH|DECISION-UNBENUTZT|DYNAMISCH-FEHLT|OFFEN|PRUEFEN)$/ || s ~ /^QUELLE/) next   w=$4; sub(/ .*/,"",w); print F"\t"s"\t"$2"\t"$3"\t"w }' "${W}/${f}"; done
+evidence/raw/cmpclosure.sh	PIPE 33	Glied 2/2	Zeile 304	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/cmpeffects.sh	PIPEFAIL	ja
+evidence/raw/cmpeffects.sh	PIPE 1	Glied 1/2	Zeile 35	printf	stdin -	Rest 33	%s\t%s\n I-0027 rm@288 I-0091 apt-cache@1367 I-0102 rpm@1572 I-0182 systemctl@3320 I-0225 docker@4186 I-0225 docker@4192 I-0228 systemctl@4241 I-0229 rc-service@4266 I-0229 systemctl@4262 I-0230 rc-update@4286 I-0230 systemctl@4282 I-0273 git@4933 I-0275 docker@4959 I-0281 docker@5114 I-0281 docker@5152 I-0408 date@9072	printf '%s\t%s\n' I-0027 rm@288 I-0091 apt-cache@1367 I-0102 rpm@1572 I-0182 systemctl@3320 I-0225 docker@4186 I-0225 docker@4192 I-0228 systemctl@4241 I-0229 rc-service@4266 I-0229 systemctl@4262 I-0230 rc-update@4286 I-0230 systemctl@4282 I-0273 git@4933 I-0275 docker@4959 I-0281 docker@5114 I-0281 docker@5152 I-0408 date@9072
+evidence/raw/cmpeffects.sh	PIPE 1	Glied 2/2	Zeile 35	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/cmpeffects.sh	PIPE 2	Glied 1/2	Zeile 36	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $1"\t"$3}' "${OUT}"
+evidence/raw/cmpeffects.sh	PIPE 2	Glied 2/2	Zeile 36	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/cmpstate.sh	PIPEFAIL	ja
+evidence/raw/cmpstate.sh	PIPE 1	Glied 1/2	Zeile 28	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  { if(($2==">&"||$2=="<&") && $4 !~ /\//) next; if($4=="/dev/null"||$4=="/dev/stderr"||$4=="/dev/stdout") next    e=elem($1+0)    if($4 ~ /^\/dev\/tty$/) re="^R:tty"; else if($4 ~ /^<\(/) re="."; else if($2 ~ /^</) re="^(R:file|R:fd|R:tty|T:tmp)"; else re="^(P:file|P:dotenv|T:tmp|B:file)"    st=haseff(e,re)?"OK":"FEHLT"; print st"\t"e"\t"$1"\t"$2($3=="-"?"":"("$3")")" "$4 }' "${W}/redirs"
+evidence/raw/cmpstate.sh	PIPE 1	Glied 2/2	Zeile 32	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/r1"
+evidence/raw/cmpstate.sh	PIPE 2	Glied 1/2	Zeile 38	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  { e=elem($1+0); st=haseff(e,"^P:env:" $2 "($|[^A-Za-z0-9_])")?"OK":"FEHLT"; print st"\t"e"\t"$1"\texport "$2 }' "${W}/exports"
+evidence/raw/cmpstate.sh	PIPE 2	Glied 2/2	Zeile 39	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/r2"
+evidence/raw/cmpstate.sh	PIPE 3	Glied 1/2	Zeile 42	jq	stdin -	Rest 1	<dyn>	jq -r "${wt_jq}"'[paths(objects and .Type=="CallExpr")] as $ps | . as $root | $ps[] | . as $p | ($root|getpath($p)) as $c  | select(($c.Args|length)>0) | ($c.Args[0] | wort_literal // "") as $n | select($n=="cd" or $n=="umask")  | [range(0; $p|length) as $i | ($root|getpath($p[0:$i]))? | objects | .Type? // empty] as $anc  | select(($c.Args|length)>1 or $n=="cd")  | [($c.Args[0].Pos.Line|tostring), $n, (if any($anc[]; .=="CmdSubst" or .=="ProcSubst") then "cmdsubst" elif any($anc[]; .=="Subshell") then "subshell" else "main" end)] | join("\t")' "${W}/ast.json"
+evidence/raw/cmpstate.sh	PIPE 3	Glied 2/2	Zeile 46	sort	stdin pipe	Rest 0		sort -u >"${W}/procstate"
+evidence/raw/cmpstate.sh	PIPE 4	Glied 1/2	Zeile 47	awk	stdin -	Rest 3	<dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" "${elem_awk}"'  { e=elem($1+0); if($3=="cmdsubst"){ print "CMDSUBST\t"e"\t"$1"\t"$2; next }    re=($2=="umask")?"^P:proc:umask":"^P:proc:cwd"; st=haseff(e,re)?"OK":"FEHLT"; print st"\t"e"\t"$1"\t"$2" ("$3")" }' "${W}/procstate"
+evidence/raw/cmpstate.sh	PIPE 4	Glied 2/2	Zeile 49	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/r3"
+evidence/raw/cmpstate.sh	PIPE 5	Glied 1/3	Zeile 55	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${h}"
+evidence/raw/cmpstate.sh	PIPE 5	Glied 2/3	Zeile 55	shfmt	stdin pipe	Rest 1	bash	shfmt -ln bash --to-json
+evidence/raw/cmpstate.sh	PIPE 5	Glied 3/3	Zeile 55	jq	stdin pipe	Rest 0		jq -r "${wt_jq}"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_lit'
+evidence/raw/cmpstate.sh	PIPE 6	Glied 1/2	Zeile 59	compgen	stdin -	Rest 0		compgen -b
+evidence/raw/cmpstate.sh	PIPE 6	Glied 2/2	Zeile 59	sort	stdin pipe	Rest 0		sort -u >"${W}/builtins"
+evidence/raw/cmpstate.sh	PIPE 7	Glied 1/2	Zeile 60	awk	stdin -	Rest 4	<dyn> <dyn> <dyn> <dyn>	awk -F'\t' -v EL="${W}/elems" -v FD="${W}/fields" -v BI="${W}/builtins" "${elem_awk}"'  BEGIN{while((getline l < BI)>0) B[l]=1}  $1=="NURZUWEISUNG"{ print "INFO\t"elem($2+0)"\t"$2"\ttrap nur Zuweisung: "$3; next }  $1=="DYN"{ print "DYN\t"elem($2+0)"\t"$2"\tCode-Text nicht literal ("$3")"; next }  { e=elem($2+0); if($3 in B){ print "BUILTIN\t"e"\t"$2"\t"$3; next } st=hascall(e,"&"$3"@"$2)?"OK":"FEHLT"; print st"\t"e"\t"$2"\t&"$3"@"$2 }' "${W}/trapnames"
+evidence/raw/cmpstate.sh	PIPE 7	Glied 2/2	Zeile 64	sort	stdin pipe	Rest 0		sort -t$'\t' -k3n >"${W}/r4"
+evidence/raw/cmpstate.sh	PIPE 8	Glied 1/3	Zeile 69	cut	stdin -	Rest 0		cut -f1 <<<"${alle}"
+evidence/raw/cmpstate.sh	PIPE 8	Glied 2/3	Zeile 69	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpstate.sh	PIPE 8	Glied 3/3	Zeile 69	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/cmpstate.sh	PIPE 9	Glied 1/2	Zeile 72	printf	stdin -	Rest 16	%s\t%s\t%s\n CMDSUBST I-0003 31 CMDSUBST I-0435 9702 CMDSUBST I-0437 9794 INFO I-0372 8108 BUILTIN I-0329 6914	printf '%s\t%s\t%s\n' CMDSUBST I-0003 31 CMDSUBST I-0435 9702 CMDSUBST I-0437 9794 INFO I-0372 8108 BUILTIN I-0329 6914
+evidence/raw/cmpstate.sh	PIPE 9	Glied 2/2	Zeile 72	sort	stdin pipe	Rest 0		sort
+evidence/raw/cmpstate.sh	PIPE 10	Glied 1/2	Zeile 73	awk	stdin -	Rest 0		awk -F'\t' '$1!="OK" && $1!="FEHLT"{print $1"\t"$2"\t"$3}' <<<"${alle}"
+evidence/raw/cmpstate.sh	PIPE 10	Glied 2/2	Zeile 73	sort	stdin pipe	Rest 0		sort
+evidence/raw/codetexte.sh	PIPEFAIL	nein
+evidence/raw/e0047-belege.sh	PIPEFAIL	ja
+evidence/raw/e0047-belege.sh	PIPE 1	Glied 1/2	Zeile 14	sha256sum	stdin -	Rest 1	<dyn>	sha256sum "${SRC}"
+evidence/raw/e0047-belege.sh	PIPE 1	Glied 2/2	Zeile 14	cut	stdin pipe	Rest 0		cut -d' ' -f1
+evidence/raw/e0047-belege.sh	PIPE 2	Glied 1/2	Zeile 14	sha256sum	stdin -	Rest 1	<dyn>	sha256sum "${INV}"
+evidence/raw/e0047-belege.sh	PIPE 2	Glied 2/2	Zeile 14	cut	stdin pipe	Rest 0		cut -d' ' -f1
+evidence/raw/e0047-belege.sh	PIPE 3	Glied 1/3	Zeile 35	tail	stdin -	Rest 2	+2 <dyn>	tail -n +2 "${D}/evidence/raw/a3b-decisions.tsv"
+evidence/raw/e0047-belege.sh	PIPE 3	Glied 2/3	Zeile 35	cut	stdin pipe	Rest 0		cut -f3
+evidence/raw/e0047-belege.sh	PIPE 3	Glied 3/3	Zeile 35	sed	stdin pipe	Rest 0		sed -E 's/build-manifest\.yml [0-9]+(-[0-9]+)?//g; s/I-[0-9]+//g' >"${W}/b1text"
+evidence/raw/e0047-belege.sh	PIPE 4	Glied 1/2	Zeile 37	awk	stdin -	Rest 1	<dyn>	awk -F- '{ a=$1+0; z=(NF>1 ? $2+0 : a); for(i=a;i<=z;i++) print i }' "${W}/b1roh"
+evidence/raw/e0047-belege.sh	PIPE 4	Glied 2/2	Zeile 37	sort	stdin pipe	Rest 0		sort -n -u >"${W}/b1zeilen"
+evidence/raw/e0047-belege.sh	PIPE 5	Glied 1/3	Zeile 40	jq	stdin -	Rest 1	<dyn>	jq -r '  def anc(st):    if type=="object" then      (if has("Cmd") then "\(.Pos.Line)\t\(.End.Line)\t\(if (st|length)==0 then "(oberste Ebene)" else (st|join(" > ")) end)" else empty end),      ( (if .Type then "\(.Type)@\(.Pos.Line)-\(.End.Line)" elif has("Then") then "ElifElse@\(.Pos.Line)" elif has("Patterns") then "CaseItem@\(.Pos.Line)" elif has("Cmd") then "Stmt@\(.Pos.Line)" else null end) as $me        | to_entries[] | select(.value|type=="object" or type=="array") | .key as $k | .value        | anc(if $me == null then st elif ($me|startswith("Stmt@")) or ($me|startswith("File@")) then st else st+["\($me).\($k)"] end) )    elif type=="array" then .[] | anc(st) else empty end;  anc([])' "${W}/ast.json"
+evidence/raw/e0047-belege.sh	PIPE 5	Glied 2/3	Zeile 48	sort	stdin pipe	Rest 0		LC_ALL=C sort -u
+evidence/raw/e0047-belege.sh	PIPE 5	Glied 3/3	Zeile 48	sort	stdin pipe	Rest 0		sort -t$'\t' -k1,1n -s >"${W}/anc_alle"
+evidence/raw/e0047-belege.sh	PIPE 6	Glied 1/3	Zeile 88	grep	stdin -	Rest 0		grep -o -P 'transitive Aufrufe \(\K[^;)]*' <<<"${t48}"
+evidence/raw/e0047-belege.sh	PIPE 6	Glied 2/3	Zeile 88	grep	stdin pipe	Rest 0		grep -o -P 'I-\d+'
+evidence/raw/e0047-belege.sh	PIPE 6	Glied 3/3	Zeile 88	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 7	Glied 1/2	Zeile 89	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{print $1}' "${W}/b2_load_script_dir_sot"
+evidence/raw/e0047-belege.sh	PIPE 7	Glied 2/2	Zeile 89	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 8	Glied 1/4	Zeile 92	grep	stdin -	Rest 0		grep -o -P 'transitive Aufrufmenge: \K[^;)]*' <<<"${t3}"
+evidence/raw/e0047-belege.sh	PIPE 8	Glied 2/4	Zeile 92	tr	stdin pipe	Rest 0		tr ',' '\n'
+evidence/raw/e0047-belege.sh	PIPE 8	Glied 3/4	Zeile 92	sed	stdin pipe	Rest 0		sed 's/^ *//; s/ *$//'
+evidence/raw/e0047-belege.sh	PIPE 8	Glied 4/4	Zeile 92	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 9	Glied 1/2	Zeile 93	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{print $2}' "${W}/b2_lancache_repo_file_text"
+evidence/raw/e0047-belege.sh	PIPE 9	Glied 2/2	Zeile 93	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 10	Glied 1/2	Zeile 95	head	stdin -	Rest 1	<dyn>	head -1 "${W}/b2_load_script_dir_sot"
+evidence/raw/e0047-belege.sh	PIPE 10	Glied 2/2	Zeile 95	cut	stdin pipe	Rest 0		cut -f1
+evidence/raw/e0047-belege.sh	PIPE 11	Glied 1/3	Zeile 96	grep	stdin -	Rest 0		grep -o -P 'weitere Aufrufer von runtime_defaults_list \(\K[^)]*' <<<"${t3}"
+evidence/raw/e0047-belege.sh	PIPE 11	Glied 2/3	Zeile 96	grep	stdin pipe	Rest 0		grep -o -P 'I-\d+'
+evidence/raw/e0047-belege.sh	PIPE 11	Glied 3/3	Zeile 96	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 12	Glied 1/2	Zeile 97	awk	stdin -	Rest 2	NR>1 && $1!=R{ n=split($10,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^[&?]?runtime_defaults_list@/){ print $1; break } } <dyn>	awk -F'\t' -v R="${wurzel}" 'NR>1 && $1!=R{ n=split($10,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^[&?]?runtime_defaults_list@/){ print $1; break } }' "${INV}"
+evidence/raw/e0047-belege.sh	PIPE 12	Glied 2/2	Zeile 97	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 13	Glied 1/2	Zeile 111	realpath	stdin -	Rest 1	<dyn>	realpath -m "${t}/link/x"
+evidence/raw/e0047-belege.sh	PIPE 13	Glied 2/2	Zeile 111	sed	stdin pipe	Rest 0		sed "s|^${t}|<t>|"
+evidence/raw/e0047-belege.sh	PIPE 14	Glied 1/2	Zeile 112	realpath	stdin -	Rest 1	<dyn>	realpath -m -s "${t}/link/x"
+evidence/raw/e0047-belege.sh	PIPE 14	Glied 2/2	Zeile 112	sed	stdin pipe	Rest 0		sed "s|^${t}|<t>|"
+evidence/raw/e0047-belege.sh	PIPE 15	Glied 1/2	Zeile 113	realpath	stdin -	Rest 1	<dyn>	realpath -m "${t}/fehlt/../x"
+evidence/raw/e0047-belege.sh	PIPE 15	Glied 2/2	Zeile 113	sed	stdin pipe	Rest 0		sed "s|^${t}|<t>|"
+evidence/raw/e0047-belege.sh	PIPE 16	Glied 1/2	Zeile 127	jq	stdin -	Rest 1	<dyn>	jq -r "${wt_jq}"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | select((.Args[0]|wort_literal)=="realpath") | .Args[0].Pos.Line' "${W}/ast.json"
+evidence/raw/e0047-belege.sh	PIPE 16	Glied 2/2	Zeile 127	sort	stdin pipe	Rest 0		sort -n >"${W}/rp"
+evidence/raw/e0047-belege.sh	PIPE 17	Glied 1/2	Zeile 138	grep	stdin -	Rest 1	<dyn>	grep -n -P "(^|[^A-Za-z0-9_-])${f}([^A-Za-z0-9_-]|$)" "${SRC}"
+evidence/raw/e0047-belege.sh	PIPE 17	Glied 2/2	Zeile 138	awk	stdin pipe	Rest 1	$0 !~ ("^[0-9]+:[[:space:]]*(#|" f "\\(\\))") { print "   " $0 }	awk -v f="${f}" '$0 !~ ("^[0-9]+:[[:space:]]*(#|" f "\\(\\))") { print "   " $0 }'
+evidence/raw/e0047-belege.sh	PIPE 18	Glied 1/2	Zeile 158	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1 && ($2=="FUNC"||$2=="NFUNC"){print $5}' "${INV}"
+evidence/raw/e0047-belege.sh	PIPE 18	Glied 2/2	Zeile 158	sort	stdin pipe	Rest 0		sort -u >"${W}/fnames"
+evidence/raw/e0047-belege.sh	PIPE 19	Glied 1/2	Zeile 165	jq	stdin -	Rest 3	<dyn>   ($F | split("\n") | map(select(.!=""))) as $fn  | .Stmts[] | select(.Pos.Line < 10346 and .Cmd.Type != "FuncDecl")  | .. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | .Pos.Line as $l  | (.Value // "") | [scan("[A-Za-z_][A-Za-z0-9_]*")] | unique[] | select(. as $v | any($fn[]; .==$v)) | "\($l)\t\(.)" <dyn>	jq -r --rawfile F "${W}/fnames" '  ($F | split("\n") | map(select(.!=""))) as $fn  | .Stmts[] | select(.Pos.Line < 10346 and .Cmd.Type != "FuncDecl")  | .. | objects | select(.Type=="Lit" or .Type=="SglQuoted") | .Pos.Line as $l  | (.Value // "") | [scan("[A-Za-z_][A-Za-z0-9_]*")] | unique[] | select(. as $v | any($fn[]; .==$v)) | "\($l)\t\(.)"' "${W}/ast.json"
+evidence/raw/e0047-belege.sh	PIPE 19	Glied 2/2	Zeile 169	sort	stdin pipe	Rest 0		sort -u >"${W}/b9fn"
+evidence/raw/e0047-belege.sh	PIPE 20	Glied 1/2	Zeile 192	grep	stdin -	Rest 1	<dyn>	grep -n -P '(^|[^A-Za-z0-9_-])exec_setup_sh([^A-Za-z0-9_-]|$)' "${SRC}"
+evidence/raw/e0047-belege.sh	PIPE 20	Glied 2/2	Zeile 192	awk	stdin pipe	Rest 0		awk '$0 !~ /^[0-9]+:[[:space:]]*(#|exec_setup_sh\(\))/ { print "   " $0 }'
+evidence/raw/e0047-belege.sh	PIPE 21	Glied 1/2	Zeile 234	sort	stdin -	Rest 3	<dyn> <dyn> <dyn>	LC_ALL=C sort -u "${W}/b11ast" "${W}/b11arith" "${W}/b11dyn"
+evidence/raw/e0047-belege.sh	PIPE 21	Glied 2/2	Zeile 234	sort	stdin pipe	Rest 0		sort -t$'\t' -k1,1n -s >"${W}/b11alle"
+evidence/raw/e0047-belege.sh	PIPE 22	Glied 1/2	Zeile 236	sort	stdin -	Rest 3	<dyn> <dyn> <dyn>	LC_ALL=C sort -u "${W}/b11ast" "${W}/b11arith" "${W}/b11dyn"
+evidence/raw/e0047-belege.sh	PIPE 22	Glied 2/2	Zeile 236	comm	stdin pipe	Rest 1	<dyn>	LC_ALL=C comm -23 - "${W}/b11alle.c"
+evidence/raw/e0047-belege.sh	PIPE 23	Glied 1/4	Zeile 241	cut	stdin -	Rest 1	<dyn>	cut -f2 "${W}/b11alle"
+evidence/raw/e0047-belege.sh	PIPE 23	Glied 2/4	Zeile 241	sed	stdin pipe	Rest 0		sed 's/^\(Arithmetik\|dynamisch\)-.*/\1/'
+evidence/raw/e0047-belege.sh	PIPE 23	Glied 3/4	Zeile 241	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0047-belege.sh	PIPE 23	Glied 4/4	Zeile 241	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/e0047-belege.sh	PIPE 24	Glied 1/3	Zeile 244	cut	stdin -	Rest 1	<dyn>	cut -f1,2 "${W}/b2_load_script_dir_sot"
+evidence/raw/e0047-belege.sh	PIPE 24	Glied 2/3	Zeile 244	tr	stdin pipe	Rest 0		tr '\t' ' '
+evidence/raw/e0047-belege.sh	PIPE 24	Glied 3/3	Zeile 244	paste	stdin pipe	Rest 0		paste -sd' '
+evidence/raw/e0047-negcontrol.sh	PIPEFAIL	ja
+evidence/raw/e0047-negcontrol.sh	PIPE 1	Glied 1/2	Zeile 23	jobs	stdin -	Rest 0		jobs -rp
+evidence/raw/e0047-negcontrol.sh	PIPE 1	Glied 2/2	Zeile 23	wc	stdin pipe	Rest 0		wc -l
+evidence/raw/e0047-negcontrol.sh	PIPE 2	Glied 1/3	Zeile 96	grep	stdin -	Rest 1	<dyn>	grep -m1 -P "$3" "${W}/$1.${sk}.out"
+evidence/raw/e0047-negcontrol.sh	PIPE 2	Glied 2/3	Zeile 96	cut	stdin pipe	Rest 0		cut -c1-160
+evidence/raw/e0047-negcontrol.sh	PIPE 2	Glied 3/3	Zeile 96	sed	stdin pipe	Rest 0		sed 's/[[:space:]]*$//'
+evidence/raw/e0047-negcontrol.sh	PIPE 3	Glied 1/3	Zeile 187	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^raw\//) print a[i]}' "${D}/inventory.tsv"
+evidence/raw/e0047-negcontrol.sh	PIPE 3	Glied 2/3	Zeile 187	sort	stdin pipe	Rest 0		sort -u
+evidence/raw/e0047-negcontrol.sh	PIPE 3	Glied 3/3	Zeile 188	WhileClause	stdin pipe	Rest ?		while read -r r; do cp "${D}/evidence/${r}" "${W}/$1/evidence/${r}" || exit 1; done
+evidence/raw/e0047-negcontrol.sh	PIPE 4	Glied 1/3	Zeile 382	grep	stdin -	Rest 1	<dyn>	grep -m1 -P "$3" "${W}/$1.$2.out"
+evidence/raw/e0047-negcontrol.sh	PIPE 4	Glied 2/3	Zeile 382	cut	stdin pipe	Rest 0		cut -c1-160
+evidence/raw/e0047-negcontrol.sh	PIPE 4	Glied 3/3	Zeile 382	sed	stdin pipe	Rest 0		sed 's/[[:space:]]*$//'
+evidence/raw/e0049-dollarq-probe.sh	PIPEFAIL	ja
+evidence/raw/e0049-dollarq-probe.sh	PIPE 1	Glied 1/2	Zeile 7	bash	stdin -	Rest 0		bash --version
+evidence/raw/e0049-dollarq-probe.sh	PIPE 1	Glied 2/2	Zeile 7	head	stdin pipe	Rest 0		head -1
+evidence/raw/e0049-dollarq-probe.sh	PIPE 2	Glied 1/2	Zeile 8	set	stdin -	Rest 0		set -o
+evidence/raw/e0049-dollarq-probe.sh	PIPE 2	Glied 2/2	Zeile 8	grep	stdin pipe	Rest 0		grep -E '^pipefail'
+evidence/raw/e0049-dollarq-probe.sh	PIPE 3	Glied 1/2	Zeile 52	f12	stdin -	Rest 0		f12
+evidence/raw/e0049-dollarq-probe.sh	PIPE 3	Glied 2/2	Zeile 52	head	stdin pipe	Rest 0		head -1
+evidence/raw/e0049-fd-probe.sh	PIPEFAIL	ja
+evidence/raw/e0049-fd-probe.sh	PIPE 1	Glied 1/2	Zeile 7	bash	stdin -	Rest 0		bash --version
+evidence/raw/e0049-fd-probe.sh	PIPE 1	Glied 2/2	Zeile 7	head	stdin pipe	Rest 0		head -1
+evidence/raw/e0049-fd-probe.sh	PIPE 2	Glied 1/2	Zeile 8	set	stdin -	Rest 0		set -o
+evidence/raw/e0049-fd-probe.sh	PIPE 2	Glied 2/2	Zeile 8	grep	stdin pipe	Rest 0		grep -E '^pipefail'
+evidence/raw/e0049-fd-probe.sh	PIPE 3	Glied 1/2	Zeile 12	printf	stdin -	Rest 1	abc	printf abc
+evidence/raw/e0049-fd-probe.sh	PIPE 3	Glied 2/2	Zeile 12	Block	stdin pipe	Rest ?		{ cat | wc -c; }
+evidence/raw/e0049-fd-probe.sh	PIPE 4	Glied 1/2	Zeile 12	cat	stdin -	Rest 0		cat
+evidence/raw/e0049-fd-probe.sh	PIPE 4	Glied 2/2	Zeile 12	wc	stdin pipe	Rest 0		wc -c
+evidence/raw/e0049-fd-probe.sh	PIPE 5	Glied 1/2	Zeile 13	printf	stdin -	Rest 1	L	printf L
+evidence/raw/e0049-fd-probe.sh	PIPE 5	Glied 2/2	Zeile 13	Block	stdin pipe	Rest ?		{ cat /dev/stdin | cat; }
+evidence/raw/e0049-fd-probe.sh	PIPE 6	Glied 1/2	Zeile 13	cat	stdin -	Rest 0		cat /dev/stdin
+evidence/raw/e0049-fd-probe.sh	PIPE 6	Glied 2/2	Zeile 13	cat	stdin pipe	Rest 0		cat
+evidence/raw/e0049-fd-probe.sh	PIPE 7	Glied 1/2	Zeile 14	printf	stdin -	Rest 1	x\n	printf 'x\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 7	Glied 2/2	Zeile 14	Block	stdin pipe	Rest ?		{ read -r v; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 8	Glied 1/2	Zeile 15	printf	stdin -	Rest 1	w\n	printf 'w\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 8	Glied 2/2	Zeile 15	cat	stdin pipe	Rest 0		cat /dev/fd/0
+evidence/raw/e0049-fd-probe.sh	PIPE 9	Glied 1/2	Zeile 16	printf	stdin -	Rest 1	y\n	printf 'y\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 9	Glied 2/2	Zeile 16	Block	stdin pipe	Rest ?		{ read -r -u 0 v; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 10	Glied 1/2	Zeile 17	printf	stdin -	Rest 1	z\n	printf 'z\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 10	Glied 2/2	Zeile 17	Block	stdin pipe	Rest ?		{ read -r -u 3 v 3<&0; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 11	Glied 1/2	Zeile 18	printf	stdin -	Rest 1	q\n	printf 'q\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 11	Glied 2/2	Zeile 18	cat	stdin pipe	Rest 0		cat <&0
+evidence/raw/e0049-fd-probe.sh	PIPE 12	Glied 1/2	Zeile 20	printf	stdin -	Rest 1	a\n	printf 'a\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 12	Glied 2/2	Zeile 20	Block	stdin pipe	Rest ?		{ read -ru0 v; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 13	Glied 1/2	Zeile 21	printf	stdin -	Rest 1	b\n	printf 'b\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 13	Glied 2/2	Zeile 21	Block	stdin pipe	Rest ?		{ read -r -u3 v 3<&0; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 14	Glied 1/2	Zeile 22	printf	stdin -	Rest 1	xuy\n	printf 'xuy\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 14	Glied 2/2	Zeile 22	Block	stdin pipe	Rest ?		{ read -rdu v; echo "${v}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 15	Glied 1/2	Zeile 23	printf	stdin -	Rest 1	c\n	printf 'c\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 15	Glied 2/2	Zeile 23	Block	stdin pipe	Rest ?		{ mapfile -tu0 a; echo "${a[0]}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 16	Glied 1/2	Zeile 25	printf	stdin -	Rest 1	d\n	printf 'd\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 16	Glied 2/2	Zeile 25	cat	stdin pipe	Rest 0		cat '/dev/stdin'
+evidence/raw/e0049-fd-probe.sh	PIPE 17	Glied 1/2	Zeile 26	printf	stdin -	Rest 1	e\n	printf 'e\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 17	Glied 2/2	Zeile 26	cat	stdin pipe	Rest 0		cat /dev/"fd"/0
+evidence/raw/e0049-fd-probe.sh	PIPE 18	Glied 1/2	Zeile 27	echo	stdin -	Rest 0		echo
+evidence/raw/e0049-fd-probe.sh	PIPE 18	Glied 2/2	Zeile 27	Block	stdin pipe	Rest ?		{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; }
+evidence/raw/e0049-fd-probe.sh	PIPE 19	Glied 1/2	Zeile 28	Block	stdin -	Rest ?		{ echo err >&2; }
+evidence/raw/e0049-fd-probe.sh	PIPE 19	Glied 2/2	Zeile 28	cat	stdin pipe	Rest 0		cat
+evidence/raw/e0049-fd-probe.sh	PIPE 20	Glied 1/2	Zeile 29	echo	stdin -	Rest 0		echo
+evidence/raw/e0049-fd-probe.sh	PIPE 20	Glied 2/2	Zeile 29	Block	stdin pipe	Rest ?		{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }
+evidence/raw/e0049-fd-probe.sh	PIPE 21	Glied 1/3	Zeile 40	printf	stdin -	Rest 1	abc\n	printf 'abc\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 21	Glied 2/3	Zeile 40	Subshell	stdin pipe	Rest ?		( f_exec )
+evidence/raw/e0049-fd-probe.sh	PIPE 21	Glied 3/3	Zeile 40	paste	stdin pipe	Rest 0		paste -sd' '
+evidence/raw/e0049-fd-probe.sh	PIPE 22	Glied 1/2	Zeile 43	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 22	Glied 2/2	Zeile 43	Block	stdin pipe	Rest ?		{ echo "$(cat)" <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 23	Glied 1/2	Zeile 44	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 23	Glied 2/2	Zeile 44	Block	stdin pipe	Rest ?		{ x=$(cat) <<<H; echo "${x}"; }
+evidence/raw/e0049-fd-probe.sh	PIPE 24	Glied 1/2	Zeile 45	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 24	Glied 2/2	Zeile 45	Block	stdin pipe	Rest ?		{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }
+evidence/raw/e0049-fd-probe.sh	PIPE 25	Glied 1/2	Zeile 46	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 25	Glied 2/2	Zeile 46	Block	stdin pipe	Rest ?		{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 26	Glied 1/2	Zeile 47	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 26	Glied 2/2	Zeile 47	Block	stdin pipe	Rest ?		{ { echo "$(cat)"; } <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 27	Glied 1/2	Zeile 48	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 27	Glied 2/2	Zeile 48	Block	stdin pipe	Rest ?		{ for x in $(cat); do echo "${x}"; done <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 28	Glied 1/2	Zeile 49	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 28	Glied 2/2	Zeile 49	Block	stdin pipe	Rest ?		{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 29	Glied 1/2	Zeile 50	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 29	Glied 2/2	Zeile 50	Block	stdin pipe	Rest ?		{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 30	Glied 1/2	Zeile 51	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 30	Glied 2/2	Zeile 51	Block	stdin pipe	Rest ?		{ while x=$(cat); do echo "${x}"; break; done <<<H; }
+evidence/raw/e0049-fd-probe.sh	PIPE 31	Glied 1/2	Zeile 54	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 31	Glied 2/2	Zeile 54	Block	stdin pipe	Rest ?		{ while read -r a; do echo "${a}"; done < <(cat); }
+evidence/raw/e0049-fd-probe.sh	PIPE 32	Glied 1/2	Zeile 57	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 32	Glied 2/2	Zeile 57	echo	stdin pipe	Rest 1	<dyn>	echo "$(cat)"
+evidence/raw/e0049-fd-probe.sh	PIPE 33	Glied 1/2	Zeile 63	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 33	Glied 2/2	Zeile 63	f_hdoc	stdin pipe	Rest 0		f_hdoc
+evidence/raw/e0049-fd-probe.sh	PIPE 34	Glied 1/2	Zeile 68	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 34	Glied 2/2	Zeile 68	f_hdoc_block	stdin pipe	Rest 0		f_hdoc_block
+evidence/raw/e0049-fd-probe.sh	PIPE 35	Glied 1/2	Zeile 75	printf	stdin -	Rest 1	P\n	printf 'P\n'
+evidence/raw/e0049-fd-probe.sh	PIPE 35	Glied 2/2	Zeile 75	f_bg_pipe	stdin pipe	Rest 0		f_bg_pipe
+evidence/raw/e0049-formen.sh	PIPEFAIL	ja
+evidence/raw/e0049-wort-probe.sh	PIPEFAIL	ja
+evidence/raw/e0049-wort-probe.sh	PIPE 1	Glied 1/2	Zeile 25	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "printf '%s' ${w}"
+evidence/raw/e0049-wort-probe.sh	PIPE 1	Glied 2/2	Zeile 25	shfmt	stdin pipe	Rest 1	bash	shfmt -ln bash --to-json >"${T}/ast"
+evidence/raw/e0049-wort-probe.sh	PIPE 2	Glied 1/2	Zeile 27	od	stdin -	Rest 1	<dyn>	od -An -c "${T}/owner"
+evidence/raw/e0049-wort-probe.sh	PIPE 2	Glied 2/2	Zeile 27	tr	stdin pipe	Rest 0		tr -s ' '
+evidence/raw/e0049-wort-probe.sh	PIPE 3	Glied 1/4	Zeile 32	od	stdin -	Rest 1	<dyn>	od -An -c "${T}/bash"
+evidence/raw/e0049-wort-probe.sh	PIPE 3	Glied 2/4	Zeile 32	tr	stdin pipe	Rest 0		tr -s ' '
+evidence/raw/e0049-wort-probe.sh	PIPE 3	Glied 3/4	Zeile 32	sed	stdin pipe	Rest 0		sed 's/^ //'
+evidence/raw/e0049-wort-probe.sh	PIPE 3	Glied 4/4	Zeile 32	paste	stdin pipe	Rest 0		paste -sd' '
+evidence/raw/e0049-wort-probe.sh	PIPE 4	Glied 1/2	Zeile 38	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "printf '%s' ${w}"
+evidence/raw/e0049-wort-probe.sh	PIPE 4	Glied 2/2	Zeile 38	shfmt	stdin pipe	Rest 1	bash	shfmt -ln bash --to-json >"${T}/ast"
+evidence/raw/e0050-gegenprobe.sh	PIPEFAIL	ja
+evidence/raw/e0050-gegenprobe.sh	PIPE 1	Glied 1/2	Zeile 61	grep	stdin -	Rest 1	<dyn>	grep -nw -- "${f}" "${SRC}"
+evidence/raw/e0050-gegenprobe.sh	PIPE 1	Glied 2/2	Zeile 61	awk	stdin pipe	Rest 2	<dyn> { l=$0; sub(/:.*/, "", l); t=$0; sub(/^[0-9]+:/, "", t); print id "\t" f "\t" l "\t" t }	awk -v id="${id}" -v f="${f}" '{ l=$0; sub(/:.*/, "", l); t=$0; sub(/^[0-9]+:/, "", t); print id "\t" f "\t" l "\t" t }'
+evidence/raw/e0050e-buildtools-lauf.sh	PIPEFAIL	ja
+evidence/raw/e0050e-err-trap-lauf.sh	PIPEFAIL	nein
+evidence/raw/e0050e-err-trap-probe.sh	PIPEFAIL	ja
+evidence/raw/e0050e-err-trap-probe.sh	PIPE 1	Glied 1/2	Zeile 12	false	stdin -	Rest 0		false
+evidence/raw/e0050e-err-trap-probe.sh	PIPE 1	Glied 2/2	Zeile 12	cat	stdin pipe	Rest 0		cat
+evidence/raw/e0050e-err-trap-probe.sh	PIPE 2	Glied 1/2	Zeile 17	false	stdin -	Rest 0		false
+evidence/raw/e0050e-err-trap-probe.sh	PIPE 2	Glied 2/2	Zeile 17	cat	stdin pipe	Rest 0		cat
+evidence/raw/e0050e-race.sh	PIPEFAIL	ja
+evidence/raw/e0050e-race.sh	PIPE 1	Glied 1/2	Zeile 6	echo	stdin -	Rest 0		echo
+evidence/raw/e0050e-race.sh	PIPE 1	Glied 2/2	Zeile 6	Block	stdin pipe	Rest ?		{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }
+evidence/raw/e0050f-pipes.sh	PIPEFAIL	ja
+evidence/raw/e0050g-statisch.sh	PIPEFAIL	ja
+evidence/raw/e0050g-statisch.sh	PIPE 1	Glied 1/2	Zeile 27	awk	stdin -	Rest 1	<dyn>	awk -F: '{n[$1]++} END{for (f in n) print n[f] "\t" f}' "${W}/statisch-sc.out"
+evidence/raw/e0050g-statisch.sh	PIPE 1	Glied 2/2	Zeile 27	sort	stdin pipe	Rest 0		sort -t$'\t' -k2
+evidence/raw/e0050g-statisch.sh	PIPE 2	Glied 1/2	Zeile 29	awk	stdin -	Rest 1	<dyn>	awk '{if (match($0, /\[SC[0-9]+\]$/)) n[substr($0, RSTART + 1, RLENGTH - 2)]++} END{for (c in n) print n[c] "\t" c}' "${W}/statisch-sc.out"
+evidence/raw/e0050g-statisch.sh	PIPE 2	Glied 2/2	Zeile 29	sort	stdin pipe	Rest 0		sort -t$'\t' -k2
+evidence/raw/e0050g-statisch.sh	PIPE 3	Glied 1/3	Zeile 202	cut	stdin -	Rest 1	<dyn>	cut -f1 "${W}/statisch-einordnung.tsv"
+evidence/raw/e0050g-statisch.sh	PIPE 3	Glied 2/3	Zeile 202	sort	stdin pipe	Rest 0		sort
+evidence/raw/e0050g-statisch.sh	PIPE 3	Glied 3/3	Zeile 202	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/e0050g-statisch.sh	PIPE 4	Glied 1/2	Zeile 204	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '$1 != "LIEST" && $1 != "LIEST-EIN-WERT" {print $1 "\t" $2 "\t" $3}' "${W}/statisch-einordnung.tsv"
+evidence/raw/e0050g-statisch.sh	PIPE 4	Glied 2/2	Zeile 204	sort	stdin pipe	Rest 0		sort -t$'\t' -k2,2V
+evidence/raw/e0050g-statisch.sh	PIPE 5	Glied 1/2	Zeile 207	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '$1 == "UNKLASSIFIZIERT"' "${W}/statisch-einordnung.tsv"
+evidence/raw/e0050g-statisch.sh	PIPE 5	Glied 2/2	Zeile 207	wc	stdin pipe	Rest 0		wc -l
+evidence/raw/p1check.sh	PIPEFAIL	ja
+evidence/raw/p1check.sh	PIPE 1	Glied 1/3	Zeile 51	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{print "kind="$2}' "${INV}"
+evidence/raw/p1check.sh	PIPE 1	Glied 2/3	Zeile 51	sort	stdin pipe	Rest 0		sort
+evidence/raw/p1check.sh	PIPE 1	Glied 3/3	Zeile 51	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/p1check.sh	PIPE 2	Glied 1/3	Zeile 52	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{print "kind="$2" p1_status="($16==""?"(leer)":$16)}' "${INV}"
+evidence/raw/p1check.sh	PIPE 2	Glied 2/3	Zeile 52	sort	stdin pipe	Rest 0		sort
+evidence/raw/p1check.sh	PIPE 2	Glied 3/3	Zeile 52	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/p1check.sh	PIPE 3	Glied 1/2	Zeile 60	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) print a[i]}' "${INV}"
+evidence/raw/p1check.sh	PIPE 3	Glied 2/2	Zeile 60	sort	stdin pipe	Rest 0		sort -u
+evidence/raw/p1check.sh	PIPE 4	Glied 1/2	Zeile 76	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1 && ($2=="FUNC"||$2=="NFUNC"){print $5}' "${INV}"
+evidence/raw/p1check.sh	PIPE 4	Glied 2/2	Zeile 76	sort	stdin pipe	Rest 0		sort -u >"${PT}/p1_syms"
+evidence/raw/p1check.sh	PIPE 5	Glied 1/5	Zeile 90	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '$2!="Q"{print $3}' "${PT}/p1_calls"
+evidence/raw/p1check.sh	PIPE 5	Glied 2/5	Zeile 90	sort	stdin pipe	Rest 0		sort
+evidence/raw/p1check.sh	PIPE 5	Glied 3/5	Zeile 90	uniq	stdin pipe	Rest 0		uniq -c
+evidence/raw/p1check.sh	PIPE 5	Glied 4/5	Zeile 90	sort	stdin pipe	Rest 0		sort -k2
+evidence/raw/p1check.sh	PIPE 5	Glied 5/5	Zeile 90	awk	stdin pipe	Rest 1	<dyn>	awk 'NR==FNR{s[$1]=1; next} !($2 in s){printf "%s%s:%s", (n++ ? " " : ""), $2, $1} END{print ""}' "${PT}/p1_syms" -
+evidence/raw/p1check.sh	PIPE 6	Glied 1/2	Zeile 95	grep	stdin -	Rest 1	<dyn>	grep -nE '^\s*(function\s+)?[A-Za-z_][A-Za-z0-9_]*\s*\(\)' "${SRC}"
+evidence/raw/p1check.sh	PIPE 6	Glied 2/2	Zeile 95	sed	stdin pipe	Rest 0		sed -E 's/^([0-9]+):\s*(function\s+)?([A-Za-z_][A-Za-z0-9_]*).*/\1 \3/' >"${PT}/p1_rx"
+evidence/raw/p1check.sh	PIPE 7	Glied 1/2	Zeile 97	awk	stdin -	Rest 1	<dyn>	awk -F'\t' 'NR>1 && ($2=="FUNC"||$2=="NFUNC"){print $5}' "${INV}"
+evidence/raw/p1check.sh	PIPE 7	Glied 2/2	Zeile 97	sort	stdin pipe	Rest 0		sort >"${PT}/p1_inv_names"
+evidence/raw/p1check.sh	PIPE 8	Glied 1/2	Zeile 112	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '$2=="R"{print $3"@"$4}' "${PT}/p1_calls"
+evidence/raw/p1check.sh	PIPE 8	Glied 2/2	Zeile 112	sort	stdin pipe	Rest 0		LC_ALL=C sort -u >"${PT}/p1_ref"
+evidence/raw/p1check.sh	PIPE 9	Glied 1/2	Zeile 113	jq	stdin -	Rest 3	<dyn> <dyn> <dyn>	jq -r --rawfile n "${PT}/p1_syms" "${wt_jq}"'($n|split("\n")|map(select(.!=""))) as $N  | [.. | objects | select(.Type=="CallExpr") | .Args[0]? | select(.) | "\(.Pos.Line):\(.Pos.Col)"] as $heads  | ( (.. | objects | select(ist_wort) | select(wort_literal as $x | $x != null and ($N|index($x)))      | select(("\(.Pos.Line):\(.Pos.Col)") as $p | ($heads|index($p))|not) | "\(wort_literal)@\(.Pos.Line)"),    (feldwoerter | select((wort_expansion|length)>0) | select(("\(.Pos.Line):\(.Pos.Col)") as $p | ($heads|index($p))|not)      | wort_muster as $mu | .Pos.Line as $l | $N[] | select(test($mu)) | "\(.)@\($l)"),    (.. | objects | select(.Type=="DeclClause") | .Args[]? | select(.Naked==true and .Name) | .Name      | select(.Value as $x | $N|index($x)) | "\(.Value)@\(.ValuePos.Line)") )' "${PT}/ast.json"
+evidence/raw/p1check.sh	PIPE 9	Glied 2/2	Zeile 120	sort	stdin pipe	Rest 0		LC_ALL=C sort -u >"${PT}/p1_fnword"
+evidence/raw/p1check.sh	PIPE 10	Glied 1/2	Zeile 138	Block	stdin -	Rest ?		{ cat "${PT}/p1_syms"; compgen -b; awk -F'\t' '$2!="Q"{print $3}' "${PT}/p1_calls"; }
+evidence/raw/p1check.sh	PIPE 10	Glied 2/2	Zeile 138	sort	stdin pipe	Rest 0		LC_ALL=C sort -u >"${PT}/p1_cmdnames"
+evidence/raw/p1check.sh	PIPE 11	Glied 1/2	Zeile 139	jq	stdin -	Rest 3	<dyn> <dyn> <dyn>	jq -r --rawfile n "${PT}/p1_cmdnames" "${wt_jq}"'($n|split("\n")|map(select(.!=""))) as $N  | .. | objects | select(.Type=="CallExpr" and (.Args|length)>1) | .Args as $a  | ($a[0] | wort_literal // "") as $c  | select($c != "" and ($N|index($c)))  | range(1; $a|length) as $i | ($a[$i] | wort_literal // "") as $v  | select($v != "" and ($N|index($v))) | "\($c)\t\($v)"' "${PT}/ast.json"
+evidence/raw/p1check.sh	PIPE 11	Glied 2/2	Zeile 144	sort	stdin pipe	Rest 0		LC_ALL=C sort -u >"${PT}/p1_wrap_alle"
+evidence/raw/p1check.sh	PIPE 12	Glied 1/2	Zeile 146	compgen	stdin -	Rest 0		compgen -b
+evidence/raw/p1check.sh	PIPE 12	Glied 2/2	Zeile 146	sort	stdin pipe	Rest 0		LC_ALL=C sort -u >"${PT}/p1_builtins"
+evidence/raw/p1check.sh	PIPE 13	Glied 1/2	Zeile 149	printf	stdin -	Rest 55	%s\t%s\t%s\n apt-get install Unterbefehl dnf install Unterbefehl yum install Unterbefehl docker ls Unterbefehl docker ps Unterbefehl docker rm Unterbefehl docker exec Container-Befehl docker curl Container-Befehl docker grep Container-Befehl env docker Host-Wrapper env bash Host-Wrapper timeout systemctl Host-Wrapper timeout rc-service Host-Wrapper timeout bash Host-Wrapper find . Pfad git . Pfad jq . Filter tar . Pfad	printf '%s\t%s\t%s\n' \   apt-get install Unterbefehl dnf install Unterbefehl yum install Unterbefehl \   docker ls Unterbefehl docker ps Unterbefehl docker rm Unterbefehl \   docker exec Container-Befehl docker curl Container-Befehl docker grep Container-Befehl \   env docker Host-Wrapper env bash Host-Wrapper timeout systemctl Host-Wrapper timeout rc-service Host-Wrapper timeout bash Host-Wrapper \   find . Pfad git . Pfad jq . Filter tar . Pfad
+evidence/raw/p1check.sh	PIPE 13	Glied 2/2	Zeile 154	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/p1check.sh	PIPE 14	Glied 1/2	Zeile 157	cut	stdin -	Rest 0		cut -f1,2 <<<"${wrap_soll}"
+evidence/raw/p1check.sh	PIPE 14	Glied 2/2	Zeile 157	sort	stdin pipe	Rest 0		LC_ALL=C sort
+evidence/raw/p1check.sh	PIPE 15	Glied 1/3	Zeile 196	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{ f=($2 ~ /^(read|mapfile|readarray)/) ? "read/mapfile" : $2; c[f":"$3]++ } END{ for(k in c) print c[k]" "k }' "${PT}/p1_stdin"
+evidence/raw/p1check.sh	PIPE 15	Glied 2/3	Zeile 196	sort	stdin pipe	Rest 0		sort -k2
+evidence/raw/p1check.sh	PIPE 15	Glied 3/3	Zeile 196	paste	stdin pipe	Rest 0		paste -sd' '
+evidence/raw/p1check.sh	PIPE 16	Glied 1/2	Zeile 256	tr	stdin -	Rest 0		tr '\t' '@' <"${PT}/p1_execfd"
+evidence/raw/p1check.sh	PIPE 16	Glied 2/2	Zeile 256	tr	stdin pipe	Rest 0		tr '\n' ' '
+evidence/raw/p1check.sh	PIPE 17	Glied 1/2	Zeile 276	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '$1=="z3b" && $2=="GEERBT"{print $3}' "$(dirname "${BASH_SOURCE[0]}")/cmpclosure.sh"
+evidence/raw/p1check.sh	PIPE 17	Glied 2/2	Zeile 276	sort	stdin pipe	Rest 0		sort -u
+evidence/raw/pruef-stderr.sh	PIPEFAIL	ja
+evidence/raw/schritt.sh	PIPEFAIL	nein
+evidence/raw/stdinquelle.sh	PIPEFAIL	nein
+.arbeit/eingaben-e0050.sh	PIPEFAIL	ja
+.arbeit/f008-e0049-dollarq-probe.sh	PIPEFAIL	ja
+.arbeit/f008-e0049-dollarq-probe.sh	PIPE 1	Glied 1/2	Zeile 9	set	stdin -	Rest 0		set -o
+.arbeit/f008-e0049-dollarq-probe.sh	PIPE 1	Glied 2/2	Zeile 9	grep	stdin pipe	Rest 0		grep -E '^pipefail'
+.arbeit/f008-e0049-fd-probe.sh	PIPEFAIL	ja
+.arbeit/f008-e0049-fd-probe.sh	PIPE 1	Glied 1/2	Zeile 10	set	stdin -	Rest 0		set -o
+.arbeit/f008-e0049-fd-probe.sh	PIPE 1	Glied 2/2	Zeile 10	grep	stdin pipe	Rest 0		grep -E '^pipefail'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 2	Glied 1/2	Zeile 17	printf	stdin -	Rest 1	abc	printf abc
+.arbeit/f008-e0049-fd-probe.sh	PIPE 2	Glied 2/2	Zeile 17	Block	stdin pipe	Rest ?		{ cat | wc -c; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 3	Glied 1/2	Zeile 17	cat	stdin -	Rest 0		cat
+.arbeit/f008-e0049-fd-probe.sh	PIPE 3	Glied 2/2	Zeile 17	wc	stdin pipe	Rest 0		wc -c
+.arbeit/f008-e0049-fd-probe.sh	PIPE 4	Glied 1/2	Zeile 18	printf	stdin -	Rest 1	L	printf L
+.arbeit/f008-e0049-fd-probe.sh	PIPE 4	Glied 2/2	Zeile 18	Block	stdin pipe	Rest ?		{ cat /dev/stdin | cat; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 5	Glied 1/2	Zeile 18	cat	stdin -	Rest 0		cat /dev/stdin
+.arbeit/f008-e0049-fd-probe.sh	PIPE 5	Glied 2/2	Zeile 18	cat	stdin pipe	Rest 0		cat
+.arbeit/f008-e0049-fd-probe.sh	PIPE 6	Glied 1/2	Zeile 19	printf	stdin -	Rest 1	x\n	printf 'x\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 6	Glied 2/2	Zeile 19	Block	stdin pipe	Rest ?		{ read -r v; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 7	Glied 1/2	Zeile 20	printf	stdin -	Rest 1	w\n	printf 'w\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 7	Glied 2/2	Zeile 20	cat	stdin pipe	Rest 0		cat /dev/fd/0
+.arbeit/f008-e0049-fd-probe.sh	PIPE 8	Glied 1/2	Zeile 21	printf	stdin -	Rest 1	y\n	printf 'y\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 8	Glied 2/2	Zeile 21	Block	stdin pipe	Rest ?		{ read -r -u 0 v; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 9	Glied 1/2	Zeile 22	printf	stdin -	Rest 1	z\n	printf 'z\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 9	Glied 2/2	Zeile 22	Block	stdin pipe	Rest ?		{ read -r -u 3 v 3<&0; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 10	Glied 1/2	Zeile 23	printf	stdin -	Rest 1	q\n	printf 'q\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 10	Glied 2/2	Zeile 23	cat	stdin pipe	Rest 0		cat <&0
+.arbeit/f008-e0049-fd-probe.sh	PIPE 11	Glied 1/2	Zeile 25	printf	stdin -	Rest 1	a\n	printf 'a\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 11	Glied 2/2	Zeile 25	Block	stdin pipe	Rest ?		{ read -ru0 v; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 12	Glied 1/2	Zeile 26	printf	stdin -	Rest 1	b\n	printf 'b\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 12	Glied 2/2	Zeile 26	Block	stdin pipe	Rest ?		{ read -r -u3 v 3<&0; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 13	Glied 1/2	Zeile 27	printf	stdin -	Rest 1	xuy\n	printf 'xuy\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 13	Glied 2/2	Zeile 27	Block	stdin pipe	Rest ?		{ read -rdu v; echo "${v}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 14	Glied 1/2	Zeile 28	printf	stdin -	Rest 1	c\n	printf 'c\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 14	Glied 2/2	Zeile 28	Block	stdin pipe	Rest ?		{ mapfile -tu0 a; echo "${a[0]}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 15	Glied 1/2	Zeile 30	printf	stdin -	Rest 1	d\n	printf 'd\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 15	Glied 2/2	Zeile 30	cat	stdin pipe	Rest 0		cat '/dev/stdin'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 16	Glied 1/2	Zeile 31	printf	stdin -	Rest 1	e\n	printf 'e\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 16	Glied 2/2	Zeile 31	cat	stdin pipe	Rest 0		cat /dev/"fd"/0
+.arbeit/f008-e0049-fd-probe.sh	PIPE 17	Glied 1/2	Zeile 32	echo	stdin -	Rest 0		echo
+.arbeit/f008-e0049-fd-probe.sh	PIPE 17	Glied 2/2	Zeile 32	Block	stdin pipe	Rest ?		{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 18	Glied 1/2	Zeile 33	Block	stdin -	Rest ?		{ echo err >&2; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 18	Glied 2/2	Zeile 33	cat	stdin pipe	Rest 0		cat
+.arbeit/f008-e0049-fd-probe.sh	PIPE 19	Glied 1/2	Zeile 34	echo	stdin -	Rest 0		echo
+.arbeit/f008-e0049-fd-probe.sh	PIPE 19	Glied 2/2	Zeile 34	Block	stdin pipe	Rest ?		{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 20	Glied 1/3	Zeile 45	printf	stdin -	Rest 1	abc\n	printf 'abc\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 20	Glied 2/3	Zeile 45	Block	stdin pipe	Rest ?		{ ( f_exec ); cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 20	Glied 3/3	Zeile 45	paste	stdin pipe	Rest 0		paste -sd' '
+.arbeit/f008-e0049-fd-probe.sh	PIPE 21	Glied 1/2	Zeile 48	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 21	Glied 2/2	Zeile 48	Block	stdin pipe	Rest ?		{ echo "$(cat)" <<<H; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 22	Glied 1/2	Zeile 49	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 22	Glied 2/2	Zeile 49	Block	stdin pipe	Rest ?		{ x=$(cat) <<<H; echo "${x}"; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 23	Glied 1/2	Zeile 50	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 23	Glied 2/2	Zeile 50	Block	stdin pipe	Rest ?		{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 24	Glied 1/2	Zeile 51	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 24	Glied 2/2	Zeile 51	Block	stdin pipe	Rest ?		{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 25	Glied 1/2	Zeile 52	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 25	Glied 2/2	Zeile 52	Block	stdin pipe	Rest ?		{ { echo "$(cat)"; } <<<H; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 26	Glied 1/2	Zeile 53	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 26	Glied 2/2	Zeile 53	Block	stdin pipe	Rest ?		{ for x in $(cat); do echo "${x}"; done <<<H; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 27	Glied 1/2	Zeile 54	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 27	Glied 2/2	Zeile 54	Block	stdin pipe	Rest ?		{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 28	Glied 1/2	Zeile 55	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 28	Glied 2/2	Zeile 55	Block	stdin pipe	Rest ?		{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 29	Glied 1/2	Zeile 56	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 29	Glied 2/2	Zeile 56	Block	stdin pipe	Rest ?		{ while x=$(cat); do echo "${x}"; break; done <<<H; cat >/dev/null; }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 30	Glied 1/2	Zeile 59	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 30	Glied 2/2	Zeile 59	Block	stdin pipe	Rest ?		{ while read -r a; do echo "${a}"; done < <(cat); }
+.arbeit/f008-e0049-fd-probe.sh	PIPE 31	Glied 1/2	Zeile 62	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 31	Glied 2/2	Zeile 62	echo	stdin pipe	Rest 1	<dyn>	echo "$(cat)"
+.arbeit/f008-e0049-fd-probe.sh	PIPE 32	Glied 1/2	Zeile 68	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 32	Glied 2/2	Zeile 68	f_hdoc	stdin pipe	Rest 0		f_hdoc
+.arbeit/f008-e0049-fd-probe.sh	PIPE 33	Glied 1/2	Zeile 73	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 33	Glied 2/2	Zeile 73	f_hdoc_block	stdin pipe	Rest 0		f_hdoc_block
+.arbeit/f008-e0049-fd-probe.sh	PIPE 34	Glied 1/2	Zeile 80	printf	stdin -	Rest 1	P\n	printf 'P\n'
+.arbeit/f008-e0049-fd-probe.sh	PIPE 34	Glied 2/2	Zeile 80	f_bg_pipe	stdin pipe	Rest 0		f_bg_pipe
+.arbeit/gegenprobe-beleg.sh	PIPEFAIL	ja
+.arbeit/gegenprobe-beleg.sh	PIPE 1	Glied 1/2	Zeile 25	git	stdin -	Rest 1	status	git status --short
+.arbeit/gegenprobe-beleg.sh	PIPE 1	Glied 2/2	Zeile 25	wc	stdin pipe	Rest 0		wc -l
+.arbeit/gegenprobe-beleg.sh	PIPE 2	Glied 1/2	Zeile 46	awk	stdin -	Rest 2	inventory.tsv inventory.tsv	awk -F'\t' '  NR==FNR { if (FNR>1 && ($2=="FUNC"||$2=="NFUNC")) f[$5]=1; next }  FNR>1 { n=split($10,a,";"); for(i=1;i<=n;i++){ x=a[i]; if(x=="") continue    if (x ~ /^\?/) { q++; continue }    amp=(x ~ /^&/); if(amp) x=substr(x,2)    split(x,b,"@"); nm=b[1]    if (amp) { at++; if (nm in f) { af++; ua[nm SUBSEP $1 SUBSEP b[2]]=1 } else print "& an Nicht-Funktion:", $1, a[i] }    else { dt++; if (nm in f) { df++; c[$1 " " x]++ } else dx++           if (x !~ /^[A-Za-z_][A-Za-z0-9_]*@[0-9]+$/) print "direkt, Name kein Bezeichner:", $1, a[i] } } }  END { nd=0; for(k in c) { nd++; if (c[k]>1) print "mehrfach in einer Zeile:", k, c[k] }    na=0; for(k in ua) na++    print "direkt gesamt", dt, "an Funktion", df, "an Befehl/Builtin", dx, "eindeutig (Ziel,Einheit,Zeile)", nd    print "& gesamt", at, "an Funktion", af, "eindeutig", na    print "? gesamt", q }' inventory.tsv inventory.tsv
+.arbeit/gegenprobe-beleg.sh	PIPE 2	Glied 2/2	Zeile 59	sort	stdin pipe	Rest 0		sort
+.arbeit/gegenprobe-beleg.sh	PIPE 3	Glied 1/2	Zeile 61	awk	stdin -	Rest 1	evidence/raw/p2-dyn-kandidaten.tsv	awk -F'\t' 'NR>1 && $8 ~ /^I-/ {print $8, "?"$1"@"$2}' evidence/raw/p2-dyn-kandidaten.tsv
+.arbeit/gegenprobe-beleg.sh	PIPE 3	Glied 2/2	Zeile 61	sort	stdin pipe	Rest 0		sort -u >"${A}/q-tab"
+.arbeit/gegenprobe-beleg.sh	PIPE 4	Glied 1/2	Zeile 62	awk	stdin -	Rest 1	inventory.tsv	awk -F'\t' 'NR>1{n=split($17,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^\?I-/) print $1, a[i]}' inventory.tsv
+.arbeit/gegenprobe-beleg.sh	PIPE 4	Glied 2/2	Zeile 62	sort	stdin pipe	Rest 0		sort -u >"${A}/q-17"
+.arbeit/gegenprobe-beleg.sh	PIPE 5	Glied 1/3	Zeile 69	awk	stdin -	Rest 1	inventory.tsv	awk -F'\t' 'NR>1{print $10}' inventory.tsv
+.arbeit/gegenprobe-beleg.sh	PIPE 5	Glied 2/3	Zeile 69	tr	stdin pipe	Rest 0		tr ';' '\n'
+.arbeit/gegenprobe-beleg.sh	PIPE 5	Glied 3/3	Zeile 69	grep	stdin pipe	Rest 0		grep -c 'is_valid_ipv6@'
+.arbeit/gegenprobe-beleg.sh	PIPE 6	Glied 1/3	Zeile 70	awk	stdin -	Rest 1	inventory.tsv	awk -F'\t' '$1=="I-0447"{print $10}' inventory.tsv
+.arbeit/gegenprobe-beleg.sh	PIPE 6	Glied 2/3	Zeile 70	tr	stdin pipe	Rest 0		tr ';' '\n'
+.arbeit/gegenprobe-beleg.sh	PIPE 6	Glied 3/3	Zeile 70	grep	stdin pipe	Rest 0		grep '@10568$'
+.arbeit/lauf-e0050b.sh	PIPEFAIL	nein
+.arbeit/p2-erreichbarkeit.sh	PIPEFAIL	nein
+.arbeit/sicherung-test.sh	PIPEFAIL	nein
+/opt/lancache_ng/scripts/sicherung.sh	PIPEFAIL	ja
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 1	Glied 1/2	Zeile 51	WhileClause	stdin -	Rest ?		while IFS= read -r -d '' h; do     d=${h%/HEAD}     [[ -d "${d}/objects" && -d "${d}/refs" ]] || continue     git --git-dir="${d}" rev-parse --git-dir >/dev/null 2>&1 || continue     printf '%s\n' "${d#"${B}"/}"   done <"${hs}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 1	Glied 2/2	Zeile 56	sort	stdin pipe	Rest 0		sort
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 2	Glied 1/5	Zeile 92	git	stdin -	Rest 3	<dyn> <dyn> ls-files	git --git-dir="${B}/${gd}" --work-tree="${B}/${wt}" ls-files -s
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 2	Glied 2/5	Zeile 92	awk	stdin pipe	Rest 0		awk '$1 != "160000" {print $2}'
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 2	Glied 3/5	Zeile 92	sort	stdin pipe	Rest 0		sort -u
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 2	Glied 4/5	Zeile 93	gitg	stdin pipe	Rest 1	cat-file	gitg cat-file --batch-check
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 2	Glied 5/5	Zeile 93	awk	stdin pipe	Rest 0		awk '$2 == "missing" {print $1}'
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 3	Glied 1/2	Zeile 96	git	stdin -	Rest 4	<dyn> cat-file blob <dyn>	git --git-dir="${B}/${gd}" cat-file blob "${sha}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 3	Glied 2/2	Zeile 96	gitg	stdin pipe	Rest 1	hash-object	gitg hash-object -w --no-filters --stdin >/dev/null
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 4	Glied 1/2	Zeile 168	git	stdin -	Rest 3	<dyn> stash list	git --git-dir="${B}/${gd}" stash list
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 4	Glied 2/2	Zeile 168	wc	stdin pipe	Rest 0		wc -l
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 5	Glied 1/2	Zeile 194	git	stdin -	Rest 3	<dyn> <dyn> status	git --git-dir="${B}/${gd}" --work-tree="${B}/${wt}" status --porcelain
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 5	Glied 2/2	Zeile 194	wc	stdin pipe	Rest 0		wc -l
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 6	Glied 1/2	Zeile 200	Subshell	stdin -	Rest ?		( cd "${B}" && find . \( "${prune[@]}" \) -prune -o \( -type f -o -type l \) -printf '%P\0' )
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 6	Glied 2/2	Zeile 201	git	stdin pipe	Rest 3	<dyn> <dyn> update-index	GIT_INDEX_FILE="${I:?}" git --git-dir="${G}" --work-tree="${B}" update-index -z --add --stdin
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 7	Glied 1/2	Zeile 206	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${Lp}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 7	Glied 2/2	Zeile 206	gitg	stdin pipe	Rest 1	hash-object	gitg hash-object -w --stdin
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 8	Glied 1/2	Zeile 215	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${LAUF}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 8	Glied 2/2	Zeile 215	gitg	stdin pipe	Rest 1	hash-object	gitg hash-object -w --stdin
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 9	Glied 1/2	Zeile 219	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${anlass}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 9	Glied 2/2	Zeile 219	gitg	stdin pipe	Rest 5	user.name=sicherung user.email=sicherung@localhost commit-tree <dyn> <dyn>	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}" -p "${P}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 10	Glied 1/2	Zeile 222	printf	stdin -	Rest 2	%s\n <dyn>	printf '%s\n' "${anlass}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 10	Glied 2/2	Zeile 222	gitg	stdin pipe	Rest 4	user.name=sicherung user.email=sicherung@localhost commit-tree <dyn>	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 11	Glied 1/2	Zeile 232	gitg	stdin -	Rest 2	ls-tree schnappschuss	gitg ls-tree -r --name-only schnappschuss
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 11	Glied 2/2	Zeile 232	wc	stdin pipe	Rest 0		wc -l
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 12	Glied 1/2	Zeile 235	du	stdin -	Rest 1	<dyn>	du -sh "${G}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 12	Glied 2/2	Zeile 235	cut	stdin pipe	Rest 0		cut -f1
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 13	Glied 1/2	Zeile 249	gitg	stdin -	Rest 2	archive <dyn>	gitg archive --format=tar "${S}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 13	Glied 2/2	Zeile 249	tar	stdin pipe	Rest 1	<dyn>	tar -x -C "${Z}"
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 14	Glied 1/3	Zeile 305	find	stdin -	Rest 8	. ( <dyn> ) ( f l )	find . \( "${prune[@]}" \) -prune -o \( -type f -o -type l \) -print0
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 14	Glied 2/3	Zeile 305	sort	stdin pipe	Rest 0		sort -z
+/opt/lancache_ng/scripts/sicherung.sh	PIPE 14	Glied 3/3	Zeile 306	WhileClause	stdin pipe	Rest ?		while IFS= read -r -d '' f; do       if [[ -L ${f} ]]; then z=$(readlink -- "${f}"); printf '%s\tl\t-\t%s\n' "${f}" "${z}"       else x=-; if [[ -x ${f} ]]; then x=x; fi; s=$(sha256sum <"${f}"); printf '%s\tf\t%s\t%s\n' "${f}" "${x}" "${s:0:64}"; fi     done
+evidence/raw/e0050h-neg-pipes.txt	PIPEFAIL	nein
+evidence/raw/e0050h-neg-pipes.txt	PIPE 1	Glied 1/2	Zeile 3	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 1	Glied 2/2	Zeile 3	grep	stdin pipe	Rest 1	datei	grep y datei
+evidence/raw/e0050h-neg-pipes.txt	PIPE 2	Glied 1/2	Zeile 4	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 2	Glied 2/2	Zeile 4	grep	stdin pipe	Rest 2	y datei	grep -e y datei
+evidence/raw/e0050h-neg-pipes.txt	PIPE 3	Glied 1/2	Zeile 5	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 3	Glied 2/2	Zeile 5	sort	stdin pipe	Rest 2	2 datei	sort -k 2 datei
+evidence/raw/e0050h-neg-pipes.txt	PIPE 4	Glied 1/2	Zeile 6	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 4	Glied 2/2	Zeile 6	awk	stdin pipe	Rest 2	prog datei	awk -f prog datei
+evidence/raw/e0050h-neg-pipes.txt	PIPE 5	Glied 1/2	Zeile 7	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 5	Glied 2/2	Zeile 7	cat	stdin <	Rest 0		cat <eingabe
+evidence/raw/e0050h-neg-pipes.txt	PIPE 6	Glied 1/3	Zeile 8	printf	stdin -	Rest 1	x	printf x
+evidence/raw/e0050h-neg-pipes.txt	PIPE 6	Glied 2/3	Zeile 8	tee	stdin pipe	Rest 0		tee ziel
+evidence/raw/e0050h-neg-pipes.txt	PIPE 6	Glied 3/3	Zeile 8	head	stdin pipe	Rest 1	1	head -n 1
+rc 0
+== Code-Texte
+Ebene 1: Texte im Bestand; Ebene n+1: Texte in den Texten der Ebene n. Arten: trap, -c, flock-c aus codetexte
+(codetexte.sh); eval und schritt (raw/schritt.sh) mit dem letzten Argument; -c-weit: jedes Wort -c nach einem Wort
+bash/sh im selben Befehl (z. B. docker run --entrypoint bash <image> -c). Text: wort_lit bzw. wort_form ($name
+bleibt, andere Expansion -> ?); <dyn> wird nicht weiter zerlegt. Ort: Datei:Zeile im Bestand. Spalten: Ebene, Ort, Art, Text.
+1	e0049-wort-probe.sh:24	-c	<dyn>
+1	e0049-wort-probe.sh:37	-c	<dyn>
+1	e0049-wort-probe.sh:24	-c-weit	set -euo pipefail; printf '%s' $w
+1	e0049-wort-probe.sh:37	-c-weit	set -euo pipefail; printf '%s\n' $w
+1	e0050e-buildtools-lauf.sh:27	schritt	docker buildx imagetools inspect --raw $TAG >$T/$P-index.json
+1	e0050e-buildtools-lauf.sh:28	schritt	sha256sum $T/$P-index.json
+1	e0050e-buildtools-lauf.sh:34	schritt	jq -r '.manifests[] | [.digest, .platform.os + "/" + .platform.architecture] | @tsv' $T/$P-index.json >$T/$P-kinder.tsv
+1	e0050e-buildtools-lauf.sh:35	schritt	cat $T/$P-kinder.tsv
+1	e0050e-buildtools-lauf.sh:36	schritt	git -C $M ls-remote origin refs/ci/acceptance/ledger >$T/$P-ledger-ref
+1	e0050e-buildtools-lauf.sh:37	schritt	cat $T/$P-ledger-ref
+1	e0050e-buildtools-lauf.sh:40	schritt	git -C $M fetch -q origin refs/ci/acceptance/ledger
+1	e0050e-buildtools-lauf.sh:41	schritt	git -C $M show $lsha:records >$T/$P-records
+1	e0050e-buildtools-lauf.sh:42	schritt	awk 'END{print NR " Zeilen"}' $T/$P-records
+1	e0050e-buildtools-lauf.sh:44	schritt	awk -F'\t' '{print $4}' $T/$P-records | sort | uniq -c
+1	e0050e-buildtools-lauf.sh:48	schritt	awk -F'\t' -v K=$T/$P-kinder.tsv $la $T/$P-records
+1	e0050e-buildtools-lauf.sh:50	schritt	awk -F'\t' -v OFS='\t' 'NR==1{$1="sha256:" sprintf("%064d", 0)} 1' $T/$P-kinder.tsv >$T/$P-kinder-falsch.tsv
+1	e0050e-buildtools-lauf.sh:51	schritt	awk -F'\t' -v K=$T/$P-kinder-falsch.tsv $la $T/$P-records
+1	e0050e-buildtools-lauf.sh:52	schritt	docker pull -q $IMG
+1	e0050e-buildtools-lauf.sh:53	schritt	docker image inspect --format '{{.Id}} {{json .RepoDigests}}' $IMG
+1	e0050e-buildtools-lauf.sh:54	schritt	sha256sum $R/e0050e-buildtools-lauf.sh $R/schritt.sh $R/e0050h-neg-pipes.txt $A/eingaben-e0050.sh $R/e0050g-statisch.sh $R/e0050f-pipes.sh $R/e0050e-err-trap-lauf.sh $R/e0050e-err-trap-probe.sh $R/pruef-stderr.sh $R/e0049-wort-probe.sh $R/codetexte.sh $R/e0049-wort-probe.out $R/e0050e-race.sh $A/f008-e0049-dollarq-probe.sh $A/f008-e0049-fd-probe.sh $R/e0049-dollarq-probe.out $R/e0049-fd-probe.out
+1	e0050e-buildtools-lauf.sh:56	schritt	bash $R/e0050e-err-trap-lauf.sh >$R/$P-err-trap-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:57	schritt	docker run --rm --network none -v $R:$R:ro --entrypoint bash $IMG $R/e0050e-err-trap-lauf.sh >$R/$P-err-trap-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:58	schritt	cmp $R/$P-err-trap-host.out $R/$P-err-trap-buildtools-$k.out
+1	e0050e-buildtools-lauf.sh:60	schritt	bash $R/e0049-wort-probe.sh >$T/$P-wort-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:61	schritt	docker run --rm --network none -v $R:$R:ro --entrypoint bash $IMG $R/e0049-wort-probe.sh >$R/$P-wort-probe-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:62	schritt	cmp $T/$P-wort-host.out $R/e0049-wort-probe.out
+1	e0050e-buildtools-lauf.sh:63	schritt	cmp $R/$P-wort-probe-buildtools-$k.out $R/e0049-wort-probe.out
+1	e0050e-buildtools-lauf.sh:65	schritt	mkdir $T/$P-dq && bash $A/f008-e0049-dollarq-probe.sh $T/$P-dq >$R/$P-f008-dollarq-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:66	schritt	rmdir -- $T/$P-dq
+1	e0050e-buildtools-lauf.sh:67	schritt	docker run --rm --network none -v $A/f008-e0049-dollarq-probe.sh:/p.sh:ro --entrypoint bash $IMG -c 'w=$(mktemp -d) && bash /p.sh "${w}"' >$R/$P-f008-dollarq-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:68	schritt	cmp $R/$P-f008-dollarq-host.out $R/e0049-dollarq-probe.out
+1	e0050e-buildtools-lauf.sh:69	schritt	cmp $R/$P-f008-dollarq-buildtools-$k.out $R/e0049-dollarq-probe.out
+1	e0050e-buildtools-lauf.sh:72	schritt	( for i in $(seq 1 30); do printf 'S\n' | bash $A/f008-e0049-fd-probe.sh >$T/$P-fd-host-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp $T/$P-fd-host-${i}.out $R/e0049-fd-probe.out || exit 1; done; echo 'Host: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+1	e0050e-buildtools-lauf.sh:73	schritt	( for i in $(seq 1 30); do printf 'S\n' | docker run --rm --network none -i -v $A/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash $IMG /p.sh >$T/$P-fd-bt-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp $T/$P-fd-bt-${i}.out $R/e0049-fd-probe.out || exit 1; done; echo 'build-tools: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+1	e0050e-buildtools-lauf.sh:75	schritt	bash $R/e0050g-statisch.sh >$R/$P-statisch-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:76	schritt	docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scripts:/opt/lancache_ng/scripts:ro -e TMPDIR=/tmp --entrypoint bash $IMG $R/e0050g-statisch.sh >$R/$P-statisch-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:77	schritt	cmp $R/$P-statisch-host.out $R/$P-statisch-buildtools-$k.out
+1	e0050e-buildtools-lauf.sh:80	schritt	awk 'index($0, "B=(evidence/raw/*.sh ")==1 {sub(/\)$/, " evidence/raw/e0050h-neg-pipes.txt)"); n++} {print} index($0, "cat >\"${W}/statisch-tabelle.txt\" <<")==1 {print "gibt-es-nicht.sh:1|cat|LIEST|Gegenprobe"; m++} END{exit (n==1 && m==1)?0:1}' $R/e0050g-statisch.sh >$T/$P-neg-statisch.sh
+1	e0050e-buildtools-lauf.sh:81	schritt	bash $T/$P-neg-statisch.sh >$R/$P-statisch-neg-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:82	schritt	docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scripts:/opt/lancache_ng/scripts:ro -e TMPDIR=/tmp --entrypoint bash $IMG $T/$P-neg-statisch.sh >$R/$P-statisch-neg-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:83	schritt	cmp $R/$P-statisch-neg-host.out $R/$P-statisch-neg-buildtools-$k.out
+1	e0050e-buildtools-lauf.sh:84	schritt	grep -E '^(UNKLASSIFIZIERT|LIEST|ENDET-VOR-EOF)[[:space:]]e0050h-neg-pipes|TABELLE-OHNE|^FEHLER|^ +[0-9]+ ' $R/$P-statisch-neg-host.out
+1	e0050e-buildtools-lauf.sh:86	schritt	bash $A/eingaben-e0050.sh $L >$R/$P-eingaben-gueltig-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:87	schritt	docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v $A/tmp:$A/tmp -v $M:$M:ro --entrypoint bash $IMG $A/eingaben-e0050.sh $L >$R/$P-eingaben-gueltig-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:89	schritt	awk '/^SK="/{sub(/^SK="/, "SK=\"${R}/fehlt-gegenprobe.sh "); n++} {print} END{exit n==1?0:1}' $A/eingaben-e0050.sh >$T/$P-eingaben-neg.sh
+1	e0050e-buildtools-lauf.sh:90	schritt	bash $T/$P-eingaben-neg.sh $L >$R/$P-eingaben-neg-host.out 2>&1
+1	e0050e-buildtools-lauf.sh:91	schritt	docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v $A/tmp:$A/tmp -v $M:$M:ro --entrypoint bash $IMG $T/$P-eingaben-neg.sh $L >$R/$P-eingaben-neg-buildtools-$k.out 2>&1
+1	e0050e-buildtools-lauf.sh:93	schritt	grep -E '^(\$ |rc |fehl )' $R/$P-eingaben-gueltig-host.out >$T/$P-rc-gueltig-host
+1	e0050e-buildtools-lauf.sh:94	schritt	grep -E '^(\$ |rc |fehl )' $R/$P-eingaben-gueltig-buildtools-$k.out >$T/$P-rc-gueltig-bt
+1	e0050e-buildtools-lauf.sh:95	schritt	grep -E '^(\$ |rc |fehl )' $R/$P-eingaben-neg-host.out >$T/$P-rc-neg-host
+1	e0050e-buildtools-lauf.sh:96	schritt	grep -E '^(\$ |rc |fehl )' $R/$P-eingaben-neg-buildtools-$k.out >$T/$P-rc-neg-bt
+1	e0050e-buildtools-lauf.sh:97	schritt	cmp $T/$P-rc-gueltig-host $T/$P-rc-gueltig-bt
+1	e0050e-buildtools-lauf.sh:98	schritt	cmp $T/$P-rc-neg-host $T/$P-rc-neg-bt
+1	e0050e-buildtools-lauf.sh:99	schritt	grep -E '^rc [1-9]|^fehl ' $T/$P-rc-gueltig-host
+1	e0050e-buildtools-lauf.sh:100	schritt	grep -E '^rc [1-9]|^fehl ' $T/$P-rc-neg-host
+1	e0050e-buildtools-lauf.sh:103	schritt	readlink -f /usr/bin/diff
+1	e0050e-buildtools-lauf.sh:104	schritt	awk '/^Skripte: die neun/{p=1; next} p && !/^\$ / && !/^rc / && !/^fehl / && !/^$/' $R/e0050f-eingaben-gate6.out >$T/$P-v-alt
+1	e0050e-buildtools-lauf.sh:105	schritt	awk '/^Skripte: die neun/{p=1; next} p && !/^\$ / && !/^rc / && !/^fehl / && !/^$/' $R/$P-eingaben-gueltig-host.out >$T/$P-v-neu
+1	e0050e-buildtools-lauf.sh:106	schritt	diff $T/$P-v-alt $T/$P-v-neu
+1	e0050e-buildtools-lauf.sh:108	schritt	docker run --rm --network none -v $R:$R:ro --entrypoint bash $IMG $R/e0050e-race.sh
+1	e0050e-buildtools-lauf.sh:109	schritt	rm -- $T/$P-index.json $T/$P-kinder.tsv $T/$P-kinder-falsch.tsv $T/$P-ledger-ref $T/$P-records $T/$P-wort-host.out $T/$P-fd-host-*.out $T/$P-fd-bt-*.out $T/$P-eingaben-neg.sh $T/$P-rc-gueltig-host $T/$P-rc-gueltig-bt $T/$P-rc-neg-host $T/$P-rc-neg-bt $T/$P-v-alt $T/$P-v-neu $T/$P-neg-statisch.sh
+1	pruef-stderr.sh:12	trap	pruef_fehler "$?" "${BASH_SOURCE[0]##*/}" "${LINENO}" "${BASH_COMMAND}"
+1	pruef-stderr.sh:27	trap	pruef_stderr_ende
+1	schritt.sh:15	eval	$*
+1	eingaben-e0050.sh:23	schritt	grep -nE '^[^#]*\b(D|INV|SRC|MAN|DEC)=' $SK
+1	eingaben-e0050.sh:25	schritt	grep -noE '\$\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\}?"?(/[^ "'\'');|]*)?' $SK | grep -v ':[0-9]*:#' | sort -t: -k3 | awk -F: '{print $3}' | sort | uniq -c
+1	eingaben-e0050.sh:27	schritt	grep -nE '\$\{?D\}?"([^/]|$)' $SK | $kurz
+1	eingaben-e0050.sh:29	schritt	grep -nE '^[^#]*(evidence/|inventory\.tsv|baseline/|0[01]-|maintainer_fragenliste)' $SK | grep -vE '\$\{?(D|INV|SRC|MAN|DEC)\}?"?/' | $kurz
+1	eingaben-e0050.sh:31	schritt	grep -nE 'BASH_SOURCE|\.\./|E-[0-9*]|\.md' $SK | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | $kurz
+1	eingaben-e0050.sh:33	schritt	grep -n '/opt/lancache_ng/scratch' $SK
+1	eingaben-e0050.sh:35	schritt	grep -nE '01-work-status|00-baseline|fragenliste' $SK
+1	eingaben-e0050.sh:37	schritt	git diff --name-status $B --
+1	eingaben-e0050.sh:38	schritt	git status --short
+1	eingaben-e0050.sh:40	schritt	git diff --stat $B -- inventory.tsv baseline $R/*.sh $R/a3b-decisions.tsv $R/gnu-bash-manual-5.3.txt $R/p2-dyn-kandidaten.tsv $R/p2-einstiege.tsv $R/p2-extern-stellen.txt $R/p2-grep-rest-klassen.tsv
+1	eingaben-e0050.sh:41	schritt	git diff --quiet $B -- inventory.tsv baseline $R/*.sh $R/a3b-decisions.tsv $R/gnu-bash-manual-5.3.txt $R/p2-dyn-kandidaten.tsv $R/p2-einstiege.tsv $R/p2-extern-stellen.txt $R/p2-grep-rest-klassen.tsv
+1	eingaben-e0050.sh:44	schritt	{ git diff --name-only $B -- '$R/*.sh' && git ls-files --others --exclude-standard -- '$R/*.sh'; } | sort -u >.arbeit/tmp/eingaben-neu-sh
+1	eingaben-e0050.sh:46	schritt	( while IFS= read -r f; do n=${f##*/}; case " $SK " in *" $f "*) s=ja;; *) s=nein;; esac; l=$(grep -l -F -- "$n" $SK | paste -sd' ' -); r=$?; [[ $r -le 1 ]] || exit $r; printf '%s in SK: %s, wird gelesen von: [%s]\n' "$f" "$s" "$l"; done <.arbeit/tmp/eingaben-neu-sh )
+1	eingaben-e0050.sh:49	schritt	grep -nE '(evidence|raw|\$D|\$R|\$\{D\}|E-)[^ ;|]*[*?[]' $SK | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | $kurz
+1	eingaben-e0050.sh:50	schritt	grep -nE '(raw|\$R)/[^ "]*\.out|\.md' $SK | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | $kurz
+1	eingaben-e0050.sh:52	schritt	git diff --name-status --diff-filter=ADR $B -- 'evidence/E-*.md' | wc -l
+1	eingaben-e0050.sh:53	schritt	git status --porcelain -- 'evidence/E-*.md' | awk '/^[?][?]/{n++} END{print n+0}'
+1	eingaben-e0050.sh:55	schritt	awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^raw\//) print "evidence/" a[i]}' inventory.tsv | sort -u | tee .arbeit/tmp/inv-raw | wc -l
+1	eingaben-e0050.sh:57	schritt	git diff --quiet $B -- $(<.arbeit/tmp/inv-raw)
+1	eingaben-e0050.sh:59	schritt	grep -nE '"\$\{?M\}?"' $SK | $kurz
+1	eingaben-e0050.sh:60	schritt	git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here rev-parse origin/current_dev origin/current_dev:setup.sh
+1	eingaben-e0050.sh:62	schritt	rm -- .arbeit/tmp/eingaben-neu-sh .arbeit/tmp/inv-raw
+1	sicherung.sh:150	trap	sichern_ende
+1	e0050h-neg-pipes.txt:9	schritt	printf x | grep y datei
+1	e0050h-neg-pipes.txt:10	-c-weit	printf x | cat datei
+== Pipes, Ebene 1: e0050f-pipes.sh auf den Texten der Ebene 1 (Zeile n = Text n, Ort siehe oben)
+statisch-texte-1.sh	PIPEFAIL	ja
+statisch-texte-1.sh	PIPE 1	Glied 1/3	Zeile 12	awk	stdin -	Rest 1	<dyn>	awk -F'\t' '{print $4}' $T/$P-records
+statisch-texte-1.sh	PIPE 1	Glied 2/3	Zeile 12	sort	stdin pipe	Rest 0		sort
+statisch-texte-1.sh	PIPE 1	Glied 3/3	Zeile 12	uniq	stdin pipe	Rest 0		uniq -c
+statisch-texte-1.sh	PIPE 2	Glied 1/2	Zeile 31	printf	stdin -	Rest 1	S\n	printf 'S\n'
+statisch-texte-1.sh	PIPE 2	Glied 2/2	Zeile 31	bash	stdin pipe	Rest 1	<dyn>	bash $A/f008-e0049-fd-probe.sh >$T/$P-fd-host-${i}.out 2>&1
+statisch-texte-1.sh	PIPE 3	Glied 1/2	Zeile 32	printf	stdin -	Rest 1	S\n	printf 'S\n'
+statisch-texte-1.sh	PIPE 3	Glied 2/2	Zeile 32	docker	stdin pipe	Rest 6	run none <dyn> bash <dyn> /p.sh	docker run --rm --network none -i -v $A/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash $IMG /p.sh >$T/$P-fd-bt-${i}.out 2>&1
+statisch-texte-1.sh	PIPE 4	Glied 1/6	Zeile 64	grep	stdin -	Rest 1	<dyn>	grep -noE '\$\{?(D|INV|SRC|MAN|DEC)(:-[^}]*)?\}?"?(/[^ "'\'');|]*)?' $SK
+statisch-texte-1.sh	PIPE 4	Glied 2/6	Zeile 64	grep	stdin pipe	Rest 0		grep -v ':[0-9]*:#'
+statisch-texte-1.sh	PIPE 4	Glied 3/6	Zeile 64	sort	stdin pipe	Rest 0		sort -t: -k3
+statisch-texte-1.sh	PIPE 4	Glied 4/6	Zeile 64	awk	stdin pipe	Rest 0		awk -F: '{print $3}'
+statisch-texte-1.sh	PIPE 4	Glied 5/6	Zeile 64	sort	stdin pipe	Rest 0		sort
+statisch-texte-1.sh	PIPE 4	Glied 6/6	Zeile 64	uniq	stdin pipe	Rest 0		uniq -c
+statisch-texte-1.sh	PIPE 5	Glied 1/2	Zeile 65	grep	stdin -	Rest 1	<dyn>	grep -nE '\$\{?D\}?"([^/]|$)' $SK
+statisch-texte-1.sh	PIPE 5	Glied 2/2	Zeile 65	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 6	Glied 1/3	Zeile 66	grep	stdin -	Rest 1	<dyn>	grep -nE '^[^#]*(evidence/|inventory\.tsv|baseline/|0[01]-|maintainer_fragenliste)' $SK
+statisch-texte-1.sh	PIPE 6	Glied 2/3	Zeile 66	grep	stdin pipe	Rest 0		grep -vE '\$\{?(D|INV|SRC|MAN|DEC)\}?"?/'
+statisch-texte-1.sh	PIPE 6	Glied 3/3	Zeile 66	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 7	Glied 1/3	Zeile 67	grep	stdin -	Rest 1	<dyn>	grep -nE 'BASH_SOURCE|\.\./|E-[0-9*]|\.md' $SK
+statisch-texte-1.sh	PIPE 7	Glied 2/3	Zeile 67	grep	stdin pipe	Rest 0		grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+statisch-texte-1.sh	PIPE 7	Glied 3/3	Zeile 67	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 8	Glied 1/2	Zeile 74	Block	stdin -	Rest ?		{ git diff --name-only $B -- '$R/*.sh' && git ls-files --others --exclude-standard -- '$R/*.sh'; }
+statisch-texte-1.sh	PIPE 8	Glied 2/2	Zeile 74	sort	stdin pipe	Rest 0		sort -u >.arbeit/tmp/eingaben-neu-sh
+statisch-texte-1.sh	PIPE 9	Glied 1/2	Zeile 75	grep	stdin -	Rest 1	<dyn>	grep -l -F -- "$n" $SK
+statisch-texte-1.sh	PIPE 9	Glied 2/2	Zeile 75	paste	stdin pipe	Rest 0		paste -sd' ' -
+statisch-texte-1.sh	PIPE 10	Glied 1/3	Zeile 76	grep	stdin -	Rest 1	<dyn>	grep -nE '(evidence|raw|\$D|\$R|\$\{D\}|E-)[^ ;|]*[*?[]' $SK
+statisch-texte-1.sh	PIPE 10	Glied 2/3	Zeile 76	grep	stdin pipe	Rest 0		grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+statisch-texte-1.sh	PIPE 10	Glied 3/3	Zeile 76	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 11	Glied 1/3	Zeile 77	grep	stdin -	Rest 1	<dyn>	grep -nE '(raw|\$R)/[^ "]*\.out|\.md' $SK
+statisch-texte-1.sh	PIPE 11	Glied 2/3	Zeile 77	grep	stdin pipe	Rest 0		grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+statisch-texte-1.sh	PIPE 11	Glied 3/3	Zeile 77	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 12	Glied 1/2	Zeile 78	git	stdin -	Rest 3	diff <dyn> evidence/E-*.md	git diff --name-status --diff-filter=ADR $B -- 'evidence/E-*.md'
+statisch-texte-1.sh	PIPE 12	Glied 2/2	Zeile 78	wc	stdin pipe	Rest 0		wc -l
+statisch-texte-1.sh	PIPE 13	Glied 1/2	Zeile 79	git	stdin -	Rest 2	status evidence/E-*.md	git status --porcelain -- 'evidence/E-*.md'
+statisch-texte-1.sh	PIPE 13	Glied 2/2	Zeile 79	awk	stdin pipe	Rest 0		awk '/^[?][?]/{n++} END{print n+0}'
+statisch-texte-1.sh	PIPE 14	Glied 1/4	Zeile 80	awk	stdin -	Rest 1	inventory.tsv	awk -F'\t' 'NR>1{n=split($15,a,";"); for(i=1;i<=n;i++) if(a[i] ~ /^raw\//) print "evidence/" a[i]}' inventory.tsv
+statisch-texte-1.sh	PIPE 14	Glied 2/4	Zeile 80	sort	stdin pipe	Rest 0		sort -u
+statisch-texte-1.sh	PIPE 14	Glied 3/4	Zeile 80	tee	stdin pipe	Rest 0		tee .arbeit/tmp/inv-raw
+statisch-texte-1.sh	PIPE 14	Glied 4/4	Zeile 80	wc	stdin pipe	Rest 0		wc -l
+statisch-texte-1.sh	PIPE 15	Glied 1/2	Zeile 82	grep	stdin -	Rest 1	<dyn>	grep -nE '"\$\{?M\}?"' $SK
+statisch-texte-1.sh	PIPE 15	Glied 2/2	Zeile 82	<dyn>	stdin pipe	Rest 0		$kurz
+statisch-texte-1.sh	PIPE 16	Glied 1/2	Zeile 86	printf	stdin -	Rest 1	x	printf x
+statisch-texte-1.sh	PIPE 16	Glied 2/2	Zeile 86	grep	stdin pipe	Rest 1	datei	grep y datei
+statisch-texte-1.sh	PIPE 17	Glied 1/2	Zeile 87	printf	stdin -	Rest 1	x	printf x
+statisch-texte-1.sh	PIPE 17	Glied 2/2	Zeile 87	cat	stdin pipe	Rest 1	datei	cat datei
+rc 0
+2	e0050e-buildtools-lauf.sh:67	-c-weit	w=$(mktemp -d) && bash /p.sh "${w}"
+== Pipes, Ebene 2: e0050f-pipes.sh auf den Texten der Ebene 2 (Zeile n = Text n, Ort siehe oben)
+statisch-texte-2.sh	PIPEFAIL	nein
+rc 0
+Ebenen mit Texten: 2
+== Einordnung jedes Verbraucher-Glieds (Glied >= 2), Ebene 0 und alle Code-Text-Ebenen
+Regeln: head; grep mit -q/-m/-l/-L bzw. --quiet/--silent/--max-count/--files-with-matches/--files-without-match;
+sed mit Befehl q/Q; awk mit exit -> ENDET-VOR-EOF. Filterkopf (sort uniq cut tr wc paste tail comm jq shfmt awk gawk
+sed grep egrep fgrep cat tee) mit stdin pipe und Rest 0 (kein moeglicher Datei-Operand, e0050f-pipes.sh) -> LIEST.
+Sonst Einzeltabelle (Ort und Kopf); ohne Eintrag UNKLASSIFIZIERT. pipefail: Datei bzw. bei eval/schritt/trap die
+Datei des Texts (gleiche Shell), bei -c/-c-weit/flock-c der Text selbst (eigene Shell).
+Ergebnis je Verbraucher (Klasse, Ort, Kopf, stdin, Rest, pipefail, Ebene, Text; Grund aus der Einzeltabelle):
+LIEST	cmpcalls.sh:20	sort	pipe	0	ja	0	sort -u >"${W}/builtins"
+LIEST	cmpcalls.sh:21	sort	pipe	0	ja	0	sort -u >"${W}/syms"
+LIEST	cmpcalls.sh:63	sort	pipe	0	ja	0	sort -t$'\t' -k1,1 -k3,3 >"${W}/cmp.tsv"
+LIEST	cmpcalls.sh:71	sort	pipe	0	ja	0	sort
+LIEST	cmpcalls.sh:71	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpcalls.sh:80	sort	pipe	0	ja	0	LC_ALL=C sort -t$'\t' -k2n >"${W}/dyn.tsv"
+LIEST	cmpcalls.sh:81	sort	pipe	0	ja	0	sort
+LIEST	cmpcalls.sh:81	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpcalls.sh:87	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	cmpcalls.sh:88	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	cmpcalls.sh:98	sort	pipe	0	ja	0	LC_ALL=C sort -t$'\t' -k2,2n -k3,3 -s >"${W}/builtin_sites.tsv"
+LIEST	cmpcalls.sh:102	paste	pipe	0	ja	0	paste -sd' '
+LIEST	cmpcalls.sh:102	sort	pipe	0	ja	0	sort
+LIEST	cmpcalls.sh:102	sort	pipe	0	ja	0	sort -rn
+LIEST	cmpcalls.sh:102	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:19	sort	pipe	0	ja	0	sort -u >"${W}/builtins"
+LIEST	cmpclosure.sh:58	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z1"
+LIEST	cmpclosure.sh:59	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:59	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:68	sort	pipe	0	ja	0	sort -t$'\t' -k3n
+LIEST	cmpclosure.sh:68	sort	pipe	0	ja	0	sort -u >"${W}/z2"
+LIEST	cmpclosure.sh:69	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:69	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:73	sort	pipe	0	ja	0	sort -u >"${W}/globs"
+LIEST	cmpclosure.sh:75	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z2b"
+LIEST	cmpclosure.sh:79	sort	pipe	0	ja	0	sort >"${W}/z3"
+LIEST	cmpclosure.sh:82	tr	pipe	0	ja	0	tr '\037' ' '
+LIEST	cmpclosure.sh:84	tr	pipe	0	ja	0	tr '\037' ' '
+LIEST	cmpclosure.sh:95	sort	pipe	0	ja	0	sort -k4,4 -k2,2 >"${W}/z4"
+LIEST	cmpclosure.sh:134	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z3b"
+LIEST	cmpclosure.sh:135	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:135	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:142	cut	pipe	0	ja	0	cut -d: -f1
+LIEST	cmpclosure.sh:142	cut	pipe	0	ja	0	cut -d: -f1
+LIEST	cmpclosure.sh:142	tail	pipe	0	ja	0	tail -1
+LIEST	cmpclosure.sh:144	grep	pipe	0	ja	0	grep -oP "^${lq}\\K[A-Z_][A-Z0-9_]*(?=${rq}\$)"
+LIEST	cmpclosure.sh:144	sort	pipe	0	ja	0	sort -u >"${W}/shellvars"
+LIEST	cmpclosure.sh:151	sort	pipe	0	ja	0	sort -u >"${W}/z5reads.pe"
+LIEST	cmpclosure.sh:162	sort	pipe	0	ja	0	LC_ALL=C sort -u
+LIEST	cmpclosure.sh:162	sort	pipe	0	ja	0	sort -t$'\t' -k1,1n -s >"${W}/z5arith.ctx"
+LIEST	cmpclosure.sh:167	sort	pipe	0	ja	0	sort -u >"${W}/z5reads.ar"
+LIEST	cmpclosure.sh:179	shfmt	pipe	1	ja	0	shfmt -ln bash --to-json >"${W}/ct.json"	bash ist Argument von -ln (shfmt --help: -ln, --language-dialect str); ohne Datei liest shfmt stdin bis EOF
+LIEST	cmpclosure.sh:182	wc	pipe	0	ja	0	wc -l
+LIEST	cmpclosure.sh:203	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z5"
+LIEST	cmpclosure.sh:204	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:204	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:207	sort	pipe	0	ja	0	sort -t$'\t' -k2,2 -k3,3
+LIEST	cmpclosure.sh:230	sort	pipe	0	ja	0	sort -u >"${W}/z6assign"
+LIEST	cmpclosure.sh:231	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:231	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:240	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z6"
+LIEST	cmpclosure.sh:241	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:241	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:253	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z7"
+LIEST	cmpclosure.sh:255	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:255	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:264	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/z6n"
+LIEST	cmpclosure.sh:267	sort	pipe	0	ja	0	sort
+LIEST	cmpclosure.sh:267	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpclosure.sh:304	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	cmpeffects.sh:35	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	cmpeffects.sh:36	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	cmpstate.sh:32	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/r1"
+LIEST	cmpstate.sh:39	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/r2"
+LIEST	cmpstate.sh:46	sort	pipe	0	ja	0	sort -u >"${W}/procstate"
+LIEST	cmpstate.sh:49	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/r3"
+LIEST	cmpstate.sh:55	jq	pipe	0	ja	0	jq -r "${wt_jq}"'.. | objects | select(.Type=="CallExpr" and (.Args|length)>0) | .Args[0] | wort_lit'
+LIEST	cmpstate.sh:55	shfmt	pipe	1	ja	0	shfmt -ln bash --to-json	wie cmpclosure.sh:179
+LIEST	cmpstate.sh:59	sort	pipe	0	ja	0	sort -u >"${W}/builtins"
+LIEST	cmpstate.sh:64	sort	pipe	0	ja	0	sort -t$'\t' -k3n >"${W}/r4"
+LIEST	cmpstate.sh:69	sort	pipe	0	ja	0	sort
+LIEST	cmpstate.sh:69	uniq	pipe	0	ja	0	uniq -c
+LIEST	cmpstate.sh:72	sort	pipe	0	ja	0	sort
+LIEST	cmpstate.sh:73	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:14	cut	pipe	0	ja	0	cut -d' ' -f1
+LIEST	e0047-belege.sh:14	cut	pipe	0	ja	0	cut -d' ' -f1
+LIEST	e0047-belege.sh:35	cut	pipe	0	ja	0	cut -f3
+LIEST	e0047-belege.sh:35	sed	pipe	0	ja	0	sed -E 's/build-manifest\.yml [0-9]+(-[0-9]+)?//g; s/I-[0-9]+//g' >"${W}/b1text"
+LIEST	e0047-belege.sh:37	sort	pipe	0	ja	0	sort -n -u >"${W}/b1zeilen"
+LIEST	e0047-belege.sh:48	sort	pipe	0	ja	0	LC_ALL=C sort -u
+LIEST	e0047-belege.sh:48	sort	pipe	0	ja	0	sort -t$'\t' -k1,1n -s >"${W}/anc_alle"
+LIEST	e0047-belege.sh:88	grep	pipe	0	ja	0	grep -o -P 'I-\d+'
+LIEST	e0047-belege.sh:88	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:89	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:92	sed	pipe	0	ja	0	sed 's/^ *//; s/ *$//'
+LIEST	e0047-belege.sh:92	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:92	tr	pipe	0	ja	0	tr ',' '\n'
+LIEST	e0047-belege.sh:93	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:95	cut	pipe	0	ja	0	cut -f1
+LIEST	e0047-belege.sh:96	grep	pipe	0	ja	0	grep -o -P 'I-\d+'
+LIEST	e0047-belege.sh:96	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:97	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:111	sed	pipe	0	ja	0	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:112	sed	pipe	0	ja	0	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:113	sed	pipe	0	ja	0	sed "s|^${t}|<t>|"
+LIEST	e0047-belege.sh:127	sort	pipe	0	ja	0	sort -n >"${W}/rp"
+LIEST	e0047-belege.sh:138	awk	pipe	1	ja	0	awk -v f="${f}" '$0 !~ ("^[0-9]+:[[:space:]]*(#|" f "\\(\\))") { print "   " $0 }'	f=... ist Argument von -v, danach nur das Programm (ohne exit): liest stdin bis EOF
+LIEST	e0047-belege.sh:158	sort	pipe	0	ja	0	sort -u >"${W}/fnames"
+LIEST	e0047-belege.sh:169	sort	pipe	0	ja	0	sort -u >"${W}/b9fn"
+LIEST	e0047-belege.sh:192	awk	pipe	0	ja	0	awk '$0 !~ /^[0-9]+:[[:space:]]*(#|exec_setup_sh\(\))/ { print "   " $0 }'
+LIEST	e0047-belege.sh:234	sort	pipe	0	ja	0	sort -t$'\t' -k1,1n -s >"${W}/b11alle"
+LIEST	e0047-belege.sh:236	comm	pipe	1	ja	0	LC_ALL=C comm -23 - "${W}/b11alle.c"	comm -23 - Datei: - ist stdin (comm --help); Spalte 1 = Zeilen nur in stdin, braucht stdin bis EOF
+LIEST	e0047-belege.sh:241	sed	pipe	0	ja	0	sed 's/^\(Arithmetik\|dynamisch\)-.*/\1/'
+LIEST	e0047-belege.sh:241	sort	pipe	0	ja	0	sort
+LIEST	e0047-belege.sh:241	uniq	pipe	0	ja	0	uniq -c
+LIEST	e0047-belege.sh:244	paste	pipe	0	ja	0	paste -sd' '
+LIEST	e0047-belege.sh:244	tr	pipe	0	ja	0	tr '\t' ' '
+LIEST	e0047-negcontrol.sh:23	wc	pipe	0	ja	0	wc -l
+LIEST	e0047-negcontrol.sh:96	cut	pipe	0	ja	0	cut -c1-160
+LIEST	e0047-negcontrol.sh:96	sed	pipe	0	ja	0	sed 's/[[:space:]]*$//'
+LIEST	e0047-negcontrol.sh:187	sort	pipe	0	ja	0	sort -u
+LIEST	e0047-negcontrol.sh:188	WhileClause	pipe	?	ja	0	while read -r r; do cp "${D}/evidence/${r}" "${W}/$1/evidence/${r}" || exit 1; done	while read bis EOF; endet frueher nur mit exit 1 bei cp-Fehler, der Fehler wird gemeldet
+LIEST	e0047-negcontrol.sh:382	cut	pipe	0	ja	0	cut -c1-160
+LIEST	e0047-negcontrol.sh:382	sed	pipe	0	ja	0	sed 's/[[:space:]]*$//'
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:7	head	pipe	0	ja	0	head -1
+LIEST	e0049-dollarq-probe.sh:8	grep	pipe	0	ja	0	grep -E '^pipefail'
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:52	head	pipe	0	ja	0	head -1
+ENDET-VOR-EOF	e0049-fd-probe.sh:7	head	pipe	0	ja	0	head -1
+LIEST	e0049-fd-probe.sh:8	grep	pipe	0	ja	0	grep -E '^pipefail'
+LIEST	e0049-fd-probe.sh:12	Block	pipe	?	ja	0	{ cat | wc -c; }	cat liest bis EOF
+LIEST	e0049-fd-probe.sh:12	wc	pipe	0	ja	0	wc -c
+LIEST	e0049-fd-probe.sh:13	Block	pipe	?	ja	0	{ cat /dev/stdin | cat; }	cat /dev/stdin liest bis EOF
+LIEST	e0049-fd-probe.sh:13	cat	pipe	0	ja	0	cat
+LIEST-EIN-WERT	e0049-fd-probe.sh:14	Block	pipe	?	ja	0	{ read -r v; echo "${v}"; }	read bis Zeilenende; Erzeuger printf schreibt einmal, bevor read endet
+LIEST	e0049-fd-probe.sh:15	cat	pipe	0	ja	0	cat /dev/fd/0
+LIEST-EIN-WERT	e0049-fd-probe.sh:16	Block	pipe	?	ja	0	{ read -r -u 0 v; echo "${v}"; }	wie e0049-fd-probe.sh:14
+LIEST-EIN-WERT	e0049-fd-probe.sh:17	Block	pipe	?	ja	0	{ read -r -u 3 v 3<&0; echo "${v}"; }	wie e0049-fd-probe.sh:14
+LIEST	e0049-fd-probe.sh:18	cat	pipe	0	ja	0	cat <&0
+LIEST-EIN-WERT	e0049-fd-probe.sh:20	Block	pipe	?	ja	0	{ read -ru0 v; echo "${v}"; }	wie e0049-fd-probe.sh:14
+LIEST-EIN-WERT	e0049-fd-probe.sh:21	Block	pipe	?	ja	0	{ read -r -u3 v 3<&0; echo "${v}"; }	wie e0049-fd-probe.sh:14
+LIEST-EIN-WERT	e0049-fd-probe.sh:22	Block	pipe	?	ja	0	{ read -rdu v; echo "${v}"; }	read -d u; wie e0049-fd-probe.sh:14
+LIEST	e0049-fd-probe.sh:23	Block	pipe	?	ja	0	{ mapfile -tu0 a; echo "${a[0]}"; }	mapfile liest bis EOF
+LIEST	e0049-fd-probe.sh:25	cat	pipe	0	ja	0	cat '/dev/stdin'
+LIEST	e0049-fd-probe.sh:26	cat	pipe	0	ja	0	cat /dev/"fd"/0
+LIEST-NICHT	e0049-fd-probe.sh:27	Block	pipe	?	ja	0	{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; }	[[ -t ]] liest nicht: Race (F-008-Original, nicht uebernommen)
+LIEST	e0049-fd-probe.sh:28	cat	pipe	0	ja	0	cat
+LIEST-NICHT	e0049-fd-probe.sh:29	Block	pipe	?	ja	0	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }	wie e0049-fd-probe.sh:27
+LIEST-NICHT	e0049-fd-probe.sh:40	Subshell	pipe	?	ja	0	( f_exec )	( f_exec ) liest /dev/null, nicht die Pipe (Messung): Race (F-008-Original)
+LIEST	e0049-fd-probe.sh:40	paste	pipe	0	ja	0	paste -sd' '
+LIEST	e0049-fd-probe.sh:43	Block	pipe	?	ja	0	{ echo "$(cat)" <<<H; }	$(cat) liest die Pipe (Messung P)
+LIEST	e0049-fd-probe.sh:44	Block	pipe	?	ja	0	{ x=$(cat) <<<H; echo "${x}"; }	Messung P
+LIEST	e0049-fd-probe.sh:45	Block	pipe	?	ja	0	{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }	Messung P
+LIEST	e0049-fd-probe.sh:46	Block	pipe	?	ja	0	{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }	<(cat) liest die Pipe (Messung P)
+LIEST-NICHT	e0049-fd-probe.sh:47	Block	pipe	?	ja	0	{ { echo "$(cat)"; } <<<H; }	Messung H: Pipe ungelesen, Race (F-008-Original)
+LIEST-NICHT	e0049-fd-probe.sh:48	Block	pipe	?	ja	0	{ for x in $(cat); do echo "${x}"; done <<<H; }	wie e0049-fd-probe.sh:47
+LIEST-NICHT	e0049-fd-probe.sh:49	Block	pipe	?	ja	0	{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; }	wie e0049-fd-probe.sh:47
+LIEST-NICHT	e0049-fd-probe.sh:50	Block	pipe	?	ja	0	{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; }	wie e0049-fd-probe.sh:47
+LIEST-NICHT	e0049-fd-probe.sh:51	Block	pipe	?	ja	0	{ while x=$(cat); do echo "${x}"; break; done <<<H; }	wie e0049-fd-probe.sh:47
+LIEST	e0049-fd-probe.sh:54	Block	pipe	?	ja	0	{ while read -r a; do echo "${a}"; done < <(cat); }	< <(cat) liest die Pipe (Messung P)
+LIEST	e0049-fd-probe.sh:57	echo	pipe	1	ja	0	echo "$(cat)"	echo "$(cat)" liest die Pipe (Messung P)
+LIEST	e0049-fd-probe.sh:63	f_hdoc	pipe	0	ja	0	f_hdoc	f_hdoc: $(cat) im Heredoc liest die Pipe (Messung P)
+LIEST	e0049-fd-probe.sh:68	f_hdoc_block	pipe	0	ja	0	f_hdoc_block	f_hdoc_block: Messung HP
+LIEST	e0049-fd-probe.sh:75	f_bg_pipe	pipe	0	ja	0	f_bg_pipe	f_bg_pipe: cat & liest die Pipe (Messung [P])
+LIEST	e0049-wort-probe.sh:25	shfmt	pipe	1	ja	0	shfmt -ln bash --to-json >"${T}/ast"	wie cmpclosure.sh:179
+LIEST	e0049-wort-probe.sh:27	tr	pipe	0	ja	0	tr -s ' '
+LIEST	e0049-wort-probe.sh:32	paste	pipe	0	ja	0	paste -sd' '
+LIEST	e0049-wort-probe.sh:32	sed	pipe	0	ja	0	sed 's/^ //'
+LIEST	e0049-wort-probe.sh:32	tr	pipe	0	ja	0	tr -s ' '
+LIEST	e0049-wort-probe.sh:38	shfmt	pipe	1	ja	0	shfmt -ln bash --to-json >"${T}/ast"	wie cmpclosure.sh:179
+LIEST	e0050e-buildtools-lauf.sh:44	sort	pipe	0	ja	1	sort
+LIEST	e0050e-buildtools-lauf.sh:44	uniq	pipe	0	ja	1	uniq -c
+LIEST-EIN-WERT	e0050e-buildtools-lauf.sh:72	bash	pipe	1	ja	1	bash $A/f008-e0049-fd-probe.sh >$T/$P-fd-host-${i}.out 2>&1	printf schreibt S einmal; die fd-Probe liest es (raw/e0049-fd-probe.out Zeile 38: [S]), also vor ihrem Ende
+LIEST-EIN-WERT	e0050e-buildtools-lauf.sh:73	docker	pipe	6	ja	1	docker run --rm --network none -i -v $A/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash $IMG /p.sh >$T/$P-fd-bt-${i}.out 2>&1	docker run -i reicht stdin an die fd-Probe; Ausgabe gleich raw/e0049-fd-probe.out ([S] gelesen)
+LIEST	e0050e-err-trap-probe.sh:12	cat	pipe	0	ja	0	cat
+LIEST	e0050e-err-trap-probe.sh:17	cat	pipe	0	ja	0	cat
+LIEST-NICHT	e0050e-race.sh:6	Block	pipe	?	ja	0	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }	gewollt: misst die Race (F-008)
+LIEST	e0050g-statisch.sh:27	sort	pipe	0	ja	0	sort -t$'\t' -k2
+LIEST	e0050g-statisch.sh:29	sort	pipe	0	ja	0	sort -t$'\t' -k2
+LIEST	e0050g-statisch.sh:202	sort	pipe	0	ja	0	sort
+LIEST	e0050g-statisch.sh:202	uniq	pipe	0	ja	0	uniq -c
+LIEST	e0050g-statisch.sh:204	sort	pipe	0	ja	0	sort -t$'\t' -k2,2V
+LIEST	e0050g-statisch.sh:207	wc	pipe	0	ja	0	wc -l
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:3	grep	pipe	1	nein	0	grep y datei
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:4	grep	pipe	2	nein	0	grep -e y datei
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:5	sort	pipe	2	nein	0	sort -k 2 datei
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:6	awk	pipe	2	nein	0	awk -f prog datei
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:7	cat	<	0	nein	0	cat <eingabe
+ENDET-VOR-EOF	e0050h-neg-pipes.txt:8	head	pipe	1	nein	0	head -n 1
+LIEST	e0050h-neg-pipes.txt:8	tee	pipe	0	nein	0	tee ziel
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:9	grep	pipe	1	nein	1	grep y datei
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:10	cat	pipe	1	nein	1	cat datei
+LIEST	e0050-gegenprobe.sh:61	awk	pipe	2	ja	0	awk -v id="${id}" -v f="${f}" '{ l=$0; sub(/:.*/, "", l); t=$0; sub(/^[0-9]+:/, "", t); print id "\t" f "\t" l "\t" t }'	wie e0047-belege.sh:138 (zweimal -v)
+LIEST	eingaben-e0050.sh:25	awk	pipe	0	ja	1	awk -F: '{print $3}'
+LIEST	eingaben-e0050.sh:25	grep	pipe	0	ja	1	grep -v ':[0-9]*:#'
+LIEST	eingaben-e0050.sh:25	sort	pipe	0	ja	1	sort
+LIEST	eingaben-e0050.sh:25	sort	pipe	0	ja	1	sort -t: -k3
+LIEST	eingaben-e0050.sh:25	uniq	pipe	0	ja	1	uniq -c
+LIEST	eingaben-e0050.sh:27	<dyn>	pipe	0	ja	1	$kurz	$kurz ist das awk-Programm aus Zeile 15 (ohne exit): liest stdin bis EOF
+LIEST	eingaben-e0050.sh:29	<dyn>	pipe	0	ja	1	$kurz	wie eingaben-e0050.sh:27
+LIEST	eingaben-e0050.sh:29	grep	pipe	0	ja	1	grep -vE '\$\{?(D|INV|SRC|MAN|DEC)\}?"?/'
+LIEST	eingaben-e0050.sh:31	<dyn>	pipe	0	ja	1	$kurz	wie eingaben-e0050.sh:27
+LIEST	eingaben-e0050.sh:31	grep	pipe	0	ja	1	grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+LIEST	eingaben-e0050.sh:44	sort	pipe	0	ja	1	sort -u >.arbeit/tmp/eingaben-neu-sh
+LIEST	eingaben-e0050.sh:46	paste	pipe	0	ja	1	paste -sd' ' -
+LIEST	eingaben-e0050.sh:49	<dyn>	pipe	0	ja	1	$kurz	wie eingaben-e0050.sh:27
+LIEST	eingaben-e0050.sh:49	grep	pipe	0	ja	1	grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+LIEST	eingaben-e0050.sh:50	<dyn>	pipe	0	ja	1	$kurz	wie eingaben-e0050.sh:27
+LIEST	eingaben-e0050.sh:50	grep	pipe	0	ja	1	grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'
+LIEST	eingaben-e0050.sh:52	wc	pipe	0	ja	1	wc -l
+LIEST	eingaben-e0050.sh:53	awk	pipe	0	ja	1	awk '/^[?][?]/{n++} END{print n+0}'
+LIEST	eingaben-e0050.sh:55	sort	pipe	0	ja	1	sort -u
+LIEST	eingaben-e0050.sh:55	tee	pipe	0	ja	1	tee .arbeit/tmp/inv-raw
+LIEST	eingaben-e0050.sh:55	wc	pipe	0	ja	1	wc -l
+LIEST	eingaben-e0050.sh:59	<dyn>	pipe	0	ja	1	$kurz	wie eingaben-e0050.sh:27
+LIEST	f008-e0049-dollarq-probe.sh:9	grep	pipe	0	ja	0	grep -E '^pipefail'
+LIEST	f008-e0049-fd-probe.sh:10	grep	pipe	0	ja	0	grep -E '^pipefail'
+LIEST	f008-e0049-fd-probe.sh:17	Block	pipe	?	ja	0	{ cat | wc -c; }	cat liest bis EOF
+LIEST	f008-e0049-fd-probe.sh:17	wc	pipe	0	ja	0	wc -c
+LIEST	f008-e0049-fd-probe.sh:18	Block	pipe	?	ja	0	{ cat /dev/stdin | cat; }	cat /dev/stdin liest bis EOF
+LIEST	f008-e0049-fd-probe.sh:18	cat	pipe	0	ja	0	cat
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:19	Block	pipe	?	ja	0	{ read -r v; echo "${v}"; }	read bis Zeilenende; Erzeuger printf schreibt einmal, bevor read endet
+LIEST	f008-e0049-fd-probe.sh:20	cat	pipe	0	ja	0	cat /dev/fd/0
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:21	Block	pipe	?	ja	0	{ read -r -u 0 v; echo "${v}"; }	wie f008-e0049-fd-probe.sh:19
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:22	Block	pipe	?	ja	0	{ read -r -u 3 v 3<&0; echo "${v}"; }	wie f008-e0049-fd-probe.sh:19
+LIEST	f008-e0049-fd-probe.sh:23	cat	pipe	0	ja	0	cat <&0
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:25	Block	pipe	?	ja	0	{ read -ru0 v; echo "${v}"; }	wie f008-e0049-fd-probe.sh:19
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:26	Block	pipe	?	ja	0	{ read -r -u3 v 3<&0; echo "${v}"; }	wie f008-e0049-fd-probe.sh:19
+LIEST-EIN-WERT	f008-e0049-fd-probe.sh:27	Block	pipe	?	ja	0	{ read -rdu v; echo "${v}"; }	read -d u; wie f008-e0049-fd-probe.sh:19
+LIEST	f008-e0049-fd-probe.sh:28	Block	pipe	?	ja	0	{ mapfile -tu0 a; echo "${a[0]}"; }	mapfile liest bis EOF
+LIEST	f008-e0049-fd-probe.sh:30	cat	pipe	0	ja	0	cat '/dev/stdin'
+LIEST	f008-e0049-fd-probe.sh:31	cat	pipe	0	ja	0	cat /dev/"fd"/0
+LIEST	f008-e0049-fd-probe.sh:32	Block	pipe	?	ja	0	{ if [[ -t '0' ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:33	cat	pipe	0	ja	0	cat
+LIEST	f008-e0049-fd-probe.sh:34	Block	pipe	?	ja	0	{ if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:45	Block	pipe	?	ja	0	{ ( f_exec ); cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:45	paste	pipe	0	ja	0	paste -sd' '
+LIEST	f008-e0049-fd-probe.sh:48	Block	pipe	?	ja	0	{ echo "$(cat)" <<<H; }	$(cat) liest die Pipe (Messung P)
+LIEST	f008-e0049-fd-probe.sh:49	Block	pipe	?	ja	0	{ x=$(cat) <<<H; echo "${x}"; }	Messung P
+LIEST	f008-e0049-fd-probe.sh:50	Block	pipe	?	ja	0	{ f_l(){ local -r x=$(cat) <<<H; echo "${x}"; }; f_l; }	Messung P
+LIEST	f008-e0049-fd-probe.sh:51	Block	pipe	?	ja	0	{ f_ps(){ local p; p=$(cat "$1"); echo "${p}"; }; f_ps <(cat) <<<H; }	<(cat) liest die Pipe (Messung P)
+LIEST	f008-e0049-fd-probe.sh:52	Block	pipe	?	ja	0	{ { echo "$(cat)"; } <<<H; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:53	Block	pipe	?	ja	0	{ for x in $(cat); do echo "${x}"; done <<<H; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:54	Block	pipe	?	ja	0	{ case $(cat) in H) echo H ;; *) echo P ;; esac <<<H; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:55	Block	pipe	?	ja	0	{ if [[ $(cat) == H ]]; then echo H; else echo P; fi <<<H; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:56	Block	pipe	?	ja	0	{ while x=$(cat); do echo "${x}"; break; done <<<H; cat >/dev/null; }	cat >/dev/null leert die Pipe
+LIEST	f008-e0049-fd-probe.sh:59	Block	pipe	?	ja	0	{ while read -r a; do echo "${a}"; done < <(cat); }	< <(cat) liest die Pipe (Messung P)
+LIEST	f008-e0049-fd-probe.sh:62	echo	pipe	1	ja	0	echo "$(cat)"	echo "$(cat)" liest die Pipe (Messung P)
+LIEST	f008-e0049-fd-probe.sh:68	f_hdoc	pipe	0	ja	0	f_hdoc	f_hdoc: $(cat) im Heredoc liest die Pipe (Messung P)
+LIEST	f008-e0049-fd-probe.sh:73	f_hdoc_block	pipe	0	ja	0	f_hdoc_block	f_hdoc_block: Messung HP
+LIEST	f008-e0049-fd-probe.sh:80	f_bg_pipe	pipe	0	ja	0	f_bg_pipe	f_bg_pipe: cat & liest die Pipe (Messung [P])
+LIEST	gegenprobe-beleg.sh:25	wc	pipe	0	ja	0	wc -l
+LIEST	gegenprobe-beleg.sh:59	sort	pipe	0	ja	0	sort
+LIEST	gegenprobe-beleg.sh:61	sort	pipe	0	ja	0	sort -u >"${A}/q-tab"
+LIEST	gegenprobe-beleg.sh:62	sort	pipe	0	ja	0	sort -u >"${A}/q-17"
+LIEST	gegenprobe-beleg.sh:69	grep	pipe	0	ja	0	grep -c 'is_valid_ipv6@'
+LIEST	gegenprobe-beleg.sh:69	tr	pipe	0	ja	0	tr ';' '\n'
+LIEST	gegenprobe-beleg.sh:70	grep	pipe	0	ja	0	grep '@10568$'
+LIEST	gegenprobe-beleg.sh:70	tr	pipe	0	ja	0	tr ';' '\n'
+LIEST	p1check.sh:51	sort	pipe	0	ja	0	sort
+LIEST	p1check.sh:51	uniq	pipe	0	ja	0	uniq -c
+LIEST	p1check.sh:52	sort	pipe	0	ja	0	sort
+LIEST	p1check.sh:52	uniq	pipe	0	ja	0	uniq -c
+LIEST	p1check.sh:60	sort	pipe	0	ja	0	sort -u
+LIEST	p1check.sh:76	sort	pipe	0	ja	0	sort -u >"${PT}/p1_syms"
+LIEST	p1check.sh:90	awk	pipe	1	ja	0	awk 'NR==FNR{s[$1]=1; next} !($2 in s){printf "%s%s:%s", (n++ ? " " : ""), $2, $1} END{print ""}' "${PT}/p1_syms" -	Operanden Datei und -: liest die Datei, dann stdin bis EOF; Programm ohne exit
+LIEST	p1check.sh:90	sort	pipe	0	ja	0	sort
+LIEST	p1check.sh:90	sort	pipe	0	ja	0	sort -k2
+LIEST	p1check.sh:90	uniq	pipe	0	ja	0	uniq -c
+LIEST	p1check.sh:95	sed	pipe	0	ja	0	sed -E 's/^([0-9]+):\s*(function\s+)?([A-Za-z_][A-Za-z0-9_]*).*/\1 \3/' >"${PT}/p1_rx"
+LIEST	p1check.sh:97	sort	pipe	0	ja	0	sort >"${PT}/p1_inv_names"
+LIEST	p1check.sh:112	sort	pipe	0	ja	0	LC_ALL=C sort -u >"${PT}/p1_ref"
+LIEST	p1check.sh:120	sort	pipe	0	ja	0	LC_ALL=C sort -u >"${PT}/p1_fnword"
+LIEST	p1check.sh:138	sort	pipe	0	ja	0	LC_ALL=C sort -u >"${PT}/p1_cmdnames"
+LIEST	p1check.sh:144	sort	pipe	0	ja	0	LC_ALL=C sort -u >"${PT}/p1_wrap_alle"
+LIEST	p1check.sh:146	sort	pipe	0	ja	0	LC_ALL=C sort -u >"${PT}/p1_builtins"
+LIEST	p1check.sh:154	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	p1check.sh:157	sort	pipe	0	ja	0	LC_ALL=C sort
+LIEST	p1check.sh:196	paste	pipe	0	ja	0	paste -sd' '
+LIEST	p1check.sh:196	sort	pipe	0	ja	0	sort -k2
+LIEST	p1check.sh:256	tr	pipe	0	ja	0	tr '\n' ' '
+LIEST	p1check.sh:276	sort	pipe	0	ja	0	sort -u
+LIEST	sicherung.sh:56	sort	pipe	0	ja	0	sort
+LIEST	sicherung.sh:92	awk	pipe	0	ja	0	awk '$1 != "160000" {print $2}'
+LIEST	sicherung.sh:92	sort	pipe	0	ja	0	sort -u
+LIEST	sicherung.sh:93	awk	pipe	0	ja	0	awk '$2 == "missing" {print $1}'
+LIEST	sicherung.sh:93	gitg	pipe	1	ja	0	gitg cat-file --batch-check	gitg = git --git-dir (Zeile 40); cat-file --batch-check liest Objektnamen von stdin (git cat-file -h)
+LIEST	sicherung.sh:96	gitg	pipe	1	ja	0	gitg hash-object -w --no-filters --stdin >/dev/null	hash-object --stdin: read the object from stdin (git hash-object -h)
+LIEST	sicherung.sh:168	wc	pipe	0	ja	0	wc -l
+LIEST	sicherung.sh:194	wc	pipe	0	ja	0	wc -l
+LIEST	sicherung.sh:201	git	pipe	3	ja	0	GIT_INDEX_FILE="${I:?}" git --git-dir="${G}" --work-tree="${B}" update-index -z --add --stdin	update-index -z --stdin: read list of paths from standard input (git update-index -h)
+LIEST	sicherung.sh:206	gitg	pipe	1	ja	0	gitg hash-object -w --stdin	wie sicherung.sh:96
+LIEST	sicherung.sh:215	gitg	pipe	1	ja	0	gitg hash-object -w --stdin	wie sicherung.sh:96
+LIEST	sicherung.sh:219	gitg	pipe	5	ja	0	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}" -p "${P}"	commit-tree ohne -m/-F liest die Nachricht von stdin; Messung: Nachricht des Schnappschusses = Anlass
+LIEST	sicherung.sh:222	gitg	pipe	4	ja	0	gitg -c user.name=sicherung -c user.email=sicherung@localhost commit-tree "${T}"	wie sicherung.sh:219
+LIEST	sicherung.sh:232	wc	pipe	0	ja	0	wc -l
+LIEST	sicherung.sh:235	cut	pipe	0	ja	0	cut -f1
+LIEST	sicherung.sh:249	tar	pipe	1	ja	0	tar -x -C "${Z}"	tar -x ohne -f liest das Archiv aus der Pipe; 0 von 300 Laeufen rc ungleich 0 (raw/e0050f-tar-probe.out)
+LIEST	sicherung.sh:305	sort	pipe	0	ja	0	sort -z
+LIEST	sicherung.sh:306	WhileClause	pipe	?	ja	0	while IFS= read -r -d '' f; do       if [[ -L ${f} ]]; then z=$(readlink -- "${f}"); printf '%s\tl\t-\t%s\n' "${f}" "${z}"       else x=-; if [[ -x ${f} ]]; then x=x; fi; s=$(sha256sum <"${f}"); printf '%s\tf\t%s\t%s\n' "${f}" "${x}" "${s:0:64}"; fi     done	while read -d '' bis EOF, kein break
+Zusammenfassung:
+      4 ENDET-VOR-EOF
+    255 LIEST
+     14 LIEST-EIN-WERT
+      9 LIEST-NICHT
+      7 UNKLASSIFIZIERT
+Nicht LIEST/LIEST-EIN-WERT:
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:7	head
+ENDET-VOR-EOF	e0049-dollarq-probe.sh:52	head
+ENDET-VOR-EOF	e0049-fd-probe.sh:7	head
+LIEST-NICHT	e0049-fd-probe.sh:27	Block
+LIEST-NICHT	e0049-fd-probe.sh:29	Block
+LIEST-NICHT	e0049-fd-probe.sh:40	Subshell
+LIEST-NICHT	e0049-fd-probe.sh:47	Block
+LIEST-NICHT	e0049-fd-probe.sh:48	Block
+LIEST-NICHT	e0049-fd-probe.sh:49	Block
+LIEST-NICHT	e0049-fd-probe.sh:50	Block
+LIEST-NICHT	e0049-fd-probe.sh:51	Block
+LIEST-NICHT	e0050e-race.sh:6	Block
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:3	grep
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:4	grep
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:5	sort
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:6	awk
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:7	cat
+ENDET-VOR-EOF	e0050h-neg-pipes.txt:8	head
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:9	grep
+UNKLASSIFIZIERT	e0050h-neg-pipes.txt:10	cat
+Tabelleneintraege ohne Verbraucher (muss leer sein):
+TABELLE-OHNE-VERBRAUCHER	gibt-es-nicht.sh:1	cat
+FEHLER: 7 unklassifiziert bzw. Tabellenrest

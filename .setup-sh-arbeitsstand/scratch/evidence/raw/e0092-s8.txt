@@ -1,0 +1,54 @@
+## s8 C018: ui-Health und rendered (lng.rs 17740-17745, 18083-18100, 20832-20845, 21385-21393, 21818-21823)
+17740:         // What: true once every config was rendered.
+17741:         // Why: dns and proxy wait for these files.
+17742:         // From: Issue #1683 | PR #1858
+17743:         pub(crate) rendered: AtomicBool,
+17744:         // What: one settings change or apply at a time.
+17745:         // Why: two saves at once mix their read and write.
+18083:     pub(crate) async fn apply_all(
+18084:         app: &Stack,
+18085:         old: &Settings,
+18086:         new: &Settings,
+18087:         zones: bool,
+18088:     ) -> Result<Vec<Fault>, String> {
+18089:         let (files, notes, written) = render_and_write(new).await?;
+18090:         // What: what the render left out, in the report.
+18091:         // Why: a dropped address must show, not only log.
+18092:         // From: Issue #1683 | PR #2020
+18093:         let mut report: Vec<Fault> = notes
+18094:             .into_iter()
+18095:             .map(|w| format!("render: {w}").into())
+18096:             .collect();
+18097:         let mut changes = old.diff(new);
+18098:         app.rendered.store(true, Ordering::Relaxed);
+18099:         changes.extend(written.iter().cloned());
+18100:         // What: drop proxy render files no longer written.
+20832:
+20833:     // What: unhealthy until the configs are rendered.
+20834:     // Why: a failed start render must show as unhealthy.
+20835:     // From: Issue #1683 | PR #1858
+20836:     pub(crate) async fn health(State(app): Shared) -> Response {
+20837:         if app.rendered.load(Ordering::Relaxed) {
+20838:             "ok".into_response()
+20839:         } else {
+20840:             (StatusCode::SERVICE_UNAVAILABLE, "configs not rendered").into_response()
+20841:         }
+20842:     }
+20843:
+20844:     // What: a built-in file with its content type.
+20845:     // Why: css, icon and logo are read once at start.
+21385:     // What: asks the own health route on loopback.
+21386:     // Why: the container health check runs this.
+21387:     // From: Issue #1683 | PR #1980
+21388:     pub(crate) async fn healthcheck(s: &Settings) -> Result<(), String> {
+21389:         let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
+21390:         let url = format!("http://{at}{}", s.text("UI_ROUTE_HEALTH")?);
+21391:         let limit = http::timeout(s)?;
+21392:         http::probe(&url, None, limit, http::max_body(s)?).await
+21393:     }
+21818:                 docker: docker::client(&s)?,
+21819:                 settings: RwLock::new(s.clone()),
+21820:                 saved,
+21821:                 rendered: AtomicBool::new(false),
+21822:                 change: tokio::sync::Mutex::new(()),
+21823:             },

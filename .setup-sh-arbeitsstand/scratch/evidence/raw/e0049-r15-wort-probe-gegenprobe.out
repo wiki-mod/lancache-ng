@@ -1,0 +1,32 @@
+# Gegenprobe zur Wort-Probe (R15): je ein eingebauter Owner-Fehler in einer Kopie von codetexte.sh, Probe sha256 c332996fee51f198…, 2026-12-05 06:44:13 CET
+## Mutation a: ? im Muster woertlich statt ein Zeichen
+--- evidence/raw/codetexte.sh
++++ /tmp/claude-0/-opt-lancache-ng/5b5168e3-b07c-42c4-a2af-60ab532e8739/scratchpad/tmp/mut/a/codetexte.sh
+@@ -81,7 +81,7 @@
+       elif ($t[$i].frei|not) then .s += ($t[$i].z|esc)
+       else $t[$i].z as $c
+         | if $c=="*" then .s += ".*"
+-          elif $c=="?" then .s += "."
++          elif $c=="?" then .s += "\\?"
+           elif $c=="[" then ([range($i+1; $n) as $j | select($m[$j]=="]") | $j] | first) as $j | (if $j != null then (.s += "." | .bis = $j) else .s += "\\[" end)
+           elif $c=="~" and ($i==0 or $m[$i-1]=="=" or $m[$i-1]==":") then .s += ".*"
+           else .s += ($c|esc) end end)
+probe rc 1
+ABWEICHUNG	muster	?1	^\?1$	b1
+ABWEICHUNG	muster	[ab]?	^.\?$	aa ab b1
+## Mutation b: keine brace-Erkennung
+--- evidence/raw/codetexte.sh
++++ /tmp/claude-0/-opt-lancache-ng/5b5168e3-b07c-42c4-a2af-60ab532e8739/scratchpad/tmp/mut/b/codetexte.sh
+@@ -62,7 +62,7 @@
+ def maske_von: map(if has("teil") then (if .teil=="ExtGlob" then "*" else "Q" end) elif .frei then .z else "_" end);
+ def wort_expansion: (wort_einzeln | maske_von | join("")) as $m
+   | [ (if ($m|test("^~|[=:]~")) then "tilde" else empty end),
+-      (if ($m|test("\\{.*(,|\\.\\.).*\\}"; "s")) then "brace" else empty end),
++
+       (if ($m|test("[*?]|\\[.*\\]"; "s")) then "pfad" else empty end) ];
+ def wort_teile(sonst): [wort_zeichen[] | if has("teil") then (.teil | sonst) else .z end];
+ def wort_literal: if (.Parts|length)>0 and (wort_expansion|length)==0 then (wort_teile(null) | if all(.!=null) then join("") else null end) else null end;
+probe rc 1
+ABWEICHUNG	NULL	x{a,b}	x a x b
+ABWEICHUNG	NULL	{1..3}	1 2 3
+ABWEICHUNG	NULL	{"a",b}	a b

@@ -1,0 +1,22 @@
+Start 2026-12-05 19:01:02 CET
+
+$ tar --version
+tar (GNU tar) 1.35
+Copyright (C) 2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+
+Written by John Gilmore and Jay Fenlason.
+rc 0
+
+$ sed -n '249p' /opt/lancache_ng/scripts/sicherung.sh
+  gitg archive --format=tar "${S}" | tar -x -C "${Z}"
+rc 0
+
+$ ( n=0; for i in $(seq 1 300); do mkdir /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe && git archive --format=tar HEAD | tar -x -C /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe || { n=$((n + 1)); echo "Lauf ${i}: rc ungleich 0"; }; rm -r -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe; done; echo "${n} von 300 Laeufen rc ungleich 0"; [[ ${n} -eq 0 ]] )
+0 von 300 Laeufen rc ungleich 0
+rc 0
+Ende 2026-12-05 19:01:13 CET
+
+fehl 0

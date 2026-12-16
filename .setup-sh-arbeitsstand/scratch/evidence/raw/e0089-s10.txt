@@ -1,0 +1,51 @@
+## s10 .env.local: jede Stelle, die einen Schlüssel in .local erkennt oder liest
+743 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
+752 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] printf "  Example: fritz.box lan.local. With none, such names stop\n"
+1963 [I-0120 env_raw_assignments | C008 | EG-001 EG-003 EG-109 ] for f in "$env_file" "$env_file.local"; do
+1964 [I-0120 env_raw_assignments | C008 | EG-001 EG-003 EG-109 ] [[ "$f" != "$env_file.local" || "$scope" != only ]] || continue
+2230 [I-0137 warn_env_key_overridden | C009 | EG-005 ] env_raw_assignments "$key" "$env_file.local" exists only || return 0
+2231 [I-0137 warn_env_key_overridden | C009 | EG-005 ] print_warn "$key is also set in $env_file.local, which wins over $env_file; remove it there to use the value of $env_fil
+2329 [I-0142 env_key_or_old_name | C027 | EG-102 ] for file in "$env_file" "$env_file.local"; do
+2555 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] if [[ -f "$env_file.local" && ! -e "$env_file" ]]; then
+2556 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] mv -- "$env_file.local" "$env_file" \
+2557 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] || die "Failed to rename $env_file.local to $env_file (exit $?)."
+2558 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single ke
+2563 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 EG-013 EG-121 ] if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+2566 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] [[ -z "$tracked" ]] || env_file="$env_file.local"
+2576 [I-0157 note_env_overrides | C008;C023 | EG-109 ] [[ -f "$env_file.local" ]] || return 0
+2577 [I-0157 note_env_overrides | C008;C023 | EG-109 ] keys=$(env_file_keys "$env_file.local") || exit $?
+2579 [I-0157 note_env_overrides | C008;C023 | EG-109 ] print_warn "$env_file.local overrides ${keys:-no key} of $env_file; delete it to run with $env_file alone."
+2624 [I-0159 stack_compose | C011 | (keine)] [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
+2629 [I-0159 stack_compose | C011 | EG-001 EG-103 ] if [[ -f "$env_file.local" ]]; then
+2630 [I-0159 stack_compose | C011 | EG-001 EG-103 ] local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+3923 [I-0211 adopt_moved_config_prod_keys | C027 | (keine)] local_env="$repo_root/config/prod/$svc.local.env"
+3947 [I-0211 adopt_moved_config_prod_keys | C027 | (keine)] for file in "$dir"/*.local.env; do
+3982 [I-0213 adopt_config_prod_edits | C027 | (keine)] [[ -n "$rel" && "$rel" != *.local.env ]] || continue
+3984 [I-0213 adopt_config_prod_edits | C027 | (keine)] local_env="${template%.env}.local.env"
+5806 [I-0295 backup_manifest | C025 | EG-014 ] [[ ! -f "$env_file.local" ]] || printf '%s\n' "$env_file.local"
+6291 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] [[ -f "$archived_install_root/.env.local" ]] && return 0
+6292 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] [[ -f "$install_dir/.env.local" ]] || return 0
+6294 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] stale_target="$install_dir/.env.local.pre-restore-$(utc_stamp)"
+6295 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] mv "$install_dir/.env.local" "$stale_target" \
+6296 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] || die "Failed to move the stale $install_dir/.env.local aside (exit $?)."
+6297 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | (keine)] print_warn "The backup has no .env.local, so the .env.local that was here is now $stale_target; only the resto
+6426 [I-0320 cmd_restore | C026;C031 | EG-004 ] for path in "$install_dir/.env" "$install_dir/.env.local"; do
+6646 [I-0323 print_command_help | C031;C023 | EG-017 ] set a new user name and password under General, Sign-in. If .env.local sets
+7296 [I-0340 rollback_stack_update | C024;C026 | EG-004 ] for f in "$install_dir/.env" "$install_dir/.env.local"; do
+7458 [I-0349 CHANNEL_STACK_FILES | C005;C032 | EG-014 ] CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+7597 [I-0357 remove_root_checkout | C004;C027 | EG-014 ] for f in .env .env.local .env.lock; do
+8617 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] [[ ! -f "$env_file.local" ]] || env_files+=("$env_file.local")
+8745 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-004 ] env/.env, env/.env.local      configuration, with secrets redacted
+9345 [I-0420 cmd_reset_sign_in | C021;C031 | EG-005 ] ! env_raw_assignments "$key" "$env_file.local" exists only \
+9346 [I-0420 cmd_reset_sign_in | C021;C031 | EG-005 ] || die "$env_file.local sets $key, which wins over $env_file. Remove that line, then run reset-sign-in again; nothing wa
+9718 [I-0435 assert_secondary_host_free | C016;C035 | EG-004 ] [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
+10525 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | EG-004 ] for found_env in "$ENV_FILE" "$ENV_FILE.local"; do
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN}
+10927 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] if [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]]; then
+10930 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] if [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]] \
+10935 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] elif [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]] \
+10987 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] if [[ -f "$ENV_FILE.local" ]]; then
+10988 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] install_override="$ENV_FILE.local.pre-install-$(utc_stamp)"
+10989 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] mv -- "$ENV_FILE.local" "$install_override" \
+10990 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] || die "Failed to move $ENV_FILE.local aside (exit $?)."
+10991 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] print_warn "Moved the override $ENV_FILE.local to $install_override; this install writes $ENV_FILE alone."

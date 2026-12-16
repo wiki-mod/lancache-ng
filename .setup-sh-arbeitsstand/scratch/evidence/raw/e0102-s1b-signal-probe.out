@@ -1,0 +1,7 @@
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+INT main: bash-rc=130 | handler rc=0
+INT sub: bash-rc=130 | sub-handler status=0
+TERM main: bash-rc=143 | handler rc=0
+TERM sub: bash-rc=143 | sub-handler status=0
+HUP main: bash-rc=129 | handler rc=0
+HUP sub: bash-rc=129 | sub-handler status=0

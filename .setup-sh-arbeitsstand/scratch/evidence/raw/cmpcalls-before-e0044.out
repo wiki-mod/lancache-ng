@@ -1,0 +1,8 @@
+# cmpcalls.sh auf inventory.tsv aus Commit 9b40e87 (Stand vor E-0044)
+INFO	dynamische Befehlsnamen im AST: 17
+INFO	Builtin-Positionen mit calls-Eintrag: 1
+Parser-Positionen: 4675  calls-Einträge: 3102  FuncDecl: 426
+      1 OHNE_POSITION	I-0159
+      1 OHNE_POSITION	I-0196
+OHNE_POSITION	I-0159	docker@2644	calls=1	ref=nein	I-0159
+OHNE_POSITION	I-0196	gzip@3640	calls=1	ref=nein	I-0196

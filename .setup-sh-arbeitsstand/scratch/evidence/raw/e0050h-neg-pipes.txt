@@ -1,0 +1,10 @@
+# Gegenprobe zu e0050g-statisch.sh (E-0050 Gate 8, Treiber e0050e-buildtools-lauf.sh): Ebene 0 und Ebene 1 (schritt, -c).
+# Erwartet: jeder Verbraucher UNKLASSIFIZIERT, ausser tee (LIEST) und head (ENDET-VOR-EOF); rc 1.
+printf x | grep y datei
+printf x | grep -e y datei
+printf x | sort -k 2 datei
+printf x | awk -f prog datei
+printf x | cat <eingabe
+printf x | tee ziel | head -n 1
+schritt "printf x | grep y datei"
+docker run --entrypoint bash img -c 'printf x | cat datei'

@@ -1,0 +1,108 @@
+WIE-ERWARTET	n00	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+WIE-ERWARTET	n01	cmpclosure	rc=1	FEHLT lesen	I-0190	3554	realpath	dateioperanden=1
+WIE-ERWARTET	n02	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0214	4050	cat ohne Datei-Operand
+WIE-ERWARTET	n03	cmpclosure	rc=1	FEHLT	I-0456	11210	SYSLOG_NG_LOG_DIR	K1K3(:-)
+WIE-ERWARTET	n04	cmpclosure	rc=1	FEHLT	I-0291	5526	pdns_default	K3
+WIE-ERWARTET	n05	cmpclosure	rc=1	FEHLT	I-0438	9976	listen_ip_https	K3
+WIE-ERWARTET	n06	cmpclosure	rc=1	FEHLT	I-0340	7260	LANCACHE_UPDATE_REPO
+WIE-ERWARTET	n07	cmpclosure	rc=1	FEHLT	I-0454	11104	KEA_CTRL_TOKEN	K1K3(?)
+WIE-ERWARTET	n08	cmpclosure	rc=1	WIDERSPRUCH	I-0005	51	LANCACHE_BACKUP_ROOT	K1K2(:-)
+WIE-ERWARTET	n09	cmpclosure	rc=1	FEHLT	I-0244	4505	DEFAULT_INSTALL_DIR	K2
+WIE-ERWARTET	n10	cmpclosure	rc=1	WIDERSPRUCH(R:env ausserhalb des festlegenden Elements I-0205)	I-0244	4505	DEFAULT_INSTALL_DIR	K2
+WIE-ERWARTET	n11	cmpclosure	rc=1	FEHLT(festlegendes Element ohne R:env)	I-0205	3804	DEFAULT_INSTALL_DIR	K1K2(:-)
+WIE-ERWARTET	n12	cmpclosure	rc=1	FEHLT schreiben( tar-c)	I-0306	5994	tar	dateioperanden=2	schreibend= tar-c
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n13	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0113	1824	jq ohne Datei-Operand
+WIE-ERWARTET	n14	cmpclosure	rc=1	OFFEN	I-0132	with_env_lock	_ENV_LOCK_HELD
+WIE-ERWARTET	n00	cmpcalls	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpstate	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpeffects	rc=0	Treffer: 16
+WIE-ERWARTET	n15	cmpeffects	rc=1	ABWEICHUNG Treffer, ist:
+WIE-ERWARTET	n16	cmpstate	rc=1	FEHLT	I-0361	7725	export LANCACHE_UPDATE_REPO
+WIE-ERWARTET	n17	cmpcalls	rc=1	FEHLT	ext	curl@9623	parser=1	calls=0	P	I-0426
+WIE-ERWARTET	n18	cmpcalls	rc=1	ABWEICHUNG Handfaelle, ist:
+WIE-ERWARTET	n19	cmpclosure	rc=1	ABWEICHUNG Handfaelle, soll:
+WIE-ERWARTET	n20	cmpclosure	rc=1	FEHLER Werkzeugmeldungen auf stderr:
+WIE-ERWARTET	n21	cmpeffects	rc=2	FEHLER Werkzeugmeldungen auf stderr:
+WIE-ERWARTET	n22	cmpcalls	rc=1	ABWEICHUNG Handfaelle, ist:
+WIE-ERWARTET	n23	cmpcalls	rc=1	FEHLT-Bedingung Builtin mit calls-Eintrag:
+WIE-ERWARTET	n00	e0047-belege	rc=0	Soll erfuellt
+WIE-ERWARTET	n24	e0047-belege	rc=1	10342	FEHLT
+WIE-ERWARTET	n25	e0047-belege	rc=1	ABWEICHUNG: I-0206 runtime_defaults_list liest DEFAULT_INSTALL_DIR
+WIE-ERWARTET	n26	e0047-belege	rc=1	ABWEICHUNG: Funktionsnamen vor 10346 weichen von 10341 load_script_dir_sot ab
+WIE-ERWARTET	n27	e0047-belege	rc=1	I-0013	print_error	103	ParamExp-Excl
+WIE-ERWARTET	n28	e0047-belege	rc=1	I-0013	print_error	103	Arithmetik-ArithmExp
+WIE-ERWARTET	n29	e0047-belege	rc=1	ABWEICHUNG Zeile * DEFAULT_INSTALL_DIR, transitive Aufrufe von load_script_dir_sot: Text: I-0015 I-0189 I-0206 I-0207 I-0268 I-0269 I-0270 I-0426 | berechnet: I
+WIE-ERWARTET	n30	cmpclosure	rc=1	FEHLT	I-0163	2710	gx
+WIE-ERWARTET	n31	cmpclosure	rc=1	FEHLT	I-0013	103	gy
+WIE-ERWARTET	n32	cmpclosure	rc=1	FEHLT	I-0214	4029	gz
+WIE-ERWARTET	n33	cmpstate	rc=1	FEHLT	I-0329	6914	&cat@6914
+WIE-ERWARTET	n34	cmpcalls	rc=1	FEHLT	ext	rm@2164	parser=1	calls=0	W(flock)	I-0132
+WIE-ERWARTET	n35	cmpstate	rc=1	FEHLT	I-0132	2164	&cat@2164
+WIE-ERWARTET	n36	cmpstate	rc=1	FEHLT	I-0329	6914	&cat@6914
+WIE-ERWARTET	n37	p1check	rc=0	== Ergebnis: fail=0
+WIE-ERWARTET	n38	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: stack_up@7347
+WIE-ERWARTET	n39	p1check	rc=1	  find rm -> UNGEPRUEFT
+WIE-ERWARTET	n40	cmpcalls	rc=1	FEHLER: Builtin-Aufrufstelle ohne Element
+WIE-ERWARTET	n41	p1check	rc=1	FEHLER: Pflichtfeld leer: I-0002 Spalte 8
+WIE-ERWARTET	n42	p1check	rc=1	FEHLER: Positionsparameter, aber keiner in inputs: I-0199 inputs=- verw: $1@3717
+WIE-ERWARTET	n43	p1check	rc=1	FEHLER: read@11015 liest geerbtes stdin, inputs ohne stdin: I-0453
+WIE-ERWARTET	n44	p1check	rc=1	FEHLER: I-0447 inputs=Terminal effects_direct R:tty=nein
+WIE-ERWARTET	n45	p1check	rc=1	FEHLER: ${!1}@3793 in I-0204, inputs ohne indirekt: $1 Schlüssel;$2 .env (optional)
+WIE-ERWARTET	n46	p1check	rc=1	FEHLER: Strich statt leer: I-0430 Spalte 13
+WIE-ERWARTET	n47	p1check	rc=1	FEHLER: parent nicht - bei TOP: I-0002
+WIE-ERWARTET	n48	p1check	rc=1	FEHLER: inputs-Eintrag ausserhalb der Grammatik: I-0083: Global DHCP_MODE
+WIE-ERWARTET	n49	p1check	rc=1	FEHLER: I-0009 inputs nennt fd 2 ohne R:fd:2
+WIE-ERWARTET	n50	p1check	rc=1	FEHLER: I-0238 (resume_lancache_convergence_after_failed_update@4434) liest $? beim Eintritt, inputs ohne: -
+WIE-ERWARTET	n51	p1check	rc=1	FEHLER: I-0001 inputs nennt stdin ohne Lesung
+WIE-ERWARTET	n52	p1check	rc=1	FEHLER: I-0444 effects_direct R:fd:9 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n53	p1check	rc=1	FEHLER: I-0001 inputs nennt $? beim Eintritt ohne Lesung
+WIE-ERWARTET	n54	p1check	rc=1	FEHLER: fd-Lesestelle $WIZARD_INTROSPECT_ANSWERS_FD@215 in I-0024 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n55	p1check	rc=1	FEHLER: fd-Lesestelle 1@90 in I-0009 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n56	p1check	rc=1	FEHLER: fd-Lesestelle $tty_fd@252 in I-0026 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n57	p1check	rc=1	FEHLER: I-0346 (checkout_head@7409) liest $? beim Eintritt, inputs ohne: $1 Repo-Dir
+WIE-ERWARTET	n58	p1check	rc=1	FEHLER: I-0377 (lancache_selectable_channels@8208) liest $? beim Eintritt, inputs ohne: -
+WIE-ERWARTET	n59	p1check	rc=1	FEHLER: fd-Lesestelle 1@90 in I-0009 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n60	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n61	p1check	rc=1	FEHLER: /dev/stdin@7410 liest geerbtes stdin, inputs ohne stdin: I-0346
+WIE-ERWARTET	n62	p1check	rc=1	FEHLER: fd-Lesestelle 5@4003 in I-0213 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n63	p1check	rc=1	FEHLER: $?-Kriterium bildet die Form nicht ab: lancache_selectable_channels@8208 ($? in Umleitungswort/Heredoc)
+WIE-ERWARTET	n64	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n65	p1check	rc=1	Stellen ausser read/mapfile: /dev/stdin@4001(umleitung) /dev/stdin@4003(umleitung) /dev/stdin@8209(pipeline)
+WIE-ERWARTET	n65	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n66	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n67	p1check	rc=1	selbst geoeffnete Deskriptoren: 249@{tty_fd} 2163@{fd} 10396@9
+WIE-ERWARTET	n67	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n68	p1check	rc=1	FEHLER: read@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n69	p1check	rc=1	Stellen: 103 (2 /dev/stdin:umleitung 101 read/mapfile:umleitung)
+WIE-ERWARTET	n69	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n70	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n71	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: read@8209 (asynchron ohne Quelle, haengt vom Aufrufer ab)
+WIE-ERWARTET	n72	cmpclosure	rc=1	FEHLT(async: Quelle haengt vom Aufrufer ab, nicht abgebildet)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n73	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: exec ohne Befehl auf fd 0 (stdin dauerhaft, Handbuch 4.1)@8209
+WIE-ERWARTET	n74	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: coproc (Handbuch 3.2.6)@8209
+WIE-ERWARTET	n75	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: 3<&0 (Duplikat von stdin)@8209
+WIE-ERWARTET	n76	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: mehrere stdin-Umleitungen an einem Befehl (SC2261)@8209
+WIE-ERWARTET	n77	p1check	rc=1	FEHLER: [[ -t 0 ]]@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n78	p1check	rc=1	FEHLER: [ -t 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n79	p1check	rc=1	FEHLER: read -u 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n80	p1check	rc=1	FEHLER: /dev/fd/0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n81	p1check	rc=1	FEHLER: read@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n82	p1check	rc=1	FEHLER: inputs-Eintrag fd 0 ist stdin (Handbuch 3.6), Eintrag heisst stdin: I-0377
+WIE-ERWARTET	n83	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n84	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n85	p1check	rc=1	FEHLER: read -u 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n86	p1check	rc=1	FEHLER: fd-Lesestelle 3@8209 in I-0377 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n86	p1check	nur die zwei Blob-FEHLER und: FEHLER: fd-Lesestelle 3@8209 in I-0377 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n87	p1check	rc=1	FEHLER: [[ -t 0 ]]@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n88	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: read mit dynamischem Wort an Optionsposition@8209
+WIE-ERWARTET	n89	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0323	6559	cat ohne Datei-Operand
+WIE-ERWARTET	n90	cmpclosure	rc=1	FEHLT	I-0377	8209	neuvar	read
+WIE-ERWARTET	n91	cmpclosure	rc=1	FEHLT	I-0377	8209	neuarith
+WIE-ERWARTET	n92	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: lancache_other_channels@8209
+WIE-ERWARTET	n93	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: Wort mit Expansion (pfad) kann /dev/stdin bzw. /dev/fd/N ergeben: /dev/std[i]n@8209
+WIE-ERWARTET	n94	p1check	rc=1	FEHLER: Wort ohne &-Eintrag: lancache_other_channels@8209
+WIE-ERWARTET	n95	p1check	rc=1	FEHLER: Tilde-Expansion (3.5.2) nicht abgebildet: ~@8209
+WIE-ERWARTET	n96	cmpclosure	rc=1	PRUEFEN	I-0377	8209	/tmp/*
+Summe: alle Faelle wie erwartet

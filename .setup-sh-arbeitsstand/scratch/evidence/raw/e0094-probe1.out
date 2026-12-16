@@ -1,0 +1,23 @@
+
+=== HTTPS_ENABLED=1, IP_HTTPS=
+▶ Checking runtime .env
+  ✗ IP_HTTPS is missing or empty in deploy/prod/.env. Set it before running setup.sh update.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+--- .env danach: HTTPS_ENABLED=1 IP_HTTPS=
+
+=== HTTPS_ENABLED=1, IP_HTTPS=10.0.0.11
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+[rc=0]
+--- .env danach: HTTPS_ENABLED=1 IP_HTTPS=10.0.0.11
+
+=== HTTPS_ENABLED=0, IP_HTTPS=
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+[rc=0]
+--- .env danach: HTTPS_ENABLED=0 IP_HTTPS=

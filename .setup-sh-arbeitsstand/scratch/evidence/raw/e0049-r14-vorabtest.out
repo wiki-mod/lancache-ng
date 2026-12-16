@@ -1,0 +1,36 @@
+WIE-ERWARTET	n00	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+WIE-ERWARTET	n02	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0214	4050	cat ohne Datei-Operand
+WIE-ERWARTET	n12b	cmpclosure	rc=0	offen: 0 (z1 z2 z2b z3b z4 z5 z6 z6n z7)
+GRENZE-BELEGT	n12b	Z1 meldet OK fuer I-0306 5994 trotz fehlendem P:file
+WIE-ERWARTET	n00	cmpcalls	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpstate	rc=0	offen: 0
+WIE-ERWARTET	n00	cmpeffects	rc=0	Treffer: 16
+WIE-ERWARTET	n00	e0047-belege	rc=0	Soll erfuellt
+WIE-ERWARTET	n37	p1check	rc=0	== Ergebnis: fail=0
+WIE-ERWARTET	n60	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n61	p1check	rc=1	FEHLER: /dev/stdin@7410 liest geerbtes stdin, inputs ohne stdin: I-0346
+WIE-ERWARTET	n62	p1check	rc=1	FEHLER: fd-Lesestelle 5@4003 in I-0213 ohne fd-Eintrag in inputs
+WIE-ERWARTET	n63	p1check	rc=1	FEHLER: $?-Kriterium bildet die Form nicht ab: lancache_selectable_channels@8208 ($? in Umleitungswort/Heredoc)
+WIE-ERWARTET	n64	p1check	rc=1	FEHLER: /dev/stdin@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n65	p1check	rc=1	Stellen ausser read/mapfile: /dev/stdin@4001(umleitung) /dev/stdin@4003(umleitung) /dev/stdin@8209(pipeline)
+WIE-ERWARTET	n65	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n66	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n67	p1check	rc=1	selbst geoeffnete Deskriptoren: 249@{tty_fd} 2163@{fd} 10396@9
+WIE-ERWARTET	n67	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n68	p1check	rc=1	FEHLER: read@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n69	p1check	rc=1	Stellen: 103 (2 /dev/stdin:umleitung 101 read/mapfile:umleitung)
+WIE-ERWARTET	n69	p1check	nur die zwei Blob-FEHLER
+WIE-ERWARTET	n70	cmpclosure	rc=1	FEHLT(stdin nicht in inputs)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n71	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: read@8209 (asynchron ohne Quelle, haengt vom Aufrufer ab)
+WIE-ERWARTET	n72	cmpclosure	rc=1	FEHLT(async: Quelle haengt vom Aufrufer ab, nicht abgebildet)	I-0377	8209	cat ohne Datei-Operand
+WIE-ERWARTET	n73	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: exec ohne Befehl auf fd 0 (stdin dauerhaft, Handbuch 4.1)@8209
+WIE-ERWARTET	n74	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: coproc (Handbuch 3.2.6)@8209
+WIE-ERWARTET	n75	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: 3<&0 (Duplikat von stdin)@8209
+WIE-ERWARTET	n76	p1check	rc=1	FEHLER: stdin-Modell bildet die Form nicht ab: mehrere stdin-Umleitungen an einem Befehl (SC2261)@8209
+WIE-ERWARTET	n77	p1check	rc=1	FEHLER: [[ -t 0 ]]@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n78	p1check	rc=1	FEHLER: [ -t 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n79	p1check	rc=1	FEHLER: read -u 0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n80	p1check	rc=1	FEHLER: /dev/fd/0@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n81	p1check	rc=1	FEHLER: read@8209 liest geerbtes stdin, inputs ohne stdin: I-0377
+WIE-ERWARTET	n82	p1check	rc=1	FEHLER: inputs-Eintrag fd 0 ist stdin (Handbuch 3.6), Eintrag heisst stdin: I-0377
+Summe: alle Faelle wie erwartet (gefiltert: ^(n00|n02|n12b|n37|n6[0-9]|n7[0-9]|n8[0-2])$, kein Volllauf)

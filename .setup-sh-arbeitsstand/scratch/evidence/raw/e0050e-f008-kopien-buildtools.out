@@ -1,0 +1,17 @@
+Start 2026-12-05 18:08:34 CET; Image ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+79a284ab70b04fae4439387697087ce4bb6c33033042f18949e86fc946b0bbc5  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh
+3c25e10da511a792ab50823ecff333b59aa4812d18bd9ee06f1c1eca715e2ead  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 -c 'w=$(mktemp -d) && bash /p.sh "$w"' >$T/dq-bt.out
+rc 0
+$ cmp $T/dq-bt.out evidence/raw/e0049-dollarq-probe-buildtools-ecb6f8ea.out
+rc 0
+$ cmp $T/dq-bt.out evidence/raw/e0049-dollarq-probe.out
+rc 0
+$ 30x: printf 'S\n' | docker run --rm --network none -i -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /p.sh >$T/fd-bt-<i>.out
+$ sha256sum $T/fd-bt-*.out | awk '{print $1}' | sort | uniq -c
+     30 a24e0f99f4adcf7fd475a39120db0330febd71a34e4a87d81722f73cbf8247e9
+$ cmp $T/fd-bt-1.out evidence/raw/e0049-fd-probe-buildtools-ecb6f8ea.out
+rc 0
+$ cmp $T/fd-bt-1.out evidence/raw/e0049-fd-probe.out
+rc 0
+Ende 2026-12-05 18:08:44 CET

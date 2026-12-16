@@ -1,0 +1,37 @@
+# S12 Variablen der Statusfähigkeit (Baseline 37921576)
+5906:    [[ -z "$running" ]] || stack_was_running=1
+5907:    stack_stopped=1
+6190:    stack_stopped=0
+6191:    stack_was_running=0
+6207:        if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
+6315:    stack_stopped=0
+6316:    stack_was_running=0
+6323:        if [[ "$stack_stopped" = "1" ]]; then
+6328:                if [[ "$stack_was_running" = "1" ]]; then
+6452:            stack_stopped=0
+6473:        stack_stopped=0
+6822:declare -gA _UPDATE_HEALTH_BASELINE=()
+7060:    _UPDATE_HEALTH_BASELINE=()
+7079:        _UPDATE_HEALTH_BASELINE["$svc"]="$healthy_streak"
+7113:    local -a regressed_services=() pre_existing_unhealthy_services=() failed_services=()
+7123:    if (( ${#regressed_services[@]} > 0 )); then
+7124:        print_error "Service(s) not healthy after this start: ${regressed_services[*]}"
+7130:        for svc in "${regressed_services[@]}"; do
+7151:    regressed_services=()
+7152:    pre_existing_unhealthy_services=()
+7153:    failed_services=()
+7157:        baseline="${_UPDATE_HEALTH_BASELINE[$svc]-1}"
+7160:            regressed_services+=("$svc")
+7161:            [[ "$state" != failed ]] || failed_services+=("$svc")
+7163:            pre_existing_unhealthy_services+=("$svc")
+7167:        if (( ${#pre_existing_unhealthy_services[@]} > 0 )); then
+7168:            print_warn "Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ${pre_existing_unhealthy_services[*]}"
+7175:    if (( ${#failed_services[@]} > 0 )); then
+7176:        print_error "Docker reports ${failed_services[*]} as unhealthy or stopped after $((SECONDS - start)) s; the gate ends now."
+7724:    for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[$svc]} "; done
+7754:    _UPDATE_HEALTH_BASELINE=()
+7760:        _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
+11371:install_healthy=1
+11372:started_stack_health_gate "$INSTALL_DIR" "$ENV_FILE" || install_healthy=0
+11377:if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11405:if [[ "$install_healthy" = 0 ]]; then

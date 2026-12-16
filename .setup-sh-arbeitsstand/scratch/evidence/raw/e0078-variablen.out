@@ -1,0 +1,64 @@
+
+### LOCK_REPO
+ 4933 lancache_promote_lock_held()       out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
+ 5090 pin_channel_stack()                local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
+
+### CHANNEL_CODE_DIR
+ 7514 channel_code_checkout()            CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+ 7526 channel_code_checkout()            CHANNEL_CODE_DIR="$SCRIPT_DIR" CHANNEL_CODE_IN_PLACE=1
+ 7538 channel_code_checkout()            CHANNEL_CODE_DIR="$dir"
+ 7549 install_repo_follow_channel()      dir="$CHANNEL_CODE_DIR" old="$CHANNEL_CODE_OLD"
+ 9979 cmd_secondary()                    SCRIPT_DIR="$CHANNEL_CODE_DIR"
+
+### CHANNEL_CODE_OLD
+ 7514 channel_code_checkout()            CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+ 7534 channel_code_checkout()            [[ ! -e "$dir/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "$dir") || exit $?
+ 7549 install_repo_follow_channel()      dir="$CHANNEL_CODE_DIR" old="$CHANNEL_CODE_OLD"
+
+### CHANNEL_CODE_IN_PLACE
+ 7514 channel_code_checkout()            CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+ 7526 channel_code_checkout()            CHANNEL_CODE_DIR="$SCRIPT_DIR" CHANNEL_CODE_IN_PLACE=1
+ 7548 install_repo_follow_channel()      [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]] || return 0
+10254 cmd_secondary()                    if [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]]; then
+
+### LANCACHE_CHANNEL_PINS
+ 5097 pin_channel_stack()                [[ -n "$env_file" || "${LANCACHE_CHANNEL_PINS:-}" != "$channel "* ]] || return 0
+ 5099 pin_channel_stack()                [[ "${LANCACHE_CHANNEL_PINS:-}" != "$head"$'\n'* ]] || return 0
+ 5101 pin_channel_stack()                export LANCACHE_CHANNEL_PINS="$head"$'\n'"$rows"
+ 5111 channel_stack_commit()             rows="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+ 5185 lancache_image_refs_for_tag()      if [[ "${LANCACHE_CHANNEL_PINS:-}" = "$head"$'\n'* ]]; then
+ 5186 lancache_image_refs_for_tag()      pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+ 7283 rollback_stack_update()            unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+
+### LANCACHE_UPDATE_[A-Z_]*
+ 3563 legacy_repo_root()                 if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "$root" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+ 3564 legacy_repo_root()                 root="$LANCACHE_UPDATE_SWITCHED_FROM"
+ 7241 rollback_stack_update()            if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+ 7248 rollback_stack_update()            if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+ 7251 rollback_stack_update()            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
+ 7254 rollback_stack_update()            print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
+ 7260 rollback_stack_update()            rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
+ 7261 rollback_stack_update()            || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
+ 7263 rollback_stack_update()            install_dir="$LANCACHE_UPDATE_FROM_INSTALL"
+ 7264 rollback_stack_update()            code="$LANCACHE_UPDATE_SWITCHED_FROM"
+ 7268 rollback_stack_update()            elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+ 7272 rollback_stack_update()            local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
+ 7273 rollback_stack_update()            [[ -n "${LANCACHE_UPDATE_BRANCH:-}" ]] || back=(--detach)
+ 7274 rollback_stack_update()            git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+ 7275 rollback_stack_update()            || { print_error "Failed to return $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA (exit $?)."; return 1; }
+ 7276 rollback_stack_update()            print_warn "Returned $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA"
+ 7277 rollback_stack_update()            code="$LANCACHE_UPDATE_REPO"
+ 7287 rollback_stack_update()            if env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+ 7291 rollback_stack_update()            if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+ 7292 rollback_stack_update()            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
+ 7648 switch_channel_dir_and_resume()    export LANCACHE_UPDATE_SWITCHED_FROM="$repo_dir" LANCACHE_UPDATE_FROM_INSTALL="$install_dir"
+ 7725 export_update_resume_state()       export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="$repo" LANCACHE_UPDATE_BRANCH="$branch" \
+ 7726 export_update_resume_state()       LANCACHE_UPDATE_OLD_SHA="$old_sha" LANCACHE_UPDATE_BASELINE="$baseline" LANCACHE_BACKUP_ROOT="$BACKUP_ROOT" \
+ 7752 update_resume_handoff()            && -n "${CONVERGENCE_SERVICE_WAS_ACTIVE:-}" && -n "${LANCACHE_UPDATE_REPO:-}" ]] \
+ 7753 update_resume_handoff()            || die "LANCACHE_UPDATE_RESUMED is set without the state of the paused update; rerun setup.sh update without it."
+ 7758 update_resume_handoff()            read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
+ 7762 update_resume_handoff()            print_ok "Continuing the update with $LANCACHE_UPDATE_REPO/setup.sh"
+ 7838 perform_stack_update_flow()        if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+ 7875 perform_stack_update_flow()        if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+ 7891 perform_stack_update_flow()        if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+ 7898 perform_stack_update_flow()        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then

@@ -1,0 +1,17 @@
+Code-Texte mit moeglicher Pipe in ALLEN Skripten des Bestands, 2026-12-05 18:35:00 CET, HEAD b63a000 plus Arbeitsbaum
+$ grep -nE '(^|[^A-Za-z_])(eval|bash -c|sh -c|trap)[[:space:]]' evidence/raw/*.sh .arbeit/*.sh /opt/lancache_ng/scripts/sicherung.sh, ohne Kommentarzeilen
+rc 0
+evidence/raw/cmpclosure.sh:86:echo "-- eval / source / . / coproc"
+evidence/raw/e0047-negcontrol.sh:169:    trap 'rm -f -- "$gz"' EXIT
+evidence/raw/e0047-negcontrol.sh:172:    err=$(timeout 5 bash -c "cat 3<>\"/dev/tcp/\$1/\$2\"" _ "$ip" "$port" 2>&1) || rc=$?
+evidence/raw/e0047-negcontrol.sh:423:    if env -u LANCACHE_UPDATE_RESUMED bash -c "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+evidence/raw/e0049-wort-probe.sh:24:  bash -c "set -euo pipefail; printf '%s' ${w}" >"${T}/bash"
+evidence/raw/e0049-wort-probe.sh:37:  (cd "${T}/d" && HOME=/home/probe bash -c "set -euo pipefail; printf '%s\n' ${w}") >"${T}/felder"
+evidence/raw/e0050e-buildtools-lauf.sh:22:schritt() { local r; printf '\n$ %s\n' "$*"; eval "$*"; r=$?; printf 'rc %s\n' "${r}"; [[ ${r} -eq 0 ]] || fehl=1; }
+evidence/raw/pruef-stderr.sh:12:trap 'pruef_fehler "$?" "${BASH_SOURCE[0]##*/}" "${LINENO}" "${BASH_COMMAND}"' ERR
+evidence/raw/pruef-stderr.sh:15:  trap - ERR
+evidence/raw/pruef-stderr.sh:27:trap pruef_stderr_ende EXIT
+.arbeit/eingaben-e0050.sh:11:schritt() { printf '\n$ %s\n' "$*"; eval "$*"; printf 'rc %s\n' "$?"; }
+.arbeit/gegenprobe-beleg.sh:38:neu || exit 2; printf '%s\n' "trap 'true; is_valid_ipv6' EXIT" >>"${N}/baseline/setup.sh" || exit 2
+/opt/lancache_ng/scripts/sicherung.sh:150:  trap sichern_ende EXIT
+Einordnung: eval-Treiber (eingaben-e0050.sh Zeile 11, e0050e-buildtools-lauf.sh schritt) setzen jetzt pipefail; die Schritt-Strings sind in raw/e0050g-eingaben-gegenprobe.out bzw. raw/e0050g-buildtools-lauf.out mit rc je Schritt protokolliert. negcontrol 169/172/423: Mutationszeilen (Heredoc fuer Baseline-Kopien), ohne Pipe. wort-probe 24/37: bash -c mit printf, ohne Pipe. pruef-stderr/sicherung/gegenprobe-beleg: trap ohne Pipe.

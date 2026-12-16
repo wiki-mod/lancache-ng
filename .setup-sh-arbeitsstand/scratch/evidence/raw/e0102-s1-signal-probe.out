@@ -1,0 +1,9 @@
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+INT main: bash-rc=0 | after-sleep trap-ran rc=0
+INT sub: bash-rc=0 | sub-trap-ran rc=0 after-f
+TERM main: bash-rc=143 | trap-ran rc=0
+TERM sub: bash-rc=143 | sub-trap-ran rc=0
+/p.sh: line 13:    31 Hangup                  setsid bash -c 'set -euo pipefail; trap "echo trap-ran rc=\$? >>'"$out"'" EXIT; sleep 30; echo after-sleep >>'"$out"''
+HUP main: bash-rc=129 | trap-ran rc=0
+/p.sh: line 13:    36 Hangup                  setsid bash -c 'set -euo pipefail; f() ( trap "echo sub-trap-ran rc=\$? >>'"$out"'" EXIT; sleep 30 ); f; echo after-f >>'"$out"''
+HUP sub: bash-rc=129 | sub-trap-ran rc=0

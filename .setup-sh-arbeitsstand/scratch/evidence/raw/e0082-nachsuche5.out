@@ -1,0 +1,84 @@
+
+$ yq -r ".runtime.schema[]" "$S" > /opt/lancache_ng/tmp/e0082-schema.txt; wc -l < /opt/lancache_ng/tmp/e0082-schema.txt
+371
+[rc=0]
+
+$ grep -nE "^[[:space:]]*ask_checked [A-Z_]+" "$B" | while IFS= read -r l; do n=${l%%:*}; k=$(sed -E "s/^[0-9]+:[[:space:]]*ask_checked ([A-Z_]+).*/\1/" <<< "$l"); c=$(grep -oE "(is_[a-z_0-9]+|validate_[a-z_0-9]+|uint_in_range|[a-z_]+_valid[a-z_]*)" <<< "$l" | tail -1); r=$(grep "^$k=" /opt/lancache_ng/tmp/e0082-schema.txt | cut -d= -f2-); printf "%s %s %s | schema: %s\n" "$n" "$k" "${c:-?}" "${r:-KEINE}"; done
+1197 LANCACHE_IMAGE_CHANNEL ? | schema: choice;nightly,latest;;live;ui
+10568 IP_HTTP is_valid_ipv4 | schema: ip;;;recreate;proxy services
+10581 IP_HTTPS is_valid_ipv4 | schema: KEINE
+10630 CACHE_DIR is_absolute_path | schema: path;;;container;services
+10646 CACHE_MEM_MB is_positive_integer | schema: KEINE
+10678 DHCP_DOMAIN is_lan_domain | schema: text;;;reload;dhcp
+10723 DHCP_MODE is_valid_dhcp_mode | schema: choice;off,kea,dnsmasq-proxy,dnsmasq-relay;;restart;dhcp
+10768 KEA_DATA_DIR is_absolute_path | schema: path;;;container;dhcp
+10770 DHCP_SUBNET is_valid_cidr | schema: net;;;reload;dhcp
+10772 DHCP_GATEWAY is_valid_ipv4 | schema: ip;;;reload;dhcp
+10774 DHCP_RANGE_START is_valid_ipv4 | schema: ip;;;reload;dhcp
+10776 DHCP_RANGE_END is_valid_ipv4 | schema: ip;;;reload;dhcp
+10795 DHCP_SUBNET_START is_dnsmasq_subnet_start | schema: ip?;;;reload;dhcp
+10797 DHCP_DNS_PRIMARY is_valid_ipv4 | schema: KEINE
+10799 DHCP_DNS_SECONDARY is_valid_ipv4 | schema: KEINE
+10808 DHCP_PROXY_INTERFACE is_valid_dhcp_proxy_interface | schema: list?;;;reload;dhcp
+10810 DHCP_PROXY_ROUTER is_valid_ipv4 | schema: KEINE
+10812 DHCP_NTP_SERVERS is_valid_dhcp_ntp_list | schema: hosts?;;;reload;dhcp
+10814 DHCP_PROXY_DOMAIN is_valid_dns_name | schema: KEINE
+10816 DHCP_PROXY_BOOT_FILENAME is_valid_dhcp_proxy_boot_filename | schema: KEINE
+10819 DHCP_PROXY_BOOT_SERVER is_valid_ipv4 | schema: KEINE
+10832 DHCP_PROXY_PXE_BOOT_SERVER is_valid_ipv4 | schema: KEINE
+10835 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS is_valid_dhcp_proxy_boot_filename | schema: KEINE
+10837 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is_valid_dhcp_proxy_boot_filename | schema: KEINE
+10862 DHCP_RELAY_LOCAL_ADDR is_valid_ipv4 | schema: ip?;;;reload;dhcp
+10864 UPSTREAM_DHCP_IP is_valid_ipv4 | schema: ip?;;;reload;dhcp
+[rc=0]
+
+$ grep -nE "uint_in_range|is_positive_integer|is_valid_ipv4|is_valid_cidr|is_valid_dns_name|is_lan_domain|is_absolute_path|is_valid_dhcp_|is_dnsmasq_subnet_start|is_valid_port|is_valid_host_port" "$B" | grep -v "^[0-9]*:[a-z_0-9]*() {" | grep -v "^[0-9]*:[[:space:]]*#" | grep -vE "^[0-9]*:[[:space:]]*ask_checked" | cut -c1-170
+390:    uint_in_range "${1:-}" 1
+406:    is_valid_ipv4 "$ip" && [[ "$ip" == *".0" ]]
+443:    is_valid_ipv4 "$entry" && return 0
+445:    is_valid_dns_name "$entry"
+457:        [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+476:    is_valid_ipv4 "$_cidr_net_ref" && [[ "$_cidr_bits_ref" =~ ^(0|[1-9][0-9]?)$ ]] \
+487:    if is_valid_ipv4 "$_ipv_ip"; then
+498:        is_valid_ipv4 "$_ipv_v4" || return 1
+535:    is_valid_ipv4 "$ip" && ipv4_cidr_split "$2" net bits || return 1
+575:    if [[ "$split_rc" != 0 ]] || { [[ -n "$port" ]] && ! uint_in_range "$port" 1 65535; }; then
+621:    if ! is_valid_dns_name "${zone//_/a}"; then
+696:    if ! is_valid_dns_name "$entry"; then
+899:        if [[ -n "$ip" ]] && is_valid_ipv4 "$ip"; then
+908:    if [[ -n "$ip" ]] && is_valid_ipv4 "$ip"; then
+1047:    uint_in_range "$value" 1 "$max" \
+2360:    if [[ "$normalized" != "$mode" ]] && is_valid_dhcp_mode "$normalized"; then
+2435:        elif [[ "$existing_assignment" == *'$'* ]] || is_absolute_path "$existing_assignment"; then
+2469:    [[ -n "$value" ]] && ! is_positive_integer "$value" || return 0
+4088:    is_valid_ipv4 "$1" || die "$first is not a valid IPv4 address: $1"
+4089:    is_valid_ipv4 "$2" || die "$second is not a valid IPv4 address: $2"
+4125:    uint_in_range "$cache_max_size" 1 || return 1
+5585:    elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+5620:            [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5625:            [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5627:            [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5632:            [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+5634:            [[ -z "$dhcp_proxy_router" ]] || is_valid_ipv4 "$dhcp_proxy_router" \
+5636:            [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5638:            [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5640:            [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+5642:            [[ -z "$dhcp_proxy_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_boot_server" \
+5644:            [[ -z "$dhcp_proxy_pxe_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_pxe_boot_server" \
+5646:            [[ -z "$dhcp_proxy_pxe_boot_filename_bios" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_bios" \
+5648:            [[ -z "$dhcp_proxy_pxe_boot_filename_uefi" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_uefi" \
+5664:            [[ -z "$dhcp_relay_local_addr" ]] || is_valid_ipv4 "$dhcp_relay_local_addr" \
+5666:            is_valid_ipv4 "$upstream_dhcp_ip" \
+5670:            is_valid_ipv4 "$dhcp_subnet_start" || dhcp_subnet_start=""
+5671:            is_valid_ipv4 "$dhcp_dns_primary" || dhcp_dns_primary=""
+5672:            is_valid_ipv4 "$dhcp_dns_secondary" || dhcp_dns_secondary=""
+5673:            is_valid_ipv4 "$upstream_dhcp_ip" || upstream_dhcp_ip=""
+8057:        *min) uint_in_range "${span%min}" 0 && printf '%s\n' "$(( 10#${span%min} * 60 ))" && return 0 ;;
+8058:        *h) uint_in_range "${span%h}" 0 && printf '%s\n' "$(( 10#${span%h} * 3600 ))" && return 0 ;;
+8059:        *s) uint_in_range "${span%s}" 0 && printf '%s\n' "$(( 10#${span%s} ))" && return 0 ;;
+9000:    uint_in_range "$kea_ctrl_port" 1 65535 || die "KEA_CTRL_PORT is not a port number: $kea_ctrl_port"
+9680:    [[ "$1" != *.* && "${#1}" -le "$max" ]] && is_valid_dns_name "$1"
+9989:        is_valid_ipv4 "$listen_ip" \
+10017:        is_valid_ipv4 "$listen_ip_https" \
+10147:    is_valid_ipv4 "$ip_http" \
+[rc=0]

@@ -1,0 +1,168 @@
+## lng.rs (byte-gleich mit 37921576e8fef2ac73365dc2116e254d421c20f8): LAN-Domain-, Zonen- und Upstream-Regeln, DNS-CLI
+3238:        let word = raw.trim().to_ascii_lowercase();
+4989:        Ok(parts.join(":").to_ascii_lowercase())
+5964:        fn lan_domain(s: &Settings) -> Result<String, String> {
+7332:    // What: private reverse zone holding a name.
+7417:                "DNS_EXTRA_LAN_DOMAINS".to_string(),
+7455:    // Why: LAN zones plus the private reverse zones.
+7649:    // What: PTR rows of each private reverse zone.
+7742:    pub(crate) async fn lan_domain_action(
+7758:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
+7768:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
+8976:    // What: PTR of an address in its managed reverse zone.
+8977:    // Why: a reverse zone the stack does not serve is left.
+10046:            for z in zone_names(s, "DNS_UPSTREAM_UNSIGNED_ZONES")? {
+10112:                let z = crate::shared::net::bare_zone(&raw).to_ascii_lowercase();
+10127:        fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
+10128:            let key = "DNS_UPSTREAM_ZONES";
+10137:                let m = crate::shared::net::bare_zone(&m).to_ascii_lowercase();
+10977:        crate::dns::pdns::zone_id(&zone.to_ascii_lowercase())
+10980:    // What: private reverse zones from the SOT.
+11096:                "arpa" => return Err(format!("LAN domain {raw:?} is a reverse zone")),
+11097:                e @ ("localhost" | "invalid") => {
+11098:                    return Err(format!("LAN domain {raw:?} ends in the special name {e}"));
+11110:    // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
+11113:    pub fn lan_domains(s: &Settings) -> Result<Vec<String>, String> {
+11116:        validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
+11593:                h.update(label.to_ascii_lowercase().as_bytes());
+12466:            let v = value.trim().to_ascii_lowercase().replace('-', "_");
+12502:            dir.join(key.to_ascii_lowercase().replace('_', "-"))
+12910:                    let rule = rule.to_ascii_lowercase();
+12954:                let l = label.to_ascii_lowercase();
+15910:            let host = crate::shared::net::bare_zone(host).to_ascii_lowercase();
+16987:                .map(|(_, row)| row.to_ascii_lowercase())
+17103:            let row = text.trim().to_ascii_lowercase();
+18557:                        k.strip_prefix(prefix).map(|n| (n.to_ascii_lowercase(), v))
+19362:        let domain = get("domain").to_ascii_lowercase();
+19616:            let name = format!("dhcp_proxy_{}", k.to_ascii_lowercase());
+21140:            let c = c.trim().to_ascii_lowercase();
+22945:        let host = host.to_ascii_lowercase();
+
+## Nachtrag: gelesene Rust-Stellen (sed -n, byte-gleich)
+### lng.rs 10100-10145
+10100:                 "zoneToCache(\".\", \"url\", \"{url}\", {{ refreshPeriod={}, retryOnErrorPeriod={} }})\n",
+10101:                 s.uint("ROOT_ZONE_MIRROR_REFRESH")?,
+10102:                 s.uint("ROOT_ZONE_MIRROR_RETRY")?
+10103:             ))
+10104:         }
+10105:
+10106:         // What: the checked domain names of one list key.
+10107:         // Why: "." means all names; bad chars stop.
+10108:         // From: Issue #1683 | PR #1980
+10109:         fn zone_names(s: &Settings, key: &str) -> Result<Vec<String>, String> {
+10110:             let mut out = Vec::new();
+10111:             for raw in s.list(key)? {
+10112:                 let z = crate::shared::net::bare_zone(&raw).to_ascii_lowercase();
+10113:                 // What: name with "_" allowed; empty is "."
+10114:                 // Why: a..b, -bad- are no names to forward
+10115:                 // From: Issue #1918 | PR #2020
+10116:                 if !z.is_empty() && !crate::shared::net::is_dns_name(&z, true, false) {
+10117:                     return Err(format!("{key}: bad domain {raw}"));
+10118:                 }
+10119:                 out.push(if z.is_empty() { ".".to_string() } else { z });
+10120:             }
+10121:             Ok(out)
+10122:         }
+10123:
+10124:         // What: the zones that go to the upstream servers.
+10125:         // Why: none listed means all; local ones stay.
+10126:         // From: Issue #1683 | PR #1980
+10127:         fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
+10128:             let key = "DNS_UPSTREAM_ZONES";
+10129:             let mut out = zone_names(s, key)?;
+10130:             if out.is_empty() {
+10131:                 out.push(".".to_string());
+10132:             }
+10133:             // What: local zone or its subzone never leaves.
+10134:             // Why: local names sent out return NXDOMAIN.
+10135:             // From: Issue #1683 | PR #1980
+10136:             for m in crate::dns::managed_zones(s)? {
+10137:                 let m = crate::shared::net::bare_zone(&m).to_ascii_lowercase();
+10138:                 if let Some(z) = out.iter().find(|z| crate::dns::is_within(z, &m)) {
+10139:                     return Err(format!(
+10140:                         "{key}: {z} is the local zone {m}; it is answered here"
+10141:                     ));
+10142:                 }
+10143:             }
+10144:             Ok(out)
+10145:         }
+### lng.rs 11080-11120
+11080:     // From: Issue #1683 | PR #2020
+11081:     pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
+11082:         let mut out: Vec<String> = Vec::new();
+11083:         for raw in std::iter::once(main).chain(extra.iter().map(String::as_str)) {
+11084:             let zone = canonical_zone(raw);
+11085:             let name = crate::shared::net::bare_zone(&zone);
+11086:             // What: one label like "lan" is allowed.
+11087:             // Why: setup.sh offers it; NTA covers it.
+11088:             // From: Issue #1683 | PR #2020
+11089:             if !crate::shared::net::is_dns_name(name, false, false) {
+11090:                 return Err(format!("LAN domain {raw:?} is no domain name"));
+11091:             }
+11092:             // What: reverse, RFC 6761 endings refused
+11093:             // Why: localhost, invalid stay local
+11094:             // From: Issue #1683 | PR #2019
+11095:             match ending(name) {
+11096:                 "arpa" => return Err(format!("LAN domain {raw:?} is a reverse zone")),
+11097:                 e @ ("localhost" | "invalid") => {
+11098:                     return Err(format!("LAN domain {raw:?} ends in the special name {e}"));
+11099:                 }
+11100:                 _ => {}
+11101:             }
+11102:             if out.contains(&zone) {
+11103:                 return Err(format!("LAN domain {name} is listed twice"));
+11104:             }
+11105:             out.push(zone);
+11106:         }
+11107:         Ok(out)
+11108:     }
+11109:
+11110:     // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
+11111:     // Why: DHCP and the NS names use the main domain.
+11112:     // From: Issue #1683 | PR #2020
+11113:     pub fn lan_domains(s: &Settings) -> Result<Vec<String>, String> {
+11114:         let main = lan_zone(s)?;
+11115:         let main = crate::shared::net::bare_zone(&main);
+11116:         validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
+11117:     }
+11118:
+11119:     // What: LAN zone, DHCP_DOMAIN in canonical form.
+11120:     // Why: PowerDNS compares names with a trailing dot.
+### lng.rs 11030-11045
+11030:     pub fn is_below(name: &str, zone: &str) -> bool {
+11031:         name.ends_with(&format!(".{zone}"))
+11032:     }
+11033:
+11034:     // What: true for zone itself or a name below it.
+11035:     // Why: one rule for "this name lies in that zone".
+11036:     // From: Issue #1683 | PR #2019
+11037:     pub fn is_within(name: &str, zone: &str) -> bool {
+11038:         name == zone || is_below(name, zone)
+11039:     }
+11040:
+11041:     // What: longest zone of a list that holds a name.
+11042:     // Why: a record or DS goes into exactly that zone.
+11043:     // From: Issue #1683 | PR #2019
+11044:     pub fn zone_of(name: &str, zones: &[String]) -> Option<String> {
+11045:         zones
+### lng.rs managed_zones 11126-11145
+11126:     // What: zones the stack serves itself.
+11127:     // Why: one zone per LAN domain, optional reverse.
+11128:     // From: Issue #1683 | PR #1980
+11129:     pub fn managed_zones(s: &Settings) -> Result<Vec<String>, String> {
+11130:         // What: a secondary serves the primary's zones.
+11131:         // Why: its DHCP_DOMAIN is only the SOT default.
+11132:         // From: Issue #1683 | PR #2017
+11133:         if Role::from_settings(s)? == Role::Secondary {
+11134:             return Ok(s
+11135:                 .list("DNS_SECONDARY_ZONES")?
+11136:                 .iter()
+11137:                 .map(|z| canonical_zone(z))
+11138:                 .collect());
+11139:         }
+11140:         let mut zones = lan_domains(s)?;
+11141:         if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
+11142:             zones.extend(private_reverse_zones(s)?);
+11143:         }
+11144:         Ok(zones)
+11145:     }

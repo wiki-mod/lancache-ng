@@ -1,0 +1,256 @@
+## s4 C020: SOT, Compose, CI, .gitignore bei R
+### 1. SOT (Kopie /opt/lancache_ng/tmp/manifest.yml)
+146:      - dir=@NGINX_DIR@/@NGINX_SUBDIR_CA@
+1095:    - HTTPS_ENABLED=1
+1133:    - NGINX_SUBDIR_CA=ssl/ca
+1138:    - CA_CERT_FILE=ca.crt
+1139:    - CA_KEY_FILE=ca.key
+1140:    - CA_SERIAL_FILE=ca.srl
+1238:    - NGINX_PSL_FILE=public_suffix_list.dat
+1239:    - NGINX_PSL_URL=https://publicsuffix.org/list/public_suffix_list.dat
+1243:    - NGINX_PSL_REPO_DIR=services/ui/nginx
+1244:    - NGINX_PSL_MARKERS===BEGIN ICANN DOMAINS===,===END ICANN DOMAINS===,===BEGIN PRIVATE DOMAINS===,===END PRIVATE DOMAINS===
+1245:    - NGINX_PSL_BACKUP_SUBDIR=psl
+1246:    - NGINX_PSL_BACKUP_KEEP=3
+1272:    - LOOPBACK_BIND_IP=127.0.0.1
+1276:    - HTTPS_OFF_BIND_IP=127.0.0.2
+1291:    - STATE_SUBDIR_CACHEHAMSTER=cachehamster
+1295:    - STATE_SUBDIR_CACHE=cache
+1296:    - STATE_SUBDIR_CA=ca
+1450:    - NGINX_TEMPLATE_DIR=/usr/share/lancache/nginx
+1617:    # Why: compose maps IP_HTTP and IP_HTTPS to these ports.
+1833:    - WATCHDOG_CERT_FILES=@NGINX_DIR@/@NGINX_SUBDIR_CA@/ca.crt
+1965:    - HTTPS_ENABLED=bool;;;reload;proxy
+1977:    - IP_HTTP=ip;;;recreate;proxy services
+2000:    - LOOPBACK_BIND_IP=text;;;container;services
+2007:    - NGINX_PSL_FILE=text;;;fixed;proxy
+2015:    - NGINX_TEMPLATE_DIR=path;;;fixed;proxy
+2229:    - CA_CERT_FILE=text;;;fixed;ui
+2231:    - CA_KEY_FILE=text;;;fixed;ui
+2234:    - CA_SERIAL_FILE=text;;;fixed;ui
+2251:    - NGINX_SUBDIR_CA=text;;;container;proxy
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+2327:    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+2328:    - CA_DIR STATE_SUBDIR_CA
+2332:    - CACHE_DIR STATE_SUBDIR_CACHE
+3386:    - IP_HTTPS=127.0.0.2
+3387:    - IP_HTTP=@LOOPBACK_BIND_IP@
+    # From: Issue #1683 | PR #2020
+    - DHCP_API_HOST=host.docker.internal
+    # What: install defaults: HTTPS on, DHCP mode off.
+    # Why: setup.sh and the ui change them later.
+    # From: Issue #1683 | PR #2020
+    - HTTPS_ENABLED=1
+    - DHCP_MODE=off
+    - NTP_PORT=123
+    # What: bind addresses: loopback and all interfaces.
+    # Why: other SOT values and renders build on them.
+    # From: Issue #1683 | PR #2020
+    - LOOPBACK_BIND_IP=127.0.0.1
+    # What: where HTTPS ports bind while HTTPS is off.
+    # Why: own loopback IP; 127.0.0.1:53 may be in use.
+    # From: Issue #1683 | PR #2020
+    - HTTPS_OFF_BIND_IP=127.0.0.2
+    - ANY_BIND_IP=0.0.0.0
+### 2. Compose (Kopie /opt/lancache_ng/tmp/compose-R.yml)
+58:    # What: IP_HTTPS may be empty: HTTPS is optional.
+61:    IP_HTTPS: ${IP_HTTPS:-}
+69:    HTTPS_ENABLED: ${HTTPS_ENABLED:-}
+203:      - &mount-nginx-templates ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
+207:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}:ro
+266:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+274:    # What: IP_HTTP relays TLS; IP_HTTPS intercepts it.
+275:    # Why: HTTPS optional: no IP_HTTPS binds loopback.
+280:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+281:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTPS_PORT}:${SOT_PROXY_HTTPS_PORT}"
+284:  # Why: one container answers on IP_HTTP and IP_HTTPS.
+312:      LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+429:      - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+272:       # From: Issue #1683 | PR #1980
+273:       - lancache-config:${SOT_CONFIG_DIR}:ro
+274:     # What: IP_HTTP relays TLS; IP_HTTPS intercepts it.
+275:     # Why: HTTPS optional: no IP_HTTPS binds loopback.
+276:     # From: Issue #1683 | PR #2020
+277:     ports:
+278:       - "${IP_HTTP}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+279:       - "${IP_HTTP}:${SOT_PROXY_HTTPS_PORT}:${SOT_NGINX_PASSTHROUGH_PORT}"
+280:       - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+281:       - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTPS_PORT}:${SOT_PROXY_HTTPS_PORT}"
+282:
+322:     # What: DNS on IP_HTTP, on a secondary on its own IP.
+323:     # Why: HTTPS optional: no HTTPS IP binds loopback.
+324:     # From: Issue #1683 | PR #2020
+325:     ports:
+326:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+327:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+328:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+329:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+### 3. .gitignore 56-62, CONTRIBUTING 202
+/Cargo.lock
+
+# What: the PSL setup.sh and CI load from its source.
+# Why: a foreign file; it is never committed.
+# From: Issue #1683 | PR #1984
+/services/ui/nginx/public_suffix_list.dat
+/services/ui/nginx/.public_suffix_list.dat.tmp.*
+  Rust source is committed. The Public Suffix List is not committed;
+  `setup.sh` loads it at install and update, `ci.sh update-psl` in CI, into
+  `services/ui/nginx/public_suffix_list.dat` (git-ignored).
+
+### 4. Leser der PSL-Schlüssel (git grep -w bei R)
+-- NGINX_PSL_FILE
+.github/scripts/ci.sh:3809
+.github/scripts/ci.sh:13833
+.github/yaml/build-manifest.yml:1238
+.github/yaml/build-manifest.yml:2007
+.github/yaml/build-manifest.yml:2260
+services/lancache-ng/src/lancache-ng.rs:15940
+setup.sh:3633
+setup.sh:3676
+-- NGINX_PSL_URL
+.github/scripts/ci.sh:3810
+.github/yaml/build-manifest.yml:1239
+setup.sh:3677
+-- NGINX_PSL_REPO_DIR
+.github/scripts/ci.sh:3815
+.github/scripts/ci.sh:13833
+.github/yaml/build-manifest.yml:1243
+setup.sh:3678
+-- NGINX_PSL_MARKERS
+.github/yaml/build-manifest.yml:1244
+setup.sh:3599
+-- NGINX_PSL_BACKUP_SUBDIR
+.github/yaml/build-manifest.yml:1245
+setup.sh:3611
+-- NGINX_PSL_BACKUP_KEEP
+.github/yaml/build-manifest.yml:1246
+setup.sh:3634
+### 5. ci.sh ci_cmd_update_psl 3803-3855, Aufruf 13833-13834; nightly.yml 367
+3803: # What: put the PSL in place; $1 restore or refresh.
+3804: # Why: nightly loads it into the cache; jobs read it there.
+3805: # From: Issue #1683 | PR #1984
+3806: ci_cmd_update_psl() {
+3807:     local mode="${1:-}" name url dest dir sum ver rc=0
+3808:     [ -n "$(_ci_env_required RUNNER_TEMP)" ] || return 2
+3809:     name="$(_ci_runtime_default NGINX_PSL_FILE)" || return 2
+3810:     url="$(_ci_runtime_default NGINX_PSL_URL)" || return 2
+3811:     # What: cache version is the sha256 of the source URL.
+3812:     # Why: CI rule: every cache version is a sha256.
+3813:     # From: Issue #1683 | PR #1984
+3814:     ver="$(_ci_sha256_hex <<< "${url}")" || return 2
+3815:     dest="${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)" || return 2
+3816:     dir="${RUNNER_TEMP}/psl"
+3817:     _ci_run "[CI-ERROR-CACHE-0032]" "dir=\"${dir}\" reason=\"PSL dir not made\"" mkdir -p "${dir}" || return 2
+3818:     case "${mode}" in
+3819:         restore)
+3820:             # What: no cache runtime in the job is a miss.
+3821:             # Why: master nightly validate lacks the export.
+3822:             # From: Issue #1683 | PR #1984
+3823:             if [ -z "${ACTIONS_RESULTS_URL:-}" ] || [ -z "${ACTIONS_RUNTIME_TOKEN:-}" ]; then
+3824:                 rc=1
+3825:             else
+3826:                 _ci_gha_cache_get psl-latest psl- "${ver}" "${dir}" || rc=$?
+3827:             fi
+3828:             case "${rc}" in
+3829:                 0) ci_log "[CI-INFO-CACHE-0033]" "file=\"${name}\" reason=\"PSL restored from the nightly cache\"" ;;
+3830:                 # What: a miss loads from the source.
+3831:                 # Why: no entry before the first nightly.
+3832:                 # From: Issue #1683 | PR #1984
+3833:                 1)
+3834:                     ci_log "[CI-WARN-CACHE-0034]" "url=\"${url}\" reason=\"no PSL cached; loaded from source\""
+3835:                     _ci_retry download _ci_http_download "${url}" "${dir}/${name}" >&2 || return 2
+3836:                     ;;
+3837:                 *) return 2 ;;
+3838:             esac
+3839:             ;;
+3840:         refresh)
+3841:             _ci_retry download _ci_http_download "${url}" "${dir}/${name}" >&2 || return 2
+3842:             sum="$(_ci_sha256_hex < "${dir}/${name}")" || return 2
+3843:             _ci_gha_cache_put "psl-${sum}" "${ver}" "${dir}" || return 2
+3844:             ;;
+3845:         *)
+3846:             ci_log "[CI-ERROR-CACHE-0035]" "got=\"${mode}\" reason=\"psl needs restore or refresh\""
+3847:             return 2
+3848:             ;;
+3849:     esac
+3850:     if [ ! -s "${dir}/${name}" ]; then
+3851:         ci_log "[CI-ERROR-CACHE-0036]" "file=\"${dir}/${name}\" reason=\"PSL missing or empty\""
+3852:         return 2
+3853:     fi
+3854:     _ci_run "[CI-ERROR-CACHE-0037]" "dir=\"${dest}\" reason=\"PSL not put in place\"" cp -f -- "${dir}/${name}" "${dest}/${name}"
+3855: }
+13833:     if [ ! -s "${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)/$(_ci_runtime_default NGINX_PSL_FILE)" ]; then
+13834:         ci_cmd_update_psl restore || return 2
+        run: bash .github/scripts/ci.sh update-psl refresh
+### 6. HTTPS_ENABLED und LISTEN_IP_HTTPS/HTTPS_OFF_BIND_IP außerhalb setup.sh (git grep bei R, ohne *.md)
+.github/scripts/ci.bats:425:        "[CI-ERROR-VALIDATE-0028]" "could not read proxy https-dispatch map (HTTPS_ENABLED=0?)" \
+.github/yaml/build-manifest.yml:1095:    - HTTPS_ENABLED=1
+.github/yaml/build-manifest.yml:1276:    - HTTPS_OFF_BIND_IP=127.0.0.2
+.github/yaml/build-manifest.yml:1965:    - HTTPS_ENABLED=bool;;;reload;proxy
+.github/yaml/build-manifest.yml:2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STAT
+deploy/prod/docker-compose.yml:69:    HTTPS_ENABLED: ${HTTPS_ENABLED:-}
+deploy/prod/docker-compose.yml:280:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+deploy/prod/docker-compose.yml:281:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTPS_PORT}:${SOT_PROXY_HTTPS_PORT}"
+deploy/prod/docker-compose.yml:312:      LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+deploy/prod/docker-compose.yml:328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+deploy/prod/docker-compose.yml:329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+services/lancache-ng/src/lancache-ng.rs:10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+services/lancache-ng/src/lancache-ng.rs:11024:        Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
+services/lancache-ng/src/lancache-ng.rs:15957:            let https = s.flag("HTTPS_ENABLED")?;
+services/lancache-ng/src/lancache-ng.rs:16032:            if !s.flag("HTTPS_ENABLED")? {
+services/lancache-ng/src/lancache-ng.rs:16124:            if !s.flag("HTTPS_ENABLED")? {
+services/lancache-ng/src/lancache-ng.rs:23250:        if !s.flag("HTTPS_ENABLED")? {
+services/ui/src/templates/dashboard.html:38:      <div class="stat-num" style="font-size:20px;">{% if v.HTTPS_ENABLED == "true" %}HTTP + HTTPS{% else %}HTTP{% endif %}</div>
+### 7. Aufrufer der C020-Funktionen im ganzen Repository (git grep -w bei R)
+-- psl_file_is_valid: 5 Treffer
+setup.sh:3595
+setup.sh:3663
+setup.sh:3684
+setup.sh:3690
+setup.sh:3699
+-- psl_backup_dir: 3 Treffer
+setup.sh:3609
+setup.sh:3635
+setup.sh:3658
+-- psl_backup_list: 3 Treffer
+setup.sh:3618
+setup.sh:3644
+setup.sh:3659
+-- psl_backup: 2 Treffer
+setup.sh:3631
+setup.sh:3691
+-- psl_restore_backup: 2 Treffer
+setup.sh:3656
+setup.sh:3704
+-- ensure_public_suffix_list: 4 Treffer
+setup.sh:3147
+setup.sh:3674
+setup.sh:7903
+setup.sh:11321
+-- migrate_legacy_ca: 5 Treffer
+setup.sh:2888
+setup.sh:3173
+setup.sh:5549
+setup.sh:7938
+setup.sh:7943
+-- secondary_https_bind: 3 Treffer
+setup.sh:4096
+setup.sh:10019
+setup.sh:10031
+-- require_separate_lan_ips: 7 Treffer
+setup.sh:4086
+setup.sh:4102
+setup.sh:5400
+setup.sh:9426
+setup.sh:9438
+setup.sh:10582
+setup.sh:10599
+-- ensure_host_ipv4: 6 Treffer
+setup.sh:848
+setup.sh:9452
+setup.sh:9453
+setup.sh:10045
+setup.sh:10046
+setup.sh:10971

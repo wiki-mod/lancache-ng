@@ -1,0 +1,6 @@
+993acae36 2026-11-11 docs(roadmap): intended work without history
+be1a18436 2026-11-09 chore(release): master takes the tree of current_dev 85704b45
+7b9353567 2026-11-07 CLD-1794065262 docs: re-audit against current_dev ef21ed38 after the merge of 1985
+a9fb3bef4 2026-11-07 CLD-1794058713 docs: rewrite MAINTAINERS.md and GOVERNANCE.md to the current state and audit the root governance files by the policy
+25969a0b9 2026-11-07 CLD-1794057737 docs: rewrite ROADMAP.md from the tracking state and audit it by the policy
+ce05e6a18 2026-11-07 CLD-1794054218 docs: add the documentation audit policy and the audit section to every document

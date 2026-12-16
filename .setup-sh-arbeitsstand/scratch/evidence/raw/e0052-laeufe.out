@@ -1,0 +1,50 @@
+$ docker compose version
+Docker Compose version v5.8.0
+$ env -i PATH=$PATH HOME=$HOME docker compose --env-file .env --env-file .env.local config --environment | grep (Testschlüssel)
+COLON=c1
+DUP=third
+EMPTYLOCAL=
+ESC=a
+EXP=e1
+HASH=h1
+LEAD=l1
+PLAIN=p1
+QUOT=q1
+SPACED=s1
+SQ=a$PLAIN
+VARREF=p1x
+rc=0
+$ bash lauf.sh
+PLAIN=[p1]
+EXP=[]
+LEAD=[]
+SPACED=[]
+COLON=[]
+QUOT=[q1]
+HASH=[h1]
+DUP=[third]
+EMPTYLOCAL=[]
+VARREF=[${PLAIN}x]
+SQ=[a$PLAIN]
+ESC=[a\nb]
+keys: PLAIN QUOT HASH DUP EMPTYLOCAL VARREF SQ ESC
+--- redact
+PLAIN=[REDACTED]
+export EXP=e1
+  LEAD=l1
+SPACED = s1
+COLON: c1
+QUOT=[REDACTED]
+HASH=[REDACTED]
+DUP=first
+DUP=second
+EMPTYLOCAL=[REDACTED]
+VARREF=[REDACTED]
+SQ=[REDACTED]
+ESC=[REDACTED]
+rc=0
+$ bash lauf-pins.sh
+vorher wirksam: b
+nachher wirksam: b (Soll a)
+rc=0
+2026-12-05 22:59:43 CET

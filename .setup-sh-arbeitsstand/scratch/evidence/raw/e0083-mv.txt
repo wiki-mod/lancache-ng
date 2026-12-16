@@ -1,0 +1,6 @@
+2556:        mv -- "$env_file.local" "$env_file" \
+2778:        mv -- "$stage" "$dir" || die "Failed to move $stage to $dir (exit $?)."
+3257:        mv -- "$dir" "$dir.rolledback-$stamp" \
+4052:    mv -- "$tmp" "$target" || die "Failed to replace $target (exit $?)."
+6295:    mv "$install_dir/.env.local" "$stale_target" \
+10989:    mv -- "$ENV_FILE.local" "$install_override" \

@@ -1,0 +1,235 @@
+
+$ grep -nE "^[a-z_0-9]+\(\) *[{(]" "$B" | grep -iE "env|config|setting|profile|pin|image_ref|secret|key" | grep -iE "set|write|put|store|save|persist|update|rewrite|replace|edit|patch|append|add|fill|ensure|migrate|rename|move|drop|remove|delete|unset|adopt|apply|commit|render|emit|generate|pin|record|normalize|reconcile|lock"
+1054:set_compose_profiles() {
+2043:secret_generator_output() {
+2058:generate_secret_value() {
+2092:get_or_generate_secret() {
+2148:with_env_lock() {
+2178:append_env_line() {
+2185:append_env_line_locked() {
+2201:rewrite_env_key() {
+2208:rewrite_env_key_locked() {
+2237:set_env_key() {
+2260:set_env_assignment() {
+2275:env_key_fill() {
+2426:set_optional_env_path_override_if_needed() {
+2455:remove_env_key() {
+2466:drop_non_positive_env_key() {
+3893:config_prod_moved_keys() {
+3913:adopt_moved_config_prod_keys() {
+3966:config_prod_edited_files() {
+3976:adopt_config_prod_edits() {
+4076:require_env_value_for_update() {
+4109:ensure_secret_env_key() {
+4479:rollback_update_after_env_failure() {
+5078:channel_pins_head() {
+5089:pin_channel_stack() {
+5207:lancache_expected_image_pins() {
+5218:image_pin_fingerprints() {
+5242:write_lancache_image_refs() {
+5343:migrate_env_restore() {
+5357:migrate_env_for_update() (
+6288:restore_clear_stale_env_local_if_unarchived() {
+8216:merge_retired_ui_settings() {
+8430:generate_managed_secret() {
+8767:cmd_reset_to_last_known_good_config() {
+8981:reset_kea_to_last_known_good_config() {
+9123:reset_stack_to_last_known_good_config() {
+9167:reset_dns_to_last_known_good_config() {
+9258:_env_keys_restore_locked() {
+9295:apply_env_change_gated() {
+11028:render_initial_env() {
+[rc=0]
+
+$ grep -nE "^(with_env_lock|write_file_atomically|set_env_key|set_env_assignment|rewrite_env_key|rewrite_env_key_locked|append_env_line|append_env_line_locked|validate_env_assignment|validate_env_value|env_value_is_safe|env_key_fill|env_key_or_old_name|drop_non_positive_env_key|warn_env_key_overridden|apply_env_change_gated|write_lancache_image_refs|set_compose_profiles|ensure_secret_env_key|get_or_generate_secret|render_initial_env|validate_initial_env)\(\)" "$B"
+1054:set_compose_profiles() {
+2092:get_or_generate_secret() {
+2105:validate_env_value() {
+2137:env_value_is_safe() {
+2148:with_env_lock() {
+2178:append_env_line() {
+2185:append_env_line_locked() {
+2201:rewrite_env_key() {
+2208:rewrite_env_key_locked() {
+2228:warn_env_key_overridden() {
+2237:set_env_key() {
+2246:validate_env_assignment() {
+2260:set_env_assignment() {
+2275:env_key_fill() {
+2312:env_key_or_old_name() {
+2466:drop_non_positive_env_key() {
+4017:write_file_atomically() (
+4109:ensure_secret_env_key() {
+5242:write_lancache_image_refs() {
+9295:apply_env_change_gated() {
+11028:render_initial_env() {
+11163:validate_initial_env() {
+[rc=0]
+
+$ grep -nE "flock|exec [0-9]*\{?[a-z_]*\}?>|noclobber|\.lock\b|_lock\b" "$B"
+1867:    # What: ip, flock and the SOT secret generator tools
+1868:    # Why: minimal hosts lack them; flock guards the .env
+1870:    install_missing_tools ip flock
+1915:REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+2145:# What: runs a command under flock of <env file>.lock
+2148:with_env_lock() {
+2152:    # Why: a second flock of the same file would deadlock
+2161:    install_missing_tools flock </dev/null
+2163:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+2164:    if ! flock -w "$_ENV_LOCK_WAIT" "$fd"; then
+2165:        exec {fd}>&-
+2171:    exec {fd}>&-
+2179:    with_env_lock "$1" append_env_line_locked "$@"
+2182:# What: the append itself; with_env_lock holds the lock
+2202:    with_env_lock "$1" rewrite_env_key_locked "$@"
+2205:# What: the rewrite itself; with_env_lock holds the lock
+3957:        rm -f -- "$file" "$file.lock" || die "Failed to delete $file (exit $?)."
+5749:        apk:flock) printf 'flock\n' ;;
+5750:        *:flock) printf 'util-linux\n' ;;
+5788:# Why: applets lack options like flock -w or realpath -m
+7597:    for f in .env .env.local .env.lock; do
+9275:    with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+10222:    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+11185:with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+[rc=0]
+
+$ grep -nE "sed -i" "$B"
+[rc=1]
+
+$ grep -nE "(>>|>) *\"?\\$\{?(env_file|ENV_FILE|secondary_env_file|new_env|old_env|target|_UPDATE_ENV_FILE|deploy_env|existing_env_file|dest_env|tmp_env)" "$B"
+2163:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+2194:    printf '%s%s=%s\n' "$lead" "$key" "$value" >> "$env_file" \
+[rc=0]
+
+$ grep -nE "\bmv\b.*(env|\.env)" "$B"
+2556:        mv -- "$env_file.local" "$env_file" \
+6295:    mv "$install_dir/.env.local" "$stale_target" \
+[rc=0]
+
+$ grep -nwE "set_env_key" "$B" | grep -vE "^[0-9]+:set_env_key\(\)" | wc -l; grep -nwE "set_env_key" "$B" | grep -vE "^[0-9]+:set_env_key\(\)" | cut -c1-150 | head -60
+36
+1062:    set_env_key COMPOSE_PROFILES "$result" "$env_file"
+1066:    set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "$env_file"
+2302:            set_env_key "$key" "$value" "$env_file"
+2348:        set_env_key PROXY_SECURITY_MODE "$default_mode" "$env_file"
+2361:        set_env_key DHCP_MODE "$normalized" "$env_file"
+2449:    set_env_key "$key" "$desired_path" "$env_file"
+3083:        set_env_key LANCACHE_STATE_DIR "$old_dir" "$new_env"
+3091:        set_env_key "$key" "$(realpath -m "$old_dir/$value")" "$new_env"
+3738:    set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
+4114:    set_env_key "$key" "$value" "$env_file"
+5262:            set_env_key "$var" "$want" "$env_file" \
+5461:        set_env_key LANCACHE_IMAGE_CHANNEL "$current_channel" "$env_file"
+5464:    set_env_key LANCACHE_IMAGE_TAG "$lancache_image_tag" "$env_file"
+5518:    set_env_key CACHE_DIR "$cache_dir" "$env_file"
+5527:        set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+5595:    set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+5677:    set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
+5678:    set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
+5679:    set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
+5680:    set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
+5681:    set_env_key DHCP_RELAY_LOCAL_ADDR "$dhcp_relay_local_addr" "$env_file"
+5682:    set_env_key DHCP_PROXY_INTERFACE "$dhcp_proxy_interface" "$env_file"
+5683:    set_env_key DHCP_PROXY_ROUTER "$dhcp_proxy_router" "$env_file"
+5684:    set_env_key DHCP_NTP_SERVERS "$dhcp_ntp_servers" "$env_file"
+5685:    set_env_key DHCP_PROXY_DOMAIN "$dhcp_proxy_domain" "$env_file"
+5686:    set_env_key DHCP_PROXY_BOOT_FILENAME "$dhcp_proxy_boot_filename" "$env_file"
+5687:    set_env_key DHCP_PROXY_BOOT_SERVER "$dhcp_proxy_boot_server" "$env_file"
+5688:    set_env_key DHCP_PROXY_PXE_BOOT_SERVER "$dhcp_proxy_pxe_boot_server" "$env_file"
+5689:    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$dhcp_proxy_pxe_boot_filename_bios" "$env_file"
+5690:    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$dhcp_proxy_pxe_boot_filename_uefi" "$env_file"
+7297:                [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
+7641:    set_env_key LANCACHE_IMAGE_CHANNEL "$channel" "$dir/$PROD_STACK_REL/${_UPDATE_ENV_FILE##*/}"
+8276:            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "$env_file"
+9314:        set_env_key "${pair%%=*}" "${pair#*=}" "$env_file"
+9362:    set_env_key UI_AUTH_PASSWORD_HASH "" "$env_file"
+9363:    set_env_key ALLOW_INSECURE_UI true "$env_file"
+[rc=0]
+
+$ grep -nwE "set_env_assignment" "$B" | grep -vE "^[0-9]+:set_env_assignment\(\)" | wc -l; grep -nwE "set_env_assignment" "$B" | grep -vE "^[0-9]+:set_env_assignment\(\)" | cut -c1-150 | head -60
+9
+2235:# Why: the write is set_env_assignment's; one writer
+2240:    set_env_assignment "$key" "$value" "$env_file"
+2290:            set_env_assignment "$key" "$existing" "$env_file"
+2300:            set_env_assignment "$key" "$existing" "$env_file"
+2306:    set_env_assignment "$key" "$value" "$env_file"
+2436:            set_env_assignment "$key" "$existing_assignment" "$env_file"
+3933:            set_env_assignment "$key" "$raw" "$env_file"
+4004:                    set_env_assignment "$key" "$raw" "$local_env"
+9263:            set_env_assignment "${line%%=*}" "${line#*=}" "$env_file"
+[rc=0]
+
+$ grep -nwE "rewrite_env_key" "$B" | grep -vE "^[0-9]+:rewrite_env_key\(\)" | wc -l; grep -nwE "rewrite_env_key" "$B" | grep -vE "^[0-9]+:rewrite_env_key\(\)" | cut -c1-150 | head -60
+2
+2265:        rewrite_env_key "$env_file" "$key" "$assignment_value" set
+2459:    rewrite_env_key "$env_file" "$key" "" remove
+[rc=0]
+
+$ grep -nwE "append_env_line" "$B" | grep -vE "^[0-9]+:append_env_line\(\)" | wc -l; grep -nwE "append_env_line" "$B" | grep -vE "^[0-9]+:append_env_line\(\)" | cut -c1-150 | head -60
+1
+2267:        append_env_line "$env_file" "$key" "$assignment_value"
+[rc=0]
+
+$ grep -nwE "with_env_lock" "$B" | grep -vE "^[0-9]+:with_env_lock\(\)" | wc -l; grep -nwE "with_env_lock" "$B" | grep -vE "^[0-9]+:with_env_lock\(\)" | cut -c1-150 | head -60
+7
+2179:    with_env_lock "$1" append_env_line_locked "$@"
+2182:# What: the append itself; with_env_lock holds the lock
+2202:    with_env_lock "$1" rewrite_env_key_locked "$@"
+2205:# What: the rewrite itself; with_env_lock holds the lock
+9275:    with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+10222:    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+11185:with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+[rc=0]
+
+$ grep -nwE "write_file_atomically" "$B" | grep -vE "^[0-9]+:write_file_atomically\(\)" | wc -l; grep -nwE "write_file_atomically" "$B" | grep -vE "^[0-9]+:write_file_atomically\(\)" | cut -c1-150 | head -60
+12
+1827:    write_file_atomically "$file" 0644 <<< "$new" || die "Cannot replace $file (exit $?)."
+2221:    printf '%s' "${out%x}" | write_file_atomically "$env_file" \
+3640:        write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+3664:        write_file_atomically "$dest" 0644 < "$tmp" || die "Failed to restore $f to $dest (exit $?)."
+3693:        write_file_atomically "$dest" 0644 < "$tmp" \
+4069:    printf '%s' "${text%x}" | write_file_atomically "$file" \
+5345:        write_file_atomically "$migrate_target" < "$migrate_snapshot" || {
+6153:    # Why: write_file_atomically owns temp file and rename
+6155:    write_file_atomically "$archive" 600 -- _tar_through "$parent" "$entry" "${compressor[@]}"
+6159:# Why: the producer that write_file_atomically runs
+10222:    with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+11185:with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+[rc=0]
+
+$ grep -nwE "env_key_fill" "$B" | grep -vE "^[0-9]+:env_key_fill\(\)" | wc -l; grep -nwE "env_key_fill" "$B" | grep -vE "^[0-9]+:env_key_fill\(\)" | cut -c1-150 | head -60
+11
+2331:            env_key_fill "${pair%%:*}" "$file" absent "" "${pair#*:}"
+5451:    env_key_fill LANCACHE_IMAGE_REGISTRY "$env_file" empty "$lancache_image_registry"
+5452:    env_key_fill LANCACHE_IMAGE_PREFIX "$env_file" empty "$lancache_image_prefix"
+5453:    env_key_fill LANCACHE_IMAGE_CHANNEL "$env_file" empty "$lancache_image_channel"
+5495:    env_key_fill AUTO_UPDATE_ENABLED "$env_file" empty "0"
+5499:    env_key_fill LANCACHE_STATE_DIR "$env_file" empty "$state_dir"
+5557:        env_key_fill CACHE_MAX_GB "$env_file" empty "$cache_gb"
+5569:    env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+5708:    env_key_fill UI_AUTH_USER "$env_file" absent ""
+5709:    env_key_fill UI_AUTH_PASSWORD_HASH "$env_file" absent ""
+5718:        env_key_fill ALLOW_INSECURE_UI "$env_file" absent true
+[rc=0]
+
+$ grep -nwE "apply_env_change_gated" "$B" | grep -vE "^[0-9]+:apply_env_change_gated\(\)" | wc -l; grep -nwE "apply_env_change_gated" "$B" | grep -vE "^[0-9]+:apply_env_change_gated\(\)" | cut -c1-150 | head -60
+2
+9474:    apply_env_change_gated snapshot "$install_dir" "$deploy_env" IPs \
+9582:    apply_env_change_gated snapshot "$install_dir" "$env_file" "external DNS setting" "" \
+[rc=0]
+
+$ grep -nwE "drop_non_positive_env_key" "$B" | grep -vE "^[0-9]+:drop_non_positive_env_key\(\)" | wc -l; grep -nwE "drop_non_positive_env_key" "$B" | grep -vE "^[0-9]+:drop_non_positive_env_key\(\)" | cut -c1-150 | head -60
+2
+5562:    drop_non_positive_env_key CACHE_MEM_MB "$env_file"
+5566:    drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
+[rc=0]
+
+$ grep -nwE "env_key_or_old_name" "$B" | grep -vE "^[0-9]+:env_key_or_old_name\(\)" | wc -l; grep -nwE "env_key_or_old_name" "$B" | grep -vE "^[0-9]+:env_key_or_old_name\(\)" | cut -c1-150 | head -60
+6
+3049:    https_ip=$(env_key_or_old_name "$old_env" read IP_HTTPS) \
+3051:    https_on=$(env_key_or_old_name "$old_env" read HTTPS_ENABLED) \
+5391:    env_key_or_old_name "$env_file" move
+5480:    env_key_or_old_name "$env_file" move
+7836:    env_key_or_old_name "$_UPDATE_ENV_FILE" add
+7861:                env_key_or_old_name "$_UPDATE_ENV_FILE" move
+[rc=0]

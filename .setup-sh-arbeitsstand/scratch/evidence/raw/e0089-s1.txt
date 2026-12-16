@@ -1,0 +1,363 @@
+## s1 Codezeilen 10447–11438 ohne Gruppe (ohne Kommentare, Leerzeilen, reine Klammern/printf-Texte nicht gefiltert)
+10452 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] print_title_box "Initial Setup"
+10453 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] printf "  This script sets up LanCache-NG and starts all containers.\n"
+10460 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10461 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] print_step "Checking prerequisites"
+10471 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] ensure_stack_requirements_installed
+10476 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] if [[ ! -f "$PROD_COMPOSE" ]]; then
+10477 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] print_warn "No local repo found — the code of the chosen channel goes to ${DEFAULT_INSTALL_DIR}/<channel>."
+10479 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] fi
+10495 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] fi
+10500 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_step "Release channel"
+10505 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] install_channel=$(lancache_sot_value install_channel release) || exit $?
+10506 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] choose_lancache_channel "$install_channel" install
+10511 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10512 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "$@"
+10513 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] fi
+10524 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_step "Existing install"
+10526 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] [[ -f "$found_env" ]] || continue
+10527 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_warn "Existing configuration found: $found_env"
+10528 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] confirm "Overwrite?" "N" || die "Cancelled; nothing was changed."
+10529 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] break
+10530 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] done
+10534 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] host_unit_owner=$(stack_unit_install_dir) || exit $?
+10536 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_warn "Host services now run the install in $host_unit_owner."
+10537 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] confirm "Move them to $INSTALL_DIR?" "N" \
+10538 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] || die "Stopped; host services stay with $host_unit_owner. Nothing was changed."
+10539 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] fi
+10540 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_ok "Installing into $INSTALL_DIR"
+10545 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] print_step "Network configuration"
+10550 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] detected_ip=""
+10600 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] fi
+10601 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] fi
+10602 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] print_ok "HTTPS mode $([[ "$HTTPS_ENABLED" = 1 ]] && echo "enabled (second IP $IP_HTTPS)" || echo disabled)"
+10607 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_step "Data directory"
+10609 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] STATE_ROOT_DEFAULT=$(install_state_root "$INSTALL_DIR" "$ENV_FILE") \
+10610 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] || die "Cannot read the default state root from $INSTALL_DIR (exit $?)."
+10611 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  LanCache-NG itself stays in %s.\n" "$INSTALL_DIR"
+10612 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+10613 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] ask "Data folder (not the install folder)" "$STATE_ROOT_DEFAULT"
+10619 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10620 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] mkdir -p "$LANCACHE_STATE_DIR" || die "Failed to create $LANCACHE_STATE_DIR (exit $?)."
+10621 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] fi
+10626 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_step "Cache configuration"
+10628 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] CACHE_DIR=""
+10629 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] cache_default=$(prod_state_dir_for_key CACHE_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10632 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] default_cache_gb=$(cache_size_gb_from_env "$(prod_env_default CACHE_MAX_GB)") \
+10633 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] || die "The CACHE_MAX_GB default is not a GiB number."
+10634 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] cache_gb=""
+10639 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] cache_gb=$((10#$cache_gb))
+10641 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] default_cache_mem_mb=$(prod_env_default CACHE_MEM_MB) || exit $?
+10642 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  RAM for the list of cached files (nginx keys_zone). It is no\n"
+10643 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  file cache: 1 MB holds about 8000 entries. Linux keeps hot\n"
+10644 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  files in free RAM by itself.\n"
+10645 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] CACHE_MEM_MB=""
+10647 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] CACHE_MEM_MB=$((10#$CACHE_MEM_MB))
+10652 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_step "Scheduled automatic updates"
+10654 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  A host service can periodically run this project's own update logic:\n"
+10655 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  it only proceeds if the release channel actually moved to a new\n"
+10656 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  immutable image set, updates the Admin UI first and verifies it is\n"
+10657 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  healthy, then the other services, and rolls back to the pre-update\n"
+10658 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  backup automatically if a health check fails.\n"
+10659 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+10664 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "$auto_update_yn"
+10665 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = 1 ]]; then
+10666 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] print_ok "Scheduled automatic updates enabled (ordered, health-gated, daily)"
+10667 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] else
+10669 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] fi
+10674 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_step "LAN domain"
+10675 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10679 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "LAN domain: $DHCP_DOMAIN"
+10683 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  More LAN domains are optional, for example lab.lan for a\n"
+10684 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  second subnet. Each one gets its own zone. Empty = none.\n\n"
+10685 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10686 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] extra_entries=()
+10687 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "$DNS_EXTRA_LAN_DOMAINS" \
+10688 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10689 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+10690 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] if [[ -n "$DNS_EXTRA_LAN_DOMAINS" ]]; then
+10691 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+10692 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] else
+10693 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "No additional LAN domains"
+10694 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] fi
+10699 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_step "External DNS server (optional)"
+10701 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+10702 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+10703 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+10704 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] else
+10705 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "No external DNS server; LanCache-NG resolves names itself"
+10706 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] fi
+10711 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_step "DHCP mode"
+10713 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  Kea (full mode): route and DNS options via Admin-UI\n"
+10714 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router D
+10715 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)\
+10716 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  off: keep router DHCP and do nothing in LanCache\n\n"
+10718 [I-0450 (Install: DHCP) | C015;C019 | (keine)] default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+10722 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_MODE=""
+10728 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_DEFAULT=$(prod_env_default DHCP_SUBNET) || exit $?
+10729 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
+10730 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
+10731 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
+10732 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
+10733 [I-0450 (Install: DHCP) | C015;C019 | (keine)] KEA_DATA_DIR=""
+10734 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET=""
+10735 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_GATEWAY="$DHCP_GATEWAY_DEFAULT"
+10736 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_START=""
+10737 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_END=""
+10738 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_START=""
+10742 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_DNS_PRIMARY=""
+10743 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_DNS_SECONDARY=""
+10744 [I-0450 (Install: DHCP) | C015;C019 | (keine)] UPSTREAM_DHCP_IP="$DHCP_GATEWAY"
+10748 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RELAY_LOCAL_ADDR=""
+10752 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_INTERFACE=""
+10753 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_ROUTER=""
+10754 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_NTP_SERVERS=""
+10755 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_DOMAIN=""
+10756 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_FILENAME=""
+10757 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_SERVER=""
+10758 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_CUSTOM_OPTIONS=""
+10762 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_SERVER=""
+10763 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=""
+10764 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=""
+10766 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if [[ "$DHCP_MODE" = "kea" ]]; then
+10767 [I-0450 (Install: DHCP) | C015;C019 | (keine)] kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10778 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP enabled in Kea mode — Subnet: $DHCP_SUBNET, Pool: $DHCP_RANGE_START–$DHCP_RANGE_END"
+10779 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Before Kea is activated, setup will run a non-invasive DHCP discovery preflight."
+10783 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "The dhcp container limits the Kea control API to loopback and Docker networks."
+10784 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "\n"
+10785 [I-0450 (Install: DHCP) | C015;C019 | (keine)] elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+10786 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "dnsmasq-proxy uses dnsmasq proxy-DHCP."
+10787 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "It does not reliably replace DNS options from a normal router DHCP server."
+10788 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Use Kea mode if LanCache must control normal client DNS settings."
+10789 [I-0450 (Install: DHCP) | C015;C019 | (keine)] confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+10790 [I-0450 (Install: DHCP) | C015;C019 | (keine)] || die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
+10804 [I-0450 (Install: DHCP) | C015;C019 | (keine)] boot_filename_error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_T
+10805 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Optional: additional dnsmasq relay/proxy options (router, NTP, domain, PXE/TFTP boot, listen interface, cust
+10806 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to
+10807 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+10820 [I-0450 (Install: DHCP) | C015;C019 | (keine)] else
+10821 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_SERVER=""
+10822 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10824 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be adde
+10825 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10830 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Optional: PXE boot-pointer support. This makes dnsmasq start REPLYING to every PXE-tagged client on this seg
+10831 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure PXE boot-pointer support now?" "N"; then
+10839 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if pxe_boot_pointer_answers_are_complete "$DHCP_PROXY_PXE_BOOT_SERVER" "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" "$DHCP_PROXY
+10840 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "PXE boot-pointer support configured (external boot server: $DHCP_PROXY_PXE_BOOT_SERVER)."
+10841 [I-0450 (Install: DHCP) | C015;C019 | (keine)] else
+10845 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
+10846 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_SERVER=""
+10847 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10848 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10849 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10851 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP proxy mode enabled — subnet start: ${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+10852 [I-0450 (Install: DHCP) | C015;C019 | (keine)] elif [[ "$DHCP_MODE" = "dnsmasq-relay" ]]; then
+10856 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "dnsmasq-relay forwards every client's DHCP request to an upstream DHCP server on another segment."
+10857 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "The upstream server owns the whole lease and every option; LanCache injects nothing of its own here."
+10866 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP relay mode enabled — relaying ${DHCP_RELAY_LOCAL_ADDR:-$IP_HTTP} -> upstream ${UPSTREAM_DHCP_IP}"
+10867 [I-0450 (Install: DHCP) | C015;C019 | (keine)] else
+10868 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP skipped — existing router DHCP remains active"
+10869 [I-0450 (Install: DHCP) | C015;C019 | (keine)] fi
+10874 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] print_step "Reverse lookups (PTR)"
+10875 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
+10876 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+10881 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] print_step "LanCache-NG-NTP"
+10883 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] printf "  A small, self-contained NTP server, disciplined against public NTP\n"
+10884 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+10885 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] ntp_port=$(prod_env_default NTP_PORT) || exit $?
+10886 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "$ntp_port"
+10887 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] printf "  upstream server list are then configured from the Admin UI.\n"
+10891 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "$ntp_yn"
+10894 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] if [[ "$NTP_ENABLED" = "1" ]]; then
+10895 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] print_ok "LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page"
+10896 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] else
+10897 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] print_ok "LanCache-NG-NTP skipped — can be enabled later from the Admin UI"
+10898 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] fi
+10903 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_step "Admin-UI access control"
+10905 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  Admin-UI runs on %s — reachable from your LAN by default.\n" "$IP_HTTP"
+10906 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  Password protection is optional, but recommended on shared or untrusted networks.\n"
+10907 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10908 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "$UI_LOOPBACK_HINT"
+10910 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER=""
+10911 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=""
+10912 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD_HASH=""
+10913 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ALLOW_INSECURE_UI=""
+10917 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] while true; do
+10918 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if confirm "Protect Admin-UI with password?" "N"; then
+10919 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ui_user_default=$(prod_env_default SETUP_UI_USER_DEFAULT) || exit $?
+10920 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ask "Username" "$ui_user_default"
+10921 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER="$REPLY"
+10926 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] existing_ui_user=""
+10927 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]]; then
+10928 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] existing_ui_user=$(get_env_var UI_AUTH_USER "$ENV_FILE") || exit $?
+10929 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] fi
+10930 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]] \
+10931 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10932 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] && env_key_has_usable_secret UI_AUTH_PASSWORD_HASH "$ENV_FILE"; then
+10933 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "$ENV_FILE") || exit $?
+10934 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_ok "Existing Admin-UI password preserved"
+10935 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] elif [[ -f "$ENV_FILE" || -f "$ENV_FILE.local" ]] \
+10936 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10937 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] && env_key_has_usable_secret UI_AUTH_PASSWORD "$ENV_FILE"; then
+10938 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "$ENV_FILE") || exit $?
+10939 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
+10940 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] elif [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+10944 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=""
+10945 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_ok "Admin-UI password would be generated (skipped: introspection mode)"
+10946 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] else
+10947 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+10948 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "\n"
+10949 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_ok "Credentials:"
+10950 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf '    User:     %s%s%s\n' "${BOLD}" "$UI_AUTH_USER" "${RESET}"
+10951 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf '    Password: %s%s%s\n' "${BOLD}" "$UI_AUTH_PASSWORD" "${RESET}"
+10952 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "Note the password now; only its hash is stored in $ENV_FILE"
+10953 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "\n"
+10954 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] fi
+10955 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] break
+10956 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] else
+10957 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+10958 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if confirm "Allow Admin-UI without authentication?" "$insecure_yn"; then
+10959 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ALLOW_INSECURE_UI=true
+10960 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "No password protection — Admin-UI will be reachable on $IP_HTTP"
+10961 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
+10962 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] break
+10963 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] fi
+10964 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "The Admin-UI then needs a password; the question comes again."
+10965 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] fi
+10966 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] done
+10976 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] print_step "Writing .env"
+10981 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10986 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] ENV_FILE=$(runtime_env_file_for_install_dir "$INSTALL_DIR") || exit $?
+10997 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "$ENV_FILE")
+10998 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "$ENV_FILE")
+10999 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "$ENV_FILE")
+11003 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_REFS=""
+11014 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_rows=$(managed_secret_rows stack) || exit $?
+11015 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] while read -r secret_key _; do
+11016 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_value=$(get_or_generate_secret "$secret_key" "$ENV_FILE" stack) || exit $?
+11017 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] printf -v "$secret_key" '%s' "$secret_value"
+11018 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] done <<< "$secret_rows"
+11022 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "$ENV_FILE")
+11184 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] validate_initial_env
+11231 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] [[ "$HOST_SERVICES_AVAILABLE" != "1" ]] \
+11232 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] || print_ok "Host services installed; they will be enabled after image pull succeeds"
+11237 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] fi
+11242 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "\n"
+11243 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf '%s┌──────────────────────────────────────────────┐%s\n' "${BOLD}" "${RESET}"
+11244 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf '%s│              Configuration                   │%s\n' "${BOLD}" "${RESET}"
+11245 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf '%s├──────────────────────────────────────────────┤%s\n' "${BOLD}" "${RESET}"
+11246 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "HTTP IP:"                  "$IP_HTTP"
+11247 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11248 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "HTTPS IP:"                "$IP_HTTPS"
+11249 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11250 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "HTTPS mode:"                "disabled"
+11251 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11252 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "Stack directory:"         "$INSTALL_DIR"
+11253 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "Data directory:"          "$LANCACHE_STATE_DIR"
+11254 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "Cache:"                   "$CACHE_DIR"
+11255 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s GiB\n" "Cache size:"              "$cache_gb"
+11256 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s MB\n"  "Cache RAM:"               "$CACHE_MEM_MB"
+11257 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "DHCP mode:"               "$DHCP_MODE"
+11258 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "kea" ]]; then
+11259 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "$DHCP_SUBNET (Pool: $DHCP_RANGE_START–$DHCP_RANGE_END)"
+11260 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11261 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "disabled"
+11262 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11263 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+11264 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+11265 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_INTERFACE" ]] && printf "  %-26s %s\n" "  Listen interface:" "$DHCP_PROXY_INTERFACE"
+11266 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_ROUTER" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "$DHCP_PROXY_ROUTER"
+11267 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_NTP_SERVERS" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "$DHCP_NTP_SERVERS"
+11268 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_DOMAIN" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "$DHCP_PROXY_DOMAIN"
+11269 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "$DHCP_PROXY_BOOT_FILENAME"
+11273 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot server:" "$DHCP_PROXY_BOOT_SERVER"
+11274 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "$DHCP_PROXY_PXE_BOOT_SERVE
+11275 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "$DHCP_PROXY_PXE_BOO
+11276 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "$DHCP_PROXY_PXE_BOO
+11277 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11278 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$NTP_ENABLED" = "1" ]]; then
+11279 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "LanCache-NG-NTP:" "enabled (configure upstream servers from the Admin UI)"
+11280 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11281 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "LanCache-NG-NTP:" "disabled"
+11282 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11283 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Central logging:" "on for every service; switch each in the Admin UI (Logs)"
+11284 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
+11285 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Scheduled updates:"        "enabled (ordered, health-gated, daily)"
+11286 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11288 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11289 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11290 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "External DNS:" \
+11291 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] "${DNS_UPSTREAM_SERVERS} (domains: ${DNS_UPSTREAM_ZONES:-all}; no DNSSEC: ${DNS_UPSTREAM_UNSIGNED_ZONES:-none})"
+11292 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11293 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "External DNS:" "none — LanCache-NG resolves names itself"
+11294 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11295 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11296 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Admin-UI auth:"           "enabled (user: $UI_AUTH_USER)"
+11297 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11298 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$ALLOW_INSECURE_UI" = "true" ]]; then
+11299 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Admin-UI auth:"           "disabled (explicitly allowed)"
+11300 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] else
+11301 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Admin-UI auth:"           "disabled"
+11302 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11303 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] fi
+11304 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf '%s└──────────────────────────────────────────────┘%s\n\n' "${BOLD}" "${RESET}"
+11309 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] start_now=1
+11310 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] confirm "Start now?" "Y" || start_now=0
+11314 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ "$WIZARD_INTROSPECT_MODE" != "1" ]] \
+11320 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] if install_dir_is prod "$INSTALL_DIR"; then
+11321 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
+11322 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] fi
+11323 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] print_step "Pulling images"
+11324 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] cd "$INSTALL_DIR"
+11368 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] fi
+11369 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] print_ok "Stack started"
+11371 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] install_healthy=1
+11372 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] started_stack_health_gate "$INSTALL_DIR" "$ENV_FILE" || install_healthy=0
+11377 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11378 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_step "Checking the external DNS server"
+11379 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] upstream_rc=0
+11383 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] check_dns_upstream_or_restore "$INSTALL_DIR" "$ENV_FILE" \
+11385 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] || upstream_rc=$?
+11386 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] case "$upstream_rc" in
+11387 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] 0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
+11390 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] esac
+11391 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11396 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_url_rc=0
+11397 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+11398 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_port=$(prod_env_default UI_LISTEN_PORT) || exit $?
+11399 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_url=$(service_published_ips "$INSTALL_DIR" "$ENV_FILE" "$ui_svc" tcp "$ui_port") || ui_url_rc=$?
+11401 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$ui_url_rc" -ne 0 || -z "$ui_url" ]]; then
+11402 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_warn "Cannot derive the Admin-UI URL (exit $ui_url_rc); the stack runs, see the ui ports in $INSTALL_DIR/docker-co
+11403 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] ui_url="(see the ui ports in $INSTALL_DIR/docker-compose.yml)"
+11404 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11405 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$install_healthy" = 0 ]]; then
+11406 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_result_banner "$YELLOW" "LanCache-NG started, but not all containers are healthy"
+11407 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] else
+11408 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] print_result_banner "$GREEN" "LanCache-NG is running!"
+11409 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11410 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11411 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "$ui_url" "$UI_AUTH_USER"
+11412 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] else
+11413 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sAdmin-UI:%s    %s\n' "${BOLD}" "${RESET}" "$ui_url"
+11414 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11415 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "\n"
+11416 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11417 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+11418 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_default CA_CERT_FILE)"
+11419 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    → install on clients for HTTPS mode\n"
+11420 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '    → guide: %s/wiki\n' "$LANCACHE_REPO_URL"
+11421 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "\n"
+11422 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11423 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sConfigure DNS on clients:%s\n' "${BOLD}" "${RESET}"
+11424 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    HTTP mode (no certificate): %s\n" "$IP_HTTP"
+11425 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11426 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    HTTPS mode (with certificate):   %s\n" "$IP_HTTPS"
+11427 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] fi
+11428 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "\n"
+11429 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sCommands:%s\n' "${BOLD}" "${RESET}"
+11432 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "\n"
+11436 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"
+11437 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    Also in the Admin-UI: DNS, Secondary DNS.\n"
+11438 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "\n"

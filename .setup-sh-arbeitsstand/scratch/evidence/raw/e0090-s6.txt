@@ -1,0 +1,62 @@
+## s6a die/Abbruch in cmd_secondary nach der Registrierung 10113 bis zum Schreiben 10222
+10119 [I-0438 cmd_secondary | C016;C031 | EG-055 ] kit_https=$(json_value .primary_https "$response") || die "$bad_response"
+10121 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
+10122 [I-0438 cmd_secondary | C016;C031 | EG-055 ] pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
+10123 [I-0438 cmd_secondary | C016;C031 | EG-055 ] tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
+10128 [I-0438 cmd_secondary | C016;C031 | EG-055 ] secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
+10129 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value DNS_SECONDARY_ZONES "$secondary_zones"
+10130 [I-0438 cmd_secondary | C016;C031 | EG-055 ] ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
+10131 [I-0438 cmd_secondary | C016;C031 | EG-055 ] ip_http=$(json_value .primary "$response") || die "$bad_response"
+10136 [I-0438 cmd_secondary | C016;C031 | EG-055 ] local_reverse=$(json_value .dns_local_reverse_zones "$response") || die "$bad_response"
+10137 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value DNS_LOCAL_REVERSE_ZONES "$local_reverse"
+10148 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+10159 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value PRIMARY_URL "$primary"
+10167 [I-0438 cmd_secondary | C016;C031 | EG-055 ] upstream_value=$(get_env_var "$upstream_key" "$existing_env_file") || exit $?
+10168 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value "$upstream_key" "$upstream_value"
+10177 [I-0438 cmd_secondary | C016;C031 | EG-055 ] snmp_community=$(get_or_generate_secret SNMP_COMMUNITY "$existing_env_file" stack) || exit $?
+10184 [I-0438 cmd_secondary | C016;C031 | EG-055 ] own_profiles=$(get_env_var COMPOSE_PROFILES "$existing_env_file") || exit $?
+10192 [I-0438 cmd_secondary | C016;C031 | EG-055 ] dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10194 [I-0438 cmd_secondary | C016;C031 | EG-055 ] listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10201 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10202 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] validate_env_value LISTEN_IP "$listen_ip"
+10203 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] validate_env_value IP_HTTP "$ip_http"
+10223 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] || die "Failed to write $secondary_env_file (exit $?)."
+10230 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || die "Failed to pull the images (exit $?); nothing was started or stopped."
+## s6b TTY-Abhängigkeiten in cmd_secondary
+9872 [I-0438 cmd_secondary | C016;C031 | (keine)] local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+9874 [I-0438 cmd_secondary | C016;C031 | (keine)] terminal_available && tty=1
+9875 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 && -z "$name" ]]; then
+9933 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 ]]; then
+10020 [I-0438 cmd_secondary | C016;C031 | EG-053 ] elif [[ "$tty" = 1 ]]; then
+10042 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if [[ "$tty" = 1 ]]; then
+## s6c ensure_host_ipv4 und Aufrufer
+848 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] ensure_host_ipv4() {
+9452 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
+9453 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+10045 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ensure_host_ipv4 "$listen_ip" "$host_ref"
+10046 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+10971 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-053 ] [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+## s6d gespeicherte Werte (stored_*) in cmd_secondary
+9816 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+9872 [I-0438 cmd_secondary | C016;C031 | (keine)] local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+9873 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary_arg="$primary" stored_primary=""
+9912 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_primary=$(get_env_var PRIMARY_URL "$existing_env_file") \
+9914 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen=$(get_env_var LISTEN_IP "$existing_env_file") \
+9916 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "$existing_env_file") \
+9918 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
+9920 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
+9923 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ "$stored_listen_https" != "$loopback" ]] || stored_listen_https=""
+9934 [I-0438 cmd_secondary | C016;C031 | (keine)] local listen_default="$stored_listen"
+9935 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$primary_arg" ]] || ask_checked primary "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "$stored_primary" is_http
+9942 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -n "$stored_channel" ]]; then
+9943 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_channel=$(lancache_stack_pointer_channel_for "$stored_channel") || exit $?
+9944 [I-0438 cmd_secondary | C016;C031 | EG-041 ] ! list_has "$stored_channel" "$(lancache_selectable_channels)" \
+9945 [I-0438 cmd_secondary | C016;C031 | (keine)] || channel_default="$stored_channel"
+9959 [I-0438 cmd_secondary | C016;C031 | EG-053 ] primary="$stored_primary"
+9964 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-$release_channel}"
+10001 [I-0438 cmd_secondary | C016;C031 | EG-053 ] keep_listen="$stored_listen"
+10002 [I-0438 cmd_secondary | C016;C031 | EG-053 ] keep_listen_https="$stored_listen_https"
+10025 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$existing_env_file" || -n "$stored_listen_https" ]] || https_default="N"
+10027 [I-0438 cmd_secondary | C016;C031 | EG-053 ] https_listen_default="${stored_listen_https:-$(next_ipv4 "$listen_ip")}"
+10149 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if [[ -n "$stored_ip_http" && "$stored_ip_http" != "$ip_http" ]]; then
+10150 [I-0438 cmd_secondary | C016;C031 | EG-055 ] print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."

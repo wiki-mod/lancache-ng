@@ -1,0 +1,34 @@
+# Negativkontrolle E-0044: I-0181 ohne host_unit_action@3309, I-0196 ohne mkdir, I-0180 mit erfundenem cat@3299, I-0099 effects=B:pkg:apt-index
+INFO	dynamische Befehlsnamen im AST: 17
+INFO	Builtin-Positionen mit calls-Eintrag: 0
+Parser-Positionen: 4675  calls-Einträge: 3101  FuncDecl: 426
+      1 FEHLT	ext
+      1 FEHLT	proj
+      1 OHNE_POSITION	I-0159
+      1 OHNE_POSITION	I-0180
+FEHLT	proj	host_unit_action@3309	parser=1	calls=0	P	I-0181
+FEHLT	ext	mkdir@3636	parser=1	calls=0	P	I-0196
+OHNE_POSITION	I-0180	cat@3299	calls=1	ref=nein	I-0180
+OHNE_POSITION	I-0159	docker@2644	calls=1	ref=nein	I-0159
+# cmpeffects
+I-0027	rm@288
+I-0091	apt-cache@1367
+I-0099	lsb_release@1479
+I-0099	install@1493
+I-0099	curl@1497
+I-0099	gpg@1498
+I-0099	chmod@1500
+I-0102	rpm@1572
+I-0182	systemctl@3320
+I-0225	docker@4186
+I-0225	docker@4192
+I-0228	systemctl@4241
+I-0229	systemctl@4262
+I-0229	rc-service@4266
+I-0230	systemctl@4282
+I-0230	rc-update@4286
+I-0273	git@4933
+I-0275	docker@4959
+I-0281	docker@5114
+I-0281	docker@5152
+I-0408	date@9072

@@ -1,0 +1,8 @@
+runtime:
+  a: 5 # Kommentar
+  b: 'x'
+  c: [eins, zwei]
+  d:
+    - eins # Kommentar
+  e:
+    - "x y"

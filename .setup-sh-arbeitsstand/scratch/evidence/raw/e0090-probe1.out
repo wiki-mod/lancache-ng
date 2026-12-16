@@ -1,0 +1,4 @@
+## Probe: docker compose mit fehlender --env-file (nur config, kein Start)
+Docker Compose version v5.8.0
+rc=1
+couldn't find env file: /opt/lancache_ng/scratch/setup.sh/.arbeit/e0090-probe/.env

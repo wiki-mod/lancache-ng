@@ -1,0 +1,31 @@
+## s5 UI_AUTH_PASSWORD (Klartext) und UI_AUTH_USER
+3746 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
+3747 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+3749 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] remove_env_key UI_AUTH_PASSWORD "$env_file"
+3756 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] remove_env_key UI_AUTH_PASSWORD "$env_file"
+3757 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+3763 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+3765 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
+5708 [I-0291 migrate_env_for_update | C027;C024 | (keine)] env_key_fill UI_AUTH_USER "$env_file" absent ""
+5710 [I-0291 migrate_env_for_update | C027;C024 | (keine)] ui_user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+5711 [I-0291 migrate_env_for_update | C027;C024 | (keine)] ui_password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+8257 [I-0378 merge_retired_ui_settings | C027 | EG-102 ] UI_USER) key=UI_AUTH_USER ;;
+10910 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER=""
+10911 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=""
+10921 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER="$REPLY"
+10928 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] existing_ui_user=$(get_env_var UI_AUTH_USER "$ENV_FILE") || exit $?
+10931 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10936 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10937 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && env_key_has_usable_secret UI_AUTH_PASSWORD "$ENV_FILE"; then
+10938 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "$ENV_FILE") || exit $?
+10944 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=""
+10947 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+10950 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] printf '    User:     %s%s%s\n' "${BOLD}" "$UI_AUTH_USER" "${RESET}"
+10951 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] printf '    Password: %s%s%s\n' "${BOLD}" "$UI_AUTH_PASSWORD" "${RESET}"
+11144 [I-0454 render_initial_env | C010 | EG-006 ] UI_AUTH_USER=${UI_AUTH_USER}
+11295 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11296 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Admin-UI auth:"           "enabled (user: $UI_AUTH_USER)"
+11331 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-146 ] if [[ -n "$UI_AUTH_PASSWORD" ]]; then
+11332 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-146 ] set_ui_password_hash "$ENV_FILE" "$UI_AUTH_PASSWORD"
+11410 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11411 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "$ui_url" "$UI_AUTH_USER"

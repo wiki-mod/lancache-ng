@@ -1,0 +1,7 @@
+tar (GNU tar) 1.35
+umask 022: -cpf == -cf (byte-equal)
+umask 077: -cpf == -cf (byte-equal)
+drwxr-xr-x root/root         0 2026-12-15 13:51 ./
+drwx--x--x root/root         0 2026-12-15 13:51 ./sub/
+-rwsr-xr-x root/root         2 2026-12-15 13:51 ./sub/f2
+-rw-r----- root/root         2 2026-12-15 13:51 ./f1

@@ -1,0 +1,271 @@
+
+$ for k in $K; do r=$(yq -r ".runtime.schema[]" "$S" | grep "^$k=" || true); printf "%-36s %s\n" "$k" "${r#*=}"; done
+IP_HTTP                              ip;;;recreate;proxy services
+IP_HTTPS
+CACHE_DIR                            path;;;container;services
+CACHE_MEM_MB
+DHCP_DOMAIN                          text;;;reload;dhcp
+DHCP_MODE                            choice;off,kea,dnsmasq-proxy,dnsmasq-relay;;restart;dhcp
+KEA_DATA_DIR                         path;;;container;dhcp
+DHCP_SUBNET                          net;;;reload;dhcp
+DHCP_GATEWAY                         ip;;;reload;dhcp
+DHCP_RANGE_START                     ip;;;reload;dhcp
+DHCP_RANGE_END                       ip;;;reload;dhcp
+DHCP_SUBNET_START                    ip?;;;reload;dhcp
+DHCP_DNS_PRIMARY
+DHCP_DNS_SECONDARY
+DHCP_PROXY_INTERFACE                 list?;;;reload;dhcp
+DHCP_PROXY_ROUTER
+DHCP_NTP_SERVERS                     hosts?;;;reload;dhcp
+DHCP_PROXY_DOMAIN
+DHCP_PROXY_BOOT_FILENAME
+DHCP_PROXY_BOOT_SERVER
+DHCP_PROXY_PXE_BOOT_SERVER
+DHCP_PROXY_PXE_BOOT_FILENAME_BIOS
+DHCP_PROXY_PXE_BOOT_FILENAME_UEFI
+DHCP_RELAY_LOCAL_ADDR                ip?;;;reload;dhcp
+UPSTREAM_DHCP_IP                     ip?;;;reload;dhcp
+UI_SESSION_TTL_SECONDS               uint;1;;live;ui
+LANCACHE_IMAGE_TAG
+LANCACHE_IMAGE_CHANNEL               choice;nightly,latest;;live;ui
+LANCACHE_IMAGE_REGISTRY
+LANCACHE_IMAGE_PREFIX
+KEA_CTRL_TOKEN                       secret?;;;reload;dhcp
+KEA_CTRL_PORT                        uint;1;65535;reload;dhcp
+CACHE_MAX_GB                         uint;1;1048576;reload;proxy
+CACHE_VALID_DAYS                     uint;1;36500;live;services
+[rc=0]
+
+$ yq -r ".runtime.schema[]" "$S" | cut -d= -f2 | cut -d";" -f1 | sed "s/?$//" | sort | uniq -c | sort -rn
+    122 uint
+     91 text
+     56 path
+     42 list
+     17 bool
+     13 ip
+     10 choice
+      6 nets
+      5 secret
+      3 addrs
+      2 hosts
+      1 window
+      1 uint~
+      1 peers
+      1 net
+[rc=0]
+
+$ awk -F"\t" "NR>1 && \$5 ~ /^(validate_|is_valid|is_dnsmasq|is_lan_domain|is_positive|is_absolute|uint_in_range|ip_value_form|ipv4_cidr_split|require_env_value|require_separate|validate_initial_env|is_release_tag|is_commit_image_tag|is_offered_channel)/ {print \$1, \$3, \$5, \$19, \$20, \$21, \$24}" "$I"
+I-0033 365 is_valid_ipv4 C017 EG-096 I-0045 consolidate
+I-0034 374 uint_in_range C036 EG-067;EG-105 I-0034;I-0034 retain;retain
+I-0035 385 is_positive_integer C036 EG-105 I-0034 consolidate
+I-0036 392 is_absolute_path C036 EG-068 I-0036 retain
+I-0037 399 is_dnsmasq_subnet_start C019 EG-096 I-0045 consolidate
+I-0038 408 is_valid_dhcp_proxy_interface C019 EG-108 I-0038 retain
+I-0039 415 is_valid_dns_name C018 EG-106 I-0039 retain
+I-0041 437 is_valid_dhcp_ntp_server C019 EG-106 I-0039 consolidate
+I-0042 447 is_valid_dhcp_ntp_list C019 EG-028@456 I-0019 consolidate
+I-0043 460 is_valid_ipv6 C017 EG-096 I-0045 consolidate
+I-0044 468 ipv4_cidr_split C017 EG-104 I-0044 retain
+I-0045 479 ip_value_form C017 EG-096 I-0045 retain
+I-0055 709 is_lan_domain C018 EG-023 I-0027 consolidate
+I-0058 776 is_valid_dhcp_proxy_boot_filename C019 EG-098 I-0058 retain
+I-0068 1013 is_valid_cidr C017 EG-104 I-0044 consolidate
+I-0069 1021 is_valid_dhcp_mode C019 EG-010 SOT:DHCP_MODES consolidate
+I-0071 1040 validate_ui_session_ttl_seconds C009
+I-0081 1209 is_offered_channel C032;C022 EG-041 I-0081 retain
+I-0128 2101 validate_env_value C009;C035 EG-002 I-0131 retain
+I-0139 2242 validate_env_assignment C009 EG-001@2248-2252 I-0120 consolidate
+I-0216 4072 require_env_value_for_update C008;C024 EG-111 SOT:schema consolidate
+I-0217 4082 require_separate_lan_ips C017 EG-053 I-0447 retain
+I-0247 4533 is_release_tag C032 EG-027 SOT:release.tag_commit,tag_final,tag_prerelease retain
+I-0248 4543 is_commit_image_tag C032 EG-027 SOT:release.tag_commit,tag_final,tag_prerelease retain
+I-0249 4552 validate_lancache_image_tag C032 EG-027@4560-4571 SOT:release.tag_commit,tag_final,tag_prerelease consolidate
+I-0252 4612 validate_lancache_image_channel C032 EG-086@4618-4619;EG-041@4620-4625 I-0260;I-0081 consolidate;consolidate
+I-0254 4697 validate_lancache_image_registry C032 - I-0254 retain
+I-0255 4706 validate_lancache_image_prefix C032 - I-0255 retain
+I-0302 5912 validate_compose_config C011
+I-0455 11159 validate_initial_env C010 EG-006;EG-001@11169 I-0454;I-0120 retain;consolidate
+[rc=0]
+
+$ awk "NR<5600 && /^[a-z_]+\(\) \{/ {f=NR\": \"\$0} NR==5600{print f}" "$B"
+5343: migrate_env_restore() {
+[rc=0]
+
+$ sed -n "5596,5620p" "$B"
+    # What: drops the 1.x Kea switch after it was read
+    # Why: DHCP_MODE owns the choice; nothing reads the key
+    # From: Issue #1683 | PR #1912
+    remove_env_key DHCP_ENABLED "$env_file"
+    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "$env_file") || exit $?
+    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$env_file") || exit $?
+    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$env_file") || exit $?
+    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "$env_file") || exit $?
+    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "$env_file") || exit $?
+    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "$env_file") || exit $?
+    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "$env_file") || exit $?
+    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "$env_file") || exit $?
+    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "$env_file") || exit $?
+    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "$env_file") || exit $?
+    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "$env_file") || exit $?
+    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "$env_file") || exit $?
+    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$env_file") || exit $?
+    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$env_file") || exit $?
+
+    case "$dhcp_mode" in
+        dnsmasq-proxy)
+            # What: an empty subnet start stays empty
+            # Why: dnsmasq_conf::proxy_range owns blank
+            # From: Issue #1683 | PR #2017
+            [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+[rc=0]
+
+$ sed -n "1040,1060p;11160,11190p" "$B"
+
+# What: checks UI session TTL is 1 to MAX seconds (1 year)
+# Why: a bad value must not yield a never-expiring cookie
+# From: Issue #1683 | PR #1858
+validate_ui_session_ttl_seconds() {
+    local value="$1" source="${2:-UI_SESSION_TTL_SECONDS}" max
+    max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
+    uint_in_range "$value" 1 "$max" \
+        || die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
+}
+
+# What: writes the role and COMPOSE_PROFILES to the .env
+# Why: compose picks a role's services; retired ones go
+# From: Issue #1683 | PR #1912
+set_compose_profiles() {
+    local stack_dir="$1" env_file="$2" existing result
+    if (( $# > 2 )); then
+        existing="$3"
+    else
+        existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+    fi
+# What: checks every ${VAR} the text uses, before writing
+# Why: a value with a newline or quote would break .env
+# From: Issue #1683 | PR #1912
+validate_initial_env() {
+    local body line key ref
+    body=$(declare -f render_initial_env) \
+        || die "Cannot read render_initial_env (exit $?)."
+    while IFS= read -r line; do
+        key="${line%%=*}"
+        [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || key=""
+        # What: every form counts: ${VAR}, ${VAR?}
+        # Why: the secrets are written as ${VAR?}
+        # From: Issue #1683 | PR #2017
+        while [[ "$line" =~ \$\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\} ]]; do
+            ref="${BASH_REMATCH[1]}"
+            validate_env_value "${key:-$ref}" "${!ref-}"
+            line="${line/"${BASH_REMATCH[0]}"/}"
+        done
+    done <<< "$body"
+}
+
+# What: checks every value, then writes .env in one move
+# Why: a bad value must stop before the file exists
+# From: Issue #1683 | PR #2017
+validate_initial_env
+with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+    || die "Failed to write $ENV_FILE (exit $?)."
+print_ok ".env written: $ENV_FILE"
+write_lancache_image_refs "$ENV_FILE" "$LANCACHE_IMAGE_REFS"
+set_compose_profiles "$INSTALL_DIR" "$ENV_FILE" ""
+merge_retired_ui_settings "$INSTALL_DIR" "$ENV_FILE" retire
+[rc=0]
+
+$ for n in 1047 5621 5633 5637 5665 9000 10568 10646 10678 10723 10770 10795 10812 10864 10633 4571 4704 4713 4625; do awk -F"\t" -v n=$n "NR>1 && \$3+0<=n && \$4+0>=n {print n, \$1, \$3\"-\"\$4, \$5, \$19, \$20, \$21, \$24}" "$I"; done
+1047 I-0071 1040-1049 validate_ui_session_ttl_seconds C009
+5621 I-0291 5353-5735 migrate_env_for_update C027;C024 EG-027@5413;EG-033@5386;EG-073@5656-5658;EG-086@5421-5423,5432;EG-102@5471-5475,5504-5520;EG-126@5373-5376;EG-035@5538,5543;EG-128@5539-5540;EG-129@5526-5527 SOT:release.tag_commit,tag_final,tag_prerelease;I-0305;I-0059;I-0260;I-0142;I-0298;I-0170;I-0146;I-0148 consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate
+5633 I-0291 5353-5735 migrate_env_for_update C027;C024 EG-027@5413;EG-033@5386;EG-073@5656-5658;EG-086@5421-5423,5432;EG-102@5471-5475,5504-5520;EG-126@5373-5376;EG-035@5538,5543;EG-128@5539-5540;EG-129@5526-5527 SOT:release.tag_commit,tag_final,tag_prerelease;I-0305;I-0059;I-0260;I-0142;I-0298;I-0170;I-0146;I-0148 consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate
+5637 I-0291 5353-5735 migrate_env_for_update C027;C024 EG-027@5413;EG-033@5386;EG-073@5656-5658;EG-086@5421-5423,5432;EG-102@5471-5475,5504-5520;EG-126@5373-5376;EG-035@5538,5543;EG-128@5539-5540;EG-129@5526-5527 SOT:release.tag_commit,tag_final,tag_prerelease;I-0305;I-0059;I-0260;I-0142;I-0298;I-0170;I-0146;I-0148 consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate
+5665 I-0291 5353-5735 migrate_env_for_update C027;C024 EG-027@5413;EG-033@5386;EG-073@5656-5658;EG-086@5421-5423,5432;EG-102@5471-5475,5504-5520;EG-126@5373-5376;EG-035@5538,5543;EG-128@5539-5540;EG-129@5526-5527 SOT:release.tag_commit,tag_final,tag_prerelease;I-0305;I-0059;I-0260;I-0142;I-0298;I-0170;I-0146;I-0148 consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate;consolidate
+9000 I-0406 8977-9058 reset_kea_to_last_known_good_config C019;C026 EG-050@9024-9040;EG-064@9008;EG-099;EG-115@8989 I-0414;I-0406;RS:dhcp::kea-rollback;I-0293 consolidate;retain;consolidate;consolidate
+10568 I-0447 10541-10602 (Install: Netzwerk) C015;C017 EG-053@10551-10599;EG-078@10574 I-0447;I-0077 retain;consolidate
+10646 I-0448 10603-10669 (Install: Daten, Cache, Auto-Update) C015;C006;C028 EG-016@10660,10668;EG-077@10661;EG-078@10663;EG-127@10614 I-0244;I-0030;I-0077;I-0152 consolidate;consolidate;consolidate;consolidate
+10678 I-0449 10670-10706 (Install: LAN-Domain, Upstream-DNS) C015;C018 EG-025@10700 I-0424 consolidate
+10723 I-0450 10707-10869 (Install: DHCP) C015;C019 EG-010@10723 SOT:DHCP_MODES consolidate
+10770 I-0450 10707-10869 (Install: DHCP) C015;C019 EG-010@10723 SOT:DHCP_MODES consolidate
+10795 I-0450 10707-10869 (Install: DHCP) C015;C019 EG-010@10723 SOT:DHCP_MODES consolidate
+10812 I-0450 10707-10869 (Install: DHCP) C015;C019 EG-010@10723 SOT:DHCP_MODES consolidate
+10864 I-0450 10707-10869 (Install: DHCP) C015;C019 EG-010@10723 SOT:DHCP_MODES consolidate
+10633 I-0448 10603-10669 (Install: Daten, Cache, Auto-Update) C015;C006;C028 EG-016@10660,10668;EG-077@10661;EG-078@10663;EG-127@10614 I-0244;I-0030;I-0077;I-0152 consolidate;consolidate;consolidate;consolidate
+4571 I-0249 4552-4572 validate_lancache_image_tag C032 EG-027@4560-4571 SOT:release.tag_commit,tag_final,tag_prerelease consolidate
+4704 I-0254 4697-4705 validate_lancache_image_registry C032 - I-0254 retain
+4713 I-0255 4706-4714 validate_lancache_image_prefix C032 - I-0255 retain
+4625 I-0252 4612-4626 validate_lancache_image_channel C032 EG-086@4618-4619;EG-041@4620-4625 I-0260;I-0081 consolidate;consolidate
+[rc=0]
+
+$ grep -n "UI_SESSION_TTL_MAX_SECONDS\|UI_SESSION_TTL_SECONDS" /opt/lancache_ng/tmp/lng.rs "$S" | cut -c1-170
+/opt/lancache_ng/tmp/lng.rs:18755:            // What: cookie lives UI_SESSION_TTL_SECONDS.
+/opt/lancache_ng/tmp/lng.rs:18759:                .uint("UI_SESSION_TTL_SECONDS")
+/opt/lancache_ng/tmp/lng.rs:18760:                .and_then(|t| s.uint("UI_SESSION_TTL_MAX_SECONDS").map(|m| t.min(m)));
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:739:    - UI_SESSION_TTL_SECONDS=86400
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:1282:    # What: upper bound of UI_SESSION_TTL_SECONDS.
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:1285:    - UI_SESSION_TTL_MAX_SECONDS=31536000
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:2173:    - UI_SESSION_TTL_SECONDS=uint;1;;live;ui
+/opt/lancache_ng/scratch/setup.sh/.arbeit/e0078-sotprobe/cur/.github/yaml/build-manifest.yml:2174:    - UI_SESSION_TTL_MAX_SECONDS=uint;1;;live;ui
+[rc=0]
+
+$ grep -n "fn check" -A40 /opt/lancache_ng/tmp/lng.rs | sed -n "1,60p" | cut -c1-150
+3227:    pub fn checked(syntax: Syntax, v: &str) -> Result<&str, String> {
+3228-        match safe(syntax, v) {
+3229-            true => Ok(v),
+3230-            false => Err(format!("value {v:?} holds {}", syntax.limit())),
+3231-        }
+3232-    }
+3233-
+3234-    // What: a bool from its usual words.
+3235-    // Why: env, forms send true/false, 1/0, yes/no, on/off.
+3236-    // From: Issue #1683 | PR #1858
+3237-    pub fn parse_bool(raw: &str) -> Option<bool> {
+3238-        let word = raw.trim().to_ascii_lowercase();
+3239-        parse_true_false(&word).or(match word.as_str() {
+3240-            "1" | "yes" | "on" => Some(true),
+3241-            "0" | "no" | "off" => Some(false),
+3242-            _ => None,
+3243-        })
+3244-    }
+3245-
+3246-    // What: a bool from exactly true or false.
+3247-    // Why: one reader of those two words, strict or not.
+3248-    // From: Issue #1683 | PR #2020
+3249-    pub fn parse_true_false(raw: &str) -> Option<bool> {
+3250-        match raw {
+3251-            "true" => Some(true),
+3252-            "false" => Some(false),
+3253-            _ => None,
+3254-        }
+3255-    }
+3256-
+3257-    // What: a plain decimal number, digits only.
+3258-    // Why: "+5" or " 5" in a setting is a typo.
+3259-    // From: Issue #1683 | PR #1980
+3260-    pub fn parse_uint(raw: &str) -> Option<u64> {
+3261-        if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+3262-            return None;
+3263-        }
+3264-        raw.parse().ok()
+3265-    }
+3266-
+3267-    // What: methods of the effect Effect.
+--
+3396:        fn check(&self, raw: &str) -> Result<(Value, Option<String>), String> {
+3397-            let key = &self.key;
+3398-            match &self.kind {
+3399-                Kind::Text | Kind::Secret => Ok((Value::Text(raw.to_string()), None)),
+3400-                Kind::Path => checked(Syntax::Path, raw)
+3401-                    .map(|v| (Value::Text(v.to_string()), None))
+3402-                    .map_err(|e| format!("{key}: {e}")),
+3403-                Kind::Bool => parse_bool(raw)
+3404-                    .map(|b| (Value::Bool(b), None))
+3405-                    .ok_or_else(|| format!("{key}: {raw:?} is no bool")),
+3406-                Kind::List => Ok((
+3407-                    Value::List(list_items(raw).map(str::to_string).collect()),
+3408-                    None,
+3409-                )),
+3410-                Kind::Choice(words) => {
+3411-                    if words.iter().any(|w| w == raw) {
+3412-                        Ok((Value::Text(raw.to_string()), None))
+3413-                    } else {
+[rc=0]

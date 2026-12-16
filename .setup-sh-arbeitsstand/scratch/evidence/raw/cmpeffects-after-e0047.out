@@ -1,0 +1,16 @@
+I-0027	ask_checked	rm@288	effects=T:tmp:mktemp(anlegen,löschen)
+I-0091	apt_package_candidate_version	apt-cache@1367	effects=R:sys:apt-cache
+I-0102	rpm_installed_package_list	rpm@1572	effects=R:sys:rpm-db
+I-0182	stack_unit_install_dir	systemctl@3320	effects=R:sys:systemctl-show(STACK_UNIT);R:file:<OPENRC_INIT_DIR>/<Stack-Service>
+I-0225	assert_resolved_image_tag_platform_supported	docker@4186	effects=O:net:http:$1/$2/dns:$3(imagetools inspect)
+I-0225	assert_resolved_image_tag_platform_supported	docker@4192	effects=O:net:http:$1/$2/dns:$3(imagetools inspect)
+I-0228	host_unit_exists	systemctl@4241	effects=R:sys:systemctl-list-unit-files($1);R:fs:<OPENRC_INIT_DIR>/<Name>
+I-0229	host_unit_active	systemctl@4262	effects=R:sys:systemctl-is-active($1);R:sys:rc-service-status
+I-0229	host_unit_active	rc-service@4266	effects=R:sys:systemctl-is-active($1);R:sys:rc-service-status
+I-0230	host_unit_enabled	systemctl@4282	effects=R:sys:systemctl-is-enabled($1);R:sys:rc-update-show
+I-0230	host_unit_enabled	rc-update@4286	effects=R:sys:systemctl-is-enabled($1);R:sys:rc-update-show
+I-0273	lancache_promote_lock_held	git@4933	effects=O:net:git:origin(ls-remote $1);R:env:LOCK_REPO
+I-0275	lancache_channel_ref_pass	docker@4959	effects=O:net:http:$1/$2/<slug>:$3(imagetools inspect)
+I-0281	channel_stack_commit	docker@5114	effects=R:git:rev-parse/merge-base/rev-list($1);O:net:http:<Pin-Registry>(imagetools inspect);R:env:LANCACHE_CHANNEL_PINS
+I-0281	channel_stack_commit	docker@5152	effects=R:git:rev-parse/merge-base/rev-list($1);O:net:http:<Pin-Registry>(imagetools inspect);R:env:LANCACHE_CHANNEL_PINS
+I-0408	print_snapshot_line	date@9072	effects=-

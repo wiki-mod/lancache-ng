@@ -1,0 +1,52 @@
+== _list_answer_ok
+&_list_answer_ok@330 I-0029 ask_list | ask_checked answer "$prompt" "$default" _list_answer_ok "Invalid ${label}" 0 "" \
+== install_packages
+install_packages@1732 I-0109 install_docker_parts | install_packages "$reason." "${pacman_packages[@]}" || die "Failed to install $what."
+install_packages@1735 I-0109 install_docker_parts | install_packages "$reason." "${apk_packages[@]}" || die "Failed to install $what."
+install_packages@5779 I-0293 install_missing_tools | install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" \
+== poll_until
+poll_until@1779 I-0112 wait_for_docker_daemon | poll_until "$wait" "$poll" _docker_info_round \
+poll_until@7121 I-0336 wait_for_stack_health | poll_until "$timeout_seconds" "$interval_seconds" _stack_health_round && return 0
+poll_until@9505 I-0422 dns_upstream_is_live | poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0
+== secret_generator_output
+secret_generator_output@2074 I-0126 generate_secret_value | chunk=$(secret_generator_output "$name" base64_32) || exit $?
+secret_generator_output@2081 I-0126 generate_secret_value | value=$(secret_generator_output "$name" "$kind") || exit $?
+secret_generator_output@3734 I-0200 set_ui_password_hash | salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+== with_env_lock
+with_env_lock@2179 I-0133 append_env_line | with_env_lock "$1" append_env_line_locked "$@"
+with_env_lock@2202 I-0135 rewrite_env_key | with_env_lock "$1" rewrite_env_key_locked "$@"
+with_env_lock@9275 I-0418 rollback_env_keys | with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+with_env_lock@10222 I-0438 cmd_secondary | with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+with_env_lock@11185 I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+== write_file_atomically
+write_file_atomically@1827 I-0113 ensure_docker_userland_proxy | write_file_atomically "$file" 0644 <<< "$new" || die "Cannot replace $file (exit $?)."
+write_file_atomically@2221 I-0136 rewrite_env_key_locked | printf '%s' "${out%x}" | write_file_atomically "$env_file" \
+write_file_atomically@3640 I-0196 psl_backup | write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+write_file_atomically@3664 I-0197 psl_restore_backup | write_file_atomically "$dest" 0644 < "$tmp" || die "Failed to restore $f to $dest (exit $?)."
+write_file_atomically@3693 I-0198 ensure_public_suffix_list | write_file_atomically "$dest" 0644 < "$tmp" \
+write_file_atomically@4069 I-0215 replace_literal_in_file | printf '%s' "${text%x}" | write_file_atomically "$file" \
+write_file_atomically@5345 I-0290 migrate_env_restore | write_file_atomically "$migrate_target" < "$migrate_snapshot" || {
+write_file_atomically@6155 I-0315 write_compressed_tar | write_file_atomically "$archive" 600 -- _tar_through "$parent" "$entry" "${compressor[@]}"
+&write_file_atomically@10222 I-0438 cmd_secondary | with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+&write_file_atomically@11185 I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+== _tar_through
+&_tar_through@6155 I-0315 write_compressed_tar | write_file_atomically "$archive" 600 -- _tar_through "$parent" "$entry" "${compressor[@]}"
+== apply_stack_update_ordered
+apply_stack_update_ordered@3180 I-0176 migrate_quickstart_install | apply_stack_update_ordered "$stack_dir" rollback_quickstart_migration "$old_dir" "$record" "$stack_dir" "$new_env" || apply_rc=$?
+apply_stack_update_ordered@7926 I-0366 perform_stack_update_flow | apply_stack_update_ordered "$install_dir" || apply_rc=$?
+apply_stack_update_ordered@9317 I-0419 apply_env_change_gated | apply_stack_update_ordered "$install_dir" rollback_env_keys "$install_dir" "$env_file" "$what" \
+== stack_update_step
+stack_update_step@7346 I-0341 apply_stack_update_ordered | if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
+stack_update_step@7348 I-0341 apply_stack_update_ordered | && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
+stack_update_step@7350 I-0341 apply_stack_update_ordered | && stack_update_step "Starting the other services" "Failed to start the other services." \
+stack_update_step@7352 I-0341 apply_stack_update_ordered | && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
+== exec_setup_sh
+exec_setup_sh@7564 I-0356 install_repo_follow_channel | exec_setup_sh "$link/setup.sh" "nothing was installed yet." "$@"
+exec_setup_sh@7650 I-0358 switch_channel_dir_and_resume | exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+exec_setup_sh@7716 I-0360 update_repo_and_resume | exec_setup_sh "$repo_dir/setup.sh" "the stack was not changed." update "$install_dir"
+== cmd_openrc_loop
+cmd_openrc_loop@10420 I-0444 (Dispatcher) | shift; cmd_openrc_loop "$@"; exit 0 ;;
+== logbundle_capture
+logbundle_capture@8673 I-0393 cmd_create_logs_for_issue | logbundle_capture "$secrets_file" "$dest/compose-ps.txt" stack_compose "$install_dir" "$env_file" ps
+logbundle_capture@8677 I-0393 cmd_create_logs_for_issue | logbundle_capture "$secrets_file" "$dest/compose-config.txt" stack_compose "$install_dir" "$env_file" config
+logbundle_capture@8698 I-0393 cmd_create_logs_for_issue | logbundle_capture "$secrets_file" "$dest/logs/$svc.log" \

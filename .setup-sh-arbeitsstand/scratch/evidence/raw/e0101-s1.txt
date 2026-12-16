@@ -1,0 +1,397 @@
+5339:
+5340: # What: puts the .env snapshot back unless the run finished
+5341: # Why: EXIT trap of migrate_env_for_update
+5342: # From: Issue #1683 | PR #1912
+5343: migrate_env_restore() {
+5344:     if [[ "$migrate_done" != 1 && "$migrate_snapshot_ok" = 1 ]]; then
+5345:         write_file_atomically "$migrate_target" < "$migrate_snapshot" || {
+5346:             print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
+5347:             return
+5348:         }
+5349:         print_warn "Restored $migrate_target to its state before the update"
+5350:     fi
+5351:     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
+5352: }
+5353:
+5354: # What: adds missing keys and normalizes legacy .env state
+5355: # Why: updates must be idempotent and keep operator secrets
+5356: # From: Issue #1683 | PR #1858
+5357: migrate_env_for_update() (
+5358:     # What: keeps a valid tag when preserve_image_tag is 1
+5359:     # Why: restore must not re-resolve a rolled-back tag
+5360:     # From: Issue #1683 | PR #1858
+5361:     local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
+5362:     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
+5363:     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
+5364:     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
+5365:     local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+5366:     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
+5367:     local state_keys state_key state_sub state_sub_dir legacy_path
+5368:     local state_dir ui_session_ttl legacy_ca_root
+5369:     local legacy_cache_http legacy_cache_https existing_image_tag
+5370:     local required_keys required_key required_value
+5371:     local -a required_key_list=()
+5372:     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+5373:     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5374:
+5375:     [[ -f "$env_file" ]] \
+5376:         || die "Missing $env_file. Cannot update safely because local runtime configuration is not available."
+5377:     note_env_overrides "$env_file"
+5378:
+5379:     # What: a failed run puts the original .env back
+5380:     # Why: no failed check may leave .env half-written
+5381:     # From: Issue #1683 | PR #1858
+5382:     migrate_target="$env_file" migrate_done=0 migrate_snapshot_ok=0
+5383:     migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
+5384:         || die "Cannot snapshot $env_file before the update (exit $?)."
+5385:     trap migrate_env_restore EXIT
+5386:     cp -p -- "$env_file" "$migrate_snapshot" || die "Cannot snapshot $env_file (exit $?)."
+5387:     migrate_snapshot_ok=1
+5388:
+5389:     print_step "Checking runtime .env"
+5390:
+5391:     env_key_or_old_name "$env_file" move
+5392:     require_env_value_for_update IP_HTTP "$env_file"
+5393:     # What: the second LAN IP only with HTTPS mode on
+5394:     # Why: HTTPS is optional; HTTP mode runs on one IP
+5395:     # From: Issue #1683 | PR #1858
+5396:     ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+5397:     if [[ "$(get_env_var HTTPS_ENABLED "$env_file")" = 1 ]]; then
+5398:         require_env_value_for_update IP_HTTPS "$env_file"
+5399:         ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+5400:         require_separate_lan_ips "$ip_http" "$ip_https"
+5401:     fi
+5402:
+5403:     # What: resolves and checks the image tag first
+5404:     # Why: a platform failure leaves other keys untouched
+5405:     # From: Issue #1683 | PR #1858
+5406:     lancache_image_registry=$(resolve_lancache_image_registry "$env_file") || exit $?
+5407:     lancache_image_prefix=$(resolve_lancache_image_prefix "$env_file") || exit $?
+5408:     lancache_image_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+5409:     existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "$env_file") || exit $?
+5410:     # What: a short v0.3 sha- pin leaves .env, not the run
+5411:     # Why: AG-REL-015 needs 40 hex; the channel picks images
+5412:     # From: Issue #1683
+5413:     if [[ "$existing_image_tag" == sha-* ]] && ! is_commit_image_tag "$existing_image_tag"; then
+5414:         remove_env_key LANCACHE_IMAGE_TAG "$env_file"
+5415:         print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=$existing_image_tag; the channel picks the images."
+5416:         existing_image_tag=""
+5417:     fi
+5418:     local lancache_image_refs="" keep_image_refs=0 archived_refs
+5419:     archived_refs=$(lancache_image_refs_in_env "$env_file") || exit $?
+5420:     local stack_channels
+5421:     stack_channels=$(lancache_release_rows channel) || exit $?
+5422:     if [[ "$preserve_image_tag" = "1" ]] \
+5423:         && { is_commit_image_tag "$existing_image_tag" || is_release_tag "$existing_image_tag"; }; then
+5424:         # What: keeps the archived immutable tag as-is
+5425:         # Why: re-resolving would pull the bad channel image
+5426:         # From: Issue #1683 | PR #1858
+5427:         validate_lancache_image_tag "$existing_image_tag"
+5428:         lancache_image_tag="$existing_image_tag"
+5429:         lancache_image_refs=$(lancache_image_refs_for_tag "$env_file" "$lancache_image_tag") \
+5430:             || die "Cannot name the images of ${lancache_image_tag} for ${env_file}; it stays unchanged (exit $?)."
+5431:     elif [[ "$preserve_image_tag" = "1" && -n "$existing_image_tag" && -n "$archived_refs" ]] \
+5432:         && list_has "$existing_image_tag" "$stack_channels"; then
+5433:         # What: a restore keeps archived channel pins
+5434:         # Why: re-resolving pulls the current stack
+5435:         # From: Issue #1683 | PR #1858
+5436:         lancache_image_tag="$existing_image_tag"
+5437:         keep_image_refs=1
+5438:     else
+5439:         # What: re-derives the channel from the tag itself
+5440:         # Why: no channel write to .env is needed first
+5441:         # From: Issue #1683 | PR #1858
+5442:         lancache_expected_image_pins lancache_image_tag lancache_image_refs "$env_file"
+5443:     fi
+5444:     # What: a restore skips the registry platform check
+5445:     # Why: pins were checked once; a rollback needs no GHCR
+5446:     # From: Issue #1683 | PR #1858
+5447:     if [[ "$preserve_image_tag" != "1" ]]; then
+5448:         assert_resolved_image_tag_platform_supported \
+5449:             "$lancache_image_registry" "$lancache_image_prefix" "$lancache_image_tag"
+5450:     fi
+5451:     env_key_fill LANCACHE_IMAGE_REGISTRY "$env_file" empty "$lancache_image_registry"
+5452:     env_key_fill LANCACHE_IMAGE_PREFIX "$env_file" empty "$lancache_image_prefix"
+5453:     env_key_fill LANCACHE_IMAGE_CHANNEL "$env_file" empty "$lancache_image_channel"
+5454:     # What: a former channel name in .env becomes current
+5455:     # Why: a former name has no stack tag of its own
+5456:     # From: Issue #1683 | PR #1858
+5457:     local env_channel current_channel
+5458:     env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
+5459:     current_channel=$(lancache_stack_pointer_channel_for "$env_channel") || exit $?
+5460:     if [[ "$current_channel" != "$env_channel" ]]; then
+5461:         set_env_key LANCACHE_IMAGE_CHANNEL "$current_channel" "$env_file"
+5462:         print_ok "LANCACHE_IMAGE_CHANNEL=$env_channel is now $current_channel in $env_file"
+5463:     fi
+5464:     set_env_key LANCACHE_IMAGE_TAG "$lancache_image_tag" "$env_file"
+5465:     [[ "$keep_image_refs" = "1" ]] || write_lancache_image_refs "$env_file" "$lancache_image_refs"
+5466:     adopt_moved_config_prod_keys "$install_dir" "$env_file" copy
+5467:     # What: drops NATS, Netdata and cachehamster URL keys.
+5468:     # Why: no reader; after the adopt, which copies one in.
+5469:     # From: Issue #1683 | PR #2020
+5470:     local retired
+5471:     for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
+5472:         NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
+5473:         NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
+5474:         NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
+5475:         remove_env_key "$retired" "$env_file"
+5476:     done
+5477:     # What: config/prod may bring back SSL_ENABLED
+5478:     # Why: the adopted old name moves like any other
+5479:     # From: Issue #1683 | PR #1912
+5480:     env_key_or_old_name "$env_file" move
+5481:     # What: old ui settings merge once names and pins exist
+5482:     # Why: the merge asks compose, which needs a full .env
+5483:     # From: Issue #1683 | PR #2017
+5484:     merge_retired_ui_settings "$install_dir" "$env_file" merge
+5485:
+5486:     # What: validates an operator TTL; default is the SOT
+5487:     # Why: .env never repeats a runtime.defaults value
+5488:     # From: Issue #1683 | PR #1912
+5489:     ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "$env_file") || exit $?
+5490:     [[ -z "$ui_session_ttl" ]] || validate_ui_session_ttl_seconds "$ui_session_ttl" "$env_file"
+5491:
+5492:     # What: an install without the key gets auto-update off
+5493:     # Why: the user never agreed; a SOT change must not
+5494:     # From: Issue #1683 | PR #1912
+5495:     env_key_fill AUTO_UPDATE_ENABLED "$env_file" empty "0"
+5496:
+5497:     state_dir=$(install_state_root "$install_dir" "$env_file") \
+5498:         || die "Cannot resolve the state root of $install_dir (exit $?)."
+5499:     env_key_fill LANCACHE_STATE_DIR "$env_file" empty "$state_dir"
+5500:
+5501:     # What: CACHE_DIR is the canonical cache path
+5502:     # Why: legacy split cache keys must collapse into it
+5503:     # From: Issue #1683 | PR #1858
+5504:     cache_dir=$(get_env_var CACHE_DIR "$env_file") || exit $?
+5505:     legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "$env_file") || exit $?
+5506:     legacy_cache_https=$(get_env_var CACHE_DIR_SSL "$env_file") || exit $?
+5507:     if [[ -z "$cache_dir" ]]; then
+5508:         if [[ -n "$legacy_cache_http" && -n "$legacy_cache_https" && "$legacy_cache_http" != "$legacy_cache_https" ]]; then
+5509:             die "CACHE_DIR_STANDARD and CACHE_DIR_SSL point to different paths in $env_file. Set CACHE_DIR to one shared cache directory before rerunning setup.sh update. The update will not keep two cache directories."
+5510:         fi
+5511:
+5512:         cache_dir="${legacy_cache_http:-$legacy_cache_https}"
+5513:     fi
+5514:     if [[ -z "$cache_dir" ]]; then
+5515:         cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
+5516:         cache_dir=$(legacy_dir_or_default "$(legacy_state_path cache)" "$cache_dir")
+5517:     fi
+5518:     set_env_key CACHE_DIR "$cache_dir" "$env_file"
+5519:     remove_env_key CACHE_DIR_STANDARD "$env_file"
+5520:     remove_env_key CACHE_DIR_SSL "$env_file"
+5521:
+5522:     # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
+5523:     # Why: moving the key must not move the zone data.
+5524:     # From: Issue #1683 | PR #1912
+5525:     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "$state_dir") || exit $?
+5526:     if [[ -z "$(get_env_var PDNS_DIR "$env_file" nonempty)" && -d "$state_dir/$LEGACY_PDNS_SUBDIR" && ! -d "$pdns_default" ]]; then
+5527:         set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
+5528:     fi
+5529:
+5530:     # What: derives state dirs from the legacy root
+5531:     # Why: one state contract for update and upgrades
+5532:     # From: Issue #1683 | PR #1858
+5533:     state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+5534:     while IFS= read -r state_key; do
+5535:         state_sub=$(prod_state_subdir "$state_key") \
+5536:             || die "Cannot read the default directory of $state_key (exit $?)."
+5537:         [[ "$state_key" != CACHE_DIR ]] || continue
+5538:         state_sub_dir="$state_dir/$state_sub"
+5539:         if list_has "$state_sub" "${LEGACY_STATE_CHILDREN[@]}"; then
+5540:             legacy_path=$(legacy_state_path "$state_sub") || exit $?
+5541:             state_sub_dir=$(legacy_dir_or_default "$legacy_path" "$state_sub_dir") || exit $?
+5542:         fi
+5543:         set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+5544:     done <<< "$state_keys"
+5545:     # What: the checkout CA becomes the CA state dir
+5546:     # Why: the old compose mounted ../../certs
+5547:     # From: Issue #1683 | PR #1912
+5548:     legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+5549:     migrate_legacy_ca "$legacy_ca_root/certs" "$env_file"
+5550:
+5551:     # What: a user cache size fills its missing partner key
+5552:     # Why: no size set means the SOT default; none is copied
+5553:     # From: Issue #1683 | PR #1912
+5554:     cache_max_size=$(get_env_var CACHE_MAX_SIZE "$env_file" nonempty) || exit $?
+5555:     cache_max_gb=$(get_env_var CACHE_MAX_GB "$env_file" nonempty) || exit $?
+5556:     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-$cache_max_gb}"); then
+5557:         env_key_fill CACHE_MAX_GB "$env_file" empty "$cache_gb"
+5558:     fi
+5559:     # What: a broken CACHE_MEM_MB is removed, not replaced
+5560:     # Why: the image then takes the SOT default itself
+5561:     # From: Issue #1683 | PR #1912
+5562:     drop_non_positive_env_key CACHE_MEM_MB "$env_file"
+5563:     # What: kept cache days below 1 are removed
+5564:     # Why: 0 empties the cache; the setting needs >= 1
+5565:     # From: Issue #1683 | PR #2020
+5566:     drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
+5567:     migrate_proxy_security_mode_for_update "$env_file"
+5568:     migrate_dhcp_mode_for_update "$env_file"
+5569:     env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+5570:
+5571:     # What: drops the retired global logging switch
+5572:     # Why: the Admin UI holds one switch per service
+5573:     # From: Issue #1683 | PR #1912
+5574:     remove_env_key LOGGING_ENABLED "$env_file"
+5575:
+5576:     compose_profiles=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+5577:     dhcp_enabled=$(get_env_var DHCP_ENABLED "$env_file") || exit $?
+5578:     dhcp_mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+5579:     dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
+5580:     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+5581:     # Why: an empty or unknown value must still converge
+5582:     # From: Issue #1683 | PR #1912
+5583:     if [[ "${dhcp_mode}" = "1" ]]; then
+5584:         dhcp_mode=kea
+5585:     elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+5586:         if [[ ",$compose_profiles," = *,dhcp-proxy,* ]]; then
+5587:             dhcp_mode="dnsmasq-proxy"
+5588:         elif [[ ",$compose_profiles," = *,dhcp-kea,* || "$dhcp_enabled" = "1" ]]; then
+5589:             dhcp_mode="kea"
+5590:         else
+5591:             dhcp_mode="off"
+5592:         fi
+5593:     fi
+5594:
+5595:     set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+5596:     # What: drops the 1.x Kea switch after it was read
+5597:     # Why: DHCP_MODE owns the choice; nothing reads the key
+5598:     # From: Issue #1683 | PR #1912
+5599:     remove_env_key DHCP_ENABLED "$env_file"
+5600:     dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "$env_file") || exit $?
+5601:     dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$env_file") || exit $?
+5602:     dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$env_file") || exit $?
+5603:     upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "$env_file") || exit $?
+5604:     dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "$env_file") || exit $?
+5605:     dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "$env_file") || exit $?
+5606:     dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "$env_file") || exit $?
+5607:     dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "$env_file") || exit $?
+5608:     dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "$env_file") || exit $?
+5609:     dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "$env_file") || exit $?
+5610:     dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "$env_file") || exit $?
+5611:     dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "$env_file") || exit $?
+5612:     dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$env_file") || exit $?
+5613:     dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$env_file") || exit $?
+5614:
+5615:     case "$dhcp_mode" in
+5616:         dnsmasq-proxy)
+5617:             # What: an empty subnet start stays empty
+5618:             # Why: dnsmasq_conf::proxy_range owns blank
+5619:             # From: Issue #1683 | PR #2017
+5620:             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5621:                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
+5622:             # What: an empty primary/secondary stays empty
+5623:             # Why: dhcp::dns_addrs owns the rule for empty
+5624:             # From: Issue #1683 | PR #1912
+5625:             [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5626:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
+5627:             [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5628:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
+5629:             # What: optional fields are checked when set
+5630:             # Why: empty means the option is not used
+5631:             # From: Issue #1683 | PR #1858
+5632:             [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+5633:                 || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5634:             [[ -z "$dhcp_proxy_router" ]] || is_valid_ipv4 "$dhcp_proxy_router" \
+5635:                 || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5636:             [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5637:                 || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5638:             [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5639:                 || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5640:             [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+5641:                 || die "DHCP_PROXY_BOOT_FILENAME in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5642:             [[ -z "$dhcp_proxy_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_boot_server" \
+5643:                 || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5644:             [[ -z "$dhcp_proxy_pxe_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_pxe_boot_server" \
+5645:                 || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5646:             [[ -z "$dhcp_proxy_pxe_boot_filename_bios" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_bios" \
+5647:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5648:             [[ -z "$dhcp_proxy_pxe_boot_filename_uefi" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_uefi" \
+5649:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5650:             # What: PXE needs both server and filename
+5651:             # Why: update is unattended; never clears input
+5652:             # From: Issue #1683 | PR #1858
+5653:             if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
+5654:                 && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_proxy_pxe_boot_filename_uefi"; then
+5655:                 die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
+5656:             elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filename_uefi" ) ]]; then
+5657:                 die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
+5658:             fi
+5659:             ;;
+5660:         dnsmasq-relay)
+5661:             # What: needs upstream IP; empty local IP kept
+5662:             # Why: dnsmasq_conf::render owns the blank case
+5663:             # From: Issue #1683 | PR #2017
+5664:             [[ -z "$dhcp_relay_local_addr" ]] || is_valid_ipv4 "$dhcp_relay_local_addr" \
+5665:                 || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in $env_file. Set this relay's own IPv4 on the client network, or leave it empty for IP_HTTP, then rerun setup.sh update."
+5666:             is_valid_ipv4 "$upstream_dhcp_ip" \
+5667:                 || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in $env_file. Set it, then rerun setup.sh update."
+5668:             ;;
+5669:         *)
+5670:             is_valid_ipv4 "$dhcp_subnet_start" || dhcp_subnet_start=""
+5671:             is_valid_ipv4 "$dhcp_dns_primary" || dhcp_dns_primary=""
+5672:             is_valid_ipv4 "$dhcp_dns_secondary" || dhcp_dns_secondary=""
+5673:             is_valid_ipv4 "$upstream_dhcp_ip" || upstream_dhcp_ip=""
+5674:             ;;
+5675:     esac
+5676:
+5677:     set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
+5678:     set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
+5679:     set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
+5680:     set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
+5681:     set_env_key DHCP_RELAY_LOCAL_ADDR "$dhcp_relay_local_addr" "$env_file"
+5682:     set_env_key DHCP_PROXY_INTERFACE "$dhcp_proxy_interface" "$env_file"
+5683:     set_env_key DHCP_PROXY_ROUTER "$dhcp_proxy_router" "$env_file"
+5684:     set_env_key DHCP_NTP_SERVERS "$dhcp_ntp_servers" "$env_file"
+5685:     set_env_key DHCP_PROXY_DOMAIN "$dhcp_proxy_domain" "$env_file"
+5686:     set_env_key DHCP_PROXY_BOOT_FILENAME "$dhcp_proxy_boot_filename" "$env_file"
+5687:     set_env_key DHCP_PROXY_BOOT_SERVER "$dhcp_proxy_boot_server" "$env_file"
+5688:     set_env_key DHCP_PROXY_PXE_BOOT_SERVER "$dhcp_proxy_pxe_boot_server" "$env_file"
+5689:     set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$dhcp_proxy_pxe_boot_filename_bios" "$env_file"
+5690:     set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$dhcp_proxy_pxe_boot_filename_uefi" "$env_file"
+5691:
+5692:     # What: generates empty or placeholder SOT secrets
+5693:     # Why: real operator values are preserved
+5694:     # From: Issue #1683 | PR #1858
+5695:     secret_rows=$(managed_secret_rows stack) || exit $?
+5696:     while read -r secret_key _; do
+5697:         ensure_secret_env_key "$secret_key" "$env_file" stack
+5698:     done <<< "$secret_rows"
+5699:
+5700:     # What: role profile in, retired project profiles out
+5701:     # Why: old installs lack the role, list dhcp-kea, ntp
+5702:     # From: Issue #1683 | PR #1912
+5703:     set_compose_profiles "$install_dir" "$env_file"
+5704:
+5705:     # What: UI auth is user-chosen; user needs a password
+5706:     # Why: unset user and password mean insecure UI
+5707:     # From: Issue #1683 | PR #1858
+5708:     env_key_fill UI_AUTH_USER "$env_file" absent ""
+5709:     env_key_fill UI_AUTH_PASSWORD_HASH "$env_file" absent ""
+5710:     ui_user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+5711:     ui_password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+5712:     ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "$env_file") || exit $?
+5713:
+5714:     # What: an install without UI login keeps running open
+5715:     # Why: an open install stays open; others use the SOT
+5716:     # From: Issue #1683 | PR #1912
+5717:     if [[ -z "$ui_user" && -z "$ui_password" && -z "$ui_password_hash" ]]; then
+5718:         env_key_fill ALLOW_INSECURE_UI "$env_file" absent true
+5719:     fi
+5720:
+5721:     # What: every SOT-required key holds a value by now
+5722:     # Why: an empty required key breaks the stack at up
+5723:     # From: Issue #1683 | PR #1912
+5724:     required_keys=$(lancache_sot_value setup_required_repairs validation) || exit $?
+5725:     list_items_into required_key_list "$required_keys"
+5726:     for required_key in "${required_key_list[@]}"; do
+5727:         required_value=$(get_env_var "$required_key" "$env_file") || exit $?
+5728:         [[ -n "$required_value" ]] \
+5729:             || die "Required key $required_key is still empty in $env_file after the update."
+5730:     done
+5731:
+5732:     print_ok ".env is complete for the current deploy/prod template"
+5733:     migrate_done=1
+5734:     adopt_moved_config_prod_keys "$install_dir" "$env_file" drop
+5735: )

@@ -1,0 +1,176 @@
+## s7 Quelle origin/current_dev = 37921576e8fef2ac73365dc2116e254d421c20f8
+### README.md 718-812
+718: The order is: check, ask, then act.
+719:
+720: 1. Check, before anything is installed or changed: the name (one DNS label:
+721:    letters, digits and inner dashes, at most 32 characters, SOT `DNS_SECONDARY_NAME_MAX`) and the host. A
+722:    secondary needs its own host: if this host holds a LanCache-NG install
+723:    (settings below the state root, the host service, or a dns container of
+724:    the primary or another secondary, running or stopped), setup stops at
+725:    once. Then missing requirements are installed (curl, jq, ip, flock, the
+726:    tools that generate secrets, git, Docker with the Compose v2 plugin, and
+727:    on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
+728:    change of its userland-proxy setting is asked first) and the container
+729:    check runs once more.
+730: 2. Ask: name, primary URL, token, the channel the primary runs and the DNS
+731:    IP of this secondary. setup.sh then reads the primary's settings without
+732:    registering; if the primary has HTTPS, it asks whether this secondary
+733:    supports it and for a second DNS IP of this secondary. Each answer is
+734:    checked at once.
+735: 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
+736:    clone the code of the channel as the primary install does, register at the
+737:    primary, write the `.env` in `deploy/prod` of that checkout (role
+738:    `secondary`, name, image pins), start only the `dns` service and, with
+739:    systemd or OpenRC, enable the host services for the start at boot and the
+740:    regular check (`lancache.service`, `lancache-converge.timer`). If the
+741:    primary runs another channel than the one chosen, setup stops before it
+742:    writes a file and names the channel to rerun with; the rerun replaces the
+743:    entry the primary already holds for this name.
+744:
+745: The cache IP (`IP_HTTP`) is the primary's address and comes from the primary.
+746: Without a terminal, pass the values as arguments: `--primary`, `--token`,
+747: `--name`, `--listen-ip`, and, when the primary has HTTPS,
+748: `--listen-ip-https <second dns ip>` (the primary's HTTPS IP comes from the
+749: primary);
+750: `LANCACHE_IMAGE_CHANNEL` sets the channel.
+751:
+752: You can also view a ready command inside the Admin UI under the secondary DNS section.
+753:
+754: To update a secondary or renew its keys, run `setup.sh secondary --name <name>
+755: --rotate` on its host (`setup.sh update` refuses a secondary). It takes the
+756: primary's channel and image pins again and rewrites the secondary's `.env`
+757: without changing its name. In a terminal, `--rotate` offers the stored values
+758: (primary URL, bind IPs); only the token is asked again.
+759:
+760: A secondary from an older version lives in its own directory `./<name>` with
+761: its own compose file (also one from 0.3.x). Run the same `--rotate` command
+762: from the parent of that directory: after all answers and the registration,
+763: setup.sh pulls the images, stops the old secondary (its files and data volume
+764: stay), starts the new one from `deploy/prod` and pulls the zones again from the
+765: primary. If the new one does not start or stays unhealthy, the old one is
+766: started again; the same command can then be repeated. Update the primary first:
+767: until a secondary is moved, the primary reports it as not answering.
+768:
+769: After setup, point additional clients to the secondary DNS IP.
+770:
+771: ### Secondaries as name servers
+772:
+773: Each registered secondary gets an A (or AAAA) and a PTR record
+774: `<name>.<lan domain>` on the primary. The Admin UI tab DNS, Secondary DNS
+775: has two switches, both off by default:
+776:
+777: | Switch | SOT key | Effect |
+778: | --- | --- | --- |
+779: | Enter secondaries as name servers (NS) | `DNS_SECONDARY_NS_ENABLED` | A secondary that answers the LAN zone authoritatively (`aa`) on port 53 is added to the NS records of every managed zone. |
+780: | Take dead secondaries out as NS | `DNS_SECONDARY_NS_AUTO_REMOVE` | An entered secondary is taken out after it failed for longer than `DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS` (8 h) and at least `DNS_SECONDARY_NS_REMOVE_FAILS` (3) checks in a row. |
+781:
+782: The primary's watchdog checks every secondary every `DNS_SECONDARY_CHECK_SECONDS`
+783: (4 h), and every `DNS_SECONDARY_RECHECK_SECONDS` (1 h) while one fails. A
+784: check compares the zone serials through the secondary's pdns-API and asks
+785: it for an AXFR of a zone that lags. A zone the secondary holds with a higher
+786: serial, as after a restore of the primary, first gets a serial above it on
+787: the primary, so the secondary takes the restored zone. A secondary of an older version answers
+788: port 53 with its recursor, not `aa`; it keeps syncing but is never entered.
+789:
+790: A new secondary gets the primary's whole zone list at registration, own
+791: endings such as `lan` included. When a secondary missed a zone change, for
+792: example because it restarted or was unreachable, the watchdog gives it the
+793: zone list again in the first round in which it answers (`CHECK_INTERVAL`),
+794: not only in the check above. If the primary cannot read the Public Suffix
+795: List, its own endings are unknown: no secondary zone is changed or removed,
+796: the watchdog reports a critical `dns` alarm and a warning per secondary, and
+797: the secondary's check does not count as failed.
+798:
+799: Every round the watchdog also asks each secondary for its health on port `8083`.
+800: After `RESTART_AFTER` failed rounds it restarts the programs in the secondary's
+801: `dns` container, at most `WATCHDOG_RESTART_LIMIT` times per
+802: `WATCHDOG_RESTART_WINDOW` seconds, and reports it.
+803:
+804: A secondary that was taken out, by hand or by the second switch, comes back
+805: only through "Enter NS" in its row; that button checks `aa` first.
+806: "Remove NS" takes it out by hand. Disconnecting a secondary removes its
+807: records and its NS entry and renews the TSIG key, as "Renew key" does: every
+808: other secondary stops syncing until it runs `setup.sh secondary --rotate`.
+809: A new address replaces its A and PTR record.
+810:
+811: ## Settings files: `.env` and `.env.local`
+812:
+### docs/architecture-ng.md 215-245
+215:   is over budget the step runs again after `SYSLOG_PRUNE_RETRY_COOLDOWN`.
+216: nginx writes its access and error log to stdout/stderr (`nginx.conf`), so it
+217: has no log file of its own inside the container.
+218:
+219: **Secondary.** A secondary runs only `dns` and has no syslog-ng of its own.
+220: Its `IP_HTTP` is the primary's `IP_HTTP`: the registration sends it
+221: (`peer_kit` field `primary`) and `setup.sh secondary` writes it; zone
+222: transfer, NOTIFY, the PowerDNS API and the log target all read this one value
+223: (`dns::peer::primary_ip`). Its setup zone list is the primary's
+224: `dns::hosted_now` (`peer_kit` field `zones`, own endings included), the same
+225: list the primary enforces later. Its `IP_HTTPS` is likewise the primary's own
+226: HTTPS IP (`peer_kit` field `primary_https`, from `dns::https_ip`);
+227: `setup.sh secondary` reads the kit first with `preview: true` on the same
+228: token-checked register route, which registers nothing, so it asks only for
+229: its own second DNS IP before any change. Under `deploy/prod/docker-compose.yml` with the
+230: `secondary` profile, `stack_compose` hands it to Compose (`ROLE_LOG_HOST`,
+231: `role_env_into`), and the Docker `syslog` driver of `dns` sends every line over
+232: UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes
+233: for this. The tag carries the secondary name (`ROLE_LOG_SUFFIX`), so each
+234: secondary has its own log program and folder, for example
+235: `LanCache-NG-dns-dns2`. `setup.sh secondary` writes the secondary's `.env` in
+236: `deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
+237: name). An older secondary in its own `./<name>` directory with its own
+238: `docker-compose.yml` is moved by `setup.sh secondary --rotate`:
+239: images are pulled, the old containers (found by their Compose working dir
+240: label) stop and keep their dns container as `<name>-old`, the new one starts;
+241: on success the old containers go, on failure the old one starts again
+242: (`old_secondary_act`, `secondary_start_failed`). Old files and volumes stay.
+243:
+244: The primary's watchdog is the one watcher of all secondaries
+245: (`watchdog::secondaries`, `dns::watch_round`). A secondary's lancache-dns
+### docs/combined-release-and-checklist.md 700-725
+700:
+701: ### 10.5 Secondary DNS
+702:
+703: CI covers the Admin UI to PowerDNS API write path and the register answer.
+704: With a real primary and at least one real secondary on another host
+705: (`setup.sh secondary`), on a real LAN:
+706:
+707: | Case | Input | Pass |
+708: | --- | --- | --- |
+709: | set up | `setup.sh secondary` against the primary | the secondary registers, holds every zone of the primary as a slave zone with `AXFR-MASTER-TSIG`, and its recursor answers every LAN name |
+710: | transfer | NOTIFY from the primary; an AXFR without TSIG | the TSIG-signed AXFR runs; the unsigned AXFR is refused |
+711: | records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursor, with and without `IP_HTTPS`, answers it at the latest when the cached answer expires: after the record TTL (`DNS_RECORD_TTL`, raised to at least `RECURSOR_MINIMUM_TTL_OVERRIDE`), for a name that did not exist before after `RECURSOR_MAX_NEGATIVE_TTL` |
+712: | zone set | add and remove a LAN domain and a reverse zone on the primary | the secondary holds exactly the primary's zones; its recursor answers the new names and no longer the removed ones |
+713: | secondary down | stop the secondary, change zones and records on the primary, start it | zones, records and recursor answers match the primary again |
+714: | primary down | stop the primary, restart the secondary | the secondary keeps answering every LAN name and deletes no zone |
+715: | both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both DNS IPs answer new names |
+716: | TSIG rotation | rotate the TSIG key in the Admin UI and run the secondary step that the README section "Secondary DNS" names | transfers to every secondary continue |
+717: | address change | change a secondary's address in the Admin UI | its health is checked at the new address |
+718: | removal | remove a secondary in the Admin UI | it no longer appears on the dashboard; the others keep working |
+719: | monitoring | two secondaries on other hosts; delete one zone on the first, stop the second, keep a zone on the first that the primary removed | the Admin UI secondary health and the watchdog alarm name the first secondary with the missing and the extra zone, report the second as unreachable, and keep checking the first |
+720: | same-host guard | `setup.sh secondary --name lancache-ng` on a primary host | the command stops; the primary keeps running unchanged |
+721: | update | `setup.sh update` of a secondary installed from the previous release | the zones are kept; a second run changes nothing |
+722: | update from 0.3.x | a secondary of v0.3.x (bound to its primary over NATS) after the primary was updated | `setup.sh` leads the operator through the migration; the secondary ends with every zone of the primary |
+723: | own endings | a LAN domain below an own ending (section 10.2, row "own ending") | both DNS IPs of the secondary answer its names with the AD flag, without an NTA for the ending |
+724:
+725: ### 10.6 Admin UI
+### docs/combined-release-and-checklist.md 985-1002
+985: - the `setup.sh update` flow of sections 10.11 and 10.12;
+986: - the pass criteria of sections 10.8 and 10.9, and of section 10.5 apart
+987:   from set up, zone set and the zone part of secondary down.
+988:
+989: Known not met by `current_dev`, each with its owner after PR #2019:
+990:
+991: - 10.5 zone set: after a LAN domain is removed, the secondary answers its
+992:   names with SERVFAIL for 3 to 12 s before NXDOMAIN. The primary deletes the
+993:   zone from the secondary's PowerDNS at once; the secondary's dns daemon
+994:   drops the recursor forward only in its next round (`DNS_FOLLOW_SECONDS`).
+995:   Fixed in the monolith management contract: the secondary needs a route
+996:   that drops the forward before the zone goes;
+997: - 10.5 set up without a terminal: `setup.sh secondary` checks that the
+998:   chosen address belongs to the host only when a terminal is attached, so
+999:   a scripted run stops later at the container start with "cannot assign
+1000:   requested address". Fixed in the `setup.sh` development contract.
+1001:
+1002: Every other entry left this list with the
+### ci.sh Erwähnungen secondary (Zeilen)

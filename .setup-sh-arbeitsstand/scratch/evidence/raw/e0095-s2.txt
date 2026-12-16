@@ -1,0 +1,337 @@
+23 [I-0002 (Shell-Optionen) | C002;C029 | (keine)] # What: a fixed umask for every file and folder made here
+26 [I-0002 (Shell-Optionen) | C002;C029 | (keine)] umask 022
+851 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] # Why: same link and subnet; no guessed device or mask
+1015 [I-0068 is_valid_cidr | C017 | EG-104 ] # Why: rejects bad masks before DHCP config is written
+1867 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] # What: ip, flock and the SOT secret generator tools
+1871 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] install_secret_generator_tools
+1899 [I-0116 install_secret_generator_tools | C003 | EG-115 ] # What: the tools the SOT secret generators run
+1900 [I-0116 install_secret_generator_tools | C003 | EG-115 ] # Why: install, update and restore may make a secret
+1902 [I-0116 install_secret_generator_tools | C003 | EG-115 ] install_secret_generator_tools() {
+1905 [I-0116 install_secret_generator_tools | C003 | EG-115 ] generators=$(lancache_sot_list secret_generators runtime) || exit $?
+1907 [I-0116 install_secret_generator_tools | C003 | EG-115 ] || die "Failed to read the secret generator tools (exit $?)."
+1915 [I-0117 REQUIREMENTS_TEXT | C003 | EG-115 ] REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+2009 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] # What: true for empty, CHANGE_ME_*, <...> and alike
+2010 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] # Why: placeholders are replaced; real secrets are kept
+2012 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] secret_value_is_placeholder() {
+2016 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] ""|*change_me*|changeme*|your_*|*_here)
+2021 [I-0123 secret_value_is_placeholder | C021 | EG-074 ] *_secret) return 0 ;;
+2031 [I-0124 env_key_has_usable_secret | C021 | EG-110 ] # What: true if the key has a non-placeholder value
+2032 [I-0124 env_key_has_usable_secret | C021 | EG-110 ] # Why: setup overwrites placeholders, never real secrets
+2034 [I-0124 env_key_has_usable_secret | C021 | EG-110 ] env_key_has_usable_secret() {
+2037 [I-0124 env_key_has_usable_secret | C021 | EG-110 ] ! secret_value_is_placeholder "$value"
+2041 [I-0125 secret_generator_output | C021 | (keine)] # Why: runtime.secret_generators; ci.sh runs the same row
+2043 [I-0125 secret_generator_output | C021 | (keine)] secret_generator_output() {
+2046 [I-0125 secret_generator_output | C021 | (keine)] rows=$(lancache_sot_list secret_generators runtime) || exit $?
+2049 [I-0125 secret_generator_output | C021 | (keine)] [[ -n "$row" ]] || die "Unknown secret generator for $name: $kind"
+2055 [I-0126 generate_secret_value | C021 | (keine)] # What: generate_secret_value fails on any generator error
+2056 [I-0126 generate_secret_value | C021 | (keine)] # Why: an empty secret must never be written
+2058 [I-0126 generate_secret_value | C021 | (keine)] generate_secret_value() {
+2060 [I-0126 generate_secret_value | C021 | (keine)] # What: only a key on managed_secret_env_keys is made
+2061 [I-0126 generate_secret_value | C021 | (keine)] # Why: an unlisted key would ship unredacted in bundles
+2063 [I-0126 generate_secret_value | C021 | (keine)] managed=$(managed_secret_env_keys)
+2065 [I-0126 generate_secret_value | C021 | (keine)] || die "Secret $name is not in managed_secret_env_keys; add it there so log bundles redact it."
+2070 [I-0126 generate_secret_value | C021 | (keine)] # Why: a UI password a person can type
+2074 [I-0126 generate_secret_value | C021 | (keine)] chunk=$(secret_generator_output "$name" base64_32) || exit $?
+2081 [I-0126 generate_secret_value | C021 | (keine)] value=$(secret_generator_output "$name" "$kind") || exit $?
+2085 [I-0126 generate_secret_value | C021 | (keine)] [[ -n "$value" ]] || die "Generated empty secret for $name."
+2089 [I-0127 get_or_generate_secret | C021 | EG-110 ] # What: keeps a usable secret, else makes one (SOT owner $3)
+2090 [I-0127 get_or_generate_secret | C021 | EG-110 ] # Why: one keep-or-make rule; placeholders are replaced
+2092 [I-0127 get_or_generate_secret | C021 | EG-110 ] get_or_generate_secret() {
+2095 [I-0127 get_or_generate_secret | C021 | EG-110 ] if [[ -n "$env_file" ]] && env_key_has_usable_secret "$key" "$env_file"; then
+2098 [I-0127 get_or_generate_secret | C021 | EG-110 ] generate_managed_secret "$key" "$owner"
+2114 [I-0128 validate_env_value | C009;C035 | EG-002 ] # What: a secret key is named without its value
+2118 [I-0128 validate_env_value | C009;C035 | EG-002 ] ! env_key_is_secret "$key" || shown=""
+2673 [I-0162 path_manifest | C027 | (keine)] # What: sorted entries of a volume/dir: mode, owner, hash
+2692 [I-0162 path_manifest | C027 | (keine)] sum=$(sha256sum "$p") || die "Cannot hash $dir/$p (exit $?)."
+2780 [I-0166 copy_volume_to_dir | C027 | (keine)] digest=$(sha256sum <<< "$want") || die "Failed to hash the entry list of $volume (exit $?)."
+3094 [I-0176 migrate_quickstart_install | C027 | (keine)] # Why: changed secrets or IPs break running clients
+3116 [I-0176 migrate_quickstart_install | C027 | (keine)] # What: v0.3.2 plaintext UI password becomes a hash
+3117 [I-0176 migrate_quickstart_install | C027 | (keine)] # Why: the ui needs user and hash; no plaintext stays
+3119 [I-0176 migrate_quickstart_install | C027 | (keine)] ensure_ui_password_hash "$new_env"
+3637 [I-0196 psl_backup | C020 | (keine)] sum=$(sha256sum "$file") || die "Failed to hash $file (exit $?)."
+3713 [I-0199 phc_env_form | C021 | EG-097 ] # What: a PHC hash in its .env form, base64url
+3714 [I-0199 phc_env_form | C021 | EG-097 ] # Why: the .env bars "$", which every PHC has
+3716 [I-0199 phc_env_form | C021 | EG-097 ] phc_env_form() {
+3720 [I-0200 set_ui_password_hash | C021 | (keine)] # What: stores the Argon2id hash of an Admin UI password
+3721 [I-0200 set_ui_password_hash | C021 | (keine)] # Why: only the hash is kept; a hash cannot be read back
+3723 [I-0200 set_ui_password_hash | C021 | (keine)] set_ui_password_hash() {
+3724 [I-0200 set_ui_password_hash | C021 | (keine)] local env_file="$1" password="$2" salt args phc hash
+3726 [I-0200 set_ui_password_hash | C021 | (keine)] # What: the argon2 tool takes at most 127 bytes
+3729 [I-0200 set_ui_password_hash | C021 | (keine)] [[ "${#password}" -le 127 ]] \
+3730 [I-0200 set_ui_password_hash | C021 | (keine)] || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+3731 [I-0200 set_ui_password_hash | C021 | EG-097 EG-115 ] install_missing_tools argon2
+3732 [I-0200 set_ui_password_hash | C021 | EG-097 ] args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+3734 [I-0200 set_ui_password_hash | C021 | EG-097 ] salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+3735 [I-0200 set_ui_password_hash | C021 | EG-097 ] phc=$(printf '%s' "$password" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+3736 [I-0200 set_ui_password_hash | C021 | EG-097 ] || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+3737 [I-0200 set_ui_password_hash | C021 | EG-097 ] hash=$(phc_env_form "$phc") || die "Failed to encode the Admin UI password hash (exit $?)."
+3738 [I-0200 set_ui_password_hash | C021 | (keine)] set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
+3741 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] # What: hash a plaintext UI password, or make one per user
+3742 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] # Why: no plaintext password is ever written (AG-SEC-003)
+3744 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] ensure_ui_password_hash() {
+3745 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] local env_file="$1" password user hash
+3746 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
+3747 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+3748 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] set_ui_password_hash "$env_file" "$password"
+3749 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] remove_env_key UI_AUTH_PASSWORD "$env_file"
+3750 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
+3753 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] # What: drops an empty or placeholder plaintext key
+3754 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] # Why: only the hash is kept; the key must not linger
+3756 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] remove_env_key UI_AUTH_PASSWORD "$env_file"
+3757 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+3758 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] hash=$(get_env_var UI_AUTH_PASSWORD_HASH "$env_file") || exit $?
+3759 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] # What: a user without a hash gets a new password
+3762 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] [[ -n "$user" && -z "$hash" ]] || return 0
+3763 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+3764 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] set_ui_password_hash "$env_file" "$password"
+3765 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
+3766 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] print_ok "Admin UI user $user, password: ${BOLD}${password}${RESET}"
+3767 [I-0201 ensure_ui_password_hash | C021 | EG-146 ] print_warn "Note the password now; only its hash is stored."
+4036 [I-0214 write_file_atomically | C036 | EG-034 ] # Why: env files hold tokens and may be locked to 0600
+4106 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] # What: sets a secret only if no usable value exists
+4107 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] # Why: an operator's real secret is never overwritten
+4109 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] ensure_secret_env_key() {
+4112 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] value=$(get_or_generate_secret "$key" "$env_file" "$owner") || exit $?
+4115 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] print_ok "Generated missing or placeholder secret: $key"
+5355 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: updates must be idempotent and keep operator secrets
+5365 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+5471 [I-0291 migrate_env_for_update | C027;C024 | EG-102 ] for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
+5472 [I-0291 migrate_env_for_update | C027;C024 | EG-102 ] NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
+5473 [I-0291 migrate_env_for_update | C027;C024 | EG-102 ] NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
+5474 [I-0291 migrate_env_for_update | C027;C024 | EG-102 ] NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
+5692 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # What: generates empty or placeholder SOT secrets
+5695 [I-0291 migrate_env_for_update | C027;C024 | (keine)] secret_rows=$(managed_secret_rows stack) || exit $?
+5696 [I-0291 migrate_env_for_update | C027;C024 | (keine)] while read -r secret_key _; do
+5697 [I-0291 migrate_env_for_update | C027;C024 | (keine)] ensure_secret_env_key "$secret_key" "$env_file" stack
+5698 [I-0291 migrate_env_for_update | C027;C024 | (keine)] done <<< "$secret_rows"
+5705 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # What: UI auth is user-chosen; user needs a password
+5706 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: unset user and password mean insecure UI
+5708 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] env_key_fill UI_AUTH_USER "$env_file" absent ""
+5709 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] env_key_fill UI_AUTH_PASSWORD_HASH "$env_file" absent ""
+5710 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] ui_user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+5711 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] ui_password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+5712 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "$env_file") || exit $?
+5717 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] if [[ -z "$ui_user" && -z "$ui_password" && -z "$ui_password_hash" ]]; then
+5718 [I-0291 migrate_env_for_update | C027;C024 | EG-146 ] env_key_fill ALLOW_INSECURE_UI "$env_file" absent true
+6200 [I-0317 cmd_backup | C025;C031 | EG-032 ] old_umask=$(umask)
+6201 [I-0317 cmd_backup | C025;C031 | EG-032 ] umask 077
+6220 [I-0318 backup_cleanup | C025;C029 | EG-032 ] umask "$old_umask"
+6313 [I-0320 cmd_restore | C026;C031 | EG-115 ] install_secret_generator_tools
+6522 [I-0322 print_usage | C031;C023 | EG-017 ] Bundle redacted logs/config into an archive to attach
+6535 [I-0322 print_usage | C031;C023 | EG-017 ] first); then set a new user name and password in
+6586 [I-0323 print_command_help | C031;C023 | EG-017 ] only they need: git for the code, argon2 for the Admin UI password.
+6644 [I-0323 print_command_help | C031;C023 | EG-017 ] "y" (or --yes) changes anything. It removes the saved password hash and
+6646 [I-0323 print_command_help | C031;C023 | EG-017 ] set a new user name and password under General, Sign-in. If .env.local sets
+6647 [I-0323 print_command_help | C031;C023 | EG-017 ] the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+6692 [I-0323 print_command_help | C031;C023 | EG-017 ] Bundles docker compose logs/ps/config, a secret-redacted copy of .env, host
+6700 [I-0323 print_command_help | C031;C023 | EG-017 ] Every credential-shaped value (API keys, TSIG keys, passwords, tokens) is
+6701 [I-0323 print_command_help | C031;C023 | EG-017 ] redacted before compression. This command never uploads or attaches
+6707 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [-
+6711 [I-0323 print_command_help | C031;C023 | EG-017 ] the container after the primary server returns the required secrets.
+6712 [I-0323 print_command_help | C031;C023 | EG-017 ] Use --rotate in an existing secondary directory to refresh credentials after
+6713 [I-0323 print_command_help | C031;C023 | EG-017 ] the primary changes its TSIG key.
+6718 [I-0323 print_command_help | C031;C023 | EG-017 ] primary URL, token, the channel the primary runs (as on the primary) and the
+6723 [I-0323 print_command_help | C031;C023 | EG-017 ] --rotate offers the values stored in the secondary's .env; only the token
+6730 [I-0323 print_command_help | C031;C023 | EG-017 ] --token <token>    Secondary registration token from the primary server
+6736 [I-0323 print_command_help | C031;C023 | EG-017 ] --rotate           Reuse an existing secondary directory and refresh credentials
+6744 [I-0323 print_command_help | C031;C023 | EG-017 EG-047 ] certificates, secrets, runtime databases, and Docker named volumes (excluding
+7256 [I-0340 rollback_stack_update | C024;C026 | (keine)] # Why: one copy of credentials; a switch recopies
+7769 [I-0364 stack_container_drift | C024;C012 | (keine)] local install_dir="$1" env_file="$2" hashes svc want have id
+7771 [I-0364 stack_container_drift | C024;C012 | (keine)] hashes=$(stack_compose "$install_dir" "$env_file" config --hash '*') \
+7772 [I-0364 stack_container_drift | C024;C012 | (keine)] || { printf 'compose config --hash failed (exit %s)\n' "$?"; return 0; }
+7783 [I-0364 stack_container_drift | C024;C012 | (keine)] have=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$id") \
+7788 [I-0364 stack_container_drift | C024;C012 | (keine)] done <<< "$hashes"
+7815 [I-0366 perform_stack_update_flow | C024 | (keine)] # What: secret tools before the migration and .env step
+7816 [I-0366 perform_stack_update_flow | C024 | (keine)] # Why: both may make a secret; nothing changed yet
+7818 [I-0366 perform_stack_update_flow | C024 | EG-115 ] install_secret_generator_tools
+7922 [I-0366 perform_stack_update_flow | C024 | (keine)] ensure_ui_password_hash "$_UPDATE_ENV_FILE"
+7963 [I-0367 cmd_update | C024;C031 | EG-056 ] || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(se
+8253 [I-0378 merge_retired_ui_settings | C027 | (keine)] # What: old ui key names and the raw PHC hash
+8254 [I-0378 merge_retired_ui_settings | C027 | (keine)] # Why: the .env holds UI_AUTH_* and bars "$"
+8257 [I-0378 merge_retired_ui_settings | C027 | EG-102 ] UI_USER) key=UI_AUTH_USER ;;
+8258 [I-0378 merge_retired_ui_settings | C027 | EG-102 ] UI_PASSWORD_HASH)
+8259 [I-0378 merge_retired_ui_settings | C027 | EG-102 ] key=UI_AUTH_PASSWORD_HASH
+8261 [I-0378 merge_retired_ui_settings | C027 | EG-097 ] value=$(phc_env_form "$value") \
+8262 [I-0378 merge_retired_ui_settings | C027 | EG-097 ] || die "Failed to encode the Admin UI password hash (exit $?)."
+8405 [I-0383 managed_secret_env_keys | C021 | EG-009 ] # What: bundles redacted diagnostics for a bug report
+8406 [I-0383 managed_secret_env_keys | C021 | EG-009 ] # Why: secrets leak via compose config and logs too
+8409 [I-0383 managed_secret_env_keys | C021 | EG-009 ] # What: every secret env key setup.sh makes and redacts
+8412 [I-0383 managed_secret_env_keys | C021 | EG-009 ] managed_secret_env_keys() {
+8414 [I-0383 managed_secret_env_keys | C021 | EG-009 ] rows=$(lancache_sot_list managed_secrets runtime) || exit $?
+8419 [I-0384 managed_secret_rows | C021 | EG-009 ] # Why: SOT runtime.managed_secrets; no kind list in code
+8421 [I-0384 managed_secret_rows | C021 | EG-009 ] managed_secret_rows() {
+8423 [I-0384 managed_secret_rows | C021 | EG-009 ] rows=$(lancache_sot_list managed_secrets runtime) || exit $?
+8427 [I-0385 generate_managed_secret | C021 | (keine)] # What: one managed secret, made by its SOT generator
+8428 [I-0385 generate_managed_secret | C021 | (keine)] # Why: no generator name beside runtime.managed_secrets
+8430 [I-0385 generate_managed_secret | C021 | (keine)] generate_managed_secret() {
+8432 [I-0385 generate_managed_secret | C021 | (keine)] row=$(managed_secret_rows "$owner" "$key") || exit $?
+8434 [I-0385 generate_managed_secret | C021 | (keine)] || die "SOT runtime.managed_secrets needs one $owner row for $key."
+8435 [I-0385 generate_managed_secret | C021 | (keine)] generate_secret_value "$key" "${row#"$key "}"
+8438 [I-0386 env_key_is_secret | C021 | EG-009 ] # What: true for a managed secret or a secret-shaped key
+8439 [I-0386 env_key_is_secret | C021 | EG-009 ] # Why: one rule for redaction and for error texts
+8441 [I-0386 env_key_is_secret | C021 | EG-009 ] env_key_is_secret() {
+8443 [I-0386 env_key_is_secret | C021 | EG-009 ] managed=$(managed_secret_env_keys) || exit $?
+8445 [I-0386 env_key_is_secret | C021 | EG-009 ] # What: a key naming a property of a secret is plain
+8446 [I-0386 env_key_is_secret | C021 | EG-009 ] # Why: redacting a value like "none" garbles the bundle
+8449 [I-0386 env_key_is_secret | C021 | EG-009 ] [[ "$key" =~ (PASSWORD|SECRET|TOKEN|TSIG|CREDENTIAL|_KEY) ]]
+8452 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] # What: each set secret value, one per line, longest first
+8455 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] logbundle_collect_secret_values() {
+8461 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] keys=$(managed_secret_env_keys) || die "Cannot list the secret env keys (exit $?)."
+8472 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] env_key_is_secret "$key" && key_set["$key"]=1
+8482 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] # What: skips default placeholder secrets
+8483 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] # Why: redacting placeholders clutters logs
+8485 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] secret_value_is_placeholder "$value" && continue
+8488 [I-0387 logbundle_collect_secret_values | C033;C021 | (keine)] # What: sorts secrets longest first
+8494 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] # What: replaces every secret value with [REDACTED]
+8497 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] logbundle_redact_stream() {
+8498 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] local secrets_file="$1"
+8499 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] local content="" secret
+8503 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] content=$(cat && printf .) || die "Cannot read the log bundle input for redaction (exit $?)."
+8505 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] if [[ -f "$secrets_file" ]]; then
+8506 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] while IFS= read -r secret; do
+8507 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] [[ -n "$secret" ]] || continue
+8508 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] content="${content//"$secret"/[REDACTED]}"
+8509 [I-0388 logbundle_redact_stream | C033;C021 | (keine)] done < "$secrets_file"
+8514 [I-0389 logbundle_capture | C033 | (keine)] # What: writes a command's redacted output and exit status
+8518 [I-0389 logbundle_capture | C033 | (keine)] local secrets_file="$1" out="$2" text rc=0
+8522 [I-0389 logbundle_capture | C033 | (keine)] logbundle_redact_stream "$secrets_file" <<< "$text" > "$out" \
+8526 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] # What: prints env file $1; secret keys show [REDACTED]
+8527 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] # Why: placeholders are redacted too, defaults stay hidden
+8529 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] logbundle_redact_env_file() {
+8532 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] print_skip "Redacting $src: the file does not exist; its copy stays empty"
+8538 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] if env_key_is_secret "$key"; then
+8539 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] printf '%s=[REDACTED]\n' "$key"
+8597 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: redacted issue log bundle; the body is a subshell
+8620 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] secrets_file=""
+8623 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-032 ] old_umask=$(umask)
+8624 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-032 ] umask 077
+8626 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: cleanup removes the workspace and secrets file
+8627 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # Why: the secrets file must not outlive this run
+8632 [I-0394 logbundle_cleanup | C033;C029 | EG-032 ] [[ -z "$secrets_file" ]] || rm -f "$secrets_file" \
+8633 [I-0394 logbundle_cleanup | C033;C029 | EG-032 ] || print_error "Failed to remove the secret scratch file $secrets_file (exit $?); delete it by hand."
+8634 [I-0394 logbundle_cleanup | C033;C029 | EG-032 ] umask "$old_umask"
+8641 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] secrets_file=$(mktemp) || die "Could not create a temporary file for secret redaction (exit $?)."
+8642 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] chmod 600 "$secrets_file" || die "Failed to restrict $secrets_file (exit $?)."
+8646 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] logbundle_collect_secret_values "${env_files[@]}" > "$secrets_file" \
+8647 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] || die "Cannot collect the secret values to redact (exit $?); no log bundle was written."
+8670 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] } | logbundle_redact_stream "$secrets_file" > "$dest/host-facts.txt"
+8673 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] logbundle_capture "$secrets_file" "$dest/compose-ps.txt" stack_compose "$install_dir" "$env_file" ps
+8674 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: config output is redacted like logs
+8675 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # Why: config re-interpolates ${VAR} secret values
+8677 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] logbundle_capture "$secrets_file" "$dest/compose-config.txt" stack_compose "$install_dir" "$env_file" config
+8682 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: compose's error text goes to a file, redacted
+8688 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] | logbundle_redact_stream "$secrets_file" > "$dest/logs/_service-list-error.log"
+8698 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] logbundle_capture "$secrets_file" "$dest/logs/$svc.log" \
+8702 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] print_step "Redacting configuration"
+8706 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] logbundle_redact_env_file "$one_env" | logbundle_redact_stream "$secrets_file" > "$env_copy" \
+8745 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-004 ] env/.env, env/.env.local      configuration, with secrets redacted
+8748 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] Every credential-shaped value (API keys, TSIG keys, passwords, tokens) has
+8749 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] been replaced with [REDACTED] everywhere it could appear in this bundle.
+8847 [I-0397 http_post_json | C031 | EG-059 ] local url="$3" body="$4" user="${5:-}" token="${6:-}" out
+8849 [I-0397 http_post_json | C031 | EG-059 ] # Why: argv caps one arg at 128 KiB and shows secrets
+8853 [I-0397 http_post_json | C031 | EG-059 ] -K <(curl_user_config "$user" "$token") "$url") || return 1
+8861 [I-0398 curl_user_config | C031;C021 | EG-059 ] # Why: quotes and backslashes in the token stay literal
+8916 [I-0401 kea_ctrl_send | C019;C031 | EG-099 ] local kea_ctrl_url="$1" kea_ctrl_user="$2" kea_ctrl_token="$3" body="$4"
+8919 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
+8984 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+8991 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "$env_file") || exit $?
+8992 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] [[ -n "$kea_ctrl_token" ]] \
+8993 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's control API."
+9045 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-test "$config_json"
+9049 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-set "$config_json"
+9053 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-write
+9344 [I-0420 cmd_reset_sign_in | C021;C031 | EG-005 EG-109 ] for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+9352 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] print_warn "This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI."
+9359 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] # What: hash out, open UI allowed, in the one .env
+9360 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] # Why: no hash and no opt-out stop the ui (fail closed)
+9362 [I-0420 cmd_reset_sign_in | C021;C031 | EG-146 ] set_env_key UI_AUTH_PASSWORD_HASH "" "$env_file"
+9363 [I-0420 cmd_reset_sign_in | C021;C031 | EG-146 ] set_env_key ALLOW_INSECURE_UI true "$env_file"
+9370 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] print_ok "Admin UI sign-in is off. Set a new user name and password under General, Sign-in."
+9668 [I-0432 is_nonempty_value | C036 | - ] # Why: the secondary wizard asks again on an empty token
+9753 [I-0436 secondary_register_post | C016;C031 | (keine)] local primary="$2" token="$3" name="$4" address="$5" preview="$6" request route code
+9754 [I-0436 secondary_register_post | C016;C031 | (keine)] # What: jq builds the body; the token comes on stdin
+9755 [I-0436 secondary_register_post | C016;C031 | (keine)] # Why: escapes stay valid JSON; no secret in any argv
+9757 [I-0436 secondary_register_post | C016;C031 | EG-060 ] request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \
+9758 [I-0436 secondary_register_post | C016;C031 | EG-060 ] --argjson preview "$preview" '{token: ., name: $name, address: $address, preview: $preview}') \
+9764 [I-0436 secondary_register_post | C016;C031 | EG-059 ] *) die "Primary server rejected the registration request with HTTP ${code}. Verify the registration token, secondary nam
+9812 [I-0438 cmd_secondary | C016;C031 | (keine)] # What: secondary setup consumes primary credentials
+9816 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+9817 [I-0438 cmd_secondary | C016;C031 | (keine)] local response cmd ddns_tsig_key tag_input
+9818 [I-0438 cmd_secondary | C016;C031 | (keine)] local pdns_api_key tsig_name
+9832 [I-0438 cmd_secondary | C016;C031 | (keine)] --token)
+9834 [I-0438 cmd_secondary | C016;C031 | (keine)] token="$2"
+9909 [I-0438 cmd_secondary | C016;C031 | (keine)] # Why: --rotate asks again only for the token
+9936 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$token" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The tok
+9967 [I-0438 cmd_secondary | C016;C031 | EG-053 ] "--primary=$primary" "--token=$token"
+9974 [I-0438 cmd_secondary | C016;C031 | EG-053 ] local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
+10011 [I-0438 cmd_secondary | C016;C031 | EG-053 ] secondary_register_post kit "$primary" "$token" "$name" "" true
+10113 [I-0438 cmd_secondary | C016;C031 | EG-055 ] secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
+10122 [I-0438 cmd_secondary | C016;C031 | EG-055 ] pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
+10123 [I-0438 cmd_secondary | C016;C031 | EG-055 ] tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
+10130 [I-0438 cmd_secondary | C016;C031 | EG-055 ] ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
+10140 [I-0438 cmd_secondary | C016;C031 | EG-055 ] "pdns_api_key=$pdns_api_key" "tsig_name=$tsig_name" \
+10142 [I-0438 cmd_secondary | C016;C031 | EG-055 ] "ddns_tsig_key=$ddns_tsig_key" "primary=$ip_http"
+10176 [I-0438 cmd_secondary | C016;C031 | EG-055 ] local snmp_community
+10177 [I-0438 cmd_secondary | C016;C031 | EG-055 ] snmp_community=$(get_or_generate_secret SNMP_COMMUNITY "$existing_env_file" stack) || exit $?
+10212 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] PDNS_API_KEY=${pdns_api_key}
+10213 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] SNMP_COMMUNITY=${snmp_community}
+10214 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DDNS_TSIG_KEY=${ddns_tsig_key}
+10215 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DDNS_TSIG_NAME=${tsig_name}
+10906 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  Password protection is optional, but recommended on shared or untrusted networks.\n"
+10910 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER=""
+10911 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD=""
+10912 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_PASSWORD_HASH=""
+10913 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ALLOW_INSECURE_UI=""
+10918 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if confirm "Protect Admin-UI with password?" "N"; then
+10921 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER="$REPLY"
+10924 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] # Why: a read error must not rotate the stored password
+10928 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] existing_ui_user=$(get_env_var UI_AUTH_USER "$ENV_FILE") || exit $?
+10931 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10932 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && env_key_has_usable_secret UI_AUTH_PASSWORD_HASH "$ENV_FILE"; then
+10933 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "$ENV_FILE") || exit $?
+10934 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_ok "Existing Admin-UI password preserved"
+10936 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && [[ "$existing_ui_user" = "$UI_AUTH_USER" ]] \
+10937 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] && env_key_has_usable_secret UI_AUTH_PASSWORD "$ENV_FILE"; then
+10938 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "$ENV_FILE") || exit $?
+10939 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
+10941 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] # What: introspection mode prints no real secret
+10944 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=""
+10945 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_ok "Admin-UI password would be generated (skipped: introspection mode)"
+10947 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+10949 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_ok "Credentials:"
+10950 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] printf '    User:     %s%s%s\n' "${BOLD}" "$UI_AUTH_USER" "${RESET}"
+10951 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] printf '    Password: %s%s%s\n' "${BOLD}" "$UI_AUTH_PASSWORD" "${RESET}"
+10952 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] print_warn "Note the password now; only its hash is stored in $ENV_FILE"
+10957 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+10959 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] ALLOW_INSECURE_UI=true
+10960 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "No password protection — Admin-UI will be reachable on $IP_HTTP"
+10961 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
+10964 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "The Admin-UI then needs a password; the question comes again."
+11011 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] # What: every SOT secret: the kept value or a generated one
+11014 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_rows=$(managed_secret_rows stack) || exit $?
+11015 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] while read -r secret_key _; do
+11016 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_value=$(get_or_generate_secret "$secret_key" "$ENV_FILE" stack) || exit $?
+11017 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] printf -v "$secret_key" '%s' "$secret_value"
+11018 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] done <<< "$secret_rows"
+11101 [I-0454 render_initial_env | C010 | EG-006 ] # What: generated secrets; keep them unchanged
+11104 [I-0454 render_initial_env | C010 | EG-006 ] KEA_CTRL_TOKEN=${KEA_CTRL_TOKEN?}
+11105 [I-0454 render_initial_env | C010 | EG-006 ] DDNS_TSIG_KEY=${DDNS_TSIG_KEY?}
+11106 [I-0454 render_initial_env | C010 | EG-006 ] PDNS_API_KEY=${PDNS_API_KEY?}
+11107 [I-0454 render_initial_env | C010 | EG-006 ] SNMP_COMMUNITY=${SNMP_COMMUNITY?}
+11109 [I-0454 render_initial_env | C010 | EG-006 EG-016 ] # What: token for ./setup.sh secondary registration
+11112 [I-0454 render_initial_env | C010 | EG-006 ] SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN}
+11141 [I-0454 render_initial_env | C010 | EG-006 ] # What: Admin UI login; empty only with ALLOW_INSECURE_UI
+11144 [I-0454 render_initial_env | C010 | EG-006 ] UI_AUTH_USER=${UI_AUTH_USER}
+11145 [I-0454 render_initial_env | C010 | EG-006 ] UI_AUTH_PASSWORD_HASH=${UI_AUTH_PASSWORD_HASH}
+11146 [I-0454 render_initial_env | C010 | EG-006 ] ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
+11171 [I-0455 validate_initial_env | C010 | EG-006 ] # Why: the secrets are written as ${VAR?}
+11295 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11296 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "Admin-UI auth:"           "enabled (user: $UI_AUTH_USER)"
+11298 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$ALLOW_INSECURE_UI" = "true" ]]; then
+11328 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # What: hashes the chosen Admin UI password
+11331 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-146 ] if [[ -n "$UI_AUTH_PASSWORD" ]]; then
+11332 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-146 ] set_ui_password_hash "$ENV_FILE" "$UI_AUTH_PASSWORD"
+11410 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ -n "$UI_AUTH_USER" ]]; then
+11411 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "$ui_url" "$UI_AUTH_USER"
+11433 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] # What: show the token a secondary registers with
+11436 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"

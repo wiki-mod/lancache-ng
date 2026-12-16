@@ -1,0 +1,43 @@
+## s8 Repositorybreite (origin/current_dev, ohne setup.sh)
+.github/scripts/ci.sh:80:CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPEN
+.github/scripts/ci.sh:402:systemctl() { _ci_timed systemctl "$@"; }
+.github/scripts/ci.sh:7446:    idir="${oset[OPENRC_INIT_DIR]}"; rdir="${oset[OPENRC_RUNLEVEL_DIR]}"
+.github/scripts/ci.sh:7511:        if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
+.github/scripts/ci.sh:7512:            ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
+.github/scripts/ci.sh:15092:    _ci_capture 0 _ci_rh_root systemctl restart docker || return 2
+.github/scripts/ci.sh:15414:    _ci_run "[CI-ERROR-RUNNER-0009]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:15415:    _ci_run "[CI-ERROR-RUNNER-0010]" "timer=\"${name}.timer\" reason=\"timer not enabled\"" _ci_rh_root systemctl enable --now "${name}.timer" || return 2
+.github/scripts/ci.sh:15615:    _ci_run "[CI-ERROR-RUNNER-0021]" "unit=\"$1\" reason=\"stop failed\"" _ci_rh_root systemctl stop "$1" || return 2
+.github/scripts/ci.sh:15616:    _ci_run "[CI-ERROR-RUNNER-0022]" "unit=\"$1\" reason=\"disable failed\"" _ci_rh_root systemctl disable "$1" || return 2
+.github/scripts/ci.sh:15617:    if systemctl is-active --quiet "$1"; then
+.github/scripts/ci.sh:15722:    if tstate="$(systemctl is-enabled "${utim}.timer" 2>&1)"; then
+.github/scripts/ci.sh:15723:        printf '  %s.timer: %s/%s\n' "${utim}" "${tstate}" "$(systemctl is-active "${utim}.timer")"
+.github/scripts/ci.sh:15725:        printf '  %s.timer: not installed (systemctl: %s)\n' "${utim}" "${tstate}"
+.github/scripts/ci.sh:16007:    _ci_run "[CI-ERROR-RUNNER-0042]" "unit=\"${jd}\" reason=\"journald not restarted\"" _ci_rh_root systemctl restart "${jd}" || return 2
+.github/scripts/ci.sh:16021:        [ -z "${u}" ] || [ "${ok}" -eq 1 ] || ! _ci_rh_root systemctl restart "${u}" || ok=1
+.github/scripts/ci.sh:16164:    unit_out="$(_ci_capture 0 systemctl list-units --all --type=service,timer --no-pager)" || return 2
+.github/scripts/ci.sh:16232:    _ci_run -m 5 "[CI-ERROR-RUNNER-0057]" "reason=\"services not stopped\"" _ci_rh_root systemctl stop "${svcs[@]}" || return 2
+.github/scripts/ci.sh:16600:        _ci_run "[CI-ERROR-RUNNER-0097]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:16605:        restart_val="$(_ci_run "[CI-ERROR-RUNNER-0131]" "unit=\"${unit##*/}\" reason=\"Restart not read\"" systemctl show "${unit##*/}" -p Restart --value)" || return 2
+.github/scripts/ci.sh:16606:        restart_usec="$(_ci_run "[CI-ERROR-RUNNER-0130]" "unit=\"${unit##*/}\" reason=\"RestartUSec not read\"" systemctl show "${unit##*/}" -p RestartUSec --value)" || ret
+.github/yaml/build-manifest.yml:889:    - CONVERGE_TIMER_INTERVAL_MINUTES=5
+.github/yaml/build-manifest.yml:893:    - CONVERGE_TIMER_BOOT_DELAY_MINUTES=2
+.github/yaml/build-manifest.yml:894:    - STACK_UNIT_RESTART_SECONDS=10
+.github/yaml/build-manifest.yml:895:    - AUTO_UPDATE_TIMER_CALENDAR=daily
+.github/yaml/build-manifest.yml:896:    - AUTO_UPDATE_TIMER_SPREAD=1h
+.github/yaml/build-manifest.yml:914:    # Why: rc-service returns before dockerd listens.
+.github/yaml/build-manifest.yml:932:    - SYSTEMD_UNIT_DIR=/etc/systemd/system
+.github/yaml/build-manifest.yml:934:    - OPENRC_STOP_TIMEOUT_SECONDS=600
+.github/yaml/build-manifest.yml:938:    - OPENRC_INIT_DIR=/etc/init.d
+.github/yaml/build-manifest.yml:1563:    - SERVICE_CONTROL_PROGRAM=rc-service
+.github/yaml/build-manifest.yml:1567:    - SERVICE_LIST_PROGRAM=rc-update
+.github/yaml/build-manifest.yml:3046:  unit_dir: /etc/systemd/system
+README.md:362:(`lancache-auto-update.timer`) can run the same ordered, health-gated update
+README.md:740:   regular check (`lancache.service`, `lancache-converge.timer`). If the
+docs/README.md:696:sudo systemctl restart docker
+docs/combined-release-and-checklist.md:731:| Cache resize | change `CACHE_MAX_GB` on the Setup page; the ui writes it into `.env`, and the next `lancache-converge.timer` run recreates the proxy, whose
+docs/design-plannings/capability-inventory.md:235:  (`watchdog::api_program`), which runs `rc-service` in that container, only
+docs/design-plannings/capability-inventory.md:236:  for a service OpenRC lists there (`rc-update show`, from the SOT
+docs/design-plannings/capability-inventory.md:374:not in the usage text: `converge-reconcile` and `openrc-loop`.
+services/lancache-ng/src/lancache-ng.rs:14092:            // Why: OpenRC rc-service and ui CLIs run so.
+services/ui/src/templates/setup.html:42:          <div class="t-desc">{{ t.checked }} {{ v.AUTO_UPDATE_TIMER_CALENDAR }}{{ t.spread_over }} {{ v.AUTO_UPDATE_TIMER_SPREAD }}.</div>

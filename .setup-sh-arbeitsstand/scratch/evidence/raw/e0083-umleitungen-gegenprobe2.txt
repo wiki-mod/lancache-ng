@@ -1,0 +1,13 @@
+$ grep -nE '>>?[[:space:]]*"?\$' setup.sh | ohne Kommentarzeilen (42; gegenüber den 41 neu:)
+8591:        ls -laR "$dir" > "$out" 2>&1 || printf '(listing failed, exit %s)\n' "$?" >> "$out"
+
+$ grep -nE '>>?[[:space:]]*"?[^$&"[:space:]]' setup.sh | ohne Kommentarzeilen | grep -i env
+2163:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+2194:    printf '%s%s=%s\n' "$lead" "$key" "$value" >> "$env_file" \
+3054:        || die "HTTPS mode is on in $old_env, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn
+3076:        printf 'envlocal|%s\n' "$(utc_stamp iso)" >> "$record" \
+6187:    require_stack_env_file "$install_dir" > /dev/null
+9368:    stack_compose "$install_dir" "$env_file" restart "$ui_svc" >/dev/null \
+
+$ grep -nwE 'tee|truncate|dd' setup.sh | ohne Kommentarzeilen
+[0 Treffer]

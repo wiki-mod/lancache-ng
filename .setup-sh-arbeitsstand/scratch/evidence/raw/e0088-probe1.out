@@ -1,0 +1,9 @@
+rc-update (OpenRC) 0.63.2
+ * service probe-e0088 added to runlevel default
+add1 rc=0
+ * rc-update: probe-e0088 already installed in runlevel `default'; skipping
+add2 rc=0
+ * service probe-e0088 deleted from runlevel default
+del1 rc=0
+del2 rc=1
+ * rc-update: service `probe-e0088' is not in the runlevel `default'

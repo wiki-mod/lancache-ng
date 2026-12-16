@@ -1,0 +1,12 @@
+
+$ grep -E "^[a-z_]+:" "$S" | sort | uniq -d
+[rc=0]
+
+$ for b in runtime release validation; do awk -v b="$b:" "\$0==b{f=1;next} f&&/^[^ #]/{exit} f&&/^  [a-z_]+:/{sub(/:.*/,\"\"); print b \$0}" "$S"; done | sort | uniq -d
+[rc=0]
+
+$ for b in runtime release validation; do awk -v b="$b:" "\$0==b{f=1;next} f&&/^[^ #]/{exit} f&&/^  [a-z_]+:/{n++} END{print b, n}" "$S"; done
+runtime: 15
+release: 17
+validation: 9
+[rc=0]

@@ -1,0 +1,37 @@
+# S10 Repositorybreite (origin/current_dev, ohne lancache-ng.rs und setup.sh): Container-Status/Health/Warten
+docs/combined-release-and-checklist.md:541:   `docker inspect --format='{{.State.Health.Status}}' <container>` per
+docs/combined-release-and-checklist.md:832:`wait_for_stack_health` fails the gate only for a service that was healthy
+.github/scripts/ci.bats
+.github/scripts/ci.sh
+.github/yaml/build-manifest.yml
+README.md
+deploy/prod/docker-compose.yml
+docs/README.md
+docs/architecture-ng.md
+docs/combined-release-and-checklist.md
+docs/policy/naming-conventions-policy.md
+services/ui/src/templates/base.html
+## ci.sh / ci.bats / build-manifest: Treffer
+.github/scripts/ci.bats:439:    ports="$(_ci_capture 0 docker inspect -f "{{range \$p, \$v := .Config.ExposedPorts}}{{println \$p}}{{end}}" "${cid}")" || return 2
+.github/scripts/ci.bats:462:    # What: one try; wait_healthy already saw ui healthy.
+.github/scripts/ci.bats:974:    # What: both run containers must be healthy first.
+.github/scripts/ci.bats:975:    # Why: healthy means the Kea agent and ui accept.
+.github/scripts/ci.bats:978:        ci_error "[CI-ERROR-VALIDATE-0129]" "service=\"dhcp\" container=\"${kname}\" reason=\"Kea run container not healthy (cause above)\"" \
+.github/scripts/ci.bats:2105:# Why: a hung container must show as unhealthy.
+.github/scripts/ci.sh:13130:    # Why: compose ps with "" lists every container.
+.github/scripts/ci.sh:13155:    ip="$(_ci_capture 0 docker inspect -f "{{(index .NetworkSettings.Networks \"${net}\").IPAddress}}" "${cid}")" || return 2
+.github/scripts/ci.sh:13325:# Why: run containers are not in wait_healthy's list.
+.github/scripts/ci.sh:13329:    created="$(_ci_capture 0 docker inspect --format '{{.Created}}' "${cid}")" || return 2
+.github/scripts/ci.sh:13338:            "health_status: healthy")
+.github/scripts/ci.sh:13342:            "health_status: unhealthy" | die)
+.github/scripts/ci.sh:13344:                ci_log "[CI-INFO-VALIDATE-0077]" "service=\"${svc}\" container=\"${cid}\" event=\"${action}\" reason=\"unhealthy or exited before healthy\""
+.github/scripts/ci.sh:13357:_ci_validate_wait_healthy() {
+.github/scripts/ci.sh:13377:                ci_error "[CI-ERROR-VALIDATE-0009]" "service=\"${names[$i]}\" reason=\"not healthy (cause above)\"" \
+.github/scripts/ci.sh:13401:    [ -n "${cid}" ] && docker inspect --format '{{json .State}}' "${cid}" 2>&1
+.github/scripts/ci.sh:13598:    dir="$(_ci_capture 0 docker inspect -f "{{range .Mounts}}{{if eq .Name \"${project}_shared-secrets\"}}{{.Destination}}{{end}}{{end}}" "${cid}")" || return 2
+.github/scripts/ci.sh:13801:                ci_group "validate: wait healthy"
+.github/scripts/ci.sh:13802:                _ci_validate_wait_healthy "${project}" || rc=$?
+.github/scripts/ci.sh:15226:    ids="$(_ci_capture 0 docker ps -q)" || return 2
+.github/scripts/ci.sh:15229:    rows="$(_ci_capture 0 docker inspect --format '{{.Id}}|{{.Config.Image}}|{{.Name}}|{{index .Config.Labels "com.docker.compose.project"}}|{{.Created}}' "${idl[@]}")" || return 2
+.github/scripts/ci.sh:15279:        users="$(_ci_capture 0 docker ps -a --filter "volume=${vol}" -q)" || { rc=2; continue; }
+.github/yaml/build-manifest.yml:1861:    # What: wait for a restarted container to be healthy.

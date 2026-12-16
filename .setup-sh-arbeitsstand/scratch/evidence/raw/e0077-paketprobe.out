@@ -1,0 +1,51 @@
+=== alpine:3.22
+fehlt: docker-buildx-plugin
+vorhanden: docker-cli-buildx
+fehlt: docker-buildx
+vorhanden: docker-cli-compose
+Abhaengigkeiten docker:
+docker-28.3.3-r5 depends on:
+docker-engine=28.3.3-r5
+docker-cli=28.3.3-r5
+docker-cli-buildx
+
+podman-docker-5.6.2-r3 depends on:
+podman
+
+docker buildx version nach apk add docker: rc=0
+docker compose version nach apk add docker: rc=1
+--- rc=0
+=== debian:trixie
+docker-buildx-plugin Kandidat: (kein Eintrag)
+docker-buildx Kandidat: 0.13.1+ds1-3
+docker.io Kandidat: 26.1.5+dfsg1-9+deb13u1+b1
+docker-cli Kandidat: 26.1.5+dfsg1-9+deb13u1+b1
+docker-compose Kandidat: 2.26.1-4
+Depends: libc6 (>= 2.34), libsystemd0, adduser, containerd (>= 1.4~), iptables, sysvinit-utils (>= 3.05-4~), runc (>= 1.0.0~rc8~), tini
+Recommends: apparmor, ca-certificates, dbus-user-session, docker-cli, git, needrestart (>= 3.1~), xz-utils
+Suggests: docker-doc, aufs-tools, btrfs-progs, cgroupfs-mount, debootstrap, e2fsprogs, rinse, rootlesskit, xfsprogs, zfs-fuse | zfsutils-linux
+Depends: libc6 (>= 2.34), libsystemd0, adduser, containerd (>= 1.4~), iptables, sysvinit-utils (>= 3.05-4~), runc (>= 1.0.0~rc8~), tini
+Suggests: docker-doc, aufs-tools, btrfs-progs, cgroupfs-mount, debootstrap, e2fsprogs, rinse, rootlesskit, xfsprogs, zfs-fuse | zfsutils-linux
+Recommends: apparmor, ca-certificates, dbus-user-session, docker-cli, git, needrestart (>= 3.1~), xz-utils
+docker buildx version nach docker.io ohne Recommends: rc=127 (127 = docker-Client fehlt)
+docker-Client nach docker-cli: rc=0
+docker buildx version nach docker.io + docker-cli: rc=1 (docker: 'buildx' is not a docker command.
+See 'docker --help')
+--- rc=0
+=== fedora:41
+fehlt: docker-buildx-plugin
+vorhanden: docker-buildx
+--- rc=0
+=== debian:sid
+Unable to find image 'debian:sid' locally
+sid: Pulling from library/debian
+b4bf59dc11d7: Pulling fs layer
+46fdecc394f1: Download complete
+b4bf59dc11d7: Download complete
+b4bf59dc11d7: Pull complete
+Digest: sha256:06889db0e48042b40d026b4505858812e4cb29f5cf7822189bb5be6522b4bee0
+Status: Downloaded newer image for debian:sid
+docker-compose Kandidat: 2.40.3-3
+docker-buildx Kandidat: 0.29.1+ds1-4
+docker.io Kandidat: 28.5.2+dfsg4-5
+--- rc=0

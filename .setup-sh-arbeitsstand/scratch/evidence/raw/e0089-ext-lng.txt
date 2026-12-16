@@ -1,0 +1,739 @@
+## Quelle /opt/lancache_ng/tmp/lng.rs
+7a2b0c23bf6565680e8993e6cc3758c315051a1bc5dc97f52114e6ca327c3b96  /opt/lancache_ng/tmp/lng.rs
+### lng.rs 2915-2930
+2915:     // Why: the SOT bakes defaults into each image.
+2916:     // From: Issue #1683 | PR #1980
+2917:     const DEFAULTS_KEY: &str = "LANCACHE_RUNTIME_DEFAULTS";
+2918:
+2919:     // What: env key of the baked schema rows.
+2920:     // Why: kind, range, effect and owner per key.
+2921:     // From: Issue #1683 | PR #1980
+2922:     const SCHEMA_KEY: &str = "LANCACHE_RUNTIME_SCHEMA";
+2923:
+2924:     // What: env name of the saved settings file.
+2925:     // Why: needed before any setting can be read.
+2926:     // From: Issue #1683 | PR #2019
+2927:     pub const SETTINGS_FILE_ENV: &str = "LANCACHE_SETTINGS_FILE";
+2928:
+2929:     // What: separator of baked rows.
+2930:     // Why: the SOT joins rows with a pipe.
+### lng.rs 3245-3256
+3245:
+3246:     // What: a bool from exactly true or false.
+3247:     // Why: one reader of those two words, strict or not.
+3248:     // From: Issue #1683 | PR #2020
+3249:     pub fn parse_true_false(raw: &str) -> Option<bool> {
+3250:         match raw {
+3251:             "true" => Some(true),
+3252:             "false" => Some(false),
+3253:             _ => None,
+3254:         }
+3255:     }
+3256:
+### lng.rs 3826-3834
+3826:         )
+3827:         .map_err(|e| format!("{}: {e}", path.display()))
+3828:     }
+3829:
+3830:     // What: the checked settings of one process.
+3831:     // Why: one load at start; reload builds a new set.
+3832:     // From: Issue #1683 | PR #1980
+3833:     #[derive(Clone, Debug, Default)]
+3834:     pub struct Settings {
+### lng.rs 3955-3985
+3955:             self.specs.get(key)
+3956:         }
+3957:
+3958:         // What: all schema rows in key order.
+3959:         // Why: the setup page lists every setting.
+3960:         // From: Issue #1683 | PR #1980
+3961:         fn specs(&self) -> impl Iterator<Item = &Spec> {
+3962:             self.specs.values()
+3963:         }
+3964:
+3965:         // What: the checked value of one key.
+3966:         // Why: optional keys may have none.
+3967:         // From: Issue #1683 | PR #1980
+3968:         pub fn get(&self, key: &str) -> Option<&Value> {
+3969:             self.values.get(key)
+3970:         }
+3971:
+3972:         // What: all loaded values, secrets left out.
+3973:         // Why: templates show fixed SOT values as well.
+3974:         // From: Issue #1683 | PR #1980
+3975:         pub fn texts(&self) -> impl Iterator<Item = (&String, String)> {
+3976:             self.values
+3977:                 .iter()
+3978:                 .filter(|(k, _)| !self.specs.get(*k).is_some_and(Spec::is_secret))
+3979:                 .map(|(k, v)| (k, v.to_string()))
+3980:         }
+3981:
+3982:         // What: every value as text, unset spec keys empty.
+3983:         // Why: pages, REST and CLI show one masked view.
+3984:         // From: Issue #1683 | PR #2020
+3985:         pub fn view(&self) -> BTreeMap<String, String> {
+### lng.rs 4085-4105
+4085:             parse_uint(&raw).ok_or_else(|| format!("{key} is no number"))
+4086:         }
+4087:
+4088:         // What: value as bool.
+4089:         // Why: only bool keys answer; others are errors.
+4090:         // From: Issue #1683 | PR #1980
+4091:         pub fn flag(&self, key: &str) -> Result<bool, String> {
+4092:             let raw = match self.get(key) {
+4093:                 Some(Value::Bool(b)) => return Ok(*b),
+4094:                 // What: text answers only as true or false.
+4095:                 // Why: AG-SEC-001: ALLOW_INSECURE_UI=true.
+4096:                 // From: Issue #1683 | PR #2017
+4097:                 Some(Value::Text(t)) => t.clone(),
+4098:                 Some(_) => return Err(format!("{key} is no bool")),
+4099:                 // What: a compose-only key reads the env.
+4100:                 // Why: same rule as text; one rule per key.
+4101:                 // From: Issue #1683 | PR #2020
+4102:                 None => env_set(&process_env, key).ok_or_else(|| format!("{key} is not set"))?,
+4103:             };
+4104:             parse_true_false(&raw).ok_or_else(|| format!("{key} is no bool"))
+4105:         }
+### lng.rs 3845-3943
+3845:         // What: settings of this process and its saved file
+3846:         // Why: ui, watchdog and cachehamster start alike.
+3847:         // From: Issue #1683 | PR #2019
+3848:         pub fn from_process() -> Result<Self, String> {
+3849:             Self::load(&process_env, saved_file().as_deref())
+3850:         }
+3851:
+3852:         // What: load schema, then file > env > default.
+3853:         // Why: the file is live .env; env is from start.
+3854:         // From: Issue #1683 | PR #2017
+3855:         pub fn load(
+3856:             env: &dyn Fn(&str) -> Option<String>,
+3857:             saved_file: Option<&Path>,
+3858:         ) -> Result<Self, String> {
+3859:             let schema = env(SCHEMA_KEY).ok_or_else(|| format!("{SCHEMA_KEY} is not set"))?;
+3860:             let baked = env(DEFAULTS_KEY).unwrap_or_default();
+3861:             let defaults: BTreeMap<&str, &str> = baked_rows(&baked)
+3862:                 .filter_map(|r| r.split_once('='))
+3863:                 .collect();
+3864:             let mut set = Self::default();
+3865:             let mut errors = Vec::new();
+3866:             let mut specs = Vec::new();
+3867:             for row in baked_rows(&schema) {
+3868:                 match Spec::parse(row) {
+3869:                     Ok(spec) => specs.push(spec),
+3870:                     Err(e) => errors.push(e),
+3871:                 }
+3872:             }
+3873:             let mut file = match saved_file {
+3874:                 Some(path) => read_file(path)?,
+3875:                 None => BTreeMap::new(),
+3876:             };
+3877:             // What: file sets only keys the ui may store.
+3878:             // Why: host paths and fixed SOT values stay.
+3879:             // From: Issue #1683 | PR #2017
+3880:             let ui_keys: BTreeSet<&str> = specs
+3881:                 .iter()
+3882:                 .filter(|s| s.effect.writable())
+3883:                 .map(|s| s.key.as_str())
+3884:                 .collect();
+3885:             file.retain(|k, _| ui_keys.contains(k.as_str()));
+3886:             let stored: BTreeSet<String> = ui_keys.iter().map(|k| k.to_string()).collect();
+3887:             for spec in specs {
+3888:                 // What: fixed values hold only fixed parts.
+3889:                 // Why: a stored @KEY@ part undoes the fix.
+3890:                 // From: Issue #1683 | PR #2020
+3891:                 if spec.effect == Effect::Fixed {
+3892:                     let raw = defaults.get(spec.key.as_str()).copied().unwrap_or_default();
+3893:                     let names: BTreeSet<&str> = at_keys(raw).into_iter().collect();
+3894:                     for name in names.into_iter().filter(|k| stored.contains(*k)) {
+3895:                         errors.push(format!(
+3896:                             "{}: fixed, but its default names @{name}@, which a save can change",
+3897:                             spec.key
+3898:                         ));
+3899:                     }
+3900:                 }
+3901:                 let raw = match effective(&spec.key, &file, env, &defaults, 0) {
+3902:                     Ok(raw) => raw,
+3903:                     Err(e) => {
+3904:                         errors.push(e);
+3905:                         continue;
+3906:                     }
+3907:                 };
+3908:                 match raw {
+3909:                     Some((raw, origin)) => match spec.check(&raw) {
+3910:                         Ok((value, note)) => {
+3911:                             set.warnings.extend(note);
+3912:                             set.values.insert(spec.key.clone(), value);
+3913:                             set.origins.insert(spec.key.clone(), origin);
+3914:                         }
+3915:                         Err(e) => errors.push(e),
+3916:                     },
+3917:                     None if spec.required => errors.push(format!("{} is not set", spec.key)),
+3918:                     None => {}
+3919:                 }
+3920:                 set.specs.insert(spec.key.clone(), spec);
+3921:             }
+3922:             // What: SOT defaults, no schema row, as text.
+3923:             // Why: templates read fixed keys; env overrides
+3924:             // From: Issue #1683 | PR #1980
+3925:             for (key, value) in &defaults {
+3926:                 if set.specs.contains_key(*key) {
+3927:                     continue;
+3928:                 }
+3929:                 let (raw, origin) = match env_set(env, key) {
+3930:                     Some(raw) => (raw, Origin::Env),
+3931:                     None => match expand_default(value, &file, env, &defaults, 0) {
+3932:                         Ok(raw) => (raw, Origin::Default),
+3933:                         Err(e) => {
+3934:                             errors.push(e);
+3935:                             continue;
+3936:                         }
+3937:                     },
+3938:                 };
+3939:                 if !raw.is_empty() {
+3940:                     set.values.insert(key.to_string(), Value::Text(raw));
+3941:                     set.origins.insert(key.to_string(), origin);
+3942:                 }
+3943:             }
+### lng.rs 3510-3517
+3510:
+3511:     // What: the env value of a key; empty counts as unset.
+3512:     // Why: Compose passes KEY= for a key nobody set.
+3513:     // From: Issue #1683 | PR #2017
+3514:     pub fn env_set(env: &dyn Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+3515:         env(key).filter(|v| !v.is_empty())
+3516:     }
+3517:
+### lng.rs 6912-6945
+6912:             "{}; actions {}; {register_word} <address>|preview",
+6913:             crate::shared::cli::usage(&COMMANDS, |o| *o == Op::Secondary),
+6914:             words.join("|")
+6915:         );
+6916:         let (name, word, rest) = match args {
+6917:             [n, w, rest @ ..] => (n, w, rest),
+6918:             _ => return Err(usage),
+6919:         };
+6920:         // What: the registration setup.sh secondary sends.
+6921:         // Why: the answer is the kit; preview saves none.
+6922:         // From: Issue #1683 | PR #2020
+6923:         if *word == register_word {
+6924:             let (address, preview) = match rest {
+6925:                 [p] if p == "preview" => (None, true),
+6926:                 [ip] => (Some(ip), false),
+6927:                 _ => return Err(usage),
+6928:             };
+6929:             let token = peer::registration_token(&s)?;
+6930:             let body = Body::Json(
+6931:                 json!({"token": token, "name": name, "address": address, "preview": preview}),
+6932:             );
+6933:             let v = crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &register, body)
+6934:                 .await?;
+6935:             println!("{v}");
+6936:             return Ok(());
+6937:         }
+6938:         let (op, route, _) = ops.iter().find(|o| o.2 == *word).ok_or(usage.clone())?;
+6939:         let body = match (op, rest) {
+6940:             (SecondaryOp::Address, [ip]) => Body::Json(json!({"address": ip})),
+6941:             (SecondaryOp::Address, _) => return Err(usage),
+6942:             (_, []) => Body::Form(vec![]),
+6943:             _ => return Err(usage),
+6944:         };
+6945:         let route = crate::shared::fill(route.to_string(), &[("name", name.to_string())]);
+### lng.rs 7024-7030
+7024:     pub(crate) async fn zone_overview(s: &Settings) -> Result<Value, String> {
+7025:         let ours = peer::own_api(s)?.zones().await?;
+7026:         let mut columns = vec![json!({"name": "primary", "error": Value::Null})];
+7027:         let mut pairs: Vec<Option<Vec<PeerZone>>> = Vec::new();
+7028:         for (name, address) in crate::dns::peer::secondaries(s)? {
+7029:             match peer::zones_at(s, &address).await {
+7030:                 Ok(theirs) => {
+### lng.rs 7990-8030
+7990:     }
+7991:
+7992:     // What: add or remove one PTR record.
+7993:     // Why: name from the IP; zone from the list.
+7994:     // From: Issue #1683 | PR #1980
+7995:     pub(crate) async fn ptr(s: &Settings, add: bool, input: &PtrInput) -> Result<(), Fault> {
+7996:         let ip = input.ip.clone();
+7997:         let name = if crate::dns::is_reverse_name(&ip) {
+7998:             ip
+7999:         } else {
+8000:             reverse_name(&ip).map_err(Fault::input)?
+8001:         };
+8002:         let Some(zone) = reverse_zone(s, &name)? else {
+8003:             let no = Fault::key("err_ptr_no_reverse_zone", [("name", name)]);
+8004:             return Err(Fault::input(no));
+8005:         };
+8006:         let mut ttl = 0;
+8007:         let mut contents = Vec::new();
+8008:         if add {
+8009:             ttl = check_ttl(s, input.ttl)?;
+8010:             contents.push(pdns::zone_id(&input.hostname));
+8011:         }
+8012:         let api = peer::own_api(s)?;
+8013:         write_rrset(s, &api, &zone, (&name, "PTR"), ttl, &contents)
+8014:             .await
+8015:             .map_err(Fault::peer)?;
+8016:         crate::stack::state_after(s).await;
+8017:         Ok(())
+8018:     }
+8019:
+8020:     // What: saves secondaries as name@address rows.
+8021:     // Why: one SOT key holds the whole list.
+8022:     // From: Issue #1683 | PR #1980
+8023:     pub(crate) async fn save_secondaries(
+8024:         app: &Stack,
+8025:         list: &[(String, String)],
+8026:     ) -> Result<(), Fault> {
+8027:         let rows = crate::dns::peer::secondary_rows(list);
+8028:         commit(app, single_field("DNS_SECONDARIES", rows)).await
+8029:     }
+8030:
+### lng.rs 8120-8127
+8120:         // Why: our own fault must not count against a peer.
+8121:         // From: Issue #1683 | PR #2019
+8122:         if heal {
+8123:             follow_input(s)?;
+8124:         }
+8125:         let peers = crate::dns::peer::secondaries(s)?;
+8126:         failing.retain(|n, _| peers.iter().any(|(p, _)| p == n));
+8127:         let enabled = s.flag("DNS_SECONDARY_NS_ENABLED")?;
+### lng.rs 8394-8400
+8394:     // Why: the recursor would serve old answers till TTL.
+8395:     // From: Issue #1683 | PR #1980
+8396:     pub(crate) async fn flush_round(s: &Settings, seen: &mut peer::Flushed) -> Result<(), String> {
+8397:         let api = peer::own_api(s)?;
+8398:         let peers = !crate::dns::peer::secondaries(s)?.is_empty();
+8399:         let zones = serial_map(api.zones().await?);
+8400:         for (zone, serial) in seen.due(&zones) {
+### lng.rs 8850-8857
+8850:     // From: Issue #1683 | PR #2017
+8851:     pub(crate) fn stack_records(s: &Settings) -> Result<Vec<StackRecord>, String> {
+8852:         let mname = soa_names(s)?.0;
+8853:         let lan = crate::dns::lan_zone(s)?;
+8854:         let mut out = Vec::new();
+8855:         for (name, address) in crate::dns::peer::secondaries(s)? {
+8856:             let kind = crate::dns::address_kind(&address);
+8857:             out.push(StackRecord {
+### lng.rs 8928-8935
+8928:         let mut ns = vec![mname.to_string()];
+8929:         if !s.flag("DNS_SECONDARY_NS_ENABLED")? {
+8930:             return Ok(ns);
+8931:         }
+8932:         let entered = s.list("DNS_SECONDARY_NS")?;
+8933:         for (name, _) in crate::dns::peer::secondaries(s)? {
+8934:             if entered.contains(&name) {
+8935:                 ns.push(peer_host(s, &name)?);
+### lng.rs 10404-10475
+10404:
+10405:         // What: registered secondaries as (name, address).
+10406:         // Why: the SOT list holds one name@address per row.
+10407:         // From: Issue #1683 | PR #2017
+10408:         pub fn secondaries(s: &Settings) -> Result<Vec<(String, String)>, String> {
+10409:             s.list("DNS_SECONDARIES")?
+10410:                 .iter()
+10411:                 .map(|row| peer_row(row).map_err(|e| format!("DNS_SECONDARIES: {e}")))
+10412:                 .collect()
+10413:         }
+10414:
+10415:         // What: token secondaries register with.
+10416:         // Why: kept like any secret; rotate renews it.
+10417:         // From: Issue #1683 | PR #1980
+10418:         pub fn registration_token(s: &Settings) -> Result<String, String> {
+10419:             crate::shared::secret::get(s, "SECONDARY_REGISTRATION_TOKEN")
+10420:         }
+10421:
+10422:         // What: new registration token.
+10423:         // Why: drop the file; resolve makes a fresh one.
+10424:         // From: Issue #1683 | PR #1980
+10425:         pub fn renew_token(s: &Settings) -> Result<String, String> {
+10426:             use crate::shared::secret;
+10427:             let file = secret::file_of(&secret::dir(s)?, "SECONDARY_REGISTRATION_TOKEN");
+10428:             crate::shared::fs::delete_file(&file)?;
+10429:             registration_token(s)
+10430:         }
+10431:
+10432:         // What: one secondary row name@ip, read.
+10433:         // Why: schema, list and forms read one rule.
+10434:         // From: Issue #1683 | PR #2020
+10435:         pub fn peer_row(row: &str) -> Result<(String, String), String> {
+10436:             let (name, addr) = row
+10437:                 .split_once('@')
+10438:                 .ok_or_else(|| format!("{row:?} is no name@address"))?;
+10439:             if !peer_label(name) {
+10440:                 return Err(format!("{row:?}: {name:?} is no single DNS label"));
+10441:             }
+10442:             let ip = crate::shared::net::canonical_ip(addr).map_err(|e| format!("{row:?}: {e}"))?;
+10443:             Ok((name.to_string(), ip))
+10444:         }
+10445:
+10446:         // What: a secondary name is one DNS label.
+10447:         // Why: it becomes a label and a file name.
+10448:         // From: Issue #1683 | PR #2020
+10449:         pub fn peer_label(name: &str) -> bool {
+10450:             !name.contains('.') && crate::shared::net::is_dns_name(name, false, false)
+10451:         }
+10452:
+10453:         // What: the SOT text of a list of secondaries.
+10454:         // Why: read and write share the name@address form.
+10455:         // From: Issue #1683 | PR #2017
+10456:         pub fn secondary_rows(list: &[(String, String)]) -> String {
+10457:             let rows: Vec<String> = list.iter().map(|(n, a)| format!("{n}@{a}")).collect();
+10458:             crate::config::join_items(&rows)
+10459:         }
+10460:
+10461:         // What: the primary address on a secondary.
+10462:         // Why: its IP_HTTP is the IP_HTTP of the primary.
+10463:         // From: Issue #1683 | PR #2020
+10464:         pub fn primary_ip(s: &Settings) -> Result<String, String> {
+10465:             s.text("IP_HTTP")
+10466:         }
+10467:
+10468:         // What: addresses of registered secondaries.
+10469:         // Why: NOTIFY goes to every registered secondary.
+10470:         // From: Issue #1683 | PR #1980
+10471:         pub fn secondary_ips(s: &Settings) -> Result<Vec<String>, String> {
+10472:             Ok(secondaries(s)?.into_iter().map(|(_, ip)| ip).collect())
+10473:         }
+10474:
+10475:         // What: both serials of one managed zone.
+### lng.rs 14460-14470
+14460:             pub host: String,
+14461:             pub port: u16,
+14462:         }
+14463:
+14464:         // What: the forward targets of SYSLOG_FORWARD.
+14465:         // Why: syslog-ng runs once, on the primary.
+14466:         // From: Issue #1683 | PR #2020
+14467:         pub fn targets(s: &Settings) -> Result<Vec<Target>, String> {
+14468:             s.list("SYSLOG_FORWARD")?
+14469:                 .into_iter()
+14470:                 .map(|t| {
+### lng.rs 17750-17830
+17750:     // What: methods of the shared ui state Stack.
+17751:     // Why: settings swap and apply under one lock.
+17752:     // From: Issue #1683 | PR #2020
+17753:     impl Stack {
+17754:         // What: copy of the current settings.
+17755:         // Why: a handler never sees half an update.
+17756:         // From: Issue #1683 | PR #1858
+17757:         pub(crate) fn settings(&self) -> Settings {
+17758:             match self.settings.read() {
+17759:                 Ok(s) => s.clone(),
+17760:                 Err(poisoned) => poisoned.into_inner().clone(),
+17761:             }
+17762:         }
+17763:     }
+17764:
+17765:     // What: keep only real changes of known keys.
+17766:     // Why: an empty secret field means keep it.
+17767:     // From: Issue #1683 | PR #1980
+17768:     pub(crate) fn changes(old: &Settings, form: Fields) -> Fields {
+17769:         let mut out = Fields::new();
+17770:         for (key, value) in form {
+17771:             let Some(spec) = old.spec(&key) else { continue };
+17772:             let secret = spec.is_secret();
+17773:             if secret && value.is_empty() {
+17774:                 continue;
+17775:             }
+17776:             if old.text(&key).ok().as_deref() != Some(value.as_str()) {
+17777:                 out.insert(key, value);
+17778:             }
+17779:         }
+17780:         out
+17781:     }
+17782:
+17783:     // What: the settings file, or an error when unset.
+17784:     // Why: commit and check_change fail the same way.
+17785:     // From: Issue #1683 | PR #2020
+17786:     fn saved_path(app: &Stack) -> Result<PathBuf, String> {
+17787:         app.saved
+17788:             .clone()
+17789:             .ok_or_else(|| format!("{} is not set", config::SETTINGS_FILE_ENV))
+17790:     }
+17791:
+17792:     // What: save, reload, render, write, apply.
+17793:     // Why: one path for every setting change.
+17794:     // From: Issue #1683 | PR #1858
+17795:     pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+17796:         commit_with(app, |_| Ok::<_, Fault>(form)).await
+17797:     }
+17798:
+17799:     // What: a change built from the settings it replaces.
+17800:     // Why: read, change, write under one lock; no loss.
+17801:     // From: Issue #1683 | PR #2020
+17802:     pub(crate) async fn commit_with<E: From<Fault> + From<B>, B>(
+17803:         app: &Stack,
+17804:         build: impl FnOnce(&Settings) -> Result<Fields, B>,
+17805:     ) -> Result<(), E> {
+17806:         let _held = app.change.lock().await;
+17807:         let old = app.settings();
+17808:         let form = build(&old)?;
+17809:         save_and_adopt(app, old, form).await?;
+17810:         state_after(&app.settings()).await;
+17811:         Ok(())
+17812:     }
+17813:
+17814:     // What: write a change and apply it; lock is held.
+17815:     // Why: commit_with is the one caller that locks.
+17816:     // From: Issue #1683 | PR #1858
+17817:     async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+17818:         let updates = changes(&old, form);
+17819:         if !updates.is_empty() {
+17820:             let new = config::trial(&saved_path(app)?, &old, &updates)?;
+17821:             crate::dns::keep_used_domains(&old, &new).await?;
+17822:         }
+17823:         let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
+17824:         edit_and_adopt(app, old, edits).await
+17825:     }
+17826:
+17827:     // What: write sets and drops, check, then apply.
+17828:     // Why: a save and a restore end the same way.
+17829:     // From: Issue #1683 | PR #2020
+17830:     async fn edit_and_adopt(
+### lng.rs 18690-18740
+18690:         let (user, pass) = text.split_once(':')?;
+18691:         Some((user.to_string(), pass.to_string()))
+18692:     }
+18693:
+18694:     // What: the stored login hash; empty when none is set.
+18695:     // Why: an empty hash means the ui runs without a login.
+18696:     // From: Issue #1683 | PR #2017
+18697:     pub(crate) fn password_hash(s: &Settings) -> String {
+18698:         s.text_or_empty("UI_AUTH_PASSWORD_HASH")
+18699:     }
+18700:
+18701:     // What: may the ui run: a login, or the opt-out.
+18702:     // Why: AG-SEC-001: no login needs ALLOW_INSECURE_UI.
+18703:     // From: Issue #1683 | PR #2020
+18704:     fn open_allowed(s: &Settings) -> Result<bool, String> {
+18705:         Ok(!password_hash(s).is_empty() || s.flag("ALLOW_INSECURE_UI")?)
+18706:     }
+18707:
+18708:     // What: Basic auth; no hash needs ALLOW_INSECURE_UI.
+18709:     // Why: AG-SEC-001 holds at each login, not at start.
+18710:     // From: Issue #1683 | PR #1858
+18711:     pub(crate) async fn login_ok(s: &Settings, headers: &HeaderMap) -> bool {
+18712:         let hash = password_hash(s);
+18713:         if hash.is_empty() {
+18714:             return open_allowed(s).unwrap_or(false);
+18715:         }
+18716:         let Some((user, pass)) = basic_credentials(headers) else {
+18717:             return false;
+18718:         };
+18719:         let want = s.text_or_empty("UI_AUTH_USER");
+18720:         // What: a broken hash refuses with a log line.
+18721:         // Why: else every login fails without a cause.
+18722:         // From: Issue #1683 | PR #2020
+18723:         let pass_ok = match tokio::task::spawn_blocking(move || verify(&hash, &pass)).await {
+18724:             Ok(Ok(ok)) => ok,
+18725:             Ok(Err(e)) => {
+18726:                 eprintln!("ui: login refused: {e}");
+18727:                 false
+18728:             }
+18729:             Err(e) => {
+18730:                 eprintln!("ui: login check failed: {e}");
+18731:                 false
+18732:             }
+18733:         };
+18734:         pass_ok & secret::equal(&user, &want)
+18735:     }
+18736:
+18737:     // What: login, session cookie and CSRF token.
+18738:     // Why: runs before every protected handler.
+18739:     // From: Issue #1683 | PR #1980
+18740:     pub(crate) async fn auth(State(app): Shared, mut req: Request, next: Next) -> Response {
+### lng.rs 18866-18912
+18866:     }
+18867:
+18868:     // What: set a new ui password (Argon2id).
+18869:     // Why: only the hash is kept; old one must match.
+18870:     // From: Issue #1683 | PR #1980
+18871:     pub(crate) async fn password(
+18872:         State(app): Shared,
+18873:         Extension(csrf): Extension<Csrf>,
+18874:         Form(form): Form<Fields>,
+18875:     ) -> Page {
+18876:         csrf.check(&form)?;
+18877:         let get = |k: &str| form.get(k).cloned().unwrap_or_default();
+18878:         let (current, new) = (get("current_password"), get("new_password"));
+18879:         if new != get("confirm_password") {
+18880:             return Err(bad_request(tr("err_passwords_differ")));
+18881:         }
+18882:         let s = app.settings();
+18883:         let min = s.uint("UI_PASSWORD_MIN_LENGTH")?;
+18884:         if (new.chars().count() as u64) < min {
+18885:             return Err(bad_request(crate::shared::fill(
+18886:                 tr("err_password_min"),
+18887:                 &[("x", min.to_string())],
+18888:             )));
+18889:         }
+18890:         let wrong = tr("err_password_wrong");
+18891:         let old = password_hash(&s);
+18892:         let hashed = tokio::task::spawn_blocking(move || -> Result<String, Fault> {
+18893:             if !old.is_empty() && !verify(&old, &current)? {
+18894:                 return Err(Fault::input(wrong));
+18895:             }
+18896:             Ok(env_hash(&new)?)
+18897:         })
+18898:         .await
+18899:         .map_err(|e| e.to_string())??;
+18900:         let mut change = Fields::from([("UI_AUTH_PASSWORD_HASH".to_string(), hashed)]);
+18901:         // What: the user name is set in the same form.
+18902:         // Why: the login name is free to choose.
+18903:         // From: Issue #1683 | PR #1985
+18904:         let user = get("user").trim().to_string();
+18905:         if !user.is_empty() {
+18906:             change.insert("UI_AUTH_USER".to_string(), user);
+18907:         }
+18908:         let back = app.settings().text("UI_PAGE_SETUP")?;
+18909:         finish(commit(&app, change).await, &back)
+18910:     }
+18911:
+18912:     // What: DNS check target the ui can reach.
+### lng.rs 19218-19230
+19218:         let muted: Vec<String> = s
+19219:             .list("SYSLOG_PROGRAMS")?
+19220:             .into_iter()
+19221:             .filter(|p| !is_on(p))
+19222:             .collect();
+19223:         let targets = form.get("SYSLOG_FORWARD").cloned().unwrap_or_default();
+19224:         let targets: Vec<&str> = config::list_items(&targets).collect();
+19225:         let mut change = Fields::new();
+19226:         change.insert("SYSLOG_MUTED".into(), crate::config::join_items(&muted));
+19227:         change.insert("SYSLOG_FORWARD".into(), crate::config::join_items(&targets));
+19228:         let back = format!("{}#syslog", app.settings().text("UI_PAGE_LOGS")?);
+19229:         finish(commit(&app, change).await, &back)
+19230:     }
+### lng.rs 19440-19555
+19440:     }
+19441:
+19442:     // What: register a secondary (public route).
+19443:     // Why: token checked; reply has the whole kit.
+19444:     // From: Issue #1683 | PR #1980
+19445:     pub(crate) async fn register(
+19446:         State(app): Shared,
+19447:         peer: Option<Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+19448:         axum::Json(r): axum::Json<Register>,
+19449:     ) -> Page {
+19450:         let s = app.settings();
+19451:         let token = crate::dns::peer::registration_token(&s)
+19452:             .map_err(|e| Fail(StatusCode::SERVICE_UNAVAILABLE, e))?;
+19453:         if !secret::equal(&r.token, &token) {
+19454:             return Err(Fail(StatusCode::UNAUTHORIZED, "wrong token".into()));
+19455:         }
+19456:         if r.preview {
+19457:             return Ok(axum::Json(peer_kit(&s)?).into_response());
+19458:         }
+19459:         let mut list = crate::dns::peer::secondaries(&s)?;
+19460:         // What: sent address, else stored, else peer IP.
+19461:         // Why: an override stays; the CLI socket has no IP.
+19462:         // From: Issue #1683 | PR #1980
+19463:         let stored = list
+19464:             .iter()
+19465:             .find(|(n, _)| *n == r.name)
+19466:             .map(|(_, a)| a.clone());
+19467:         let address = r
+19468:             .address
+19469:             .or(stored)
+19470:             .or(peer.map(|Extension(p)| p.0.ip().to_string()))
+19471:             .unwrap_or_default();
+19472:         if !valid_peer_name(&s, &r.name)? || !crate::shared::net::is_ip(&address) {
+19473:             return Err(bad_request("name or address is not valid"));
+19474:         }
+19475:         list.retain(|(n, _)| *n != r.name);
+19476:         list.push((r.name.clone(), address));
+19477:         save_secondaries(&app, &list).await?;
+19478:         Ok(axum::Json(peer_kit(&app.settings())?).into_response())
+19479:     }
+19480:
+19481:     // What: body with a new peer address.
+19482:     // Why: the edit dialog posts {"address": ...}.
+19483:     // From: Issue #1683 | PR #1980
+19484:     #[derive(serde::Deserialize)]
+19485:     #[serde(deny_unknown_fields)]
+19486:     pub(crate) struct Address {
+19487:         pub(crate) address: String,
+19488:     }
+19489:
+19490:     // What: secondary actions from the DNS page.
+19491:     // Why: remove, rotate, address and health.
+19492:     // From: Issue #1683 | PR #1980
+19493:     pub(crate) async fn secondary_action(
+19494:         State(app): Shared,
+19495:         Extension(csrf): Extension<Csrf>,
+19496:         axum::extract::Path(name): axum::extract::Path<String>,
+19497:         Extension(Op(op)): Extension<Op<SecondaryOp>>,
+19498:         headers: HeaderMap,
+19499:         body: axum::body::Bytes,
+19500:     ) -> Page {
+19501:         csrf.check_header(&headers)?;
+19502:         let s = app.settings();
+19503:         let mut list = crate::dns::peer::secondaries(&s)?;
+19504:         let Some(at) = list.iter().position(|(n, _)| *n == name) else {
+19505:             return Err(Fail(StatusCode::NOT_FOUND, tr("err_no_secondary")));
+19506:         };
+19507:         match op {
+19508:             SecondaryOp::Remove => {
+19509:                 let (_, address) = list.remove(at);
+19510:                 // What: the name leaves both NS lists too.
+19511:                 // Why: new same-name secondary starts new.
+19512:                 // From: Issue #1683 | PR #2017
+19513:                 let mut form = ns_change(&s, &name, None)?;
+19514:                 let rows = crate::dns::peer::secondary_rows(&list);
+19515:                 form.insert("DNS_SECONDARIES".into(), rows);
+19516:                 commit(&app, form).await?;
+19517:                 delete_peer_records(&app.settings(), &name, &address).await?;
+19518:                 rotate_tsig(&app).await?;
+19519:                 Ok(Redirect::to(&s.text("UI_PAGE_DOMAINS")?).into_response())
+19520:             }
+19521:             SecondaryOp::NsAdd => {
+19522:                 if !s.flag("DNS_SECONDARY_NS_ENABLED")? {
+19523:                     return Err(bad_request(tr("err_secondary_ns_off")));
+19524:                 }
+19525:                 answers_aa(&s, &list[at].1, &crate::dns::lan_zone(&s)?).await?;
+19526:                 commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(true))).await?;
+19527:                 Ok(StatusCode::NO_CONTENT.into_response())
+19528:             }
+19529:             SecondaryOp::NsRemove => {
+19530:                 commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(false))).await?;
+19531:                 Ok(StatusCode::NO_CONTENT.into_response())
+19532:             }
+19533:             SecondaryOp::Rotate => Ok(axum::Json(
+19534:                 json!({"token": crate::dns::peer::renew_token(&s)?}),
+19535:             )
+19536:             .into_response()),
+19537:             SecondaryOp::Address => {
+19538:                 let axum::Json(a) = axum::Json::<Address>::from_bytes(&body)
+19539:                     .map_err(|_| bad_request(tr("err_address_body")))?;
+19540:                 if !crate::shared::net::is_ip(&a.address) {
+19541:                     return Err(bad_request(tr("err_no_ip")));
+19542:                 }
+19543:                 // What: a new address drops old records.
+19544:                 // Why: same address: no save/ensure runs.
+19545:                 // From: Issue #1683 | PR #2020
+19546:                 if list[at].1 != a.address {
+19547:                     delete_peer_records(&s, &name, &list[at].1)
+19548:                         .await
+19549:                         .map_err(Fault::peer)?;
+19550:                 }
+19551:                 list[at].1 = a.address;
+19552:                 save_secondaries(&app, &list).await?;
+19553:                 Ok(StatusCode::NO_CONTENT.into_response())
+19554:             }
+19555:             SecondaryOp::Health => {
+### lng.rs 21798-21812
+21798:         };
+21799:         let saved = config::saved_file();
+21800:         let s = Settings::from_process()?;
+21801:         if let Some(done) = command(&s, set, &args).await {
+21802:             return done;
+21803:         }
+21804:         // What: no login and no opt-out stops the ui.
+21805:         // Why: AG-SEC-001: fail closed unless opted out.
+21806:         // From: Issue #1683 | PR #1985
+21807:         if !open_allowed(&s)? {
+21808:             return Err("Admin-UI authentication is required".into());
+21809:         }
+21810:         let dir = secret::dir(&s)?;
+21811:         let key = secret::resolve(&|_| None, &dir, "UI_SESSION_KEY", fs::Owner::default())
+21812:             .map_err(|e| e.to_string())?;

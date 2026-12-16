@@ -1,0 +1,287 @@
+## s15 C018: Advisor-Runde 11 – BF-005 am Eintrittspunkt, Verwender der LAN-Schlüssel in lng.rs, V-30-Kopplung
+### grep -n 'save_edits' lng.rs (ungekürzt)
+3681:    pub fn save_edits(
+17840:        config::save_edits(&path, &old, &updates)?;
+### grep -c / -n 'DHCP_DOMAIN|DNS_EXTRA_LAN_DOMAINS' lng.rs (ungekürzt; davon 3 Kommentarzeilen)
+11
+7415:            ("DHCP_DOMAIN".to_string(), plain(&want)),
+7417:                "DNS_EXTRA_LAN_DOMAINS".to_string(),
+7758:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
+7768:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
+11110:    // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
+11116:        validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
+11119:    // What: LAN zone, DHCP_DOMAIN in canonical form.
+11123:        Ok(canonical_zone(&s.text("DHCP_DOMAIN")?))
+11131:        // Why: its DHCP_DOMAIN is only the SOT default.
+19131:        if let Some(d) = form.get("DHCP_DOMAIN").cloned() {
+19592:        ctx.insert("dhcp_domain", &opt("DHCP_DOMAIN"));
+### lng.rs 4278-4296 (config set/validate → UI_ROUTE_SETTINGS)
+            // What: KEY=VALUE pairs go to the running ui.
+            // Why: it saves, renders and applies at once.
+            // From: Issue #1683 | PR #2020
+            (Some(op @ (Op::Set | Op::Validate)), pairs) if !pairs.is_empty() => {
+                let mut body = serde_json::Map::new();
+                for pair in pairs {
+                    let (k, v) = crate::shared::cli::pair(pair, "KEY=VALUE")?;
+                    body.insert(k.to_string(), v.into());
+                }
+                // What: validate posts as a dry run.
+                // Why: one save path checks both.
+                // From: Issue #1683 | PR #2020
+                let dry: &[(&str, &str)] = if op == Op::Validate {
+                    &[("dry_run", "1")]
+                } else {
+                    &[]
+                };
+                let route = with_query(&s.text("UI_ROUTE_SETTINGS")?, dry);
+                let v = call(&s, Peer::Ui, &route, Body::Json(body.into())).await?;
+### lng.rs 21512-21513 (Route POST → settings_set)
+            route("UI_ROUTE_SETTINGS", Get, Api, settings_api),
+            route("UI_ROUTE_SETTINGS", Post, Api, settings_set),
+### lng.rs settings_set 21697-21713
+    pub(crate) async fn settings_set(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        axum::extract::Query(query): axum::extract::Query<Fields>,
+        headers: HeaderMap,
+        axum::Json(values): axum::Json<Fields>,
+    ) -> Page {
+        csrf.check_header(&headers)?;
+        // What: ?dry_run=1 checks and names the keys.
+        // Why: config validate saves nothing.
+        // From: Issue #1683 | PR #2020
+        if field(&query, "dry_run") == "1" {
+            let keys = save_settings(&app, values, true).await?;
+            return Ok(axum::Json(json!({"valid": true, "changes": keys})).into_response());
+        }
+        save_settings(&app, values, false).await?;
+        Ok(axum::Json(app.settings().view_json()).into_response())
+### lng.rs 19111-19160 (save_settings)
+    pub(crate) async fn save_settings(
+        app: &App,
+        form: Fields,
+        dry: bool,
+    ) -> Result<Vec<String>, Fail> {
+        // What: the hash only through the password form.
+        // Why: it checks the old password and length.
+        // From: Issue #1683 | PR #2020
+        if form.contains_key("UI_AUTH_PASSWORD_HASH") {
+            return Err(bad_request(tr("err_password_form")));
+        }
+        cache_room(
+            &app.settings(),
+            &form,
+            app.cache_used.load(Ordering::Relaxed),
+        )?;
+        // What: a new main domain also updates the extras.
+        // Why: an extra made main must leave extra list.
+        // From: Issue #1683 | PR #2020
+        let mut form = form;
+        if let Some(d) = form.get("DHCP_DOMAIN").cloned() {
+            form.extend(main_domain_fields(&app.settings(), &d)?);
+        }
+        // What: each upstream entry is checked before save.
+        // Why: an upstream on this host loops queries.
+        // From: Issue #1683 | PR #1985
+        for key in ["DNS_UPSTREAM_SERVERS", "NGINX_UPSTREAM_RESOLVER"] {
+            let items: Vec<&str> = form
+                .get(key)
+                .map(|v| config::list_items(v).collect())
+                .unwrap_or_default();
+            crate::dns::recursor_conf::check_upstream(&app.settings(), key, &items)
+                .map_err(bad_request)?;
+        }
+        // What: the zones before save; none if unreadable.
+        // Why: a save may repair the settings; it must run.
+        // From: Issue #1683 | PR #2017
+        let before = hosted_now(&app.settings())
+            .inspect_err(|e| eprintln!("ui: zones before the save unknown: {e}"))
+            .unwrap_or_default();
+        // What: a dry run checks the change, saves none.
+        // Why: the same checks; nothing is applied.
+        // From: Issue #1683 | PR #2020
+        if dry {
+            return Ok(check_change(app, form).await?);
+        }
+        commit_and_prune(app, form, &before).await?;
+        Ok(Vec::new())
+    }
+
+### lng.rs 7390-7420 (main_domain_fields)
+    // What: settings that make one domain the main one.
+    // Why: a former extra leaves the list; swap keeps both.
+    // From: Issue #1683 | PR #2020
+    pub(crate) fn main_domain_fields(s: &Settings, main: &str) -> Result<Fields, Fault> {
+        let lans = crate::dns::lan_domains(s)?;
+        let want = crate::dns::canonical_zone(main.trim());
+        let plain = |z: &String| crate::shared::net::bare_zone(z).to_string();
+        let old = lans.first().cloned().unwrap_or_default();
+        let mut extra: Vec<String> = lans
+            .iter()
+            .skip(1)
+            .filter(|z| **z != want)
+            .map(plain)
+            .collect();
+        // What: old main stays as extra only on a swap.
+        // Why: a non-extra name renames the main one.
+        // From: Issue #1683 | PR #2020
+        if want != old && lans.iter().skip(1).any(|z| *z == want) {
+            extra.push(plain(&old));
+        }
+        // What: the new set passes the LAN domain rule.
+        // Why: one rule; else lan_domains fails everywhere.
+        // From: Issue #1683 | PR #2020
+        crate::dns::validate_lan_domains(&plain(&want), &extra).map_err(Fault::input)?;
+        Ok(Fields::from([
+            ("DHCP_DOMAIN".to_string(), plain(&want)),
+            (
+                "DNS_EXTRA_LAN_DOMAINS".to_string(),
+                config::join_items(&extra),
+            ),
+        ]))
+### lng.rs 7739-7772 (lan_domain_action)
+    // What: add, remove or promote one LAN domain.
+    // Why: each LAN domain is one zone in PowerDNS.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn lan_domain_action(
+        app: &Stack,
+        s: &Settings,
+        edit: LanDomainEdit,
+        raw: &str,
+    ) -> Result<(), Fault> {
+        let zone = crate::dns::canonical_zone(raw.trim());
+        let name = crate::shared::net::bare_zone(&zone).to_string();
+        let lans = crate::dns::lan_domains(s)?;
+        let before = hosted_now(s)?;
+        let change = match edit {
+            LanDomainEdit::Add => {
+                let mut extra: Vec<String> = lans.iter().skip(1).cloned().collect();
+                extra.push(name.clone());
+                let main = lans.first().cloned().unwrap_or_default();
+                crate::dns::validate_lan_domains(&main, &extra).map_err(Fault::input)?;
+                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
+            }
+            LanDomainEdit::Remove => {
+                if lans.first() == Some(&zone) {
+                    return Err(Fault::input(Fault::key(
+                        "err_main_domain_remove",
+                        [("x", name)],
+                    )));
+                }
+                in_lan_domains(&lans, &zone, &name)?;
+                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
+            }
+            LanDomainEdit::Main => {
+                in_lan_domains(&lans, &zone, &name)?;
+                main_domain_fields(s, &name)?
+### lng.rs 17699-17716 (list_change), 17768-17783 (changes), 17816-17860 (save_and_adopt, edit_and_adopt)
+    pub(crate) fn list_change(
+        s: &Settings,
+        key: &str,
+        item: &str,
+        present: bool,
+    ) -> Result<Fields, String> {
+        let mut items: Vec<String> = s.list(key)?.into_iter().filter(|x| x != item).collect();
+        if present {
+            items.push(item.to_string());
+        }
+        Ok(Fields::from([(
+            key.to_string(),
+            crate::config::join_items(&items),
+        )]))
+    }
+
+    // What: a form with exactly one field.
+    // Why: commit takes Fields; a switch saves one key.
+    pub(crate) fn changes(old: &Settings, form: Fields) -> Fields {
+        let mut out = Fields::new();
+        for (key, value) in form {
+            let Some(spec) = old.spec(&key) else { continue };
+            let secret = spec.is_secret();
+            if secret && value.is_empty() {
+                continue;
+            }
+            if old.text(&key).ok().as_deref() != Some(value.as_str()) {
+                out.insert(key, value);
+            }
+        }
+        out
+    }
+
+    // What: the settings file, or an error when unset.
+    // From: Issue #1683 | PR #1858
+    async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+        let updates = changes(&old, form);
+        if !updates.is_empty() {
+            let new = config::trial(&saved_path(app)?, &old, &updates)?;
+            crate::dns::keep_used_domains(&old, &new).await?;
+        }
+        let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
+        edit_and_adopt(app, old, edits).await
+    }
+
+    // What: write sets and drops, check, then apply.
+    // Why: a save and a restore end the same way.
+    // From: Issue #1683 | PR #2020
+    async fn edit_and_adopt(
+        app: &Stack,
+        old: Settings,
+        updates: BTreeMap<String, Option<String>>,
+    ) -> Result<(), Fault> {
+        let path = saved_path(app)?;
+        if updates.is_empty() {
+            return Ok(());
+        }
+        let before = config::read_raw(&path)?;
+        config::save_edits(&path, &old, &updates)?;
+        let new = Settings::load(&process_env, Some(&path))?;
+        if let Err(e) = render_check(&new) {
+            // What: refused save is logged, not only shown.
+            // Why: the error must leave trace in the logs.
+            // From: Issue #1683 | PR #1991
+            eprintln!("ui: save refused: {e}");
+            // What: only changed keys get their old values.
+            // Why: a whole-file write undoes setup.sh edits
+            // From: Issue #1683 | PR #2017
+            let back = updates
+                .keys()
+                .map(|k| (k.clone(), before.get(k).cloned()))
+                .collect();
+            config::edit_lines(&path, &back)
+                .map_err(|w| format!("{e}; old values not restored: {w}"))?;
+            return Err(Fault::input(e));
+        }
+        for line in adopt(app, &old, new).await? {
+            eprintln!("ui: apply: {line}");
+        }
+### E-0084 234-240, 316-327 (V-30); setup.sh 10161-10171 (Handliste --rotate)
+- **H4 bestätigt → V-30 (Mechanismus reproduziert, Probe 4; Erreichbarkeit statisch).**
+  - Mechanismus: `setup.sh secondary --rotate`, der einzige Update-Weg einer Secondary, rendert ihre `.env` neu. Übernommen werden
+    nur die Handliste aus S4 und die Werte vom Primary. Jeder andere nicht leere Wert geht ohne Warnung verloren.
+  - Erreichbar ist das nur über einen Wert, den jemand von Hand in die `.env` geschrieben hat (berichtigt in §7 (1)).
+  - AG-OP-009 („Existing non-empty local values MUST be preserved by default“) wird verletzt. Die Installation fragt dagegen vor
+    jedem Überschreiben (10525–10529, Vorgabe N), und das Update des Primary migriert an Ort und Stelle (I-0291).
+  - Die README kündigt das Neuschreiben an und lenkt Betreiberwerte nach `.env.local`. Das mildert die Erreichbarkeit, ersetzt aber
+**(1) V-30, Erreichbarkeit berichtigt.**
+- `update-ip` zieht `UI_BIND_IP` nur nach, wenn der Wert gesetzt ist und der alten IP gleicht (9460). `DHCP_DNS_*` zieht es nur bei
+  `dnsmasq-proxy` nach (9466).
+- Eine Secondary-`.env` aus `env_text` hat weder `UI_BIND_IP` noch `DHCP_MODE`. Auf einer Secondary schreibt `update-ip` deshalb nur
+  `IP_HTTP` und `IP_HTTPS`, und beide stehen in der Vorlage.
+- Damit bleibt als Weg nur eine Änderung von Hand. In Probe 4 ist `UI_BIND_IP` nur ein zweiter von Hand gesetzter Schlüssel. Die
+  Kopfzeile der Rohdatei („von update-ip geschrieben“) trifft nicht zu; die Rohdatei bleibt unverändert.
+- Weitere Wege gibt es nicht: Ohne `--rotate` bricht `setup.sh secondary` bei vorhandener Secondary ab („already exists …; rerun with
+  --rotate“, 9892).
+- `cmd_secondary` berührt `.env.local` nirgends (keine Fundstelle für `.local` in 9811–10267). Ein Wert dort übersteht `--rotate`;
+  das ist statisch belegt, nicht durch eine Probe.
+
+10161:     # What: the upstream DNS keys survive --rotate
+10162:     # Why: rotate rewrites .env; the operator value stays
+10163:     # From: Issue #1918 | PR #1858
+10164:     local upstream_key upstream_value upstream_rows=""
+10165:     if [[ -n "$existing_env_file" ]]; then
+10166:         for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
+10167:             upstream_value=$(get_env_var "$upstream_key" "$existing_env_file") || exit $?
+10168:             validate_env_value "$upstream_key" "$upstream_value"
+10169:             upstream_rows+="${upstream_key}=${upstream_value}"$'\n'
+10170:         done
+10171:     fi

@@ -1,0 +1,22 @@
+=== 1 create ueber Link
+ Network probe-e0087_default Creating
+ Network probe-e0087_default Created
+ Container probe-e0087-a-1 Creating
+ Container probe-e0087-a-1 Created
+rc=0
+d82b5a50eac2 /opt/lancache_ng/scratch/setup.sh/.arbeit/e0087-probe3b/link/stack ae3bd0b05ecbb2b77e4f2afe3c51e433edeac9a8118d2234b9ff1b9007b4c80e
+=== 2 create ueber realen Pfad
+rc=0
+d82b5a50eac2 /opt/lancache_ng/scratch/setup.sh/.arbeit/e0087-probe3b/link/stack ae3bd0b05ecbb2b77e4f2afe3c51e433edeac9a8118d2234b9ff1b9007b4c80e
+=== 3 Filter exakt auf realen Pfad
+0
+=== Aufraeumen
+ Container probe-e0087-a-1 Stopping
+ Container probe-e0087-a-1 Stopped
+ Container probe-e0087-a-1 Removing
+ Container probe-e0087-a-1 Removed
+ Network probe-e0087_default Removing
+ Network probe-e0087_default Removed
+rc=0
+Rest Container: 0
+Rest Netze: 0

@@ -1,0 +1,444 @@
+## s2 C019: setup.sh-Zeilen mit DHCP-Bezug, zugeordnet (.arbeit/e0088-zuordnen.sh)
+### Muster: [Dd][Hh][Cc][Pp]|[Kk]ea|KEA_|dnsmasq|PXE|pxe|[Tt][Ff][Tt][Pp]|dhcp-boot|BOOT_|(^|[^A-Za-z])[Ll]ease|(^|[^A-Z])LEASE; Positivtest 6 von 8 (release/RELEASE_TAG ausgeschlossen)
+### Treffer: 441 (erster Lauf mit 'lease' ohne Grenze: 559, davon release-Fehltreffer)
+394 [I-0036 is_absolute_path | C036 | EG-068 ] # Why: cache and Kea data dirs must be absolute paths
+401 [I-0037 is_dnsmasq_subnet_start | C019 | EG-096 ] # Why: dnsmasq proxy-DHCP needs a subnet base address
+403 [I-0037 is_dnsmasq_subnet_start | C019 | EG-096 ] is_dnsmasq_subnet_start() {
+412 [I-0038 is_valid_dhcp_proxy_interface | C019 | EG-108 ] is_valid_dhcp_proxy_interface() {
+438 [I-0041 is_valid_dhcp_ntp_server | C019 | EG-106 ] # What: true for one DHCP NTP entry: an IPv4 or a DNS name
+441 [I-0041 is_valid_dhcp_ntp_server | C019 | EG-106 ] is_valid_dhcp_ntp_server() {
+451 [I-0042 is_valid_dhcp_ntp_list | C019 | (keine)] is_valid_dhcp_ntp_list() {
+457 [I-0042 is_valid_dhcp_ntp_list | C019 | (keine)] [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+759 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] # What: asks for local private PTR zones; kea needs them on
+763 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] local current="$1" dhcp_mode="$2" yn="N"
+764 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] if [[ "$dhcp_mode" = "kea" ]]; then
+766 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] print_ok "Local reverse zones on: Kea writes PTR records for its leases"
+778 [I-0058 is_valid_dhcp_proxy_boot_filename | C019 | EG-098 ] # Why: dnsmasq dhcp-boot splits its fields at commas
+780 [I-0058 is_valid_dhcp_proxy_boot_filename | C019 | EG-098 ] is_valid_dhcp_proxy_boot_filename() {
+791 [I-0059 pxe_boot_pointer_answers_are_complete | C019 | EG-073 ] # Why: dnsmasq emits no pxe-service with a half missing
+793 [I-0059 pxe_boot_pointer_answers_are_complete | C019 | EG-073 ] pxe_boot_pointer_answers_are_complete() {
+1015 [I-0068 is_valid_cidr | C017 | EG-104 ] # Why: rejects bad masks before DHCP config is written
+1022 [I-0069 is_valid_dhcp_mode | C019 | EG-010 ] # What: lists the valid DHCP_MODE values
+1025 [I-0069 is_valid_dhcp_mode | C019 | EG-010 ] is_valid_dhcp_mode() {
+1027 [I-0069 is_valid_dhcp_mode | C019 | EG-010 ] off|kea|dnsmasq-proxy|dnsmasq-relay) return 0 ;;
+1032 [I-0070 dhcp_mode_normalized | C019 | EG-010 ] # What: a DHCP mode in lower case; old disabled is off
+1035 [I-0070 dhcp_mode_normalized | C019 | EG-010 ] dhcp_mode_normalized() {
+1088 [I-0073 compose_profiles_for | C011;C016 | EG-103 ] ""|ssl|dhcp-kea|dhcp-proxy|ntp|logging|"$primary"|"$secondary") continue ;;
+1231 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] # What: runs a broadcast DHCP probe before Kea activation
+1232 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] # Why: stops or warns before a second DHCP server exists
+1234 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] run_kea_dhcp_activation_preflight() {
+1237 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] if [[ "$DHCP_MODE" != "kea" ]]; then
+1238 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_skip "DHCP activation preflight: DHCP_MODE is '$DHCP_MODE', not kea"
+1242 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_step "DHCP activation preflight"
+1243 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] printf "  Probe-only check: the dhcp container probes the LAN once; no DHCP server starts.\n"
+1245 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] # What: the dhcp container runs the probe
+1248 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] svc=$(prod_env_default DHCP_SERVICE) || exit $?
+1252 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+1253 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] || die "Failed to start $svc for the DHCP probe (exit $?)."
+1255 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | EG-052 ] output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+1261 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_warn "DHCP discovery preflight did not complete: ${error:-no probe answer}"
+1262 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."
+1263 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] confirm "Continue with Kea activation anyway?" "N" \
+1264 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] || die "Cancelled DHCP activation."
+1268 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] # What: the server address of the first DHCP offer
+1273 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_warn "An existing DHCP server answered before Kea activation: ${server_identifier:-unknown}"
+1274 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_warn "Kea would become a second active DHCP server if you continue."
+1275 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] confirm "Continue with Kea activation anyway?" "N" \
+1276 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] || die "Cancelled DHCP activation."
+1278 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_ok "No DHCP server answer was detected before Kea activation."
+1860 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] # Why: primary, Kea and DNS replies need a real parser
+2353 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] # What: a stored DHCP_MODE gets the answer spelling
+2356 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] migrate_dhcp_mode_for_update() {
+2358 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+2359 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] normalized=$(dhcp_mode_normalized "$mode") || exit $?
+2360 [I-0144 migrate_dhcp_mode_for_update | C027 | EG-010 ] if [[ "$normalized" != "$mode" ]] && is_valid_dhcp_mode "$normalized"; then
+2361 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] set_env_key DHCP_MODE "$normalized" "$env_file"
+2362 [I-0144 migrate_dhcp_mode_for_update | C027 | (keine)] print_ok "Migrated legacy DHCP_MODE=$mode to $normalized"
+2370 [I-0145 (Legacy-Pfade) | C027;C006 | EG-128 ] readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+2475 [I-0152 install_state_root | C006 | (keine)] # Why: one answer for install, update, backup, logs, DHCP
+3398 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] boot_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+3897 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+3898 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp DHCP_RANGE_START' 'dhcp DHCP_RANGE_END' 'dhcp DHCP_GATEWAY' 'dhcp-proxy DHCP_SUBNET_START' \
+3899 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
+3900 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
+3901 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+3902 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+3903 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+3904 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+3907 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+5361 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
+5362 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
+5363 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
+5364 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
+5366 [I-0291 migrate_env_for_update | C027;C024 | (keine)] local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
+5568 [I-0291 migrate_env_for_update | C027;C024 | (keine)] migrate_dhcp_mode_for_update "$env_file"
+5577 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_enabled=$(get_env_var DHCP_ENABLED "$env_file") || exit $?
+5578 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+5579 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
+5580 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+5583 [I-0291 migrate_env_for_update | C027;C024 | (keine)] if [[ "${dhcp_mode}" = "1" ]]; then
+5584 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode=kea
+5585 [I-0291 migrate_env_for_update | C027;C024 | EG-010 ] elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+5586 [I-0291 migrate_env_for_update | C027;C024 | (keine)] if [[ ",$compose_profiles," = *,dhcp-proxy,* ]]; then
+5587 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode="dnsmasq-proxy"
+5588 [I-0291 migrate_env_for_update | C027;C024 | (keine)] elif [[ ",$compose_profiles," = *,dhcp-kea,* || "$dhcp_enabled" = "1" ]]; then
+5589 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode="kea"
+5591 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_mode="off"
+5595 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+5596 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # What: drops the 1.x Kea switch after it was read
+5597 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: DHCP_MODE owns the choice; nothing reads the key
+5599 [I-0291 migrate_env_for_update | C027;C024 | (keine)] remove_env_key DHCP_ENABLED "$env_file"
+5600 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "$env_file") || exit $?
+5601 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$env_file") || exit $?
+5602 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$env_file") || exit $?
+5603 [I-0291 migrate_env_for_update | C027;C024 | (keine)] upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "$env_file") || exit $?
+5604 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "$env_file") || exit $?
+5605 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "$env_file") || exit $?
+5606 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "$env_file") || exit $?
+5607 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "$env_file") || exit $?
+5608 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "$env_file") || exit $?
+5609 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "$env_file") || exit $?
+5610 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "$env_file") || exit $?
+5611 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "$env_file") || exit $?
+5612 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$env_file") || exit $?
+5613 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$env_file") || exit $?
+5615 [I-0291 migrate_env_for_update | C027;C024 | (keine)] case "$dhcp_mode" in
+5616 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dnsmasq-proxy)
+5618 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: dnsmasq_conf::proxy_range owns blank
+5620 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5621 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or le
+5623 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: dhcp::dns_addrs owns the rule for empty
+5625 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5626 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (t
+5627 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5628 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty
+5632 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+5633 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5634 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_router" ]] || is_valid_ipv4 "$dhcp_proxy_router" \
+5635 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5636 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5637 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5638 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5639 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5640 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+5641 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_BOOT_FILENAME in $env_file must not contain whitespace, commas, or other characters unsafe in a .env
+5642 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_boot_server" \
+5643 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5644 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_pxe_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_pxe_boot_server" \
+5645 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5646 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_pxe_boot_filename_bios" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_bios"
+5647 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in $env_file must not contain whitespace, commas, or other characters unsafe i
+5648 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] [[ -z "$dhcp_proxy_pxe_boot_filename_uefi" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_uefi"
+5649 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in $env_file must not contain whitespace, commas, or other characters unsafe i
+5650 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] # What: PXE needs both server and filename
+5653 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
+5654 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_pro
+5655 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOO
+5656 [I-0291 migrate_env_for_update | C027;C024 | EG-073 EG-133 ] elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filena
+5657 [I-0291 migrate_env_for_update | C027;C024 | EG-073 EG-133 ] die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointe
+5660 [I-0291 migrate_env_for_update | C027;C024 | (keine)] dnsmasq-relay)
+5662 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: dnsmasq_conf::render owns the blank case
+5664 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] [[ -z "$dhcp_relay_local_addr" ]] || is_valid_ipv4 "$dhcp_relay_local_addr" \
+5665 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in $env_file. Set this relay's own IPv4 on the clie
+5666 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] is_valid_ipv4 "$upstream_dhcp_ip" \
+5667 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in $env_file. Set it, then re
+5670 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] is_valid_ipv4 "$dhcp_subnet_start" || dhcp_subnet_start=""
+5671 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] is_valid_ipv4 "$dhcp_dns_primary" || dhcp_dns_primary=""
+5672 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] is_valid_ipv4 "$dhcp_dns_secondary" || dhcp_dns_secondary=""
+5673 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] is_valid_ipv4 "$upstream_dhcp_ip" || upstream_dhcp_ip=""
+5677 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
+5678 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
+5679 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
+5680 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
+5681 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_RELAY_LOCAL_ADDR "$dhcp_relay_local_addr" "$env_file"
+5682 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_INTERFACE "$dhcp_proxy_interface" "$env_file"
+5683 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_ROUTER "$dhcp_proxy_router" "$env_file"
+5684 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_NTP_SERVERS "$dhcp_ntp_servers" "$env_file"
+5685 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_DOMAIN "$dhcp_proxy_domain" "$env_file"
+5686 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_BOOT_FILENAME "$dhcp_proxy_boot_filename" "$env_file"
+5687 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_BOOT_SERVER "$dhcp_proxy_boot_server" "$env_file"
+5688 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_PXE_BOOT_SERVER "$dhcp_proxy_pxe_boot_server" "$env_file"
+5689 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$dhcp_proxy_pxe_boot_filename_bios" "$env_file"
+5690 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$dhcp_proxy_pxe_boot_filename_uefi" "$env_file"
+5701 [I-0291 migrate_env_for_update | C027;C024 | (keine)] # Why: old installs lack the role, list dhcp-kea, ntp
+6530 [I-0322 print_usage | C031;C023 | EG-017 ] Supported: stack, kea, dns/pdns (dns/pdns also takes
+6670 [I-0323 print_command_help | C031;C023 | EG-017 ] reverse lookups (PTR) of private networks itself; with Kea as DHCP server
+6786 [I-0323 print_command_help | C031;C023 | EG-017 ] (settings, Kea and the zones together) via
+6790 [I-0323 print_command_help | C031;C023 | EG-017 ] kea, dhcp          Rolls back Kea's DHCP config via its HTTP control API
+6792 [I-0323 print_command_help | C031;C023 | EG-017 ] snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
+6793 [I-0323 print_command_help | C031;C023 | EG-017 ] KEA_DATA_DIR state dir.
+6797 [I-0323 print_command_help | C031;C023 | EG-017 ] Unlike Kea, PowerDNS tracks snapshots per zone (each
+7084 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] # Why: SERVICES_STOPPED and dhcp in mode off stay down
+7090 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] local dhcp_svc dhcp_mode stopped svc
+7093 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] dhcp_svc=$(prod_env_default DHCP_SERVICE) || exit $?
+7094 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+7099 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] [[ "$dhcp_mode" = "off" && "$svc" = "$dhcp_svc" ]] && continue
+8008 [I-0369 stack_up | C013 | EG-049 ] # Why: no start undoes a stop by the user or by DHCP off
+8088 [I-0372 cmd_openrc_loop | C014;C030 | EG-070 ] first=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+8586 [I-0392 logbundle_host_path_listing | C033 | (keine)] # Why: Kea's snapshot path is a plain bind mount
+8723 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: Kea snapshots: host path, then named volume
+8726 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] local kea_dir
+8727 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+8728 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+8729 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] if [[ -d "$kea_dir" ]]; then
+8730 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-036 ] logbundle_host_path_listing "$kea_dir/config-snapshots" "$dest/known-good-snapshots/kea.txt"
+8732 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-036 ] logbundle_named_volume_listing "$install_dir" "$env_file" kea-data config-snapshots \
+8733 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] "$dest/known-good-snapshots/kea.txt"
+8764 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # What: rolls the stack, Kea or a zone back to a state
+8790 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # What: then zone and snapshot (DNS) or snapshot (Kea)
+8791 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # Why: DNS snapshots are per zone; Kea has one file
+8807 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] kea|dhcp)
+8808 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] reset_kea_to_last_known_good_config "$install_dir" "$snapshot_id" "$assume_yes"
+8817 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-016 EG-063 ] die "Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack,
+8820 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-016 EG-063 ] die "Unknown service '$service' for reset-to-last-known-good-config. Supported: stack, kea, dns. Run './setup.sh reset-t
+8825 [I-0396 list_kea_snapshot_ids | C019;C026 | EG-099 ] # What: lists finalized Kea snapshot ids, oldest first
+8828 [I-0396 list_kea_snapshot_ids | C019;C026 | EG-099 ] list_kea_snapshot_ids() {
+8835 [I-0396 list_kea_snapshot_ids | C019;C026 | EG-099 ] [[ -f "${entry}dhcp4.json" ]] || continue
+8912 [I-0401 kea_ctrl_send | C019;C031 | EG-099 ] # What: one Kea HTTP control command, as the UI sends it
+8915 [I-0401 kea_ctrl_send | C019;C031 | EG-099 ] kea_ctrl_send() {
+8916 [I-0401 kea_ctrl_send | C019;C031 | EG-099 ] local kea_ctrl_url="$1" kea_ctrl_user="$2" kea_ctrl_token="$3" body="$4"
+8918 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] http_post_json response http_status "$kea_ctrl_url" "$body" \
+8919 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
+8920 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] 1) die "Failed to connect to Kea's control API at ${kea_ctrl_url}. Is the dhcp container running?" ;;
+8921 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] 2) die "Unrecognized response from Kea's control API: ${response}" ;;
+8922 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] *) die "Kea's control API rejected the request with HTTP ${http_status}. Response: ${response}" ;;
+8927 [I-0402 kea_ctrl_post | C019;C031 | EG-099 ] # What: one Kea command that must carry result 0
+8928 [I-0402 kea_ctrl_post | C019;C031 | EG-099 ] # Why: Kea answers per service; result 0 means success
+8930 [I-0402 kea_ctrl_post | C019;C031 | EG-099 ] kea_ctrl_post() {
+8932 [I-0402 kea_ctrl_post | C019;C031 | EG-099 ] response=$(kea_ctrl_send "$@") || exit $?
+8933 [I-0402 kea_ctrl_post | C019;C031 | EG-099 ] kea_reply_check "$response"
+8937 [I-0403 kea_reply_check | C019;C031 | EG-099 ] # What: stops unless a Kea reply carries result 0
+8938 [I-0403 kea_reply_check | C019;C031 | EG-099 ] # Why: setup.sh and ci.sh judge Kea replies in one place
+8940 [I-0403 kea_reply_check | C019;C031 | EG-099 ] kea_reply_check() {
+8943 [I-0403 kea_reply_check | C019;C031 | EG-099 ] || die "Unrecognized response from Kea's control API: ${response}"
+8945 [I-0403 kea_reply_check | C019;C031 | EG-099 ] || die "Unrecognized response from Kea's control API: ${response}"
+8946 [I-0403 kea_reply_check | C019;C031 | EG-099 ] [[ "$result_code" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's control API: ${response}"
+8948 [I-0403 kea_reply_check | C019;C031 | EG-099 ] die "Kea's control API rejected the command (result=${result_code}): ${result_text:-<no message>}"
+8952 [I-0404 kea_dhcp4_command | C019;C031 | EG-099 ] # What: one dhcp4 command; the config is its arguments
+8955 [I-0404 kea_dhcp4_command | C019;C031 | EG-099 ] kea_dhcp4_command() {
+8956 [I-0404 kea_dhcp4_command | C019;C031 | EG-060 EG-099 ] local body="{\"command\":\"$4\",\"service\":[\"dhcp4\"]"
+8958 [I-0404 kea_dhcp4_command | C019;C031 | EG-099 ] kea_ctrl_post "$1" "$2" "$3" "${body}}"
+8961 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] # What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
+8964 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] kea_snapshot_host_dir() {
+8965 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] local install_dir="$1" env_file="$2" kea_dir="$3" snapshot_dir target ui_svc
+8966 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+8970 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] --arg src "$kea_dir" --arg svc "$ui_svc") || exit $?
+8971 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] [[ -n "$target" ]] || die "The ui service of $install_dir does not mount $kea_dir."
+8973 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] "$target"/*) printf '%s/%s\n' "$kea_dir" "${snapshot_dir#"$target"/}" ;;
+8974 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] *) die "KEA_CONFIG_SNAPSHOT_DIR ($snapshot_dir) is not under the Kea data mount $target." ;;
+8978 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] # What: rolls Kea back to a snapshot over HTTP control
+8981 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] reset_kea_to_last_known_good_config() {
+8983 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] local env_file state_dir kea_dir snapshot_root
+8984 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+8991 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "$env_file") || exit $?
+8992 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] [[ -n "$kea_ctrl_token" ]] \
+8993 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's control API."
+8995 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] # What: the address and port Kea's agent really uses
+8998 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "$env_file") || exit $?
+8999 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_port=$(env_or_sot_default KEA_CTRL_PORT "$env_file") || exit $?
+9000 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 EG-111 ] uint_in_range "$kea_ctrl_port" 1 65535 || die "KEA_CTRL_PORT is not a port number: $kea_ctrl_port"
+9004 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] # Why: dhcp uses host networking; 0.0.0.0 is no target
+9006 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] [[ "$kea_ctrl_host" != "$any_ip" ]] || kea_ctrl_host="$loopback_ip"
+9007 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
+9008 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-064 EG-099 ] kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
+9012 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+9013 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+9014 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] snapshot_root=$(kea_snapshot_host_dir "$install_dir" "$env_file" "$kea_dir") || exit $?
+9016 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "No known-good Kea config snapshots found at $snapshot_root."
+9018 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] sid=$(list_kea_snapshot_ids "$snapshot_root") || die "Cannot list the snapshots under $snapshot_root (exit $?)."
+9021 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "No valid known-good Kea config snapshots found under $snapshot_root."
+9023 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] print_step "Known-good Kea config snapshots (oldest first)"
+9038 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-050 EG-099 ] [[ -f "$snapshot_root/$snapshot_id/dhcp4.json" ]] \
+9040 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-050 EG-099 ] confirm_snapshot_rollback "Kea" "$snapshot_id" "$assume_yes"
+9042 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] config_json=$(cat "$snapshot_root/$snapshot_id/dhcp4.json")
+9045 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-test "$config_json"
+9049 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-set "$config_json"
+9050 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] print_ok "Snapshot applied to the running Kea server."
+9053 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-write
+9054 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] print_ok "Snapshot persisted to kea-dhcp4.conf."
+9056 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] print_ok "Kea rolled back to known-good snapshot $snapshot_id (validated, applied, and persisted)."
+9057 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] print_warn "This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP sett
+9068 [I-0408 print_snapshot_line | C023;C026 | (keine)] # Why: the Kea and the DNS list show snapshots alike
+9078 [I-0409 warn_newest_snapshot | C023;C026 | EG-050 ] # Why: the Kea and the DNS rollback share the one text
+9085 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] # Why: the Kea and the DNS rollback share one question
+9121 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] # Why: settings, Kea and zones come back together
+9155 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] print_step "Restoring stack state $snapshot_id (settings, Kea, zones)"
+9192 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-016 ] die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). U
+9398 [I-0421 cmd_update_ip | C017;C031 | (keine)] # What: defaults for UI_BIND_IP and DHCP DNS follow IP_*
+9401 [I-0421 cmd_update_ip | C017;C031 | (keine)] local current_ui_bind_ip current_dhcp_mode
+9402 [I-0421 cmd_update_ip | C017;C031 | (keine)] local current_dhcp_dns_primary current_dhcp_dns_secondary
+9404 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_dhcp_mode=$(get_env_var DHCP_MODE "$deploy_env") || exit $?
+9405 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$deploy_env") || exit $?
+9406 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$deploy_env") || exit $?
+9463 [I-0421 cmd_update_ip | C017;C031 | (keine)] # What: rewrites DHCP DNS while it equals old IP
+9464 [I-0421 cmd_update_ip | C017;C031 | (keine)] # Why: dnsmasq-proxy reads these; Kea derives its own
+9466 [I-0421 cmd_update_ip | C017;C031 | (keine)] if [[ "$current_dhcp_mode" = "dnsmasq-proxy" ]]; then
+9467 [I-0421 cmd_update_ip | C017;C031 | (keine)] if [[ -n "$current_dhcp_dns_primary" && "$current_dhcp_dns_primary" = "$current_ip_http" ]]; then
+9468 [I-0421 cmd_update_ip | C017;C031 | (keine)] changes+=("DHCP_DNS_PRIMARY=$new_ip_http")
+9470 [I-0421 cmd_update_ip | C017;C031 | (keine)] if [[ -n "$current_dhcp_dns_secondary" && "$current_dhcp_dns_secondary" = "$current_ip_https" ]]; then
+9471 [I-0421 cmd_update_ip | C017;C031 | (keine)] changes+=("DHCP_DNS_SECONDARY=$new_ip_https")
+9542 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] local old_servers old_zones old_unsigned old_reverse dhcp_mode
+9548 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+9551 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-025 ] lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9567 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+10605 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] # Why: cache, DNS, DHCP and NTP data live below it
+10612 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+10675 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan;
+10679 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "LAN domain: $DHCP_DOMAIN"
+10681 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] # Why: DHCP subnets may hand out another LAN domain
+10688 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10700 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-025 ] install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+10708 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: DHCP mode and its addresses
+10711 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_step "DHCP mode"
+10713 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  Kea (full mode): route and DNS options via Admin-UI\n"
+10714 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router D
+10715 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)\
+10716 [I-0450 (Install: DHCP) | C015;C019 | (keine)] printf "  off: keep router DHCP and do nothing in LanCache\n\n"
+10718 [I-0450 (Install: DHCP) | C015;C019 | (keine)] default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+10719 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: DHCP_MODE starts empty before it is asked
+10722 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_MODE=""
+10723 [I-0450 (Install: DHCP) | C015;C019 | EG-010 ] ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Inva
+10725 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: DHCP defaults come from the SOT runtime.defaults
+10728 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_DEFAULT=$(prod_env_default DHCP_SUBNET) || exit $?
+10729 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
+10730 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
+10731 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
+10732 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
+10733 [I-0450 (Install: DHCP) | C015;C019 | (keine)] KEA_DATA_DIR=""
+10734 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET=""
+10735 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_GATEWAY="$DHCP_GATEWAY_DEFAULT"
+10736 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_START=""
+10737 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RANGE_END=""
+10738 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_SUBNET_START=""
+10739 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: both DHCP DNS values are empty unless set.
+10740 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: dhcp::dns_addrs owns the rule for empty.
+10742 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_DNS_PRIMARY=""
+10743 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_DNS_SECONDARY=""
+10744 [I-0450 (Install: DHCP) | C015;C019 | (keine)] UPSTREAM_DHCP_IP="$DHCP_GATEWAY"
+10746 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: only dnsmasq-relay uses it
+10748 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_RELAY_LOCAL_ADDR=""
+10749 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: optional dnsmasq fields, empty unless opted in
+10752 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_INTERFACE=""
+10753 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_ROUTER=""
+10754 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_NTP_SERVERS=""
+10755 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_DOMAIN=""
+10756 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_FILENAME=""
+10757 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_SERVER=""
+10758 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_CUSTOM_OPTIONS=""
+10759 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: PXE boot-pointer fields set by the wizard or default
+10762 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_SERVER=""
+10763 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=""
+10764 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=""
+10766 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if [[ "$DHCP_MODE" = "kea" ]]; then
+10767 [I-0450 (Install: DHCP) | C015;C019 | (keine)] kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10768 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked KEA_DATA_DIR "Kea data directory (config + leases, absolute path)" "$kea_default" is_absolute_path "Not an a
+10770 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_SUBNET "DHCP subnet (CIDR)" "$DHCP_SUBNET_DEFAULT" is_valid_cidr "Invalid CIDR"
+10772 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_GATEWAY "Gateway" "$DHCP_GATEWAY_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10774 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RANGE_START "IP pool start" "$DHCP_RANGE_START_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10776 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RANGE_END "IP pool end" "$DHCP_RANGE_END_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10778 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP enabled in Kea mode — Subnet: $DHCP_SUBNET, Pool: $DHCP_RANGE_START–$DHCP_RANGE_END"
+10779 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Before Kea is activated, setup will run a non-invasive DHCP discovery preflight."
+10780 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: names the fence the dhcp container sets itself
+10783 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "The dhcp container limits the Kea control API to loopback and Docker networks."
+10785 [I-0450 (Install: DHCP) | C015;C019 | (keine)] elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+10786 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "dnsmasq-proxy uses dnsmasq proxy-DHCP."
+10787 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "It does not reliably replace DNS options from a normal router DHCP server."
+10788 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Use Kea mode if LanCache must control normal client DNS settings."
+10789 [I-0450 (Install: DHCP) | C015;C019 | (keine)] confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+10790 [I-0450 (Install: DHCP) | C015;C019 | (keine)] || die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
+10792 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: blank = empty key: dnsmasq serves IP_HTTP's LAN
+10793 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: dnsmasq_conf::proxy_range owns blank
+10795 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAUL
+10797 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_DNS_PRIMARY "Primary DNS option for proxy-DHCP/PXE clients (blank = HTTP IP)" "$DHCP_DNS_PRIMARY" is_va
+10799 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_DNS_SECONDARY "Secondary DNS option for proxy-DHCP/PXE clients (blank = none)" "$DHCP_DNS_SECONDARY" is
+10805 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Optional: additional dnsmasq relay/proxy options (router, NTP, domain, PXE/TFTP boot, listen interface, cust
+10806 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to
+10807 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+10808 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_PROXY_INTERFACE "Listen interface (blank = listen on all interfaces)" "$DHCP_PROXY_INTERFACE" is_valid_
+10810 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "$DHCP_PROXY_ROUTER" is_valid_ipv4 "Inv
+10812 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp
+10814 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "$DHCP_PROXY_DOMAIN" is_valid_dns_name "Invalid
+10816 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "$DHCP_PROXY_BOOT_FILENAME" is_val
+10818 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] if [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]]; then
+10819 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_BOOT_SERVER "PXE boot server address (blank = this host's own address)" "$DHCP_PROXY_BOOT_SERVER"
+10821 [I-0450 (Install: DHCP) | C015;C019 | (keine)] DHCP_PROXY_BOOT_SERVER=""
+10824 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be adde
+10827 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # What: PXE boot-pointer is its own opt-in gate
+10828 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: without pxe-service dnsmasq never replies
+10830 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "Optional: PXE boot-pointer support. This makes dnsmasq start REPLYING to every PXE-tagged client on this seg
+10831 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure PXE boot-pointer support now?" "N"; then
+10832 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_SERVER "External PXE/TFTP boot server address (blank = skip PXE boot-pointer support)" "
+10834 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] if [[ -n "$DHCP_PROXY_PXE_BOOT_SERVER" ]]; then
+10835 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "BIOS (legacy x86PC) boot filename (blank = skip BIOS clients)" "$DHCP_PRO
+10837 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "$DHCP_PRO
+10839 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] if pxe_boot_pointer_answers_are_complete "$DHCP_PROXY_PXE_BOOT_SERVER" "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" "$DHCP_PROXY
+10840 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] print_ok "PXE boot-pointer support configured (external boot server: $DHCP_PROXY_PXE_BOOT_SERVER)."
+10845 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
+10846 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] DHCP_PROXY_PXE_BOOT_SERVER=""
+10851 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP proxy mode enabled — subnet start: ${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+10852 [I-0450 (Install: DHCP) | C015;C019 | (keine)] elif [[ "$DHCP_MODE" = "dnsmasq-relay" ]]; then
+10854 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: a relay injects no subnet, DNS or PXE options
+10856 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "dnsmasq-relay forwards every client's DHCP request to an upstream DHCP server on another segment."
+10857 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_warn "The upstream server owns the whole lease and every option; LanCache injects nothing of its own here."
+10860 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: dnsmasq_conf::render owns the blank case
+10862 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RELAY_LOCAL_ADDR "This relay's own IP on the client-facing network (giaddr, blank = $IP_HTTP)" "" is_va
+10864 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked UPSTREAM_DHCP_IP "Upstream DHCP server IP" "$DHCP_GATEWAY" is_valid_ipv4 "Invalid IPv4 address"
+10866 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP relay mode enabled — relaying ${DHCP_RELAY_LOCAL_ADDR:-$IP_HTTP} -> upstream ${UPSTREAM_DHCP_IP}"
+10868 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP skipped — existing router DHCP remains active"
+10872 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] # Why: kea DDNS writes PTR records into these zones
+10876 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+11041 [I-0454 render_initial_env | C010 | EG-006 ] # Why: cache, DNS, DHCP and NTP data live below it
+11063 [I-0454 render_initial_env | C010 | EG-006 EG-131 ] KEA_DATA_DIR=${KEA_DATA_DIR}
+11064 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_MODE=${DHCP_MODE}
+11065 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_SUBNET=${DHCP_SUBNET}
+11066 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_GATEWAY=${DHCP_GATEWAY}
+11067 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_RANGE_START=${DHCP_RANGE_START}
+11068 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_RANGE_END=${DHCP_RANGE_END}
+11069 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_SUBNET_START=${DHCP_SUBNET_START}
+11070 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_DNS_PRIMARY=${DHCP_DNS_PRIMARY}
+11071 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_DNS_SECONDARY=${DHCP_DNS_SECONDARY}
+11072 [I-0454 render_initial_env | C010 | EG-006 ] UPSTREAM_DHCP_IP=${UPSTREAM_DHCP_IP}
+11074 [I-0454 render_initial_env | C010 | EG-006 ] # Why: only DHCP_MODE=dnsmasq-relay uses it
+11076 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_RELAY_LOCAL_ADDR=${DHCP_RELAY_LOCAL_ADDR}
+11078 [I-0454 render_initial_env | C010 | EG-006 ] # What: optional dnsmasq proxy options; empty by default
+11079 [I-0454 render_initial_env | C010 | EG-006 ] # Why: only PXE clients get them via ProxyDHCP
+11081 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_INTERFACE=${DHCP_PROXY_INTERFACE}
+11082 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_ROUTER=${DHCP_PROXY_ROUTER}
+11083 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_NTP_SERVERS=${DHCP_NTP_SERVERS}
+11084 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_DOMAIN=${DHCP_PROXY_DOMAIN}
+11085 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
+11086 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_BOOT_SERVER=${DHCP_PROXY_BOOT_SERVER}
+11087 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
+11088 [I-0454 render_initial_env | C010 | EG-006 ] # What: PXE boot-pointer fields; empty means no PXE
+11089 [I-0454 render_initial_env | C010 | EG-006 ] # Why: dnsmasq-proxy points PXE clients only when set
+11091 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
+11092 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
+11093 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
+11102 [I-0454 render_initial_env | C010 | EG-006 ] # Why: DHCP, DNS and the Admin UI share these values
+11104 [I-0454 render_initial_env | C010 | EG-006 ] KEA_CTRL_TOKEN=${KEA_CTRL_TOKEN?}
+11129 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_DOMAIN=${DHCP_DOMAIN}
+11137 [I-0454 render_initial_env | C010 | EG-006 ] # Why: 0 sends them on like every other name; kea needs 1
+11198 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] if [[ -n "$KEA_DATA_DIR" ]]; then
+11199 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11200 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] print_ok "Kea data:       $KEA_DATA_DIR"
+11257 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "DHCP mode:"               "$DHCP_MODE"
+11258 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "kea" ]]; then
+11259 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "$DHCP_SUBNET (Pool: $DHCP_RANGE_START–$DHCP_RANGE_END)"
+11261 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "disabled"
+11263 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+11264 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+11265 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_INTERFACE" ]] && printf "  %-26s %s\n" "  Listen interface:" "$DHCP_PROXY_INTERFACE"
+11266 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_ROUTER" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "$DHCP_PROXY_ROUTER"
+11267 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_NTP_SERVERS" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "$DHCP_NTP_SERVERS"
+11268 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_DOMAIN" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "$DHCP_PROXY_DOMAIN"
+11269 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "$DHCP_PROXY_BOOT_FILENAME"
+11273 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot server:" "$DHCP_PROXY_BOOT_SERVER"
+11274 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "$DHCP_PROXY_PXE_BOOT_SERVE
+11275 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "$DHCP_PROXY_PXE_BOO
+11276 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "$DHCP_PROXY_PXE_BOO
+11335 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # What: probes the LAN for a DHCP server before Kea runs
+11336 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # Why: two DHCP servers on one LAN break its clients
+11338 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] run_kea_dhcp_activation_preflight "$ENV_FILE"

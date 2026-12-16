@@ -1,0 +1,70 @@
+## Advisor-Runde 1 Belege
+## tar --help (GNU tar 1.35)
+      --no-same-owner        extract files as yourself (default for ordinary
+                             users)
+      --no-same-permissions  apply the user's umask when extracting permissions
+                             from the archive (default for ordinary users)
+--
+  -p, --preserve-permissions, --same-permissions
+                             extract information about file permissions
+--
+      --same-owner           try extracting files with the same ownership as
+                             exists in the archive (default for superuser)
+--
+                             extracting, same as --no-same-owner
+
+## git grep -n -F "Install directory" R
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:6272:Install directory: $install_dir
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:6370:        archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "$backup_dir/README.txt") \
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:8654:        printf 'Install directory: %s\n' "$install_dir"
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:8738:Install directory: $install_dir
+## Lock-Export (S)
+2154:    if [[ "${_ENV_LOCK_HELD:-}" = "$env_file" ]]; then
+2168:    _ENV_LOCK_HELD="$env_file"
+2170:    _ENV_LOCK_HELD=""
+## Spalte 17 I-0243
+I-0176@3184;I-0242@4485;I-0366@7917;I-0366@7931
+## backup_manifest 5798-5836
+5798: backup_manifest() {
+5799:     local install_dir="$1" mode="$2"
+5800:     local env_file="" state_dir=""
+5801:     local cache_dir keys key dir sub bundle copy
+5802:     stack_env_context "$install_dir" env_file state_dir
+5803:     cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
+5804:
+5805:     printf '%s\n' "$env_file"
+5806:     [[ ! -f "$env_file.local" ]] || printf '%s\n' "$env_file.local"
+5807:     printf '%s\n' "$install_dir/docker-compose.yml"
+5808:     # What: quickstart helper copies from the SOT list
+5809:     # Why: restore brings back what a quickstart had
+5810:     # From: Issue #1683 | PR #1912
+5811:     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+5812:     while IFS= read -r copy; do
+5813:         [[ -n "$copy" ]] && printf '%s\n' "$install_dir/$copy"
+5814:     done <<< "$bundle"
+5815:     deploy_prod_repo_input_paths "$install_dir"
+5816:     # What: every compose state dir but cache and logs
+5817:     # Why: cache: full mode only; logs are no rollback state
+5818:     # From: Issue #1683 | PR #1858
+5819:     keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+5820:     while IFS= read -r key; do
+5821:         case "$key" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
+5822:         dir=$(prod_state_dir_for_key "$key" "$env_file" "$state_dir") \
+5823:             || die "Cannot resolve the directory of $key (exit $?)."
+5824:         [[ -d "$dir" ]] && printf '%s\n' "$dir"
+5825:         sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
+5826:         [[ -d "$(legacy_state_path "$sub")" ]] && printf '%s\n' "$(legacy_state_path "$sub")"
+5827:     done <<< "$keys"
+5828:     if [[ "$mode" = "full" ]]; then
+5829:         [[ -d "$cache_dir" ]] && printf '%s\n' "$cache_dir"
+5830:         [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+5831:     fi
+5832:     # What: success even when the last test is false
+5833:     # Why: a false && test would become its return value
+5834:     # From: Issue #1683 | PR #2017
+5835:     true
+5836: }
+## 9273-9275
+9273: rollback_env_keys() {
+9274:     local install_dir="$1" env_file="$2" what="$3" snapshot="$4" rc=0
+9275:     with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?

@@ -1,0 +1,120 @@
+## Repo (Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+### deploy/prod/docker-compose.yml 150-170
+150:       NTP_UPSTREAM_SERVERS: ${NTP_UPSTREAM_SERVERS:-}
+151:       # What: the watchdog checks the secondaries' serials.
+152:       # Why: it reads the primary and each secondary API.
+153:       # From: Issue #1683 | PR #2019
+154:       PDNS_API_KEY: ${PDNS_API_KEY}
+155:     # What: the log input on loopback; NTP on IP_HTTP.
+156:     # Why: Docker logs only; DHCP option 42 names IP_HTTP.
+157:     # From: Issue #1683 | PR #1858
+158:     ports:
+159:       - "${SOT_LOOPBACK_BIND_IP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
+160:       # What: the log input on IP_HTTP for the secondaries.
+161:       # Why: their Docker sends here; one central log store.
+162:       # From: Issue #1683 | PR #2020
+163:       - "${IP_HTTP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
+164:       - "${IP_HTTP}:${SOT_NTP_PORT}:${SOT_NTP_PORT}/udp"
+165:     volumes:
+166:       # What: rendered configs; the ui writes, owners read.
+167:       # Why: one owner per file; programs read SOT paths.
+168:       # From: Issue #1683 | PR #1980
+169:       - lancache-config:${SOT_CONFIG_DIR}:ro
+170:       # What: the Docker API for the watchdog process only.
+### deploy/prod/docker-compose.yml 230-250
+230:       - SYS_TIME
+231:       - SYS_PTRACE
+232:       - *halt-own-pid-ns
+233:
+234:   # What: nginx cache; the http and https side in one.
+235:   # Why: the passthrough port relays SNI; 443 intercepts.
+236:   # From: Issue #1683 | PR #1912
+237:   proxy:
+238:     <<: *primary-service
+239:     # What: /run as tmpfs for OpenRC.
+240:     # Why: OpenRC mounts /run itself; Docker denies it.
+241:     # From: Issue #1683
+242:     tmpfs:
+243:       - ${SOT_RUN_DIR}
+244:     # What: a real HTTP request to the health path.
+245:     # Why: only an answering nginx counts as healthy.
+246:     # From: Issue #1683 | PR #1980
+247:     healthcheck:
+248:       <<: *healthcheck-timing
+249:       test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+250:     container_name: ${SOT_CONTAINER_NAME_PROXY}
+### deploy/prod/docker-compose.yml 320-345
+320:       - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
+321:       - &mount-pdns-filter ${PDNS_FILTER_STATE_DIR:?PDNS_FILTER_STATE_DIR is required}:${SOT_DNS_STATE_DIR}
+322:     # What: DNS on IP_HTTP, on a secondary on its own IP.
+323:     # Why: HTTPS optional: no HTTPS IP binds loopback.
+324:     # From: Issue #1683 | PR #2020
+325:     ports:
+326:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/udp"
+327:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_DNS_PORT}:${SOT_DNS_PORT}/tcp"
+328:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+329:       - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+330:       # What: PowerDNS AXFR listener on IP_HTTP, UDP+TCP.
+331:       # Why: secondaries pull zones from this port.
+332:       # From: Issue #1683 | PR #1912
+333:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/udp"
+334:       - "${ROLE_DNS_IP:-${IP_HTTP}}:${SOT_PDNS_AUTH_PORT}:${SOT_PDNS_AUTH_PORT}/tcp"
+335:       # What: pdns API and dns REST of a secondary.
+336:       # Why: watchdog reads and heals; loopback on primary.
+337:       # From: Issue #1683 | PR #2020
+338:       - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+339:       - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+340:
+341:   # What: Kea or dnsmasq proxy/relay, one mode at a time.
+342:   # Why: DHCP needs the host network for broadcasts.
+343:   # From: Issue #1683
+344:   dhcp:
+345:     <<: *primary-service
+### .github/scripts/ci.sh 15445-15475
+15445:     [[ "${host}" =~ ([0-9]+)[^0-9]*$ ]] || return 0
+15446:     printf '%s' "${BASH_REMATCH[1]}"
+15447: }
+15448:
+15449: # What: IPv4 routing to ROUTE_PROBE_TARGET, or none.
+15450: # Why: no route is normal on an isolated host.
+15451: # From: Issue #1622 | PR #1858
+15452: _ci_rh_ipv4() {
+15453:     local out probe
+15454:     probe="$(_ci_runtime_default ROUTE_PROBE_TARGET)" || return 2
+15455:     probe="${probe%:*}"
+15456:     out="$(_ci_run -m 2 "[CI-ERROR-RUNNER-0013]" "reason=\"route lookup failed\"" ip -4 route get "${probe}")" || return 2
+15457:     [[ "${out}" =~ src\ ([0-9.]+) ]] || return 0
+15458:     printf '%s' "${BASH_REMATCH[1]}"
+15459: }
+15460:
+15461: # What: the last octet of the primary IPv4, or nothing.
+15462: # Why: a clone copies the hostname but not the live IP.
+15463: # From: Issue #1622 | PR #1624
+15464: _ci_rh_ip_token() {
+15465:     local ip
+15466:     ip="$(_ci_rh_ipv4)" || return 2
+15467:     [ -z "${ip}" ] || printf '%s' "${ip##*.}"
+15468: }
+15469:
+15470: # What: the fleet host number of a runner name, or nothing.
+15471: # Why: a loose match could pick the instance suffix.
+15472: # From: Issue #1622 | PR #1624
+15473: _ci_rh_fleet_number() {
+15474:     local pats pat
+15475:     pats="$(_ci_block_entry_list runner_host "" fleet_name_patterns)" || return 2
+### README: Netz-, IP- und Port-Stellen (grep)
+72:- ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
+146:- needs a second LAN IP
+274:- port `443` free on the cache server IP, and on the second LAN IP in HTTPS mode
+277:- a second LAN IP, only for HTTPS mode (HTTPS mode answers on it)
+735:3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
+747:`--name`, `--listen-ip`, and, when the primary has HTTPS,
+748:`--listen-ip-https <second dns ip>` (the primary's HTTPS IP comes from the
+758:(primary URL, bind IPs); only the token is asked again.
+779:| Enter secondaries as name servers (NS) | `DNS_SECONDARY_NS_ENABLED` | A secondary that answers the LAN zone authoritatively (`aa`) on port 53 is added to the NS records of every managed zone. |
+788:port 53 with its recursor, not `aa`; it keeps syncing but is never entered.
+1025:The second LAN IP carries HTTPS mode: HTTPS downloads of the listed domains are
+1032:| `53` | TCP and UDP | DNS (cache server IP, and the second LAN IP in HTTPS mode); dnsdist also passes zone transfer and NOTIFY to the authoritative server |
+1033:| `80` | TCP | HTTP cache (cache server IP, and the second LAN IP in HTTPS mode) |
+1041:A secondary DNS node uses `53` (and `53` on its second IP for HTTPS clients),
+1106:- the second IP is really assigned to the server

@@ -1,0 +1,73 @@
+Vergleich der Ergebniszeilen (ohne Befehls-, rc- und Leerzeilen) von raw/e0050f-eingaben-gate6.out (alter Treiber) und raw/e0050g-eingaben-gate7.out (pipefail, geteilte Schritte), 2026-12-05 18:35:12 CET
+$ diff <alt> <neu>
+--- .arbeit/tmp/v-alt
++++ .arbeit/tmp/v-neu
+@@ -112,11 +112,19 @@
+ A	evidence/raw/e0050e-sc-gegenproben.out
+ A	evidence/raw/e0050e-trap-stellen-b.out
+ A	evidence/raw/e0050e-wort-probe-buildtools-a062a6c4.out
++A	evidence/raw/e0050f-buildtools-lauf.out
++A	evidence/raw/e0050f-eingaben-gate6.out
++A	evidence/raw/e0050f-err-trap-buildtools-a062a6c4.out
++A	evidence/raw/e0050f-err-trap-host.out
++A	evidence/raw/e0050f-f008-dollarq-buildtools-a062a6c4.out
++A	evidence/raw/e0050f-f008-dollarq-host.out
+ A	evidence/raw/e0050f-pipes-einordnung.out
++A	evidence/raw/e0050f-pipes-selbsttest.out
+ A	evidence/raw/e0050f-pipes.out
+ A	evidence/raw/e0050f-pipes.sh
+ A	evidence/raw/e0050f-tar-probe.out
+ A	evidence/raw/e0050f-wiki-abruf.out
++A	evidence/raw/e0050f-wort-probe-buildtools-a062a6c4.out
+ A	evidence/raw/e0050f-ws-ausnahme-probe.out
+ A	evidence/raw/extern/shellcheck-wiki-SC2001.md
+ A	evidence/raw/extern/shellcheck-wiki-SC2002.md
+@@ -129,29 +137,32 @@
+ A	evidence/raw/extern/shellcheck-wiki-SC2312.md
+ A	evidence/raw/extern/shellcheck-wiki-SC2329.md
+ M	maintainer_fragenliste.html
+- M 01-work-status.md
+- M evidence/E-0050.md
+  M evidence/raw/e0050e-buildtools-lauf.sh
+- M maintainer_fragenliste.html
+-?? evidence/raw/e0050f-buildtools-lauf.out
+-?? evidence/raw/e0050f-eingaben-gate6.out
+-?? evidence/raw/e0050f-err-trap-buildtools-a062a6c4.out
+-?? evidence/raw/e0050f-err-trap-host.out
+-?? evidence/raw/e0050f-f008-dollarq-buildtools-a062a6c4.out
+-?? evidence/raw/e0050f-f008-dollarq-host.out
+-?? evidence/raw/e0050f-pipes-selbsttest.out
+-?? evidence/raw/e0050f-wort-probe-buildtools-a062a6c4.out
+- evidence/raw/e0050e-buildtools-lauf.sh | 76 ++++++++++++++++++++++++++++++++++
++?? evidence/raw/e0050g-buildtools-lauf.out
++?? evidence/raw/e0050g-codetexte-suche.out
++?? evidence/raw/e0050g-eingaben-gate7.out
++?? evidence/raw/e0050g-eingaben-gegenprobe.out
++?? evidence/raw/e0050g-err-trap-buildtools-a062a6c4.out
++?? evidence/raw/e0050g-err-trap-host.out
++?? evidence/raw/e0050g-f008-dollarq-buildtools-a062a6c4.out
++?? evidence/raw/e0050g-f008-dollarq-host.out
++?? evidence/raw/e0050g-pipes-einordnung.out
++?? evidence/raw/e0050g-statisch-buildtools-a062a6c4.out
++?? evidence/raw/e0050g-statisch-host.out
++?? evidence/raw/e0050g-statisch.sh
++?? evidence/raw/e0050g-wort-probe-buildtools-a062a6c4.out
++ evidence/raw/e0050e-buildtools-lauf.sh | 81 ++++++++++++++++++++++++++++++++++
+  evidence/raw/e0050e-err-trap-lauf.sh   | 11 +++++
+- evidence/raw/e0050e-err-trap-probe.sh  | 19 +++++++++
++ evidence/raw/e0050e-err-trap-probe.sh  | 19 ++++++++
+  evidence/raw/e0050e-race.sh            |  9 ++++
+- evidence/raw/e0050f-pipes.sh           | 48 +++++++++++++++++++++
+- 5 files changed, 163 insertions(+)
++ evidence/raw/e0050f-pipes.sh           | 48 ++++++++++++++++++++
++ 5 files changed, 168 insertions(+)
+ evidence/raw/e0050e-buildtools-lauf.sh in SK: nein, wird gelesen von: []
+ evidence/raw/e0050e-err-trap-lauf.sh in SK: nein, wird gelesen von: []
+ evidence/raw/e0050e-err-trap-probe.sh in SK: nein, wird gelesen von: []
+ evidence/raw/e0050e-race.sh in SK: nein, wird gelesen von: []
+ evidence/raw/e0050f-pipes.sh in SK: nein, wird gelesen von: []
++evidence/raw/e0050g-statisch.sh in SK: nein, wird gelesen von: []
+ evidence/raw/p1check.sh:63:    E-[0-9][0-9][0-9][0-9]) [[ -f "${D}/evidence/${r}.md" ]] || bad "Evidenzdatei fehlt: ${r}" ;;
+ evidence/raw/p1check.sh:64:    raw/*) [[ -f "${D}/evidence/${r}" ]] || bad "Rohquelle fehlt: ${r}" ;;
+ evidence/raw/p1check.sh:70:for f in "${D}"/evidence/E-*.md; do e=$(basename "${f}" .md)
+rc 1

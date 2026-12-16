@@ -1,0 +1,105 @@
+adopt_moved_config_prod_keys	migrate_env_for_update@5466:on <- migrate_quickstart_install@3114:off
+announce_install	install_packages@1328:on
+append_env_line	set_env_assignment@2267:on <- _env_keys_restore_locked@9263:on
+append_env_line_locked	append_env_line@2179:on <- set_env_assignment@2267:on <- _env_keys_restore_locked@9263:on
+ask	ask_checked@275:on <- choose_bind_ip@1010:on
+ask_checked	choose_bind_ip@1010:on
+assert_resolved_image_tag_platform_supported	migrate_env_for_update@5448:on <- migrate_quickstart_install@3114:off
+backup_cleanup	cmd_backup@6224:on <- migrate_quickstart_install@3162:off
+backup_compose_volumes	cmd_backup@6267:on <- migrate_quickstart_install@3162:off
+capture_stack_health_baseline	migrate_quickstart_install@3061:on
+cmd_backup	migrate_quickstart_install@3162:off
+cmd_converge_reconcile	cmd_converge_tick@8315:off
+dhcp_mode_normalized	migrate_dhcp_mode_for_update@2359:off
+die	utc_stamp@185:on
+die_convergence_kept_paused	migrate_quickstart_install@3184:on
+die_no_stack_found	resolve_stack_dir_checked@2519:on
+die_with_recovery_help	migrate_quickstart_install@3187:on
+dns_name_normalized	_list_answer_ok@306:off
+drop_non_positive_env_key	migrate_env_for_update@5562:on <- migrate_quickstart_install@3114:off
+ensure_public_suffix_list	migrate_quickstart_install@3147:on
+ensure_secret_env_key	migrate_env_for_update@5697:on <- migrate_quickstart_install@3114:off
+ensure_ui_password_hash	migrate_quickstart_install@3119:on
+env_key_fill	env_key_or_old_name@2331:on <- migrate_quickstart_install@3049:off
+env_key_or_old_name	migrate_quickstart_install@3049:off
+env_value_is_safe	validate_env_value@2113:off
+guard_project_is_own	cmd_backup@6251:on <- migrate_quickstart_install@3162:off
+host_arch_and_platform	assert_resolved_image_tag_platform_supported@4180:on <- migrate_env_for_update@5448:on <- migrate_quickstart_install@3114:off
+host_unit_action	ensure_docker_userland_proxy@1831:off
+image_pin_fingerprints	update_pending_reasons@7801:on
+install_missing_tools	dns_upstream_answers@668:on
+is_absolute_path	set_optional_env_path_override_if_needed@2435:off
+is_dnsmasq_subnet_start	migrate_env_for_update@5620:off
+is_http_url	cmd_secondary@9969:off
+is_positive_integer	drop_non_positive_env_key@2469:off
+is_secondary_name	secondary_name_of@2880:off
+is_valid_dhcp_mode	migrate_dhcp_mode_for_update@2360:off
+is_valid_dhcp_ntp_list	migrate_env_for_update@5636:off
+is_valid_dhcp_proxy_boot_filename	migrate_env_for_update@5640:off
+is_valid_dhcp_proxy_interface	migrate_env_for_update@5632:off
+is_valid_dns_name	is_valid_dhcp_ntp_server@445:on
+is_valid_ipv4	is_dnsmasq_subnet_start@406:off
+json_value	run_kea_dhcp_activation_preflight@1259:off
+lan_domain_problem	is_lan_domain@715:off
+lancache_expected_image_pins	image_pin_fingerprints@5221:on <- update_pending_reasons@7801:on
+list_items_into	compose_profiles_for@1083:on
+logbundle_redact_stream	logbundle_capture@8522:off
+lower_case	confirm@1111:on
+merge_retired_ui_settings	migrate_env_for_update@5484:on <- migrate_quickstart_install@3114:off
+migrate_dhcp_mode_for_update	migrate_env_for_update@5568:on <- migrate_quickstart_install@3114:off
+migrate_env_for_update	migrate_quickstart_install@3114:off
+migrate_env_restore	migrate_env_for_update@5385:on <- migrate_quickstart_install@3114:off
+migrate_legacy_ca	migrate_quickstart_install@3173:on
+migrate_proxy_security_mode_for_update	migrate_env_for_update@5567:on <- migrate_quickstart_install@3114:off
+note_env_overrides	migrate_env_for_update@5377:on <- migrate_quickstart_install@3114:off
+pause_convergence_for_command	cmd_backup@6230:on <- migrate_quickstart_install@3162:off
+pause_lancache_convergence_for_update	start_update_convergence_pause@4403:on <- migrate_quickstart_install@3060:on
+print_command_help	<top>@10370:off
+print_error	apk_install@1348:on
+print_host_addresses_failed	detect_lan_ip@906:on
+print_ok	dns_upstream_answers@674:on
+print_recovery_help	die_with_recovery_help@4515:on <- migrate_quickstart_install@3187:on
+print_skip	copy_volume_to_dir@2746:on
+print_step	migrate_quickstart_install@3055:on
+print_warn	dns_upstream_answers@671:on
+psl_backup	ensure_public_suffix_list@3691:on <- migrate_quickstart_install@3147:on
+reconcile_auto_update_timer_state	cmd_converge_reconcile@8339:on <- cmd_converge_tick@8315:off
+record_image_revisions	cmd_backup@6244:on <- migrate_quickstart_install@3162:off
+remove_empty_dirs_up	migrate_quickstart_install@3210:on
+remove_env_key	write_lancache_image_refs@5259:off
+require_docker_buildx	lancache_channel_image_refs@5018:on
+require_env_value_for_update	migrate_env_for_update@5392:on <- migrate_quickstart_install@3114:off
+require_separate_lan_ips	migrate_env_for_update@5400:on <- migrate_quickstart_install@3114:off
+require_stack_env_file	reset_kea_to_last_known_good_config@8988:off
+require_value	cmd_backup@6178:on <- migrate_quickstart_install@3162:off
+resume_convergence_for_command	backup_cleanup@6218:on <- cmd_backup@6224:on <- migrate_quickstart_install@3162:off
+resume_lancache_convergence_after_failed_update	start_update_convergence_pause@4401:on <- migrate_quickstart_install@3060:on
+resume_lancache_convergence_after_update	migrate_quickstart_install@3214:on
+rewrite_env_key	set_env_assignment@2265:on <- _env_keys_restore_locked@9263:on
+rewrite_env_key_locked	rewrite_env_key@2202:on <- set_env_assignment@2265:on <- _env_keys_restore_locked@9263:on
+role_env_into	stack_compose@2638:on <- run_kea_dhcp_activation_preflight@1249:off
+set_compose_profiles	migrate_env_for_update@5703:on <- migrate_quickstart_install@3114:off
+set_env_assignment	_env_keys_restore_locked@9263:on
+set_env_key	migrate_quickstart_install@3083:on
+set_optional_env_path_override_if_needed	migrate_env_for_update@5543:on <- migrate_quickstart_install@3114:off
+set_ui_password_hash	ensure_ui_password_hash@3748:on <- migrate_quickstart_install@3119:on
+stack_compose	run_kea_dhcp_activation_preflight@1249:off
+stack_env_context	backup_manifest@5802:on
+stack_up	rollback_quickstart_migration@3267:off
+start_update_convergence_pause	migrate_quickstart_install@3060:on
+stop_stack_noting_state	cmd_backup@6256:on <- migrate_quickstart_install@3162:off
+uint_in_range	dns_upstream_server_problem@575:off
+validate_compose_config	migrate_quickstart_install@3175:on
+validate_env_assignment	set_env_assignment@2262:on <- _env_keys_restore_locked@9263:on
+validate_env_value	set_env_key@2239:on <- migrate_quickstart_install@3083:on
+validate_lancache_image_channel	resolve_lancache_image_channel@4754:on
+validate_lancache_image_tag	lancache_direct_image_tag@5277:on
+validate_ui_session_ttl_seconds	migrate_env_for_update@5490:on <- migrate_quickstart_install@3114:off
+wanted_stack_services	verify_stack_functional_health@6990:on
+warn_env_key_overridden	set_env_assignment@2269:on <- _env_keys_restore_locked@9263:on
+with_env_lock	rollback_env_keys@9275:off
+wizard_introspect_record_prompt	ask@240:on <- ask_checked@275:on <- choose_bind_ip@1010:on
+write_lancache_host_services	migrate_quickstart_install@3188:on
+write_lancache_image_refs	migrate_env_for_update@5465:on <- migrate_quickstart_install@3114:off
+write_lancache_openrc_services	write_lancache_host_services@3285:on <- migrate_quickstart_install@3188:on
+write_lancache_systemd_units	write_lancache_host_services@3284:on <- migrate_quickstart_install@3188:on

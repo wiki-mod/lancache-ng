@@ -1,0 +1,4 @@
+laufend:   Status=running Health=healthy
+gestoppt:  Status=exited Health=unhealthy ExitCode=137
+entfernt
+Docker-Engine 29.10.0

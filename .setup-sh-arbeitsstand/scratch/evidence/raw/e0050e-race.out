@@ -1,0 +1,13 @@
+$ bash race.sh
+#!/usr/bin/env bash
+# Misst, wie oft ein Erzeuger in eine Pipe schreibt, deren Leser nichts liest, und dabei rc 141 (SIGPIPE) bekommt.
+set -uo pipefail
+n=0; rcs=""; r=""
+for _ in $(seq 1 3000); do
+  rc=0; r=$(echo | { if [[ -t 0 ]]; then echo tty; else echo kein-tty; fi; }) || rc=$?
+  if [[ ${rc} -ne 0 ]]; then n=$((n+1)); rcs+=" ${rc}"; fi
+done
+echo "fehlschlaege=${n} von 3000, rc:${rcs} letztes=${r}"
+-- Ausgabe:
+fehlschlaege=19 von 3000, rc: 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 letztes=kein-tty
+rc 0

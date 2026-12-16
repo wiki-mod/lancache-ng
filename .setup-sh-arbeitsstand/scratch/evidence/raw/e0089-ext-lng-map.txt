@@ -1,0 +1,40 @@
+## lng.rs (7a2b0c23bf6565680e8993e6cc3758c315051a1bc5dc97f52114e6ca327c3b96) gegen 37921576e8fef2ac73365dc2116e254d421c20f8 *.rs
+### empty counts as unset
+lng.rs: 3511
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:3511
+### fn open_allowed
+lng.rs: 18704
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:18704
+### one load at start
+lng.rs: 3831
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:3831
+### no login and no opt-out stops the ui
+lng.rs: 21804
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:21804
+### the registration setup.sh secondary sends
+lng.rs: 6920
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:6920
+### fn save_secondaries
+lng.rs: 8023
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:8023
+### file sets only keys the ui may store
+lng.rs: 3877
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:3877
+### fn login_ok
+lng.rs: 18711
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:18711
+### SOT defaults, no schema row, as text
+lng.rs: 3922
+current_dev:
+services/lancache-ng/src/lancache-ng.rs:3922
+### Byte-Vergleich
+lng.rs = 37921576e8fef2ac73365dc2116e254d421c20f8:services/lancache-ng/src/lancache-ng.rs (cmp gleich)
+7a2b0c23bf6565680e8993e6cc3758c315051a1bc5dc97f52114e6ca327c3b96  -

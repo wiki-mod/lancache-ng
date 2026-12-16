@@ -1,0 +1,41 @@
+$ Dienstlisten: Aufrufer stack_services_into, config --services, ps --services, SOT-Dienstlisten
+2666:stack_services_into() {
+2669:    list=$(stack_compose "$2" "$3" config --services) || return $?
+6997:        stack_services_into stack_svcs "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" \
+7048:    local -a services=()
+7052:    stack_services_into services "$1" "$2" \
+7061:    for svc in "${services[@]}"; do
+7098:    for svc in "$@"; do
+7111:    local -a services=()
+7113:    local -a regressed_services=() pre_existing_unhealthy_services=() failed_services=()
+7130:        for svc in "${regressed_services[@]}"; do
+7151:    regressed_services=()
+7152:    pre_existing_unhealthy_services=()
+7153:    failed_services=()
+7154:    for svc in "${services[@]}"; do
+7187:    local -a started_services=()
+7192:    stack_services_into started_services "$stack_dir" "$env_file" \
+7330:    stack_services_into all_services "$install_dir" "$_UPDATE_ENV_FILE" \
+7332:    other_services=()
+7333:    for svc in "${all_services[@]}"; do
+7724:    for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[$svc]} "; done
+7773:    stack_services_into all "$install_dir" "$env_file" \
+8012:    local -a flags=() services=() wanted=() idle=()
+8030:    services=("$@")
+8032:        stack_services_into services "$install_dir" "$env_file" || {
+8038:    for svc in "${services[@]}"; do
+8364:    local -a services=()
+8365:    if stack_services_into services "$install_dir" "$env_file"; then
+8366:        for svc in "${services[@]}"; do
+8680:    local -a services=()
+8685:    stack_services_into services "$install_dir" "$env_file" 2> "$list_err" || slrc=$?
+8690:        services=()
+8695:    for svc in "${services[@]}"; do
+$ Aufrufer der offenen Zeilen
+docker_volume_exists: 2744 8226
+volume_file: 8234 8237
+volume_dir: 2678 2769 4924 5993 6020 8285 8574
+compose_project_volumes: 5955 6099 8558
+compose_volume_names: 5984
+service_published_ips: 7007 7027 11399
+container_compose_dirs: 6060 6073 9737 9803 10287

@@ -1,0 +1,101 @@
+## s6 C017: alle Leser/Schreiber der Bind-IP-Variablen (ganze Datei, ohne Kommentarzeilen)
+920 [I-0065 port_holders | C017 | (keine)] local listen_ip="$1" port="$2" sockets
+924 [I-0065 port_holders | C017 | EG-153 ] awk -v ip="$listen_ip" '
+2314 [I-0142 env_key_or_old_name | C027 | EG-102 ] for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
+2539 [I-0155 install_dir_is | C005 | EG-004 EG-125 ] elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
+2653 [I-0160 role_env_into | C011;C016 | (keine)] primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+2655 [I-0160 role_env_into | C011;C016 | (keine)] listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+2656 [I-0160 role_env_into | C011;C016 | (keine)] listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+2658 [I-0160 role_env_into | C011;C016 | (keine)] _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+3049 [I-0176 migrate_quickstart_install | C027 | (keine)] https_ip=$(env_key_or_old_name "$old_env" read IP_HTTPS) \
+3050 [I-0176 migrate_quickstart_install | C027 | (keine)] || die "Cannot read IP_HTTPS from $old_env (exit $?)."
+3054 [I-0176 migrate_quickstart_install | C027 | (keine)] || die "HTTPS mode is on in $old_env, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host
+3894 [I-0210 config_prod_moved_keys | C027 | EG-102 ] printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+4087 [I-0217 require_separate_lan_ips | C017 | EG-053 ] local first="${3:-IP_HTTP}" second="${4:-IP_HTTPS}"
+5392 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] require_env_value_for_update IP_HTTP "$env_file"
+5396 [I-0291 migrate_env_for_update | C027;C024 | (keine)] ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+5398 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] require_env_value_for_update IP_HTTPS "$env_file"
+5399 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+5569 [I-0291 migrate_env_for_update | C027;C024 | EG-134 ] env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+5621 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or le
+5626 [I-0291 migrate_env_for_update | C027;C024 | EG-133 ] || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (t
+5665 [I-0291 migrate_env_for_update | C027;C024 | EG-111 ] || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in $env_file. Set this relay's own IPv4 on the clie
+9395 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_ip_http=$(get_env_var IP_HTTP "$deploy_env") || exit $?
+9396 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_ip_https=$(get_env_var IP_HTTPS "$deploy_env") || exit $?
+9403 [I-0421 cmd_update_ip | C017;C031 | (keine)] current_ui_bind_ip=$(get_env_var UI_BIND_IP "$deploy_env") || exit $?
+9456 [I-0421 cmd_update_ip | C017;C031 | (keine)] local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
+9461 [I-0421 cmd_update_ip | C017;C031 | EG-134 ] changes+=("UI_BIND_IP=$new_ip_http")
+9549 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+9550 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+9816 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+9844 [I-0438 cmd_secondary | C016;C031 | (keine)] listen_ip="$2"
+9849 [I-0438 cmd_secondary | C016;C031 | (keine)] listen_ip_https="$2"
+9914 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen=$(get_env_var LISTEN_IP "$existing_env_file") \
+9915 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read LISTEN_IP from $existing_env_file (exit $?)."
+9916 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "$existing_env_file") \
+9917 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read LISTEN_IP_HTTPS from $existing_env_file (exit $?)."
+9918 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
+9919 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
+9950 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -z "$listen_ip" ]]; then
+9956 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ask_checked listen_ip "DNS IP of this secondary" "$listen_default" is_valid_ipv4 "Invalid IPv4 address"
+9975 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip" ]] || again+=(--listen-ip "$listen_ip")
+9976 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || again+=(--listen-ip-https "$listen_ip_https")
+9988 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if [[ -n "$listen_ip" ]]; then
+9989 [I-0438 cmd_secondary | C016;C031 | EG-053 ] is_valid_ipv4 "$listen_ip" \
+9992 [I-0438 cmd_secondary | C016;C031 | EG-053 ] listen_ip=$(detect_lan_ip) \
+10004 [I-0438 cmd_secondary | C016;C031 | EG-053 ] choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
+10006 [I-0438 cmd_secondary | C016;C031 | EG-053 ] print_ok "Secondary DNS bind IP: ${listen_ip}"
+10014 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] \
+10016 [I-0438 cmd_secondary | C016;C031 | EG-053 ] elif [[ -n "$listen_ip_https" ]]; then
+10017 [I-0438 cmd_secondary | C016;C031 | EG-053 ] is_valid_ipv4 "$listen_ip_https" \
+10019 [I-0438 cmd_secondary | C016;C031 | EG-053 ] secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+10027 [I-0438 cmd_secondary | C016;C031 | EG-053 ] https_listen_default="${stored_listen_https:-$(next_ipv4 "$listen_ip")}"
+10029 [I-0438 cmd_secondary | C016;C031 | EG-053 ] printf '  it must differ from %s.\n\n' "$listen_ip"
+10030 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "$https_listen_default" is_valid_ipv4 "Inv
+10031 [I-0438 cmd_secondary | C016;C031 | EG-053 ] secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+10037 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -n "$listen_ip_https" ]] || ip_https=""
+10045 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ensure_host_ipv4 "$listen_ip" "$host_ref"
+10046 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+10113 [I-0438 cmd_secondary | C016;C031 | EG-055 ] secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
+10120 [I-0438 cmd_secondary | C016;C031 | EG-055 ] [[ -z "$listen_ip_https" || "$kit_https" = "$ip_https" ]] \
+10148 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+10150 [I-0438 cmd_secondary | C016;C031 | EG-055 ] print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
+10191 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if [[ -n "$listen_ip_https" ]]; then
+10194 [I-0438 cmd_secondary | C016;C031 | EG-055 ] listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10202 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] validate_env_value LISTEN_IP "$listen_ip"
+10203 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] validate_env_value IP_HTTP "$ip_http"
+10207 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] IP_HTTP=${ip_http}
+10208 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] LISTEN_IP=${listen_ip}
+10209 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] IP_HTTPS=${ip_https}
+10210 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] LISTEN_IP_HTTPS=${listen_ip_https}
+10566 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] IP_HTTP=""
+10567 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] IP_HTTPS=""
+10568 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 EG-111 ] ask_checked IP_HTTP "Server IP (HTTP mode)" "$detected_ip" is_valid_ipv4 "Invalid IPv4 address"
+10580 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] suggested_https=$(next_ipv4 "$IP_HTTP")
+10581 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 EG-133 ] ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "$suggested_https" is_valid_ipv4 "Invalid IPv4 address"
+10582 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
+10590 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] keep_ip_http=$(get_env_var IP_HTTP "$ENV_FILE") || exit $?
+10591 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] keep_ip_https=$(get_env_var IP_HTTPS "$ENV_FILE") || exit $?
+10594 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
+10595 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] || die "Port ${dns_port} is busy on ${IP_HTTP} (see above); nothing was changed."
+10597 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
+10598 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] || die "Port ${dns_port} is busy on ${IP_HTTPS} (see above); nothing was changed."
+10599 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
+10602 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] print_ok "HTTPS mode $([[ "$HTTPS_ENABLED" = 1 ]] && echo "enabled (second IP $IP_HTTPS)" || echo disabled)"
+10701 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+10795 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAUL
+10851 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP proxy mode enabled — subnet start: ${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+10862 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RELAY_LOCAL_ADDR "This relay's own IP on the client-facing network (giaddr, blank = $IP_HTTP)" "" is_va
+10866 [I-0450 (Install: DHCP) | C015;C019 | (keine)] print_ok "DHCP relay mode enabled — relaying ${DHCP_RELAY_LOCAL_ADDR:-$IP_HTTP} -> upstream ${UPSTREAM_DHCP_IP}"
+10905 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  Admin-UI runs on %s — reachable from your LAN by default.\n" "$IP_HTTP"
+10908 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "$UI_LOOPBACK_HINT"
+10960 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "No password protection — Admin-UI will be reachable on $IP_HTTP"
+10971 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-053 ] [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+11033 [I-0454 render_initial_env | C010 | EG-006 ] IP_HTTP=${IP_HTTP}
+11038 [I-0454 render_initial_env | C010 | EG-006 ] IP_HTTPS=${IP_HTTPS}
+11156 [I-0454 render_initial_env | C010 | EG-006 EG-134 ] UI_BIND_IP=${IP_HTTP}
+11246 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "HTTP IP:"                  "$IP_HTTP"
+11248 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "HTTPS IP:"                "$IP_HTTPS"
+11264 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+11424 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    HTTP mode (no certificate): %s\n" "$IP_HTTP"
+11426 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    HTTPS mode (with certificate):   %s\n" "$IP_HTTPS"

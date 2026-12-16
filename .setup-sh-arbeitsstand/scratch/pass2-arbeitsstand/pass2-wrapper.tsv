@@ -1,0 +1,13 @@
+ask_checked	calls-Eintraege=38	grep-w-Zeilen=49
+_list_answer_ok	calls-Eintraege=1	grep-w-Zeilen=2
+install_packages	calls-Eintraege=3	grep-w-Zeilen=4
+poll_until	calls-Eintraege=3	grep-w-Zeilen=7
+secret_generator_output	calls-Eintraege=3	grep-w-Zeilen=4
+with_env_lock	calls-Eintraege=5	grep-w-Zeilen=8
+write_file_atomically	calls-Eintraege=10	grep-w-Zeilen=13
+_tar_through	calls-Eintraege=1	grep-w-Zeilen=2
+apply_stack_update_ordered	calls-Eintraege=3	grep-w-Zeilen=4
+stack_update_step	calls-Eintraege=4	grep-w-Zeilen=5
+exec_setup_sh	calls-Eintraege=3	grep-w-Zeilen=4
+cmd_openrc_loop	calls-Eintraege=1	grep-w-Zeilen=2
+logbundle_capture	calls-Eintraege=3	grep-w-Zeilen=4

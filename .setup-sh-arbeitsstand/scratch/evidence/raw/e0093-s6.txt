@@ -1,0 +1,716 @@
+## s6 C019: Advisor-Runde 1 – Einzelabgleich, Kea-Render, bisher ungelesene Treffer, Ports, Schlüsselabgleich SOT/Compose
+### bisher ungelesene s2-Treffer (ungekürzt)
+6530 [I-0322 print_usage | C031;C023 | EG-017 ] Supported: stack, kea, dns/pdns (dns/pdns also takes
+6670 [I-0323 print_command_help | C031;C023 | EG-017 ] reverse lookups (PTR) of private networks itself; with Kea as DHCP server
+6786 [I-0323 print_command_help | C031;C023 | EG-017 ] (settings, Kea and the zones together) via
+6790 [I-0323 print_command_help | C031;C023 | EG-017 ] kea, dhcp          Rolls back Kea's DHCP config via its HTTP control API
+6792 [I-0323 print_command_help | C031;C023 | EG-017 ] snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
+6793 [I-0323 print_command_help | C031;C023 | EG-017 ] KEA_DATA_DIR state dir.
+6797 [I-0323 print_command_help | C031;C023 | EG-017 ] Unlike Kea, PowerDNS tracks snapshots per zone (each
+8586 [I-0392 logbundle_host_path_listing | C033 | (keine)] # Why: Kea's snapshot path is a plain bind mount
+8723 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] # What: Kea snapshots: host path, then named volume
+8726 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] local kea_dir
+8727 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "$env_file" "$state_dir") \
+8728 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] || die "Cannot resolve KEA_DATA_DIR of $install_dir (exit $?)."
+8729 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] if [[ -d "$kea_dir" ]]; then
+8730 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-036 ] logbundle_host_path_listing "$kea_dir/config-snapshots" "$dest/known-good-snapshots/kea.txt"
+8732 [I-0393 cmd_create_logs_for_issue | C033;C031 | EG-036 ] logbundle_named_volume_listing "$install_dir" "$env_file" kea-data config-snapshots \
+8733 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] "$dest/known-good-snapshots/kea.txt"
+8764 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # What: rolls the stack, Kea or a zone back to a state
+8790 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # What: then zone and snapshot (DNS) or snapshot (Kea)
+8791 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] # Why: DNS snapshots are per zone; Kea has one file
+8807 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] kea|dhcp)
+8808 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] reset_kea_to_last_known_good_config "$install_dir" "$snapshot_id" "$assume_yes"
+8817 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-016 EG-063 ] die "Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack,
+8820 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-016 EG-063 ] die "Unknown service '$service' for reset-to-last-known-good-config. Supported: stack, kea, dns. Run './setup.sh reset-t
+9068 [I-0408 print_snapshot_line | C023;C026 | (keine)] # Why: the Kea and the DNS list show snapshots alike
+9078 [I-0409 warn_newest_snapshot | C023;C026 | EG-050 ] # Why: the Kea and the DNS rollback share the one text
+9085 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] # Why: the Kea and the DNS rollback share one question
+9121 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] # Why: settings, Kea and zones come back together
+9155 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] print_step "Restoring stack state $snapshot_id (settings, Kea, zones)"
+9192 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-016 ] die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). U
+9542 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] local old_servers old_zones old_unsigned old_reverse dhcp_mode
+9548 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+9551 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-025 ] lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9567 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+10605 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] # Why: cache, DNS, DHCP and NTP data live below it
+10612 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+10675 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan;
+10679 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "LAN domain: $DHCP_DOMAIN"
+10681 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] # Why: DHCP subnets may hand out another LAN domain
+10688 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10700 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-025 ] install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+11198 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] if [[ -n "$KEA_DATA_DIR" ]]; then
+11199 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11200 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] print_ok "Kea data:       $KEA_DATA_DIR"
+11257 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n"    "DHCP mode:"               "$DHCP_MODE"
+11258 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "kea" ]]; then
+11259 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "$DHCP_SUBNET (Pool: $DHCP_RANGE_START–$DHCP_RANGE_END)"
+11261 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP server:"             "disabled"
+11263 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+11264 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+11265 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_INTERFACE" ]] && printf "  %-26s %s\n" "  Listen interface:" "$DHCP_PROXY_INTERFACE"
+11266 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_ROUTER" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "$DHCP_PROXY_ROUTER"
+11267 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_NTP_SERVERS" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "$DHCP_NTP_SERVERS"
+11268 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_DOMAIN" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "$DHCP_PROXY_DOMAIN"
+11269 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "$DHCP_PROXY_BOOT_FILENAME"
+11273 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot server:" "$DHCP_PROXY_BOOT_SERVER"
+11274 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "$DHCP_PROXY_PXE_BOOT_SERVE
+11275 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "$DHCP_PROXY_PXE_BOO
+11276 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "$DHCP_PROXY_PXE_BOO
+11335 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # What: probes the LAN for a DHCP server before Kea runs
+11336 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # Why: two DHCP servers on one LAN break its clients
+11338 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] run_kea_dhcp_activation_preflight "$ENV_FILE"
+### setup.sh Install-Zusammenfassung 11255-11280
+11255: printf "  %-26s %s GiB\n" "Cache size:"              "$cache_gb"
+11256: printf "  %-26s %s MB\n"  "Cache RAM:"               "$CACHE_MEM_MB"
+11257: printf "  %-26s %s\n"    "DHCP mode:"               "$DHCP_MODE"
+11258: if [[ "$DHCP_MODE" = "kea" ]]; then
+11259:     printf "  %-26s %s\n" "DHCP server:"             "$DHCP_SUBNET (Pool: $DHCP_RANGE_START–$DHCP_RANGE_END)"
+11260: else
+11261:     printf "  %-26s %s\n" "DHCP server:"             "disabled"
+11262: fi
+11263: if [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
+11264:     printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+11265:     [[ -n "$DHCP_PROXY_INTERFACE" ]] && printf "  %-26s %s\n" "  Listen interface:" "$DHCP_PROXY_INTERFACE"
+11266:     [[ -n "$DHCP_PROXY_ROUTER" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "$DHCP_PROXY_ROUTER"
+11267:     [[ -n "$DHCP_NTP_SERVERS" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "$DHCP_NTP_SERVERS"
+11268:     [[ -n "$DHCP_PROXY_DOMAIN" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "$DHCP_PROXY_DOMAIN"
+11269:     [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "$DHCP_PROXY_BOOT_FILENAME"
+11270:     # What: summary shows operator-set values when set
+11271:     # Why: an unshown value looks unconfigured
+11272:     # From: Issue #1683 | PR #1858
+11273:     [[ -n "$DHCP_PROXY_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot server:" "$DHCP_PROXY_BOOT_SERVER"
+11274:     [[ -n "$DHCP_PROXY_PXE_BOOT_SERVER" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "$DHCP_PROXY_PXE_BOOT_SERVER"
+11275:     [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS"
+11276:     [[ -n "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI"
+11277: fi
+11278: if [[ "$NTP_ENABLED" = "1" ]]; then
+11279:     printf "  %-26s %s\n" "LanCache-NG-NTP:" "enabled (configure upstream servers from the Admin UI)"
+11280: else
+### Ports 67|68|4011|547 in setup.sh (Treffer)
+0
+### lng.rs Kea-Render: Aufrufer dhcp4(/follow_*/option_rows(, dhcp4 6193-6225, dhcp_files 15840-15875
+-- dhcp4(: 2
+6196:        pub fn dhcp4(s: &Settings, existing: Option<&Value>) -> Result<Value, String> {
+15859:                            let want = kea_conf::dhcp4(s, kept.as_ref());
+-- follow_domain(: 2
+5997:        fn follow_domain(mut subnets: Value, before: Option<&str>, domain: &str) -> Value {
+6212:            let kept = follow_domain(kept, before.as_deref(), &domain);
+-- follow_ntp(: 2
+6020:        pub(crate) fn follow_ntp(mut subnets: Value, auto: bool, own: &str, back: &str) -> Value {
+6215:            let kept = follow_ntp(kept, crate::dhcp::own_ntp(s)?, &own, &back);
+-- option_rows(: 2
+6079:        fn option_rows(s: &Settings, domain: &str) -> Result<Vec<Value>, String> {
+6222:                "option-data": option_rows(s, &domain)?,
+        // What: kea-dhcp4.conf; main subnet from settings.
+        // Why: the settings are the only source of it.
+        // From: Issue #1683 | PR #2020
+        pub fn dhcp4(s: &Settings, existing: Option<&Value>) -> Result<Value, String> {
+            let domain = lan_domain(s)?;
+            let (valid, max) = crate::dhcp::lease_limits(s, s.uint("DHCP_LEASE_TIME")?)?;
+            let pool = pool_text(&s.text("DHCP_RANGE_START")?, &s.text("DHCP_RANGE_END")?);
+            // What: last main domain, if no LAN domain now.
+            // Why: kept subnets follow only dropped domain.
+            // From: Issue #1683 | PR #2020
+            let lans = crate::dns::lan_domains(s)?;
+            let before = existing
+                .and_then(|e| e.pointer("/Dhcp4/ddns-qualifying-suffix"))
+                .and_then(Value::as_str)
+                .filter(|d| !lans.contains(&crate::dns::canonical_zone(d)))
+                .map(|d| crate::shared::net::bare_zone(d).to_string());
+            let id = s.uint("DHCP_SUBNET_ID")?;
+            let net = s.text("DHCP_SUBNET")?;
+            let kept = Value::Array(existing.map_or(&[][..], subnets).to_vec());
+            let kept = follow_domain(kept, before.as_deref(), &domain);
+            let back = crate::dhcp::ntp_addrs(s)?.join(", ");
+            let own = s.text("IP_HTTP")?;
+            let kept = follow_ntp(kept, crate::dhcp::own_ntp(s)?, &own, &back);
+            let old = kept.as_array().into_iter().flatten();
+            let old_main = old.clone().find(|x| x["id"].as_u64() == Some(id));
+            let mut main = json!({
+                "id": id,
+                "subnet": net,
+                "pools": [{"pool": pool}],
+                "option-data": option_rows(s, &domain)?,
+                "valid-lifetime": valid,
+                "max-valid-lifetime": max
+            });
+        fn dhcp_files(o: &mut Out, sec: &Secrets) {
+            let s = o.s;
+            // What: the mode file names the dhcp runlevel.
+            // Why: the dhcp entry reads it at every start.
+            // From: Issue #1683 | PR #1980
+            let mode = s.text("DHCP_MODE").map(|m| format!("{m}\n"));
+            o.add_file("DHCP_SERVICE", "DHCP_MODE_FILE", mode);
+            match dhcp::Mode::from_settings(s) {
+                Ok(dhcp::Mode::Off) => {}
+                Ok(dhcp::Mode::Kea) => {
+                    // What: a bad Kea file stops this file.
+                    // Why: a new file drops kept subnets.
+                    // From: Issue #1683 | PR #2020
+                    let path = s.text("KEA_DHCP4_CONF_FILE");
+                    let kept = path
+                        .clone()
+                        .and_then(|p| crate::shared::fs::read_json(Path::new(&p)));
+                    match kept {
+                        Ok(kept) => {
+                            let want = kea_conf::dhcp4(s, kept.as_ref());
+                            // What: keep Kea's own text.
+                            // Why: a rewrite restarts dhcp.
+                            // From: Issue #1683 | PR #2020
+                            let keep = match (&kept, &want) {
+                                (Some(k), Ok(w)) => kea_conf::holds(k, w),
+                                _ => false,
+                            };
+                            if keep {
+                                let text = crate::shared::fs::read_text(Path::new(
+                                    path.as_deref().unwrap_or_default(),
+                                ));
+                                o.add_file("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", text);
+                            } else {
+                                o.put_json("DHCP_SERVICE", "KEA_DHCP4_CONF_FILE", want);
+                            }
+                        }
+### setup.sh Prüffunktionen 400-414, 438-459, 777-797, 757-775, 1097-1113, 7083-7103
+400: # What: true if the value is a valid IPv4 ending in .0
+401: # Why: dnsmasq proxy-DHCP needs a subnet base address
+402: # From: Issue #1683 | PR #1858
+403: is_dnsmasq_subnet_start() {
+404:     local ip="$1"
+405:
+406:     is_valid_ipv4 "$ip" && [[ "$ip" == *".0" ]]
+407: }
+408:
+409: # What: true for an interface name of 1 to 64 characters
+410: # Why: hand-edited .env fails as closed as Admin UI input
+411: # From: Issue #450
+412: is_valid_dhcp_proxy_interface() {
+413:     [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+414: }
+438: # What: true for one DHCP NTP entry: an IPv4 or a DNS name
+439: # Why: watchdog and UI resolve names; digits stay IPv4
+440: # From: Issue #1683 | PR #1912
+441: is_valid_dhcp_ntp_server() {
+442:     local entry="${1:-}"
+443:     is_valid_ipv4 "$entry" && return 0
+444:     [[ "$entry" =~ ^[0-9.]+$ ]] && return 1
+445:     is_valid_dns_name "$entry"
+446: }
+447:
+448: # What: true for a comma-separated list of NTP entries
+449: # Why: blanks and empty entries do not count; one walk
+450: # From: Issue #1683 | PR #2017
+451: is_valid_dhcp_ntp_list() {
+452:     local entry
+453:     local -a entries
+454:     list_items_into entries "${1:-}"
+455:     for entry in "${entries[@]}"; do
+456:         entry="${entry//[[:space:]]/}"
+457:         [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+458:     done
+459: }
+757: }
+758:
+759: # What: asks for local private PTR zones; kea needs them on
+760: # Why: off sends PTR lookups on like every other name
+761: # From: Issue #1918 | PR #1858
+762: prompt_dns_local_reverse_zones() {
+763:     local current="$1" dhcp_mode="$2" yn="N"
+764:     if [[ "$dhcp_mode" = "kea" ]]; then
+765:         DNS_LOCAL_REVERSE_ZONES=1
+766:         print_ok "Local reverse zones on: Kea writes PTR records for its leases"
+767:         return 0
+768:     fi
+769:     [[ "$current" != 1 ]] || yn="Y"
+770:     printf "  Reverse lookups (IP to name, PTR) of private networks go to\n"
+771:     printf "  the external DNS server or the internet. LanCache-NG can\n"
+772:     printf "  answer them itself instead, from its own reverse zones.\n\n"
+773:     DNS_LOCAL_REVERSE_ZONES=0
+774:     confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "$yn"
+775: }
+777: # What: true for a boot filename without blank or comma
+778: # Why: dnsmasq dhcp-boot splits its fields at commas
+779: # From: Issue #450
+780: is_valid_dhcp_proxy_boot_filename() {
+781:     local filename="${1:-}"
+782:     [[ -n "$filename" && "${#filename}" -le 255 ]] || return 1
+783:     [[ "$filename" != *[[:space:],]* ]] || return 1
+784:     # What: rejects line breaks, shell or .env metachars
+785:     # Why: a later .env write fails after earlier steps ran
+786:     # From: Issue #1683 | PR #1858
+787:     env_value_is_safe "$filename"
+788: }
+789:
+790: # What: true if a server and any filename are both set
+791: # Why: dnsmasq emits no pxe-service with a half missing
+792: # From: Issue #1683 | PR #1858
+793: pxe_boot_pointer_answers_are_complete() {
+794:     local server="$1" filename_bios="$2" filename_uefi="$3"
+795:     [[ -n "$server" ]] || return 1
+796:     [[ -n "$filename_bios" || -n "$filename_uefi" ]]
+797: }
+1097:
+1098: # What: yes/no prompt; y, yes, n or no, any case
+1099: # Why: wraps ask() for boolean decisions
+1100: # From: Issue #1683 | PR #1858
+1101: confirm() {
+1102:     local prompt="$1" default="${2:-N}" hint="[y/N]"
+1103:     # What: the capital letter of the hint marks the default
+1104:     # Why: built here, so hint and default cannot disagree
+1105:     # From: Issue #1683 | PR #2017
+1106:     [[ "$default" != "Y" ]] || hint="[Y/n]"
+1107:     # What: ask again until the answer is y, yes, n or no.
+1108:     # Why: a typo must not count as no and skip the step.
+1109:     # From: Issue #1683
+1110:     local answer
+1111:     ask_checked answer "$prompt $hint" "$default" is_yes_no "Answer y or n" 0 lower_case
+1112:     [[ "$answer" = y || "$answer" = yes ]]
+1113: }
+7083: # What: the services of $@ that should run
+7084: # Why: SERVICES_STOPPED and dhcp in mode off stay down
+7085: # From: Issue #1683 | PR #2017
+7086: wanted_stack_services() {
+7087:     local -n _wait_ref="$1"
+7088:     local env_file="$2"
+7089:     shift 2
+7090:     local dhcp_svc dhcp_mode stopped svc
+7091:     local -a stopped_list=()
+7092:
+7093:     dhcp_svc=$(prod_env_default DHCP_SERVICE) || exit $?
+7094:     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+7095:     stopped=$(get_env_var SERVICES_STOPPED "$env_file") || exit $?
+7096:     list_items_into stopped_list "$stopped"
+7097:     _wait_ref=()
+7098:     for svc in "$@"; do
+7099:         [[ "$dhcp_mode" = "off" && "$svc" = "$dhcp_svc" ]] && continue
+7100:         ! list_has "$svc" "${stopped_list[@]}" || continue
+7101:         _wait_ref+=("$svc")
+7102:     done
+7103: }
+### Migration Prüfungen 5615-5673; Rücksicherung 5340-5352; Update 7885-7906; Aufrufer migrate_env_for_update
+5340: # What: puts the .env snapshot back unless the run finished
+5341: # Why: EXIT trap of migrate_env_for_update
+5342: # From: Issue #1683 | PR #1912
+5343: migrate_env_restore() {
+5344:     if [[ "$migrate_done" != 1 && "$migrate_snapshot_ok" = 1 ]]; then
+5345:         write_file_atomically "$migrate_target" < "$migrate_snapshot" || {
+5346:             print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
+5347:             return
+5348:         }
+5349:         print_warn "Restored $migrate_target to its state before the update"
+5350:     fi
+5351:     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
+5352: }
+5615:     case "$dhcp_mode" in
+5616:         dnsmasq-proxy)
+5617:             # What: an empty subnet start stays empty
+5618:             # Why: dnsmasq_conf::proxy_range owns blank
+5619:             # From: Issue #1683 | PR #2017
+5620:             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5621:                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
+5622:             # What: an empty primary/secondary stays empty
+5623:             # Why: dhcp::dns_addrs owns the rule for empty
+5624:             # From: Issue #1683 | PR #1912
+5625:             [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5626:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
+5627:             [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5628:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
+5629:             # What: optional fields are checked when set
+5630:             # Why: empty means the option is not used
+5631:             # From: Issue #1683 | PR #1858
+5632:             [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+5633:                 || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5634:             [[ -z "$dhcp_proxy_router" ]] || is_valid_ipv4 "$dhcp_proxy_router" \
+5635:                 || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5636:             [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5637:                 || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5638:             [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5639:                 || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5640:             [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+5641:                 || die "DHCP_PROXY_BOOT_FILENAME in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5642:             [[ -z "$dhcp_proxy_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_boot_server" \
+5643:                 || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5644:             [[ -z "$dhcp_proxy_pxe_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_pxe_boot_server" \
+5645:                 || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5646:             [[ -z "$dhcp_proxy_pxe_boot_filename_bios" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_bios" \
+5647:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5648:             [[ -z "$dhcp_proxy_pxe_boot_filename_uefi" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_uefi" \
+5649:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5650:             # What: PXE needs both server and filename
+5651:             # Why: update is unattended; never clears input
+5652:             # From: Issue #1683 | PR #1858
+5653:             if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
+5654:                 && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_proxy_pxe_boot_filename_uefi"; then
+5655:                 die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
+5656:             elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filename_uefi" ) ]]; then
+5657:                 die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
+5658:             fi
+5659:             ;;
+5660:         dnsmasq-relay)
+5661:             # What: needs upstream IP; empty local IP kept
+5662:             # Why: dnsmasq_conf::render owns the blank case
+5663:             # From: Issue #1683 | PR #2017
+5664:             [[ -z "$dhcp_relay_local_addr" ]] || is_valid_ipv4 "$dhcp_relay_local_addr" \
+5665:                 || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in $env_file. Set this relay's own IPv4 on the client network, or leave it empty for IP_HTTP, then rerun setup.sh update."
+5666:             is_valid_ipv4 "$upstream_dhcp_ip" \
+5667:                 || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in $env_file. Set it, then rerun setup.sh update."
+5668:             ;;
+5669:         *)
+5670:             is_valid_ipv4 "$dhcp_subnet_start" || dhcp_subnet_start=""
+5671:             is_valid_ipv4 "$dhcp_dns_primary" || dhcp_dns_primary=""
+5672:             is_valid_ipv4 "$dhcp_dns_secondary" || dhcp_dns_secondary=""
+5673:             is_valid_ipv4 "$upstream_dhcp_ip" || upstream_dhcp_ip=""
+7885:     # What: template edits move out after the backup
+7886:     # Why: a rollback needs them where the old code reads
+7887:     # From: Issue #1683 | PR #2020
+7888:     if install_dir_is prod "$install_dir"; then
+7889:         adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+7890:     fi
+7891:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7892:         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+7893:     fi
+7894:
+7895:     # What: after a code move a failed .env step rolls back
+7896:     # Why: the moved code must not stay with the old stack
+7897:     # From: Issue #1683 | PR #1858
+7898:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7899:         _UPDATE_ROLLBACK_DIR="$install_dir"
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7905:     migrate_env_for_update "$install_dir"
+7906:     validate_compose_config "$install_dir"
+3114:     migrate_env_for_update "$stack_dir" \
+5341: # Why: EXIT trap of migrate_env_for_update
+6466:         migrate_env_for_update "$install_dir" 1 || exit $?
+7905:     migrate_env_for_update "$install_dir"
+### update-ip DHCP-Variablen 9372-9560
+9401:     local current_ui_bind_ip current_dhcp_mode
+9402:     local current_dhcp_dns_primary current_dhcp_dns_secondary
+9404:     current_dhcp_mode=$(get_env_var DHCP_MODE "$deploy_env") || exit $?
+9405:     current_dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$deploy_env") || exit $?
+9406:     current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$deploy_env") || exit $?
+9466:     if [[ "$current_dhcp_mode" = "dnsmasq-proxy" ]]; then
+9467:         if [[ -n "$current_dhcp_dns_primary" && "$current_dhcp_dns_primary" = "$current_ip_http" ]]; then
+9470:         if [[ -n "$current_dhcp_dns_secondary" && "$current_dhcp_dns_secondary" = "$current_ip_https" ]]; then
+### CUSTOM_OPTIONS setup.sh / lng.rs / SOT
+3902:         'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+10758: DHCP_PROXY_CUSTOM_OPTIONS=""
+10824:         print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be added later from the Admin UI DHCP page."
+11087: DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
+6083:            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
+6461:            let raw = get("DHCP_CUSTOM_OPTIONS");
+19607:            &opt("DHCP_CUSTOM_OPTIONS"),
+19774:                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+1328:    - DHCP_CUSTOM_OPTIONS=
+1901:    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+### SOT-Schlüssel DHCP_*/KEA_*/UPSTREAM_DHCP_* (Manifest) und Compose dhcp-ui 89-120
+561:    - DHCP_PROBE_WAIT_TIMEOUT=30
+611:    - DHCP_LEASE_TIME=86400
+612:    - DHCP_LEASE_TIME_MIN=60
+613:    - DHCP_LEASE_TIME_MAX=604800
+614:    - DHCP_MAX_LEASE_FACTOR=2
+662:    - DHCP_DOMAIN=lancache-ng.lan
+670:    - DHCP_DDNS_ENABLED=false
+674:    - KEA_CTRL_USER=admin
+675:    - KEA_CTRL_PORT=8000
+679:    - KEA_CONFIG_SNAPSHOT_DIR=@KEA_DATA_DIR@/config-snapshots
+680:    - KEA_CONFIG_SNAPSHOT_FILE=dhcp4.json
+705:    - DHCP_SUBNET=10.0.0.0/24
+706:    - DHCP_SUBNET_ID=1
+707:    - DHCP_RANGE_START=10.0.0.128
+708:    - DHCP_RANGE_END=10.0.0.254
+709:    - DHCP_GATEWAY=10.0.0.1
+710:    - DHCP_NTP_SERVERS=debian.pool.ntp.org,time.nist.gov
+958:    - KEA_DATA_DIR=/var/lib/kea
+959:    - KEA_LEASE_FILE=@KEA_DATA_DIR@/kea-leases4.csv
+960:    - KEA_SOCKET_DIR=/run/kea
+964:    - KEA_SOCKET_DIR_MODE=750
+977:    - KEA_LEASE_CMDS_HOOK=libdhcp_lease_cmds.so
+981:    - KEA_NCR_MAX_QUEUE=1024
+982:    - KEA_DDNS_GENERATED_PREFIX=dhcp
+983:    - KEA_DDNS_REPLACE_CLIENT_NAME=when-present
+987:    - KEA_LOG_SEVERITY=INFO
+988:    - KEA_LOG_DEBUGLEVEL=0
+1091:    - DHCP_API_HOST=host.docker.internal
+1096:    - DHCP_MODE=off
+1328:    - DHCP_CUSTOM_OPTIONS=
+1329:    - DHCP_DDNS=@DHCP_DDNS_ENABLED@
+1330:    - DHCP_DNS_SERVERS=
+1331:    - DHCP_LOG_PACKETS=0
+1332:    - DHCP_OPTION_DATA_MAX=255
+1336:    - DHCP_PROBE_ACK_WAIT_MS=2000
+1337:    - DHCP_PROBE_SENDS=3
+1338:    - DHCP_PROBE_WINDOW_MS=5000
+1342:    - DHCP_PROXY_INTERFACE=
+1343:    - DHCP_RELAY_LOCAL_ADDR=
+1344:    - DHCP_SUBNET_START=
+1348:    - DHCP_SERVICE=dhcp
+1416:    - DHCP_NAME_CACHE_FILE=@UI_DATA_DIR@/dhcp-names.json
+1417:    - DHCP_NAME_CHECK_SECONDS=86400
+1426:    - KEA_CTRL_ADDRESS=@ANY_BIND_IP@
+1430:    - KEA_DDNS_ADDRESS=@LOOPBACK_BIND_IP@
+1431:    - KEA_DDNS_PORT=53001
+1435:    - KEA_DHCP4_CONF_FILE=@KEA_DATA_DIR@/kea-dhcp4.conf
+1436:    - KEA_DHCP4_SOCKET=/run/kea/kea4-ctrl-socket
+1440:    - KEA_SNAPSHOT_KEEP=20
+1533:    - DHCP_MODE_FILE=@CONFIG_DIR@/dhcp/mode
+1603:    - KEA_CTRL_USER_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-user
+1604:    - KEA_CTRL_TOKEN_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-token
+1605:    - KEA_DDNS_TSIG_FILE=@CONFIG_DIR@/dhcp/kea-ddns-tsig
+1606:    - KEA_DDNS_CONF_FILE=@CONFIG_DIR@/dhcp/kea-dhcp-ddns.conf
+1761:    - DHCP_MODES=off kea dnsmasq-proxy dnsmasq-relay
+1814:    - UPSTREAM_DHCP_IP=
+1901:    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+1902:    - DHCP_DDNS=bool;;;reload;dhcp
+1903:    - DHCP_DDNS_ENABLED=bool;;;reload;dhcp
+1904:    - DHCP_DNS_SERVERS=hosts?;;;reload;dhcp
+1905:    - DHCP_DOMAIN=text;;;reload;dhcp
+1906:    - DHCP_GATEWAY=ip;;;reload;dhcp
+1907:    - DHCP_LEASE_TIME=uint~;60;604800;reload;dhcp
+1908:    - DHCP_LEASE_TIME_MAX=uint;60;31536000;reload;dhcp
+1909:    - DHCP_LEASE_TIME_MIN=uint;1;604800;reload;dhcp
+1910:    - DHCP_LOG_PACKETS=bool;;;reload;dhcp
+1911:    - DHCP_MAX_LEASE_FACTOR=uint;1;100;reload;dhcp
+1912:    - DHCP_MODE=choice;off,kea,dnsmasq-proxy,dnsmasq-relay;;restart;dhcp
+1913:    - DHCP_NAME_CACHE_FILE=path;;;fixed;ui
+1914:    - DHCP_NAME_CHECK_SECONDS=uint;3600;604800;live;ui
+1915:    - DHCP_NTP_SERVERS=hosts?;;;reload;dhcp
+1916:    - DHCP_OPTION_DATA_MAX=uint;1;65535;live;ui
+1917:    - DHCP_PROBE_ACK_WAIT_MS=uint;100;60000;live;ui
+1918:    - DHCP_PROBE_SENDS=uint;1;10;live;ui
+1919:    - DHCP_PROBE_WINDOW_MS=uint;100;60000;live;ui
+1920:    - DHCP_PROXY_INTERFACE=list?;;;reload;dhcp
+1921:    - DHCP_RANGE_END=ip;;;reload;dhcp
+1922:    - DHCP_RANGE_START=ip;;;reload;dhcp
+1923:    - DHCP_RELAY_LOCAL_ADDR=ip?;;;reload;dhcp
+1924:    - DHCP_SERVICE=text;;;fixed;services
+1929:    - DHCP_SUBNET=net;;;reload;dhcp
+1930:    - DHCP_SUBNET_ID=uint;1;4294967294;reload;dhcp
+1931:    - DHCP_SUBNET_START=ip?;;;reload;dhcp
+1978:    - KEA_CTRL_ADDRESS=ip;;;reload;dhcp
+1979:    - KEA_CTRL_PORT=uint;1;65535;reload;dhcp
+1980:    - KEA_CTRL_TOKEN=secret?;;;reload;dhcp
+1981:    - DHCP_API_HOST=text;;;container;ui
+1982:    - KEA_DATA_DIR=path;;;container;dhcp
+1983:    - KEA_DDNS_ADDRESS=ip;;;reload;dhcp
+1984:    - KEA_DDNS_GENERATED_PREFIX=text;;;reload;dhcp
+1985:    - KEA_DDNS_PORT=uint;1;65535;reload;dhcp
+1986:    - KEA_DDNS_REPLACE_CLIENT_NAME=choice;never,always,when-present,when-not-present;;reload;dhcp
+1987:    - KEA_DHCP4_CONF_FILE=path;;;fixed;dhcp
+1988:    - KEA_DHCP4_SOCKET=path;;;fixed;dhcp
+1989:    - KEA_LEASE_CMDS_HOOK=text;;;fixed;dhcp
+1990:    - KEA_LEASE_FILE=path;;;fixed;dhcp
+1991:    - KEA_LOG_DEBUGLEVEL=uint;0;99;reload;dhcp
+1992:    - KEA_LOG_SEVERITY=choice;FATAL,ERROR,WARN,INFO,DEBUG;;reload;dhcp
+1993:    - KEA_NCR_MAX_QUEUE=uint;1;65535;reload;dhcp
+1994:    - KEA_CONFIG_SNAPSHOT_DIR=path;;;fixed;ui
+1995:    - KEA_CONFIG_SNAPSHOT_FILE=text;;;fixed;ui
+1996:    - KEA_SNAPSHOT_KEEP=uint;1;1000;live;ui
+2059:    - DHCP_MODE_FILE=path;;;container;dhcp
+2068:    - KEA_CTRL_USER_FILE=path;;;container;dhcp
+2069:    - KEA_CTRL_TOKEN_FILE=path;;;container;dhcp
+2070:    - KEA_DDNS_TSIG_FILE=path;;;container;dhcp
+2071:    - KEA_DDNS_CONF_FILE=path;;;container;dhcp
+2166:    - DHCP_MODES=list;;;live;ui
+2183:    - UPSTREAM_DHCP_IP=ip?;;;reload;dhcp
+  dhcp-ui: &env-dhcp-ui
+    # What: Kea subnet, pool and gateway of the install.
+    # Why: the ui renders kea-dhcp4.conf from these keys.
+    # From: Issue #1683 | PR #2017
+    DHCP_SUBNET: ${DHCP_SUBNET:-}
+    DHCP_RANGE_START: ${DHCP_RANGE_START:-}
+    DHCP_RANGE_END: ${DHCP_RANGE_END:-}
+    DHCP_GATEWAY: ${DHCP_GATEWAY:-}
+    DHCP_MODE: ${DHCP_MODE:-}
+    DHCP_NTP_SERVERS: ${DHCP_NTP_SERVERS:-}
+    DHCP_SUBNET_START: ${DHCP_SUBNET_START:-}
+    DHCP_DNS_PRIMARY: ${DHCP_DNS_PRIMARY:-}
+    DHCP_DNS_SECONDARY: ${DHCP_DNS_SECONDARY:-}
+    UPSTREAM_DHCP_IP: ${UPSTREAM_DHCP_IP:-}
+    DHCP_RELAY_LOCAL_ADDR: ${DHCP_RELAY_LOCAL_ADDR:-}
+    DHCP_PROXY_INTERFACE: ${DHCP_PROXY_INTERFACE:-}
+    DHCP_PROXY_ROUTER: ${DHCP_PROXY_ROUTER:-}
+    DHCP_PROXY_DOMAIN: ${DHCP_PROXY_DOMAIN:-}
+    DHCP_PROXY_BOOT_FILENAME: ${DHCP_PROXY_BOOT_FILENAME:-}
+    DHCP_PROXY_BOOT_SERVER: ${DHCP_PROXY_BOOT_SERVER:-}
+    DHCP_PROXY_CUSTOM_OPTIONS: ${DHCP_PROXY_CUSTOM_OPTIONS:-}
+    # What: PXE values for the dnsmasq.conf render.
+    # Why: the ui renders it; unset: no pxe-service.
+    # From: Issue #1683
+    DHCP_PROXY_PXE_BOOT_SERVER: ${DHCP_PROXY_PXE_BOOT_SERVER:-}
+    DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: ${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS:-}
+    DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: ${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI:-}
+
+services:
+  # What: watchdog, cachehamster, syslog-ng, chronyd, snmpd.
+  # Why: one container for every stack-wide support task.
+  # From: Issue #1683
+### lng.rs Spec::check Ip/Hosts 3420-3452, canonical_endpoint, text_or_empty, spec, changes 17768-17783, ipv4_of 4421-4470, ntp_addrs 4344-4356, DHCP-Seite 19596-19612
+                Kind::Ip | Kind::Net | Kind::Nets => {
+                    use crate::shared::net::{canonical_ip, canonical_net};
+                    let one = |item: &str| match self.kind {
+                        Kind::Ip => canonical_ip(item),
+                        Kind::Net => canonical_net(item),
+                        _ if item.contains('/') => canonical_net(item),
+                        _ => canonical_ip(item),
+                    };
+                    let items: Vec<String> = list_items(raw)
+                        .map(|item| one(item).map_err(|e| format!("{key}: {e}")))
+                        .collect::<Result<_, _>>()?;
+                    let value = match self.kind {
+                        Kind::Nets => Value::List(items),
+                        _ if items.len() <= 1 => Value::Text(items.concat()),
+                        _ => return Err(format!("{key}: {raw:?} must be one value")),
+                    };
+                    let note = read_note(key, raw, &value.to_string());
+                    Ok((value, note))
+                }
+                // What: hosts, addrs: read, not scanned.
+                // Why: a name or address, a port, no more.
+                // From: Issue #1683 | PR #2020
+                Kind::Hosts | Kind::Addrs => {
+                    let names = self.kind == Kind::Hosts;
+                    let items: Vec<String> = list_items(raw)
+                        .map(|item| {
+                            crate::shared::net::canonical_endpoint(item, names)
+                                .map_err(|e| format!("{key}: {e}"))
+                        })
+                        .collect::<Result<_, _>>()?;
+                    let note = read_note(key, raw, &items.join(" "));
+                    Ok((Value::List(items), note))
+                }
+        pub fn canonical_endpoint(text: &str, names: bool) -> Result<String, String> {
+            Ok(match parse_endpoint(text, names)? {
+                (host, Some(port)) => host_port(&host, port),
+                (host, None) => host,
+            })
+        }
+        pub fn text_or_empty(&self, key: &str) -> String {
+            self.text(key).unwrap_or_default()
+        }
+        pub fn spec(&self, key: &str) -> Option<&Spec> {
+            self.specs.get(key)
+        }
+    pub fn ntp_addrs(s: &Settings) -> Result<Vec<String>, String> {
+        // What: IP_HTTP while own NTP is handed out.
+        // Why: LanCache-NG-NTP answers on the HTTP IP.
+        // From: Issue #1683 | PR #2017
+        if own_ntp(s)? {
+            return Ok(vec![s.text("IP_HTTP")?]);
+        }
+        ipv4_of(
+            s,
+            &s.list("DHCP_NTP_SERVERS")?,
+            "DHCP_NTP_SERVERS",
+            Probe::Ntp,
+        )
+    pub fn ipv4_of(
+        s: &Settings,
+        hosts: &[String],
+        key: &str,
+        probe: Probe,
+    ) -> Result<Vec<String>, String> {
+        use crate::shared::render::note;
+        let path = std::path::PathBuf::from(s.text("DHCP_NAME_CACHE_FILE")?);
+        let every = s.uint("DHCP_NAME_CHECK_SECONDS")?;
+        let now = crate::shared::clock::unix_secs();
+        // What: an unreadable file starts empty.
+        // Why: a lost file costs one fresh lookup only.
+        // From: Issue #1683 | PR #2020
+        let mut kept: BTreeMap<String, Kept> = crate::shared::fs::read_json(&path)
+            .unwrap_or_else(|e| {
+                note(format!("{key}: {e}; names looked up again"));
+                None
+            })
+            .unwrap_or_default();
+        let before = kept.clone();
+        let mut addrs = Vec::new();
+        for host in hosts {
+            if let Ok(std::net::IpAddr::V4(ip)) = crate::shared::net::parse_ip(host) {
+                addrs.push(ip.to_string());
+                continue;
+            }
+            // What: a dead name drops one address.
+            // Why: no DNS yet must not stop every file.
+            // From: Issue #1683 | PR #2020
+            match pick(s, host, kept.get(host), now, every, probe) {
+                Ok(k) => {
+                    addrs.push(k.addr.to_string());
+                    kept.insert(host.clone(), k);
+                }
+                Err(e) => note(format!("{key}: {e}; left out")),
+            }
+        }
+        // What: a failed write only costs the memory.
+        // Why: the render must not fail on a cache file.
+        // From: Issue #1683 | PR #2020
+        if kept != before
+            && let Err(e) =
+                crate::shared::fs::write_json(&path, &kept, crate::shared::fs::PRIVATE_MODE)
+        {
+            note(format!("{key}: {e}"));
+        }
+        if addrs.is_empty() && !hosts.is_empty() {
+            note(format!("{key}: no address left; option off"));
+        }
+        Ok(addrs)
+    pub(crate) fn changes(old: &Settings, form: Fields) -> Fields {
+        let mut out = Fields::new();
+        for (key, value) in form {
+            let Some(spec) = old.spec(&key) else { continue };
+            let secret = spec.is_secret();
+            if secret && value.is_empty() {
+                continue;
+            }
+            if old.text(&key).ok().as_deref() != Some(value.as_str()) {
+                out.insert(key, value);
+            }
+        }
+        out
+    }
+
+    // What: the settings file, or an error when unset.
+        let lan_names: Vec<String> = crate::dns::lan_domains(&s)?
+            .iter()
+            .map(|z| crate::shared::net::bare_zone(z).to_string())
+            .collect();
+        ctx.insert("lan_domain_names", &lan_names);
+        ctx.insert("main_subnet_id", &s.uint("DHCP_SUBNET_ID")?);
+        ctx.insert("dhcp_ntp_servers", &opt("DHCP_NTP_SERVERS"));
+        ctx.insert("dhcp_relay_local_addr", &opt("DHCP_RELAY_LOCAL_ADDR"));
+        ctx.insert("dhcp_proxy_subnet_start", &opt("DHCP_SUBNET_START"));
+        ctx.insert(
+            "dhcp_proxy_custom_options_form",
+            &opt("DHCP_CUSTOM_OPTIONS"),
+        );
+        for k in [
+            "BOOT_FILENAME",
+            "BOOT_SERVER",
+            "DOMAIN",
+### lng.rs DNS_LOCAL_REVERSE_ZONES (3)
+8058:            "dns_local_reverse_zones": s.text_or_empty("DNS_LOCAL_REVERSE_ZONES"),
+10343:                s.flag("DNS_LOCAL_REVERSE_ZONES")?
+11141:        if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
+### dhcp.html Formulare und Felder
+122:    <form method="post" action="{{ routes.dhcp_mode | safe }}" class="flex flex-wrap items-end gap-3">
+140:        {{ <text_field label={t.dhcp_interface} name="dhcp_proxy_interface" value={dhcp_proxy_interface} placeholder="eth0"/> }}
+172:        <form method="post" action="{{ routes.dhcp_proxy | safe }}" class="space-y-3 rounded border border-amber-500/30 bg-slate-900/50 p-4">
+175:            {{ <text_field label={t.proxy_subnet_start} name="dhcp_subnet_start" value={dhcp_proxy_subnet_start} placeholder="192.0.2.0"/> }}
+205:        <form method="post" action="{{ routes.dhcp_relay | safe }}" class="space-y-3 rounded border border-sky-500/30 bg-slate-900/50 p-4">
+274:    <form method="POST" action="{{ routes.dhcp_ddns | safe }}" class="mt-3 grid gap-3 md:grid-cols-[1fr_auto] items-end">
+304:      <form method="POST" action="{{ routes.subnet_add | safe }}" class="space-y-3">
+336:          <form method="POST" action="{{ routes.subnet_remove | safe }}" class="inline"
+348:        <form method="POST" action="{{ routes.subnet_update | safe }}" class="space-y-3">
+384:            <form method="POST" action="{{ routes.subnet_option_remove | safe }}" class="inline"
+401:        <form method="POST" action="{{ routes.subnet_option_add | safe }}" class="grid gap-3 md:grid-cols-[120px_1fr_auto] items-end">
+422:    <form method="POST" action="{{ routes.static_add | safe }}" class="mb-6 space-y-3 p-4 bg-slate-700 rounded">
+453:        <form method="POST" action="{{ routes.static_remove | safe }}" class="inline">
+497:              <form method="POST" action="{{ routes.lease_release | safe }}" class="inline"
+544:              <form method="POST" action="{{ routes.kea_rollback | safe }}" class="inline"

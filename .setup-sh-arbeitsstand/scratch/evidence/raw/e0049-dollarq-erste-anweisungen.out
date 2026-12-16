@@ -1,0 +1,13 @@
+# Funktionen, deren erste Anweisung $? enthaelt; Spalte 3: Einstufung durch das Kriterium aus p1check.sh Zeilen 210-213 (woertlich per sed entnommen)
+# Erzeugt: shfmt -ln bash --to-json auf baseline/setup.sh (blob 42d7557843df1c7caa97d4917dd9741d6a77536d); erste Anweisung = Zeilen Stmt.Pos.Line..Stmt.End.Line, mit Leerzeichen verbunden
+1994	env_file_keys	nach-Befehl	awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ && !seen[$1]++ { print $1 }' "$1" \ || die "Failed to list the keys of $1 (exit $?)."
+3485	git_tracked_changes	nach-Befehl	git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \ || die "Failed to read the git status of $1 (exit $?)."
+4434	resume_lancache_convergence_after_failed_update	EINTRITT	local exit_code=$?
+4479	rollback_update_after_env_failure	EINTRITT	local exit_code=$?
+5234	lancache_image_refs_in_env	nach-Befehl	awk '/^LANCACHE_IMAGE_REF_[A-Z_]+=/' "$1" \ || die "Failed to read the image pins from $1 (exit $?)."
+6205	backup_cleanup	EINTRITT	local status=$?
+6321	restore_cleanup	EINTRITT	local status=$? resume
+7409	checkout_head	nach-Befehl	git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+8208	lancache_selectable_channels	nach-Befehl	lancache_other_channels || exit $?
+8629	logbundle_cleanup	EINTRITT	local status=$?
+10333	load_script_dir_sot	nach-Befehl	LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?

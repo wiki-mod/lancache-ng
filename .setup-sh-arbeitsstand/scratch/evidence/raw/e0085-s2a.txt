@@ -1,0 +1,45 @@
+66:DOCKER_COMPOSE_PLUGIN="docker-compose-plugin"
+76:APT_LEGACY_COMPOSE="docker-compose"
+77:APT_COMPOSE_PACKAGES=("$DOCKER_COMPOSE_PLUGIN" docker-compose-v2 "$APT_LEGACY_COMPOSE")
+79:PACMAN_COMPOSE="docker-compose"
+1429:    docker compose version 2>&1
+2519:    [[ -f "$dir/docker-compose.yml" ]] || die_no_stack_found "$dir"
+2541:    elif [[ -f "$dir/docker-compose.yml" && -f "$PROD_COMPOSE" ]]; then
+2599:    local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
+2611:    for override in "$install_dir"/docker-compose.override.{yml,yaml}; do
+2644:        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2936:    if [[ ! -f "$dir/docker-compose.yml" && -f "$dir/current/$PROD_COMPOSE_REL" ]]; then
+2938:    elif [[ ! -f "$dir/docker-compose.yml" && -f "$dir/$PROD_COMPOSE_REL" ]]; then
+3212:    rm -f "$old_dir/docker-compose.yml" "$old_env" || die "Failed to remove the quickstart files in $old_dir."
+3577:    composes=("$install_dir"/docker-compose*.y*ml)
+5807:    printf '%s\n' "$install_dir/docker-compose.yml"
+5872:    [[ -f "$install_dir/docker-compose.yml" ]] && command_available docker && return 0
+5876:    [[ -z "$action" ]] || print_skip "$action: no docker-compose.yml or no docker for $install_dir"
+5892:        print_warn "docker compose up failed (exit $rc); start it with: $SCRIPT_DIR/setup.sh compose $install_dir up -d"
+5930:    local -a filters=(--filter "label=com.docker.compose.project=$1")
+5934:    [[ -z "${2:-}" ]] || filters+=(--filter "label=com.docker.compose.volume=$2")
+6009:        || die "Backup contains Docker volume payloads, but $install_dir has no docker-compose.yml or Docker is not available. Check the restored files and Docker, t
+6050:        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+6060:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+6073:    containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+6084:            die "Refusing to $action $install_dir: compose project '$project' has containers at $working_dir. Both installs share the same Docker-managed volumes bec
+6101:        die "Refusing to restore: compose project '$project' still has named Docker volumes on this host, but the backup is being restored into a different install d
+6519:                       Run docker compose with the files and settings of the
+6692:Bundles docker compose logs/ps/config, a secret-redacted copy of .env, host
+7458:CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+7783:        have=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$id") \
+8330:    if [[ ! -f "$install_dir/docker-compose.yml" ]]; then
+8331:        print_skip "Converge tick: $install_dir/docker-compose.yml does not exist yet"
+8355:    stack_compose "$install_dir" "$env_file" ps || print_error "docker compose ps failed (exit $?)."
+8656:        printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
+8742:  compose-ps.txt               docker compose ps
+8743:  compose-config.txt           docker compose config (resolved)
+8744:  logs/<service>.log           docker compose logs --tail=${log_lines} per service
+9721:    [[ ! -f "$DEFAULT_INSTALL_DIR/docker-compose.yml" || "$DEFAULT_INSTALL_DIR" -ef "$own" ]] \
+9722:        || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
+9792:        [[ -f "$dir/docker-compose.yml" ]] || continue
+9803:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+10287:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+10490:    if compose_version="$(docker compose version --short)"; then
+11402:    print_warn "Cannot derive the Admin-UI URL (exit $ui_url_rc); the stack runs, see the ui ports in $INSTALL_DIR/docker-compose.yml."
+11403:    ui_url="(see the ui ports in $INSTALL_DIR/docker-compose.yml)"

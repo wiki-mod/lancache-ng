@@ -1,0 +1,32 @@
+=== V-21 Kontrolle: unveränderte SOT, bash setup.sh help
+rc=0
+=== V-21 Probe: SOT mit OPS_MAIL=ops@host@example, bash setup.sh help
+rc=1
+runtime.defaults: OPS_MAIL names @host@, which is no entry
+  ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+=== Formen (varianten2.yml, varianten3.yml)
+runtime:
+  a: eins
+  a: zwei
+  b: "x\ny"
+  c: 'it''s'
+  d: "q\"z"
+---
+runtime:
+  a: eins
+other:
+  e: 1
+runtime:
+  f: drei
+  setup.sh runtime.a -> [eins|]
+  setup.sh runtime.b -> [x\ny|]
+  setup.sh runtime.c -> ['it''s'|]
+  setup.sh runtime.d -> [q\"z|]
+  setup.sh (varianten3) runtime.a -> [eins|]
+  setup.sh (varianten3) runtime.f -> [  ✗ .github/yaml/build-manifest.yml defines no runtime.f value.|]
+  yq runtime.a -> [zwei|]
+  yq runtime.b -> [x|y|]
+  yq runtime.c -> [it's|]
+  yq runtime.d -> [q"z|]
+  yq (varianten3) runtime.a -> [null|]
+  yq (varianten3) runtime.f -> [drei|]

@@ -1,0 +1,45 @@
+## Port 5301
+### ss -H -ltnup ( sport = :5301 )
+tcp 0.0.0.0:5301
+udp 0.0.0.0:5301
+### port_holders 127.0.0.5 5301
+Konflikt gemeldet: 2 Zeilen
+### echter bind 127.0.0.5:5301 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5302
+### ss -H -ltnup ( sport = :5302 )
+tcp *:5302
+udp *:5302
+### port_holders 127.0.0.5 5302
+Konflikt gemeldet: 2 Zeilen
+### echter bind 127.0.0.5:5302 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5303
+### ss -H -ltnup ( sport = :5303 )
+tcp [::]:5303
+udp [::]:5303
+### port_holders 127.0.0.5 5303
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5303 (socat; rc 124 = bind ok und gewartet)
+tcp rc=124 2026/12/09 04:38:42 socat[54] W exiting on signal 15
+udp rc=124 2026/12/09 04:38:43 socat[57] W exiting on signal 15
+## Port 5304
+### ss -H -ltnup ( sport = :5304 )
+tcp 0.0.0.0%lo:5304
+udp 0.0.0.0%lo:5304
+### port_holders 127.0.0.5 5304
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5304 (socat; rc 124 = bind ok und gewartet)
+tcp rc=1 Address in use
+udp rc=1 Address in use
+## Port 5305
+### ss -H -ltnup ( sport = :5305 )
+tcp 127.0.0.1:5305
+udp 127.0.0.1:5305
+### port_holders 127.0.0.5 5305
+kein Konflikt gemeldet
+### echter bind 127.0.0.5:5305 (socat; rc 124 = bind ok und gewartet)
+tcp rc=124 2026/12/09 04:38:44 socat[78] W exiting on signal 15
+udp rc=124 2026/12/09 04:38:45 socat[81] W exiting on signal 15

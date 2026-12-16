@@ -1,0 +1,531 @@
+origin/current_dev: 37921576e8fef2ac73365dc2116e254d421c20f8
+
+$ grep -nE '(^|[^_[:alnum:]-])git( |$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+2564:        tracked=$(git -C "$1" ls-files -- .env) \
+2565:            || die "Failed to read the git index of $1 (exit $?)."
+2982:        commit=$(git -C "$old_dir" log -1 --format=%H -m --first-parent --diff-filter=D -- "$rel") \
+2983:            || die "Failed to search the git history of $old_dir for $rel (exit $?)."
+2986:            entry=$(git -C "$old_dir" ls-tree "${commit}^" -- "$rel") \
+2997:                tree=$(git -C "$old_dir" ls-tree -r "${commit}^" -- "$rel") \
+3002:                        *) missing+=" $old_dir/$path (git mode ${meta%% *})" ;;
+3012:        || die "These mount sources are missing and git has no older copy:$missing. Restore them, then rerun setup.sh update. Nothing was changed."
+3024:        git -C "$old_dir" show "${commit}^:$rel" > "$src" || die "Failed to restore $src from git (exit $?)."
+3027:        print_ok "Restored $rel for the old stack from git ${commit}^"
+3486:    git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
+3487:        || die "Failed to read the git status of $1 (exit $?)."
+3509:    if git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/$ref" > /dev/null; then
+3510:        git -C "$repo_dir" checkout -B "$ref" "$commit" \
+3513:        git -C "$repo_dir" checkout --detach "$commit" \
+3523:    git -C "$repo_dir" fetch --prune --tags origin \
+3532:    git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+3533:    git -C "$repo_dir" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+3537:    git -C "$repo_dir" fetch --quiet origin "$ref" \
+3538:        && git -C "$repo_dir" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+3969:    git -C "$repo_root" diff --name-only HEAD -- 'config/prod/*.env' \
+3985:        in_head=$(git -C "$repo_root" ls-tree --name-only HEAD -- "$rel") \
+3991:        head=$(git -C "$repo_root" show "HEAD:$rel") \
+4008:        git -C "$repo_root" checkout HEAD -- "$rel" \
+4639:        if git_stderr=$(git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+4656:                printf 'Note: %s has different file ownership than the current user; trusting it for this run only (see: git help safe.directory).\n' "$dubious_path" >&2
+4658:                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "$SCRIPT_DIR" "$git_stderr" >&2
+4662:        if git_stderr=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+4663:            if ! tags=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" tag --points-at HEAD); then
+4673:                printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "$tags")" >&2
+4686:        printf 'Warning: git still rejects %s:\n%s\nUsing the archive tag, if any.\n' "$SCRIPT_DIR" "$git_stderr" >&2
+4933:    out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
+4934:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+5109:    tip=$(git -C "$repo" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+5133:            git -C "$repo" merge-base --is-ancestor "$rev" "$tip" \
+5135:            [[ -n "$newest" ]] && git -C "$repo" merge-base --is-ancestor "$rev" "$newest" || newest="$rev"
+5142:    commits=$(git -C "$repo" rev-list --first-parent --max-count="$max" "$tip" "^$newest") \
+6586:only they need: git for the code, argon2 for the Admin UI password.
+7274:        git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+7385:    branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD) || rc=$?
+7394:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+7410:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+7419:        print_ok "$repo_dir is not a git checkout; its files stay as they are" >&2
+7493:        [[ ! -e "$dir" ]] || die "$dir exists but is no git checkout; move it away, then rerun setup.sh."
+7584:    local_commit=$(git -C "$root" rev-list --max-count=1 HEAD --branches --not --remotes) \
+7586:    if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+7587:        print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
+7591:    git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
+7608:    rm -rf -- "$root/.git" || die "Failed to remove $root/.git (exit $?)."
+7976:        install_missing_tools git
+9903:    install_missing_tools git
+10478:        install_missing_tools git
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])git_tracked_changes([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:git_tracked_changes\(\) *[{(]'
+3495:    changes=$(git_tracked_changes "$repo_dir") || exit $?
+7438:    changes=$(git_tracked_changes "$repo_dir" ':!config/prod/*.env') || exit $?
+7573:    changes=$(git_tracked_changes "$root") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])require_clean_repo([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:require_clean_repo\(\) *[{(]'
+3506:    require_clean_repo "$repo_dir"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])sync_repo_to_code_ref([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:sync_repo_to_code_ref\(\) *[{(]'
+7497:    sync_repo_to_code_ref "$dir" "$target"
+7708:    sync_repo_to_code_ref "$repo_dir" "$target"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_ref_commit([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_ref_commit\(\) *[{(]'
+3508:    commit=$(channel_ref_commit "$repo_dir" "$ref") || exit $?
+7686:    commit=$(channel_ref_commit "$_plan_repo" "$_plan_target") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])resolve_setup_bootstrap_ref([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:resolve_setup_bootstrap_ref\(\) *[{(]'
+7531:    target=$(resolve_setup_bootstrap_ref) || exit $?
+9621:    ref=$(resolve_setup_bootstrap_ref) || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])config_prod_edited_files([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:config_prod_edited_files\(\) *[{(]'
+3979:    list=$(config_prod_edited_files "$repo_root") || exit $?
+7798:        edited=$(config_prod_edited_files "$(deploy_prod_repo_root "$install_dir")") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_channel_source_branches([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_channel_source_branches\(\) *[{(]'
+4808:    pairs=$(lancache_channel_source_branches) || exit $?
+4826:    pairs=$(lancache_channel_source_branches) || exit $?
+4845:    pairs=$(lancache_channel_source_branches) || exit $?
+5092:    pairs=$(lancache_channel_source_branches) || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_channel_branches([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_channel_branches\(\) *[{(]'
+4817:    branches=$(lancache_channel_branches) || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])is_channel_branch([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:is_channel_branch\(\) *[{(]'
+5072:    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+7403:    [[ -z "$branch" ]] || is_channel_branch "$branch" || printf '%s\n' "$branch"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_channel_branch_words([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_channel_branch_words\(\) *[{(]'
+7523:            words=$(lancache_channel_branch_words) || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_channel_code_ref([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_channel_code_ref\(\) *[{(]'
+7430:    target=$(lancache_channel_code_ref "$channel" "$tag") || exit $?
+7532:    [[ -n "$target" ]] || target=$(lancache_channel_code_ref "$channel" "${LANCACHE_IMAGE_TAG:-}") || exit $?
+7670:            _plan_target=$(lancache_channel_code_ref "$_plan_channel" "$tag") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])pin_channel_stack([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:pin_channel_stack\(\) *[{(]'
+3507:    pin_channel_stack "$repo_dir" "$ref"
+7685:    pin_channel_stack "$_plan_repo" "$_plan_target" "$_UPDATE_ENV_FILE"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_stack_commit([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_stack_commit\(\) *[{(]'
+3529:        channel_stack_commit "$repo_dir" "$ref"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])checkout_branch_name([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:checkout_branch_name\(\) *[{(]'
+7402:    branch=$(checkout_branch_name "$1") || exit $?
+7705:    branch=$(checkout_branch_name "$repo_dir") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])clone_code([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:clone_code\(\) *[{(]'
+7495:        clone_code "$dir" || die "Failed to clone into $dir (exit $?)."
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])checkout_own_branch([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:checkout_own_branch\(\) *[{(]'
+7422:    branch=$(checkout_own_branch "$repo_dir") || exit $?
+7519:        branch=$(checkout_own_branch "$SCRIPT_DIR") || exit $?
+7667:        branch=$(checkout_own_branch "$_plan_repo") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])checkout_head([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:checkout_head\(\) *[{(]'
+7534:    [[ ! -e "$dir/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "$dir") || exit $?
+7551:    new=$(checkout_head "$dir") || exit $?
+7620:    [[ ! -e "$dir/.git" ]] || old=$(checkout_head "$dir") || exit $?
+7687:    head=$(checkout_head "$_plan_repo") || exit $?
+7706:    old=$(checkout_head "$repo_dir") || exit $?
+7709:    new=$(checkout_head "$repo_dir") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_checkout_target([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_checkout_target\(\) *[{(]'
+7676:    _plan_target=$(channel_checkout_target "$_plan_repo" "$_plan_channel" "$tag") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])ensure_channel_checkout([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:ensure_channel_checkout\(\) *[{(]'
+7536:    ensure_channel_checkout "$dir" "$target"
+7628:    ensure_channel_checkout "$dir" "$target"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_code_checkout([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_code_checkout\(\) *[{(]'
+7547:    channel_code_checkout "$channel"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])install_repo_follow_channel([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_repo_follow_channel\(\) *[{(]'
+7977:        install_repo_follow_channel "$channel" update "$install_dir"
+9978:    install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
+10512:    install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "$@"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])remove_root_checkout([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:remove_root_checkout\(\) *[{(]'
+7945:        remove_root_checkout "$DEFAULT_INSTALL_DIR"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])update_repo_and_resume([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:update_repo_and_resume\(\) *[{(]'
+7892:        update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_repo_file_text([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_repo_file_text\(\) *[{(]'
+4859:    text=$(lancache_repo_file_text "$PROD_COMPOSE_REL") || exit $?
+10334:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])exec_setup_sh([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:exec_setup_sh\(\) *[{(]'
+7564:    exec_setup_sh "$link/setup.sh" "nothing was installed yet." "$@"
+7650:    exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+7716:    exec_setup_sh "$repo_dir/setup.sh" "the stack was not changed." update "$install_dir"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])export_update_resume_state([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:export_update_resume_state\(\) *[{(]'
+7647:    export_update_resume_state "$dir" "" ""
+7715:    export_update_resume_state "$repo_dir" "$branch" "$old"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])switch_channel_dir_and_resume([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:switch_channel_dir_and_resume\(\) *[{(]'
+7703:        switch) switch_channel_dir_and_resume "$install_dir" "$repo_dir" "$channel" "$target" ;;
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_follows_images([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_follows_images\(\) *[{(]'
+3528:    if channel_follows_images "$ref"; then
+5091:    channel_follows_images "$branch" || return 0
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])set_active_channel_dir([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:set_active_channel_dir\(\) *[{(]'
+7537:    set_active_channel_dir "$dir"
+7642:    set_active_channel_dir "$dir"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_code_dir([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_code_dir\(\) *[{(]'
+7530:    dir=$(channel_code_dir "$channel") || exit $?
+7618:    dir=$(channel_code_dir "$channel") || exit $?
+7668:        dir=$(channel_code_dir "$_plan_channel") || exit $?
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])channel_active_link([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:channel_active_link\(\) *[{(]'
+7247:        link=$(channel_active_link) || exit $?
+7505:    link=$(channel_active_link) || exit $?
+7550:    link=$(channel_active_link) || exit $?
+7619:    link=$(channel_active_link) || exit $?
+7944:        write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+10255:            unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+[rc=0]
+
+$ grep -nE 'LANCACHE_REPO_URL|LANCACHE_ARCHIVE_REF|LANCACHE_SETUP_GIT_REF|github\.com|raw\.githubusercontent|codeload|/archive/|\.tar\.gz' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+55:LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
+59:read -r LANCACHE_ARCHIVE_REF <<'EOF'
+3539:    die "Branch, tag or commit '$ref' is not on origin of $repo_dir; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+3546:    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
+4507:    print_error "Report the problem with that file at ${LANCACHE_REPO_URL}/issues"
+4692:    tag="$LANCACHE_ARCHIVE_REF"
+4737:    prefix="${prefix:-${LANCACHE_REPO_URL#https://github.com/}}"
+5072:    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+6568:LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
+6569:LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
+7394:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+9622:    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
+11420:    printf '    → guide: %s/wiki\n' "$LANCACHE_REPO_URL"
+[rc=0]
+
+$ grep -nwE 'master|current_dev' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+[rc=1]
+
+$ grep -nE 'refs/heads|refs/remotes|refs/tags|FETCH_HEAD|symbolic-ref|rev-parse|merge-base|rev-list|ls-remote|ls-files|status --porcelain|diff --name-only|diff --quiet' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+2564:        tracked=$(git -C "$1" ls-files -- .env) \
+3486:    git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
+3509:    if git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/$ref" > /dev/null; then
+3532:    git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+3533:    git -C "$repo_dir" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+3538:        && git -C "$repo_dir" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+3969:    git -C "$repo_root" diff --name-only HEAD -- 'config/prod/*.env' \
+4639:        if git_stderr=$(git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+4662:        if git_stderr=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+4933:    out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
+5109:    tip=$(git -C "$repo" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+5133:            git -C "$repo" merge-base --is-ancestor "$rev" "$tip" \
+5135:            [[ -n "$newest" ]] && git -C "$repo" merge-base --is-ancestor "$rev" "$newest" || newest="$rev"
+5142:    commits=$(git -C "$repo" rev-list --first-parent --max-count="$max" "$tip" "^$newest") \
+7385:    branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD) || rc=$?
+7410:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+7584:    local_commit=$(git -C "$root" rev-list --max-count=1 HEAD --branches --not --remotes) \
+7586:    if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+7591:    git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
+[rc=0]
+
+$ grep -nE '\.git\b' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+2563:    if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+2956:    [[ -e "$old_dir/.git" ]] || return 0
+3968:    [[ -e "$repo_root/.git" ]] || return 0
+4638:    if [[ -e "$SCRIPT_DIR/.git" ]]; then
+4658:                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "$SCRIPT_DIR" "$git_stderr" >&2
+7394:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+7418:    if [[ ! -e "$repo_dir/.git" ]]; then
+7492:    if [[ ! -e "$dir/.git" ]]; then
+7518:    if [[ -e "$SCRIPT_DIR/.git" ]]; then
+7534:    [[ ! -e "$dir/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "$dir") || exit $?
+7608:    rm -rf -- "$root/.git" || die "Failed to remove $root/.git (exit $?)."
+7620:    [[ ! -e "$dir/.git" ]] || old=$(checkout_head "$dir") || exit $?
+7666:    if [[ -e "$_plan_repo/.git" ]] && is_channel_layout_repo "$_plan_repo"; then
+7942:    if [[ -e "$DEFAULT_INSTALL_DIR/.git" && "$(realpath -m "$install_dir")" != "$(realpath -m "$DEFAULT_INSTALL_DIR/$PROD_STACK_REL")" ]]; then
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'LANCACHE_REPO_URL' origin/current_dev -- . | cut -c1-240
+origin/current_dev:.github/scripts/ci.bats:1636:    repo_url="$(_ci_runtime_default LANCACHE_REPO_URL)" || return 2
+origin/current_dev:.github/scripts/ci.bats:1637:    _ci_file_match "[CI-ERROR-CHECK-0193]" "reason=\"repo address not searched\"" "${su}" "LANCACHE_REPO_URL=\"${repo_url}\"" -Fx \
+origin/current_dev:.github/scripts/ci.bats:1638:        || { [ "$?" -eq 1 ] || return 2; viol+=("setup.sh LANCACHE_REPO_URL differs from SOT runtime.defaults LANCACHE_REPO_URL (${repo_url})"); }
+origin/current_dev:.github/yaml/build-manifest.yml:954:    - LANCACHE_REPO_URL=https://github.com/wiki-mod/lancache-ng
+origin/current_dev:.github/yaml/build-manifest.yml:1646:    - REPO_URL=@LANCACHE_REPO_URL@
+origin/current_dev:setup.sh:52:# What: bootstrap copy of the SOT LANCACHE_REPO_URL
+origin/current_dev:setup.sh:55:LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
+origin/current_dev:setup.sh:4507:    print_error "Report the problem with that file at ${LANCACHE_REPO_URL}/issues"
+origin/current_dev:setup.sh:4737:    prefix="${prefix:-${LANCACHE_REPO_URL#https://github.com/}}"
+origin/current_dev:setup.sh:7394:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+origin/current_dev:setup.sh:9622:    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
+origin/current_dev:setup.sh:11420:    printf '    → guide: %s/wiki\n' "$LANCACHE_REPO_URL"
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'LANCACHE_SETUP_GIT_REF' origin/current_dev -- . | cut -c1-240
+origin/current_dev:README.md:421:`current_dev` into `/opt/lancache-ng/nightly`. Set `LANCACHE_SETUP_GIT_REF`
+origin/current_dev:README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+origin/current_dev:docs/combined-release-and-checklist.md:88:  `LANCACHE_SETUP_GIT_REF` still names the code exactly.
+origin/current_dev:services/ui/src/templates/domains.html:628:          <code id="install-cmd" style="white-space:pre-wrap; overflow-x:visible;">LANCACHE_SETUP_GIT_REF={{ setup_git_ref }} bash &lt;(curl -fsSL {{ setup_script_url }}) seconda
+origin/current_dev:setup.sh:3535:    # Why: LANCACHE_SETUP_GIT_REF may name such a commit
+origin/current_dev:setup.sh:3539:    die "Branch, tag or commit '$ref' is not on origin of $repo_dir; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+origin/current_dev:setup.sh:3542:# What: returns LANCACHE_SETUP_GIT_REF, empty if unset
+origin/current_dev:setup.sh:3546:    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
+origin/current_dev:setup.sh:5069:# Why: LANCACHE_SETUP_GIT_REF names its code exactly
+origin/current_dev:setup.sh:5072:    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+origin/current_dev:setup.sh:6568:LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
+origin/current_dev:setup.sh:6569:LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'LANCACHE_ARCHIVE_REF' origin/current_dev -- . | cut -c1-240
+origin/current_dev:setup.sh:59:read -r LANCACHE_ARCHIVE_REF <<'EOF'
+origin/current_dev:setup.sh:4692:    tag="$LANCACHE_ARCHIVE_REF"
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'Format:%' origin/current_dev -- . | cut -c1-240
+origin/current_dev:setup.sh:60:$Format:%(describe:tags=true)$
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'export-subst' origin/current_dev -- . | cut -c1-240
+origin/current_dev:.gitattributes:17:setup.sh export-subst
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'raw\.githubusercontent' origin/current_dev -- . | cut -c1-240
+origin/current_dev:.github/yaml/build-manifest.yml:1002:    - RAW_CONTENT_URL=https://raw.githubusercontent.com
+origin/current_dev:README.md:56:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:296:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+origin/current_dev:README.md:712:bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+origin/current_dev:setup.sh:9622:    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'source_ref' origin/current_dev -- . | cut -c1-240
+origin/current_dev:.github/scripts/ci.sh:10020:# Why: one reader for ref and source_ref; no awk (136).
+origin/current_dev:.github/scripts/ci.sh:10051:# What: check out a channel source_ref or a pinned commit
+origin/current_dev:.github/scripts/ci.sh:10060:    ref="$(_ci_channel_value source_ref "${channel}")" || return 2
+origin/current_dev:.github/scripts/ci.sh:10062:        ci_log "[CI-ERROR-PROMOTE-0018]" "channel=\"${channel}\" reason=\"SOT release.channels has no source_ref for this channel\""
+origin/current_dev:.github/scripts/ci.sh:10075:            ci_log "[CI-ERROR-PROMOTE-0037]" "name=\"${CI_BOOTSTRAP_REF_VARIABLE}\" got=\"${boot}\" want=\"${ref}\" reason=\"repo variable differs from the SOT source_ref\""
+origin/current_dev:.github/scripts/ci.sh:10100:    printf 'channel=%s source_ref=%s commit=%s\n' "${channel}" "${ref}" "${sha}"
+origin/current_dev:.github/scripts/ci.sh:18506:    src="$(_ci_channel_field source_ref)" || return 2
+origin/current_dev:.github/workflows/nightly.yml:109:      # Why: the repo variable must equal the SOT source_ref
+origin/current_dev:.github/yaml/build-manifest.yml:2609:      source_ref: refs/heads/current_dev
+origin/current_dev:.github/yaml/build-manifest.yml:2619:      source_ref: refs/heads/master
+origin/current_dev:docs/combined-release-and-checklist.md:495:- `nightly.yml` checks out `release.channels.nightly.source_ref` once in
+origin/current_dev:setup.sh:4589:        depth == 6 && sec == "channels" && key == "source_ref" { print "source", ch, val; next }
+origin/current_dev:setup.sh:4795:# Why: one place cuts refs/heads/ off the source_ref
+origin/current_dev:setup.sh:4847:    [[ -n "$ref" ]] || die "${LANCACHE_SOT} defines no release.channels.${channel}.source_ref."
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'curl -fsSL' origin/current_dev -- . | cut -c1-240
+origin/current_dev:.github/scripts/ci.sh:1466:    _ci_download_curl -fsSL -o "$2" "$1"
+origin/current_dev:README.md:56:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:296:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+origin/current_dev:README.md:712:bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+origin/current_dev:services/ui/src/templates/domains.html:628:          <code id="install-cmd" style="white-space:pre-wrap; overflow-x:visible;">LANCACHE_SETUP_GIT_REF={{ setup_git_ref }} bash &lt;(curl -fsSL {{ setup_script_url }}) seconda
+origin/current_dev:setup.sh:1497:    curl -fsSL "$DOCKER_REPO_URL/$os_id/gpg" \
+origin/current_dev:setup.sh:3684:    if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+origin/current_dev:setup.sh:9623:    curl -fsSL "$raw" || die "Failed to download ${path} from $raw (exit $?)."
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -nE 'setup\.sh \| ?(sudo )?bash|\| ?sudo bash|\| ?bash' origin/current_dev -- . | cut -c1-240
+origin/current_dev:CHANGELOG.md:20:- **Setup automation**: Interactive `setup.sh` installer with curl|bash support, auto-Docker installation, configuration validation
+origin/current_dev:README.md:56:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:296:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+origin/current_dev:README.md:709:questions; `curl … | bash` would not):
+origin/current_dev:setup.sh:53:# Why: curl | bash clones before any SOT file exists
+origin/current_dev:setup.sh:228:# Why: curl ... | bash: stdin is the script, not the user
+origin/current_dev:setup.sh:235:# Why: curl ... | bash occupies stdin with the script body
+origin/current_dev:setup.sh:4857:    # Why: a curl|bash secondary has no $PROD_COMPOSE file
+origin/current_dev:setup.sh:6492:                       setup.sh only prints this help; curl | bash passes
+origin/current_dev:setup.sh:6545:  intentionally stays short so it does not flood curl | bash users.
+origin/current_dev:setup.sh:6562:setup.sh does nothing without a command, so the curl | bash one-liner
+origin/current_dev:setup.sh:6563:passes it: ... | sudo bash -s -- install [<channel>]
+origin/current_dev:setup.sh:9613:# Why: one owner; a curl|bash secondary has no checkout
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' show origin/current_dev:.gitattributes
+
+# LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What: every text file is checked out with LF line ends
+# Why: all files run inside Linux containers
+* text=auto eol=lf
+
+# What: certificate and key files are never converted
+# Why: a changed byte breaks a certificate or key
+*.crt binary
+*.key binary
+*.pem binary
+
+# What: git writes the release tag into an archived setup.sh
+# Why: a source archive has no .git; the tag is its version
+# From: Issue #1683 | PR #1858
+setup.sh export-subst
+[rc=0]
+
+$ grep -nE '^release:|^  channels:|source_ref|former|stack_pointer|^  [a-z_]+:' '/opt/lancache_ng/tmp/sot.yml' | awk -F: '$1>=2400 && $1<=2700' | head -80
+2400:  nightly: 30
+2402:  plan: 30
+2403:  promote: 30
+2406:  release: 30
+2410:  scan: 60
+2411:  test: 45
+2412:  validate: 60
+2418:  required: [plan]
+2425:  actionlint: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+2435:  comments: ["**"]
+2450:  shellcheck: ["@shell"]
+2506:  rust:
+2512:  toolchain:
+2517:  apk:
+2524:  refresh_events: [workflow_dispatch, schedule]
+2530:  rust:
+2542:  mount_ids: [project_selfhosted_proxy_ca, sccache_policy, sccache_redis_url, ccache_redis_url, sccache_gha, sccache_dist_config, distcc_potential_hosts]
+2543:  bake_env_prefixes: [HTTP_PROXY, HTTPS_PROXY, http_proxy, https_proxy, GOPROXY, SCCACHE_, CCACHE_, DISTCC_, ACTIONS_]
+2544:  runtime_dir_name: ci-runtime-secrets
+2550:  name: "github-actions[bot]"
+2551:  email: "41898282+github-actions[bot]@users.noreply.github.com"
+2557:  queries: [security-extended, security-and-quality]
+2558:  paths_ignore: ["**/target/**"]
+2564:  actions:
+2566:  rust:
+2576:release:
+2577:  registry: ghcr.io
+2581:  tag_final: ^v[0-9]+\.[0-9]+\.[0-9]+$
+2582:  tag_prerelease: ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+2586:  tag_commit: ^sha-[0-9a-f]{40}$
+2590:  tag_identity_prefix: identity-
+2594:  license: AGPL-3.0-or-later
+2598:  provenance_predicate: ci-2.0/provenance/v1
+2602:  rust_edition: 2024
+2603:  channels:
+2609:      source_ref: refs/heads/current_dev
+2619:      source_ref: refs/heads/master
+2627:      former_names: [stable, pinned]
+2631:  retired_channels:
+2637:  default_channel: nightly
+2641:  install_channel: latest
+2645:  promote_lock_ref: refs/ci/promote-lock
+2649:  release_branch_prefix: release/
+2653:  install_lock_tries: 30
+2654:  install_lock_poll_seconds: 10
+2658:  retention:
+2674:  setup: [setup.sh, "deploy/**"]
+2675:  docker: ["deploy/**", "**/Dockerfile"]
+2676:  rust: ["**/*.rs"]
+2677:  ci: ["@{ci_variables.CI_WORKFLOW_DIR}/**", ".github/scripts/**", ".github/yaml/**"]
+2678:  github_actions: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+2679:  documentation: ["docs/**", "**/*.md"]
+2685:  header: "## Changes"
+2686:  category_template: "## $TITLE"
+2687:  change_template: "- #$NUMBER | $TITLE"
+2688:  title_escapes: '\<*_&'
+2689:  no_changes: "* No changes"
+2690:  name_template: "v$RESOLVED_VERSION"
+2691:  skip_label: skip-changelog
+2692:  fallback_increment: patch
+2696:  pull_request_limit: 5
+2697:  recent_merged_lookback: 5
+[rc=0]
+
+$ grep -nE 'source_ref|channel_branch|_ci_release_|current_dev|LANCACHE_REPO_URL' '/opt/lancache_ng/tmp/ci.sh.cur' | cut -c1-200 | head -60
+92:    [validate]=ci_cmd_validate [result-gate]=ci_cmd_result_gate [promote]=ci_cmd_promote [promote-ref]=ci_cmd_promote_ref [channel-checkout]=ci_cmd_channel_checkout [channel-matrix]=ci_cmd_channel_
+2184:_ci_release_plan_gate() {
+2382:        _ci_release_plan_gate "${include}" || return "$?"
+6967:    lic="$(_ci_release_value license)" || return 2
+10020:# Why: one reader for ref and source_ref; no awk (136).
+10040:_ci_release_ref() {
+10051:# What: check out a channel source_ref or a pinned commit
+10060:    ref="$(_ci_channel_value source_ref "${channel}")" || return 2
+10062:        ci_log "[CI-ERROR-PROMOTE-0018]" "channel=\"${channel}\" reason=\"SOT release.channels has no source_ref for this channel\""
+10075:            ci_log "[CI-ERROR-PROMOTE-0037]" "name=\"${CI_BOOTSTRAP_REF_VARIABLE}\" got=\"${boot}\" want=\"${ref}\" reason=\"repo variable differs from the SOT source_ref\""
+10097:    # Why: a master-started run must use current_dev tools.
+10100:    printf 'channel=%s source_ref=%s commit=%s\n' "${channel}" "${ref}" "${sha}"
+10206:    _ci_release_tag_kind "${target}" >&2
+10752:            prerelease="$(_ci_release_prerelease "${tag}")" || return "$?"
+10820:_ci_release_prerelease() {
+10822:    if _ci_release_tag_kind "${tag}"; then
+10832:_ci_release_tag_kind() {
+10853:_ci_release_tag_final() {
+10855:    kind="$(_ci_release_tag_kind "$1")" || rc=$?
+10863:_ci_release_list() {
+10874:_ci_release_last_published() {
+10876:    rows="$(_ci_release_list)" || return 2
+10886:_ci_release_pulls() {
+10934:_ci_release_categories() {
+10954:_ci_release_payload() {
+10962:    cats="$(_ci_release_categories)" || return 2
+10963:    pulls="$(_ci_release_pulls "${base}" "${head}")" || return 2
+11004:_ci_release_next_name() {
+11028:        head="$(_ci_release_ref)" || return 2
+11033:        base="$(_ci_release_last_published)" || return 2
+11039:    payload="$(_ci_release_payload "${base}" "${head}")" || return 2
+11058:            r="$(_ci_release_ref)" || return 2
+11082:    base="$(_ci_release_last_published)" || return 2
+11087:    payload="$(_ci_release_payload "${base}" "${ref}")" || return 2
+11089:    name="$(_ci_release_next_name "${base}" "${inc}")" || return 2
+11090:    rows="$(_ci_release_list)" || return 2
+11120:    _ci_release_draft_publish "${repo}" "${out}" "${name}"
+11126:_ci_release_draft_publish() {
+11156:    _ci_release_tag_final "${tag}" || {
+11167:    changes="$(_ci_release_state "${repo}" "${tag}")" || rc=$?
+11223:_ci_release_variable_get() {
+11240:    _ci_release_tag_final "${tag}" || {
+11285:    _ci_release_tag_final "${tag}" || {
+11294:    got="$(_ci_release_variable_get "${path}" "${pat}")" || rc=$?
+11306:    got="$(_ci_release_variable_get "${path}" "${pat}")" || return 2
+11328:    ppath="$(_ci_release_value provenance_predicate)" || return 2
+11334:        pred="$(_ci_release_provenance "${name}" "${img}" "${dig}" "${tag}")" || return "$?"
+11345:_ci_release_provenance() {
+11391:_ci_release_digest() {
+11405:_ci_release_asset_get() {
+11419:_ci_release_asset_put() {
+11425:    _ci_release_asset_get "${tag}" "${file##*/}" "${dir}" || rc=$?
+11437:_ci_release_state() {
+11461:    pre="$(_ci_release_prerelease "${tag}")" || return "$?"
+11462:    state="$(_ci_release_state "${repo}" "${tag}")" || rc=$?
+11469:        base="$(_ci_release_last_published)" || return 2
+11474:        payload="$(_ci_release_payload "${base}" "refs/tags/${tag}")" || return 2
+11492:        if ! state="$(_ci_release_state "${repo}" "${tag}")"; then
+11514:    digest="$(_ci_release_digest "${name}")" || return "$?"
+11515:    _ci_with_workdir ci-sbom _ci_release_sbom_in "${service}" "${tag}" "${digest}"
+[rc=0]
+
+$ grep -nE 'source_ref|current_dev|"master"|git (clone|fetch|checkout)|LANCACHE_REPO|channel' '/opt/lancache_ng/tmp/lng.rs' | cut -c1-200 | head -60
+4207:        pub channel: String,
+4218:            channel: process_env("LANCACHE_IMAGE_CHANNEL").unwrap_or_default(),
+5919:        // What: Kea socket type of the HTTP channel.
+8061:            "image_channel": image.channel,
+18859:    // Why: channel, updates, NTP and login.
+19305:        // What: setup.sh from the branch of this channel.
+19308:        let nightly = config::image().channel == s.text("SETUP_CHANNEL_NIGHTLY")?;
+20932:            ("lancache_image_channel", image.channel),
+[rc=0]

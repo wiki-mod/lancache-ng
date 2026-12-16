@@ -1,0 +1,15 @@
+
+=== IP_HTTP=2001:db8::10
+Docker Compose version 2.26.1-4
+config-rc=15
+Invalid ip address 2001:db8::10: address 2001:db8::10:: too many colons in address
+[rc=0]
+
+=== IP_HTTP=10.0.0.10
+Docker Compose version 2.26.1-4
+config-rc=0
+127:        host_ip: 10.0.0.10
+132:        host_ip: 10.0.0.10
+137:        host_ip: 127.0.0.2
+142:        host_ip: 127.0.0.2
+[rc=0]

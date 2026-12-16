@@ -1,0 +1,199 @@
+# E-0050: Aufrufer von setup.sh im Repo (origin/current_dev 37921576e8fef2ac73365dc2116e254d421c20f8), erzeugt 2026-12-05 10:16:31 CET
+# Zeilenform: <pfad>:<zeile>:<text> (Tabs im Text als Leerzeichen)
+# Suche 1: git grep -n -E '_ci_setup_run|CI_INSTALLER|_ci_installer' 37921576e8fef2ac73365dc2116e254d421c20f8 -- ':!maintainer-documents/rust_mono_api'
+.github/scripts/ci.bats:507:    _ci_setup_run _ci_sr_out _ci_sr_rc "" "${_ci_sr_env}" \
+.github/scripts/ci.bats:1499:    su="$(_ci_installer "${repo_root}")" || return 2
+.github/scripts/ci.bats:1634:    su="$(_ci_installer "${repo_root}")" || return 2
+.github/scripts/ci.sh:13539:_ci_setup_run() {   # out rc errfile ("" = merge) env args
+.github/scripts/ci.sh:13548:    _ci_su_bin="$(_ci_installer)" || return 2
+.github/scripts/ci.sh:19346:    _ci_setup_run out rc "${err}" "$1" compose @INST@ config --environment || { rm -f "${err}"; return 2; }
+.github/scripts/ci.sh:19507:# What: the installer's absolute path (SOT CI_INSTALLER).
+.github/scripts/ci.sh:19510:_ci_installer() {
+.github/scripts/ci.sh:19512:    p="$(_ci_repo_path CI_INSTALLER "${1:-}")" || return 2
+.github/yaml/build-manifest.yml:2432:    - "@{ci_variables.CI_INSTALLER}"
+.github/yaml/build-manifest.yml:2796:  CI_INSTALLER: setup.sh
+# rc 0
+# Suche 2: setup.sh mit folgendem Unterbefehl in ausfuehrbaren Dateien: git grep -n -E '\bsetup\.sh +(-[a-z-]+ +)?[a-z][a-z-]+' 37921576e8fef2ac73365dc2116e254d421c20f8 -- '*.sh' '*.bats' '*.yml' '*.yaml' '*.rs' '*.html' '*.js' '*.toml' 'Dockerfile*' ':!maintainer-documents/rust_mono_api' ':!setup.sh'
+.github/scripts/ci.bats:491:# What: setup.sh rollback around a one-run .env.
+.github/scripts/ci.bats:500:    # Why: setup.sh reads the state root only from that file
+.github/scripts/ci.bats:690:# Why: the ui owns them; setup.sh calls the same.
+.github/scripts/ci.bats:736:    # What: setup.sh rollback, wrong host PDNS_API_KEY.
+.github/scripts/ci.bats:747:        ci_error "[CI-ERROR-VALIDATE-0043]" "reason=\"setup.sh rollback not applied, probe unchanged or flush failed\"" "${resp}"
+.github/scripts/ci.bats:783:# Why: the product API as the ui sends it; no setup.sh load
+.github/scripts/ci.bats:860:# What: Two ui writes, setup.sh rollback, live config-get.
+.github/scripts/ci.bats:922:    # Why: setup.sh reads a deploy/prod install's .env
+.github/scripts/ci.bats:929:            ci_error "[CI-ERROR-VALIDATE-0094]" "snapshot=\"${snap}\" rc=\"${rc}\" reason=\"setup.sh kea rollback did not report the requested snapshot\"" "${resp}"
+.github/scripts/ci.bats:1629:# Why: setup.sh runs before the clone; the one text check.
+.github/scripts/ci.bats:1640:        ci_error "[CI-ERROR-CHECK-0103]" "reason=\"setup.sh update safety or bootstrap contract violated\"" "$(printf '%s\n' "${viol[@]}")"
+.github/scripts/ci.bats:2169:# What: the setup.sh bootstrap repo equals the SOT value.
+.github/scripts/ci.bats:2170:# Why: setup.sh loads itself before the clone.
+.github/scripts/ci.sh:9879:    # Why: §96; setup.sh pins sha-<commit> as immutable.
+.github/scripts/ci.sh:9939:    # Why: AG-REL-009; setup.sh pins sha-<commit> per image.
+.github/scripts/ci.sh:10565:# Why: setup.sh waits; gc-refs keeps a mixed lock.
+.github/scripts/ci.sh:12575:            # Why: setup.sh never installs a mixed channel.
+.github/scripts/ci.sh:13536:# What: setup.sh args on a one-run .env; @INST@=dir.
+.github/scripts/ci.sh:13537:# Why: ci.sh runs setup.sh commands; it loads none of it.
+.github/scripts/ci.sh:13554:    # What: one setup.sh run at a time holds the .env.
+.github/scripts/ci.sh:13560:        ci_error "[CI-ERROR-CORE-0160]" "lock=\"${CI_TMPDIR}/setup-run.lock\" reason=\"lock for the setup.sh run failed\"" "${_ci_su_lk}"
+.github/scripts/ci.sh:13607:# Why: ci.sh resolves them; setup.sh is the customer file.
+.github/scripts/ci.sh:13678:# Why: setup.sh reads it; validate never overwrites one.
+.github/scripts/ci.sh:14382:        # Why: compose or setup.sh sets it; load holds.
+.github/scripts/ci.sh:19339:# What: SOT_ and state-dir rows setup.sh compose sets.
+.github/scripts/ci.sh:19340:# Why: setup.sh owns them; ci.sh runs it, $1 = .env text.
+.github/scripts/ci.sh:19351:        ci_error "[CI-ERROR-VALIDATE-0134]" "rc=${rc} reason=\"setup.sh compose config --environment failed or wrote stderr\"" "$(<"${err}")"
+.github/scripts/ci.sh:19368:        ci_log "[CI-ERROR-VALIDATE-0135]" "keys=\"${miss# }\" reason=\"setup.sh compose set no such state dir\""
+.github/scripts/ci.sh:19380:    # What: the tag is the install channel setup.sh offers.
+.github/scripts/ci.sh:19426:    # What: a fresh value per secret key, setup.sh format.
+.github/scripts/ci.sh:19440:    # Why: SOT secret_generators; no setup.sh load.
+.github/scripts/ci.sh:19461:    # What: setup.sh compose adds the SOT_ and state rows.
+.github/yaml/build-manifest.yml:482:  # Why: setup.sh starts the stack from this one file.
+.github/yaml/build-manifest.yml:517:    # Why: setup.sh tells loopback from a LAN address.
+.github/yaml/build-manifest.yml:645:    # What: setup.sh answer for DNS query logging.
+.github/yaml/build-manifest.yml:667:    # What: setup.sh answer for DHCP DDNS.
+.github/yaml/build-manifest.yml:703:    # Why: setup.sh and the Kea render start from them.
+.github/yaml/build-manifest.yml:737:    # Why: only setup.sh and compose read it since v0.4.0.
+.github/yaml/build-manifest.yml:887:    # Why: setup.sh timer and ui texts read one value.
+.github/yaml/build-manifest.yml:890:    # What: other timings of the host units setup.sh writes.
+.github/yaml/build-manifest.yml:891:    # Why: setup.sh reads them here; no unit text literal.
+.github/yaml/build-manifest.yml:897:    # What: setup.sh log line counts and wizard user name.
+.github/yaml/build-manifest.yml:898:    # Why: setup.sh reads them here; no literal in its code.
+.github/yaml/build-manifest.yml:905:    # Why: setup.sh reads them here; no literal in its code.
+.github/yaml/build-manifest.yml:921:    # What: cost of the Admin UI hash setup.sh makes.
+.github/yaml/build-manifest.yml:925:    # What: max wait of setup.sh for the stack .env lock.
+.github/yaml/build-manifest.yml:930:    # Why: setup.sh reads them here; no path in its code.
+.github/yaml/build-manifest.yml:936:    # Why: setup.sh and ci.sh openrc-setup read one row.
+.github/yaml/build-manifest.yml:951:    # What: project address setup.sh clones from.
+.github/yaml/build-manifest.yml:952:    # Why: setup.sh bootstrap copy; ci.sh checks both.
+.github/yaml/build-manifest.yml:1003:    # What: loopback addresses setup.sh tries to bind.
+.github/yaml/build-manifest.yml:1049:    # Why: setup.sh and the setup page read it.
+.github/yaml/build-manifest.yml:1093:    # Why: setup.sh and the ui change them later.
+.github/yaml/build-manifest.yml:1102:    # Why: setup.sh installs there; CI cleans it up.
+.github/yaml/build-manifest.yml:1236:    # Why: setup.sh and CI fetch it; the ui reads it.
+.github/yaml/build-manifest.yml:1241:    # Why: setup.sh loads it; a broken list never lands.
+.github/yaml/build-manifest.yml:1278:    # What: address setup.sh asks the route table about.
+.github/yaml/build-manifest.yml:1283:    # Why: setup.sh rejects a longer session.
+.github/yaml/build-manifest.yml:1287:    # Why: setup.sh reads them through state_dir_keys.
+.github/yaml/build-manifest.yml:1340:    # Why: the DHCP modes and setup.sh read them.
+.github/yaml/build-manifest.yml:1346:    # Why: the ui and setup.sh find the container by it.
+.github/yaml/build-manifest.yml:1867:    # Why: the ui and setup.sh find the container by it.
+.github/yaml/build-manifest.yml:1876:    # Why: setup.sh and the ui check names by it.
+.github/yaml/build-manifest.yml:2258:  # Why: setup.sh and ci.sh export them; no clash with .env.
+.github/yaml/build-manifest.yml:2262:  # Why: setup.sh and ci.sh filter one list.
+.github/yaml/build-manifest.yml:2273:  # Why: setup.sh and ci.sh run it; no generator copy.
+.github/yaml/build-manifest.yml:2579:  # Why: setup.sh and ci.sh read it; no regex copies.
+.github/yaml/build-manifest.yml:2584:  # Why: AG-REL-015 full SHA; setup.sh pins only these.
+.github/yaml/build-manifest.yml:2625:      # Why: setup.sh update rewrites them; never offered.
+.github/yaml/build-manifest.yml:2638:  # What: channel setup.sh install offers as its default.
+.github/yaml/build-manifest.yml:2643:  # Why: setup.sh waits while promote moves channel tags.
+.github/yaml/build-manifest.yml:2650:  # What: setup.sh lock checks and seconds between them.
+.github/yaml/build-manifest.yml:2896:  # What: decoy host PDNS_API_KEY for the setup.sh rollback
+.github/yaml/build-manifest.yml:2897:  # Why: setup.sh must read the key in the container
+.github/yaml/build-manifest.yml:3396:  # What: required keys setup.sh repairs
+deploy/prod/docker-compose.yml:14:    # Why: one log store; setup.sh sets ROLE_* per role.
+services/lancache-ng/src/lancache-ng.rs:3305:                Self::Container => Some("a container setting; setup.sh sets it"),
+services/lancache-ng/src/lancache-ng.rs:3639:    // Why: setup.sh keeps ${VAR} that only Compose expands.
+services/lancache-ng/src/lancache-ng.rs:3659:    // Why: setup.sh flocks the same name before it writes.
+services/lancache-ng/src/lancache-ng.rs:3798:                    // Why: Compose, setup.sh read one value
+services/lancache-ng/src/lancache-ng.rs:5387:    // Why: watchdog and setup.sh run it in dhcp.
+services/lancache-ng/src/lancache-ng.rs:6920:        // What: the registration setup.sh secondary sends.
+services/lancache-ng/src/lancache-ng.rs:7492:    // Why: DNS page and setup.sh show the same list.
+services/lancache-ng/src/lancache-ng.rs:7504:    // Why: setup.sh reset-config reads this shape.
+services/lancache-ng/src/lancache-ng.rs:8040:    // Why: setup.sh secondary writes it to its env.
+services/lancache-ng/src/lancache-ng.rs:10960:    // Why: a ui rotation beats the setup.sh value.
+services/lancache-ng/src/lancache-ng.rs:11087:            // Why: setup.sh offers it; NTA covers it.
+services/lancache-ng/src/lancache-ng.rs:14804:        // Why: files: <dir>/<id>/<file>, as setup.sh reads
+services/lancache-ng/src/lancache-ng.rs:17502:        "container settings: setup.sh owns them",
+services/lancache-ng/src/lancache-ng.rs:17848:            // Why: a whole-file write undoes setup.sh edits
+services/lancache-ng/src/lancache-ng.rs:18756:            // Why: setup.sh asks it; capped by the MAX key.
+services/lancache-ng/src/lancache-ng.rs:19305:        // What: setup.sh from the branch of this channel.
+services/lancache-ng/src/lancache-ng.rs:19436:        // Why: setup.sh asks all before any change.
+services/lancache-ng/src/lancache-ng.rs:20688:    // What: zone snapshots as JSON, as setup.sh reads them.
+services/lancache-ng/src/lancache-ng.rs:20875:    // Why: one form in the .env for setup.sh and the page.
+services/lancache-ng/src/lancache-ng.rs:20902:    // Why: older setup.sh hash with the image (run ui).
+services/lancache-ng/src/lancache-ng.rs:20914:    // Why: older setup.sh call it in the new ui image.
+services/lancache-ng/src/lancache-ng.rs:21244:    // Why: setup.sh and the healthcheck need them.
+services/lancache-ng/src/lancache-ng.rs:21300:            // Why: setup.sh and the DHCP page run it.
+services/ui/src/templates/domains.html:467:            <div class="copy-row cmd-row"><code id="tsig-rotate-cmd">./setup.sh secondary --rotate</code><button type="button" data-copy="tsig-rotate-cmd">{{ t.copy }}</button></div>
+# rc 0
+# Auszuege (git show 37921576e8fef2ac73365dc2116e254d421c20f8:<pfad>, Zeilen wie angegeben)
+.github/scripts/ci.sh:13536:# What: setup.sh args on a one-run .env; @INST@=dir.
+.github/scripts/ci.sh:13537:# Why: ci.sh runs setup.sh commands; it loads none of it.
+.github/scripts/ci.sh:13538:# From: Issue #1683 | PR #1858
+.github/scripts/ci.sh:13539:_ci_setup_run() {   # out rc errfile ("" = merge) env args
+.github/scripts/ci.sh:13540:    local -n _ci_su_out="$1" _ci_su_rc="$2"
+.github/scripts/ci.sh:13541:    local _ci_su_err="$3" _ci_su_env="$4" _ci_su_c _ci_su_bin _ci_su_inst _ci_su_a
+.github/scripts/ci.sh:13542:    local _ci_su_fd _ci_su_lk
+.github/scripts/ci.sh:13543:    local -a _ci_su_args=()
+.github/scripts/ci.sh:13544:    shift 4
+.github/scripts/ci.sh:13545:    _ci_su_rc=0
+.github/scripts/ci.sh:13546:    _ci_su_c="$(_ci_compose_file)" || return 2
+.github/scripts/ci.sh:13547:    case "${_ci_su_c}" in /*) ;; *) _ci_su_c="${CI_REPO_ROOT}/${_ci_su_c}" ;; esac
+.github/scripts/ci.sh:13548:    _ci_su_bin="$(_ci_installer)" || return 2
+.github/scripts/ci.sh:13549:    _ci_su_inst="$(dirname "${_ci_su_c}")"
+.github/scripts/ci.sh:13550:    for _ci_su_a in "$@"; do
+.github/scripts/ci.sh:13551:        [ "${_ci_su_a}" != @INST@ ] || _ci_su_a="${_ci_su_inst}"
+.github/scripts/ci.sh:13552:        _ci_su_args+=("${_ci_su_a}")
+.github/scripts/ci.sh:13553:    done
+.github/scripts/ci.sh:13554:    # What: one setup.sh run at a time holds the .env.
+.github/scripts/ci.sh:13555:    # Why: parallel checks share the one install dir.
+.github/scripts/ci.sh:13556:    # From: Issue #1683 | PR #1858
+.github/scripts/ci.sh:13557:    exec {_ci_su_fd}>"${CI_TMPDIR}/setup-run.lock"
+.github/scripts/ci.sh:13558:    if ! _ci_su_lk="$(flock -x "${_ci_su_fd}" 2>&1)"; then
+.github/scripts/ci.sh:13559:        exec {_ci_su_fd}>&-
+.github/scripts/ci.sh:13560:        ci_error "[CI-ERROR-CORE-0160]" "lock=\"${CI_TMPDIR}/setup-run.lock\" reason=\"lock for the setup.sh run failed\"" "${_ci_su_lk}"
+.github/scripts/ci.sh:13561:        return 2
+.github/scripts/ci.sh:13562:    fi
+.github/scripts/ci.sh:13563:    _ci_validate_env_file "${_ci_su_inst}" "${_ci_su_env}" || { exec {_ci_su_fd}>&-; return 2; }
+.github/scripts/ci.sh:13564:    if [ -n "${_ci_su_err}" ]; then
+.github/scripts/ci.sh:13565:        _ci_su_out="$(bash "${_ci_su_bin}" "${_ci_su_args[@]}" 2>"${_ci_su_err}")" || _ci_su_rc=$?
+.github/scripts/ci.sh:13566:    else
+.github/scripts/ci.sh:13567:        _ci_su_out="$(bash "${_ci_su_bin}" "${_ci_su_args[@]}" 2>&1)" || _ci_su_rc=$?
+.github/scripts/ci.sh:13568:    fi
+.github/scripts/ci.sh:13569:    rm -f "${_ci_su_inst}/.env"
+.github/scripts/ci.sh:13570:    exec {_ci_su_fd}>&-
+.github/scripts/ci.sh:13571:}
+.github/scripts/ci.sh:19344:    keys="$(_ci_state_keys)" || return 2
+.github/scripts/ci.sh:19345:    err="$(_ci_mktemp "${CI_TMPDIR}/ci-setup-err.XXXXXX")" || return 2
+.github/scripts/ci.sh:19346:    _ci_setup_run out rc "${err}" "$1" compose @INST@ config --environment || { rm -f "${err}"; return 2; }
+.github/scripts/ci.sh:19347:    # What: stderr only as raw; stdout holds all env values.
+.github/scripts/ci.sh:19507:# What: the installer's absolute path (SOT CI_INSTALLER).
+.github/scripts/ci.sh:19508:# Why: one owner for the path and its existence check.
+.github/scripts/ci.sh:19509:# From: Issue #1683 | PR #1858
+.github/scripts/ci.sh:19510:_ci_installer() {
+.github/scripts/ci.sh:19511:    local p
+.github/scripts/ci.sh:19512:    p="$(_ci_repo_path CI_INSTALLER "${1:-}")" || return 2
+.github/scripts/ci.sh:19513:    if [ ! -f "${p}" ]; then
+.github/scripts/ci.sh:19514:        ci_log "[CI-ERROR-CORE-0102]" "path=\"${p}\" reason=\"installer not found\""
+.github/scripts/ci.bats:491:# What: setup.sh rollback around a one-run .env.
+.github/scripts/ci.bats:492:# Why: one owner for the dns and Kea rollback legs.
+.github/scripts/ci.bats:493:# From: Issue #1683 | PR #1912
+.github/scripts/ci.bats:494:_ci_validate_setup_rollback() {
+.github/scripts/ci.bats:495:    local -n _ci_sr_out="$1" _ci_sr_rc="$2"
+.github/scripts/ci.bats:496:    local _ci_sr_env="$3" _ci_sr_svc="$4"
+.github/scripts/ci.bats:497:    shift 4
+.github/scripts/ci.bats:498:    _ci_sr_rc=0
+.github/scripts/ci.bats:499:    # What: the run's state root leads the one-run env file
+.github/scripts/ci.bats:500:    # Why: setup.sh reads the state root only from that file
+.github/scripts/ci.bats:501:    # From: Issue #1683 | PR #1912
+.github/scripts/ci.bats:502:    if [ -z "${LANCACHE_STATE_DIR:-}" ]; then
+.github/scripts/ci.bats:503:        ci_log "[CI-ERROR-VALIDATE-0132]" "svc=\"${_ci_sr_svc}\" reason=\"no per-run LANCACHE_STATE_DIR to hand setup.sh\""
+.github/scripts/ci.bats:504:        return 2
+.github/scripts/ci.bats:505:    fi
+.github/scripts/ci.bats:506:    _ci_sr_env="LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}${_ci_sr_env:+$'\n'${_ci_sr_env}}"
+.github/scripts/ci.bats:507:    _ci_setup_run _ci_sr_out _ci_sr_rc "" "${_ci_sr_env}" \
+.github/scripts/ci.bats:508:        reset-to-last-known-good-config "${_ci_sr_svc}" @INST@ "$@" --yes
+.github/scripts/ci.bats:509:}
+.github/yaml/build-manifest.yml:2796:  CI_INSTALLER: setup.sh
+.github/scripts/ci.bats:1498:    local hit su readme
+.github/scripts/ci.bats:1499:    su="$(_ci_installer "${repo_root}")" || return 2
+.github/scripts/ci.bats:1500:    readme="$(_ci_repo_path CI_README "${repo_root}")" || return 2
+.github/scripts/ci.bats:1501:    hit="$(_ci_capture 1 grep -RIn -- '--build' "${readme}" "${dep}" "${su}")" || return 2
+.github/scripts/ci.bats:1631:_ci_check_setup_update_safety() {
+.github/scripts/ci.bats:1632:    local repo_root="${1:-${CI_REPO_ROOT}}" su
+.github/scripts/ci.bats:1633:    local -a viol=()
+.github/scripts/ci.bats:1634:    su="$(_ci_installer "${repo_root}")" || return 2
+.github/scripts/ci.bats:1635:    local repo_url
+.github/scripts/ci.bats:1636:    repo_url="$(_ci_runtime_default LANCACHE_REPO_URL)" || return 2
+.github/scripts/ci.bats:1637:    _ci_file_match "[CI-ERROR-CHECK-0193]" "reason=\"repo address not searched\"" "${su}" "LANCACHE_REPO_URL=\"${repo_url}\"" -Fx \
+.github/scripts/ci.bats:1638:        || { [ "$?" -eq 1 ] || return 2; viol+=("setup.sh LANCACHE_REPO_URL differs from SOT runtime.defaults LANCACHE_REPO_URL (${repo_url})"); }
+# Ende

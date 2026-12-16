@@ -1,0 +1,620 @@
+Start 2026-12-05 21:36:27 CET; Tag ghcr.io/wiki-mod/lancache-ng/build-tools:nightly; Praefix e0050k
+
+$ docker buildx imagetools inspect --raw ghcr.io/wiki-mod/lancache-ng/build-tools:nightly >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-index.json
+rc 0
+
+$ sha256sum /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-index.json
+a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926  /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-index.json
+rc 0
+Index-Digest = sha256 der rohen Index-Bytes: sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926; Image ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+
+$ jq -r '.manifests[] | [.digest, .platform.os + "/" + .platform.architecture] | @tsv' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-index.json >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder.tsv
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder.tsv
+sha256:efc4f0d9c05d338fc2b99d718bfda52110df6f4a51ac1e88b3fb855091ee9b63	linux/amd64
+sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802	linux/arm64
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here ls-remote origin refs/ci/acceptance/ledger >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-ledger-ref
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-ledger-ref
+5a176c3f4f666f5b3b212827015d365d1a84943c	refs/ci/acceptance/ledger
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here fetch -q origin refs/ci/acceptance/ledger
+rc 0
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here show 5a176c3f4f666f5b3b212827015d365d1a84943c:records >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records
+rc 0
+
+$ awk 'END{print NR " Zeilen"}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records
+582 Zeilen
+rc 0
+
+$ awk -F'\t' '{print $4}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records | sort | uniq -c
+    582 ACCEPTED
+rc 0
+
+$ awk -F'\t' -v K=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder.tsv 'BEGIN{while((getline l < K)>0){split(l,v,"\t"); w[v[2] "\t" v[1]]=1; n++}} $2=="build-tools" && $4=="ACCEPTED" && (($3 "\t" $5) in w){print; delete w[$3 "\t" $5]; m++} END{print "Kinder " n ", davon ACCEPTED " m+0; exit (n>0 && m==n)?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records
+0c7db545d98a31a60f0742462ca3277a1959da3f56942b90af17f6897fa85596	build-tools	linux/amd64	ACCEPTED	sha256:efc4f0d9c05d338fc2b99d718bfda52110df6f4a51ac1e88b3fb855091ee9b63
+3f6836c45e8cfa829b8a412499fa48d3c0a873495f86f1258cf1db5e000e081d	build-tools	linux/arm64	ACCEPTED	sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802
+Kinder 2, davon ACCEPTED 2
+rc 0
+
+$ awk -F'\t' -v OFS='\t' 'NR==1{$1="sha256:" sprintf("%064d", 0)} 1' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder.tsv >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder-falsch.tsv
+rc 0
+
+$ awk -F'\t' -v K=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder-falsch.tsv 'BEGIN{while((getline l < K)>0){split(l,v,"\t"); w[v[2] "\t" v[1]]=1; n++}} $2=="build-tools" && $4=="ACCEPTED" && (($3 "\t" $5) in w){print; delete w[$3 "\t" $5]; m++} END{print "Kinder " n ", davon ACCEPTED " m+0; exit (n>0 && m==n)?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records
+3f6836c45e8cfa829b8a412499fa48d3c0a873495f86f1258cf1db5e000e081d	build-tools	linux/arm64	ACCEPTED	sha256:9dda1636e64005c9bb01ec7faf81af5d4d50ee1052f23f8b7e0829d19fd52802
+Kinder 2, davon ACCEPTED 1
+rc 1 (erlaubt: 1)
+
+$ docker pull -q ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+rc 0
+
+$ docker image inspect --format '{{.Id}} {{json .RepoDigests}}' ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926
+sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 ["ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926"]
+rc 0
+
+$ sha256sum /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-buildtools-lauf.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/schritt.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050h-neg-pipes.txt /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-1.txt /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/pruef-stderr.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/codetexte.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out
+3badd7111a95457ef7c16ccf3cc8b999ba470f6fdae28c23818b751b1bb78f85  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-buildtools-lauf.sh
+59138b4e3f60a26ce8e1f6ad205a12298bea5ce3eb33d92b20345499e74808d0  /opt/lancache_ng/scratch/setup.sh/evidence/raw/schritt.sh
+164ec8ee38f4276718d65d9db28f262bc2c36456b1eed80342b4901320ec61d4  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050h-neg-pipes.txt
+c89166e60f2b249e7a252ef1fe312f810b56a9a6d1d2b7b9780a2503110809b3  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-1.txt
+09dc0118be55dc95ba4ddbf25141aa9661eecb7dcd09c037ee7d5089c128a09e  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt
+edd99e2b85b2fd070803c206aa23ac533f700d3b10ba23e3ee5fe136dc1660a3  /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh
+f27bff8550869f43347e46dc6b0d7ebdc6d85927f66aba648f0d5a6da08a5d5d  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh
+8205633ae978fd389349f99e66ef7fa4b0dd41f94bba19bf19a9c7f105cee19d  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes.sh
+8ad75b1f132caf46f291810dc5c2ae33f0863cf803f01d770657070b12ec1f91  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh
+555283b67aaef0b9a5f1e0baae59db2ee39eaf4fc074a3b713f0fc1b901e9f07  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-probe.sh
+4f3fe8e0a00a6f760cbe3869bca786cceee6809548dfb41bfef82236d9823afe  /opt/lancache_ng/scratch/setup.sh/evidence/raw/pruef-stderr.sh
+d847c61913347bbccca07858ca017c3468123360d961cc06e38f568a006227d2  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh
+2ad513e36d9680fcdc07f8c7a3919a0edc78c1ff6f99c6677cc86e685f2f892f  /opt/lancache_ng/scratch/setup.sh/evidence/raw/codetexte.sh
+80e4c4393be04678a60502581fbb796f69761cca0ae6d7f29cb710703b4663a6  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+d400f7ceaf576686656f9ef0873e88bbf4d3fb6f9515990aca9136414f22b7c3  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh
+79a284ab70b04fae4439387697087ce4bb6c33033042f18949e86fc946b0bbc5  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh
+3c25e10da511a792ab50823ecff333b59aa4812d18bd9ee06f1c1eca715e2ead  /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh
+6cfc6fb2c3fb229f2c4cd65c2036c49785552d15c70de7407b6ba678a2ac5285  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+a24e0f99f4adcf7fd475a39120db0330febd71a34e4a87d81722f73cbf8247e9  /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-err-trap-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-err-trap-lauf.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-err-trap-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-err-trap-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-err-trap-buildtools-a062a6c4.out
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-wort-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-wort-probe-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-wort-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-wort-probe-buildtools-a062a6c4.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-wort-probe.out
+rc 0
+
+$ mkdir /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-dq && bash /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-dq >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-f008-dollarq-host.out 2>&1
+rc 0
+
+$ rmdir -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-dq
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-dollarq-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 -c 'w=$(mktemp -d) && bash /p.sh "${w}"' >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-f008-dollarq-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-f008-dollarq-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-f008-dollarq-buildtools-a062a6c4.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-dollarq-probe.out
+rc 0
+
+$ ( for ((i = 1; i <= 30; i++)); do printf 'S\n' | bash /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-host-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-host-${i}.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out || exit 1; done; echo 'Host: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+Host: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out
+rc 0
+
+$ ( for ((i = 1; i <= 30; i++)); do printf 'S\n' | docker run --rm --network none -i -v /opt/lancache_ng/scratch/setup.sh/.arbeit/f008-e0049-fd-probe.sh:/p.sh:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /p.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-bt-${i}.out 2>&1 || { echo "Lauf ${i} rc $?"; exit 1; }; cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-bt-${i}.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0049-fd-probe.out || exit 1; done; echo 'build-tools: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out' )
+build-tools: 30 Laeufe rc 0, alle gleich e0049-fd-probe.out
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scripts:/opt/lancache_ng/scripts:ro -e TMPDIR=/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-buildtools-a062a6c4.out
+rc 0
+
+$ awk 'index($0, "B=(evidence/raw/*.sh ")==1 {sub(/\)$/, " evidence/raw/e0050h-neg-pipes.txt)"); n++} {print} index($0, "cat >\"${W}/statisch-tabelle.txt\" <<")==1 {print "gibt-es-nicht.sh:1|cat|LIEST|Gegenprobe"; m++} END{exit (n==1 && m==1)?0:1}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-neg-statisch.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-neg-statisch.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-neg-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scripts:/opt/lancache_ng/scripts:ro -e TMPDIR=/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-neg-statisch.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-neg-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-neg-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-neg-buildtools-a062a6c4.out
+rc 0
+
+$ awk -F'\t' 'NF >= 8 && $2 ~ /^e0050h-neg-pipes[.]txt:/ {k[$1]++; n++} /^TABELLE-OHNE-VERBRAUCHER\t/ {t++; if ($2 == "gibt-es-nicht.sh:1") g++} /^FEHLER (rc |Werkzeug)/ {w++} END {print "UNKLASSIFIZIERT " k["UNKLASSIFIZIERT"]+0 ", LIEST " k["LIEST"]+0 ", ENDET-VOR-EOF " k["ENDET-VOR-EOF"]+0 ", gesamt " n+0 ", Tabellenrest " t+0 " (gibt-es-nicht.sh:1: " g+0 "), FEHLER rc/Werkzeug " w+0; exit !(k["UNKLASSIFIZIERT"] == 7 && k["LIEST"] == 1 && k["ENDET-VOR-EOF"] == 1 && n == 9 && t == 1 && g == 1 && w == 0)}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-neg-host.out
+UNKLASSIFIZIERT 7, LIEST 1, ENDET-VOR-EOF 1, gesamt 9, Tabellenrest 1 (gibt-es-nicht.sh:1: 1), FEHLER rc/Werkzeug 0
+rc 0
+
+$ awk '/^sort -t/ && /statisch-einordnung[.]tsv"$/ {$0 = "sort /gibt/es/nicht.tsv"; n++} {print} END{exit n==1?0:1}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-statisch.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-statisch-sortneg.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-statisch-sortneg.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-sortneg-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scripts:/opt/lancache_ng/scripts:ro -e TMPDIR=/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-statisch-sortneg.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-sortneg-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ grep '^FEHLER rc ' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-sortneg-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-host
+rc 0
+
+$ grep '^FEHLER rc ' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-sortneg-buildtools-a062a6c4.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-bt
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-bt
+rc 0
+
+$ awk '/^FEHLER rc / {n++; if ($0 ~ /^FEHLER rc 2 .*: sort [/]gibt[/]es[/]nicht[.]tsv$/) m++} END {print "FEHLER-rc-Zeilen " n+0 ", davon sort /gibt/es/nicht.tsv " m+0; exit !(n == 1 && m == 1)}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-host
+FEHLER-rc-Zeilen 1, davon sort /gibt/es/nicht.tsv 1
+rc 0
+
+$ awk '{n += gsub(/[$][(]dirname "[$][{]BASH_SOURCE[[]0[]][}]"[)]\//, "/opt/lancache_ng/scratch/setup.sh/evidence/raw/")} /^rm -- / {$0 = $0 " /gibt/es/nicht"; m++} {print} END{exit (n == 2 && m == 1) ? 0 : 1}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-pipes-rmneg.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-pipes-rmneg.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-rmneg-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro -v /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:ro -e TMPDIR=/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-pipes-rmneg.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-rmneg-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ grep '^FEHLER rc ' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-rmneg-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-host
+rc 0
+
+$ grep '^FEHLER rc ' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-rmneg-buildtools-a062a6c4.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-bt
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-bt
+rc 0
+
+$ awk '/^FEHLER rc / {n++; if ($0 ~ /^FEHLER rc 1 .*: rm -- .* [/]gibt[/]es[/]nicht$/) m++} END {print "FEHLER-rc-Zeilen " n+0 ", davon rm /gibt/es/nicht " m+0; exit !(n == 1 && m == 1)}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-host
+FEHLER-rc-Zeilen 1, davon rm /gibt/es/nicht 1
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050h-tar-probe.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-tar-probe.out 2>&1
+rc 0
+
+$ grep -E '^rc |^fehl |von 300' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-tar-probe.out
+rc 0
+rc 0
+$ ( n=0; for ((i = 1; i <= 300; i++)); do mkdir /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe || exit 2; git archive --format=tar HEAD | tar -x -C /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe || { n=$((n + 1)); echo "Lauf ${i}: rc ungleich 0" || exit 2; }; rm -r -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/tar-probe || exit 2; done; echo "${n} von 300 Laeufen rc ungleich 0" || exit 2; [[ ${n} -eq 0 ]] )
+0 von 300 Laeufen rc ungleich 0
+rc 0
+fehl 0
+rc 0
+
+$ awk 'FNR == 1 {f[++n] = FILENAME} !/^[[:space:]]*#/ && /source .*pruef-stderr[.]sh/ {m[FILENAME] = m[FILENAME] "+pruef-stderr"} !/^[[:space:]]*#/ && /source .*schritt[.]sh/ {m[FILENAME] = m[FILENAME] "+schritt"} /^[[:space:]]*set -[a-zA-Z]*e/ {m[FILENAME] = m[FILENAME] "+set-e"} END {for (i = 1; i <= n; i++) {x = f[i]; sub(/.*[/]/, "", x); y = m[f[i]]; print ((y == "") ? "KEINER" : substr(y, 2)) "\t" x}}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/*.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/*.sh /opt/lancache_ng/scripts/sicherung.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-mechanismus
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-mechanismus
+pruef-stderr	cmpcalls.sh
+pruef-stderr	cmpclosure.sh
+pruef-stderr	cmpeffects.sh
+pruef-stderr	cmpstate.sh
+KEINER	codetexte.sh
+pruef-stderr	e0047-belege.sh
+pruef-stderr	e0047-negcontrol.sh
+set-e	e0049-dollarq-probe.sh
+set-e	e0049-fd-probe.sh
+set-e	e0049-formen.sh
+set-e	e0049-wort-probe.sh
+KEINER	e0050-gegenprobe.sh
+schritt	e0050e-buildtools-lauf.sh
+pruef-stderr	e0050e-err-trap-lauf.sh
+pruef-stderr	e0050e-err-trap-probe.sh
+KEINER	e0050e-race.sh
+pruef-stderr	e0050f-pipes.sh
+pruef-stderr	e0050g-statisch.sh
+schritt	e0050h-tar-probe.sh
+pruef-stderr	p1check.sh
+KEINER	pruef-stderr.sh
+KEINER	schritt.sh
+KEINER	stdinquelle.sh
+schritt	eingaben-e0050.sh
+set-e	f008-e0049-dollarq-probe.sh
+set-e	f008-e0049-fd-probe.sh
+pruef-stderr	gegenprobe-beleg.sh
+pruef-stderr	lauf-e0050b.sh
+pruef-stderr	p2-erreichbarkeit.sh
+pruef-stderr	sicherung-test.sh
+set-e	sicherung.sh
+rc 0
+
+$ awk -F'\t' '$1 == "KEINER" && $2 !~ /^(codetexte|stdinquelle|schritt|pruef-stderr|e0050-gegenprobe|e0050e-race)[.]sh$/ {print; n++} END {exit n > 0}' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-mechanismus
+rc 0
+
+$ awk '/"[$][{]KL[}]" "[$][{]W[}]\/treffer[.]tsv"$/ {n += sub(/"[$][{]W[}]\/treffer[.]tsv"$/, "/gibt/es/nicht.tsv")} {print} END{exit n==1?0:1}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050-gegenprobe.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-awkneg.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-awkneg.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-w >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-awkneg-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ rm -r -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-w
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-awkneg.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-w >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-awkneg-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ rm -r -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-w
+rc 0
+
+$ grep -E '^Ende: |gibt/es/nicht' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-awkneg-host.out
+awk: cmd. line:5: fatal: cannot open file `/gibt/es/nicht.tsv' for reading: No such file or directory
+Ende: UNTERSCHIEDE
+rc 0
+
+$ grep -E '^Ende: |gibt/es/nicht' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-awkneg-buildtools-a062a6c4.out
+awk: cmd. line:5: fatal: cannot open file `/gibt/es/nicht.tsv' for reading: No such file or directory
+Ende: UNTERSCHIEDE
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/gegenprobe-beleg.sh >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-beleg.out 2>&1
+rc 0
+
+$ awk '/^[$] gültiger Fall$/{p=1} p && !/^Ende Treiber /' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050-gegenprobe.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt
+rc 0
+
+$ awk '/^[$] gültiger Fall$/{p=1} p && !/^Ende Treiber /' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-gegenprobe-beleg.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-neu
+rc 0
+
+$ wc -l /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-neu
+ 103 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt
+ 104 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-neu
+ 207 total
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-neu
+cmp: EOF on /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt
+rc 1 FEHLER (erlaubt: 0)
+
+$ git --git-dir=/opt/lancache_ng/scratch/setup.sh/.arbeit-git show 49db597:p2-erreichbarkeit.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/p2-neustart.tsv >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.out 2>&1
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/p2-erreichbarkeit.sh /opt/lancache_ng/scratch/setup.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/p2-neustart.tsv >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu.out
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt/befehle.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu/befehle.tsv
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt/erreichbarkeit.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu/erreichbarkeit.tsv
+rc 0
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu.out
+Neustart-Tabelle: 7 Zeilen geprüft
+Fälle 20, durchfallend: install list-prompts, Kanten 2704, externe Einträge 8, Neustart-Stellen 10 (davon proz aus Spalte 17: 3)
+rc 0
+
+$ rm -r -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-gueltig-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp -v /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-gueltig-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ awk '/^SK="/{sub(/^SK="/, "SK=\"${R}/fehlt-gegenprobe.sh "); n++} {print} END{exit n==1?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp -v /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-gueltig-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-host
+rc 0
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-gueltig-buildtools-a062a6c4.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-bt
+rc 0
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-host
+rc 0
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-buildtools-a062a6c4.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-bt
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-bt
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-bt
+rc 0
+
+$ grep -E '^rc [1-9]|^fehl ' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-host
+rc 1 (erlaubt: 0 1)
+fehl 0
+rc 0
+
+$ grep -E '^rc [1-9]|^fehl ' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-host
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 1 (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+rc 2 FEHLER (erlaubt: 0 1)
+fehl 1
+rc 0
+
+$ awk -v m='fehlt-gegenprobe[.]sh' 'function fl() {if (s) {if (c != e) x++; if (e) f++}} /^[$] / {fl(); s = 1; c = ($0 ~ m); e = 0; next} /^rc [0-9]+ FEHLER/ {e = 1} END {fl(); print "FEHLER-Schritte " f+0 ", abweichend von der Erwartung " x+0; exit (x > 0 || f == 0)}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-host.out
+FEHLER-Schritte 11, abweichend von der Erwartung 0
+rc 0
+
+$ readlink -f /usr/bin/diff
+/bin/busybox
+rc 0
+
+$ awk '/^Skripte: die neun/{p=1; next} p && !/^\$ / && !/^rc / && !/^fehl / && !/^$/' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-eingaben-gate6.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-alt
+rc 0
+
+$ awk '/^Skripte: die neun/{p=1; next} p && !/^\$ / && !/^rc / && !/^fehl / && !/^$/' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-gueltig-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-neu
+rc 0
+
+$ diff /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-neu
+--- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-alt
++++ /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-neu
+@@ -93,65 +93,32 @@
+ evidence/raw/e0050-gegenprobe.sh:8:export TMPDIR=/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp LC_ALL=C
+ evidence/raw/p1check.sh:160:note "== Pflichtfelder Pass 1 und Leerwerte (Konvention 01-work-status)"
+ evidence/raw/e0047-negcontrol.sh:5:# Mit Fallfilter (Vorabtest neuer Faelle, 01-work-status Schritt 5) laufen nur passende Faelle; die Summe nennt den Filter,
+-M	.gitattributes
+-M	01-work-status.md
+-M	evidence/E-0050.md
+-A	evidence/raw/e0050e-buildtools-lauf.out
+-A	evidence/raw/e0050e-buildtools-lauf.sh
+-A	evidence/raw/e0050e-eingaben-fb056fd.out
+-A	evidence/raw/e0050e-eingaben-gate5.out
+-A	evidence/raw/e0050e-err-trap-b.out
+-A	evidence/raw/e0050e-err-trap-buildtools-a062a6c4.out
+-A	evidence/raw/e0050e-err-trap-lauf.sh
+-A	evidence/raw/e0050e-err-trap-probe.sh
+-A	evidence/raw/e0050e-f008-kopien-buildtools.out
+-A	evidence/raw/e0050e-lauf-b.out
+-A	evidence/raw/e0050e-pipefail-suche.out
+-A	evidence/raw/e0050e-race.out
+-A	evidence/raw/e0050e-race.sh
+-A	evidence/raw/e0050e-sc-gegenproben.out
+-A	evidence/raw/e0050e-trap-stellen-b.out
+-A	evidence/raw/e0050e-wort-probe-buildtools-a062a6c4.out
+-A	evidence/raw/e0050f-pipes-einordnung.out
+-A	evidence/raw/e0050f-pipes.out
+-A	evidence/raw/e0050f-pipes.sh
+-A	evidence/raw/e0050f-tar-probe.out
+-A	evidence/raw/e0050f-wiki-abruf.out
+-A	evidence/raw/e0050f-ws-ausnahme-probe.out
+-A	evidence/raw/extern/shellcheck-wiki-SC2001.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2002.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2154.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2248.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2249.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2250.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2292.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2310.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2312.md
+-A	evidence/raw/extern/shellcheck-wiki-SC2329.md
++M	evidence/raw/e0050g-statisch.sh
++A	evidence/raw/e0050j-buildtools-lauf.out
+ M	maintainer_fragenliste.html
+- M 01-work-status.md
+- M evidence/E-0050.md
+- M evidence/raw/e0050e-buildtools-lauf.sh
+  M maintainer_fragenliste.html
+-?? evidence/raw/e0050f-buildtools-lauf.out
+-?? evidence/raw/e0050f-eingaben-gate6.out
+-?? evidence/raw/e0050f-err-trap-buildtools-a062a6c4.out
+-?? evidence/raw/e0050f-err-trap-host.out
+-?? evidence/raw/e0050f-f008-dollarq-buildtools-a062a6c4.out
+-?? evidence/raw/e0050f-f008-dollarq-host.out
+-?? evidence/raw/e0050f-pipes-selbsttest.out
+-?? evidence/raw/e0050f-wort-probe-buildtools-a062a6c4.out
+- evidence/raw/e0050e-buildtools-lauf.sh | 76 ++++++++++++++++++++++++++++++++++
+- evidence/raw/e0050e-err-trap-lauf.sh   | 11 +++++
+- evidence/raw/e0050e-err-trap-probe.sh  | 19 +++++++++
+- evidence/raw/e0050e-race.sh            |  9 ++++
+- evidence/raw/e0050f-pipes.sh           | 48 +++++++++++++++++++++
+- 5 files changed, 163 insertions(+)
+-evidence/raw/e0050e-buildtools-lauf.sh in SK: nein, wird gelesen von: []
+-evidence/raw/e0050e-err-trap-lauf.sh in SK: nein, wird gelesen von: []
+-evidence/raw/e0050e-err-trap-probe.sh in SK: nein, wird gelesen von: []
+-evidence/raw/e0050e-race.sh in SK: nein, wird gelesen von: []
+-evidence/raw/e0050f-pipes.sh in SK: nein, wird gelesen von: []
++?? evidence/raw/e0050k-buildtools-lauf.out
++?? evidence/raw/e0050k-eingaben-gueltig-host.out
++?? evidence/raw/e0050k-err-trap-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-err-trap-host.out
++?? evidence/raw/e0050k-f008-dollarq-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-f008-dollarq-host.out
++?? evidence/raw/e0050k-gegenprobe-awkneg-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-gegenprobe-awkneg-host.out
++?? evidence/raw/e0050k-gegenprobe-beleg.out
++?? evidence/raw/e0050k-pipes-rmneg-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-pipes-rmneg-host.out
++?? evidence/raw/e0050k-statisch-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-statisch-host.out
++?? evidence/raw/e0050k-statisch-neg-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-statisch-neg-host.out
++?? evidence/raw/e0050k-statisch-sortneg-buildtools-a062a6c4.out
++?? evidence/raw/e0050k-statisch-sortneg-host.out
++?? evidence/raw/e0050k-tar-probe.out
++?? evidence/raw/e0050k-wort-probe-buildtools-a062a6c4.out
++ evidence/raw/e0050g-statisch.sh | 4 ++--
++ 1 file changed, 2 insertions(+), 2 deletions(-)
++evidence/raw/e0050g-statisch.sh in SK: nein, wird gelesen von: []
+ evidence/raw/p1check.sh:63:    E-[0-9][0-9][0-9][0-9]) [[ -f "${D}/evidence/${r}.md" ]] || bad "Evidenzdatei fehlt: ${r}" ;;
+ evidence/raw/p1check.sh:64:    raw/*) [[ -f "${D}/evidence/${r}" ]] || bad "Rohquelle fehlt: ${r}" ;;
+ evidence/raw/p1check.sh:70:for f in "${D}"/evidence/E-*.md; do e=$(basename "${f}" .md)
+rc 1 (erlaubt: 0 1)
+
+$ awk '{n += sub(/[|] uniq -c"$/, "| uniq -c /gibt/es/nicht\"")} {print} END{exit n==1?0:1}' /opt/lancache_ng/scratch/setup.sh/.arbeit/eingaben-e0050.sh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg-uniq.sh
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg-uniq.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-uniq-host.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh:/opt/lancache_ng/scratch/setup.sh:ro -v /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp:/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp -v /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg-uniq.sh 8c7f10f >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-uniq-buildtools-a062a6c4.out 2>&1
+rc 1 (erlaubt: 1)
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-uniq-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-host
+rc 0
+
+$ grep -E '^(\$ |rc |fehl )' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-uniq-buildtools-a062a6c4.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-bt
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-bt
+rc 0
+
+$ awk -v m='uniq -c /gibt/es/nicht' 'function fl() {if (s) {if (c != e) x++; if (e) f++}} /^[$] / {fl(); s = 1; c = ($0 ~ m); e = 0; next} /^rc [0-9]+ FEHLER/ {e = 1} END {fl(); print "FEHLER-Schritte " f+0 ", abweichend von der Erwartung " x+0; exit (x > 0 || f == 0)}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-eingaben-neg-uniq-host.out
+FEHLER-Schritte 1, abweichend von der Erwartung 0
+rc 0
+
+$ awk '/^Testdatei 1 [(]cat -A[)]:$/{p=1; next} /^Testdatei 2 /{p=0} p' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes-selbsttest.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-alt
+rc 0
+
+$ awk '/^Testdatei 2 [(]cat -A[)]:$/{p=1; next} /^Erwartet: /{p=0} p' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes-selbsttest.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-alt
+rc 0
+
+$ cat -A /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-1.txt >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-neu
+rc 0
+
+$ cat -A /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-neu
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-neu
+cmp: EOF on /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-alt
+rc 1 FEHLER (erlaubt: 0)
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-neu
+rc 0
+
+$ bash /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-1.txt /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-form-host.out 2>&1
+rc 0
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro -e TMPDIR=/tmp --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes.sh /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-1.txt /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt >/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-form-buildtools-a062a6c4.out 2>&1
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-form-host.out /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-form-buildtools-a062a6c4.out
+rc 0
+
+$ awk -F'\t' '$1 ~ /^e0050f-pipes-test2?[.]sh$/' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050f-pipes-selbsttest.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt-zeilen
+rc 0
+
+$ cut -f2-6 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt-zeilen >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt
+rc 0
+
+$ cut -f2-5,9 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-pipes-form-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-neu
+rc 0
+
+$ cmp /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-neu
+rc 0
+
+$ awk -F'\t' 'NF==5 && $1 ~ /^(LIEST|LIEST-EIN-WERT|LIEST-NICHT|ENDET-VOR-EOF|UNKLASSIFIZIERT)$/ {print $2 "\t" $3}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050g-pipes-einordnung.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt-roh
+rc 0
+
+$ awk -F'\t' 'NF>=8 && $1 ~ /^(LIEST|LIEST-EIN-WERT|LIEST-NICHT|ENDET-VOR-EOF|UNKLASSIFIZIERT)$/ && $7==0 {print $2 "\t" $3}' /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050k-statisch-host.out >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu-roh
+rc 0
+
+$ sort /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt-roh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt
+rc 0
+
+$ sort /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu-roh >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu
+rc 0
+
+$ wc -l /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu
+  250 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt
+  250 /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu
+  500 total
+rc 0
+
+$ diff /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-diff
+rc 1 (erlaubt: 0 1)
+
+$ cat /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-diff
+--- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt
++++ /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu
+@@ -160,9 +160,13 @@
+ e0050-gegenprobe.sh:61	awk
+ e0050e-err-trap-probe.sh:12	cat
+ e0050e-err-trap-probe.sh:17	cat
+-e0050e-race.sh:6	Block
+-e0050g-statisch.sh:21	sort
+-e0050g-statisch.sh:23	sort
++e0050e-race.sh:8	Block
++e0050g-statisch.sh:200	sort
++e0050g-statisch.sh:200	uniq
++e0050g-statisch.sh:202	sort
++e0050g-statisch.sh:205	wc
++e0050g-statisch.sh:30	sort
++e0050g-statisch.sh:32	sort
+ f008-e0049-dollarq-probe.sh:9	grep
+ f008-e0049-fd-probe.sh:10	grep
+ f008-e0049-fd-probe.sh:17	Block
+@@ -199,14 +203,10 @@
+ f008-e0049-fd-probe.sh:68	f_hdoc
+ f008-e0049-fd-probe.sh:73	f_hdoc_block
+ f008-e0049-fd-probe.sh:80	f_bg_pipe
+-gegenprobe-beleg.sh:25	wc
+-gegenprobe-beleg.sh:59	sort
+-gegenprobe-beleg.sh:61	sort
+-gegenprobe-beleg.sh:62	sort
+-gegenprobe-beleg.sh:69	grep
+-gegenprobe-beleg.sh:69	tr
+-gegenprobe-beleg.sh:70	grep
+-gegenprobe-beleg.sh:70	tr
++gegenprobe-beleg.sh:30	wc
++gegenprobe-beleg.sh:64	sort
++gegenprobe-beleg.sh:66	sort
++gegenprobe-beleg.sh:67	sort
+ p1check.sh:112	sort
+ p1check.sh:120	sort
+ p1check.sh:138	sort
+rc 0
+
+$ grep -E '^[-+][^-+]' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-diff >/opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-abw
+rc 0
+
+$ grep -vE '^[-+](e0050g-statisch|e0050e-race|gegenprobe-beleg)[.]sh:' /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-abw
+rc 1 (erlaubt: 1)
+
+$ docker run --rm --network none -v /opt/lancache_ng/scratch/setup.sh/evidence/raw:/opt/lancache_ng/scratch/setup.sh/evidence/raw:ro --entrypoint bash ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:a062a6c48a0702af5a32b4ce18980979e504aa8643964e984f50e66b99a41926 /opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050e-race.sh
+fehlschlaege=19 von 3000, rc: 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 141 letztes=kein-tty
+rc 0
+
+$ rm -- /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-index.json /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-kinder-falsch.tsv /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-ledger-ref /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-records /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-wort-host.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-host-*.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-fd-bt-*.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-gueltig-bt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-bt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-v-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-neg-statisch.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-eingaben-neg-uniq.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rc-neg-uniq-bt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-1-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-2-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt-zeilen /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-form-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt-roh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu-roh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-diff /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-e0-abw /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-statisch-sortneg.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-sortneg-bt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-pipes-rmneg.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-host /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-rmneg-bt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-mechanismus /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gegenprobe-awkneg.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-alt /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-gb-neu /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.sh /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-alt.out /opt/lancache_ng/scratch/setup.sh/.arbeit/tmp/e0050k-erreich-neu.out
+rc 0
+Ende 2026-12-05 21:47:39 CET
+
+fehl 1

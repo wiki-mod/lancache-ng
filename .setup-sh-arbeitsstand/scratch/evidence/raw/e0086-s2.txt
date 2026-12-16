@@ -1,0 +1,34 @@
+# S2 Statusleser in setup.sh (Baseline 37921576), Kommentarzeilen ausgenommen
+1249:    running=$(stack_compose "$INSTALL_DIR" "$env_file" ps -q --status running "$svc") \
+3267:    stack_up "$old_dir" "$old_dir/.env" -d --wait-healthy || rc=$?
+5889:    [[ "$wait" != 1 ]] || flags+=(--wait-healthy)
+5904:    running=$(stack_compose "$install_dir" "$env_file" ps -q) \
+5930:    local -a filters=(--filter "label=com.docker.compose.project=$1")
+5947:    containers=$(stack_compose "$install_dir" "$env_file" ps --all -q) \
+5951:        mounts=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$container") \
+6049:    docker ps -a "${filters[@]}" \
+6050:        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+6060:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+6073:    containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+6112:    if revisions=$(stack_compose "$install_dir" "$env_file" images --format json); then
+6114:    elif revisions=$(stack_compose "$install_dir" "$env_file" images); then
+6829:    stack_compose "$_UPDATE_STACK_DIR" "$_UPDATE_ENV_FILE" ps -a -q "$service" || {
+6851:    health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$container_id") \
+6859:    status=$(docker inspect --format '{{.State.Status}}' "$container_id") \
+6861:    restart_policy=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' "$container_id") \
+6877:    exit_code=$(docker inspect --format '{{.State.ExitCode}}' "$container_id") \
+6926:    bindings=$(docker port "$container_id" "${port}/tcp") || return 1
+7137:                docker logs --tail "$log_lines" "$container_id" 2>&1 | sed 's/^/    /' || print_warn "Could not retrieve logs for '$svc' (container may already be gone)."
+7209:    print_warn "See: $SCRIPT_DIR/setup.sh debug, or docker logs <container>"
+7771:    hashes=$(stack_compose "$install_dir" "$env_file" config --hash '*') \
+7772:        || { printf 'compose config --hash failed (exit %s)\n' "$?"; return 0; }
+7783:        have=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$id") \
+7784:            || { printf '%s: docker inspect failed (exit %s)\n' "$svc" "$?"; continue; }
+8018:        if [[ "$1" = --wait-healthy ]]; then
+8355:    stack_compose "$install_dir" "$env_file" ps || print_error "docker compose ps failed (exit $?)."
+8673:    logbundle_capture "$secrets_file" "$dest/compose-ps.txt" stack_compose "$install_dir" "$env_file" ps
+9283:    stack_up "$install_dir" "$env_file" -d --wait-healthy || rc=$?
+9496:    cid=$(stack_compose "$install_dir" "$env_file" ps -q "$dns_svc") \
+9803:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+10287:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+10290:        info=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}} {{.Name}}' "$id") || return $?

@@ -1,0 +1,20 @@
+# S11 Spalte 18 (effect_transitive) der C013-Stellen
+I-0083 run_kea_dhcp_activation_preflight | R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:tty;O:net;T:tmp;P:compose;P:env;P:proc;?:callback;?:proz
+I-0176 migrate_quickstart_install | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:random;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:docker;P:dotenv;P:env;P:file;P:fs;P:git;P:proc;P:unit;D:docker;D:file;D:fs;?:callback;?:proz
+I-0178 rollback_quickstart_migration | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;?:callback;?:proz
+I-0300 compose_stack_start | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;?:callback;?:proz
+I-0301 stop_stack_noting_state | R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;?:proz
+I-0310 remove_containers_of_dir | R:docker;P:docker;D:docker
+I-0317 cmd_backup | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:env;P:file;P:fs;P:proc;P:unit;D:file;D:fs;?:callback;?:proz
+I-0320 cmd_restore | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:random;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:docker;P:dotenv;P:env;P:file;P:fs;P:git;P:proc;P:unit;D:docker;D:file;D:fs;?:callback;?:proz
+I-0321 restore_cleanup | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;P:unit;D:fs;?:callback;?:proz
+I-0341 apply_stack_update_ordered | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:random;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:docker;P:dotenv;P:env;P:file;P:fs;P:git;P:proc;P:unit;D:docker;D:file;D:fs;?:callback;?:proz
+I-0368 cmd_compose | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;?:callback;?:proz
+I-0369 stack_up | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:sys;O:net;P:compose;P:env;P:proc;?:callback;?:proz
+I-0380 cmd_converge_tick | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;P:unit;?:callback;?:proz
+I-0418 rollback_env_keys | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:dotenv;P:env;P:file;P:proc;D:file;?:callback;?:proz
+I-0419 apply_env_change_gated | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:random;R:sot;R:sys;O:net;T:tmp;B:pkg;P:compose;P:docker;P:dotenv;P:env;P:file;P:fs;P:git;P:proc;P:unit;D:docker;D:file;D:fs;?:callback;?:proz
+I-0420 cmd_reset_sign_in | R:env;R:fd;R:file;R:fs;R:git;R:proc;R:sot;R:sys;R:tty;O:net;T:tmp;B:pkg;P:compose;P:dotenv;P:env;P:file;P:proc;P:unit;D:file;?:callback;?:proz
+I-0439 old_secondary_act | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:docker;P:env;P:file;P:proc;D:docker;?:callback;?:proz
+I-0440 secondary_start_failed | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:docker;P:env;P:file;P:proc;D:docker;?:callback;?:proz
+I-0458 (Install: Pull und Start) | R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:random;R:sot;R:sys;R:tty;O:net;T:tmp;B:pkg;P:compose;P:dotenv;P:env;P:file;P:fs;P:proc;P:unit;D:file;?:callback;?:proz

@@ -1,0 +1,4 @@
+lans=lan.example    zone=lan.example -> ['lan.example' is answered by LanCache-NG itself]
+lans=Lan.Example    zone=lan.example -> ['lan.example' is answered by LanCache-NG itself]
+lans=lan.example.   zone=lan.example -> []
+lans=LAN.EXAMPLE.   zone=lan.example -> []

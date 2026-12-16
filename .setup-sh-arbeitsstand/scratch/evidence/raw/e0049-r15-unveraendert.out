@@ -1,0 +1,7 @@
+# Unveraendertheit Skripte/Inventar/Baseline zwischen dem Vergleichslauf (Arbeitsbaum = 189efc2) und HEAD cbb089b, 2026-12-05 07:01:07 CET
+git diff --stat 189efc2 HEAD -- <Pfade>:
+rc 0
+git diff --stat (Arbeitsbaum) -- evidence/raw/*.sh inventory.tsv baseline/:
+rc 0
+Geaendert seit 189efc2 unter evidence/raw/*.sh:
+evidence/raw/e0049-wort-probe.sh

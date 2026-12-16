@@ -1,0 +1,359 @@
+## Quelle /opt/lancache_ng/tmp/lng.rs, byte-gleich mit 37921576e8fef2ac73365dc2116e254d421c20f8:services/lancache-ng/src/lancache-ng.rs (siehe e0089-ext-lng-map.txt)
+7a2b0c23bf6565680e8993e6cc3758c315051a1bc5dc97f52114e6ca327c3b96  /opt/lancache_ng/tmp/lng.rs
+cmp gleich
+### lng.rs 6914-6945
+6914:             words.join("|")
+6915:         );
+6916:         let (name, word, rest) = match args {
+6917:             [n, w, rest @ ..] => (n, w, rest),
+6918:             _ => return Err(usage),
+6919:         };
+6920:         // What: the registration setup.sh secondary sends.
+6921:         // Why: the answer is the kit; preview saves none.
+6922:         // From: Issue #1683 | PR #2020
+6923:         if *word == register_word {
+6924:             let (address, preview) = match rest {
+6925:                 [p] if p == "preview" => (None, true),
+6926:                 [ip] => (Some(ip), false),
+6927:                 _ => return Err(usage),
+6928:             };
+6929:             let token = peer::registration_token(&s)?;
+6930:             let body = Body::Json(
+6931:                 json!({"token": token, "name": name, "address": address, "preview": preview}),
+6932:             );
+6933:             let v = crate::shared::http::call(&s, crate::shared::http::Peer::Ui, &register, body)
+6934:                 .await?;
+6935:             println!("{v}");
+6936:             return Ok(());
+6937:         }
+6938:         let (op, route, _) = ops.iter().find(|o| o.2 == *word).ok_or(usage.clone())?;
+6939:         let body = match (op, rest) {
+6940:             (SecondaryOp::Address, [ip]) => Body::Json(json!({"address": ip})),
+6941:             (SecondaryOp::Address, _) => return Err(usage),
+6942:             (_, []) => Body::Form(vec![]),
+6943:             _ => return Err(usage),
+6944:         };
+6945:         let route = crate::shared::fill(route.to_string(), &[("name", name.to_string())]);
+### lng.rs 8016-8064
+8016:         crate::stack::state_after(s).await;
+8017:         Ok(())
+8018:     }
+8019:
+8020:     // What: saves secondaries as name@address rows.
+8021:     // Why: one SOT key holds the whole list.
+8022:     // From: Issue #1683 | PR #1980
+8023:     pub(crate) async fn save_secondaries(
+8024:         app: &Stack,
+8025:         list: &[(String, String)],
+8026:     ) -> Result<(), Fault> {
+8027:         let rows = crate::dns::peer::secondary_rows(list);
+8028:         commit(app, single_field("DNS_SECONDARIES", rows)).await
+8029:     }
+8030:
+8031:     // What: checks a secondary name: one label, SOT length.
+8032:     // Why: the name becomes a DNS label and file name.
+8033:     // From: Issue #1683 | PR #2017
+8034:     pub(crate) fn valid_peer_name(s: &Settings, name: &str) -> Result<bool, String> {
+8035:         let max = s.num::<usize>("DNS_SECONDARY_NAME_MAX")?;
+8036:         Ok(name.len() <= max && crate::dns::peer::peer_label(name))
+8037:     }
+8038:
+8039:     // What: everything a new secondary needs.
+8040:     // Why: setup.sh secondary writes it to its env.
+8041:     // From: Issue #1683 | PR #1980
+8042:     pub(crate) fn peer_kit(s: &Settings) -> Result<Value, String> {
+8043:         let primary = s.text("IP_HTTP")?;
+8044:         let image = config::image();
+8045:         Ok(json!({
+8046:             "primary": primary,
+8047:             // What: the primary's own HTTPS IP, else empty.
+8048:             // Why: a secondary binds a second DNS IP to it.
+8049:             // From: Issue #1683 | PR #2020
+8050:             "primary_https": crate::dns::https_ip(s)?.unwrap_or_default(),
+8051:             // What: the zones the primary serves, tops too.
+8052:             // Why: the list peer_follows enforces later.
+8053:             // From: Issue #1683 | PR #2019
+8054:             "zones": hosted_now(s)?,
+8055:             "pdns_api_key": secret::get(s, "PDNS_API_KEY")?,
+8056:             "tsig_name": s.text("DDNS_TSIG_NAME")?,
+8057:             "tsig_secret": crate::dns::tsig_secret(s)?,
+8058:             "dns_local_reverse_zones": s.text_or_empty("DNS_LOCAL_REVERSE_ZONES"),
+8059:             "image_registry": image.registry,
+8060:             "image_prefix": image.prefix,
+8061:             "image_channel": image.channel,
+8062:             "image_tag": image.tag,
+8063:         }))
+8064:     }
+### lng.rs 9128-9145
+9128:
+9129:     // What: replace the TSIG secret and apply.
+9130:     // Why: shuts out a removed or leaked secondary.
+9131:     // From: Issue #1683 | PR #1980
+9132:     pub(crate) async fn rotate_tsig(app: &Stack) -> Result<(), String> {
+9133:         let s = app.settings();
+9134:         let file = tsig_file(&s)?;
+9135:         fs::delete_file(&file)?;
+9136:         secret::load_or_create(&file, new_tsig, fs::Owner::default())
+9137:             .map_err(|e| format!("DDNS_TSIG_KEY: {e}"))?;
+9138:         for line in apply_all(app, &s, &s, true).await? {
+9139:             eprintln!("ui: tsig rotate: {line}");
+9140:         }
+9141:         Ok(())
+9142:     }
+9143:
+9144:     // What: client of the PowerDNS HTTP API.
+9145:     // Why: ui writes records; no message bus between.
+### lng.rs 10414-10431
+10414:
+10415:         // What: token secondaries register with.
+10416:         // Why: kept like any secret; rotate renews it.
+10417:         // From: Issue #1683 | PR #1980
+10418:         pub fn registration_token(s: &Settings) -> Result<String, String> {
+10419:             crate::shared::secret::get(s, "SECONDARY_REGISTRATION_TOKEN")
+10420:         }
+10421:
+10422:         // What: new registration token.
+10423:         // Why: drop the file; resolve makes a fresh one.
+10424:         // From: Issue #1683 | PR #1980
+10425:         pub fn renew_token(s: &Settings) -> Result<String, String> {
+10426:             use crate::shared::secret;
+10427:             let file = secret::file_of(&secret::dir(s)?, "SECONDARY_REGISTRATION_TOKEN");
+10428:             crate::shared::fs::delete_file(&file)?;
+10429:             registration_token(s)
+10430:         }
+10431:
+### lng.rs 17786-17875
+17786:     fn saved_path(app: &Stack) -> Result<PathBuf, String> {
+17787:         app.saved
+17788:             .clone()
+17789:             .ok_or_else(|| format!("{} is not set", config::SETTINGS_FILE_ENV))
+17790:     }
+17791:
+17792:     // What: save, reload, render, write, apply.
+17793:     // Why: one path for every setting change.
+17794:     // From: Issue #1683 | PR #1858
+17795:     pub(crate) async fn commit(app: &Stack, form: Fields) -> Result<(), Fault> {
+17796:         commit_with(app, |_| Ok::<_, Fault>(form)).await
+17797:     }
+17798:
+17799:     // What: a change built from the settings it replaces.
+17800:     // Why: read, change, write under one lock; no loss.
+17801:     // From: Issue #1683 | PR #2020
+17802:     pub(crate) async fn commit_with<E: From<Fault> + From<B>, B>(
+17803:         app: &Stack,
+17804:         build: impl FnOnce(&Settings) -> Result<Fields, B>,
+17805:     ) -> Result<(), E> {
+17806:         let _held = app.change.lock().await;
+17807:         let old = app.settings();
+17808:         let form = build(&old)?;
+17809:         save_and_adopt(app, old, form).await?;
+17810:         state_after(&app.settings()).await;
+17811:         Ok(())
+17812:     }
+17813:
+17814:     // What: write a change and apply it; lock is held.
+17815:     // Why: commit_with is the one caller that locks.
+17816:     // From: Issue #1683 | PR #1858
+17817:     async fn save_and_adopt(app: &Stack, old: Settings, form: Fields) -> Result<(), Fault> {
+17818:         let updates = changes(&old, form);
+17819:         if !updates.is_empty() {
+17820:             let new = config::trial(&saved_path(app)?, &old, &updates)?;
+17821:             crate::dns::keep_used_domains(&old, &new).await?;
+17822:         }
+17823:         let edits = updates.into_iter().map(|(k, v)| (k, Some(v))).collect();
+17824:         edit_and_adopt(app, old, edits).await
+17825:     }
+17826:
+17827:     // What: write sets and drops, check, then apply.
+17828:     // Why: a save and a restore end the same way.
+17829:     // From: Issue #1683 | PR #2020
+17830:     async fn edit_and_adopt(
+17831:         app: &Stack,
+17832:         old: Settings,
+17833:         updates: BTreeMap<String, Option<String>>,
+17834:     ) -> Result<(), Fault> {
+17835:         let path = saved_path(app)?;
+17836:         if updates.is_empty() {
+17837:             return Ok(());
+17838:         }
+17839:         let before = config::read_raw(&path)?;
+17840:         config::save_edits(&path, &old, &updates)?;
+17841:         let new = Settings::load(&process_env, Some(&path))?;
+17842:         if let Err(e) = render_check(&new) {
+17843:             // What: refused save is logged, not only shown.
+17844:             // Why: the error must leave trace in the logs.
+17845:             // From: Issue #1683 | PR #1991
+17846:             eprintln!("ui: save refused: {e}");
+17847:             // What: only changed keys get their old values.
+17848:             // Why: a whole-file write undoes setup.sh edits
+17849:             // From: Issue #1683 | PR #2017
+17850:             let back = updates
+17851:                 .keys()
+17852:                 .map(|k| (k.clone(), before.get(k).cloned()))
+17853:                 .collect();
+17854:             config::edit_lines(&path, &back)
+17855:                 .map_err(|w| format!("{e}; old values not restored: {w}"))?;
+17856:             return Err(Fault::input(e));
+17857:         }
+17858:         for line in adopt(app, &old, new).await? {
+17859:             eprintln!("ui: apply: {line}");
+17860:         }
+17861:         Ok(())
+17862:     }
+17863:
+17864:     // What: a value that cannot render is not kept.
+17865:     // Why: a bad value must not reach the files.
+17866:     // From: Issue #1683 | PR #1980
+17867:     pub(crate) fn render_check(new: &Settings) -> Result<(), String> {
+17868:         let none = crate::dns::recursor_conf::Chain::default();
+17869:         let sec = render::secrets(new)?;
+17870:         render::all(new, &sec, &none).map_err(|e| e.join("; "))?;
+17871:         Ok(())
+17872:     }
+17873:
+17874:     // What: apply new settings, then make them current.
+17875:     // Why: save and apply-now end the same way.
+### lng.rs 19292-19312
+19292:         );
+19293:         ctx.insert(
+19294:             "secondary_ns_after",
+19295:             &span("DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS")?,
+19296:         );
+19297:         ctx.insert(
+19298:             "secondary_ns_fails",
+19299:             &s.uint("DNS_SECONDARY_NS_REMOVE_FAILS")?,
+19300:         );
+19301:         ctx.insert(
+19302:             "registration_token",
+19303:             &crate::dns::peer::registration_token(&s)?,
+19304:         );
+19305:         // What: setup.sh from the branch of this channel.
+19306:         // Why: a nightly primary must not hand out master.
+19307:         // From: Issue #1683 | PR #1980
+19308:         let nightly = config::image().channel == s.text("SETUP_CHANNEL_NIGHTLY")?;
+19309:         let (url_key, ref_key) = if nightly {
+19310:             ("SETUP_SCRIPT_URL_NIGHTLY", "SETUP_GIT_REF_NIGHTLY")
+19311:         } else {
+19312:             ("SETUP_SCRIPT_URL", "SETUP_GIT_REF")
+### lng.rs 19440-19560
+19440:     }
+19441:
+19442:     // What: register a secondary (public route).
+19443:     // Why: token checked; reply has the whole kit.
+19444:     // From: Issue #1683 | PR #1980
+19445:     pub(crate) async fn register(
+19446:         State(app): Shared,
+19447:         peer: Option<Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+19448:         axum::Json(r): axum::Json<Register>,
+19449:     ) -> Page {
+19450:         let s = app.settings();
+19451:         let token = crate::dns::peer::registration_token(&s)
+19452:             .map_err(|e| Fail(StatusCode::SERVICE_UNAVAILABLE, e))?;
+19453:         if !secret::equal(&r.token, &token) {
+19454:             return Err(Fail(StatusCode::UNAUTHORIZED, "wrong token".into()));
+19455:         }
+19456:         if r.preview {
+19457:             return Ok(axum::Json(peer_kit(&s)?).into_response());
+19458:         }
+19459:         let mut list = crate::dns::peer::secondaries(&s)?;
+19460:         // What: sent address, else stored, else peer IP.
+19461:         // Why: an override stays; the CLI socket has no IP.
+19462:         // From: Issue #1683 | PR #1980
+19463:         let stored = list
+19464:             .iter()
+19465:             .find(|(n, _)| *n == r.name)
+19466:             .map(|(_, a)| a.clone());
+19467:         let address = r
+19468:             .address
+19469:             .or(stored)
+19470:             .or(peer.map(|Extension(p)| p.0.ip().to_string()))
+19471:             .unwrap_or_default();
+19472:         if !valid_peer_name(&s, &r.name)? || !crate::shared::net::is_ip(&address) {
+19473:             return Err(bad_request("name or address is not valid"));
+19474:         }
+19475:         list.retain(|(n, _)| *n != r.name);
+19476:         list.push((r.name.clone(), address));
+19477:         save_secondaries(&app, &list).await?;
+19478:         Ok(axum::Json(peer_kit(&app.settings())?).into_response())
+19479:     }
+19480:
+19481:     // What: body with a new peer address.
+19482:     // Why: the edit dialog posts {"address": ...}.
+19483:     // From: Issue #1683 | PR #1980
+19484:     #[derive(serde::Deserialize)]
+19485:     #[serde(deny_unknown_fields)]
+19486:     pub(crate) struct Address {
+19487:         pub(crate) address: String,
+19488:     }
+19489:
+19490:     // What: secondary actions from the DNS page.
+19491:     // Why: remove, rotate, address and health.
+19492:     // From: Issue #1683 | PR #1980
+19493:     pub(crate) async fn secondary_action(
+19494:         State(app): Shared,
+19495:         Extension(csrf): Extension<Csrf>,
+19496:         axum::extract::Path(name): axum::extract::Path<String>,
+19497:         Extension(Op(op)): Extension<Op<SecondaryOp>>,
+19498:         headers: HeaderMap,
+19499:         body: axum::body::Bytes,
+19500:     ) -> Page {
+19501:         csrf.check_header(&headers)?;
+19502:         let s = app.settings();
+19503:         let mut list = crate::dns::peer::secondaries(&s)?;
+19504:         let Some(at) = list.iter().position(|(n, _)| *n == name) else {
+19505:             return Err(Fail(StatusCode::NOT_FOUND, tr("err_no_secondary")));
+19506:         };
+19507:         match op {
+19508:             SecondaryOp::Remove => {
+19509:                 let (_, address) = list.remove(at);
+19510:                 // What: the name leaves both NS lists too.
+19511:                 // Why: new same-name secondary starts new.
+19512:                 // From: Issue #1683 | PR #2017
+19513:                 let mut form = ns_change(&s, &name, None)?;
+19514:                 let rows = crate::dns::peer::secondary_rows(&list);
+19515:                 form.insert("DNS_SECONDARIES".into(), rows);
+19516:                 commit(&app, form).await?;
+19517:                 delete_peer_records(&app.settings(), &name, &address).await?;
+19518:                 rotate_tsig(&app).await?;
+19519:                 Ok(Redirect::to(&s.text("UI_PAGE_DOMAINS")?).into_response())
+19520:             }
+19521:             SecondaryOp::NsAdd => {
+19522:                 if !s.flag("DNS_SECONDARY_NS_ENABLED")? {
+19523:                     return Err(bad_request(tr("err_secondary_ns_off")));
+19524:                 }
+19525:                 answers_aa(&s, &list[at].1, &crate::dns::lan_zone(&s)?).await?;
+19526:                 commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(true))).await?;
+19527:                 Ok(StatusCode::NO_CONTENT.into_response())
+19528:             }
+19529:             SecondaryOp::NsRemove => {
+19530:                 commit_with::<Fail, _>(&app, |s| ns_change(s, &name, Some(false))).await?;
+19531:                 Ok(StatusCode::NO_CONTENT.into_response())
+19532:             }
+19533:             SecondaryOp::Rotate => Ok(axum::Json(
+19534:                 json!({"token": crate::dns::peer::renew_token(&s)?}),
+19535:             )
+19536:             .into_response()),
+19537:             SecondaryOp::Address => {
+19538:                 let axum::Json(a) = axum::Json::<Address>::from_bytes(&body)
+19539:                     .map_err(|_| bad_request(tr("err_address_body")))?;
+19540:                 if !crate::shared::net::is_ip(&a.address) {
+19541:                     return Err(bad_request(tr("err_no_ip")));
+19542:                 }
+19543:                 // What: a new address drops old records.
+19544:                 // Why: same address: no save/ensure runs.
+19545:                 // From: Issue #1683 | PR #2020
+19546:                 if list[at].1 != a.address {
+19547:                     delete_peer_records(&s, &name, &list[at].1)
+19548:                         .await
+19549:                         .map_err(Fault::peer)?;
+19550:                 }
+19551:                 list[at].1 = a.address;
+19552:                 save_secondaries(&app, &list).await?;
+19553:                 Ok(StatusCode::NO_CONTENT.into_response())
+19554:             }
+19555:             SecondaryOp::Health => {
+19556:                 Ok(axum::Json(secondary_health(&s, &list[at].1).await).into_response())
+19557:             }
+19558:         }
+19559:     }
+19560:

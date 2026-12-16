@@ -1,0 +1,35 @@
+Suche nach Pipes mit vorzeitig endendem Verbraucher (AG-VAL-032) in den Skripten mit pipefail; HEAD f98f8ec, 2026-12-05 18:07:33 CET
+$ grep -lE "pruef-stderr\.sh|pipefail" evidence/raw/*.sh .arbeit/*.sh /opt/lancache_ng/scripts/sicherung.sh
+rc 0
+evidence/raw/cmpcalls.sh
+evidence/raw/cmpclosure.sh
+evidence/raw/cmpeffects.sh
+evidence/raw/cmpstate.sh
+evidence/raw/e0047-belege.sh
+evidence/raw/e0047-negcontrol.sh
+evidence/raw/e0049-dollarq-probe.sh
+evidence/raw/e0049-fd-probe.sh
+evidence/raw/e0049-formen.sh
+evidence/raw/e0049-wort-probe.sh
+evidence/raw/e0050-gegenprobe.sh
+evidence/raw/e0050e-buildtools-lauf.sh
+evidence/raw/e0050e-err-trap-lauf.sh
+evidence/raw/e0050e-err-trap-probe.sh
+evidence/raw/e0050e-race.sh
+evidence/raw/p1check.sh
+evidence/raw/pruef-stderr.sh
+.arbeit/eingaben-e0050.sh
+.arbeit/f008-e0049-dollarq-probe.sh
+.arbeit/f008-e0049-fd-probe.sh
+.arbeit/gegenprobe-beleg.sh
+/opt/lancache_ng/scripts/sicherung.sh
+$ grep -nE "(^|[^|])\|[[:space:]]*(head|tail|grep[^|]*[[:space:]]-[a-zA-Z]*[qmlL]|sed[^|]*[qQ]|awk[^|]*exit|read|cmp|less|more|true|:)([[:space:]]|;|\)|$)" <Liste>; danach Kommentarzeilen entfernt
+rc 0
+evidence/raw/cmpclosure.sh:142:s=$(grep -n '^5\.1 Bourne Shell Variables' "${MAN}" | cut -d: -f1); e=$(grep -n '^6 Bash Features' "${MAN}" | tail -1 | cut -d: -f1)
+evidence/raw/e0049-dollarq-probe.sh:7:bash --version | head -1
+evidence/raw/e0049-dollarq-probe.sh:52:p 'printf "$?" "$(true)"' "$(false || f12 | head -1)"
+evidence/raw/e0049-fd-probe.sh:7:bash --version | head -1
+Einordnung:
+- cmpclosure 142: Verbraucher ist tail -1, tail liest bis EOF; kein vorzeitiges Ende.
+- e0049-dollarq-probe 7/52, e0049-fd-probe 7: head -1 endet vor EOF. Das sind die Originale aus F-008 (unverändert, pipefail schon vorher, kein pruef-stderr). In den Kopien .arbeit/f008-*.sh ist head nicht mehr vorhanden (keine Treffer).
+- Skripte, die pipefail erst über pruef-stderr bekommen haben: keine Treffer ausser cmpclosure 142.

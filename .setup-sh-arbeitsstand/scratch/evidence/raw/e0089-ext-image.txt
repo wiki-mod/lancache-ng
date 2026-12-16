@@ -1,0 +1,9 @@
+## docker image inspect (lokal, ohne Netz), LANCACHE_RUNTIME_DEFAULTS-Zeilen mit ALLOW_INSECURE_UI
+### pc-uif-ui:1
+sha256:3a068249e98ca9bb5016e6576094b4d36a8049ea59e14cea2e389ea4d42e14a3 2026-12-01T21:57:21.139509591+01:00 {"owner":"pc-sitzung"}
+83:ALLOW_INSECURE_UI=true
+Einträge: 567
+### pc-fix8-ui:1
+sha256:98b737ac5fc6dbcd9d29910878c26c001639cd8555abd5fae13696babc4229d1 2026-12-01T17:29:26.185303949+01:00 {"owner":"pc-sitzung"}
+83:ALLOW_INSECURE_UI=true
+Einträge: 567

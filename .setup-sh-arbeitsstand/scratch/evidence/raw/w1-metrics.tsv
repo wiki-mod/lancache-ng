@@ -1,0 +1,123 @@
+commit	date	lines	funcs	what	why	from	fn_with_what	w_le60	ind4	ind2	tabs	dbr	sbr	print_	die	echo	set_e	head
+d3221fa2	2026-06-19	403	10	0	0	0	0	0	102	0	0	19	0	51	14	0	y	Add setup.sh, watchtower support, locales to all i
+011bb2f0	2026-06-19	436	10	0	0	0	0	0	114	0	0	29	0	53	14	0	y	Make SSL mode optional: setup.sh asks, watchdog + 
+bd584403	2026-06-19	473	10	0	0	0	0	0	128	0	0	32	0	57	14	0	y	Add optional Basic Auth for Admin UI; restrict UI 
+db05b072	2026-06-19	499	10	0	0	0	0	0	137	0	0	32	0	63	15	0	y	Auto-install Docker if missing; download compose f
+f48544ec	2026-06-19	501	10	0	0	0	0	0	138	0	0	33	0	62	16	0	y	Clone repo to /opt/lancache-ng when run via curl|b
+c0533ff7	2026-06-19	501	10	0	0	0	0	0	138	0	0	33	0	62	16	0	y	Fix BASH_SOURCE[0] unbound variable when piped thr
+67449f49	2026-06-19	502	10	0	0	0	0	0	139	0	0	33	0	62	16	0	y	chmod +x setup.sh after git clone before exec
+276f448f	2026-06-19	502	10	0	0	0	0	0	139	0	0	33	0	62	16	0	y	Set setup.sh as executable (100755)
+5357f3b9	2026-06-19	502	10	0	0	0	0	0	139	0	0	33	0	62	16	0	y	Redirect stdin to /dev/tty after clone+exec
+bb4bb895	2026-06-19	502	10	0	0	0	0	0	139	0	0	33	0	62	16	0	y	Fix interactive input in curl|bash: read from /dev
+d6f0a16e	2026-06-19	511	10	0	0	0	0	0	141	0	0	34	0	65	16	0	y	cmd_update: git pull + refresh docker-compose.yml 
+70ab62a2	2026-06-19	493	10	0	0	0	0	0	136	0	0	31	0	62	15	0	y	Remove Watchtower: EOL since 2025, incompatible wi
+2aafeb0b	2026-06-22	511	10	0	0	0	0	0	141	0	0	34	0	65	16	0	y	Add Watchtower back using nicholas-fedor fork (Doc
+440cbe0d	2026-06-22	573	10	0	0	0	0	0	160	0	0	37	0	70	17	0	y	Add DHCP service: Kea DHCP + DDNS, multi-subnet UI
+15262713	2026-06-22	581	10	0	0	0	0	0	160	0	0	37	0	70	17	0	y	Update setup.sh, quickstart and README for NATS + 
+6e94a837	2026-06-22	580	10	0	0	0	0	0	160	0	0	37	0	70	14	0	y	Translate all German text to English across docs a
+f5d77184	2026-06-23	672	11	0	0	0	0	0	212	0	0	43	0	81	19	0	y	Merge pull request #30 from wiki-mod/feat/setup-re
+54788d3a	2026-06-24	670	11	0	0	0	0	0	213	0	0	43	0	80	19	0	y	fix: improve DNS entrypoint robustness (#120)
+3e170a30	2026-06-25	689	11	0	0	0	0	0	221	0	0	43	0	80	19	0	y	fix: apt-get update before install and preserve ex
+b52be4be	2026-06-25	689	11	0	0	0	0	0	221	0	0	43	0	80	19	0	y	chore: add ShellCheck linting to CI (#161)
+f5cdcec4	2026-06-25	690	11	0	0	0	0	0	224	0	0	43	0	80	19	0	y	fix: correct nginx_status ACL from 172.0.0.0/8 to 
+4a3511a5	2026-06-25	700	11	0	0	0	0	0	226	0	0	43	0	80	19	0	y	fix: configure reqwest Client timeouts and JetStre
+810c9d2a	2026-06-25	703	11	0	0	0	0	0	226	0	0	43	0	80	19	0	y	Make nginx upstream resolver configurable (#210)
+5831519a	2026-06-26	801	13	0	0	0	0	0	233	9	0	47	0	80	20	0	y	Improve setup command help and IPv4 validation (#2
+d2d6f1bf	2026-06-26	810	13	0	0	0	0	0	235	9	0	47	0	80	20	0	y	fix: PDNS_API_KEY defaults to weak committed secre
+446c290e	2026-06-26	815	13	0	0	0	0	0	235	9	0	47	0	80	20	0	y	fix: secure quickstart Admin UI with localhost bin
+517a491c	2026-06-26	815	13	0	0	0	0	0	235	9	0	47	0	80	20	0	y	Harden Kea control agent access (#214)
+c316921e	2026-06-26	1095	25	0	0	0	0	0	356	11	0	80	0	94	28	0	y	Add setup backup/restore automation and documentat
+dfb168fa	2026-06-26	1097	25	0	0	0	0	0	356	11	0	80	0	94	28	0	y	Add configurable proxy security mode (#234)
+a887c2e3	2026-06-27	1162	31	0	0	0	0	0	384	11	0	81	0	94	31	0	y	Prompt before installing setup dependencies (#258)
+ecafe269	2026-06-27	1297	38	0	0	0	0	0	421	11	0	85	0	99	47	0	y	Codex/fix setup.sh for docker installation issues 
+d7d12ad9	2026-06-27	1356	41	0	0	0	0	0	445	11	0	90	0	101	49	0	y	Codex/fix setup.sh for docker installation issues 
+dacf8d5b	2026-06-27	1358	41	0	0	0	0	0	446	11	0	90	0	102	49	0	y	Fix/setup sh secrets (#265)
+6eb81601	2026-06-28	1465	51	0	0	0	0	0	504	11	0	94	0	108	51	0	y	Merge pull request #268 from wiki-mod/codex_227/fi
+1ca12436	2026-06-28	1478	51	0	0	0	0	0	509	11	0	96	0	109	52	0	y	security: fail closed on missing UI auth (#295)
+2c41078a	2026-06-28	1478	51	0	0	0	0	0	509	11	0	96	0	109	52	0	y	Merge pull request #314 from wiki-mod/codex_227/st
+176ea9c7	2026-06-29	1480	51	0	0	0	0	0	509	11	0	96	0	109	52	0	y	Merge pull request #325 from wiki-mod/codex_227/la
+60dc03e4	2026-06-29	1684	53	0	0	0	0	0	571	20	0	114	0	112	69	4	y	Merge pull request #308 from wiki-mod/codex_227/se
+045e8a74	2026-06-29	1682	53	0	0	0	0	0	570	20	0	114	0	112	69	4	y	Merge pull request #330 from wiki-mod/codex_227/fi
+5b9d6c11	2026-06-29	1803	57	0	0	0	0	0	617	20	0	122	0	113	81	4	y	Merge pull request #277 from wiki-mod/codex_227/ce
+60483dbd	2026-07-01	1835	57	0	0	0	0	0	625	20	0	126	0	113	82	5	y	Merge pull request #319 from wiki-mod/codex_227/na
+224a1f0b	2026-07-01	1987	63	0	0	0	0	0	684	20	0	142	0	114	95	6	y	Merge pull request #345 from wiki-mod/codex_227/us
+37e94979	2026-07-02	2267	71	0	0	0	0	0	794	20	0	174	0	114	108	9	y	Merge pull request #364 from wiki-mod/codex_227/is
+fcf363a3	2026-07-02	2267	71	0	0	0	0	0	794	20	0	174	0	114	108	9	y	ci: publish amd64 prebuilt service images (#359)
+e53391c8	2026-07-02	2380	76	0	0	0	0	0	834	20	0	178	0	114	112	9	y	#135 -> CR-13 - Add write_env_assignment helper fo
+1ac0cc99	2026-07-02	2563	79	0	0	0	0	0	900	20	0	193	0	127	113	9	y	Add DHCP mode scaffold for dnsmasq proxy (Issue #3
+3b5a86ce	2026-07-03	2573	79	0	0	0	0	0	900	20	0	193	0	127	113	9	y	chore: backfill file-purpose headers repo-wide, en
+49fa3766	2026-07-04	2629	79	0	0	0	0	0	900	20	0	193	0	127	113	9	y	docs: document setup script control flow (#443)
+b10534ee	2026-07-04	2675	80	0	0	0	0	0	912	20	0	196	0	128	117	9	y	Fix dnsmasq-proxy update validation and copy (#427
+714ba321	2026-07-04	2678	80	0	0	0	0	0	913	21	0	197	0	128	117	9	y	#135 -> CR-4 - Narrow Docker socket proxy API surf
+09161fbd	2026-07-04	2678	80	0	0	0	0	0	913	21	0	197	0	128	117	9	y	#440 - Separate production runtime from build acce
+e4063323	2026-07-04	2870	90	0	0	0	0	0	977	21	0	206	0	129	123	9	y	[codex] handle setup/proxy migration leftovers (#4
+41377215	2026-07-05	2885	91	0	0	0	0	0	981	21	0	208	0	129	123	9	y	Follow-up: preserve setup update repairs for dupli
+3ecf2410	2026-07-05	2939	92	0	0	0	0	0	1032	21	0	208	0	129	123	9	y	Validate initial setup env heredoc values (#468)
+3df7df37	2026-07-05	2942	92	0	0	0	0	0	1035	21	0	208	0	129	123	9	y	fix: preserve stable image channel default (#469)
+db452117	2026-07-05	3141	103	0	0	0	0	0	1158	21	0	229	0	129	123	9	y	fix: remove unauthorized /srv/lancache runtime def
+63c372dd	2026-07-05	3170	104	0	0	0	0	0	1174	21	0	231	0	129	126	9	y	[codex] per-session UI CSRF tokens (#470)
+0685f903	2026-07-05	3186	105	0	0	0	0	0	1181	21	0	231	0	129	129	9	y	fix(setup): harden generated runtime file writes (
+b370369f	2026-07-06	3289	109	0	0	0	0	0	1206	21	0	240	0	132	131	9	y	[codex] stabilize DHCP mode, dnsmasq proxy, second
+010db32a	2026-07-06	3305	110	0	0	0	0	0	1213	21	0	241	0	132	131	9	y	[codex] fix DHCP and quickstart follow-ups from #4
+9bd77146	2026-07-06	3323	112	0	0	0	0	0	1223	21	0	243	0	133	131	9	y	[codex] fix quickstart and DHCP follow-ups from #4
+57de0ebc	2026-07-06	3379	116	0	0	0	0	0	1247	21	0	247	0	136	135	9	y	[codex] fix installer bootstrap repo sync (#480)
+6447b2cc	2026-07-09	3424	116	0	0	0	0	0	1260	24	0	251	0	136	136	9	y	Merge pull request #542 from wiki-mod/v0.2.0
+50439f69	2026-07-19	6292	162	0	0	0	0	0	2123	34	0	397	0	206	205	13	y	Merge pull request #1034 from wiki-mod/sync/v0.2.0
+044feada	2026-07-19	6318	162	0	0	0	0	0	2123	34	0	397	0	207	207	13	y	Merge pull request #1060 from wiki-mod/chore/1056-
+580659c3	2026-07-23	6363	164	0	0	0	0	0	2130	34	0	399	0	208	211	13	y	Merge pull request #1105 from wiki-mod/fix/814-set
+fbbcb51c	2026-07-23	6367	164	0	0	0	0	0	2134	34	0	399	0	208	211	13	y	Merge pull request #1115 from wiki-mod/feat/1084-s
+5d448adf	2026-07-23	6390	164	0	0	0	0	0	2134	34	0	399	0	208	212	13	y	Merge pull request #1142 from wiki-mod/channel-mod
+310b0e19	2026-07-24	6395	164	0	0	0	0	0	2139	34	0	399	0	208	212	13	y	Merge pull request #1150 from wiki-mod/fix/1149-dn
+683f3f85	2026-07-24	6424	164	0	0	0	0	0	2149	34	0	401	0	208	212	13	y	Merge pull request #1156 from wiki-mod/fix/dhcp-pr
+aae70b08	2026-07-24	6527	168	0	0	0	0	0	2174	36	0	404	0	210	208	13	y	Merge pull request #1120 from wiki-mod/fix/1068-se
+63e5c93d	2026-07-24	6589	168	0	0	0	0	0	2198	36	0	410	0	214	208	13	y	Merge pull request #1082 from wiki-mod/feat/1079-l
+a8639136	2026-07-24	6636	169	0	0	0	0	0	2222	36	0	412	0	215	209	13	y	fix(dhcp): actionable error + convergence fold for
+d9a5dfa3	2026-07-24	6688	169	0	0	0	0	0	2238	36	0	413	0	220	211	13	y	feat(dhcp): add a real dnsmasq DHCP-relay mode alo
+3e06a122	2026-07-24	6977	174	0	0	0	0	0	2334	37	0	432	4	231	222	17	y	feat(dns): implement dns/pdns target for setup.sh 
+847ef9a1	2026-07-24	6996	174	0	0	0	0	0	2341	37	0	432	4	231	222	17	y	feat(nats): actively disconnect a secondary's live
+385513d2	2026-07-24	7060	175	0	0	0	0	0	2376	37	0	435	4	232	222	17	y	Add Admin UI cache-resize capability (issue #1069 
+b73a7692	2026-07-24	7060	175	0	0	0	0	0	2376	37	0	435	4	232	222	17	y	CLD-1784920589 chore: retire deploy/dev/ and confi
+04cb2a1f	2026-07-24	7060	175	0	0	0	0	0	2376	37	0	435	4	232	222	17	y	CLD-1785200000 fix: add dnsmasq-relay to lancache_
+475850ab	2026-07-25	7061	175	0	0	0	0	0	2376	37	0	435	4	232	222	17	y	ci: harden runner resource lifecycle + move nightl
+b1503e80	2026-07-31	7066	175	0	0	0	0	0	2374	37	0	433	4	232	222	17	y	feat(dhcp): replace dhcp-probe.sh (nmap+dhclient) 
+cb434161	2026-07-31	7208	176	0	0	0	0	0	2383	38	0	443	4	234	223	17	y	refactor(setup): add list-prompts wizard introspec
+9141ed93	2026-08-01	7222	177	0	0	0	0	0	2384	38	0	444	4	234	223	17	y	CLD-1785601212 fix(setup): detect a non-functional
+5cb1436c	2026-08-05	7337	177	0	0	0	0	0	2413	38	0	449	4	238	223	17	y	fix(setup): make central logging on by default wit
+5871b225	2026-08-05	7341	177	0	0	0	0	0	2413	38	0	449	4	238	223	17	y	CLD-1785953527 docs: fix architecture-ng.md self-c
+ffeddc83	2026-08-06	7415	177	0	0	0	0	0	2463	38	0	449	4	240	223	17	y	fix(scripts): audit and fix repo-wide pipefail/SIG
+d2399eea	2026-08-06	7451	177	0	0	0	0	0	2490	38	0	450	4	242	223	17	y	feat(syslog)!: combine fluent-bit + syslog-ng into
+62f05e4e	2026-08-06	7609	179	0	0	0	0	0	2539	38	0	452	4	245	223	17	y	Merge pull request #1434 from wiki-mod/fix/1391-up
+29191f17	2026-08-07	7626	179	0	0	0	0	0	2546	38	0	452	4	245	223	17	y	Merge pull request #1444 from wiki-mod/feat/849-ne
+4f9949a2	2026-08-08	7946	181	0	0	0	0	0	2679	38	0	472	4	252	230	17	y	Merge pull request #1465 from wiki-mod/fix/849-dhc
+ac395d5c	2026-08-09	8035	184	0	0	0	0	0	2697	38	0	473	4	254	230	17	y	Merge pull request #1472 from wiki-mod/fix/849-pro
+31cd3aaa	2026-08-09	8113	185	0	0	0	0	0	2708	38	0	477	4	260	230	17	y	Merge pull request #1509 from wiki-mod/fix/1509-up
+84fed99a	2026-08-10	8113	185	0	0	0	0	0	2708	38	0	477	4	260	230	17	y	Merge pull request #1518 from wiki-mod/agent/1517-
+eb3173e8	2026-08-13	8117	185	0	0	0	0	0	2711	38	0	478	4	260	230	17	y	Merge pull request #1529 from wiki-mod/docs/bug-re
+8213275a	2026-08-14	8118	185	4	4	4	0	0	2714	38	0	478	4	259	230	17	y	Merge pull request #1550 from wiki-mod/security/13
+c2c31d2f	2026-08-14	8131	185	5	5	5	0	0	2727	38	0	478	4	259	230	17	y	Merge pull request #1561 from wiki-mod/fix/1558-re
+f1526692	2026-08-16	8136	185	5	5	5	0	0	2732	38	0	478	4	259	230	17	y	Merge pull request #1500 from wiki-mod/ci/1095-f16
+b930ec82	2026-08-19	8115	185	21	21	21	1	3	2722	38	0	478	4	259	230	17	y	Merge pull request #1546 from wiki-mod/ci/1095_com
+be46a5b6	2026-08-21	8115	185	21	21	21	1	3	2722	38	0	478	4	259	230	17	y	Merge pull request #1611 from wiki-mod/fix/1095-de
+cd6cac23	2026-08-24	8125	185	21	21	21	1	3	2726	38	0	480	4	259	230	19	y	Merge pull request #1667 from wiki-mod/1164_atomic
+610a6dc1	2026-08-26	8143	186	24	24	24	3	3	2737	38	0	481	4	259	232	19	y	Merge pull request #1673 from wiki-mod/456_reaudit
+eceb24bc	2026-08-30	8156	186	25	25	25	3	4	2744	38	0	482	4	259	232	19	y	Merge pull request #1765 from wiki-mod/fix/1095-dn
+340c24a7	2026-09-02	8177	186	28	28	28	3	7	2765	38	0	482	4	259	232	19	y	Merge pull request #1775 from wiki-mod/fix/1095-ci
+b009b7ba	2026-10-24	8183	186	29	29	29	4	8	2767	38	0	483	4	259	233	19	y	Merge pull request #1932 from wiki-mod/ci/1931-nig
+cc63fa48	2026-10-26	8777	304	577	577	577	293	577	3120	38	8	621	10	317	526	15	y	Merge pull request #1951 from wiki-mod/sync/1858-c
+4eb68d72	2026-11-06	9358	319	641	641	641	308	641	3398	38	8	688	7	345	556	13	y	Merge pull request #1983 from wiki-mod/cld-online/
+5f32f9f1	2026-11-07	9358	319	641	641	641	308	641	3398	38	8	688	7	345	556	13	y	Merge pull request #1989 from wiki-mod/cld-online/
+ef21ed38	2026-11-07	9493	321	650	650	650	310	650	3462	39	8	699	7	352	572	13	y	Merge pull request #1985 from wiki-mod/claude/proj
+3d6d8d75	2026-11-07	9637	328	656	656	656	316	656	3527	39	8	708	7	359	585	13	y	Merge pull request #1984 from wiki-mod/ci/1683-2.0
+3acafcaa	2026-11-07	9648	328	657	657	657	316	657	3526	39	8	708	7	361	584	13	y	Merge pull request #1991 from wiki-mod/claude/proj
+6a3ffd84	2026-11-08	9686	328	666	666	666	316	666	3555	39	8	714	7	359	579	13	y	Merge pull request #1997 from wiki-mod/ci/1683-2.0
+508cccaa	2026-11-08	9696	328	667	667	667	316	667	3563	39	8	715	7	359	579	13	y	CLD-1794145103 fix(setup): the health gate skips d
+1f003623	2026-11-08	9697	328	667	667	667	316	667	3564	39	8	715	7	359	579	13	y	CLD-1794146210 fix(setup): the root keeps no old c
+487a6513	2026-11-08	9724	328	669	669	669	316	669	3575	39	8	713	7	359	579	13	y	CLD-1794155564 fix(setup): the upstream DNS check 
+5c8cf289	2026-11-08	9729	328	670	670	670	316	670	3580	39	8	713	7	359	579	13	y	CLD-1794155656 fix(setup): an upstream DNS rollbac
+1700c457	2026-11-08	9750	328	671	671	671	316	671	3588	39	8	717	7	359	580	13	y	CLD-1794157457 fix(setup): a bare compose up leave
+6bbb2dd7	2026-11-08	9761	328	672	672	672	316	672	3588	39	8	718	7	359	580	13	y	CLD-1794161763 fix(setup): the secondary .env pins
+f5aa0608	2026-11-08	9773	328	673	673	673	316	673	3595	39	8	719	7	359	580	13	y	CLD-1794162413 fix(setup): the secondary gets its 
+d315ab2d	2026-11-08	9781	328	674	674	674	316	674	3601	39	8	719	7	359	581	13	y	CLD-1794164598 fix(secondary): the secondary creat
+5adc7cbb	2026-11-09	9790	328	675	675	675	316	675	3607	39	8	719	7	359	583	13	y	Merge pull request #2002 from wiki-mod/claude/proj
+46b822cf	2026-11-24	10485	379	820	820	807	370	820	3928	40	8	723	7	351	570	13	y	Merge pull request #2017 from wiki-mod/cld/1683-se
+37921576	2026-12-04	11439	419	943	943	943	410	943	4408	39	8	831	1	375	563	11	y	Merge pull request #2019 from wiki-mod/cld/1683-mu

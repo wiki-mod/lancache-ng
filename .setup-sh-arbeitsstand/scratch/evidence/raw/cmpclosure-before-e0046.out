@@ -1,0 +1,98 @@
+# cmpclosure.sh auf inventory.tsv aus Commit ede29e8 (Stand vor E-0046)
+== Z1 Externe Werkzeuge mit Datei-Operanden bzw. schreibender Form
+      1 FEHLT lesen
+    173 OK
+FEHLT lesen	I-0399	8874	jq	dateioperanden=1
+== Z2 Dateitests ([[ ]] und test/[) -> R:fs bzw. R:tty
+      8 FEHLT
+    122 OK
+FEHLT	I-0009	90	-t
+FEHLT	I-0134	2190	-s
+FEHLT	I-0142	2330	-f
+FEHLT	I-0157	2576	-f
+FEHLT	I-0159	2612	-f
+FEHLT	I-0159	2624	-f
+FEHLT	I-0159	2629	-f
+FEHLT	I-0204	3794	-f
+== Z2b Pfadnamen-Expansion (ungequotete * ? [ in Befehlsargumenten und for-Listen) -> R:fs
+OK	I-0173	2895	$*
+OK	I-0173	2922	$*
+OK	I-0195	3620	$/*.gz
+OK	I-0195	3622	$/*.gz
+OK	I-0211	3947	$/*.local.env
+OK	I-0396	8831	$/*/
+== Z3 Builtins auf Befehlsposition (geschlossene Liste mit Anzahl)
+:	3
+[	1
+break	20
+cd	6
+command	2
+continue	97
+echo	11
+exec	7
+exit	513
+jobs	1
+kill	1
+mapfile	16
+printf	432
+pwd	5
+read	84
+return	354
+set	3
+shift	55
+shopt	1
+trap	22
+true	8
+umask	7
+unset	1
+wait	1
+-- exec mit Befehl (nicht nur Umleitung)
+7739	exec <dyn> <dyn>
+-- unset / export -n
+7283	unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+-- eval / source / . / coproc
+CoprocClause: 0
+-- read/mapfile/readarray und cat ohne Datei-Operand: Eingabequelle
+      7 <
+      2 <&
+     26 <<
+      1 <<,<<<
+     90 <<<
+      2 STDIN-GEERBT(inputs:stdin)
+STDIN-GEERBT(inputs:stdin)	I-0214	4050	cat	inputs=$1 Ziel;$2 Modus (optional);-- Befehl (optional);stdin
+STDIN-GEERBT(inputs:stdin)	I-0388	8503	cat	inputs=$1 Secret-Datei;stdin
+== Z4 Umgebung ueber Zuweisung (3.7.4): vars_written ∩ (R:env ∪ P:env) inventarweit
+env-Schluessel aus R:env/P:env: 21
+OFFEN	I-0234	(Konvergenz-Pausenstatus)	CONVERGENCE_SERVICE_WAS_ACTIVE
+OFFEN	I-0235	pause_lancache_convergence_for_update	CONVERGENCE_SERVICE_WAS_ACTIVE
+OFFEN	I-0234	(Konvergenz-Pausenstatus)	CONVERGENCE_TIMER_WAS_ACTIVE
+OFFEN	I-0235	pause_lancache_convergence_for_update	CONVERGENCE_TIMER_WAS_ACTIVE
+OFFEN	I-0234	(Konvergenz-Pausenstatus)	CONVERGENCE_TIMER_WAS_ENABLED
+OFFEN	I-0235	pause_lancache_convergence_for_update	CONVERGENCE_TIMER_WAS_ENABLED
+OK	I-0361	export_update_resume_state	LANCACHE_BACKUP_ROOT
+OK	I-0079	confirm_experimental_channel	LANCACHE_CHANNEL_CONFIRMED
+OK	I-0280	pin_channel_stack	LANCACHE_CHANNEL_PINS
+OK	I-0340	rollback_stack_update	LANCACHE_CHANNEL_PINS
+OFFEN	I-0080	choose_lancache_channel	LANCACHE_IMAGE_CHANNEL
+OK	I-0340	rollback_stack_update	LANCACHE_IMAGE_CHANNEL
+OK	I-0356	install_repo_follow_channel	LANCACHE_IMAGE_CHANNEL
+OFFEN	I-0438	cmd_secondary	LANCACHE_IMAGE_CHANNEL
+OK	I-0444	(Dispatcher)	LANCACHE_IMAGE_CHANNEL
+OK	I-0340	rollback_stack_update	LANCACHE_IMAGE_PREFIX
+OK	I-0340	rollback_stack_update	LANCACHE_IMAGE_REGISTRY
+OK	I-0340	rollback_stack_update	LANCACHE_IMAGE_TAG
+OK	I-0367	cmd_update	LANCACHE_IMAGE_TAG
+OK	I-0361	export_update_resume_state	LANCACHE_UPDATE_BASELINE
+OK	I-0361	export_update_resume_state	LANCACHE_UPDATE_BRANCH
+OK	I-0358	switch_channel_dir_and_resume	LANCACHE_UPDATE_FROM_INSTALL
+OK	I-0361	export_update_resume_state	LANCACHE_UPDATE_OLD_SHA
+OK	I-0361	export_update_resume_state	LANCACHE_UPDATE_REPO
+OK	I-0361	export_update_resume_state	LANCACHE_UPDATE_RESUMED
+OK	I-0358	switch_channel_dir_and_resume	LANCACHE_UPDATE_SWITCHED_FROM
+OK	I-0002	(Shell-Optionen)	LANG
+OK	I-0002	(Shell-Optionen)	LC_ALL
+OFFEN	I-0453	(Install: Beginn der Mutationen)	LANCACHE_IMAGE_CHANNEL
+OFFEN	I-0453	(Install: Beginn der Mutationen)	LANCACHE_IMAGE_PREFIX
+OFFEN	I-0453	(Install: Beginn der Mutationen)	LANCACHE_IMAGE_REGISTRY
+OFFEN	I-0453	(Install: Beginn der Mutationen)	LANCACHE_IMAGE_TAG
+OFFEN	I-0450	(Install: DHCP)	DHCP_MODE

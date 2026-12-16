@@ -1,0 +1,51 @@
+## s6 Rolle: Schreiber und Leser
+1054 [I-0072 set_compose_profiles | C011;C009 | (keine)] set_compose_profiles() {
+1059 [I-0072 set_compose_profiles | C011;C009 | EG-103 ] existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+1062 [I-0072 set_compose_profiles | C011;C009 | (keine)] set_env_key COMPOSE_PROFILES "$result" "$env_file"
+1066 [I-0072 set_compose_profiles | C011;C009 | (keine)] set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "$env_file"
+1078 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1081 [I-0073 compose_profiles_for | C011;C016 | EG-103 EG-125 ] ! install_dir_is secondary "$stack_dir" || result="$secondary"
+1160 [I-0080 choose_lancache_channel | C032;C022 | (keine)] local default="$1" role="$2" install_channel selectable channel_hint offered current
+1177 [I-0080 choose_lancache_channel | C032;C022 | EG-088 EG-089 ] if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]] \
+1202 [I-0080 choose_lancache_channel | C032;C022 | EG-088 EG-089 ] if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]]; then
+2495 [I-0152 install_state_root | C006 | (keine)] if install_dir_is quickstart "$install_dir" || install_dir_is secondary "$install_dir"; then
+2526 [I-0155 install_dir_is | C005 | EG-125 ] install_dir_is() {
+2527 [I-0155 install_dir_is | C005 | EG-125 ] local role="$1" dir="${2%/}" found=none stored secondary
+2531 [I-0155 install_dir_is | C005 | EG-004 EG-125 ] stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+2544 [I-0155 install_dir_is | C005 | EG-125 ] [[ "$found" = "$role" ]]
+2628 [I-0159 stack_compose | C011 | EG-103 ] existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+2630 [I-0159 stack_compose | C011 | EG-001 EG-103 ] local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+2637 [I-0159 stack_compose | C011 | (keine)] if install_dir_is secondary "$install_dir"; then
+2644 [I-0159 stack_compose | C011 | (keine)] "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2861 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+2862 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+2863 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] printf '/%s\n' "$role"
+2866 [I-0171 prod_state_role_sub | C006;C016 | EG-125 ] role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2867 [I-0171 prod_state_role_sub | C006;C016 | (keine)] name=$(secondary_name_of "${env_file%/*}") || exit $?
+2868 [I-0171 prod_state_role_sub | C006;C016 | (keine)] printf '/%s/%s\n' "$role" "$name"
+2874 [I-0172 secondary_name_of | C016 | EG-061 ] secondary_name_of() {
+3575 [I-0192 deploy_prod_repo_input_paths | C005;C011 | (keine)] install_dir_is prod "$install_dir" || return 0
+3915 [I-0211 adopt_moved_config_prod_keys | C027 | (keine)] install_dir_is prod "$install_dir" || return 0
+5576 [I-0291 migrate_env_for_update | C027;C024 | (keine)] compose_profiles=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+5703 [I-0291 migrate_env_for_update | C027;C024 | (keine)] set_compose_profiles "$install_dir" "$env_file"
+6384 [I-0320 cmd_restore | C026;C031 | (keine)] if install_dir_is prod "$archived_install" && install_dir_is prod "$install_dir"; then
+6450 [I-0320 cmd_restore | C026;C031 | (keine)] if install_dir_is quickstart "$install_dir"; then
+7660 [I-0359 update_code_plan | C024;C032 | (keine)] install_dir_is prod "$install_dir" && _plan_repo=$(deploy_prod_repo_root "$install_dir")
+7797 [I-0365 update_pending_reasons | C024 | (keine)] if install_dir_is prod "$install_dir"; then
+7819 [I-0366 perform_stack_update_flow | C024 | (keine)] if install_dir_is quickstart "$install_dir"; then
+7888 [I-0366 perform_stack_update_flow | C024 | (keine)] if install_dir_is prod "$install_dir"; then
+7902 [I-0366 perform_stack_update_flow | C024 | (keine)] if install_dir_is prod "$install_dir"; then
+7962 [I-0367 cmd_update | C024;C031 | EG-056 ] ! install_dir_is secondary "$install_dir" \
+7963 [I-0367 cmd_update | C024;C031 | EG-056 ] || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(se
+9688 [I-0434 same_secondary | C016 | (keine)] install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9689 [I-0434 same_secondary | C016 | (keine)] [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+9785 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9786 [I-0437 own_secondary_dir | C016;C005 | (keine)] [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
+9793 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9877 [I-0438 cmd_secondary | C016;C031 | EG-142 ] [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+10182 [I-0438 cmd_secondary | C016;C031 | EG-055 ] local own_profiles=""
+10184 [I-0438 cmd_secondary | C016;C031 | EG-055 ] own_profiles=$(get_env_var COMPOSE_PROFILES "$existing_env_file") || exit $?
+10206 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DNS_REPLICATION_ROLE=${role_secondary}
+10225 [I-0438 cmd_secondary | C016;C031 | EG-055 ] set_compose_profiles "$install_dir" "$secondary_env_file" "$own_profiles"
+11189 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] set_compose_profiles "$INSTALL_DIR" "$ENV_FILE" ""
+11320 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] if install_dir_is prod "$INSTALL_DIR"; then

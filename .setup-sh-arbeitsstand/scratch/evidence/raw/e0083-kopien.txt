@@ -1,0 +1,12 @@
+1820:        cp -p -- "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
+1833:            cp -p -- "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+2770:        cp -a -- "$src" "$stage" \
+2906:            cp -p -- "$f" "$dest/$to" \
+3075:        install -m 0600 "$old_env" "$new_env" || die "Failed to create $new_env from $old_env."
+5386:    cp -p -- "$env_file" "$migrate_snapshot" || die "Cannot snapshot $env_file (exit $?)."
+5967:        rsync -aH --numeric-ids "$src/" "$dst/"
+5970:        rsync -aH --numeric-ids "$src" "$(dirname "$dst")/"
+7251:            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
+7506:    ln -sfn "${dir##*/}" "$link" || die "Failed to point $link at $dir (exit $?)."
+7635:        cp -p -- "$install_dir/$f" "$dir/$PROD_STACK_REL/$f" \
+8286:    cmp -s "$dir/$name" "$dir/$name.merged" || cp -p -- "$dir/$name" "$dir/$name.merged" \

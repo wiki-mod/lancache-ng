@@ -1,0 +1,148 @@
+
+$ grep -nE "(^|[^A-Za-z0-9_])(export |local |declare [-a-z]* ?)?LANCACHE_IMAGE_(TAG|CHANNEL|REGISTRY|PREFIX)=" "$B" | cut -c1-170
+1170:            print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+1171:            LANCACHE_IMAGE_CHANNEL="$current"
+1173:        print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
+4624:        || die "LANCACHE_IMAGE_CHANNEL=$channel is no longer supported ($reason). Set LANCACHE_IMAGE_CHANNEL to one of: $valid; then re-run setup.sh."
+4964:                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANN
+4975:     LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+4976:     LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+4979:     LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
+5018:    require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+5415:        print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=$existing_image_tag; the channel picks the images."
+5462:        print_ok "LANCACHE_IMAGE_CHANNEL=$env_channel is now $current_channel in $env_file"
+7563:    export LANCACHE_IMAGE_CHANNEL="$channel"
+7974:            export LANCACHE_IMAGE_TAG="$tag"
+8140:        printf 'skip: LANCACHE_IMAGE_TAG=%s is one fixed tag, not a moving channel; nothing to detect\n' "$fixed_tag"
+9964:    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-$release_channel}"
+10060:    lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-$response_image_registry}" \
+10064:    lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-$response_image_prefix}" \
+10076:        [[ "$response_tag_kind" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+10078:            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_C
+10094:    LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
+10095:        LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
+10096:        LANCACHE_IMAGE_CHANNEL="$lancache_image_channel" \
+10097:        LANCACHE_IMAGE_TAG="$tag_input" \
+10218:${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
+10219:LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
+10220:LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
+10221:LANCACHE_IMAGE_TAG=${lancache_image_tag}"
+10383:            export LANCACHE_IMAGE_CHANNEL="$2"
+10997:LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "$ENV_FILE")
+10998:LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "$ENV_FILE")
+10999:LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "$ENV_FILE")
+11058:LANCACHE_IMAGE_REGISTRY=${LANCACHE_IMAGE_REGISTRY}
+11059:LANCACHE_IMAGE_PREFIX=${LANCACHE_IMAGE_PREFIX}
+11060:LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
+11061:LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
+[rc=0]
+
+$ grep -nE "printf -v|declare -g|read -r[a-z ]*LANCACHE_IMAGE" "$B" | cut -c1-170
+112:    printf -v rule '%*s' "$1" ''
+526:    printf -v _ipv_form_ref '%d.%d.%d.%d' $(( 16#$_ipv_hi >> 8 )) $(( 16#$_ipv_hi & 255 )) \
+6822:declare -gA _UPDATE_HEALTH_BASELINE=()
+11017:    printf -v "$secret_key" '%s' "$secret_value"
+[rc=0]
+
+$ grep -nE "^[[:space:]]*export [A-Z]" "$B" | cut -c1-170
+22:export LANG=C LC_ALL=C
+1153:    export LANCACHE_CHANNEL_CONFIRMED=1
+5101:    export LANCACHE_CHANNEL_PINS="$head"$'\n'"$rows"
+7563:    export LANCACHE_IMAGE_CHANNEL="$channel"
+7648:    export LANCACHE_UPDATE_SWITCHED_FROM="$repo_dir" LANCACHE_UPDATE_FROM_INSTALL="$install_dir"
+7725:    export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="$repo" LANCACHE_UPDATE_BRANCH="$branch" \
+7974:            export LANCACHE_IMAGE_TAG="$tag"
+10383:            export LANCACHE_IMAGE_CHANNEL="$2"
+[rc=0]
+
+$ grep -nE "LANCACHE_IMAGE_(TAG|CHANNEL|REGISTRY|PREFIX)" "$B" | grep -v "shell_or_env_value\|get_env_var\|set_env_key\|^[0-9]*:[[:space:]]*#" | cut -c1-170
+1163:    if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+1164:        validate_lancache_image_channel "$LANCACHE_IMAGE_CHANNEL"
+1168:        current=$(lancache_stack_pointer_channel_for "$LANCACHE_IMAGE_CHANNEL") || exit $?
+1169:        if [[ "$current" != "$LANCACHE_IMAGE_CHANNEL" ]]; then
+1170:            print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+1171:            LANCACHE_IMAGE_CHANNEL="$current"
+1173:        print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
+1177:        if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]] \
+1178:            && list_has "$LANCACHE_IMAGE_CHANNEL" "$selectable" \
+1180:            confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" \
+1197:        ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [$channel_hint]" "$default" \
+1202:        if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]]; then
+1203:            confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" || continue
+1205:        print_ok "Using the $LANCACHE_IMAGE_CHANNEL channel."
+2643:    env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+3539:    die "Branch, tag or commit '$ref' is not on origin of $repo_dir; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+4565:                || die "LANCACHE_IMAGE_TAG '$tag' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+4571:        || die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+4624:        || die "LANCACHE_IMAGE_CHANNEL=$channel is no longer supported ($reason). Set LANCACHE_IMAGE_CHANNEL to one of: $valid; then re-run setup.sh."
+4625:    die "LANCACHE_IMAGE_CHANNEL must be one of: $valid."
+4658:                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "$SCRIPT_DIR
+4704:        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
+4713:        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
+4934:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.
+4964:                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANN
+4975:     LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+4976:     LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+4979:     LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
+4987:            die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
+5018:    require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+5300:    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" words kind
+5414:        remove_env_key LANCACHE_IMAGE_TAG "$env_file"
+5415:        print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=$existing_image_tag; the channel picks the images."
+5451:    env_key_fill LANCACHE_IMAGE_REGISTRY "$env_file" empty "$lancache_image_registry"
+5452:    env_key_fill LANCACHE_IMAGE_PREFIX "$env_file" empty "$lancache_image_prefix"
+5453:    env_key_fill LANCACHE_IMAGE_CHANNEL "$env_file" empty "$lancache_image_channel"
+5462:        print_ok "LANCACHE_IMAGE_CHANNEL=$env_channel is now $current_channel in $env_file"
+6726:LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
+7283:    unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+7299:            print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
+7432:        print_warn "Channel $channel has no LANCACHE_IMAGE_TAG; repository not updated." >&2
+7532:    [[ -n "$target" ]] || target=$(lancache_channel_code_ref "$channel" "${LANCACHE_IMAGE_TAG:-}") || exit $?
+7533:    [[ -n "$target" ]] || die "Channel $channel needs LANCACHE_IMAGE_TAG to name its code."
+7563:    export LANCACHE_IMAGE_CHANNEL="$channel"
+7671:            [[ -n "$_plan_target" ]] || die "Channel $_plan_channel needs LANCACHE_IMAGE_TAG to name its code."
+7974:            export LANCACHE_IMAGE_TAG="$tag"
+8140:        printf 'skip: LANCACHE_IMAGE_TAG=%s is one fixed tag, not a moving channel; nothing to detect\n' "$fixed_tag"
+9921:            || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
+9940:        if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+9964:    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-$release_channel}"
+9965:    validate_lancache_image_channel "$LANCACHE_IMAGE_CHANNEL"
+9978:    install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
+10060:    lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-$response_image_registry}" \
+10064:    lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-$response_image_prefix}" \
+10070:    lancache_image_channel=$(lancache_stack_pointer_channel_for "$LANCACHE_IMAGE_CHANNEL") || exit $?
+10076:        [[ "$response_tag_kind" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+10078:            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_C
+10084:    explicit_lancache_image_tag="${LANCACHE_IMAGE_TAG:-}"
+10094:    LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
+10095:        LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
+10096:        LANCACHE_IMAGE_CHANNEL="$lancache_image_channel" \
+10097:        LANCACHE_IMAGE_TAG="$tag_input" \
+10218:${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
+10219:LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
+10220:LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
+10221:LANCACHE_IMAGE_TAG=${lancache_image_tag}"
+10383:            export LANCACHE_IMAGE_CHANNEL="$2"
+10512:    install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "$@"
+10997:LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "$ENV_FILE")
+10998:LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "$ENV_FILE")
+10999:LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "$ENV_FILE")
+11004:lancache_expected_image_pins LANCACHE_IMAGE_TAG LANCACHE_IMAGE_REFS "$ENV_FILE"
+11009:assert_resolved_image_tag_platform_supported "$LANCACHE_IMAGE_REGISTRY" "$LANCACHE_IMAGE_PREFIX" "$LANCACHE_IMAGE_TAG"
+11058:LANCACHE_IMAGE_REGISTRY=${LANCACHE_IMAGE_REGISTRY}
+11059:LANCACHE_IMAGE_PREFIX=${LANCACHE_IMAGE_PREFIX}
+11060:LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
+11061:LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
+[rc=0]
+
+$ git -C /opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here show origin/current_dev:deploy/prod/docker-compose.yml | grep -n "LANCACHE_IMAGE_" | cut -c1-170
+135:    image: ${LANCACHE_IMAGE_REF_SERVICES:?LANCACHE_IMAGE_REF_SERVICES is required}
+251:    image: ${LANCACHE_IMAGE_REF_PROXY:?LANCACHE_IMAGE_REF_PROXY is required}
+300:    image: ${LANCACHE_IMAGE_REF_DNS:?LANCACHE_IMAGE_REF_DNS is required}
+362:    image: ${LANCACHE_IMAGE_REF_DHCP:?LANCACHE_IMAGE_REF_DHCP is required}
+402:    image: ${LANCACHE_IMAGE_REF_UI:?LANCACHE_IMAGE_REF_UI is required}
+405:      LANCACHE_IMAGE_REGISTRY: ${LANCACHE_IMAGE_REGISTRY:?LANCACHE_IMAGE_REGISTRY is required}
+406:      LANCACHE_IMAGE_PREFIX: ${LANCACHE_IMAGE_PREFIX:?LANCACHE_IMAGE_PREFIX is required}
+407:      LANCACHE_IMAGE_CHANNEL: ${LANCACHE_IMAGE_CHANNEL:-}
+408:      LANCACHE_IMAGE_TAG: ${LANCACHE_IMAGE_TAG:?LANCACHE_IMAGE_TAG is required}
+[rc=0]

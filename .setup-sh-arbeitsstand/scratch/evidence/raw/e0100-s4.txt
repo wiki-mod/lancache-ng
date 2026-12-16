@@ -1,0 +1,84 @@
+## Hilfe 6580-6590, 6745-6760
+Installs only the prerequisites, then stops:
+${REQUIREMENTS_TEXT}.
+It starts the Docker daemon and enables it for boot. If Docker's
+userland-proxy setting differs from the one LanCache-NG needs, it asks
+before it changes the setting and restarts Docker; every container on this
+host restarts with it. Primary and secondary need the same set.
+./setup.sh install and ./setup.sh secondary run this step on their own, so
+it is only needed to prepare a host ahead of time. Later steps add what
+only they need: git for the code, argon2 for the Admin UI password.
+Must be run as root.
+
+Aliases: install-requirements-primary, install-requirements-secondary.
+EOF
+            ;;
+        list-prompts)
+the cache volume), plus image revision metadata. Full backups also include
+cache directories and the cache volume, and can be very large.
+EOF
+            ;;
+        restore)
+            cat <<EOF
+Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+
+Restores a setup-script backup. Files from the archived install directory are
+remapped to [install-dir] when it differs from the original path. After
+restoring, runs the same .env convergence and Compose validation as
+setup.sh update, then starts the stack again if it was running and waits
+until it is healthy; a stack that does not become healthy ends the restore
+with an error. If convergence or validation fails, the stack is left
+stopped instead of starting on an unconverged config; fix the reported
+problem and run setup.sh update.
+
+Same-host limitation: the Docker Compose project name comes from the
+## Rueckbau 7280-7300
+    # What: the restored .env alone names the images
+    # Why: values given for the update outrank it in a child
+    # From: Issue #1683 | PR #2020
+    unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+    # What: the old code restores its stack and waits for it
+    # Why: its compose needs its own SOT, not this script's
+    # From: Issue #1683 | PR #2020
+    if env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+        # What: the restored .env names the old channel
+        # Why: the backup holds the asked one, not the run
+        # From: Issue #1683 | PR #1858
+        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
+            # What: only the restored files get the channel
+            # Why: old .env.local wins over a new .env
+            # From: Issue #1683 | PR #2020
+            for f in "$install_dir/.env" "$install_dir/.env.local"; do
+                [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
+            done
+            print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
+        fi
+## Dispatcher 10425-10440
+        shift; cmd_compose "$@"; exit 0 ;;
+    debug)
+        cmd_debug  "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+    create-logs-for-issue)
+        shift; cmd_create_logs_for_issue "$@"; exit 0 ;;
+    backup)
+        shift; cmd_backup "$@"; exit 0 ;;
+    restore)
+        shift; cmd_restore "$@"; exit 0 ;;
+    secondary)
+        shift; cmd_secondary "$@"; exit 0 ;;
+    update-ip)
+        cmd_update_ip "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+    configure-upstream-dns)
+        cmd_configure_upstream_dns "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+    reset-to-last-known-good-config)
+## R: setup.sh restore / backup in Repo (ohne setup.sh)
+README.md:380:sudo /opt/lancache-ng/current/setup.sh backup --config
+README.md:381:sudo /opt/lancache-ng/current/setup.sh backup --full
+README.md:387:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+README.md:830:  `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
+README.md:983:sudo ./setup.sh backup --config "$(pwd)/deploy/prod"
+docs/README.md:59:  | `setup.sh backup [--config\|--full] [install-dir] [--dest <path>]` | create a backup archive |
+docs/README.md:60:  | `setup.sh restore <archive> [install-dir]` | restore a backup archive |
+docs/README.md:511:sudo /opt/lancache-ng/current/setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+docs/README.md:512:sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
+docs/README.md:624:   sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng

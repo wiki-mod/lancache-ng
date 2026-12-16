@@ -1,0 +1,27 @@
+## s5 C017: Politiken ohne Terminal (ganze Datei)
+### terminal_available / -t 0 / /dev/tty
+90 [I-0009 (Farben) | C023 | (keine)] if [[ -t 1 ]]; then
+230 [I-0025 terminal_available | C022 | (keine)] terminal_available() {
+231 [I-0025 terminal_available | C022 | (keine)] { : < /dev/tty; } 2>/dev/null
+247 [I-0026 ask | C022 | (keine)] terminal_available \
+249 [I-0026 ask | C022 | (keine)] exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '$prompt' (exit $?)."
+1004 [I-0067 choose_bind_ip | C017 | (keine)] if ! terminal_available; then
+1808 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if ! terminal_available; then
+9872 [I-0438 cmd_secondary | C016;C031 | (keine)] local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+9874 [I-0438 cmd_secondary | C016;C031 | (keine)] terminal_available && tty=1
+### confirm @ 1101
+1101: confirm() {
+1102:     local prompt="$1" default="${2:-N}" hint="[y/N]"
+1103:     # What: the capital letter of the hint marks the default
+1104:     # Why: built here, so hint and default cannot disagree
+1105:     # From: Issue #1683 | PR #2017
+1106:     [[ "$default" != "Y" ]] || hint="[Y/n]"
+1107:     # What: ask again until the answer is y, yes, n or no.
+1108:     # Why: a typo must not count as no and skip the step.
+1109:     # From: Issue #1683
+1110:     local answer
+1111:     ask_checked answer "$prompt $hint" "$default" is_yes_no "Answer y or n" 0 lower_case
+1112:     [[ "$answer" = y || "$answer" = yes ]]
+1113: }
+1114:
+1115: # What: true for y, yes, n or no (lower case)

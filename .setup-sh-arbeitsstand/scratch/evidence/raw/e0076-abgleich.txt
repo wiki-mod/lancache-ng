@@ -1,0 +1,152 @@
+I-0004 (Unit- und OpenRC-Namen) I-0113 ensure_docker_userland_proxy c:DOCKER_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0114 ensure_stack_requirements_installed c:DOCKER_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0183 write_lancache_openrc_services c:OPENRC_AUTO_UPDATE_SERVICE c:OPENRC_CONVERGE_SERVICE c:OPENRC_DOCKER_SERVICE c:OPENRC_STACK_SERVICE
+I-0004 (Unit- und OpenRC-Namen) I-0184 write_lancache_systemd_units c:DOCKER_UNIT c:AUTO_UPDATE_TIMER_UNIT c:AUTO_UPDATE_SERVICE_UNIT c:CONVERGE_SERVICE_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0227 openrc_service_for_unit c:OPENRC_AUTO_UPDATE_SERVICE c:DOCKER_UNIT c:AUTO_UPDATE_TIMER_UNIT c:OPENRC_CONVERGE_SERVICE c:OPENRC_DOCKER_SERVICE c:OPENRC_STACK_SERVICE
+I-0004 (Unit- und OpenRC-Namen) I-0235 pause_lancache_convergence_for_update c:CONVERGE_SERVICE_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0237 resume_lancache_convergence_after_update c:CONVERGE_SERVICE_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0379 reconcile_auto_update_timer_state c:AUTO_UPDATE_TIMER_UNIT
+I-0004 (Unit- und OpenRC-Namen) I-0458 (Install: Pull und Start) c:AUTO_UPDATE_TIMER_UNIT
+I-0006 LANCACHE_REPO_URL I-0244 print_recovery_help c:LANCACHE_REPO_URL
+I-0006 LANCACHE_REPO_URL I-0344 clone_code c:LANCACHE_REPO_URL
+I-0006 LANCACHE_REPO_URL I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:LANCACHE_REPO_URL
+I-0007 LANCACHE_ARCHIVE_REF I-0253 derive_release_archive_image_tag c:LANCACHE_ARCHIVE_REF
+I-0008 (Docker-Paketnamen) I-0092 apt_docker_compose_is_v2 c:APT_LEGACY_COMPOSE
+I-0008 (Docker-Paketnamen) I-0093 apt_compose_package c:APT_COMPOSE_PACKAGES c:APT_LEGACY_COMPOSE
+I-0008 (Docker-Paketnamen) I-0094 apt_buildx_package c:APT_BUILDX_PACKAGES
+I-0008 (Docker-Paketnamen) I-0097 ensure_apt_docker_client c:APT_DOCKER_ENGINE c:APT_DOCKER_CLI c:DOCKER_CE_CLI
+I-0008 (Docker-Paketnamen) I-0099 install_docker_apt_repo c:DOCKER_REPO_URL
+I-0008 (Docker-Paketnamen) I-0101 install_docker_apt c:DOCKER_CE_PACKAGES c:APT_DOCKER_ENGINE c:DOCKER_COMPOSE_PLUGIN
+I-0008 (Docker-Paketnamen) I-0107 docker_rpm_repo_url c:DOCKER_REPO_URL
+I-0008 (Docker-Paketnamen) I-0108 install_docker_rpm c:DOCKER_CE_PACKAGES c:DOCKER_RPM_PACKAGES
+I-0008 (Docker-Paketnamen) I-0109 install_docker_parts c:APT_COMPOSE_PACKAGES c:APT_DOCKER_ENGINE c:PACMAN_DOCKER_PACKAGES c:DOCKER_RPM_PACKAGES c:PACMAN_COMPOSE c:APK_DOCKER_PACKAGES c:DOCKER_COMPOSE_PLUGIN c:APK_COMPOSE
+I-0008 (Docker-Paketnamen) I-0222 require_docker_buildx c:DOCKER_BUILDX_PLUGIN
+I-0011 print_ok I-0009 (Farben) c:GREEN
+I-0011 print_ok I-0018 print_result_banner c:GREEN
+I-0011 print_ok I-0421 cmd_update_ip c:GREEN
+I-0011 print_ok I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:GREEN
+I-0012 print_warn I-0009 (Farben) c:YELLOW
+I-0012 print_warn I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:YELLOW
+I-0013 print_error I-0009 (Farben) c:RED
+I-0014 print_skip I-0009 (Farben) c:YELLOW
+I-0014 print_skip I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:YELLOW
+I-0018 print_result_banner I-0009 (Farben) c:GREEN
+I-0018 print_result_banner I-0011 print_ok c:GREEN
+I-0018 print_result_banner I-0421 cmd_update_ip c:GREEN
+I-0018 print_result_banner I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:GREEN
+I-0022 utc_stamp I-0110 poll_until a:clock
+I-0023 (Prompt-Globals) I-0024 wizard_introspect_record_prompt c:REPLY c:WIZARD_INTROSPECT_LAST_PROMPT c:WIZARD_INTROSPECT_ANSWERS_FD
+I-0023 (Prompt-Globals) I-0026 ask c:REPLY
+I-0023 (Prompt-Globals) I-0027 ask_checked c:REPLY
+I-0023 (Prompt-Globals) I-0444 (Dispatcher) c:WIZARD_INTROSPECT_ANSWERS_FD
+I-0023 (Prompt-Globals) I-0448 (Install: Daten, Cache, Auto-Update) c:REPLY
+I-0023 (Prompt-Globals) I-0452 (Install: Admin-UI-Zugang) c:REPLY
+I-0044 ipv4_cidr_split I-0047 dns_upstream_split c:Variablen c:$3
+I-0044 ipv4_cidr_split I-0153 stack_env_context c:Variablen c:$3
+I-0045 ip_value_form I-0027 ask_checked c:Variable
+I-0045 ip_value_form I-0067 choose_bind_ip c:Variable
+I-0045 ip_value_form I-0077 confirm_flag c:Variable
+I-0045 ip_value_form I-0100 resolve_apt_compose_package c:Variable
+I-0047 dns_upstream_split I-0044 ipv4_cidr_split c:Variablen c:$3
+I-0047 dns_upstream_split I-0153 stack_env_context c:Variablen c:$3
+I-0057 prompt_dns_local_reverse_zones I-0424 cmd_configure_upstream_dns c:DNS_LOCAL_REVERSE_ZONES
+I-0057 prompt_dns_local_reverse_zones I-0454 render_initial_env c:DNS_LOCAL_REVERSE_ZONES
+I-0066 free_bind_ip_suggestion I-0406 reset_kea_to_last_known_good_config b:LOOPBACK_BIND_IP
+I-0066 free_bind_ip_suggestion I-0438 cmd_secondary b:LOOPBACK_BIND_IP
+I-0066 free_bind_ip_suggestion I-0452 (Install: Admin-UI-Zugang) b:LOOPBACK_BIND_IP
+I-0077 confirm_flag I-0027 ask_checked c:Variable
+I-0077 confirm_flag I-0045 ip_value_form c:Variable
+I-0077 confirm_flag I-0067 choose_bind_ip c:Variable
+I-0077 confirm_flag I-0100 resolve_apt_compose_package c:Variable
+I-0080 choose_lancache_channel I-0356 install_repo_follow_channel a:env:LANCACHE_IMAGE_CHANNEL
+I-0080 choose_lancache_channel I-0438 cmd_secondary a:env:LANCACHE_IMAGE_CHANNEL
+I-0080 choose_lancache_channel I-0444 (Dispatcher) a:env:LANCACHE_IMAGE_CHANNEL
+I-0080 choose_lancache_channel I-0446 (Install: Kanal, bestehende Installation) b:install_channel
+I-0080 choose_lancache_channel I-0453 (Install: Beginn der Mutationen) a:env:LANCACHE_IMAGE_CHANNEL
+I-0107 docker_rpm_repo_url I-0008 (Docker-Paketnamen) c:DOCKER_REPO_URL
+I-0123 secret_value_is_placeholder I-0199 phc_env_form d:tr
+I-0123 secret_value_is_placeholder I-0225 assert_resolved_image_tag_platform_supported d:tr
+I-0145 (Legacy-Pfade) I-0146 legacy_state_path c:LEGACY_PDNS_SUBDIR c:LEGACY_STATE_ROOT
+I-0145 (Legacy-Pfade) I-0147 legacy_state_root_has_known_children c:LEGACY_STATE_CHILDREN
+I-0145 (Legacy-Pfade) I-0291 migrate_env_for_update c:LEGACY_PDNS_SUBDIR c:LEGACY_STATE_CHILDREN
+I-0146 legacy_state_path I-0145 (Legacy-Pfade) c:LEGACY_PDNS_SUBDIR c:LEGACY_STATE_ROOT
+I-0146 legacy_state_path I-0291 migrate_env_for_update c:LEGACY_PDNS_SUBDIR
+I-0162 path_manifest I-0165 dir_first_entry d:find
+I-0162 path_manifest I-0166 copy_volume_to_dir d:sha256sum
+I-0162 path_manifest I-0196 psl_backup d:sha256sum
+I-0162 path_manifest I-0277 lancache_image_refs_fingerprint d:sha256sum
+I-0162 path_manifest I-0294 tool_usable d:readlink
+I-0162 path_manifest I-0307 restore_compose_volumes d:find
+I-0162 path_manifest I-0320 cmd_restore d:find
+I-0162 path_manifest I-0340 rollback_stack_update d:find
+I-0162 path_manifest I-0366 perform_stack_update_flow a:proc:cwd
+I-0162 path_manifest I-0458 (Install: Pull und Start) a:proc:cwd
+I-0165 dir_first_entry I-0162 path_manifest d:find
+I-0165 dir_first_entry I-0307 restore_compose_volumes d:find
+I-0165 dir_first_entry I-0320 cmd_restore d:find
+I-0165 dir_first_entry I-0340 rollback_stack_update d:find
+I-0177 remove_empty_dirs_up I-0166 copy_volume_to_dir d:rmdir
+I-0177 remove_empty_dirs_up I-0175 restore_quickstart_mounts d:rmdir
+I-0187 sync_repo_to_code_ref I-0188 channel_ref_commit a:git:rev-parse
+I-0187 sync_repo_to_code_ref I-0213 adopt_config_prod_edits a:git:checkout
+I-0187 sync_repo_to_code_ref I-0340 rollback_stack_update a:git:checkout
+I-0187 sync_repo_to_code_ref I-0346 checkout_head a:git:rev-parse
+I-0188 channel_ref_commit I-0187 sync_repo_to_code_ref a:git:rev-parse
+I-0188 channel_ref_commit I-0273 lancache_promote_lock_held a:net:git:origin
+I-0188 channel_ref_commit I-0346 checkout_head a:git:rev-parse
+I-0199 phc_env_form I-0123 secret_value_is_placeholder d:tr
+I-0199 phc_env_form I-0225 assert_resolved_image_tag_platform_supported d:tr
+I-0206 runtime_defaults_list I-0442 load_script_dir_sot c:RUNTIME_DEFAULTS_ROWS
+I-0222 require_docker_buildx I-0008 (Docker-Paketnamen) c:DOCKER_BUILDX_PLUGIN
+I-0225 assert_resolved_image_tag_platform_supported I-0123 secret_value_is_placeholder d:tr
+I-0225 assert_resolved_image_tag_platform_supported I-0199 phc_env_form d:tr
+I-0227 openrc_service_for_unit I-0004 (Unit- und OpenRC-Namen) c:OPENRC_AUTO_UPDATE_SERVICE c:DOCKER_UNIT c:AUTO_UPDATE_TIMER_UNIT c:OPENRC_CONVERGE_SERVICE c:OPENRC_DOCKER_SERVICE c:OPENRC_STACK_SERVICE
+I-0227 openrc_service_for_unit I-0113 ensure_docker_userland_proxy c:DOCKER_UNIT
+I-0227 openrc_service_for_unit I-0114 ensure_stack_requirements_installed c:DOCKER_UNIT
+I-0227 openrc_service_for_unit I-0184 write_lancache_systemd_units c:DOCKER_UNIT c:AUTO_UPDATE_TIMER_UNIT
+I-0227 openrc_service_for_unit I-0379 reconcile_auto_update_timer_state c:AUTO_UPDATE_TIMER_UNIT
+I-0227 openrc_service_for_unit I-0458 (Install: Pull und Start) c:AUTO_UPDATE_TIMER_UNIT
+I-0256 resolve_lancache_image_registry I-0291 migrate_env_for_update b:LANCACHE_IMAGE_REGISTRY
+I-0256 resolve_lancache_image_registry I-0438 cmd_secondary b:LANCACHE_IMAGE_REGISTRY
+I-0257 resolve_lancache_image_prefix I-0244 print_recovery_help c:LANCACHE_REPO_URL
+I-0257 resolve_lancache_image_prefix I-0291 migrate_env_for_update b:LANCACHE_IMAGE_PREFIX
+I-0257 resolve_lancache_image_prefix I-0344 clone_code c:LANCACHE_REPO_URL
+I-0257 resolve_lancache_image_prefix I-0438 cmd_secondary b:LANCACHE_IMAGE_PREFIX
+I-0257 resolve_lancache_image_prefix I-0459 (Install: Health, Upstream-Prüfung, Abschluss) c:LANCACHE_REPO_URL
+I-0266 lancache_channel_code_ref I-0250 lancache_release_rows c:LANCACHE_SOT
+I-0266 lancache_channel_code_ref I-0268 lancache_sot_read c:LANCACHE_SOT
+I-0266 lancache_channel_code_ref I-0441 LANCACHE_SOT c:LANCACHE_SOT
+I-0266 lancache_channel_code_ref I-0442 load_script_dir_sot c:LANCACHE_SOT
+I-0271 volume_dir I-0306 backup_compose_volumes a:fs:<Volume-Dir>
+I-0277 lancache_image_refs_fingerprint I-0162 path_manifest d:sha256sum
+I-0277 lancache_image_refs_fingerprint I-0166 copy_volume_to_dir d:sha256sum
+I-0277 lancache_image_refs_fingerprint I-0196 psl_backup d:sha256sum
+I-0280 pin_channel_stack I-0340 rollback_stack_update c:LANCACHE_CHANNEL_PINS
+I-0282 lancache_image_refs_for_tag I-0063 ensure_host_ipv4 d:cut
+I-0282 lancache_image_refs_for_tag I-0176 migrate_quickstart_install d:cut
+I-0282 lancache_image_refs_for_tag I-0310 remove_containers_of_dir d:cut
+I-0282 lancache_image_refs_for_tag I-0340 rollback_stack_update c:LANCACHE_CHANNEL_PINS
+I-0282 lancache_image_refs_for_tag I-0438 cmd_secondary d:cut
+I-0324 (Update-Ablaufzustand) I-0337 _stack_health_round c:_UPDATE_HEALTH_BASELINE
+I-0324 (Update-Ablaufzustand) I-0361 export_update_resume_state c:_UPDATE_HEALTH_BASELINE
+I-0324 (Update-Ablaufzustand) I-0363 update_resume_handoff c:_UPDATE_HEALTH_BASELINE
+I-0355 channel_code_checkout I-0289 resolve_lancache_image_tag a:env:LANCACHE_IMAGE_TAG
+I-0355 channel_code_checkout I-0356 install_repo_follow_channel c:CHANNEL_CODE_DIR c:CHANNEL_CODE_IN_PLACE c:CHANNEL_CODE_OLD
+I-0355 channel_code_checkout I-0367 cmd_update a:env:LANCACHE_IMAGE_TAG
+I-0355 channel_code_checkout I-0438 cmd_secondary a:env:LANCACHE_IMAGE_TAG c:CHANNEL_CODE_DIR c:CHANNEL_CODE_IN_PLACE
+I-0355 channel_code_checkout I-0453 (Install: Beginn der Mutationen) a:env:LANCACHE_IMAGE_TAG
+I-0372 cmd_openrc_loop I-0125 secret_generator_output a:random
+I-0372 cmd_openrc_loop I-0200 set_ui_password_hash a:random
+I-0372 cmd_openrc_loop I-0201 ensure_ui_password_hash a:random
+I-0372 cmd_openrc_loop I-0219 ensure_secret_env_key a:random
+I-0396 list_kea_snapshot_ids I-0214 write_file_atomically d:basename
+I-0396 list_kea_snapshot_ids I-0291 migrate_env_for_update d:basename
+I-0396 list_kea_snapshot_ids I-0307 restore_compose_volumes d:basename
+I-0396 list_kea_snapshot_ids I-0393 cmd_create_logs_for_issue d:basename
+I-0399 json_value I-0436 secondary_register_post d:jq
+I-0428 PRIMARY_URL_EXAMPLE I-0323 print_command_help c:PRIMARY_URL_EXAMPLE
+I-0428 PRIMARY_URL_EXAMPLE I-0438 cmd_secondary c:PRIMARY_URL_EXAMPLE
+I-0441 LANCACHE_SOT I-0250 lancache_release_rows c:LANCACHE_SOT
+I-0441 LANCACHE_SOT I-0266 lancache_channel_code_ref c:LANCACHE_SOT
+I-0441 LANCACHE_SOT I-0268 lancache_sot_read c:LANCACHE_SOT
+I-0441 LANCACHE_SOT I-0442 load_script_dir_sot c:LANCACHE_SOT

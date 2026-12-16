@@ -1,0 +1,72 @@
+setup rc=0 Zeilen=10
+yq Zeilen=10
+gleich
+--- Formen im release-Block (Flow-Listen, Anführungszeichen, Kommentare am Zeilenende)
+3:  # What: release tag grammar, final and prerelease.
+4:  # Why: setup.sh and ci.sh read it; no regex copies.
+5:  # From: Issue #1683 | PR #1912
+6:  tag_final: ^v[0-9]+\.[0-9]+\.[0-9]+$
+7:  tag_prerelease: ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+8:  # What: grammar of a commit image tag: sha-<40 hex>.
+9:  # Why: AG-REL-015 full SHA; setup.sh pins only these.
+10:  # From: Issue #1683 | PR #1912
+11:  tag_commit: ^sha-[0-9a-f]{40}$
+12:  # What: prefix of the per-identity, per-arch image tag.
+13:  # Why: sha- names a commit only (AG-REL-015).
+14:  # From: Issue #1683 | PR #1912
+16:  # What: SPDX license of the whole project.
+17:  # Why: crates and image labels read it; no literal copies.
+18:  # From: Issue #1683 | PR #1858
+20:  # What: path of the §59 provenance predicate type URI.
+21:  # Why: ci.sh prefixes the repo URL; no YAML literal.
+22:  # From: Issue #1683 | PR #1858
+24:  # What: Rust edition of every first-party crate.
+25:  # Why: Cargo.toml is synced from it; no literal copy.
+26:  # From: Issue #1683 | PR #1858
+31:      # What: the ref a nightly run checks out and builds
+32:      # Why: AG-REL-009: nightly comes from current_dev only
+33:      # From: Issue #1683 | PR #1858
+37:      # What: pushes to this ref move the channel.
+38:      # Why: one ref->channel owner; ci.sh has no literal.
+39:      # From: Issue #1683
+41:      # What: the tree the channel check starts latest from.
+42:      # Why: its compose must match the images latest holds.
+43:      # From: Issue #1683 | PR #1858
+45:      # What: final vX.Y.Z tags also move this channel.
+46:      # Why: AG-REL-009 release channel; read by ci.sh.
+47:      # From: Issue #1683
+49:      # What: old names of this channel in an install .env.
+50:      # Why: setup.sh update rewrites them; never offered.
+51:      # From: Issue #1683 | PR #1858
+52:      former_names: [stable, pinned]
+53:  # What: refused channel names and why they went.
+54:  # Why: release doc: a clear error, no fallback.
+55:  # From: Issue #1683 | PR #1858
+57:    edge: "renamed to nightly in v0.3.0"
+58:    dev: "retired in v0.3.0"
+59:  # What: channel a ref without its own channel uses.
+60:  # Why: AG-REL-009 pre-release default; no ci.sh literal.
+61:  # From: Issue #1683
+63:  # What: channel setup.sh install offers as its default.
+64:  # Why: latest is the default; nightly only with warning.
+65:  # From: Issue #1683 | PR #1858
+67:  # What: ref prefix of the per-channel promote lock.
+68:  # Why: setup.sh waits while promote moves channel tags.
+69:  # From: Issue #1683 | PR #1858
+71:  # What: prefix of the branch a stable release keeps.
+72:  # Why: release doc 2.3; AG-REL-014 protects release/*.
+73:  # From: Issue #1683
+75:  # What: setup.sh lock checks and seconds between them.
+76:  # Why: an install must not mix tags of a running promote.
+77:  # From: Issue #1683 | PR #1858
+80:  # What: GC grace window and the delete policy gate
+81:  # Why: §76: unreachable versions go only after the grace
+82:  # From: Issue #1683 | PR #1858
+86:    # What: newest vX.Y release lines whose tags GC keeps.
+87:    # Why: newest release line and the one below stay.
+88:    # From: Issue #1683 | PR #1858
+90:    # What: release tags GC never deletes (migration steps).
+91:    # Why: an upgrade path from an old line must stay.
+92:    # From: Issue #1683 | PR #1858
+93:    migration_releases: []
+97:# From: Issue #1683 | PR #1858

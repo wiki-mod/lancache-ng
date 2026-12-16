@@ -1,0 +1,4 @@
+tracked changes: []
+require_clean_repo: passes
+commits on no remote (remove_root_checkout 7584): [29e8db1aa227]
+branches containing the local commit after checkout -B: []

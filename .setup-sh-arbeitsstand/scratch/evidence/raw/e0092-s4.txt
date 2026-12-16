@@ -1,0 +1,65 @@
+## s4 C018: alle Stellen der Upstream- und LAN-Domain-Schlüssel (awk, Kommentarzeilen ausgenommen)
+### Positivtest
+Treffer: x=$DNS_UPSTREAM_ZONES
+Treffer: get_env_var DHCP_DOMAIN f
+### setup.sh
+572 [I-0048 dns_upstream_server_problem | C018 | EG-023 ] nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+731 [I-0056 prompt_dns_upstream | C018;C022 | EG-007 ] DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+740 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+748 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+755 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] dns_upstream_zone_problem "$lan" "$DNS_UPSTREAM_ZONES"
+756 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+765 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] DNS_LOCAL_REVERSE_ZONES=1
+773 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | EG-078 ] DNS_LOCAL_REVERSE_ZONES=0
+774 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "$yn"
+3907 [I-0210 config_prod_moved_keys | C027 | EG-102 ] 'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+7020 [I-0333 verify_stack_functional_health | C033;C012 | (keine)] test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
+9544 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
+9545 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
+9546 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
+9547 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
+9551 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-025 ] lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9555 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-025 ] extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "$env_file") || exit $?
+9568 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] if [[ "$DNS_UPSTREAM_SERVERS" = "$old_servers" && "$DNS_UPSTREAM_ZONES" = "$old_zones" \
+9569 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] && "$DNS_UPSTREAM_UNSIGNED_ZONES" = "$old_unsigned" \
+9570 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] && "$DNS_LOCAL_REVERSE_ZONES" = "$old_reverse" ]]; then
+9576 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] printf "    DNS servers:        %s\n" "${DNS_UPSTREAM_SERVERS:-none (LanCache-NG resolves names itself)}"
+9577 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
+9578 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] printf "    No DNSSEC:          %s\n" "${DNS_UPSTREAM_UNSIGNED_ZONES:-none}"
+9579 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] printf "    Local PTR zones:    %s\n\n" "$([[ "$DNS_LOCAL_REVERSE_ZONES" = 1 ]] && echo on || echo off)"
+9583 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] "DNS_UPSTREAM_SERVERS=$DNS_UPSTREAM_SERVERS" "DNS_UPSTREAM_ZONES=$DNS_UPSTREAM_ZONES" \
+9584 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] "DNS_UPSTREAM_UNSIGNED_ZONES=$DNS_UPSTREAM_UNSIGNED_ZONES" \
+9585 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] "DNS_LOCAL_REVERSE_ZONES=$DNS_LOCAL_REVERSE_ZONES"
+9603 [I-0425 check_dns_upstream_or_restore | C018;C026 | (keine)] list_items_into new_entries "$DNS_UPSTREAM_SERVERS"
+9604 [I-0425 check_dns_upstream_or_restore | C018;C026 | (keine)] if dns_upstream_is_live "$install_dir" "$env_file" "$DNS_UPSTREAM_SERVERS" \
+10137 [I-0438 cmd_secondary | C016;C031 | EG-055 ] validate_env_value DNS_LOCAL_REVERSE_ZONES "$local_reverse"
+10166 [I-0438 cmd_secondary | C016;C031 | EG-007 EG-055 ] for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
+10217 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] DNS_LOCAL_REVERSE_ZONES=${local_reverse}
+10675 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan;
+10679 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "LAN domain: $DHCP_DOMAIN"
+10685 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10687 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "$DNS_EXTRA_LAN_DOMAINS" \
+10688 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10689 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+10690 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] if [[ -n "$DNS_EXTRA_LAN_DOMAINS" ]]; then
+10691 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+10700 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-025 ] install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+10702 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+10703 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+10875 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
+11122 [I-0454 render_initial_env | C010 | EG-007 EG-006 ] DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}
+11123 [I-0454 render_initial_env | C010 | EG-007 EG-006 ] DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
+11124 [I-0454 render_initial_env | C010 | EG-007 EG-006 ] DNS_UPSTREAM_UNSIGNED_ZONES=${DNS_UPSTREAM_UNSIGNED_ZONES}
+11129 [I-0454 render_initial_env | C010 | EG-006 ] DHCP_DOMAIN=${DHCP_DOMAIN}
+11134 [I-0454 render_initial_env | C010 | EG-006 ] DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
+11139 [I-0454 render_initial_env | C010 | EG-006 ] DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}
+11289 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11291 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] "${DNS_UPSTREAM_SERVERS} (domains: ${DNS_UPSTREAM_ZONES:-all}; no DNSSEC: ${DNS_UPSTREAM_UNSIGNED_ZONES:-none})"
+11377 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11384 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | EG-007 ] $'DNS_UPSTREAM_SERVERS=\nDNS_UPSTREAM_ZONES=\nDNS_UPSTREAM_UNSIGNED_ZONES=' \
+11387 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] 0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
+11388 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | EG-016 ] 1) print_warn "External DNS server ${DNS_UPSTREAM_SERVERS} did not work; LanCache-NG resolves names itself. Set it again
+11389 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | EG-016 ] *) print_error "External DNS server ${DNS_UPSTREAM_SERVERS} did not work, and switching it off failed; see: $SCRIPT_DIR/

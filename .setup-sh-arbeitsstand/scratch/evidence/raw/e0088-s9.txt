@@ -1,0 +1,16 @@
+## s9 AUTO_UPDATE_ENABLED
+5495 [I-0291 migrate_env_for_update | C027;C024 | (keine)] env_key_fill AUTO_UPDATE_ENABLED "$env_file" empty "0"
+6632 [I-0323 print_command_help | C031;C023 | EG-017 ] AUTO_UPDATE_ENABLED=1 in .env AND the resolved release channel has actually
+8136 [I-0373 lancache_auto_update_should_proceed | C024 | - ] printf 'skip: AUTO_UPDATE_ENABLED is not 1\n'
+8165 [I-0374 cmd_auto_update | C024;C031 | (keine)] auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
+8299 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] desired=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") \
+8300 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] || die "Cannot read AUTO_UPDATE_ENABLED from $env_file (exit $?)."
+10659 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+10663 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-078 ] AUTO_UPDATE_ENABLED=0
+10664 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "$auto_update_yn"
+10665 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = 1 ]]; then
+11117 [I-0454 render_initial_env | C010 | EG-006 ] AUTO_UPDATE_ENABLED=${AUTO_UPDATE_ENABLED}
+11284 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
+11346 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
+11353 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || printf '    %s\n' "$(host_unit_command "$AUTO_UPDATE_TIMER_UNIT" start)"
+11358 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then

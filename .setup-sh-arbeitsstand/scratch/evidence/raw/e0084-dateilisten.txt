@@ -1,0 +1,7 @@
+2558:        print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+6426:            for path in "$install_dir/.env" "$install_dir/.env.local"; do
+7259:        for f in "${CHANNEL_STACK_FILES[@]}"; do
+7296:            for f in "$install_dir/.env" "$install_dir/.env.local"; do
+7458:CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+7597:    for f in .env .env.local .env.lock; do
+7617:    local -a files=("${CHANNEL_STACK_FILES[@]}")

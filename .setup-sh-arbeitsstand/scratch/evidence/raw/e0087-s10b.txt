@@ -1,0 +1,6 @@
+# S10b breiter: 'up -d', ' down', 'compose.*stop', 'restart' in .github, scripts, tests (origin/current_dev)
+origin/current_dev:.github/scripts/ci.sh:12862:# Why: compose down cannot remove a network in use.
+origin/current_dev:.github/scripts/ci.sh:13195:    # What: no compose file: skip down, sweep leftovers.
+origin/current_dev:.github/scripts/ci.sh:13201:        _ci_run "[CI-ERROR-VALIDATE-0058]" "project=\"${project}\" reason=\"compose down failed\"" \
+origin/current_dev:.github/scripts/ci.sh:13203:            down -v --remove-orphans >&2 || rc=2
+origin/current_dev:.github/scripts/ci.sh:13279:    _ci_validate_compose "${project}" "${net_override}" "${pin_override}" up -d "${svcs[@]}"

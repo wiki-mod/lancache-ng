@@ -1,0 +1,580 @@
+origin/current_dev: 37921576e8fef2ac73365dc2116e254d421c20f8
+
+$ grep -nE '(^|[^_[:alnum:]])install_missing_tools([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_missing_tools\(\) *[{(]'
+668:    install_missing_tools dig
+1857:    install_missing_tools curl realpath grep tar ss
+1862:    install_missing_tools jq
+1870:    install_missing_tools ip flock
+1896:    install_missing_tools curl dig jq
+1909:    install_missing_tools "${generator_tools[@]}"
+2161:    install_missing_tools flock </dev/null
+2957:    install_missing_tools jq
+3682:    install_missing_tools curl
+3731:    install_missing_tools argon2
+6188:    install_missing_tools tar rsync
+6312:    install_missing_tools tar rsync
+7976:        install_missing_tools git
+8611:    install_missing_tools tar
+8989:    install_missing_tools curl jq
+9129:    install_missing_tools jq
+9175:    install_missing_tools jq
+9903:    install_missing_tools git
+10478:        install_missing_tools git
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])install_packages([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_packages\(\) *[{(]'
+1732:            install_packages "$reason." "${pacman_packages[@]}" || die "Failed to install $what."
+1735:            install_packages "$reason." "${apk_packages[@]}" || die "Failed to install $what."
+5779:    install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" \
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])apt_install([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:apt_install\(\) *[{(]'
+1331:        apt-get) apt-get update -y && apt_install "${packages[@]}" ;;
+1442:        apt_install "$APT_DOCKER_CLI" || die "Failed to install $APT_DOCKER_CLI (exit $?)."
+1491:    apt_install ca-certificates curl gnupg \
+1538:        apt_install "$compose_package" || die "Failed to install $compose_package (exit $?)."
+1557:    apt_install "${docker_packages[@]}" || die "Failed to install ${docker_packages[*]} (exit $?)."
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])apk_install([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:apk_install\(\) *[{(]'
+1334:        apk) apk_install "${packages[@]}" ;;
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])install_health_gate_tools([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_health_gate_tools\(\) *[{(]'
+1866:    install_health_gate_tools
+7828:    install_health_gate_tools
+9307:    install_health_gate_tools
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])install_secret_generator_tools([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_secret_generator_tools\(\) *[{(]'
+1871:    install_secret_generator_tools
+6313:    install_secret_generator_tools
+7818:    install_secret_generator_tools
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])install_docker_parts([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:install_docker_parts\(\) *[{(]'
+1874:        install_docker_parts all
+1887:        install_docker_parts compose
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])tool_usable([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:tool_usable\(\) *[{(]'
+5772:        tool_usable "$tool" || missing+=("$tool")
+5782:        tool_usable "$tool" \
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])require_functional_check_tool([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:require_functional_check_tool\(\) *[{(]'
+6958:    require_functional_check_tool curl "the proxy-container-loopback /healthz probe" || return 1
+7033:            require_functional_check_tool dig "the DNS resolution probe" || return 1
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])require_docker_buildx([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:require_docker_buildx\(\) *[{(]'
+4182:    require_docker_buildx "verify that image tag '${tag}' publishes a ${platform} image before continuing"
+5018:    require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])compose_v2_version([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:compose_v2_version\(\) *[{(]'
+1421:    out=$(compose_v2_version) \
+1885:    if ! out=$(compose_v2_version); then
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])verify_docker_installation([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:verify_docker_installation\(\) *[{(]'
+1741:    verify_docker_installation
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])os_release_field([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:os_release_field\(\) *[{(]'
+1465:    os_id=$(os_release_field ID) || exit $?
+1466:    codename=$(os_release_field VERSION_CODENAME) || exit $?
+1603:    os_id=$(os_release_field ID) || exit $?
+1687:    os_id=$(os_release_field ID) || exit $?
+8658:        printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "$n" ]] \
+8659:            || n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])host_package_manager([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:host_package_manager\(\) *[{(]'
+1329:    manager=$(host_package_manager)
+1721:    manager=$(host_package_manager)
+5742:    manager=$(host_package_manager)
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])package_name_for_tool([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:package_name_for_tool\(\) *[{(]'
+5776:        package=$(package_name_for_tool "$tool") || die "Cannot resolve the package of $tool (exit $?)."
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])apt_package_available([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:apt_package_available\(\) *[{(]'
+1388:        apt_package_available "$package" || continue
+1406:        if apt_package_available "$package"; then
+1440:    if apt_package_available "$APT_DOCKER_CLI"; then
+5753:            if apt_package_available bind9-dnsutils; then
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])announce_install([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:announce_install\(\) *[{(]'
+1328:    announce_install "$reason" "${packages[@]}"
+1724:            announce_install "$reason" "$apt_list"
+1728:            announce_install "$reason, from Docker's RPM repository" "$rpm_list"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])ensure_stack_requirements_installed([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:ensure_stack_requirements_installed\(\) *[{(]'
+1922:    ensure_stack_requirements_installed
+9898:    ensure_stack_requirements_installed
+10471:    ensure_stack_requirements_installed
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])require_root([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:require_root\(\) *[{(]'
+1848:    require_root "install-requirements"
+9339:    require_root "reset-sign-in [install-dir]"
+9381:    require_root "update-ip [install-dir]"
+9536:    require_root "configure-upstream-dns [install-dir]"
+9867:    require_root "secondary"
+10466:    require_root "install"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])verify_stack_functional_health([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:verify_stack_functional_health\(\) *[{(]'
+7166:    if [[ "$all_healthy" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
+8398:    if ( verify_stack_functional_health ); then
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])_verify_healthz_endpoint([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:_verify_healthz_endpoint\(\) *[{(]'
+7013:            _verify_healthz_endpoint "$proxy_svc" "$ip" || return 1
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])lancache_channel_image_refs([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:lancache_channel_image_refs\(\) *[{(]'
+5100:    rows=$(lancache_channel_image_refs "$env_file" "$channel") || exit $?
+5193:        lancache_channel_image_refs "$env_file" "$tag"
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])assert_resolved_image_tag_platform_supported([^_[:alnum:]]|$)' 'baseline/setup.sh' | grep -vE '^[0-9]+:assert_resolved_image_tag_platform_supported\(\) *[{(]'
+5448:        assert_resolved_image_tag_platform_supported \
+10109:    assert_resolved_image_tag_platform_supported "$lancache_image_registry" "$lancache_image_prefix" "$lancache_image_tag"
+11009:assert_resolved_image_tag_platform_supported "$LANCACHE_IMAGE_REGISTRY" "$LANCACHE_IMAGE_PREFIX" "$LANCACHE_IMAGE_TAG"
+[rc=0]
+
+$ grep -nE '^(require|ensure)_[a-z_]+\(\)' 'baseline/setup.sh'
+352:require_root() {
+359:require_value() {
+1435:ensure_apt_docker_client() {
+1786:ensure_docker_userland_proxy() {
+1846:ensure_stack_requirements_installed() {
+3493:require_clean_repo() {
+3674:ensure_public_suffix_list() {
+3744:ensure_ui_password_hash() {
+3803:ensure_default_install_dir() {
+4076:require_env_value_for_update() {
+4086:require_separate_lan_ips() {
+4109:ensure_secret_env_key() {
+4141:require_docker_buildx() {
+5859:require_stack_env_file() {
+6896:require_functional_check_tool() {
+7490:ensure_channel_checkout() {
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]])command_available ' 'baseline/setup.sh'
+993:            if command_available fuser; then
+996:            if command_available lsof; then
+1297:        if command_available "$manager"; then
+1418:    command_available docker \
+1436:    if command_available docker; then
+1445:    command_available docker \
+1478:    if [[ -z "$codename" ]] && command_available lsb_release; then
+1873:    if ! command_available docker; then
+4143:    command_available docker || die "docker is required to ${purpose}."
+4214:    if command_available systemctl && [[ -d /run/systemd/system ]]; then
+4216:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+5791:    command_available "$1" || return 1
+5872:    [[ -f "$install_dir/docker-compose.yml" ]] && command_available docker && return 0
+6094:    if ! command_available docker; then
+6133:            best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
+6397:    if command_available docker; then
+6898:    if ! command_available "$tool"; then
+8218:    if ! command_available docker; then
+8552:    if ! command_available docker; then
+9732:    if ! command_available docker || ! info=$(docker info 2>&1); then
+9801:    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+[rc=0]
+
+$ grep -nE 'command -v|type -P|type -p|(^|[ (;])hash [a-z]|which ' 'baseline/setup.sh'
+1283:# Why: command -v prints the path; callers need only the rc
+1287:    resolved=$(command -v "$1") || return 1
+2231:    print_warn "$key is also set in $env_file.local, which wins over $env_file; remove it there to use the value of $env_file." >&2
+2780:    digest=$(sha256sum <<< "$want") || die "Failed to hash the entry list of $volume (exit $?)."
+3713:# What: a PHC hash in its .env form, base64url
+3714:# Why: the .env bars "$", which every PHC has
+3720:# What: stores the Argon2id hash of an Admin UI password
+3721:# Why: only the hash is kept; a hash cannot be read back
+3736:        || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+3741:# What: hash a plaintext UI password, or make one per user
+3754:    # Why: only the hash is kept; the key must not linger
+3759:    # What: a user without a hash gets a new password
+3767:    print_warn "Note the password now; only its hash is stored."
+3835:                if (!(n in raw)) { print "runtime.defaults: " k " names @" n "@, which is no entry" > "/dev/stderr"; bad = 1; return v }
+3951:            print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "$left"), which no container reads. Move them into ${env_file##*/} or delete the file."
+3994:            print_warn "Restoring $rel, which was deleted locally"
+4839:        # Why: the image tag says which tree built it
+4915:        || die "The Docker volume $1 is at $dir, which is not readable here. Run setup.sh as root on the Docker host."
+5134:                || die "$ref was built from $rev, which is not on $2; the channel does not fit its branch."
+5468:    # Why: no reader; after the adopt, which copies one in.
+5482:    # Why: the merge asks compose, which needs a full .env
+5792:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+6276:Full backups additionally include cache directories and the cache volume, which can be very large.
+6644:"y" (or --yes) changes anything. It removes the saved password hash and
+6647:the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+6799:                     argument is required -- omit it to list which zones
+6899:        print_error "Functional check failed: $probe_description requires '$tool', which is not installed"
+7501:# Why: one place says which channel's code runs
+9346:            || die "$env_file.local sets $key, which wins over $env_file. Remove that line, then run reset-sign-in again; nothing was changed."
+9359:    # What: hash out, open UI allowed, in the one .env
+9360:    # Why: no hash and no opt-out stop the ui (fail closed)
+10939:        print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
+10952:        print_warn "Note the password now; only its hash is stored in $ENV_FILE"
+[rc=0]
+
+$ grep -nE 'docker (compose version|buildx version|info|--version|version)' 'baseline/setup.sh'
+1425:# What: the docker compose version text; rc 0 when v2 runs
+1429:    docker compose version 2>&1
+1765:# What: one docker info try; the text goes to the caller
+1769:    info=$(docker info 2>&1)
+1772:# What: waits until docker info answers, up to the SOT time
+1878:    if ! info=$(docker info 2>&1); then
+4144:    out=$(docker buildx version 2>&1) \
+8655:        printf 'Docker: %s\n' "$(docker --version 2>&1 || printf ' (exit %s)' "$?")"
+8656:        printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
+9732:    if ! command_available docker || ! info=$(docker info 2>&1); then
+9801:    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+10484:    docker_version_raw="$(docker --version)" || die "docker --version failed (exit $?)."
+10490:    if compose_version="$(docker compose version --short)"; then
+[rc=0]
+
+$ grep -nE '(^|[^_[:alnum:]-])(apt-get|apt-cache|dnf|yum|apk|pacman|rpm|dpkg|dpkg-query|yum-config-manager) ' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+1296:    for manager in apt-get dnf yum pacman apk; do
+1308:    apt-get install -y --no-install-recommends "$@"
+1331:        apt-get) apt-get update -y && apt_install "${packages[@]}" ;;
+1333:        pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+1344:    apk update || die "apk update failed (exit $?); nothing was installed."
+1345:    out=$(apk add "$@" 2>&1) || rc=$?
+1348:    print_error "apk add $* failed (exit $rc). Docker needs the community repository enabled in /etc/apk/repositories."
+1367:    policy=$(apt-cache policy "$1") || die "apt-cache policy $1 failed (exit $?)."
+1490:    apt-get update -y || die "apt-get update failed (exit $?); Docker's repository was not added."
+1501:    dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
+1505:    apt-get update -y || die "apt-get update failed after adding Docker's repository (exit $?)."
+1532:    apt-get update -y || die "apt-get update failed (exit $?); $what was not installed."
+1572:    installed=$(rpm -qa --qf '%{NAME}\n') \
+1573:        || die "Failed to read the rpm package database (exit $?)."
+1637:        || die "Cannot list the installed rpm packages that conflict with Docker (exit $?)."
+1644:    die "Docker's RPM packages conflict with these installed packages: ${conflicts[*]}. Remove them first (for example: dnf remove ${conflicts[*]}), then rerun setup.sh."
+1692:    if [[ "$manager" = dnf ]]; then
+1693:        dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
+1697:        dnf config-manager --add-repo "$repo_url" \
+1698:            || dnf config-manager addrepo --overwrite --from-repofile="$repo_url" \
+1699:            || die "Failed to add Docker's dnf repository $repo_url (exit $?)."
+1700:        dnf install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1702:        yum install -y yum-utils || die "Failed to install yum-utils (exit $?)."
+1703:        yum-config-manager --add-repo "$repo_url" || die "Failed to add Docker's yum repository $repo_url (exit $?)."
+1704:        yum install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+[rc=0]
+
+$ grep -nE 'buildx|BUILDX' 'baseline/setup.sh'
+67:DOCKER_BUILDX_PLUGIN="docker-buildx-plugin"
+70:DOCKER_RPM_PACKAGES=("${DOCKER_CE_PACKAGES[@]}" "$DOCKER_BUILDX_PLUGIN" "$DOCKER_COMPOSE_PLUGIN")
+78:APT_BUILDX_PACKAGES=("$DOCKER_BUILDX_PLUGIN" docker-buildx)
+80:PACMAN_DOCKER_PACKAGES=(docker "$PACMAN_COMPOSE" docker-buildx)
+85:APK_DOCKER_PACKAGES=(docker "$APK_COMPOSE" docker-cli-buildx)
+1403:apt_buildx_package() {
+1405:    for package in "${APT_BUILDX_PACKAGES[@]}"; do
+1528:    local part="$1" what="Docker and the Docker Compose plugin" compose_package="" buildx_package=""
+1542:    # What: installs buildx when the apt index has it
+1543:    # Why: docker buildx is needed before the first pull
+1545:    buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
+1556:    [[ -n "$buildx_package" ]] && docker_packages+=("$buildx_package")
+1669:        # What: default set adds buildx and compose plugins
+1670:        # Why: full install satisfies the buildx check
+4138:# What: dies unless docker and its buildx plugin answer
+4139:# Why: registry reads need buildx; $1 says what needs it
+4141:require_docker_buildx() {
+4144:    out=$(docker buildx version 2>&1) \
+4145:        || die "docker buildx is required to ${purpose} (exit $?: ${out}). Install the ${DOCKER_BUILDX_PLUGIN} package, then rerun setup.sh."
+4182:    require_docker_buildx "verify that image tag '${tag}' publishes a ${platform} image before continuing"
+4186:    single_platform=$(docker buildx imagetools inspect "$image" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}' 2>&1) \
+4192:        inspect_text=$(docker buildx imagetools inspect "$image" 2>&1) \
+4939:# Why: Debian buildx 0.13 ignores --format: a Digest: row
+4959:        if ! digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}' 2>&1); then
+5018:    require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+5114:        json=$(docker buildx imagetools inspect "$ref" --format '{{json .Image}}') \
+5116:        # What: no JSON: a buildx that ignores --format
+5152:            if ! digest=$(docker buildx imagetools inspect "${ref%@*}:sha-$commit" --format '{{.Manifest.Digest}}' 2>&1); then
+[rc=0]
+
+$ grep -nE '/etc/os-release|os-release' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+1453:    [[ -r /etc/os-release ]] || return 0
+1456:    }' /etc/os-release || die "Failed to read $1 from /etc/os-release (exit $?)."
+[rc=0]
+
+$ grep -nE '^set |^shopt|^trap ' 'baseline/setup.sh'
+18:set -euo pipefail
+6646:set a new user name and password under General, Sign-in. If .env.local sets
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'install-requirements' origin/current_dev -- .
+origin/current_dev:docs/design-plannings/capability-inventory.md
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'bind-tools' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'bind9-dnsutils' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'dnsutils' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'bind-utils' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'util-linux' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'iproute' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'docker-compose-plugin' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'docker-buildx' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'docker-cli-compose' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'docker-cli-buildx' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'docker\.io' origin/current_dev -- .
+origin/current_dev:.github/scripts/ci.sh
+origin/current_dev:.github/workflows/ci.yml
+origin/current_dev:.github/workflows/nightly.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'os-release' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'get\.docker\.com' origin/current_dev -- .
+[rc=1]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'download\.docker\.com' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'apk add' origin/current_dev -- .
+origin/current_dev:.github/build-tools/Dockerfile
+origin/current_dev:services/dhcp/Dockerfile
+origin/current_dev:services/dns/Dockerfile
+origin/current_dev:services/proxy/Dockerfile
+origin/current_dev:services/ui/Dockerfile
+origin/current_dev:services/watchdog/Dockerfile
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'apt-get install' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'dnf install' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'pacman -S' origin/current_dev -- .
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'busybox' origin/current_dev -- .
+origin/current_dev:.github/scripts/ci.sh
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'argon2' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:Cargo.toml
+origin/current_dev:services/lancache-ng/Cargo.toml
+origin/current_dev:services/lancache-ng/src/lancache-ng.rs
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'rsync' origin/current_dev -- .
+origin/current_dev:.github/yaml/build-manifest.yml
+origin/current_dev:docs/README.md
+origin/current_dev:setup.sh
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' grep -lE 'host_tools' origin/current_dev -- .
+origin/current_dev:.github/scripts/ci.sh
+origin/current_dev:.github/yaml/build-manifest.yml
+[rc=0]
+
+$ grep -nE 'host_tools|flock|secret_generators|archive_compressors|os_release_file|bind-tools|util-linux|iproute|docker-cli-compose|docker-cli-buildx|rsync|argon2' '/opt/lancache_ng/tmp/sot.yml'
+34:    - util-linux
+214:      - bind-tools
+216:      - iproute2
+313:      - bind-tools
+323:      - docker-cli-buildx
+324:      - docker-cli-compose
+332:      - iproute2
+350:      - rsync
+388:      - flock
+405:      - rsync
+2271:    - UI_AUTH_PASSWORD_HASH argon2id ui
+2275:  secret_generators:
+2336:  archive_compressors:
+3237:  os_release_file: /etc/os-release
+3366:  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+[rc=0]
+
+$ sed -n '19304,19327p;13536,13570p;16393,16402p' '/opt/lancache_ng/tmp/ci.sh.cur'
+# What: setup.sh args on a one-run .env; @INST@=dir.
+# Why: ci.sh runs setup.sh commands; it loads none of it.
+# From: Issue #1683 | PR #1858
+_ci_setup_run() {   # out rc errfile ("" = merge) env args
+    local -n _ci_su_out="$1" _ci_su_rc="$2"
+    local _ci_su_err="$3" _ci_su_env="$4" _ci_su_c _ci_su_bin _ci_su_inst _ci_su_a
+    local _ci_su_fd _ci_su_lk
+    local -a _ci_su_args=()
+    shift 4
+    _ci_su_rc=0
+    _ci_su_c="$(_ci_compose_file)" || return 2
+    case "${_ci_su_c}" in /*) ;; *) _ci_su_c="${CI_REPO_ROOT}/${_ci_su_c}" ;; esac
+    _ci_su_bin="$(_ci_installer)" || return 2
+    _ci_su_inst="$(dirname "${_ci_su_c}")"
+    for _ci_su_a in "$@"; do
+        [ "${_ci_su_a}" != @INST@ ] || _ci_su_a="${_ci_su_inst}"
+        _ci_su_args+=("${_ci_su_a}")
+    done
+    # What: one setup.sh run at a time holds the .env.
+    # Why: parallel checks share the one install dir.
+    # From: Issue #1683 | PR #1858
+    exec {_ci_su_fd}>"${CI_TMPDIR}/setup-run.lock"
+    if ! _ci_su_lk="$(flock -x "${_ci_su_fd}" 2>&1)"; then
+        exec {_ci_su_fd}>&-
+        ci_error "[CI-ERROR-CORE-0160]" "lock=\"${CI_TMPDIR}/setup-run.lock\" reason=\"lock for the setup.sh run failed\"" "${_ci_su_lk}"
+        return 2
+    fi
+    _ci_validate_env_file "${_ci_su_inst}" "${_ci_su_env}" || { exec {_ci_su_fd}>&-; return 2; }
+    if [ -n "${_ci_su_err}" ]; then
+        _ci_su_out="$(bash "${_ci_su_bin}" "${_ci_su_args[@]}" 2>"${_ci_su_err}")" || _ci_su_rc=$?
+    else
+        _ci_su_out="$(bash "${_ci_su_bin}" "${_ci_su_args[@]}" 2>&1)" || _ci_su_rc=$?
+    fi
+    rm -f "${_ci_su_inst}/.env"
+    exec {_ci_su_fd}>&-
+# What: write the suite's backports files, then upgrade.
+# Why: the pin must use a=stable-backports, not a name.
+# From: Issue #1622 | PR #1624
+_ci_rh_backports() {
+    local suite code list pref want_list want_pref osrel pin aenv
+    suite="$(_ci_rh_val debian_suite)" || return 2
+    aenv="$(_ci_rh_val apt_env)" || return 2
+    osrel="$(_ci_rh_val os_release_file)" || return 2
+    code="$(_ci_capture 0 bash -c ". \"\$1\"; printf %s \"\${VERSION_CODENAME:-}\"" _ "${osrel}")" || return 2
+    if [ "${code}" != "${suite}" ]; then
+# What: Fail unless every SOT host tool is present.
+# Why: validate runs in build-tools; verified (AG-CI-001).
+# From: Issue #1683
+_ci_validate_host_tools() {
+    local tools t out
+    local -a missing=()
+    tools="$(_ci_block_entry_list validation "" host_tools)" || return 2
+    if [ -z "${tools}" ]; then
+        ci_log "[CI-ERROR-VALIDATE-0056]" "reason=\"no SOT validation.host_tools\""
+        return 2
+    fi
+    while IFS= read -r t; do
+        [ -n "${t}" ] && ! _ci_command_available "${t}" && missing+=("${t}")
+    done <<< "${tools}"
+    if [ "${#missing[@]}" -gt 0 ]; then
+        ci_log "[CI-ERROR-VALIDATE-0062]" "missing=\"${missing[*]}\" reason=\"host tool missing\""
+        return 2
+    fi
+    if ! out="$(docker compose version 2>&1)"; then
+        ci_error "[CI-ERROR-VALIDATE-0063]" "reason=\"docker compose plugin unusable\"" "${out}"
+        return 2
+    fi
+}
+
+[rc=0]
+
+$ grep -nE '_ci_setup_run ' '/opt/lancache_ng/tmp/ci.sh.cur'
+19346:    _ci_setup_run out rc "${err}" "$1" compose @INST@ config --environment || { rm -f "${err}"; return 2; }
+[rc=0]
+
+$ grep -nE 'os-release|apt-get|apk add|command -v|busybox|docker buildx|compose version|docker info' '/opt/lancache_ng/tmp/lng.rs'
+[rc=1]
+
+$ sed -n '13895,13906p' '/opt/lancache_ng/tmp/lng.rs'
+                // What: Docker engine check; rc 1 on fail.
+                // Why: the ui holds the client; CLI asks.
+                // From: Issue #1683 | PR #2020
+                (Some(Op::Docker), []) => {
+                    let route = s.text("UI_ROUTE_DOCKER")?;
+                    let v = crate::shared::http::call(&s, Peer::Ui, &route, Body::None).await?;
+                    println!("{v}");
+                    return match v["ok"].as_bool() {
+                        Some(true) => Ok(()),
+                        _ => Err("docker: the engine did not answer".into()),
+                    };
+                }
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' show origin/current_dev:docs/README.md | sed -n '530,533p'
+- `backup` and `restore` check that the required archive tools exist. On an
+  `apt-get` system a missing `tar` or `rsync` is installed first. `restore`
+  also needs `openssl`, because converging an incomplete `.env` can generate
+  missing service secrets.
+[rc=0]
+
+$ git -C '/opt/lancache_ng/maincheckout_current_dev_do_NOT_work_here' show origin/current_dev:docs/design-plannings/capability-inventory.md | sed -n '368,374p'
+Commands of the dispatcher: `install`, `install-requirements` (aliases
+`install-requirements-primary`, `install-requirements-secondary`; `install`
+and `secondary` run it on their own), `list-prompts`, `update`,
+`auto-update`, `update-ip`, `configure-upstream-dns`, `debug`, `compose`,
+`create-logs-for-issue`, `secondary`, `backup`, `restore`,
+`reset-to-last-known-good-config` and `reset-sign-in`. Internal commands,
+not in the usage text: `converge-reconcile` and `openrc-loop`.
+[rc=0]
+
+$ grep -nE '\[\[ -x |\[ -x |test -x ' 'baseline/setup.sh'
+4249:            [[ -x "$init_dir/$name" ]]
+[rc=0]
+
+$ grep -niE 'busybox' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+5783:            || die "$tool is still missing or only BusyBox's after installing package(s): ${packages[*]}"
+5792:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+[rc=0]
+
+$ grep -nE 'apt-cache (show|madison|search)|dpkg (-s|-l|--status)|dpkg-query|rpm -q[^a]|apk info|pacman -Q' 'baseline/setup.sh'
+[rc=1]
+
+$ grep -nE '\b(dnf|yum|apk|pacman|apt-get) (install|add|-S)' 'baseline/setup.sh' | grep -vE '^[0-9]+:[[:space:]]*#'
+1308:    apt-get install -y --no-install-recommends "$@"
+1333:        pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+1345:    out=$(apk add "$@" 2>&1) || rc=$?
+1348:    print_error "apk add $* failed (exit $rc). Docker needs the community repository enabled in /etc/apk/repositories."
+1693:        dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
+1700:        dnf install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1702:        yum install -y yum-utils || die "Failed to install yum-utils (exit $?)."
+1704:        yum install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+[rc=0]

@@ -1,0 +1,193 @@
+2300:             set_env_assignment "$key" "$existing" "$env_file"
+2301:         elif [[ -n "$value" ]] || env_raw_assignments "$key" "$env_file" exists only; then
+2302:             set_env_key "$key" "$value" "$env_file"
+2303:         fi
+2304:         return 0
+2305:     fi
+2306:     set_env_assignment "$key" "$value" "$env_file"
+2307: }
+2308:
+2309: # What: renamed .env keys: add, move, or read (no write)
+2310: # Why: add keeps a rollback's old compose working
+2311: # From: Issue #1683 | PR #1912
+2312: env_key_or_old_name() {
+2313:     local env_file="$1" mode="$2" pair value file
+2314:     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
+2315:         PDNS_DIR:PDNS_STANDARD_DIR; do
+2316:         # What: "read KEY": KEY, else its old name; no write
+2317:         # Why: an old install's .env must stay as it is
+2318:         # From: Issue #1683 | PR #1912
+2319:         if [[ "$mode" = read ]]; then
+2320:             [[ "${pair%%:*}" = "$3" ]] || continue
+2321:             value=$(get_env_var "$3" "$env_file") || exit $?
+2322:             [[ -n "$value" ]] || value=$(get_env_var "${pair#*:}" "$env_file") || exit $?
+2323:             printf '%s\n' "$value"
+2324:             return 0
+2325:         fi
+2326:         # What: <env>.local is renamed in place as well
+2327:         # Why: compose lets the later file win
+2328:         # From: Issue #1683 | PR #2017
+2329:         for file in "$env_file" "$env_file.local"; do
+2330:             [[ "$file" = "$env_file" || -f "$file" ]] || continue
+2331:             env_key_fill "${pair%%:*}" "$file" absent "" "${pair#*:}"
+2332:             [[ "$mode" = add ]] || remove_env_key "${pair#*:}" "$file"
+2333:         done
+2334:     done
+2335: }
+2336:
+2337: # What: sets strict proxy mode to default if no allowlist
+2338: # Why: no allowlist means no strict policy to preserve
+2339: # From: Issue #563 | PR #572
+2340: migrate_proxy_security_mode_for_update() {
+2341:     local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
+2342:
+2343:     proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "$env_file") || exit $?
+2344:     default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
+2345:     proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "$env_file") || exit $?
+2346:
+2347:     if [[ "$proxy_security_mode" = "strict" && -z "$proxy_allowed_client_cidrs" ]]; then
+2348:         set_env_key PROXY_SECURITY_MODE "$default_mode" "$env_file"
+2349:         print_ok "Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to $default_mode"
+2350:     fi
+2351: }
+2352:
+2353: # What: a stored DHCP_MODE gets the answer spelling
+2354: # Why: the ui accepts only the SOT words
+2355: # From: Issue #1683 | PR #1980
+2356: migrate_dhcp_mode_for_update() {
+2357:     local env_file="$1" mode normalized
+2358:     mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+2359:     normalized=$(dhcp_mode_normalized "$mode") || exit $?
+2360:     if [[ "$normalized" != "$mode" ]] && is_valid_dhcp_mode "$normalized"; then
+2361:         set_env_key DHCP_MODE "$normalized" "$env_file"
+2362:         print_ok "Migrated legacy DHCP_MODE=$mode to $normalized"
+2363:     fi
+2364: }
+3885:         dir=$(prod_state_dir_for_key "$key" "$env_file" "$state") || exit $?
+3886:         printf '%s=%s\n' "$key" "$dir"
+3887:     done
+3888: }
+3889:
+3890: # What: "svc KEY [TARGET]" rows moved out of config/prod
+3891: # Why: config/prod is gone; .env is the one value owner
+3892: # From: Issue #1683 | PR #1858
+3893: config_prod_moved_keys() {
+3894:     printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+3895:         'proxy CACHE_MAX_SIZE' 'proxy CACHE_MEM_MB' 'proxy CACHE_SLICE_SIZE' 'proxy CACHE_VALID_HIT' \
+3896:         'proxy CACHE_VALID_ANY' 'proxy CACHE_INACTIVE' 'proxy NGINX_UPSTREAM_RESOLVER' \
+3897:         'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+3898:         'dhcp DHCP_RANGE_START' 'dhcp DHCP_RANGE_END' 'dhcp DHCP_GATEWAY' 'dhcp-proxy DHCP_SUBNET_START' \
+3899:         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
+3900:         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
+3901:         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+3902:         'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+3903:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+3904:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+3905:         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
+3906:         'cachehamster CACHEHAMSTER_URLS' 'proxy CACHE_MIN_FREE' 'dns-standard LOG_QUERIES' \
+3907:         'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+3908: }
+3909:
+3910: # What: moves those keys from <svc>.local.env to the .env
+3911: # Why: compose environment would shadow them silently
+3912: # From: Issue #1683 | PR #1858
+3913: adopt_moved_config_prod_keys() {
+3914:     local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
+3915:     install_dir_is prod "$install_dir" || return 0
+3916:     repo_root=$(legacy_repo_root "$install_dir") \
+3917:         || die "Cannot resolve the repository root of $install_dir (exit $?)."
+3918:     rows=$(config_prod_moved_keys)
+3919:     # What: copy runs in the update, drop after it succeeds
+3920:     # Why: a failed update must never lose an operator value
+3921:     # From: Issue #1683 | PR #1858
+3922:     while read -r svc key target; do
+3923:         local_env="$repo_root/config/prod/$svc.local.env"
+3924:         env_raw_assignments "$key" "$local_env" exists only || continue
+3925:         if [[ "$step" = drop ]]; then
+3926:             remove_env_key "$key" "$local_env"
+3927:             print_ok "Moved $key from ${local_env##*/} into ${env_file##*/}${target:+ as $target}"
+3928:             continue
+3929:         fi
+3930:         raw=$(env_raw_assignments "$key" "$local_env" last) \
+3931:             || die "Cannot read $key from $local_env (exit $?)."
+3932:         if [[ -z "$target" ]]; then
+3933:             set_env_assignment "$key" "$raw" "$env_file"
+3934:             continue
+3935:         fi
+3936:         current=$(env_raw_assignments "$target" "$env_file" last) \
+3937:             || die "Cannot read $target from $env_file (exit $?)."
+3938:         [[ "$raw" == "$current" ]] \
+3939:             || die "$key=$raw in $local_env differs from $target=$current in $env_file; both must be the same address. Set $target, remove $key from $local_env, then rerun setup.sh update."
+3940:     done <<< "$rows"
+3941:     [[ "$step" = drop ]] || return 0
+3942:     # What: an emptied legacy <svc>.local.env is deleted
+3943:     # Why: AG-SETUP-001: config/prod files must be deleted
+3944:     # From: Issue #1683 | PR #1858
+3945:     local dir="$repo_root/config/prod" file left
+3946:     [[ -d "$dir" ]] || return 0
+3947:     for file in "$dir"/*.local.env; do
+3948:         [[ -f "$file" ]] || continue
+3949:         left=$(env_file_keys "$file") || exit $?
+3950:         if [[ -n "$left" ]]; then
+3951:             print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "$left"), which no container reads. Move them into ${env_file##*/} or delete the file."
+3952:             continue
+3953:         fi
+3954:         # What: the file goes with its lock file
+3955:         # Why: only setup.sh writes config/prod; dir can go
+3956:         # From: Issue #1683 | PR #2020
+3957:         rm -f -- "$file" "$file.lock" || die "Failed to delete $file (exit $?)."
+3958:         print_ok "Deleted the emptied legacy file ${file##*/}"
+3959:     done
+3960:     remove_empty_dirs_up "${dir%/*}" "${dir##*/}"
+3961: }
+3962:
+3963: # What: the config/prod templates with local edits
+3964: # Why: the move of edits and the update check read one list
+3965: # From: Issue #1683
+3966: config_prod_edited_files() {
+3967:     local repo_root="$1"
+3968:     [[ -e "$repo_root/.git" ]] || return 0
+3969:     git -C "$repo_root" diff --name-only HEAD -- 'config/prod/*.env' \
+3970:         || die "Failed to list edited config/prod files in $repo_root (exit $?)."
+3971: }
+3972:
+3973: # What: template edits move into <x>.local.env, newest wins
+3974: # Why: edits survive (AG-OP-009); checkout stays syncable
+3975: # From: Issue #1683 | PR #1858
+3976: adopt_config_prod_edits() {
+3977:     local repo_root="$1" rel template local_env key raw head_raw head list in_head keys
+3978:     local -a changed
+3979:     list=$(config_prod_edited_files "$repo_root") || exit $?
+3980:     mapfile -t changed <<< "$list"
+3981:     for rel in "${changed[@]}"; do
+3982:         [[ -n "$rel" && "$rel" != *.local.env ]] || continue
+3983:         template="$repo_root/$rel"
+3984:         local_env="${template%.env}.local.env"
+3985:         in_head=$(git -C "$repo_root" ls-tree --name-only HEAD -- "$rel") \
+3986:             || die "Failed to look up $rel in HEAD of $repo_root (exit $?)."
+3987:         if [[ -z "$in_head" ]]; then
+3988:             print_warn "Leaving $rel unchanged: it is not part of the checkout"
+3989:             continue
+3990:         fi
+3991:         head=$(git -C "$repo_root" show "HEAD:$rel") \
+3992:             || die "Failed to read HEAD:$rel in $repo_root (exit $?)."
+3993:         if [[ ! -e "$template" ]]; then
+3994:             print_warn "Restoring $rel, which was deleted locally"
+3995:         else
+3996:             keys=$(env_file_keys "$template") || exit $?
+3997:             while IFS= read -r key; do
+3998:                 [[ -n "$key" ]] || continue
+3999:                 raw=$(env_raw_assignments "$key" "$template" last) \
+4000:                     || die "Cannot read $key from $template (exit $?)."
+4001:                 head_raw=$(env_raw_assignments "$key" /dev/stdin last <<< "$head") \
+4002:                     || die "Cannot read $key from HEAD:$rel (exit $?)."
+4003:                 if [[ "$raw" != "$head_raw" ]] || ! env_raw_assignments "$key" /dev/stdin exists only <<< "$head"; then
+4004:                     set_env_assignment "$key" "$raw" "$local_env"
+4005:                 fi
+4006:             done <<< "$keys"
+4007:         fi
+4008:         git -C "$repo_root" checkout HEAD -- "$rel" \
+4009:             || die "Failed to restore $rel after moving its edits to ${local_env##*/}."
+4010:         print_ok "Moved local edits of $rel into ${local_env##*/}"
+4011:     done
+4012: }

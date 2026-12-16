@@ -1,0 +1,13 @@
+## s7b Ersatzweg ohne Dienstmanager (Darstellungsform: zwischengespeicherte Erkennung)
+3281 [I-0179 write_lancache_host_services | C014 | EG-015 ] manager=$(host_service_manager)
+3282 [I-0179 write_lancache_host_services | C014 | EG-015 ] HOST_SERVICES_AVAILABLE=1
+3287 [I-0179 write_lancache_host_services | C014 | EG-015 ] HOST_SERVICES_AVAILABLE=0
+4238 [I-0228 host_unit_exists | C014 | (keine)] manager=$(host_service_manager)
+4260 [I-0229 host_unit_active | C014 | (keine)] manager=$(host_service_manager)
+4280 [I-0230 host_unit_enabled | C014 | (keine)] manager=$(host_service_manager)
+4298 [I-0231 host_unit_action | C014 | (keine)] manager=$(host_service_manager)
+4327 [I-0232 host_unit_name | C014 | (keine)] [[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
+4336 [I-0233 host_unit_command | C014 | EG-018 ] manager=$(host_service_manager)
+10258 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+11231 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] [[ "$HOST_SERVICES_AVAILABLE" != "1" ]] \
+11344 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then

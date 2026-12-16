@@ -1,0 +1,49 @@
+# Element (* = alle ausser dem festlegenden Element in Spalte 4)	Name	Dominanz-Beleg (Lesung sieht nie einen geerbten Wert). D1 = TOP-Zuweisung auf oberster Ebene vor dem ersten Funktionsaufruf (10341); D2 = TOP-Zuweisung auf oberster Ebene vor der TOP-Lesung; D3 = unbedingte Zuweisung vorher im selben Ablauf; SOT = Zuweisung je SOT-Zeile
+I-0083	DHCP_MODE	D2: einziger Aufrufer I-0458 11338 (oberste Ebene) nach ask_checked DHCP_MODE 10723 (oberste Ebene, ask_checked weist über local -n vor jedem break zu)
+I-0206	RUNTIME_DEFAULTS_ROWS	D3: load_script_dir_sot setzt 10335 ="" vor jedem Aufruf; erster Funktionsaufruf 10341 ist load_script_dir_sot; lancache_repo_file_text (10334) erreicht runtime_defaults_list nicht (transitive Aufrufmenge: die, resolve_setup_bootstrap_ref, print_error; e0047-belege B2); weitere Aufrufer von runtime_defaults_list (I-0183 I-0184 I-0202 I-0209 I-0372) laufen erst nach 10341 (e0047-belege B9)
+I-0237	CONVERGENCE_SERVICE_WAS_ACTIVE	D1: TOP I-0234 4354
+I-0237	CONVERGENCE_TIMER_WAS_ACTIVE	D1: TOP I-0234 4352
+I-0237	CONVERGENCE_TIMER_WAS_ENABLED	D1: TOP I-0234 4353
+I-0238	UPDATE_CONVERGENCE_COMPLETED	D1: TOP I-0234 4356
+I-0238	UPDATE_CONVERGENCE_PAUSED	D1: TOP I-0234 4355
+I-0239	UPDATE_CONVERGENCE_PAUSED	D1: TOP I-0234 4355
+I-0240	COMMAND_PAUSED_CONVERGENCE	D1: TOP I-0234 4357
+I-0246	CONVERGENCE_TIMER_WAS_ACTIVE	D1: TOP I-0234 4352
+I-0246	CONVERGENCE_TIMER_WAS_ENABLED	D1: TOP I-0234 4353
+I-0317	UPDATE_CONVERGENCE_PAUSED	D1: TOP I-0234 4355
+I-0318	UPDATE_CONVERGENCE_PAUSED	D1: TOP I-0234 4355
+I-0320	archived_install	D3: 6368 archived_install="" auf Funktionsebene vor 6373
+I-0321	COMMAND_PAUSED_CONVERGENCE	D1: TOP I-0234 4357
+I-0337	_UPDATE_HEALTH_BASELINE	D1: TOP I-0324 6822 declare -gA =()
+I-0393	n	D3: 8658 n=$(…) in derselben Kommandosubstitution vor 8659
+I-0424	DNS_UPSTREAM_SERVERS	D3: prompt_dns_upstream 9566 (Funktionsebene) setzt 731 unbedingt
+I-0424	DNS_UPSTREAM_UNSIGNED_ZONES	D3: prompt_dns_upstream 9566 setzt 731 unbedingt
+I-0424	DNS_UPSTREAM_ZONES	D3: prompt_dns_upstream 9566 setzt 731 unbedingt
+I-0449	DNS_EXTRA_LAN_DOMAINS	D2: 10685 (oberste Ebene) vor 10700
+I-0450	DHCP_MODE	D2: ask_checked DHCP_MODE 10723 (oberste Ebene) vor 10766
+I-0450	DHCP_RELAY_LOCAL_ADDR	D2: 10748 (oberste Ebene) vor 10866
+I-0450	DHCP_SUBNET_START	D2: 10738 (oberste Ebene) vor 10851
+I-0451	DHCP_MODE	D2: 10723 vor 10876
+I-0453	LANCACHE_IMAGE_PREFIX	D3: 10998 im selben if-Zweig (10981) vor 11009
+I-0453	LANCACHE_IMAGE_REGISTRY	D3: 10997 im selben if-Zweig vor 11009
+I-0453	LANCACHE_IMAGE_TAG	D3: lancache_expected_image_pins LANCACHE_IMAGE_TAG 11004 im selben if-Zweig vor 11009; die Funktion weist 5210 über local -n unbedingt zu (sonst exit), der Wert kommt aus resolve_lancache_image_tag (I-0289, R:env:LANCACHE_IMAGE_TAG)
+I-0454	DDNS_TSIG_KEY	SOT: einziger Aufruf 11185 im if-Zweig 10981 nach Schleife 11015-11018 (printf -v je Zeile managed_secrets stack; build-manifest.yml 2269)
+I-0454	DHCP_MODE	D2: 10723 vor dem Aufruf 11185
+I-0454	KEA_CTRL_TOKEN	SOT: wie DDNS_TSIG_KEY (build-manifest.yml 2265)
+I-0454	LANCACHE_IMAGE_CHANNEL	D3: 10999 im selben if-Zweig vor dem Aufruf 11185
+I-0454	LANCACHE_IMAGE_PREFIX	D3: 10998 vor dem Aufruf 11185
+I-0454	LANCACHE_IMAGE_REGISTRY	D3: 10997 vor dem Aufruf 11185
+I-0454	LANCACHE_IMAGE_TAG	D3: 11004 vor dem Aufruf 11185 (Zuweisung 5210 unbedingt, siehe I-0453)
+I-0454	PDNS_API_KEY	SOT: wie DDNS_TSIG_KEY (build-manifest.yml 2266)
+I-0454	SECONDARY_REGISTRATION_TOKEN	SOT: wie DDNS_TSIG_KEY (build-manifest.yml 2268)
+I-0454	SNMP_COMMUNITY	SOT: wie DDNS_TSIG_KEY (build-manifest.yml 2267)
+I-0457	DHCP_MODE	D2: 10723 vor 11257
+I-0457	DHCP_SUBNET_START	D2: 10738 vor 11264
+I-0457	DNS_UPSTREAM_UNSIGNED_ZONES	D2+D3: prompt_dns_upstream 10701 (oberste Ebene) setzt 731 unbedingt
+I-0457	DNS_UPSTREAM_ZONES	D2+D3: prompt_dns_upstream 10701 setzt 731 unbedingt
+I-0459	SECONDARY_REGISTRATION_TOKEN	SOT: I-0459 läuft nur ohne Introspect (Ausstieg 11314-11315), also nach Schleife 11015-11018 (build-manifest.yml 2268)
+I-0363	CONVERGENCE_TIMER_WAS_ACTIVE	D1: TOP I-0234 4352 (Verdacht in suspicion: Übergabe per export wird überschrieben)
+I-0363	CONVERGENCE_TIMER_WAS_ENABLED	D1: TOP I-0234 4353 (wie oben)
+I-0363	CONVERGENCE_SERVICE_WAS_ACTIVE	D1: TOP I-0234 4354 (wie oben)
+*	DEFAULT_INSTALL_DIR	D4: Festlegung in I-0205 (R:env; behält den geerbten Wert oder weist aus der SOT zu, sonst exit), aufgerufen 10346 auf oberster Ebene; vorher läuft nur load_script_dir_sot (10341), dessen transitive Aufrufe (I-0426 I-0206 I-0269 I-0015 I-0189 I-0270 I-0207 I-0268 I-0013; e0047-belege B2) DEFAULT_INSTALL_DIR nicht lesen; keine Funktion auf oberster Ebene vor 10341 (e0047-belege B9)	I-0205
+I-0446	LANCACHE_IMAGE_CHANNEL	D4: Festlegung in choose_lancache_channel 10506 (oberste Ebene; jeder Rückkehrpfad behält den geerbten Wert oder weist über ask_checked zu); R:env liegt in I-0080

@@ -1,0 +1,18 @@
+
+=== HTTPS_ENABLED=1, IP_HTTP=2001:db8::10, IP_HTTPS=10.0.0.11
+▶ Checking runtime .env
+  ✗ IP_HTTP is not a valid IPv4 address: 2001:db8::10
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== HTTPS_ENABLED=0, IP_HTTP=2001:db8::10
+▶ Checking runtime .env
+  ✗ Failed to generate KEA_CTRL_TOKEN with openssl (exit 127).
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+
+=== HTTPS_ENABLED=1, IP_HTTP=10.0.0.10, IP_HTTPS=10.0.0.11
+▶ Checking runtime .env
+  ✗ Failed to generate KEA_CTRL_TOKEN with openssl (exit 127).
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]

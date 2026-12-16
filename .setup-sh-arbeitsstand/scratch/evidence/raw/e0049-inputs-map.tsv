@@ -1,0 +1,29 @@
+I-0001	-	
+I-0003	-	
+I-0005	-	
+I-0024	$1 Prompt;$2 Default;fd $WIZARD_INTROSPECT_ANSWERS_FD	
+I-0029	$@ führende Optionen --optional und --none WORT (per shift entfernt);$1 Ziel-Array;$2 Prompt;$3 Default;$4 Label;$5 Check;${@:6} Check-Argumente	
+I-0064	-	
+I-0080	$1 Default;$2 Rolle	
+I-0083	$1 .env	
+I-0092	-	
+I-0093	-	
+I-0094	-	
+I-0097	-	
+I-0099	-	
+I-0104	-	
+I-0113	-	
+I-0116	-	
+I-0185	$1 Checkout;${@:2} Pfadangaben	
+I-0214	$1 Ziel;$2 Modus (optional);$@ Befehl nach -- (optional);stdin	
+I-0238	$? beim Eintritt	
+I-0242	$? beim Eintritt	
+I-0290	-	Pass 2: migrate_done, migrate_snapshot_ok, migrate_target, migrate_snapshot per dynamischem Scoping vom Aufrufer prüfen
+I-0337	-	Pass 2: services, start und die Ergebnislisten per dynamischem Scoping vom Aufrufer prüfen
+I-0363	-	
+I-0423	-	Pass 2: cid, conf, wanted per dynamischem Scoping vom Aufrufer prüfen
+I-0425	$1 Install-Dir;$2 env_file;$3 Snapshot-Text	
+I-0438	$@ Optionen	
+I-0442	-	
+I-0454	-	
+I-0458	-	

@@ -1,0 +1,58 @@
+
+$ grep -n -- LANCACHE_STATE_DIR lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- STATE_DIR lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- install_dir lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- STACK_ENV_FILE lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- opt/lancache lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- setup\\.sh lng.rs   [rc=0, Treffer=26]
+3305:                Self::Container => Some("a container setting; setup.sh sets it"),
+3639:    // Why: setup.sh keeps ${VAR} that only Compose expands.
+3659:    // Why: setup.sh flocks the same name before it writes.
+3666:    // Why: same rule as validate_env_value of setup.sh.
+3798:                    // Why: Compose, setup.sh read one value
+4318:    // Why: setup.sh: empty means the stack, IP_HTTP.
+5387:    // Why: watchdog and setup.sh run it in dhcp.
+6920:        // What: the registration setup.sh secondary sends.
+
+$ grep -n -- deploy/prod lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- /current lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- working_dir lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- WorkingDirectory lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- compose_file lng.rs   [rc=1, Treffer=0]
+
+$ grep -n -- PROD_STACK lng.rs   [rc=1, Treffer=0]
+
+$ SOT 3380-3400
+  # From: Issue #1683 | PR #1858
+  proxy_cache_probe_url: http://deb.debian.org/debian/dists/stable/InRelease
+  # What: compose env rows; a bare KEY takes its default.
+  # Why: operator keys are :?-required; one owner.
+  # From: Issue #1683 | PR #1858
+  compose_validation_env:
+    - IP_HTTPS=127.0.0.2
+    - IP_HTTP=@LOOPBACK_BIND_IP@
+    - ALLOW_INSECURE_UI=true
+    - NGINX_UPSTREAM_RESOLVER
+    - CACHE_MAX_GB
+    - CACHE_MEM_MB
+    - DHCP_SUBNET
+    - LANCACHE_STATE_DIR
+    - DDNS_TSIG_NAME
+    - DNS_SECONDARY_ZONES=@DHCP_DOMAIN@
+  # What: required keys setup.sh repairs
+  # Why: empty required key breaks the stack
+  # From: Issue #1683 | PR #1858
+  setup_required_repairs: DDNS_TSIG_KEY KEA_CTRL_TOKEN LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_TAG PDNS_API_KEY SECONDARY_REGISTRATION_TOKEN
+
+$ grep LANCACHE_STATE_DIR sot [rc=0]
+1104:    - LANCACHE_STATE_DIR=/opt/lancache-ng
+3393:    - LANCACHE_STATE_DIR

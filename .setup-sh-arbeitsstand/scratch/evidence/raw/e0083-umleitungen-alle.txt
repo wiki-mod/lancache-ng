@@ -1,0 +1,41 @@
+283:        "$check" "$_ask_checked_ref" "$@" > "$reason_file" && break
+1503:        "$dpkg_arch" "$key_file" "$DOCKER_REPO_URL" "$os_id" "$codename" > "$repo_file" \
+1796:    print_step "Docker userland-proxy: ${current} -> ${want}"
+2163:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+2194:    printf '%s%s=%s\n' "$lead" "$key" "$value" >> "$env_file" \
+2782:    printf 'copied|%s|%s|%s|%s\n' "$volume" "$dir" "${digest%% *}" "${#lines[@]}" >> "$record" \
+3024:        git -C "$old_dir" show "${commit}^:$rel" > "$src" || die "Failed to restore $src from git (exit $?)."
+3026:        printf 'restored|%s\n' "$rel" >> "$record" || die "Failed to record $rel in $record (exit $?)."
+3076:        printf 'envlocal|%s\n' "$(utc_stamp iso)" >> "$record" \
+3189:    printf 'completed|%s\n' "$(utc_stamp iso)" >> "$record" \
+3261:    printf 'rolledback|%s\n' "$stamp" >> "$record" \
+3343:    cat > "$init_dir/$OPENRC_STACK_SERVICE" <<EOF || die "Failed to write $init_dir/$OPENRC_STACK_SERVICE."
+3370:        cat > "$init_dir/$name" <<EOF || die "Failed to write $init_dir/$name."
+3406:    cat > "$unit_dir/$STACK_UNIT" <<EOF || die "Failed to write $STACK_UNIT."
+3427:    cat > "$unit_dir/$CONVERGE_SERVICE_UNIT" <<EOF || die "Failed to write $CONVERGE_SERVICE_UNIT."
+3437:    cat > "$unit_dir/$CONVERGE_TIMER_UNIT" <<EOF || die "Failed to write $CONVERGE_TIMER_UNIT."
+3452:    cat > "$unit_dir/$AUTO_UPDATE_SERVICE_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_SERVICE_UNIT."
+3466:    cat > "$unit_dir/$AUTO_UPDATE_TIMER_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_TIMER_UNIT."
+3662:        gzip -dc "$f" > "$tmp" || continue
+4048:        "$@" > "$tmp" || die "Failed to produce the content of $target (exit $?); it was not changed."
+4050:        cat > "$tmp" || die "Failed to write the temporary file for $target (exit $?)."
+6120:    printf '%s\n' "$revisions" > "$output" || die "Failed to write $output (exit $?)."
+6235:    sort -u <<< "$manifest" > "$dest/manifest.txt" \
+6269:    cat > "$dest/README.txt" <<EOF || die "Failed to write $dest/README.txt."
+7591:    git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
+7714:    print_ok "Repository moved $old -> $new; continuing with its setup.sh"
+8522:    logbundle_redact_stream "$secrets_file" <<< "$text" > "$out" \
+8553:        printf 'docker not available; skipped\n' > "$out"
+8560:        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "$prc" > "$out"
+8565:            "$base_name" "$project" > "$out"
+8570:            "$base_name" "$project" "$volume" > "$out"
+8575:        printf '%s\n' "$dir" > "$out"
+8581:        printf '(no snapshots yet)\n' > "$out"
+8593:        printf 'directory %s not found\n' "$dir" > "$out"
+8646:    logbundle_collect_secret_values "${env_files[@]}" > "$secrets_file" \
+8670:    } | logbundle_redact_stream "$secrets_file" > "$dest/host-facts.txt"
+8685:    stack_services_into services "$install_dir" "$env_file" 2> "$list_err" || slrc=$?
+8688:            | logbundle_redact_stream "$secrets_file" > "$dest/logs/_service-list-error.log"
+8706:        logbundle_redact_env_file "$one_env" | logbundle_redact_stream "$secrets_file" > "$env_copy" \
+8736:    cat > "$dest/README.txt" <<EOF || die "Failed to write $dest/README.txt."
+10121:        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."

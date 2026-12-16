@@ -1,0 +1,15 @@
+is_valid_dhcp_ntp_list               ntp1.example ntp2.example    rc=0
+is_valid_dhcp_ntp_list               pool.ntp.org:123             rc=1
+is_valid_dhcp_ntp_list               192.0.2.1:123                rc=1
+is_valid_dhcp_ntp_list               2001:db8::1                  rc=1
+is_valid_dhcp_proxy_interface        eth0                         rc=0
+is_valid_dhcp_proxy_interface        eth0 eth1                    rc=1
+is_valid_ipv4                        2001:db8::1                  rc=1
+is_dnsmasq_subnet_start              10.0.0.5                     rc=1
+is_dnsmasq_subnet_start              10.0.0.0                     rc=0
+is_lan_domain                        Lan Party                    rc=1
+is_lan_domain                        lan                          rc=0
+UI_SESSION_TTL_MAX_SECONDS=31536000
+31536000 rc=0
+  ✗ UI_SESSION_TTL_SECONDS in /r/deploy/prod/.env must be a whole number of seconds from 1 to 31536000.
+[rc=1]

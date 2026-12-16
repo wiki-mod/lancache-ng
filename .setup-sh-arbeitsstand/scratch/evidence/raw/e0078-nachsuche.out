@@ -1,0 +1,46 @@
+
+$ grep -n -- "symbolic-ref\|branch --show-current\|rev-parse --abbrev-ref\|\.git/HEAD\|git branch\b" "$B"
+4831:# What: git branch, tag or commit of a channel's code
+7385:    branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD) || rc=$?
+[rc=0]
+
+$ grep -n -- "rev-parse HEAD\|rev-parse --verify HEAD\|HEAD\^{commit}\|log -1 --format=%H\|rev-parse --short" "$B"
+2982:        commit=$(git -C "$old_dir" log -1 --format=%H -m --first-parent --diff-filter=D -- "$rel") \
+3538:        && git -C "$repo_dir" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+7410:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+[rc=0]
+
+$ grep -n -- "git clone\|curl -fsSL\|codeload\|/archive/\|tar.gz\|git archive" "$B"
+1497:    curl -fsSL "$DOCKER_REPO_URL/$os_id/gpg" \
+3684:    if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+7394:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+9623:    curl -fsSL "$raw" || die "Failed to download ${path} from $raw (exit $?)."
+[rc=0]
+
+$ grep -n "load_script_dir_sot$\|^install_missing_tools git\|install_missing_tools git" "$B"
+7976:        install_missing_tools git
+9903:    install_missing_tools git
+9980:    load_script_dir_sot
+10341:load_script_dir_sot
+10478:        install_missing_tools git
+[rc=0]
+
+$ grep -n -- "@{u}\|@{upstream}\|--single-branch\|clone --branch\|--depth" "$B"
+[rc=1]
+
+$ grep -n -i -- "force-push\|force push\|forced update\|non-fast-forward\|--force\b" "$B"
+[rc=1]
+
+$ grep -n -i -- "untracked\|ls-files --others\|--others\|stash" "$B"
+3483:# Why: untracked ca/ must not count; a read error stops
+3486:    git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
+7581:    # What: commits on no remote or a stash keep it too
+7586:    if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+7587:        print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
+[rc=0]
+
+$ grep -n -- "fetch --prune --tags origin\|ls-remote origin\|Failed to refresh repository" "$B"
+3523:    git -C "$repo_dir" fetch --prune --tags origin \
+3524:        || die "Failed to refresh repository metadata for $repo_dir."
+4933:    out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
+[rc=0]

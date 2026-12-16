@@ -1,0 +1,19 @@
+## s6 Entfernen
+3188 [I-0176 migrate_quickstart_install | C027 | (keine)] write_lancache_host_services "$stack_dir"
+3279 [I-0179 write_lancache_host_services | C014 | EG-015 ] write_lancache_host_services() {
+3392 [I-0184 write_lancache_systemd_units | C014 | (keine)] local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" unit_dir
+3396 [I-0184 write_lancache_systemd_units | C014 | EG-070 ] unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+3406 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$STACK_UNIT" <<EOF || die "Failed to write $STACK_UNIT."
+3427 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$CONVERGE_SERVICE_UNIT" <<EOF || die "Failed to write $CONVERGE_SERVICE_UNIT."
+3437 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$CONVERGE_TIMER_UNIT" <<EOF || die "Failed to write $CONVERGE_TIMER_UNIT."
+3452 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$AUTO_UPDATE_SERVICE_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_SERVICE_UNIT."
+3466 [I-0184 write_lancache_systemd_units | C014 | EG-034 ] cat > "$unit_dir/$AUTO_UPDATE_TIMER_UNIT" <<EOF || die "Failed to write $AUTO_UPDATE_TIMER_UNIT."
+7944 [I-0366 perform_stack_update_flow | C024 | (keine)] write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+9696 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] local own sub dir channels info cname rows owner unit_dir
+9726 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] unit_dir=$(stack_unit_install_dir) || exit $?
+9727 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
+9822 [I-0438 cmd_secondary | C016;C031 | (keine)] local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+10253 [I-0438 cmd_secondary | C016;C031 | EG-055 ] unit_dir="$install_dir"
+10255 [I-0438 cmd_secondary | C016;C031 | EG-055 ] unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+10257 [I-0438 cmd_secondary | C016;C031 | EG-055 ] write_lancache_host_services "$unit_dir"
+11230 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] write_lancache_host_services "$INSTALL_DIR"

@@ -1,0 +1,67 @@
+## s2 HTTP-Aufrufe in setup.sh (curl|wget|/dev/tcp|http_post_json|http_get|--data|-X POST)
+1491 [I-0099 install_docker_apt_repo | C003 | EG-115 ] apt_install ca-certificates curl gnupg \
+1492 [I-0099 install_docker_apt_repo | C003 | (keine)] || die "Failed to install ca-certificates, curl and gnupg (exit $?)."
+1497 [I-0099 install_docker_apt_repo | C003 | EG-058 EG-082 ] curl -fsSL "$DOCKER_REPO_URL/$os_id/gpg" \
+1857 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] install_missing_tools curl realpath grep tar ss
+1896 [I-0115 install_health_gate_tools | C003 | EG-115 ] install_missing_tools curl dig jq
+3684 [I-0198 ensure_public_suffix_list | C020 | EG-058 ] if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+6492 [I-0322 print_usage | C031;C023 | EG-017 ] setup.sh only prints this help; curl | bash passes
+6545 [I-0322 print_usage | C031;C023 | EG-017 ] intentionally stays short so it does not flood curl | bash users.
+6562 [I-0323 print_command_help | C031;C023 | EG-017 ] setup.sh does nothing without a command, so the curl | bash one-liner
+6914 [I-0329 _tcp_port_reachable | C033;C017 | (keine)] err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "$ip" "$port" 2>&1) || rc=$?
+6958 [I-0331 _verify_healthz_endpoint | C033 | EG-115 ] require_functional_check_tool curl "the proxy-container-loopback /healthz probe" || return 1
+6961 [I-0331 _verify_healthz_endpoint | C033 | (keine)] if ! health_answer=$(docker exec "$proxy_container_id" curl -sSf "$health_url" 2>&1); then
+8845 [I-0397 http_post_json | C031 | EG-059 ] http_post_json() {
+8851 [I-0397 http_post_json | C031 | EG-059 ] out=$(printf '%s' "$body" | curl -sS -w '\n%{http_code}' \
+8853 [I-0397 http_post_json | C031 | EG-059 ] -K <(curl_user_config "$user" "$token") "$url") || return 1
+8863 [I-0398 curl_user_config | C031;C021 | EG-059 ] curl_user_config() {
+8918 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] http_post_json response http_status "$kea_ctrl_url" "$body" \
+8989 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 EG-115 ] install_missing_tools curl jq
+9623 [I-0426 lancache_repo_file_text | C001;C004 | EG-058 ] curl -fsSL "$raw" || die "Failed to download ${path} from $raw (exit $?)."
+9761 [I-0436 secondary_register_post | C016;C031 | EG-059 ] http_post_json _kit_out code "${primary}${route}" "$request" || case $? in
+## http_post_json Rumpf
+8841
+8842 # What: POSTs JSON; sets the reply body and HTTP code
+8843 # Why: the one sender; 1 no link, 2 garbled, 3 not 2xx
+8844 # From: Issue #1683 | PR #1858
+8845 http_post_json() {
+8846     local -n _post_body_ref="$1" _post_code_ref="$2"
+8847     local url="$3" body="$4" user="${5:-}" token="${6:-}" out
+8848     # What: body on stdin, login via a -K config pipe
+8849     # Why: argv caps one arg at 128 KiB and shows secrets
+8850     # From: Issue #1304 | PR #1550
+8851     out=$(printf '%s' "$body" | curl -sS -w '\n%{http_code}' \
+8852         -H "Content-Type: application/json" --data-binary @- \
+8853         -K <(curl_user_config "$user" "$token") "$url") || return 1
+8854     _post_code_ref="${out##*$'\n'}"
+8855     _post_body_ref="${out%$'\n'*}"
+8856     [[ "$_post_code_ref" =~ ^[0-9]{3}$ ]] || return 2
+8857     [[ "$_post_code_ref" == 2* ]] || return 3
+8858 }
+8859
+8860 # What: curl config line for Basic auth; none if no user
+8861 # Why: quotes and backslashes in the token stay literal
+8862 # From: Issue #1304 | PR #1550
+8863 curl_user_config() {
+8864     [[ -n "$1" ]] || return 0
+8865     printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+8866 }
+8867
+8868 # What: values of a jq filter on JSON; null prints ""
+8869 # Why: grep cannot read escapes, nesting or absent fields
+8870 # From: Issue #1683 | PR #1858
+8871 json_value() {
+8872     local filter="$1" json="$2"
+8873     shift 2
+8874     jq -r "$@" "($filter) | if . == null then \"\" elif type == \"string\" then . else tojson end" <<< "$json"
+8875 }
+8876
+8877 # What: one jq value of the rendered compose config
+8878 # Why: compose owns ports and mounts; setup keeps no copy
+8879 # From: Issue #1683 | PR #1858
+8880 compose_config_value() {
+8881     local install_dir="$1" env_file="$2" filter cfg value cache_dir
+8882     local -a args=()
+8883     shift 2
+8884     # What: modes: --project, --volume <key>, --cache, or jq
+8885     # Why: callers ask a name, not compose's JSON layout

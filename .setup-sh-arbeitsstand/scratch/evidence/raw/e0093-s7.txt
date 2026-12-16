@@ -1,0 +1,778 @@
+## s7 C019: Advisor-Runde 2 – Owner-Lesungen, dnsmasq-Primärbeleg, ui-Handler, Rollback, parse_endpoint
+### RTFM dnsmasq (WebSearch, standard/extended; Zusammenfassungen der Suchmaschine, keine Seitenlektüre)
+- Ubuntu bionic dnsmasq(8) https://manpages.ubuntu.com/manpages/bionic/man8/dnsmasq.8.html: '--dhcp-range ... For IPv4, the <mode> may be proxy in which case dnsmasq will provide proxy-DHCP on the specified subnet.'
+- ArchWiki https://wiki.archlinux.org/title/Dnsmasq: Beispiel 'dhcp-range=192.168.0.1,proxy' (Adresse eines Hosts)
+- FOG https://docs.fogproject.org/en/latest/1.6/installation/network-setup/proxy-dhcp/: Beispiel 'dhcp-range=<fog_server_ip>,proxy,255.255.0.0'
+- interface-Liste: Suche ohne Manpage-Treffer, daher Lauf unten
+### dnsmasq im lokalen dhcp-Image (isoliert: --network none, nur lo; NET_ADMIN nur im eigenen Netz-Namensraum)
+Image sha256:c0d6710398ccb7fd358efdab0f782aafade00cde0352043e955eb8bd11d43052 erstellt 2026-12-01T21:57:31.270164641+01:00
+Dnsmasq version 2.92rel2  Copyright (c) 2000-2025 Simon Kelley
+-- dhcp-range=127.0.0.5,proxy interface=lo
+dnsmasq: started, version 2.92rel2 DNS disabled
+dnsmasq-dhcp: DHCP, proxy on subnet 127.0.0.5
+dnsmasq: exiting on receipt of SIGTERM
+rc=0
+-- dhcp-range=127.0.0.0,proxy interface=lo
+dnsmasq: started, version 2.92rel2 DNS disabled
+dnsmasq-dhcp: DHCP, proxy on subnet 127.0.0.0
+dnsmasq: exiting on receipt of SIGTERM
+rc=0
+-- dhcp-range=10.9.9.9,proxy interface=lo
+dnsmasq: started, version 2.92rel2 DNS disabled
+dnsmasq-dhcp: DHCP, proxy on subnet 10.9.9.9
+dnsmasq: exiting on receipt of SIGTERM
+rc=0
+-- interface=lo,nosuch0 (Liste mit Komma)
+
+dnsmasq: unknown interface nosuch0
+rc=2
+-- --test mit Konfigdatei interface=lo,nosuch0
+dnsmasq: syntax check OK.
+rc=0
+### setup.sh 139-147 (I-0019), 399-459 (I-0037..I-0042), 479-528 (I-0045)
+139:
+140: # What: array $1 = items of $2 split at commas, blanks, LF
+141: # Why: one owner for every key, IP or name list; no glob
+142: # From: Issue #1683 | PR #2017
+143: list_items_into() {
+144:     local -n _items_ref="$1"
+145:     local _items_text="${2//,/ }"
+146:     read -ra _items_ref <<< "${_items_text//$'\n'/ }"
+147: }
+399:
+400: # What: true if the value is a valid IPv4 ending in .0
+401: # Why: dnsmasq proxy-DHCP needs a subnet base address
+402: # From: Issue #1683 | PR #1858
+403: is_dnsmasq_subnet_start() {
+404:     local ip="$1"
+405:
+406:     is_valid_ipv4 "$ip" && [[ "$ip" == *".0" ]]
+407: }
+408:
+409: # What: true for an interface name of 1 to 64 characters
+410: # Why: hand-edited .env fails as closed as Admin UI input
+411: # From: Issue #450
+412: is_valid_dhcp_proxy_interface() {
+413:     [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+414: }
+415:
+416: # What: true for a DNS name; labels 1-63, total up to 253
+417: # Why: one rule for domains, zones, NTP and secondary names
+418: # From: Issue #450 | PR #2017
+419: is_valid_dns_name() {
+420:     local domain="${1:-}"
+421:     [[ -n "$domain" && "${#domain}" -le 253 ]] || return 1
+422:     local label
+423:     local -a labels
+424:     IFS='.' read -r -a labels <<< "$domain"
+425:     for label in "${labels[@]}"; do
+426:         [[ "$label" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || return 1
+427:     done
+428: }
+429:
+430: # What: a DNS name in lower case without its final dot
+431: # Why: one spelling, so names compare and store alike
+432: # From: Issue #1683 | PR #2017
+433: dns_name_normalized() {
+434:     local name="${1,,}"
+435:     printf '%s\n' "${name%.}"
+436: }
+437:
+438: # What: true for one DHCP NTP entry: an IPv4 or a DNS name
+439: # Why: watchdog and UI resolve names; digits stay IPv4
+440: # From: Issue #1683 | PR #1912
+441: is_valid_dhcp_ntp_server() {
+442:     local entry="${1:-}"
+443:     is_valid_ipv4 "$entry" && return 0
+444:     [[ "$entry" =~ ^[0-9.]+$ ]] && return 1
+445:     is_valid_dns_name "$entry"
+446: }
+447:
+448: # What: true for a comma-separated list of NTP entries
+449: # Why: blanks and empty entries do not count; one walk
+450: # From: Issue #1683 | PR #2017
+451: is_valid_dhcp_ntp_list() {
+452:     local entry
+453:     local -a entries
+454:     list_items_into entries "${1:-}"
+455:     for entry in "${entries[@]}"; do
+456:         entry="${entry//[[:space:]]/}"
+457:         [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+458:     done
+459: }
+479:
+480: # What: $2 = IPv4; ::ffff:IPv4 as IPv4; else IPv6 full
+481: # Why: one parser and one value form for every comparison
+482: # From: Issue #1918 | PR #2017
+483: ip_value_form() {
+484:     local -n _ipv_form_ref="$2"
+485:     local _ipv_ip="${1:-}" _ipv_v4 _ipv_head _ipv_tail _ipv_g _ipv_n _ipv_fill _ipv_out="" _ipv_hi _ipv_lo
+486:     local -a _ipv_parts=() _ipv_hg=() _ipv_tg=() _ipv_oct=()
+487:     if is_valid_ipv4 "$_ipv_ip"; then
+488:         _ipv_form_ref="$_ipv_ip"
+489:         return 0
+490:     fi
+491:     [[ "$_ipv_ip" == *:* && "$_ipv_ip" =~ ^[0-9A-Fa-f:.]+$ && "$_ipv_ip" != *:::* ]] || return 1
+492:     [[ ( "$_ipv_ip" != :* || "$_ipv_ip" == ::* ) && ( "$_ipv_ip" != *: || "$_ipv_ip" == *:: ) ]] || return 1
+493:     # What: a dotted IPv4 tail is the last two groups
+494:     # Why: ::ffff:192.0.2.1 is an IPv6 address too
+495:     # From: Issue #1918
+496:     if [[ "${_ipv_ip##*:}" == *.* ]]; then
+497:         _ipv_v4="${_ipv_ip##*:}"
+498:         is_valid_ipv4 "$_ipv_v4" || return 1
+499:         IFS=. read -r -a _ipv_oct <<< "$_ipv_v4"
+500:         _ipv_ip="${_ipv_ip%:*}:$(printf '%x:%x' $(( _ipv_oct[0] * 256 + _ipv_oct[1] )) $(( _ipv_oct[2] * 256 + _ipv_oct[3] )))"
+501:     fi
+502:     if [[ "$_ipv_ip" == *::* ]]; then
+503:         _ipv_head="${_ipv_ip%%::*}" _ipv_tail="${_ipv_ip#*::}"
+504:         [[ "$_ipv_tail" != *::* ]] || return 1
+505:         [[ -z "$_ipv_head" ]] || IFS=: read -r -a _ipv_hg <<< "$_ipv_head"
+506:         [[ -z "$_ipv_tail" ]] || IFS=: read -r -a _ipv_tg <<< "$_ipv_tail"
+507:         _ipv_fill=$(( 8 - ${#_ipv_hg[@]} - ${#_ipv_tg[@]} ))
+508:         (( _ipv_fill >= 1 )) || return 1
+509:         _ipv_parts=("${_ipv_hg[@]}")
+510:         for (( _ipv_n = 0; _ipv_n < _ipv_fill; _ipv_n++ )); do _ipv_parts+=(0); done
+511:         _ipv_parts+=("${_ipv_tg[@]}")
+512:     else
+513:         IFS=: read -r -a _ipv_parts <<< "$_ipv_ip"
+514:         (( ${#_ipv_parts[@]} == 8 )) || return 1
+515:     fi
+516:     for _ipv_g in "${_ipv_parts[@]}"; do
+517:         [[ "$_ipv_g" =~ ^[0-9A-Fa-f]{1,4}$ ]] || return 1
+518:         _ipv_out+="${_ipv_out:+:}$(printf '%x' "$(( 16#$_ipv_g ))")"
+519:     done
+520:     if [[ "$_ipv_out" != 0:0:0:0:0:ffff:* ]]; then
+521:         _ipv_form_ref="$_ipv_out"
+522:         return 0
+523:     fi
+524:     _ipv_lo="${_ipv_out##*:}" _ipv_hi="${_ipv_out%:*}"
+525:     _ipv_hi="${_ipv_hi##*:}"
+526:     printf -v _ipv_form_ref '%d.%d.%d.%d' $(( 16#$_ipv_hi >> 8 )) $(( 16#$_ipv_hi & 255 )) \
+527:         $(( 16#$_ipv_lo >> 8 )) $(( 16#$_ipv_lo & 255 ))
+528: }
+### setup.sh 8841-8866 (I-0397), 8911-8959 (I-0401..I-0404), 9747-9767 (I-0436)
+8841:
+8842: # What: POSTs JSON; sets the reply body and HTTP code
+8843: # Why: the one sender; 1 no link, 2 garbled, 3 not 2xx
+8844: # From: Issue #1683 | PR #1858
+8845: http_post_json() {
+8846:     local -n _post_body_ref="$1" _post_code_ref="$2"
+8847:     local url="$3" body="$4" user="${5:-}" token="${6:-}" out
+8848:     # What: body on stdin, login via a -K config pipe
+8849:     # Why: argv caps one arg at 128 KiB and shows secrets
+8850:     # From: Issue #1304 | PR #1550
+8851:     out=$(printf '%s' "$body" | curl -sS -w '\n%{http_code}' \
+8852:         -H "Content-Type: application/json" --data-binary @- \
+8853:         -K <(curl_user_config "$user" "$token") "$url") || return 1
+8854:     _post_code_ref="${out##*$'\n'}"
+8855:     _post_body_ref="${out%$'\n'*}"
+8856:     [[ "$_post_code_ref" =~ ^[0-9]{3}$ ]] || return 2
+8857:     [[ "$_post_code_ref" == 2* ]] || return 3
+8858: }
+8859:
+8860: # What: curl config line for Basic auth; none if no user
+8861: # Why: quotes and backslashes in the token stay literal
+8862: # From: Issue #1304 | PR #1550
+8863: curl_user_config() {
+8864:     [[ -n "$1" ]] || return 0
+8865:     printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+8866: }
+8911:
+8912: # What: one Kea HTTP control command, as the UI sends it
+8913: # Why: the one sender in setup.sh; the UI sends the same
+8914: # From: Issue #1683 | PR #1858
+8915: kea_ctrl_send() {
+8916:     local kea_ctrl_url="$1" kea_ctrl_user="$2" kea_ctrl_token="$3" body="$4"
+8917:     local http_status response
+8918:     http_post_json response http_status "$kea_ctrl_url" "$body" \
+8919:         "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
+8920:         1) die "Failed to connect to Kea's control API at ${kea_ctrl_url}. Is the dhcp container running?" ;;
+8921:         2) die "Unrecognized response from Kea's control API: ${response}" ;;
+8922:         *) die "Kea's control API rejected the request with HTTP ${http_status}. Response: ${response}" ;;
+8923:     esac
+8924:     printf '%s\n' "$response"
+8925: }
+8926:
+8927: # What: one Kea command that must carry result 0
+8928: # Why: Kea answers per service; result 0 means success
+8929: # From: Issue #1683 | PR #1912
+8930: kea_ctrl_post() {
+8931:     local response
+8932:     response=$(kea_ctrl_send "$@") || exit $?
+8933:     kea_reply_check "$response"
+8934:     printf '%s\n' "$response"
+8935: }
+8936:
+8937: # What: stops unless a Kea reply carries result 0
+8938: # Why: setup.sh and ci.sh judge Kea replies in one place
+8939: # From: Issue #1683 | PR #1912
+8940: kea_reply_check() {
+8941:     local response="$1" result_code result_text
+8942:     result_code=$(json_value 'if type == "array" then .[0] else . end | .result' "$response") \
+8943:         || die "Unrecognized response from Kea's control API: ${response}"
+8944:     result_text=$(json_value 'if type == "array" then .[0] else . end | .text' "$response") \
+8945:         || die "Unrecognized response from Kea's control API: ${response}"
+8946:     [[ "$result_code" =~ ^-?[0-9]+$ ]] || die "Unrecognized response from Kea's control API: ${response}"
+8947:     if [[ "$result_code" != "0" ]]; then
+8948:         die "Kea's control API rejected the command (result=${result_code}): ${result_text:-<no message>}"
+8949:     fi
+8950: }
+8951:
+8952: # What: one dhcp4 command; the config is its arguments
+8953: # Why: config-test, -set and -write share one body shape
+8954: # From: Issue #1683 | PR #1858
+8955: kea_dhcp4_command() {
+8956:     local body="{\"command\":\"$4\",\"service\":[\"dhcp4\"]"
+8957:     [[ $# -lt 5 ]] || body+=",\"arguments\":$5"
+8958:     kea_ctrl_post "$1" "$2" "$3" "${body}}"
+8959: }
+9747:
+9748: # What: POST to the register route; preview only reads
+9749: # Why: one request owner; a preview adds no secondary entry
+9750: # From: Issue #1683 | PR #2020
+9751: secondary_register_post() {
+9752:     local -n _kit_out="$1"
+9753:     local primary="$2" token="$3" name="$4" address="$5" preview="$6" request route code
+9754:     # What: jq builds the body; the token comes on stdin
+9755:     # Why: escapes stay valid JSON; no secret in any argv
+9756:     # From: Issue #1683 | PR #1858
+9757:     request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \
+9758:         --argjson preview "$preview" '{token: ., name: $name, address: $address, preview: $preview}') \
+9759:         || die "Failed to build the registration request (exit $?)."
+9760:     route=$(prod_env_default UI_ROUTE_SECONDARY_REGISTER) || exit $?
+9761:     http_post_json _kit_out code "${primary}${route}" "$request" || case $? in
+9762:         1) die "Failed to connect to primary server at ${primary}. Check the URL, network connectivity, and that the primary service is running." ;;
+9763:         2) die "Unrecognized response from primary server at ${primary}." ;;
+9764:         *) die "Primary server rejected the registration request with HTTP ${code}. Verify the registration token, secondary name, and primary server logs." ;;
+9765:     esac
+9766:     [[ -n "$_kit_out" ]] || die "Empty response from primary server at ${primary}."
+9767: }
+### setup.sh Update 7867-7907, rollback_update_after_env_failure 4475-4490, start_update_convergence_pause 4394-4404, rollback_stack_update 7213-7316, Migration 5615-5640
+4394:
+4395: # What: pauses convergence for an update or a migration
+4396: # Why: a failed exit resumes it through the EXIT trap
+4397: # From: Issue #1683 | PR #1858
+4398: start_update_convergence_pause() {
+4399:     UPDATE_CONVERGENCE_PAUSED=0
+4400:     UPDATE_CONVERGENCE_COMPLETED=0
+4401:     trap resume_lancache_convergence_after_failed_update EXIT
+4402:     UPDATE_CONVERGENCE_PAUSED=1
+4403:     pause_lancache_convergence_for_update
+4404: }
+4475:
+4476: # What: EXIT trap while .env is prepared for moved code
+4477: # Why: units must not start new code with the old .env
+4478: # From: Issue #1683 | PR #1858
+4479: rollback_update_after_env_failure() {
+4480:     local exit_code=$?
+4481:
+4482:     trap - EXIT
+4483:     UPDATE_CONVERGENCE_COMPLETED=1
+4484:     rollback_stack_update "$_UPDATE_ROLLBACK_DIR" \
+4485:         || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
+4486:     resume_lancache_convergence_after_update
+4487:     print_error "Preparing .env for the new code failed (exit $exit_code); the update was rolled back."
+4488:     print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+4489:     exit "$exit_code"
+4490: }
+5615:     case "$dhcp_mode" in
+5616:         dnsmasq-proxy)
+5617:             # What: an empty subnet start stays empty
+5618:             # Why: dnsmasq_conf::proxy_range owns blank
+5619:             # From: Issue #1683 | PR #2017
+5620:             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5621:                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
+5622:             # What: an empty primary/secondary stays empty
+5623:             # Why: dhcp::dns_addrs owns the rule for empty
+5624:             # From: Issue #1683 | PR #1912
+5625:             [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5626:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
+5627:             [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5628:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
+5629:             # What: optional fields are checked when set
+5630:             # Why: empty means the option is not used
+5631:             # From: Issue #1683 | PR #1858
+5632:             [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+5633:                 || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5634:             [[ -z "$dhcp_proxy_router" ]] || is_valid_ipv4 "$dhcp_proxy_router" \
+5635:                 || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5636:             [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5637:                 || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5638:             [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5639:                 || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5640:             [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+7213: # What: restores the newest pre-update config backup
+7214: # Why: reuses cmd_restore instead of a second rollback path
+7215: # From: Issue #1683 | PR #1858
+7216: rollback_stack_update() {
+7217:     local install_dir="$1"
+7218:     local backup_root="$BACKUP_ROOT"
+7219:     local latest_backup="" backups sorted_backups code="$SCRIPT_DIR"
+7220:
+7221:     if [[ -d "$backup_root" ]]; then
+7222:         # What: skips .partial files of older setup.sh
+7223:         # Why: they were unfinished archives
+7224:         # From: Issue #1683 | PR #2017
+7225:         if ! backups=$(find "$backup_root" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+7226:             print_error "Failed to list the backups under $backup_root; cannot roll back automatically."
+7227:             return 1
+7228:         fi
+7229:         sorted_backups=$(sort <<< "$backups") \
+7230:             || die "Failed to sort the backups under $backup_root (exit $?)."
+7231:         latest_backup="${sorted_backups##*$'\n'}"
+7232:     fi
+7233:     if [[ -z "$latest_backup" ]]; then
+7234:         print_error "No pre-update backup archive found under $backup_root; cannot roll back automatically."
+7235:         return 1
+7236:     fi
+7237:
+7238:     # What: a channel switch goes back by the current link
+7239:     # Why: the old dir kept its code; its backup restores
+7240:     # From: Issue #1683 | PR #1858
+7241:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+7242:         local link
+7243:         # What: the new containers go before the restore
+7244:         # Why: old code takes them for another install
+7245:         # From: Issue #1683 | PR #2020
+7246:         remove_containers_of_dir "$install_dir" || return 1
+7247:         link=$(channel_active_link) || exit $?
+7248:         if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+7249:             rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
+7250:         else
+7251:             ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
+7252:                 || { print_error "Failed to point $link back (exit $?)."; return 1; }
+7253:         fi
+7254:         print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
+7255:         # What: the copied stack files leave the new dir
+7256:         # Why: one copy of credentials; a switch recopies
+7257:         # From: Issue #1683 | PR #1858
+7258:         local f
+7259:         for f in "${CHANNEL_STACK_FILES[@]}"; do
+7260:             rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
+7261:                 || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
+7262:         done
+7263:         install_dir="$LANCACHE_UPDATE_FROM_INSTALL"
+7264:         code="$LANCACHE_UPDATE_SWITCHED_FROM"
+7265:     # What: the checkout returns to its pre-update revision
+7266:     # Why: old config on new compose would be a mixed stack
+7267:     # From: Issue #1683 | PR #1858
+7268:     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7269:         # What: no branch = a detached fixed-tag checkout
+7270:         # Why: -B needs a name; --detach restores it
+7271:         # From: Issue #1683 | PR #1858
+7272:         local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
+7273:         [[ -n "${LANCACHE_UPDATE_BRANCH:-}" ]] || back=(--detach)
+7274:         git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+7275:             || { print_error "Failed to return $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA (exit $?)."; return 1; }
+7276:         print_warn "Returned $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA"
+7277:         code="$LANCACHE_UPDATE_REPO"
+7278:     fi
+7279:     print_warn "Rolling back to pre-update backup: $latest_backup"
+7280:     # What: the restored .env alone names the images
+7281:     # Why: values given for the update outrank it in a child
+7282:     # From: Issue #1683 | PR #2020
+7283:     unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+7284:     # What: the old code restores its stack and waits for it
+7285:     # Why: its compose needs its own SOT, not this script's
+7286:     # From: Issue #1683 | PR #2020
+7287:     if env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+7288:         # What: the restored .env names the old channel
+7289:         # Why: the backup holds the asked one, not the run
+7290:         # From: Issue #1683 | PR #1858
+7291:         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+7292:             local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
+7293:             # What: only the restored files get the channel
+7294:             # Why: old .env.local wins over a new .env
+7295:             # From: Issue #1683 | PR #2020
+7296:             for f in "$install_dir/.env" "$install_dir/.env.local"; do
+7297:                 [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
+7298:             done
+7299:             print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
+7300:         fi
+7301:         # What: old stack must be healthy before success
+7302:         # Why: no success message while containers are down
+7303:         # From: Issue #1683 | PR #1991
+7304:         local restored_env STACK_SETUP_SH="$code/setup.sh"
+7305:         restored_env=$(runtime_env_file_for_install_dir "$install_dir") \
+7306:             || { print_error "Cannot resolve the env file of $install_dir (exit $?)."; return 1; }
+7307:         if ! wait_for_whole_stack "$install_dir" "$restored_env"; then
+7308:             print_error "Rollback restored the files, but the stack is not healthy; start it with: $code/setup.sh compose $install_dir up -d"
+7309:             return 1
+7310:         fi
+7311:         print_ok "Rollback completed; stack restored to its pre-update state."
+7312:         return 0
+7313:     fi
+7314:     print_error "Rollback itself failed; inspect $latest_backup and $install_dir directly."
+7315:     return 1
+7316: }
+7867:         # What: health baseline before sync, backup, restart
+7868:         # Why: a later restart bakes regressions into it
+7869:         # From: Issue #1391
+7870:         print_step "Capturing pre-update health baseline"
+7871:         capture_stack_health_baseline "$install_dir" "$_UPDATE_ENV_FILE"
+7872:         start_update_convergence_pause
+7873:     fi
+7874:
+7875:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7876:         print_step "Creating pre-update rollback backup"
+7877:         if ! ( cmd_backup --config "$install_dir" ); then
+7878:             trap - EXIT
+7879:             resume_lancache_convergence_after_update true
+7880:             UPDATE_CONVERGENCE_COMPLETED=1
+7881:             die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
+7882:         fi
+7883:     fi
+7884:
+7885:     # What: template edits move out after the backup
+7886:     # Why: a rollback needs them where the old code reads
+7887:     # From: Issue #1683 | PR #2020
+7888:     if install_dir_is prod "$install_dir"; then
+7889:         adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+7890:     fi
+7891:     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7892:         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+7893:     fi
+7894:
+7895:     # What: after a code move a failed .env step rolls back
+7896:     # Why: the moved code must not stay with the old stack
+7897:     # From: Issue #1683 | PR #1858
+7898:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7899:         _UPDATE_ROLLBACK_DIR="$install_dir"
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7905:     migrate_env_for_update "$install_dir"
+7906:     validate_compose_config "$install_dir"
+7907:     trap resume_lancache_convergence_after_failed_update EXIT
+### lng.rs Spec::check Ip/Hosts 3405-3452
+                    .ok_or_else(|| format!("{key}: {raw:?} is no bool")),
+                Kind::List => Ok((
+                    Value::List(list_items(raw).map(str::to_string).collect()),
+                    None,
+                )),
+                Kind::Choice(words) => {
+                    if words.iter().any(|w| w == raw) {
+                        Ok((Value::Text(raw.to_string()), None))
+                    } else {
+                        Err(format!("{key}: {raw:?} is not one of {}", words.join(", ")))
+                    }
+                }
+                // What: IPs and nets are read, not scanned.
+                // Why: what is no IP or net never passes.
+                // From: Issue #1683 | PR #2020
+                Kind::Ip | Kind::Net | Kind::Nets => {
+                    use crate::shared::net::{canonical_ip, canonical_net};
+                    let one = |item: &str| match self.kind {
+                        Kind::Ip => canonical_ip(item),
+                        Kind::Net => canonical_net(item),
+                        _ if item.contains('/') => canonical_net(item),
+                        _ => canonical_ip(item),
+                    };
+                    let items: Vec<String> = list_items(raw)
+                        .map(|item| one(item).map_err(|e| format!("{key}: {e}")))
+                        .collect::<Result<_, _>>()?;
+                    let value = match self.kind {
+                        Kind::Nets => Value::List(items),
+                        _ if items.len() <= 1 => Value::Text(items.concat()),
+                        _ => return Err(format!("{key}: {raw:?} must be one value")),
+                    };
+                    let note = read_note(key, raw, &value.to_string());
+                    Ok((value, note))
+                }
+                // What: hosts, addrs: read, not scanned.
+                // Why: a name or address, a port, no more.
+                // From: Issue #1683 | PR #2020
+                Kind::Hosts | Kind::Addrs => {
+                    let names = self.kind == Kind::Hosts;
+                    let items: Vec<String> = list_items(raw)
+                        .map(|item| {
+                            crate::shared::net::canonical_endpoint(item, names)
+                                .map_err(|e| format!("{key}: {e}"))
+                        })
+                        .collect::<Result<_, _>>()?;
+                    let note = read_note(key, raw, &items.join(" "));
+                    Ok((Value::List(items), note))
+                }
+### lng.rs split_host_port/parse_name/parse_endpoint/canonical_endpoint 12800-12875
+            let bad = || format!("{raw:?} is no host or host:port");
+            let (host, port) = match raw.strip_prefix('[') {
+                Some(rest) => {
+                    let (h, tail) = rest.split_once(']').ok_or_else(bad)?;
+                    match tail {
+                        "" => (h, None),
+                        t => (h, Some(t.strip_prefix(':').ok_or_else(bad)?)),
+                    }
+                }
+                None if raw.matches(':').count() == 1 => raw
+                    .split_once(':')
+                    .map(|(h, p)| (h, Some(p)))
+                    .ok_or_else(bad)?,
+                None => (raw, None),
+            };
+            if host.is_empty() {
+                return Err(bad());
+            }
+            let port = port.map(|p| p.parse::<u16>().ok().filter(|n| *n > 0).ok_or_else(bad));
+            Ok((host, port.transpose()?))
+        }
+
+        // What: a host name; all-digit text is no name.
+        // Why: is_dns_name is the one label reader.
+        // From: Issue #1683 | PR #2020
+        pub fn parse_name(text: &str) -> Result<String, String> {
+            let numeric = bare_zone(text)
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == '.');
+            match is_dns_name(text, false, false) && !numeric {
+                true => Ok(text.to_string()),
+                false => Err(format!("{text:?} is no host name")),
+            }
+        }
+
+        // What: host and port of "host[:port]", read.
+        // Why: one reader; an address is made canonical.
+        // From: Issue #1683 | PR #2020
+        pub fn parse_endpoint(text: &str, names: bool) -> Result<(String, Option<u16>), String> {
+            let (host, port) = split_host_port(text)?;
+            let host = match parse_ip(host) {
+                Ok(ip) => ip.to_string(),
+                Err(_) if names => parse_name(host)?,
+                Err(_) => return Err(format!("{text:?} is no IP address")),
+            };
+            Ok((host, port))
+        }
+
+        // What: "host[:port]" in its one written form.
+        // Why: one text for one endpoint; v6 has brackets.
+        // From: Issue #1683 | PR #2020
+        pub fn canonical_endpoint(text: &str, names: bool) -> Result<String, String> {
+            Ok(match parse_endpoint(text, names)? {
+                (host, Some(port)) => host_port(&host, port),
+                (host, None) => host,
+            })
+        }
+
+        // What: "ip[:port]" as a socket address.
+        // Why: one reader; no port takes the default.
+        // From: Issue #1683 | PR #2020
+        pub fn socket_addr(text: &str, port: u16) -> Result<std::net::SocketAddr, String> {
+            let (ip, p) = parse_endpoint(text, false)?;
+            Ok(std::net::SocketAddr::new(parse_ip(&ip)?, p.unwrap_or(port)))
+        }
+
+        // What: host:port; an IPv6 address gets brackets.
+        // Why: bare, nobody sees where its port starts.
+        // From: Issue #1683 | PR #2017
+        pub fn host_port(host: &str, port: impl std::fmt::Display) -> String {
+            if is_ipv6_text(host) {
+                format!("[{host}]:{port}")
+            } else {
+                format!("{host}:{port}")
+            }
+        }
+### lng.rs proxy_range 6405-6418, dnsmasq interface 6440-6452, Kea interfaces 6252-6262
+            for mut sn in old.filter(|x| x["id"].as_u64() != Some(id)).cloned() {
+                subnet_ddns_suffix(s, &mut sn)?;
+                subnets.push(sn);
+            }
+            let updates = s.flag("DHCP_DDNS")?;
+            let mut cfg = json!({"Dhcp4": {
+                "interfaces-config": {
+                    "interfaces": s.list("DHCP_PROXY_INTERFACE")?,
+                    "re-detect": false
+                },
+                "lease-database": {
+
+        // What: proxy range; empty start = own LAN IP.
+        // Why: a fixed range start may miss the real LAN.
+        // From: Issue #1683 | PR #1991
+        fn proxy_range(s: &Settings) -> Result<String, String> {
+            let start = s.text_or_empty("DHCP_SUBNET_START");
+            if !start.is_empty() {
+                return Ok(format!("{start},proxy"));
+            }
+            // What: dnsmasq takes the mask from the NIC.
+            // Why: the dhcp container runs on the host net.
+            // From: Issue #1683 | PR #1991
+            Ok(format!("{},proxy", s.text("IP_HTTP")?))
+        }
+                })?;
+                c.add(&format!("dhcp-relay={local},{upstream}"))?;
+                return Ok(c.0);
+            }
+            if mode != Mode::DnsmasqProxy {
+                return Err(format!("no dnsmasq in DHCP mode {mode:?}"));
+            }
+            let get = |k: &str| s.text_or_empty(k);
+            c.add(&format!("dhcp-range={}", proxy_range(s)?))?;
+            c.add_if("interface=", &s.list("DHCP_PROXY_INTERFACE")?.join(","))?;
+            use crate::dhcp::{DNS_SERVERS, DOMAIN_NAME, NTP_SERVERS, ROUTERS};
+            let by_code = |m: crate::dhcp::Managed| format!("dhcp-option-pxe={},", m.code);
+            c.add_if(&by_code(ROUTERS), &get("DHCP_PROXY_ROUTER"))?;
+### lng.rs render_check und apply_now 17867-17900
+    pub(crate) fn render_check(new: &Settings) -> Result<(), String> {
+        let none = crate::dns::recursor_conf::Chain::default();
+        let sec = render::secrets(new)?;
+        render::all(new, &sec, &none).map_err(|e| e.join("; "))?;
+        Ok(())
+    }
+
+    // What: apply new settings, then make them current.
+    // Why: save and apply-now end the same way.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn adopt(
+        app: &Stack,
+        old: &Settings,
+        new: Settings,
+    ) -> Result<Vec<Fault>, String> {
+        let lines = apply_all(app, old, &new, true).await?;
+        match app.settings.write() {
+            Ok(mut s) => *s = new,
+            Err(poisoned) => *poisoned.into_inner() = new,
+        }
+        Ok(lines)
+    }
+
+    // What: read the settings file again and apply it.
+    // Why: a hand edit or a lost file takes effect.
+    // From: Issue #1683 | PR #2020
+    pub(crate) async fn apply_now(app: &Stack) -> Result<Vec<Fault>, String> {
+        let _held = app.change.lock().await;
+        let old = app.settings();
+        let new = match app.saved.clone() {
+            Some(path) => Settings::load(&process_env, Some(&path))?,
+            None => old.clone(),
+        };
+        render_check(&new)?;
+### lng.rs dhcp_action 19644-19690
+        }
+        ctx.insert("kea_snapshots", &kea_store(&s)?.rows()?);
+        app.page("dhcp.html", ctx, &csrf)
+    }
+
+    // What: one DHCP page form, chosen by op.
+    // Why: SOT keys via commit; Kea via kea_action.
+    // From: Issue #1683 | PR #1980
+    pub(crate) async fn dhcp_action(
+        State(app): Shared,
+        Extension(csrf): Extension<Csrf>,
+        Extension(Op(op)): Extension<Op<DhcpOp>>,
+        Form(form): Form<Fields>,
+    ) -> Page {
+        csrf.check(&form)?;
+        let s = app.settings();
+        let get = |k: &str| field(&form, k);
+        let on = config::parse_bool(&get("enabled")).unwrap_or(false);
+        // What: relay without the real server: plain hint.
+        // Why: a bare key name tells the user nothing.
+        // From: Issue #1683 | PR #1991
+        let asked = DhcpMode::from_word(&get("dhcp_mode")).ok();
+        let relay = matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::DnsmasqRelay);
+        if relay && s.text_or_empty("UPSTREAM_DHCP_IP").is_empty() {
+            return Err(bad_request(tr("err_relay_needs_upstream")));
+        }
+        // What: the Kea server needs a network card.
+        // Why: without a card Kea answers nobody.
+        // From: Issue #1683 | PR #2020
+        let cards = get("dhcp_proxy_interface");
+        if matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::Kea) && cards.is_empty() {
+            return Err(bad_request(tr("err_kea_needs_interface")));
+        }
+        let result = match op {
+            DhcpOp::Mode => {
+                let mut f = single_field("DHCP_MODE", get("dhcp_mode"));
+                f.insert("DHCP_PROXY_INTERFACE".into(), cards);
+                commit(&app, f).await
+            }
+            DhcpOp::Ddns => commit(&app, single_field("DHCP_DDNS", on)).await,
+            DhcpOp::Proxy | DhcpOp::Relay => {
+                commit(&app, dnsmasq_fields(&form, matches!(op, DhcpOp::Proxy))).await
+            }
+            other => match kea_edit_of(other, &get) {
+                Ok(edit) => kea_change(&app, &s, &edit).await,
+                Err(e) => Err(Fault::input(e)),
+            },
+### dhcp.html Felder
+126:        <select name="dhcp_mode"
+140:        {{ <text_field label={t.dhcp_interface} name="dhcp_proxy_interface" value={dhcp_proxy_interface} placeholder="eth0"/> }}
+175:            {{ <text_field label={t.proxy_subnet_start} name="dhcp_subnet_start" value={dhcp_proxy_subnet_start} placeholder="192.0.2.0"/> }}
+179:            {{ <text_field label={t.ntp_servers_optional_pxe_scoped} name="dhcp_ntp_servers" value={dhcp_ntp_servers} placeholder="192.0.2.20, 192.0.2.21"/> }}
+306:        {{ <subnet_fields t={t} tone={raised_tone} ntp_auto={ntp_auto_dhcp_active} ntp_url={pages.setup} domains={lan_domain_names} dns_primary={dhcp_dns_primary} dns_secondary={dhcp_dns_secondary} lease_time={default_lease_time} domain={dhcp_domain} ntp_servers={dhcp_ntp_servers}/> }}
+608:  const modeSelect = document.querySelector('select[name="dhcp_mode"]');
+### frühere Befunde: E-0082 172-183 (V-25, ED-5), 214-245 (§12: EG-133, RB-1, Vormerkung C019), 250-262 (V-25 reproduziert); E-0076 151-156
+- **V-25 (setup.sh-Seite empirisch, Rust-Seite statisch).** Das Update stirbt an Werten, die Schema und Rust beim Speichern annehmen:
+  DHCP_NTP_SERVERS mit Port oder IPv6 (5636), DHCP_PROXY_INTERFACE als Liste (5632), DHCP_SUBNET_START ohne `.0` (5620, = V-7),
+  UPSTREAM_DHCP_IP/DHCP_RELAY_LOCAL_ADDR als IPv6 (5664/5666) jeweils im passenden DHCP-Modus, UI_SESSION_TTL_SECONDS über dem
+  SOT-Maximum (5490 → 1047). Erreichbarkeit: Schreibweg UI bzw. `lancache-ng config set` → `Spec::check` (statisch); ein Update danach
+  bricht mit der jeweiligen Meldung ab, bis die `.env` von Hand geändert wird. Ursache: Schlüssel→Regel doppelt gepflegt (EG-111) mit
+  auseinandergelaufenem Inhalt. Welche Regel fachlich richtig ist, ist je Schlüssel verschieden (DHCP-Option 42 trägt nur Adressen
+  ohne Port; dnsmasq-Relay ist DHCPv4) → ED-5. Der NTP-Teil fällt unter AG-OP-014 (Änderung nur mit ausdrücklicher Freigabe).
+- **ED-5 (Rückbauplan P07).** Schlüssel→Regel hat zwei Lücken: (i) 11 Laufzeitschlüssel ohne Schemazeile, nur von setup.sh geprüft (dazu LISTEN_IP/LISTEN_IP_HTTPS, §16);
+  (ii) für DHCP_NTP_SERVERS, DHCP_PROXY_INTERFACE, DHCP_SUBNET_START, UPSTREAM_DHCP_IP, DHCP_RELAY_LOCAL_ADDR, DHCP_DOMAIN,
+  UI_SESSION_TTL_SECONDS ist das Schema weiter als setup.sh. Vereinheitlichen heißt entweder Schema ändern (Datei außerhalb der
+  Grenze, 11-Punkte-Nachweis) oder setup.sh-Verhalten ändern (Werte annehmen, die es heute ablehnt). Keine Maintainer-Frage jetzt:
+  vor P08 entsteht keine Produktänderung (Hürde 1/10); die Frage wird erst mit dem Rückbauplan geprüft.
+
+**(1) EG-111 war für schemafreie Schlüssel falsch.** Die Tokens aus d51 deckten auch IP_HTTPS (10581), CACHE_MEM_MB (10646, 5562),
+DHCP_DNS_PRIMARY/SECONDARY, DHCP_PROXY_ROUTER/DOMAIN/BOOT*/PXE* ab; für sie gibt es keine Schemazeile, `SOT:schema` ist dort kein
+Owner. Ihre Regel steht zweimal in setup.sh (Assistent und Update, z. B. DHCP_PROXY_ROUTER 10810 und 5634) und ist heute
+technisch bestimmbar, unabhängig von ED-5. Neue Gruppe **EG-133 „Prüfregel je schemafreiem Schlüssel“**, Owner **I-0291**
+(Update-Prüfblock): Er prüft den gespeicherten Stand unabhängig davon, wer ihn schrieb (Assistent, Hand), und der Assistent kann
+dieselbe Prüfung nach der Eingabe aufrufen; der umgekehrte Weg (Update ruft Assistentenzeilen) ginge nicht ohne Eingabeschleife.
+Einschränkung (nach §14–§16): Für EG-133 bleibt keine. IP_HTTPS wird nur mit HTTPS_ENABLED=1 geprüft, das verlangt AG-SETUP-001
+(ohne HTTPS darf IP_HTTPS leer sein). V-26 betrifft IP_HTTP, also EG-111 (Owner `SOT:schema`), nicht EG-133. LISTEN_IP/LISTEN_IP_HTTPS
+gehören nicht hierher (§15). Die gemeinsame Bind-Adressregel aller vier Schlüssel steht als ED-6 in §16.
+Lauf d51c (`.arbeit/d51c-ersetzen.tsv`, `.arbeit/d51c-anhaengen.tsv`): EG-111-Tokens ersetzt durch I-0291
+EG-111@5490,5566,5620-5621,5632-5633,5636-5637,5664-5667,5670,5673; I-0450 EG-111@10768-10776,10795,10808,10812,10862-10864;
+I-0447 EG-111@10568; I-0448 EG-111@10630 (Treffer je 1). Angehängt EG-133: I-0291@5562,5625-5628,5634-5635,5638-5659,5671-5672
+(retain), I-0450@10797-10799,10810,10814-10819,10832-10837, I-0447@10581, I-0448@10646 (consolidate). Prüfungen: übrige
+Spalten gleich, Tokenzahl gleich, Schutz-cmp gleich, Stand 374/461, 87 offen. I-0151 `drop_non_positive_env_key` ist schlüsselfrei;
+die Bindung steht an den Aufrufen 5562 (CACHE_MEM_MB → EG-133) und 5566 (CACHE_VALID_DAYS → EG-111).
+
+**(2) UI-Speicherweg gelesen (statisch).** DHCP-Seite `dhcp_action` 19652 ff.: Op Mode schreibt DHCP_MODE und
+DHCP_PROXY_INTERFACE (Formularfeld `dhcp_proxy_interface`), Op Proxy/Relay schreibt über `dnsmasq_fields` 19765 jedes Feld
+`dhcp_*`/`upstream_*` als Großschlüssel (ohne `dhcp_dns_*`, dafür DHCP_DNS_SERVERS). Beide gehen über `commit` 17795 →
+`commit_with` → `save_and_adopt` → `config::trial` bzw. `save_edits` 3681 → `check_updates` 3697: `env_safe`, `.local`-Sperre, Wirkungs-Sperre, dann nur `Settings::validate` = `Spec::check`. Eine
+schlüsselbezogene Zusatzprüfung gibt es auf diesem Weg nicht. Die Formularfelder der DHCP-Seite (Templates, `git grep name="dhcp_…"`):
+dhcp_dns_primary/secondary, dhcp_mode, dhcp_ntp_servers, dhcp_proxy_boot_filename/boot_server/custom_options/domain/interface/router,
+dhcp_relay_local_addr, dhcp_subnet_start, upstream_dhcp_ip. Damit sind DHCP_NTP_SERVERS, DHCP_PROXY_INTERFACE, DHCP_SUBNET_START,
+DHCP_RELAY_LOCAL_ADDR und UPSTREAM_DHCP_IP über die UI erreichbar; UI_SESSION_TTL_SECONDS/_MAX_SECONDS (`live;ui`, schreibbar) über
+`lancache-ng config set`. Nebenbefunde außerhalb der Dateigrenze (statisch, nicht reproduziert): (a) die Felder
+dhcp_proxy_router/domain/boot_filename/boot_server werden zu Schlüsseln ohne Schemazeile; `save_and_adopt` filtert sie vorher über
+`changes()` 17768 (`old.spec(&key)` → None → `continue`) stillschweigend heraus, sie werden also weder gespeichert noch abgelehnt
+(berichtigt in §13) → RB-1 für den Bericht; (b) dieselbe Tatsache „DNS-Server für
+DHCP-Clients“ steht als DHCP_DNS_SERVERS (Schema `hosts?`, UI, Rust `dns_addrs` 4320 mit Rückfall auf PRIMARY/SECONDARY) und als
+DHCP_DNS_PRIMARY/SECONDARY (setup.sh-Assistent/Update, Compose 100–101) → vorgemerkt für C019.
+
+**(4) V-25 reproduziert (ersetzt den Wortlaut in §8).** Probe 3 (e0082-probe3.sh/.out, Stub e0082-probe3-stub-docker.sh): echter
+`migrate_env_for_update deploy/prod 1` der Baseline in debian:trixie ohne Netz, jq als Debian-Paket offline installiert, nur
+`docker volume ls` durch einen leeren Stub ersetzt (kein Daemon), Compose echt.
+| `.env` | Ergebnis |
+|---|---|
+| dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org:123 | rc 1 „DHCP_NTP_SERVERS … must be a comma-separated list of IPv4 addresses or host names“, `.env` zurückgesetzt |
+| dnsmasq-proxy, DHCP_NTP_SERVERS=2001:db8::1 | rc 1, dieselbe Meldung |
+| dnsmasq-proxy, DHCP_PROXY_INTERFACE=eth0 eth1 | rc 1 „must be a valid interface name“ |
+| dnsmasq-proxy, DHCP_SUBNET_START=10.0.0.5 | rc 1 „invalid DHCP_SUBNET_START … ending in .0“ |
+| dnsmasq-relay, UPSTREAM_DHCP_IP=2001:db8::1 | rc 1 „requires the upstream DHCP server IPv4“ |
+| Kontrolle: dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org | läuft am Prüfblock vorbei bis 5697 (Secret-Erzeugung, openssl fehlt im Container) |
+| Kontrolle: dnsmasq-relay, UPSTREAM_DHCP_IP=192.0.2.1 | ebenso bis 5697 |
+V-25 lautet damit: Das Update bricht für jeden dieser Werte im Prüfblock ab (beobachtet); dieselben Werte nimmt der UI-Speicherweg an
+| EG-096 | IP | I-0045 ip_value_form | I-0033 is_valid_ipv4, I-0043 is_valid_ipv6, I-0037 is_dnsmasq_subnet_start | `canonical_ip`, `parse_ip` |
+| EG-104 | Netz | I-0044 ipv4_cidr_split | I-0068 is_valid_cidr | `canonical_net` |
+| EG-105 | Zahl im Bereich | I-0034 uint_in_range | I-0035 is_positive_integer (Ein-Argument-Adapter für `ask_checked`), I-0220 cache_size_gb_from_env | `Kind::Uint` |
+| EG-106 | DNS-Name / Host | I-0039 is_valid_dns_name | I-0041 is_valid_dhcp_ntp_server (IP oder Name) | `is_dns_name` |
+| EG-107 | Host:Port | I-0047 dns_upstream_split | – | `split_host_port`, `canonical_endpoint` |
+| EG-108 | Interface-Name | I-0038 | – | keine Prüfung (`list?`) |
+== is_dnsmasq_subnet_start
+5620:             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+10795:     ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAULT" is_dnsmasq_subnet_start "Not a network address ending in .0" 1
+== is_valid_dhcp_proxy_interface
+5632:             [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+10808:         ask_checked DHCP_PROXY_INTERFACE "Listen interface (blank = listen on all interfaces)" "$DHCP_PROXY_INTERFACE" is_valid_dhcp_proxy_interface "Invalid interface name" 1
+== is_valid_dhcp_ntp_server
+457:         [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+== is_valid_dhcp_ntp_list
+5636:             [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+10812:         ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp_ntp_list "Invalid NTP servers list (must be comma-separated IPv4 addresses or host names)" 1

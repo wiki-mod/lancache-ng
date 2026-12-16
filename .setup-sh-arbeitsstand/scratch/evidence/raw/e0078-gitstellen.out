@@ -1,0 +1,51 @@
+ 2564 runtime_env_file_for_install_dir() tracked=$(git -C "$1" ls-files -- .env) \
+ 2565 runtime_env_file_for_install_dir() || die "Failed to read the git index of $1 (exit $?)."
+ 2982 restore_quickstart_mounts()        commit=$(git -C "$old_dir" log -1 --format=%H -m --first-parent --diff-filter=D -- "$rel") \
+ 2983 restore_quickstart_mounts()        || die "Failed to search the git history of $old_dir for $rel (exit $?)."
+ 2986 restore_quickstart_mounts()        entry=$(git -C "$old_dir" ls-tree "${commit}^" -- "$rel") \
+ 2997 restore_quickstart_mounts()        tree=$(git -C "$old_dir" ls-tree -r "${commit}^" -- "$rel") \
+ 3002 restore_quickstart_mounts()        *) missing+=" $old_dir/$path (git mode ${meta%% *})" ;;
+ 3012 restore_quickstart_mounts()        || die "These mount sources are missing and git has no older copy:$missing. Restore them, then rerun setup.sh
+ 3024 restore_quickstart_mounts()        git -C "$old_dir" show "${commit}^:$rel" > "$src" || die "Failed to restore $src from git (exit $?)."
+ 3027 restore_quickstart_mounts()        print_ok "Restored $rel for the old stack from git ${commit}^"
+ 3486 git_tracked_changes()              git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
+ 3487 git_tracked_changes()              || die "Failed to read the git status of $1 (exit $?)."
+ 3509 sync_repo_to_code_ref()            if git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/$ref" > /dev/null; then
+ 3510 sync_repo_to_code_ref()            git -C "$repo_dir" checkout -B "$ref" "$commit" \
+ 3513 sync_repo_to_code_ref()            git -C "$repo_dir" checkout --detach "$commit" \
+ 3523 channel_ref_commit()               git -C "$repo_dir" fetch --prune --tags origin \
+ 3532 channel_ref_commit()               git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+ 3533 channel_ref_commit()               git -C "$repo_dir" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+ 3537 channel_ref_commit()               git -C "$repo_dir" fetch --quiet origin "$ref" \
+ 3538 channel_ref_commit()               && git -C "$repo_dir" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+ 3969 config_prod_edited_files()         git -C "$repo_root" diff --name-only HEAD -- 'config/prod/*.env' \
+ 3985 adopt_config_prod_edits()          in_head=$(git -C "$repo_root" ls-tree --name-only HEAD -- "$rel") \
+ 3991 adopt_config_prod_edits()          head=$(git -C "$repo_root" show "HEAD:$rel") \
+ 4008 adopt_config_prod_edits()          git -C "$repo_root" checkout HEAD -- "$rel" \
+ 4639 derive_release_archive_image_tag() if git_stderr=$(git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+ 4656 derive_release_archive_image_tag() printf 'Note: %s has different file ownership than the current user; trusting it for this run only (see: git h
+ 4658 derive_release_archive_image_tag() printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMA
+ 4662 derive_release_archive_image_tag() if git_stderr=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
+ 4663 derive_release_archive_image_tag() if ! tags=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" tag --points-at HEAD); then
+ 4673 derive_release_archive_image_tag() printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "$tags")" >&2
+ 4686 derive_release_archive_image_tag() printf 'Warning: git still rejects %s:\n%s\nUsing the archive tag, if any.\n' "$SCRIPT_DIR" "$git_stderr" >&2
+ 4933 lancache_promote_lock_held()       out=$(git -C "${LOCK_REPO:-$SCRIPT_DIR}" ls-remote origin "$lock_ref") \
+ 4934 lancache_promote_lock_held()       || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git che
+ 5109 channel_stack_commit()             tip=$(git -C "$repo" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+ 5133 channel_stack_commit()             git -C "$repo" merge-base --is-ancestor "$rev" "$tip" \
+ 5135 channel_stack_commit()             [[ -n "$newest" ]] && git -C "$repo" merge-base --is-ancestor "$rev" "$newest" || newest="$rev"
+ 5142 channel_stack_commit()             commits=$(git -C "$repo" rev-list --first-parent --max-count="$max" "$tip" "^$newest") \
+ 6586 print_command_help()               only they need: git for the code, argon2 for the Admin UI password.
+ 7274 rollback_stack_update()            git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+ 7385 checkout_branch_name()             branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD) || rc=$?
+ 7394 clone_code()                       git clone "${LANCACHE_REPO_URL}.git" "$1"
+ 7410 checkout_head()                    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+ 7419 channel_checkout_target()          print_ok "$repo_dir is not a git checkout; its files stay as they are" >&2
+ 7493 ensure_channel_checkout()          [[ ! -e "$dir" ]] || die "$dir exists but is no git checkout; move it away, then rerun setup.sh."
+ 7584 remove_root_checkout()             local_commit=$(git -C "$root" rev-list --max-count=1 HEAD --branches --not --remotes) \
+ 7586 remove_root_checkout()             if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+ 7587 remove_root_checkout()             print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else
+ 7591 remove_root_checkout()             git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
+ 7976 cmd_update()                       install_missing_tools git
+ 9903 cmd_secondary()                    install_missing_tools git
+10478 (top)                              install_missing_tools git

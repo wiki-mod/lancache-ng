@@ -1,0 +1,24 @@
+
+=== A: ohne Steuervariable
+  "name": "lancache-ng",
+"COMPOSE_PROJECT": "lancache-ng"
+compose-rc=0
+[rc=0]
+
+=== B: COMPOSE_PROJECT_NAME=probe in der Prozessumgebung
+  "name": "probe",
+"COMPOSE_PROJECT": "probe"
+compose-rc=0
+[rc=0]
+
+=== C: COMPOSE_PROJECT_NAME=probe in .env.local
+  "name": "probe",
+"COMPOSE_PROJECT": "probe"
+compose-rc=0
+[rc=0]
+
+=== D: COMPOSE_PROJECT_NAME=probe in .env
+  "name": "probe",
+"COMPOSE_PROJECT": "probe"
+compose-rc=0
+[rc=0]

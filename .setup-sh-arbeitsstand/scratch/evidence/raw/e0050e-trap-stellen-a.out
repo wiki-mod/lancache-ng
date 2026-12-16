@@ -1,0 +1,17 @@
+     38 cmpcalls.sh:82: offen=$((offen + $(grep -c '^Q-OHNE-DYN' "${W}/dyn.tsv")))
+     38 cmpcalls.sh:82: grep -c '^Q-OHNE-DYN' "${W}/dyn.tsv"
+     35 cmpcalls.sh:75: offen=$(grep -c -E '^(FEHLT|ZUVIEL)' "${W}/cmp_el.tsv")
+     35 cmpcalls.sh:75: grep -c -E '^(FEHLT|ZUVIEL)' "${W}/cmp_el.tsv"
+     29 cmpclosure.sh:70: grep -v -P '^OK\t' "${W}/z2"
+     21 cmpclosure.sh:256: grep '^FEHLT' "${W}/z7"
+     17 cmpclosure.sh:205: grep -v -P '^(R:env|DOMINIERT)' "${W}/z5"
+      8 cmpcalls.sh:265: offen=$((offen + $(grep -c '^CALLERS-FEHLER' "${W}/callers.out")))
+      8 cmpcalls.sh:265: grep -c '^CALLERS-FEHLER' "${W}/callers.out"
+      4 cmpclosure.sh:274: offen=$(grep -c -E '^(FEHLT|WIDERSPRUCH|DECISION-UNBENUTZT|DYNAMISCH-FEHLT|OFFEN|PRUEFEN)' <<< "${alle}")
+      4 cmpclosure.sh:274: grep -c -E '^(FEHLT|WIDERSPRUCH|DECISION-UNBENUTZT|DYNAMISCH-FEHLT|OFFEN|PRUEFEN)' <<< "${alle}"
+      2 cmpstate.sh:70: offen=$(grep -c '^FEHLT' <<< "${alle}")
+      2 cmpstate.sh:70: grep -c '^FEHLT' <<< "${alle}"
+      2 cmpclosure.sh:142: cut -d: -f1
+      1 cmpclosure.sh:144: sort -u > "${W}/shellvars"
+      1 cmpclosure.sh:142: s=$(grep -n '^5\.1 Bourne Shell Variables' "${MAN}" | cut -d: -f1)
+      1 cmpclosure.sh:142: e=$(grep -n '^6 Bash Features' "${MAN}" | tail -1 | cut -d: -f1)

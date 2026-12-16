@@ -1,0 +1,35 @@
+## s1 C019: Inventarzeilen C019 (vor d61a) und Gruppendefinitionen
+I-0037	399-407	is_dnsmasq_subnet_start	C019	EG-096	I-0045	consolidate
+I-0038	408-414	is_valid_dhcp_proxy_interface	C019	EG-108	I-0038	retain
+I-0041	437-446	is_valid_dhcp_ntp_server	C019	EG-106	I-0039	consolidate
+I-0042	447-459	is_valid_dhcp_ntp_list	C019	EG-028@456	I-0019	consolidate
+I-0057	758-775	prompt_dns_local_reverse_zones	C018;C019;C022	EG-077@769;EG-078@773	I-0030;I-0077	consolidate;consolidate
+I-0058	776-788	is_valid_dhcp_proxy_boot_filename	C019	EG-098	I-0058	retain
+I-0059	789-797	pxe_boot_pointer_answers_are_complete	C019	EG-073	I-0059	retain
+I-0069	1021-1030	is_valid_dhcp_mode	C019	EG-010	SOT:DHCP_MODES	consolidate
+I-0070	1031-1039	dhcp_mode_normalized	C019	EG-010	SOT:DHCP_MODES	consolidate
+I-0083	1230-1280	run_kea_dhcp_activation_preflight	C019;C013	EG-052@1255;EG-136@1249-1250	I-0413;I-0325	consolidate;consolidate
+I-0335	7082-7103	wanted_stack_services	C012;C019	EG-138	I-0335	retain
+I-0396	8824-8840	list_kea_snapshot_ids	C019;C026	EG-067@8834;EG-099	I-0034;RS:dhcp::kea-rollback	consolidate;consolidate
+I-0401	8911-8925	kea_ctrl_send	C019;C031	EG-059@8918-8923;EG-099	I-0397;RS:dhcp::kea-rollback	consolidate;consolidate
+I-0402	8926-8935	kea_ctrl_post	C019;C031	EG-099	RS:dhcp::kea-rollback	consolidate
+I-0403	8936-8950	kea_reply_check	C019;C031	EG-099	RS:dhcp::kea-rollback	consolidate
+I-0404	8951-8959	kea_dhcp4_command	C019;C031	EG-060@8956-8957;EG-099	I-0436;RS:dhcp::kea-rollback	consolidate;consolidate
+I-0405	8960-8976	kea_snapshot_host_dir	C019;C026	EG-036;EG-099	I-0405;RS:dhcp::kea-rollback	retain;consolidate
+I-0406	8977-9058	reset_kea_to_last_known_good_config	C019;C026	EG-050@9024-9040;EG-064@9008;EG-099;EG-115@8989;EG-111@9000	I-0414;I-0406;RS:dhcp::kea-rollback;I-0293;SOT:schema	consolidate;retain;consolidate;consolidate;consolidate
+I-0450	10707-10869	(Install: DHCP)	C015;C019	EG-010@10723;EG-111@10768-10776,10795,10808,10812,10862-10864;EG-133@10797-10799,10804,10810,10814-10819,10832-10846	SOT:DHCP_MODES;SOT:schema;I-0291	consolidate;consolidate;consolidate
+I-0451	10870-10898	(Install: PTR und NTP)	C015;C018;C019	EG-035@10892-10893;EG-077@10888;EG-078@10890	I-0170;I-0030;I-0077	consolidate;consolidate;consolidate
+### Definitionen (Fundstellen, erste Zeile je Muster, Textsuche mit index)
+evidence/E-0057.md:15: - EG-010, Owner-Kandidat `SOT:DHCP_MODES`: consolidate I-0069, I-0450@10723.
+evidence/E-0076.md:163: DHCP-Modi: I-0070 (Alias `disabled`→`off`) gehört zu EG-010 (Owner SOT:DHCP_MODES). Die Wortliste steht in der SOT dreimal
+evidence/E-0062.md:62: - EG-028: retain I-0019; consolidate I-0073@1085-1086, I-0042@456, I-0048@573, I-0060@815, I-0171@2859, I-0209@3876.
+evidence/E-0064.md:37:   EG-035: retain I-0170; consolidate I-0451@10892-10893, I-0456@11209-11210.
+evidence/E-0074.md:30: - EG-073 PXE-Vollständigkeit: pxe_boot_pointer_answers_are_complete (I-0059) prüft „Server gesetzt → mindestens ein Dateiname“. migrate_env_for_update
+evidence/E-0076.md:186: - **EG-098** Bootdateiname für `dhcp-boot`: I-0058 retain (einzige Prüfung). Gegenstück Rust 6456 rendert `dhcp-boot={file},,{server}`
+evidence/E-0076.md:189: - **EG-099** Kea auf Snapshot zurücksetzen: Rust stellt `lancache-ng dhcp kea-rollback <id>` bereit (COMMANDS 5099–5114,
+evidence/E-0076.md:154: | EG-106 | DNS-Name / Host | I-0039 is_valid_dns_name | I-0041 is_valid_dhcp_ntp_server (IP oder Name) | `is_dns_name` |
+evidence/E-0076.md:156: | EG-108 | Interface-Name | I-0038 | – | keine Prüfung (`list?`) |
+evidence/E-0089.md:522: | 10804 | Fehlertext der Dateinamensprüfung, Zeichenliste aus `ENV_UNSAFE_CHARS_TEXT` | EG-133 (neu dazu): gleiche Regel wie in der Migration 5641/5647/5649, Prüfer `is_valid_dhcp_proxy_boot_filename` I-0058 (EG-098) |
+evidence/E-0086.md:282:   - Ändert sich die Regel (etwa `-a`, mehrere Replikate, Fehlermeldung), müssten alle drei Stellen mit. Deshalb **EG-136 neu**:
+evidence/E-0086.md:353:   - Dieselbe Regel steht in Rust (`Member::wanted`, `off_service`). Das ist **EG-138**: Owner I-0335, retain.
+evidence/E-0092.md:30:   - EG-052: I-0423.

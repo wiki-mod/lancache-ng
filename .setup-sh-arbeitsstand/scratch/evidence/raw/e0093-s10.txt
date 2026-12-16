@@ -1,0 +1,79 @@
+## s10 C019: Advisor-Runde 5
+### 1. Traps und Pause im Update vor 7898 (perform_stack_update_flow 7809 ff.)
+7837:     UPDATE_CONVERGENCE_COMPLETED=0
+7839:         update_resume_handoff
+7840:         UPDATE_CONVERGENCE_PAUSED=1
+7841:         trap resume_lancache_convergence_after_failed_update EXIT
+7872:         start_update_convergence_pause
+7878:             trap - EXIT
+7880:             UPDATE_CONVERGENCE_COMPLETED=1
+7892:         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
+7900:         trap rollback_update_after_env_failure EXIT
+7907:     trap resume_lancache_convergence_after_failed_update EXIT
+--- start_update_convergence_pause 4398-4404, resume_lancache_convergence_after_failed_update 4434-4445
+4398: start_update_convergence_pause() {
+4399:     UPDATE_CONVERGENCE_PAUSED=0
+4400:     UPDATE_CONVERGENCE_COMPLETED=0
+4401:     trap resume_lancache_convergence_after_failed_update EXIT
+4402:     UPDATE_CONVERGENCE_PAUSED=1
+4403:     pause_lancache_convergence_for_update
+4404: }
+4434: resume_lancache_convergence_after_failed_update() {
+4435:     local exit_code=$?
+4436:
+4437:     trap - EXIT
+4438:     if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
+4439:         && [[ "${UPDATE_CONVERGENCE_COMPLETED:-0}" != "1" ]]; then
+4440:         print_warn "Update failed after pausing convergence; restoring convergence state."
+4441:         resume_lancache_convergence_after_update true
+4442:     fi
+4443:
+4444:     exit "$exit_code"
+4445: }
+--- migrate_env_for_update ist Subshell-Funktion mit eigenem EXIT-Trap: 5357, 5383-5387
+5357: migrate_env_for_update() (
+5383:     migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
+5384:         || die "Cannot snapshot $env_file before the update (exit $?)."
+5385:     trap migrate_env_restore EXIT
+5386:     cp -p -- "$env_file" "$migrate_snapshot" || die "Cannot snapshot $env_file (exit $?)."
+5387:     migrate_snapshot_ok=1
+### 2. Compose bei R: Anker env-stack (53-57) und Einmischung je Dienst, ui-Volume 413-436
+53: x-environment:
+54:   stack: &env-stack
+55:     LANCACHE_SETTINGS_FILE: ${SOT_STACK_ENV_FILE:?SOT_STACK_ENV_FILE is required}
+56:     SNMP_COMMUNITY: ${SNMP_COMMUNITY}
+57:     IP_HTTP: ${IP_HTTP:?IP_HTTP is required}
+140: [services:]       <<: [*env-stack, *env-services-ui]
+253: [proxy:]       <<: [*env-stack, *env-proxy-ui]
+302: [dns:]       <<: [*env-stack, *env-dns-dhcp, *env-dns-dhcp-ui, *env-dns-ui]
+364: [dhcp:]       <<: [*env-stack, *env-dns-dhcp, *env-dns-dhcp-ui, *env-dhcp-ui]
+404: [ui:]       <<: [*env-stack, *env-services-ui, *env-proxy-ui, *env-dns-dhcp-ui, *env-dns-ui, *env-dhcp-ui]
+395:     <<: *primary-service
+403:     environment:
+404:       <<: [*env-stack, *env-services-ui, *env-proxy-ui, *env-dns-dhcp-ui, *env-dns-ui, *env-dhcp-ui]
+413:     volumes:
+436:       - .:${SOT_STACK_ENV_DIR}
+--- Rust: Settings-Datei nur aus der Umgebung (2927, 4187-4199, 17789)
+2927:     pub const SETTINGS_FILE_ENV: &str = "LANCACHE_SETTINGS_FILE";
+4187:     // What: path of the saved settings file, if one is set.
+4188:     // Why: the ui also writes this file on a save.
+4189:     // From: Issue #1683 | PR #2019
+4190:     pub fn saved_file() -> Option<PathBuf> {
+4191:         process_env(SETTINGS_FILE_ENV).map(PathBuf::from)
+4192:     }
+4193:
+4194:     // What: reader for the process environment.
+4195:     // Why: Settings::load takes any reader.
+4196:     // From: Issue #1683 | PR #1980
+4197:     pub fn process_env(name: &str) -> Option<String> {
+4198:         std::env::var(name).ok()
+4199:     }
+17789:             .ok_or_else(|| format!("{} is not set", config::SETTINGS_FILE_ENV))
+### 3. Capability C031 und C026 (Auftrag Z. 240, 245; Inventar)
+240:| C026 | Restore | Validierung, Zielzustand, Migration, Rückfall |
+245:| C031 | Schnittstellen | Rust CLI, REST, native Tools, externe Verbraucher |
+I-0320 cmd_restore C026;C031
+I-0321 restore_cleanup C026;C029
+I-0340 rollback_stack_update C024;C026
+### 4. Freie V-Nummer: höchste in evidence/E-*.md
+V-62

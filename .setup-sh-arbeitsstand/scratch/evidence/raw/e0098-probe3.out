@@ -1,0 +1,26 @@
+
+=== Fall A, debian:trixie --network none
+
+▶ Pausing convergence timer
+   ACTION stop lancache-converge.timer
+   ACTION disable lancache-converge.timer
+  ✗ The new external DNS setting failed the health gate, and going back to the previous external DNS setting failed too. Manual recovery required.
+  ✗ Logs for a bug report: sudo /r/setup.sh create-logs-for-issue /r/deploy/prod
+  ✗ Report the problem with that file at https://example.invalid/repo/issues
+   ACTION enable lancache-converge.timer
+   ACTION start lancache-converge.timer
+rc des Falls: 1
+Converge-Timer danach: aktiv=1 aktiviert=1
+[rc=0]
+
+=== Fall B, debian:trixie --network none
+
+▶ Pausing convergence timer
+   ACTION stop lancache-converge.timer
+   ACTION disable lancache-converge.timer
+  ✗ The update failed its health gate, and the rollback to the pre-update backup failed too. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable lancache-converge.timer && systemctl start lancache-converge.timer
+  ✗ Logs for a bug report: sudo /r/setup.sh create-logs-for-issue /r/deploy/prod
+  ✗ Report the problem with that file at https://example.invalid/repo/issues
+rc des Falls: 1
+Converge-Timer danach: aktiv=0 aktiviert=0
+[rc=0]

@@ -1,0 +1,5 @@
+INFO	dynamische Befehlsnamen im AST: 17
+INFO	Builtin-Positionen mit calls-Eintrag: 0
+Parser-Positionen: 4675  calls-Einträge: 3101  FuncDecl: 426
+      1 OHNE_POSITION	I-0159
+OHNE_POSITION	I-0159	docker@2644	calls=1	ref=nein	I-0159

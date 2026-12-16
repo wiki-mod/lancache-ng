@@ -1,0 +1,6 @@
+/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt	PIPEFAIL	nein
+/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt	PIPE 1	Glied 1/2	Zeile 2	a	stdin -	Rest 0		a
+/opt/lancache_ng/scratch/setup.sh/evidence/raw/e0050j-pipes-form-2.txt	PIPE 1	Glied 2/2	Zeile 2	b	stdin pipe	Rest 0		b
+FEHLER Werkzeugmeldungen auf stderr:
+rm: cannot remove '/gibt/es/nicht': No such file or directory
+FEHLER rc 1 e0050k-pipes-rmneg.sh:69: rm -- "${TMPDIR}/e0050f-pipes.json" "${TMPDIR}/e0050f-pipes.tsv" /gibt/es/nicht

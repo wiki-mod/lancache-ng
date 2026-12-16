@@ -1,0 +1,19 @@
+2221 [I-0136 rewrite_env_key_locked | C009 | EG-005 ] printf '%s' "${out%x}" | write_file_atomically "$env_file" \
+2556 [I-0156 runtime_env_file_for_install_dir | C008;C027 | EG-004 ] mv -- "$env_file.local" "$env_file" \
+3075 [I-0176 migrate_quickstart_install | C027 | EG-034 ] install -m 0600 "$old_env" "$new_env" || die "Failed to create $new_env from $old_env."
+5345 [I-0290 migrate_env_restore | C027;C029 | EG-101 ] write_file_atomically "$migrate_target" < "$migrate_snapshot" || {
+5383 [I-0291 migrate_env_for_update | C027;C024 | EG-101 ] migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
+5386 [I-0291 migrate_env_for_update | C027;C024 | EG-033 EG-101 ] cp -p -- "$env_file" "$migrate_snapshot" || die "Cannot snapshot $env_file (exit $?)."
+6295 [I-0319 restore_clear_stale_env_local_if_unarchived | C026 | EG-004 ] mv "$install_dir/.env.local" "$stale_target" \
+6398 [I-0320 cmd_restore | C026;C031 | EG-114 ] archived_project=$(compose_config_value "$root/$rel_install" "$archived_env" --project) || exit $?
+6527 [I-0322 print_usage | C031;C023 | EG-017 ] reset-to-last-known-good-config <service> [install-dir] [snapshot-id]
+6772 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+6773 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+6778 [I-0323 print_command_help | C031;C023 | EG-017 ] documents: list this install's known-good config snapshots for <service> and
+8817 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-016 EG-063 ] die "Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack,
+9042 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] config_json=$(cat "$snapshot_root/$snapshot_id/dhcp4.json")
+9192 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-016 ] die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). U
+10222 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+10989 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] mv -- "$ENV_FILE.local" "$install_override" \
+10991 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-004 ] print_warn "Moved the override $ENV_FILE.local to $install_override; this install writes $ENV_FILE alone."
+11185 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \

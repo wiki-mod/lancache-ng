@@ -1,0 +1,36 @@
+
+=== mit-exec, debian:trixie --network none
+Eltern [pid 7] Ausgangszustand:
+   lancache-converge.timer: aktiv=1 aktiviert=1
+   lancache-converge.service: aktiv=0 aktiviert=0
+
+▶ Pausing convergence timer
+   [pid 7] ACTION stop lancache-converge.timer
+   [pid 7] ACTION disable lancache-converge.timer
+Eltern nach der Pause: TIMER_WAS_ACTIVE=1 TIMER_WAS_ENABLED=1 SERVICE_WAS_ACTIVE=0
+   lancache-converge.timer: aktiv=0 aktiviert=0
+   lancache-converge.service: aktiv=0 aktiviert=0
+Kind [pid 7] nach dem Laden: TIMER_WAS_ACTIVE=0 TIMER_WAS_ENABLED=0 SERVICE_WAS_ACTIVE=0
+  ✓ Continuing the update with /r/setup.sh
+Kind: Zustand nach der Wiederaufnahme (wie 7948):
+   lancache-converge.timer: aktiv=0 aktiviert=0
+   lancache-converge.service: aktiv=0 aktiviert=0
+[rc=0]
+
+=== ohne-exec, debian:trixie --network none
+Eltern [pid 7] Ausgangszustand:
+   lancache-converge.timer: aktiv=1 aktiviert=1
+   lancache-converge.service: aktiv=0 aktiviert=0
+
+▶ Pausing convergence timer
+   [pid 7] ACTION stop lancache-converge.timer
+   [pid 7] ACTION disable lancache-converge.timer
+Eltern nach der Pause: TIMER_WAS_ACTIVE=1 TIMER_WAS_ENABLED=1 SERVICE_WAS_ACTIVE=0
+   lancache-converge.timer: aktiv=0 aktiviert=0
+   lancache-converge.service: aktiv=0 aktiviert=0
+   [pid 7] ACTION enable lancache-converge.timer
+   [pid 7] ACTION start lancache-converge.timer
+Kontrolle ohne exec: Zustand nach der Wiederaufnahme:
+   lancache-converge.timer: aktiv=1 aktiviert=1
+   lancache-converge.service: aktiv=0 aktiviert=0
+[rc=0]

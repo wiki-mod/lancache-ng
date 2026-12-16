@@ -1,0 +1,35 @@
+
+=== A: ohne Prozesswert
+CACHE_MAX_GB=500
+IP_HTTP=10.0.0.10
+[rc=0]
+
+=== B: IP_HTTP=10.9.9.9 CACHE_MAX_GB=7 exportiert
+CACHE_MAX_GB=7
+IP_HTTP=10.9.9.9
+[rc=0]
+
+=== C: B, Wirkung im gerenderten Compose (Ports/Umgebung mit IP_HTTP bzw. CACHE_MAX_GB)
+38:      IP_HTTP: 10.9.9.9
+97:      IP_HTTP: 10.9.9.9
+151:        host_ip: 10.9.9.9
+156:        host_ip: 10.9.9.9
+171:        host_ip: 10.9.9.9
+176:        host_ip: 10.9.9.9
+199:      CACHE_MAX_GB: "7"
+206:      IP_HTTP: 10.9.9.9
+256:        host_ip: 10.9.9.9
+261:        host_ip: 10.9.9.9
+297:      IP_HTTP: 10.9.9.9
+411:        host_ip: 10.9.9.9
+416:        host_ip: 10.9.9.9
+429:      CACHE_MAX_GB: "7"
+457:      IP_HTTP: 10.9.9.9
+582:        host_ip: 10.9.9.9
+645:    CACHE_MAX_GB: "7"
+652:    IP_HTTP: 10.9.9.9
+[rc=0]
+
+=== D: setup.sh-Sicht get_env_var bei exportiertem Prozesswert
+10.0.0.10
+[rc=0]

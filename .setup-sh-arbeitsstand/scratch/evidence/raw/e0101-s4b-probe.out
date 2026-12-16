@@ -1,0 +1,14 @@
+kopf.sh = head -n 10358 baseline
+Modus move: .env ohne IP_HTTP/IP_STANDARD, .env.local IP_STANDARD=192.0.2.20
+  .env:
+    X=1
+    IP_HTTP=192.0.2.20
+  .env.local:
+    IP_HTTP=192.0.2.20
+Modus add: .env ohne IP_HTTP/IP_STANDARD, .env.local IP_STANDARD=192.0.2.20
+  .env:
+    X=1
+    IP_HTTP=192.0.2.20
+  .env.local:
+    IP_STANDARD=192.0.2.20
+    IP_HTTP=192.0.2.20

@@ -1,0 +1,32 @@
+# S8 Compose-Datei origin/current_dev: restart, stop_grace_period, stop_signal, init
+origin/current_dev:deploy/prod/docker-compose.yml:36:  restart: always
+origin/current_dev:deploy/prod/docker-compose.yml:349:    restart: unless-stopped
+# S9 Rust lng.rs (cmp-gleich origin/current_dev): Restart/Reload/Start/Stop-Aktionen
+6537:        let rows = s.list("RELOAD_EXEC")?;
+13688:            let stopped = s.list("SERVICES_STOPPED")?;
+13841:            // Why: the ui keeps SERVICES_STOPPED.
+13991:        pub enum Action {
+14187:                    Action::Start => ("start", None),
+14188:                    Action::Stop => ("stop", Some(("t", grace.as_str()))),
+14189:                    Action::Restart => ("restart", Some(("t", grace.as_str()))),
+14190:                    Action::Reload => ("kill", Some(("signal", "HUP"))),
+15574:                Effect::Reload => Some(Action::Reload),
+15575:                Effect::Restart | Effect::Container => Some(Action::Restart),
+15594:        // Why: RELOAD_EXEC in the SOT; no list in code.
+18112:            ("SNMPD_CONF_FILE", "SNMPD_RELOAD_EXEC", "snmpd"),
+18248:    // Why: SERVICES_STOPPED is the wish the watchdog obeys.
+18262:        commit_with::<Fault, _>(app, |s| list_change(s, "SERVICES_STOPPED", service, !run)).await?;
+22547:            (true, false) => docker::Action::Start,
+22549:            (false, true) => docker::Action::Stop,
+22557:            docker::Action::Start => "started",
+22563:    // Why: ui and CLI ask; the wish is SERVICES_STOPPED.
+22640:            let done = api.act(name, docker::Action::Restart, grace, limit).await;
+24113:    async fn reload_exec(
+24134:        Outcome::Done(docker::Action::Reload)
+24156:    async fn act_plan(
+24185:                Some(Action::Reload) if has_exec => {
+24192:                            acted(api, &name, Action::Restart, grace, limit).await
+24197:                Some(Action::Reload) => acted(api, &name, Action::Restart, grace, limit).await,
+24257:        let rx = s.list("RELOAD_EXEC")?;
+24284:            if matches!(result, Outcome::Done(docker::Action::Restart)) {
+24395:            api.act(&m.name, docker::Action::Start, grace, limit)

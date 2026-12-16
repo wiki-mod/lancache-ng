@@ -1,0 +1,13 @@
+PLAIN=p1
+export EXP=e1
+  LEAD=l1
+SPACED = s1
+COLON: c1
+QUOT="q1" # c
+HASH=h1 #c
+DUP=first
+DUP=second
+EMPTYLOCAL=base
+VARREF=${PLAIN}x
+SQ='a$PLAIN'
+ESC="a\nb"

@@ -1,0 +1,14 @@
+$ bash lauf-bundle.sh
+--- gesammelte Secrets:
+token-in-env-abc
+--- compose-config.txt (Compose-Ausgabe durch logbundle_redact_stream):
+      KEA_CTRL_TOKEN: token-local-456
+      UI_AUTH_PASSWORD_HASH: hash-geheim-123
+--- env/.env (redact_env_file | redact_stream):
+IP_HTTP=192.0.2.10
+KEA_CTRL_TOKEN=[REDACTED]
+--- env/.env.local (redact_env_file | redact_stream):
+export UI_AUTH_PASSWORD_HASH=hash-geheim-123
+ KEA_CTRL_TOKEN = token-local-456
+rc=0
+2026-12-05 23:05:08 CET

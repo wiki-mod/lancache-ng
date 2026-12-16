@@ -1,0 +1,13 @@
+I-0112 wait_for_docker_daemon | eff_trans: R:clock;R:docker;R:sot;?:callback
+I-0301 stop_stack_noting_state | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:git;R:sot;R:sys;O:net;P:compose;P:env;P:file;P:proc;?:proz
+I-0309 container_compose_dirs | eff_trans: R:docker
+I-0310 remove_containers_of_dir | eff_trans: R:docker;P:docker;D:docker
+I-0325 service_container_id | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:sot;O:net;P:env;P:proc;?:proz
+I-0326 service_container_state | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:sot;O:net;P:env;P:proc;?:proz
+I-0327 service_container_is_healthy | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:sot;O:net;P:env;P:proc;?:proz
+I-0330 _proxy_container_publishes_port | eff_trans: R:docker
+I-0335 wanted_stack_services | eff_trans: R:file;R:sot
+I-0336 wait_for_stack_health | eff_trans: R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:sys;O:net;P:env;P:proc;?:callback;?:proz
+I-0337 _stack_health_round | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:sot;R:sys;O:net;P:env;P:proc;?:proz
+I-0364 stack_container_drift | eff_trans: R:docker;R:env;R:fd;R:file;R:fs;R:sot;O:net;P:env;P:proc;?:proz
+I-0422 dns_upstream_is_live | eff_trans: R:clock;R:docker;R:env;R:fd;R:file;R:fs;R:sot;O:net;P:env;P:proc;?:callback;?:proz

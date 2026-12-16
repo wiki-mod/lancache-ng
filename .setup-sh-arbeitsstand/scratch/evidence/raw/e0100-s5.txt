@@ -1,0 +1,46 @@
+## H5 Probe (Wegwerfverzeichnis /opt/lancache_ng/tmp/h5.4APp, keine Netzwerkzugriffe)
+## Befehl: je SOT-Zeile "ext cmd args" aus build-manifest.yml:2337-2339: tar -cf - e | <cmd args> > a.tar.<ext>; tar -C o.<ext> -xf a.tar.<ext>
+tar (GNU tar) 1.35
+zst ok x
+bz2 ok x
+gz ok x
+
+## R:.github/yaml/build-manifest.yml 2333-2339
+  # What: archive compressors, best first: ext command args.
+  # Why: logbundle takes the first present; tar writes it.
+  archive_compressors:
+    - zst zstd -T0 -q -c
+    - bz2 bzip2 -c
+    - gz gzip -c
+
+## H3 Vertrag: R:docs/architecture-ng.md 118-123
+1. The user saves a setting in the ui. The ui writes the changed keys into
+   the stack `.env` (...). `setup.sh` writes the same file; both hold a
+   flock of `<file>.lock` while they write.
+## R:services/lancache-ng/src/lancache-ng.rs 3658-3663 lock_path: "setup.sh flocks the same name before it writes."
+## Baseline: Sperrstellen (grep -n -E 'flock|_LOCK|\.lock\b'): nur with_env_lock 2145-2170 (+ Installationszeilen 1867-1870, 1915, 5749-5750, 5788) und Löschstellen 3957, 7597. Kein globaler setup.sh-Lock.
+## Schreibstellen .env im Restore ohne with_env_lock: 6414 copy_with_attributes (rsync), 6428 replace_literal_in_file -> write_file_atomically; migrate_env_restore 5345 write_file_atomically (Trap von migrate_env_for_update, Restore ruft es 6466).
+## Gesperrte Schreiber in migrate_env_for_update: set_env_key 5461-5690 (über rewrite_env_key 2201-2203 -> with_env_lock).
+## Vor den Schreibstellen: pause_convergence_for_command 6405, stop_stack_noting_state 6410 (stoppt den Compose-Stack inkl. ui, nur wenn compose_stack_available).
+
+## H11/H10 Rust (nur gelesen) R:services/lancache-ng/src/lancache-ng.rs
+14813-14818 is_id: non-empty digit string
+14854-14855 save: id = crate::shared::clock::unix_nanos().to_string()
+14863-14874 list: "ids, newest first. longer digit string is newer, then text" (longest_first)
+14877-14887 rows: created_unix = modified_secs(metadata)   [setup.sh 9028: created = 10#id / 1e9]
+5100-5148 dhcp CLI: kea-snapshots, kea-rollback <snapshot-id>
+5188-5199 kea_rollback: store.read(id); save_kea(live_config) vor dem Anwenden ("a rollback can itself be rolled back"); apply_kea; stack::state_after
+## Baseline: list_kea_snapshot_ids 8828-8840 (sort lexikalisch, Kommentar "ids are fixed-width digits");
+## reset_kea_to_last_known_good_config 8981-9058: Kea direkt über HTTP-Control (config-test/-set/-write), Snapshot-Liste über Host-Dateisystem (kea_snapshot_host_dir 8964-8976, compose_config_value, kein laufender ui-Container nötig); 9057 Warnung "This CLI fallback records no new known-good snapshot".
+## reset_stack_to_last_known_good_config 9123-9162: nutzt ui_container_exec "lancache-ng system snapshot list|restore".
+## ui_container_exec 9111-9118: out=$(... exec -T ... 2>&1); tail -n 1.
+
+## H6 Baseline
+## copy_with_attributes 5963-5972: rsync -aH --numeric-ids "$src/" "$dst/" (kein --delete)
+## stack_compose 2608-2615: erste docker-compose.override.{yml,yaml} im Install-Dir wird -f
+## CHANNEL_STACK_FILES 7458: (.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+## restore_clear_stale_env_local_if_unarchived 6288-6298: nur .env.local
+
+## Konvergenztext
+## 4498 die_convergence_kept_paused: "...${resume:+ Convergence stays paused; after recovery run: $resume}"
+## 6352 restore_cleanup: print_warn "Convergence stays paused; after recovery run: $resume"

@@ -1,0 +1,58 @@
+kopf.sh = head -n 10358 baseline
+Optionen: ehuBc  pipefail=on
+
+=== A1 PDNS_DIR=/srv/st/pdns (flach), Verzeichnis fehlt
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+    PDNS_DIR=/srv/st/pdns
+  owner PDNS_DIR -> /srv/st/pdns
+  [Schleife 5533-5544 rc=0]
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+  owner PDNS_DIR -> /srv/st/pdns/primary
+
+=== A2 PDNS_DIR=/srv/st/pdns (flach), Verzeichnis mit Daten
+  [Schleife 5533-5544 rc=0]
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+  owner PDNS_DIR -> /srv/st/pdns
+
+=== A3 PDNS_DIR=/srv/st/pdns/primary (gleich Owner-Standard)
+  [Schleife 5533-5544 rc=0]
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+    PDNS_DIR=/srv/st/pdns/primary
+  owner PDNS_DIR -> /srv/st/pdns/primary
+
+=== A4 Gegenprobe KEA_DATA_DIR=/srv/st/kea (keine Rollen-Taste)
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+    KEA_DATA_DIR=/srv/st/kea
+    NTP_DATA_DIR=/srv/st/ntp
+  owner KEA_DATA_DIR -> /srv/st/kea
+  owner NTP_DATA_DIR -> /srv/st/ntp
+  [Schleife 5533-5544 rc=0]
+  .env:
+    LANCACHE_STATE_DIR=/srv/st
+  owner KEA_DATA_DIR -> /srv/st/kea
+  owner NTP_DATA_DIR -> /srv/st/ntp
+
+=== B Install 10892-10893 gegen Owner (NTP)
+  install NTP_DATA_DIR=/srv/st/ntp
+  owner   NTP_DATA_DIR=/srv/st/ntp
+
+=== C Install 11209-11210 (Syslog) mit und ohne SYSLOG_NG_LOG_DIR in der Prozessumgebung
+  ohne Umgebung: install=/srv/st/syslog-ng owner=/srv/st/syslog-ng
+  mit Umgebung:  install=/var/log/anders owner=/srv/st/syslog-ng
+=== D .env LANCACHE_STATE_DIR=[daten] (cwd /tmp)
+  install_state_root -> [daten]
+  owner PDNS_DIR     -> [daten/pdns/primary]
+=== D .env LANCACHE_STATE_DIR=[/srv/st/] (cwd /tmp)
+  install_state_root -> [/srv/st/]
+  owner PDNS_DIR     -> [/srv/st//pdns/primary]
+=== D .env LANCACHE_STATE_DIR=[/srv/mit leer] (cwd /tmp)
+  install_state_root -> [/srv/mit leer]
+  owner PDNS_DIR     -> [/srv/mit leer/pdns/primary]
+=== D Gegenprobe Install-Abfrage 10614: realpath -m
+  [daten] -> [/tmp/daten]
+  [/srv/st/] -> [/srv/st]

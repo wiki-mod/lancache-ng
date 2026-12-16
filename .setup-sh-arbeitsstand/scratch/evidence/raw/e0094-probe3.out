@@ -1,0 +1,44 @@
+
+=== HTTPS_ENABLED=true, IP_HTTPS=
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+[rc=0]
+--- .env danach: HTTPS_ENABLED=true IP_HTTPS=
+
+=== HTTPS_ENABLED=yes, IP_HTTPS=
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+[rc=0]
+--- .env danach: HTTPS_ENABLED=yes IP_HTTPS=
+
+=== HTTPS_ENABLED=true, IP_HTTPS=10.0.0.10
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+[rc=0]
+--- .env danach: HTTPS_ENABLED=true IP_HTTPS=10.0.0.10
+
+=== HTTPS_ENABLED=1, IP_HTTPS=10.0.0.10
+▶ Checking runtime .env
+  ✗ IP_HTTP and IP_HTTPS must be different.
+  ⚠ Restored deploy/prod/.env to its state before the update
+[rc=1]
+--- .env danach: HTTPS_ENABLED=1 IP_HTTPS=10.0.0.10
+
+=== update-ip-Lesung: HTTPS_ENABLED=true, IP_HTTPS=10.0.0.11
+https_on=true -> new_ip_https leer, update-ip schreibt IP_HTTPS=
+[rc=0]
+
+=== update-ip-Lesung: HTTPS_ENABLED=1, IP_HTTPS=10.0.0.11
+https_on=1 -> HTTPS-Frage, IP_HTTPS bleibt
+[rc=0]
+
+=== update-ip-Lesung: Secondary mit HTTPS, ohne HTTPS_ENABLED, IP_HTTPS=10.0.0.11, LISTEN_IP_HTTPS=10.0.0.21
+install_dir_is secondary: ja
+https_on=[] -> new_ip_https leer, update-ip schreibt IP_HTTPS=
+[rc=0]

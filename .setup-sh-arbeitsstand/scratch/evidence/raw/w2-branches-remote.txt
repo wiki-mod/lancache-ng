@@ -1,0 +1,14 @@
+CI-Automation/vex
+badges
+claude/project-thread-k5xh3b
+current_dev
+history/current_dev_old_ci_1.x
+master
+release/v0.1.0
+release/v0.2.0
+release/v0.3.0
+release/v0.3.1
+release/v0.3.2
+release/v0.3.3
+release/v0.3.4
+release/v0.4.0

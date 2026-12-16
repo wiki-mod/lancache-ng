@@ -1,0 +1,571 @@
+## s5 C020: setup.sh-Lesungen (Baseline .arbeit/e0082-probe/setup.sh)
+844:
+845: # What: offer ip addr add for an IP missing on this host
+846: # Why: one owner for the primary and the secondary binds
+847: # From: Issue #1683
+848: ensure_host_ipv4() {
+849:     local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev
+850:     # What: $1 goes on the device and prefix of $2
+851:     # Why: same link and subnet; no guessed device or mask
+852:     # From: Issue #1683 | PR #1858
+853:     if addrs=$(host_ipv4_addresses); then
+854:         list_has "$ip" "$(cut -d" " -f1 <<< "$addrs")" && assigned=1
+855:         link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+856:     else
+857:         print_host_addresses_failed "$?" warn
+858:     fi
+859:     if [[ "$assigned" = 1 ]]; then
+860:         print_ok "$ip already assigned"
+861:         return 0
+862:     fi
+863:     print_warn "$ip not yet assigned to an interface"
+864:     if [[ -n "$link" ]]; then
+865:         read -r prefix dev <<< "$link"
+866:         if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
+867:             if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+868:                 # What: introspection skips ip addr add
+869:                 # Why: list-prompts only walks the prompts
+870:                 # From: Issue #1176
+871:                 print_ok "$ip would be added (skipped: introspection mode)"
+872:             elif ip addr add "$ip/$prefix" dev "$dev"; then
+873:                 print_ok "$ip added (not persistent)"
+874:             else
+875:                 print_warn "Adding failed (exit $?) — please add manually"
+876:             fi
+877:         fi
+878:     else
+879:         print_warn "Add $ip to the interface that carries $ref."
+880:     fi
+881:     printf "\n"
+882:     print_warn "For persistent configuration after reboot:"
+883:     printf "    netplan:    sudo nano /etc/netplan/01-netcfg.yaml\n"
+884:     printf "    interfaces: sudo nano /etc/network/interfaces\n"
+885: }
+2652:     local env_file="$2" primary listen listen_https https_port name
+2653:     primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+2654:     name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+2655:     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+2656:     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+2657:     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
+2658:     _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+2659:         "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+2660:         "ROLE_LOG_SUFFIX=${name:+-$name}")
+2884:
+2885: # What: copies a legacy ca.* set into the CA state dir
+2886: # Why: a new CA would break every client's TLS trust
+2887: # From: Issue #1683 | PR #1912
+2888: migrate_legacy_ca() {
+2889:     local src env_file="$2" remove="${3:-0}" dest f to ca_file
+2890:     src=$(realpath -m "$1")
+2891:     [[ -f "$src/ca.crt" ]] || return 0
+2892:     dest=$(prod_state_dir_for_key CA_DIR "$env_file") || exit $?
+2893:     ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
+2894:     mkdir -p "$dest" || die "Failed to create the CA state dir $dest (exit $?)."
+2895:     for f in "$src/ca."*; do
+2896:         # What: a legacy CA file's name in the SOT layout
+2897:         # Why: legacy names are fixed; the SOT owns the new
+2898:         # From: Issue #1683 | PR #1858
+2899:         case "${f##*/}" in
+2900:             ca.crt) to=$ca_file ;;
+2901:             ca.key) to=$(prod_env_default CA_KEY_FILE) || exit $? ;;
+2902:             ca.srl) to=$(prod_env_default CA_SERIAL_FILE) || exit $? ;;
+2903:             *) to=${f##*/} ;;
+2904:         esac
+2905:         if [[ ! -f "$dest/$ca_file" ]] || [[ ! -e "$dest/$to" ]]; then
+2906:             cp -p -- "$f" "$dest/$to" \
+2907:                 || die "Failed to copy $f to $dest/$to (exit $?)."
+2908:         fi
+2909:         # What: the serial counter is not compared
+2910:         # Why: the running CA moves it on with each new cert
+2911:         # From: Issue #1683 | PR #1858
+2912:         if [[ "${f##*/}" = ca.srl ]]; then
+2913:             continue
+2914:         fi
+2915:         cmp -- "$f" "$dest/$to" \
+2916:             || die "Postcondition failed: $dest/$to is not the CA file $f; nothing counts as migrated."
+2917:     done
+2918:     # What: the source goes only after a good update
+2919:     # Why: a rollback to the old checkout still mounts it
+2920:     # From: Issue #1683 | PR #1858
+2921:     [[ "$remove" = 1 ]] || return 0
+2922:     rm -f -- "$src/ca."* || die "Failed to remove the legacy CA in $src (exit $?)."
+2923:     remove_empty_dirs_up "${src%/*}" "${src##*/}"
+2924:     print_ok "CA moved from $src to $dest"
+2925: }
+3044:     record="$old_dir/.quickstart-migration"
+3045:     [[ -f "$old_env" ]] || die "Cannot migrate $old_dir: $old_env is missing."
+3046:     # What: HTTPS mode without its second IP stops first
+3047:     # Why: HTTPS is optional; HTTP mode needs one IP only
+3048:     # From: Issue #1683 | PR #1858
+3049:     https_ip=$(env_key_or_old_name "$old_env" read IP_HTTPS) \
+3050:         || die "Cannot read IP_HTTPS from $old_env (exit $?)."
+3051:     https_on=$(env_key_or_old_name "$old_env" read HTTPS_ENABLED) \
+3052:         || die "Cannot read HTTPS_ENABLED from $old_env (exit $?)."
+3053:     [[ "$https_on" != 1 || -n "$https_ip" ]] \
+3054:         || die "HTTPS mode is on in $old_env, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn HTTPS mode off, then rerun setup.sh update. Nothing was changed."
+3055:     print_step "Migrating the quickstart install at $old_dir to $stack_dir"
+3056:     restore_quickstart_mounts "$old_dir" "$old_env" "$record"
+3144:     # What: the PSL lands before the old stack stops
+3145:     # Why: the ui renders nginx only with it; dns/proxy wait
+3146:     # From: Issue #1683 | PR #1858
+3147:     ensure_public_suffix_list "$(deploy_prod_repo_root "$stack_dir")"
+3148:     # What: names and target dirs resolve before the backup
+3168:         copy_volume_to_dir "${copy_names[$i]}" "${copy_lines[$i]#* }" "$record"
+3169:     done
+3170:     # What: prod uses the CA the quickstart clients trust
+3171:     # Why: another CA would break every client's TLS trust
+3172:     # From: Issue #1683 | PR #1858
+3173:     migrate_legacy_ca "$old_dir/certs" "$new_env"
+3174:     _UPDATE_ENV_FILE="$new_env" _UPDATE_STACK_DIR="$stack_dir"
+3591:
+3592: # What: true if a file holds every SOT PSL marker.
+3593: # Why: an error page or a cut download must never land.
+3594: # From: Issue #1683 | PR #1984
+3595: psl_file_is_valid() {
+3596:     local file="$1" markers marker
+3597:     local -a list=()
+3598:     [[ -s "$file" ]] || return 1
+3599:     markers=$(prod_env_default NGINX_PSL_MARKERS) || exit $?
+3600:     IFS=, read -ra list <<< "$markers"
+3601:     for marker in "${list[@]}"; do
+3602:         grep -qF -- "$marker" "$file" || return 1
+3603:     done
+3604: }
+3605:
+3606: # What: the dir that holds the PSL backups
+3607: # Why: backup and restore name one place; SOT subdir
+3608: # From: Issue #1683 | PR #1984
+3609: psl_backup_dir() {
+3610:     local sub
+3611:     sub=$(prod_env_default NGINX_PSL_BACKUP_SUBDIR) || exit $?
+3612:     printf '%s/%s\n' "$BACKUP_ROOT" "$sub"
+3613: }
+3614:
+3615: # What: the PSL backups of dir $1, newest first
+3616: # Why: backup keeps the newest N; restore tries them
+3617: # From: Issue #1683 | PR #1984
+3618: psl_backup_list() {
+3619:     local dir="$1" f
+3620:     for f in "$dir"/*.gz; do
+3621:         if [[ -f "$f" ]]; then
+3622:             ls -1t -- "$dir"/*.gz
+3623:         fi
+3624:         break
+3625:     done
+3626: }
+3627:
+3628: # What: gzip copy of a PSL, named by its sha256; keep N.
+3629: # Why: a bad new list can go back to a kept old one.
+3630: # From: Issue #1683 | PR #1984
+3631: psl_backup() {
+3632:     local file="$1" name dir keep sum gz n=0 f list
+3633:     name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+3634:     keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
+3635:     dir=$(psl_backup_dir) || exit $?
+3636:     mkdir -p "$dir" || die "Failed to create the PSL backup dir $dir (exit $?)."
+3637:     sum=$(sha256sum "$file") || die "Failed to hash $file (exit $?)."
+3638:     gz="$dir/${name%.*}-${sum%% *}.${name##*.}.gz"
+3639:     if [[ ! -s "$gz" ]]; then
+3640:         write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+3641:             || die "Failed to back up $file to $gz (exit $?)."
+3642:     fi
+3643:     touch "$gz" || die "Failed to mark $gz as newest backup (exit $?)."
+3644:     list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+3645:     while IFS= read -r f; do
+3646:         [[ -n "$f" ]] || continue
+3647:         n=$((n + 1))
+3648:         [[ "$n" -le "$keep" ]] || rm -f -- "$f" || die "Failed to remove the old PSL backup $f (exit $?)."
+3649:     done <<< "$list"
+3650:     print_ok "Old Public Suffix List backed up to $gz"
+3651: }
+3652:
+3653: # What: put the newest valid PSL backup in place.
+3654: # Why: no list at all would stop the stack from starting.
+3655: # From: Issue #1683 | PR #1984
+3656: psl_restore_backup() {
+3657:     local dest="$1" tmp="$2" dir f list
+3658:     dir=$(psl_backup_dir) || exit $?
+3659:     list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+3660:     while IFS= read -r f; do
+3661:         [[ -n "$f" ]] || continue
+3662:         gzip -dc "$f" > "$tmp" || continue
+3663:         psl_file_is_valid "$tmp" || continue
+3664:         write_file_atomically "$dest" 0644 < "$tmp" || die "Failed to restore $f to $dest (exit $?)."
+3665:         print_warn "Public Suffix List restored from backup $f"
+3666:         return 0
+3667:     done <<< "$list"
+3668:     return 1
+3669: }
+3670:
+3671: # What: load the PSL into the checkout; old list stays.
+3672: # Why: idempotent; a broken download never lands.
+3673: # From: Issue #1683 | PR #1984
+3674: ensure_public_suffix_list() {
+3675:     local repo_root="$1" name url rel dir dest tmp
+3676:     name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+3677:     url=$(prod_env_default NGINX_PSL_URL) || exit $?
+3678:     rel=$(prod_env_default NGINX_PSL_REPO_DIR) || exit $?
+3679:     dir="$repo_root/$rel"
+3680:     dest="$dir/$name"
+3681:     print_step "Loading the Public Suffix List"
+3682:     install_missing_tools curl
+3683:     tmp=$(mktemp) || die "Failed to create a temporary file (exit $?)."
+3684:     if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+3685:         if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest"; then
+3686:             rm -f -- "$tmp"
+3687:             print_ok "Public Suffix List is current"
+3688:             return 0
+3689:         fi
+3690:         if psl_file_is_valid "$dest"; then
+3691:             psl_backup "$dest"
+3692:         fi
+3693:         write_file_atomically "$dest" 0644 < "$tmp" \
+3694:             || die "Failed to put the Public Suffix List in $dest (exit $?)."
+3695:         rm -f -- "$tmp"
+3696:         print_ok "Public Suffix List updated from $url"
+3697:         return 0
+3698:     fi
+3699:     if psl_file_is_valid "$dest"; then
+3700:         rm -f -- "$tmp"
+3701:         print_warn "No valid Public Suffix List from $url; the current list stays."
+3702:         return 0
+3703:     fi
+3704:     if psl_restore_backup "$dest" "$tmp"; then
+3705:         rm -f -- "$tmp"
+3706:         return 0
+3707:     fi
+3708:     rm -f -- "$tmp"
+3709:     die "No valid Public Suffix List: the download from $url failed and no backup exists. Check network access and run setup.sh again."
+3710: }
+4076: require_env_value_for_update() {
+4077:     local key="$1" env_file="$2" value
+4078:     value=$(get_env_var "$key" "$env_file") || exit $?
+4079:     [[ -n "$value" ]] \
+4080:         || die "$key is missing or empty in $env_file. Set it before running setup.sh update."
+4081: }
+4082:
+4083: # What: two valid, distinct IPv4s; $3 $4 name them
+4084: # Why: http and https DNS bind apart (AG-SETUP-001)
+4085: # From: Issue #1683 | PR #2017
+4086: require_separate_lan_ips() {
+4087:     local first="${3:-IP_HTTP}" second="${4:-IP_HTTPS}"
+4088:     is_valid_ipv4 "$1" || die "$first is not a valid IPv4 address: $1"
+4089:     is_valid_ipv4 "$2" || die "$second is not a valid IPv4 address: $2"
+4090:     [[ "$1" != "$2" ]] || die "$first and $second must be different."
+4091: }
+4092:
+4093: # What: checks and picks the https bind of a secondary
+4094: # Why: argument and terminal path take the same steps
+4095: # From: Issue #1683 | PR #2017
+4096: secondary_https_bind() {
+4097:     local -n _hb_ref="$1"
+4098:     local http_bind="$2" keep="$3" dns_port
+4099:     dns_port=$(prod_env_default DNS_PORT) || exit $?
+4100:     choose_bind_ip "$1" "$dns_port" "$keep" 1 \
+4101:         || die "No usable secondary https bind IP on port ${dns_port} (exit $?; see above). Re-run with --listen-ip-https <ip> after freeing the port."
+4102:     require_separate_lan_ips "$http_bind" "$_hb_ref" "the http bind IP" "the https bind IP"
+4103:     print_ok "Secondary https DNS bind IP: ${_hb_ref}"
+4104: }
+5389:     print_step "Checking runtime .env"
+5390:
+5391:     env_key_or_old_name "$env_file" move
+5392:     require_env_value_for_update IP_HTTP "$env_file"
+5393:     # What: the second LAN IP only with HTTPS mode on
+5394:     # Why: HTTPS is optional; HTTP mode runs on one IP
+5395:     # From: Issue #1683 | PR #1858
+5396:     ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+5397:     if [[ "$(get_env_var HTTPS_ENABLED "$env_file")" = 1 ]]; then
+5398:         require_env_value_for_update IP_HTTPS "$env_file"
+5399:         ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+5400:         require_separate_lan_ips "$ip_http" "$ip_https"
+5401:     fi
+5545:     # What: the checkout CA becomes the CA state dir
+5546:     # Why: the old compose mounted ../../certs
+5547:     # From: Issue #1683 | PR #1912
+5548:     legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+5549:     migrate_legacy_ca "$legacy_ca_root/certs" "$env_file"
+5764:
+5765: # What: installs only the missing tools for an operation
+5766: # Why: keeps minimal hosts able to back up and restore
+5767: # From: Issue #1683 | PR #1858
+5768: install_missing_tools() {
+5769:     local -a missing=() packages=() tools=("$@")
+5770:     local tool package
+5771:     for tool in "${tools[@]}"; do
+5772:         tool_usable "$tool" || missing+=("$tool")
+5773:     done
+5774:     (( ${#missing[@]} == 0 )) && return 0
+5775:     for tool in "${missing[@]}"; do
+5776:         package=$(package_name_for_tool "$tool") || die "Cannot resolve the package of $tool (exit $?)."
+5777:         packages+=("$package")
+5778:     done
+5779:     install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" \
+5780:         || die "Failed to install required tool(s): ${missing[*]}"
+5781:     for tool in "${missing[@]}"; do
+5782:         tool_usable "$tool" \
+5783:             || die "$tool is still missing or only BusyBox's after installing package(s): ${packages[*]}"
+5784:     done
+5785: }
+5959:
+5960: # What: copies file or dir $1 to $2 with all attributes
+5961: # Why: backup and restore copy alike; $2 keeps $1's name
+5962: # From: Issue #1683 | PR #2017
+5963: copy_with_attributes() {
+5964:     local src="$1" dst="$2"
+5965:     if [[ -d "$src" ]]; then
+5966:         mkdir -p "$dst" || die "Failed to create $dst (exit $?)."
+5967:         rsync -aH --numeric-ids "$src/" "$dst/"
+5968:     else
+5969:         mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
+5970:         rsync -aH --numeric-ids "$src" "$(dirname "$dst")/"
+5971:     fi
+5972: }
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7934:     fi
+7935:
+7936:     local legacy_ca_root
+7937:     legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+7938:     migrate_legacy_ca "$legacy_ca_root/certs" "$_UPDATE_ENV_FILE" 1
+7939:     # What: the root keeps no code once a channel dir runs
+7940:     # Why: switch and quickstart migration both leave it
+7941:     # From: Issue #1683 | PR #2002
+7942:     if [[ -e "$DEFAULT_INSTALL_DIR/.git" && "$(realpath -m "$install_dir")" != "$(realpath -m "$DEFAULT_INSTALL_DIR/$PROD_STACK_REL")" ]]; then
+7943:         migrate_legacy_ca "$DEFAULT_INSTALL_DIR/certs" "$_UPDATE_ENV_FILE" 1
+7944:         write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+9415:     ask_checked new_ip_http "New HTTP mode IP" "$current_ip_http" is_valid_ipv4 "Invalid IPv4 address"
+9416:
+9417:     # What: the HTTPS IP only while HTTPS mode is on
+9418:     # Why: HTTPS is optional; HTTP mode keeps it empty
+9419:     # From: Issue #1683 | PR #1858
+9420:     local https_on
+9421:     https_on=$(get_env_var HTTPS_ENABLED "$deploy_env") || exit $?
+9422:     new_ip_https=""
+9423:     if [[ "$https_on" = 1 ]]; then
+9424:         printf "\n"
+9425:         ask_checked new_ip_https "New HTTPS mode IP" "$current_ip_https" is_valid_ipv4 "Invalid IPv4 address"
+9426:         require_separate_lan_ips "$new_ip_http" "$new_ip_https"
+9427:     fi
+9428:     # What: port 53 free on each new IP; the old ones kept
+9429:     # Why: dns binds 53 there; a busy one fails at start
+9430:     # From: Issue #1683 | PR #2017
+9431:     local dns_port
+9432:     dns_port=$(prod_env_default DNS_PORT) || exit $?
+9433:     choose_bind_ip new_ip_http "$dns_port" "$current_ip_http" \
+9434:         || die "Port ${dns_port} is busy on ${new_ip_http} (see above); nothing was changed."
+9435:     if [[ "$https_on" = 1 ]]; then
+9436:         choose_bind_ip new_ip_https "$dns_port" "$current_ip_https" \
+9437:             || die "Port ${dns_port} is busy on ${new_ip_https} (see above); nothing was changed."
+9438:         require_separate_lan_ips "$new_ip_http" "$new_ip_https"
+9439:     fi
+9440:
+9441:     printf "\n"
+9442:     printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+9443:     printf "    HTTP IP:     %s\n" "$new_ip_http"
+9444:     printf "    HTTPS IP:    %s\n" "$new_ip_https"
+9445:     printf "\n"
+9446:
+9447:     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+9448:
+9449:     # What: a new IP not on this host is offered for add
+9450:     # Why: compose binds it; a missing one fails the start
+9451:     # From: Issue #1683 | PR #2017
+9452:     ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
+9453:     [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+9454:
+9455:     local snapshot
+9456:     local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
+9916:         stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "$existing_env_file") \
+9917:             || die "Cannot read LISTEN_IP_HTTPS from $existing_env_file (exit $?)."
+9918:         stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
+9919:             || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
+9920:         stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
+9921:             || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
+9922:         loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+9923:         [[ "$stored_listen_https" != "$loopback" ]] || stored_listen_https=""
+10007:     # What: the kit, read before any question about HTTPS
+10008:     # Why: the primary knows its HTTPS IP; nothing changes
+10009:     # From: Issue #1683 | PR #2020
+10010:     local kit
+10011:     secondary_register_post kit "$primary" "$token" "$name" "" true
+10012:     ip_https=$(json_value .primary_https "$kit") || die "Unrecognized response from primary server at ${primary}."
+10013:     if [[ -z "$ip_https" ]]; then
+10014:         [[ -z "$listen_ip_https" ]] \
+10015:             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
+10016:     elif [[ -n "$listen_ip_https" ]]; then
+10017:         is_valid_ipv4 "$listen_ip_https" \
+10018:             || die "--listen-ip-https must be a valid IPv4 address"
+10019:         secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+10020:     elif [[ "$tty" = 1 ]]; then
+10021:         # What: https asked with the other questions
+10022:         # Why: no change before all answers are known
+10023:         # From: Issue #1683
+10024:         local https_default="Y" https_listen_default
+10025:         [[ -z "$existing_env_file" || -n "$stored_listen_https" ]] || https_default="N"
+10026:         if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "$https_default"; then
+10027:             https_listen_default="${stored_listen_https:-$(next_ipv4 "$listen_ip")}"
+10028:             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
+10029:             printf '  it must differ from %s.\n\n' "$listen_ip"
+10030:             ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "$https_listen_default" is_valid_ipv4 "Invalid IPv4 address"
+10031:             secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+10032:         fi
+10033:     fi
+10034:     # What: no second DNS IP means no HTTPS here
+10035:     # Why: HTTPS stays optional; IP_HTTPS only with its bind
+10036:     # From: Issue #1683 | PR #2020
+10037:     [[ -n "$listen_ip_https" ]] || ip_https=""
+10038:     # What: missing bind IPs are added after all answers
+10039:     # Why: no change before all answers; asks as the primary
+10040:     # From: Issue #1683
+10041:     local host_ref=""
+10042:     if [[ "$tty" = 1 ]]; then
+10043:         host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
+10044:         if [[ -n "$host_ref" ]]; then
+10045:             ensure_host_ipv4 "$listen_ip" "$host_ref"
+10046:             [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+10187:     # What: https bind: given IP on DNS port, else loopback
+10188:     # Why: compose derives nothing; the SOT owns both values
+10189:     # From: Issue #1683 | PR #1912
+10190:     dns_https_host_port=""
+10191:     if [[ -n "$listen_ip_https" ]]; then
+10192:         dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10193:     else
+10194:         listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10195:     fi
+10196:
+10197:     # What: the .env of the secondary, checked, then locked
+10198:     # Why: one writer at a time; a bad value writes nothing
+10199:     # From: Issue #1683 | PR #2020
+10200:     local role_secondary env_text
+10201:     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10202:     validate_env_value LISTEN_IP "$listen_ip"
+10203:     validate_env_value IP_HTTP "$ip_http"
+10204:     env_text="PRIMARY_URL=${primary}
+10205: DNS_SECONDARY_NAME=${name}
+10206: DNS_REPLICATION_ROLE=${role_secondary}
+10207: IP_HTTP=${ip_http}
+10208: LISTEN_IP=${listen_ip}
+10209: IP_HTTPS=${ip_https}
+10210: LISTEN_IP_HTTPS=${listen_ip_https}
+10211: DNS_HTTPS_HOST_PORT=${dns_https_host_port}
+10541:
+10542: # What: LAN IPs and HTTPS mode
+10543: # Why: the DNS and proxy containers listen on these IPs
+10544: # From: Issue #1683 | PR #1858
+10545: print_step "Network configuration"
+10546:
+10547: # What: listing or detection failure leaves no default
+10548: # Why: AG-SEC-007; a host without ip must not abort
+10549: # From: Issue #1683 | PR #1858
+10550: detected_ip=""
+10551: if lan_addresses=$(host_ipv4_addresses lan); then
+10552:     printf "\n  Found LAN addresses:\n"
+10553:     awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "$lan_addresses"
+10554:     detect_rc=0
+10555:     detected_ip=$(detect_lan_ip) || detect_rc=$?
+10556:     [[ "$detect_rc" -eq 0 ]] \
+10557:         || print_warn "No LAN IP detected (exit $detect_rc; see above); enter it below."
+10558: else
+10559:     print_host_addresses_failed "$?" warn "Enter them below."
+10560: fi
+10561: printf "\n"
+10562:
+10563: # What: both LAN IPs start empty before they are asked
+10564: # Why: ask_checked fills them by name; the init shows it
+10565: # From: Issue #1683 | PR #1912
+10566: IP_HTTP=""
+10567: IP_HTTPS=""
+10568: ask_checked IP_HTTP "Server IP (HTTP mode)" "$detected_ip" is_valid_ipv4 "Invalid IPv4 address"
+10569:
+10570: printf "\n"
+10571: printf '  %sHTTPS mode%s: also caches HTTPS downloads (Epic, EA, Blizzard…)\n' "${BOLD}" "${RESET}"
+10572: printf "  Needs a second LAN IP and a CA certificate on clients.\n\n"
+10573: https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+10574: HTTPS_ENABLED=0
+10575: confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "$https_yn"
+10576: # What: the second LAN IP only with HTTPS mode
+10577: # Why: HTTPS is optional; HTTP mode needs one IP (README)
+10578: # From: Issue #1683 | PR #1912
+10579: if [[ "$HTTPS_ENABLED" = 1 ]]; then
+10580:     suggested_https=$(next_ipv4 "$IP_HTTP")
+10581:     ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "$suggested_https" is_valid_ipv4 "Invalid IPv4 address"
+10582:     require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
+10583: fi
+10584: # What: port 53 free on each used IP; the stack's own kept
+10585: # Why: dns binds port 53 there; a busy one fails at start
+10586: # From: Issue #1683 | PR #2017
+10587: if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10588:     keep_ip_http="" keep_ip_https=""
+10589:     if [[ -f "$ENV_FILE" ]]; then
+10590:         keep_ip_http=$(get_env_var IP_HTTP "$ENV_FILE") || exit $?
+10591:         keep_ip_https=$(get_env_var IP_HTTPS "$ENV_FILE") || exit $?
+10592:     fi
+10593:     dns_port=$(prod_env_default DNS_PORT) || exit $?
+10594:     choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
+10595:         || die "Port ${dns_port} is busy on ${IP_HTTP} (see above); nothing was changed."
+10596:     if [[ "$HTTPS_ENABLED" = 1 ]]; then
+10597:         choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
+10598:             || die "Port ${dns_port} is busy on ${IP_HTTPS} (see above); nothing was changed."
+10599:         require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
+10600:     fi
+10601: fi
+10602: print_ok "HTTPS mode $([[ "$HTTPS_ENABLED" = 1 ]] && echo "enabled (second IP $IP_HTTPS)" || echo disabled)"
+10965: fi
+10966: done
+10967:
+10968: # What: a missing second IP is offered after all answers
+10969: # Why: no host change before every question is answered
+10970: # From: Issue #1683 | PR #2017
+10971: [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+10972:
+11030: # What: LAN IP for HTTP; HTTP cached, HTTPS passed on
+11031: # Why: HTTP mode needs no CA certificate
+11032: # From: Issue #1683 | PR #1858
+11033: IP_HTTP=${IP_HTTP}
+11034:
+11035: # What: second LAN IP for the HTTPS DNS and proxy
+11036: # Why: only with HTTPS mode; empty in HTTP mode
+11037: # From: Issue #1683 | PR #1858
+11038: IP_HTTPS=${IP_HTTPS}
+11039:
+11040: # What: root of all persistent state
+11041: # Why: cache, DNS, DHCP and NTP data live below it
+11042: # From: Issue #1683 | PR #1858
+11043: LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
+11044:
+11045: HTTPS_ENABLED=${HTTPS_ENABLED}
+11046:
+11321:     ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
+11416: if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11417:     printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+11418:     printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_default CA_CERT_FILE)"
+11419:     printf "    → install on clients for HTTPS mode\n"
+11420:     printf '    → guide: %s/wiki\n' "$LANCACHE_REPO_URL"
+11421:     printf "\n"
+11422: fi
+11423: printf '  %sConfigure DNS on clients:%s\n' "${BOLD}" "${RESET}"
+11424: printf "    HTTP mode (no certificate): %s\n" "$IP_HTTP"
+11425: if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11426:     printf "    HTTPS mode (with certificate):   %s\n" "$IP_HTTPS"
+### Weitere Rotations-, Sortier- und gzip-Stellen
+977 [I-0067 choose_bind_ip | C017 | (keine)] local port="$2" keep="${3:-}" loopback="${4:-0}" conflicts suggestion
+3612 [I-0194 psl_backup_dir | C020 | (keine)] printf '%s/%s\n' "$BACKUP_ROOT" "$sub"
+3620 [I-0195 psl_backup_list | C020 | (keine)] for f in "$dir"/*.gz; do
+3622 [I-0195 psl_backup_list | C020 | (keine)] ls -1t -- "$dir"/*.gz
+3628 [I-0196 psl_backup | C020 | (keine)] # What: gzip copy of a PSL, named by its sha256; keep N.
+3634 [I-0196 psl_backup | C020 | (keine)] keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
+3638 [I-0196 psl_backup | C020 | (keine)] gz="$dir/${name%.*}-${sum%% *}.${name##*.}.gz"
+3640 [I-0196 psl_backup | C020 | (keine)] write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+3662 [I-0197 psl_restore_backup | C020 | (keine)] gzip -dc "$f" > "$tmp" || continue
+4098 [I-0218 secondary_https_bind | C016;C017;C020 | EG-053 ] local http_bind="$2" keep="$3" dns_port
+6172 [I-0317 cmd_backup | C025;C031 | (keine)] backup_root="$BACKUP_ROOT"
+6195 [I-0317 cmd_backup | C025;C031 | (keine)] # Why: zstd -T0 uses all cores; gzip used only one
+7218 [I-0340 rollback_stack_update | C024;C026 | (keine)] local backup_root="$BACKUP_ROOT"
+7603 [I-0357 remove_root_checkout | C004;C027 | (keine)] sorted=$(printf '%s\n' "${dirs[@]}" | sort -ru) || die "Failed to sort the code dirs of $root (exit $?)."
+7726 [I-0361 export_update_resume_state | C024 | EG-095 ] LANCACHE_UPDATE_OLD_SHA="$old_sha" LANCACHE_UPDATE_BASELINE="$baseline" LANCACHE_BACKUP_ROOT="$BACKUP_ROOT" \
+8602 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] local dest_root="$BACKUP_ROOT"
+### Komma-Trennungen
+3600 [I-0193 psl_file_is_valid | C020 | (keine)] IFS=, read -ra list <<< "$markers"

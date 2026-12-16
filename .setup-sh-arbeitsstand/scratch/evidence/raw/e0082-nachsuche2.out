@@ -1,0 +1,217 @@
+
+$ grep -n "shell_or_env_value" "$B" | cut -c1-160
+3792:shell_or_env_value() {
+4722:    registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$env_file") || exit $?
+4736:    prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$env_file") || exit $?
+4748:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
+4749:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+5309:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+5317:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "$env_file") || exit $?
+5326:    [[ -n "$tag" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+7662:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$_UPDATE_ENV_FILE") || exit $?
+7972:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+8167:    fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+10059:    lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$existing_env_file") || exit $?
+10063:    lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$existing_env_file") || exit $?
+[rc=0]
+
+$ sed -n "3525,3600p" "$R"
+        Env,
+        Default,
+    }
+
+    // What: file, else env, else default; fills @KEY@.
+    // Why: KEY= in file means default; env is a stale copy.
+    // From: Issue #1683 | PR #2017
+    fn effective(
+        key: &str,
+        file: &BTreeMap<String, String>,
+        env: &dyn Fn(&str) -> Option<String>,
+        defaults: &BTreeMap<&str, &str>,
+        depth: u8,
+    ) -> Result<Option<(String, Origin)>, String> {
+        match file.get(key) {
+            Some(v) if !v.is_empty() => return Ok(Some((v.clone(), Origin::File))),
+            Some(_) => {}
+            None => {
+                if let Some(v) = env_set(env, key) {
+                    return Ok(Some((v, Origin::Env)));
+                }
+            }
+        }
+        match defaults.get(key).filter(|v| !v.is_empty()) {
+            Some(v) => {
+                expand_default(v, file, env, defaults, depth).map(|v| Some((v, Origin::Default)))
+            }
+            None => Ok(None),
+        }
+    }
+
+    // What: each @KEY@ of a default replaced by its value.
+    // Why: the SOT names other keys; image bakes them raw.
+    // From: Issue #1683 | PR #2017
+    fn expand_default(
+        value: &str,
+        file: &BTreeMap<String, String>,
+        env: &dyn Fn(&str) -> Option<String>,
+        defaults: &BTreeMap<&str, &str>,
+        depth: u8,
+    ) -> Result<String, String> {
+        if depth > 16 {
+            return Err(format!("default {value:?}: @KEY@ refers to itself"));
+        }
+        let mut out = String::new();
+        let mut rest = value;
+        while let Some((at, name)) = next_at_key(rest) {
+            out.push_str(&rest[..at]);
+            let (got, _) = effective(name, file, env, defaults, depth + 1)?
+                .ok_or_else(|| format!("default {value:?} names @{name}@, which has no value"))?;
+            out.push_str(&got);
+            rest = &rest[at + name.len() + 2..];
+        }
+        out.push_str(rest);
+        Ok(out)
+    }
+
+    // What: first @KEY@ of a text: its offset and KEY.
+    // Why: one reader of the @KEY@ form for fill and check.
+    // From: Issue #1683 | PR #2020
+    fn next_at_key(text: &str) -> Option<(usize, &str)> {
+        let key_char = |b: &u8| b.is_ascii_uppercase() || b.is_ascii_digit() || *b == b'_';
+        let mut from = 0;
+        while let Some(i) = text[from..].find('@') {
+            let at = from + i;
+            let after = &text[at + 1..];
+            let len = after.bytes().take_while(key_char).count();
+            // What: a KEY starts with a capital letter.
+            // Why: ci.sh CI_AT_KEY_RE reads one grammar.
+            // From: Issue #1683 | PR #2020
+            let lead = after.bytes().next().is_some_and(|b| b.is_ascii_uppercase());
+            if lead && len > 0 && after[len..].starts_with('@') {
+                return Some((at, &after[..len]));
+            }
+            from = at + 1;
+        }
+[rc=0]
+
+$ grep -n "fn writable" -A14 "$R" | head -20
+3296:        pub fn writable(self) -> bool {
+3297-            self.refusal().is_none()
+3298-        }
+3299-
+3300-        // What: why a save may not set this effect's key.
+3301-        // Why: writable and the refusal read one rule.
+3302-        // From: Issue #1683 | PR #2020
+3303-        pub fn refusal(self) -> Option<&'static str> {
+3304-            match self {
+3305-                Self::Container => Some("a container setting; setup.sh sets it"),
+3306-                Self::Fixed => Some("fixed by the SOT; no setting changes it"),
+3307-                _ => None,
+3308-            }
+3309-        }
+3310-
+[rc=0]
+
+$ sed -n "1410,1440p" "$B"
+    done
+}
+
+# What: dies unless the docker client and Compose v2 run
+# Why: an install step can succeed without either binary
+# From: Issue #1683 | PR #1858
+verify_docker_installation() {
+    local out
+    command_available docker \
+        || die "Docker client binary is missing after installation."
+
+    out=$(compose_v2_version) \
+        || die "Docker Compose v2 is missing after installation (exit $?): $out"
+}
+
+# What: the docker compose version text; rc 0 when v2 runs
+# Why: one probe for "is Compose usable" and the final check
+# From: Issue #1683
+compose_v2_version() {
+    docker compose version 2>&1
+}
+
+# What: installs docker-cli only if docker is still missing
+# Why: Trixie's docker.io no longer ships /usr/bin/docker
+# From: Issue #1683 | PR #1858
+ensure_apt_docker_client() {
+    if command_available docker; then
+        return 0
+    fi
+
+    if apt_package_available "$APT_DOCKER_CLI"; then
+[rc=0]
+
+$ grep -n "config --environment\|config --variables\|--environment" "$B" "$R" | cut -c1-160
+[rc=0]
+
+$ awk "/^[A-Za-z_][A-Za-z0-9_]*\\(\\) \\{/ {f=\$1} /get_env_var|env_or_sot_default|shell_or_env_value|env_raw_assignments/ && !/^[[:space:]]*#/ {c[f]++} END {for (k in c) print c[k], k}" "$B" | sort -k2
+3 adopt_config_prod_edits()
+3 adopt_moved_config_prod_keys()
+2 cmd_auto_update()
+9 cmd_configure_upstream_dns()
+1 cmd_debug()
+1 cmd_reset_sign_in()
+9 cmd_secondary()
+1 cmd_update()
+7 cmd_update_ip()
+1 drop_non_positive_env_key()
+1 ensure_secret_env_key()
+3 ensure_ui_password_hash()
+4 env_key_fill()
+1 env_key_has_usable_secret()
+2 env_key_or_old_name()
+2 env_keys_snapshot()
+2 env_or_sot_default()
+1 env_raw_assignments()
+2 get_env_var()
+1 get_or_generate_secret()
+2 install_dir_is()
+1 install_state_root()
+6 load_script_dir_sot()
+1 logbundle_collect_secret_values()
+1 migrate_dhcp_mode_for_update()
+33 migrate_env_restore()
+2 migrate_proxy_security_mode_for_update()
+1 own_secondary_dir()
+1 prod_state_dir_for_key()
+1 reconcile_auto_update_timer_state()
+1 remove_env_key()
+1 require_env_value_for_update()
+3 reset_kea_to_last_known_good_config()
+2 resolve_lancache_image_channel()
+1 resolve_lancache_image_prefix()
+1 resolve_lancache_image_registry()
+3 resolve_lancache_image_tag()
+6 restore_quickstart_mounts()
+5 role_env_into()
+1 secondary_name_of()
+1 set_compose_profiles()
+1 set_env_assignment()
+1 set_optional_env_path_override_if_needed()
+2 shell_or_env_value()
+2 stack_compose()
+1 update_code_plan()
+2 wanted_stack_services()
+1 warn_env_key_overridden()
+[rc=0]
+
+$ grep -n "^main()\|^cmd_[a-z_]*() {" "$B" | cut -c1-120
+1921:cmd_install_requirements() {
+7956:cmd_update() {
+7986:cmd_compose() {
+8081:cmd_openrc_loop() {
+8154:cmd_auto_update() {
+8313:cmd_converge_tick() {
+8323:cmd_converge_reconcile() {
+8345:cmd_debug() {
+8767:cmd_reset_to_last_known_good_config() {
+9329:cmd_reset_sign_in() {
+9376:cmd_update_ip() {
+9531:cmd_configure_upstream_dns() {
+9815:cmd_secondary() {
+[rc=0]

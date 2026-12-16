@@ -1,0 +1,30 @@
+# S5 Warten: sleep, poll_until, SECONDS, timeout (Baseline 37921576)
+1747:poll_until() {
+1751:    local _poll_limit="$1" _poll_every="$2" _poll_start=$SECONDS _poll_rc
+1760:        (( SECONDS - _poll_start < _poll_limit )) || return 1
+1761:        sleep "$_poll_every"
+1777:    wait=$(prod_env_default SETUP_DOCKER_WAIT_SECONDS) || exit $?
+1778:    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+1779:    poll_until "$wait" "$poll" _docker_info_round \
+2162:    [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+3341:    stop_seconds=$(runtime_default_in "$defaults" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+4302:    limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+5052:        sleep "$backoff"
+6914:    err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "$ip" "$port" 2>&1) || rc=$?
+7058:    samples=$(prod_env_default SETUP_HEALTH_BASELINE_SAMPLES) || exit $?
+7059:    interval=$(prod_env_default SETUP_HEALTH_BASELINE_INTERVAL_SECONDS) || exit $?
+7077:            (( sample < samples - 1 )) && sleep "$interval"
+7115:    interval_seconds=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+7120:    start=$SECONDS
+7121:    poll_until "$timeout_seconds" "$interval_seconds" _stack_health_round && return 0
+7176:        print_error "Docker reports ${failed_services[*]} as unhealthy or stopped after $((SECONDS - start)) s; the gate ends now."
+7190:    wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+7191:    wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+7328:    wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+7329:    wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+8070:    sleep "$seconds" &
+8074:        kill "$pid" || print_warn "Failed to end sleep $pid (exit $?)."
+8448:    [[ "$key" =~ _(PERSISTENCE|MODE|POLICY|ENABLED|TTL|SECONDS)$ ]] && return 1
+9492:    wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+9493:    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+9505:    poll_until "$wait" "$poll" _dns_upstream_conf_round && return 0

@@ -1,0 +1,7 @@
+A Datei true, Umgebung fehlt | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true  | rc=124 | ui: start render: /usr/share/lancache/cdn-domains.txt: No such file or directory (os error 2); SNMP_COMMUNITY is not set; IP_HTTP is not set; /usr/share/lancach
+B Datei true, Umgebung leer | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true  | rc=124 | ui: stats: task 39 was cancelled
+C Datei true, Umgebung false | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true  | rc=1 | Admin-UI authentication is required
+D Datei true, Umgebung true | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true  | rc=1 | ui: stats: task 39 was cancelled
+E Datei true, Umgebung 1 | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true  | rc=1 | ALLOW_INSECURE_UI is no bool
+F Datei false, Umgebung true | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=false  | rc=124 | ui: stats: task 39 was cancelled
+G Datei leer, Umgebung fehlt | Datei: UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=  | rc=124 | /var/run/services-api/lancache-ui.sock: No such file or directory (os error 2)

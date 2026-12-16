@@ -1,0 +1,9 @@
+--- erzeugte Zeile:
+	/opt/my stack/setup.sh compose /opt/my stack/deploy/prod up -d
+--- Ausführung wie openrc-run (sh liest die Datei):
+sh: /opt/my: not found
+[rc=127]
+--- Rückleser 3326:
+[rc=0]
+--- Gegenprobe ohne Leerzeichen, Rückleser:
+/opt/ohne/deploy/prod

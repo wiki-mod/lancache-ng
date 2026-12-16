@@ -1,0 +1,21 @@
+## s4 Verschiebung: move_from, old_secondary_act, same_secondary, own_secondary_dir, secondary_start_failed
+9686 [I-0434 same_secondary | C016 | (keine)] same_secondary() {
+9717 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] same_secondary "$dir" "$1" && continue
+9727 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
+9740 [I-0435 assert_secondary_host_free | C016;C035 | EG-141 ] same_secondary "$owner" "$1" && return 0
+9772 [I-0437 own_secondary_dir | C016;C005 | (keine)] own_secondary_dir() {
+9822 [I-0438 cmd_secondary | C016;C031 | (keine)] local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+9887 [I-0438 cmd_secondary | C016;C031 | (keine)] found=$(own_secondary_dir "$name") || exit $?
+9986 [I-0438 cmd_secondary | C016;C031 | EG-042 EG-053 ] [[ -z "$found" || "$found" -ef "$install_dir" ]] || move_from="$found"
+10234 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if [[ -n "$move_from" ]]; then
+10235 [I-0438 cmd_secondary | C016;C031 | EG-055 ] print_step "Stopping the old secondary in ${move_from}"
+10236 [I-0438 cmd_secondary | C016;C031 | EG-055 ] old_secondary_act stop "$move_from" \
+10237 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || secondary_start_failed "$move_from" "$install_dir" "the old one did not stop (exit $?)"
+10241 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || secondary_start_failed "$move_from" "$install_dir" "start failed (exit $?)"
+10247 [I-0438 cmd_secondary | C016;C031 | EG-055 ] [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
+10248 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+10262 [I-0438 cmd_secondary | C016;C031 | (keine)] elif [[ -n "$move_from" ]]; then
+10263 [I-0438 cmd_secondary | C016;C031 | (keine)] secondary_start_failed "$move_from" "$install_dir" "not healthy"
+10272 [I-0439 old_secondary_act | C016;C013 | (keine)] old_secondary_act() {
+10316 [I-0440 secondary_start_failed | C016;C029 | (keine)] secondary_start_failed() {
+10320 [I-0440 secondary_start_failed | C016;C029 | (keine)] old_secondary_act start "$old" \

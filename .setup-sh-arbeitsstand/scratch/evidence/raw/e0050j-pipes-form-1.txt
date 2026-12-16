@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ä Umlaut vorab
+set -euo pipefail
+f(){ :; }
+echo | { if [[ -t 0 ]]; then echo t; fi; }
+x=$(printf a | f)
+a | b | c
+seq 3 |& head -1
+if p | q; then :; fi

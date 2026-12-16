@@ -1,0 +1,44 @@
+## s5 Eigentuemer-Zustand
+3188 [I-0176 migrate_quickstart_install | C027 | (keine)] write_lancache_host_services "$stack_dir"
+3279 [I-0179 write_lancache_host_services | C014 | EG-015 ] write_lancache_host_services() {
+3297 [I-0180 enable_stack_units | C014 | (keine)] enable_stack_units() {
+3307 [I-0181 start_stack_units | C014 | (keine)] start_stack_units() {
+3315 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] stack_unit_install_dir() {
+3320 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] out=$(systemctl show -p WorkingDirectory --value "$STACK_UNIT" 2>&1) || rc=$?
+3415 [I-0184 write_lancache_systemd_units | C014 | (keine)] WorkingDirectory=${stack_dir}
+3434 [I-0184 write_lancache_systemd_units | C014 | (keine)] WorkingDirectory=${stack_dir}
+3460 [I-0184 write_lancache_systemd_units | C014 | (keine)] WorkingDirectory=${stack_dir}
+4352 [I-0234 (Konvergenz-Pausenstatus) | C030 | (keine)] CONVERGENCE_TIMER_WAS_ACTIVE=0
+4353 [I-0234 (Konvergenz-Pausenstatus) | C030 | (keine)] CONVERGENCE_TIMER_WAS_ENABLED=0
+4354 [I-0234 (Konvergenz-Pausenstatus) | C030 | (keine)] CONVERGENCE_SERVICE_WAS_ACTIVE=0
+4363 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_TIMER_WAS_ACTIVE=0
+4364 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_TIMER_WAS_ENABLED=0
+4365 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_SERVICE_WAS_ACTIVE=0
+4375 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_TIMER_WAS_ACTIVE=1
+4381 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_SERVICE_WAS_ACTIVE=1
+4390 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] CONVERGENCE_TIMER_WAS_ENABLED=1
+4413 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] && [[ "$CONVERGENCE_SERVICE_WAS_ACTIVE" = "1" ]] \
+4422 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+4426 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+4497 [I-0243 die_convergence_kept_paused | C029;C030 | (keine)] resume=$(convergence_resume_command) || exit $?
+4522 [I-0246 convergence_resume_command | C030;C014 | (keine)] convergence_resume_command() {
+4524 [I-0246 convergence_resume_command | C030;C014 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+4527 [I-0246 convergence_resume_command | C030;C014 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+6351 [I-0321 restore_cleanup | C026;C029 | (keine)] resume=$(convergence_resume_command)
+7727 [I-0361 export_update_resume_state | C024 | EG-095 ] CONVERGENCE_TIMER_WAS_ACTIVE CONVERGENCE_TIMER_WAS_ENABLED CONVERGENCE_SERVICE_WAS_ACTIVE
+7751 [I-0363 update_resume_handoff | C024;C030 | EG-095 ] [[ -n "${CONVERGENCE_TIMER_WAS_ACTIVE:-}" && -n "${CONVERGENCE_TIMER_WAS_ENABLED:-}" \
+7752 [I-0363 update_resume_handoff | C024;C030 | EG-095 ] && -n "${CONVERGENCE_SERVICE_WAS_ACTIVE:-}" && -n "${LANCACHE_UPDATE_REPO:-}" ]] \
+7944 [I-0366 perform_stack_update_flow | C024 | (keine)] write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+8293 [I-0379 reconcile_auto_update_timer_state | C014;C024 | (keine)] reconcile_auto_update_timer_state() {
+8339 [I-0381 cmd_converge_reconcile | C030 | (keine)] reconcile_auto_update_timer_state "$env_file"
+9726 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] unit_dir=$(stack_unit_install_dir) || exit $?
+10257 [I-0438 cmd_secondary | C016;C031 | EG-055 ] write_lancache_host_services "$unit_dir"
+10259 [I-0438 cmd_secondary | C016;C031 | (keine)] enable_stack_units
+10260 [I-0438 cmd_secondary | C016;C031 | (keine)] start_stack_units
+10534 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] host_unit_owner=$(stack_unit_install_dir) || exit $?
+10535 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | EG-042 ] if [[ -n "$host_unit_owner" && "$host_unit_owner" != "$INSTALL_DIR" ]]; then
+10536 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] print_warn "Host services now run the install in $host_unit_owner."
+10538 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] || die "Stopped; host services stay with $host_unit_owner. Nothing was changed."
+11230 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] write_lancache_host_services "$INSTALL_DIR"
+11345 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] enable_stack_units
+11357 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] start_stack_units

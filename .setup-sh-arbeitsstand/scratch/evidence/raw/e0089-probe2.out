@@ -1,0 +1,15 @@
+ * Caching service dependencies ... [ ok ]
+mkdir: cannot create directory ‘/sys/fs/cgroup/openrc.probe2-e0089’: Read-only file system
+ * Starting probe2-e0089 ... [ ok ]
+start1 rc=0
+ * WARNING: probe2-e0089 has already been started
+start2 rc=0
+Prozesse:
+    PID COMMAND
+      1 /bin/sh /probe.sh
+    135 supervise-daemon probe2-e0089 --start --respawn-delay 2 --respawn-max 5 --respawn-period 1800 /bin/sleep -- 300
+    136 /bin/sleep 300
+    143 ps -o pid,args
+sleep 300 gezählt: 1
+ * status: started
+status rc=0

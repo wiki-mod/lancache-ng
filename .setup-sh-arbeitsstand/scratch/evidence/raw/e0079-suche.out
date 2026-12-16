@@ -1,0 +1,504 @@
+
+$ grep -nw -- 'resolve_stack_dir_checked' "$B" | grep -v '^[0-9]*:resolve_stack_dir_checked() {' | wc -l; grep -nw -- 'resolve_stack_dir_checked' "$B" | grep -v '^[0-9]*:resolve_stack_dir_checked() {' | cut -c1-150
+9
+5861:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+6182:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+7824:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+7989:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+8159:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+8348:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+8609:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+9382:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+9537:    install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+[rc=0]
+
+$ grep -nw -- 'install_dir_is' "$B" | grep -v '^[0-9]*:install_dir_is() {' | wc -l; grep -nw -- 'install_dir_is' "$B" | grep -v '^[0-9]*:install_dir_is() {' | cut -c1-150
+21
+1064:    # Why: install_dir_is reads it before path or LISTEN_IP
+1076:    # Why: install_dir_is owns the role of a dir
+1081:    ! install_dir_is secondary "$stack_dir" || result="$secondary"
+2495:    if install_dir_is quickstart "$install_dir" || install_dir_is secondary "$install_dir"; then
+2637:    if install_dir_is secondary "$install_dir"; then
+2861:    if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+3575:    install_dir_is prod "$install_dir" || return 0
+3915:    install_dir_is prod "$install_dir" || return 0
+6384:    if install_dir_is prod "$archived_install" && install_dir_is prod "$install_dir"; then
+6450:    if install_dir_is quickstart "$install_dir"; then
+7660:    install_dir_is prod "$install_dir" && _plan_repo=$(deploy_prod_repo_root "$install_dir")
+7797:    if install_dir_is prod "$install_dir"; then
+7819:    if install_dir_is quickstart "$install_dir"; then
+7888:    if install_dir_is prod "$install_dir"; then
+7902:    if install_dir_is prod "$install_dir"; then
+7962:    ! install_dir_is secondary "$install_dir" \
+9688:    install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9785:        install_dir_is secondary "$dir" || continue
+9793:        install_dir_is secondary "$dir" || continue
+9877:        [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+11320:if install_dir_is prod "$INSTALL_DIR"; then
+[rc=0]
+
+$ grep -nw -- 'resolve_stack_dir' "$B" | grep -v '^[0-9]*:resolve_stack_dir() {' | wc -l; grep -nw -- 'resolve_stack_dir' "$B" | grep -v '^[0-9]*:resolve_stack_dir() {' | cut -c1-150
+6
+2518:    dir=$(resolve_stack_dir "$1") || exit $?
+6306:    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+7958:    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+8326:    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+8788:    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+9338:    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+[rc=0]
+
+$ grep -nw -- 'stack_unit_install_dir' "$B" | grep -v '^[0-9]*:stack_unit_install_dir() {' | wc -l; grep -nw -- 'stack_unit_install_dir' "$B" | grep -v '^[0-9]*:stack_unit_install_dir() {' | cut -c1-150
+2
+9726:    unit_dir=$(stack_unit_install_dir) || exit $?
+10534:host_unit_owner=$(stack_unit_install_dir) || exit $?
+[rc=0]
+
+$ grep -nw -- 'deploy_prod_repo_root' "$B" | grep -v '^[0-9]*:deploy_prod_repo_root() {' | wc -l; grep -nw -- 'deploy_prod_repo_root' "$B" | grep -v '^[0-9]*:deploy_prod_repo_root() {' | cut -c1-150
+10
+3147:    ensure_public_suffix_list "$(deploy_prod_repo_root "$stack_dir")"
+3562:    root=$(deploy_prod_repo_root "$1") || exit $?
+3576:    repo_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+6385:        archived_repo_root=$(deploy_prod_repo_root "$archived_install") || exit $?
+6386:        new_repo_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+7660:    install_dir_is prod "$install_dir" && _plan_repo=$(deploy_prod_repo_root "$install_dir")
+7798:        edited=$(config_prod_edited_files "$(deploy_prod_repo_root "$install_dir")") || exit $?
+7889:        adopt_config_prod_edits "$(deploy_prod_repo_root "$install_dir")"
+7903:        ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+11321:    ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
+[rc=0]
+
+$ grep -nw -- 'legacy_repo_root' "$B" | grep -v '^[0-9]*:legacy_repo_root() {' | wc -l; grep -nw -- 'legacy_repo_root' "$B" | grep -v '^[0-9]*:legacy_repo_root() {' | cut -c1-150
+3
+3916:    repo_root=$(legacy_repo_root "$install_dir") \
+5548:    legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+7937:    legacy_ca_root=$(legacy_repo_root "$install_dir") || exit $?
+[rc=0]
+
+$ grep -nw -- 'deploy_prod_repo_input_paths' "$B" | grep -v '^[0-9]*:deploy_prod_repo_input_paths() {' | wc -l; grep -nw -- 'deploy_prod_repo_input_paths' "$B" | grep -v '^[0-9]*:deploy_prod_repo_input_paths() {' | cut -c1-150
+1
+5815:    deploy_prod_repo_input_paths "$install_dir"
+[rc=0]
+
+$ grep -nw -- 'ensure_default_install_dir' "$B" | grep -v '^[0-9]*:ensure_default_install_dir() {' | wc -l; grep -nw -- 'ensure_default_install_dir' "$B" | grep -v '^[0-9]*:ensure_default_install_dir() {' | cut -c1-150
+1
+10346:ensure_default_install_dir
+[rc=0]
+
+$ grep -nw -- 'die_no_stack_found' "$B" | grep -v '^[0-9]*:die_no_stack_found() {' | wc -l; grep -nw -- 'die_no_stack_found' "$B" | grep -v '^[0-9]*:die_no_stack_found() {' | cut -c1-150
+2
+2519:    [[ -f "$dir/docker-compose.yml" ]] || die_no_stack_found "$dir"
+7970:        [[ -f "$env_file" ]] || die_no_stack_found "$install_dir"
+[rc=0]
+
+$ grep -nw -- 'require_stack_env_file' "$B" | grep -v '^[0-9]*:require_stack_env_file() {' | wc -l; grep -nw -- 'require_stack_env_file' "$B" | grep -v '^[0-9]*:require_stack_env_file() {' | cut -c1-150
+7
+6187:    require_stack_env_file "$install_dir" > /dev/null
+8988:    env_file=$(require_stack_env_file "$install_dir") || exit $?
+9128:    env_file=$(require_stack_env_file "$install_dir") || exit $?
+9174:    env_file=$(require_stack_env_file "$install_dir") || exit $?
+9340:    env_file=$(require_stack_env_file "$install_dir") || exit $?
+9391:    deploy_env=$(require_stack_env_file "$install_dir") || exit $?
+9543:    env_file=$(require_stack_env_file "$install_dir") || exit $?
+[rc=0]
+
+$ grep -nw -- 'is_same_channel_install' "$B" | grep -v '^[0-9]*:is_same_channel_install() {' | wc -l; grep -nw -- 'is_same_channel_install' "$B" | grep -v '^[0-9]*:is_same_channel_install() {' | cut -c1-150
+1
+6082:        is_same_channel_install "$working_dir" "$install_dir" && continue
+[rc=0]
+
+$ grep -nw -- 'channel_code_dir' "$B" | grep -v '^[0-9]*:channel_code_dir() {' | wc -l; grep -nw -- 'channel_code_dir' "$B" | grep -v '^[0-9]*:channel_code_dir() {' | cut -c1-150
+3
+7530:    dir=$(channel_code_dir "$channel") || exit $?
+7618:    dir=$(channel_code_dir "$channel") || exit $?
+7668:        dir=$(channel_code_dir "$_plan_channel") || exit $?
+[rc=0]
+
+$ grep -nw -- 'CHANNEL_STACK_FILES' "$B" | grep -v '^[0-9]*:CHANNEL_STACK_FILES() {' | wc -l; grep -nw -- 'CHANNEL_STACK_FILES' "$B" | grep -v '^[0-9]*:CHANNEL_STACK_FILES() {' | cut -c1-150
+3
+7259:        for f in "${CHANNEL_STACK_FILES[@]}"; do
+7458:CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+7617:    local -a files=("${CHANNEL_STACK_FILES[@]}")
+[rc=0]
+
+$ grep -nw -- 'channel_active_link' "$B" | grep -v '^[0-9]*:channel_active_link() {' | wc -l; grep -nw -- 'channel_active_link' "$B" | grep -v '^[0-9]*:channel_active_link() {' | cut -c1-150
+6
+7247:        link=$(channel_active_link) || exit $?
+7505:    link=$(channel_active_link) || exit $?
+7550:    link=$(channel_active_link) || exit $?
+7619:    link=$(channel_active_link) || exit $?
+7944:        write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+10255:            unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+[rc=0]
+
+$ grep -nw -- 'is_channel_root_dir' "$B" | grep -v '^[0-9]*:is_channel_root_dir() {' | wc -l; grep -nw -- 'is_channel_root_dir' "$B" | grep -v '^[0-9]*:is_channel_root_dir() {' | cut -c1-150
+2
+7248:        if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+7291:        if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+[rc=0]
+
+$ grep -nw -- 'is_channel_layout_repo' "$B" | grep -v '^[0-9]*:is_channel_layout_repo() {' | wc -l; grep -nw -- 'is_channel_layout_repo' "$B" | grep -v '^[0-9]*:is_channel_layout_repo() {' | cut -c1-150
+2
+6039:    is_channel_layout_repo "${a%/"$PROD_STACK_REL"}" && is_channel_layout_repo "${b%/"$PROD_STACK_REL"}"
+7666:    if [[ -e "$_plan_repo/.git" ]] && is_channel_layout_repo "$_plan_repo"; then
+[rc=0]
+
+$ grep -nw -- 'set_active_channel_dir' "$B" | grep -v '^[0-9]*:set_active_channel_dir() {' | wc -l; grep -nw -- 'set_active_channel_dir' "$B" | grep -v '^[0-9]*:set_active_channel_dir() {' | cut -c1-150
+2
+7537:    set_active_channel_dir "$dir"
+7642:    set_active_channel_dir "$dir"
+[rc=0]
+
+$ grep -nw -- 'own_secondary_dir' "$B" | grep -v '^[0-9]*:own_secondary_dir() {' | wc -l; grep -nw -- 'own_secondary_dir' "$B" | grep -v '^[0-9]*:own_secondary_dir() {' | cut -c1-150
+1
+9887:    found=$(own_secondary_dir "$name") || exit $?
+[rc=0]
+
+$ grep -n -- "/\.\./\.\.\|\.\./\.\./" "$B" | cut -c1-160
+3554:    realpath -m "$install_dir/../.."
+3569:# What: existing repo paths compose reaches via ../../
+3584:        [[ -n "$rel" && -e "$repo_root/${rel#../../}" ]] && printf '%s\n' "$repo_root/${rel#../../}"
+5546:    # Why: the old compose mounted ../../certs
+[rc=0]
+
+$ grep -n -- "%/\"\$PROD_STACK_REL\"\|%/\$PROD_STACK_REL\|/\$PROD_STACK_REL\|/\${PROD_STACK_REL}\|\$PROD_STACK_REL\b" "$B" | cut -c1-160
+2485:    if [[ "${install_dir%/}" = "$PROD_STACK_REL" || "${install_dir%/}" = */"$PROD_STACK_REL" ]]; then
+2536:    if [[ "$dir" = "$PROD_STACK_REL" || "$dir" = */"$PROD_STACK_REL" ]]; then
+2563:    if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+2877:    if [[ -z "$name" && "$dir" != "$PROD_STACK_REL" && "$dir" != */"$PROD_STACK_REL" ]]; then
+2937:        out="$dir/current/$PROD_STACK_REL"
+2939:        out="$dir/$PROD_STACK_REL"
+6038:    [[ "$a" = */"$PROD_STACK_REL" && "$b" = */"$PROD_STACK_REL" ]] || return 1
+6039:    is_channel_layout_repo "${a%/"$PROD_STACK_REL"}" && is_channel_layout_repo "${b%/"$PROD_STACK_REL"}"
+7260:            rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
+7261:                || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
+7598:        rm -f -- "$root/$PROD_STACK_REL/$f" || die "Failed to remove $root/$PROD_STACK_REL/$f (exit $?)."
+7626:        rm -f -- "$dir/$PROD_STACK_REL/$f" || die "Failed to remove $dir/$PROD_STACK_REL/$f (exit $?)."
+7635:        cp -p -- "$install_dir/$f" "$dir/$PROD_STACK_REL/$f" \
+7636:            || die "Failed to copy $install_dir/$f to $dir/$PROD_STACK_REL (exit $?)."
+7641:    set_env_key LANCACHE_IMAGE_CHANNEL "$channel" "$dir/$PROD_STACK_REL/${_UPDATE_ENV_FILE##*/}"
+7650:    exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+7942:    if [[ -e "$DEFAULT_INSTALL_DIR/.git" && "$(realpath -m "$install_dir")" != "$(realpath -m "$DEFAULT_INSTALL_DIR/$PROD_STACK_REL")" ]]; then
+7944:        write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
+9712:        dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+9782:        dirs+=("${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}")
+10255:            unit_dir="$(channel_active_link)/$PROD_STACK_REL" || exit $?
+10277:    if [[ "$dir" = */"$PROD_STACK_REL" ]]; then
+10279:        bash "${dir%/"$PROD_STACK_REL"}/setup.sh" compose "$dir" up -d
+[rc=0]
+
+$ grep -n -- "realpath\|readlink\|pwd -P\|cd -P" "$B" | cut -c1-160
+1854:    # What: curl and the GNU tools; realpath means coreutils
+1855:    # Why: BusyBox lacks realpath -m, grep -P and ss
+1857:    install_missing_tools curl realpath grep tar ss
+2685:            t=$(readlink "$p") || die "Cannot read the link $dir/$p (exit $?)."
+2890:    src=$(realpath -m "$1")
+2932:    dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+2943:    realpath -m -- "$out" || die "Cannot resolve the path $out (exit $?)."
+3091:        set_env_key "$key" "$(realpath -m "$old_dir/$value")" "$new_env"
+3102:            [[ -z "$old_value" || "$old_value" == /* ]] || old_value=$(realpath -m "$old_dir/$old_value")
+3554:    realpath -m "$install_dir/../.."
+3563:    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "$root" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+5751:        *:realpath) printf 'coreutils\n' ;;
+5788:# Why: applets lack options like flock -w or realpath -m
+5792:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+5843:    child=$(realpath -m "$child")
+5844:    parent=$(realpath -m "$parent")
+6078:        working_dir=$(realpath -m "$working_dir")
+6183:    backup_root=$(realpath -m "$backup_root")
+6377:    archived_install=$(realpath -m -s -- "$archived_install") \
+6379:    archived_here=$(realpath -m -- "$archived_install") \
+7471:    [[ "$(realpath -m "$1")" = "$(realpath -m "$DEFAULT_INSTALL_DIR")" ]]
+7479:    repo=$(realpath -m "$1")
+7480:    root=$(realpath -m "$DEFAULT_INSTALL_DIR")
+7669:        if [[ -z "$branch" && "$(realpath -m "$_plan_repo")" != "$(realpath -m "$dir")" ]]; then
+7942:    if [[ -e "$DEFAULT_INSTALL_DIR/.git" && "$(realpath -m "$install_dir")" != "$(realpath -m "$DEFAULT_INSTALL_DIR/$PROD_STACK_REL")" ]]; then
+8610:    dest_root=$(realpath -m "$dest_root")
+9699:    # Why: BusyBox lacks realpath -m before the requirements
+9702:        own=$(cd -- "$1" && pwd -P) || die "Cannot resolve the directory $1 (exit $?)."
+9704:        own="$(pwd -P)/$1"
+9794:        dir=$(cd -- "$dir" && pwd -P) || die "Cannot resolve the directory $dir (exit $?)."
+9877:        [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+10614:LANCACHE_STATE_DIR="$(realpath -m "$REPLY")"
+[rc=0]
+
+$ grep -n -- " -ef " "$B" | cut -c1-160
+9716:        [[ -z "$1" || ! "$dir" -ef "$1" ]] || continue
+9721:    [[ ! -f "$DEFAULT_INSTALL_DIR/docker-compose.yml" || "$DEFAULT_INSTALL_DIR" -ef "$own" ]] \
+9986:    [[ -z "$found" || "$found" -ef "$install_dir" ]] || move_from="$found"
+[rc=0]
+
+$ grep -n -- "DEFAULT_INSTALL_DIR\|LANCACHE_STATE_DIR" "$B" | cut -c1-160
+2446:    # Why: a later LANCACHE_STATE_DIR change still applies
+2479:    state=$(get_env_var LANCACHE_STATE_DIR "$env_file") \
+2480:        || die "Cannot read LANCACHE_STATE_DIR from $env_file (exit $?)."
+2486:        state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+2488:            || die "The SOT runtime default LANCACHE_STATE_DIR is no absolute path: ${state}"
+2837:        [[ -n "$state" ]] || die "No LANCACHE_STATE_DIR for $key (env file: ${env_file:-none})."
+3082:    if ! env_raw_assignments LANCACHE_STATE_DIR "$new_env" exists only; then
+3083:        set_env_key LANCACHE_STATE_DIR "$old_dir" "$new_env"
+3800:# What: sets DEFAULT_INSTALL_DIR from the SOT, once
+3801:# Why: LANCACHE_STATE_DIR owns the checkout dir.
+3804:    [[ -n "${DEFAULT_INSTALL_DIR:-}" ]] && return 0
+3805:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+4505:    local dir="${1:-$DEFAULT_INSTALL_DIR}"
+5499:    env_key_fill LANCACHE_STATE_DIR "$env_file" empty "$state_dir"
+6173:    install_dir="$DEFAULT_INSTALL_DIR"
+6305:    install_dir="${2:-$DEFAULT_INSTALL_DIR}"
+6373:    archived_install="${archived_install:-$DEFAULT_INSTALL_DIR}"
+6506:  update [install-dir] Update an existing stack. Default dir: ${DEFAULT_INSTALL_DIR}
+6509:                       calls it. Default dir: ${DEFAULT_INSTALL_DIR}
+6512:                       Default dir: ${DEFAULT_INSTALL_DIR}
+6516:                       Default dir: ${DEFAULT_INSTALL_DIR}
+6566:${DEFAULT_INSTALL_DIR}/<channel>, at the commit its images fit; the
+6567:link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
+6617:restarts the stack. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+6636:[install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+6649:omitted, ${DEFAULT_INSTALL_DIR} is used.
+6659:are restored. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+6676:restored. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+6685:${DEFAULT_INSTALL_DIR} is used.
+6697:${DEFAULT_INSTALL_DIR} is used; the archive is written to ${BACKUP_ROOT}
+6805:If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+7452:    printf '%s/%s\n' "$DEFAULT_INSTALL_DIR" "$pointer"
+7464:    printf '%s/current\n' "$DEFAULT_INSTALL_DIR"
+7471:    [[ "$(realpath -m "$1")" = "$(realpath -m "$DEFAULT_INSTALL_DIR")" ]]
+7480:    root=$(realpath -m "$DEFAULT_INSTALL_DIR")
+7942:    if [[ -e "$DEFAULT_INSTALL_DIR/.git" && "$(realpath -m "$install_dir")" != "$(realpath -m "$DEFAULT_INSTALL_DIR/$PROD_STACK_REL")" ]]; then
+7943:        migrate_legacy_ca "$DEFAULT_INSTALL_DIR/certs" "$_UPDATE_ENV_FILE" 1
+7945:        remove_root_checkout "$DEFAULT_INSTALL_DIR"
+7957:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+8155:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+8324:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}" env_file
+8346:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+8601:    local install_dir="$DEFAULT_INSTALL_DIR"
+8768:    local service="" install_dir="$DEFAULT_INSTALL_DIR" snapshot_id="" zone="" assume_yes=0
+9330:    local install_dir="$DEFAULT_INSTALL_DIR" assume_yes=0 env_file ui_svc key
+9377:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+9532:    local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+9712:        dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+9721:    [[ ! -f "$DEFAULT_INSTALL_DIR/docker-compose.yml" || "$DEFAULT_INSTALL_DIR" -ef "$own" ]] \
+9722:        || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
+9782:        dirs+=("${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}")
+10343:# What: DEFAULT_INSTALL_DIR is set before any command
+10403:        cmd_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10405:        cmd_auto_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10410:        cmd_converge_reconcile "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10415:        cmd_converge_tick "${2:-$DEFAULT_INSTALL_DIR}"; exit $? ;;
+10427:        cmd_debug  "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10437:        cmd_update_ip "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10439:        cmd_configure_upstream_dns "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+10477:        print_warn "No local repo found — the code of the chosen channel goes to ${DEFAULT_INSTALL_DIR}/<channel>."
+10614:LANCACHE_STATE_DIR="$(realpath -m "$REPLY")"
+10620:    mkdir -p "$LANCACHE_STATE_DIR" || die "Failed to create $LANCACHE_STATE_DIR (exit $?)."
+10629:cache_default=$(prod_state_dir_for_key CACHE_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10767:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "$LANCACHE_STATE_DIR") || exit $?
+10893:NTP_DATA_DIR="$LANCACHE_STATE_DIR/$ntp_subdir"
+11043:LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
+11210:syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-$LANCACHE_STATE_DIR/$syslog_ng_subdir}"
+11253:printf "  %-26s %s\n"    "Data directory:"          "$LANCACHE_STATE_DIR"
+[rc=0]
+
+$ grep -n -- "/current\b\|current/" "$B" | grep -v "^[0-9]*:\s*#" | cut -c1-160
+2936:    if [[ ! -f "$dir/docker-compose.yml" && -f "$dir/current/$PROD_COMPOSE_REL" ]]; then
+2937:        out="$dir/current/$PROD_STACK_REL"
+6567:link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
+7464:    printf '%s/current\n' "$DEFAULT_INSTALL_DIR"
+[rc=0]
+
+$ grep -n -- "deploy/prod\|/opt/lancache-ng" "$B" | cut -c1-160
+2482:    # What: deploy/prod keeps state outside the checkout
+2533:    # What: deploy/prod is the primary unless stored else
+2927:# What: install-dir argument as the real deploy/prod dir
+3031:# What: converts a quickstart install into deploy/prod
+3086:    # Why: prod resolves them against deploy/prod instead
+3549:# What: repo root two levels above a deploy/prod dir
+5732:    print_ok ".env is complete for the current deploy/prod template"
+5853:    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory:
+6447:    # What: restored quickstart archives move to deploy/prod
+9981:    # What: the secondary runs from deploy/prod of the clone
+10515:# What: the stack runs from this checkout's deploy/prod
+10516:# Why: AG-KD-008: deploy/prod is the only deployment profile
+[rc=0]
+
+$ grep -n -- "WorkingDirectory\|working_dir\|--project-directory\|compose ls" "$B" | cut -c1-160
+3320:            out=$(systemctl show -p WorkingDirectory --value "$STACK_UNIT" 2>&1) || rc=$?
+3415:WorkingDirectory=${stack_dir}
+3434:WorkingDirectory=${stack_dir}
+3460:WorkingDirectory=${stack_dir}
+6050:        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+6060:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+6072:    local action="$1" install_dir="$2" project="$3" container working_dir containers
+6074:    while IFS='|' read -r container working_dir; do
+6076:        [[ -n "$working_dir" ]] \
+6078:        working_dir=$(realpath -m "$working_dir")
+6082:        is_same_channel_install "$working_dir" "$install_dir" && continue
+6083:        if [[ "$working_dir" != "$install_dir" ]]; then
+6084:            die "Refusing to $action $install_dir: compose project '$project' has containers at $working_dir. Both installs share the same Docker-managed v
+9803:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+10287:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+[rc=0]
+
+$ grep -n -- "PROD_COMPOSE%/\*\|\${PROD_COMPOSE%\|\$install_dir/docker-compose.yml\|/docker-compose.yml\" \]\]" "$B" | cut -c1-160
+2519:    [[ -f "$dir/docker-compose.yml" ]] || die_no_stack_found "$dir"
+2599:    local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
+3035:    local old_dir="$1" stack_dir="${PROD_COMPOSE%/*}" new_env old_env record key value volume dir copy f
+5807:    printf '%s\n' "$install_dir/docker-compose.yml"
+5872:    [[ -f "$install_dir/docker-compose.yml" ]] && command_available docker && return 0
+6456:        install_dir="${PROD_COMPOSE%/*}"
+7821:        install_dir="${PROD_COMPOSE%/*}"
+8330:    if [[ ! -f "$install_dir/docker-compose.yml" ]]; then
+8331:        print_skip "Converge tick: $install_dir/docker-compose.yml does not exist yet"
+9778:    local -a dirs=("${PROD_COMPOSE%/*}")
+9792:        [[ -f "$dir/docker-compose.yml" ]] || continue
+9984:    install_dir="${PROD_COMPOSE%/*}"
+10518:INSTALL_DIR="${PROD_COMPOSE%/*}"
+[rc=0]
+
+$ grep -n -- "DNS_REPLICATION_ROLE\|LISTEN_IP\" \"\$dir\|env_raw_assignments LISTEN_IP" "$B" | cut -c1-160
+1066:    set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "$env_file"
+1078:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1079:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2531:    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "$dir/.env" last only)")
+2532:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2539:    elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
+2862:        role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+2866:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10201:    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10206:DNS_REPLICATION_ROLE=${role_secondary}
+[rc=0]
+
+$ grep -n -- "rev-parse --show-toplevel" "$B"
+[rc=1]
+
+$ grep -n -- "LANCACHE_STATE_DIR\|compose_file\|DNS_REPLICATION_ROLE" "$SOT" | cut -c1-160
+188:      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@''
+484:  compose_file: deploy/prod/docker-compose.yml
+997:    - DNS_REPLICATION_ROLE=primary
+998:    - DNS_REPLICATION_ROLE_SECONDARY=secondary
+1104:    - LANCACHE_STATE_DIR=/opt/lancache-ng
+1943:    - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR
+3393:    - LANCACHE_STATE_DIR
+[rc=0]
+
+$ grep -n -- "LANCACHE_STATE_DIR\|/current\b\|deploy/prod\|working_dir\|WorkingDirectory\|PROD_STACK" "$RS" | cut -c1-160 | head -60
+[rc=0]
+
+$ grep -n -- "LANCACHE_STATE_DIR\|deploy/prod\|/current\b\|\.\./\.\./" "$CI" | cut -c1-160 | head -40
+13240:    if [ -n "${LANCACHE_STATE_DIR:-}" ] && [ -d "${LANCACHE_STATE_DIR}" ]; then
+13248:        elif ! out="$(_ci_bounded_run "${LANCACHE_STATE_DIR}:/s" "${base}" \
+13249:                find /s -mindepth 1 -delete 2>&1 && rmdir "${LANCACHE_STATE_DIR}" 2>&1)"; then
+13677:# What: writes a deploy/prod install's .env, mode 600.
+13773:    export LANCACHE_STATE_DIR="${state}"
+13774:    if ! up_out="$(mkdir -p "${LANCACHE_STATE_DIR}/cache" 2>&1)"; then
+13775:        ci_error "[CI-ERROR-VALIDATE-0052]" "dir=\"${LANCACHE_STATE_DIR}/cache\" project=\"${project}\" reason=\"per-run state root not creatable\"" "${up
+13782:    compose_copy="$(_ci_compose_path "${LANCACHE_STATE_DIR}/repo")" || { _ci_validate_teardown "${holder}" "${project}"; return 2; }
+13783:    if ! _ci_validate_stage "${LANCACHE_STATE_DIR}/repo"; then
+19423:    [ -n "${state}" ] || state="$(_ci_default_in "${rows}" LANCACHE_STATE_DIR)" || return 2
+19464:    v="$(_ci_sot_compose_env "${body}"$'\n'"LANCACHE_STATE_DIR=${state}")" || return 2
+[rc=0]
+
+$ git -C "$M" grep -n -- "\.\./\.\./" origin/current_dev -- deploy/prod/docker-compose.yml | cut -c1-160
+origin/current_dev:deploy/prod/docker-compose.yml:203:      - &mount-nginx-templates ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:267:      - &mount-cdn-domains ../../services/dns/cdn-domains.txt:${SOT_CDN_DOMAINS_FILE}
+origin/current_dev:deploy/prod/docker-compose.yml:450:      - ../../services/ui/src/templates:${SOT_TEMPLATE_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:451:      - ../../services/ui/src/lang:${SOT_LANG_DIR}:ro
+origin/current_dev:deploy/prod/docker-compose.yml:452:      - ../../services/ui/src/static:${SOT_STATIC_DIR}:ro
+[rc=0]
+
+$ git -C "$M" grep -n -- "WorkingDirectory\|/current\|LANCACHE_STATE_DIR" origin/current_dev -- "*.service" "*.timer" "*.initd" "deploy" "packaging" | cut -c1-160 | head -20
+[rc=0]
+
+$ git -C "$M" grep -n -- "/opt/lancache-ng/current\|/opt/lancache-ng/latest\|deploy/prod" origin/current_dev -- README.md docs | cut -c1-160 | head -30
+origin/current_dev:README.md:69:- clone the code of that channel to `/opt/lancache-ng/latest` or
+origin/current_dev:README.md:80:- write `deploy/prod/.env` in the channel's code directory
+origin/current_dev:README.md:89:/opt/lancache-ng/latest     code of the latest channel (master)
+origin/current_dev:README.md:91:/opt/lancache-ng/current    link to the channel that runs
+origin/current_dev:README.md:308:| code directory | `/opt/lancache-ng/current` |
+origin/current_dev:README.md:316:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng ps
+origin/current_dev:README.md:330:sudo /opt/lancache-ng/current/setup.sh update
+origin/current_dev:README.md:344:  `/opt/lancache-ng/current/deploy/prod/.env`, or
+origin/current_dev:README.md:345:  `sudo LANCACHE_IMAGE_CHANNEL=nightly /opt/lancache-ng/current/setup.sh update`);
+origin/current_dev:README.md:347:  `/opt/lancache-ng/current` back. `nightly` is experimental and not for
+origin/current_dev:README.md:350:  `/opt/lancache-ng/latest` or `/opt/lancache-ng/nightly`; only its unchanged
+origin/current_dev:README.md:365:`/opt/lancache-ng/current/deploy/prod/.env`, or on the Admin UI's General
+origin/current_dev:README.md:372:sudo /opt/lancache-ng/current/setup.sh auto-update
+origin/current_dev:README.md:375:**Update validation:** The update command validates your configuration during the process. If required config values are missin
+origin/current_dev:README.md:380:sudo /opt/lancache-ng/current/setup.sh backup --config
+origin/current_dev:README.md:381:sudo /opt/lancache-ng/current/setup.sh backup --full
+origin/current_dev:README.md:387:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancac
+origin/current_dev:README.md:420:`latest` from `master` into `/opt/lancache-ng/latest`, `nightly` from
+origin/current_dev:README.md:437:sudo /opt/lancache-ng/current/setup.sh debug
+origin/current_dev:README.md:451:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng logs -f
+origin/current_dev:README.md:459:sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue
+origin/current_dev:README.md:571:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker
+origin/current_dev:README.md:685:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
+origin/current_dev:README.md:737:   primary, write the `.env` in `deploy/prod` of that checkout (role
+origin/current_dev:README.md:764:stay), starts the new one from `deploy/prod` and pulls the zones again from the
+origin/current_dev:README.md:813:`deploy/prod/.env` holds the settings; `setup.sh` and the Admin UI write it.
+origin/current_dev:README.md:814:An optional `deploy/prod/.env.local` beside it overrides single keys without
+origin/current_dev:README.md:822:  them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
+origin/current_dev:README.md:827:- Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
+origin/current_dev:README.md:849:git clone https://github.com/wiki-mod/lancache-ng.git /opt/lancache-ng/latest
+[rc=0]
+
+$ grep -n -- "docker-compose.override\|\.env\.local docker\|(\.env \.env\.local" "$B" | cut -c1-160
+2611:    for override in "$install_dir"/docker-compose.override.{yml,yaml}; do
+7458:CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+[rc=0]
+
+$ grep -n -- "\[\[ -f \"\$env_file\" \]\] ||\|Missing \$env_file\|No \.env found" "$B" | cut -c1-160
+5376:        || die "Missing $env_file. Cannot update safely because local runtime configuration is not available."
+5863:    [[ -f "$env_file" ]] || die "No .env found for $install_dir (expected $env_file)."
+7970:        [[ -f "$env_file" ]] || die_no_stack_found "$install_dir"
+8467:        [[ -f "$env_file" ]] || continue
+8478:            [[ -f "$env_file" ]] || continue
+[rc=0]
+
+$ grep -n -- "install_dir_is secondary" "$B" | cut -c1-160
+1081:    ! install_dir_is secondary "$stack_dir" || result="$secondary"
+2495:    if install_dir_is quickstart "$install_dir" || install_dir_is secondary "$install_dir"; then
+2637:    if install_dir_is secondary "$install_dir"; then
+2861:    if [[ -z "$env_file" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+7962:    ! install_dir_is secondary "$install_dir" \
+9688:    install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9785:        install_dir_is secondary "$dir" || continue
+9793:        install_dir_is secondary "$dir" || continue
+9877:        [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+[rc=0]
+
+$ grep -n -- "prod_env_default DNS_REPLICATION_ROLE" "$B" | cut -c1-160
+1078:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1079:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2532:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+2862:        role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+2866:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10201:    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+[rc=0]
+
+$ grep -n -- "export .*DEFAULT_INSTALL_DIR\|DEFAULT_INSTALL_DIR=" "$B"; git -C "$M" grep -n DEFAULT_INSTALL_DIR origin/current_dev -- ":!setup.sh"
+3805:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+[rc=1]
+
+$ grep -n -B1 -A3 -- "LANCACHE_STATE_DIR=/opt/lancache-ng" "$SOT"
+1103-    # From: Issue #1683 | PR #2020
+1104:    - LANCACHE_STATE_DIR=/opt/lancache-ng
+1105-    # What: ui template, static file and text dirs.
+1106-    # Why: compose mounts them from the checkout.
+1107-    # From: Issue #1683 | PR #2020
+[rc=0]
+
+$ sed -n "10609,10614p" "$B"
+STATE_ROOT_DEFAULT=$(install_state_root "$INSTALL_DIR" "$ENV_FILE") \
+    || die "Cannot read the default state root from $INSTALL_DIR (exit $?)."
+printf "  LanCache-NG itself stays in %s.\n" "$INSTALL_DIR"
+printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+ask "Data folder (not the install folder)" "$STATE_ROOT_DEFAULT"
+LANCACHE_STATE_DIR="$(realpath -m "$REPLY")"
+[rc=0]
+
+$ grep -n -- "PROD_COMPOSE=\|PROD_STACK_REL=\|PROD_COMPOSE_REL=" "$B"
+10337:    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+10338:    PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
+10339:    PROD_COMPOSE="$SCRIPT_DIR/$PROD_COMPOSE_REL"
+[rc=0]

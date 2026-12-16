@@ -1,0 +1,5 @@
+  ✗ runtime.defaults holds no default for LOOPBACK_BIND_IP
+free_bind_ip_suggestion rc=1 suggestion=''
+  ✗ runtime.defaults holds no default for LOOPBACK_BIND_IP
+caller 1009 continues to ask_checked with default '192.0.2.10'
+caller subshell rc=0

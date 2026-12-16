@@ -1,0 +1,24 @@
+
+=== Fall ok, debian:trixie --network none
+nach dem Laden: TIMER_WAS_ACTIVE=0 TIMER_WAS_ENABLED=0
+▶ Checking runtime .env
+  ✗ IP_HTTPS is missing or empty in deploy/prod/.env. Set it before running setup.sh update.
+  ⚠ Restored deploy/prod/.env to its state before the update
+   [Stub] rollback_stack_update deploy/prod -> 0
+  ✗ Preparing .env for the new code failed (exit 1); the update was rolled back.
+  ✗ Logs for a bug report: sudo /r/setup.sh create-logs-for-issue deploy/prod
+  ✗ Report the problem with that file at https://example.invalid/repo/issues
+[rc=1]
+--- .env der Kopie danach unverändert
+
+=== Fall fehl, debian:trixie --network none
+nach dem Laden: TIMER_WAS_ACTIVE=0 TIMER_WAS_ENABLED=0
+▶ Checking runtime .env
+  ✗ IP_HTTPS is missing or empty in deploy/prod/.env. Set it before running setup.sh update.
+  ⚠ Restored deploy/prod/.env to its state before the update
+   [Stub] rollback_stack_update deploy/prod -> 1
+  ✗ Preparing .env for the new code failed, and the rollback to the pre-update backup failed too. Manual recovery required.
+  ✗ Logs for a bug report: sudo /r/setup.sh create-logs-for-issue deploy/prod
+  ✗ Report the problem with that file at https://example.invalid/repo/issues
+[rc=1]
+--- .env der Kopie danach unverändert

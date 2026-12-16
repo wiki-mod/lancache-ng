@@ -1,0 +1,96 @@
+## s10 C018: Advisor-Runde 5 – Lesungen (Stand 37921576e8fef2ac73365dc2116e254d421c20f8)
+### setup.sh: Aufrufer lan_domain_problem, is_lan_domain, prompt_dns_upstream (awk; Positivtest in §4.12)
+715:     problem=$(lan_domain_problem "$1") || exit $?
+9566:     prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+10678: ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+10688:     "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10701: prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+### setup.sh 10670-10705 (Install: LAN-Domain, Upstream)
+10670:
+10671: # What: the LAN domain of all local names
+10672: # Why: own step; texts and offer show the SOT default
+10673: # From: Issue #1683 | PR #1980
+10674: print_step "LAN domain"
+10675: DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676: printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677: printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10678: ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+10679: print_ok "LAN domain: $DHCP_DOMAIN"
+10680: # What: optional extra LAN domains, each its own zone
+10681: # Why: DHCP subnets may hand out another LAN domain
+10682: # From: Issue #1683
+10683: printf "  More LAN domains are optional, for example lab.lan for a\n"
+10684: printf "  second subnet. Each one gets its own zone. Empty = none.\n\n"
+10685: DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10686: extra_entries=()
+10687: ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "$DNS_EXTRA_LAN_DOMAINS" \
+10688:     "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10689: DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+10690: if [[ -n "$DNS_EXTRA_LAN_DOMAINS" ]]; then
+10691:     print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+10692: else
+10693:     print_ok "No additional LAN domains"
+10694: fi
+10695:
+10696: # What: optional external DNS server for unknown names
+10697: # Why: a router may answer the names of LAN devices
+10698: # From: Issue #1918 | PR #1858
+10699: print_step "External DNS server (optional)"
+10700: install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+10701: prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+10702: if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+10703:     print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+10704: else
+10705:     print_ok "No external DNS server; LanCache-NG resolves names itself"
+### setup.sh check_dns_upstream_or_restore (Rückweg)
+9597: check_dns_upstream_or_restore() {
+9598:     local install_dir="$1" env_file="$2" snapshot="$3"
+9599:     local -a new_entries
+9600:     # What: the dns container took the setting, then answers
+9601:     # Why: a dead resolver must not stay active
+9602:     # From: Issue #1683
+9603:     list_items_into new_entries "$DNS_UPSTREAM_SERVERS"
+9604:     if dns_upstream_is_live "$install_dir" "$env_file" "$DNS_UPSTREAM_SERVERS" \
+9605:         && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
+9606:         return 0
+9607:     fi
+9608:     rollback_env_keys "$install_dir" "$env_file" "external DNS setting" "$snapshot" || return 2
+9609:     return 1
+9610: }
+### Repo: configure-upstream-dns ausser setup.sh/Rust (git grep -i)
+README.md:894:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+docs/README.md:62:  | `setup.sh configure-upstream-dns` | set the upstream DNS servers |
+docs/combined-release-and-checklist.md:605:  `./setup.sh configure-upstream-dns`:
+docs/combined-release-and-checklist.md:610:  | change | `configure-upstream-dns` with a LAN resolver for zone `.` | the three keys are in the local env file, `dns` is recreated, the liveness check (`dns_upstream_is_live`) succeeds and a private name of that resolver answers |
+docs/combined-release-and-checklist.md:616:  | dead resolver | `configure-upstream-dns` with an address that runs no DNS | `setup.sh` reports the failed check and restores the three earlier values |
+docs/combined-release-and-checklist.md:636:  | upstream refused | `configure-upstream-dns` with zone `lab.lan` | the zone is rejected as answered by LanCache-NG |
+docs/design-plannings/capability-inventory.md:371:`auto-update`, `update-ip`, `configure-upstream-dns`, `debug`, `compose`,
+### Repo: secondary+upstream (git grep -i, leer = kein Treffer)
+### README 894
+894: `DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+### docs/README.md 50-66
+50:   code of each channel lives in its own directory below it; `current` links
+51:   the one in use.
+52: - `setup.sh` is the single entry point. The commands used in this guide:
+53:
+54:   | Command | Purpose |
+55:   | --- | --- |
+56:   | `setup.sh install` | guided first-time installation; without a command `setup.sh` only prints its usage |
+57:   | `setup.sh update [install-dir]` | update the stack with health gates and rollback |
+58:   | `setup.sh update-ip [install-dir]` | change the HTTP and HTTPS listener IP addresses |
+59:   | `setup.sh backup [--config\|--full] [install-dir] [--dest <path>]` | create a backup archive |
+60:   | `setup.sh restore <archive> [install-dir]` | restore a backup archive |
+61:   | `setup.sh compose <install-dir> <compose arguments>` | runs Docker Compose with the stack's file list (used by units, recovery hints and this guide) |
+62:   | `setup.sh configure-upstream-dns` | set the upstream DNS servers |
+63:   | `setup.sh reset-to-last-known-good-config <service> ...` | roll back the whole stack, a Kea configuration or a DNS zone (section 6) |
+64:
+65:   `setup.sh --help` prints the usage with every command.
+66:
+### E-0076 177-183 (Vorbild EG-097)
+177: - **EG-097** Passworthash in .env-Form: setup.sh `set_ui_password_hash` (I-0200@3731-3737: argon2-CLI + `phc_env_form`),
+178:   `merge_retired_ui_settings` (I-0378@8260-8263), `phc_env_form` (I-0199). Rust besitzt dieselbe Fähigkeit (`env_hash`, `env_form`)
+179:   und stellt sie als `lancache-ng ui hash-password` / `encode-password-hash` bereit; der Rust-Kommentar sagt, dass sie für setup.sh
+180:   da sind (20902, 20914). SOT `SETUP_ARGON2_ARGS=-t 2 -k 19456 -p 1` (924) ist eine zweite Darstellung der Rust-Voreinstellung
+181:   `Argon2::default()` (argon2 0.6.0 im lokalen Cargo-Register: `DEFAULT_M_COST = 19 * 1024`, `DEFAULT_T_COST = 2`,
+182:   `DEFAULT_P_COST = 1`, src/params.rs 48/58/67). Der Workspace fordert `argon2 = "*"` (Cargo.toml 26) ohne eingecheckte
+183:   Cargo.lock; die gebaute Version und damit die Gleichheit ist nicht festgeschrieben. Owner-Kandidat `RS:ui::env_hash`; P05: ob der Hash im Installationsablauf erst nach dem Image-Pull entstehen

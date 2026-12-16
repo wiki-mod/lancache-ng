@@ -1,0 +1,6 @@
+tag=[] kind=[] rc=0 ref=[master]
+tag=[latest] kind=[channel] rc=0 ref=[master]
+tag=[sha-0123456789abcdef0123456789abcdef01234567] kind=[fixed] rc=0 ref=[0123456789abcdef0123456789abcdef01234567]
+tag=[sha-] kind=[fixed] rc=0 ref=[]
+tag=[v1x] kind=[fixed] rc=0 ref=[v1x]
+validate_lancache_image_tag sha- rc=1:   ✗ LANCACHE_IMAGE_TAG 'sha-' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.

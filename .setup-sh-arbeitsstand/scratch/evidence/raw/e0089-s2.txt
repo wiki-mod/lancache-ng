@@ -1,0 +1,115 @@
+## s2 Schrittvergleich Primary/Secondary: Bausteine und ihre Aufrufer
+### ensure_stack_requirements_installed
+1922 [I-0118 cmd_install_requirements | C003 | (keine)] ensure_stack_requirements_installed
+9898 [I-0438 cmd_secondary | C016;C031 | (keine)] ensure_stack_requirements_installed
+10471 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] ensure_stack_requirements_installed
+### install_repo_follow_channel
+7977 [I-0367 cmd_update | C024;C031 | (keine)] install_repo_follow_channel "$channel" update "$install_dir"
+9978 [I-0438 cmd_secondary | C016;C031 | EG-053 ] install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
+10512 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "$@"
+### choose_lancache_channel
+9948 [I-0438 cmd_secondary | C016;C031 | (keine)] choose_lancache_channel "$channel_default" secondary
+10506 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] choose_lancache_channel "$install_channel" install
+### resolve_lancache_image_registry
+5004 [I-0276 lancache_channel_image_refs | C032 | (keine)] registry=$(resolve_lancache_image_registry "$env_file") \
+5081 [I-0279 channel_pins_head | C032 | EG-093 ] registry=$(resolve_lancache_image_registry "${2:-}") || exit $?
+5196 [I-0282 lancache_image_refs_for_tag | C032 | EG-090 ] registry=$(resolve_lancache_image_registry "$env_file") || exit $?
+5406 [I-0291 migrate_env_for_update | C027;C024 | (keine)] lancache_image_registry=$(resolve_lancache_image_registry "$env_file") || exit $?
+10061 [I-0438 cmd_secondary | C016;C031 | (keine)] resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
+10997 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "$ENV_FILE")
+### resolve_lancache_image_prefix
+5006 [I-0276 lancache_channel_image_refs | C032 | (keine)] prefix=$(resolve_lancache_image_prefix "$env_file") \
+5082 [I-0279 channel_pins_head | C032 | EG-093 ] prefix=$(resolve_lancache_image_prefix "${2:-}") || exit $?
+5197 [I-0282 lancache_image_refs_for_tag | C032 | EG-090 ] prefix=$(resolve_lancache_image_prefix "$env_file") || exit $?
+5407 [I-0291 migrate_env_for_update | C027;C024 | (keine)] lancache_image_prefix=$(resolve_lancache_image_prefix "$env_file") || exit $?
+10065 [I-0438 cmd_secondary | C016;C031 | (keine)] resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
+10998 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "$ENV_FILE")
+### resolve_lancache_image_channel
+5331 [I-0289 resolve_lancache_image_tag | C032 | EG-037 ] channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+5408 [I-0291 migrate_env_for_update | C027;C024 | (keine)] lancache_image_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+7661 [I-0359 update_code_plan | C024;C032 | (keine)] _plan_channel=$(resolve_lancache_image_channel "$_UPDATE_ENV_FILE") || exit $?
+7971 [I-0367 cmd_update | C024;C031 | (keine)] channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+8166 [I-0374 cmd_auto_update | C024;C031 | (keine)] current_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+10999 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "$ENV_FILE")
+### managed_secret_rows
+5695 [I-0291 migrate_env_for_update | C027;C024 | (keine)] secret_rows=$(managed_secret_rows stack) || exit $?
+8432 [I-0385 generate_managed_secret | C021 | (keine)] row=$(managed_secret_rows "$owner" "$key") || exit $?
+11014 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_rows=$(managed_secret_rows stack) || exit $?
+### get_or_generate_secret
+4112 [I-0219 ensure_secret_env_key | C021;C009 | EG-110 ] value=$(get_or_generate_secret "$key" "$env_file" "$owner") || exit $?
+10177 [I-0438 cmd_secondary | C016;C031 | EG-055 ] snmp_community=$(get_or_generate_secret SNMP_COMMUNITY "$existing_env_file" stack) || exit $?
+11016 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] secret_value=$(get_or_generate_secret "$secret_key" "$ENV_FILE" stack) || exit $?
+### validate_initial_env
+11184 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] validate_initial_env
+### ensure_public_suffix_list
+3147 [I-0176 migrate_quickstart_install | C027 | (keine)] ensure_public_suffix_list "$(deploy_prod_repo_root "$stack_dir")"
+7903 [I-0366 perform_stack_update_flow | C024 | (keine)] ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+11321 [I-0458 (Install: Pull und Start) | C015;C013 | (keine)] ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
+### runtime_env_file_for_install_dir
+2508 [I-0153 stack_env_context | C008;C006 | EG-004 ] _env_ref=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+3042 [I-0176 migrate_quickstart_install | C027 | (keine)] new_env=$(runtime_env_file_for_install_dir "$stack_dir") || exit $?
+5373 [I-0291 migrate_env_for_update | C027;C024 | EG-126 ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5862 [I-0298 require_stack_env_file | C005;C008 | EG-004 EG-126 ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5888 [I-0300 compose_stack_start | C013 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5903 [I-0301 stop_stack_noting_state | C013 | EG-139 ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5920 [I-0302 validate_compose_config | C011 | - ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5945 [I-0304 compose_volume_names | C011;C025 | - ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5981 [I-0306 backup_compose_volumes | C025 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+6111 [I-0313 record_image_revisions | C025;C032 | - ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+6249 [I-0317 cmd_backup | C025;C031 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+6392 [I-0320 cmd_restore | C026;C031 | (keine)] archived_env=$(runtime_env_file_for_install_dir "$root/$rel_install") || exit $?
+7305 [I-0340 rollback_stack_update | C024;C026 | (keine)] restored_env=$(runtime_env_file_for_install_dir "$install_dir") \
+7831 [I-0366 perform_stack_update_flow | C024 | EG-065 ] _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+7969 [I-0367 cmd_update | C024;C031 | EG-126 ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+7991 [I-0368 cmd_compose | C013;C031 | - ] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+8160 [I-0374 cmd_auto_update | C024;C031 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+8334 [I-0381 cmd_converge_reconcile | C030 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+8350 [I-0382 cmd_debug | C033;C031 | (keine)] env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+10986 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] ENV_FILE=$(runtime_env_file_for_install_dir "$INSTALL_DIR") || exit $?
+### lancache_expected_image_pins
+5221 [I-0284 image_pin_fingerprints | C032 | - ] lancache_expected_image_pins want_tag want_refs "$env_file"
+5442 [I-0291 migrate_env_for_update | C027;C024 | (keine)] lancache_expected_image_pins lancache_image_tag lancache_image_refs "$env_file"
+10098 [I-0438 cmd_secondary | C016;C031 | EG-055 ] lancache_expected_image_pins resolved_tag secondary_refs ""
+11004 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-055 ] lancache_expected_image_pins LANCACHE_IMAGE_TAG LANCACHE_IMAGE_REFS "$ENV_FILE"
+### assert_resolved_image_tag_platform_supported
+5448 [I-0291 migrate_env_for_update | C027;C024 | (keine)] assert_resolved_image_tag_platform_supported \
+10109 [I-0438 cmd_secondary | C016;C031 | EG-055 ] assert_resolved_image_tag_platform_supported "$lancache_image_registry" "$lancache_image_prefix" "$lancache_image_tag"
+11009 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | EG-055 ] assert_resolved_image_tag_platform_supported "$LANCACHE_IMAGE_REGISTRY" "$LANCACHE_IMAGE_PREFIX" "$L
+### write_lancache_image_refs
+5465 [I-0291 migrate_env_for_update | C027;C024 | (keine)] [[ "$keep_image_refs" = "1" ]] || write_lancache_image_refs "$env_file" "$lancache_image_refs"
+10224 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] write_lancache_image_refs "$secondary_env_file" "$secondary_refs"
+11188 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] write_lancache_image_refs "$ENV_FILE" "$LANCACHE_IMAGE_REFS"
+### started_stack_health_gate
+10242 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if started_stack_health_gate "$install_dir" "$secondary_env_file"; then
+11372 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] started_stack_health_gate "$INSTALL_DIR" "$ENV_FILE" || install_healthy=0
+### wait_for_stack_health
+7194 [I-0338 wait_for_whole_stack | C012 | EG-051 ] wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
+7349 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_ui" "$ui_svc" \
+7353 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_services" "${all_services[@]}"; then
+### stack_up
+3267 [I-0178 rollback_quickstart_migration | C027 | EG-004 EG-049 ] stack_up "$old_dir" "$old_dir/.env" -d --wait-healthy || rc=$?
+5890 [I-0300 compose_stack_start | C013 | EG-049 ] stack_up "$install_dir" "$env_file" "${flags[@]}" || rc=$?
+7347 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d "$ui_svc" \
+7351 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+8001 [I-0368 cmd_compose | C013;C031 | - ] stack_up "$install_dir" "$env_file" "$@"
+8026 [I-0369 stack_up | C013 | EG-049 ] stack_up "$install_dir" "$env_file" "${flags[@]}" "$@" || return 3
+9283 [I-0418 rollback_env_keys | C009;C026;C013 | EG-049 ] stack_up "$install_dir" "$env_file" -d --wait-healthy || rc=$?
+10240 [I-0438 cmd_secondary | C016;C031 | EG-055 ] stack_up "$install_dir" "$secondary_env_file" -d \
+11367 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] stack_up "$INSTALL_DIR" "$ENV_FILE" -d || die "Failed to start the stack in $INSTALL_DIR (exit $?)."
+### print_title_box
+9379 [I-0421 cmd_update_ip | C017;C031 | (keine)] print_title_box "Reconfigure IPs"
+9534 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] print_title_box "External DNS server"
+10452 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] print_title_box "Initial Setup"
+### print_recovery_help
+4488 [I-0242 rollback_update_after_env_failure | C024;C029 | (keine)] print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+4515 [I-0245 die_with_recovery_help | C029 | EG-031 ] print_recovery_help "${2:-}"
+6343 [I-0321 restore_cleanup | C026;C029 | (keine)] print_recovery_help "$install_dir"
+### guard_project_is_own
+6098 [I-0312 guard_restore_shared_project_volumes | C026;C035 | (keine)] guard_project_is_own restore "$install_dir" "$project"
+6251 [I-0317 cmd_backup | C025;C031 | (keine)] guard_project_is_own backup "$install_dir" "$project"
+7852 [I-0366 perform_stack_update_flow | C024 | (keine)] guard_project_is_own update "$install_dir" "$project"
+### validate_compose_config
+3175 [I-0176 migrate_quickstart_install | C027 | (keine)] validate_compose_config "$stack_dir"
+6468 [I-0320 cmd_restore | C026;C031 | (keine)] validate_compose_config "$install_dir"
+7906 [I-0366 perform_stack_update_flow | C024 | (keine)] validate_compose_config "$install_dir"
+7923 [I-0366 perform_stack_update_flow | C024 | (keine)] validate_compose_config "$install_dir"

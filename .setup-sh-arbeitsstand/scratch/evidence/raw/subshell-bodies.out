@@ -1,0 +1,12 @@
+# Definitionsart der Funktionen mit Subshell-Körper (AST FuncDecl.Body.Cmd.Type != Block) und grep der Definitionszeilen
+path_manifest 2676 Subshell
+migrate_quickstart_install 3034 Subshell
+write_file_atomically 4017 Subshell
+migrate_env_for_update 5357 Subshell
+cmd_backup 6170 Subshell
+cmd_restore 6303 Subshell
+cmd_create_logs_for_issue 8600 Subshell
+ui_container_exec 9111 Subshell
+2676:path_manifest() (
+6170:cmd_backup() (
+8600:cmd_create_logs_for_issue() (

@@ -1,0 +1,6 @@
+A vol/f=1500 rootfs/g=1500
+listing: -rw-r--r-- alpha/alpha       0 2026-12-15 12:30 ./f
+B same-name vol/f=1600 rootfs/g=1600
+C no-name vol/f=1500 rootfs/g=1500
+D numeric vol/f=1500
+tar (GNU tar) 1.35

@@ -1,0 +1,15 @@
+
+=== Secondary-.env mit LISTEN_IP=10.0.0.20
+Docker Compose version 2.26.1-4
+install_dir_is secondary: ja (secondary)
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+▶ Checking runtime .env
+  ✗ The compose config of deploy/prod has no name for --volume ui-data.
+  ⚠ Restored deploy/prod/.env to its state before the update
+migrate-rc=1
+neue Schlüssel:
+DNS_REPLICATION_ROLE=secondary
+LISTEN_IP=10.0.0.20
+COMPOSE_PROFILES=secondary
+[rc=0]

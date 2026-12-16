@@ -1,0 +1,31 @@
+# S5 Restart/Reload in setup.sh (Baseline 37921576), ohne Kommentarzeilen
+1801:        print_warn "Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set \"userland-proxy\": ${want} in $file and restart Docker yourself."
+1812:    confirm "Change it and restart Docker now?" "Y" || {
+1831:    if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
+1833:            cp -p -- "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+1835:            rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
+1837:        die "Docker did not restart; $file is as before. Check Docker, then rerun setup.sh."
+1839:    wait_for_docker_daemon "Docker does not answer after the restart; the old file is ${file}.bak"
+3270:        3) print_error "Failed to restart the quickstart stack in $old_dir."; return 1 ;;
+3479:    systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+4310:                start|stop|restart) out=$(timeout "$limit" rc-service "$name" "$action" 2>&1) || rc=$? ;;
+6634:silent no-op, not a full pull-and-restart. When it does act, it runs the
+6862:        || { print_error "Failed to read the restart policy of $service ($container_id, exit $?)."; printf 'starting\n'; return 0; }
+9286:        3) print_error "Failed to restart the stack with the previous $what."; return 1 ;;
+9368:    stack_compose "$install_dir" "$env_file" restart "$ui_svc" >/dev/null \
+9369:        || die "The ui container did not restart (exit $?); sign-in turns off on its next start."
+# S6 Converge/remove-orphans
+3375:command_args="openrc-loop ${job} ${stack_dir}"
+3435:ExecStart=${setup_sh} converge-tick ${stack_dir}
+7351:            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+8084:        || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
+8102:        *) die "Unknown openrc-loop job '$job'; use converge or auto-update." ;;
+8118:            "$SCRIPT_DIR/setup.sh" converge-tick "$stack_dir" || rc=$?
+8122:        [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+8126:    print_ok "openrc-loop $job stopped"
+8313:cmd_converge_tick() {
+8317:    cmd_compose "$stack_dir" up -d --remove-orphans
+10369:    && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+10411:    converge-tick)
+10415:        cmd_converge_tick "${2:-$DEFAULT_INSTALL_DIR}"; exit $? ;;
+10416:    openrc-loop)

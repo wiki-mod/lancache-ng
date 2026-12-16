@@ -1,0 +1,115 @@
+== Baseline
+wc -l baseline: 11438
+blob baseline: c3a6fefba7123c551b13f43fe3e5dcbd78220104
+origin/current_dev: 37921576e8fef2ac73365dc2116e254d421c20f8  setup.sh-blob: 42d7557843df1c7caa97d4917dd9741d6a77536d
+FEHLER: baseline-Blob abweichend
+FEHLER: origin/current_dev:setup.sh weicht von baseline ab
+== Format
+Zeilen gesamt (inkl. Kopf): 462
+CR-Zeichen: 0
+== Abdeckung FUNC/TOP
+abgedeckt bis 11438
+== NFUNC innerhalb Eltern-FUNC
+ok I-0394 (8629-8637) in I-0393 (8596-8762)
+ok I-0321 (6321-6358) in I-0320 (6299-6478)
+ok I-0318 (6205-6223) in I-0317 (6166-6283)
+NFUNC gegen alle FUNC/TOP-Bereiche (umschliessendes Element):
+ok I-0394 umschlossen von I-0393
+ok I-0321 umschlossen von I-0320
+ok I-0318 umschlossen von I-0317
+== IDs
+I-IDs: 459
+K-ID: K-001 kind=K
+K-ID: K-002 kind=K
+== Verteilungen
+    423 kind=FUNC
+      2 kind=K
+      3 kind=NFUNC
+     33 kind=TOP
+    423 kind=FUNC p1_status=READ
+      2 kind=K p1_status=(leer)
+      3 kind=NFUNC p1_status=READ
+     33 kind=TOP p1_status=READ
+Pass-2-Felder belegt (callers 17, effect_transitive 18, capability 19, equiv_group 20, owner_candidate 21, disposition 24):
+geprueft
+== Evidenz
+referenzierte Evidenzen: E-0002 E-0003 E-0004 E-0005 E-0006 E-0007 E-0008 E-0009 E-0010 E-0011 E-0012 E-0013 E-0014 E-0015 E-0016 E-0017 E-0018 E-0019 E-0020 E-0021 E-0022 E-0023 E-0024 E-0025 E-0026 E-0027 E-0029 E-0030 E-0031 E-0032 E-0033 E-0034 E-0035 E-0036 E-0037 E-0038 E-0039 E-0040 E-0041 E-0042 E-0043 E-0044 E-0045 E-0046 E-0047 E-0048 E-0049 raw/maint-report-2026-12-04.md 
+nicht von Inventarzeilen referenziert: E-0000
+nicht von Inventarzeilen referenziert: E-0001
+nicht von Inventarzeilen referenziert: E-0028
+== calls global
+calls-Eintraege gesamt: 3102
+direkt=3008 referenz(&)=78 dynamisch(?)=16
+Ziele ausserhalb der Inventarsymbole (extern), Anzahl Aufrufstellen:
+apk:2 apt-cache:1 apt-get:5 argon2:1 awk:45 base64:1 basename:5 bash:4 cat:32 chmod:9 chown:2 cmp:4 cp:7 curl:4 cut:6 date:2 df:1 dig:1 dirname:7 dnf:4 docker:39 dpkg:1 du:1 env:2 find:7 flock:1 free:1 fuser:1 git:33 gpg:1 grep:3 gzip:2 id:1 install:2 ip:3 jq:8 ln:2 ls:2 lsb_release:1 lsof:1 mkdir:17 mktemp:7 mv:6 pacman:1 ps:1 rc-service:2 rc-update:3 readlink:2 realpath:23 rm:28 rmdir:3 rpm:1 rsync:2 sed:9 sha256sum:4 sleep:4 sort:16 ss:1 stat:3 systemctl:6 tail:2 tar:5 timeout:3 touch:1 tr:4 uname:2 uptime:1 yum:2 yum-config-manager:1 
+dynamische Eintraege (?):
+  I-0027 ?normalize@281
+  I-0027 ?check@283
+  I-0028 ?check@302
+  I-0088 ?manager@1332
+  I-0110 ?cmd@1754
+  I-0125 ?cmd@2051
+  I-0132 ?cmd@2155
+  I-0132 ?cmd@2169
+  I-0214 ?"$@"@4048
+  I-0316 ?$@@6164
+  I-0341 ?rollback[@]@7360
+  I-0342 ?$@@7374
+  I-0362 ?script@7739
+  I-0372 ?$SCRIPT_DIR/setup.sh@8118
+  I-0372 ?$SCRIPT_DIR/setup.sh@8120
+  I-0389 ?$@@8520
+== Funktions-Regex
+Treffer: 430
+FUNC/NFUNC-Zeilen: 426
+Regex-Treffer ohne Inventarfunktion:
+  depend@3347
+  start@3351
+  stop@3357
+  depend@3380
+Rest-Treffer liegen in Element:
+  depend@3347 -> I-0183 write_lancache_openrc_services (3331-3386)
+  start@3351 -> I-0183 write_lancache_openrc_services (3331-3386)
+  stop@3357 -> I-0183 write_lancache_openrc_services (3331-3386)
+  depend@3380 -> I-0183 write_lancache_openrc_services (3331-3386)
+== Referenzen (&) vollstaendig: Funktionsname als Wort ausserhalb der Befehlsposition (shfmt-AST)
+Woerter: 76, &-Eintraege: 78
+&-Eintraege ohne Wort: gzip@3640 rm@4029 
+== Externe Befehle mit einem Befehlsnamen als Argument (Wrapper-Kandidaten)
+  apt-get install -> Unterbefehl
+  dnf install -> Unterbefehl
+  docker curl -> Container-Befehl
+  docker exec -> Container-Befehl
+  docker grep -> Container-Befehl
+  docker ls -> Unterbefehl
+  docker ps -> Unterbefehl
+  docker rm -> Unterbefehl
+  env bash -> Host-Wrapper
+  env docker -> Host-Wrapper
+  find . -> Pfad
+  git . -> Pfad
+  jq . -> Filter
+  tar . -> Pfad
+  timeout bash -> Host-Wrapper
+  timeout rc-service -> Host-Wrapper
+  timeout systemctl -> Host-Wrapper
+  yum install -> Unterbefehl
+== Pflichtfelder Pass 1 und Leerwerte (Konvention 01-work-status)
+== Positionsparameter (Handbuch 3.4.1, 3.4.2: $1.. $# $@ $*; 4.1 shift) gegen inputs
+Verwendungen: 914
+== Builtins read/mapfile/readarray: Eingabequelle (eigene oder umgebende Umleitung, -u fd, Pipeline); ohne Quelle -> inputs:stdin
+Stellen: 100 ( 100 umleitung )
+== Indirekte Wertlesung ${!name} (Handbuch 3.5.3, ohne ${!a[@]} und ${!prefix*}) -> inputs nennt 'indirekt'
+Stellen: 2
+== Terminal: inputs nennt Terminal oder /dev/tty genau dann, wenn effects_direct R:tty enthaelt (nur direkte Lesung)
+Elemente mit direkter Terminal-Lesung: 2
+== inputs geschlossen (E-0049): Eintrag = Positionsparameter | $? beim Eintritt | stdin | /dev/tty | fd <ziel> | indirekt: ..., sonst '-'
+-- $? beim Eintritt genau dann, wenn die erste Anweisung des Funktionskoerpers eine reine Zuweisung/Deklaration mit $? ohne Befehl ist (Handbuch 3.4.2)
+Funktionen: 5
+-- fd <ziel> genau dann, wenn effects_direct R:fd:<ziel>; ausgenommen ein im Element selbst per exec geoeffneter Deskriptor (exec N<&- und N>&- schliessen und zaehlen nicht)
+exec-Deskriptoren: 249@{tty_fd} 2163@{fd} 10396@9 
+-- fd-Lesestellen aus dem AST (Umleitung <&W mit W ungleich -, Test -t W, read/mapfile -u W) brauchen fd W in inputs, ausser W ist im Element per exec geoeffnet
+Stellen: $WIZARD_INTROSPECT_ANSWERS_FD@215(<&) $tty_fd@252(<&) 
+-- stdin in inputs nur mit Lesung: read/mapfile ohne Quelle (oben) oder geerbtes stdin eines externen Befehls (cmpclosure z3b GEERBT)
+GEERBT laut cmpclosure: I-0207 I-0214 I-0388 
+== Ergebnis: fail=1

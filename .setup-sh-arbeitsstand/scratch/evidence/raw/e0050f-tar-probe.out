@@ -1,0 +1,6 @@
+Probe: git archive | tar -x unter set -o pipefail (Form aus sicherung.sh wiederherstellen), 2026-12-05 18:22:01 CET
+tar (GNU tar) 1.35
+$ 300x in einer Subshell mit set -uo pipefail: git -C /opt/lancache_ng/scratch/setup.sh archive --format=tar HEAD | tar -x -C .arbeit/tmp/tar-probe; rc je Lauf
+fehlschlaege=0 von 300, rc:
+rc 0
+Ende 2026-12-05 18:22:10 CET

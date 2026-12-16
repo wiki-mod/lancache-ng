@@ -1,0 +1,28 @@
+855:        link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+924:    awk -v ip="$listen_ip" '
+1228:    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print; exit }' <<< "$retired"
+1454:    awk -F= -v k="$1" '$1 == k {
+1821:        new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
+1824:        new=$(jq -n --argjson v "$want" '{"userland-proxy": $v}') \
+1971:    out=$(awk -F= -v key="$key" -v mode="$mode" '
+2047:    row=$(awk -v k="$kind" '$1 == k { print; exit }' <<< "$rows") \
+2250:            die "Invalid .env key: $key"
+3184:        die_convergence_kept_paused "The migrated stack failed its health gate, and restarting the quickstart stack in $old_dir failed too." "$old_dir"
+3326:            sed -n 's/^[[:space:]]*[^[:space:]]* compose \(.*\) up -d$/\1/p' "$init_file" \
+3852:    awk -v p="$2=" 'index($0, p) == 1 && !f { print substr($0, length(p) + 1); f = 1 } END { exit !f }' <<< "$1" \
+3939:            || die "$key=$raw in $local_env differs from $target=$current in $env_file; both must be the same address. Set $target, remove $key from $local_env, then rerun setup.sh update."
+4207:        || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "$discovered_platforms" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+4287:            awk -v s="$name" '$1 == s && $2 == "|" { found = 1 } END { exit !found }' <<< "$runlevel"
+4485:        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
+4599:    awk -v k="$kind" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "$rows"
+4790:    target=$(awk -v a="$channel" '$1 == a { print $2; exit }' <<< "$formers")
+4846:    ref=$(awk -v c="$channel" '$1 == c { print $2; exit }' <<< "$pairs")
+4860:    vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "$text" \
+4872:    value=$(awk -v b="${block}:" -v k="  ${key}:" -v kind="$kind" '
+5093:    channel=$(awk -v b="$branch" '$2 == b { print $1; exit }' <<< "$pairs")
+7917:            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "$install_dir"
+7931:            || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "$install_dir"
+8193:    awk -v r="$release" '$0 != r' <<< "$channels"
+8424:    awk -v o="$owner" -v k="$key" '$3 == o && (k == "" || $1 == k) { print $1, $2 }' <<< "$rows"
+9523:        docker exec "$cid" grep -q -F -e "\"${server}\"" "$conf" || ok=0
+9757:    request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \

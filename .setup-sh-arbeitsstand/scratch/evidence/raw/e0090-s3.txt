@@ -1,0 +1,63 @@
+## s3 Rotation in setup.sh (rotate|renew|regenerat|reissue|token)
+1591 [I-0103 rpm_legacy_docker_package_list | C003 | - ] docker-latest-logrotate \
+1592 [I-0103 rpm_legacy_docker_package_list | C003 | - ] docker-logrotate \
+2881 [I-0172 secondary_name_of | C016 | EG-061 ] || die "No valid secondary name for $dir: set DNS_SECONDARY_NAME ($(secondary_name_rule)) or run setup.sh secondary --ro
+5474 [I-0291 migrate_env_for_update | C027;C024 | EG-102 ] NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
+6700 [I-0323 print_command_help | C031;C023 | EG-017 ] Every credential-shaped value (API keys, TSIG keys, passwords, tokens) is
+6707 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [-
+6712 [I-0323 print_command_help | C031;C023 | EG-017 ] Use --rotate in an existing secondary directory to refresh credentials after
+6718 [I-0323 print_command_help | C031;C023 | EG-017 ] primary URL, token, the channel the primary runs (as on the primary) and the
+6723 [I-0323 print_command_help | C031;C023 | EG-017 ] --rotate offers the values stored in the secondary's .env; only the token
+6730 [I-0323 print_command_help | C031;C023 | EG-017 ] --token <token>    Secondary registration token from the primary server
+6736 [I-0323 print_command_help | C031;C023 | EG-017 ] --rotate           Reuse an existing secondary directory and refresh credentials
+7963 [I-0367 cmd_update | C024;C031 | EG-056 ] || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(se
+8449 [I-0386 env_key_is_secret | C021 | EG-009 ] [[ "$key" =~ (PASSWORD|SECRET|TOKEN|TSIG|CREDENTIAL|_KEY) ]]
+8748 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] Every credential-shaped value (API keys, TSIG keys, passwords, tokens) has
+8847 [I-0397 http_post_json | C031 | EG-059 ] local url="$3" body="$4" user="${5:-}" token="${6:-}" out
+8853 [I-0397 http_post_json | C031 | EG-059 ] -K <(curl_user_config "$user" "$token") "$url") || return 1
+8916 [I-0401 kea_ctrl_send | C019;C031 | EG-099 ] local kea_ctrl_url="$1" kea_ctrl_user="$2" kea_ctrl_token="$3" body="$4"
+8919 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] "$kea_ctrl_user" "$kea_ctrl_token" || case $? in
+8984 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+8991 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "$env_file") || exit $?
+8992 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] [[ -n "$kea_ctrl_token" ]] \
+8993 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's control API."
+9045 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-test "$config_json"
+9049 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-set "$config_json"
+9053 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-write
+9753 [I-0436 secondary_register_post | C016;C031 | (keine)] local primary="$2" token="$3" name="$4" address="$5" preview="$6" request route code
+9757 [I-0436 secondary_register_post | C016;C031 | EG-060 ] request=$(printf '%s' "$token" | jq -Rsc --arg name "$name" --arg address "$address" \
+9758 [I-0436 secondary_register_post | C016;C031 | EG-060 ] --argjson preview "$preview" '{token: ., name: $name, address: $address, preview: $preview}') \
+9764 [I-0436 secondary_register_post | C016;C031 | EG-059 ] *) die "Primary server rejected the registration request with HTTP ${code}. Verify the registration token, secondary nam
+9816 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+9832 [I-0438 cmd_secondary | C016;C031 | (keine)] --token)
+9834 [I-0438 cmd_secondary | C016;C031 | (keine)] token="$2"
+9852 [I-0438 cmd_secondary | C016;C031 | (keine)] --rotate)
+9853 [I-0438 cmd_secondary | C016;C031 | (keine)] rotate=1
+9877 [I-0438 cmd_secondary | C016;C031 | EG-142 ] [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+9888 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$rotate" -eq 1 ]]; then
+9890 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "No existing secondary '${name}' on this host. Run without --rotate to install it, or run --rotate from the paren
+9892 [I-0438 cmd_secondary | C016;C031 | (keine)] die "Secondary '${name}' already exists in ${found}; rerun with --rotate to update it. Nothing was changed."
+9936 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$token" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The tok
+9967 [I-0438 cmd_secondary | C016;C031 | EG-053 ] "--primary=$primary" "--token=$token"
+9974 [I-0438 cmd_secondary | C016;C031 | EG-053 ] local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
+9977 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ "$rotate" -ne 1 ]] || again+=(--rotate)
+10000 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if [[ "$rotate" -eq 1 ]]; then
+10011 [I-0438 cmd_secondary | C016;C031 | EG-053 ] secondary_register_post kit "$primary" "$token" "$name" "" true
+10113 [I-0438 cmd_secondary | C016;C031 | EG-055 ] secondary_register_post response "$primary" "$token" "$name" "$listen_ip" false
+11104 [I-0454 render_initial_env | C010 | EG-006 ] KEA_CTRL_TOKEN=${KEA_CTRL_TOKEN?}
+11112 [I-0454 render_initial_env | C010 | EG-006 ] SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN}
+11436 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"
+## s3 lng.rs: renew_token, rotate_tsig, SecondaryOp::Rotate, registration_token
+6929:            let token = peer::registration_token(&s)?;
+9132:    pub(crate) async fn rotate_tsig(app: &Stack) -> Result<(), String> {
+10418:        pub fn registration_token(s: &Settings) -> Result<String, String> {
+10419:            crate::shared::secret::get(s, "SECONDARY_REGISTRATION_TOKEN")
+10425:        pub fn renew_token(s: &Settings) -> Result<String, String> {
+10427:            let file = secret::file_of(&secret::dir(s)?, "SECONDARY_REGISTRATION_TOKEN");
+10429:            registration_token(s)
+19303:            &crate::dns::peer::registration_token(&s)?,
+19407:            DnsOp::TsigRotate => rotate_tsig(&app).await.map_err(Fault::from),
+19451:        let token = crate::dns::peer::registration_token(&s)
+19518:                rotate_tsig(&app).await?;
+19533:            SecondaryOp::Rotate => Ok(axum::Json(
+21257:                Some(crate::dns::peer::registration_token(s).map(|t| println!("{t}")))

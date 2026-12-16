@@ -1,0 +1,31 @@
+Selbsttest raw/e0050f-pipes.sh, 2026-12-05 18:26:03 CET. Testdatei 1 (cat -A):
+#!/usr/bin/env bash$
+# M-CM-$ Umlaut vorab$
+set -euo pipefail$
+f(){ :; }$
+echo | { if [[ -t 0 ]]; then echo t; fi; }$
+x=$(printf a | f)$
+a | b | c$
+seq 3 |& head -1$
+if p | q; then :; fi$
+Testdatei 2 (cat -A):
+#!/usr/bin/env bash$
+a | b$
+Erwartet: Datei 1 pipefail ja, 5 Pipes (echo|Block, printf|f, a|b|c mit 3 Gliedern, seq|&head, p|q); Datei 2 pipefail nein, 1 Pipe.
+$ bash evidence/raw/e0050f-pipes.sh <test1> <test2>
+e0050f-pipes-test.sh	PIPEFAIL	ja
+e0050f-pipes-test.sh	PIPE 1	Glied 1/2	Zeile 5	echo	echo
+e0050f-pipes-test.sh	PIPE 1	Glied 2/2	Zeile 5	Block	{ if [[ -t 0 ]]; then echo t; fi; }
+e0050f-pipes-test.sh	PIPE 2	Glied 1/2	Zeile 6	printf	printf a
+e0050f-pipes-test.sh	PIPE 2	Glied 2/2	Zeile 6	f	f
+e0050f-pipes-test.sh	PIPE 3	Glied 1/3	Zeile 7	a	a
+e0050f-pipes-test.sh	PIPE 3	Glied 2/3	Zeile 7	b	b
+e0050f-pipes-test.sh	PIPE 3	Glied 3/3	Zeile 7	c	c
+e0050f-pipes-test.sh	PIPE 4	Glied 1/2	Zeile 8	seq	seq 3
+e0050f-pipes-test.sh	PIPE 4	Glied 2/2	Zeile 8	head	head -1
+e0050f-pipes-test.sh	PIPE 5	Glied 1/2	Zeile 9	p	p
+e0050f-pipes-test.sh	PIPE 5	Glied 2/2	Zeile 9	q	q
+e0050f-pipes-test2.sh	PIPEFAIL	nein
+e0050f-pipes-test2.sh	PIPE 1	Glied 1/2	Zeile 2	a	a
+e0050f-pipes-test2.sh	PIPE 1	Glied 2/2	Zeile 2	b	b
+rc 0

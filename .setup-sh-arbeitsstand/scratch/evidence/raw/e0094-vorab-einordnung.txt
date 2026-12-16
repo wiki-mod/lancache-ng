@@ -1,0 +1,211 @@
+T	E-0000:26	Tabelle §3.8 (5) bzw. §3.1–§3.8
+A	E-0002:5	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0002:9	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0002:11	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0002:12	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0002:13	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0005:19	Tabelle §3.8 (5) bzw. §3.1–§3.8
+N	E-0010:21	Nicht-Befund §3.9 (2): remove_empty_dirs_up stirbt selbst (3236)
+T	E-0010:27	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0010:30	Zeile E-0010:27 (K-010, §3.5)
+W	E-0011:29	Inventar-/Werkzeugphase
+T	E-0013:21	Tabelle §3.8 (5) bzw. §3.1–§3.8
+N	E-0013:24	Nicht-Befund §3.9 (2): keep nur aus SOT (3634, SOT 1246)
+T	E-0015:25	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0021:22	Tabelle §3.8 (5) bzw. §3.1–§3.8
+N	E-0021:24	Nicht-Befund §3.9 (2): 5396 liest dieselbe Datei vorher mit || exit
+T	E-0030:28	Tabelle §3.8 (5) bzw. §3.1–§3.8
+W	E-0030:31	Inventar-/Werkzeugphase
+W	E-0037:7	Inventar-/Werkzeugphase
+T	E-0037:28	Tabelle §3.8 (5) bzw. §3.1–§3.8
+A	E-0037:30	andere Capability: C017 (E-0091:210/217, Referenz = Link-Anker 849-851)
+W	E-0040:14	Inventar-/Werkzeugphase
+T	E-0042:46	Zeile V-55 (E-0091)
+W	E-0044:57	Inventar-/Werkzeugphase
+W	E-0044:89	Inventar-/Werkzeugphase
+W	E-0044:102	Inventar-/Werkzeugphase
+W	E-0045:51	Inventar-/Werkzeugphase
+W	E-0045:64	Inventar-/Werkzeugphase
+W	E-0045:81	Inventar-/Werkzeugphase
+W	E-0046:18	Inventar-/Werkzeugphase
+W	E-0046:106	Inventar-/Werkzeugphase
+W	E-0046:109	Inventar-/Werkzeugphase
+W	E-0046:110	Inventar-/Werkzeugphase
+W	E-0046:132	Inventar-/Werkzeugphase
+W	E-0047:37	Inventar-/Werkzeugphase
+W	E-0047:108	Inventar-/Werkzeugphase
+W	E-0047:138	Inventar-/Werkzeugphase
+W	E-0047:163	Inventar-/Werkzeugphase
+W	E-0047:262	Inventar-/Werkzeugphase
+W	E-0050:154	Inventar-/Werkzeugphase
+T	E-0062:59	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0064:1	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0064:12	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0064:16	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0064:17	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0068:1	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0068:31	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0068:32	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0068:36	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0068:38	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0068:40	Suchbasis §2 (EG-053, E-0094:119)
+G	E-0069:25	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0070:33	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0070:37	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0071:42	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0074:74	Suchbasis §2 (EG-053, E-0094:119)
+G	E-0076:278	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0077:68	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0077:176	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0077:247	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0080:72	Zeile E-0089:1197 (CA_DIR)
+A	E-0080:85	andere Capability: C017 (E-0091) bzw. C006/C022
+G	E-0081:65	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0081:117	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0081:149	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0081:151	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0081:152	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0081:153	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0081:203	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0081:256	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:154	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:179	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0082:215	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:221	§3.2 (E-0094:184)
+T	E-0082:222	§3.2 (E-0094:184), V-26-Zeile
+G	E-0082:290	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:291	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:293	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:297	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:299	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:317	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:323	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:324	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:325	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0082:333	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:335	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:339	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:344	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:345	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:347	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:350	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:358	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:359	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:360	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:361	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:367	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:370	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:372	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:373	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0082:375	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:379	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:380	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:384	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:389	§3.10 (2), zweiter Auslöser des Loopback-Werts
+G	E-0082:391	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:394	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:399	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:400	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:421	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:422	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:423	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0082:429	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:434	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0082:437	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0082:443	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:444	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:446	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:448	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:450	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:459	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:461	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0082:469	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0083:447	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0083:460	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+T	E-0084:193	Kette 328, §3.9 (1)
+T	E-0084:302	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0084:320	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0084:330	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0084:335	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0084:344	andere Capability: C018 (E-0092, eigene IPs)
+A	E-0084:347	andere Capability: C018 (E-0092, eigene IPs)
+A	E-0084:348	andere Capability: C018 (E-0092, eigene IPs)
+A	E-0084:353	andere Capability: C018 (E-0092:39-40)
+A	E-0084:354	andere Capability: C018 (E-0092:39-40)
+A	E-0086:222	andere Capability: C015 (E-0086)
+T	E-0089:98	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0089:253	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0089:283	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0089:993	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0089:1056	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0089:1197	Tabelle §3.8 (5) bzw. §3.1–§3.8
+G	E-0090:19	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0090:63	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0090:101	andere Capability: C017 (E-0091) bzw. C006/C022
+G	E-0090:133	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0090:134	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0090:211	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0090:216	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0090:246	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0090:260	Tabelle §3.8 (5) bzw. §3.1–§3.8
+A	E-0090:330	andere Capability: C017 (E-0091) bzw. C006/C022
+G	E-0090:339	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0090:354	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0090:397	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+G	E-0090:401	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0090:528	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0090:540	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0090:564	andere Capability: C017 (E-0091) bzw. C006/C022
+G	E-0090:567	gelesen, Gruppen-/Owner-Historie, kein C020-Befund
+A	E-0090:754	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0090:767	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:17	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:27	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:34	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:35	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:43	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:56	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:68	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:82	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:90	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:100	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:126	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:130	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:133	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:135	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:155	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:183	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:188	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:202	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0091:205	Tabelle §3.8 (5) bzw. §3.1–§3.8
+A	E-0091:210	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:212	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:217	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:255	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:260	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:265	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:288	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:316	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:317	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:322	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:375	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:390	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:395	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:403	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:406	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:412	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:450	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:451	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:461	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:462	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:468	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:474	andere Capability: C017 (E-0091) bzw. C006/C022
+A	E-0091:481	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0091:504	Tabelle §3.8 (5) bzw. §3.1–§3.8
+T	E-0091:511	Tabelle §3.8 (5) bzw. §3.1–§3.8
+A	E-0091:527	andere Capability: C017 (E-0091) bzw. C006/C022
+T	E-0091:564	V-53, §3.3 und §3.9 (4)
+A	E-0092:38	andere Capability: C018 (E-0092, eigene IPs)
+A	E-0092:48	andere Capability: C018 (E-0092, eigene IPs)
+S	01-work-status:4	Statuszeile
+S	01-work-status:98	Statuszeile

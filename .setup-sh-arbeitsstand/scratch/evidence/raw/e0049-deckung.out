@@ -1,0 +1,45 @@
+GEDECKT(vr:BASH_VERSION)	I-0001	env BASH_VERSION
+GEDECKT(vr:BASH_SOURCE)	I-0003	BASH_SOURCE
+GEDECKT(vr:LANCACHE_BACKUP_ROOT)	I-0005	env LANCACHE_BACKUP_ROOT
+POSITIONSINHALT	I-0029	--optional
+POSITIONSINHALT	I-0029	--none WORT
+TRANSITIV(prod_env_default@896)	I-0064	SOT ROUTE_PROBE_TARGET
+GEDECKT(vr:LANCACHE_IMAGE_CHANNEL)	I-0080	env LANCACHE_IMAGE_CHANNEL
+GEDECKT(vr:LANCACHE_CHANNEL_CONFIRMED)	I-0080	env LANCACHE_CHANNEL_CONFIRMED
+GEDECKT(vr:DHCP_MODE)	I-0083	Global DHCP_MODE
+GEDECKT(vr:INSTALL_DIR)	I-0083	Global INSTALL_DIR
+GEDECKT(vr:APT_LEGACY_COMPOSE)	I-0092	Global APT_LEGACY_COMPOSE
+GEDECKT(vr:APT_COMPOSE_PACKAGES)	I-0093	Global APT_COMPOSE_PACKAGES
+GEDECKT(vr:APT_BUILDX_PACKAGES)	I-0094	Global APT_BUILDX_PACKAGES
+GEDECKT(vr:APT_DOCKER_CLI)	I-0097	Globals APT_DOCKER_CLI
+GEDECKT(vr:APT_DOCKER_ENGINE)	I-0097	APT_DOCKER_ENGINE
+GEDECKT(vr:DOCKER_CE_CLI)	I-0097	DOCKER_CE_CLI
+TRANSITIV(os_release_field@1465)	I-0099	os-release
+GEDECKT(vr:DOCKER_REPO_URL)	I-0099	Global DOCKER_REPO_URL
+TRANSITIV(os_release_field@1603)	I-0104	os-release
+TRANSITIV(lancache_sot_value@1788)	I-0113	SOT docker_daemon_json
+TRANSITIV(lancache_sot_value@1788)	I-0113	SOT docker_userland_proxy
+GEDECKT(R:file:$docker_daemon_json)	I-0113	daemon.json
+TRANSITIV(lancache_sot_list@1905)	I-0116	SOT runtime.secret_generators
+POSITIONSINHALT	I-0185	$2.. Pfadangaben
+POSITIONSINHALT	I-0214	-- Befehl (optional)
+KATEGORIE-NEU($? beim Eintritt)	I-0238	$? des Prozesses
+KATEGORIE-NEU($? beim Eintritt)	I-0242	$? des Prozesses
+GEDECKT(vr:migrate_done)	I-0290	migrate_done
+GEDECKT(vr:migrate_snapshot_ok)	I-0290	migrate_snapshot_ok
+GEDECKT(vr:migrate_target)	I-0290	migrate_target
+GEDECKT(vr:migrate_snapshot)	I-0290	migrate_snapshot (aus dem Aufrufer, dynamisch)
+KATEGORIE-NEU($? beim Eintritt)	I-0318	$? beim Eintritt
+KATEGORIE-NEU($? beim Eintritt)	I-0321	$? beim Eintritt
+GEDECKT(vr:services vr:start)	I-0337	services, start und Listen per dynamischem Scoping
+GEDECKT(R:env:LANCACHE_UPDATE_REPO R:env:LANCACHE_UPDATE_BASELINE)	I-0363	Umgebung
+KATEGORIE-NEU($? beim Eintritt)	I-0394	$? beim Eintritt
+GEDECKT(vr:cid)	I-0423	cid
+GEDECKT(vr:conf)	I-0423	conf
+GEDECKT(vr:wanted)	I-0423	wanted (dynamisch)
+GEDECKT(vr:DNS_UPSTREAM_SERVERS)	I-0425	DNS_UPSTREAM_SERVERS (global)
+GEDECKT(vr:LANCACHE_IMAGE_CHANNEL vr:LANCACHE_IMAGE_TAG transitiv:LANCACHE_IMAGE_REGISTRY(shell_or_env_value@10059) transitiv:LANCACHE_IMAGE_PREFIX(shell_or_env_value@10063))	I-0438	Umgebung LANCACHE_IMAGE_CHANNEL, LANCACHE_IMAGE_TAG, LANCACHE_IMAGE_REGISTRY, LANCACHE_IMAGE_PREFIX
+GEDECKT(vr:LANCACHE_SOT)	I-0442	LANCACHE_SOT
+GEDECKT(vr:SCRIPT_DIR)	I-0442	SCRIPT_DIR
+GEDECKT(vars_read, 51 Namen)	I-0454	Globale Variablen des Install-Ablaufs
+GEDECKT(vr:start_now)	I-0458	start_now

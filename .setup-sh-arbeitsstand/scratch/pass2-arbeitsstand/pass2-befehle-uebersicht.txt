@@ -1,0 +1,17 @@
+update                              294 erreicht,   1 nur hier
+auto-update                         292 erreicht,   2 nur hier
+install                             273 erreicht,   8 nur hier
+restore                             250 erreicht,   6 nur hier
+secondary                           231 erreicht,  12 nur hier
+configure-upstream-dns              147 erreicht,   1 nur hier
+update-ip                           139 erreicht,   1 nur hier
+backup                              110 erreicht,   0 nur hier
+reset-sign-in                        88 erreicht,   1 nur hier
+reset-to-last-known-good-config      83 erreicht,  17 nur hier
+create-logs-for-issue                77 erreicht,   8 nur hier
+converge-tick                        71 erreicht,   1 nur hier
+install-requirements                 66 erreicht,   1 nur hier
+compose                              61 erreicht,   0 nur hier
+debug                                58 erreicht,   1 nur hier
+converge-reconcile                   26 erreicht,   0 nur hier
+openrc-loop                          13 erreicht,   3 nur hier

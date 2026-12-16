@@ -1,0 +1,63 @@
+## s11 Runde 6: Aufrufer, Sperren, Intervalle
+### guard_project_is_own
+6071 [I-0311 guard_project_is_own | C035;C012 | (keine)] guard_project_is_own() {
+6098 [I-0312 guard_restore_shared_project_volumes | C026;C035 | (keine)] guard_project_is_own restore "$install_dir" "$project"
+6251 [I-0317 cmd_backup | C025;C031 | (keine)] guard_project_is_own backup "$install_dir" "$project"
+7852 [I-0366 perform_stack_update_flow | C024 | (keine)] guard_project_is_own update "$install_dir" "$project"
+### wait_for_whole_stack
+7185 [I-0338 wait_for_whole_stack | C012 | EG-051 ] wait_for_whole_stack() {
+7203 [I-0339 started_stack_health_gate | C012;C013 | (keine)] wait_for_whole_stack "$1" "$2" || rc=$?
+7307 [I-0340 rollback_stack_update | C024;C026 | (keine)] if ! wait_for_whole_stack "$install_dir" "$restored_env"; then
+8027 [I-0369 stack_up | C013 | EG-049 ] wait_for_whole_stack "$install_dir" "$env_file" || rc=$?
+### wait_for_stack_health
+7108 [I-0336 wait_for_stack_health | C012 | - ] wait_for_stack_health() {
+7194 [I-0338 wait_for_whole_stack | C012 | EG-051 ] wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
+7349 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_ui" "$ui_svc" \
+7353 [I-0341 apply_stack_update_ordered | C024;C013 | EG-051 ] wait_for_stack_health "$wait_services" "${all_services[@]}"; then
+### die_with_recovery_help|print_recovery_help
+3187 [I-0176 migrate_quickstart_install | C027 | (keine)] || die_with_recovery_help "The migrated stack failed its health gate; the quickstart stack in $old_dir runs agai
+4488 [I-0242 rollback_update_after_env_failure | C024;C029 | (keine)] print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+4498 [I-0243 die_convergence_kept_paused | C029;C030 | (keine)] die_with_recovery_help "$1 Manual recovery required.${resume:+ Convergence stays paused; after recovery ru
+4504 [I-0244 print_recovery_help | C029;C033 | EG-016 ] print_recovery_help() {
+4513 [I-0245 die_with_recovery_help | C029 | EG-031 ] die_with_recovery_help() {
+4515 [I-0245 die_with_recovery_help | C029 | EG-031 ] print_recovery_help "${2:-}"
+6343 [I-0321 restore_cleanup | C026;C029 | (keine)] print_recovery_help "$install_dir"
+7919 [I-0366 perform_stack_update_flow | C024 | (keine)] die_with_recovery_help "Failed to pull required container images; the update was rolled back. Check network acces
+7933 [I-0366 perform_stack_update_flow | C024 | (keine)] die_with_recovery_help "Update failed its post-update health gate and was rolled back to the pre-update backup. I
+9321 [I-0419 apply_env_change_gated | C009;C013;C030 | EG-101 ] 1) die_with_recovery_help "The new $what failed the health gate; the stack is back to the previous $what.$
+9322 [I-0419 apply_env_change_gated | C009;C013;C030 | EG-101 ] *) die_with_recovery_help "The new $what failed the health gate, and going back to the previous $what fail
+9590 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] *) die_with_recovery_help "The new external DNS setting did not work, and restoring the previous one failed
+### flock|_LOCK|with_[a-z_]*lock
+1870 [I-0114 ensure_stack_requirements_installed | C003 | EG-115 ] install_missing_tools ip flock
+1915 [I-0117 REQUIREMENTS_TEXT | C003 | EG-115 ] REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+2148 [I-0132 with_env_lock | C034 | EG-005 ] with_env_lock() {
+2154 [I-0132 with_env_lock | C034 | EG-005 ] if [[ "${_ENV_LOCK_HELD:-}" = "$env_file" ]]; then
+2161 [I-0132 with_env_lock | C034 | EG-005 EG-115 ] install_missing_tools flock </dev/null
+2162 [I-0132 with_env_lock | C034 | EG-005 EG-124 ] [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+2164 [I-0132 with_env_lock | C034 | EG-005 ] if ! flock -w "$_ENV_LOCK_WAIT" "$fd"; then
+2166 [I-0132 with_env_lock | C034 | EG-005 ] die "$env_file stayed locked by another writer (the Admin UI) for ${_ENV_LOCK_WAIT}s; rerun setup.sh."
+2168 [I-0132 with_env_lock | C034 | EG-005 ] _ENV_LOCK_HELD="$env_file"
+2170 [I-0132 with_env_lock | C034 | EG-005 ] _ENV_LOCK_HELD=""
+2179 [I-0133 append_env_line | C009 | EG-005 ] with_env_lock "$1" append_env_line_locked "$@"
+2202 [I-0135 rewrite_env_key | C009 | EG-005 ] with_env_lock "$1" rewrite_env_key_locked "$@"
+5749 [I-0292 package_name_for_tool | C003 | EG-019 ] apk:flock) printf 'flock\n' ;;
+5750 [I-0292 package_name_for_tool | C003 | EG-019 ] *:flock) printf 'util-linux\n' ;;
+9275 [I-0418 rollback_env_keys | C009;C026;C013 | (keine)] with_env_lock "$env_file" _env_keys_restore_locked "$env_file" "$snapshot" || rc=$?
+10222 [I-0438 cmd_secondary | C016;C031 | EG-006 EG-055 ] with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
+11185 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 ] with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_in
+### OnUnitActiveSec|OnCalendar|OnBootSec|CONVERGE_[A-Z_]*SECONDS|converge_seconds|interval
+3442 [I-0184 write_lancache_systemd_units | C014 | (keine)] OnBootSec=${boot_minutes}min
+3443 [I-0184 write_lancache_systemd_units | C014 | (keine)] OnUnitActiveSec=${converge_minutes}min
+3471 [I-0184 write_lancache_systemd_units | C014 | (keine)] OnCalendar=${update_calendar}
+7049 [I-0334 capture_stack_health_baseline | C012;C024 | (keine)] local svc container_id sample healthy_streak samples interval
+7059 [I-0334 capture_stack_health_baseline | C012;C024 | (keine)] interval=$(prod_env_default SETUP_HEALTH_BASELINE_INTERVAL_SECONDS) || exit $?
+7077 [I-0334 capture_stack_health_baseline | C012;C024 | (keine)] (( sample < samples - 1 )) && sleep "$interval"
+7112 [I-0336 wait_for_stack_health | C012 | - ] local interval_seconds start svc
+7115 [I-0336 wait_for_stack_health | C012 | - ] interval_seconds=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+7121 [I-0336 wait_for_stack_health | C012 | - ] poll_until "$timeout_seconds" "$interval_seconds" _stack_health_round && return 0
+8082 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] local job="${1:-}" stack_dir="${2:-}" defaults first interval spread=0 calendar rc
+8089 [I-0372 cmd_openrc_loop | C014;C030 | EG-070 ] interval=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+8091 [I-0372 cmd_openrc_loop | C014;C030 | EG-070 ] interval=$(timespan_seconds "${interval}min")
+8100 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] interval=$(timespan_seconds 24h)
+8122 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+8124 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] openrc_loop_sleep "$interval"

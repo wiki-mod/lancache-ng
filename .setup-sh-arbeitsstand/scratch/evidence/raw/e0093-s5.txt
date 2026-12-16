@@ -1,0 +1,238 @@
+## s5 C019: setup.sh-Stellen der Bewertung
+1025: is_valid_dhcp_mode() {
+1026:     case "$1" in
+1027:         off|kea|dnsmasq-proxy|dnsmasq-relay) return 0 ;;
+1028:         *) return 1 ;;
+1029:     esac
+1030: }
+1031:
+1032: # What: a DHCP mode in lower case; old disabled is off
+1033: # Why: one spelling for the answer and the stored value
+1034: # From: Issue #1683 | PR #2017
+1035: dhcp_mode_normalized() {
+1036:     local mode="${1,,}"
+1037:     [[ "$mode" != "disabled" ]] || mode="off"
+1038:     printf '%s\n' "$mode"
+1039: }
+1231: # What: runs a broadcast DHCP probe before Kea activation
+1232: # Why: stops or warns before a second DHCP server exists
+1233: # From: Issue #1683 | PR #1858
+1234: run_kea_dhcp_activation_preflight() {
+1235:     local env_file="$1" output="" count="" error="" running svc server_identifier="" probe_rc=0
+1236:
+1237:     if [[ "$DHCP_MODE" != "kea" ]]; then
+1238:         print_skip "DHCP activation preflight: DHCP_MODE is '$DHCP_MODE', not kea"
+1239:         return 0
+1240:     fi
+1241:
+1242:     print_step "DHCP activation preflight"
+1243:     printf "  Probe-only check: the dhcp container probes the LAN once; no DHCP server starts.\n"
+1244:
+1245:     # What: the dhcp container runs the probe
+1246:     # Why: only it is on the host network
+1247:     # From: Issue #1683 | PR #1985
+1248:     svc=$(prod_env_default DHCP_SERVICE) || exit $?
+1249:     running=$(stack_compose "$INSTALL_DIR" "$env_file" ps -q --status running "$svc") \
+1250:         || die "Failed to list the $svc container (exit $?)."
+1251:     if [[ -z "$running" ]]; then
+1252:         DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+1253:             || die "Failed to start $svc for the DHCP probe (exit $?)."
+1254:     fi
+1255:     output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+1256:     if [[ -z "$running" ]]; then
+1257:         stack_compose "$INSTALL_DIR" "$env_file" stop "$svc" || die "Failed to stop $svc again (exit $?)."
+1258:     fi
+1259:     if [[ "$probe_rc" -ne 0 ]] || ! count=$(json_value '.servers | length' "$output") \
+1260:         || ! error=$(json_value .error "$output") || [[ -n "$error" ]]; then
+1261:         print_warn "DHCP discovery preflight did not complete: ${error:-no probe answer}"
+1262:         print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."
+1263:         confirm "Continue with Kea activation anyway?" "N" \
+1264:             || die "Cancelled DHCP activation."
+1265:         return 0
+1266:     fi
+1267:
+1268:     # What: the server address of the first DHCP offer
+1269:     # Why: names the existing server in the warning
+1270:     # From: Issue #1683 | PR #1912
+1271:     if [[ "$count" != 0 ]]; then
+1272:         server_identifier=$(json_value '.servers[0].server' "$output") || die "Cannot read the probe answer (exit $?)."
+1273:         print_warn "An existing DHCP server answered before Kea activation: ${server_identifier:-unknown}"
+1274:         print_warn "Kea would become a second active DHCP server if you continue."
+1275:         confirm "Continue with Kea activation anyway?" "N" \
+1276:             || die "Cancelled DHCP activation."
+1277:     else
+1278:         print_ok "No DHCP server answer was detected before Kea activation."
+1279:     fi
+1280: }
+2353: # What: a stored DHCP_MODE gets the answer spelling
+2354: # Why: the ui accepts only the SOT words
+2355: # From: Issue #1683 | PR #1980
+2356: migrate_dhcp_mode_for_update() {
+2357:     local env_file="$1" mode normalized
+2358:     mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+2359:     normalized=$(dhcp_mode_normalized "$mode") || exit $?
+2360:     if [[ "$normalized" != "$mode" ]] && is_valid_dhcp_mode "$normalized"; then
+2361:         set_env_key DHCP_MODE "$normalized" "$env_file"
+2362:         print_ok "Migrated legacy DHCP_MODE=$mode to $normalized"
+2363:     fi
+3897:         'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+3898:         'dhcp DHCP_RANGE_START' 'dhcp DHCP_RANGE_END' 'dhcp DHCP_GATEWAY' 'dhcp-proxy DHCP_SUBNET_START' \
+3899:         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
+3900:         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
+3901:         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+3902:         'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+3903:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+3904:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+3905:         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
+3906:         'cachehamster CACHEHAMSTER_URLS' 'proxy CACHE_MIN_FREE' 'dns-standard LOG_QUERIES' \
+3907:         'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+5577:     dhcp_enabled=$(get_env_var DHCP_ENABLED "$env_file") || exit $?
+5578:     dhcp_mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+5579:     dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
+5580:     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+5581:     # Why: an empty or unknown value must still converge
+5582:     # From: Issue #1683 | PR #1912
+5583:     if [[ "${dhcp_mode}" = "1" ]]; then
+5584:         dhcp_mode=kea
+5585:     elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+5586:         if [[ ",$compose_profiles," = *,dhcp-proxy,* ]]; then
+5587:             dhcp_mode="dnsmasq-proxy"
+5588:         elif [[ ",$compose_profiles," = *,dhcp-kea,* || "$dhcp_enabled" = "1" ]]; then
+5589:             dhcp_mode="kea"
+5590:         else
+5591:             dhcp_mode="off"
+5592:         fi
+5593:     fi
+5594:
+5595:     set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+5596:     # What: drops the 1.x Kea switch after it was read
+5597:     # Why: DHCP_MODE owns the choice; nothing reads the key
+5598:     # From: Issue #1683 | PR #1912
+5599:     remove_env_key DHCP_ENABLED "$env_file"
+5600:     dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "$env_file") || exit $?
+5601:     dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$env_file") || exit $?
+5602:     dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$env_file") || exit $?
+5603:     upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "$env_file") || exit $?
+5604:     dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "$env_file") || exit $?
+5605:     dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "$env_file") || exit $?
+5615:     case "$dhcp_mode" in
+5616:         dnsmasq-proxy)
+5617:             # What: an empty subnet start stays empty
+5618:             # Why: dnsmasq_conf::proxy_range owns blank
+5619:             # From: Issue #1683 | PR #2017
+5620:             [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+5621:                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
+5622:             # What: an empty primary/secondary stays empty
+5623:             # Why: dhcp::dns_addrs owns the rule for empty
+5624:             # From: Issue #1683 | PR #1912
+5625:             [[ -z "$dhcp_dns_primary" ]] || is_valid_ipv4 "$dhcp_dns_primary" \
+5626:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
+5627:             [[ -z "$dhcp_dns_secondary" ]] || is_valid_ipv4 "$dhcp_dns_secondary" \
+5628:                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
+5636:             [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+5637:                 || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5638:             [[ -z "$dhcp_proxy_domain" ]] || is_valid_dns_name "$dhcp_proxy_domain" \
+5639:                 || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5640:             [[ -z "$dhcp_proxy_boot_filename" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_boot_filename" \
+5641:                 || die "DHCP_PROXY_BOOT_FILENAME in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5642:             [[ -z "$dhcp_proxy_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_boot_server" \
+5643:                 || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5644:             [[ -z "$dhcp_proxy_pxe_boot_server" ]] || is_valid_ipv4 "$dhcp_proxy_pxe_boot_server" \
+5645:                 || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5646:             [[ -z "$dhcp_proxy_pxe_boot_filename_bios" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_bios" \
+5647:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5648:             [[ -z "$dhcp_proxy_pxe_boot_filename_uefi" ]] || is_valid_dhcp_proxy_boot_filename "$dhcp_proxy_pxe_boot_filename_uefi" \
+5649:                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+5650:             # What: PXE needs both server and filename
+5651:             # Why: update is unattended; never clears input
+5652:             # From: Issue #1683 | PR #1858
+5653:             if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
+5654:                 && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_proxy_pxe_boot_filename_uefi"; then
+5655:                 die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
+5656:             elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filename_uefi" ) ]]; then
+5657:                 die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
+5658:             fi
+5659:             ;;
+5660:         dnsmasq-relay)
+5677:     set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
+5678:     set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
+5679:     set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
+5680:     set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
+9398:     # What: defaults for UI_BIND_IP and DHCP DNS follow IP_*
+9399:     # Why: only install-time default values may be rewritten
+9400:     # From: Issue #1683 | PR #1858
+9401:     local current_ui_bind_ip current_dhcp_mode
+9402:     local current_dhcp_dns_primary current_dhcp_dns_secondary
+9403:     current_ui_bind_ip=$(get_env_var UI_BIND_IP "$deploy_env") || exit $?
+9404:     current_dhcp_mode=$(get_env_var DHCP_MODE "$deploy_env") || exit $?
+9405:     current_dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "$deploy_env") || exit $?
+9406:     current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "$deploy_env") || exit $?
+9463:     # What: rewrites DHCP DNS while it equals old IP
+9464:     # Why: dnsmasq-proxy reads these; Kea derives its own
+9465:     # From: Issue #1683 | PR #1858
+9466:     if [[ "$current_dhcp_mode" = "dnsmasq-proxy" ]]; then
+9467:         if [[ -n "$current_dhcp_dns_primary" && "$current_dhcp_dns_primary" = "$current_ip_http" ]]; then
+9468:             changes+=("DHCP_DNS_PRIMARY=$new_ip_http")
+9469:         fi
+9470:         if [[ -n "$current_dhcp_dns_secondary" && "$current_dhcp_dns_secondary" = "$current_ip_https" ]]; then
+9471:             changes+=("DHCP_DNS_SECONDARY=$new_ip_https")
+9472:         fi
+10723: ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
+10739: # What: both DHCP DNS values are empty unless set.
+10740: # Why: dhcp::dns_addrs owns the rule for empty.
+10741: # From: Issue #1683 | PR #1912
+10742: DHCP_DNS_PRIMARY=""
+10743: DHCP_DNS_SECONDARY=""
+10795:     ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAULT" is_dnsmasq_subnet_start "Not a network address ending in .0" 1
+10796:
+10797:     ask_checked DHCP_DNS_PRIMARY "Primary DNS option for proxy-DHCP/PXE clients (blank = HTTP IP)" "$DHCP_DNS_PRIMARY" is_valid_ipv4 "Invalid IPv4 address" 1
+10798:
+10799:     ask_checked DHCP_DNS_SECONDARY "Secondary DNS option for proxy-DHCP/PXE clients (blank = none)" "$DHCP_DNS_SECONDARY" is_valid_ipv4 "Invalid IPv4 address" 1
+10800:
+10801:     # What: optional relay/proxy options; all skippable
+10802:     # Why: a plain Enter still gives a working proxy
+10803:     # From: Issue #450
+10804:     boot_filename_error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})"
+10805:     print_warn "Optional: additional dnsmasq relay/proxy options (router, NTP, domain, PXE/TFTP boot, listen interface, custom options)."
+10806:     print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to ordinary DHCP clients -- see docs/README.md."
+10807:     if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+10808:         ask_checked DHCP_PROXY_INTERFACE "Listen interface (blank = listen on all interfaces)" "$DHCP_PROXY_INTERFACE" is_valid_dhcp_proxy_interface "Invalid interface name" 1
+10809:
+10810:         ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "$DHCP_PROXY_ROUTER" is_valid_ipv4 "Invalid IPv4 address" 1
+10811:
+10812:         ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp_ntp_list "Invalid NTP servers list (must be comma-separated IPv4 addresses or host names)" 1
+10813:
+10814:         ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "$DHCP_PROXY_DOMAIN" is_valid_dns_name "Invalid domain name" 1
+10815:
+10816:         ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "$DHCP_PROXY_BOOT_FILENAME" is_valid_dhcp_proxy_boot_filename "$boot_filename_error" 1
+10817:
+10818:         if [[ -n "$DHCP_PROXY_BOOT_FILENAME" ]]; then
+10819:             ask_checked DHCP_PROXY_BOOT_SERVER "PXE boot server address (blank = this host's own address)" "$DHCP_PROXY_BOOT_SERVER" is_valid_ipv4 "Invalid IPv4 address" 1
+10820:         else
+10821:             DHCP_PROXY_BOOT_SERVER=""
+10822:         fi
+11063: KEA_DATA_DIR=${KEA_DATA_DIR}
+11064: DHCP_MODE=${DHCP_MODE}
+11065: DHCP_SUBNET=${DHCP_SUBNET}
+11066: DHCP_GATEWAY=${DHCP_GATEWAY}
+11067: DHCP_RANGE_START=${DHCP_RANGE_START}
+11068: DHCP_RANGE_END=${DHCP_RANGE_END}
+11069: DHCP_SUBNET_START=${DHCP_SUBNET_START}
+11070: DHCP_DNS_PRIMARY=${DHCP_DNS_PRIMARY}
+11071: DHCP_DNS_SECONDARY=${DHCP_DNS_SECONDARY}
+11072: UPSTREAM_DHCP_IP=${UPSTREAM_DHCP_IP}
+11335: # What: probes the LAN for a DHCP server before Kea runs
+11336: # Why: two DHCP servers on one LAN break its clients
+11337: # From: Issue #1683 | PR #2017
+11338: run_kea_dhcp_activation_preflight "$ENV_FILE"
+11339:
+11340: # What: enables the units for boot, then starts the stack
+11341: # Why: "Start now? n" still leaves the boot start set
+11342: # From: Issue #1683 | PR #2017
+11343: print_step "Starting stack"
+### Aufrufer run_kea_dhcp_activation_preflight, dhcp_mode_normalized, is_valid_dhcp_mode
+2359:     normalized=$(dhcp_mode_normalized "$mode") || exit $?
+2360:     if [[ "$normalized" != "$mode" ]] && is_valid_dhcp_mode "$normalized"; then
+5585:     elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+10723: ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
+11338: run_kea_dhcp_activation_preflight "$ENV_FILE"

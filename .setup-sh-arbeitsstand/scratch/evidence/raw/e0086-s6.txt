@@ -1,0 +1,20 @@
+# S6 Sollzustand: SERVICES_STOPPED und DHCP off repositoryweit (origin/current_dev)
+.github/yaml/build-manifest.yml:554:    - SERVICES_STOPPED=
+.github/yaml/build-manifest.yml:2202:    - SERVICES_STOPPED=list?;;;live;services
+docs/architecture-ng.md:61:| ui | Saves settings, renders and writes every config, records user start/stop in `SERVICES_STOPPED`, tells the watchdog which owners need a restart or reload | Start, stop, restart or reload programs and containers; run check loops or cleanup |
+docs/architecture-ng.md:66:A container the user stopped in the ui is listed in `SERVICES_STOPPED`.
+docs/combined-release-and-checklist.md:745:- A service stopped by the user (`SERVICES_STOPPED`) and `dhcp` while
+docs/design-plannings/capability-inventory.md:279:  within a restart limit; containers the user stopped (`SERVICES_STOPPED`) are
+services/lancache-ng/src/lancache-ng.rs:13688:            let stopped = s.list("SERVICES_STOPPED")?;
+services/lancache-ng/src/lancache-ng.rs:13841:            // Why: the ui keeps SERVICES_STOPPED.
+services/lancache-ng/src/lancache-ng.rs:18248:    // Why: SERVICES_STOPPED is the wish the watchdog obeys.
+services/lancache-ng/src/lancache-ng.rs:18262:        commit_with::<Fault, _>(app, |s| list_change(s, "SERVICES_STOPPED", service, !run)).await?;
+services/lancache-ng/src/lancache-ng.rs:22563:    // Why: ui and CLI ask; the wish is SERVICES_STOPPED.
+setup.sh:7004:        print_skip "Proxy probe: $proxy_svc is in SERVICES_STOPPED"
+setup.sh:7024:        print_skip "DNS probe: $dns_svc is in SERVICES_STOPPED"
+setup.sh:7084:# Why: SERVICES_STOPPED and dhcp in mode off stay down
+setup.sh:7095:    stopped=$(get_env_var SERVICES_STOPPED "$env_file") || exit $?
+## setup.sh: DHCP_MODE off als Dienstregel
+setup.sh:5591:            dhcp_mode="off"
+setup.sh:7099:        [[ "$dhcp_mode" = "off" && "$svc" = "$dhcp_svc" ]] && continue
+setup.sh:10723:ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized

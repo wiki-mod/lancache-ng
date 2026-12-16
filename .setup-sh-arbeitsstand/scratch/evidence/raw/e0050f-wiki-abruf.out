@@ -1,0 +1,13 @@
+Abruf der ShellCheck-Wiki-Seiten fuer E-0050 s18 (Quelle der Kopien .arbeit/tmp/SC*.md), Start 2026-12-05 18:17:14 CET
+$ je Code: curl -fsS -o .arbeit/tmp/wiki-neu/<code>.md https://raw.githubusercontent.com/wiki/koalaman/shellcheck/<code>.md; cmp gegen .arbeit/tmp/<code>.md; sha256
+SC2001 curl rc 0, cmp rc 0, sha256 1f82e3c337f1683119481eb9c2380503e75213ec70295a61c0e347e284c599d8
+SC2002 curl rc 0, cmp rc 0, sha256 c1fdc909516c0649add19a4f69871c1eb6605e4af5efc8cb7d24a34a445d7ec7
+SC2154 curl rc 0, cmp rc 0, sha256 53dd15caa57ef08dfea36486af9f3852c2cd167b32beff38422b1ab4a97fc6ca
+SC2248 curl rc 0, cmp rc 0, sha256 b05fade7d5db7b2d9533090e751f4b0a6a06b6dc20bd08493f6cb61fdf3c0bc6
+SC2249 curl rc 0, cmp rc 0, sha256 67f3f7ff27a347eaae85b64ac999361baff37b08ba707df1a807e34d2ff636ea
+SC2250 curl rc 0, cmp rc 0, sha256 c8ec71cb9fd54c78e90023e2eba7754fc92698e5d55a9d5896d931333d1e1bb1
+SC2292 curl rc 0, cmp rc 0, sha256 4636327472d0fe0d91b7a399a2c40b1ab1fa8031c963dad4bbdd2b6484096f7e
+SC2310 curl rc 0, cmp rc 0, sha256 5ee6e873fe13caaabb5fb970fe62d6cb3c2e060470e99b56ce13bdae38f5ec10
+SC2312 curl rc 0, cmp rc 0, sha256 f550b5a481edd3fa5c2fe75f0f8064200f3d2333193d50e3f7973a8d2276c55c
+SC2329 curl rc 0, cmp rc 0, sha256 f7e0a5d92cdeab7cce5cb445a65cc553c5c85d05a392c8a71ffc20be9207756d
+Ende 2026-12-05 18:17:15 CET

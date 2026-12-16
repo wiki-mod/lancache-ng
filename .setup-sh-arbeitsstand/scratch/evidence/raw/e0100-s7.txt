@@ -1,0 +1,108 @@
+## grep -n -i -E "paused|resume with|still pause" S
+3057:    # What: convergence paused for the whole migration
+3184:        die_convergence_kept_paused "The migrated stack failed its health gate, and restarting the quickstart stack in $old_dir failed too." "$old_dir"
+4355:UPDATE_CONVERGENCE_PAUSED=0
+4357:COMMAND_PAUSED_CONVERGENCE=0
+4399:    UPDATE_CONVERGENCE_PAUSED=0
+4402:    UPDATE_CONVERGENCE_PAUSED=1
+4438:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
+4451:    [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != "1" ]] || return 0
+4455:    COMMAND_PAUSED_CONVERGENCE=1
+4459:# What: resumes what pause_convergence_for_command paused
+4463:    [[ "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]] || return 0
+4464:    COMMAND_PAUSED_CONVERGENCE=0
+4485:        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
+4492:# What: dies; convergence stays paused, prints how to resume
+4495:die_convergence_kept_paused() {
+4498:    die_with_recovery_help "$1 Manual recovery required.${resume:+ Convergence stays paused; after recovery run: $resume}" "$2"
+6212:            [[ "$status" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+6248:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "$install_dir"; then
+6346:        # What: a failed restore keeps convergence paused
+6349:        if [[ "$status" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+6350:            COMMAND_PAUSED_CONVERGENCE=0
+6352:            [[ -z "$resume" ]] || print_warn "Convergence stays paused; after recovery run: $resume"
+7745:# What: takes the paused state and baseline over after exec
+7746:# Why: the timer stays paused and gates keep their baseline
+7753:        || die "LANCACHE_UPDATE_RESUMED is set without the state of the paused update; rerun setup.sh update without it."
+7840:        UPDATE_CONVERGENCE_PAUSED=1
+7917:            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "$install_dir"
+7931:            || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "$install_dir"
+## git grep -n -i -E "stays paused|after recovery run" R
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:4492:# What: dies; convergence stays paused, prints how to resume
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:4498:    die_with_recovery_help "$1 Manual recovery required.${resume:+ Convergence stays paused; after recovery run: $resume}" "$2"
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:6352:            [[ -z "$resume" ]] || print_warn "Convergence stays paused; after recovery run: $resume"
+37921576e8fef2ac73365dc2116e254d421c20f8:setup.sh:7746:# Why: the timer stays paused and gates keep their baseline
+## S 4355-4357, 4450-4466, 6315, 6321-6360, 9317-9322, 9586-9591
+4355: UPDATE_CONVERGENCE_PAUSED=0
+4356: UPDATE_CONVERGENCE_COMPLETED=0
+4357: COMMAND_PAUSED_CONVERGENCE=0
+4450: pause_convergence_for_command() {
+4451:     [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != "1" ]] || return 0
+4452:     # What: sets the resume flag before the pause call
+4453:     # Why: a die inside pause still triggers the resume
+4454:     # From: Issue #1683 | PR #1858
+4455:     COMMAND_PAUSED_CONVERGENCE=1
+4456:     pause_lancache_convergence_for_update
+4457: }
+4458:
+4459: # What: resumes what pause_convergence_for_command paused
+4460: # Why: EXIT traps call it; a second call does nothing
+4461: # From: Issue #1683 | PR #2017
+4462: resume_convergence_for_command() {
+4463:     [[ "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]] || return 0
+4464:     COMMAND_PAUSED_CONVERGENCE=0
+4465:     resume_lancache_convergence_after_update
+4466: }
+6315:     stack_stopped=0
+6321:     restore_cleanup() {
+6322:         local status=$? resume
+6323:         if [[ "$stack_stopped" = "1" ]]; then
+6324:             if [[ "$status" -eq 0 ]]; then
+6325:                 # What: restarts only if it was running
+6326:                 # Why: a stopped stack must stay stopped
+6327:                 # From: Issue #1683 | PR #1858
+6328:                 if [[ "$stack_was_running" = "1" ]]; then
+6329:                     # What: the restart must become healthy
+6330:                     # Why: success only with a healthy stack
+6331:                     # From: Issue #1683 | PR #2017
+6332:                     if ! compose_stack_start "$install_dir" 1; then
+6333:                         print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+6334:                         status=1
+6335:                     fi
+6336:                 fi
+6337:             else
+6338:                 # What: failure keeps the stack stopped
+6339:                 # Why: no start on a partial restore
+6340:                 # From: Issue #1683 | PR #1858
+6341:                 print_warn "Restore failed; leaving the stack stopped at $install_dir for manual recovery."
+6342:                 print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
+6343:                 print_recovery_help "$install_dir"
+6344:             fi
+6345:         fi
+6346:         # What: a failed restore keeps convergence paused
+6347:         # Why: a converge run would start the partial stack
+6348:         # From: Issue #1683 | PR #2017
+6349:         if [[ "$status" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+6350:             COMMAND_PAUSED_CONVERGENCE=0
+6351:             resume=$(convergence_resume_command)
+6352:             [[ -z "$resume" ]] || print_warn "Convergence stays paused; after recovery run: $resume"
+6353:         fi
+6354:         resume_convergence_for_command
+6355:         rm -rf "$tmp" || print_error "Failed to remove the restore workspace $tmp (exit $?)."
+6356:         trap - EXIT
+6357:         return "$status"
+6358:     }
+6359:     trap restore_cleanup EXIT
+6360:     tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+9317:     apply_stack_update_ordered "$install_dir" rollback_env_keys "$install_dir" "$env_file" "$what" \
+9318:         "$_change_snapshot_ref" || rc=$?
+9319:     case "$rc" in
+9320:         0) ;;
+9321:         1) die_with_recovery_help "The new $what failed the health gate; the stack is back to the previous $what.${hint:+ $hint}" "$install_dir" ;;
+9322:         *) die_with_recovery_help "The new $what failed the health gate, and going back to the previous $what failed too. Manual recovery required." "$install_dir" ;;
+9586:     check_dns_upstream_or_restore "$install_dir" "$env_file" "$snapshot" || apply_rc=$?
+9587:     case "$apply_rc" in
+9588:         0) print_ok "External DNS setting applied and active in the dns container" ;;
+9589:         1) die "The new external DNS setting did not work after the start; the previous setting is active again." ;;
+9590:         *) die_with_recovery_help "The new external DNS setting did not work, and restoring the previous one failed. Manual recovery required." "$install_dir" ;;
+9591:     esac

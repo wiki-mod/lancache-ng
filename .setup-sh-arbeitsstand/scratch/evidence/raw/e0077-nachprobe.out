@@ -1,0 +1,12 @@
+=== A: require_docker_buildx auf trixie mit docker.io + docker-cli
+  ✗ docker buildx is required to resolve LANCACHE_IMAGE_CHANNEL=nightly (exit 1: docker: 'buildx' is not a docker command.
+See 'docker --help'). Install the docker-buildx-plugin package, then rerun setup.sh.
+--- rc=1
+=== B: install_missing_tools tar rsync als UID 65534
+rsync vorher vorhanden: rc=1
+
+▶ Installing requirements: missing tool(s) rsync (rsync)
+Reading package lists...
+E: List directory /var/lib/apt/lists/partial is missing. - Acquire (13: Permission denied)
+  ✗ Failed to install required tool(s): rsync
+--- rc=1

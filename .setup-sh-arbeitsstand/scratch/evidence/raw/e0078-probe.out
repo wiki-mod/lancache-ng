@@ -1,0 +1,18 @@
+git version 2.47.3
+--- root ohne SUDO_UID: git rev-parse
+rc=128 fatal: detected dubious ownership in repository at '/tmp/r'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /tmp/r
+--- root ohne SUDO_UID: checkout_branch_name (I-0343)
+fatal: detected dubious ownership in repository at '/tmp/r'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /tmp/r
+  ✗ Failed to read the branch of /tmp/r (exit 128).
+rc=1
+--- root ohne SUDO_UID, mit -c safe.directory (Weg von I-0253)
+rc=0 master
+--- root mit SUDO_UID=1000 (sudo durch den Besitzer)
+rc=0 master
+--- rc=0

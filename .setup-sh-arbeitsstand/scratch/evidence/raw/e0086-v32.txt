@@ -1,0 +1,2 @@
+# V-32 Beleg: jq -c '.services|map_values({restart, hc:(.healthcheck!=null), profiles})' auf .arbeit/e0085-probe3/A.json (echter setup.sh compose deploy/prod config --format json, E-0085 Probe 3, Variante A)
+{"dhcp":{"restart":"unless-stopped","hc":true,"profiles":["primary"]},"dns":{"restart":"always","hc":true,"profiles":null},"proxy":{"restart":"always","hc":true,"profiles":["primary"]},"services":{"restart":"always","hc":true,"profiles":["primary"]},"ui":{"restart":"always","hc":true,"profiles":["primary"]}}

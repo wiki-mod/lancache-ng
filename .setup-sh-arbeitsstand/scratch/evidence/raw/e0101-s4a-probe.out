@@ -1,0 +1,16 @@
+kopf.sh = head -n 10358 baseline
+    env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+        set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+A: IP_HTTP nur in .env.local, UI_BIND_IP fehlt; Aufruf wie 5569 mit ip_http aus get_env_var (5396)
+  ip_http=[192.0.2.10]
+  .env:
+    X=1
+    UI_BIND_IP=192.0.2.10
+B: PDNS_DIR=/srv/pdns nur in .env.local; Aufruf wie 5543 mit abweichendem Wunschpfad
+  out:   ⚠ PDNS_DIR is also set in /opt/t/.env.local, which wins over /opt/t/.env; remove it there to use the value of /opt/t/.env.
+  .env:
+    X=1
+    PDNS_DIR=/srv/pdns
+C: Gegenprobe B ohne .env.local
+  .env:
+    X=1

@@ -1,0 +1,21 @@
+## Compose (Stand 37921576e8fef2ac73365dc2116e254d421c20f8): Dienstköpfe, network_mode, ports
+12:   options:
+48:   profiles: [primary]
+121:   services:
+158:     ports:
+237:   proxy:
+277:     ports:
+286:   dns:
+325:     ports:
+344:   dhcp:
+382:     network_mode: host
+394:   ui:
+460:     ports:
+478:   shared-secrets:
+479:   proxy-cache:
+485:   proxy-certs:
+486:   watchdog-status:
+487:   services-api:
+488:   retention-state:
+489:   ui-data:
+490:   lancache-config:

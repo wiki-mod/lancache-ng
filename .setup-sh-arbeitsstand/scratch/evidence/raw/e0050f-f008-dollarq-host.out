@@ -1,0 +1,17 @@
+GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)
+Optionen: ehuB pipefail       	on
+return "$?"                        -> 1
+[[ $? -eq 1 ]] (TestClause)        -> 1
+echo $((0)) $?                     -> 0 1
+echo "$(true)" $?                  ->  0
+x=$(true) y=$? (nach local)        -> 0
+x=$(true) y=$? (erste Anweisung)   -> 0
+cat <<EOF / $? / EOF               -> 1
+: >"$W/q.$?"                       -> q.1
+local s=$?                         -> 1
+local -r a=$(true) b=$?            -> 0
+case $? in                         -> 1
+true || :; echo $? (zweite Anw.)   -> 0
+printf "$?" "$(true)"              -> 1
+(( 1 )) && echo $?                 -> 0
+f15() ( echo "$?" ) (Koerper Subshell) -> 1

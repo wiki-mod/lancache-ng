@@ -1,0 +1,104 @@
+== 1 Umleitungen (ohne Heredoc/Here-String, ohne fd-Duplikat, ohne /dev/null)
+OK	I-0025	231	< /dev/tty
+OK	I-0026	249	<({tty_fd}) /dev/tty
+OK	I-0027	283	> "$reason_file"
+OK	I-0027	284	< "$reason_file"
+OK	I-0099	1503	> "$repo_file"
+OK	I-0132	2163	>>({fd}) "${env_file}.lock"
+OK	I-0134	2194	>> "$env_file"
+OK	I-0166	2782	>> "$record"
+OK	I-0175	3024	> "$src"
+OK	I-0175	3026	>> "$record"
+OK	I-0176	3076	>> "$record"
+OK	I-0176	3189	>> "$record"
+OK	I-0178	3261	>> "$record"
+OK	I-0183	3343	> "$init_dir/$OPENRC_STACK_SERVICE"
+OK	I-0183	3370	> "$init_dir/$name"
+OK	I-0184	3406	> "$unit_dir/$STACK_UNIT"
+OK	I-0184	3427	> "$unit_dir/$CONVERGE_SERVICE_UNIT"
+OK	I-0184	3437	> "$unit_dir/$CONVERGE_TIMER_UNIT"
+OK	I-0184	3452	> "$unit_dir/$AUTO_UPDATE_SERVICE_UNIT"
+OK	I-0184	3466	> "$unit_dir/$AUTO_UPDATE_TIMER_UNIT"
+OK	I-0197	3662	> "$tmp"
+OK	I-0197	3664	< "$tmp"
+OK	I-0198	3693	< "$tmp"
+OK	I-0214	4048	> "$tmp"
+OK	I-0214	4050	> "$tmp"
+OK	I-0286	5253	< "$env_file"
+OK	I-0290	5345	< "$migrate_snapshot"
+OK	I-0313	6120	> "$output"
+OK	I-0317	6235	> "$dest/manifest.txt"
+OK	I-0317	6242	< "$dest/manifest.txt"
+OK	I-0317	6266	< "$dest/manifest.txt"
+OK	I-0317	6269	> "$dest/README.txt"
+OK	I-0320	6443	< "$backup_dir/manifest.txt"
+OK	I-0357	7591	> "$list"
+OK	I-0357	7595	< "$list"
+OK	I-0388	8509	< "$secrets_file"
+OK	I-0389	8522	> "$out"
+OK	I-0390	8544	< "$src"
+OK	I-0391	8553	> "$out"
+OK	I-0391	8560	> "$out"
+OK	I-0391	8565	> "$out"
+OK	I-0391	8570	> "$out"
+OK	I-0391	8575	> "$out"
+OK	I-0391	8581	> "$out"
+OK	I-0392	8591	> "$out"
+OK	I-0392	8591	>> "$out"
+OK	I-0392	8593	> "$out"
+OK	I-0393	8646	> "$secrets_file"
+OK	I-0393	8670	> "$dest/host-facts.txt"
+OK	I-0393	8685	>(2) "$list_err"
+OK	I-0393	8688	> "$dest/logs/_service-list-error.log"
+OK	I-0393	8706	> "$env_copy"
+OK	I-0393	8736	> "$dest/README.txt"
+OK	I-0438	10104	< <(lancache_image_ref_vars)
+OK	I-0444	10396	<(9) "$2"
+== 2 export / declare -x -> P:env:<NAME>
+OK	I-0002	22	export LANG
+OK	I-0002	22	export LC_ALL
+OK	I-0079	1153	export LANCACHE_CHANNEL_CONFIRMED
+OK	I-0280	5101	export LANCACHE_CHANNEL_PINS
+OK	I-0356	7563	export LANCACHE_IMAGE_CHANNEL
+OK	I-0358	7648	export LANCACHE_UPDATE_FROM_INSTALL
+OK	I-0358	7648	export LANCACHE_UPDATE_SWITCHED_FROM
+OK	I-0361	7725	export CONVERGENCE_SERVICE_WAS_ACTIVE
+OK	I-0361	7725	export CONVERGENCE_TIMER_WAS_ACTIVE
+OK	I-0361	7725	export CONVERGENCE_TIMER_WAS_ENABLED
+OK	I-0361	7725	export LANCACHE_BACKUP_ROOT
+OK	I-0361	7725	export LANCACHE_UPDATE_BASELINE
+OK	I-0361	7725	export LANCACHE_UPDATE_BRANCH
+OK	I-0361	7725	export LANCACHE_UPDATE_OLD_SHA
+OK	I-0361	7725	export LANCACHE_UPDATE_REPO
+OK	I-0361	7725	export LANCACHE_UPDATE_RESUMED
+OK	I-0367	7974	export LANCACHE_IMAGE_TAG
+OK	I-0444	10383	export LANCACHE_IMAGE_CHANNEL
+== 3 umask/cd ausserhalb von $( ) und <( ) -> P:proc:umask/cwd (main = Skriptprozess, subshell = bis Ende der Subshell, z. B. Funktionskörper ( ))
+OK	I-0002	26	umask (main)
+CMDSUBST	I-0003	31	cd
+OK	I-0162	2679	cd (subshell)
+OK	I-0317	6201	umask (subshell)
+OK	I-0318	6220	umask (subshell)
+OK	I-0366	7830	cd (main)
+OK	I-0393	8624	umask (subshell)
+OK	I-0394	8634	umask (subshell)
+CMDSUBST	I-0435	9702	cd
+CMDSUBST	I-0437	9794	cd
+OK	I-0458	11324	cd (main)
+== 4 trap-Handler-Strings (einzeln mit shfmt geparst) -> &name@zeile in calls
+OK	I-0214	4029	&rm@4029
+OK	I-0236	4401	&resume_lancache_convergence_after_failed_update@4401
+OK	I-0241	4472	&resume_convergence_for_command@4472
+OK	I-0291	5385	&migrate_env_restore@5385
+OK	I-0317	6224	&backup_cleanup@6224
+OK	I-0320	6359	&restore_cleanup@6359
+OK	I-0366	7841	&resume_lancache_convergence_after_failed_update@7841
+OK	I-0366	7900	&rollback_update_after_env_failure@7900
+OK	I-0366	7907	&resume_lancache_convergence_after_failed_update@7907
+INFO	I-0372	8108	trap nur Zuweisung: OPENRC_LOOP_STOP=1
+OK	I-0393	8638	&logbundle_cleanup@8638
+== Summe (Exitcode 1 bei FEHLT, fehlender Ausgabe oder abweichenden Handfaellen)
+      3 CMDSUBST
+      1 INFO
+     91 OK
+offen: 0

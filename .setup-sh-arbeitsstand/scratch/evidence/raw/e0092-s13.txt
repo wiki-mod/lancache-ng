@@ -1,0 +1,28 @@
+## s13 C018: Advisor-Runde 9 – Suchen
+### grep -rn 'EG-025' evidence/*.md 01-work-status.md (vor den Markierungen dieser Runde: 17 Treffer), Stand nach Markierung
+18
+evidence/E-0089.md:102:- Fragen: `prompt_dns_upstream` und `prompt_dns_local_reverse_zones` teilen Install und `configure-upstream-dns` (EG-025). „Additional
+evidence/E-0089.md:103:  LAN domains“ (10687) fragt nur der Install, `dns_names_joined` ist der gemeinsame Owner. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0089.md:527:| 10875–10876 | PTR-Fragen | EG-025-Owner `prompt_dns_local_reverse_zones` (§3) [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16] |
+01-work-status.md:4:0. AKTUELLER STAND (2026-12-09 06:56 CET gemessen): Fokus laut Manöverkritik ist allein die AG-CODE-011-Untersuchung der setup.sh; die Punkte 4 und 5 unten stammen aus der Werkzeugphase und gelten nur noch, soweit sie setup.sh betreffen. Erledigt: Bericht entwicklungsbericht_setup_sh (Artefakt 1qsXfu1hcNmEMBoZdKUj6a), capability für 461 Zeilen (E-0051), D-01 (E-0052), D-02/D-03
+01-work-status.md:112:| BF-005 | I-0049, I-0424 | dns_upstream_zone_problem vergleicht die normalisierte Zone mit einer nur klein geschriebenen LAN-Liste (604); steht DHCP_DOMAIN oder DNS_EXTRA_LAN_DOMAINS in der `.env` mit Schlusspunkt, wird die eigene LAN-Zone zur Weiterleitung angenommen. Die UI (Rust `upstream_zones`) lehnt dieselbe Zone beim Rendern ab. Funktionsprobe reproduziert, Ende-zu-En
+evidence/E-0062.md:27:  Antworten). EG-025: retain I-0424@9551-9556; consolidate I-0449@10700. Das Komma-zu-Leerzeichen dort ist doppelt, list_items_into macht es selbst (145). [revidiert in E-0092 §4.15: Owner RS:dns::managed_zones, consolidate (d60c)]
+evidence/E-0092.md:31:  - EG-007/EG-025/EG-054: I-0424.
+evidence/E-0092.md:33:  - EG-025/EG-111: I-0449.
+evidence/E-0092.md:50:- **E-0089:** `prompt_dns_upstream` und `prompt_dns_local_reverse_zones` teilen sich Install und `configure-upstream-dns` (EG-025). [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0092.md:135:  EG-025. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0092.md:235:| Upstream erfragen | `prompt_dns_upstream` I-0056 | – | EG-025 (Install/configure) [berichtigt in §4.14/§4.15: I-0056 trägt EG-007@731/EG-080@746; EG-025 ist I-0424@9551-9556 und I-0449@10700] |
+evidence/E-0092.md:434:| Upstream erfragen | `prompt_dns_upstream` I-0056 | – | EG-025 [berichtigt in §4.14/§4.15: I-0056 trägt EG-007@731/EG-080@746; EG-025 ist I-0424@9551-9556 und I-0449@10700] |
+evidence/E-0092.md:810:| Upstream erfragen | I-0056 `prompt_dns_upstream`: EG-007@731 → SOT:schema, EG-080@746 → I-0053; consolidate | **Berichtigung:** In §4.7 stand EG-025. Das gehört zu I-0424@9551-9556 [EG-025-Owner umgestellt in §4.15] |
+evidence/E-0092.md:909:Rohdatei: `evidence/raw/e0092-s12.txt` (alle Inventarzeilen mit C018, Definition von EG-025, setup.sh 9551–9556 und 10700).
+evidence/E-0092.md:922:- **EG-025 umgestellt (Lauf d60c):**
+evidence/E-0092.md:947:    - I-0449 (EG-025 wie oben, EG-111@10678 → SOT:schema).
+evidence/E-0092.md:954:  - Bis auf EG-025 verlangt keine dieser Zeilen eine andere Disposition. Ihre Fähigkeiten werden in den genannten Capabilities bewertet. [Wortlaut berichtigt in §4.16]
+evidence/E-0092.md:955:- **Owner-Tabelle §4.14, ergänzt um eine Zeile:** „Liste lokaler Zonen | I-0424@9551-9556, I-0449@10700: EG-025 →
+### setup.sh: Verwender install_lan_zone und lan/$5 in prompt_dns_upstream (awk; Positivtest: drei Treffer, Kommentar ohne Treffer)
+10700: install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+10701: prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+723:     local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+747:         ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
+753:     printf "  resolving. Your own LAN zones (%s) always work.\n" "$lan"
+755:         dns_upstream_zone_problem "$lan" "$DNS_UPSTREAM_ZONES"

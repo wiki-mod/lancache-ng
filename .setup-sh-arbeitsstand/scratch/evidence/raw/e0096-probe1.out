@@ -1,0 +1,11 @@
+== A: Skript per Pipe (wie curl | bash)
+vor cat
+rc=0
+== B: dasselbe mit </dev/null am Kindprozess (Gegenprobe)
+vor cat
+nach cat (nur sichtbar, wenn cat den Rest nicht gelesen hat)
+rc=0
+== C: Skript als Datei (wie bash <(curl …) bzw. lokale Kopie), stdin leer
+vor cat
+nach cat (nur sichtbar, wenn cat den Rest nicht gelesen hat)
+rc=0

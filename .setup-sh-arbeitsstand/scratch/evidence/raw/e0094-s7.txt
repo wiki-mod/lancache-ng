@@ -1,0 +1,719 @@
+## s7 C020: Advisor-Runde 1 (Meldung, Healthcheck, trial, Clientweg, ED-6, PSL-Leser, Proxy-Image, Doku)
+### 1. nginx-Vorlagen bei R: Dateien und Treffer IP_HTTPS|IP_HTTP|listen
+services/ui/nginx/conf.d/http.conf
+services/ui/nginx/conf.d/https.conf
+services/ui/nginx/nginx.conf
+services/ui/nginx/proxy-params.conf
+services/ui/nginx/conf.d/http.conf:10:    listen      ${PROXY_HTTP_PORT} default_server;
+services/ui/nginx/conf.d/http.conf:11:    listen      [::]:${PROXY_HTTP_PORT} default_server;
+services/ui/nginx/conf.d/http.conf:31:            return 302 http://${IP_HTTP}:${UI_PORT}/;
+services/ui/nginx/conf.d/https.conf:9:    # What: loopback MITM and health listens, generated.
+services/ui/nginx/nginx.conf:97:# What: SNI passthrough; IP_HTTP:443 maps to its backend.
+### 2. https.conf 1-40 und nginx.conf 90-125 bei R
+
+# LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What: internal HTTPS MITM caching server, HTTPS mode only.
+# Why: the SNI dispatcher relays covered TLS hosts here.
+# From: Issue #1276
+
+server {
+    # What: loopback MITM and health listens, generated.
+    # Why: the ui renders ports from the SOT.
+    # From: Issue #1683 | PR #1912
+    include     ${NGINX_DIR}/${NGINX_HTTPS_LISTEN_FILE};
+    server_name _;
+    # What: client address from the relay's PROXY header.
+    # Why: client ACL and access log need the real client.
+    set_real_ip_from ${LOOPBACK_BIND_IP};
+    real_ip_header   proxy_protocol;
+
+    # What: certificate chosen by SNI via 00-https-map.conf.
+    # Why: each covered CDN host needs its own signed leaf.
+    ssl_certificate     ${NGINX_DIR}/${NGINX_SUBDIR_CERTS}/$https_cert_name.crt;
+    ssl_certificate_key ${NGINX_DIR}/${NGINX_SUBDIR_CERTS}/$https_cert_name.key;
+
+    # What: TLS protocols, ciphers, session cache, SOT.
+    # Why: clients resume TLS without a full handshake.
+    # From: Issue #1683 | PR #1858
+    ssl_protocols       ${NGINX_SSL_PROTOCOLS};
+    ssl_ciphers         ${NGINX_SSL_CIPHERS};
+    ssl_session_cache   ${NGINX_SSL_SESSION_CACHE};
+    ssl_session_timeout ${NGINX_SSL_SESSION_TIMEOUT};
+
+    # What: OpenSSL options from the SOT, KTLS by default.
+    # Why: kTLS lowers the CPU load of nginx.
+    # From: Issue #1683 | PR #1985
+    ssl_conf_command    Options ${NGINX_SSL_CONF_OPTIONS};
+
+    # What: cache and /healthz from proxy-params.conf.
+    # Why: http.conf and https.conf use one access policy.
+    location / {
+        include ${NGINX_DIR}/proxy-params.conf;
+    }
+
+    # What: conf.d in name order; 00-https-map.conf first.
+    # Why: $https_cert_name must exist before server blocks.
+    include ${NGINX_DIR}/conf.d/*.conf;
+}
+
+# What: SNI passthrough; IP_HTTP:443 maps to its backend.
+# Why: TLS on the HTTP IP is relayed, never decrypted.
+stream {
+    # What: same map bucket size as the http block.
+    # Why: $stream_backend has the same long CDN keys.
+    map_hash_bucket_size ${NGINX_MAP_HASH_BUCKET_SIZE};
+    map_hash_max_size ${NGINX_MAP_HASH_MAX_SIZE};
+
+    # What: real upstream resolver, IPv4 only, as in http.
+    # Why: LanCache DNS would resolve CDN names back here.
+    resolver ${NGINX_UPSTREAM_RESOLVER} valid=${NGINX_RESOLVER_VALID} ipv6=off;
+    resolver_timeout ${NGINX_RESOLVER_TIMEOUT};
+
+    # What: ui-rendered stream maps and relays.
+    # Why: stream and http share one CDN domain list.
+    include ${NGINX_DIR}/stream.d/*.conf;
+
+    # What: stream access log with the SNI name to stdout.
+    # Why: relayed TLS hosts show up in the one syslog-ng.
+    log_format stream '$remote_addr [$time_local] $protocol '
+                      '$status $bytes_sent $bytes_received '
+                      '"$ssl_preread_server_name"';
+
+    access_log /dev/stdout stream;
+}
+### 3. Rust: Listen-Datei, Plan, stream_file, dispatch_file (lng.rs)
+15242:         struct Plan {
+15243:             strict: bool,
+15244:             cidrs: Vec<String>,
+15245:             lo: String,
+15246:             refuse: String,
+15247:             refuse_relay: String,
+15248:             origin: String,
+15249:             acl: String,
+15250:             timeouts: String,
+15251:             passthrough: u64,
+15252:             https: u64,
+15253:             mitm: u64,
+15254:             mitm_relay: String,
+15255:             pass_relay: String,
+15256:             health: u64,
+15257:         }
+15335:         fn stream_file(p: &Plan, keys: &[(String, String)]) -> String {
+15336:             let mut out = format!("{HEAD}map $ssl_preread_server_name $stream_backend {{\n");
+15337:             out.push_str("    hostnames;\n");
+15338:             map_row(&mut out, "\"\"", &p.refuse);
+15339:             if p.strict {
+15340:                 out.push_str(&format!("    default {};\n", p.refuse));
+15341:                 for (k, _) in keys {
+15342:                     map_row(&mut out, k, &p.origin);
+15343:                 }
+15344:             } else {
+15345:                 out.push_str(&format!("    default {};\n", p.origin));
+15346:             }
+15347:             out.push_str("}\n\nserver {\n");
+15348:             out.push_str(&preread_listen(p.passthrough, &p.acl));
+15349:             out.push_str("    proxy_pass $stream_backend;\n");
+15350:             out.push_str(&p.timeouts);
+15351:             out.push_str("}\n");
+15352:             // What: the refuse target sends a TLS alert.
+15353:             // Why: a closed port would log error per try.
+15354:             // From: Issue #1683 | PR #1980
+15355:             out.push_str(&format!(
+15356:                 "\nserver {{\n    listen {} ssl;\n    ssl_reject_handshake on;\n}}\n",
+15357:                 p.refuse
+15358:             ));
+15359:             out
+15360:         }
+15403:         // What: the map from SNI to intercept or pass.
+15404:         // Why: longer bases win; strict refuses the rest.
+15405:         // From: Issue #1683 | PR #1980
+15406:         fn dispatch_file(p: &Plan, h: &Hosts) -> String {
+15407:             let mut out =
+15408:                 format!("{HEAD}map $ssl_preread_server_name $https_dispatch_backend {{\n");
+15409:             map_row(&mut out, "\"\"", &p.refuse_relay);
+15410:             for r in &h.roots {
+15411:                 map_row(&mut out, r, &p.mitm_relay);
+15412:                 if !h.root_wild.contains(r) {
+15413:                     map_row(&mut out, &ends_with_re(r, true), &p.mitm_relay);
+15414:                 }
+15415:             }
+15416:             for e in &h.exact {
+15417:                 map_row(&mut out, e, &p.mitm_relay);
+15418:             }
+15419:             let wild_roots = h.roots.iter().filter(|r| h.root_wild.contains(*r));
+15420:             let mut bases: Vec<&String> = h.bases.iter().chain(wild_roots).collect();
+15421:             bases.sort_by(|a, b| crate::shared::longest_first(a, b));
+15422:             for b in bases {
+15423:                 map_row(&mut out, &ends_with_re(b, true), &p.mitm_relay);
+15424:                 map_row(&mut out, &ends_with_re(b, false), &p.pass_relay);
+15425:             }
+15426:             let fallback = if p.strict {
+15427:                 &p.refuse_relay
+15428:             } else {
+15429:                 &p.pass_relay
+15430:             };
+15431:             out.push_str(&format!("    default {fallback};\n}}\n\nserver {{\n"));
+15432:             out.push_str(&preread_listen(p.https, &p.acl));
+15433:             out.push_str("    proxy_pass $https_dispatch_backend;\n    proxy_protocol on;\n");
+15434:             out.push_str(&p.timeouts);
+15435:             out.push_str("}\n\n");
+15436:             let to_mitm = format!(
+15437:                 "    proxy_protocol on;\n    proxy_pass {}:{};\n",
+15438:                 p.lo, p.mitm
+15439:             );
+15440:             out.push_str(&relay_server(p, &p.mitm_relay, &to_mitm));
+15462:             let p = load_plan(s)?;
+15463:             let keys = h.keys();
+15464:             let fallback = s.text("NGINX_DEFAULT_CERT")?;
+15465:             // What: client, cdn, cert maps, HTTPS off too.
+15466:             // Why: proxy-params.conf reads the first two.
+15467:             // From: Issue #1683 | PR #2019
+15468:             let mut out = vec![
+15469:                 (
+15470:                     s.text("NGINX_ORIGIN_FILE")?,
+15471:                     origin_file(&p, origin_offline(s)?),
+15472:                 ),
+15473:                 (p.acl.clone(), acl_file(&p)),
+15474:                 (s.text("NGINX_STREAM_TARGETS_FILE")?, stream_file(&p, &keys)),
+15475:                 (
+15476:                     s.text("NGINX_HTTPS_MAP_FILE")?,
+15477:                     https_map(&p, &keys, &fallback),
+15478:                 ),
+15479:             ];
+15480:             if !https {
+15481:                 return Ok(out);
+15482:             }
+15483:             let listen = format!(
+15484:                 "{HEAD}listen {0}:{1} ssl proxy_protocol default_server;\nlisten {0}:{2} ssl;\n",
+15485:                 p.lo, p.mitm, p.health
+15486:             );
+15487:             out.push((s.text("NGINX_HTTPS_LISTEN_FILE")?, listen));
+15488:             out.push((s.text("NGINX_HTTPS_DISPATCH_FILE")?, dispatch_file(&p, h)));
+15489:             Ok(out)
+15490:         }
+### 4. Rust: Leser von https_ip und IP_HTTPS
+8050:            "primary_https": crate::dns::https_ip(s)?.unwrap_or_default(),
+8489:                let ip = crate::dns::https_ip(s)?;
+8876:        let https = crate::dns::https_ip(s)?.unwrap_or_default();
+9961:            let https = crate::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
+10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+11016:    pub fn https_ip(s: &Settings) -> Result<Option<String>, String> {
+11017:        let https = s.text_or_empty("IP_HTTPS");
+16104:            names.extend(crate::dns::https_ip(s)?);
+19321:            &crate::dns::https_ip(&s)?.unwrap_or_default(),
+8042:     pub(crate) fn peer_kit(s: &Settings) -> Result<Value, String> {
+8043:         let primary = s.text("IP_HTTP")?;
+8044:         let image = config::image();
+8045:         Ok(json!({
+8046:             "primary": primary,
+8047:             // What: the primary's own HTTPS IP, else empty.
+8048:             // Why: a secondary binds a second DNS IP to it.
+8049:             // From: Issue #1683 | PR #2020
+8050:             "primary_https": crate::dns::https_ip(s)?.unwrap_or_default(),
+8480:     fn target_addr(s: &Settings, target: &str) -> Result<(SocketAddr, bool, Duration), Fault> {
+8481:         let port = s.num::<u16>("DNS_PORT")?;
+8482:         // What: http, https, auth or ip[:port], [v6]:port.
+8483:         // Why: the SOT names each server; auth gets no RD.
+8484:         // From: Issue #1683 | PR #2020
+8485:         use crate::shared::net::socket_addr;
+8486:         let (addr, rd) = match target {
+8487:             "http" => (socket_addr(&s.text("IP_HTTP")?, port)?, true),
+8488:             "https" => {
+8489:                 let ip = crate::dns::https_ip(s)?;
+8490:                 let no = || Fault::input("HTTPS has no IP of its own");
+8491:                 (socket_addr(&ip.ok_or_else(no)?, port)?, true)
+8492:             }
+8873:         // What: ns2 for the HTTPS IP: A, never NS.
+8874:         // Why: HTTPS is optional; another resolver answers.
+8875:         // From: Issue #1683 | PR #2017
+8876:         let https = crate::dns::https_ip(s)?.unwrap_or_default();
+8877:         let ns2 = crate::dns::canonical_zone(&s.text("DNS_NS_HTTPS_NAME")?);
+8878:         if !https.is_empty() && crate::dns::is_below(&ns2, &lan) {
+8879:             out.push(StackRecord {
+8880:                 name: ns2,
+8881:                 kind: "A",
+8882:                 address: https,
+8883:             });
+8884:         }
+9956:         // What: both answers of the recursor, with IP.
+9957:         // Why: inside always on; no HTTPS IP: IP_HTTP.
+9958:         // From: Issue #1683 | PR #2020
+9959:         pub fn answers(s: &Settings) -> Result<Vec<(Which, String)>, String> {
+9960:             let http = s.text("IP_HTTP")?;
+9961:             let https = crate::dns::https_ip(s)?.unwrap_or_else(|| http.clone());
+9962:             Ok(vec![(Which::Http, http), (Which::Https, https)])
+9963:         }
+10054:         // What: Lua config that loads the RPZ files.
+10055:         // Why: the recursor reads RPZ only via Lua.
+10056:         // From: Issue #1683 | PR #1980
+10057:         pub fn lua(s: &Settings, chain: &Chain) -> Result<String, String> {
+10058:             let mut lua = String::new();
+10059:             for (which, _) in answers(s)? {
+10060:                 let file = s.text(which.rpz_key())?;
+10061:                 let policy = which.policy(s)?;
+10062:                 crate::config::checked(crate::config::Syntax::Quoted, &file)?;
+10063:                 crate::config::checked(crate::config::Syntax::Quoted, &policy)?;
+10064:                 lua += &format!("rpzFile(\"{file}\", {{ policyName=\"{policy}\" }})\n");
+10065:             }
+10236:         // What: the recursor DNS script.
+10237:         // Why: one script: the selector and the filter.
+10238:         // From: Issue #1683 | PR #2020
+10239:         pub fn dns_script(s: &Settings) -> Result<String, String> {
+10240:             let q = |v: String| -> Result<String, String> {
+10241:                 crate::config::checked(Syntax::Quoted, &v).map(str::to_string)
+10242:             };
+10243:             let mut lua = format!(
+10244:                 "HTTPS_PORT = {}\nHTTP_POLICY = \"{}\"\nHTTPS_POLICY = \"{}\"\n",
+10245:                 s.uint("DNS_HTTPS_PORT")?,
+10246:                 q(Which::Http.policy(s)?)?,
+10247:                 q(Which::Https.policy(s)?)?
+10248:             );
+10249:             lua += SELECT_LUA;
+10250:             if s.flag("DNS_FILTER_AAAA")? {
+10251:                 lua += AAAA_FILTER_LUA;
+10252:             }
+10253:             Ok(lua)
+10254:         }
+16028:         // What: make the CA and every missing leaf cert.
+16029:         // Why: HTTPS mode needs one cert per map name.
+16030:         // From: Issue #1683 | PR #1980
+16031:         pub fn issue_certs(s: &Settings) -> Result<usize, String> {
+16032:             if !s.flag("HTTPS_ENABLED")? {
+16033:                 return Ok(0);
+16034:             }
+16035:             let ca = ca_dir(s)?;
+16036:             let dir = certs_dir(s)?;
+16037:             let (ca_key, ca_crt) = (ca.join(s.text("CA_KEY_FILE")?), ca_cert(s)?);
+16038:             let serial = ca.join(s.text("CA_SERIAL_FILE")?);
+16039:             let gid = Some(s.num::<u32>("LANCACHE_RUNTIME_GID")?);
+16040:             for d in [&ca, &dir] {
+16041:                 std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+16042:             }
+16043:             // What: group and mode of one cert path.
+16044:             // Why: nginx workers read keys by shared gid.
+16045:             // From: Issue #1683 | PR #2020
+16046:             let grant = |p: &Path, gid: Option<u32>, mode: u32| {
+16047:                 let owner = crate::shared::fs::Owner { uid: None, gid };
+16048:                 crate::shared::fs::set_path_owner(p, owner, Some(mode))
+16049:                     .map_err(|e| format!("{}: {e}", p.display()))
+16050:             };
+16051:             grant(&dir, gid, s.mode("CERT_DIR_MODE")?)?;
+16052:             if !(crate::shared::fs::present(&ca_crt)? && crate::shared::fs::present(&ca_key)?) {
+16053:                 crate::shared::cert::create_ca(
+16054:                     &ca_key,
+16055:                     &ca_crt,
+16056:                     &s.text("CA_SUBJECT")?,
+16057:                     s.uint("CA_DAYS")?,
+16058:                     &s.text("CA_KEY_TYPE")?,
+16059:                 )?;
+16060:                 eprintln!(
+16061:                     "cert: ACTION REQUIRED: new CA {}; every HTTPS client must install it",
+16062:                     ca_crt.display()
+16063:                 );
+16064:             }
+16097:         fn wanted_leaves(s: &Settings) -> Result<Vec<(String, Vec<String>)>, String> {
+16098:             let hosts = cache_hosts(s, &crate::shared::cdn::effective(s)?)?;
+16099:             let mut want = hosts.certs();
+16100:             // What: default cert: DNS name, HTTPS own IP.
+16101:             // Why: no-SNI or by-IP clients get this cert
+16102:             // From: Issue #1683 | PR #1980
+16103:             let mut names = vec![s.text("DEFAULT_CERT_DNS")?];
+16104:             names.extend(crate::dns::https_ip(s)?);
+16105:             want.push((s.text("NGINX_DEFAULT_CERT")?, names));
+16106:             Ok(want)
+19316:         // What: HTTPS proxy IP when it is a second LAN IP.
+19317:         // Why: the copied command then sets HTTPS DNS bind.
+19318:         // From: Issue #1683 | PR #1980
+19319:         ctx.insert(
+19320:             "primary_ip_https",
+19321:             &crate::dns::https_ip(&s)?.unwrap_or_default(),
+19322:         );
+### 5. ui-Vorlagen bei R (git grep services/ui)
+services/ui/src/templates/dashboard.html:38:      <div class="stat-num" style="font-size:20px;">{% if v.HTTPS_ENABLED == "true" %}HTTP + HTTPS{% else %}HTTP{% endif %}</div>
+services/ui/src/templates/domains.html:623:        {% if primary_ip_https %}<div class="field" style="max-width:320px;">
+services/ui/src/templates/domains.html:631:  --name <span id="secondary-name-out">NAME</span>{% if primary_ip_https %}<span id="secondary-https-out" hidden> \
+### 6. Healthchecks Compose (proxy 247-249, dns 288-292) und SOT PROXY_HEALTH*
+244:     # What: a real HTTP request to the health path.
+245:     # Why: only an answering nginx counts as healthy.
+246:     # From: Issue #1683 | PR #1980
+247:     healthcheck:
+248:       <<: *healthcheck-timing
+249:       test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+288:     # What: a real DNS query; any reply counts.
+289:     # Why: a dead upstream must not restart the dns.
+290:     # From: Issue #1683 | PR #1980
+291:     healthcheck:
+292:       <<: *healthcheck-timing
+293:       test: ["CMD", "lancache-ng", "dns", "healthcheck"]
+294:     # What: /run as tmpfs for OpenRC.
+295:     # Why: OpenRC mounts /run itself; Docker denies it.
+881:    - UI_ROUTE_HEALTH=@PROXY_HEALTH_PATH@
+1169:    - PROXY_HEALTH_PATH=/healthz
+1170:    - PROXY_HEALTH_URL=http://@LOOPBACK_BIND_IP@:@PROXY_HTTP_PORT@@PROXY_HEALTH_PATH@
+1171:    - PROXY_HEALTH_HTTPS_URL=https://@LOOPBACK_BIND_IP@:@NGINX_HEALTH_HTTPS_PORT@@PROXY_HEALTH_PATH@
+1177:    - NGINX_HEALTH_HTTPS_PORT=8445
+1233:    - NGINX_HEALTHZ_FILE=lancache-healthz-body.txt
+1234:    - NGINX_HEALTHZ_BODY=ok
+2245:    - NGINX_HEALTHZ_BODY=text;;;fixed;proxy
+2246:    - NGINX_HEALTHZ_FILE=text;;;fixed;proxy
+2247:    - NGINX_HEALTH_HTTPS_PORT=uint;1;65535;reload;proxy
+2260:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+### 7. Leser von PROXY_HEALTH_HTTPS_URL und NGINX_HTTPS_LISTEN_FILE (git grep bei R)
+.github/scripts/ci.bats:99:    for hk in PROXY_HEALTH_URL PROXY_HEALTH_HTTPS_URL; do
+.github/scripts/ci.bats:251:    _ci_file_match "[CI-ERROR-CHECK-0182]" "reason=\"https include not searched\"" "${px}/conf.d/https.conf" "    include     \${NGINX_DIR}/\${NGINX_HTTPS_LISTEN_FILE};" -Fx \
+.github/scripts/ci.bats:252:        || { [ "$?" -eq 1 ] || return 2; viol+=("${px#"${repo_root}/"}/conf.d/https.conf: no include of the SOT keys NGINX_DIR and NGINX_HTTPS_LISTEN_FILE"); }
+.github/yaml/build-manifest.yml:1171:    - PROXY_HEALTH_HTTPS_URL=https://@LOOPBACK_BIND_IP@:@NGINX_HEALTH_HTTPS_PORT@@PROXY_HEALTH_PATH@
+.github/yaml/build-manifest.yml:1229:    - NGINX_HTTPS_LISTEN_FILE=conf.d/https-listen.inc
+.github/yaml/build-manifest.yml:2006:    - NGINX_HTTPS_LISTEN_FILE=text;;;fixed;proxy
+services/lancache-ng/src/lancache-ng.rs:15487:            out.push((s.text("NGINX_HTTPS_LISTEN_FILE")?, listen));
+services/ui/nginx/conf.d/https.conf:12:    include     ${NGINX_DIR}/${NGINX_HTTPS_LISTEN_FILE};
+### 8. config::trial und check_updates (lng.rs 3690-3761)
+3690:         check_updates(path, current, &set)?;
+3691:         Ok(edit_lines(path, edits)?)
+3692:     }
+3693:
+3694:     // What: the store checks without a write.
+3695:     // Why: store and the trial run share them.
+3696:     // From: Issue #1683 | PR #2020
+3697:     fn check_updates(
+3698:         path: &Path,
+3699:         current: &Settings,
+3700:         updates: &BTreeMap<String, String>,
+3701:     ) -> Result<(), Fault> {
+3702:         let over = override_path(path);
+3703:         let overridden = read_raw(&over)?;
+3704:         for (key, raw) in updates {
+3705:             env_safe(key, raw).map_err(Fault::input)?;
+3706:             // What: a key of <file>.local is refused here.
+3707:             // Why: its value wins; a save changes nothing.
+3708:             // From: Issue #1683 | PR #2017
+3709:             if overridden.contains_key(key) {
+3710:                 return Err(Fault::input(format!(
+3711:                     "{key}: set in {}, which wins; remove it there first",
+3712:                     over.display()
+3713:                 )));
+3714:             }
+3715:             // What: a container or fixed key is refused.
+3716:             // Why: host paths and commands are no input.
+3717:             // From: Issue #1683 | PR #2020
+3718:             if let Some(why) = current.spec(key).and_then(|s| s.effect.refusal()) {
+3719:                 return Err(Fault::input(format!("{key}: {why}")));
+3720:             }
+3721:             if !raw.is_empty() {
+3722:                 current.validate(key, raw).map_err(Fault::input)?;
+3723:             }
+3724:         }
+3725:         Ok(())
+3726:     }
+3727:
+3728:     // What: settings as they would be after a store.
+3729:     // Why: a dry run loads a copy; the file stays.
+3730:     // From: Issue #1683 | PR #2020
+3731:     pub fn trial(
+3732:         path: &Path,
+3733:         current: &Settings,
+3734:         updates: &BTreeMap<String, String>,
+3735:     ) -> Result<Settings, Fault> {
+3736:         check_updates(path, current, updates)?;
+3737:         let copy = crate::shared::fs::with_suffix(path, ".trial");
+3738:         let files = [
+3739:             (path.to_path_buf(), copy.clone()),
+3740:             (override_path(path), override_path(&copy)),
+3741:         ];
+3742:         let made = files.iter().try_for_each(|(from, to)| {
+3743:             let body = crate::shared::fs::read_if_present(from)
+3744:                 .map_err(|e| format!("{}: {e}", from.display()))?
+3745:                 .unwrap_or_default();
+3746:             let mode = crate::shared::fs::PRIVATE_MODE;
+3747:             let place = crate::shared::fs::Place::Replace;
+3748:             let owner = crate::shared::fs::Owner::default();
+3749:             crate::shared::fs::write(to, &body, mode, place, owner)
+3750:                 .map_err(|e| format!("{}: {e}", to.display()))
+3751:         });
+3752:         let new = made
+3753:             .and_then(|()| write_lines(&copy, updates))
+3754:             .and_then(|()| Settings::load(&process_env, Some(&copy)));
+3755:         for f in [copy.clone(), override_path(&copy), lock_path(&copy)] {
+3756:             if let Err(e) = crate::shared::fs::delete_if_present(&f) {
+3757:                 eprintln!("config: {} left behind: {e}", f.display());
+3758:             }
+3759:         }
+3760:         Ok(new?)
+3761:     }
+### 9. E-0082 §16 (1) im Wortlaut (evidence/E-0082.md 440-452)
+## 16. Nachtrag nach der fünften Advisor-Prüfung
+
+**(1) ED-6: eine Bind-Adressregel, heute drei Owner (ungelöste Duplikation, Entscheidung im Rückbauplan P07).** Compose füllt
+dasselbe Portfeld aus `${ROLE_DNS_IP:-${IP_HTTP}}` bzw. `${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-…}}` (326–334; 338–339 fallen auf Loopback zurück), `role_env_into` setzt
+ROLE_DNS_IP/ROLE_DNS_HTTPS_IP aus LISTEN_IP/LISTEN_IP_HTTPS (2655–2659), Rust führt alle vier als eine Liste „addresses this
+LanCache-NG answers on“ (`own_ips` 10160). Umgekehrte Beweislast: Eine Änderung der Adressregel für IP_HTTP (etwa IPv6 nach ED-5, oder
+ein anderes Portformat) müsste an IP_HTTPS, LISTEN_IP und LISTEN_IP_HTTPS ebenso nachgezogen werden, weil alle vier in dieselbe
+Portvorlage gehen. Ein Gegenbeispiel wurde nicht gefunden, Unabhängigkeit ist nicht belegt. Heutige Owner derselben Regel: IP_HTTP →
+`SOT:schema` (EG-111, Typ `ip`), IP_HTTPS → I-0291 (EG-133), LISTEN_IP/LISTEN_IP_HTTPS → I-0447 (EG-053). Je Gruppe gibt es einen
+Owner, für die Fähigkeit nicht. Das Zielbild hängt an ED-5 (Schemazeilen für die drei schemafreien Schlüssel liegen außerhalb der
+Dateigrenze), deshalb jetzt keine neue Gruppe und keine Frage (Hürde 1/10: vor P08 keine Produktänderung). LISTEN_IP/LISTEN_IP_HTTPS
+ergänzen ED-5 (i) (§8).
+
+### 10. E-0090 240-250
+- `die_if_any_empty` gibt nur Namen aus (Rumpf gelesen), nicht den Token.
+- Bezug C021.
+
+**V-49: `--rotate` ohne Terminal verwirft die gespeicherten Bind-IPs (statisch). Das löst die Vormerkung E-0082 (4) auf.**
+- **Bedingungsloser Kern:**
+  - Eine Secondary mit HTTPS verliert ohne Terminal und ohne `--listen-ip-https` ihr HTTPS. 10020 wird übersprungen, 10037 setzt
+    `ip_https` leer, 10194 setzt `LISTEN_IP_HTTPS` auf Loopback.
+  - Es gibt keine Warnung.
+- **Bedingter Teil:** Wird ohne `--listen-ip` aufgerufen und ist `LISTEN_IP` nicht die IP der Route, dann gilt:
+  - `listen_ip` kommt aus `detect_lan_ip` (9988–9993).
+  - `choose_bind_ip` sieht dort keinen Konflikt, denn dns veröffentlicht Port 53 nur auf `ROLE_DNS_IP` (Compose 37921576 326–327).
+### 11. PSL-Leser: Profile und Mounts (Compose), own_tops und Domains-Seite (lng.rs)
+44: # Why: COMPOSE_PROFILES=secondary starts only dns.
+45: # From: Issue #1683 | PR #2020
+46: x-primary-service: &primary-service
+47:   <<: *service
+48:   profiles: [primary]
+121:   services:
+122:     <<: *primary-service
+203:       - &mount-nginx-templates ../../services/ui/nginx:${SOT_NGINX_TEMPLATE_DIR}:ro
+237:   proxy:
+238:     <<: *primary-service
+394:   ui:
+395:     <<: *primary-service
+421:       - *mount-nginx-templates
+426:       # What: stack CA and leaf certs the ui issues.
+427:       # Why: the proxy reads them; the ui owns openssl.
+428:       # From: Issue #1683 | PR #1980
+429:       - ${CA_DIR:?CA_DIR is required}:${SOT_NGINX_DIR}/${SOT_NGINX_SUBDIR_CA}
+7619:         // What: a domain under a real Internet ending.
+7620:         // Why: in the LAN it hides its own Internet names.
+7621:         // From: Issue #1683 | PR #2019
+7622:         let psl = match render::psl(s) {
+7623:             Ok(p) => Some(p),
+7624:             Err(e) => {
+7625:                 error.get_or_insert(e);
+7626:                 None
+7627:             }
+7628:         };
+8592:         let tops = own_tops(s)?;
+8612:     // What: top zones of own endings; no PSL, an error.
+8613:     // Why: none would be created; an empty list deletes.
+8614:     // From: Issue #1683 | PR #2019
+8615:     pub(crate) fn own_tops(s: &Settings) -> Result<Vec<String>, String> {
+8616:         let psl = render::psl(s).map_err(|e| format!("own endings unknown: {e}"))?;
+8617:         crate::dns::top_zones(s, &psl)
+8618:     }
+8624:         hosted_zones(s, &own_tops(s)?)
+15935:         // What: the Public Suffix List next to templates.
+15936:         // Why: cache names and own endings read one list.
+15937:         // From: Issue #1683 | PR #2019
+15938:         pub fn psl(s: &Settings) -> Result<crate::shared::net::Psl, String> {
+15939:             let dir = PathBuf::from(s.text("NGINX_TEMPLATE_DIR")?);
+15940:             let text = crate::shared::fs::read_text(&dir.join(s.text("NGINX_PSL_FILE")?))?;
+15941:             Ok(crate::shared::net::Psl::parse(&text))
+15942:         }
+### 12. setup.sh: Aufrufer der PSL-Pflege mit Bedingung (Baseline)
+3144:     # What: the PSL lands before the old stack stops
+3145:     # Why: the ui renders nginx only with it; dns/proxy wait
+3146:     # From: Issue #1683 | PR #1858
+3147:     ensure_public_suffix_list "$(deploy_prod_repo_root "$stack_dir")"
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+11317: # What: pulls images before enabling any unit
+11318: # Why: failed first installs stay reversible
+11319: # From: Issue #1683 | PR #1858
+11320: if install_dir_is prod "$INSTALL_DIR"; then
+11321:     ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
+11322: fi
+### 13. Proxy-Image bei R: Dateien; Treffer psl|public.suffix|openssl|ca.crt|ca.key|SUBDIR_CA|cert (git grep -i)
+services/proxy/Dockerfile
+Treffer: 0
+### 14. Doku bei R (*.md): Treffer IP_HTTPS|HTTPS_ENABLED|Public Suffix|NGINX_PSL|CA_DIR|ca.crt
+AGENTS.md:15:* [AG-CDN-001] CDN hostnames MUST be maintained through `services/dns/cdn-domains.txt` or the Admin UI and MUST NOT require a second manually synchronized domain file. The proxy MUST derive registrable root domains from the vendored Public Suffix
+AGENTS.md:163:* [AG-SETUP-001] Production deployment MUST use an `IP_HTTP` LAN address. HTTPS mode is optional; when it is enabled, a separate `IP_HTTPS` LAN address MUST be used and first-time setup MUST configure it. Without HTTPS mode, `IP_HTTPS` MAY be emp
+CONTRIBUTING.md:200:  Rust source is committed. The Public Suffix List is not committed;
+README.md:580:(`CA_DIR`, by default below `LANCACHE_STATE_DIR`). `setup.sh` prints its path.
+README.md:794:not only in the check above. If the primary cannot read the Public Suffix
+README.md:864:IP_HTTPS=192.0.2.11
+README.md:866:HTTPS_ENABLED=1
+README.md:892:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the defau
+README.md:894:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names
+ROADMAP.md:29:| HTTP or HTTPS mode per device, with TLS errors that point to a missing CA certificate | recursor query log on `IP_HTTPS`, nginx error log |
+SECURITY.md:62:- The CA key stays on the host in `CA_DIR`; only the certificate goes to
+SECURITY.md:124:  volume; `ca.key` in `CA_DIR`, outside the checkout. Details per secret:
+docs/README.md:76:| `IP_HTTPS` | HTTPS | HTTPS interception; clients use it as their DNS server and need the CA certificate (section 4) |
+docs/README.md:129:   IP_HTTPS=192.0.2.11
+docs/README.md:132:   The `dns` container takes its addresses from `IP_HTTP` and `IP_HTTPS`;
+docs/README.md:142:4. Point the clients at the new addresses: `IP_HTTP` for HTTP mode, `IP_HTTPS`
+docs/README.md:169:`IP_HTTPS` DNS address. HTTP mode needs no CA certificate.
+docs/README.md:171:`ca.crt` is in the CA state directory after the first start: `CA_DIR`, by
+docs/README.md:179:| Windows | Double-click `ca.crt`, choose "Install certificate", "Local machine", then place it in "Trusted root certification authorities". In an elevated PowerShell: `Import-Certificate -FilePath .\ca.crt -CertStoreLocation Cert:\LocalMach
+docs/README.md:180:| Linux (Ubuntu, Debian) | `sudo cp ca.crt /usr/local/share/ca-certificates/lancache.crt` and `sudo update-ca-certificates` |
+docs/README.md:181:| macOS | Double-click `ca.crt`, place it under **System** (not "Login"), open it in Keychain Access and set "Always trust" |
+docs/README.md:183:| Steam Deck (desktop mode) | `sudo trust anchor --store ca.crt` |
+docs/README.md:189:`IP_HTTPS` DNS address.
+docs/README.md:209:### 4.3 Distribute `ca.crt` to clients
+docs/README.md:211:`ca.crt` is a public certificate. Only `ca.key` is secret; it never leaves the
+docs/README.md:214:Serve a copy of `ca.crt` from a throwaway directory and stop the server when
+docs/README.md:219:  && cp "$CA_DIR/ca.crt" "$serve_dir/" && cd "$serve_dir" \
+docs/README.md:223:Clients then fetch `http://<lancache-lan-ip>:8000/ca.crt`. Alternatively copy
+docs/README.md:224:the file with `scp "user@<lancache-lan-ip>:$CA_DIR/ca.crt" .`.
+docs/README.md:229:  killed outright, a copy of the public `ca.crt` stays under `/tmp`; that is a
+docs/README.md:231:- While the server runs, any LAN device can fetch `ca.crt` without
+docs/README.md:560:- the HTTPS CA (`ca.crt`, `ca.key`) from `LANCACHE_STATE_DIR` or `CA_DIR`;
+docs/README.md:650:5. in HTTPS mode, clients still trust the restored `ca.crt`;
+docs/README.md:662:HTTPS-mode clients trust. Distribute `ca.crt` only. If `ca.key` is exposed,
+docs/README.md:664:`ca.crt` and restart the proxy.
+docs/README.md:673:(`${IP_HTTP}` and `${IP_HTTPS}` with the SOT ports); it uses neither
+docs/README.md:805:two-address `IP_HTTP` and `IP_HTTPS` design; the bridge setup is the supported
+docs/architecture-ng.md:149:needs the Public Suffix List for the own endings in the secondaries' zone
+docs/architecture-ng.md:225:list the primary enforces later. Its `IP_HTTPS` is likewise the primary's own
+docs/architecture-ng.md:314:| CONFIG-READ | `config::Settings::view`, `config::Settings::describe`, `config::effective` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`GET /api/settings/schema`: 200, answers | `config show HTTPS_E
+docs/architecture-ng.md:315:| CONFIG-WRITE | `ui::save_settings`, `ui::commit`, `ui::check_change` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /setup/save`: 303, answers | `config validate HTTPS_ENABLED=true`: 0, answers
+docs/combined-release-and-checklist.md:512:| DNS | `ci.sh validate` (`_ci_validate_dns`: a real `dig` for the first `dns_test_domains` entry on the HTTP and the HTTPS port, retried for `CI_VALIDATE_DNS_WAIT` tries) | a port gives no answer or an address that i
+docs/combined-release-and-checklist.md:577:| HTTPS (MITM) | `IP_HTTPS` | `IP_HTTPS` | the CDN name resolves to the proxy; the presented certificate is signed by the project CA |
+docs/combined-release-and-checklist.md:580:  with HTTPS on and an own `IP_HTTPS` (a LAN address, not loopback), ask the
+docs/combined-release-and-checklist.md:585:  `IP_HTTP` and the HTTPS port answers `IP_HTTPS` in both orders; with HTTPS
+docs/combined-release-and-checklist.md:589:  mode add `-CAfile <ca.crt>`.
+docs/combined-release-and-checklist.md:593:  `deploy/prod` that is `$CA_DIR/ca.crt`. A wrong path fails with a misleading
+docs/combined-release-and-checklist.md:646:  | own ending | add `buero.local` (an ending the Public Suffix List does not know) | the zones `local.` and `buero.local.` exist and are signed; `local.` holds NS and the current DS of `buero.local.`; `dig +dnssec @<
+docs/combined-release-and-checklist.md:711:| records | add, change and delete an A, AAAA, CNAME, MX, TXT and PTR record on the primary | the secondary's PowerDNS shows the new state within seconds; its recursor, with and without `IP_HTTPS`, answers it at the l
+docs/combined-release-and-checklist.md:715:| both modes | a secondary with and without `IP_HTTPS` | a zone change does not restart the dns container (`StartedAt`, `RestartCount`); with `IP_HTTPS` both DNS IPs answer new names |
+docs/combined-release-and-checklist.md:1006:the first round it answers, and services reads the Public Suffix List.
+docs/combined-release-and-checklist.md:1008:and secondary. The commit after it makes an unreadable Public Suffix List an
+docs/combined-release-and-checklist.md:1070:  HTTPS port `IP_HTTPS`, both orders), wildcard scope, upstream DNS cases,
+docs/design-plannings/capability-inventory.md:53:- **HTTPS mode.** With `HTTPS_ENABLED`, `conf.d/https.conf` terminates TLS with
+docs/design-plannings/capability-inventory.md:63:  roots come from the Public Suffix List (`shared::net::Psl`).
+docs/design-plannings/capability-inventory.md:108:  own ending (one the Public Suffix List lacks) and the LAN zones below it, and
+docs/design-plannings/capability-inventory.md:146:  Without a readable Public Suffix List `dns::own_tops` fails, so no list
+docs/design-plannings/design-wireguard-remote-access.md:107:  `IP_HTTPS` the client's DNS resolver points at; that's a client-side
+docs/design-plannings/design-wireguard-remote-access.md:110:  DNS at either `IP_HTTP` or `IP_HTTPS` (whichever mode it wants) and get
+docs/policy/naming-conventions-policy.md:81:`deploy/prod/docker-compose.yml` requires (`CACHE_DIR`, `CA_DIR`,
+docs/threat-model.md:101:│  │  Local CA key (HTTPS mode) lives on host: <CA_DIR>/ca.key         │ │
+docs/threat-model.md:166:  directory (`CA_DIR`). `ca.key` is the crown jewel and stays outside the
+docs/threat-model.md:167:  checkout; `ca.crt` is a public certificate distributed to clients.
+docs/threat-model.md:241:  via the vendored Public Suffix List; see `net::Psl` and `nginx_conf::hosts` in
+docs/threat-model.md:499:- Per-platform install steps and the distribution of `ca.crt` to clients are in
+docs/threat-model.md:692:4. Protect the local CA private key (`<CA_DIR>/ca.key`) in HTTPS mode.
+### 15. setup.sh: compose-Aufruf und role_env_into (Baseline 2598-2661), Secondary-Bindung 10187-10211, Install-Ordner 11192-11212
+2598:     local install_dir="$1" env_file="$2" rows state override existing local_profiles profiles
+2599:     local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
+2600:     shift 2
+2601:     # What: the setup.sh of other code runs its compose
+2602:     # Why: rolled-back compose files need their own SOT
+2603:     # From: Issue #1683 | PR #2020
+2604:     if [[ -n "${STACK_SETUP_SH:-}" ]] && grep -q '^cmd_compose()' "$STACK_SETUP_SH"; then
+2605:         bash "$STACK_SETUP_SH" compose "$install_dir" "$@"
+2606:         return
+2607:     fi
+2608:     # What: the base file plus the first operator override
+2609:     # Why: any -f disables compose's own file discovery
+2610:     # From: Issue #1683 | PR #1858
+2611:     for override in "$install_dir"/docker-compose.override.{yml,yaml}; do
+2612:         [[ -f "$override" ]] || continue
+2613:         files+=(-f "$override")
+2614:         break
+2615:     done
+2616:     state=$(install_state_root "$install_dir" "$env_file") \
+2617:         || die "Cannot resolve the state root of $install_dir (exit $?)."
+2618:     rows=$(sot_compose_env "$env_file" "$state") || exit $?
+2619:     mapfile -t sot_env <<< "$rows"
+2620:     # What: <file>.local as the second env file
+2621:     # Why: compose takes a key from the later file
+2622:     # From: Issue #1683 | PR #2017
+2623:     env_args=(--env-file "$env_file")
+2624:     [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
+2625:     # What: the role profile goes with every compose run
+2626:     # Why: an .env from before the profiles names no role
+2627:     # From: Issue #1683 | PR #2020
+2628:     existing=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+2629:     if [[ -f "$env_file.local" ]]; then
+2630:         local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+2631:         [[ -z "$local_profiles" ]] || existing="$local_profiles"
+2632:     fi
+2633:     profiles=$(compose_profiles_for "$install_dir" "$existing") || exit $?
+2634:     # What: ROLE_* values of a secondary for the prod file
+2635:     # Why: a primary keeps them empty, its own values hold
+2636:     # From: Issue #1683 | PR #2020
+2637:     if install_dir_is secondary "$install_dir"; then
+2638:         role_env_into role_env "$env_file"
+2639:     fi
+2640:     # What: compose takes the image values from .env only
+2641:     # Why: a shell value would start old code on new images
+2642:     # From: Issue #1683 | PR #2020
+2643:     env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+2644:         "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="$profiles" docker compose "${env_args[@]}" "${files[@]}" "$@"
+2645: }
+2646:
+2647: # What: fills array $1 with the ROLE_* rows of a secondary
+2648: # Why: values from its own .env; a primary sets none
+2649: # From: Issue #1683 | PR #2020
+2650: role_env_into() {
+2651:     local -n _role_out="$1"
+2652:     local env_file="$2" primary listen listen_https https_port name
+2653:     primary=$(get_env_var IP_HTTP "$env_file") || exit $?
+2654:     name=$(get_env_var DNS_SECONDARY_NAME "$env_file") || exit $?
+2655:     listen=$(get_env_var LISTEN_IP "$env_file") || exit $?
+2656:     listen_https=$(get_env_var LISTEN_IP_HTTPS "$env_file") || exit $?
+2657:     https_port=$(get_env_var DNS_HTTPS_HOST_PORT "$env_file") || exit $?
+2658:     _role_out=("ROLE_LOG_HOST=$primary" "ROLE_DNS_IP=$listen" "ROLE_DNS_HTTPS_IP=$listen_https"
+2659:         "ROLE_DNS_HTTPS_HOST_PORT=$https_port" "ROLE_CONFIG_MODE=rw"
+2660:         "ROLE_LOG_SUFFIX=${name:+-$name}")
+2661: }
+10187:     # What: https bind: given IP on DNS port, else loopback
+10188:     # Why: compose derives nothing; the SOT owns both values
+10189:     # From: Issue #1683 | PR #1912
+10190:     dns_https_host_port=""
+10191:     if [[ -n "$listen_ip_https" ]]; then
+10192:         dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+10193:     else
+10194:         listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+10195:     fi
+10196:
+10197:     # What: the .env of the secondary, checked, then locked
+10198:     # Why: one writer at a time; a bad value writes nothing
+10199:     # From: Issue #1683 | PR #2020
+10200:     local role_secondary env_text
+10201:     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+10202:     validate_env_value LISTEN_IP "$listen_ip"
+10203:     validate_env_value IP_HTTP "$ip_http"
+10204:     env_text="PRIMARY_URL=${primary}
+10205: DNS_SECONDARY_NAME=${name}
+10206: DNS_REPLICATION_ROLE=${role_secondary}
+10207: IP_HTTP=${ip_http}
+10208: LISTEN_IP=${listen_ip}
+10209: IP_HTTPS=${ip_https}
+10210: LISTEN_IP_HTTPS=${listen_ip_https}
+10211: DNS_HTTPS_HOST_PORT=${dns_https_host_port}
+11192: # What: creates the state directories
+11193: # Why: compose bind mounts need existing directories
+11194: # From: Issue #1683 | PR #1858
+11195: print_step "Creating directories"
+11196: mkdir -p "$CACHE_DIR" || die "Failed to create $CACHE_DIR (exit $?)."
+11197: print_ok "Cache:          $CACHE_DIR"
+11198: if [[ -n "$KEA_DATA_DIR" ]]; then
+11199:     mkdir -p "$KEA_DATA_DIR" || die "Failed to create $KEA_DATA_DIR (exit $?)."
+11200:     print_ok "Kea data:       $KEA_DATA_DIR"
+11201: fi
+11202: if [[ "$NTP_ENABLED" = "1" && -n "$NTP_DATA_DIR" ]]; then
+11203:     mkdir -p "$NTP_DATA_DIR" || die "Failed to create $NTP_DATA_DIR (exit $?)."
+11204:     print_ok "NTP data:       $NTP_DATA_DIR"
+11205: fi
+11206: # What: pre-creates syslog log root as the runtime uid
+11207: # Why: Docker would create it root-owned, unwritable
+11208: # From: Issue #1683 | PR #1912
+11209: syslog_ng_subdir=$(prod_env_default STATE_SUBDIR_SYSLOG_NG) || exit $?
+11210: syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-$LANCACHE_STATE_DIR/$syslog_ng_subdir}"
+11211: mkdir -p "$syslog_ng_log_dir" || die "Failed to create $syslog_ng_log_dir (exit $?)."
+11212: runtime_id=$(lancache_sot_value gid runtime) || exit $?
+### 16. migrate_legacy_ca 2888-2894 (Anlage CA_DIR als Kopierziel); CA_DIR-Zeilen in setup.sh
+migrate_legacy_ca() {
+    local src env_file="$2" remove="${3:-0}" dest f to ca_file
+    src=$(realpath -m "$1")
+    [[ -f "$src/ca.crt" ]] || return 0
+    dest=$(prod_state_dir_for_key CA_DIR "$env_file") || exit $?
+    ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
+    mkdir -p "$dest" || die "Failed to create the CA state dir $dest (exit $?)."
+2892 [I-0173 migrate_legacy_ca | C027;C020 | (keine)] dest=$(prod_state_dir_for_key CA_DIR "$env_file") || exit $?
+11418 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "$ENV_FILE")" "$(prod_env_default CA_CERT_FILE)"

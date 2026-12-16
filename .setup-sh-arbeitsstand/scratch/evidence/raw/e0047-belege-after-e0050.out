@@ -1,0 +1,788 @@
+baseline sha256: 526a8b469dbe61d7343273db107b9750407fbd41c413c9a05fb7398942c7ca83  git-blob: 42d7557843df1c7caa97d4917dd9741d6a77536d
+inventory sha256: 47f0b19e2ca9650ac76a8238d0a4f72640053d6810237a5b453957df52c77da9
+
+== B1 AST-Vorfahren je zitierter Zeile (D1-D4: oberste Ebene, Bedingung, Zweig, Reihenfolge)
+   Zeilen: alle 3- bis 5-stelligen Zahlen in Spalte 3 von a3b-decisions.tsv ohne I-Kennungen und build-manifest.yml-Verweise; a-b ausgeschrieben
+   START = Anweisung beginnt in der Zeile; IN = Zeile ohne eigenen Anweisungsbeginn, innerste umschliessende Anweisung
+   Kette von aussen nach innen; .Feld = Teil des Elternknotens (Cond/Then/Else, X/Y, Do, Stmts)
+zitierte Zeilen (45): 731 4352 4353 4354 4355 4356 4357 5210 6368 6373 6822 8658 8659 9566 10334 10335 10341 10346 10506 10685 10700 10701 10723 10738 10748 10766 10851 10866 10876 10981 10997 10998 10999 11004 11009 11015 11016 11017 11018 11185 11257 11264 11314 11315 11338
+731	START	FuncDecl@722-757.Body > Block@722-757.Stmts
+4352	START	(oberste Ebene)
+4353	START	(oberste Ebene)
+4354	START	(oberste Ebene)
+4355	START	(oberste Ebene)
+4356	START	(oberste Ebene)
+4357	START	(oberste Ebene)
+5210	START	FuncDecl@5207-5213.Body > Block@5207-5213.Stmts
+5210	START	FuncDecl@5207-5213.Body > Block@5207-5213.Stmts > BinaryCmd@5210-5210.X
+5210	START	FuncDecl@5207-5213.Body > Block@5207-5213.Stmts > BinaryCmd@5210-5210.X > CallExpr@5210-5210.Assigns > CmdSubst@5210-5210.Stmts
+5210	START	FuncDecl@5207-5213.Body > Block@5207-5213.Stmts > BinaryCmd@5210-5210.Y
+6368	START	FuncDecl@6303-6478.Body > Subshell@6303-6478.Stmts
+6373	START	FuncDecl@6303-6478.Body > Subshell@6303-6478.Stmts
+6822	START	(oberste Ebene)
+8658	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts
+8658	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts > BinaryCmd@8658-8659.X
+8658	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts > CallExpr@8658-8658.Assigns > CmdSubst@8658-8658.Stmts
+8658	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts
+8658	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts
+8659	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts
+8659	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts > BinaryCmd@8658-8659.Y
+8659	START	FuncDecl@8600-8762.Body > Subshell@8600-8762.Stmts > BinaryCmd@8652-8670.X > Block@8652-8670.Stmts > CallExpr@8658-8659.Args > DblQuoted@8658-8659.Parts > CmdSubst@8658-8659.Stmts > BinaryCmd@8658-8659.Y > CallExpr@8659-8659.Assigns > DblQuoted@8659-8659.Parts > CmdSubst@8659-8659.Stmts
+9566	START	FuncDecl@9531-9592.Body > Block@9531-9592.Stmts
+10334	START	FuncDecl@10333-10340.Body > Block@10333-10340.Stmts
+10334	START	FuncDecl@10333-10340.Body > Block@10333-10340.Stmts > BinaryCmd@10334-10334.X
+10334	START	FuncDecl@10333-10340.Body > Block@10333-10340.Stmts > BinaryCmd@10334-10334.X > CallExpr@10334-10334.Assigns > CmdSubst@10334-10334.Stmts
+10334	START	FuncDecl@10333-10340.Body > Block@10333-10340.Stmts > BinaryCmd@10334-10334.Y
+10335	START	FuncDecl@10333-10340.Body > Block@10333-10340.Stmts
+10341	START	(oberste Ebene)
+10346	START	(oberste Ebene)
+10506	START	(oberste Ebene)
+10685	START	(oberste Ebene)
+10685	START	BinaryCmd@10685-10685.X
+10685	START	BinaryCmd@10685-10685.X > CallExpr@10685-10685.Assigns > CmdSubst@10685-10685.Stmts
+10685	START	BinaryCmd@10685-10685.Y
+10700	START	(oberste Ebene)
+10701	START	(oberste Ebene)
+10723	START	(oberste Ebene)
+10738	START	(oberste Ebene)
+10748	START	(oberste Ebene)
+10766	START	IfClause@10766-10869.Cond
+10766	START	(oberste Ebene)
+10851	START	IfClause@10766-10869.Else > ElifElse@10785.Then
+10866	START	IfClause@10766-10869.Else > ElifElse@10785.Else > ElifElse@10852.Then
+10876	START	(oberste Ebene)
+10981	START	IfClause@10981-11237.Cond
+10981	START	(oberste Ebene)
+10997	START	IfClause@10981-11237.Then
+10997	START	IfClause@10981-11237.Then > CallExpr@10997-10997.Assigns > CmdSubst@10997-10997.Stmts
+10998	START	IfClause@10981-11237.Then
+10998	START	IfClause@10981-11237.Then > CallExpr@10998-10998.Assigns > CmdSubst@10998-10998.Stmts
+10999	START	IfClause@10981-11237.Then
+10999	START	IfClause@10981-11237.Then > CallExpr@10999-10999.Assigns > CmdSubst@10999-10999.Stmts
+11004	START	IfClause@10981-11237.Then
+11009	START	IfClause@10981-11237.Then
+11015	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Cond
+11015	START	IfClause@10981-11237.Then
+11016	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Do
+11016	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Do > BinaryCmd@11016-11016.X
+11016	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Do > BinaryCmd@11016-11016.X > CallExpr@11016-11016.Assigns > CmdSubst@11016-11016.Stmts
+11016	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Do > BinaryCmd@11016-11016.Y
+11017	START	IfClause@10981-11237.Then > WhileClause@11015-11018.Do
+11018	IN Stmt@11015-11018	IfClause@10981-11237.Then
+11185	START	IfClause@10981-11237.Then > BinaryCmd@11185-11186.X
+11185	START	IfClause@10981-11237.Then
+11257	START	(oberste Ebene)
+11264	START	IfClause@11263-11277.Then
+11314	START	BinaryCmd@11314-11315.X
+11314	START	(oberste Ebene)
+11315	START	BinaryCmd@11314-11315.Y
+11315	START	BinaryCmd@11314-11315.Y > Block@11315-11315.Stmts
+11338	START	(oberste Ebene)
+-- Quelltext der Zeilen
+   731      DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+  4352  CONVERGENCE_TIMER_WAS_ACTIVE=0
+  4353  CONVERGENCE_TIMER_WAS_ENABLED=0
+  4354  CONVERGENCE_SERVICE_WAS_ACTIVE=0
+  4355  UPDATE_CONVERGENCE_PAUSED=0
+  4356  UPDATE_CONVERGENCE_COMPLETED=0
+  4357  COMMAND_PAUSED_CONVERGENCE=0
+  5210      _pins_tag=$(resolve_lancache_image_tag "$env_file") || exit $?
+  6368      archived_install=""
+  6373      archived_install="${archived_install:-$DEFAULT_INSTALL_DIR}"
+  6822  declare -gA _UPDATE_HEALTH_BASELINE=()
+  8658          printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "$n" ]] \
+  8659              || n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
+  9566      prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+ 10334      LANCACHE_SOT_TEXT=$(lancache_repo_file_text "$LANCACHE_SOT") || exit $?
+ 10335      RUNTIME_DEFAULTS_ROWS=""
+ 10341  load_script_dir_sot
+ 10346  ensure_default_install_dir
+ 10506  choose_lancache_channel "$install_channel" install
+ 10685  DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+ 10700  install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+ 10701  prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+ 10723  ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
+ 10738  DHCP_SUBNET_START=""
+ 10748  DHCP_RELAY_LOCAL_ADDR=""
+ 10766  if [[ "$DHCP_MODE" = "kea" ]]; then
+ 10851      print_ok "DHCP proxy mode enabled — subnet start: ${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+ 10866      print_ok "DHCP relay mode enabled — relaying ${DHCP_RELAY_LOCAL_ADDR:-$IP_HTTP} -> upstream ${UPSTREAM_DHCP_IP}"
+ 10876  prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+ 10981  if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+ 10997  LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "$ENV_FILE")
+ 10998  LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "$ENV_FILE")
+ 10999  LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "$ENV_FILE")
+ 11004  lancache_expected_image_pins LANCACHE_IMAGE_TAG LANCACHE_IMAGE_REFS "$ENV_FILE"
+ 11009  assert_resolved_image_tag_platform_supported "$LANCACHE_IMAGE_REGISTRY" "$LANCACHE_IMAGE_PREFIX" "$LANCACHE_IMAGE_TAG"
+ 11015  while read -r secret_key _; do
+ 11016      secret_value=$(get_or_generate_secret "$secret_key" "$ENV_FILE" stack) || exit $?
+ 11017      printf -v "$secret_key" '%s' "$secret_value"
+ 11018  done <<< "$secret_rows"
+ 11185  with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
+ 11257  printf "  %-26s %s\n"    "DHCP mode:"               "$DHCP_MODE"
+ 11264      printf "  %-26s %s\n" "DHCP proxy subnet start:" "${DHCP_SUBNET_START:-LAN of $IP_HTTP}"
+ 11314  [[ "$WIZARD_INTROSPECT_MODE" != "1" ]] \
+ 11315      || { printf "\n  Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"; exit 0; }
+ 11338  run_kea_dhcp_activation_preflight "$ENV_FILE"
+-- IfClause, die 10981 beginnt
+IfClause 10981-11237
+ 10981  if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+
+== B2 Transitive Aufrufmengen (Spalte calls, & = Rueckruf-Argument) mit vars_read je Mitglied
+load_script_dir_sot: lancache_repo_file_text(I-0426) runtime_defaults_list(I-0206) lancache_sot_value(I-0269) die(I-0015) resolve_setup_bootstrap_ref(I-0189) lancache_sot_list(I-0270) runtime_defaults_expand(I-0207) lancache_sot_read(I-0268) print_error(I-0013)
+  vars_read load_script_dir_sot(I-0442): LANCACHE_SOT;SCRIPT_DIR
+  vars_read lancache_repo_file_text(I-0426): SCRIPT_DIR;LANCACHE_REPO_URL
+  vars_read runtime_defaults_list(I-0206): RUNTIME_DEFAULTS_ROWS
+  vars_read lancache_sot_value(I-0269): (leer)
+  vars_read die(I-0015): (leer)
+  vars_read resolve_setup_bootstrap_ref(I-0189): LANCACHE_SETUP_GIT_REF
+  vars_read lancache_sot_list(I-0270): (leer)
+  vars_read runtime_defaults_expand(I-0207): (leer)
+  vars_read lancache_sot_read(I-0268): LANCACHE_SOT;LANCACHE_SOT_TEXT
+  vars_read print_error(I-0013): RED;RESET
+choose_lancache_channel: lancache_sot_value(I-0269) lancache_selectable_channels(I-0377) validate_lancache_image_channel(I-0252) lancache_stack_pointer_channel_for(I-0261) print_warn(I-0012) print_ok(I-0011) list_has(I-0021) confirm_experimental_channel(I-0079) die(I-0015) lines_joined(I-0020) ask_checked(I-0027) is_offered_channel(I-0081) lower_case(I-0076) lancache_sot_read(I-0268) lancache_other_channels(I-0375) lancache_release_rows(I-0250) lancache_channel_words(I-0251) retired_channel_reason(I-0082) warn_experimental_channel(I-0078) confirm(I-0074) print_error(I-0013) ask(I-0026) is_yes_no(I-0075) wizard_introspect_record_prompt(I-0024) terminal_available(I-0025)
+  vars_read choose_lancache_channel(I-0080): LANCACHE_IMAGE_CHANNEL;LANCACHE_CHANNEL_CONFIRMED
+  vars_read lancache_sot_value(I-0269): (leer)
+  vars_read lancache_selectable_channels(I-0377): (leer)
+  vars_read validate_lancache_image_channel(I-0252): (leer)
+  vars_read lancache_stack_pointer_channel_for(I-0261): (leer)
+  vars_read print_warn(I-0012): YELLOW;RESET
+  vars_read print_ok(I-0011): GREEN;RESET
+  vars_read list_has(I-0021): (leer)
+  vars_read confirm_experimental_channel(I-0079): (leer)
+  vars_read die(I-0015): (leer)
+  vars_read lines_joined(I-0020): (leer)
+  vars_read ask_checked(I-0027): REPLY
+  vars_read is_offered_channel(I-0081): (leer)
+  vars_read lower_case(I-0076): (leer)
+  vars_read lancache_sot_read(I-0268): LANCACHE_SOT;LANCACHE_SOT_TEXT
+  vars_read lancache_other_channels(I-0375): (leer)
+  vars_read lancache_release_rows(I-0250): LANCACHE_SOT;LANCACHE_SOT_TEXT
+  vars_read lancache_channel_words(I-0251): (leer)
+  vars_read retired_channel_reason(I-0082): (leer)
+  vars_read warn_experimental_channel(I-0078): (leer)
+  vars_read confirm(I-0074): (leer)
+  vars_read print_error(I-0013): RED;RESET
+  vars_read ask(I-0026): WIZARD_INTROSPECT_MODE;BOLD;RESET
+  vars_read is_yes_no(I-0075): (leer)
+  vars_read wizard_introspect_record_prompt(I-0024): WIZARD_INTROSPECT_ANSWERS_FD;WIZARD_INTROSPECT_LAST_PROMPT
+  vars_read terminal_available(I-0025): (leer)
+  ?-Eintraege in ask_checked(I-0027): ?normalize@281 ?check@283
+lancache_repo_file_text: die(I-0015) resolve_setup_bootstrap_ref(I-0189) print_error(I-0013)
+  vars_read lancache_repo_file_text(I-0426): SCRIPT_DIR;LANCACHE_REPO_URL
+  vars_read die(I-0015): (leer)
+  vars_read resolve_setup_bootstrap_ref(I-0189): LANCACHE_SETUP_GIT_REF
+  vars_read print_error(I-0013): RED;RESET
+-- Soll zu a3b-decisions Zeile 3 und 48: load_script_dir_sot-Menge ohne ?-Eintrag und ohne DEFAULT_INSTALL_DIR in vars_read; lancache_repo_file_text-Menge ohne runtime_defaults_list
+Soll erfuellt
+-- Element-Listen im Text von a3b-decisions.tsv gegen die berechneten Mengen (jede Abweichung rc 1)
+GLEICH Zeile * DEFAULT_INSTALL_DIR, transitive Aufrufe von load_script_dir_sot: I-0013 I-0015 I-0189 I-0206 I-0207 I-0268 I-0269 I-0270 I-0426
+GLEICH Zeile I-0206 RUNTIME_DEFAULTS_ROWS, transitive Aufrufmenge von lancache_repo_file_text: die print_error resolve_setup_bootstrap_ref
+GLEICH Zeile I-0206 RUNTIME_DEFAULTS_ROWS, weitere Aufrufer von runtime_defaults_list (ohne I-0442): I-0183 I-0184 I-0202 I-0209 I-0372
+-- Aufrufstelle von ask_checked in choose_lancache_channel (Rueckrufe check=$4, normalize=$7)
+  1197          ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [$channel_hint]" "$default" \
+  1198              is_offered_channel "Not a channel" 0 lower_case
+
+== B3 SOT managed_secrets stack (build-manifest.yml 2265-2269 im Stand 37921576)
+37921576e8fef2ac73365dc2116e254d421c20f8
+  2263    # From: Issue #1683 | PR #1912
+  2264    managed_secrets:
+  2265      - KEA_CTRL_TOKEN hex32 stack
+  2266      - PDNS_API_KEY hex32 stack
+  2267      - SNMP_COMMUNITY hex32 stack
+  2268      - SECONDARY_REGISTRATION_TOKEN hex32 stack
+  2269      - DDNS_TSIG_KEY base64_32 stack
+  2270      - UI_AUTH_PASSWORD alnum20 ui
+
+== B4 Laeufe: realpath -m liest Symlinks, -m -s nicht; jq -n liest stdin nicht
+realpath -m    link/x -> <t>/ziel/x
+realpath -m -s link/x -> <t>/link/x
+realpath -m    fehlt/../x -> <t>/x
+jq -n '.' <in.json -> null
+jq '.' <in.json    -> {"a":1}
+
+== B5 Knotentypen des AST: Anzahl und Felder (ohne Pos/End/...Pos)
+ArithmCmd	34	Left,Right,X
+ArithmExp	29	Left,Right,X
+BinaryArithm	104	Op,X,Y
+BinaryCmd	1663	Op,X,Y
+BinaryTest	643	Op,X,Y
+Block	465	Lbrace,Rbrace,Stmts
+CStyleLoop	6	Cond,Init,Lparen,Post,Rparen
+CallExpr	6128	Args,Assigns
+CaseClause	66	Case,Esac,In,Items,Word
+CmdSubst	942	Left,Right,Stmts
+DblQuoted	6744	Left,Parts,Right
+DeclClause	591	Args,Variant
+File	1	Stmts
+ForClause	91	Do,DoLast,Loop
+FuncDecl	426	Body,Name,Parens,Position
+IfClause	458	Cond,Else,Last,Position,Then
+Lit	12034	Value,ValueEnd
+ParamExp	7396	Dollar,Excl,Exp,Index,Length,Param,Rbrace,Repl,Short,Slice
+ParenArithm	11	Lparen,Rparen,X
+ParenTest	6	Lparen,Rparen,X
+ProcSubst	2	Op,Rparen,Stmts
+SglQuoted	525	Dollar,Left,Right,Value
+Subshell	15	Lparen,Rparen,Stmts
+TestClause	831	Left,Right,X
+UnaryArithm	6	Op,Post,X
+UnaryTest	515	Op,X
+WhileClause	79	Cond,Do
+Word	1909	Parts
+WordIter	85	Items,Name
+-- typlose Formen (Schluesselmenge ohne Positionen, Anzahl)
+3	All,Orig
+7	All,Orig,With
+42	Append,Array,Name
+18	Append,Name,Value
+123	Array,Name
+1	Background,Cmd,Position,Semicolon
+900	Cmd,Comments,Position
+11	Cmd,Comments,Position,Redirs
+4	Cmd,Comments,Position,Semicolon
+26	Cmd,Negated,Position
+1	Cmd,Negated,Position,Redirs
+43	Cmd,Negated,Position,Semicolon
+8894	Cmd,Position
+273	Cmd,Position,Redirs
+5	Cmd,Position,Redirs,Semicolon
+689	Cmd,Position,Semicolon
+1	Comments,Op,Patterns,Stmts
+1	Cond,Else,Last,Position,Then
+24	Cond,Else,Position,Then
+18	Cond,Position,Then
+91	Elems,Lparen,Rparen
+2775	Hash,Text
+27	Hdoc,Op,Word
+4	Index,Name,Value
+3	Length
+74	Lparen,Rparen
+49	N,Op,Word
+901	Naked,Name
+100	Naked,Value
+45	Name
+2115	Name,Value
+119	Op
+5	Op,Patterns
+210	Op,Patterns,Stmts
+525	Op,Word
+1	Orig
+15444	Parts
+2	Position,Redirs
+96	Position,Then
+144	Value
+11795	Value,ValueEnd
+
+== B6 realpath-Aufrufe mit innerstem Element und dessen R:fs-Eintraegen
+Anzahl: 23
+2890	I-0173	 R:fs:$1(realpath)
+2932	I-0174	R:fs ohne Vermerk: R:fs:$1
+2943	I-0174	R:fs ohne Vermerk: R:fs:$1
+3091	I-0176	 R:fs:$1/<relativer .env-Pfad>(realpath)
+3102	I-0176	 R:fs:$1/<relativer .env-Pfad>(realpath)
+3554	I-0190	 R:fs:$install_dir/../..(realpath)
+3563	I-0191	 R:fs:$LANCACHE_UPDATE_REPO(realpath)
+5843	I-0296	R:fs ohne Vermerk: R:fs:$1 R:fs:$2
+5844	I-0296	R:fs ohne Vermerk: R:fs:$1 R:fs:$2
+6078	I-0311	R:fs ohne Vermerk: R:fs:<working_dir>
+6183	I-0317	 R:fs:$backup_root(realpath)
+6377	I-0320	 R:fs:<archived_install>(realpath 6379)
+6379	I-0320	 R:fs:<archived_install>(realpath 6379)
+7471	I-0351	 R:fs:$DEFAULT_INSTALL_DIR(realpath)
+7471	I-0351	 R:fs:$DEFAULT_INSTALL_DIR(realpath)
+7479	I-0352	 R:fs:$DEFAULT_INSTALL_DIR(realpath)
+7480	I-0352	 R:fs:$DEFAULT_INSTALL_DIR(realpath)
+7669	I-0359	 R:fs:$_plan_repo(realpath) R:fs:$dir(realpath)
+7669	I-0359	 R:fs:$_plan_repo(realpath) R:fs:$dir(realpath)
+7942	I-0366	 R:fs:$install_dir(realpath) R:fs:$DEFAULT_INSTALL_DIR(realpath)
+7942	I-0366	 R:fs:$install_dir(realpath) R:fs:$DEFAULT_INSTALL_DIR(realpath)
+8610	I-0393	 R:fs:$dest_root(realpath)
+10614	I-0448	 R:fs:$REPLY(realpath)
+
+== B7 Aufrufstellen (Wort an Befehlsposition oder als Argument)
+-- json_value
+   1259:    if [[ "$probe_rc" -ne 0 ]] || ! count=$(json_value '.servers | length' "$output") \
+   1260:        || ! error=$(json_value .error "$output") || [[ -n "$error" ]]; then
+   1272:        server_identifier=$(json_value '.servers[0].server' "$output") || die "Cannot read the probe answer (exit $?)."
+   8905:    value=$(json_value "$filter" "$cfg" "${args[@]}") \
+   8942:    result_code=$(json_value 'if type == "array" then .[0] else . end | .result' "$response") \
+   8944:    result_text=$(json_value 'if type == "array" then .[0] else . end | .text' "$response") \
+   9098:    json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "$1"
+   9105:    json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "$1" --arg zone "$2"
+   9132:    entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "$body") \
+   9158:    json_value '.answer.report[]?' "$resp" | sed 's/^/  /'
+   9159:    [[ "$(json_value .answer.ok "$resp")" == "true" ]] \
+   9232:    [[ -n "$(json_value .restored "$resp")" ]] \
+   10012:    ip_https=$(json_value .primary_https "$kit") || die "Unrecognized response from primary server at ${primary}."
+   10055:    response_image_registry=$(json_value .image_registry "$kit") || die "$bad_response"
+   10056:    response_image_prefix=$(json_value .image_prefix "$kit") || die "$bad_response"
+   10057:    response_image_channel=$(json_value .image_channel "$kit") || die "$bad_response"
+   10058:    response_image_tag=$(json_value .image_tag "$kit") || die "$bad_response"
+   10119:    kit_https=$(json_value .primary_https "$response") || die "$bad_response"
+   10122:    pdns_api_key=$(json_value .pdns_api_key "$response") || die "$bad_response"
+   10123:    tsig_name=$(json_value .tsig_name "$response") || die "$bad_response"
+   10128:    secondary_zones=$(json_value '.zones | join(" ")' "$response") || die "$bad_response"
+   10130:    ddns_tsig_key=$(json_value .tsig_secret "$response") || die "$bad_response"
+   10131:    ip_http=$(json_value .primary "$response") || die "$bad_response"
+   10136:    local_reverse=$(json_value .dns_local_reverse_zones "$response") || die "$bad_response"
+-- compose_config_value
+   3138:            kept+=" $(compose_config_value "$old_dir" "$old_env" --volume "$volume")" || exit $?
+   3156:        volume=$(compose_config_value "$old_dir" "$old_env" --volume "${line%% *}") || exit $?
+   5946:    project=$(compose_config_value "$install_dir" "$env_file" --project) || exit $?
+   5982:    cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
+   6250:        project=$(compose_config_value "$install_dir" "$env_file" --project) || exit $?
+   6398:        archived_project=$(compose_config_value "$root/$rel_install" "$archived_env" --project) || exit $?
+   6973:    compose_config_value "$1" "$2" \
+   7851:            project=$(compose_config_value "$install_dir" "$_UPDATE_ENV_FILE" --project) || exit $?
+   8222:    volume=$(compose_config_value "$install_dir" "$env_file" --volume ui-data) || exit $?
+   8557:    project=$(compose_config_value "$install_dir" "$env_file" --project) || prc=$?
+   8968:    target=$(compose_config_value "$install_dir" "$env_file" \
+-- choose_bind_ip
+   4100:    choose_bind_ip "$1" "$dns_port" "$keep" 1 \
+   9433:    choose_bind_ip new_ip_http "$dns_port" "$current_ip_http" \
+   9436:        choose_bind_ip new_ip_https "$dns_port" "$current_ip_https" \
+   10004:    choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
+   10594:    choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
+   10597:        choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
+-- secondary_https_bind
+   10019:        secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+   10031:            secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+
+== B8 Funktionskoerper und TOP-Ausschnitt
+-- I-0027 ask_checked (261-289)
+   261
+   262  # What: asks until the answer passes a check function
+   263  # Why: one owner of the ask, check and retry loop
+   264  # From: Issue #1683 | PR #1912
+   265  ask_checked() {
+   266      local -n _ask_checked_ref="$1"
+   267      local prompt="$2" default="$3" check="$4" error="$5" optional="${6:-0}" normalize="${7:-}" retry_default="$3"
+   268      local reason reason_file
+   269      shift $(( $# < 7 ? $# : 7 ))
+   270      [[ "$optional" != 1 ]] || retry_default=""
+   271      # What: a failed check may print its reason to stdout
+   272      # Why: the error names it; the check runs in this shell
+   273      # From: Issue #1683 | PR #2017
+   274      reason_file=$(mktemp) || die "Cannot create a temporary file (exit $?)."
+   275      ask "$prompt" "$default"
+   276      while true; do
+   277          _ask_checked_ref="$REPLY"
+   278          # What: function $7 reshapes the answer first
+   279          # Why: it is checked and stored in that one form
+   280          # From: Issue #1683 | PR #2017
+   281          [[ -z "$normalize" ]] || _ask_checked_ref=$("$normalize" "$REPLY") || exit $?
+   282          [[ "$optional" = 1 && -z "$_ask_checked_ref" ]] && break
+   283          "$check" "$_ask_checked_ref" "$@" > "$reason_file" && break
+   284          reason=$(<"$reason_file")
+   285          print_error "${error}: ${reason:-$_ask_checked_ref}"
+   286          ask "$prompt" "$retry_default"
+   287      done
+   288      rm -f -- "$reason_file" || print_error "Failed to remove $reason_file (exit $?)."
+   289  }
+-- I-0080 choose_lancache_channel (1155-1208)
+  1155
+  1156  # What: sets LANCACHE_IMAGE_CHANNEL: preset, else asked
+  1157  # Why: one channel choice; role install adds the second yes
+  1158  # From: Issue #1683 | PR #2017
+  1159  choose_lancache_channel() {
+  1160      local default="$1" role="$2" install_channel selectable channel_hint offered current
+  1161      install_channel=$(lancache_sot_value install_channel release) || exit $?
+  1162      selectable=$(lancache_selectable_channels) || exit $?
+  1163      if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+  1164          validate_lancache_image_channel "$LANCACHE_IMAGE_CHANNEL"
+  1165          # What: a former channel name gets its new name
+  1166          # Why: a former name has no stack tag of its own
+  1167          # From: Issue #1683 | PR #1858
+  1168          current=$(lancache_stack_pointer_channel_for "$LANCACHE_IMAGE_CHANNEL") || exit $?
+  1169          if [[ "$current" != "$LANCACHE_IMAGE_CHANNEL" ]]; then
+  1170              print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+  1171              LANCACHE_IMAGE_CHANNEL="$current"
+  1172          fi
+  1173          print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
+  1174          # What: a preset channel takes the nightly path
+  1175          # Why: same warning and second yes as the prompt
+  1176          # From: Issue #1683
+  1177          if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]] \
+  1178              && list_has "$LANCACHE_IMAGE_CHANNEL" "$selectable" \
+  1179              && [[ -z "${LANCACHE_CHANNEL_CONFIRMED:-}" ]]; then
+  1180              confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" \
+  1181                  || die "Install cancelled; nothing was changed."
+  1182          fi
+  1183          return 0
+  1184      fi
+  1185      list_has "$default" "$selectable" \
+  1186          || die "The default channel '$default' is not a channel setup.sh offers."
+  1187      while IFS= read -r offered; do
+  1188          if [[ "$offered" = "$install_channel" ]]; then
+  1189              printf "  %s — tested releases; the recommended default.\n" "$offered"
+  1190          else
+  1191              printf "  %s — experimental daily builds; they may break; not for production.\n" "$offered"
+  1192          fi
+  1193      done <<< "$selectable"
+  1194      printf "\n"
+  1195      channel_hint=$(lines_joined / "$selectable")
+  1196      while true; do
+  1197          ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [$channel_hint]" "$default" \
+  1198              is_offered_channel "Not a channel" 0 lower_case
+  1199          # What: install: another channel, a second yes
+  1200          # Why: untested builds never install unwarned
+  1201          # From: Issue #1683 | PR #1858
+  1202          if [[ "$role" = install && "$LANCACHE_IMAGE_CHANNEL" != "$install_channel" ]]; then
+  1203              confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" || continue
+  1204          fi
+  1205          print_ok "Using the $LANCACHE_IMAGE_CHANNEL channel."
+  1206          return 0
+  1207      done
+  1208  }
+-- I-0283 lancache_expected_image_pins (5203-5213)
+  5203
+  5204  # What: the tag and image pins an update would write now
+  5205  # Why: install, update, its check and auto-update agree
+  5206  # From: Issue #1683
+  5207  lancache_expected_image_pins() {
+  5208      local -n _pins_tag="$1" _pins_refs="$2"
+  5209      local env_file="$3"
+  5210      _pins_tag=$(resolve_lancache_image_tag "$env_file") || exit $?
+  5211      _pins_refs=$(lancache_image_refs_for_tag "$env_file" "$_pins_tag") \
+  5212          || die "Cannot pin the images of ${_pins_tag} for ${env_file}; it stays unchanged (exit $?)."
+  5213  }
+-- I-0363 update_resume_handoff (7744-7763)
+  7744
+  7745  # What: takes the paused state and baseline over after exec
+  7746  # Why: the timer stays paused and gates keep their baseline
+  7747  # From: Issue #1683 | PR #1858
+  7748  update_resume_handoff() {
+  7749      local pair
+  7750      local -a pairs=()
+  7751      [[ -n "${CONVERGENCE_TIMER_WAS_ACTIVE:-}" && -n "${CONVERGENCE_TIMER_WAS_ENABLED:-}" \
+  7752          && -n "${CONVERGENCE_SERVICE_WAS_ACTIVE:-}" && -n "${LANCACHE_UPDATE_REPO:-}" ]] \
+  7753          || die "LANCACHE_UPDATE_RESUMED is set without the state of the paused update; rerun setup.sh update without it."
+  7754      _UPDATE_HEALTH_BASELINE=()
+  7755      # What: read -a splits the pairs without glob expansion
+  7756      # Why: an unquoted loop word would expand * or ?
+  7757      # From: Issue #1683 | PR #1858
+  7758      read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
+  7759      for pair in "${pairs[@]}"; do
+  7760          _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
+  7761      done
+  7762      print_ok "Continuing the update with $LANCACHE_UPDATE_REPO/setup.sh"
+  7763  }
+-- I-0361 export_update_resume_state (7718-7728)
+  7718
+  7719  # What: hands the update state to the next setup.sh
+  7720  # Why: update_resume_handoff reads exactly these values
+  7721  # From: Issue #1683 | PR #1858
+  7722  export_update_resume_state() {
+  7723      local repo="$1" branch="$2" old_sha="$3" baseline="" svc
+  7724      for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[$svc]} "; done
+  7725      export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="$repo" LANCACHE_UPDATE_BRANCH="$branch" \
+  7726          LANCACHE_UPDATE_OLD_SHA="$old_sha" LANCACHE_UPDATE_BASELINE="$baseline" LANCACHE_BACKUP_ROOT="$BACKUP_ROOT" \
+  7727          CONVERGENCE_TIMER_WAS_ACTIVE CONVERGENCE_TIMER_WAS_ENABLED CONVERGENCE_SERVICE_WAS_ACTIVE
+  7728  }
+-- I-0205 ensure_default_install_dir (3799-3806)
+  3799
+  3800  # What: sets DEFAULT_INSTALL_DIR from the SOT, once
+  3801  # Why: LANCACHE_STATE_DIR owns the checkout dir.
+  3802  # From: Issue #1683 | PR #1912
+  3803  ensure_default_install_dir() {
+  3804      [[ -n "${DEFAULT_INSTALL_DIR:-}" ]] && return 0
+  3805      DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+  3806  }
+-- I-0132 with_env_lock (2144-2173)
+  2144
+  2145  # What: runs a command under flock of <env file>.lock
+  2146  # Why: the ui writes the same .env; one writer at a time
+  2147  # From: Issue #1683 | PR #2017
+  2148  with_env_lock() {
+  2149      local env_file="$1" fd rc=0
+  2150      shift
+  2151      # What: a nested call runs under the lock it holds
+  2152      # Why: a second flock of the same file would deadlock
+  2153      # From: Issue #1683 | PR #2017
+  2154      if [[ "${_ENV_LOCK_HELD:-}" = "$env_file" ]]; then
+  2155          "$@"
+  2156          return
+  2157      fi
+  2158      # What: both helpers read no stdin
+  2159      # Why: the caller's stdin holds the file to write
+  2160      # From: Issue #1683 | PR #2017
+  2161      install_missing_tools flock </dev/null
+  2162      [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+  2163      exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+  2164      if ! flock -w "$_ENV_LOCK_WAIT" "$fd"; then
+  2165          exec {fd}>&-
+  2166          die "$env_file stayed locked by another writer (the Admin UI) for ${_ENV_LOCK_WAIT}s; rerun setup.sh."
+  2167      fi
+  2168      _ENV_LOCK_HELD="$env_file"
+  2169      "$@" || rc=$?
+  2170      _ENV_LOCK_HELD=""
+  2171      exec {fd}>&-
+  2172      return "$rc"
+  2173  }
+-- TOP 4348-4357
+  4348
+  4349  # What: what the pause found and did, for the resume
+  4350  # Why: the resume restores exactly the state before it
+  4351  # From: Issue #1683 | PR #2017
+  4352  CONVERGENCE_TIMER_WAS_ACTIVE=0
+  4353  CONVERGENCE_TIMER_WAS_ENABLED=0
+  4354  CONVERGENCE_SERVICE_WAS_ACTIVE=0
+  4355  UPDATE_CONVERGENCE_PAUSED=0
+  4356  UPDATE_CONVERGENCE_COMPLETED=0
+  4357  COMMAND_PAUSED_CONVERGENCE=0
+-- Umleitung der WhileClause 11015 (Zeile 11018 ist keine eigene Anweisung)
+Op=<<< Zeile=11018 Wort=$secret_rows
+
+== Laeufe der Pruefskripte, deren Arbeitsdateien B9 bis B11 nutzen (cmpclosure: z1, z5arith.ctx; cmpcalls: ppos.tsv)
+cmpclosure rc=0  cmpcalls rc=0
+
+== B9 Oberste Ebene vor 10346 (Aufruf ensure_default_install_dir): alle Anweisungen ausser FuncDecl, und Funktionsaufrufe darin
+11	IfClause	[,echo,exit	keine Funktion
+18	CallExpr	set	keine Funktion
+22	DeclClause		keine Funktion
+26	CallExpr	umask	keine Funktion
+31	CallExpr	cd,dirname,pwd	keine Funktion
+35	CallExpr		keine Funktion
+36	CallExpr		keine Funktion
+37	CallExpr		keine Funktion
+38	CallExpr		keine Funktion
+39	CallExpr		keine Funktion
+40	CallExpr		keine Funktion
+44	CallExpr		keine Funktion
+45	CallExpr		keine Funktion
+46	CallExpr		keine Funktion
+47	CallExpr		keine Funktion
+51	CallExpr		keine Funktion
+55	CallExpr		keine Funktion
+59	CallExpr	read	keine Funktion
+65	CallExpr		keine Funktion
+66	CallExpr		keine Funktion
+67	CallExpr		keine Funktion
+68	CallExpr		keine Funktion
+69	CallExpr		keine Funktion
+70	CallExpr		keine Funktion
+74	CallExpr		keine Funktion
+75	CallExpr		keine Funktion
+76	CallExpr		keine Funktion
+77	CallExpr		keine Funktion
+78	CallExpr		keine Funktion
+79	CallExpr		keine Funktion
+80	CallExpr		keine Funktion
+84	CallExpr		keine Funktion
+85	CallExpr		keine Funktion
+90	IfClause		keine Funktion
+191	CallExpr		keine Funktion
+195	CallExpr		keine Funktion
+199	CallExpr		keine Funktion
+203	CallExpr		keine Funktion
+1915	CallExpr		keine Funktion
+2125	CallExpr		keine Funktion
+2369	DeclClause		keine Funktion
+2370	DeclClause		keine Funktion
+2374	DeclClause		keine Funktion
+4352	CallExpr		keine Funktion
+4353	CallExpr		keine Funktion
+4354	CallExpr		keine Funktion
+4355	CallExpr		keine Funktion
+4356	CallExpr		keine Funktion
+4357	CallExpr		keine Funktion
+6817	CallExpr		keine Funktion
+6818	CallExpr		keine Funktion
+6822	DeclClause		keine Funktion
+7458	CallExpr		keine Funktion
+9642	CallExpr		keine Funktion
+10328	CallExpr		keine Funktion
+10341	CallExpr	load_script_dir_sot	FUNKTION: load_script_dir_sot
+-- Funktionsnamen als Wort (Lit/SglQuoted, auch in trap-Texten und Argumenten) in diesen Anweisungen; erwartet genau 10341 load_script_dir_sot
+10341	load_script_dir_sot
+-- dynamische Befehlspositionen in diesen Anweisungen (<dyn> aus cmpcalls ppos.tsv, auch hinter env/exec/command/...; erwartet 0)
+Anzahl: 0
+
+== B10 Lesungen zu E-0047 (Ziele der Schreibwirkungen, exec-Grenze, Aufrufer)
+-- tar-Ziele: I-0306 schreibt $volume_root/<Volume>.tar und liest $dir, I-0307 entpackt nach $dir
+-- I-0306 backup_compose_volumes (5973-5997)
+  5973
+  5974  # What: archives named volumes; cache volume only in full
+  5975  # Why: cache payloads can be huge; config backups skip them
+  5976  # From: Issue #1683 | PR #1858
+  5977  backup_compose_volumes() {
+  5978      local install_dir="$1" volume_root="$2" mode="$3" volume env_file cache_volume volumes dir
+  5979      compose_stack_available "$install_dir" "Archiving the Docker volumes" || return 0
+  5980      mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
+  5981      env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+  5982      cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
+  5983          || die "Cannot resolve the cache volume of $install_dir (exit $?)."
+  5984      volumes=$(compose_volume_names "$install_dir") \
+  5985          || die "Cannot list the Docker volumes of $install_dir (exit $?)."
+  5986      while IFS= read -r volume; do
+  5987          [[ -n "$volume" ]] || continue
+  5988          if [[ "$mode" != "full" && "$volume" = "$cache_volume" ]]; then
+  5989              print_warn "Skipping cache volume in $mode-mode backup: $volume"
+  5990              continue
+  5991          fi
+  5992          print_ok "Including Docker volume: $volume"
+  5993          dir=$(volume_dir "$volume") || exit $?
+  5994          tar -C "$dir" -cpf "$volume_root/$volume.tar" . \
+  5995              || die "Failed to archive Docker volume $volume (exit $?)."
+  5996      done <<< "$volumes"
+  5997  }
+-- I-0307 restore_compose_volumes (5998-6031)
+  5998
+  5999  # What: wipes each volume and replaces it from its archive
+  6000  # Why: skipping would restore an incomplete stack
+  6001  # From: Issue #1683 | PR #1858
+  6002  restore_compose_volumes() {
+  6003      local install_dir="$1" volume_root="$2" volume archive archives dir
+  6004      if [[ ! -d "$volume_root" ]]; then
+  6005          print_skip "Restoring Docker volumes: the backup holds no docker-volumes directory"
+  6006          return 0
+  6007      fi
+  6008      compose_stack_available "$install_dir" \
+  6009          || die "Backup contains Docker volume payloads, but $install_dir has no docker-compose.yml or Docker is not available. Check the restored files and Docker, then restore again."
+  6010      archives=$(find "$volume_root" -maxdepth 1 -type f -name '*.tar') \
+  6011          || die "Failed to list the volume archives in $volume_root (exit $?)."
+  6012      archives=$(sort <<< "$archives")
+  6013      while IFS= read -r archive; do
+  6014          [[ -n "$archive" ]] || continue
+  6015          volume="$(basename "$archive" .tar)"
+  6016          [[ -n "$volume" ]] || continue
+  6017          print_ok "Restoring Docker volume: $volume"
+  6018          docker volume create "$volume" \
+  6019              || die "Failed to create Docker volume $volume (exit $?)."
+  6020          dir=$(volume_dir "$volume") || exit $?
+  6021          # What: the archive is read before the wipe
+  6022          # Why: a damaged archive must not cost the old data
+  6023          # From: Issue #1683 | PR #2020
+  6024          tar -tf "$archive" >/dev/null \
+  6025              || die "The archive $archive is damaged (exit $?); the volume $volume was not changed."
+  6026          find "$dir" -mindepth 1 -delete \
+  6027              || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
+  6028          tar -C "$dir" -xpf "$archive" \
+  6029              || die "Failed to restore Docker volume $volume from $archive (exit $?). Rerun the restore; the archive is unchanged."
+  6030      done <<< "$archives"
+  6031  }
+-- I-0320 cmd_restore: tmp=$(mktemp -d) und tar -x nach $tmp
+  6317      tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
+  6360      tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+-- Schreibende Formen in Z1 (cmpclosure, Arbeitsdatei z1); Soll: genau diese drei Faelle (Status, Element, Zeile, Form)
+OK	I-0306	5994	tar	dateioperanden=2	schreibend= tar-c
+OK	I-0307	6028	tar	dateioperanden=1	schreibend= tar-x
+OK	I-0320	6360	tar	dateioperanden=1	schreibend= tar-x
+-- exec_setup_sh und seine Aufrufstellen (CONVERGENCE-Verdacht: exec-Ziel ist eine setup.sh im Repo- bzw. Link-Verzeichnis)
+-- I-0362 exec_setup_sh (7729-7743)
+  7729
+  7730  # What: goes on in another setup.sh; a failed exec dies
+  7731  # Why: errexit ends bash at a failed exec, skipping EXIT
+  7732  # From: Issue #1683 | PR #1912
+  7733  exec_setup_sh() {
+  7734      local script="$1" failed="$2" rc
+  7735      shift 2
+  7736      chmod +x "$script" || die "Failed to make $script executable (exit $?)."
+  7737      shopt -s execfail
+  7738      set +e
+  7739      exec "$script" "$@"
+  7740      rc=$?
+  7741      set -e
+  7742      die "Failed to start $script (exit $rc); $failed"
+  7743  }
+   7564:    exec_setup_sh "$link/setup.sh" "nothing was installed yet." "$@"
+   7650:    exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+   7716:    exec_setup_sh "$repo_dir/setup.sh" "the stack was not changed." update "$install_dir"
+-- I-0174 und I-0311 (Pfadauflösung)
+-- I-0174 resolve_stack_dir (2926-2944)
+  2926
+  2927  # What: install-dir argument as the real deploy/prod dir
+  2928  # Why: current is a link; compose labels need one path
+  2929  # From: Issue #1683 | PR #2017
+  2930  resolve_stack_dir() {
+  2931      local dir out
+  2932      dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+  2933      # What: <root>/current wins over an old root checkout
+  2934      # Why: after a move, the old code must not run again
+  2935      # From: Issue #1683 | PR #1858
+  2936      if [[ ! -f "$dir/docker-compose.yml" && -f "$dir/current/$PROD_COMPOSE_REL" ]]; then
+  2937          out="$dir/current/$PROD_STACK_REL"
+  2938      elif [[ ! -f "$dir/docker-compose.yml" && -f "$dir/$PROD_COMPOSE_REL" ]]; then
+  2939          out="$dir/$PROD_STACK_REL"
+  2940      else
+  2941          out="$dir"
+  2942      fi
+  2943      realpath -m -- "$out" || die "Cannot resolve the path $out (exit $?)."
+  2944  }
+-- I-0311 guard_project_is_own (6067-6087)
+  6067
+  6068  # What: dies if another install runs project $3
+  6069  # Why: its containers would stop; the name is shared
+  6070  # From: Issue #456 | PR #2020
+  6071  guard_project_is_own() {
+  6072      local action="$1" install_dir="$2" project="$3" container working_dir containers
+  6073      containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+  6074      while IFS='|' read -r container working_dir; do
+  6075          [[ -n "$container" ]] || continue
+  6076          [[ -n "$working_dir" ]] \
+  6077              || die "Refusing to $action: container $container of compose project '$project' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm $container', then $action again."
+  6078          working_dir=$(realpath -m "$working_dir")
+  6079          # What: root, latest and nightly are one install
+  6080          # Why: their stack and data are one; a label may lag
+  6081          # From: Issue #1683 | PR #1858
+  6082          is_same_channel_install "$working_dir" "$install_dir" && continue
+  6083          if [[ "$working_dir" != "$install_dir" ]]; then
+  6084              die "Refusing to $action $install_dir: compose project '$project' has containers at $working_dir. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use $working_dir instead, or remove its containers first (cd \"$working_dir\" && docker compose down)."
+  6085          fi
+  6086      done <<< "$containers"
+  6087  }
+-- Aufrufer von runtime_defaults_list laut Spalte calls
+   I-0183	write_lancache_openrc_services	runtime_defaults_list@3338
+   I-0184	write_lancache_systemd_units	runtime_defaults_list@3395
+   I-0202	prod_env_default	runtime_defaults_list@3775
+   I-0209	sot_compose_env	runtime_defaults_list@3863
+   I-0372	cmd_openrc_loop	runtime_defaults_list@8085
+   I-0442	load_script_dir_sot	runtime_defaults_list@10336
+-- confirm (I-0074) ruft ask_checked mit Rueckrufen
+   calls: ask_checked@1111;&is_yes_no@1111;&lower_case@1111
+  1111      ask_checked answer "$prompt $hint" "$default" is_yes_no "Answer y or n" 0 lower_case
+
+== B11 Indirekte Leseformen in der load_script_dir_sot-Menge (B2); erwartet 0
+   Formen nach bash-Handbuch 5.3 (evidence/raw/gnu-bash-manual-5.3.txt), Fundstellen unten:
+   3.4 nameref (local/declare -n); 3.5.3 indirekte Expansion ${!..} und ${x@P}; 3.5.5/6.5/6.7 arithmetische Kontexte (z5arith.ctx aus cmpclosure);
+   6.4 -v/-R in [[ ]]; 4.1 eval, ., trap, test und [; 4.2 source, let, declare/typeset/local/export/readonly -p; 4.3.1 set; 8.7 compgen
+   dazu: dynamische Befehlspositionen (<dyn> aus cmpcalls ppos.tsv), env/printenv und ENVIRON (Programme, die die Umgebung auflisten bzw. lesen)
+   Handbuch 1429:3.4 Shell Parameters
+   Handbuch 1759:3.5.3 Shell Parameter Expansion
+   Handbuch 2331:3.5.5 Arithmetic Expansion
+   Handbuch 3271:4.1 Bourne Shell Builtins
+   Handbuch 3821:4.2 Bash Builtin Commands
+   Handbuch 4660:4.3.1 The Set Builtin
+   Handbuch 6623:6.4 Bash Conditional Expressions
+   Handbuch 6779:6.5 Shell Arithmetic
+   Handbuch 6937:6.7 Arrays
+   Handbuch 9988:8.7 Programmable Completion Builtins
+   Handbuch 3284:‘. (a period)’
+   Handbuch 3382:‘eval’
+   Handbuch 3712:‘trap’
+   Handbuch 3605:‘test’
+   Handbuch 3606:‘[’
+   Handbuch 4494:‘source’
+   Handbuch 4220:‘let’
+   Handbuch 3996:‘declare’
+   Handbuch 4667:‘set’
+   Handbuch 9996:‘compgen’
+   Handbuch 1481:than using or changing the nameref attribute itself), the operation is
+   Handbuch 1787:PARAMETER.  This is known as ‘indirect expansion’.  The value is subject
+   Handbuch 2226:          value of PARAMETER as if it were a prompt string (see
+   Handbuch 6963:The SUBSCRIPT is treated as an arithmetic expression that must evaluate
+   Handbuch 6734:     True if the shell variable VARNAME is set (has been assigned a
+   Handbuch 6741:     True if the shell variable VARNAME is set and is a name reference.
+dynamische Positionen: 17 aus cmpcalls, 17 in B11
+Fundstellen in setup.sh gesamt: 436
+    362 Arithmetik
+      2 Befehl-env
+      3 Befehl-set
+     22 Befehl-trap
+      2 ENVIRON
+      6 ParamExp-Excl
+     17 dynamisch
+     22 nameref
+Mitglieder: I-0442 load_script_dir_sot I-0426 lancache_repo_file_text I-0206 runtime_defaults_list I-0269 lancache_sot_value I-0015 die I-0189 resolve_setup_bootstrap_ref I-0270 lancache_sot_list I-0207 runtime_defaults_expand I-0268 lancache_sot_read I-0013 print_error
+Treffer in den Mitgliedern: 0

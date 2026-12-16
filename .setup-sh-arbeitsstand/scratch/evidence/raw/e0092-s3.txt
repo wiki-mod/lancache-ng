@@ -1,0 +1,152 @@
+## s3 C018: Aufrufer im Vergleich (ohne Kommentar- und Leerzeilen)
+### 718-775
+722: prompt_dns_upstream() {
+723:     local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+724:     local use_yn="N" scope="all"
+725:     local -a entries
+726:     [[ -z "$servers" ]] || use_yn="Y"
+727:     [[ -z "$zones" ]] || scope="domains"
+728:     printf "  Names LanCache-NG does not know (for example your NAS) are\n"
+729:     printf "  resolved from the internet. A router or firewall that knows\n"
+730:     printf "  them can answer instead. Game CDN names stay with LanCache-NG.\n\n"
+731:     DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+732:     if ! confirm "Use an external DNS server?" "$use_yn"; then
+733:         return 0
+734:     fi
+735:     while true; do
+736:         ask_list entries "DNS server IPs (space or comma separated)" "$servers" "DNS server" dns_upstream_server_problem "$own"
+737:         dns_upstream_answers "${entries[@]}" && break
+738:         confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+739:     done
+740:     DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+741:     printf "  all: every name LanCache-NG does not answer itself goes to\n"
+742:     printf "  this server. domains: only the domains you list (for example\n"
+743:     printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
+744:     printf "  other names on the internet itself.\n"
+745:     ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or 'domains'"
+746:     if [[ "${scope,,}" = "domains" ]]; then
+747:         ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
+748:         DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+749:     fi
+750:     printf "  DNSSEC checks stay on. Private domains of your network have\n"
+751:     printf "  no signature; name them here, or their lookups fail.\n"
+752:     printf "  Example: fritz.box lan.local. With none, such names stop\n"
+753:     printf "  resolving. Your own LAN zones (%s) always work.\n" "$lan"
+754:     ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private domain" \
+755:         dns_upstream_zone_problem "$lan" "$DNS_UPSTREAM_ZONES"
+756:     DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+757: }
+762: prompt_dns_local_reverse_zones() {
+763:     local current="$1" dhcp_mode="$2" yn="N"
+764:     if [[ "$dhcp_mode" = "kea" ]]; then
+765:         DNS_LOCAL_REVERSE_ZONES=1
+766:         print_ok "Local reverse zones on: Kea writes PTR records for its leases"
+767:         return 0
+768:     fi
+769:     [[ "$current" != 1 ]] || yn="Y"
+770:     printf "  Reverse lookups (IP to name, PTR) of private networks go to\n"
+771:     printf "  the external DNS server or the internet. LanCache-NG can\n"
+772:     printf "  answer them itself instead, from its own reverse zones.\n\n"
+773:     DNS_LOCAL_REVERSE_ZONES=0
+774:     confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "$yn"
+775: }
+### 9527-9592
+9531: cmd_configure_upstream_dns() {
+9532:     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+9534:     print_title_box "External DNS server"
+9536:     require_root "configure-upstream-dns [install-dir]"
+9537:     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+9539:     print_step "Reading current configuration"
+9541:     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+9542:     local old_servers old_zones old_unsigned old_reverse dhcp_mode
+9543:     env_file=$(require_stack_env_file "$install_dir") || exit $?
+9544:     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
+9545:     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
+9546:     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
+9547:     old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
+9548:     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
+9549:     ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
+9550:     ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
+9551:     lan=$(env_or_sot_default DHCP_DOMAIN "$env_file") || exit $?
+9555:     extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "$env_file") || exit $?
+9556:     lan="${lan}${extra_lan:+ ${extra_lan//,/ }}"
+9558:     printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+9559:     printf "    DNS servers:        %s\n" "${old_servers:-none (LanCache-NG resolves names itself)}"
+9560:     printf "    Forwarded domains:  %s\n" "${old_zones:-all}"
+9561:     printf "    No DNSSEC:          %s\n" "${old_unsigned:-none}"
+9562:     printf "    Local PTR zones:    %s\n\n" "$([[ "$old_reverse" = 1 ]] && echo on || echo off)"
+9564:     print_step "Prompt for the new setting"
+9566:     prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+9567:     prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+9568:     if [[ "$DNS_UPSTREAM_SERVERS" = "$old_servers" && "$DNS_UPSTREAM_ZONES" = "$old_zones" \
+9569:         && "$DNS_UPSTREAM_UNSIGNED_ZONES" = "$old_unsigned" \
+9570:         && "$DNS_LOCAL_REVERSE_ZONES" = "$old_reverse" ]]; then
+9571:         print_ok "No change. Nothing was written and no container was restarted."
+9572:         exit 0
+9573:     fi
+9575:     printf '\n  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+9576:     printf "    DNS servers:        %s\n" "${DNS_UPSTREAM_SERVERS:-none (LanCache-NG resolves names itself)}"
+9577:     printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
+9578:     printf "    No DNSSEC:          %s\n" "${DNS_UPSTREAM_UNSIGNED_ZONES:-none}"
+9579:     printf "    Local PTR zones:    %s\n\n" "$([[ "$DNS_LOCAL_REVERSE_ZONES" = 1 ]] && echo on || echo off)"
+9581:     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+9582:     apply_env_change_gated snapshot "$install_dir" "$env_file" "external DNS setting" "" \
+9583:         "DNS_UPSTREAM_SERVERS=$DNS_UPSTREAM_SERVERS" "DNS_UPSTREAM_ZONES=$DNS_UPSTREAM_ZONES" \
+9584:         "DNS_UPSTREAM_UNSIGNED_ZONES=$DNS_UPSTREAM_UNSIGNED_ZONES" \
+9585:         "DNS_LOCAL_REVERSE_ZONES=$DNS_LOCAL_REVERSE_ZONES"
+9586:     check_dns_upstream_or_restore "$install_dir" "$env_file" "$snapshot" || apply_rc=$?
+9587:     case "$apply_rc" in
+9588:         0) print_ok "External DNS setting applied and active in the dns container" ;;
+9589:         1) die "The new external DNS setting did not work after the start; the previous setting is active again." ;;
+9590:         *) die_with_recovery_help "The new external DNS setting did not work, and restoring the previous one failed. Manual recovery required." "$install_dir" ;;
+9591:     esac
+9592: }
+### 10161-10172
+10164:     local upstream_key upstream_value upstream_rows=""
+10165:     if [[ -n "$existing_env_file" ]]; then
+10166:         for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
+10167:             upstream_value=$(get_env_var "$upstream_key" "$existing_env_file") || exit $?
+10168:             validate_env_value "$upstream_key" "$upstream_value"
+10169:             upstream_rows+="${upstream_key}=${upstream_value}"$'\n'
+10170:         done
+10171:     fi
+### 10670-10706
+10674: print_step "LAN domain"
+10675: DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+10676: printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
+10677: printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
+10678: ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+10679: print_ok "LAN domain: $DHCP_DOMAIN"
+10683: printf "  More LAN domains are optional, for example lab.lan for a\n"
+10684: printf "  second subnet. Each one gets its own zone. Empty = none.\n\n"
+10685: DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+10686: extra_entries=()
+10687: ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "$DNS_EXTRA_LAN_DOMAINS" \
+10688:     "LAN domain" lan_domain_problem "$DHCP_DOMAIN"
+10689: DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+10690: if [[ -n "$DNS_EXTRA_LAN_DOMAINS" ]]; then
+10691:     print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+10692: else
+10693:     print_ok "No additional LAN domains"
+10694: fi
+10699: print_step "External DNS server (optional)"
+10700: install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+10701: prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+10702: if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
+10703:     print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+10704: else
+10705:     print_ok "No external DNS server; LanCache-NG resolves names itself"
+10706: fi
+### 11375-11395
+11377: if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11378:     print_step "Checking the external DNS server"
+11379:     upstream_rc=0
+11383:     check_dns_upstream_or_restore "$INSTALL_DIR" "$ENV_FILE" \
+11384:         $'DNS_UPSTREAM_SERVERS=\nDNS_UPSTREAM_ZONES=\nDNS_UPSTREAM_UNSIGNED_ZONES=' \
+11385:         || upstream_rc=$?
+11386:     case "$upstream_rc" in
+11387:         0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
+11388:         1) print_warn "External DNS server ${DNS_UPSTREAM_SERVERS} did not work; LanCache-NG resolves names itself. Set it again with: $SCRIPT_DIR/setup.sh configure-upstream-dns" ;;
+11389:         *) print_error "External DNS server ${DNS_UPSTREAM_SERVERS} did not work, and switching it off failed; see: $SCRIPT_DIR/setup.sh debug" ;;
+11390:     esac
+11391: fi

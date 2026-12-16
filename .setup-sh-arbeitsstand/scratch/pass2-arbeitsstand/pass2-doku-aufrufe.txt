@@ -1,0 +1,130 @@
+.github/ISSUE_TEMPLATE/bug_report.md:21:setup.sh create-logs-for-issue
+README.md:316:setup.sh compose /opt/lancache-ng ps
+README.md:330:setup.sh update
+README.md:345:setup.sh update
+README.md:353:setup.sh update
+README.md:361:setup.sh update
+README.md:372:setup.sh auto-update
+README.md:380:setup.sh backup --config
+README.md:381:setup.sh backup --full
+README.md:387:setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+README.md:409:setup.sh update
+README.md:437:setup.sh debug
+README.md:451:setup.sh compose /opt/lancache-ng logs -f
+README.md:459:setup.sh create-logs-for-issue
+README.md:538:setup.sh install
+README.md:571:setup.sh update
+README.md:571:setup.sh install
+README.md:622:setup.sh install
+README.md:685:setup.sh compose /opt/lancache-ng restart ui
+README.md:727:setup.sh uses
+README.md:731:setup.sh then reads the primary's settings without
+README.md:754:setup.sh secondary --name <name>
+README.md:755:setup.sh update
+README.md:763:setup.sh pulls the images, stops the old
+README.md:808:setup.sh secondary --rotate
+README.md:820:setup.sh compose
+README.md:822:sudo ./setup.sh compose deploy/prod up -d
+README.md:824:setup.sh update
+README.md:825:setup.sh reset-sign-in
+README.md:827:sudo ./setup.sh compose deploy/prod up -d
+README.md:829:setup.sh install
+README.md:830:setup.sh restore
+README.md:832:setup.sh create-logs-for-issue
+README.md:854:setup.sh update
+README.md:856:setup.sh install
+README.md:871:setup.sh derives it from LANCACHE_STATE_DIR.
+README.md:884:setup.sh resolves a mutable channel to one
+README.md:892:sudo ./setup.sh compose deploy/prod up -d ui proxy
+README.md:894:sudo ./setup.sh configure-upstream-dns
+README.md:894:sudo ./setup.sh compose deploy/prod up -d ui dns
+README.md:903:setup.sh reset-to-last-known-good-config stack
+README.md:936:setup.sh install
+README.md:958:sudo ./setup.sh reset-sign-in
+README.md:970:setup.sh compose
+README.md:973:sudo ./setup.sh compose deploy/prod pull
+README.md:974:sudo ./setup.sh compose deploy/prod up -d
+README.md:983:sudo ./setup.sh backup --config
+README.md:985:sudo ./setup.sh update
+README.md:996:sudo ./setup.sh compose deploy/prod ps
+README.md:1072:setup.sh compose /opt/lancache-ng ps
+README.md:1117:setup.sh compose /opt/lancache-ng ps
+README.md:1118:setup.sh compose /opt/lancache-ng logs --tail=100 ui
+SECURITY.md:92:setup.sh install
+SECURITY.md:94:setup.sh reset-sign-in
+SECURITY.md:128:setup.sh update
+SECURITY.md:129:setup.sh auto-update
+SECURITY.md:132:setup.sh update
+deploy/prod/docker-compose.yml:14:setup.sh sets ROLE_* per role.
+docs/README.md:56:setup.sh install
+docs/README.md:57:setup.sh update [install-dir]
+docs/README.md:58:setup.sh update-ip [install-dir]
+docs/README.md:59:setup.sh backup [--config\
+docs/README.md:60:setup.sh restore <archive> [install-dir]
+docs/README.md:61:setup.sh compose <install-dir> <compose arguments>
+docs/README.md:62:setup.sh configure-upstream-dns
+docs/README.md:63:setup.sh reset-to-last-known-good-config <service> ...
+docs/README.md:65:setup.sh --help
+docs/README.md:84:setup.sh update-ip
+docs/README.md:87:setup.sh --reconfigure
+docs/README.md:138:sudo ./setup.sh compose deploy/prod up -d
+docs/README.md:139:sudo ./setup.sh compose deploy/prod ps
+docs/README.md:159:sudo ./setup.sh compose deploy/prod ps
+docs/README.md:160:sudo ./setup.sh compose deploy/prod logs -f
+docs/README.md:428:setup.sh reset-to-last-known-good-config kea
+docs/README.md:429:setup.sh reset-to-last-known-good-config dns
+docs/README.md:430:setup.sh reset-to-last-known-good-config stack
+docs/README.md:469:setup.sh reset-to-last-known-good-config
+docs/README.md:473:./setup.sh reset-to-last-known-good-config stack [install-dir] [snapshot-id] [--yes]
+docs/README.md:474:./setup.sh reset-to-last-known-good-config kea [install-dir] [snapshot-id] [--yes]
+docs/README.md:475:./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]
+docs/README.md:510:setup.sh update [install-dir]
+docs/README.md:511:setup.sh backup [--config
+docs/README.md:512:setup.sh restore <backup archive> [install-dir]
+docs/README.md:604:setup.sh update [install-dir]
+docs/README.md:624:setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+docs/README.md:630:setup.sh compose /opt/lancache-ng ps
+docs/README.md:635:setup.sh install
+docs/README.md:640:setup.sh update [install-dir]
+docs/README.md:678:setup.sh install
+docs/README.md:695:setup.sh does this
+docs/architecture-ng.md:42:setup.sh secondary
+docs/architecture-ng.md:221:setup.sh secondary
+docs/architecture-ng.md:227:setup.sh secondary
+docs/architecture-ng.md:235:setup.sh secondary
+docs/architecture-ng.md:238:setup.sh secondary --rotate
+docs/combined-release-and-checklist.md:80:setup.sh update
+docs/combined-release-and-checklist.md:307:setup.sh update
+docs/combined-release-and-checklist.md:538:setup.sh install
+docs/combined-release-and-checklist.md:544:bash setup.sh list-prompts <answers-file>
+docs/combined-release-and-checklist.md:548:bash setup.sh install
+docs/combined-release-and-checklist.md:604:setup.sh install
+docs/combined-release-and-checklist.md:605:./setup.sh configure-upstream-dns
+docs/combined-release-and-checklist.md:669:setup.sh update
+docs/combined-release-and-checklist.md:705:setup.sh secondary
+docs/combined-release-and-checklist.md:709:setup.sh secondary
+docs/combined-release-and-checklist.md:720:setup.sh secondary --name lancache-ng
+docs/combined-release-and-checklist.md:721:setup.sh update
+docs/combined-release-and-checklist.md:733:setup.sh install
+docs/combined-release-and-checklist.md:733:setup.sh update
+docs/combined-release-and-checklist.md:734:setup.sh compose deploy/prod config
+docs/combined-release-and-checklist.md:734:setup.sh update
+docs/combined-release-and-checklist.md:805:setup.sh update
+docs/combined-release-and-checklist.md:809:setup.sh update
+docs/combined-release-and-checklist.md:817:setup.sh install
+docs/combined-release-and-checklist.md:820:bash setup.sh update
+docs/combined-release-and-checklist.md:837:setup.sh update
+docs/combined-release-and-checklist.md:838:setup.sh update
+docs/combined-release-and-checklist.md:935:setup.sh update
+docs/combined-release-and-checklist.md:963:setup.sh install
+docs/combined-release-and-checklist.md:963:setup.sh update
+docs/combined-release-and-checklist.md:985:setup.sh update
+docs/combined-release-and-checklist.md:997:setup.sh secondary
+docs/combined-release-and-checklist.md:1084:setup.sh update
+docs/design-plannings/capability-inventory.md:220:setup.sh reset-to-last-known-good-config
+docs/design-plannings/design-wireguard-remote-access.md:181:setup.sh wireguard remote-configure
+docs/threat-model.md:30:setup.sh reset-sign-in
+docs/threat-model.md:53:setup.sh reset-to-last-known-good-config stack
+docs/threat-model.md:286:setup.sh reset-sign-in
+docs/threat-model.md:348:setup.sh reset-to-last-known-good-config stack
+services/ui/src/templates/domains.html:467:./setup.sh secondary --rotate</code><button type=

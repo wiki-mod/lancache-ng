@@ -1,0 +1,262 @@
+
+$ for f in env_raw_assignments env_file_keys get_env_var _compose_parse_env_value env_or_sot_default shell_or_env_value note_env_overrides require_env_value_for_update stack_env_context runtime_env_file_for_install_dir require_stack_env_file env_keys_snapshot lancache_image_refs_in_env; do printf "%s %s\n" "$f" "$(grep -cw -- "$f" "$B")"; done
+env_raw_assignments 24
+env_file_keys 6
+get_env_var 94
+_compose_parse_env_value 4
+env_or_sot_default 9
+shell_or_env_value 13
+note_env_overrides 2
+require_env_value_for_update 3
+stack_env_context 3
+runtime_env_file_for_install_dir 21
+require_stack_env_file 8
+env_keys_snapshot 2
+lancache_image_refs_in_env 3
+[rc=0]
+
+$ grep -nE "die \"[^\"]*\b[A-Z][A-Z0-9_]{3,}\b[^\"]*(must|invalid|Invalid|one of|is no |not a |no longer|positive|whole number|required|is empty)" "$B" | cut -c1-170
+1048:        || die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
+2488:            || die "The SOT runtime default LANCACHE_STATE_DIR is no absolute path: ${state}"
+4571:        || die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+4624:        || die "LANCACHE_IMAGE_CHANNEL=$channel is no longer supported ($reason). Set LANCACHE_IMAGE_CHANNEL to one of: $valid; then re-run setup.sh."
+4625:    die "LANCACHE_IMAGE_CHANNEL must be one of: $valid."
+4704:        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
+4713:        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
+5621:                || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in $env_file. Set a network address ending in .0, or leave it empty for the LAN of I
+5626:                || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in $env_file. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)
+5628:                || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in $env_file. Set a valid IPv4 address or leave it empty (then clients get only the pr
+5633:                || die "DHCP_PROXY_INTERFACE in $env_file must be a valid interface name (letters, digits, '.', '-', '_') or empty."
+5635:                || die "DHCP_PROXY_ROUTER in $env_file must be a valid IPv4 address or empty."
+5637:                || die "DHCP_NTP_SERVERS in $env_file must be a comma-separated list of IPv4 addresses or host names."
+5639:                || die "DHCP_PROXY_DOMAIN in $env_file must be a valid DNS domain name or empty."
+5641:                || die "DHCP_PROXY_BOOT_FILENAME in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEX
+5643:                || die "DHCP_PROXY_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5645:                || die "DHCP_PROXY_PXE_BOOT_SERVER in $env_file must be a valid IPv4 address or empty."
+5647:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_
+5649:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in $env_file must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_
+5655:                die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-
+5657:                die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server
+5665:                || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in $env_file. Set this relay's own IPv4 on the client network, or leave it empty
+8993:        || die "KEA_CTRL_TOKEN is empty or missing in $env_file -- cannot authenticate to Kea's control API."
+9000:    uint_in_range "$kea_ctrl_port" 1 65535 || die "KEA_CTRL_PORT is not a port number: $kea_ctrl_port"
+10633:    || die "The CACHE_MAX_GB default is not a GiB number."
+[rc=0]
+
+$ grep -nE "print_warn \"[^\"]*\b[A-Z][A-Z0-9_]{3,}\b[^\"]*(must|invalid|Invalid|one of|is no |not a |positive|removed)" "$B" | cut -c1-170
+[rc=0]
+
+$ grep -noE "ask_checked [A-Z][A-Z0-9_]+ .* (is_[a-z_0-9]+|uint_in_range[^\"]*|[a-z_]+_check)" "$B" | sed -E "s/ \"[^\"]*\"//g" | cut -c1-150
+10568:ask_checked IP_HTTP is_valid_ipv4
+10581:ask_checked IP_HTTPS is_valid_ipv4
+10630:ask_checked CACHE_DIR is_absolute_path
+10646:ask_checked CACHE_MEM_MB is_positive_integer
+10678:ask_checked DHCP_DOMAIN is_lan_domain
+10723:ask_checked DHCP_MODE is_valid_dhcp_mode
+10768:ask_checked KEA_DATA_DIR is_absolute_path
+10770:ask_checked DHCP_SUBNET is_valid_cidr
+10772:ask_checked DHCP_GATEWAY is_valid_ipv4
+10774:ask_checked DHCP_RANGE_START is_valid_ipv4
+10776:ask_checked DHCP_RANGE_END is_valid_ipv4
+10795:ask_checked DHCP_SUBNET_START is_dnsmasq_subnet_start
+10797:ask_checked DHCP_DNS_PRIMARY is_valid_ipv4
+10799:ask_checked DHCP_DNS_SECONDARY is_valid_ipv4
+10808:ask_checked DHCP_PROXY_INTERFACE is_valid_dhcp_proxy_interface
+10810:ask_checked DHCP_PROXY_ROUTER is_valid_ipv4
+10812:ask_checked DHCP_NTP_SERVERS is_valid_dhcp_ntp_list
+10814:ask_checked DHCP_PROXY_DOMAIN is_valid_dns_name
+10816:ask_checked DHCP_PROXY_BOOT_FILENAME is_valid_dhcp_proxy_boot_filename
+10819:ask_checked DHCP_PROXY_BOOT_SERVER is_valid_ipv4
+10832:ask_checked DHCP_PROXY_PXE_BOOT_SERVER is_valid_ipv4
+10835:ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS is_valid_dhcp_proxy_boot_filename
+10837:ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is_valid_dhcp_proxy_boot_filename
+10862:ask_checked DHCP_RELAY_LOCAL_ADDR is_valid_ipv4
+10864:ask_checked UPSTREAM_DHCP_IP is_valid_ipv4
+[rc=0]
+
+$ grep -nE "^(is_[a-z0-9_]+|[a-z_]+_valid[a-z_]*|validate_[a-z_]+|require_[a-z_]+)\(\) \{" "$B"
+352:require_root() {
+359:require_value() {
+369:is_valid_ipv4() {
+389:is_positive_integer() {
+396:is_absolute_path() {
+403:is_dnsmasq_subnet_start() {
+412:is_valid_dhcp_proxy_interface() {
+419:is_valid_dns_name() {
+441:is_valid_dhcp_ntp_server() {
+451:is_valid_dhcp_ntp_list() {
+464:is_valid_ipv6() {
+686:is_dns_forward_scope() {
+713:is_lan_domain() {
+780:is_valid_dhcp_proxy_boot_filename() {
+1017:is_valid_cidr() {
+1025:is_valid_dhcp_mode() {
+1044:validate_ui_session_ttl_seconds() {
+1118:is_yes_no() {
+1213:is_offered_channel() {
+2105:validate_env_value() {
+2246:validate_env_assignment() {
+3493:require_clean_repo() {
+3595:psl_file_is_valid() {
+4076:require_env_value_for_update() {
+4086:require_separate_lan_ips() {
+4141:require_docker_buildx() {
+4537:is_release_tag() {
+4547:is_commit_image_tag() {
+4556:validate_lancache_image_tag() {
+4616:validate_lancache_image_channel() {
+4701:validate_lancache_image_registry() {
+4710:validate_lancache_image_prefix() {
+4815:is_channel_branch() {
+5859:require_stack_env_file() {
+5916:validate_compose_config() {
+6036:is_same_channel_install() {
+6896:require_functional_check_tool() {
+7470:is_channel_root_dir() {
+7477:is_channel_layout_repo() {
+9663:is_http_url() {
+9670:is_nonempty_value() {
+9677:is_secondary_name() {
+11163:validate_initial_env() {
+[rc=0]
+
+$ grep -n "\.env\.local\|env.local\|\.local\b" "$B" | cut -c1-150 | sed -n "1,40p"
+743:    printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
+752:    printf "  Example: fritz.box lan.local. With none, such names stop\n"
+1960:    # What: <file>.local is read too, but not on "only"
+1963:    for f in "$env_file" "$env_file.local"; do
+1964:        [[ "$f" != "$env_file.local" || "$scope" != only ]] || continue
+2225:# What: warns when <file>.local also sets the key
+2230:    env_raw_assignments "$key" "$env_file.local" exists only || return 0
+2231:    print_warn "$key is also set in $env_file.local, which wins over $env_file; remove it there to use the value of $env_file." >&2
+2326:        # What: <env>.local is renamed in place as well
+2329:        for file in "$env_file" "$env_file.local"; do
+2529:    # Why: one stored value; .env.local never sets it
+2548:# Why: setup.sh and the ui write it; .env.local overrides
+2552:    # What: a lone .env.local is renamed to .env
+2553:    # Why: v0.4.0 kept all settings in .env.local
+2555:    if [[ -f "$env_file.local" && ! -e "$env_file" ]]; then
+2556:        mv -- "$env_file.local" "$env_file" \
+2557:            || die "Failed to rename $env_file.local to $env_file (exit $?)."
+2558:        print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+2560:    # What: next to a .env git tracks, .env.local counts
+2563:    if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+2566:        [[ -z "$tracked" ]] || env_file="$env_file.local"
+2571:# What: names the keys <file>.local overrides
+2576:    [[ -f "$env_file.local" ]] || return 0
+2577:    keys=$(env_file_keys "$env_file.local") || exit $?
+2579:    print_warn "$env_file.local overrides ${keys:-no key} of $env_file; delete it to run with $env_file alone."
+2620:    # What: <file>.local as the second env file
+2624:    [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
+2629:    if [[ -f "$env_file.local" ]]; then
+2630:        local_profiles=$(get_env_var COMPOSE_PROFILES "$env_file.local") || exit $?
+3910:# What: moves those keys from <svc>.local.env to the .env
+3923:        local_env="$repo_root/config/prod/$svc.local.env"
+3942:    # What: an emptied legacy <svc>.local.env is deleted
+3947:    for file in "$dir"/*.local.env; do
+3973:# What: template edits move into <x>.local.env, newest wins
+3982:        [[ -n "$rel" && "$rel" != *.local.env ]] || continue
+3984:        local_env="${template%.env}.local.env"
+5806:    [[ ! -f "$env_file.local" ]] || printf '%s\n' "$env_file.local"
+6285:# What: moves stale .env.local aside when archive lacks one
+6288:restore_clear_stale_env_local_if_unarchived() {
+6291:    [[ -f "$archived_install_root/.env.local" ]] && return 0
+[rc=0]
+
+$ grep -c "\.local" "$B"
+71
+[rc=0]
+
+$ git -C "$M" grep -n "\.env\.local\|env\.local" origin/current_dev -- . ":!setup.sh" | cut -c1-170 | sed -n "1,40p"
+origin/current_dev:.github/scripts/ci.sh:13682:    # What: no .env and no .env.local may exist yet
+origin/current_dev:.github/scripts/ci.sh:13683:    # Why: an .env.local would win over the run's values
+origin/current_dev:.github/scripts/ci.sh:13685:    for f in "${inst}/.env" "${inst}/.env.local"; do
+origin/current_dev:.github/yaml/build-manifest.yml:82:    # What: NTP_ENABLED of .env, .env.local wins; 0 = idle.
+origin/current_dev:.gitignore:24:deploy/prod/.env.local
+origin/current_dev:README.md:466:- a copy of `.env` and, if present, `.env.local` with every credential-shaped value (API keys,
+origin/current_dev:README.md:571:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker Compose r
+origin/current_dev:README.md:811:## Settings files: `.env` and `.env.local`
+origin/current_dev:README.md:814:An optional `deploy/prod/.env.local` beside it overrides single keys without
+origin/current_dev:README.md:820:- `setup.sh compose` passes `.env` and then `.env.local` to Docker Compose;
+origin/current_dev:README.md:824:- `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
+origin/current_dev:README.md:829:- `setup.sh install` moves an existing `.env.local` aside to
+origin/current_dev:README.md:830:  `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
+origin/current_dev:README.md:831:  `.env.local.pre-restore-<UTC time>` when the backup has none.
+origin/current_dev:README.md:834:Up to v0.4.0, `.env.local` held all settings. The first `setup.sh` run of a
+origin/current_dev:README.md:835:newer version renames a `.env.local` without a `.env` beside it to `.env`, also
+origin/current_dev:README.md:837:`.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
+origin/current_dev:README.md:927:git. To try a value without changing `.env`, use `.env.local` (section
+origin/current_dev:README.md:989:`.env`, `.env.local`, certificates and runtime config before tracked files change. The
+origin/current_dev:docs/README.md:47:  tracked. An optional `deploy/prod/.env.local` overrides single keys of it
+origin/current_dev:docs/README.md:465:`.env.local` overrides, jobs and sessions.
+origin/current_dev:docs/README.md:527:  copies `deploy/prod/.env`, `.env.local` and a compose override along. A
+origin/current_dev:docs/README.md:550:- the stack `.env`, its `.env.local` and `docker-compose.yml`; backups of
+origin/current_dev:docs/README.md:595:- If the archive has no `.env.local`, an existing `.env.local` at the target is
+origin/current_dev:docs/README.md:596:  renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
+origin/current_dev:docs/README.md:598:  holds all settings in `.env.local`; restore renames it to `.env`.
+origin/current_dev:docs/architecture-ng.md:122:   (`.env.local`) beside it overrides single keys; nothing writes it, and the
+origin/current_dev:docs/architecture-ng.md:124:   Precedence per key: `.env.local`, then `.env` (an empty value means the SOT
+origin/current_dev:docs/combined-release-and-checklist.md:734:| Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config
+origin/current_dev:docs/design-plannings/capability-inventory.md:389:  restarts the `ui` container. When `.env.local` sets one of the two keys, it
+origin/current_dev:docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mo
+origin/current_dev:docs/threat-model.md:287:  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+origin/current_dev:docs/threat-model.md:299:  `services` read-only; the file and its `.env.local` hold every stack secret.
+origin/current_dev:docs/threat-model.md:300:  The UI never writes `.env.local`. Both containers already hold these secrets
+[rc=0]
+
+$ grep -n "fn read_file\|fn read_raw\|fn line_entry\|\.local\|LOCAL" "$RS" | cut -c1-150 | sed -n "1,30p"
+751:        let zone = c.s.text("LOCALTIME_FILE")?;
+2345:            zone: PathBuf::from(c.s.text("LOCALTIME_FILE")?),
+3620:    fn line_entry(line: &str) -> Option<(&str, &str)> {
+3629:    pub fn read_raw(path: &Path) -> Result<BTreeMap<String, String>, String> {
+3641:    fn read_file(path: &Path) -> Result<BTreeMap<String, String>, String> {
+3643:        // What: a key of <file>.local replaces file's one.
+3651:    // What: override file of the stack .env: <file>.local.
+3652:    // Why: it wins for single keys, as fail2ban's .local.
+3655:        crate::shared::fs::with_suffix(path, ".local")
+3706:            // What: a key of <file>.local is refused here.
+6430:                    .text("DHCP_RELAY_LOCAL_ADDR")
+6437:                    .ok_or("DHCP-Relay: DHCP_RELAY_LOCAL_ADDR is not set")?;
+8058:            "dns_local_reverse_zones": s.text_or_empty("DNS_LOCAL_REVERSE_ZONES"),
+8733:    // Why: .lan and .local validate only along a chain.
+10071:            // Why: .lan and .local then validate.
+10227:  if dq.localaddr:getPort() == HTTPS_PORT then
+10343:                s.flag("DNS_LOCAL_REVERSE_ZONES")?
+11141:        if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
+12014:            let file = s.text("LOCALTIME_FILE")?;
+12059:        // Why: one owner of sibling names like .local, .xz.
+17503:        "settings of <file>.local: they win over the file",
+19603:        ctx.insert("dhcp_relay_local_addr", &opt("DHCP_RELAY_LOCAL_ADDR"));
+[rc=0]
+
+$ grep -n "config --environment\|config --variables\|--env-file\|env_file:" "$B" | cut -c1-160
+2558:        print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+2623:    env_args=(--env-file "$env_file")
+2624:    [[ ! -f "$env_file.local" ]] || env_args+=(--env-file "$env_file.local")
+2837:        [[ -n "$state" ]] || die "No LANCACHE_STATE_DIR for $key (env file: ${env_file:-none})."
+[rc=0]
+
+$ git -C "$M" show origin/current_dev:deploy/prod/docker-compose.yml | grep -n "env_file\|\.env" | cut -c1-160
+64:    # Why: -p or .env may rename it; labels must match.
+191:      # What: this dir with the stack .env, read only.
+254:      # What: per-install values from the operator .env
+255:      # Why: .env is the one owner of operator values.
+433:      # What: this dir with the .env; the ui writes it.
+[rc=0]
+
+$ grep -n "CHANGE_ME\|placeholder" "$B" | cut -c1-150
+2009:# What: true for empty, CHANGE_ME_*, <...> and alike
+2010:# Why: placeholders are replaced; real secrets are kept
+2012:secret_value_is_placeholder() {
+2031:# What: true if the key has a non-placeholder value
+2032:# Why: setup overwrites placeholders, never real secrets
+2037:    ! secret_value_is_placeholder "$value"
+2090:# Why: one keep-or-make rule; placeholders are replaced
+3753:    # What: drops an empty or placeholder plaintext key
+4115:    print_ok "Generated missing or placeholder secret: $key"
+5692:    # What: generates empty or placeholder SOT secrets
+8482:            # What: skips default placeholder secrets
+8483:            # Why: redacting placeholders clutters logs
+8485:            secret_value_is_placeholder "$value" && continue
+8527:# Why: placeholders are redacted too, defaults stay hidden
+[rc=0]

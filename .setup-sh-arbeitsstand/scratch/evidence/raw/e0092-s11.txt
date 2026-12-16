@@ -1,0 +1,263 @@
+## s11 C018: Advisor-Runde 6 – Lesungen
+### setup.sh 10161-10170 (rotate übernimmt Upstream)
+10161:     # What: the upstream DNS keys survive --rotate
+10162:     # Why: rotate rewrites .env; the operator value stays
+10163:     # From: Issue #1918 | PR #1858
+10164:     local upstream_key upstream_value upstream_rows=""
+10165:     if [[ -n "$existing_env_file" ]]; then
+10166:         for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
+10167:             upstream_value=$(get_env_var "$upstream_key" "$existing_env_file") || exit $?
+10168:             validate_env_value "$upstream_key" "$upstream_value"
+10169:             upstream_rows+="${upstream_key}=${upstream_value}"$'\n'
+10170:         done
+### lng.rs 6505-6525 (write_for/dns_only der Secondary), 10124-10145 (upstream_zones), 11126-11145 (managed_zones), 15810-15836 (dns_files Recursor), 16308-16324 (dns_only)
+6505:     // From: Issue #1683 | PR #2020
+6506:     fn serial_map(zones: impl IntoIterator<Item = pdns::Zone>) -> BTreeMap<String, u32> {
+6507:         zones.into_iter().map(|z| (z.name, z.serial)).collect()
+6508:     }
+6509:
+6510:     // What: dns configs for these zones; true if changed.
+6511:     // Why: keep_rpz: the lists of the primary are unread.
+6512:     // From: Issue #1683 | PR #2020
+6513:     async fn write_for(s: &Settings, zones: &[String], keep_rpz: bool) -> Result<bool, String> {
+6514:         use recursor_conf::Which;
+6515:         let s = s.with("DNS_SECONDARY_ZONES", &crate::config::join_items(zones))?;
+6516:         let sec = render::secrets(&s)?;
+6517:         // What: anchors from the keys this node serves.
+6518:         // Why: own endings validate here as on the primary.
+6519:         // From: Issue #1683 | PR #2019
+6520:         let chain = dnssec_chain(&s).await;
+6521:         let mut files = render::dns_only(&s, &sec, &chain).map_err(|e| e.join("; "))?;
+6522:         if keep_rpz {
+6523:             let rpz = [
+6524:                 s.text(Which::Http.rpz_key())?,
+6525:                 s.text(Which::Https.rpz_key())?,
+10124:         // What: the zones that go to the upstream servers.
+10125:         // Why: none listed means all; local ones stay.
+10126:         // From: Issue #1683 | PR #1980
+10127:         fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
+10128:             let key = "DNS_UPSTREAM_ZONES";
+10129:             let mut out = zone_names(s, key)?;
+10130:             if out.is_empty() {
+10131:                 out.push(".".to_string());
+10132:             }
+10133:             // What: local zone or its subzone never leaves.
+10134:             // Why: local names sent out return NXDOMAIN.
+10135:             // From: Issue #1683 | PR #1980
+10136:             for m in crate::dns::managed_zones(s)? {
+10137:                 let m = crate::shared::net::bare_zone(&m).to_ascii_lowercase();
+10138:                 if let Some(z) = out.iter().find(|z| crate::dns::is_within(z, &m)) {
+10139:                     return Err(format!(
+10140:                         "{key}: {z} is the local zone {m}; it is answered here"
+10141:                     ));
+10142:                 }
+10143:             }
+10144:             Ok(out)
+10145:         }
+11126:     // What: zones the stack serves itself.
+11127:     // Why: one zone per LAN domain, optional reverse.
+11128:     // From: Issue #1683 | PR #1980
+11129:     pub fn managed_zones(s: &Settings) -> Result<Vec<String>, String> {
+11130:         // What: a secondary serves the primary's zones.
+11131:         // Why: its DHCP_DOMAIN is only the SOT default.
+11132:         // From: Issue #1683 | PR #2017
+11133:         if Role::from_settings(s)? == Role::Secondary {
+11134:             return Ok(s
+11135:                 .list("DNS_SECONDARY_ZONES")?
+11136:                 .iter()
+11137:                 .map(|z| canonical_zone(z))
+11138:                 .collect());
+11139:         }
+11140:         let mut zones = lan_domains(s)?;
+11141:         if s.flag("DNS_LOCAL_REVERSE_ZONES")? {
+11142:             zones.extend(private_reverse_zones(s)?);
+11143:         }
+11144:         Ok(zones)
+11145:     }
+15810:                 // Why: clock serial restarts dns each save.
+15811:                 // From: Issue #1683 | PR #1980
+15812:                 let serial = recursor_conf::rpz(s, names, &answer, 0)
+15813:                     .map(|b| content_serial(&b))
+15814:                     .unwrap_or(1);
+15815:                 o.add_file(
+15816:                     "DNS_SERVICE",
+15817:                     which.rpz_key(),
+15818:                     recursor_conf::rpz(s, names, &answer, serial),
+15819:                 );
+15820:             }
+15821:             o.add_file(
+15822:                 "DNS_SERVICE",
+15823:                 "RECURSOR_LUA_FILE",
+15824:                 recursor_conf::lua(s, chain),
+15825:             );
+15826:             o.add_file(
+15827:                 "DNS_SERVICE",
+15828:                 "RECURSOR_DNS_SCRIPT_FILE",
+15829:                 recursor_conf::dns_script(s),
+15830:             );
+15831:             let yaml = s
+15832:                 .text("RECURSOR_LUA_FILE")
+15833:                 .and_then(|l| recursor_conf::yaml(s, &sec.recursor_api_key, &l, chain));
+15834:             o.add_file("DNS_SERVICE", "RECURSOR_CONF_FILE", yaml);
+15835:         }
+15836:
+16308:
+16309:         // What: dns files and snmpd.conf, for a secondary.
+16310:         // Why: a secondary runs only the dns container.
+16311:         // From: Issue #1683 | PR #1980
+16312:         pub fn dns_only(
+16313:             s: &Settings,
+16314:             sec: &Secrets,
+16315:             chain: &Chain,
+16316:         ) -> Result<Vec<File>, Vec<String>> {
+16317:             take_notes();
+16318:             let mut o = Out::new(s);
+16319:             let domains = crate::shared::cdn::effective(s).map_err(|e| vec![e])?;
+16320:             let names = crate::shared::cdn::cdn_list(&domains).map_err(|e| vec![e])?;
+16321:             dns_files(&mut o, sec, &names, chain);
+16322:             snmpd_file(&mut o);
+16323:             o.finish()
+16324:         }
+### lng.rs CSRF und CLI-Socket: 18603-18666, 13040-13088, 21676-21690
+18603:
+18604:     // What: CSRF token bound to the session.
+18605:     // Why: a foreign site cannot read the cookie.
+18606:     // From: Issue #1683 | PR #1980
+18607:     #[derive(Clone)]
+18608:     pub(crate) struct Csrf(String, bool, String);
+18609:
+18610:     // What: methods of the form token Csrf.
+18611:     // Why: token make and check sit with the type.
+18612:     // From: Issue #1683 | PR #2020
+18613:     impl Csrf {
+18614:         // What: token: SHA-256 of key and session.
+18615:         // Why: each session has its own form token.
+18616:         // From: Issue #1683 | PR #1980
+18617:         fn from_session(key: &[u8; 32], session: &str, header: &str) -> Self {
+18618:             let mut h = Sha256::new();
+18619:             h.update(key);
+18620:             h.update(session.as_bytes());
+18621:             Csrf(hex::encode(h.finalize()), false, header.to_string())
+18622:         }
+18623:
+18624:         // What: the CLI socket: every check passes.
+18625:         // Why: no browser reaches it; file mode guards it.
+18626:         // From: Issue #1683 | PR #2020
+18627:         fn local(header: &str) -> Self {
+18628:             Csrf(String::new(), true, header.to_string())
+18629:         }
+18630:
+18631:         // What: compares a given token in constant time.
+18632:         // Why: a plain compare leaks it by timing.
+18633:         // From: Issue #1683 | PR #1980
+18634:         fn matches(&self, given: &str) -> bool {
+18635:             self.1 || secret::equal(given, &self.0)
+18636:         }
+18637:
+18638:         // What: form check; refuse without a match.
+18639:         // Why: each POST changes state.
+18640:         // From: Issue #1683 | PR #1980
+18641:         fn check(&self, form: &Fields) -> Result<(), Fail> {
+18642:             match form
+18643:                 .get(CSRF_FIELD)
+18644:                 .map(String::as_str)
+18645:                 .or(self.1.then_some(""))
+18646:             {
+18647:                 Some(t) if self.matches(t) => Ok(()),
+18648:                 _ => Err(Fail(StatusCode::FORBIDDEN, tr("err_csrf"))),
+18649:             }
+18650:         }
+18651:
+18652:         // What: header check for script calls.
+18653:         // Why: JSON calls send the token as a header.
+18654:         // From: Issue #1683 | PR #1980
+18655:         fn check_header(&self, headers: &HeaderMap) -> Result<(), Fail> {
+18656:             let given = headers.get(self.2.as_str()).and_then(|v| v.to_str().ok());
+18657:             match given.or(self.1.then_some("")) {
+18658:                 Some(t) if self.matches(t) => Ok(()),
+18659:                 _ => Err(Fail(StatusCode::FORBIDDEN, tr("err_csrf"))),
+18660:             }
+18661:         }
+18662:     }
+18663:
+18664:     // What: one cookie value by name.
+18665:     // Why: session and language cookie share the parse.
+18666:     // From: Issue #1683 | PR #1980
+13040:         // Why: a graph answers with a PNG, not text.
+13041:         // From: Issue #1683 | PR #2020
+13042:         pub async fn send_bytes(
+13043:             s: &Settings,
+13044:             peer: Peer,
+13045:             route: &str,
+13046:             body: Body,
+13047:         ) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
+13048:             let (key, wait, name) = peer.keys();
+13049:             let path = s.text(key)?;
+13050:             // What: a redirect is read, never followed.
+13051:             // Why: a page form answers 303 when it is done.
+13052:             // From: Issue #1683 | PR #2020
+13053:             let client = Build::new()
+13054:                 .socket(&path)
+13055:                 .no_redirect()
+13056:                 .timeout(Duration::from_secs(s.uint(wait)?))
+13057:                 .build(&path)?;
+13058:             let url = format!("http://{name}{route}");
+13059:             let req = match &body {
+13060:                 Body::Json(v) => client.post(url).json(v),
+13061:                 Body::Form(f) => client.post(url).form(f),
+13062:                 Body::None => client.get(url),
+13063:             };
+13064:             // What: the CLI asks for the built-in language.
+13065:             // Why: the CLI is English; pages pick theirs.
+13066:             // From: Issue #1683 | PR #2020
+13067:             let req = req.header(reqwest::header::ACCEPT_LANGUAGE, super::FALLBACK_LANG);
+13068:             let resp = req
+13069:                 .send()
+13070:                 .await
+13071:                 .map_err(|e| format!("{path}: is the {name} running? {}", error_chain(&e)))?;
+13072:             let status = resp.status();
+13073:             Ok((status, read_body(resp, max_body(s)?, &path).await?))
+13074:         }
+13075:
+13076:         // What: REST call to a peer; JSON or the error.
+13077:         // Why: CLI writes run in the owner process.
+13078:         // From: Issue #1683 | PR #2020
+13079:         pub async fn call(
+13080:             s: &Settings,
+13081:             peer: Peer,
+13082:             route: &str,
+13083:             body: Body,
+13084:         ) -> Result<serde_json::Value, String> {
+13085:             let (status, text) = send(s, peer, route, body).await?;
+13086:             answer_json(peer.keys().2, status, &text)
+13087:         }
+13088:
+21676:     }
+21677:
+21678:     // What: the REST routes on the CLI socket.
+21679:     // Why: no login there; the socket mode guards it.
+21680:     // From: Issue #1683 | PR #2020
+21681:     fn socket_router(app: Arc<App>) -> Result<Router, String> {
+21682:         let s = app.settings();
+21683:         let header = s.text("UI_CSRF_HEADER")?;
+21684:         let served = [Access::Api, Access::Open];
+21685:         Ok(routes_of(&s, &mut table(&s)?, &served)?
+21686:             .layer(Extension(Csrf::local(&header)))
+21687:             .layer(axum::extract::DefaultBodyLimit::max(
+21688:                 s.num::<usize>("UI_REQUEST_BODY_MAX_BYTES")?,
+21689:             ))
+21690:             .layer(axum::middleware::from_fn_with_state(app.clone(), lang))
+### lng.rs hash-password lokal: 21788-21800
+21788:         let args: Vec<String> = args.to_vec();
+21789:         // What: no word or an unknown one fails with list.
+21790:         // Why: only daemon starts the web server.
+21791:         // From: Issue #1683 | PR #2020
+21792:         let cmd = cli::op_of(&COMMANDS, args.first()).ok_or_else(|| cli::help(&COMMANDS))?;
+21793:         let set = match cmd {
+21794:             Cmd::HashPassword => return hash_password(),
+21795:             Cmd::EncodePasswordHash => return encode_password_hash(),
+21796:             Cmd::Set(set) => Some(set),
+21797:             Cmd::Daemon => None,
+21798:         };
+21799:         let saved = config::saved_file();
+21800:         let s = Settings::from_process()?;

@@ -1,0 +1,77 @@
+$ grep -nwE 'rm|chmod|chown|touch|tar|unzip' setup.sh | ohne Kommentarzeilen
+288:    rm -f -- "$reason_file" || print_error "Failed to remove $reason_file (exit $?)."
+1500:    chmod a+r "$key_file" || die "Failed to make Docker's apt signing key readable (exit $?)."
+1835:            rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
+1857:    install_missing_tools curl realpath grep tar ss
+2768:        rm -rf -- "$stage" || die "Failed to remove the unfinished copy $stage (exit $?)."
+2922:    rm -f -- "$src/ca."* || die "Failed to remove the legacy CA in $src (exit $?)."
+3025:        chmod "$perms" "$src" || die "Failed to set the mode of $src (exit $?)."
+3195:        rm -f "$old_dir/$copy" || die "Failed to remove the quickstart copy $old_dir/$copy."
+3203:        rm -f "$old_dir/$copy" || die "Failed to remove the restored file $old_dir/$copy."
+3212:    rm -f "$old_dir/docker-compose.yml" "$old_env" || die "Failed to remove the quickstart files in $old_dir."
+3218:        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
+3363:    chmod 0755 "$init_dir/$OPENRC_STACK_SERVICE" || die "Failed to make $init_dir/$OPENRC_STACK_SERVICE executable (exit $?)."
+3384:        chmod 0755 "$init_dir/$name" || die "Failed to make $init_dir/$name executable (exit $?)."
+3643:    touch "$gz" || die "Failed to mark $gz as newest backup (exit $?)."
+3648:        [[ "$n" -le "$keep" ]] || rm -f -- "$f" || die "Failed to remove the old PSL backup $f (exit $?)."
+3686:            rm -f -- "$tmp"
+3695:        rm -f -- "$tmp"
+3700:        rm -f -- "$tmp"
+3705:        rm -f -- "$tmp"
+3708:    rm -f -- "$tmp"
+3957:        rm -f -- "$file" "$file.lock" || die "Failed to delete $file (exit $?)."
+4029:    trap 'rm -f -- "$tmp"' EXIT
+4034:        chmod "$mode" "$tmp" || die "Failed to set mode $mode on $tmp (exit $?)."
+4039:        chown --reference="$target" "$tmp" || die "Failed to preserve the owner of $target (exit $?)."
+4040:        chmod --reference="$target" "$tmp" || die "Failed to preserve the mode of $target (exit $?)."
+4042:        chmod 0600 "$tmp" || die "Failed to restrict $tmp (exit $?)."
+5351:    rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
+5994:        tar -C "$dir" -cpf "$volume_root/$volume.tar" . \
+6010:    archives=$(find "$volume_root" -maxdepth 1 -type f -name '*.tar') \
+6015:        volume="$(basename "$archive" .tar)"
+6024:        tar -tf "$archive" >/dev/null \
+6028:        tar -C "$dir" -xpf "$archive" \
+6065:    docker rm "${list[@]}" > /dev/null || { print_error "Failed to remove the containers of $1 (exit $?)."; return 1; }
+6077:            || die "Refusing to $action: container $container of compose project '$project' has no working directory label, so its install cannot be attributed. Remo
+6135:            exts) printf '.tar.%s\n' "${row[0]}" ;;
+6164:    tar -C "$parent" -cf - "$entry" | "$@"
+6188:    install_missing_tools tar rsync
+6198:    archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+6219:        rm -rf "$dest" || print_error "Failed to remove the unfinished backup $dest (exit $?)."
+6312:    install_missing_tools tar rsync
+6355:        rm -rf "$tmp" || print_error "Failed to remove the restore workspace $tmp (exit $?)."
+6360:    tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+7225:        if ! backups=$(find "$backup_root" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+7249:            rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
+7260:            rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
+7593:        rm -f -- "$root/$f" || die "Failed to remove $root/$f (exit $?)."
+7596:    rm -f -- "$list" || die "Failed to remove $list (exit $?)."
+7598:        rm -f -- "$root/$PROD_STACK_REL/$f" || die "Failed to remove $root/$PROD_STACK_REL/$f (exit $?)."
+7608:    rm -rf -- "$root/.git" || die "Failed to remove $root/.git (exit $?)."
+7626:        rm -f -- "$dir/$PROD_STACK_REL/$f" || die "Failed to remove $dir/$PROD_STACK_REL/$f (exit $?)."
+7736:    chmod +x "$script" || die "Failed to make $script executable (exit $?)."
+8611:    install_missing_tools tar
+8631:        rm -rf "$dest" || print_error "Failed to remove the bundle workspace $dest (exit $?)."
+8632:        [[ -z "$secrets_file" ]] || rm -f "$secrets_file" \
+8642:    chmod 600 "$secrets_file" || die "Failed to restrict $secrets_file (exit $?)."
+8692:    rm -f -- "$list_err" || die "Failed to remove $list_err (exit $?); no log bundle was written."
+8755:    archive="$dest_root/lancache-ng-issue-logs-${stamp}.tar.${ext}"
+10247:        [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
+10282:    if [[ "$action" = rm ]]; then
+11213:if chown_err=$(chown "$runtime_id:$runtime_id" "$syslog_ng_log_dir" 2>&1); then
+11219:    print_warn "Could not chown $syslog_ng_log_dir to uid $runtime_id ($chown_err) -- the services container may not be able to write logs there. See docs/architect
+
+$ grep -nE 'git … (checkout|reset|clean|stash|pull|merge|restore|switch|rebase|apply)|inplace|perl -i' setup.sh | ohne Kommentarzeilen
+3024:        git -C "$old_dir" show "${commit}^:$rel" > "$src" || die "Failed to restore $src from git (exit $?)."
+3510:        git -C "$repo_dir" checkout -B "$ref" "$commit" \
+3513:        git -C "$repo_dir" checkout --detach "$commit" \
+4008:        git -C "$repo_root" checkout HEAD -- "$rel" \
+4673:                printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "$tags")" >&2
+4934:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.
+5133:            git -C "$repo" merge-base --is-ancestor "$rev" "$tip" \
+5135:            [[ -n "$newest" ]] && git -C "$repo" merge-base --is-ancestor "$rev" "$newest" || newest="$rev"
+7274:        git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+7419:        print_ok "$repo_dir is not a git checkout; its files stay as they are" >&2
+7493:        [[ ! -e "$dir" ]] || die "$dir exists but is no git checkout; move it away, then rerun setup.sh."
+7586:    if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+7587:        print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then

@@ -1,0 +1,613 @@
+## s9 C019: Advisor-Runde 4
+### 1. Lauf mit exakt den Optionen von setup.sh 18 (set -euo pipefail)
+set -euo pipefail
+declare -a a=([0]=$'pool.ntp.org\r' [1]="x")
+declare -a b=([0]="a" [1]=$'b\vc\fd')
+liste mit CR: gültig
+eintrag mit CR: ungültig
+### 2. migrate_quickstart_install 3034-3165 (Reihenfolge Migration 3114 vor Stopp 3164)
+3110:     done <<< "$keys"
+3111:     # What: .env gets its image pins and keys now
+3112:     # Why: the prod compose has no default; render pre-stop
+3113:     # From: Issue #1683 | PR #1912
+3114:     migrate_env_for_update "$stack_dir" \
+3115:         || die "Cannot prepare $new_env for the prod stack (exit $?); the quickstart stack in $old_dir was not stopped."
+3116:     # What: v0.3.2 plaintext UI password becomes a hash
+3159:     # What: backup only after every pre-stop check passed
+3160:     # Why: a bad setting must stop before the stack stops
+3161:     # From: Issue #1683
+3162:     ( cmd_backup --config "$old_dir" ) \
+3163:         || die "Pre-migration backup of $old_dir failed; the quickstart stack was not touched."
+3164:     stack_compose "$old_dir" "$old_env" stop \
+3165:         || die "Failed to stop the quickstart stack in $old_dir (exit $?); the quickstart stack was not touched."
+3166:     local i
+### 3. update_repo_and_resume 7698-7743 (Export OLD_SHA), switch 7648
+7644:     # What: the switch is undone by the link, not by git
+7645:     # Why: the old dir keeps its code; rollback starts it
+7646:     # From: Issue #1683 | PR #1858
+7647:     export_update_resume_state "$dir" "" ""
+7648:     export LANCACHE_UPDATE_SWITCHED_FROM="$repo_dir" LANCACHE_UPDATE_FROM_INSTALL="$install_dir"
+7649:     [[ -n "$old" ]] || print_ok "New channel dir $dir"
+7650:     exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+7698: update_repo_and_resume() {
+7699:     local install_dir="$1" action="$2" repo_dir="$3" channel="$4" target="$5"
+7700:     local branch old new
+7701:     case "$action" in
+7702:         stay) return 0 ;;
+7703:         switch) switch_channel_dir_and_resume "$install_dir" "$repo_dir" "$channel" "$target" ;;
+7704:     esac
+7705:     branch=$(checkout_branch_name "$repo_dir") || exit $?
+7706:     old=$(checkout_head "$repo_dir") || exit $?
+7707:     print_step "Updating repo to $target (channel $channel)"
+7708:     sync_repo_to_code_ref "$repo_dir" "$target"
+7709:     new=$(checkout_head "$repo_dir") || exit $?
+7710:     if [[ "$new" = "$old" ]]; then
+7711:         print_ok "Repository already at $new"
+7712:         return 0
+7713:     fi
+7714:     print_ok "Repository moved $old -> $new; continuing with its setup.sh"
+7715:     export_update_resume_state "$repo_dir" "$branch" "$old"
+7716:     exec_setup_sh "$repo_dir/setup.sh" "the stack was not changed." update "$install_dir"
+7717: }
+7718:
+7719: # What: hands the update state to the next setup.sh
+7720: # Why: update_resume_handoff reads exactly these values
+7721: # From: Issue #1683 | PR #1858
+7722: export_update_resume_state() {
+7723:     local repo="$1" branch="$2" old_sha="$3" baseline="" svc
+7724:     for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[$svc]} "; done
+7725:     export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="$repo" LANCACHE_UPDATE_BRANCH="$branch" \
+7726:         LANCACHE_UPDATE_OLD_SHA="$old_sha" LANCACHE_UPDATE_BASELINE="$baseline" LANCACHE_BACKUP_ROOT="$BACKUP_ROOT" \
+7727:         CONVERGENCE_TIMER_WAS_ACTIVE CONVERGENCE_TIMER_WAS_ENABLED CONVERGENCE_SERVICE_WAS_ACTIVE
+7728: }
+7729:
+7730: # What: goes on in another setup.sh; a failed exec dies
+7731: # Why: errexit ends bash at a failed exec, skipping EXIT
+7732: # From: Issue #1683 | PR #1912
+7733: exec_setup_sh() {
+7734:     local script="$1" failed="$2" rc
+7735:     shift 2
+7736:     chmod +x "$script" || die "Failed to make $script executable (exit $?)."
+7737:     shopt -s execfail
+7738:     set +e
+7739:     exec "$script" "$@"
+7740:     rc=$?
+7741:     set -e
+7742:     die "Failed to start $script (exit $rc); $failed"
+7743: }
+### 4. Schreibziel der ui: E-0083 §9.1 (347-358) und E-0083:440
+### 9.1 ED-7 Sperrdatei: Einschränkung v0.3-Layout
+
+Rust schreibt fest `LANCACHE_SETTINGS_FILE = ${SOT_STACK_ENV_FILE}` (Compose 55), in der SOT `STACK_ENV_FILE=@STACK_ENV_DIR@/.env` mit
+`STACK_ENV_DIR=/stack` (build-manifest.yml 726–727), also die gemountete `deploy/prod/.env`. setup.sh schreibt und sperrt dagegen die
+Datei, die `runtime_env_file_for_install_dir` liefert; bei einer von git getrackten `.env` (v0.3-Layout) ist das `.env.local` unter
+`.env.local.lock` (2563–2566). In diesem Layout schrieben beide Seiten verschiedene Dateien unter verschiedenen Sperren, und die ui schriebe
+in die getrackte Vorlage (Kommentar 2561 „a write blocks git“). Erreichbarkeit (statisch, nicht empirisch geprüft): Eine getrackte
+`deploy/prod/.env` gibt es in origin/current_dev nicht (`git ls-tree`, leer; entfernt in 2479e28a). Ein Checkout mit getrackter `.env` steht
+also auf einem alten Code- und Compose-Stand; die Compose mit `LANCACHE_SETTINGS_FILE` kommt erst mit dem Code-Update
+(`update_repo_and_resume` 7892), danach liefert 2563–2566 die `.env`. Der Zustand „aktuelle ui gegen getrackte `.env`“ setzt ein Checkout
+voraus, das beides zugleich hat; Übergangszustände innerhalb des Updates sind nicht geprüft. ED-7 gilt deshalb für die Stack-`.env`
+heutiger Checkouts; das v0.3-Layout ist Vormerkung C027 (Altbestand) und C008 (Auflösung I-0156).
+gleich; Stand 376/461, 85 offen). Beide ohne Sperre; die ui schreibt nur die feste `/stack/.env` (§9.1), nie `.env.local`,
+### 5. Erweiterte Suche (rollback_stack_update|cmd_restore|stop_stack_noting_state|restore_cleanup|6410|6466|6473|6474|7287|I-0301|I-0320|I-0340|AG-OP-010) in allen E-Dateien außer E-0093 und 01-work-status.md: 153 Treffer
+evidence/E-0002.md:19: - Offene Frage des Berichts "Nein auf 'Jetzt hinzufügen?' weiterlaufen oder abbrechen": technisch bestimmbar über [AG-OP-010] (Validierung vor Mutation, wenn Fehler den Zustand verschlechtert) und Auftrag §10.2 (alle vorab möglichen Prüfungen vor produktiven Änderungen) → Abbruch vor Änderung. Kein Maintainer-Entscheid nötig ([AG-WF-023]).
+evidence/E-0010.md:27: - I-0173 migrate_legacy_ca: Die Kopierbedingung `! -f dest/ca_file || ! -e dest/to` wird je Datei neu ausgewertet. Nach dem Kopieren von ca.crt wird ein abweichender, schon vorhandener Ziel-Key nicht ersetzt. cmp bricht danach ab, das neue Zertifikat bleibt liegen. Das ist ein Verdacht auf Prüfung nach Mutation ([AG-OP-010]) und nur statisch begründet. Reproduktion steht aus.
+evidence/E-0011.md:21: - I-0176: restore_quickstart_mounts (schreibt Dateien) und start_update_convergence_pause laufen vor der Nachbedingung, vor migrate_env_for_update und vor der Volume-Zuordnung. Deren die-Texte melden „nothing was changed“ bzw. „not touched“. Verdacht nach [AG-OP-010]. Ob der EXIT-Trap das ausgleicht, klärt Pass 2.
+evidence/E-0016.md:32: Noch nicht erfasst: rollback_stack_update (Definition 7216).
+evidence/E-0021.md:22: - Prüfung nach Mutation außerhalb des Snapshots: migrate_legacy_ca (5549) schreibt ins CA-State-Dir. Die DHCP-Prüfungen (5615–5675) und die Pflichtschlüssel-Prüfung (5724–5730) laufen danach. Der Trap stellt nur die .env wieder her. Verdacht nach [AG-OP-010]. Ob merge_retired_ui_settings (8216) und set_compose_profiles (I-0072) Dinge außerhalb der .env ändern, klärt Pass 2.
+evidence/E-0022.md:22: - I-0301 übergibt stack_was_running und stack_stopped per dynamischem Scoping. Die Leser stehen bei 6190–6473. Das ist dasselbe Muster wie LOCK_REPO (I-0280→I-0273) und migrate_* (I-0291→I-0290). Teil der Trap-Matrix in Pass 2.
+evidence/E-0022.md:28: - I-0307 prüft das Archiv vor dem Leeren nur auf Lesbarkeit. Scheitert das Entpacken danach, bleibt das Volume leer oder teilweise gefüllt ([AG-OP-010]).
+evidence/E-0023.md:35: Bereits erfasst: I-0011, I-0012, I-0013, I-0014, I-0015, I-0022, I-0032, I-0084, I-0154, I-0156, I-0159, I-0214, I-0239, I-0240, I-0270, I-0295, I-0296, I-0298, I-0299, I-0300, I-0301, I-0303, I-0305, I-0306.
+evidence/E-0024.md:5: Bereich: 6284–6478. Ende: `)` von cmd_restore (Subshell-Funktion), 6479 ist leer (`sed -n '6478,6479p' | cat -A`).
+evidence/E-0024.md:11: I-0319, I-0320: 2 FUNC, lückenlos 6284–6478.
+evidence/E-0024.md:12: I-0321: NFUNC restore_cleanup (6321–6358), parent I-0320.
+evidence/E-0024.md:18: - calls: Jeder `name@zeile` wurde mechanisch geprüft. Die Zeile enthält den Namen und liegt im Element. Kein Aufruf von I-0320 liegt im Bereich von I-0321 (rc 0).
+evidence/E-0024.md:23: - I-0320 entpackt mit tar -xf, ohne den Dekompressor der Endung zu prüfen. Es entpackt das ganze Archiv unter mktemp -d und liest den Install-Pfad aus dem README-Text von I-0317 (Formatkopplung).
+evidence/E-0024.md:24: - I-0320 kopiert mit rsync ohne --delete, der Restore überlagert also den Bestand. Manifestpfade außerhalb des Install-Dirs gehen an ihren alten absoluten Pfad zurück.
+evidence/E-0024.md:25: - I-0320: Validierung erst nach dem Überschreiben ([AG-OP-010]); der Stack bleibt dann gestoppt.
+evidence/E-0024.md:30: Alle Aufrufziele sind schon erfasst: I-0011, I-0012, I-0013, I-0015, I-0020, I-0022, I-0084, I-0116, I-0155, I-0156, I-0174, I-0176, I-0190, I-0215, I-0239, I-0240, I-0244, I-0246, I-0291, I-0293, I-0299, I-0300, I-0301, I-0302, I-0305, I-0307, I-0312, I-0314, sowie compose_config_value (8880, noch nicht erfasst).
+evidence/E-0025.md:23: - Die Endungsliste der Archive steht als derselbe Ausdruck in I-0323 (6751) und I-0320 (6307).
+evidence/E-0027.md:11: I-0340 … I-0342: 3 FUNC, lückenlos 7212–7378.
+evidence/E-0027.md:21: - I-0340 wählt die dem Namen nach neueste config-Sicherung in BACKUP_ROOT, nicht die Sicherung dieses Laufs. Das Namensmuster steht ein zweites Mal neben dem Schreiber I-0317.
+evidence/E-0027.md:22: - I-0340 nutzt drei Fehlerformen. git checkout -f verwirft lokale Änderungen. STACK_SETUP_SH wird per dynamischem Scoping an I-0159 übergeben.
+evidence/E-0027.md:25: - Befehlsform '<Code>/setup.sh compose <dir> up -d' (I-0340) als weitere Stelle.
+evidence/E-0028.md:15:   I-0056 stop@752; I-0083 start@1253, stop@1257; I-0114 start@1881; I-0176 stop@3164, stop@3165; I-0178 stop@3250, stop@3251; I-0181 start@3308, start@3309; I-0183 depend@3347, depend@3380, start@3351, stop@3357 (Definitionen im Heredoc); I-0231 start@4310, stop@4310; I-0235 stop@4377, stop@4383, stop@4385; I-0237 start@4415, start@4427; I-0246 start@4528; I-0300 start@5892; I-0301 stop@5909, stop@5910; I-0310 stop@6064; I-0320 start@6470; I-0322 ask@6503; I-0323 ask@6598, ask@6714, confirm@6673, start@6621; I-0336 start@7112, start@7120, start@7124; I-0337 start@7176; I-0340 start@7308; I-0341 start@7346, start@7350.
+evidence/E-0029.md:22: - I-0354 set_active_channel_dir ist in I-0340 (7251) noch einmal ausprogrammiert.
+evidence/E-0030.md:22: - I-0366 ändert vor Guard, Sicherung und Baseline schon Zustand ([AG-OP-010]): Quickstart-Migration, Docker-userland-proxy, Schlüsselnamen in der .env.
+evidence/E-0030.md:31: Alle Aufrufziele sind schon erfasst (unter anderem I-0113, I-0115, I-0116, I-0142, I-0172, I-0173, I-0179, I-0188, I-0191, I-0198, I-0201, I-0204, I-0212, I-0213, I-0221, I-0236 bis I-0238, I-0242, I-0243, I-0245, I-0247, I-0248, I-0258, I-0280, I-0284, I-0317, I-0340, I-0341, I-0357, I-0358) oder liegen in diesem Chunk. Ausnahme: compose_config_value (8880).
+evidence/E-0033.md:22: - I-0393/I-0394 sind der dritte Owner des Musters Subshell + umask 077 + EXIT-Trap-Cleanup + Stempel + archive_compressor best + write_compressed_tar, neben I-0317/I-0318 und I-0320/I-0321.
+evidence/E-0035.md:24:   - Die Schritte config-set und config-write sind nicht atomar ([AG-OP-010]).
+evidence/E-0040.md:34: - Die Registrierung am Primary läuft vor Validierung, .env-Schreiben und Pull ([AG-OP-010]).
+evidence/E-0042.md:42: - I-0448 legt den Datenordner vor den übrigen Fragen an ([AG-OP-010]).
+evidence/E-0042.md:48:   - .env.local wird vor den Image- und Plattformprüfungen verschoben ([AG-OP-010]).
+evidence/E-0043.md:40:   - Verzeichnisse werden erst nach dem .env-Schreiben angelegt ([AG-OP-010]).
+evidence/E-0043.md:59: - **NFUNC:** I-0318, I-0321 und I-0394 liegen jeweils echt innerhalb ihres parent (I-0317, I-0320, I-0393). Dieses parent ist zugleich das umschließende Element.
+evidence/E-0045.md:50: | 1 | I-0317 6242, 6266 `< "$dest/manifest.txt"` | fehlte: R:file:$dest/manifest.txt (eigenes Manifest wird zurückgelesen; I-0320 erfasst das Gleiche) |
+evidence/E-0045.md:71: - **1 Array-Element:** `rollback=(rollback_stack_update …)`@7324, ausgeführt über `?rollback[@]@7360`
+evidence/E-0046.md:28: | A17 | §3.7.4 Umgebung: unset und `export -n` | P:env | cmpclosure Z3 | 1 Stelle (7283, I-0340), erfasst als `P:env:unset(LANCACHE_IMAGE_*,LANCACHE_CHANNEL_PINS)`; kein `export -n` | cmpclosure-after-e0046.out |
+evidence/E-0046.md:73: - **„(Subshell-Körper)“:** Der Zusatz ist belegt für Funktionen, die mit `name() ( … )` definiert sind. Laut `evidence/raw/subshell-bodies.out` (AST `FuncDecl.Body.Cmd.Type` = Subshell, dazu grep der Definitionszeilen 2676, 6170, 8600) trifft das auf path_manifest, cmd_backup und cmd_create_logs_for_issue zu, außerdem auf migrate_quickstart_install, write_file_atomically, migrate_env_for_update, cmd_restore und ui_container_exec. Der Zusatz gehört ins Vokabular.
+evidence/E-0046.md:97: - **Z4, Klammerung in awk:** Der unset-Abgleich stand außerhalb der for-Schleife. Gefunden habe ich das, weil I-0340 OFFEN blieb, obwohl der Token vorhanden war. Korrigiert; danach OK.
+evidence/E-0047.md:37: - Die grobe Z1-Prüfung (irgendein R:fs im Element) verdeckte Lücken. Je Aufruf ergänzt: I-0173 2890, I-0176 3091/3102, I-0190 3554, I-0191 3563, I-0317 6183, I-0320 6379, I-0351 7471, I-0352 7480, I-0359 7669 (×2), I-0366 7942 (×2), I-0393 8610, I-0448 10614.
+evidence/E-0047.md:86: - 3 Kind-setup.sh, die stdin erben: I-0159 2605, I-0340 7287, I-0439 10279. Notiz für Pass 2 in notes, weil der Kindbefehl entscheidet, ob er liest.
+evidence/E-0047.md:130: | I-0340 | effects_direct, notes | +R:env:LANCACHE_UPDATE_SWITCHED_FROM/FROM_INSTALL/REPO/OLD_SHA/BRANCH; Notiz Kind-setup.sh 7287 |
+evidence/E-0047.md:138: | I-0173, I-0176, I-0190, I-0191, I-0317, I-0320, I-0351, I-0352, I-0359, I-0393, I-0448 | effects_direct | +R:fs:<Argument>(realpath), siehe Einzeldurchsicht |
+evidence/E-0047.md:147: 6. −LANCACHE_UPDATE_REPO in vars_read von I-0340
+evidence/E-0047.md:213: - Z1 bleibt pro Element grob. Die Einzeldurchsicht oben deckt realpath ab, die übrigen Werkzeuge bleiben bei der Prüfung pro Element. Nachtrag: Die drei schreibenden Formen aus Z1 (tar-c I-0306 5994, tar-x I-0307 6028, tar-x I-0320 6360) sind einzeln gegen den Code geprüft; jedes Ziel hat ein eigenes P:file. Die Grenze ist durch den Fall n12b der Negativkontrolle belegt: Ein fehlendes P:file meldet Z1 nicht, solange ein anderes P:fs im Element steht.
+evidence/E-0047.md:282: | n15 | cmpeffects | T:tmp aus I-0320 entfernt | rc 1, ABWEICHUNG Treffer |
+evidence/E-0047.md:416: - cmd_restore I-0320: Zeile 6317 `tmp=$(mktemp -d)` und Zeile 6360 `tar -C "$tmp" -xf`.
+evidence/E-0047.md:417: - Schreibende Formen in Z1: B10 ruft cmpclosure auf und liest dessen Arbeitsdatei z1. Soll ist 3, Ergebnis 3: I-0306 5994 tar-c, I-0307 6028 tar-x, I-0320 6360 tar-x, alle OK. **ERSETZT durch Nachtrag 4:** B10 vergleicht jetzt die genauen Tripel (Status, Element, Zeile, Form), nicht nur die Anzahl.
+evidence/E-0047.md:470: | cmpeffects-after-e0047-nachtrag3.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 |
+evidence/E-0047.md:539: B10 prüft nicht mehr nur die Anzahl 3, sondern die genauen Fälle (Status, Element, Zeile, Form): OK I-0306 5994 tar-c, OK I-0307 6028 tar-x, OK I-0320 6360 tar-x.
+evidence/E-0047.md:565: | cmpeffects-after-e0047-nachtrag4.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 |
+evidence/E-0047.md:653: - Ergebnis: 76 Wörter, alle mit &-Eintrag. Das umfasst Argumente (z. B. ask_checked-Validatoren, with_env_lock, poll_until, logbundle_capture), Array-Elemente (`rollback=(rollback_stack_update …)` 7324) und `declare -f render_initial_env` 11165.
+evidence/E-0047.md:671:     - `env bash` (7287) und `env docker` (2643, W(env) dynamisch)
+evidence/E-0047.md:681:   - bash wird 4-mal aufgerufen: 2605, 7287 (über env) und 10279 starten setup.sh neu, 6914 mit `-c`.
+evidence/E-0047.md:760: | cmpeffects-after-e0048.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 |
+evidence/E-0048.md:69: | Erneut ausgeführte setup.sh | P1 als Aufruf, P2 als Ziel | `bash@2605`, `@7287` und `@10279` stehen in calls. Welcher Unterbefehl dabei läuft, wird in Pass 2 zugeordnet |
+evidence/E-0049.md:716:   | raw/cmpeffects-after-e0049.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 (unverändert) |
+evidence/E-0049.md:753:   | raw/cmpeffects-after-e0049.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 (unverändert) |
+evidence/E-0049.md:828: | raw/cmpeffects-after-e0049.out | 465a44daecce728781e591640426d9ab364533af3b85a21d27305532b08d3611 |
+evidence/E-0050.md:70: | apply_stack_update_ordered ?rollback[@]@7360 | `rollback=("${@:2}")`, Standard `rollback_stack_update` (7323–7324) | direkt arg 2; selbst 7324 |
+evidence/E-0050.md:145:   - Wörter in `rollback=(rollback_stack_update …)`@7324 und `declare -f render_initial_env`@11165 fehlten, weil sie keine CallExpr-Wörter sind.
+evidence/E-0050.md:153:     - 2595 → 2585 eindeutige (Ziel, Einheit, Zeile), weil 10 Zeilen dieselbe Funktion zweimal aufrufen: I-0152 install_dir_is@2495, I-0226 command_available@4216, I-0295 legacy_state_path@5826 und @5830, I-0308 is_channel_layout_repo@6039, I-0320 install_dir_is@6384, I-0393 os_release_field@8659, I-0434 install_dir_is@9688 und secondary_name_of@9689, I-0458 host_unit_command@11352.
+evidence/E-0050.md:229: - 2605 in I-0159: `bash "$STACK_SETUP_SH" compose "$install_dir" "$@"`, nur wenn das Skript `cmd_compose()` definiert (2604). `STACK_SETUP_SH` wird in der Baseline nur in 7304 gesetzt, als `local … STACK_SETUP_SH="$code/setup.sh"` in I-0340; sonst kommt der Wert aus der Umgebung (`${STACK_SETUP_SH:-}`, 2604). Kein export in der Baseline (grep `STACK_SETUP_SH`: 2604, 2605, 7304).
+evidence/E-0050.md:230: - 7287 in I-0340: `env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore …`. `code` ist mit `"$SCRIPT_DIR"` vorbelegt (7219) und wird nur auf zwei Wegen umgesetzt: `$LANCACHE_UPDATE_SWITCHED_FROM` (7264) und `$LANCACHE_UPDATE_REPO` (7277). Ohne diese Wege ist `"$code/setup.sh"` die laufende Datei. 2605 und 7287 sind damit bedingte Neustarts dieser Datei oder Starts eines setup.sh einer anderen Fassung. Die Aussage in §15, 2605 sei kein Neustart dieser Datei, ist falsch und hier ersetzt.
+evidence/E-0050.md:233: Ursache: Die Suche nach Form 3 geht vom Befehlswort aus. Bei `bash <skript>` ist das Befehlswort literal, und Pass 1 führt es richtig als externen Befehl (`bash@2605`, `env@7287;bash@7287`, `bash@10279`). Ein `?`-Eintrag entsteht dort nicht, also auch keine Kandidatenzeile.
+evidence/E-0050.md:284:   - Interpreter-Stellen: 2605, 7287 und 10279 erkannt; 6914 (`timeout … bash -c`) nicht erkannt, ohne Skript.
+evidence/E-0053.md:32:   I-0320 (restore) und I-0366 (update) aufgerufen. Betroffen sind u. a. LANCACHE_IMAGE_CHANNEL, LANCACHE_STATE_DIR,
+evidence/E-0053.md:41:   I-0319 (6291–6296), I-0320 (6426), I-0340 (7296), I-0358 (7633), I-0393 (8745), I-0435 (9718), I-0437 (9795),
+evidence/E-0057.md:33:   mit ihren Zeilen. Offen für P07: resolve_stack_dir (I-0174) und resolve_stack_dir_checked (I-0154) als zwei Resolver; I-0320 und I-0367
+evidence/E-0063.md:36:   I-0317 cmd_backup (6224), I-0320 cmd_restore (6359), I-0393 cmd_create_logs_for_issue (8638). Diese ersetzen keinen Trap des Aufrufers.
+evidence/E-0063.md:42: - Aufräumen eines Arbeitsverzeichnisses: backup_cleanup (I-0318), restore_cleanup (I-0321, 6354–6357), logbundle_cleanup (I-0394) haben denselben
+evidence/E-0067.md:14: - Archivname: cmd_backup (I-0317, 6198) schreibt `lancache-ng-<mode>-<utc_stamp>.tar.<ext>`; rollback_stack_update (I-0340, 7225) sucht
+evidence/E-0067.md:16:   EG-044: retain I-0317@6198; consolidate I-0340@7225.
+evidence/E-0067.md:17: - Aufruftext von restore: cmd_restore (I-0320, 6307) und die Hilfe (I-0323, 6751) bauen „Usage: … restore <backup archive (…)> [install-dir]“ je selbst
+evidence/E-0067.md:18:   (die Endungsliste beide über archive_compressor exts). EG-045: retain I-0323@6751; consolidate I-0320@6307.
+evidence/E-0067.md:19: - README im Archiv: I-0317 schreibt `Install directory: <dir>` (6269–6278), cmd_restore liest die Zeile per awk (6370–6371). Format in Schreiber und Leser.
+evidence/E-0067.md:20:   EG-046: retain I-0317@6269-6278; consolidate I-0320@6370-6371.
+evidence/E-0067.md:23: - Link `current`: set_active_channel_dir (I-0354, 7506) und rollback_stack_update (I-0340, 7251) setzen ihn je mit `ln -sfn`; der Rollback meldet
+evidence/E-0067.md:24:   mit `return 1` statt die (Vertragsunterschied für P07). EG-048: retain I-0354; consolidate I-0340@7251.
+evidence/E-0069.md:16: - Ohne Root-Prüfung: cmd_update, cmd_auto_update, cmd_backup, cmd_restore, cmd_create_logs_for_issue, cmd_debug, cmd_converge_tick (je 0 Treffer für
+evidence/E-0069.md:18:   Schreib- oder Unit-Aktion statt vorab (AG-OP-010 „Prüfung vor Änderung“); welcher Schritt zuerst scheitert und was dann schon geändert ist, ist nicht geprüft.
+evidence/E-0070.md:81: - stop_stack_noting_state (I-0301) setzt `stack_was_running`/`stack_stopped` der Aufrufer über dynamischen Scope; backup_cleanup (6205) und
+evidence/E-0070.md:82:   restore_cleanup (6321) werten sie verschieden aus (Kommentare 6203 „leave the stack as it was found“, 6338 „failure keeps the stack stopped“).
+evidence/E-0076.md:168: - **EG-094** Prozesswerte gegen .env-Werte für Compose-Variablen: I-0159@2643 (`env -u` vier Image-Namen) und I-0340@7283
+evidence/E-0076.md:284: - **I-0242** rollback_update_after_env_failure ist ein EXIT-Trap des Update-Rückbaus (ruft `rollback_stack_update`), keine
+evidence/E-0077.md:69:   6188 I-0317 und 6312 I-0320 (tar rsync), 7976 I-0367 (git), 8611 I-0393 (tar), 8989 I-0406 (curl jq), 9129 I-0414 (jq),
+evidence/E-0077.md:165:   optionalen SKIP-Text): I-0312@6094–6097, I-0378@8218–8221, I-0391@8552–8555, I-0320@6397–6399. Beobachtung ohne Befund:
+evidence/E-0077.md:176:   I-0052@668, I-0132@2161, I-0175@2957, I-0198@3682, I-0200@3731, I-0317@6188, I-0320@6312–6313, I-0366@7818,7828, I-0367@7976,
+evidence/E-0077.md:267:   `preserve_image_tag=1`; Aufrufer perform_stack_update_flow 7905 = update/auto-update, cmd_restore 6466, migrate_quickstart_install
+evidence/E-0078.md:58: 4625–4696 (I-0253 derive_release_archive_image_tag), 7255–7285 (I-0340 Rücksprung), 7611–7692 (I-0358, I-0359).
+evidence/E-0078.md:66: promote-Lock über `ls-remote`), 7274 (I-0340, Rücksprung des Updates). `[[ -e …/.git ]]` als Checkout-Erkennung: 2563, 2956, 3968,
+evidence/E-0078.md:92: - `checkout -B <branch> <commit>` und `checkout --detach <commit>`: dieselbe Bewegung mit/ohne Branchnamen (I-0187, I-0340).
+evidence/E-0078.md:109:   zurückgenommen): I-0340@7270–7275 (Rücksprung mit `-f` und gesichertem Branchnamen). Unterschiede: Rücksprung verwirft lokale
+evidence/E-0078.md:207:   7274 rollback_stack_update; 7385 checkout_branch_name; 7410 checkout_head; 7584–7591 remove_root_checkout.
+evidence/E-0078.md:217: | `LANCACHE_CHANNEL_PINS` | I-0280 5101 (export); `unset` I-0340 7283 | I-0280 5097, 5099; I-0281 5111; I-0282 5185–5186 | Format „Kopf + Zeilen“ schon in EG-093 (Owner I-0279), alle Leser erfasst. |
+evidence/E-0078.md:218: | `LANCACHE_UPDATE_*` | I-0361 export_update_resume_state 7725–7726; **I-0358 7648** (SWITCHED_FROM, FROM_INSTALL direkt nach dem Aufruf von I-0361) | I-0340, legacy_repo_root 3563–3564, I-0363 7752–7762, perform_stack_update_flow 7838–7898 | Owner I-0361 (EG-095). I-0358 ist zweiter Schreiber desselben Übergabevertrags → EG-095@7648 (d47). Kommentar 7720 „reads exactly these values“ deckt 7648 nicht ab. |
+evidence/E-0079.md:117:   `${PROD_COMPOSE%/*}` = Stack-Verzeichnis dieses Checkouts sechsmal abgeleitet: I-0176@3035, I-0320@6456, I-0366@7821, I-0437@9778,
+evidence/E-0080.md:145:   (aus cmd_update 7980 und 8179), cmd_restore 6466, migrate_quickstart_install 3114. Ein ganzer `setup.sh update`-Lauf wurde nicht ausgeführt
+evidence/E-0082.md:208: `NATIVE:compose-config-variables` (I-0159, I-0340), EG-111 → `SOT:schema` (I-0071, I-0151, I-0216, I-0220, I-0291, I-0406, I-0447–I-0450, I-0453). Die Nachsuche nach
+evidence/E-0082.md:363: Im übrigen Update (`cmd_update` 7956 ff., Aufrufe 3114, 6466, 7905) steht keine weitere IP_HTTP-Prüfung (`grep` aller IP_HTTP-Stellen
+evidence/E-0082.md:405: (6170–6283 ganz gelesen) und `cmd_restore` (6303 ff.) haben keine Rollenprüfung, `cmd_restore` ruft `migrate_env_for_update "$install_dir" 1`
+evidence/E-0082.md:406: (6466). `.env` nach der Vorlage 10205–10222, `install_dir_is secondary` = ja.
+evidence/E-0082.md:416: rendert. Laut `restore_cleanup` bleibt ein für den Restore angehaltener Stack dann gestoppt („Restore failed; leaving the stack stopped“). Ursache: Die Regel
+evidence/E-0082.md:418: Fähigkeit, zweiter Aufrufer ohne die Regel. Vorgemerkt für die Update-/Restore-Capability. Nicht ausgeführt: der ganze `cmd_restore`
+evidence/E-0082.md:466: 6170–6283 ganz gelesen, keine Rollenprüfung. Der ganze `cmd_restore` mit Archiv bleibt der Update-/Restore-Capability vorbehalten.
+evidence/E-0083.md:300: - Restore (I-0320 `cmd_restore`): pausiert den Converge (`pause_convergence_for_command` 6405), stoppt den Stack
+evidence/E-0083.md:301:   (`stop_stack_noting_state` 6410), kopiert das Installationsverzeichnis mit `rsync -aH --numeric-ids` (`copy_with_attributes` 5963,
+evidence/E-0083.md:376: - „ui läuft während der Migration“: `cmd_backup` ruft `stop_stack_noting_state` auch mit `--config` ohne Bedingung (6256), `backup_cleanup`
+evidence/E-0083.md:408: `rollback_update_after_env_failure` 4479 (Trap 7900) ruft `rollback_stack_update` 7216; dieses startet `setup.sh restore` des alten Codes
+evidence/E-0083.md:409: (7287, Restore-Weg aus §8.1) und setzt danach den Kanal in `.env`/`.env.local` (7297, §7.1). Kein weiterer Schreibweg.
+evidence/E-0083.md:487:     wieder, und der Backup-Restore 7287 folgt.
+evidence/E-0083.md:497:   (7287, 7297) schreibt sie zurück. Das ist nur statisch geprüft.
+evidence/E-0084.md:161:   - `migrate_env_for_update` aus Quickstart-Migration 3114, Restore 6466 und Update 7905: Alle drei Primary-Wege migrieren über
+evidence/E-0085.md:302:       - Im Update stoppt `stop_stack_noting_state` (5900–5911) projektbezogen. Unter `probe` liefert `ps -q` nichts, `stop` trifft
+evidence/E-0086.md:159:   - `stop_stack_noting_state` 5900 (C013);
+evidence/E-0086.md:263:   - `stack_was_running`/`stack_stopped`: Setzer `stop_stack_noting_state` 5906–5907 per dynamischem Scope in Backup 6190–6207 und
+evidence/E-0086.md:264:     Restore 6315–6473; ein Setzer.
+evidence/E-0086.md:336:     geeignet. Der setup.sh-Vertrag (Checkliste 832, AG-OP-010) enthält Teile, die `--wait` nicht abbildet:
+evidence/E-0086.md:423: Alle Fundstellen aus S2 sowie 7072, 9733 und 10290 liegen nach d54a in Zeilen mit Gruppe oder „-“. Einzige Ausnahme ist I-0301
+evidence/E-0086.md:424: `stop_stack_noting_state` (5904). Sie gehört zu C013 (Stack anhalten/sichern) und bleibt dafür offen.
+evidence/E-0087.md:16:   - V-24/B: Unter einem fremden Projektnamen sieht `stop_stack_noting_state` den laufenden Stack nicht (§8, Zweig für `update`).
+evidence/E-0087.md:28: - Ergebnis: 12 Zeilen, offen davon nur I-0301 `stop_stack_noting_state` und I-0368 `cmd_compose`.
+evidence/E-0087.md:92: - In setup.sh: `stack_up` I-0369, `stop_stack_noting_state` I-0301, `compose_stack_start` I-0300, `cmd_compose` I-0368,
+evidence/E-0087.md:96: - H1: Anhalten steht auf mehreren Wegen da (`stop_stack_noting_state`, Quickstart 3164/3250, Unit `ExecStop` mit `down`,
+evidence/E-0087.md:107: - H7: V-24/B wirkt auf alle projektbezogenen Stopp-Wege (E-0085 §8): erste Hypothese für I-0301, kein neuer Fund.
+evidence/E-0087.md:112:   `docker (start|stop|restart|kill|rm|pause|unpause)`, `cmd_compose`, `stack_up`, `compose_stack_start`, `stop_stack_noting_state`;
+evidence/E-0087.md:142:   `start_stack_units` 3307, `compose_stack_start` 5883, `stop_stack_noting_state` 5900, `remove_containers_of_dir` 6057,
+evidence/E-0087.md:150:   - `stop_stack_noting_state`: 6256 (Backup), 6410 (Restore).
+evidence/E-0087.md:154:   - Geschrieben nur in `stop_stack_noting_state` (5906–5907).
+evidence/E-0087.md:155:   - Zurückgesetzt in `cmd_backup` 6190–6191 und `cmd_restore` 6315–6316, 6452, 6473.
+evidence/E-0087.md:156:   - Gelesen in `backup_cleanup` 6207 und `restore_cleanup` 6323, 6328.
+evidence/E-0087.md:157:   - `cmd_backup()` und `cmd_restore()` haben einen Subshell-Körper (6169, 6302; „its EXIT trap reads the state“). Die beiden
+evidence/E-0087.md:158:     Variablen sind dort ohne `local` gesetzt; `stop_stack_noting_state` schreibt sie, die EXIT-Traps lesen sie.
+evidence/E-0087.md:218: | 5909 `stop_stack_noting_state` (I-0301) | `stop`, ganzer Stack, Vorzustand gemerkt | konsistente Kopie (Why 5898) | Owner EG-139 |
+evidence/E-0087.md:219: | 3164 Quickstart-Migration (I-0176) | `stop`, ganzer alter Stack, ohne Vorzustand | konsistente Kopie der Volumes (3168) | gleicher Zweck wie I-0301 → EG-139 |
+evidence/E-0087.md:228: - Backup und Restore teilen schon den Stopp (I-0301) und den Start (`compose_stack_start` I-0300 → `stack_up`).
+evidence/E-0087.md:232: - Der Zustand selbst (lief er, ist er angehalten) ist über fünf Stellen verteilt: geschrieben in I-0301, zurückgesetzt in beiden
+evidence/E-0087.md:233:   Befehlen (6190–6191, 6315–6316, 6452, 6473), abgefragt in beiden Traps (6207, 6323, 6328).
+evidence/E-0087.md:235:   diese Stellen. Getrenntheit ist nicht belegt → **EG-139**, Owner I-0301.
+evidence/E-0087.md:236: - Der Stopp der Quickstart-Migration vor der Kopie der Volumes (3164–3165) hat denselben Zweck wie I-0301, merkt aber keinen
+evidence/E-0087.md:241: - Weg: `cmd_restore` merkt den Vorzustand (6410) und ruft für ein Quickstart-Archiv `migrate_quickstart_install` auf (6455).
+evidence/E-0087.md:262:   (6410). Dann ist jeder vorhandene Container gestoppt. Das Gate des migrierten Stacks prüft nur noch die Funktionsproben
+evidence/E-0087.md:330: **H7 V-24/B – bestätigt, kein neuer Fund.** `stop_stack_noting_state` liest `ps -q` über den Projektnamen (5904). Unter einem
+evidence/E-0087.md:348: | Stack anhalten und Vorzustand merken, abfragen, zurücksetzen, beim Wiederanlauf beachten | `stop_stack_noting_state` I-0301 | I-0317@6190-6191, I-0318@6207, I-0320@6315-6316,6452,6473, I-0321@6323,6328, I-0176@3164-3165 | EG-139 (neu) |
+evidence/E-0087.md:380: - I-0301 `EG-139` retain.
+evidence/E-0087.md:381: - consolidate mit Owner I-0301: I-0317 `EG-139@6190-6191`, I-0318 `EG-139@6207`, I-0320 `EG-139@6315-6316,6452,6473`,
+evidence/E-0087.md:463: - Gelesen: `install_dir_is` (Rollenregel), `resolve_stack_dir`, `cmd_restore` 6299–6306 und 6362–6400,
+evidence/E-0087.md:578: und Aufrufe der Owner selbst (5883, 5892, 5900, 6213, 6256, 6332, 6410, 7986, 7988, 8010, 10425), die Kompatibilitätsprüfung
+evidence/E-0087.md:587: - Keine Hinweise und daher nicht aufgenommen: Unit-Text 3336–3461 (EG-015), echte Aufrufe 7287, 8118, 8120, Vergleich 7681,
+evidence/E-0087.md:678:     `migrate_env_for_update` und `validate_compose_config`, kein weiterer Start. [berichtigt in §13: `restore_cleanup` 6328 startet
+evidence/E-0087.md:761:   `R:docker`, kein ändernder Docker-Code). `restore_cleanup` (ab 6321) startet aber mit `compose_stack_start "$install_dir" 1`
+evidence/E-0088.md:317: `stop_stack_noting_state` im Backup), bleibt die Unit aktiv, und ein `systemctl start` bewirkt nichts. Suche nach Lesern:
+evidence/E-0090.md:665:     - `rollback_stack_update` 7241–7292: nur im Fehlerfall.
+01-work-status.md:4: 0. AKTUELLER STAND (2026-12-09 09:38 CET gemessen): Fokus laut Manöverkritik ist allein die AG-CODE-011-Untersuchung der setup.sh; die Punkte 4 und 5 unten stammen aus der Werkzeugphase und gelten nur noch, soweit sie setup.sh betreffen. Erledigt: Bericht entwicklungsbericht_setup_sh (Artefakt 1qsXfu1hcNmEMBoZdKUj6a), capability für 461 Zeilen (E-0051), D-01 (E-0052), D-02/D-03 (E-0053), D-04 (E-0054), D-05 (E-0055), D-06 (E-0056), D-07–D-09 (E-0057), D-10/D-11 (E-0058), D-12–D-14 (E-0059), D-15/D-16 (E-0060), D-17–D-21 (E-0061), D-22–D-25 (E-0062), D-26–D-28 (E-0063), D-29/D-30 (E-0064), D-31 (E-0065), D-32/D-33 (E-0066), D-34 (E-0067), D-35/D-36 (E-0068), D-37 (E-0069), D-38 (E-0070; alle D-Punkte des Berichts abgearbeitet, EG-001–EG-065). effect_transitive Spalte 18 für alle 459 Code-Elemente (E-0071, BF-008). Pass-1-Korrektur Spalte 14 I-0393/I-0400 und Methode P04-Restdurchgang (E-0072). P04-Restdurchgang Charge 1 (E-0073: C036, EG-066–EG-070, ci.sh-Resolver). Manöverkritik 2026-12-08 angewandt: ENV lesen/schreiben als Owner-Untersuchung mit Rust config und nativer Compose-Auslegung (E-0076), Strich-Elemente mit Rust-Gegenstück neu gruppiert (EG-094–EG-111, inklusive Prioritätsregel, Kea-Rückrollung über Rust-CLI, native Compose-Variablenliste). C003 Host-Voraussetzungen (E-0077: Reasoning-Commit vor der Suche, EG-112–EG-118, EG-021/EG-022 in EG-115 aufgegangen, V-10 empirisch belegt, V-11, V-13, DA-1; für P07 vorgemerkt: EG-117 latente Abweichung `^2[.:-]`). C004 Code-Checkout (E-0078: EG-119–EG-123, EG-087-Projektionen consolidate, V-14, externe Doppelpflege ED-1 SOT source_ref ↔ SETUP_GIT_REF*; Nachbesserung E-0078 §9: BF-009 (vorher V-15) Skript und SOT aus verschiedenen Refs über README 426, Abbruch vor der Übergabe per Probe belegt, Kopplung an den GitHub-Standard-Branch; V-16 LANCACHE_SETUP_GIT_REF trägt zwei Fähigkeiten und hebt die Image-Bindung auf, erreichbar bei jeder Secondary über den UI-Befehl; EG-121-Zielbild: Richtung (a) ausgeschieden, (b) offene P07-Entscheidung; Variablen-Ownership, EG-092@7531-7533, EG-095@7648, Lauf d47). C005 Installationspfad (E-0079: Reasoning-Commit 0b365c4 vor der Suche, EG-013 um Suffix-Prädikate erweitert, EG-124 SOT-abgeleitete Globals mit offenem I-0442-Invalidierungsbefund, EG-125 Rollenwort, EG-126 .env-Pflicht, EG-127 LANCACHE_STATE_DIR-Standard, DA-2, V-17 Leerzeichen in Unit-Pfaden per Probe). C006 Zustandswurzel (E-0080: Reasoning-Commit eea0e36 vor der Suche; Owner I-0170 prod_state_dir_for_key bestätigt, SOT/Compose/Rust/ci.sh besitzen keine eigene Ableitung; EG-035 um die Update-Migration 5538/5543 erweitert, daraus BF-010; EG-128 alter Pfad je Schlüssel, EG-129 „alter Ort gewinnt“ mit vier verschiedenen Datentests, EG-130 quickstart-Volumeliste, EG-131 Pfadschlüssel nur bei Abweichung speichern mit V-18, EG-109@11210 mit V-19, EG-127@10614 mit V-20 ungeprüfter .env-Wert der Datenwurzel, ED-2 ci.sh-Literal cache; Proben A–D; Lauf d49). C007 SOT (E-0081: Reasoning-Commit 0e33f6f vor der Suche; EG-008 SOT-YAML lesen um die Wrapper I-0269/I-0270 erweitert, EG-070 um I-0429, EG-124 um den Startblock I-0443, archive_compressor I-0314 ohne Gruppe (PSL-gzip per Kopplungstest unabhängig, EG-132 zurückgezogen); Proben P1–P5, echter Start und Release-Leser gegen ci.sh/yq: V-21 Verweisgrammatik (setup.sh help rc 1), V-22 doppelter Default-Schlüssel (Produkt einig, ci.sh-Nachschlagen abweichend), V-23 Anführungszeichen/Escapes/Kommentare/Mehrfachvorkommen falsch gelesen (SOT 1748, heute ohne Verbraucher), ED-3 dreifache SOT-Auflösung setup.sh/ci.sh/Rust inkl. Rust-Auflösung gegen Betreiberwerte (heute ohne Wirkung), ED-4 Kanalliste; Läufe d50/d50b). C008 Konfiguration lesen (E-0082: Reasoning-Commit 5d25d44 vor der Suche; Owner Lesen I-0120 bestätigt, native `config --environment` scheidet aus (Debian trixie liefert Compose 2.26.1 ohne `--environment` und setup.sh nimmt es an; die genaue Einführungsversion ist ungeprüft); `.env.local` vor `.env` in setup.sh/Compose/Rust gleich; I-0204-Verdacht widerlegt; EG-111 Schlüssel→Regel für Schemaschlüssel um Assistent, Update-Prüfblock, TTL, KEA_CTRL_PORT, CACHE_MAX_GB erweitert (Owner SOT:schema), neu EG-133 Prüfregel schemafreier Schlüssel Assistent↔Update (Owner I-0291); I-0302 ohne Gruppe; V-24 Prozesswert übersteuert .env im Stack (gerendertes `setup.sh compose … config`, reproduziert mit Compose v5.8.0 und 2.26.1, kein Container gestartet, EG-094), V-25 Update bricht an Werten ab, die der UI-Speicherweg annimmt (NTP mit Port/IPv6, Interface-Liste, Subnetzstart ohne .0, IPv6-Upstream per echtem migrate_env_for_update reproduziert; TTL über dem SOT-Maximum, auch wenn die .env das Maximum anhebt; AG-OP-014 beim NTP-Teil), V-26 IP_HTTP-Prüfung im Update an HTTPS_ENABLED gekoppelt (ohne HTTPS übernimmt das Update eine IPv6-Adresse bis zum Ende von migrate_env_for_update, sofern Compose ungeklammertes IPv6 rendert (v5.8.0; Debians 2.26.1 lehnt es ab, Probe 7b), mit HTTPS bricht es ab; Proben 4/5/7b, über UI/`config set` statisch erreichbar), V-27 Restore einer Secondary führt die Primary-Migration aus und bricht an ui-data ab (Migrationsschritt per Proben 6/6b/6c mit Compose v5.8.0 und 2.26.1, Primary-Regel nur in cmd_update 7962), ED-6 eine Bind-Adressregel für IP_HTTP/IP_HTTPS/LISTEN_IP/LISTEN_IP_HTTPS mit heute drei Ownern (SOT:schema, I-0291, I-0447; P07), ED-5 Schemalücken, RB-1 Rust-Proxyformular verwirft die Felder Router/Domain/Boot stillschweigend über `changes()` 17768 (statisch); Prüfstellen aus Nachsuche 7 eingeordnet (E-0082 §13), I-0218 in EG-053, EG-010 um 2360/5585, LISTEN_IP/LISTEN_IP_HTTPS-Regel nur in EG-053 (Secondary hat kein Update, cmd_secondary prüft bei jedem Lauf); Läufe d51/d51b/d51c/d51d/d51e/d51f). C009 Konfiguration schreiben – abgeschlossen (E-0083, Advisor-Konsistenzprüfung ohne offenen Punkt; Gegenproben §11.4: Umleitungen ohne Namensbindung, Literalziele, Löschen/Modus/git): Reasoning-Commit 8313844 vor der Suche; Owner aus E-0076 bestätigt: Schreiben I-0136 als ein gesperrter Durchlauf, Sperre I-0132, Zeichen I-0131, Datei/Modus I-0214, Sichern I-0416; B-1 Anhängepfad `>>` umgeht I-0214 und legt eine fehlende Datei mit 0644 an (Probe 1, heute nur über Altbestand 4004 erreichbar, I-0134 in EG-034@2194, Lauf d52a), B-2 kein Gleichheitsvergleich vor dem Ersetzen (Probe 1, Rust `edit_lines` vergleicht; AG-OP-011 SHOULD), B-3 Symlink zwei Verhalten (statisch), B-4 Rücknahme geänderter Schlüssel in setup.sh und Rust gleich (EG-101 bestätigt); V-28 Rücksicherung der Update-Migration schreibt die ganze .env ohne Sperre zurück, eine UI-Änderung während des Updates ginge verloren (statisch, gleiche Ursache wie V-5; die ui hat keine Update-Sperre, E-0083 §10.1; gilt für Updates im selben Verzeichnis, transitiv geprüft §11.1); V-29 Kanalwechsel kopiert die .env, während die alte ui weiterschreibt, Änderungen danach fehlen im neuen Stack (statisch, §10.2, Update-Capability); ED-7 .env-Schreibvertrag zweimal (gilt für die Stack-.env heutiger Checkouts; im v0.3-Layout schreiben setup.sh .env.local und Rust .env unter verschiedenen Sperren, statisch, Vormerkung C027/C008; setup.sh/Rust: Modus bewahren vs. 0600 bei Inhaltsänderung, Zeilenenden, Gleichheitsvergleich, Override, Sperr-Zeitlimit abweichend; Rust-Schreiber nicht als Owner nutzbar, weil Bash-Schreiber für Bootstrap zwingend und zwei Wege ein Duplikat wären; P07); dritter Schreibweg: Restore ersetzt den Installationspfad wörtlich in .env/.env.local ohne Sperre bei gestopptem Stack (E-0083 §8.1); DK-1 README 823 „setup.sh never writes .env.local“ widerspricht dem Code (env_key_or_old_name benennt dort um, Probe 3; Doku-Berichtigung beim PR); V-28-Root-Fix braucht eine von der Migration geführte Schlüsselliste (§8.3; Snapshot-Seite I-0291 in EG-101, Lauf d52b); .env.local beiseiteschieben bei Install und Restore ist ein Duplikat (I-0453 in EG-004, Lauf d52c); repositoryweit kein weiterer Produktschreiber; keine Produktänderung). Manöverkritik wortgetreu in 02-manoeverkritik-2026-12-08.md (003ec67). C010 Konfiguration rendern – abgeschlossen (E-0084: Reasoning-Commit 3629b84 vor der Suche; H1/H6 ohne Neues, H2/H7 widerlegt; V-30 secondary --rotate rendert die .env neu und verwirft jeden nicht leeren Schlüssel außerhalb Vorlage und Handliste ohne Warnung (Probe 4, AG-OP-009; nur über Handänderung erreichbar; Root Fix im EG-006-Owner I-0454: bei --rotate Fremdschlüssel erhalten, Überschreiben nach „Overwrite?“ wie heute); V-31 UI_BIND_IP als Kopie von IP_HTTP (11156, 5569, 9461) überdeckt die Compose-Ableitung 461, nach IP-Änderung per config set/ui bindet die ui die alte IP (Probe 5) → EG-134 Owner NATIVE:compose-interpolation, Lauf d53a; ED-10 Installation schreibt übernommene SOT-Vorgaben aus, Migration nicht (5487); DK-2 README 859 „.env never repeats a default“; ED-8 Restore-Pfadumschreibung als Text statt über SOT-Pfadschlüssel; ED-11 Upstream-Schleifenregel zweimal (I-0048 eigene IPs IP_HTTP/IP_HTTPS, Wertvergleich ↔ Rust own_ips mit LISTEN_IP*, Textvergleich; Verdacht Secondary nicht belegt); Vormerkungen: I-0143/I-0211 bei C027, I-0385 bei C021, update-ip ohne Rollenprüfung auf Secondary bei C016/C017, SOT state_dir_keys ↔ quickstart_path_keys für P07). C011 Compose – abgeschlossen (E-0085, Advisor ohne offenen Befund nach Runde 3: Reasoning-Commit 33086b0 vor der Suche; ein Compose-Owner I-0159 stack_compose für alle Pfade (Units, Converge, Update), Projektname nativ gelesen, Dienste/Volumes/Ports nativ mit je einem Owner; H6 Container nach working_dir-Label, Volumes nach Projekt-Label begründet getrennt; DK-3 Doku (docs/README.md 697, CONTRIBUTING 184/226, Checkliste 569/789) weist docker compose -f deploy/prod/docker-compose.yml an, das ohne stack_compose-Umgebung mit rc 1 scheitert (Probe 1); B-R1 SOT COMPOSE_PROJECT ui-schreibbar neben name: lancache-ng (Rust/SOT, statisch); EG-135 Compose über setup.sh eines anderen Codestands 2604-2605/10279 Owner I-0159; V-24 erweitert: COMPOSE_PROJECT_NAME aus der Prozessumgebung übersteuert name: (Probe 2; aus .env/.env.local Compose-Funktion, kein Defekt), Root Fix in EG-094 muss DHCP_RUNLEVEL=off der DHCP-Probe 1252 erhalten; Start-Owner stack_up I-0369 für alle Startwege inkl. Units über cmd_compose; EG-014@3577 (Compose-Datei-Glob), EG-004@10519,10525; Läufe d53b (6 Zeilen geprüft ohne Gruppe), d53c, d53d; Advisor-Runde 2: V-24/B-Wirkung eingeschränkt (Probe 3: Volumes/Netz probe_*, feste container_name aus SOT → bei laufendem Stack Namenskonflikt statt zweitem Stack; Units erben die Shell nicht laut systemd.exec/OpenRC rc_env_allow, statisch), Ursache präzisiert: Inkonsistenz zwischen interaktiven Aufrufern und Units, Umbenennen selbst ist laut Compose 66 dokumentiert; Richtung des Root Fix EG-094 für P05–P07 offen, das Abschneiden der Prozessumgebung wäre eine Verhaltensänderung gegen Compose 66 und braucht dann AG-WF-027 mit Maintainer-Weg; für update gilt statisch der Konfliktzweig (setup.sh stoppt Container nur projekt- oder working_dir-bezogen, nie über den festen Namen; Sicherung griffe auf probe_*-Volumes), DHCP_RUNLEVEL-Verbraucher build-manifest 239 erhalten; Vormerkung Rust/SOT: B-R1 Settings effective() Datei vor Umgebung, gespeichertes COMPOSE_PROJECT in .env überdeckt den Projektnamen, setup.sh schreibt den Schlüssel nicht). C012 Containerstatus – abgeschlossen (E-0086, Advisor ohne offenen Befund nach Runde 2: Reasoning-Commit 2bf536a vor der Suche; ein Health-Leser I-0326 mit Prädikat I-0327 (EG-137), Sollzustand I-0335 (EG-138), beide über die Sprachgrenze gekoppelt mit Rust Health::from_inspect bzw. Member::wanted/off_service und CI _ci_validate_wait_cid, Trennung begründet durch Docker-Zugriff nur in services/ui (Compose 173/425, beide primary; Gate beurteilt sie selbst, vor dem ersten Start und auf der Secondary gibt es keinen, Auftrag 9.4) → ED-12 Vormerkung Rust/SOT; EG-136 Container eines Dienstes über compose ps, Owner I-0325, consolidate 1249, 9496; Drift nutzt nativ config --hash, Kontext doppelt → EG-065@7778,7786; compose up --wait geprüft und ungeeignet (Baseline-Regression, Funktionsprüfungen, nur angelegte Dienste); Probe 1: gestoppter Container mit Healthcheck ist unhealthy; V-32 statisch: Einmal-Dienst-Zweige 6863–6867/6874–6883 ohne Dienst in der ausgelieferten Compose-Datei, nur über Override erreichbar, Rückbau erst nach Klärung des Override-Vertrags in P05–P07; Advisor-Runde 1: old_secondary_act start nach Restart-Politik ist zweiter Sollzustand-Leser → EG-138@10302-10306 consolidate, V-33 statisch (Rückfall könnte einen vom Betreiber gestoppten Container wieder starten; heute nur dns im alten Secondary-Verzeichnis, Wirkung nicht belegt); S6 vervollständigt (NTP/HTTPS keine Dienste, Profile nativ über config --services, Converge ohne eigene Statuslesung); Vormerkung C018: I-0422 dns_upstream_is_live nur über EG-136@9496-9497 zugeordnet, Rest dort vollständig prüfen; Läufe d54a, d54b; Runde 2: Rust-CLI lancache-ng system liest Docker nur über ui/Watchdog (lng.rs 13844–13940), damit Trennung von EG-137/EG-138 belegt; Fehlerfälle von service_container_state begrenzt durch die SOT-Zeitgrenze). C015 Primary – abgeschlossen, ergänzt durch E-0090 V-51 und V-46 über die Secondary (E-0089 §15 vollständige Owner-Tabelle, V-42–V-47, Befund AG-SEC-001, Vormerkungen; Advisor-Runden 1–11, Runde 11 ohne Befund zur Install-Folge; lng.rs byte-gleich mit 37921576 services/lancache-ng/src/lancache-ng.rs) (E-0089: Reasoning-Commit 8d780ad vor der Suche; S1 alle 362 ungruppierten Codezeilen des Install-Rumpfs gelesen, S2 Bausteine Primary/Secondary, S3 gegen configure-upstream-dns/reset-sign-in/Update-Migration, S4 Abschlusstexte; neu EG-146 Anmeldezustand der Admin-UI (Owner ensure_ui_password_hash I-0201, Install 10926–10959 und 11331–11333); EG-055 erweitert um Voraussetzungen, Kanalwahl, Kanal-Code, Health-Gate (10471/9898, 10506/9948, 10512/9978, 11372/10242); EG-070 erweitert um Text „daily“ 10666/11285; P07: README 83 ohne OpenRC und mit anderer Reihenfolge, Secondary-Geheimnisse ohne SOT-Rolle; Lauf d57a; Runde 1: S5 Anmelde-Schlüssel, S6 Rolle (ein Wert DNS_REPLICATION_ROLE, Owner install_dir_is), S7 Aufrufer, Schrittvergleich als Tabelle, EG-146 erweitert auf Anmeldezustand mit Update-Migration 5708–5719 und reset-sign-in 9362–9363, neue Verdachtsfälle V-42 reset-sign-in wird vom nächsten Update mit Passwort im Log aufgehoben, V-43 neue Secondary mit negativem Gate ohne Host-Dienste, V-44 Overwrite ohne Kopie der .env; Lauf d57b; Runde 2: S8 ALLOW_INSECURE_UI vollständig, Repositorybreite (keine Doku nennt das Wiedereinschalten durch ein Update), V-42 mit vier Zugangswegen, V-44 belegt mit DNS_SECONDARIES/SYSLOG_MUTED/SYSLOG_FORWARD und Rücknahme nur über ältere Update-Sicherung, V-43 Wirkung auf Units und Converge begrenzt, EG-005 erweitert um reset-sign-in 9344–9347; Lauf d57c; Runde 3: effektiver Wert ALLOW_INSECURE_UI leer = SOT-Vorgabe true (lng.rs env_set, Settings::load), daher V-45 Install-Abbruch zwischen .env und Hash lässt die Admin-UI trotz gewähltem Passwort offen; V-44 präzisiert (DNS_SECONDARIES bis zur erneuten Anmeldung jeder Secondary weg, Token bleibt); DHCP/NTP-Block eingeordnet, EG-133 um 10804 und 10839–10846 erweitert; EG-109 um die Meldungen wins over 2230–2231 und 9344–9347 erweitert; Lauf d57d; Runde 4: AG-SEC-001 vollständig gelesen, Befund mit Lesart A effektiv/B ausdrücklich für P05 über 7.2 statt eigener Auslegung, ui-Images backen ALLOW_INSECURE_UI=true; V-46 erneuter Install über laufenden Stack startet nichts neu (systemd oneshot/RemainAfterExit, OpenRC-Probe already started rc 0), Gate prüft alten Stack, neues Passwort gilt erst nach ui-Start; V-44 Dienstwirkung NOTIFY/NS; kein Inventarlauf; Runde 5: Install pausiert die Konvergenz nicht, V-47 Converge-Tick (converge-tick = up -d --remove-orphans, 8313–8318) zwischen .env 11185 und Hash 11331 kann die ui ohne Abbruch offen hinterlassen; V-46 bedingt formuliert; Asymmetrie Start Primary nur Units, Secondary immer stack_up; systemd job.c als Sekundärquelle; Runde 6: Gate-Logik ein Owner über EG-051, Install ohne Wiederherstellungshilfe und ohne guard_project_is_own, nur Schreibsperre with_env_lock, Pause hält nur Converge an, V-47 um Akteur Auto-Update erweitert, Intervall 5 min aus CONVERGE_TIMER_INTERVAL_MINUTES belegt; Runde 7: V-46 auch über Move them? y, der Unit-Schreiber stoppt die alte Unit nicht, gemeinsames Projekt lancache-ng, neue Installation startet nicht über die Units, Übernahme erst durch Converge-Tick; V-47 Auto-Update nur bei Veröffentlichung im Pull-Fenster; Runde 8: V-46 Move nach Dienstmanager getrennt, systemd Converge-Unit oneshot ohne RemainAfterExit übernimmt nach ≤5 min, OpenRC-Schleifen behalten das alte Verzeichnis bis zum Dienst-/Hostneustart; Sicherung 118 nachgeholt; Runde 9: alle Host-Änderungen vor 10981 gegen list-prompts geschützt, neue Gruppe EG-147 Zustandsordner anlegen (Owner I-0456 11192–11211, consolidate 10619–10621), V-44 bedingt bei allein liegender .env.local; Lauf d57e; Runde 10: S12 alle Ordneranlagen (nur der Install legt Zustandsordner an), EG-147 um Syslog-chown erweitert (d57f), externe Belege reproduzierbar in e0089-ext-lng/-repo/-image auf origin/current_dev 37921576, Probe 2 supervise-daemon bindet Argumente; C016-Vormerkung Secondary ohne Zustandsordner, C024-Vormerkung neue Zustandsordner beim Update). C014 Services – abgeschlossen (E-0088, Advisor ohne strukturellen Befund nach Runde 6, Korrekturen in §13: V-41 auch bei Herunterfahren mit inaktiver Stack-Unit und laufenden Containern, DefaultDependencies nicht gesetzt (grep 0); Reasoning-Commit a22dbdb vor der Suche plus Nachtrag d614577; unterstützt sind laut README/threat-model/SOT nur systemd und OpenRC, ohne beide werden keine Units geschrieben; Suchen S0–S9 in evidence/raw/e0088-s*.txt; RTFM systemd Restart=on-failure bei oneshot erlaubt, Requisite=/PartOf=, OpenRC need; Probe 1/2 im Image pc-setuphost-orc:3: rc-update add, rc-service start/stop idempotent, rc-update del nicht (Aufrufer prüfen vorher); neu EG-143 Auto-Update-Timer nach AUTO_UPDATE_ENABLED (Owner I-0379, Install 11346/11358–11359, Unterschied ohne Wirkung) und EG-144 Verzeichnis, das die Units nennen (Owner I-0179, 11230/3188/7944/10253–10256); erweitert EG-015 (WorkingDirectory-Rückleser, Job-Befehlszeilen), EG-070 (/run/openrc gegen SOT OPENRC_STATE_DIR), EG-081 (Init-Datei-Pfad); sechs Zeilen geprüft ohne Gruppe; Host-Units ohne CI-Test für P07 (CI ruft setup.sh nur mit compose config auf); Lauf d56a; Runde 1: Skriptpfad der Units als zweite Darstellung (Secondary 9979 real, Verzeichnis Link; ohne Wirkung, EG-144 erweitert), neu EG-145 Units, die der Start startet (Owner I-0181, Hinweis 11352), 11353 zu EG-143, Prämisse EG-143 belegt (11185/11117, retire 11190), Wirkungsvergleich systemd/OpenRC, V-38 OpenRC-Auto-Update folgt dem Dienststart statt der Uhrzeit (statisch), erneute Suche e0088-s10 ohne offenen Treffer; Lauf d56b; Runde 2: EG-145 als Units der Stack-Host-Dienste mit I-0180 (Lauf d56c), kein Entfernen von Units (kein Uninstall, P07), Stack-Unit-Zustand ohne Leser (RemainAfterExit, Converge heilt), Vormerkungen zugeordnet (E-0088 §9 2c), RTFM systemd.time/systemd.timer, Converge-Intervall verglichen, Probe 3 need-Semantik: stop von B stoppt A, start von B startet A nicht, V-39 OpenRC: Docker-Stopp beendet Stack und Schleifen dauerhaft (systemd heilt über den Timer), Secondary-Auto-Update bleibt aus (SOT 0, nur ui schaltet); Runde 3: Probe 3b mit Runlevel bestätigt V-39, restart bringt Abhängige zurück, Requires= nach RTFM symmetrisch; V-40 ohne Dienstmanager kein Converge-Tick: recreate-Einstellungen IP_HTTP/UI_PORT aus der ui erst beim nächsten compose up, keine Drift-Reparatur, Hinweis 3288–3289 nennt nur den Boot (statisch); Doku-Nebenbefund Checkliste 731 CACHE_MAX_GB ist reload, nicht recreate (P07); Compose restart: always überbrückt nur bis zum Unit-Start; Runde 4: Docker-Doku: Restart-Richtlinie greift erst nach erfolgreichem Start, nur angelegte Dienste starten beim Boot nicht; V-41 für C012/EG-138 und Compose: von der ui gestoppte Dienste außer dhcp (unless-stopped) startet restart: always beim Daemon-Neustart wieder bis zum nächsten Watchdog-Durchgang; Zusammenfassungen §5/§7 nachgezogen, V-39 heilt auch update nicht (C030), V-40 ui-Schalter Auto-Update wirkungslos; Runde 5: RTFM Default Dependencies (shutdown.target) und OpenRC-Shutdown: aktive Units bauen beim Herunterfahren mit down ab, Restart-Richtlinie wirkt beim Boot nur ohne Dienstmanager; V-41 eingegrenzt auf Boot ohne Dienstmanager und Absturz/Eigenneustart von dockerd, Sollzustand liest SERVICES_STOPPED (7095, I-0335), V-41 bleibt bei C012). C013 Stacksteuerung – abgeschlossen (E-0087, Advisor ohne offenen Befund nach Runde 9: Reasoning-Commit fc6a189 vor der Suche; Suche S1–S13; Inventarfehler berichtigt: EG-049@3267-3272 von I-0176 nach I-0178 (Herkunft E-0067:26, einziger Fall bei Prüfung aller Gruppenbereiche); EG-139 neu: Vorzustand des Stacks merken/abfragen/zurücksetzen/beachten, Owner I-0301 stop_stack_noting_state, consolidate Backup 6190-6191/6207, Restore 6315-6316/6452/6473/6323/6328, Quickstart-Migration 3164-3165 (3180/3267 sind Fix-Stellen von V-34, keine Duplikate); Health-Baseline je Dienst als eigener Vorzustand für das Gate belegt unabhängig; EG-140 neu: Container eines Verzeichnisses per Label anhalten, Owner I-0310 (vorher „-“), consolidate nur old_secondary_act 10294 (docker stop); EG-141 neu: Format id|dir von container_compose_dirs mit vier Lesern in drei Zerlegungsformen, Owner I-0309 (vorher „-“); Baseline als declare -gA belegt; V-36 gleichwertig über stack_up (kein depends_on, derselbe Aufruf 7347); Backup- und Restore-Politik begründet verschieden, bleibt beim Aufrufer; EG-049 um reset-sign-in 9368-9369 erweitert (V-36: Kommentar „compose config is unchanged“ widerlegt, Probe 1 ui-Hash ändert sich mit ALLOW_INSECURE_UI über Compose 409; restart wirkt nur, weil Rust die Datei vor der Umgebung liest; der nächste Converge-Tick legt die ui ein zweites Mal an; Rust `system ui restart` geprüft und ungeeignet); EG-015 um die Unit-Verben 3353/3359/3416-3417 erweitert; cmd_compose I-0368 eigene Verantwortung („-“); H3/H4/H5 widerlegt (Rust baut nicht neu, „Recreate needs compose“; Reload-Owner Watchdog); V-34 statisch: Restore eines Quickstart-Archivs startet den Stack ohne Rücksicht auf den Vorzustand, nur solange die Migration des Verzeichnisses nicht abgeschlossen ist, im Restore-Weg prüft das Gate bedingt nur Funktionsproben (Baseline nach dem Stopp; nur bei gleichen Dienstnamen und gestoppt = failed, ohne Quickstart-Compose nicht prüfbar), im Fehlerfall meldet der Restore „leaving the stack stopped“, obwohl der Rollback den alten Stack gestartet hat; V-35 statisch: Converge-Timer hebt den Unit-Stopp (down) auf, statische Folgerung gegen docs/architecture-ng.md 56 (Tabelle ohne Host-Units), Richtung in P05–P07; Unit-Start start_stack_units endet über ExecStart → cmd_compose bei stack_up, eigene Verantwortung Host-Unit-Zustand (C014), Secondary startet direkt vor den Units wegen des Rückfalls auf die alte Secondary; S13d mit Unit-Aufrufen; Nebenbefund EG-016: Suche aus E-0059 übersah Hinweise ohne Kleinbuchstaben-Unterkommando und printf-Formen, 11 Zeilen ergänzt (353, 6488, 6541, 6544, 6661, 10445, 10455, 11315, 11364, 11430, 11431); alte Verweise in E-0059/E-0067/E-0086 additiv markiert; Runde 4: .env beider Startwege gleich, Verzeichnis nicht: V-37 statisch, direkte Starts 10240/11367 nutzen den logischen Pfad aus SCRIPT_DIR (cd && pwd ohne -P, 31/9979), Units und spätere Befehle den kanonischen über resolve_stack_dir; Probe 2: Compose v5.8.0 löst Symlinks im Projektpfad nicht auf (Bind-Quelle und config --hash verschieden); erreichbar nur mit Symlink im Checkout-Pfad oder unter /opt/lancache-ng; Wirkung: eine zusätzliche Neuanlage der ui bei Install ohne Host-Dienste, Label working_dir vermutlich logisch (exakte Label-Filter 6060/10287 fänden Container nicht, statisch); keine neue Gruppe (EG-124/EG-042); direkte systemctl/rc-service nur in host_unit_*; keine weitere EG-016-Lücke; Runde 5: V-37 berichtigt und erweitert – Install und Update übergeben gewollt an <Zustandswurzel>/current/setup.sh (7553), daher läuft jede Kanal-Installation ohne Host-Dienste (11367) und jede Quickstart-Migration (3180) über den Link-Pfad; Probe 3/3b mit echtem Daemon (nur create, aufgeräumt): Label working_dir = Link-Pfad, ui wird beim nächsten kanonischen up neu angelegt, andere Dienste behalten das Link-Label (kein Recreate ohne relative Bind-Quelle), exakte Label-Filter finden sie über den realen Pfad nicht (für Primaries nur 6060 über den Kanalwechsel-Rollback 7246, sonst Secondaries); gewöhnliches Update startet kanonisch (7824); 10534 Stringvergleich in Normalflüssen konsistent; .env auch auf master nicht getrackt; EG-142 neu: Stack-Verzeichnis als ein kanonischer Pfad, Owner I-0174 resolve_stack_dir, consolidate pwd -P in 9702/9704, 9794, 9877 (BusyBox-Form als Anforderung an den Owner); Runde 6: SCRIPT_DIR keine Fix-Stelle (exec_setup_sh ohne Sperre, Vergleich 7555 braucht die Link-Form; zwei gewollte Darstellungen: Link-Form für Units und Kanalwechsel, kanonische Form für die Compose-Identität), Fix-Richtung Kanonisieren in stack_compose bzw. über EG-142; weitere Starts über den Link gefunden: DNS-Rücknahme 11383→9283, Restore restore_cleanup 6328 nach 6456 (DHCP-Probe 1252 läuft zwar über den Link, hinterlässt aber kein Link-Label, weil DHCP_RUNLEVEL über Compose 373 den Hash ändert; Runde 7); Fix-Richtung: Schreiber stack_compose und alle exakten Label-Filter 6060/9803/10287 gemeinsam über EG-142; E-0079 additiv nachgetragen; Runde 8: EG-142 und EG-016 in der Owner-Tabelle §5, Ergebnis §7 mit vier neuen Gruppen (EG-139–EG-142) und V-37 nach Probe 2/3/3b, Spalten-18-Beleg mit nicht aufgelösten ?-Markern eingeschränkt; Läufe d55a, d55b, d55c, d55d, d55e, d55f; Vormerkung C026: Restore eines Quickstart-Archivs ohne Volumes nach deploy/prod). C016 Secondary – abgeschlossen (E-0090 §4.9 Endstand, Advisor-Runden 1–6, Runde 6 ohne blockierenden Befund; Verlauf §4: keine neue Gruppe, Läufe d58a/d58b, V-48–V-51, V-52 in V-46 aufgegangen, K-001 außerhalb, K-002 Pflicht P08; Runde 3 eingearbeitet: V-51 (b) über stack_up belegt, Owner-Tabelle EG-060/EG-007 berichtigt, V-49 UI-Adresse bei jedem --rotate, V-51 (d) Randfall; Runde 4: V-51 (b) geteilt, (b2) Ziel mit alter .env aus dem Kanalwechsel des Updates ersetzt nach „Overwrite? n“ die laufenden Container durch die alte Konfiguration, Kanalvorgabe des Install ist immer release; V-49 Teil c als externe Vertragsfrage; Runde 5: Herkunft der alten .env über die Leser bestätigt, Wirkung (b2) mit Vorbedingung, externe Liste vollständig; Runde 6 ohne Befund, S8 bestätigt Herkunft der alten .env, P07 README 344–347). Verlauf: Reasoning (bee2483), Suche S1–S7 (39b871a) und Bewertung E-0090 §3 eingearbeitet: keine neue Gruppe, I-0434 „-“ (Lauf d58a), Verdachtsfälle V-48 Token in argv nach exec, V-49 --rotate ohne Terminal verwirft Bind-IPs/HTTPS (löst E-0082 (4) auf), V-50 Prüfungen nach der Registrierung, V-51 Kanal-Checkout und current-Link vor Overwrite?/Move?/Preview (auch C015, falsches „nothing was changed“), V-52 Umzug prod→prod unter OpenRC (Runde 1: geht in V-46 auf); K-002 Pflicht P08, K-001 außerhalb setup.sh; Advisor-Runde 1 eingearbeitet (REST-GLEICH gültig, diff unified; EG-053-Aussage berichtigt; EG-055 um 10258–10261, Lauf d58b; externe Belege e0090-ext-lng/-repo), Runde 2 eingearbeitet (V-51 (c) entfällt, (b) per Probe belegt, Update-Reihenfolge belegt, (d) Update aus einzelnem setup.sh). C017 Netzwerk – abgeschlossen (E-0091 §4.8, §4.9; Advisor-Runden 1–4, Runde 4 ohne blockierenden Befund); Verlauf: (Reasoning 2451ff4; neue Gruppen EG-151 IPv4 am Host, EG-152 Bindungsadresse deckt IPv4 (I-0330 revidiert), EG-153 Port-Halter-Ausgabe; V-53 Vorprüfung nur DNS_PORT, V-54 port_holders übersieht %dev (Probe 1), V-55 Install prüft IP_HTTP nicht am Host; K-002-Ursache: ensure_host_ipv4 bündelt Prüfen und Anbieten; Advisor-Runde 1 eingearbeitet: S6 bestätigt V-53/V-55 als Negativaussagen, Wirkung in zwei Zweigen je userland-proxy, Probe 2 erweitert V-54 um ::ffff: und IP mit %dev, V-53 auch Secondary, Compose-Vorbehalt Host-Netz/gestoppte Dienste; Runde 2: S7 per awk bestätigt ip nur 805/872/897, Verdacht V-56 keine LAN-Duplikatprüfung, Profil-Vorbehalt, Secondary-Ports belegt; Runde 3: Ausweichadressen 127.0.0.2/127.0.0.1 ungeprüft, Secondary ohne HTTPS bindet 127.0.0.1:53, V-53 neu formuliert, Positivtest LAN-Suche; Runde 4: Secondary-Start 10240 nach Registrierung, Ports an SOT gebunden, Adressen getrennt). C018 DNS – abgeschlossen (Advisor-Runde 13 ohne blockierenden Befund, Wortlaut §4.20; zusammengeführt in E-0092 §4.14 mit Korrekturen §4.15: EG-025 Liste lokaler Zonen auf RS:dns::managed_zones umgestellt (d60c), (a) dns nicht neu erstellt, Install-Rückweg über denselben Owner; §4.16: EG-025-Fehlzuordnung in E-0089 Z.102/527 nachverfolgt und markiert, Anzeige 753 hält die Bash-Liste im Install; §4.17: BF-005 ergänzt, Fehlerklasse in E-0089 ohne weiteren Treffer; §4.18: BF-005 am Eintrittspunkt belegt, nur DNS_EXTRA_LAN_DOMAINS über config set (DHCP_DOMAIN normalisiert Rust), V-30 schließt Upstream-Schlüssel aus; §4.19: Engstelle save_edits nach oben geschlossen, alle DHCP_DOMAIN-Eingabewege über save_edits normalisieren, DNS_EXTRA_LAN_DOMAINS roh nur über Einstellungs-API/config set; Verlauf §4.9 mit Berichtigungen §4.10 bis §4.13: ui ungesund ohne Render, (a) endet über 9321; Runde 4: Install ohne Baseline, (b) bleibt hoch, Grund in (b) nicht gesichert sichtbar; EG-154 Regelinhalt Owner RS:stack::check_change (d60b); P08 Install Option A config validate/set nach dem Gate; update-ip in V-59; Runde 5: I-0054 vor dem Start wie Vorbild EG-097, configure-upstream-dns auf Secondary nicht vorgesehen – Rollenprüfung statt Bash-Regel, Rückweg über denselben Owner; Runde 6: Upstream auf Secondary unterstützt (Rust dns_only, rotate erhält), P08 zwei Optionen Rollenprüfung oder secondary-fähig mit 7.2, CSRF über CLI-Socket Csrf::local belegt, I-0054 blockiert durch 7.2 statt Vorbild EG-097; Runde 7 ohne Befund in §4.13, Folgen beider Secondary-Optionen, E-0076 Z.185 markiert); Verlauf: (Reasoning 4a10969; keine neue Gruppe, I-0051 und I-0425 „-“, I-0422 Rest geprüft; V-57 Regel „nicht lokale Zone“ ohne private Reverse-Zonen → Rollback ohne Grund, V-58 Verdacht „.“ = alle; ED-13 LAN-Domain-Regel zweisprachig; Runde 1: Rust-Render alles-oder-nichts, V-57 in Zweigen – Install frisch ohne jede Konfigurationsdatei und ohne Rollback (hoch), configure mit Rollback ohne Grund, Secondary-DNS fällt bis Rollback aus; V-58 nur von Hand; nativer Probelauf system plan/render, P08-Richtung Rust-Owner für configure; Dubletten abgelehnt; kein CI-Test; Runde 2: Gates gelesen – (b) bleibt hoch (dnsdist/nginx warten auf Dateien), (c) endet über apply_env_change_gated 9321, CLI render nur über laufende ui, V-58 bleibt Verdacht (changes() vergleicht wirksamen Wert), Querschnitt C010/C015 Render alles-oder-nichts; Runde 3: KEY= bedeutet SOT-Vorgabe, (a) belegt über ui-Neuerstellung, V-58 Befund niedrig, V-59 Verdacht ui-Start auf Secondary über stack_up -d ui, K-003 Kopplung leer=all, nativer Owner lancache-ng config validate/set für Primary). C019 DHCP – Endstand geschrieben, Advisor-Prüfung läuft (E-0093: EG-155 DHCP-DNS-Server → RS:dhcp::dns_addrs, EG-156 DHCP-Probe mit Containerstart → RS:watchdog::dhcp_probe, im Install durch 7.2 blockiert; I-0070 aus EG-010 gelöst (Fehlzuordnung E-0076:163); V-60 (a)–(c); K-004, K-005; Lauf d61a, Tokens 717; Runde 1 eingearbeitet in §3.5–§3.9/§5: alle 20 Zeilen einzeln, Kea-Render bestätigt V-60, neu V-61 toter Schlüssel DHCP_PROXY_CUSTOM_OPTIONS, V-62 Migration strenger als Schema blockiert Updates, K-006, d61b; Runde 2 eingearbeitet in §3.10/§6: V-62 ist V-25 aus E-0082 (Prüfpunkt 5 verfehlt, Nummer entfällt), dnsmasq 2.92 nimmt Host-Startadresse und Interface-Liste an (empirisch, isolierter Container), Owner gelesen, d61c: I-0037/I-0038/I-0041 → EG-111 SOT:schema, I-0042 + EG-111, EG-108 leer, Tokens 718; V-61 Wortlaut berichtigt; P08-Richtung ohne Versionskonflikt; Runde 3 eingearbeitet in §3.11/§7: dnsmasq-Lauf ohne Trennschärfe, Widerlegung 401 statisch, Herkunft alpine:latest/2.92_p2, Aufrufersuche repositoryweit, Zeile 456 wirkt bei CR/VT/FF (ausgeführt, K-007 an C036), Prüfpunkt 5 vollständig (209 Treffer eingeordnet), neu V-25 (b): Update mit Code-Wechsel, Rollback-Restore bricht an demselben Wert ab und lässt den Stack gestoppt (hoch, statisch, an C024/C026), confirm ohne Terminal geklärt, Markierungen E-0076). Vormerkungen C010: Aufrufer von config::edit_lines zählen, .env.local in den Bash-Lesern. Nächster Schritt: P04-Restdurchgang je capability, jeweils mit Reasoning-Commit vor der Suche und Rust/SOT/Compose-Abgleich (C015, …; vierte feste Ursache aus C014: jede Wirkungsaussage nennt ihre Vorbedingung (z. B. Unit aktiv), die Suche prüft Flüsse, in denen sie nicht gilt; P05–P07-Liste: V-24–V-47, Befund AG-SEC-001 Lesarten, ED-1–ED-12 (ohne ED-9), DK-1–DK-3, EG-094, EG-142, V-41 mit EG-138 und Compose über 7.2 (C012 abgeschlossen), P05-Vormerkung aus E-0089: Install und Secondary ohne validate_compose_config (irreführende Pull-Meldung), Install ohne Wiederherstellungshilfe; C035-Vormerkung aus E-0089: Install ohne guard_project_is_own; C008/P07-Vormerkung aus E-0089: .env.local als Schreibziel bei getrackter .env gegen README 824; C012-Vormerkung aus E-0089: Gate zählt Container einer anderen Installation im selben Projekt?; C013/C014/C030-Vormerkung aus E-0089: Übernahme durch Compose bei gleichem Projekt, zwei Verzeichnisse im selben Projekt unter OpenRC, Portkonflikte bei abweichendem Projektnamen; P07-Befunde aus E-0089: README 83 ohne OpenRC und mit anderer Reihenfolge, Secondary-Geheimnisse ohne SOT-Rolle, kein CI-Test für reset-sign-in; C019-Vormerkung aus E-0089: Kea-Vorprüfung und dnsmasq-proxy-Bestätigung beim späteren Umschalten über die ui, Bootserver ohne Dateiname in der Migration ungeprüft; C021-Vormerkung aus E-0089: compose restart und Opt-out bei reset-sign-in; C030-Vormerkung aus E-0089: Converge-Logik, Drift-Erkennung, Pause und Lock, Auto-Update im Install-Fenster; P07-Befunde aus E-0088: Host-Units ohne CI-Test, kein Abbauweg der Host-Units, Checkliste 731 CACHE_MAX_GB, EG-070@4216 über 7.2; Suchplan C014 mit den drei wiederkehrenden Ursachen aus C013: verschiedene Darstellungen derselben Identität (Link/kanonisch, Pfad als printf-Argument), Negativaussagen erst nach Suche über alle Leser eines globalen Werts, jede neue Gruppe im selben Commit in §5 und im Ergebnis; V-35 bei C014/C030 mit RTFM zu Restart=on-failure bei Type=oneshot neben PartOf=/BindsTo=; 3435/3461 ExecStart der Timer-Units bei C014/C030; I-0379 reconcile_auto_update_timer_state 8303/8306 bei C014; EG-015 (Owner I-0179) bei C014; Stringvergleich 10534 gegen Rückleser I-0182 über EG-142/EG-042 bei C014; I-0380 cmd_converge_tick bei C030; Meldungstexte 6077/10321 bei C029; I-0180/I-0181 Unit-Start bei C014; Unit-Verzeichnis implizit über SCRIPT_DIR (11230, 3188) gegen channel_active_link (7944, 10255) bei C014; Hinweis „Start now? n“ 11352–11353 ↔ start_stack_units 3308–3309/11359 bei C014; V-37 mit EG-124/EG-142 in P05–P07; working_dir-Label folgt nur einer Neuanlage, Kanalwechsel-Rollback 7246 filtert exakt (Probe 3b), 6078 löst Link-Labels zum Lesezeitpunkt auf (nach Kanalwechsel der neue Kanal) bei der Update-Capability; Konvergenz-Pause mit gemerktem Vorzustand (I-0235/I-0237) gegen EG-139 und I-0363 bei C030; I-0031 require_root (zählt nur wegen EG-016@353) bei C002/C035 und ausdrücklich im Durchgang über die offenen Zeilen; V-34 bei Backup/Restore; Restore eines Quickstart-Archivs ohne Volumes nach deploy/prod bei C026; Gruppen und Verdachtslisten sind Ausgangspunkt, keine Grenze; I-0067@984 zu EG-085 mit C017 vorgemerkt; DHCP_DNS_SERVERS ↔ DHCP_DNS_PRIMARY/SECONDARY bei C019; V-27 Rollenregel an migrate_env_for_update bei der Update-/Restore-Capability; nicht interaktives secondary --rotate verwirft gespeicherte LISTEN_IP/LISTEN_IP_HTTPS (Verdacht, E-0082 §16 (4)) bei der Secondary-Capability; IP_HTTP trägt auf Primary die eigene Bind-Adresse, auf Secondary die des Primary (E-0082 §17) bei C016/C017; EG-130 mit C027; `adopt_config_prod_edits` 4004 legt `<svc>.local.env` mit 0644 an (E-0083 B-1) bei C027; Existenz der Ziel-.env vor 7641/7836 (E-0083 §7.6) bei der Update-Capability; zwei Listen der Stack-Dateien: remove_root_checkout 7597 ↔ CHANNEL_STACK_FILES 7458, Override-Dateien bleiben im alten Root (E-0083 §11.4, statisch) bei der Update-Capability; Restore-Schreiben ohne Sperre (E-0083 §8.1) bei Backup/Restore; EG-026 mit RS:valid_peer_name bei C016; PSL-Backupformat 3620/3638/3640/3662 bei C020; ED-4 Kanalliste release.channels ↔ Schema-Wahlliste bei der Releasekanal-Capability; OpenRC-Kalender 8096 bei Host-Diensten; I-0314 bei C025 ersetzen statt anhängen); Stand 408/461 Zeilen mit Gruppeneintrag (Bearbeitungsstand, kein Konsolidierungsmaß; I-0442 nur über C005-Tokens). Befunde: Abschnitt „Befunde Pass 2“ am Ende. Offene Frage F-010 (Fragenliste Version 22).
+01-work-status.md:96: | P02 Inventur Pass 2 | STATIC_VERIFIED – 2026-12-06 02:46 CET (gemessen): Spalte 17 callers 461/461 (E-0050), Spalte 18 effect_transitive 459/459 Code-Elemente (E-0071, Kanten-Gegenprobe 2661 = 2661); Pass-1-Korrektur Spalte 14 I-0393/I-0400 mit p1check fail=0 und cmpclosure rc 0 (E-0072). Davor 2026-12-05 19:08 CET (gemessen): Gate 8 nicht befundfrei, Befunde 1 bis 5 bearbeitet (E-0050 §18 Nachtrag Gate 8: gemeinsamer Helfer raw/schritt.sh mit erlaubten rc je Schritt und Skript-rc, Eingabenprüfung gültig/ungültig auf Host und build-tools, Code-Texte in Ebenen und Einordnung mit stdin-Quelle und Datei-Operanden im versionierten statisch.sh mit Gegenprobe, Ad-hoc-Belege ersetzt, Lauf e0050i fehl 0). Nächster Schritt: Advisor-Gate Durchgang 9. Davor 2026-12-05 18:37 CET (gemessen): Gate 7 nicht befundfrei, Befunde 1 bis 3 bearbeitet (E-0050 §18 Nachtrag Gate 7: Pipe-Einordnung über alle 29 Dateien, pipefail und geteilte Schritte in beiden eval-Treibern mit gültigem und ungültigem Fall, statische Prüfung Host = build-tools bytegleich, Befunde nur F-008). Nächster Schritt: Advisor-Gate Durchgang 8. Davor 2026-12-05 18:27 CET (gemessen): Gate 6 nicht befundfrei, Befunde 1 bis 4 bearbeitet (E-0050 §18 Nachtrag Gate 6: Wiki-Seiten nach raw/extern mit .gitattributes-Ausnahme, Pipes per AST vollständig eingeordnet, F-008-Kopien im Treiber, Ledger nur ACCEPTED). Nächster Schritt: Advisor-Gate Durchgang 7. Davor 2026-12-05 18:09 CET (gemessen): Gate 5 nicht befundfrei, Befunde 1 bis 4 bearbeitet (E-0050 §18 Nachtrag: Ablage nach evidence/raw, pipefail-Suche, Läufe in build-tools a062a6c4 bytegleich, BASH_COMMAND-Hinweis). Davor 2026-12-05 17:57 CET (gemessen, Ende Volllauf): ShellCheck-Bereinigung Schritt 2 übernommen, Volllauf auf fb056fd bytegleich, alle .err leer (E-0050 §18). Die zwei E-0049-Proben warten auf F-008. Nächster Schritt: Advisor-Gate Durchgang 5, dann effect_transitive (E-0051). Davor 2026-12-05 16:20 CET (gemessen): Gate-Durchgang 4 für Form 8 nicht befundfrei (E-0050 §17): 37 neue ShellCheck-Befunde mit `--norc -x --enable=all --severity=style` auf den Form-8/7-Zeilen; Behebung in der ShellCheck-Bereinigung aller eigenen Skripte, dann Volllauf und Gate-Durchgang 5. AG-VAL-007 Entwurf 5 freigegeben (F-006), Umsetzung offen (F-007). Davor: 2026-12-05 13:07 CET (gemessen): Befund 1 aus Gate-Durchgang 3 umgesetzt. Form 8 `proz:` in cmpcalls mit dem Weg nach Form 7 und den Negativfällen n116–n128; Volllauf auf 052a424 ist mit allen Läufen rc 0 und erwarteten Abweichungen gelaufen (E-0050 §17). ShellCheck-Maßstab des Maintainers: `--norc -x --enable=all --severity=style`, jeder Befund ist ein Problem, auch für die neue setup.sh. Die Bereinigung aller eigenen Skripte ist ein eigener nächster Schritt. Der Vorschlag zur Verschärfung von AG-VAL-007 (Vorher/Nachher, EN mit DE-Übersetzung) wird dem Maintainer vorgelegt; Entwurf in .arbeit. Gate-Durchgang 4 ist offen. Davor 2026-12-05 12:29 CET: Gate-Durchgang 3 mit vier Befunden. (1) Spalte 17 von I-0444 fehlen die Starts eines setup.sh über einen Interpreter (2605, 7287, 10279); Grammatik-Nachtrag Form 8 `proz:` vor der Ableitung geschrieben (E-0050 §16), Umsetzung in cmpcalls, Tabelle, Negativfälle und Volllauf offen. (2) Handaufzählung in §15 ersetzt durch Einordnung jeder Zeile des diff/status-Schritts. (3) Eingabenprüfung um Schritt 6c (Globs, .out/.md-Ziele) ergänzt. (4) Die Zeitangabe 12:18 des vorigen Eintrags war nicht gemessen: Sie wurde geschrieben, bevor der Gegenfall um 12:17:48 CET lief; die Zeit dieses Eintrags ist gemessen. Davor (Zeit nicht gemessen, laut Commit f20f871): Befunde aus Gate-Durchgang 2 behoben (§14 Korrektur zu 01-work-status mit verschärftem Verfahren; §15 Textsuche je Funktionsname als Teil 2 der Gegenprobe mit Klassentabelle und Negativfällen 4–6, die Fälle 1–3 gelten Teil 1; Aussage zu 2605, durch §16 überholt); Eingabenprüfung gegen 0c5465d als letzter Schritt vor dem Commit (raw/e0050-eingaben-0c5465d-b.out); Gate-Durchgang 3 offen; lokale Gesamtsicherung von /opt/lancache_ng über /opt/lancache_ng/scripts/sicherung.sh (außerhalb dieses Repos). Davor 2026-12-05 11:55 CET: Spalte 17 callers für 461 von 461 Zeilen gefüllt (E-0050 §1–§12); Advisor-Gate nach callers Durchgang 1 mit zwei Befunden: Selbstbestätigung (behoben durch unabhängige AST-Gegenprobe, §13) und Lauf älter als Belegcommit (Eingabenprüfung plus Wiederholung, §14); Gate-Wiederholung offen; danach Erreichbarkeit je Befehl, Klartext-Übersicht, effect_transitive (Entwürfe nur in .arbeit) – (lesende Vorbereitung; Arbeitsstand ohne Nachweiswert und keine zweite Inventarliste: pass2-arbeitsstand/; pass2-callers-roh.tsv, pass2-ask-checked.tsv, pass2-erreichbarkeit.tsv nur in .arbeit, werden mit belegtem Befehl neu erzeugt) – Reihenfolge: (1) alle indirekten Referenzklassen aufzählen und jedes ?expr zu Kandidatenmenge auflösen (Dispatcher→cmd_*, Funktionsnamen in Variablen, ask_checked/ask_list-Argumente, trap, declare -f/export -f in Kindprozesse/Secondary-Bootstrap, setup.sh-Unterbefehle aus Heredoc-Units/OpenRC/Host-Services = Aufrufer des Dispatchers); (2) externe Konsumenten repo-weit lesend per git grep auf origin/current_dev (setup.sh-Aufrufe/source in Tests, Workflows, Doku, Compose, Units; die 426 Funktionsnamen), Tabu-Verzeichnis rust_mono_api ausgenommen; (3) erst dann callers aus name@ und &name@ invertieren + grep-Gegencheck je Symbol; „keine Aufrufer“ nur mit passend zugeschnittener Suche ([AG-INT-001]); (4) Prüfpunkt des Maintainers 2026-12-05 07:31 CET: Reste einer nie vorgesehenen Verwebung von setup.sh mit der CI (entstanden beim Umschreiben der CI) finden – jede Stelle, deren Verhalten nur für CI existiert oder CI-Wissen trägt, nach Verhalten (nicht nach Name/Kommentar) erfassen und in 09-duplicates/13-change-plan einordnen; erster Kandidat aus einem Lesedurchgang: `list-prompts` mit WIZARD_INTROSPECT_MODE und Antwortdatei auf fd 9 (Zeilen 192–222, 662, 869, 6501–6594, 10386, 10457–10616; Kommentar „run cheaply in CI“), auf origin/current_dev 37921576 von keinem Skript unter .github aufgerufen, nur in docs/combined-release-and-checklist.md und docs/design-plannings/capability-inventory.md genannt – Verdacht, kein Befund | |
+### 6. Wortlaut: E-0024:20-27, E-0082:403-418 (V-27), E-0077:265-268, E-0080:143-147
+
+## Beobachtungen (Verdacht, keine Befunde)
+- I-0321 und I-0318 erledigen dieselbe Aufgabe nach unterschiedlichen Regeln: Neustart nach Stopp, Konvergenz fortsetzen, Arbeitsverzeichnis löschen, Trap entfernen. Duplikat-Hypothese.
+- I-0320 entpackt mit tar -xf, ohne den Dekompressor der Endung zu prüfen. Es entpackt das ganze Archiv unter mktemp -d und liest den Install-Pfad aus dem README-Text von I-0317 (Formatkopplung).
+- I-0320 kopiert mit rsync ohne --delete, der Restore überlagert also den Bestand. Manifestpfade außerhalb des Install-Dirs gehen an ihren alten absoluten Pfad zurück.
+- I-0320: Validierung erst nach dem Überschreiben ([AG-OP-010]); der Stack bleibt dann gestoppt.
+- Befehlsformen in Texten: '$0 restore', 'setup.sh update <dir>', '$SCRIPT_DIR/setup.sh debug', 'compose "<dir>" up -d' mit Anführungszeichen. Weitere Stellen für die Ausgabe-Owner-Frage.
+- Trap 6359 (setzen) und 6356 (entfernen) gehen in die Trap-Matrix.
+
+**(3) Probe 6 (`e0082-probe6.sh/.out`, Compose v5.8.0): Secondary-`.env` durch `migrate_env_for_update`.** Restore erreicht den Schritt: `cmd_backup`
+(6170–6283 ganz gelesen) und `cmd_restore` (6303 ff.) haben keine Rollenprüfung, `cmd_restore` ruft `migrate_env_for_update "$install_dir" 1`
+(6466). `.env` nach der Vorlage 10205–10222, `install_dir_is secondary` = ja.
+
+| LISTEN_IP | Ergebnis |
+|---|---|
+| 10.0.0.20 (Kontrolle) | rc 1 „The compose config of deploy/prod has no name for --volume ui-data“ (8908 aus `merge_retired_ui_settings` 8222), `.env` zurückgesetzt |
+| kein-ip | rc 1 „Cannot render the compose config“ |
+| 2001:db8::20 | rc 1 wie die Kontrolle (ui-data) |
+
+**V-27 (Migrationsschritt reproduziert mit Compose v5.8.0 und 2.26.1, §17; Restore-Ende statisch).** Der Restore einer Secondary führt die Primary-Migration aus, die
+`cmd_update` gerade deshalb verweigert. Sie bricht in `merge_retired_ui_settings` ab, weil das Secondary-Profil kein ui-data-Volume
+rendert. Laut `restore_cleanup` bleibt ein für den Restore angehaltener Stack dann gestoppt („Restore failed; leaving the stack stopped“). Ursache: Die Regel
+„Primary-Migration nur auf Primaries“ steht nur in `cmd_update` (7962), nicht an `migrate_env_for_update` selbst. Gleiche
+Fähigkeit, zweiter Aufrufer ohne die Regel. Vorgemerkt für die Update-/Restore-Capability. Nicht ausgeführt: der ganze `cmd_restore`
+- Reichweite von require_docker_buildx: über assert_resolved_image_tag_platform_supported 11009 (install, unbedingt), 10109 (secondary,
+  nach ensure_stack_requirements_installed 9898 – gleicher Kontrollfluss wie V-11), 5448 (migrate_env_for_update, außer
+  `preserve_image_tag=1`; Aufrufer perform_stack_update_flow 7905 = update/auto-update, cmd_restore 6466, migrate_quickstart_install
+  3114); über lancache_channel_image_refs 5018 (Aufrufer pin_channel_stack 5100, lancache_image_refs_for_tag 5193).
+  Wurzel ihn nicht mitnimmt. Gilt ebenso für PDNS_FILTER_STATE_DIR (STATE_ROLE_KEYS). Erreichbarkeit: 5533–5544 laufen ohne Bedingung
+  in jedem migrate_env_for_update (kein return/exit vor 5533 außer Fehlerabbrüchen, e0080-nachsuche.out); Aufrufer perform_stack_update_flow 7905
+  (aus cmd_update 7980 und 8179), cmd_restore 6466, migrate_quickstart_install 3114. Ein ganzer `setup.sh update`-Lauf wurde nicht ausgeführt
+  (braucht einen laufenden Stack); die Wirkung ist mit den unveränderten Zeilen im Funktionskontext reproduziert. Ursache: eigene
+  Ableitung statt Owner (EG-035). Für P07: Der Owner braucht eine Form „Standard für diesen Install-Kontext“ ohne den gespeicherten
+### 7. runtime_env_file_for_install_dir 2546-2570
+2546:
+2547: # What: the stack's settings file, <install dir>/.env
+2548: # Why: setup.sh and the ui write it; .env.local overrides
+2549: # From: Issue #1683 | PR #2017
+2550: runtime_env_file_for_install_dir() {
+2551:     local env_file="$1/.env" tracked
+2552:     # What: a lone .env.local is renamed to .env
+2553:     # Why: v0.4.0 kept all settings in .env.local
+2554:     # From: Issue #1683 | PR #2017
+2555:     if [[ -f "$env_file.local" && ! -e "$env_file" ]]; then
+2556:         mv -- "$env_file.local" "$env_file" \
+2557:             || die "Failed to rename $env_file.local to $env_file (exit $?)."
+2558:         print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+2559:     fi
+2560:     # What: next to a .env git tracks, .env.local counts
+2561:     # Why: v0.3 kept .env as template; a write blocks git
+2562:     # From: Issue #1683 | PR #2020
+2563:     if [[ -f "$env_file.local" && -e "${1%/"$PROD_STACK_REL"}/.git" ]]; then
+2564:         tracked=$(git -C "$1" ls-files -- .env) \
+2565:             || die "Failed to read the git index of $1 (exit $?)."
+2566:         [[ -z "$tracked" ]] || env_file="$env_file.local"
+2567:     fi
+2568:     printf '%s\n' "$env_file"
+2569: }
+2570:
+### 8. cmd_restore Kopf, restore_cleanup und Ende 6303-6345, 6400-6478
+6303: cmd_restore() (
+6304:     archive="${1:-}"
+6305:     install_dir="${2:-$DEFAULT_INSTALL_DIR}"
+6306:     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+6307:     [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+6308:     [[ -f "$archive" ]] || die "Backup archive not found: $archive"
+6309:     # What: tools of the restore and its convergence step
+6310:     # Why: fails before restore mutations on minimal hosts
+6311:     # From: Issue #1683 | PR #1858
+6312:     install_missing_tools tar rsync
+6313:     install_secret_generator_tools
+6314:
+6315:     stack_stopped=0
+6316:     stack_was_running=0
+6317:     tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
+6318:     # What: restarts or keeps the stack, drops the workspace
+6319:     # Why: a failed restore must not start a partial stack
+6320:     # From: Issue #1683 | PR #2017
+6321:     restore_cleanup() {
+6322:         local status=$? resume
+6323:         if [[ "$stack_stopped" = "1" ]]; then
+6324:             if [[ "$status" -eq 0 ]]; then
+6325:                 # What: restarts only if it was running
+6326:                 # Why: a stopped stack must stay stopped
+6327:                 # From: Issue #1683 | PR #1858
+6328:                 if [[ "$stack_was_running" = "1" ]]; then
+6329:                     # What: the restart must become healthy
+6330:                     # Why: success only with a healthy stack
+6331:                     # From: Issue #1683 | PR #2017
+6332:                     if ! compose_stack_start "$install_dir" 1; then
+6333:                         print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+6334:                         status=1
+6335:                     fi
+6336:                 fi
+6337:             else
+6338:                 # What: failure keeps the stack stopped
+6339:                 # Why: no start on a partial restore
+6340:                 # From: Issue #1683 | PR #1858
+6341:                 print_warn "Restore failed; leaving the stack stopped at $install_dir for manual recovery."
+6342:                 print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
+6343:                 print_recovery_help "$install_dir"
+6344:             fi
+6345:         fi
+6400:     guard_restore_shared_project_volumes "$install_dir" "$archived_here" "$archived_project"
+6401:
+6402:     # What: no converge run while files and volumes return
+6403:     # Why: it would start the stack on a half restore
+6404:     # From: Issue #1683 | PR #2017
+6405:     pause_convergence_for_command
+6406:
+6407:     # What: records whether the stack was running
+6408:     # Why: restore restarts only a stack that was running
+6409:     # From: Issue #1683 | PR #1858
+6410:     stop_stack_noting_state "$install_dir"
+6411:
+6412:     print_step "Restoring backup"
+6413:     if [[ -d "$root/$rel_install" ]]; then
+6414:         copy_with_attributes "$root/$rel_install" "$install_dir" \
+6415:             || die "Failed to restore $install_dir (exit $?)."
+6416:         # What: moves a stale .env.local aside first
+6417:         # Why: the rewrite must not treat it as archived
+6418:         # From: Issue #1683 | PR #1858
+6419:         restore_clear_stale_env_local_if_unarchived "$root/$rel_install" "$install_dir"
+6420:         if [[ "$archived_install" != "$install_dir" ]]; then
+6421:             # What: old path becomes new path, literally
+6422:             # Why: regex or sed chars must not skip a line
+6423:             # From: Issue #1683 | PR #1858
+6424:             [[ "$archived_install$install_dir" != *$'\n'* ]] \
+6425:                 || die "Cannot rewrite restored config: an install path contains a line break."
+6426:             for path in "$install_dir/.env" "$install_dir/.env.local"; do
+6427:                 [[ -f "$path" ]] || continue
+6428:                 replace_literal_in_file "$path" "$archived_install" "$install_dir"
+6429:             done
+6430:         fi
+6431:     fi
+6432:     while IFS= read -r path; do
+6433:         rel="${path#/}"
+6434:         if [[ "$path" = "$archived_install" || "$path" = "$archived_install"/* ]]; then
+6435:             continue
+6436:         fi
+6437:         [[ -e "$root/$rel" ]] || continue
+6438:         target="/$rel"
+6439:         if [[ -n "$archived_repo_root" && -n "$new_repo_root" && "$path" = "$archived_repo_root"/* ]]; then
+6440:             target="${new_repo_root}${path#"$archived_repo_root"}"
+6441:         fi
+6442:         copy_with_attributes "$root/$rel" "$target" || die "Failed to restore $target (exit $?)."
+6443:     done < "$backup_dir/manifest.txt"
+6444:     restore_compose_volumes "$install_dir" "$backup_dir/docker-volumes"
+6445:     print_ok "Files restored from $archive"
+6446:
+6447:     # What: restored quickstart archives move to deploy/prod
+6448:     # Why: the old bundle no longer matches this checkout
+6449:     # From: Issue #1683 | PR #1858
+6450:     if install_dir_is quickstart "$install_dir"; then
+6451:         if ! compose_stack_available "$install_dir"; then
+6452:             stack_stopped=0
+6453:             die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update $install_dir"
+6454:         fi
+6455:         migrate_quickstart_install "$install_dir" || exit $?
+6456:         install_dir="${PROD_COMPOSE%/*}"
+6457:     fi
+6458:
+6459:     # What: runs migration and config check in a subshell
+6460:     # Why: a die must not skip the stack_stopped reset
+6461:     # From: Issue #1683 | PR #1858
+6462:     if ! (
+6463:         # What: each step's failure ends the subshell
+6464:         # Why: errexit is off inside "if !"
+6465:         # From: Issue #1683 | PR #1858
+6466:         migrate_env_for_update "$install_dir" 1 || exit $?
+6467:         if compose_stack_available "$install_dir"; then
+6468:             validate_compose_config "$install_dir"
+6469:         else
+6470:             print_warn "Docker/compose not available for $install_dir -- .env was converged, but compose validation and the stack start were skipped. Install Docker, then run: setup.sh update $install_dir"
+6471:         fi
+6472:     ); then
+6473:         stack_stopped=0
+6474:         die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update $install_dir"
+6475:     fi
+6476:
+6477:     restore_cleanup
+6478: )
+### 9. rollback_stack_update 7210-7316
+7210:     return 1
+7211: }
+7212:
+7213: # What: restores the newest pre-update config backup
+7214: # Why: reuses cmd_restore instead of a second rollback path
+7215: # From: Issue #1683 | PR #1858
+7216: rollback_stack_update() {
+7217:     local install_dir="$1"
+7218:     local backup_root="$BACKUP_ROOT"
+7219:     local latest_backup="" backups sorted_backups code="$SCRIPT_DIR"
+7220:
+7221:     if [[ -d "$backup_root" ]]; then
+7222:         # What: skips .partial files of older setup.sh
+7223:         # Why: they were unfinished archives
+7224:         # From: Issue #1683 | PR #2017
+7225:         if ! backups=$(find "$backup_root" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+7226:             print_error "Failed to list the backups under $backup_root; cannot roll back automatically."
+7227:             return 1
+7228:         fi
+7229:         sorted_backups=$(sort <<< "$backups") \
+7230:             || die "Failed to sort the backups under $backup_root (exit $?)."
+7231:         latest_backup="${sorted_backups##*$'\n'}"
+7232:     fi
+7233:     if [[ -z "$latest_backup" ]]; then
+7234:         print_error "No pre-update backup archive found under $backup_root; cannot roll back automatically."
+7235:         return 1
+7236:     fi
+7237:
+7238:     # What: a channel switch goes back by the current link
+7239:     # Why: the old dir kept its code; its backup restores
+7240:     # From: Issue #1683 | PR #1858
+7241:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+7242:         local link
+7243:         # What: the new containers go before the restore
+7244:         # Why: old code takes them for another install
+7245:         # From: Issue #1683 | PR #2020
+7246:         remove_containers_of_dir "$install_dir" || return 1
+7247:         link=$(channel_active_link) || exit $?
+7248:         if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+7249:             rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
+7250:         else
+7251:             ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
+7252:                 || { print_error "Failed to point $link back (exit $?)."; return 1; }
+7253:         fi
+7254:         print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
+7255:         # What: the copied stack files leave the new dir
+7256:         # Why: one copy of credentials; a switch recopies
+7257:         # From: Issue #1683 | PR #1858
+7258:         local f
+7259:         for f in "${CHANNEL_STACK_FILES[@]}"; do
+7260:             rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
+7261:                 || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
+7262:         done
+7263:         install_dir="$LANCACHE_UPDATE_FROM_INSTALL"
+7264:         code="$LANCACHE_UPDATE_SWITCHED_FROM"
+7265:     # What: the checkout returns to its pre-update revision
+7266:     # Why: old config on new compose would be a mixed stack
+7267:     # From: Issue #1683 | PR #1858
+7268:     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7269:         # What: no branch = a detached fixed-tag checkout
+7270:         # Why: -B needs a name; --detach restores it
+7271:         # From: Issue #1683 | PR #1858
+7272:         local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
+7273:         [[ -n "${LANCACHE_UPDATE_BRANCH:-}" ]] || back=(--detach)
+7274:         git -C "$LANCACHE_UPDATE_REPO" checkout -q -f "${back[@]}" "$LANCACHE_UPDATE_OLD_SHA" \
+7275:             || { print_error "Failed to return $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA (exit $?)."; return 1; }
+7276:         print_warn "Returned $LANCACHE_UPDATE_REPO to $LANCACHE_UPDATE_OLD_SHA"
+7277:         code="$LANCACHE_UPDATE_REPO"
+7278:     fi
+7279:     print_warn "Rolling back to pre-update backup: $latest_backup"
+7280:     # What: the restored .env alone names the images
+7281:     # Why: values given for the update outrank it in a child
+7282:     # From: Issue #1683 | PR #2020
+7283:     unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+7284:     # What: the old code restores its stack and waits for it
+7285:     # Why: its compose needs its own SOT, not this script's
+7286:     # From: Issue #1683 | PR #2020
+7287:     if env -u LANCACHE_UPDATE_RESUMED bash "$code/setup.sh" restore "$latest_backup" "$install_dir"; then
+7288:         # What: the restored .env names the old channel
+7289:         # Why: the backup holds the asked one, not the run
+7290:         # From: Issue #1683 | PR #1858
+7291:         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+7292:             local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
+7293:             # What: only the restored files get the channel
+7294:             # Why: old .env.local wins over a new .env
+7295:             # From: Issue #1683 | PR #2020
+7296:             for f in "$install_dir/.env" "$install_dir/.env.local"; do
+7297:                 [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
+7298:             done
+7299:             print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
+7300:         fi
+7301:         # What: old stack must be healthy before success
+7302:         # Why: no success message while containers are down
+7303:         # From: Issue #1683 | PR #1991
+7304:         local restored_env STACK_SETUP_SH="$code/setup.sh"
+7305:         restored_env=$(runtime_env_file_for_install_dir "$install_dir") \
+7306:             || { print_error "Cannot resolve the env file of $install_dir (exit $?)."; return 1; }
+7307:         if ! wait_for_whole_stack "$install_dir" "$restored_env"; then
+7308:             print_error "Rollback restored the files, but the stack is not healthy; start it with: $code/setup.sh compose $install_dir up -d"
+7309:             return 1
+7310:         fi
+7311:         print_ok "Rollback completed; stack restored to its pre-update state."
+7312:         return 0
+7313:     fi
+7314:     print_error "Rollback itself failed; inspect $latest_backup and $install_dir directly."
+7315:     return 1
+7316: }
+### 10. Trap im Update 7895-7910, Rollback-Aufruf 4476-4499
+4476: # What: EXIT trap while .env is prepared for moved code
+4477: # Why: units must not start new code with the old .env
+4478: # From: Issue #1683 | PR #1858
+4479: rollback_update_after_env_failure() {
+4480:     local exit_code=$?
+4481:
+4482:     trap - EXIT
+4483:     UPDATE_CONVERGENCE_COMPLETED=1
+4484:     rollback_stack_update "$_UPDATE_ROLLBACK_DIR" \
+4485:         || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
+4486:     resume_lancache_convergence_after_update
+4487:     print_error "Preparing .env for the new code failed (exit $exit_code); the update was rolled back."
+4488:     print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+4489:     exit "$exit_code"
+4490: }
+4491:
+4492: # What: dies; convergence stays paused, prints how to resume
+4493: # Why: a timer `compose up` must not race manual recovery
+4494: # From: Issue #1683 | PR #1858
+4495: die_convergence_kept_paused() {
+4496:     local resume
+4497:     resume=$(convergence_resume_command) || exit $?
+4498:     die_with_recovery_help "$1 Manual recovery required.${resume:+ Convergence stays paused; after recovery run: $resume}" "$2"
+4499: }
+7895:     # What: after a code move a failed .env step rolls back
+7896:     # Why: the moved code must not stay with the old stack
+7897:     # From: Issue #1683 | PR #1858
+7898:     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+7899:         _UPDATE_ROLLBACK_DIR="$install_dir"
+7900:         trap rollback_update_after_env_failure EXIT
+7901:     fi
+7902:     if install_dir_is prod "$install_dir"; then
+7903:         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
+7904:     fi
+7905:     migrate_env_for_update "$install_dir"
+7906:     validate_compose_config "$install_dir"
+7907:     trap resume_lancache_convergence_after_failed_update EXIT
+7908:
+7909:     print_step "Pulling selected images"
+7910:     if ! stack_compose "$install_dir" "$_UPDATE_ENV_FILE" pull; then
+### 11. V-25 in E-0082 (172-180, 250-265): Werte und Speicherweg
+- **V-25 (setup.sh-Seite empirisch, Rust-Seite statisch).** Das Update stirbt an Werten, die Schema und Rust beim Speichern annehmen:
+  DHCP_NTP_SERVERS mit Port oder IPv6 (5636), DHCP_PROXY_INTERFACE als Liste (5632), DHCP_SUBNET_START ohne `.0` (5620, = V-7),
+  UPSTREAM_DHCP_IP/DHCP_RELAY_LOCAL_ADDR als IPv6 (5664/5666) jeweils im passenden DHCP-Modus, UI_SESSION_TTL_SECONDS über dem
+  SOT-Maximum (5490 → 1047). Erreichbarkeit: Schreibweg UI bzw. `lancache-ng config set` → `Spec::check` (statisch); ein Update danach
+  bricht mit der jeweiligen Meldung ab, bis die `.env` von Hand geändert wird. Ursache: Schlüssel→Regel doppelt gepflegt (EG-111) mit
+  auseinandergelaufenem Inhalt. Welche Regel fachlich richtig ist, ist je Schlüssel verschieden (DHCP-Option 42 trägt nur Adressen
+  ohne Port; dnsmasq-Relay ist DHCPv4) → ED-5. Der NTP-Teil fällt unter AG-OP-014 (Änderung nur mit ausdrücklicher Freigabe).
+- **ED-5 (Rückbauplan P07).** Schlüssel→Regel hat zwei Lücken: (i) 11 Laufzeitschlüssel ohne Schemazeile, nur von setup.sh geprüft (dazu LISTEN_IP/LISTEN_IP_HTTPS, §16);
+  (ii) für DHCP_NTP_SERVERS, DHCP_PROXY_INTERFACE, DHCP_SUBNET_START, UPSTREAM_DHCP_IP, DHCP_RELAY_LOCAL_ADDR, DHCP_DOMAIN,
+**(4) V-25 reproduziert (ersetzt den Wortlaut in §8).** Probe 3 (e0082-probe3.sh/.out, Stub e0082-probe3-stub-docker.sh): echter
+`migrate_env_for_update deploy/prod 1` der Baseline in debian:trixie ohne Netz, jq als Debian-Paket offline installiert, nur
+`docker volume ls` durch einen leeren Stub ersetzt (kein Daemon), Compose echt.
+| `.env` | Ergebnis |
+|---|---|
+| dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org:123 | rc 1 „DHCP_NTP_SERVERS … must be a comma-separated list of IPv4 addresses or host names“, `.env` zurückgesetzt |
+| dnsmasq-proxy, DHCP_NTP_SERVERS=2001:db8::1 | rc 1, dieselbe Meldung |
+| dnsmasq-proxy, DHCP_PROXY_INTERFACE=eth0 eth1 | rc 1 „must be a valid interface name“ |
+| dnsmasq-proxy, DHCP_SUBNET_START=10.0.0.5 | rc 1 „invalid DHCP_SUBNET_START … ending in .0“ |
+| dnsmasq-relay, UPSTREAM_DHCP_IP=2001:db8::1 | rc 1 „requires the upstream DHCP server IPv4“ |
+| Kontrolle: dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org | läuft am Prüfblock vorbei bis 5697 (Secret-Erzeugung, openssl fehlt im Container) |
+| Kontrolle: dnsmasq-relay, UPSTREAM_DHCP_IP=192.0.2.1 | ebenso bis 5697 |
+V-25 lautet damit: Das Update bricht für jeden dieser Werte im Prüfblock ab (beobachtet); dieselben Werte nimmt der UI-Speicherweg an
+(statisch, (2)); zusätzlich der TTL-Fall aus (3). Rust selbst wurde nicht ausgeführt.
+
+**(5) Compose-Version.** §4 berichtigt: Die Zahl v2.27.2 stammt aus einer Suchzusammenfassung; der Schluss steht auf der Beobachtung
+### 12. Regeltexte AG-OP-010, AG-VAL-030 (agents.md bei origin/current_dev)
+* [AG-OP-010] Validation MUST occur before restart, pull, reload, or runtime mutation when failure could leave installation state worse. Failed validation MUST NOT leave the target half-written, proceed with mutation, or delete last-known-good state.
+* [AG-VAL-030] This rule MUST be the canonical shell-semantics execution-proof contract. Any shell construct whose behavior depends on `set -e`, `set -u`, `pipefail`, traps, subshells, pipelines, command substitution, `$?` propagation, or comparable shell semantics MUST be proven by real execution under the exact relevant option set used by its actual caller. Reasoning or tests that omit relevant options MUST NOT prove behavior. Proof MUST run in the pinned `build-tools` environment on applicable real runner infrastructure and MUST record command and observed output. A failure path MUST be exercised with actual failing input and MUST prove that intended handling is reached, the intended diagnostic is emitted, and intended non-zero status propagates. Regression tests MUST use the same relevant shell semantics as the caller. A fix introducing another construct governed by this rule MUST provide equivalent proof for that construct.
+### 13. Compose bei R: Dienst zu Zeile 55, 194, 436 (Dienstköpfe auf Einrückung 2)
+55: [options:]     LANCACHE_SETTINGS_FILE: ${SOT_STACK_ENV_FILE:?SOT_STACK_ENV_FILE is required}
+194: [services:]       - .:${SOT_STACK_ENV_DIR}:ro
+436: [ui:]       - .:${SOT_STACK_ENV_DIR}
+SOT 726-727:
+    - STACK_ENV_DIR=/stack
+    - STACK_ENV_FILE=@STACK_ENV_DIR@/.env

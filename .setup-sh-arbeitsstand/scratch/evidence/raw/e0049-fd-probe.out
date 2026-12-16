@@ -1,0 +1,39 @@
+GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)
+Optionen: ehuB pipefail       	on varredir_close      	off
+L: printf abc | { cat | wc -c; }             -> 3
+L: printf L | { cat /dev/stdin | cat; }      -> L
+R: printf x | { read -r v; echo $v; }        -> x
+R: printf w | cat /dev/fd/0                  -> w
+R: printf y | { read -r -u 0 v; }            -> y
+R: printf z | { read -r -u 3 v 3<&0; }       -> z
+R: printf q | cat <&0                        -> q
+R: printf a | { read -ru0 v; }               -> a
+R: printf b | { read -r -u3 v 3<&0; }        -> b
+R: printf xuy | { read -rdu v; } (Trenner u) -> x
+R: printf c | { mapfile -tu0 a; }            -> c
+R: printf d | cat '/dev/stdin'               -> d
+R: printf e | cat /dev/"fd"/0                -> e
+echo | [[ -t '0' ]]                          -> kein-tty
+|&: { echo err >&2; } |& cat                 -> err
+echo | [[ -t 0 ]]                            -> kein-tty
+: {fd}</dev/null; danach /dev/fd/$fd         -> offen
+: 7</dev/null; danach /dev/fd/7              -> zu
+printf abc | ( exec </dev/null; read )       -> EOF (liest /dev/null, nicht die Pipe) v=
+einfach: echo "$(cat)" <<<H                  -> P
+einfach: x=$(cat) <<<H                       -> P
+einfach: local -r x=$(cat) <<<H              -> P
+einfach: echo <(cat) Inhalt <<<H             -> P
+Block: { echo "$(cat)"; } <<<H               -> H
+for: for x in $(cat); do; done <<<H          -> H
+case: case $(cat) in esac <<<H               -> H
+if: if [[ $(cat) == H ]]; fi <<<H            -> H
+while-Kopf: while x=$(cat); do break; done <<<H -> H
+done < <(cat): <(cat) liest                  -> P
+printf P | echo "$(cat)"                     -> P
+cat <<EOF $(cat) EOF                         -> P
+{ cat; } <<EOF H$(cat) EOF                   -> HP
+geerbt: $(cat & wait)                        -> []
+printf P | { cat & wait; }                   -> [P]
+{ cat & wait; } <<<H                         -> [H]
+Vergleich ohne &: $(head -n 1)               -> [S]
+coproc { read l; echo got $l; }              -> got hi

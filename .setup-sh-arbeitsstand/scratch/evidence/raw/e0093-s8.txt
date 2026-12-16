@@ -1,0 +1,756 @@
+## s8 C019: Advisor-Runde 3
+### 1. dnsmasq-Lauf ohne nachgeschaltetes grep (rc von timeout)
+rc=124
+3.24.4
+dnsmasq-2.92_p2-r0
+dnsmasq-common-2.92_p2-r0
+dnsmasq-openrc-2.92_p2-r0
+### 2. Herkunft: services/dhcp/Dockerfile bei R (FROM/apk) und SOT
+12:ARG ALPINE_IMAGE
+22:FROM ${BUILD_TOOLS_IMAGE:-scratch} AS builder
+57:FROM ${ALPINE_IMAGE:-scratch}
+63:ARG APK_PACKAGES
+68:RUN apk add --no-cache ${APK_BOOTSTRAP}
+78:    bash /usr/local/bin/ci.sh apk-setup ${APK_PACKAGES}
+248:      - dnsmasq
+253:      - dnsmasq
+451:  alpine: "mirror.gcr.io/library/alpine:latest"
+### 3. dnsmasq-Quelltext (WebSearch-Zusammenfassung, Quelltext nicht gelesen)
+- https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2017q3/011750.html: complete_context prüft, dass Start/Ende im Netz der Schnittstelle liegen (CONTEXT_VIRTUAL-Patch umgeht das)
+- https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2025q4/018343.html: Adressvergabe überspringt CONTEXT_STATIC/CONTEXT_PROXY
+### 4. Aufrufer der vier Prüffunktionen, ganzes Repository bei R (git grep)
+setup.sh:403:is_dnsmasq_subnet_start() {
+setup.sh:412:is_valid_dhcp_proxy_interface() {
+setup.sh:441:is_valid_dhcp_ntp_server() {
+setup.sh:451:is_valid_dhcp_ntp_list() {
+setup.sh:457:        [[ -z "$entry" ]] || is_valid_dhcp_ntp_server "$entry" || return 1
+setup.sh:5620:            [[ -z "$dhcp_subnet_start" ]] || is_dnsmasq_subnet_start "$dhcp_subnet_start" \
+setup.sh:5632:            [[ -z "$dhcp_proxy_interface" ]] || is_valid_dhcp_proxy_interface "$dhcp_proxy_interface" \
+setup.sh:5636:            [[ -z "$dhcp_ntp_servers" ]] || is_valid_dhcp_ntp_list "$dhcp_ntp_servers" \
+setup.sh:10795:    ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAULT" is_dnsmasq_subnet_
+setup.sh:10808:        ask_checked DHCP_PROXY_INTERFACE "Listen interface (blank = listen on all interfaces)" "$DHCP_PROXY_INTERFACE" is_valid_dhcp_proxy_interf
+setup.sh:10812:        ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp_ntp_list "Invali
+Treffer außerhalb setup.sh: 0
+### 5. Ausführung list_items_into / is_valid_dhcp_ntp_* (bash, set -euo pipefail wie setup.sh 18)
+declare -a a=([0]=$'pool.ntp.org\r' [1]="x")
+declare -a b=([0]="a" [1]=$'b\vc\fd')
+liste mit CR: gültig
+eintrag mit CR: ungültig
+### 6. CR-Wege: setup.sh 2127-2132 has_line_break, 1926-1952 _compose_parse_env_value, 234-260 ask, 262-289 ask_checked; Rust list_items 3112-3119
+234: # What: ask() reads from /dev/tty, not stdin
+235: # Why: curl ... | bash occupies stdin with the script body
+236: # From: Issue #1683 | PR #1858
+237: ask() {
+238:     local prompt="$1" default="${2:-}"
+239:     if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+240:         wizard_introspect_record_prompt "$prompt" "$default"
+241:         return
+242:     fi
+243:     local tty_fd
+244:     # What: no terminal stops setup.sh with a clear error
+245:     # Why: a failed tty read must not take the default
+246:     # From: Issue #1683 | PR #1858
+247:     terminal_available \
+248:         || die "setup.sh needs a terminal to ask '$prompt'; run it in an interactive shell (for SSH: ssh -t)."
+249:     exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '$prompt' (exit $?)."
+250:     printf '  %s%s%s [%s]: ' "${BOLD}" "$prompt" "${RESET}" "$default"
+251:     local read_rc=0
+252:     read -r REPLY <&"$tty_fd" || read_rc=$?
+253:     exec {tty_fd}<&-
+254:     # What: input that ends without an answer stops setup
+255:     # Why: set -e would else end the run without a word
+256:     # From: Issue #1683
+257:     [[ "$read_rc" -eq 0 || -n "$REPLY" ]] \
+258:         || die "No answer to '$prompt': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on."
+259:     REPLY="${REPLY:-$default}"
+260: }
+262: # What: asks until the answer passes a check function
+263: # Why: one owner of the ask, check and retry loop
+264: # From: Issue #1683 | PR #1912
+265: ask_checked() {
+266:     local -n _ask_checked_ref="$1"
+267:     local prompt="$2" default="$3" check="$4" error="$5" optional="${6:-0}" normalize="${7:-}" retry_default="$3"
+268:     local reason reason_file
+269:     shift $(( $# < 7 ? $# : 7 ))
+270:     [[ "$optional" != 1 ]] || retry_default=""
+271:     # What: a failed check may print its reason to stdout
+272:     # Why: the error names it; the check runs in this shell
+273:     # From: Issue #1683 | PR #2017
+274:     reason_file=$(mktemp) || die "Cannot create a temporary file (exit $?)."
+275:     ask "$prompt" "$default"
+276:     while true; do
+277:         _ask_checked_ref="$REPLY"
+278:         # What: function $7 reshapes the answer first
+279:         # Why: it is checked and stored in that one form
+280:         # From: Issue #1683 | PR #2017
+281:         [[ -z "$normalize" ]] || _ask_checked_ref=$("$normalize" "$REPLY") || exit $?
+282:         [[ "$optional" = 1 && -z "$_ask_checked_ref" ]] && break
+283:         "$check" "$_ask_checked_ref" "$@" > "$reason_file" && break
+284:         reason=$(<"$reason_file")
+285:         print_error "${error}: ${reason:-$_ask_checked_ref}"
+286:         ask "$prompt" "$retry_default"
+287:     done
+288:     rm -f -- "$reason_file" || print_error "Failed to remove $reason_file (exit $?)."
+289: }
+1926: # What: strips quotes and unquoted inline comments
+1927: # Why: Compose-valid values must pass validate_env_value
+1928: # From: Issue #1683 | PR #1858
+1929: _compose_parse_env_value() {
+1930:     local value="$1" rest
+1931:
+1932:     # What: trims leading whitespace before the quote check
+1933:     # Why: otherwise a leading space hides the quote
+1934:     # From: Issue #1683 | PR #1858
+1935:     value="${value#"${value%%[![:space:]]*}"}"
+1936:
+1937:     if [[ "$value" == \"* ]]; then
+1938:         # What: takes text up to the first closing quote
+1939:         # Why: trailing comments after quotes are valid
+1940:         # From: Issue #1683 | PR #1858
+1941:         rest="${value#\"}"
+1942:         value="${rest%%\"*}"
+1943:     elif [[ "$value" == \'* ]]; then
+1944:         rest="${value#\'}"
+1945:         value="${rest%%\'*}"
+1946:     else
+1947:         value="${value%%[[:space:]]\#*}"
+1948:         value="${value%"${value##*[![:space:]]}"}"
+1949:     fi
+1950:
+1951:     printf '%s' "$value"
+1952: }
+2127: # What: true when $1 holds a line feed or carriage return
+2128: # Why: either one breaks a KEY=VALUE line of the .env
+2129: # From: Issue #1683 | PR #2017
+2130: has_line_break() {
+2131:     [[ "$1" == *$'\n'* || "$1" == *$'\r'* ]]
+2132: }
+
+    // What: items of a list value.
+    // Why: the SOT allows comma and blank as separators.
+    // From: Issue #1683 | PR #1980
+    pub fn list_items(raw: &str) -> impl Iterator<Item = &str> {
+        raw.split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|item| !item.is_empty())
+    }
+### 7. IFS-Setzungen in setup.sh
+424:     IFS='.' read -r -a labels <<< "$domain"
+499:         IFS=. read -r -a _ipv_oct <<< "$_ipv_v4"
+513:         IFS=: read -r -a _ipv_parts <<< "$_ipv_ip"
+536:     IFS=. read -r a b c d <<< "$ip"
+538:     IFS=. read -r a b c d <<< "$net"
+3014:         IFS='|' read -r commit perms rel empty_dir <<< "$item"
+3600:     IFS=, read -ra list <<< "$markers"
+### 8. Rollback-Kette: cmd_restore 6303-6478, migrate_env_for_update 5354-5382, die_convergence_kept_paused 4492-4499, cmd_auto_update 8151-8184, Hilfe 6626-6637, AUTO_UPDATE_ENABLED 5492-5495
+4492: # What: dies; convergence stays paused, prints how to resume
+4493: # Why: a timer `compose up` must not race manual recovery
+4494: # From: Issue #1683 | PR #1858
+4495: die_convergence_kept_paused() {
+4496:     local resume
+4497:     resume=$(convergence_resume_command) || exit $?
+4498:     die_with_recovery_help "$1 Manual recovery required.${resume:+ Convergence stays paused; after recovery run: $resume}" "$2"
+4499: }
+5354: # What: adds missing keys and normalizes legacy .env state
+5355: # Why: updates must be idempotent and keep operator secrets
+5356: # From: Issue #1683 | PR #1858
+5357: migrate_env_for_update() (
+5358:     # What: keeps a valid tag when preserve_image_tag is 1
+5359:     # Why: restore must not re-resolve a rolled-back tag
+5360:     # From: Issue #1683 | PR #1858
+5361:     local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
+5362:     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
+5363:     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
+5364:     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
+5365:     local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+5366:     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
+5367:     local state_keys state_key state_sub state_sub_dir legacy_path
+5368:     local state_dir ui_session_ttl legacy_ca_root
+5369:     local legacy_cache_http legacy_cache_https existing_image_tag
+5370:     local required_keys required_key required_value
+5371:     local -a required_key_list=()
+5372:     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+5373:     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+5374:
+5375:     [[ -f "$env_file" ]] \
+5376:         || die "Missing $env_file. Cannot update safely because local runtime configuration is not available."
+5377:     note_env_overrides "$env_file"
+5378:
+5379:     # What: a failed run puts the original .env back
+5380:     # Why: no failed check may leave .env half-written
+5381:     # From: Issue #1683 | PR #1858
+5382:     migrate_target="$env_file" migrate_done=0 migrate_snapshot_ok=0
+5492:     # What: an install without the key gets auto-update off
+5493:     # Why: the user never agreed; a SOT change must not
+5494:     # From: Issue #1683 | PR #1912
+5495:     env_key_fill AUTO_UPDATE_ENABLED "$env_file" empty "0"
+6303: cmd_restore() (
+6304:     archive="${1:-}"
+6305:     install_dir="${2:-$DEFAULT_INSTALL_DIR}"
+6306:     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
+6307:     [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+6308:     [[ -f "$archive" ]] || die "Backup archive not found: $archive"
+6309:     # What: tools of the restore and its convergence step
+6310:     # Why: fails before restore mutations on minimal hosts
+6311:     # From: Issue #1683 | PR #1858
+6312:     install_missing_tools tar rsync
+6313:     install_secret_generator_tools
+6314:
+6315:     stack_stopped=0
+6316:     stack_was_running=0
+6317:     tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
+6318:     # What: restarts or keeps the stack, drops the workspace
+6319:     # Why: a failed restore must not start a partial stack
+6320:     # From: Issue #1683 | PR #2017
+6321:     restore_cleanup() {
+6322:         local status=$? resume
+6323:         if [[ "$stack_stopped" = "1" ]]; then
+6324:             if [[ "$status" -eq 0 ]]; then
+6325:                 # What: restarts only if it was running
+6326:                 # Why: a stopped stack must stay stopped
+6327:                 # From: Issue #1683 | PR #1858
+6328:                 if [[ "$stack_was_running" = "1" ]]; then
+6329:                     # What: the restart must become healthy
+6330:                     # Why: success only with a healthy stack
+6331:                     # From: Issue #1683 | PR #2017
+6332:                     if ! compose_stack_start "$install_dir" 1; then
+6333:                         print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+6334:                         status=1
+6335:                     fi
+6336:                 fi
+6337:             else
+6338:                 # What: failure keeps the stack stopped
+6339:                 # Why: no start on a partial restore
+6340:                 # From: Issue #1683 | PR #1858
+6341:                 print_warn "Restore failed; leaving the stack stopped at $install_dir for manual recovery."
+6342:                 print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
+6343:                 print_recovery_help "$install_dir"
+6344:             fi
+6345:         fi
+6346:         # What: a failed restore keeps convergence paused
+6347:         # Why: a converge run would start the partial stack
+6348:         # From: Issue #1683 | PR #2017
+6349:         if [[ "$status" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+6350:             COMMAND_PAUSED_CONVERGENCE=0
+6351:             resume=$(convergence_resume_command)
+6352:             [[ -z "$resume" ]] || print_warn "Convergence stays paused; after recovery run: $resume"
+6353:         fi
+6354:         resume_convergence_for_command
+6355:         rm -rf "$tmp" || print_error "Failed to remove the restore workspace $tmp (exit $?)."
+6356:         trap - EXIT
+6357:         return "$status"
+6358:     }
+6359:     trap restore_cleanup EXIT
+6360:     tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+6361:     # What: find stops at the first rootfs match via -quit
+6362:     # Why: avoids SIGPIPE from an early pipe close
+6363:     # From: Issue #1377
+6364:     root=$(find "$tmp" -mindepth 2 -maxdepth 2 -type d -name rootfs -print -quit) \
+6365:         || die "Failed to search $tmp for the archived rootfs (exit $?)."
+6366:     [[ -n "$root" && -d "$root" ]] || die "Backup archive has no rootfs payload."
+6367:     backup_dir=$(dirname "$root")
+6368:     archived_install=""
+6369:     if [[ -e "$backup_dir/README.txt" ]]; then
+6370:         archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "$backup_dir/README.txt") \
+6371:             || die "Failed to read $backup_dir/README.txt (exit $?)."
+6372:     fi
+6373:     archived_install="${archived_install:-$DEFAULT_INSTALL_DIR}"
+6374:     # What: the archived path as recorded; links kept
+6375:     # Why: rootfs and manifest.txt hold it; current may move
+6376:     # From: Issue #1683 | PR #2017
+6377:     archived_install=$(realpath -m -s -- "$archived_install") \
+6378:         || die "Cannot resolve the archived path $archived_install (exit $?)."
+6379:     archived_here=$(realpath -m -- "$archived_install") \
+6380:         || die "Cannot resolve the archived path $archived_install (exit $?)."
+6381:     rel_install="${archived_install#/}"
+6382:     archived_repo_root=""
+6383:     new_repo_root=""
+6384:     if install_dir_is prod "$archived_install" && install_dir_is prod "$install_dir"; then
+6385:         archived_repo_root=$(deploy_prod_repo_root "$archived_install") || exit $?
+6386:         new_repo_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+6387:     fi
+6388:
+6389:     # What: a v0.4.0 archive's lone .env.local becomes .env
+6390:     # Why: restore then puts back .env, the settings file
+6391:     # From: Issue #1683 | PR #2017
+6392:     archived_env=$(runtime_env_file_for_install_dir "$root/$rel_install") || exit $?
+6393:     # What: the project of the archived compose, by compose
+6394:     # Why: the guard checks it; without docker it is skipped
+6395:     # From: Issue #1683 | PR #1858
+6396:     archived_project=""
+6397:     if command_available docker; then
+6398:         archived_project=$(compose_config_value "$root/$rel_install" "$archived_env" --project) || exit $?
+6399:     fi
+6400:     guard_restore_shared_project_volumes "$install_dir" "$archived_here" "$archived_project"
+6401:
+6402:     # What: no converge run while files and volumes return
+6403:     # Why: it would start the stack on a half restore
+6404:     # From: Issue #1683 | PR #2017
+6405:     pause_convergence_for_command
+6406:
+6407:     # What: records whether the stack was running
+6408:     # Why: restore restarts only a stack that was running
+6409:     # From: Issue #1683 | PR #1858
+6410:     stop_stack_noting_state "$install_dir"
+6411:
+6412:     print_step "Restoring backup"
+6413:     if [[ -d "$root/$rel_install" ]]; then
+6414:         copy_with_attributes "$root/$rel_install" "$install_dir" \
+6415:             || die "Failed to restore $install_dir (exit $?)."
+6416:         # What: moves a stale .env.local aside first
+6417:         # Why: the rewrite must not treat it as archived
+6418:         # From: Issue #1683 | PR #1858
+6419:         restore_clear_stale_env_local_if_unarchived "$root/$rel_install" "$install_dir"
+6420:         if [[ "$archived_install" != "$install_dir" ]]; then
+6421:             # What: old path becomes new path, literally
+6422:             # Why: regex or sed chars must not skip a line
+6423:             # From: Issue #1683 | PR #1858
+6424:             [[ "$archived_install$install_dir" != *$'\n'* ]] \
+6425:                 || die "Cannot rewrite restored config: an install path contains a line break."
+6426:             for path in "$install_dir/.env" "$install_dir/.env.local"; do
+6427:                 [[ -f "$path" ]] || continue
+6428:                 replace_literal_in_file "$path" "$archived_install" "$install_dir"
+6429:             done
+6430:         fi
+6431:     fi
+6432:     while IFS= read -r path; do
+6433:         rel="${path#/}"
+6434:         if [[ "$path" = "$archived_install" || "$path" = "$archived_install"/* ]]; then
+6435:             continue
+6436:         fi
+6437:         [[ -e "$root/$rel" ]] || continue
+6438:         target="/$rel"
+6439:         if [[ -n "$archived_repo_root" && -n "$new_repo_root" && "$path" = "$archived_repo_root"/* ]]; then
+6440:             target="${new_repo_root}${path#"$archived_repo_root"}"
+6441:         fi
+6442:         copy_with_attributes "$root/$rel" "$target" || die "Failed to restore $target (exit $?)."
+6443:     done < "$backup_dir/manifest.txt"
+6444:     restore_compose_volumes "$install_dir" "$backup_dir/docker-volumes"
+6445:     print_ok "Files restored from $archive"
+6446:
+6447:     # What: restored quickstart archives move to deploy/prod
+6448:     # Why: the old bundle no longer matches this checkout
+6449:     # From: Issue #1683 | PR #1858
+6450:     if install_dir_is quickstart "$install_dir"; then
+6451:         if ! compose_stack_available "$install_dir"; then
+6452:             stack_stopped=0
+6453:             die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update $install_dir"
+6454:         fi
+6455:         migrate_quickstart_install "$install_dir" || exit $?
+6456:         install_dir="${PROD_COMPOSE%/*}"
+6457:     fi
+6458:
+6459:     # What: runs migration and config check in a subshell
+6460:     # Why: a die must not skip the stack_stopped reset
+6461:     # From: Issue #1683 | PR #1858
+6462:     if ! (
+6463:         # What: each step's failure ends the subshell
+6464:         # Why: errexit is off inside "if !"
+6465:         # From: Issue #1683 | PR #1858
+6466:         migrate_env_for_update "$install_dir" 1 || exit $?
+6467:         if compose_stack_available "$install_dir"; then
+6468:             validate_compose_config "$install_dir"
+6469:         else
+6470:             print_warn "Docker/compose not available for $install_dir -- .env was converged, but compose validation and the stack start were skipped. Install Docker, then run: setup.sh update $install_dir"
+6471:         fi
+6472:     ); then
+6473:         stack_stopped=0
+6474:         die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update $install_dir"
+6475:     fi
+6476:
+6477:     restore_cleanup
+6478: )
+6626:         auto-update)
+6627:             cat <<EOF
+6628: Usage: ./setup.sh auto-update [install-dir]
+6629:
+6630: Scheduled entry point, normally invoked by the lancache-auto-update
+6631: systemd timer or OpenRC service, not run directly by an operator. Does nothing unless
+6632: AUTO_UPDATE_ENABLED=1 in .env AND the resolved release channel has actually
+6633: moved to a new image set since the last update -- an unchanged channel is a
+6634: silent no-op, not a full pull-and-restart. When it does act, it runs the
+6635: exact same ordered, health-gated update as ./setup.sh update. If
+6636: [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+6637: EOF
+8151: # What: scheduled update tick; detects a channel move first
+8152: # Why: an unchanged channel must not restart the stack
+8153: # From: Issue #1683 | PR #1858
+8154: cmd_auto_update() {
+8155:     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
+8156:     local env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
+8157:     local fixed_tag kind
+8158:
+8159:     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+8160:     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+8161:
+8162:     # What: re-checks AUTO_UPDATE_ENABLED before acting
+8163:     # Why: a timer may stay enabled after .env is edited
+8164:     # From: Issue #1683 | PR #1858
+8165:     auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
+8166:     current_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
+8167:     fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
+8168:     kind=$(lancache_tag_kind "$fixed_tag") || exit $?
+8169:     [[ "$kind" = fixed ]] || fixed_tag=""
+8170:     # What: pin fingerprints, only if enabled and not fixed
+8171:     # Why: digests move under one word; else no registry
+8172:     # From: Issue #1683 | PR #2020
+8173:     if [[ "$auto_update_enabled" = "1" && -z "$fixed_tag" ]]; then
+8174:         image_pin_fingerprints current_tag deployed_tag "$env_file"
+8175:     fi
+8176:
+8177:     if decision=$(lancache_auto_update_should_proceed "$auto_update_enabled" "$current_channel" "$current_tag" "$deployed_tag" "$fixed_tag"); then
+8178:         print_step "Scheduled automatic update: ${decision#proceed: }"
+8179:         perform_stack_update_flow "$install_dir"
+8180:     else
+8181:         print_ok "${decision#skip: }"
+8182:         return 0
+8183:     fi
+8184: }
+### 9. Altschlüssel: config_prod_moved_keys 3890-3908, env_key_or_old_name 2309-2335; SOT CUSTOM_OPTIONS
+2309: # What: renamed .env keys: add, move, or read (no write)
+2310: # Why: add keeps a rollback's old compose working
+2311: # From: Issue #1683 | PR #1912
+2312: env_key_or_old_name() {
+2313:     local env_file="$1" mode="$2" pair value file
+2314:     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
+2315:         PDNS_DIR:PDNS_STANDARD_DIR; do
+2316:         # What: "read KEY": KEY, else its old name; no write
+2317:         # Why: an old install's .env must stay as it is
+2318:         # From: Issue #1683 | PR #1912
+2319:         if [[ "$mode" = read ]]; then
+2320:             [[ "${pair%%:*}" = "$3" ]] || continue
+2321:             value=$(get_env_var "$3" "$env_file") || exit $?
+2322:             [[ -n "$value" ]] || value=$(get_env_var "${pair#*:}" "$env_file") || exit $?
+2323:             printf '%s\n' "$value"
+2324:             return 0
+2325:         fi
+2326:         # What: <env>.local is renamed in place as well
+2327:         # Why: compose lets the later file win
+2328:         # From: Issue #1683 | PR #2017
+2329:         for file in "$env_file" "$env_file.local"; do
+2330:             [[ "$file" = "$env_file" || -f "$file" ]] || continue
+2331:             env_key_fill "${pair%%:*}" "$file" absent "" "${pair#*:}"
+2332:             [[ "$mode" = add ]] || remove_env_key "${pair#*:}" "$file"
+2333:         done
+2334:     done
+2335: }
+3890: # What: "svc KEY [TARGET]" rows moved out of config/prod
+3891: # Why: config/prod is gone; .env is the one value owner
+3892: # From: Issue #1683 | PR #1858
+3893: config_prod_moved_keys() {
+3894:     printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+3895:         'proxy CACHE_MAX_SIZE' 'proxy CACHE_MEM_MB' 'proxy CACHE_SLICE_SIZE' 'proxy CACHE_VALID_HIT' \
+3896:         'proxy CACHE_VALID_ANY' 'proxy CACHE_INACTIVE' 'proxy NGINX_UPSTREAM_RESOLVER' \
+3897:         'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+3898:         'dhcp DHCP_RANGE_START' 'dhcp DHCP_RANGE_END' 'dhcp DHCP_GATEWAY' 'dhcp-proxy DHCP_SUBNET_START' \
+3899:         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
+3900:         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
+3901:         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+3902:         'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+3903:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+3904:         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+3905:         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
+3906:         'cachehamster CACHEHAMSTER_URLS' 'proxy CACHE_MIN_FREE' 'dns-standard LOG_QUERIES' \
+3907:         'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+3908: }
+1328:    - DHCP_CUSTOM_OPTIONS=
+1342:    - DHCP_PROXY_INTERFACE=
+1901:    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+1920:    - DHCP_PROXY_INTERFACE=list?;;;reload;dhcp
+### 10. Migration 5568-5600, Install 10744-10765
+5568:     migrate_dhcp_mode_for_update "$env_file"
+5569:     env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+5570:
+5571:     # What: drops the retired global logging switch
+5572:     # Why: the Admin UI holds one switch per service
+5573:     # From: Issue #1683 | PR #1912
+5574:     remove_env_key LOGGING_ENABLED "$env_file"
+5575:
+5576:     compose_profiles=$(get_env_var COMPOSE_PROFILES "$env_file") || exit $?
+5577:     dhcp_enabled=$(get_env_var DHCP_ENABLED "$env_file") || exit $?
+5578:     dhcp_mode=$(get_env_var DHCP_MODE "$env_file") || exit $?
+5579:     dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
+5580:     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+5581:     # Why: an empty or unknown value must still converge
+5582:     # From: Issue #1683 | PR #1912
+5583:     if [[ "${dhcp_mode}" = "1" ]]; then
+5584:         dhcp_mode=kea
+5585:     elif ! is_valid_dhcp_mode "$dhcp_mode"; then
+5586:         if [[ ",$compose_profiles," = *,dhcp-proxy,* ]]; then
+5587:             dhcp_mode="dnsmasq-proxy"
+5588:         elif [[ ",$compose_profiles," = *,dhcp-kea,* || "$dhcp_enabled" = "1" ]]; then
+5589:             dhcp_mode="kea"
+5590:         else
+5591:             dhcp_mode="off"
+5592:         fi
+5593:     fi
+5594:
+5595:     set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+5596:     # What: drops the 1.x Kea switch after it was read
+5597:     # Why: DHCP_MODE owns the choice; nothing reads the key
+5598:     # From: Issue #1683 | PR #1912
+5599:     remove_env_key DHCP_ENABLED "$env_file"
+5600:     dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "$env_file") || exit $?
+10744: UPSTREAM_DHCP_IP="$DHCP_GATEWAY"
+10745: # What: relay-mode local address, empty by default
+10746: # Why: only dnsmasq-relay uses it
+10747: # From: Issue #1683 | PR #1858
+10748: DHCP_RELAY_LOCAL_ADDR=""
+10749: # What: optional dnsmasq fields, empty unless opted in
+10750: # Why: the operator opts in below; NTP starts at the default
+10751: # From: Issue #450 | PR #1912
+10752: DHCP_PROXY_INTERFACE=""
+10753: DHCP_PROXY_ROUTER=""
+10754: DHCP_NTP_SERVERS=""
+10755: DHCP_PROXY_DOMAIN=""
+10756: DHCP_PROXY_BOOT_FILENAME=""
+10757: DHCP_PROXY_BOOT_SERVER=""
+10758: DHCP_PROXY_CUSTOM_OPTIONS=""
+10759: # What: PXE boot-pointer fields set by the wizard or default
+10760: # Why: .env is the one place an operator sets them
+10761: # From: Issue #1683 | PR #1858
+10762: DHCP_PROXY_PXE_BOOT_SERVER=""
+10763: DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=""
+10764: DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=""
+10765:
+### 11. Prüfpunkt 5: Suche in allen E-Dateien außer E-0093 und 01-work-status.md (Begriffe: C019-Schlüssel, 20 IDs, kea-rollback, dhcp-probe); Treffer: 209
+evidence/E-0005.md:22: - I-0073: Die Liste der ausgefilterten Profile ist ein Literal. Das Trimmen nach list_items_into wiederholt sich (I-0042).
+evidence/E-0006.md:17: - Vokabular vor der Verwendung um `via:<fn>:<effekt>` ergänzt (zuerst in I-0083).
+evidence/E-0006.md:20: - I-0083 run_kea_dhcp_activation_preflight: Ein Preflight startet den DHCP-Container und stoppt ihn wieder (P). Das berührt Auftrag §10.2.
+evidence/E-0014.md:7: Methode: Read-Tool, 3740–4019 vollständig und ungekürzt. Verhalten nur aus dem Code. Der Setzer von RUNTIME_DEFAULTS_ROWS wurde per grep gefunden: 10335–10336. Dass DHCP_NTP_SERVERS doppelt vorkommt, belegt `grep -c` mit 2 Zeilen (3901 dhcp-proxy, 3907 dhcp).
+evidence/E-0014.md:19: - I-0211 und I-0210: DHCP_NTP_SERVERS kommt aus dhcp-proxy und aus dhcp, beide Male ohne Ziel. Beide Werte landen in derselben .env, der dhcp-Wert überschreibt den dhcp-proxy-Wert ohne Meldung. Berührt [AG-OP-014] (NTP-Policy) und [AG-OP-009]. Nur statisch begründet.
+evidence/E-0021.md:23: - [AG-OP-009]: Bei DHCP_MODE kea oder off werden ungültige Werte von DHCP_SUBNET_START, DHCP_DNS_PRIMARY, DHCP_DNS_SECONDARY und UPSTREAM_DHCP_IP ohne Meldung geleert und geschrieben (5670–5673, 5677–5680).
+evidence/E-0021.md:25: - 5579: Ein leeres DHCP_MODE in der .env fällt auf die Shell-Variable DHCP_MODE zurück.
+evidence/E-0021.md:30: Bereits erfasst: I-0037, I-0038, I-0039, I-0042, I-0058, I-0059, I-0069, I-0071, I-0072, I-0141, I-0143, I-0144, I-0146, I-0148, I-0149, I-0151, I-0157.
+evidence/E-0026.md:28: - Die Regel für den DHCP-Modus off steht in I-0335 und in der Profilwahl I-0072 (Pass 2).
+evidence/E-0028.md:15:   I-0056 stop@752; I-0083 start@1253, stop@1257; I-0114 start@1881; I-0176 stop@3164, stop@3165; I-0178 stop@3250, stop@3251; I-0181 start@3308, start@3309; I-0183 depend@3347, depend@3380, start@3351, stop@3357 (Definitionen im Heredoc); I-0231 start@4310, stop@4310; I-0235 stop@4377, stop@4383, stop@4385; I-0237 start@4415, start@4427; I-0246 start@4528; I-0300 start@5892; I-0301 stop@5909, stop@5910; I-0310 stop@6064; I-0320 start@6470; I-0322 ask@6503; I-0323 ask@6598, ask@6714, confirm@6673, start@6621; I-0336 start@7112, start@7120, start@7124; I-0337 start@7176; I-0340 start@7308; I-0341 start@7346, start@7350.
+evidence/E-0034.md:11: I-0395 … I-0405: 11 FUNC, lückenlos 8763–8976.
+evidence/E-0034.md:22: - I-0405 leitet die Kea-Snapshot-Ablage aus KEA_CONFIG_SNAPSHOT_DIR und dem ui-Mount ab. I-0393 verwendet für dieselbe Ablage das feste Literal `$kea_dir/config-snapshots`. Das sind zwei Ableitungen desselben Pfads.
+evidence/E-0034.md:24: - I-0396 sortiert lexikalisch.
+evidence/E-0034.md:27: - I-0402 verwendet `exit $?` in einer Funktion ([AG-VAL-030]).
+evidence/E-0034.md:28: - I-0403 prüft bei Array-Antworten nur das erste Element.
+evidence/E-0034.md:29: - I-0404 baut JSON per Textverkettung zusammen.
+evidence/E-0035.md:11: I-0406 … I-0413: 8 FUNC, lückenlos 8977–9118.
+evidence/E-0035.md:22: - I-0406:
+evidence/E-0035.md:23:   - Eine übergebene Snapshot-ID wird nicht auf Ziffern geprüft. Die Liste in I-0396 prüft das.
+evidence/E-0035.md:25:   - KEA_CTRL_USER kommt nur aus der SOT, Adresse und Port aber aus .env oder SOT.
+evidence/E-0036.md:22: - I-0414 und I-0415 enthalten fast denselben Auswahl-Ablauf. I-0406 enthält ihn teilweise. Die Antwortverträge der beiden ui-Befehle unterscheiden sich (.answer.ok gegenüber .restored).
+evidence/E-0038.md:7: Methode: Read-Tool, 9480–9649 vollständig und ungekürzt. Verhalten nur aus dem Code. Zum Abgleich der Verträge wurden die Inventarzeilen I-0019, I-0052, I-0056, I-0057, I-0110 und I-0189 nachgelesen. Die Effekt-Kodierung für `ps -q` ist aus dem Bestand übernommen (via:stack_compose:R:docker:ps).
+evidence/E-0039.md:24: - I-0436 bildet die Fehler von http_post_json genauso ab wie I-0401.
+evidence/E-0042.md:27: | I-0450 | 10707–10869 | DHCP |
+evidence/E-0042.md:28: | I-0451 | 10870–10898 | PTR, NTP |
+evidence/E-0042.md:44: - I-0450: Die Modusliste steht als Text und als Prüfung. UPSTREAM_DHCP_IP wird auch außerhalb des Relay-Modus gesetzt.
+evidence/E-0042.md:45: - I-0451 baut zwei Wege zu State-Unterverzeichnissen.
+evidence/E-0046.md:18: | A7 | §3.5.8 Filename Expansion | liest das Dateisystem | cmpclosure Z2b: ungequotete `* ? [` in Befehlsargumenten und for-Listen | 6 Stellen (I-0173 ×2, I-0195 ×2, I-0211, I-0396), alle mit R:fs bzw. Dateiwirkung | cmpclosure-after-e0046.out |
+evidence/E-0046.md:30: | A19 | §3.7.4 Präfix-Zuweisung `VAR=x cmd` | gilt nur für den einen Befehl | AST: CallExpr mit Assigns und Args | 70 Stellen (IFS 57; ENV_KEY/ENV_MODE/ENV_VALUE/OLD_TEXT/NEW_TEXT je 1; LANCACHE_IMAGE_* 6; LC_ALL 1; DHCP_RUNLEVEL 1), entschieden: Argument, keine Wirkung | diese Datei |
+evidence/E-0046.md:65: | I-0450 | effects_direct | +P:env:DHCP_MODE(…) | A18: R:env:DHCP_MODE in I-0291 |
+evidence/E-0046.md:80: Präfix-Zuweisungen (CallExpr mit Assigns und Args): DHCP_RUNLEVEL:1 ENV_KEY:1 ENV_MODE:1 ENV_VALUE:1 IFS:57 LANCACHE_IMAGE_CHANNEL:1 LANCACHE_IMAGE_PREFIX:2 LANCACHE_IMAGE_REGISTRY:2 LANCACHE_IMAGE_TAG:1 LC_ALL:1 NEW_TEXT:1 OLD_TEXT:1
+evidence/E-0046.md:104: - P:env:DHCP_MODE aus I-0450 entfernt
+evidence/E-0046.md:112: - Z4: OFFEN I-0450 DHCP_MODE
+evidence/E-0047.md:148: 7. Entscheidung I-0454 KEA_CTRL_TOKEN gelöscht
+evidence/E-0047.md:225: - **Z4-Fund im Commit 7c4212c übersehen ([AG-INT-002]).** `cmpclosure-after-e0047.out` enthält drei Zeilen `OFFEN` (I-0132 _ENV_LOCK_HELD, _ENV_LOCK_WAIT; I-0205 DEFAULT_INSTALL_DIR). Ursache: Durch das neue R:env sind diese Zuweisungen zu Zuweisungen an geerbte Variablen geworden (bash-Handbuch §3.7.4: geerbte Variablen werden für Kindprozesse exportiert). Das Skript endete trotzdem mit rc 0, und ich habe die Zeilen nicht gelesen. Behoben: `P:env:…(Zuweisung, wirksam wenn geerbt/exportiert)` in I-0132 und I-0205, in derselben Schreibweise wie in I-0080/I-0234/I-0235/I-0438/I-0450/I-0453.
+evidence/E-0048.md:118: - inputs `Terminal` → `-` (7 Zeilen): I-0447, I-0448, I-0449, I-0450, I-0451, I-0452 und I-0457.
+evidence/E-0049.md:94: | n48 | I-0083 inputs `$1 .env;Global DHCP_MODE` | `FEHLER: inputs-Eintrag ausserhalb der Grammatik: I-0083: Global DHCP_MODE` |
+evidence/E-0052.md:85: - Eingabe: `.env` mit `KEA_CTRL_TOKEN=token-in-env-abc`; `.env.local` mit `export UI_AUTH_PASSWORD_HASH=hash-geheim-123`
+evidence/E-0052.md:86:   und ` KEA_CTRL_TOKEN = token-local-456`; Compose-Datei mit beiden Variablen in `environment`.
+evidence/E-0052.md:90:   die Kopie von `.env.local` ebenfalls. Gegenprobe: die kanonische Zeile in `.env` erscheint als `KEA_CTRL_TOKEN=[REDACTED]`.
+evidence/E-0055.md:23:   (10202–10203), vorher einzeln PRIMARY_URL, DNS_SECONDARY_ZONES, DNS_LOCAL_REVERSE_ZONES und die Upstream-Werte.
+evidence/E-0057.md:8: - Vorab: Fähigkeit C019/C007, „welche Werte darf DHCP_MODE haben“. Darstellungen: case-Liste, Prompttext, SOT-Liste, SOT-Schema.
+evidence/E-0057.md:13: - SOT: `DHCP_MODES=off kea dnsmasq-proxy dnsmasq-relay` (1761) und `DHCP_MODE=choice;off,kea,dnsmasq-proxy,dnsmasq-relay;…` (1912).
+evidence/E-0057.md:15: - EG-010, Owner-Kandidat `SOT:DHCP_MODES`: consolidate I-0069, I-0450@10723.
+evidence/E-0057.md:18: - Der Bericht nennt die Regel „DHCP-Dienst bei Modus off nicht starten“ doppelt (I-0335 und I-0072). set_compose_profiles (I-0072,
+evidence/E-0057.md:19:   1050–1067) enthält sie nicht. `grep 'DHCP_SERVICE'` findet nur 1248 (Preflight I-0083, startet den Dienst mit `DHCP_RUNLEVEL=off`)
+evidence/E-0057.md:20:   und 7093/7099 (wanted_stack_services I-0335: Dienst wird bei Modus off nicht abgewartet). Die Regel steht in setup.sh einmal.
+evidence/E-0057.md:23: - Ergebnis: Für D-08 keine Äquivalenzgruppe; I-0072, I-0073, I-0335 bleiben ohne Eintrag in Spalte 20.
+evidence/E-0062.md:54: - Nachbearbeitung der Einträge von I-0019: I-0073 trimmt `[:space:]` (1085–1086), I-0042 löscht `[:space:]` (456). Wirksam nur für Leerraum außerhalb
+evidence/E-0062.md:62: - EG-028: retain I-0019; consolidate I-0073@1085-1086, I-0042@456, I-0048@573, I-0060@815, I-0171@2859, I-0209@3876.
+evidence/E-0063.md:25: - Suche: `grep -n 'die_with_recovery_help'`; Zählung `die ` 559, `|| exit $?` 481; I-0310, I-0331, I-0402 gelesen.
+evidence/E-0064.md:35: - Install-TOP baut zwei Verzeichnisse selbst: NTP_DATA_DIR (I-0451, 10892–10893) und das Syslog-Verzeichnis (I-0456, 11209–11210), jeweils aus
+evidence/E-0064.md:37:   EG-035: retain I-0170; consolidate I-0451@10892-10893, I-0456@11209-11210.
+evidence/E-0064.md:38: - Kea-Snapshots: kea_snapshot_host_dir (I-0405) leitet den Pfad aus SOT KEA_CONFIG_SNAPSHOT_DIR (`@KEA_DATA_DIR@/config-snapshots`, sot.yml 679)
+evidence/E-0064.md:40:   EG-036: retain I-0405; consolidate I-0393@8730-8732.
+evidence/E-0067.md:11:   `grep -n 'return 3\|-eq 3\| 3)'`, Rücksetzer I-0406, I-0414, I-0415 gelesen.
+evidence/E-0067.md:29: - Snapshot-Auswahl: Kea (I-0406, 9024–9040), ganzer Stack (I-0414, 9137–9153) und DNS-Zone (I-0415, 9204–9228) haben denselben Ablauf: Liste
+evidence/E-0067.md:31:   Kea hält die Liste ältester zuerst, Stack und DNS neuester zuerst. EG-050: retain I-0414@9137-9153; consolidate I-0415@9204-9228, I-0406@9024-9040.
+evidence/E-0068.md:12:   (I-0083, 1255, `stack_compose exec` im DHCP-Dienst, braucht Rückgabecode und ganze Ausgabe); DNS-Probe (I-0423, 9516, 9523, `docker exec` mit der ID
+evidence/E-0068.md:16: - EG-052, Owner-Kandidat I-0413 (für beliebigen Dienst, Rückgabe wählbar): retain I-0413; consolidate I-0083@1255, I-0423@9516,9523.
+evidence/E-0070.md:18:   `grep -n 'pdns|\||pdns\|kea|\|dhcp|'`, `grep -n 'https\?://\${\|https\?://\$[a-z]'`, `grep -n 'KEA_CTRL_\|ANY_BIND_IP'` (setup.sh, SOT, Rust),
+evidence/E-0070.md:40: - http_post_json (I-0397, 8845–8858) liefert rc 1 keine Verbindung, 2 Antwort unlesbar, 3 kein 2xx. kea_ctrl_send (I-0401, 8918–8923) und
+evidence/E-0070.md:43: - EG-059, Owner-Kandidat I-0397 (mit Zielbeschreibung als Argument): retain I-0397; consolidate I-0401@8918-8923, I-0436@9761-9765.
+evidence/E-0070.md:46: - secondary_register_post baut den Body mit `jq -Rsc --arg` (9757–9758, Kommentar 9755 „escapes stay valid JSON“); kea_dhcp4_command (I-0404,
+evidence/E-0070.md:48: - EG-060, Owner-Kandidat jq-Bau in I-0436@9757-9758 (native Fähigkeit `jq -n --arg/--argjson`): retain I-0436@9757-9758; consolidate I-0404@8956-8957.
+evidence/E-0070.md:70: - reset_kea_to_last_known_good_config (I-0406, 9008) baut `http://${host}:${port}/`, Install-TOP (I-0459, 11400) `http://${ip}:${port}`.
+evidence/E-0070.md:73: - V-3 (Form reproduziert, Erreichbarkeit nicht geprüft): Ist KEA_CTRL_ADDRESS (SOT-Typ `ip`, sot.yml 1978) oder UI_BIND_IP ein IPv6-Literal,
+evidence/E-0070.md:74:   bauen beide Stellen eine ungültige URL; `::` wird zudem nicht wie 0.0.0.0 auf Loopback abgebildet (9006). Ob Rust für KEA_CTRL_ADDRESS
+evidence/E-0070.md:76: - EG-064, Owner-Kandidat I-0406@9008 (mit der Regel aus host_port): retain I-0406@9008; consolidate I-0459@11400.
+evidence/E-0071.md:43: - run_kea_dhcp_activation_preflight (I-0083): P:compose aus `compose exec` im DHCP-Dienst (1255) und O:net:dhcp; für P07 nach
+evidence/E-0072.md:12: - `via:` ist seit E-0006 Vokabular („zuerst in I-0083“), ohne Pflicht an jedem Aufrufer; cmpeffects prüft externe Befehle gegen Klassen,
+evidence/E-0073.md:22: - EG-067 Ziffernfolge prüfen: uint_in_range (I-0034, 380) und list_kea_snapshot_ids (I-0396, 8834 `=~ ^[0-9]+$`). Owner-Kandidat I-0034.
+evidence/E-0074.md:10:   I-0030, I-0057, I-0066, I-0074, I-0077 (ganz gelesen). Teilweise gelesene offene Partner (I-0067, I-0080, I-0257) bekommen ihren Eintrag in
+evidence/E-0074.md:30: - EG-073 PXE-Vollständigkeit: pxe_boot_pointer_answers_are_complete (I-0059) prüft „Server gesetzt → mindestens ein Dateiname“. migrate_env_for_update
+evidence/E-0074.md:31:   prüft zusätzlich inline die Umkehrung „Dateiname ohne Server“ (5656–5658). Owner-Kandidat I-0059 (beide Richtungen); consolidate I-0291@5656-5658.
+evidence/E-0074.md:32:   Install (I-0450, 10839–10846) nutzt den Owner und leert den Server mit Warnung, die Migration bricht ab (Kommentar 5651 „update is unattended;
+evidence/E-0074.md:44:   10661 und 10888 lesen „Y“ zurück, um enabled/disabled anzuzeigen. Owner-Kandidat I-0030; retain I-0074@1106; consolidate I-0057@769,
+evidence/E-0074.md:45:   I-0448@10661, I-0451@10888. Nicht aufgenommen: 724/726 (Aufrufer übergibt „Y“ aus einer Bedingung; das ist die Parameter-API).
+evidence/E-0074.md:46: - EG-078 Ja-Antwort als Flag 0/1: confirm_flag (I-0077) setzt nur die 1; die 0 setzen die Aufrufer vorher selbst (I-0057 773, I-0447 10574,
+evidence/E-0074.md:47:   I-0448 10663, I-0451 10890). Die Darstellung des Flags ist damit auf zwei Stellen verteilt. Owner-Kandidat I-0077; consolidate die vier Setzer.
+evidence/E-0074.md:72: - EG-050 (Snapshot-Auswahl, Owner I-0414): warn_newest_snapshot (I-0409), Text für die Wahl „neuester“ aus I-0406, I-0414, I-0415; retain.
+evidence/E-0074.md:84: - I-0033 is_valid_ipv4, I-0037, I-0038, I-0039, I-0040, I-0041, I-0043, I-0044, I-0045, I-0046, I-0047, I-0050, I-0058, I-0068: einzige
+evidence/E-0074.md:88: - I-0070 dhcp_mode_normalized: `disabled`→`off` nur 1037; die übrigen `disabled` sind Anzeigetexte.
+evidence/E-0074.md:100: - I-0403 kea_reply_check: einzige Auswertung von `.result`; der Kommentar 8938 trifft nicht zu (E-0073), für P07/P10.
+evidence/E-0074.md:107:   Upstream-Einträge; dhcp_mode_normalized (I-0070) gegen DHCP_MODES; PHC-Leser zu I-0199; CACHE_MAX_SIZE-Grammatik zu I-0220; Plattformnamen zu I-0224
+evidence/E-0074.md:108:   und ci.sh; Regel „Kea erzwingt lokale Reverse-Zonen“ (I-0057 765; lng.rs 10343/11141 lesen nur das Flag).
+evidence/E-0076.md:151: | EG-096 | IP | I-0045 ip_value_form | I-0033 is_valid_ipv4, I-0043 is_valid_ipv6, I-0037 is_dnsmasq_subnet_start | `canonical_ip`, `parse_ip` |
+evidence/E-0076.md:154: | EG-106 | DNS-Name / Host | I-0039 is_valid_dns_name | I-0041 is_valid_dhcp_ntp_server (IP oder Name) | `is_dns_name` |
+evidence/E-0076.md:156: | EG-108 | Interface-Name | I-0038 | – | keine Prüfung (`list?`) |
+evidence/E-0076.md:160: `x`→rc 1); Rust lehnt das Suffix ab. I-0037 verlangt Endung `.0`, Schema und Rust (`proxy_range` 6409–6411) nicht.
+evidence/E-0076.md:163: DHCP-Modi: I-0070 (Alias `disabled`→`off`) gehört zu EG-010 (Owner SOT:DHCP_MODES). Die Wortliste steht in der SOT dreimal [berichtigt in E-0093 §3.3: I-0070 gehört nicht zu EG-010, der Alias hat keinen SOT-/Rust-Owner; Lauf d61a: „-“/retain]
+evidence/E-0076.md:164: (1096 Default, 1761 DHCP_MODES, 1912 Schema-choice) und in Rust `Mode::from_word` 4583 – Übergabe an P05.
+evidence/E-0076.md:186: - **EG-098** Bootdateiname für `dhcp-boot`: I-0058 retain (einzige Prüfung). Gegenstück Rust 6456 rendert `dhcp-boot={file},,{server}`
+evidence/E-0076.md:187:   ohne Prüfung; die Komma- und Leerraumregel von I-0058 schützt dieses Format. DHCP_PROXY_BOOT_FILENAME fehlt im SOT-Schema.
+evidence/E-0076.md:189: - **EG-099** Kea auf Snapshot zurücksetzen: Rust stellt `lancache-ng dhcp kea-rollback <id>` bereit (COMMANDS 5099–5114,
+evidence/E-0076.md:191:   `dhcp kea-snapshots` (über die UI). setup.sh baut dieselbe Fähigkeit in Bash: I-0406 reset_kea_to_last_known_good_config
+evidence/E-0076.md:192:   (config-test/-set/-write 9045–9053), I-0396 list_kea_snapshot_ids, I-0405 kea_snapshot_host_dir, Client I-0401/I-0402/I-0404 und
+evidence/E-0076.md:193:   Antwortprüfung I-0403 (gleiche Auslegung wie Rust 5845–5855: erstes Element, `result`, `text`; Rust nimmt auch RESULT_EMPTY an).
+evidence/E-0076.md:195:   (statisch, keine Sicherung in 8977–9058). Owner `RS:dhcp::kea-rollback`, alle sieben setup.sh-Elemente consolidate. Vorbild im
+evidence/E-0076.md:197:   zone-rollback` (9231) über `ui_container_exec`. Für P05: Aufruf von `kea-rollback`, wenn der ui-Container nicht läuft.
+evidence/E-0076.md:228: Erster Schritt (Commit 9c5f9e7): von „-“ zurückgesetzt und neu zugeordnet I-0033, I-0037, I-0038, I-0039, I-0041, I-0043, I-0044,
+evidence/E-0076.md:229: I-0045, I-0047, I-0058, I-0068, I-0070, I-0199, I-0210, I-0220, I-0403, I-0411, I-0412; berichtigt I-0119 und I-0122 (EG-001
+evidence/E-0076.md:233: `RS:dhcp::kea-rollback` mit I-0396, I-0401, I-0404, I-0405, I-0406; EG-094 auf `NATIVE:compose-config-variables`; neu EG-109 bis
+evidence/E-0077.md:69:   6188 I-0317 und 6312 I-0320 (tar rsync), 7976 I-0367 (git), 8611 I-0393 (tar), 8989 I-0406 (curl jq), 9129 I-0414 (jq),
+evidence/E-0077.md:177:   I-0393@8611, I-0406@8989, I-0414@9129, I-0415@9175, I-0419@9307, I-0438@9903, I-0445@10478.
+evidence/E-0081.md:226:   KEA_CONFIG_SNAPSHOT_DIR, KEA_CTRL_ADDRESS, PROXY_HEALTH_URL, RECURSOR_CONF_FILE, UI_SETTINGS_FILE_RETIRED (78 abgefragte Schlüssel,
+evidence/E-0081.md:243:   setup.sh aus release.channels), DHCP_NTP_SERVERS 5637/10812 (Schema `hosts?`), DHCP_PROXY_INTERFACE 5633 (Schema `list?`); dazu
+evidence/E-0082.md:129: | DHCP_NTP_SERVERS `ntp1.example ntp2.example` | rc 0 | `hosts?` → angenommen |
+evidence/E-0082.md:130: | DHCP_NTP_SERVERS `pool.ntp.org:123`, `192.0.2.1:123` | rc 1 | angenommen (`parse_endpoint` 12838, Port erlaubt) |
+evidence/E-0082.md:131: | DHCP_NTP_SERVERS `2001:db8::1` | rc 1 | angenommen (`IpAddr` 12726) |
+evidence/E-0082.md:132: | DHCP_PROXY_INTERFACE `eth0 eth1` | rc 1 | `list?` → angenommen (`Kind::List`, beliebige Einträge) |
+evidence/E-0082.md:133: | UPSTREAM_DHCP_IP / DHCP_RELAY_LOCAL_ADDR `2001:db8::1` | `is_valid_ipv4` rc 1 | `ip?` → angenommen |
+evidence/E-0082.md:134: | DHCP_SUBNET_START `10.0.0.5` | rc 1 (`.0` verlangt, V-7) | `ip?` → angenommen |
+evidence/E-0082.md:147: (5615–5674), dazu Einzelstellen (1047 mit Aufrufern 5490 und 11023 TTL, 9000 KEA_CTRL_PORT, 2469 CACHE_MEM_MB/CACHE_VALID_DAYS,
+evidence/E-0082.md:151: EG-111 erweitert: I-0071, I-0291@5615-5674, I-0450@10768-10864, I-0447@10568,10581, I-0448@10630,10646, I-0449@10678, I-0406@9000,
+evidence/E-0082.md:173:   DHCP_NTP_SERVERS mit Port oder IPv6 (5636), DHCP_PROXY_INTERFACE als Liste (5632), DHCP_SUBNET_START ohne `.0` (5620, = V-7),
+evidence/E-0082.md:174:   UPSTREAM_DHCP_IP/DHCP_RELAY_LOCAL_ADDR als IPv6 (5664/5666) jeweils im passenden DHCP-Modus, UI_SESSION_TTL_SECONDS über dem
+evidence/E-0082.md:180:   (ii) für DHCP_NTP_SERVERS, DHCP_PROXY_INTERFACE, DHCP_SUBNET_START, UPSTREAM_DHCP_IP, DHCP_RELAY_LOCAL_ADDR, DHCP_DOMAIN,
+evidence/E-0082.md:197: Anhängen (`.arbeit/eg-anhaengen.awk`, Zuordnung `.arbeit/d51a.tsv`): I-0071 EG-111; I-0291 EG-111@5615-5674; I-0450
+evidence/E-0082.md:198: EG-111@10768-10864; I-0447 EG-111@10568,10581; I-0448 EG-111@10630,10646; I-0449 EG-111@10678; I-0406 EG-111@9000 (alle
+evidence/E-0082.md:208: `NATIVE:compose-config-variables` (I-0159, I-0340), EG-111 → `SOT:schema` (I-0071, I-0151, I-0216, I-0220, I-0291, I-0406, I-0447–I-0450, I-0453). Die Nachsuche nach
+evidence/E-0082.md:225: EG-111@5490,5566,5620-5621,5632-5633,5636-5637,5664-5667,5670,5673; I-0450 EG-111@10768-10776,10795,10808,10812,10862-10864;
+evidence/E-0082.md:227: (retain), I-0450@10797-10799,10810,10814-10819,10832-10837, I-0447@10581, I-0448@10646 (consolidate). Prüfungen: übrige
+evidence/E-0082.md:231: **(2) UI-Speicherweg gelesen (statisch).** DHCP-Seite `dhcp_action` 19652 ff.: Op Mode schreibt DHCP_MODE und
+evidence/E-0082.md:232: DHCP_PROXY_INTERFACE (Formularfeld `dhcp_proxy_interface`), Op Proxy/Relay schreibt über `dnsmasq_fields` 19765 jedes Feld
+evidence/E-0082.md:237: dhcp_relay_local_addr, dhcp_subnet_start, upstream_dhcp_ip. Damit sind DHCP_NTP_SERVERS, DHCP_PROXY_INTERFACE, DHCP_SUBNET_START,
+evidence/E-0082.md:238: DHCP_RELAY_LOCAL_ADDR und UPSTREAM_DHCP_IP über die UI erreichbar; UI_SESSION_TTL_SECONDS/_MAX_SECONDS (`live;ui`, schreibbar) über
+evidence/E-0082.md:255: | dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org:123 | rc 1 „DHCP_NTP_SERVERS … must be a comma-separated list of IPv4 addresses or host names“, `.env` zurückgesetzt |
+evidence/E-0082.md:256: | dnsmasq-proxy, DHCP_NTP_SERVERS=2001:db8::1 | rc 1, dieselbe Meldung |
+evidence/E-0082.md:257: | dnsmasq-proxy, DHCP_PROXY_INTERFACE=eth0 eth1 | rc 1 „must be a valid interface name“ |
+evidence/E-0082.md:258: | dnsmasq-proxy, DHCP_SUBNET_START=10.0.0.5 | rc 1 „invalid DHCP_SUBNET_START … ending in .0“ |
+evidence/E-0082.md:259: | dnsmasq-relay, UPSTREAM_DHCP_IP=2001:db8::1 | rc 1 „requires the upstream DHCP server IPv4“ |
+evidence/E-0082.md:260: | Kontrolle: dnsmasq-proxy, DHCP_NTP_SERVERS=pool.ntp.org | läuft am Prüfblock vorbei bis 5697 (Secret-Erzeugung, openssl fehlt im Container) |
+evidence/E-0082.md:261: | Kontrolle: dnsmasq-relay, UPSTREAM_DHCP_IP=192.0.2.1 | ebenso bis 5697 |
+evidence/E-0082.md:287: | 2360 | I-0144 migrate_dhcp_mode_for_update | DHCP_MODE | SOT-Liste DHCP_MODES | EG-010@2360 (`SOT:DHCP_MODES`, consolidate) |
+evidence/E-0082.md:294: | 5585 | I-0291 | DHCP_MODE | SOT-Liste | EG-010@5585 (`SOT:DHCP_MODES`, consolidate) |
+evidence/E-0082.md:295: | 8993 | I-0406 | KEA_CTRL_TOKEN nicht leer | `secret?` | Gebrauchsbedingung der Kea-Rücksetzung, keine Typregel; kein Eintrag |
+evidence/E-0082.md:332: Anhängen: I-0144 EG-010@2360, I-0291 EG-010@5585 (`SOT:DHCP_MODES`); I-0438 EG-111@10147, I-0421 EG-111@9415,9426,9438
+evidence/E-0082.md:337: **(6) Erneute Suche.** Je Gruppe genau ein Owner (Inventar nach d51d): EG-010 → `SOT:DHCP_MODES` (I-0069, I-0070, I-0144, I-0291,
+evidence/E-0082.md:338: I-0450); EG-111 → `SOT:schema` (I-0071, I-0151, I-0216, I-0220, I-0291, I-0406, I-0421, I-0438, I-0447–I-0450, I-0453); EG-133 →
+evidence/E-0082.md:339: I-0291 (I-0291, I-0421, I-0447, I-0448, I-0450); EG-053 → I-0447 (I-0217, I-0218, I-0421, I-0438, I-0447, I-0452). Keine
+evidence/E-0082.md:379: **(5) Erneute Suche.** Owner unverändert je Gruppe: EG-133 → I-0291 jetzt mit I-0218, I-0291, I-0421, I-0438, I-0447, I-0448, I-0450;
+evidence/E-0082.md:380: EG-053 → I-0447; EG-111 → `SOT:schema`; EG-010 → `SOT:DHCP_MODES`. Keine Produktänderung.
+evidence/E-0082.md:437: **(7) Erneute Suche.** EG-133 → I-0291 (I-0291, I-0421, I-0447, I-0448, I-0450); EG-053 → I-0447 (I-0217, I-0218, I-0421, I-0438,
+evidence/E-0082.md:438: I-0447, I-0452); EG-111 → `SOT:schema`; EG-010 → `SOT:DHCP_MODES`. Keine Produktänderung.
+evidence/E-0084.md:173:   build-manifest `runtime.defaults` (z. B. `CACHE_MEM_MB=512` 701, `CACHE_MAX_GB=50` 700, `DHCP_MODE=off` 1096,
+evidence/E-0084.md:223:   `CACHE_MEM_MB` aus `prod_env_default` 10641 über `ask_checked` 10646 in 11048, `CACHE_MAX_GB` 10632 → 11053, `DHCP_MODE`,
+evidence/E-0084.md:319: - Eine Secondary-`.env` aus `env_text` hat weder `UI_BIND_IP` noch `DHCP_MODE`. Auf einer Secondary schreibt `update-ip` deshalb nur
+evidence/E-0084.md:332:   - die verwalteten Geheimnisse über `get_or_generate_secret` (11014–11017, I-0127, EG-110), darunter `KEA_CTRL_TOKEN` und
+evidence/E-0085.md:319:   - **Erhalten bleiben müssen** die bekannten setup.sh-eigenen Werte (E-0082 §8) und das gezielte `DHCP_RUNLEVEL=off` der
+evidence/E-0085.md:320:     DHCP-Probe (1252). Die repositoryweite Suche `git grep -n DHCP_RUNLEVEL origin/current_dev` ergibt vier Fundstellen:
+evidence/E-0085.md:322:     - docker-compose.yml 373 (`${DHCP_RUNLEVEL:-}`, durchgereicht);
+evidence/E-0085.md:324:       `set -- "${DHCP_RUNLEVEL:-${m:-@DHCP_MODE@}}"`;
+evidence/E-0085.md:356:   - bei 1252: Für die DHCP-Probe startet `dhcp` mit `--no-deps` und `DHCP_RUNLEVEL=off` und wird danach gestoppt (1255–1257).
+evidence/E-0085.md:357:     Dieser Weg muss „gewollt“ umgehen. Er ist mit seinem Zweck begründet getrennt, Zeile I-0083, EG-052@1255.
+evidence/E-0086.md:31:   - I-0335 `wanted_stack_services`, I-0336 `wait_for_stack_health`, I-0337 `_stack_health_round`;
+evidence/E-0086.md:114:   `wanted_stack_services` I-0335, `container_compose_dirs` I-0309, `capture_stack_health_baseline` I-0334.
+evidence/E-0086.md:216:   - In setup.sh nur `wanted_stack_services` 7086–7103: `SERVICES_STOPPED` und `dhcp` bei `DHCP_MODE=off`.
+evidence/E-0086.md:283:     Owner I-0325, erweitert um Verzeichnis, Umgebungsdatei und Statusfilter; consolidate I-0083@1249-1250, I-0422@9496-9497.
+evidence/E-0086.md:292:     - Die Rust-Binärdatei liegt in mehreren Images (1255 ruft `lancache-ng ui dhcp-probe` im dhcp-Container auf).
+evidence/E-0086.md:353:   - Dieselbe Regel steht in Rust (`Member::wanted`, `off_service`). Das ist **EG-138**: Owner I-0335, retain.
+evidence/E-0086.md:367:     - Unabhängigkeit nicht belegt, daher **EG-138@10302-10306** (consolidate, Owner I-0335).
+evidence/E-0086.md:379:     (`SERVICES_STOPPED`, `DHCP_MODE`), nicht die Regel.
+evidence/E-0086.md:396: | Container eines Dienstes | I-0325 (EG-136) | consolidate I-0083@1249-1250, I-0422@9496-9497 |
+evidence/E-0086.md:399: | Sollzustand gewollte Dienste | I-0335 (EG-138) | consolidate I-0439@10302-10306 (V-33); extern: Rust `Member::wanted`/`off_service` (ED-12) |
+evidence/E-0086.md:409: | I-0083 | EG-136@1249-1250 | I-0325 | consolidate |
+evidence/E-0086.md:413: | I-0335 | EG-138 | I-0335 | retain |
+evidence/E-0086.md:418: **Lauf d54b** (nach der Advisor-Prüfung): I-0439 `EG-138@10302-10306`, Owner I-0335, consolidate. Die Zeile hatte schon Gruppen,
+evidence/E-0087.md:18:   - Sollzustand `wanted_stack_services` I-0335 (EG-138, inkl. `old_secondary_act` 10302–10306, V-33).
+evidence/E-0087.md:222: | 1257 DHCP-Probe (I-0083) | `stop`, ein Dienst | Probe zurücknehmen | getrennt (E-0085) |
+evidence/E-0087.md:753:   - 1252 DHCP-Probe: `DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" … up -d --no-deps "$svc"`, danach `stop` 1257; aufgerufen über
+evidence/E-0087.md:783: **1. DHCP-Probe 1252 hinterlässt kein Link-Label.** Compose 373 setzt im dhcp-Dienst (ab 344) `DHCP_RUNLEVEL: ${DHCP_RUNLEVEL:-}`;
+evidence/E-0087.md:784: der Startbefehl der SOT liest es (build-manifest 239). Die Probe startet mit `DHCP_RUNLEVEL=off`, der normale Start ohne Wert. Die
+evidence/E-0088.md:490: **2. Beleg zum Sollzustand:** `grep -n SERVICES_STOPPED` über `$S` findet 7095 in `wanted_stack_services` I-0335 (EG-138):
+evidence/E-0089.md:103:   LAN domains“ (10687) fragt nur der Install, `dns_names_joined` ist der gemeinsame Owner. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0089.md:404: - **Kea-Vorprüfung** (berichtigt 6.5): Der passende Vergleich ist Install gegen jeden anderen Weg, der `DHCP_MODE` später auf
+evidence/E-0089.md:446: 2. Für den DHCP-Block I-0450 und den NTP-Teil von I-0451 fehlte die Einordnung.
+evidence/E-0089.md:515: ### 8.3 DHCP-Block I-0450 und NTP-Teil I-0451 (Lauf S9, `evidence/raw/e0089-s9.txt`)
+evidence/E-0089.md:521: | 10785–10790 | Bestätigung „experimental dnsmasq-proxy“, nur im Install | Vormerkung C019: andere Wege, `DHCP_MODE` umzuschalten (ui; Migration 5587 für alte Werte) |
+evidence/E-0089.md:522: | 10804 | Fehlertext der Dateinamensprüfung, Zeichenliste aus `ENV_UNSAFE_CHARS_TEXT` | EG-133 (neu dazu): gleiche Regel wie in der Migration 5641/5647/5649, Prüfer `is_valid_dhcp_proxy_boot_filename` I-0058 (EG-098) |
+evidence/E-0089.md:524: | 10839–10846 | PXE: unvollständig → Warnung und Server leeren | EG-133 (neu dazu): gleiche Regel wie Migration 5653–5658, dort `die`. Unterschied mit Grund laut Kommentar 5651 „update is unattended; never clears input“. Prüfer `pxe_boot_pointer_answers_are_complete` I-0059 (EG-073) |
+evidence/E-0089.md:527: | 10875–10876 | PTR-Fragen | EG-025-Owner `prompt_dns_local_reverse_zones` (§3) [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16] |
+evidence/E-0089.md:549: - I-0450: EG-133 per `rep` auf 10797-10799,10804,10810,10814-10819,10832-10846. Der erste Versuch brach mit „DOPPELT I-0450
+evidence/E-0089.md:562: | Prüfregel je schemafreiem Schlüssel | `migrate_env_for_update` I-0291 | I-0450@10804,10839-10846 | EG-133 (erweitert) |
+evidence/E-0089.md:1096: | Prüfregel je schemafreiem Schlüssel | `migrate_env_for_update` I-0291 | I-0450@10804,10839-10846 (consolidate) | EG-133 (erweitert) |
+evidence/E-0090.md:91:   I-0401 (Kea) und I-0436 (Registrierung).
+evidence/E-0090.md:148:   Rückgabeklassen 1/2/3. I-0436 übersetzt sie in Meldungen, I-0401 (Kea) ebenso (EG-059).
+evidence/E-0090.md:469: | Registrierung, Sender | `http_post_json` I-0397 | I-0436@9761-9765, I-0401 | EG-059 (unverändert) |
+evidence/E-0090.md:585:     und I-0404 (consolidate). I-0436 ist nicht „weitere Stelle“.
+evidence/E-0090.md:591:     - EG-059 → I-0397 (I-0398 retain; I-0401, I-0436 consolidate);
+evidence/E-0090.md:593:     - EG-138 → I-0335; EG-140 → I-0310; EG-141 → I-0309; EG-135 → I-0159; EG-013 → I-0190; EG-004 → I-0156.
+evidence/E-0090.md:705: | Registrierung, Sender | `http_post_json` I-0397 (auch I-0398) | I-0401, I-0436 | EG-059 |
+evidence/E-0090.md:706: | Registrierung, JSON-Rumpf | `secondary_register_post` I-0436 | I-0113@1824, I-0404 | EG-060 |
+evidence/E-0090.md:710: | Ablösen, Rückfall | I-0335, I-0310, I-0309, I-0159, I-0190, I-0156 | §3.4 | EG-138, EG-140, EG-141, EG-135, EG-013, EG-004 |
+evidence/E-0092.md:26:   - EG-077/EG-078 Reverse-Zonen: I-0057, I-0451.
+evidence/E-0092.md:50: - **E-0089:** `prompt_dns_upstream` und `prompt_dns_local_reverse_zones` teilen sich Install und `configure-upstream-dns` (EG-025). [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0092.md:108: | S4 | Alle Stellen der Schlüssel `DNS_UPSTREAM_*`, `DHCP_DOMAIN`, `DNS_EXTRA_LAN_DOMAINS`, `DNS_LOCAL_REVERSE_ZONES`, `SETUP_DNS_PROBE_NAME` und `LOOPBACK_NETS` (awk, Positivtest) | `evidence/raw/e0092-s4.txt` |
+evidence/E-0092.md:135:   EG-025. [EG-025 hier falsch zugeordnet: EG-025 ist die Liste lokaler Zonen (E-0062 Z.27); die gemeinsamen Fragen sind Nutzungen von I-0056/I-0057; E-0092 §4.16]
+evidence/E-0092.md:161:   - Auf dem Primary sind das die LAN-Domains **plus die privaten Reverse-Zonen, wenn `DNS_LOCAL_REVERSE_ZONES` gesetzt ist**.
+evidence/E-0092.md:163:     `DNS_LOCAL_REVERSE_ZONES` ist `1`.
+evidence/E-0092.md:257:   - V-57: Die Liste der lokalen Zonen für die Prüfung muss die privaten Reverse-Zonen umfassen, wenn `DNS_LOCAL_REVERSE_ZONES`
+evidence/E-0092.md:394:     `ui dhcp-probe`, 9131/9157 `system snapshot`.
+evidence/E-0092.md:450:   `DNS_LOCAL_REVERSE_ZONES=1`, und auf der Secondary gegen `DHCP_DOMAIN` statt gegen `DNS_SECONDARY_ZONES`.
+evidence/E-0092.md:825:   `DNS_LOCAL_REVERSE_ZONES=1`, und auf der Secondary gegen `DHCP_DOMAIN` statt gegen `DNS_SECONDARY_ZONES`. Alles statisch.
+evidence/E-0092.md:946:     - I-0057 `prompt_dns_local_reverse_zones` (EG-077/EG-078, C019 und C022).
+evidence/E-0092.md:948:     - I-0451 (EG-035/EG-077/EG-078, C019).
+evidence/E-0092.md:973:     `prompt_dns_local_reverse_zones`). Das sind aber Nutzungen von I-0056 und I-0057, und I-0057 trägt EG-077/EG-078.
+evidence/E-0092.md:1031:     - In allen fünf liegen die genannten setup.sh-Zeilen in der Gruppe: I-0458@11325-11367, I-0438@10098-10261, I-0452@10926-10959, I-0450@10804/10832-10846, I-0338/I-0341. Die genannte Funktion ist nur eine Nutzung (`stack_up`, `yn_default`) oder ein Prüfer mit eigener Gruppe (I-0058 EG-098, I-0059 EG-073). Keine Fehlzuordnung.
+01-work-status.md:4: 0. AKTUELLER STAND (2026-12-09 09:28 CET gemessen): Fokus laut Manöverkritik ist allein die AG-CODE-011-Untersuchung der setup.sh; die Punkte 4 und 5 unten stammen aus der Werkzeugphase und gelten nur noch, soweit sie setup.sh betreffen. Erledigt: Bericht entwicklungsbericht_setup_sh (Artefakt 1qsXfu1hcNmEMBoZdKUj6a), capability für 461 Zeilen (E-0051), D-01 (E-0052), D-02/D-03 (E-0053), D-04 (E-0054), D-05 (E-0055), D-06 (E-0056), D-07–D-09 (E-0057), D-10/D-11 (E-0058), D-12–D-14 (E-0059), D-15/D-16 (E-0060), D-17–D-21 (E-0061), D-22–D-25 (E-0062), D-26–D-28 (E-0063), D-29/D-30 (E-0064), D-31 (E-0065), D-32/D-33 (E-0066), D-34 (E-0067), D-35/D-36 (E-0068), D-37 (E-0069), D-38 (E-0070; alle D-Punkte des Berichts abgearbeitet, EG-001–EG-065). effect_transitive Spalte 18 für alle 459 Code-Elemente (E-0071, BF-008). Pass-1-Korrektur Spalte 14 I-0393/I-0400 und Methode P04-Restdurchgang (E-0072). P04-Restdurchgang Charge 1 (E-0073: C036, EG-066–EG-070, ci.sh-Resolver). Manöverkritik 2026-12-08 angewandt: ENV lesen/schreiben als Owner-Untersuchung mit Rust config und nativer Compose-Auslegung (E-0076), Strich-Elemente mit Rust-Gegenstück neu gruppiert (EG-094–EG-111, inklusive Prioritätsregel, Kea-Rückrollung über Rust-CLI, native Compose-Variablenliste). C003 Host-Voraussetzungen (E-0077: Reasoning-Commit vor der Suche, EG-112–EG-118, EG-021/EG-022 in EG-115 aufgegangen, V-10 empirisch belegt, V-11, V-13, DA-1; für P07 vorgemerkt: EG-117 latente Abweichung `^2[.:-]`). C004 Code-Checkout (E-0078: EG-119–EG-123, EG-087-Projektionen consolidate, V-14, externe Doppelpflege ED-1 SOT source_ref ↔ SETUP_GIT_REF*; Nachbesserung E-0078 §9: BF-009 (vorher V-15) Skript und SOT aus verschiedenen Refs über README 426, Abbruch vor der Übergabe per Probe belegt, Kopplung an den GitHub-Standard-Branch; V-16 LANCACHE_SETUP_GIT_REF trägt zwei Fähigkeiten und hebt die Image-Bindung auf, erreichbar bei jeder Secondary über den UI-Befehl; EG-121-Zielbild: Richtung (a) ausgeschieden, (b) offene P07-Entscheidung; Variablen-Ownership, EG-092@7531-7533, EG-095@7648, Lauf d47). C005 Installationspfad (E-0079: Reasoning-Commit 0b365c4 vor der Suche, EG-013 um Suffix-Prädikate erweitert, EG-124 SOT-abgeleitete Globals mit offenem I-0442-Invalidierungsbefund, EG-125 Rollenwort, EG-126 .env-Pflicht, EG-127 LANCACHE_STATE_DIR-Standard, DA-2, V-17 Leerzeichen in Unit-Pfaden per Probe). C006 Zustandswurzel (E-0080: Reasoning-Commit eea0e36 vor der Suche; Owner I-0170 prod_state_dir_for_key bestätigt, SOT/Compose/Rust/ci.sh besitzen keine eigene Ableitung; EG-035 um die Update-Migration 5538/5543 erweitert, daraus BF-010; EG-128 alter Pfad je Schlüssel, EG-129 „alter Ort gewinnt“ mit vier verschiedenen Datentests, EG-130 quickstart-Volumeliste, EG-131 Pfadschlüssel nur bei Abweichung speichern mit V-18, EG-109@11210 mit V-19, EG-127@10614 mit V-20 ungeprüfter .env-Wert der Datenwurzel, ED-2 ci.sh-Literal cache; Proben A–D; Lauf d49). C007 SOT (E-0081: Reasoning-Commit 0e33f6f vor der Suche; EG-008 SOT-YAML lesen um die Wrapper I-0269/I-0270 erweitert, EG-070 um I-0429, EG-124 um den Startblock I-0443, archive_compressor I-0314 ohne Gruppe (PSL-gzip per Kopplungstest unabhängig, EG-132 zurückgezogen); Proben P1–P5, echter Start und Release-Leser gegen ci.sh/yq: V-21 Verweisgrammatik (setup.sh help rc 1), V-22 doppelter Default-Schlüssel (Produkt einig, ci.sh-Nachschlagen abweichend), V-23 Anführungszeichen/Escapes/Kommentare/Mehrfachvorkommen falsch gelesen (SOT 1748, heute ohne Verbraucher), ED-3 dreifache SOT-Auflösung setup.sh/ci.sh/Rust inkl. Rust-Auflösung gegen Betreiberwerte (heute ohne Wirkung), ED-4 Kanalliste; Läufe d50/d50b). C008 Konfiguration lesen (E-0082: Reasoning-Commit 5d25d44 vor der Suche; Owner Lesen I-0120 bestätigt, native `config --environment` scheidet aus (Debian trixie liefert Compose 2.26.1 ohne `--environment` und setup.sh nimmt es an; die genaue Einführungsversion ist ungeprüft); `.env.local` vor `.env` in setup.sh/Compose/Rust gleich; I-0204-Verdacht widerlegt; EG-111 Schlüssel→Regel für Schemaschlüssel um Assistent, Update-Prüfblock, TTL, KEA_CTRL_PORT, CACHE_MAX_GB erweitert (Owner SOT:schema), neu EG-133 Prüfregel schemafreier Schlüssel Assistent↔Update (Owner I-0291); I-0302 ohne Gruppe; V-24 Prozesswert übersteuert .env im Stack (gerendertes `setup.sh compose … config`, reproduziert mit Compose v5.8.0 und 2.26.1, kein Container gestartet, EG-094), V-25 Update bricht an Werten ab, die der UI-Speicherweg annimmt (NTP mit Port/IPv6, Interface-Liste, Subnetzstart ohne .0, IPv6-Upstream per echtem migrate_env_for_update reproduziert; TTL über dem SOT-Maximum, auch wenn die .env das Maximum anhebt; AG-OP-014 beim NTP-Teil), V-26 IP_HTTP-Prüfung im Update an HTTPS_ENABLED gekoppelt (ohne HTTPS übernimmt das Update eine IPv6-Adresse bis zum Ende von migrate_env_for_update, sofern Compose ungeklammertes IPv6 rendert (v5.8.0; Debians 2.26.1 lehnt es ab, Probe 7b), mit HTTPS bricht es ab; Proben 4/5/7b, über UI/`config set` statisch erreichbar), V-27 Restore einer Secondary führt die Primary-Migration aus und bricht an ui-data ab (Migrationsschritt per Proben 6/6b/6c mit Compose v5.8.0 und 2.26.1, Primary-Regel nur in cmd_update 7962), ED-6 eine Bind-Adressregel für IP_HTTP/IP_HTTPS/LISTEN_IP/LISTEN_IP_HTTPS mit heute drei Ownern (SOT:schema, I-0291, I-0447; P07), ED-5 Schemalücken, RB-1 Rust-Proxyformular verwirft die Felder Router/Domain/Boot stillschweigend über `changes()` 17768 (statisch); Prüfstellen aus Nachsuche 7 eingeordnet (E-0082 §13), I-0218 in EG-053, EG-010 um 2360/5585, LISTEN_IP/LISTEN_IP_HTTPS-Regel nur in EG-053 (Secondary hat kein Update, cmd_secondary prüft bei jedem Lauf); Läufe d51/d51b/d51c/d51d/d51e/d51f). C009 Konfiguration schreiben – abgeschlossen (E-0083, Advisor-Konsistenzprüfung ohne offenen Punkt; Gegenproben §11.4: Umleitungen ohne Namensbindung, Literalziele, Löschen/Modus/git): Reasoning-Commit 8313844 vor der Suche; Owner aus E-0076 bestätigt: Schreiben I-0136 als ein gesperrter Durchlauf, Sperre I-0132, Zeichen I-0131, Datei/Modus I-0214, Sichern I-0416; B-1 Anhängepfad `>>` umgeht I-0214 und legt eine fehlende Datei mit 0644 an (Probe 1, heute nur über Altbestand 4004 erreichbar, I-0134 in EG-034@2194, Lauf d52a), B-2 kein Gleichheitsvergleich vor dem Ersetzen (Probe 1, Rust `edit_lines` vergleicht; AG-OP-011 SHOULD), B-3 Symlink zwei Verhalten (statisch), B-4 Rücknahme geänderter Schlüssel in setup.sh und Rust gleich (EG-101 bestätigt); V-28 Rücksicherung der Update-Migration schreibt die ganze .env ohne Sperre zurück, eine UI-Änderung während des Updates ginge verloren (statisch, gleiche Ursache wie V-5; die ui hat keine Update-Sperre, E-0083 §10.1; gilt für Updates im selben Verzeichnis, transitiv geprüft §11.1); V-29 Kanalwechsel kopiert die .env, während die alte ui weiterschreibt, Änderungen danach fehlen im neuen Stack (statisch, §10.2, Update-Capability); ED-7 .env-Schreibvertrag zweimal (gilt für die Stack-.env heutiger Checkouts; im v0.3-Layout schreiben setup.sh .env.local und Rust .env unter verschiedenen Sperren, statisch, Vormerkung C027/C008; setup.sh/Rust: Modus bewahren vs. 0600 bei Inhaltsänderung, Zeilenenden, Gleichheitsvergleich, Override, Sperr-Zeitlimit abweichend; Rust-Schreiber nicht als Owner nutzbar, weil Bash-Schreiber für Bootstrap zwingend und zwei Wege ein Duplikat wären; P07); dritter Schreibweg: Restore ersetzt den Installationspfad wörtlich in .env/.env.local ohne Sperre bei gestopptem Stack (E-0083 §8.1); DK-1 README 823 „setup.sh never writes .env.local“ widerspricht dem Code (env_key_or_old_name benennt dort um, Probe 3; Doku-Berichtigung beim PR); V-28-Root-Fix braucht eine von der Migration geführte Schlüsselliste (§8.3; Snapshot-Seite I-0291 in EG-101, Lauf d52b); .env.local beiseiteschieben bei Install und Restore ist ein Duplikat (I-0453 in EG-004, Lauf d52c); repositoryweit kein weiterer Produktschreiber; keine Produktänderung). Manöverkritik wortgetreu in 02-manoeverkritik-2026-12-08.md (003ec67). C010 Konfiguration rendern – abgeschlossen (E-0084: Reasoning-Commit 3629b84 vor der Suche; H1/H6 ohne Neues, H2/H7 widerlegt; V-30 secondary --rotate rendert die .env neu und verwirft jeden nicht leeren Schlüssel außerhalb Vorlage und Handliste ohne Warnung (Probe 4, AG-OP-009; nur über Handänderung erreichbar; Root Fix im EG-006-Owner I-0454: bei --rotate Fremdschlüssel erhalten, Überschreiben nach „Overwrite?“ wie heute); V-31 UI_BIND_IP als Kopie von IP_HTTP (11156, 5569, 9461) überdeckt die Compose-Ableitung 461, nach IP-Änderung per config set/ui bindet die ui die alte IP (Probe 5) → EG-134 Owner NATIVE:compose-interpolation, Lauf d53a; ED-10 Installation schreibt übernommene SOT-Vorgaben aus, Migration nicht (5487); DK-2 README 859 „.env never repeats a default“; ED-8 Restore-Pfadumschreibung als Text statt über SOT-Pfadschlüssel; ED-11 Upstream-Schleifenregel zweimal (I-0048 eigene IPs IP_HTTP/IP_HTTPS, Wertvergleich ↔ Rust own_ips mit LISTEN_IP*, Textvergleich; Verdacht Secondary nicht belegt); Vormerkungen: I-0143/I-0211 bei C027, I-0385 bei C021, update-ip ohne Rollenprüfung auf Secondary bei C016/C017, SOT state_dir_keys ↔ quickstart_path_keys für P07). C011 Compose – abgeschlossen (E-0085, Advisor ohne offenen Befund nach Runde 3: Reasoning-Commit 33086b0 vor der Suche; ein Compose-Owner I-0159 stack_compose für alle Pfade (Units, Converge, Update), Projektname nativ gelesen, Dienste/Volumes/Ports nativ mit je einem Owner; H6 Container nach working_dir-Label, Volumes nach Projekt-Label begründet getrennt; DK-3 Doku (docs/README.md 697, CONTRIBUTING 184/226, Checkliste 569/789) weist docker compose -f deploy/prod/docker-compose.yml an, das ohne stack_compose-Umgebung mit rc 1 scheitert (Probe 1); B-R1 SOT COMPOSE_PROJECT ui-schreibbar neben name: lancache-ng (Rust/SOT, statisch); EG-135 Compose über setup.sh eines anderen Codestands 2604-2605/10279 Owner I-0159; V-24 erweitert: COMPOSE_PROJECT_NAME aus der Prozessumgebung übersteuert name: (Probe 2; aus .env/.env.local Compose-Funktion, kein Defekt), Root Fix in EG-094 muss DHCP_RUNLEVEL=off der DHCP-Probe 1252 erhalten; Start-Owner stack_up I-0369 für alle Startwege inkl. Units über cmd_compose; EG-014@3577 (Compose-Datei-Glob), EG-004@10519,10525; Läufe d53b (6 Zeilen geprüft ohne Gruppe), d53c, d53d; Advisor-Runde 2: V-24/B-Wirkung eingeschränkt (Probe 3: Volumes/Netz probe_*, feste container_name aus SOT → bei laufendem Stack Namenskonflikt statt zweitem Stack; Units erben die Shell nicht laut systemd.exec/OpenRC rc_env_allow, statisch), Ursache präzisiert: Inkonsistenz zwischen interaktiven Aufrufern und Units, Umbenennen selbst ist laut Compose 66 dokumentiert; Richtung des Root Fix EG-094 für P05–P07 offen, das Abschneiden der Prozessumgebung wäre eine Verhaltensänderung gegen Compose 66 und braucht dann AG-WF-027 mit Maintainer-Weg; für update gilt statisch der Konfliktzweig (setup.sh stoppt Container nur projekt- oder working_dir-bezogen, nie über den festen Namen; Sicherung griffe auf probe_*-Volumes), DHCP_RUNLEVEL-Verbraucher build-manifest 239 erhalten; Vormerkung Rust/SOT: B-R1 Settings effective() Datei vor Umgebung, gespeichertes COMPOSE_PROJECT in .env überdeckt den Projektnamen, setup.sh schreibt den Schlüssel nicht). C012 Containerstatus – abgeschlossen (E-0086, Advisor ohne offenen Befund nach Runde 2: Reasoning-Commit 2bf536a vor der Suche; ein Health-Leser I-0326 mit Prädikat I-0327 (EG-137), Sollzustand I-0335 (EG-138), beide über die Sprachgrenze gekoppelt mit Rust Health::from_inspect bzw. Member::wanted/off_service und CI _ci_validate_wait_cid, Trennung begründet durch Docker-Zugriff nur in services/ui (Compose 173/425, beide primary; Gate beurteilt sie selbst, vor dem ersten Start und auf der Secondary gibt es keinen, Auftrag 9.4) → ED-12 Vormerkung Rust/SOT; EG-136 Container eines Dienstes über compose ps, Owner I-0325, consolidate 1249, 9496; Drift nutzt nativ config --hash, Kontext doppelt → EG-065@7778,7786; compose up --wait geprüft und ungeeignet (Baseline-Regression, Funktionsprüfungen, nur angelegte Dienste); Probe 1: gestoppter Container mit Healthcheck ist unhealthy; V-32 statisch: Einmal-Dienst-Zweige 6863–6867/6874–6883 ohne Dienst in der ausgelieferten Compose-Datei, nur über Override erreichbar, Rückbau erst nach Klärung des Override-Vertrags in P05–P07; Advisor-Runde 1: old_secondary_act start nach Restart-Politik ist zweiter Sollzustand-Leser → EG-138@10302-10306 consolidate, V-33 statisch (Rückfall könnte einen vom Betreiber gestoppten Container wieder starten; heute nur dns im alten Secondary-Verzeichnis, Wirkung nicht belegt); S6 vervollständigt (NTP/HTTPS keine Dienste, Profile nativ über config --services, Converge ohne eigene Statuslesung); Vormerkung C018: I-0422 dns_upstream_is_live nur über EG-136@9496-9497 zugeordnet, Rest dort vollständig prüfen; Läufe d54a, d54b; Runde 2: Rust-CLI lancache-ng system liest Docker nur über ui/Watchdog (lng.rs 13844–13940), damit Trennung von EG-137/EG-138 belegt; Fehlerfälle von service_container_state begrenzt durch die SOT-Zeitgrenze). C015 Primary – abgeschlossen, ergänzt durch E-0090 V-51 und V-46 über die Secondary (E-0089 §15 vollständige Owner-Tabelle, V-42–V-47, Befund AG-SEC-001, Vormerkungen; Advisor-Runden 1–11, Runde 11 ohne Befund zur Install-Folge; lng.rs byte-gleich mit 37921576 services/lancache-ng/src/lancache-ng.rs) (E-0089: Reasoning-Commit 8d780ad vor der Suche; S1 alle 362 ungruppierten Codezeilen des Install-Rumpfs gelesen, S2 Bausteine Primary/Secondary, S3 gegen configure-upstream-dns/reset-sign-in/Update-Migration, S4 Abschlusstexte; neu EG-146 Anmeldezustand der Admin-UI (Owner ensure_ui_password_hash I-0201, Install 10926–10959 und 11331–11333); EG-055 erweitert um Voraussetzungen, Kanalwahl, Kanal-Code, Health-Gate (10471/9898, 10506/9948, 10512/9978, 11372/10242); EG-070 erweitert um Text „daily“ 10666/11285; P07: README 83 ohne OpenRC und mit anderer Reihenfolge, Secondary-Geheimnisse ohne SOT-Rolle; Lauf d57a; Runde 1: S5 Anmelde-Schlüssel, S6 Rolle (ein Wert DNS_REPLICATION_ROLE, Owner install_dir_is), S7 Aufrufer, Schrittvergleich als Tabelle, EG-146 erweitert auf Anmeldezustand mit Update-Migration 5708–5719 und reset-sign-in 9362–9363, neue Verdachtsfälle V-42 reset-sign-in wird vom nächsten Update mit Passwort im Log aufgehoben, V-43 neue Secondary mit negativem Gate ohne Host-Dienste, V-44 Overwrite ohne Kopie der .env; Lauf d57b; Runde 2: S8 ALLOW_INSECURE_UI vollständig, Repositorybreite (keine Doku nennt das Wiedereinschalten durch ein Update), V-42 mit vier Zugangswegen, V-44 belegt mit DNS_SECONDARIES/SYSLOG_MUTED/SYSLOG_FORWARD und Rücknahme nur über ältere Update-Sicherung, V-43 Wirkung auf Units und Converge begrenzt, EG-005 erweitert um reset-sign-in 9344–9347; Lauf d57c; Runde 3: effektiver Wert ALLOW_INSECURE_UI leer = SOT-Vorgabe true (lng.rs env_set, Settings::load), daher V-45 Install-Abbruch zwischen .env und Hash lässt die Admin-UI trotz gewähltem Passwort offen; V-44 präzisiert (DNS_SECONDARIES bis zur erneuten Anmeldung jeder Secondary weg, Token bleibt); DHCP/NTP-Block eingeordnet, EG-133 um 10804 und 10839–10846 erweitert; EG-109 um die Meldungen wins over 2230–2231 und 9344–9347 erweitert; Lauf d57d; Runde 4: AG-SEC-001 vollständig gelesen, Befund mit Lesart A effektiv/B ausdrücklich für P05 über 7.2 statt eigener Auslegung, ui-Images backen ALLOW_INSECURE_UI=true; V-46 erneuter Install über laufenden Stack startet nichts neu (systemd oneshot/RemainAfterExit, OpenRC-Probe already started rc 0), Gate prüft alten Stack, neues Passwort gilt erst nach ui-Start; V-44 Dienstwirkung NOTIFY/NS; kein Inventarlauf; Runde 5: Install pausiert die Konvergenz nicht, V-47 Converge-Tick (converge-tick = up -d --remove-orphans, 8313–8318) zwischen .env 11185 und Hash 11331 kann die ui ohne Abbruch offen hinterlassen; V-46 bedingt formuliert; Asymmetrie Start Primary nur Units, Secondary immer stack_up; systemd job.c als Sekundärquelle; Runde 6: Gate-Logik ein Owner über EG-051, Install ohne Wiederherstellungshilfe und ohne guard_project_is_own, nur Schreibsperre with_env_lock, Pause hält nur Converge an, V-47 um Akteur Auto-Update erweitert, Intervall 5 min aus CONVERGE_TIMER_INTERVAL_MINUTES belegt; Runde 7: V-46 auch über Move them? y, der Unit-Schreiber stoppt die alte Unit nicht, gemeinsames Projekt lancache-ng, neue Installation startet nicht über die Units, Übernahme erst durch Converge-Tick; V-47 Auto-Update nur bei Veröffentlichung im Pull-Fenster; Runde 8: V-46 Move nach Dienstmanager getrennt, systemd Converge-Unit oneshot ohne RemainAfterExit übernimmt nach ≤5 min, OpenRC-Schleifen behalten das alte Verzeichnis bis zum Dienst-/Hostneustart; Sicherung 118 nachgeholt; Runde 9: alle Host-Änderungen vor 10981 gegen list-prompts geschützt, neue Gruppe EG-147 Zustandsordner anlegen (Owner I-0456 11192–11211, consolidate 10619–10621), V-44 bedingt bei allein liegender .env.local; Lauf d57e; Runde 10: S12 alle Ordneranlagen (nur der Install legt Zustandsordner an), EG-147 um Syslog-chown erweitert (d57f), externe Belege reproduzierbar in e0089-ext-lng/-repo/-image auf origin/current_dev 37921576, Probe 2 supervise-daemon bindet Argumente; C016-Vormerkung Secondary ohne Zustandsordner, C024-Vormerkung neue Zustandsordner beim Update). C014 Services – abgeschlossen (E-0088, Advisor ohne strukturellen Befund nach Runde 6, Korrekturen in §13: V-41 auch bei Herunterfahren mit inaktiver Stack-Unit und laufenden Containern, DefaultDependencies nicht gesetzt (grep 0); Reasoning-Commit a22dbdb vor der Suche plus Nachtrag d614577; unterstützt sind laut README/threat-model/SOT nur systemd und OpenRC, ohne beide werden keine Units geschrieben; Suchen S0–S9 in evidence/raw/e0088-s*.txt; RTFM systemd Restart=on-failure bei oneshot erlaubt, Requisite=/PartOf=, OpenRC need; Probe 1/2 im Image pc-setuphost-orc:3: rc-update add, rc-service start/stop idempotent, rc-update del nicht (Aufrufer prüfen vorher); neu EG-143 Auto-Update-Timer nach AUTO_UPDATE_ENABLED (Owner I-0379, Install 11346/11358–11359, Unterschied ohne Wirkung) und EG-144 Verzeichnis, das die Units nennen (Owner I-0179, 11230/3188/7944/10253–10256); erweitert EG-015 (WorkingDirectory-Rückleser, Job-Befehlszeilen), EG-070 (/run/openrc gegen SOT OPENRC_STATE_DIR), EG-081 (Init-Datei-Pfad); sechs Zeilen geprüft ohne Gruppe; Host-Units ohne CI-Test für P07 (CI ruft setup.sh nur mit compose config auf); Lauf d56a; Runde 1: Skriptpfad der Units als zweite Darstellung (Secondary 9979 real, Verzeichnis Link; ohne Wirkung, EG-144 erweitert), neu EG-145 Units, die der Start startet (Owner I-0181, Hinweis 11352), 11353 zu EG-143, Prämisse EG-143 belegt (11185/11117, retire 11190), Wirkungsvergleich systemd/OpenRC, V-38 OpenRC-Auto-Update folgt dem Dienststart statt der Uhrzeit (statisch), erneute Suche e0088-s10 ohne offenen Treffer; Lauf d56b; Runde 2: EG-145 als Units der Stack-Host-Dienste mit I-0180 (Lauf d56c), kein Entfernen von Units (kein Uninstall, P07), Stack-Unit-Zustand ohne Leser (RemainAfterExit, Converge heilt), Vormerkungen zugeordnet (E-0088 §9 2c), RTFM systemd.time/systemd.timer, Converge-Intervall verglichen, Probe 3 need-Semantik: stop von B stoppt A, start von B startet A nicht, V-39 OpenRC: Docker-Stopp beendet Stack und Schleifen dauerhaft (systemd heilt über den Timer), Secondary-Auto-Update bleibt aus (SOT 0, nur ui schaltet); Runde 3: Probe 3b mit Runlevel bestätigt V-39, restart bringt Abhängige zurück, Requires= nach RTFM symmetrisch; V-40 ohne Dienstmanager kein Converge-Tick: recreate-Einstellungen IP_HTTP/UI_PORT aus der ui erst beim nächsten compose up, keine Drift-Reparatur, Hinweis 3288–3289 nennt nur den Boot (statisch); Doku-Nebenbefund Checkliste 731 CACHE_MAX_GB ist reload, nicht recreate (P07); Compose restart: always überbrückt nur bis zum Unit-Start; Runde 4: Docker-Doku: Restart-Richtlinie greift erst nach erfolgreichem Start, nur angelegte Dienste starten beim Boot nicht; V-41 für C012/EG-138 und Compose: von der ui gestoppte Dienste außer dhcp (unless-stopped) startet restart: always beim Daemon-Neustart wieder bis zum nächsten Watchdog-Durchgang; Zusammenfassungen §5/§7 nachgezogen, V-39 heilt auch update nicht (C030), V-40 ui-Schalter Auto-Update wirkungslos; Runde 5: RTFM Default Dependencies (shutdown.target) und OpenRC-Shutdown: aktive Units bauen beim Herunterfahren mit down ab, Restart-Richtlinie wirkt beim Boot nur ohne Dienstmanager; V-41 eingegrenzt auf Boot ohne Dienstmanager und Absturz/Eigenneustart von dockerd, Sollzustand liest SERVICES_STOPPED (7095, I-0335), V-41 bleibt bei C012). C013 Stacksteuerung – abgeschlossen (E-0087, Advisor ohne offenen Befund nach Runde 9: Reasoning-Commit fc6a189 vor der Suche; Suche S1–S13; Inventarfehler berichtigt: EG-049@3267-3272 von I-0176 nach I-0178 (Herkunft E-0067:26, einziger Fall bei Prüfung aller Gruppenbereiche); EG-139 neu: Vorzustand des Stacks merken/abfragen/zurücksetzen/beachten, Owner I-0301 stop_stack_noting_state, consolidate Backup 6190-6191/6207, Restore 6315-6316/6452/6473/6323/6328, Quickstart-Migration 3164-3165 (3180/3267 sind Fix-Stellen von V-34, keine Duplikate); Health-Baseline je Dienst als eigener Vorzustand für das Gate belegt unabhängig; EG-140 neu: Container eines Verzeichnisses per Label anhalten, Owner I-0310 (vorher „-“), consolidate nur old_secondary_act 10294 (docker stop); EG-141 neu: Format id|dir von container_compose_dirs mit vier Lesern in drei Zerlegungsformen, Owner I-0309 (vorher „-“); Baseline als declare -gA belegt; V-36 gleichwertig über stack_up (kein depends_on, derselbe Aufruf 7347); Backup- und Restore-Politik begründet verschieden, bleibt beim Aufrufer; EG-049 um reset-sign-in 9368-9369 erweitert (V-36: Kommentar „compose config is unchanged“ widerlegt, Probe 1 ui-Hash ändert sich mit ALLOW_INSECURE_UI über Compose 409; restart wirkt nur, weil Rust die Datei vor der Umgebung liest; der nächste Converge-Tick legt die ui ein zweites Mal an; Rust `system ui restart` geprüft und ungeeignet); EG-015 um die Unit-Verben 3353/3359/3416-3417 erweitert; cmd_compose I-0368 eigene Verantwortung („-“); H3/H4/H5 widerlegt (Rust baut nicht neu, „Recreate needs compose“; Reload-Owner Watchdog); V-34 statisch: Restore eines Quickstart-Archivs startet den Stack ohne Rücksicht auf den Vorzustand, nur solange die Migration des Verzeichnisses nicht abgeschlossen ist, im Restore-Weg prüft das Gate bedingt nur Funktionsproben (Baseline nach dem Stopp; nur bei gleichen Dienstnamen und gestoppt = failed, ohne Quickstart-Compose nicht prüfbar), im Fehlerfall meldet der Restore „leaving the stack stopped“, obwohl der Rollback den alten Stack gestartet hat; V-35 statisch: Converge-Timer hebt den Unit-Stopp (down) auf, statische Folgerung gegen docs/architecture-ng.md 56 (Tabelle ohne Host-Units), Richtung in P05–P07; Unit-Start start_stack_units endet über ExecStart → cmd_compose bei stack_up, eigene Verantwortung Host-Unit-Zustand (C014), Secondary startet direkt vor den Units wegen des Rückfalls auf die alte Secondary; S13d mit Unit-Aufrufen; Nebenbefund EG-016: Suche aus E-0059 übersah Hinweise ohne Kleinbuchstaben-Unterkommando und printf-Formen, 11 Zeilen ergänzt (353, 6488, 6541, 6544, 6661, 10445, 10455, 11315, 11364, 11430, 11431); alte Verweise in E-0059/E-0067/E-0086 additiv markiert; Runde 4: .env beider Startwege gleich, Verzeichnis nicht: V-37 statisch, direkte Starts 10240/11367 nutzen den logischen Pfad aus SCRIPT_DIR (cd && pwd ohne -P, 31/9979), Units und spätere Befehle den kanonischen über resolve_stack_dir; Probe 2: Compose v5.8.0 löst Symlinks im Projektpfad nicht auf (Bind-Quelle und config --hash verschieden); erreichbar nur mit Symlink im Checkout-Pfad oder unter /opt/lancache-ng; Wirkung: eine zusätzliche Neuanlage der ui bei Install ohne Host-Dienste, Label working_dir vermutlich logisch (exakte Label-Filter 6060/10287 fänden Container nicht, statisch); keine neue Gruppe (EG-124/EG-042); direkte systemctl/rc-service nur in host_unit_*; keine weitere EG-016-Lücke; Runde 5: V-37 berichtigt und erweitert – Install und Update übergeben gewollt an <Zustandswurzel>/current/setup.sh (7553), daher läuft jede Kanal-Installation ohne Host-Dienste (11367) und jede Quickstart-Migration (3180) über den Link-Pfad; Probe 3/3b mit echtem Daemon (nur create, aufgeräumt): Label working_dir = Link-Pfad, ui wird beim nächsten kanonischen up neu angelegt, andere Dienste behalten das Link-Label (kein Recreate ohne relative Bind-Quelle), exakte Label-Filter finden sie über den realen Pfad nicht (für Primaries nur 6060 über den Kanalwechsel-Rollback 7246, sonst Secondaries); gewöhnliches Update startet kanonisch (7824); 10534 Stringvergleich in Normalflüssen konsistent; .env auch auf master nicht getrackt; EG-142 neu: Stack-Verzeichnis als ein kanonischer Pfad, Owner I-0174 resolve_stack_dir, consolidate pwd -P in 9702/9704, 9794, 9877 (BusyBox-Form als Anforderung an den Owner); Runde 6: SCRIPT_DIR keine Fix-Stelle (exec_setup_sh ohne Sperre, Vergleich 7555 braucht die Link-Form; zwei gewollte Darstellungen: Link-Form für Units und Kanalwechsel, kanonische Form für die Compose-Identität), Fix-Richtung Kanonisieren in stack_compose bzw. über EG-142; weitere Starts über den Link gefunden: DNS-Rücknahme 11383→9283, Restore restore_cleanup 6328 nach 6456 (DHCP-Probe 1252 läuft zwar über den Link, hinterlässt aber kein Link-Label, weil DHCP_RUNLEVEL über Compose 373 den Hash ändert; Runde 7); Fix-Richtung: Schreiber stack_compose und alle exakten Label-Filter 6060/9803/10287 gemeinsam über EG-142; E-0079 additiv nachgetragen; Runde 8: EG-142 und EG-016 in der Owner-Tabelle §5, Ergebnis §7 mit vier neuen Gruppen (EG-139–EG-142) und V-37 nach Probe 2/3/3b, Spalten-18-Beleg mit nicht aufgelösten ?-Markern eingeschränkt; Läufe d55a, d55b, d55c, d55d, d55e, d55f; Vormerkung C026: Restore eines Quickstart-Archivs ohne Volumes nach deploy/prod). C016 Secondary – abgeschlossen (E-0090 §4.9 Endstand, Advisor-Runden 1–6, Runde 6 ohne blockierenden Befund; Verlauf §4: keine neue Gruppe, Läufe d58a/d58b, V-48–V-51, V-52 in V-46 aufgegangen, K-001 außerhalb, K-002 Pflicht P08; Runde 3 eingearbeitet: V-51 (b) über stack_up belegt, Owner-Tabelle EG-060/EG-007 berichtigt, V-49 UI-Adresse bei jedem --rotate, V-51 (d) Randfall; Runde 4: V-51 (b) geteilt, (b2) Ziel mit alter .env aus dem Kanalwechsel des Updates ersetzt nach „Overwrite? n“ die laufenden Container durch die alte Konfiguration, Kanalvorgabe des Install ist immer release; V-49 Teil c als externe Vertragsfrage; Runde 5: Herkunft der alten .env über die Leser bestätigt, Wirkung (b2) mit Vorbedingung, externe Liste vollständig; Runde 6 ohne Befund, S8 bestätigt Herkunft der alten .env, P07 README 344–347). Verlauf: Reasoning (bee2483), Suche S1–S7 (39b871a) und Bewertung E-0090 §3 eingearbeitet: keine neue Gruppe, I-0434 „-“ (Lauf d58a), Verdachtsfälle V-48 Token in argv nach exec, V-49 --rotate ohne Terminal verwirft Bind-IPs/HTTPS (löst E-0082 (4) auf), V-50 Prüfungen nach der Registrierung, V-51 Kanal-Checkout und current-Link vor Overwrite?/Move?/Preview (auch C015, falsches „nothing was changed“), V-52 Umzug prod→prod unter OpenRC (Runde 1: geht in V-46 auf); K-002 Pflicht P08, K-001 außerhalb setup.sh; Advisor-Runde 1 eingearbeitet (REST-GLEICH gültig, diff unified; EG-053-Aussage berichtigt; EG-055 um 10258–10261, Lauf d58b; externe Belege e0090-ext-lng/-repo), Runde 2 eingearbeitet (V-51 (c) entfällt, (b) per Probe belegt, Update-Reihenfolge belegt, (d) Update aus einzelnem setup.sh). C017 Netzwerk – abgeschlossen (E-0091 §4.8, §4.9; Advisor-Runden 1–4, Runde 4 ohne blockierenden Befund); Verlauf: (Reasoning 2451ff4; neue Gruppen EG-151 IPv4 am Host, EG-152 Bindungsadresse deckt IPv4 (I-0330 revidiert), EG-153 Port-Halter-Ausgabe; V-53 Vorprüfung nur DNS_PORT, V-54 port_holders übersieht %dev (Probe 1), V-55 Install prüft IP_HTTP nicht am Host; K-002-Ursache: ensure_host_ipv4 bündelt Prüfen und Anbieten; Advisor-Runde 1 eingearbeitet: S6 bestätigt V-53/V-55 als Negativaussagen, Wirkung in zwei Zweigen je userland-proxy, Probe 2 erweitert V-54 um ::ffff: und IP mit %dev, V-53 auch Secondary, Compose-Vorbehalt Host-Netz/gestoppte Dienste; Runde 2: S7 per awk bestätigt ip nur 805/872/897, Verdacht V-56 keine LAN-Duplikatprüfung, Profil-Vorbehalt, Secondary-Ports belegt; Runde 3: Ausweichadressen 127.0.0.2/127.0.0.1 ungeprüft, Secondary ohne HTTPS bindet 127.0.0.1:53, V-53 neu formuliert, Positivtest LAN-Suche; Runde 4: Secondary-Start 10240 nach Registrierung, Ports an SOT gebunden, Adressen getrennt). C018 DNS – abgeschlossen (Advisor-Runde 13 ohne blockierenden Befund, Wortlaut §4.20; zusammengeführt in E-0092 §4.14 mit Korrekturen §4.15: EG-025 Liste lokaler Zonen auf RS:dns::managed_zones umgestellt (d60c), (a) dns nicht neu erstellt, Install-Rückweg über denselben Owner; §4.16: EG-025-Fehlzuordnung in E-0089 Z.102/527 nachverfolgt und markiert, Anzeige 753 hält die Bash-Liste im Install; §4.17: BF-005 ergänzt, Fehlerklasse in E-0089 ohne weiteren Treffer; §4.18: BF-005 am Eintrittspunkt belegt, nur DNS_EXTRA_LAN_DOMAINS über config set (DHCP_DOMAIN normalisiert Rust), V-30 schließt Upstream-Schlüssel aus; §4.19: Engstelle save_edits nach oben geschlossen, alle DHCP_DOMAIN-Eingabewege über save_edits normalisieren, DNS_EXTRA_LAN_DOMAINS roh nur über Einstellungs-API/config set; Verlauf §4.9 mit Berichtigungen §4.10 bis §4.13: ui ungesund ohne Render, (a) endet über 9321; Runde 4: Install ohne Baseline, (b) bleibt hoch, Grund in (b) nicht gesichert sichtbar; EG-154 Regelinhalt Owner RS:stack::check_change (d60b); P08 Install Option A config validate/set nach dem Gate; update-ip in V-59; Runde 5: I-0054 vor dem Start wie Vorbild EG-097, configure-upstream-dns auf Secondary nicht vorgesehen – Rollenprüfung statt Bash-Regel, Rückweg über denselben Owner; Runde 6: Upstream auf Secondary unterstützt (Rust dns_only, rotate erhält), P08 zwei Optionen Rollenprüfung oder secondary-fähig mit 7.2, CSRF über CLI-Socket Csrf::local belegt, I-0054 blockiert durch 7.2 statt Vorbild EG-097; Runde 7 ohne Befund in §4.13, Folgen beider Secondary-Optionen, E-0076 Z.185 markiert); Verlauf: (Reasoning 4a10969; keine neue Gruppe, I-0051 und I-0425 „-“, I-0422 Rest geprüft; V-57 Regel „nicht lokale Zone“ ohne private Reverse-Zonen → Rollback ohne Grund, V-58 Verdacht „.“ = alle; ED-13 LAN-Domain-Regel zweisprachig; Runde 1: Rust-Render alles-oder-nichts, V-57 in Zweigen – Install frisch ohne jede Konfigurationsdatei und ohne Rollback (hoch), configure mit Rollback ohne Grund, Secondary-DNS fällt bis Rollback aus; V-58 nur von Hand; nativer Probelauf system plan/render, P08-Richtung Rust-Owner für configure; Dubletten abgelehnt; kein CI-Test; Runde 2: Gates gelesen – (b) bleibt hoch (dnsdist/nginx warten auf Dateien), (c) endet über apply_env_change_gated 9321, CLI render nur über laufende ui, V-58 bleibt Verdacht (changes() vergleicht wirksamen Wert), Querschnitt C010/C015 Render alles-oder-nichts; Runde 3: KEY= bedeutet SOT-Vorgabe, (a) belegt über ui-Neuerstellung, V-58 Befund niedrig, V-59 Verdacht ui-Start auf Secondary über stack_up -d ui, K-003 Kopplung leer=all, nativer Owner lancache-ng config validate/set für Primary). C019 DHCP – Endstand geschrieben, Advisor-Prüfung läuft (E-0093: EG-155 DHCP-DNS-Server → RS:dhcp::dns_addrs, EG-156 DHCP-Probe mit Containerstart → RS:watchdog::dhcp_probe, im Install durch 7.2 blockiert; I-0070 aus EG-010 gelöst (Fehlzuordnung E-0076:163); V-60 (a)–(c); K-004, K-005; Lauf d61a, Tokens 717; Runde 1 eingearbeitet in §3.5–§3.9/§5: alle 20 Zeilen einzeln, Kea-Render bestätigt V-60, neu V-61 toter Schlüssel DHCP_PROXY_CUSTOM_OPTIONS, V-62 Migration strenger als Schema blockiert Updates, K-006, d61b; Runde 2 eingearbeitet in §3.10/§6: V-62 ist V-25 aus E-0082 (Prüfpunkt 5 verfehlt, Nummer entfällt), dnsmasq 2.92 nimmt Host-Startadresse und Interface-Liste an (empirisch, isolierter Container), Owner gelesen, d61c: I-0037/I-0038/I-0041 → EG-111 SOT:schema, I-0042 + EG-111, EG-108 leer, Tokens 718; V-61 Wortlaut berichtigt; P08-Richtung ohne Versionskonflikt). Vormerkungen C010: Aufrufer von config::edit_lines zählen, .env.local in den Bash-Lesern. Nächster Schritt: P04-Restdurchgang je capability, jeweils mit Reasoning-Commit vor der Suche und Rust/SOT/Compose-Abgleich (C015, …; vierte feste Ursache aus C014: jede Wirkungsaussage nennt ihre Vorbedingung (z. B. Unit aktiv), die Suche prüft Flüsse, in denen sie nicht gilt; P05–P07-Liste: V-24–V-47, Befund AG-SEC-001 Lesarten, ED-1–ED-12 (ohne ED-9), DK-1–DK-3, EG-094, EG-142, V-41 mit EG-138 und Compose über 7.2 (C012 abgeschlossen), P05-Vormerkung aus E-0089: Install und Secondary ohne validate_compose_config (irreführende Pull-Meldung), Install ohne Wiederherstellungshilfe; C035-Vormerkung aus E-0089: Install ohne guard_project_is_own; C008/P07-Vormerkung aus E-0089: .env.local als Schreibziel bei getrackter .env gegen README 824; C012-Vormerkung aus E-0089: Gate zählt Container einer anderen Installation im selben Projekt?; C013/C014/C030-Vormerkung aus E-0089: Übernahme durch Compose bei gleichem Projekt, zwei Verzeichnisse im selben Projekt unter OpenRC, Portkonflikte bei abweichendem Projektnamen; P07-Befunde aus E-0089: README 83 ohne OpenRC und mit anderer Reihenfolge, Secondary-Geheimnisse ohne SOT-Rolle, kein CI-Test für reset-sign-in; C019-Vormerkung aus E-0089: Kea-Vorprüfung und dnsmasq-proxy-Bestätigung beim späteren Umschalten über die ui, Bootserver ohne Dateiname in der Migration ungeprüft; C021-Vormerkung aus E-0089: compose restart und Opt-out bei reset-sign-in; C030-Vormerkung aus E-0089: Converge-Logik, Drift-Erkennung, Pause und Lock, Auto-Update im Install-Fenster; P07-Befunde aus E-0088: Host-Units ohne CI-Test, kein Abbauweg der Host-Units, Checkliste 731 CACHE_MAX_GB, EG-070@4216 über 7.2; Suchplan C014 mit den drei wiederkehrenden Ursachen aus C013: verschiedene Darstellungen derselben Identität (Link/kanonisch, Pfad als printf-Argument), Negativaussagen erst nach Suche über alle Leser eines globalen Werts, jede neue Gruppe im selben Commit in §5 und im Ergebnis; V-35 bei C014/C030 mit RTFM zu Restart=on-failure bei Type=oneshot neben PartOf=/BindsTo=; 3435/3461 ExecStart der Timer-Units bei C014/C030; I-0379 reconcile_auto_update_timer_state 8303/8306 bei C014; EG-015 (Owner I-0179) bei C014; Stringvergleich 10534 gegen Rückleser I-0182 über EG-142/EG-042 bei C014; I-0380 cmd_converge_tick bei C030; Meldungstexte 6077/10321 bei C029; I-0180/I-0181 Unit-Start bei C014; Unit-Verzeichnis implizit über SCRIPT_DIR (11230, 3188) gegen channel_active_link (7944, 10255) bei C014; Hinweis „Start now? n“ 11352–11353 ↔ start_stack_units 3308–3309/11359 bei C014; V-37 mit EG-124/EG-142 in P05–P07; working_dir-Label folgt nur einer Neuanlage, Kanalwechsel-Rollback 7246 filtert exakt (Probe 3b), 6078 löst Link-Labels zum Lesezeitpunkt auf (nach Kanalwechsel der neue Kanal) bei der Update-Capability; Konvergenz-Pause mit gemerktem Vorzustand (I-0235/I-0237) gegen EG-139 und I-0363 bei C030; I-0031 require_root (zählt nur wegen EG-016@353) bei C002/C035 und ausdrücklich im Durchgang über die offenen Zeilen; V-34 bei Backup/Restore; Restore eines Quickstart-Archivs ohne Volumes nach deploy/prod bei C026; Gruppen und Verdachtslisten sind Ausgangspunkt, keine Grenze; I-0067@984 zu EG-085 mit C017 vorgemerkt; DHCP_DNS_SERVERS ↔ DHCP_DNS_PRIMARY/SECONDARY bei C019; V-27 Rollenregel an migrate_env_for_update bei der Update-/Restore-Capability; nicht interaktives secondary --rotate verwirft gespeicherte LISTEN_IP/LISTEN_IP_HTTPS (Verdacht, E-0082 §16 (4)) bei der Secondary-Capability; IP_HTTP trägt auf Primary die eigene Bind-Adresse, auf Secondary die des Primary (E-0082 §17) bei C016/C017; EG-130 mit C027; `adopt_config_prod_edits` 4004 legt `<svc>.local.env` mit 0644 an (E-0083 B-1) bei C027; Existenz der Ziel-.env vor 7641/7836 (E-0083 §7.6) bei der Update-Capability; zwei Listen der Stack-Dateien: remove_root_checkout 7597 ↔ CHANNEL_STACK_FILES 7458, Override-Dateien bleiben im alten Root (E-0083 §11.4, statisch) bei der Update-Capability; Restore-Schreiben ohne Sperre (E-0083 §8.1) bei Backup/Restore; EG-026 mit RS:valid_peer_name bei C016; PSL-Backupformat 3620/3638/3640/3662 bei C020; ED-4 Kanalliste release.channels ↔ Schema-Wahlliste bei der Releasekanal-Capability; OpenRC-Kalender 8096 bei Host-Diensten; I-0314 bei C025 ersetzen statt anhängen); Stand 408/461 Zeilen mit Gruppeneintrag (Bearbeitungsstand, kein Konsolidierungsmaß; I-0442 nur über C005-Tokens). Befunde: Abschnitt „Befunde Pass 2“ am Ende. Offene Frage F-010 (Fragenliste Version 22).
+### 12. Frühere Einzelbefunde im Wortlaut: E-0062:54-55, E-0014:19, E-0021:23-25, E-0034:22-29, E-0035:22-25, E-0042:44, E-0070:73-76, E-0074:100, E-0087:783-787
+- Nachbearbeitung der Einträge von I-0019: I-0073 trimmt `[:space:]` (1085–1086), I-0042 löscht `[:space:]` (456). Wirksam nur für Leerraum außerhalb
+  des Standard-IFS (z. B. CR aus einer CRLF-Datei, statisch gefolgert, nicht ausgeführt). Gehört in den Owner.
+- I-0211 und I-0210: DHCP_NTP_SERVERS kommt aus dhcp-proxy und aus dhcp, beide Male ohne Ziel. Beide Werte landen in derselben .env, der dhcp-Wert überschreibt den dhcp-proxy-Wert ohne Meldung. Berührt [AG-OP-014] (NTP-Policy) und [AG-OP-009]. Nur statisch begründet.
+- [AG-OP-009]: Bei DHCP_MODE kea oder off werden ungültige Werte von DHCP_SUBNET_START, DHCP_DNS_PRIMARY, DHCP_DNS_SECONDARY und UPSTREAM_DHCP_IP ohne Meldung geleert und geschrieben (5670–5673, 5677–5680).
+- Ein Lesefehler in `[[ … ]]` (5397 HTTPS_ENABLED, 5526 PDNS_DIR) wirkt wie ein leerer Wert.
+- 5579: Ein leeres DHCP_MODE in der .env fällt auf die Shell-Variable DHCP_MODE zurück.
+- I-0405 leitet die Kea-Snapshot-Ablage aus KEA_CONFIG_SNAPSHOT_DIR und dem ui-Mount ab. I-0393 verwendet für dieselbe Ablage das feste Literal `$kea_dir/config-snapshots`. Das sind zwei Ableitungen desselben Pfads.
+- I-0395 erkennt das Install-Dir per Heuristik („enthält / oder existiert als Verzeichnis“). Die Dienst-Aliase stehen doppelt, und der Usage-Text enthält die Befehlsform als Literal.
+- I-0396 sortiert lexikalisch.
+- I-0397 setzt keinen curl-Timeout. Ein Fehler in der Prozesssubstitution wird nicht geprüft.
+- I-0400: Im Filter-Modus nennt die Fehlermeldung nach dem shift das falsche Wort. Jeder Aufruf rendert die Compose-Konfiguration neu.
+- I-0402 verwendet `exit $?` in einer Funktion ([AG-VAL-030]).
+- I-0403 prüft bei Array-Antworten nur das erste Element.
+- I-0404 baut JSON per Textverkettung zusammen.
+- I-0406:
+  - Eine übergebene Snapshot-ID wird nicht auf Ziffern geprüft. Die Liste in I-0396 prüft das.
+  - Die Schritte config-set und config-write sind nicht atomar ([AG-OP-010]).
+  - KEA_CTRL_USER kommt nur aus der SOT, Adresse und Port aber aus .env oder SOT.
+- I-0450: Die Modusliste steht als Text und als Prüfung. UPSTREAM_DHCP_IP wird auch außerhalb des Relay-Modus gesetzt.
+- V-3 (Form reproduziert, Erreichbarkeit nicht geprüft): Ist KEA_CTRL_ADDRESS (SOT-Typ `ip`, sot.yml 1978) oder UI_BIND_IP ein IPv6-Literal,
+  bauen beide Stellen eine ungültige URL; `::` wird zudem nicht wie 0.0.0.0 auf Loopback abgebildet (9006). Ob Rust für KEA_CTRL_ADDRESS
+  IPv6 annimmt, gehört nach P05. Kein BF.
+- EG-064, Owner-Kandidat I-0406@9008 (mit der Regel aus host_port): retain I-0406@9008; consolidate I-0459@11400.
+- I-0403 kea_reply_check: einzige Auswertung von `.result`; der Kommentar 8938 trifft nicht zu (E-0073), für P07/P10.
+**1. DHCP-Probe 1252 hinterlässt kein Link-Label.** Compose 373 setzt im dhcp-Dienst (ab 344) `DHCP_RUNLEVEL: ${DHCP_RUNLEVEL:-}`;
+der Startbefehl der SOT liest es (build-manifest 239). Die Probe startet mit `DHCP_RUNLEVEL=off`, der normale Start ohne Wert. Die
+Konfiguration und damit der Konfig-Hash unterscheiden sich; der nächste normale Start legt dhcp neu an, mit dem Label seines Pfades
+(statisch aus Probe 3: geänderter Hash → „Recreate“). Wegen `--no-deps "$svc"` legt 1252 die ui nicht an. Der Satz „Jeder Start über
+den Link legt die ui an“ gilt für 11367, 9283, 3180 und 6328.
+### 13. Suche nach früherem Befund zur Restore-Kette
+evidence/E-0011.md:29:Noch nicht erfasst, Definitionen per grep gefunden: write_lancache_host_services 3279, deploy_prod_repo_root 3552, ensure_public_suffix_list 3674, ensure_ui_password_hash 3744, s

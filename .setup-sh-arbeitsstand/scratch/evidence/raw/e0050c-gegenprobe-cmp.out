@@ -1,0 +1,10 @@
+Nachträglicher Vergleich der Gegenprobe (der Treiber verglich mit dem ganzen Protokoll von .arbeit/gegenprobe-beleg.sh statt mit dessen Block "gültiger Fall"; Treiber danach korrigiert)
+HEAD 052a424, 2026-12-05 13:06:53 CET
+$ sed -n '/^\$ gültiger Fall$/,/^rc /p' evidence/raw/e0050-gegenprobe.out | sed '1d;$d' | cmp - .arbeit/lauf-e0050b/gegenprobe.out
+rc 0
+$ cat .arbeit/lauf-e0050b/gegenprobe.out
+AST-Kanten: 2661  Spalte-17-Kanten (direkt und &): 2661
+nur im AST: 0
+nur in Spalte 17: 0
+Textsuche: Treffer 3159, Rest nach Abzug 10, Klassentabelle 10
+Ende: gleich

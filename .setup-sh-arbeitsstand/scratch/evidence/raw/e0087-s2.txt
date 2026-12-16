@@ -1,0 +1,45 @@
+# S2 Verben in setup.sh (Baseline 37921576), ohne Kommentarzeilen
+1252:        DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+1257:        stack_compose "$INSTALL_DIR" "$env_file" stop "$svc" || die "Failed to stop $svc again (exit $?)."
+2604:    if [[ -n "${STACK_SETUP_SH:-}" ]] && grep -q '^cmd_compose()' "$STACK_SETUP_SH"; then
+3164:    stack_compose "$old_dir" "$old_env" stop \
+3250:    stack_compose "$stack_dir" "$env_file" stop \
+3267:    stack_up "$old_dir" "$old_dir/.env" -d --wait-healthy || rc=$?
+3289:            print_warn "Start the stack after a reboot with: $SCRIPT_DIR/setup.sh compose $stack_dir up -d"
+3416:ExecStart=${compose} up -d
+3417:ExecStop=${compose} down
+3435:ExecStart=${setup_sh} converge-tick ${stack_dir}
+3461:ExecStart=${setup_sh} auto-update ${stack_dir}
+5883:compose_stack_start() {
+5890:    stack_up "$install_dir" "$env_file" "${flags[@]}" || rc=$?
+5892:        print_warn "docker compose up failed (exit $rc); start it with: $SCRIPT_DIR/setup.sh compose $install_dir up -d"
+5900:stop_stack_noting_state() {
+5909:    stack_compose "$install_dir" "$env_file" stop \
+6064:    docker stop "${list[@]}" > /dev/null || { print_error "Failed to stop the containers of $1 (exit $?)."; return 1; }
+6065:    docker rm "${list[@]}" > /dev/null || { print_error "Failed to remove the containers of $1 (exit $?)."; return 1; }
+6077:            || die "Refusing to $action: container $container of compose project '$project' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm $container', then $action again."
+6213:            compose_stack_start "$install_dir" "$wait" || start_rc=$?
+6256:    stop_stack_noting_state "$install_dir"
+6332:                    if ! compose_stack_start "$install_dir" 1; then
+6342:                print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
+6410:    stop_stack_noting_state "$install_dir"
+7308:            print_error "Rollback restored the files, but the stack is not healthy; start it with: $code/setup.sh compose $install_dir up -d"
+7347:            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d "$ui_svc" \
+7351:            stack_up "$install_dir" "$_UPDATE_ENV_FILE" -d --remove-orphans "${other_services[@]}" \
+7986:cmd_compose() {
+7988:    [[ $# -ge 1 ]] || die "Usage: setup.sh compose <install-dir> <compose args>"
+8001:        stack_up "$install_dir" "$env_file" "$@"
+8010:stack_up() {
+8026:        stack_up "$install_dir" "$env_file" "${flags[@]}" "$@" || return 3
+8045:        stack_compose "$install_dir" "$env_file" up --no-start "${idle[@]}" || return $?
+8048:    stack_compose "$install_dir" "$env_file" up "${flags[@]}" "${wanted[@]}"
+8317:    cmd_compose "$stack_dir" up -d --remove-orphans
+9283:    stack_up "$install_dir" "$env_file" -d --wait-healthy || rc=$?
+9368:    stack_compose "$install_dir" "$env_file" restart "$ui_svc" >/dev/null \
+10240:    stack_up "$install_dir" "$secondary_env_file" -d \
+10294:                docker stop "$id" >/dev/null || return $?
+10306:                    always|unless-stopped) docker start "$id" >/dev/null || return $? ;;
+10319:    stack_compose "$new" "$new/.env" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+10321:        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
+10425:        shift; cmd_compose "$@"; exit 0 ;;
+11367:    stack_up "$INSTALL_DIR" "$ENV_FILE" -d || die "Failed to start the stack in $INSTALL_DIR (exit $?)."

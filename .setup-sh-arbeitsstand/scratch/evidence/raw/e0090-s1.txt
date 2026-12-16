@@ -1,0 +1,227 @@
+## s1 Codezeilen 9638-10323 ohne Gruppe (ohne Kommentar-/Leerzeilen)
+9686 [I-0434 same_secondary | C016 | (keine)] same_secondary() {
+9687 [I-0434 same_secondary | C016 | (keine)] [[ -n "$1" && -n "$2" ]] || return 1
+9688 [I-0434 same_secondary | C016 | (keine)] install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+9689 [I-0434 same_secondary | C016 | (keine)] [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+9690 [I-0434 same_secondary | C016 | (keine)] }
+9695 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] assert_secondary_host_free() {
+9696 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] local own sub dir channels info cname rows owner unit_dir
+9701 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] if [[ -d "$1" ]]; then
+9703 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] else
+9705 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] fi
+9717 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] same_secondary "$dir" "$1" && continue
+9719 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed.
+9720 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] done
+9722 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own hos
+9726 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] unit_dir=$(stack_unit_install_dir) || exit $?
+9727 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] ! host_unit_exists "$STACK_UNIT" || same_secondary "$unit_dir" "$1" \
+9728 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] || die "This host holds a LanCache-NG install (host service $(host_unit_name "$STACK_UNIT")). A secondary needs its own
+9733 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements
+9734 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] return 0
+9735 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] fi
+9736 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+9737 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+9738 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] [[ -n "$rows" ]] || return 0
+9739 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] owner=${rows#*|}
+9744 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] [[ "$owner" = "$own" ]] && return 0
+9745 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] die "This host already runs a lancache system: container ${cname} (compose dir: ${owner:-unknown}). Install the secondar
+9746 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] }
+9751 [I-0436 secondary_register_post | C016;C031 | (keine)] secondary_register_post() {
+9752 [I-0436 secondary_register_post | C016;C031 | (keine)] local -n _kit_out="$1"
+9753 [I-0436 secondary_register_post | C016;C031 | (keine)] local primary="$2" token="$3" name="$4" address="$5" preview="$6" request route code
+9759 [I-0436 secondary_register_post | C016;C031 | (keine)] || die "Failed to build the registration request (exit $?)."
+9760 [I-0436 secondary_register_post | C016;C031 | (keine)] route=$(prod_env_default UI_ROUTE_SECONDARY_REGISTER) || exit $?
+9766 [I-0436 secondary_register_post | C016;C031 | (keine)] [[ -n "$_kit_out" ]] || die "Empty response from primary server at ${primary}."
+9767 [I-0436 secondary_register_post | C016;C031 | (keine)] }
+9772 [I-0437 own_secondary_dir | C016;C005 | (keine)] own_secondary_dir() {
+9773 [I-0437 own_secondary_dir | C016;C005 | (keine)] local name="$1" sub dir channels rows
+9783 [I-0437 own_secondary_dir | C016;C005 | (keine)] done
+9784 [I-0437 own_secondary_dir | C016;C005 | (keine)] for dir in "${dirs[@]}"; do
+9785 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9786 [I-0437 own_secondary_dir | C016;C005 | (keine)] [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
+9787 [I-0437 own_secondary_dir | C016;C005 | (keine)] done
+9791 [I-0437 own_secondary_dir | C016;C005 | (keine)] for dir in "$name" .; do
+9793 [I-0437 own_secondary_dir | C016;C005 | (keine)] install_dir_is secondary "$dir" || continue
+9796 [I-0437 own_secondary_dir | C016;C005 | (keine)] done
+9797 [I-0437 own_secondary_dir | C016;C005 | (keine)] [[ "${#found[@]}" -gt 0 ]] || return 0
+9802 [I-0437 own_secondary_dir | C016;C005 | (keine)] for dir in "${found[@]}"; do
+9803 [I-0437 own_secondary_dir | C016;C005 | (keine)] rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir" status=running) || exit $?
+9804 [I-0437 own_secondary_dir | C016;C005 | (keine)] [[ -n "$rows" ]] || continue
+9805 [I-0437 own_secondary_dir | C016;C005 | (keine)] printf '%s\n' "$dir"
+9806 [I-0437 own_secondary_dir | C016;C005 | (keine)] return 0
+9807 [I-0437 own_secondary_dir | C016;C005 | (keine)] done
+9808 [I-0437 own_secondary_dir | C016;C005 | (keine)] fi
+9809 [I-0437 own_secondary_dir | C016;C005 | (keine)] printf '%s\n' "${found[0]}"
+9810 [I-0437 own_secondary_dir | C016;C005 | (keine)] }
+9815 [I-0438 cmd_secondary | C016;C031 | (keine)] cmd_secondary() {
+9816 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+9817 [I-0438 cmd_secondary | C016;C031 | (keine)] local response cmd ddns_tsig_key tag_input
+9818 [I-0438 cmd_secondary | C016;C031 | (keine)] local pdns_api_key tsig_name
+9819 [I-0438 cmd_secondary | C016;C031 | (keine)] local response_image_registry response_image_prefix response_image_channel response_image_tag
+9820 [I-0438 cmd_secondary | C016;C031 | (keine)] local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+9821 [I-0438 cmd_secondary | C016;C031 | (keine)] local explicit_lancache_image_tag
+9822 [I-0438 cmd_secondary | C016;C031 | (keine)] local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+9823 [I-0438 cmd_secondary | C016;C031 | (keine)] local response_tag_kind dns_port primary_channel primary_tag_hint
+9825 [I-0438 cmd_secondary | C016;C031 | (keine)] while [[ $# -gt 0 ]]; do
+9826 [I-0438 cmd_secondary | C016;C031 | (keine)] case "$1" in
+9827 [I-0438 cmd_secondary | C016;C031 | (keine)] --primary)
+9828 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9829 [I-0438 cmd_secondary | C016;C031 | (keine)] primary="$2"
+9830 [I-0438 cmd_secondary | C016;C031 | (keine)] shift 2
+9831 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9832 [I-0438 cmd_secondary | C016;C031 | (keine)] --token)
+9833 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9834 [I-0438 cmd_secondary | C016;C031 | (keine)] token="$2"
+9835 [I-0438 cmd_secondary | C016;C031 | (keine)] shift 2
+9836 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9837 [I-0438 cmd_secondary | C016;C031 | (keine)] --name)
+9838 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9839 [I-0438 cmd_secondary | C016;C031 | (keine)] name="$2"
+9840 [I-0438 cmd_secondary | C016;C031 | (keine)] shift 2
+9841 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9842 [I-0438 cmd_secondary | C016;C031 | (keine)] --listen-ip)
+9843 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9844 [I-0438 cmd_secondary | C016;C031 | (keine)] listen_ip="$2"
+9845 [I-0438 cmd_secondary | C016;C031 | (keine)] shift 2
+9846 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9847 [I-0438 cmd_secondary | C016;C031 | (keine)] --listen-ip-https)
+9848 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9849 [I-0438 cmd_secondary | C016;C031 | (keine)] listen_ip_https="$2"
+9850 [I-0438 cmd_secondary | C016;C031 | (keine)] shift 2
+9851 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9852 [I-0438 cmd_secondary | C016;C031 | (keine)] --rotate)
+9853 [I-0438 cmd_secondary | C016;C031 | (keine)] rotate=1
+9854 [I-0438 cmd_secondary | C016;C031 | (keine)] shift
+9855 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9856 [I-0438 cmd_secondary | C016;C031 | (keine)] -h|--help)
+9857 [I-0438 cmd_secondary | C016;C031 | (keine)] print_command_help secondary
+9858 [I-0438 cmd_secondary | C016;C031 | (keine)] exit 0
+9859 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9860 [I-0438 cmd_secondary | C016;C031 | (keine)] *)
+9861 [I-0438 cmd_secondary | C016;C031 | (keine)] print_command_help secondary >&2
+9862 [I-0438 cmd_secondary | C016;C031 | (keine)] die "Unknown argument: $1"
+9863 [I-0438 cmd_secondary | C016;C031 | (keine)] ;;
+9864 [I-0438 cmd_secondary | C016;C031 | (keine)] esac
+9865 [I-0438 cmd_secondary | C016;C031 | (keine)] done
+9872 [I-0438 cmd_secondary | C016;C031 | (keine)] local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+9873 [I-0438 cmd_secondary | C016;C031 | (keine)] local primary_arg="$primary" stored_primary=""
+9874 [I-0438 cmd_secondary | C016;C031 | (keine)] terminal_available && tty=1
+9875 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 && -z "$name" ]]; then
+9876 [I-0438 cmd_secondary | C016;C031 | (keine)] local name_default=""
+9879 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+9881 [I-0438 cmd_secondary | C016;C031 | (keine)] is_secondary_name "$name" \
+9882 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "--name allows $(secondary_name_rule)"
+9887 [I-0438 cmd_secondary | C016;C031 | (keine)] found=$(own_secondary_dir "$name") || exit $?
+9888 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$rotate" -eq 1 ]]; then
+9889 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$found" ]] \
+9890 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "No existing secondary '${name}' on this host. Run without --rotate to install it, or run --rotate from the paren
+9891 [I-0438 cmd_secondary | C016;C031 | (keine)] elif [[ -n "$found" ]]; then
+9892 [I-0438 cmd_secondary | C016;C031 | (keine)] die "Secondary '${name}' already exists in ${found}; rerun with --rotate to update it. Nothing was changed."
+9893 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+9897 [I-0438 cmd_secondary | C016;C031 | (keine)] assert_secondary_host_free "$found"
+9899 [I-0438 cmd_secondary | C016;C031 | (keine)] assert_secondary_host_free "$found"
+9911 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -n "$existing_env_file" ]]; then
+9912 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_primary=$(get_env_var PRIMARY_URL "$existing_env_file") \
+9913 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read PRIMARY_URL from $existing_env_file (exit $?)."
+9914 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen=$(get_env_var LISTEN_IP "$existing_env_file") \
+9915 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read LISTEN_IP from $existing_env_file (exit $?)."
+9916 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "$existing_env_file") \
+9917 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read LISTEN_IP_HTTPS from $existing_env_file (exit $?)."
+9918 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_ip_http=$(get_env_var IP_HTTP "$existing_env_file") \
+9919 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
+9920 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
+9921 [I-0438 cmd_secondary | C016;C031 | (keine)] || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
+9922 [I-0438 cmd_secondary | C016;C031 | (keine)] loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+9923 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ "$stored_listen_https" != "$loopback" ]] || stored_listen_https=""
+9924 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+9928 [I-0438 cmd_secondary | C016;C031 | (keine)] local release_channel channel_default
+9929 [I-0438 cmd_secondary | C016;C031 | (keine)] release_channel=$(lancache_release_rows release) || exit $?
+9933 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 ]]; then
+9934 [I-0438 cmd_secondary | C016;C031 | (keine)] local listen_default="$stored_listen"
+9935 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$primary_arg" ]] || ask_checked primary "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "$stored_primary" is_http
+9936 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$token" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The tok
+9940 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+9941 [I-0438 cmd_secondary | C016;C031 | (keine)] channel_default="$release_channel"
+9942 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -n "$stored_channel" ]]; then
+9943 [I-0438 cmd_secondary | C016;C031 | (keine)] stored_channel=$(lancache_stack_pointer_channel_for "$stored_channel") || exit $?
+9945 [I-0438 cmd_secondary | C016;C031 | (keine)] || channel_default="$stored_channel"
+9946 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+9947 [I-0438 cmd_secondary | C016;C031 | (keine)] printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
+9949 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+9950 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -z "$listen_ip" ]]; then
+9951 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -z "$listen_default" ]]; then
+10047 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10048 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10049 [I-0438 cmd_secondary | C016;C031 | (keine)] assert_prebuilt_image_platform_supported
+10051 [I-0438 cmd_secondary | C016;C031 | (keine)] bad_response="Unrecognized response from primary server at ${primary}."
+10055 [I-0438 cmd_secondary | C016;C031 | (keine)] response_image_registry=$(json_value .image_registry "$kit") || die "$bad_response"
+10056 [I-0438 cmd_secondary | C016;C031 | (keine)] response_image_prefix=$(json_value .image_prefix "$kit") || die "$bad_response"
+10057 [I-0438 cmd_secondary | C016;C031 | (keine)] response_image_channel=$(json_value .image_channel "$kit") || die "$bad_response"
+10058 [I-0438 cmd_secondary | C016;C031 | (keine)] response_image_tag=$(json_value .image_tag "$kit") || die "$bad_response"
+10059 [I-0438 cmd_secondary | C016;C031 | (keine)] lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "$existing_env_file") || exit $?
+10060 [I-0438 cmd_secondary | C016;C031 | (keine)] lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-$response_image_registry}" \
+10061 [I-0438 cmd_secondary | C016;C031 | (keine)] resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
+10063 [I-0438 cmd_secondary | C016;C031 | (keine)] lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$existing_env_file") || exit $?
+10064 [I-0438 cmd_secondary | C016;C031 | (keine)] lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-$response_image_prefix}" \
+10065 [I-0438 cmd_secondary | C016;C031 | (keine)] resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
+10070 [I-0438 cmd_secondary | C016;C031 | (keine)] lancache_image_channel=$(lancache_stack_pointer_channel_for "$LANCACHE_IMAGE_CHANNEL") || exit $?
+10071 [I-0438 cmd_secondary | C016;C031 | (keine)] primary_channel=$(lancache_channel_of "$response_image_channel" "$response_image_tag") || exit $?
+10072 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -n "$primary_channel" ]]; then
+10073 [I-0438 cmd_secondary | C016;C031 | (keine)] primary_channel=$(lancache_stack_pointer_channel_for "$primary_channel") || exit $?
+10074 [I-0438 cmd_secondary | C016;C031 | (keine)] primary_tag_hint=""
+10075 [I-0438 cmd_secondary | C016;C031 | (keine)] response_tag_kind=$(lancache_tag_kind "$response_image_tag") || exit $?
+10076 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ "$response_tag_kind" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+10077 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ "$primary_channel" = "$lancache_image_channel" ]] \
+10079 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10084 [I-0438 cmd_secondary | C016;C031 | (keine)] explicit_lancache_image_tag="${LANCACHE_IMAGE_TAG:-}"
+10085 [I-0438 cmd_secondary | C016;C031 | (keine)] tag_input="$explicit_lancache_image_tag"
+10086 [I-0438 cmd_secondary | C016;C031 | (keine)] response_tag_kind=$(lancache_tag_kind "$response_image_tag") || exit $?
+10087 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ -z "$tag_input" && "$response_tag_kind" = fixed ]]; then
+10088 [I-0438 cmd_secondary | C016;C031 | (keine)] tag_input="$response_image_tag"
+10089 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10093 [I-0438 cmd_secondary | C016;C031 | (keine)] local secondary_refs="" pin_var resolved_tag=""
+10094 [I-0438 cmd_secondary | C016;C031 | (keine)] LANCACHE_IMAGE_REGISTRY="$lancache_image_registry" \
+10095 [I-0438 cmd_secondary | C016;C031 | (keine)] LANCACHE_IMAGE_PREFIX="$lancache_image_prefix" \
+10096 [I-0438 cmd_secondary | C016;C031 | (keine)] LANCACHE_IMAGE_CHANNEL="$lancache_image_channel" \
+10097 [I-0438 cmd_secondary | C016;C031 | (keine)] LANCACHE_IMAGE_TAG="$tag_input" \
+10258 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+10259 [I-0438 cmd_secondary | C016;C031 | (keine)] enable_stack_units
+10260 [I-0438 cmd_secondary | C016;C031 | (keine)] start_stack_units
+10261 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10262 [I-0438 cmd_secondary | C016;C031 | (keine)] elif [[ -n "$move_from" ]]; then
+10263 [I-0438 cmd_secondary | C016;C031 | (keine)] secondary_start_failed "$move_from" "$install_dir" "not healthy"
+10264 [I-0438 cmd_secondary | C016;C031 | (keine)] else
+10265 [I-0438 cmd_secondary | C016;C031 | (keine)] print_warn "Secondary DNS '${name}' started, but not all containers are healthy."
+10266 [I-0438 cmd_secondary | C016;C031 | (keine)] fi
+10267 [I-0438 cmd_secondary | C016;C031 | (keine)] }
+10272 [I-0439 old_secondary_act | C016;C013 | (keine)] old_secondary_act() {
+10273 [I-0439 old_secondary_act | C016;C013 | (keine)] local action="$1" dir="$2" cname rows id info policy
+10280 [I-0439 old_secondary_act | C016;C013 | (keine)] return
+10281 [I-0439 old_secondary_act | C016;C013 | (keine)] fi
+10282 [I-0439 old_secondary_act | C016;C013 | (keine)] if [[ "$action" = rm ]]; then
+10283 [I-0439 old_secondary_act | C016;C013 | (keine)] remove_containers_of_dir "$dir"
+10284 [I-0439 old_secondary_act | C016;C013 | (keine)] return
+10285 [I-0439 old_secondary_act | C016;C013 | (keine)] fi
+10286 [I-0439 old_secondary_act | C016;C013 | (keine)] cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
+10287 [I-0439 old_secondary_act | C016;C013 | (keine)] rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$dir") || return $?
+10289 [I-0439 old_secondary_act | C016;C013 | (keine)] [[ -n "$id" ]] || continue
+10290 [I-0439 old_secondary_act | C016;C013 | (keine)] info=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}} {{.Name}}' "$id") || return $?
+10291 [I-0439 old_secondary_act | C016;C013 | (keine)] policy="${info%% *}"
+10292 [I-0439 old_secondary_act | C016;C013 | (keine)] case "$action" in
+10293 [I-0439 old_secondary_act | C016;C013 | (keine)] stop)
+10298 [I-0439 old_secondary_act | C016;C013 | (keine)] [[ "$info" != *" /$cname" ]] || docker rename "$id" "${cname}-old" || return $?
+10299 [I-0439 old_secondary_act | C016;C013 | (keine)] ;;
+10300 [I-0439 old_secondary_act | C016;C013 | (keine)] start)
+10301 [I-0439 old_secondary_act | C016;C013 | (keine)] [[ "$info" != *" /${cname}-old" ]] || docker rename "$id" "$cname" || return $?
+10307 [I-0439 old_secondary_act | C016;C013 | (keine)] esac
+10308 [I-0439 old_secondary_act | C016;C013 | (keine)] ;;
+10309 [I-0439 old_secondary_act | C016;C013 | (keine)] esac
+10310 [I-0439 old_secondary_act | C016;C013 | (keine)] done <<< "$rows"
+10311 [I-0439 old_secondary_act | C016;C013 | (keine)] }
+10316 [I-0440 secondary_start_failed | C016;C029 | (keine)] secondary_start_failed() {
+10317 [I-0440 secondary_start_failed | C016;C029 | (keine)] local old="$1" new="$2" why="$3"
+10318 [I-0440 secondary_start_failed | C016;C029 | (keine)] [[ -n "$old" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
+10320 [I-0440 secondary_start_failed | C016;C029 | (keine)] old_secondary_act start "$old" \
+10321 [I-0440 secondary_start_failed | C016;C029 | (keine)] || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker
+10322 [I-0440 secondary_start_failed | C016;C029 | (keine)] die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
+10323 [I-0440 secondary_start_failed | C016;C029 | (keine)] }
