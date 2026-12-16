@@ -29,7 +29,8 @@ stand() { printf '[%s] current=%s nightly=%s latest=%s cdn=%s\n' "$1" "$(readlin
 require_root() { :; }
 ensure_stack_requirements_installed() { echo "STUB ensure_stack_requirements_installed (P-W4-1: Docker-Neustart moeglich)"; }
 install_missing_tools() { :; }
-lancache_channel_image_refs() { echo "STUB Registry-Lesung Kanal $2 (Netz, kein Primary)" >&2; printf 'stub\n'; }
+pin_channel_stack() { echo "STUB pin_channel_stack $2 (Registry, kein Primary)" >&2; }
+channel_ref_commit() { git -C "$1" fetch -q origin && git -C "$1" rev-parse "origin/$2"; }
 choose_bind_ip() { local -n _o="$1"; _o=192.0.2.10; }
 exec_setup_sh() { stand "vor exec (noch kein Primary-Kontakt)"; echo "STUB exec_setup_sh $1"; exit 42; }
 http_post_json() { echo "ERSTER PRIMARY-KONTAKT: $3"; stand "beim ersten Kontakt"; return 1; }
@@ -39,6 +40,6 @@ for ch in nightly latest; do
   ( LANCACHE_IMAGE_CHANNEL=$ch cmd_secondary --rotate --name s1 --token falsch --primary http://198.51.100.1:8080 ) </dev/null
   echo "rc=$?"; stand "Ende Fall $ch"
   # Zweiter Lauf wie nach exec: aus dem neuen current
-  ( SCRIPT_DIR=/opt/lancache-ng/current; load_script_dir_sot; LANCACHE_IMAGE_CHANNEL=$ch cmd_secondary --rotate --name s1 --token falsch --primary http://198.51.100.1:8080 ) </dev/null
+  ( SCRIPT_DIR=/opt/lancache-ng/current; load_script_dir_sot; LANCACHE_IMAGE_CHANNEL=$ch cmd_secondary --rotate --name s1 --token falsch --primary http://198.51.100.1:8080 --listen-ip 192.0.2.10 ) </dev/null
   echo "rc nach exec-Lauf=$?"; stand "nach exec-Lauf $ch"
 done

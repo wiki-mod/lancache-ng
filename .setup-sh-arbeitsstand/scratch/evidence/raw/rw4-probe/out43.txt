@@ -1,0 +1,21 @@
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (5a56ef573e79be264c1ff83ff55132fd4bf57df0)
+EREIGNIS 1: exec_setup_sh /opt/lancache-ng/current/setup.sh
+rc=42 (exec-Stub; zweiter Lauf wie nach exec)
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Code of channel nightly is at 5a56ef573e79be264c1ff83ff55132fd4bf57df0
+  ✓ Secondary DNS bind IP: 192.0.2.10
+EREIGNIS 2: Primary-Kontakt Preview
+RTNETLINK answers: Network unreachable
+  ⚠ No LAN IP detected (exit 1); cannot offer to add a bind IP.
+
+▶ Registering secondary
+EREIGNIS 3: REGISTRIERUNG beim Primary ausgefuehrt (Primary fuehrt s1 jetzt in seiner Liste)
+  ✗ The primary sent no valid address (keine-ip); check IP_HTTP on the primary.
+rc=1
