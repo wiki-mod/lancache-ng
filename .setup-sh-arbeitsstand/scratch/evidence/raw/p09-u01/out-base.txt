@@ -1,0 +1,35 @@
+=== J-37 Bool-Wörter (AUTO_UPDATE_ENABLED in .env), Leser wie cmd_auto_update
+  [1] -> 1  | an
+  [0] -> 0  | aus
+  [true] -> true  | aus
+  [false] -> false  | aus
+  [TRUE] -> TRUE  | aus
+  [yes] -> yes  | aus
+  [no] -> no  | aus
+  [on] -> on  | aus
+  [off] -> off  | aus
+  [ on ] -> on  | aus
+  [maybe] -> maybe  | aus
+  [] -> 0  | aus
+=== J-45 Konfigurations-Backup lässt das Cache-Volume aus
+  rc=0
+  stdout:
+      ⚠ Skipping cache volume in config-mode backup: cachevol
+      ✓ Including Docker volume: uivol
+  stderr:
+=== BF-017 stderr in Datei, stdout am Terminal
+  Terminal (stdout) ESC: True '  \x1b[0;32m✓\x1b[0m gut\r\n  \x1b[0;33m⚠\x1b[0m achtung\r\n'
+  Datei (stderr) ESC: True '  \x1b[0;33m↷\x1b[0m SKIP: weg\n  \x1b[0;31m✗\x1b[0m schlecht\n  \x1b[0;33m⚠\x1b[0m umgeleitet\n'
+=== BF-017 beide Kanäle am Terminal
+  ESC: True '  \x1b[0;31m✗\x1b[0m schlecht\r\n'
+=== list-prompts (sha256)
+a1fa0401cc3a189d
+=== list-prompts (Anfang, Zeilen)
+  rc=1 Zeilen=148 PROMPT=62 sha=9d2874a5ac813317
+      ✗ Invalid IPv4 address: 
+    PROMPT	Server IP (HTTP mode)	
+      ✗ list-prompts: 'Server IP (HTTP mode)' rejected its answer; add a valid one to the answers file.
+=== Ergebnis-Banner (stdout Pipe, kein ESC erwartet)
+0
+=== Banner und Titel am Terminal
+'\r\n\x1b[1m\x1b[0;32m══════════════════════════════════════════════════\x1b[0m\r\n\x1b[1m0;33  Test\x1b[0m\r\n\x1b[1m\x1b[0;32m══════════════════════════════════════════════════\x1b[0m\r\n\r\n\r\n\x1b[1m╔═══════════════════════════════════════╗\x1b[0m\r\n\x1b[1m║  LanCache-NG — Probe                  ║\x1b[0m\r\n\x1b[1m╚═══════════════════════════════════════╝\x1b[0m\r\n\r\n'
