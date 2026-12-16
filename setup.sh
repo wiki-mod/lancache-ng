@@ -77,12 +77,14 @@ APT_LEGACY_COMPOSE="docker-compose"
 APT_COMPOSE_PACKAGES=("$DOCKER_COMPOSE_PLUGIN" docker-compose-v2 "$APT_LEGACY_COMPOSE")
 APT_BUILDX_PACKAGES=("$DOCKER_BUILDX_PLUGIN" docker-buildx)
 PACMAN_COMPOSE="docker-compose"
-PACMAN_DOCKER_PACKAGES=(docker "$PACMAN_COMPOSE" docker-buildx)
+PACMAN_BUILDX="docker-buildx"
+PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}")
 # What: Alpine Docker packages
 # Why: lookups, install sets, hints and prompts share them
 # From: Issue #1683 | PR #1858
 APK_COMPOSE="docker-cli-compose"
-APK_DOCKER_PACKAGES=(docker "$APK_COMPOSE" docker-cli-buildx)
+APK_BUILDX="docker-cli-buildx"
+APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
 
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes; each
@@ -391,6 +393,29 @@ env_flag() {
 # From: Issue #1683 | PR #2017
 require_root() {
     [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+}
+
+# What: root check of command $1 before its first step
+# Why: one table; help and reading commands need no root
+# From: Issue #1683
+require_root_for_command() {
+    case "$1" in
+        install | install-requirements | update | auto-update | backup | restore | secondary \
+            | update-ip | configure-upstream-dns | reset-to-last-known-good-config | reset-sign-in \
+            | converge-reconcile | converge-tick | openrc-loop)
+            require_root "$1"
+            ;;
+        *) ;;
+    esac
+}
+
+# What: dies when dir $2 is a secondary; $1 = command
+# Why: primary-only commands would rewrite a secondary
+# From: Issue #1683 | PR #2017
+require_primary_dir() {
+    local what="$1" dir="$2"
+    ! install_dir_is secondary "${dir}" \
+        || die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name $(secondary_name_of "${dir}") --rotate (asks for a new token). Nothing was changed."
 }
 
 # What: one host-wide lock for runs that change the stack
@@ -1534,14 +1559,19 @@ ensure_apt_docker_client() {
         || die "Docker client binary is missing after installation. Install ${APT_DOCKER_CLI} or ${DOCKER_CE_CLI} manually, then rerun setup.sh."
 }
 
-# What: one /etc/os-release field, empty if absent
-# Why: one reader; read as data, never run as shell
+# What: one os-release field, empty if absent
+# Why: one reader; read as data, never run as shell;
+#      os-release(5): /etc first, else /usr/lib
 # From: Issue #1683 | PR #1858
 os_release_field() {
-    [[ -r /etc/os-release ]] || return 0
-    awk -F= -v k="$1" '$1 == k {
-        v = substr($0, length(k) + 2); gsub(/^["\047]|["\047]$/, "", v); print v; exit
-    }' /etc/os-release || die "Failed to read $1 from /etc/os-release (exit $?)."
+    local file
+    for file in /etc/os-release /usr/lib/os-release; do
+        [[ -r "${file}" ]] || continue
+        awk -F= -v k="$1" '$1 == k {
+            v = substr($0, length(k) + 2); gsub(/^["\047]|["\047]$/, "", v); print v; exit
+        }' "${file}" || die "Failed to read $1 from ${file} (exit $?)."
+        return 0
+    done
 }
 
 # What: adds Docker's apt repo when no Compose v2 package
@@ -1616,8 +1646,19 @@ install_docker_apt() {
     local part="$1" what="Docker and the Docker Compose plugin" compose_package="" buildx_package=""
     local -a docker_packages=()
 
-    [[ "$part" = all ]] || what="the Docker Compose plugin"
+    [[ "${part}" != compose ]] || what="the Docker Compose plugin"
+    [[ "${part}" != buildx ]] || what="Docker Buildx"
     apt-get update -y || die "apt-get update failed (exit $?); $what was not installed."
+    # What: a Buildx-only install takes the index's package
+    # Why: Docker itself is already on the host
+    # From: Issue #1683
+    if [[ "${part}" = buildx ]]; then
+        buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
+        [[ -n "${buildx_package}" ]] \
+            || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
+        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+        return 0
+    fi
     resolve_apt_compose_package compose_package "$what"
     # What: a Compose-only install stops after the plugin
     # Why: Docker itself is already on the host
@@ -1793,7 +1834,8 @@ install_docker_rpm() {
     fi
 }
 
-# What: installs Docker ($1 all) or only Compose (compose)
+# What: installs Docker ($1 all), only Compose (compose)
+#       or only Buildx (buildx)
 # Why: one dispatch per package manager, then one check
 # From: Issue #1683 | PR #1858
 install_docker_parts() {
@@ -1805,6 +1847,10 @@ install_docker_parts() {
         reason="Docker Compose plugin missing" what="Docker Compose" manual="the Docker Compose plugin"
         rpm_packages=("$DOCKER_COMPOSE_PLUGIN") pacman_packages=("$PACMAN_COMPOSE") apk_packages=("$APK_COMPOSE")
         apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="$DOCKER_COMPOSE_PLUGIN"
+    elif [[ "${part}" = buildx ]]; then
+        reason="Docker Buildx missing" what="Docker Buildx" manual="Docker Buildx"
+        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
+        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
     fi
     manager=$(host_package_manager)
     case "$manager" in
@@ -1827,6 +1873,7 @@ install_docker_parts() {
             ;;
     esac
     verify_docker_installation
+    [[ "${part}" != buildx ]] || require_docker_buildx "pull the LanCache-NG images"
 }
 
 # What: runs $3.. every $2 s until it passes or $1 s pass
@@ -1933,7 +1980,6 @@ ensure_docker_userland_proxy() {
 # From: Issue #1683 | PR #1858
 ensure_stack_requirements_installed() {
     local info out
-    require_root "install-requirements"
     # What: refuses an unsupported arch before any install
     # Why: no host change on a host the stack cannot run on
     # From: Issue #1683 | PR #1858
@@ -1973,6 +2019,13 @@ ensure_stack_requirements_installed() {
     if ! out=$(compose_v2_version); then
         print_warn "Docker Compose plugin not usable (${out##*$'\n'}) — installing..."
         install_docker_parts compose
+    fi
+    # What: Buildx is checked also when Docker was there
+    # Why: every image lookup needs it; fail here, not later
+    # From: Issue #1683
+    if ! out=$(docker buildx version 2>&1); then
+        print_warn "Docker Buildx not usable (${out##*$'\n'}) — installing..."
+        install_docker_parts buildx
     fi
     ensure_docker_userland_proxy
 }
@@ -4544,12 +4597,17 @@ cache_size_gb_from_env() {
     printf '%s\n' "$(( 10#$cache_max_size ))"
 }
 
-# What: dies unless this host's arch has an OCI platform
-# Why: published platforms are the registry's; checked later
+# What: dies unless the SOT builds images for this host
+# Why: before any change; the tag's own list is read later
 # From: Issue #1683 | PR #1858
 assert_prebuilt_image_platform_supported() {
-    local arch platform
+    local arch platform built
     host_arch_and_platform arch platform
+    built=$(lancache_sot_value platforms build_matrix) || exit $?
+    built="${built#[}"
+    built="${built%]}"
+    [[ ", ${built}," = *", ${platform},"* ]] \
+        || die "LanCache-NG builds no images for this host's architecture ${arch} (${platform}); images exist for ${built}. Nothing was changed."
     print_ok "Host architecture ${arch} maps to image platform ${platform}"
 }
 
@@ -4557,10 +4615,27 @@ assert_prebuilt_image_platform_supported() {
 # Why: registry reads need buildx; $1 says what needs it
 # From: Issue #1683 | PR #2017
 require_docker_buildx() {
-    local purpose="$1" out
+    local purpose="$1" out packages rc=0
     command_available docker || die "docker is required to ${purpose}."
-    out=$(docker buildx version 2>&1) \
-        || die "docker buildx is required to ${purpose} (exit $?: ${out}). Install the ${DOCKER_BUILDX_PLUGIN} package, then rerun setup.sh."
+    out=$(docker buildx version 2>&1) || rc=$?
+    (( rc != 0 )) || return 0
+    packages=$(docker_buildx_packages)
+    die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install ${packages:-Docker Buildx}, then rerun setup.sh."
+}
+
+# What: this host's Buildx package names, as one text
+# Why: the hint names a package this distro has
+# From: Issue #1683
+docker_buildx_packages() {
+    local manager
+    manager=$(host_package_manager)
+    case "${manager}" in
+        apt-get) printf 'one of the packages %s\n' "${APT_BUILDX_PACKAGES[*]}" ;;
+        dnf|yum) printf 'the package %s\n' "${DOCKER_BUILDX_PLUGIN}" ;;
+        pacman) printf 'the package %s\n' "${PACMAN_BUILDX}" ;;
+        apk) printf 'the package %s\n' "${APK_BUILDX}" ;;
+        *) ;;
+    esac
 }
 
 # What: this host's arch and OCI platform; else dies
@@ -8383,13 +8458,12 @@ perform_stack_update_flow() {
 # From: Issue #1683 | PR #1858
 cmd_update() {
     local install_dir="${1:-$DEFAULT_INSTALL_DIR}"
-    hold_operation_lock update
-    install_dir=$(resolve_stack_dir "$install_dir") || exit $?
-    # What: update refuses a secondary dir
+    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+    # What: update refuses a secondary dir, before the lock
     # Why: it would migrate the secondary into a primary
     # From: Issue #1683 | PR #2017
-    ! install_dir_is secondary "$install_dir" \
-        || die "$install_dir is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(secondary_name_of "$install_dir") --rotate (asks for a new token). Nothing was changed."
+    require_primary_dir update "${install_dir}"
+    hold_operation_lock update
     # What: a lone setup.sh first fetches its channel code
     # Why: without it a v0.3 quickstart is not migrated
     # From: Issue #1683
@@ -8586,6 +8660,7 @@ cmd_auto_update() {
     local fixed_tag kind
 
     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+    require_primary_dir auto-update "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
 
     # What: re-checks AUTO_UPDATE_ENABLED before acting
@@ -9795,7 +9870,7 @@ cmd_reset_sign_in() {
         shift
     done
     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
-    require_root "reset-sign-in [install-dir]"
+    require_primary_dir reset-sign-in "${install_dir}"
     env_file=$(require_stack_env_file "$install_dir") || exit $?
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
@@ -9836,8 +9911,8 @@ cmd_update_ip() {
 
     print_title_box "Reconfigure IPs"
 
-    require_root "update-ip [install-dir]"
     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+    require_primary_dir update-ip "${install_dir}"
     assert_prebuilt_image_platform_supported
 
     print_step "Reading current configuration"
@@ -9876,7 +9951,7 @@ cmd_update_ip() {
     # Why: HTTPS is optional; HTTP mode keeps it empty
     # From: Issue #1683 | PR #1858
     local https_on
-    https_on=$(get_env_var HTTPS_ENABLED "$deploy_env") || exit $?
+    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
     new_ip_https=""
     if [[ "$https_on" = 1 ]]; then
         printf "\n"
@@ -9991,8 +10066,8 @@ cmd_configure_upstream_dns() {
 
     print_title_box "External DNS server"
 
-    require_root "configure-upstream-dns [install-dir]"
     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
+    require_primary_dir configure-upstream-dns "${install_dir}"
 
     print_step "Reading current configuration"
 
@@ -10321,8 +10396,6 @@ cmd_secondary() {
                 ;;
         esac
     done
-
-    require_root "secondary"
 
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
@@ -10827,6 +10900,7 @@ if [[ "${2:-}" = "--help" || "${2:-}" = "help" ]] \
     && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
     print_command_help "$setup_command" && exit 0
 fi
+require_root_for_command "${setup_command}"
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
 # From: Issue #1683 | PR #1858
@@ -10917,11 +10991,6 @@ printf "  Help:  ./setup.sh --help (use './setup.sh <command> --help' for detail
 # From: Issue #1683 | PR #1858
 if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
     print_step "Checking prerequisites"
-
-    # What: install runs as root only
-    # Why: it writes host units, Docker settings and state
-    # From: Issue #1683 | PR #2017
-    require_root "install"
 
     # What: installs what the stack needs on this host
     # Why: every later step uses Docker, jq or the tools
