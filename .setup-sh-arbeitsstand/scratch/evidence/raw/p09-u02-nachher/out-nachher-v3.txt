@@ -1,0 +1,35 @@
+=== P1 V-5: 20 parallele set_env_key desselben neuen Schlüssels
+Zeilen NEWK: 1
+verschiedene Schlüssel: 20 von 20
+=== P2 J-02: Schlüssel nur in .env.local
+  .env: A=1   .local gleich: ja
+  move: .env: A=1   .local: IP_HTTP=192.0.2.7 
+=== P3 J-03: .env.local übersteuert den zu schreibenden Schlüssel
+    ✗ /w/t/p3.env.local sets IP_HTTP, which wins over /w/t/p3.env. Remove that line, then run setup.sh again; nothing was changed.
+  rc=1
+  .env gleich: ja -> IP_HTTP=192.0.2.1 
+=== P4 J-41: exportierte Variable gegen .env
+  get_env_var: 9999
+  mit .local: 8181
+  Anführungszeichen+#: [80 # 81]
+=== P5 J-01: Bundle-Schwärzung
+  ok   geheimA
+  ok   geheimB
+  ok   geheimC
+  ok   geheimD
+  ok   geheimE
+  ok   geheimF1
+  ok   geheimF2
+  ok   ab$$cd
+  ok   ab$cd
+  ok   geheimG
+--- p5.out
+  UI_AUTH_PASSWORD=[REDACTED]
+  PDNS_API_KEY=[REDACTED]
+  DNS_TSIG_SECRET=[REDACTED]
+  MY_TOKEN=[REDACTED]
+  OTHER_PASSWORD=[REDACTED]
+  DUP_SECRET=[REDACTED]
+  DUP_SECRET=[REDACTED]
+  X_PASSWORD=[REDACTED]
+  LOCAL_SECRET=[REDACTED]

@@ -1,0 +1,44 @@
+=== Q1 ?-Interpolation in Einzelparses
+  die_if_env_local_sets C rc=0
+  set_env_assignment rc=0
+  set_env_key neben D=${UNSET_X:?} rc=0
+  q.env:
+    A=1
+    C=${A:?x}/y
+  q2.env:
+    D=${UNSET_X:?}
+    E=1
+  get_env_var B (mit .local) = [1] rc=0
+=== J32a gleichzeitig: update hält, backup kommt
+  ✗ Another setup.sh run is in progress: update (pid 100, since 2026-12-16T12:34:29Z). Wait for it to end, then run setup.sh backup again; nothing was changed.
+  zweiter rc=1
+=== J32c nach Ende frei
+  frei
+=== J32b verschachtelt im Halter
+  Subshell ok
+  Kindprozess ok
+=== J32d exec-Übergabe
+  fd zeigt auf /run/lancache-ng/operation.lock
+  nach exec ok
+=== J32e überlebendes Kind ohne/mit run_without_operation_lock
+  ohne: BELEGT (Kind erbt)
+  mit: frei
+=== J32f kein Root
+    ✗ This command must be run as root (sudo ./setup.sh backup).
+=== Q2 Füllung bei Schlüssel in .env.local
+  empty, .local nicht leer: rc=0 .env gleich: ja
+  absent, .local nicht leer: rc=0 .env gleich: ja
+  absent, .local leer: rc=0 .env gleich: ja
+  ✗ /w/t/f.env.local sets NEWK, which wins over /w/t/f.env. Remove that line, then run setup.sh again; nothing was changed.
+  empty, .local leer: rc=1 .env gleich: ja
+  ohne .local: rc=0
+    A=1
+    NEWK=def
+=== Q3 rewrite: export, Leerzeichen, mehrzeilig
+  K rc=0
+  M rc=0
+    K=neu
+    M=x
+    Z=3
+=== Q4 Laufzeit get_env_var auf 300 Zeilen
+  2.200 s für 10 Aufrufe
