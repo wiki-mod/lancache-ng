@@ -1,0 +1,77 @@
+rc=1
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of master.
+Switched to a new branch 'master'
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (a55ad38a913c03f8fb97644e713dca2c6ce62795)
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of master.
+Reset branch 'master'
+  ✓ Code of channel latest is at a55ad38a913c03f8fb97644e713dca2c6ce62795
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+▶ Network configuration
+  Found LAN addresses:
+    192.0.2.20/24 dev dummy0
+  ✗ setup.sh needs a terminal to ask 'Server IP (HTTP mode)'; run it in an interactive shell (for SSH: ssh -t).
+--- /opt/lancache-ng
+total 12
+drwxr-xr-x 3 root root 4096 Dec 16 08:24 .
+drwxr-xr-x 1 root root 4096 Dec 16 08:23 ..
+lrwxrwxrwx 1 root root    6 Dec 16 08:24 current -> latest
+drwxr-xr-x 6 root root 4096 Dec 16 08:23 latest
+--- .env (Schlüssel)
+cut: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory 
+--- docker/systemctl-Log
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+SHIM docker buildx version
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 --format {{json .Image}}
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 --format {{json .Image}}
+--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev
+/tmp/tmp.Fd6uMBx0oV
+/opt

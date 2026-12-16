@@ -1,0 +1,31 @@
+# P11-Referenz V006: frischer Primary-Install ohne Vorinstallation; Modus "tty" (script, Enter auf jede Frage) oder "notty" (</dev/null).
+set -uo pipefail
+modus=${1:?tty|notty}
+G=(git -c user.name=p -c user.email=p@p)
+mkdir -p /w/src && cd /w/src && "${G[@]}" init -q -b current_dev .
+mkdir -p .github/yaml deploy/prod services/dns
+cp /p/bm.yml .github/yaml/build-manifest.yml; cp /p/setup.sh setup.sh; chmod 755 setup.sh; cp /p/prod-compose.yml deploy/prod/docker-compose.yml
+echo v1 > services/dns/cdn-domains.txt; printf 'deploy/prod/.env\n' > .gitignore
+"${G[@]}" add -A && "${G[@]}" commit -q -m c1 && "${G[@]}" branch master
+git clone -q --bare /w/src /w/origin.git
+if [[ $modus = notty-vorhanden ]]; then
+  mkdir -p /opt/lancache-ng && git clone -q -b current_dev /w/origin.git /opt/lancache-ng/nightly && ln -sfn nightly /opt/lancache-ng/current
+  printf 'LISTEN_IP=192.0.2.20\nIP_HTTP=192.0.2.20\nLANCACHE_IMAGE_CHANNEL=nightly\n' > /opt/lancache-ng/nightly/deploy/prod/.env
+fi
+export PATH=/p/shim:$PATH PROBE_REPO_URL=/w/origin LANCACHE_IMAGE_PREFIX=wiki-mod/lancache-ng
+ip link add dummy0 type dummy && ip addr add 192.0.2.20/24 dev dummy0 && ip link set dummy0 up && ip route add default via 192.0.2.1 dev dummy0 || echo "kein dummy-Netz"
+touch /w/.marke; sleep 1
+cd /w/src
+if [[ $modus = tty ]]; then
+  (sleep 3; for i in $(seq 1 120); do printf '\n'; sleep 0.3; done) | timeout 150 script -qfec "bash ./setup.sh install latest" /w/typescript > /dev/null 2>&1
+  echo "rc=$?"; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/typescript | grep -v '^\s*$'
+else
+  timeout 150 bash ./setup.sh install latest </dev/null > /w/out 2>&1
+  echo "rc=$?"; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/out | grep -v '^\s*$'
+fi
+echo "--- /opt/lancache-ng"; ls -la /opt/lancache-ng 2>&1
+echo "--- .env (Schlüssel)"; cut -d= -f1 /opt/lancache-ng/latest/deploy/prod/.env 2>&1 | tr '\n' ' '; echo
+echo "--- docker/systemctl-Log"; grep -v ' info$' /w/docker.log 2>&1
+echo "--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev"
+find / -xdev \( -path /proc -o -path /sys -o -path /dev -o -path /w -o -path /opt/lancache-ng \) -prune -o -newer /w/.marke -print | grep -v '^/tmp$'
+for f in /tmp/tmp.*; do [[ -e $f ]] || continue; echo "--- Rest $f"; ls -la "$f"; if [[ -f $f ]]; then head -c 600 "$f"; echo; fi; done

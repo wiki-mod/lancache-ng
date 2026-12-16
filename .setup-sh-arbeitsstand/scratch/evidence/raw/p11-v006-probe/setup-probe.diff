@@ -1,0 +1,11 @@
+--- /dev/fd/63
++++ /opt/lancache_ng/tmp/p11-v006/setup.sh
+@@ -52,7 +52,7 @@
+ # What: bootstrap copy of the SOT LANCACHE_REPO_URL
+ # Why: curl | bash clones before any SOT file exists
+ # From: Issue #1683 | PR #1912
+-LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
++LANCACHE_REPO_URL="${PROBE_REPO_URL:-https://github.com/wiki-mod/lancache-ng}"  # PROBE-ONLY
+ # What: tag of a source archive; git fills it at export
+ # Why: an archive has no .git; the tag is its version
+ # From: Issue #1683 | PR #1858
