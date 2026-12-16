@@ -389,6 +389,18 @@ hold_operation_lock() {
     export LANCACHE_OPERATION_LOCK_FD="${fd}"
 }
 
+# What: runs $@ without the operation lock fd and its name
+# Why: a started service would hold the lock for good
+# From: Issue #1683
+run_without_operation_lock() {
+    local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
+    if [[ "${fd}" =~ ^[0-9]+$ ]]; then
+        env -u LANCACHE_OPERATION_LOCK_FD "$@" {fd}>&-
+    else
+        "$@"
+    fi
+}
+
 # What: rejects a missing value or a flag as value
 # Why: a flag would silently consume the next option
 # From: Issue #1683 | PR #1858
@@ -2067,7 +2079,11 @@ _env_interpolate() {
                         fi
                         ;;
                     :\?|\?)
-                        [[ "${set}" = 1 && ( "${op}" = \? || -n "${value}" ) ]] || return 1
+                        # What: a file read alone does not enforce "?"
+                        # Why: the name may come from .env or the process
+                        # From: Issue #1683
+                        [[ -n "${_ENV_P_FILE_ONLY:-}" ]] \
+                            || [[ "${set}" = 1 && ( "${op}" = \? || -n "${value}" ) ]] || return 1
                         ;;
                     *) ;;
                 esac
@@ -2627,6 +2643,16 @@ set_env_assignment_locked() {
 env_key_fill() {
     local key="$1" env_file="$2" when="$3" value="$4" source="${5:-}" existing
     validate_env_value "$key" "$value"
+    # What: a key the .local file sets is no gap to fill
+    # Why: it wins over .env; a fill there would do nothing
+    # From: Issue #1683
+    if [[ -e "${env_file}.local" ]]; then
+        if [[ "$when" = absent ]] && env_raw_assignments "$key" "${env_file}.local" exists only; then
+            return 0
+        fi
+        existing=$(env_raw_assignments "${key}" "${env_file}.local" nonempty only) || exit $?
+        [[ -z "$existing" ]] || return 0
+    fi
     # What: "absent" keeps any line, even an empty one
     # Why: an empty value keeps Compose's fallback alive
     # From: Issue #1683 | PR #1858
@@ -4658,7 +4684,7 @@ host_unit_action() {
             name=$(openrc_service_for_unit "$unit")
             [[ -n "$name" ]] || die "No OpenRC service stands for $unit."
             case "$action" in
-                start|stop|restart) out=$(timeout "$limit" rc-service "$name" "$action" 2>&1) || rc=$? ;;
+                start|stop|restart) out=$(run_without_operation_lock timeout "$limit" rc-service "$name" "$action" 2>&1) || rc=$? ;;
                 enable) out=$(rc-update add "$name" default 2>&1) || rc=$? ;;
                 disable) out=$(rc-update del "$name" default 2>&1) || rc=$? ;;
                 *) die "Unknown service action: $action" ;;
@@ -6658,10 +6684,10 @@ restore_clear_stale_env_local_if_unarchived() {
 cmd_restore() (
     archive="${1:-}"
     install_dir="${2:-$DEFAULT_INSTALL_DIR}"
-    hold_operation_lock restore
     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
     [[ -n "$archive" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
     [[ -f "$archive" ]] || die "Backup archive not found: $archive"
+    hold_operation_lock restore
     # What: tools of the restore and its convergence step
     # Why: fails before restore mutations on minimal hosts
     # From: Issue #1683 | PR #1858
@@ -8513,7 +8539,6 @@ cmd_auto_update() {
     local env_file auto_update_enabled current_channel current_tag="" deployed_tag="" decision
     local fixed_tag kind
 
-    hold_operation_lock auto-update
     install_dir=$(resolve_stack_dir_checked "$install_dir") || exit $?
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
 
@@ -8533,6 +8558,7 @@ cmd_auto_update() {
     fi
 
     if decision=$(lancache_auto_update_should_proceed "$auto_update_enabled" "$current_channel" "$current_tag" "$deployed_tag" "$fixed_tag"); then
+        hold_operation_lock auto-update
         print_step "Scheduled automatic update: ${decision#proceed: }"
         perform_stack_update_flow "$install_dir"
     else
