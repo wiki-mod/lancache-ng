@@ -135,11 +135,11 @@ KORR = [
   "In setup.sh gilt ein Wert als Platzhalter, wenn eine der beiden Regeln ihn erkennt. Ein Platzhalter wird nie als echtes Secret behalten. Den Rust-Teil melde ich getrennt (D10-10).",
   "Ein Platzhalter kann als Secret durchgehen.",
   "H3 EG-074; H10 Charge U-10"),
- ("J-25", "Restore: eine Entpackform (nur Teil A)",
+ ("J-25", "Restore: eine Entpackform",
   "Entpacken an einer Stelle ohne " + C("-p") + ", an anderer " + C("rsync --numeric-ids") + ".",
-  "Eine Entpackform über den Owner, vorerst mit " + C("-p") + " wie heute. Die Wirkung ohne root (Teil B) wird erst geprobt.",
+  "Eine Entpackform über den Owner, mit " + C("-p") + ". Probe E-0126: Als root ändert sich nichts. Ohne root bleiben die Rechte aus dem Archiv erhalten, statt durch die umask beschnitten zu werden.",
   "Zwei Formen bleiben.",
-  "H3 EG-191, V-75; H8 Teil B Probe offen (P11); H10 Charge U-11"),
+  "H3 EG-191, V-75; H8 Probe E-0126; H10 Charge U-11"),
  ("J-26", "Umschalten des aktiven Kanals: Fehler führt zum Abbruch",
   "Der Rücksprung meldet einen Fehler beim Setzen von " + C("current") + " nur mit " + C("return 1") + ".",
   "Ein Setzer mit einem Fehlervertrag (Abbruch mit Meldung).",
@@ -190,6 +190,11 @@ KORR = [
   "Ein Wächter „Host frei für diese Rolle“ für beide Rollen, vor der ersten Änderung. Die doppelte Ordnerliste wird dabei zusammengeführt (P-W3-2).",
   "Ein Secondary kann von einem Primary-Install überschrieben werden.",
   "H3 E-0119 §4, E-0124; H8 Probe E-0124; H4 Owner " + C("assert_secondary_host_free") + " erweitern; H10 Charge U-08; nur mit ACK für D09"),
+ ("BF-022", "Update: Code des laufenden Stacks erst beim Neustart wechseln",
+  "Beim Update innerhalb eines Kanals wird der Code-Ordner des laufenden Stacks schon vor dem Image-Download auf die neue Fassung gesetzt. Bis zum Neustart liest die alte UI dann neue Vorlagen und Sprachdateien (Probe E-0125). Ob das stört, hängt davon ab, wie sehr sich die Vorlagen zwischen den Versionen unterscheiden.",
+  "Der neue Code wird in einem eigenen Ordner bereitgestellt und erst beim Neustart umgeschaltet, wie heute schon beim Kanalwechsel. Dann gibt es einen Weg für beide Fälle, und die UI läuft während des Downloads unverändert weiter.",
+  "Das Fenster mit gemischtem Stand bleibt bestehen.",
+  "H3 E-0119 §4, E-0125; H8 Probe E-0125 (Mechanismus); H4 Owner = Kanalwechsel-Weg " + C("switch_channel_dir_and_resume") + "; H10 Charge U-06"),
  ("J-35", "Root- und Rollenprüfung am Anfang jedes Befehls",
   "Die Prüfungen fehlen oder kommen spät. Beispiel: " + C("reset-sign-in") + " auf einem Secondary schreibt erst die " + C(".env") + " und scheitert dann.",
   "Vorbedingungen am Befehlsanfang über die Owner.",
@@ -277,7 +282,6 @@ HINWEIS = [
  ("J-51", "bleibt: Passwort-Hash in Bash, solange der Rust-Weg im alten UI-Image fehlt"),
  ("EG-049/EG-143", "Zusammenführung mit Parameter, Verhalten gleich: Rückgabewert von " + C("stack_up") + " (vier Aufrufer) und Timer „nur aktivieren“ (Owner " + C("reconcile_auto_update_timer_state") + "), E-0114 §8 Kopf"),
  ("J-46", "technische Wahl ohne Vertragsänderung: ein Helfer für Auswahllisten, die Auswahl per ID bleibt"),
- ("P-W3-3", "Kandidat, Probe offen (P11), keine Entscheidung erbeten: Beim Update innerhalb eines Kanals ändern sich Vorlagen des laufenden Stacks vor dem Neustart (E-0119 §4)"),
  ("D10", "Meldungen an andere Owner, keine Antwort nötig, kein setup.sh-Schritt wartet darauf: D10-01 bis D10-06 (doppelte Regeln in Rust/CI), D10-09 (" + C("IP_HTTP") + " Schema-Typ), D10-10 (Platzhalter in Rust), D10-11 (Token-Rotation in Rust), D10-12 (UI-Kanalbefehl, gehört zu F-014). Liste im Arbeitsstand " + C("01-work-status.md") + ", Abschnitt D10"),
  ("F-014", "J-08, J-52 (gesperrt durch D05), J-54 (D04) und J-31 Teil b hängen an F-014 und sind hier nicht enthalten"),
  ("F-015", "Stilvorlage (D01/D02) ist eine eigene Frage"),
@@ -321,7 +325,7 @@ huerden = ("<ol>"
  "<li>Native Fähigkeiten: Compose-Grammatik und -Interpolation, Rust-Owner als Vorbild, ShellCheck-Primärquelle (J-44).</li>"
  "<li>Technische Recherche: Belege je Punkt in der Hürdenspalte der Untertabelle.</li>"
  "<li>Alternativen: je Punkt die Spalte „Ohne Antwort“ (altes Verhalten, E-0114 §2 Punkt 2).</li>"
- "<li>Verifikation: statisch oder per Probe belegt. Reine Verdachtsteile (J-25, J-32, J-36 Teil B, P-W3-3) sind ausgenommen.</li>"
+ "<li>Verifikation: statisch oder per Probe belegt. Reine Verdachtsteile (J-32 Teil B: Ausschluss paralleler Update-Läufe, braucht den Prüfstand P11; J-36 Teil B: LAN-Duplikat, braucht ein echtes LAN) sind ausgenommen.</li>"
  "<li>Zuständigkeit: Die Freigabe liegt beim Maintainer (Auftrag Z. 556, §12.1).</li>"
  "<li>Unvermeidbarkeit: Ohne Freigabe darf P09 nicht beginnen. Das ist der einzige verbleibende Weg zum PR.</li>"
  "<li>Keine FAQ: Weder Auftrag noch Doku beantworten das.</li></ol>")

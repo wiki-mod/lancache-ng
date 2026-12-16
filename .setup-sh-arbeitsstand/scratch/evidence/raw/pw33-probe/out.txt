@@ -1,0 +1,2 @@
+Container vor Checkout: alt {{ v1 }}
+Container nach Checkout (Container läuft weiter, kein Neustart): neu {{ v2_nur_neue_ui }}
