@@ -1,0 +1,5 @@
+services:
+  x:
+    image: busybox
+    environment:
+      P: ${UI_PORT}

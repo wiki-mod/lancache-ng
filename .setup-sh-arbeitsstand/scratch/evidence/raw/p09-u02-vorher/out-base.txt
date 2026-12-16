@@ -1,0 +1,36 @@
+=== P1 V-5: 20 parallele set_env_key desselben neuen Schlüssels
+Zeilen NEWK: 1
+verschiedene Schlüssel: 20 von 20
+=== P2 J-02: Schlüssel nur in .env.local
+    ⚠ NEWK is also set in /w/t/p2.env.local, which wins over /w/t/p2.env; remove it there to use the value of /w/t/p2.env.
+  .env: A=1 NEWK=fromlocal   .local gleich: ja
+  move: .env: A=1 IP_HTTP=192.0.2.7   .local: IP_HTTP=192.0.2.7 
+=== P3 J-03: .env.local übersteuert den zu schreibenden Schlüssel
+    ⚠ IP_HTTP is also set in /w/t/p3.env.local, which wins over /w/t/p3.env; remove it there to use the value of /w/t/p3.env.
+  rc=0
+  .env gleich: NEIN -> IP_HTTP=192.0.2.2 
+=== P4 J-41: exportierte Variable gegen .env
+  get_env_var: 8080
+  mit .local: 8181
+  Anführungszeichen+#: [80 # 81]
+=== P5 J-01: Bundle-Schwärzung
+  ok   geheimA
+  LECK geheimB
+  ok   geheimC
+  LECK geheimD
+  ok   geheimE
+  ok   geheimF1
+  ok   geheimF2
+  ok   ab$$cd
+  ok   ab$cd
+  ok   geheimG
+--- p5.out
+  UI_AUTH_PASSWORD=[REDACTED]
+  export PDNS_API_KEY=geheimB
+  DNS_TSIG_SECRET=[REDACTED]
+    MY_TOKEN=geheimD
+  OTHER_PASSWORD=[REDACTED]
+  DUP_SECRET=[REDACTED]
+  DUP_SECRET=[REDACTED]
+  X_PASSWORD=[REDACTED]
+  LOCAL_SECRET=[REDACTED]

@@ -1,0 +1,3 @@
+compose v5.8.0: UI_PORT=9999 compose --env-file j41.env config --environment -> UI_PORT=9999
+compose v5.8.0: --env-file j41.env --env-file j41.env.local -> UI_PORT=8181
+compose 2.26.1-4: UI_PORT=9999 config -> P: "9999"
