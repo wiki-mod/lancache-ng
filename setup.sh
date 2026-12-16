@@ -3974,21 +3974,40 @@ require_clean_repo() {
         || die "Existing repository at $repo_dir has local changes. Clean it first or remove $repo_dir, then rerun setup.sh."
 }
 
+# What: sets UNPUSHED_COMMIT to the first commit of revs $2..
+#   that no remote branch holds; empty when there is none
+# Why: only this .git holds such work; a move or removal loses it
+# From: Issue #1683 | PR #2017
+unpushed_commit() {
+    local repo="$1"
+    shift
+    UNPUSHED_COMMIT=$(git -C "${repo}" rev-list --max-count=1 "$@" --not --remotes) \
+        || die "Failed to list the local commits of ${repo} (exit $?)."
+}
+
 # What: a clean checkout on a branch, a tag or a commit
 # Why: one move: a branch follows origin, the rest detaches
 # From: Issue #1683 | PR #1858
 sync_repo_to_code_ref() {
     local repo_dir="$1" ref="$2" commit
 
-    require_clean_repo "$repo_dir"
-    pin_channel_stack "$repo_dir" "$ref"
-    commit=$(channel_ref_commit "$repo_dir" "$ref") || exit $?
-    if git -C "$repo_dir" rev-parse --verify --quiet "refs/remotes/origin/$ref" > /dev/null; then
-        git -C "$repo_dir" checkout -B "$ref" "$commit" \
-            || die "Failed to set $ref of $repo_dir to $commit."
+    require_clean_repo "${repo_dir}"
+    pin_channel_stack "${repo_dir}" "${ref}"
+    commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
+    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+        # What: the reset must not drop commits only .git holds
+        # Why: checkout -B moves the branch; reflog alone keeps them
+        # From: Issue #1683 (J-11, BF-007)
+        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+            unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
+            [[ -z "${UNPUSHED_COMMIT}" ]] \
+                || die "Existing repository at ${repo_dir} has local commits on ${ref} that the target does not contain (first: ${UNPUSHED_COMMIT}). Push or move them first, then rerun setup.sh."
+        fi
+        git -C "${repo_dir}" checkout -B "${ref}" "${commit}" \
+            || die "Failed to set ${ref} of ${repo_dir} to ${commit}."
     else
-        git -C "$repo_dir" checkout --detach "$commit" \
-            || die "Failed to detach $repo_dir at $ref ($commit)."
+        git -C "${repo_dir}" checkout --detach "${commit}" \
+            || die "Failed to detach ${repo_dir} at ${ref} (${commit})."
     fi
 }
 
@@ -8079,7 +8098,7 @@ install_repo_follow_channel() {
 # Why: its code moved to a channel dir; data stays
 # From: Issue #1683 | PR #1858
 remove_root_checkout() {
-    local root="$1" changes list f d sorted local_commit
+    local root="$1" changes list f d sorted
     local -a dirs=()
     changes=$(git_tracked_changes "$root") || exit $?
     # What: changed tracked files keep the whole old code
@@ -8092,9 +8111,8 @@ remove_root_checkout() {
     # What: commits on no remote or a stash keep it too
     # Why: only .git holds them; no backup has them
     # From: Issue #1683 | PR #2017
-    local_commit=$(git -C "$root" rev-list --max-count=1 HEAD --branches --not --remotes) \
-        || die "Failed to list the local commits of $root (exit $?)."
-    if [[ -n "$local_commit" ]] || git -C "$root" rev-parse --verify --quiet refs/stash > /dev/null; then
+    unpushed_commit "${root}" HEAD --branches
+    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
         print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
         return 0
     fi
