@@ -170,11 +170,11 @@ KORR = [
   "Der Owner I-0266 prüft den Tag, drei Leerprüfungen entfallen. Teil b hängt an F-014.",
   "Irreführende Meldung.",
   "H3 EG-092, V-4, V-16; H10 Charge U-05"),
- ("J-32", "Prüfen und Schreiben der " + C(".env") + " unter einer Sperre (nur Teil A)",
-  "Die Prüfung läuft vor der Sperre, das Rückschreiben ohne Sperre. Ein Kanalwechsel kopiert die " + C(".env") + " bei laufender UI.",
-  "Prüfen und Schreiben unter " + C("with_env_lock") + ". Der Ausschluss zwischen Update-Läufen (Teil B, V-72) kommt erst nach einer Probe.",
-  "Wettlauf mit der UI möglich.",
-  "H3 V-5, V-28, V-29 (EG-005, EG-101); H8 Teil B Probe offen; H10 Charge U-02/U-07"),
+ ("J-32", "Prüfen und Schreiben der " + C(".env") + " unter einer Sperre, und nie zwei Updates gleichzeitig",
+  "Die Prüfung läuft vor der Sperre, das Rückschreiben ohne Sperre. Ein Kanalwechsel kopiert die " + C(".env") + " bei laufender UI. Zwei Updates (z. B. von Hand und das nächtliche Auto-Update) laufen ungehindert gleichzeitig. In der Probe brach einer mit einer irreführenden Meldung ab, der andere hing (E-0128, BF-024).",
+  "Prüfen und Schreiben unter " + C("with_env_lock") + ". Dazu kommt eine Ablaufsperre über denselben Mechanismus für update, auto-update, restore und backup: Ein zweiter Lauf bricht sofort mit einer Meldung ab, die den laufenden Vorgang nennt.",
+  "Wettlauf mit der UI und zwischen zwei Update-Läufen möglich.",
+  "H3 V-5, V-28, V-29, V-72 (EG-005, EG-101); H8 Probe E-0128 (BF-024); H10 Charge U-02/U-07"),
  ("J-33", "Erneuter Install über laufende Installation wie ein Update absichern",
   "Die " + C(".env") + " wird ohne Kopie überschrieben, die UI bleibt nach einem Abbruch offen, es gibt keinen Neustart, und der Converge-Tick läuft weiter.",
   "Kopie, Pause und Neustart wie beim Update (Owner EG-055).",
@@ -192,19 +192,19 @@ KORR = [
   "H3 E-0119 §4, E-0124; H8 Probe E-0124; H4 Owner " + C("assert_secondary_host_free") + " erweitern; H10 Charge U-08; nur mit ACK für D09"),
  ("BF-022", "Update: Code des laufenden Stacks erst beim Neustart wechseln",
   "Beim Update innerhalb eines Kanals wird der Code-Ordner des laufenden Stacks schon vor dem Image-Download auf die neue Fassung gesetzt. Bis zum Neustart liest die alte UI dann neue Vorlagen und Sprachdateien (Probe E-0125). Ob das stört, hängt davon ab, wie sehr sich die Vorlagen zwischen den Versionen unterscheiden.",
-  "Der neue Code wird in einem eigenen Ordner bereitgestellt und erst beim Neustart umgeschaltet, wie heute schon beim Kanalwechsel. Dann gibt es einen Weg für beide Fälle, und die UI läuft während des Downloads unverändert weiter.",
+  "Vorschlag: Der neue Code wird in einem Nachbarordner vorbereitet und beim Neustart gegen den alten getauscht. Nach dem Update ist der Ordnerpfad derselbe, " + C("current") + ", Units und Compose-Projekt bleiben, also keine Layoutänderung (D06). Während des Updates liegen zwei Code-Ordner nebeneinander. Der Rückweg ist der Tausch zurück statt eines Git-Rücksprungs. Tauschprobe in E-0125. Alternative: Stack bis zum Neustart gestoppt lassen. Preis: DNS fällt für die ganze Download-Dauer aus.",
   "Das Fenster mit gemischtem Stand bleibt bestehen.",
-  "H3 E-0119 §4, E-0125; H8 Probe E-0125 (Mechanismus); H4 Owner = Kanalwechsel-Weg " + C("switch_channel_dir_and_resume") + "; H10 Charge U-06"),
+  "H3 E-0119 §4, E-0125; H8 Probe E-0125 (Mechanismus und Tausch); H4 Owner = Kanalwechsel-Weg " + C("switch_channel_dir_and_resume") + "; H10 Charge U-06"),
  ("J-35", "Root- und Rollenprüfung am Anfang jedes Befehls",
   "Die Prüfungen fehlen oder kommen spät. Beispiel: " + C("reset-sign-in") + " auf einem Secondary schreibt erst die " + C(".env") + " und scheitert dann.",
   "Vorbedingungen am Befehlsanfang über die Owner.",
   "Teiländerungen vor dem Abbruch.",
   "H3 V-1, V-2, V-59, V-88 (EG-054, EG-056); H10 Charge U-04/U-11"),
- ("J-36", "Alle gebundenen Ports und Adressen vorab prüfen (nur Teil A)",
-  "Geprüft wird nur " + C("DNS_PORT") + ". Eine " + C("%dev") + "-Bindung gilt als frei, und " + C("IP_HTTP") + " wird nicht am Host geprüft.",
-  "Prüfung für alle gebundenen Ports und Adressen. Die LAN-Duplikatprüfung (Teil B, V-56) kommt erst nach einer Probe.",
-  "Start scheitert später an belegten Ports.",
-  "H3 V-53, V-54, V-55 (EG-152, EG-153); H8 Teil B Probe offen; H10 Charge U-08"),
+ ("J-36", "Alle gebundenen Ports und Adressen vorab prüfen, auch gegen andere Geräte im LAN",
+  "Geprüft wird nur " + C("DNS_PORT") + ". Eine " + C("%dev") + "-Bindung gilt als frei, und " + C("IP_HTTP") + " wird nicht am Host geprüft. Der Wizard fügt eine IP hinzu, die im LAN schon einem anderen Gerät gehört; Vorgabe ist „Ja“ (Probe E-0127, BF-023).",
+  "Prüfung für alle gebundenen Ports und Adressen. Vor dem Hinzufügen einer IP prüft " + C("arping -D") + ", ob ein anderes Gerät sie schon nutzt. Wenn ja: kein Hinzufügen, Abbruch mit Meldung. Neues benötigtes Werkzeug: " + C("arping") + ".",
+  "Start scheitert später an belegten Ports. Ein Adresskonflikt im LAN ist möglich.",
+  "H3 V-53–V-56 (EG-152, EG-153); H8 Probe E-0127 (BF-023); H10 Charge U-08"),
  ("J-37", "Ja/Nein-Schlüssel wie im Schema lesen",
   "Bool-Schlüssel gelten nur bei " + C("1") + ". Die UI schreibt den Rohwert.",
   "Ein Bool-Leser mit der Schemaform.",
@@ -325,7 +325,7 @@ huerden = ("<ol>"
  "<li>Native Fähigkeiten: Compose-Grammatik und -Interpolation, Rust-Owner als Vorbild, ShellCheck-Primärquelle (J-44).</li>"
  "<li>Technische Recherche: Belege je Punkt in der Hürdenspalte der Untertabelle.</li>"
  "<li>Alternativen: je Punkt die Spalte „Ohne Antwort“ (altes Verhalten, E-0114 §2 Punkt 2).</li>"
- "<li>Verifikation: statisch oder per Probe belegt. Reine Verdachtsteile (J-32 Teil B: Ausschluss paralleler Update-Läufe, braucht den Prüfstand P11; J-36 Teil B: LAN-Duplikat, braucht ein echtes LAN) sind ausgenommen.</li>"
+ "<li>Verifikation: statisch oder per Probe belegt. Die früheren Verdachtsteile sind jetzt geprobt (E-0125 bis E-0128).</li>"
  "<li>Zuständigkeit: Die Freigabe liegt beim Maintainer (Auftrag Z. 556, §12.1).</li>"
  "<li>Unvermeidbarkeit: Ohne Freigabe darf P09 nicht beginnen. Das ist der einzige verbleibende Weg zum PR.</li>"
  "<li>Keine FAQ: Weder Auftrag noch Doku beantworten das.</li></ol>")

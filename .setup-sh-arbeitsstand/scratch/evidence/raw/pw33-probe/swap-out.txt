@@ -1,0 +1,3 @@
+vor Tausch: alt
+nach Tausch, Container läuft weiter: alt
+nach Neustart (neuer Container, gleicher Pfad): neu

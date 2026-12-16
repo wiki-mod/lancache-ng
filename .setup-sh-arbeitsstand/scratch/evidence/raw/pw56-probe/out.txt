@@ -1,0 +1,14 @@
+--- Gegenprobe: 192.0.2.50 antwortet im Segment (arping -D meldet Duplikat mit rc!=0):
+arping -D rc=1
+--- setup.sh ensure_host_ipv4 192.0.2.50 192.0.2.20 (Enter = Vorgabe Y):
+  ⚠ 192.0.2.50 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.50/24 dev vhost) [Y/n] [Y]: 
+  ✓ 192.0.2.50 added (not persistent)
+
+  ⚠ For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+rc=0
+--- Adressen am Host:
+192.0.2.20/24
+192.0.2.50/24
