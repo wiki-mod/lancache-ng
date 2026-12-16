@@ -163,3 +163,36 @@ jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind 
 Script done on 2026-12-16 07:18:46+00:00 [COMMAND_EXIT_CODE="1"]
 nachher: HEAD 9a3358c c1 .env 1fbf3ddc2001e438
 --- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+##### V-2 env_text-nah, Ziel wie Unit
+--- .env:
+DNS_REPLICATION_ROLE=secondary
+COMPOSE_PROFILES=secondary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+PRIMARY_URL=https://192.0.2.10
+DNS_SECONDARY_NAME=sek1
+LISTEN_IP=192.0.2.20
+LANCACHE_IMAGE_TAG=
+AUTO_UPDATE_ENABLED=1
+vorher: HEAD 02be0dd c1 .env 8dc1aad80fcb73f1
+rc=1
+Script started on 2026-12-16 07:24:14+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh auto-update /opt/lancache-ng/nightly/deploy/prod" <not executed on terminal>]
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+▶ Scheduled automatic update: channel nightly moved  -> refs-30e19e29682f
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ /opt/lancache-ng/nightly/deploy/prod is not a git checkout; its files stay as they are
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Update needed: the image pins change (nightly)
+▶ Capturing pre-update health baseline
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 07:24:19+00:00 [COMMAND_EXIT_CODE="1"]
+nachher: HEAD 02be0dd c1 .env 8dc1aad80fcb73f1
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):

@@ -18,7 +18,7 @@ envsum() { sha256sum /opt/lancache-ng/nightly/deploy/prod/.env | cut -c1-16; }
 echo "vorher: HEAD $(git -C /opt/lancache-ng/nightly log --oneline -1) .env $(envsum)"
 chmod -R o+rX /opt/lancache-ng /p 2>/dev/null
 WRAP=""; [[ "${ALS:-root}" = nobody ]] && WRAP="setpriv --reuid=65534 --regid=65534 --clear-groups"
-(sleep 2; for i in $(seq 1 60); do printf '\n'; sleep 0.5; done) | timeout 90 script -qfec "$WRAP bash /opt/lancache-ng/current/setup.sh ${BEFEHL:-update}" /w/ts > /dev/null 2>&1; echo "rc=$?"
+(sleep 2; for i in $(seq 1 60); do printf '\n'; sleep 0.5; done) | timeout 90 script -qfec "$WRAP bash /opt/lancache-ng/current/setup.sh ${BEFEHL:-update} ${ZIEL:-}" /w/ts > /dev/null 2>&1; echo "rc=$?"
 sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/ts | grep -v '^\s*$' | head -40
 echo "nachher: HEAD $(git -C /opt/lancache-ng/nightly log --oneline -1) .env $(envsum)"
 echo "--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):"
