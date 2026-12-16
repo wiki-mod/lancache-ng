@@ -683,5 +683,51 @@ table.sub td { max-width: 320px; }
   <td></td>
   <td>Nach der Antwort: Umbau P09 Charge für Charge (U-01 bis U-15), danach Proben P11 und PR gegen current_dev.</td>
 </tr>
+<tr>
+  <td class="id">F-017</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-16</td>
+  <td><b>Auftrag §17 D13: Auf welchen Systemen darf ich setup.sh für die reale Validierung (P11) wirklich ausführen?</b> Gemeint ist: Wo darf setup.sh echt installieren, Docker einrichten, Dienste anlegen und den Stack starten?<br><br>
+    <b>Kurz erklärt:</b>
+    <ul>
+      <li>Bisher lief jede Probe in einem Wegwerf-Container (<code>docker run --rm --network none</code>, Image build-tools). Gefährliche Befehle (Docker, systemctl, Paketverwaltung) wurden durch Platzhalter ersetzt. Damit sind Fehlerpfade belegbar, aber nicht der echte Ablauf.</li>
+      <li>Laut Code unterstützt setup.sh die Paketverwaltungen <code>apt-get</code>, <code>dnf</code>, <code>yum</code>, <code>pacman</code> und <code>apk</code> (Z. 1296) sowie die Dienstverwaltungen systemd und OpenRC (Z. 4210). Eine Liste der offiziell unterstützten Systeme gibt es im Repository nicht (Suche in allen <code>*.md</code> auf current_dev ergab nichts).</li>
+      <li>Ein Teil der Prüfungen aus §14 geht nur auf einem echten Rechner: Systemstart mit systemd/OpenRC (V034), Updates einer alten 0.3.x/0.4.x-Installation (V017/V018), Primary und Secondary im LAN mit zweiter IP und DHCP (V027–V030), voller Datenträger (V033) und die laufende Oberfläche (V-76).</li>
+    </ul>
+    Antwort: <code>t1</code>, <code>t2</code> oder <code>t3</code> (oder Freitext).
+    <ul>
+      <li><code>t1</code>: Nur Container und Netz-Namespaces auf dieser Maschine, keine echte Installation. Was nur auf einem echten Rechner geht, steht im Bericht als „nicht ausgeführt“, jeweils mit Begründung.</li>
+      <li><code>t2</code>: Wie t1. Zusätzlich Wegwerf-VMs, die du mir nennst (Name, Zugang, System, z. B. Debian mit systemd und Alpine mit OpenRC). Dort darf ich setup.sh echt ausführen, auch zerstörende Fehlerfälle.</li>
+      <li><code>t3</code>: Ein bestimmter vorhandener Rechner oder eine Testumgebung, die du festlegst.</li>
+    </ul></td>
+  <td>Nur P11 (reale Validierung) und damit der Abschluss nach §18. P09 und P10 hängen nicht daran, sie warten auf F-016.</td>
+  <td><ul>
+    <li>Auftrag §17 D13: „Unterstützte Systeme und erlaubte Realausführung festlegen; neue Testimplementierung bleibt DISACK ohne vorgeschriebene Freigabe.“</li>
+    <li>Auftrag §14.2 V001–V038 und §14.3 (Vorher/Nachher-Zustand, laufende DNS-Prüfung).</li>
+    <li>setup.sh 68c3a518 Z. 1296 (Paketverwaltungen), Z. 4210–4219 (<code>host_service_manager</code>).</li>
+    <li>E-0115 Zeile D13: „sperrt P11, nicht P09“.</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: bestanden. D13 verlangt die Festlegung ausdrücklich.</li>
+    <li>Entscheidungen: bestanden. F-001 bis F-016 behandeln Testumgebung und Realausführung nicht.</li>
+    <li>Bestand: bestanden. Kein Dokument im Repository nennt unterstützte Systeme oder eine Testumgebung.</li>
+    <li>AG-CODE-011: entfällt. Es geht um eine Umgebung, nicht um einen Owner.</li>
+    <li>Native Fähigkeiten: entfällt.</li>
+    <li>Technische Recherche: bestanden. Unterstützte Paket- und Dienstverwaltungen sind aus dem Code gelesen. Containerproben sind ausgeschöpft (E-0122 bis E-0129).</li>
+    <li>Alternativen: bestanden. t1 kommt ohne Entscheidung aus, deckt aber V017/V018/V027–V030/V033/V034 nicht ab.</li>
+    <li>Verifikation: bestanden. Code-Stellen und Suchergebnis sind oben genannt.</li>
+    <li>Zuständigkeit: bestanden. Echte Ausführung auf deinen Rechnern darfst nur du erlauben.</li>
+    <li>Unvermeidbarkeit: bestanden. Ohne Festlegung ist P11 nicht abnahmefähig.</li>
+    <li>Keine FAQ-Frage: bestanden. Gefragt ist eine Erlaubnis.</li>
+  </ol></td>
+  <td><ul>
+    <li>Ohne Antwort: Ich arbeite nach t1. Der Abschlussbericht nennt die nicht ausgeführten Szenarien einzeln.</li>
+    <li>Testskripte kommen nicht ins Repository. Sie bleiben im Scratch-Bereich, weil neue Testimplementierung ohne Freigabe DISACK ist (D13).</li>
+  </ul></td>
+  <td><code>t2</code> mit einer Debian-VM (systemd) und einer Alpine-VM (OpenRC). Das deckt beide Dienstverwaltungen echt ab, ohne einen genutzten Rechner zu gefährden.</td>
+  <td>§17 D13: Die Festlegung ist dir vorbehalten.</td>
+  <td></td>
+  <td>Nach der Antwort: Probenplan P11 je Szenario V001–V038 auf die erlaubte Umgebung zuschneiden.</td>
+</tr>
 </tbody>
 </table></div>
