@@ -84,24 +84,41 @@ PACMAN_DOCKER_PACKAGES=(docker "$PACMAN_COMPOSE" docker-buildx)
 APK_COMPOSE="docker-cli-compose"
 APK_DOCKER_PACKAGES=(docker "$APK_COMPOSE" docker-cli-buildx)
 
-# What: ANSI colors only when stdout is a terminal
-# Why: logs and pipes must not get escape codes
+# What: sets $1 to ANSI code $3 when fd $2 is a terminal
+# Why: logs and pipes must not get escape codes; each
+#      channel decides alone (2>file while stdout is a tty)
 # From: Issue #1683 | PR #1858
-if [[ -t 1 ]]; then
-    BOLD=$'\033[1m'; GREEN=$'\033[0;32m'; YELLOW=$'\033[0;33m'
-    RED=$'\033[0;31m'; CYAN=$'\033[0;36m'; RESET=$'\033[0m'
-else
-    BOLD=""; GREEN=""; YELLOW=""; RED=""; CYAN=""; RESET=""
-fi
+ansi_for_fd() {
+    local -n _ansi_ref="$1"
+    _ansi_ref=""
+    [[ ! -t "$2" ]] || printf -v _ansi_ref '\033[%sm' "$3"
+}
+BOLD="" RESET=""
+ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
 # What: one output format for steps, results and errors
 # Why: every message of setup.sh looks the same
 # From: Issue #1683 | PR #1858
-print_step() { printf "\n${BOLD}${CYAN}▶ %s${RESET}\n" "$*"; }
-print_ok()   { printf "  ${GREEN}✓${RESET} %s\n" "$*"; }
-print_warn() { printf "  ${YELLOW}⚠${RESET} %s\n" "$*"; }
-print_error(){ printf "  ${RED}✗${RESET} %s\n" "$*" >&2; }
-print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+# The colors follow the fd the message goes to, also when a
+# caller sends print_warn to stderr.
+print_marked() {
+    local colour="$1" mark="$2" on off
+    shift 2
+    ansi_for_fd on 1 "${colour}"
+    ansi_for_fd off 1 0
+    printf '  %s%s%s %s\n' "${on}" "${mark}" "${off}" "$*"
+}
+print_step() {
+    local bold on off
+    ansi_for_fd bold 1 1
+    ansi_for_fd on 1 '0;36'
+    ansi_for_fd off 1 0
+    printf '\n%s%s▶ %s%s\n' "${bold}" "${on}" "$*" "${off}"
+}
+print_ok()   { print_marked '0;32' ✓ "$*"; }
+print_warn() { print_marked '0;33' ⚠ "$*"; }
+print_error(){ print_marked '0;31' ✗ "$*" >&2; }
+print_skip() { print_marked '0;33' ↷ "SKIP: $*" >&2; }
 die()        { print_error "$*"; exit 1; }
 
 # What: prints a rule of $1 frame characters
@@ -127,14 +144,16 @@ print_title_box() {
 }
 
 # What: prints result text $2 between two green rules
-# Why: one look for the end of a flow; $1 is its colour
+# Why: one look for the end of a flow; $1 is its ANSI colour
 # From: Issue #1683 | PR #2017
 print_result_banner() {
-    local colour="$1" text="$2" rule
+    local text="$2" rule colour green
+    ansi_for_fd colour 1 "$1"
+    ansi_for_fd green 1 '0;32'
     rule=$(rule_line 50)
-    printf '\n%s%s%s%s\n' "${BOLD}" "${GREEN}" "$rule" "${RESET}"
+    printf '\n%s%s%s%s\n' "${BOLD}" "${green}" "$rule" "${RESET}"
     printf '%s%s  %s%s\n' "${BOLD}" "$colour" "$text" "${RESET}"
-    printf '%s%s%s%s\n\n' "${BOLD}" "${GREEN}" "$rule" "${RESET}"
+    printf '%s%s%s%s\n\n' "${BOLD}" "${green}" "$rule" "${RESET}"
 }
 
 # What: array $1 = items of $2 split at commas, blanks, LF
@@ -339,11 +358,32 @@ ask_list() {
 yn_default() {
     local value
     value=$(prod_env_default "$1") || exit $?
-    case "$value" in
-        1|true) printf 'Y\n' ;;
-        0|false) printf 'N\n' ;;
-        *) die "The SOT default of $1 is '$value', not 0/1 or true/false." ;;
+    value=$(bool_word "$1" "${value}") || exit $?
+    if [[ "${value}" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
+}
+
+# What: 1 or 0 for yes/no text $2 of key $1, else dies
+# Why: the words of Rust parse_bool, which every service
+#      reads; an empty value is unset and reads as off
+# From: Issue #1683
+bool_word() {
+    local key="$1" word="${2,,}"
+    word="${word#"${word%%[![:space:]]*}"}"
+    word="${word%"${word##*[![:space:]]}"}"
+    case "${word}" in
+        ""|false|0|no|off) printf '0\n' ;;
+        true|1|yes|on) printf '1\n' ;;
+        *) die "${key}: \"$2\" is no bool; use 1 or 0." ;;
     esac
+}
+
+# What: yes/no key $1 of env file $2 (or SOT default) as 1/0
+# Why: one bool reader with the schema's words
+# From: Issue #1683
+env_flag() {
+    local value
+    value=$(env_or_sot_default "$1" "$2") || exit $?
+    bool_word "$1" "${value}"
 }
 
 # What: dies unless setup.sh runs as root; $1 = command
@@ -3427,6 +3467,7 @@ migrate_quickstart_install() (
         || die "Cannot read IP_HTTPS from $old_env (exit $?)."
     https_on=$(env_key_or_old_name "$old_env" read HTTPS_ENABLED) \
         || die "Cannot read HTTPS_ENABLED from $old_env (exit $?)."
+    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
     [[ "$https_on" != 1 || -n "$https_ip" ]] \
         || die "HTTPS mode is on in $old_env, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn HTTPS mode off, then rerun setup.sh update. Nothing was changed."
     print_step "Migrating the quickstart install at $old_dir to $stack_dir"
@@ -5340,9 +5381,12 @@ lancache_channel_ref_pass() {
             [[ "$digest" != *"not found"* ]] \
                 || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
             if [[ "$pointer_channel" = "$release" ]]; then
+                local on off
+                ansi_for_fd on 2 '0;31'
+                ansi_for_fd off 2 0
                 cat >&2 <<EOF
 
-${RED}✗${RESET} Cannot resolve the '${release}' release channel.
+${on}✗${off} Cannot resolve the '${release}' release channel.
 
 To proceed, choose one of these options:
 
@@ -5394,7 +5438,7 @@ lancache_channel_image_refs() {
 
     require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
 
-    printf '\n%s%s▶ Resolving image channel %s%s\n' "${BOLD}" "${CYAN}" "$channel" "${RESET}" >&2
+    print_step "Resolving image channel ${channel}" >&2
     # What: every non-default pointer warns on each run
     # Why: the other channels are untested daily builds
     # From: Issue #1683 | PR #1858
@@ -5738,7 +5782,7 @@ migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
+    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
@@ -5774,7 +5818,9 @@ migrate_env_for_update() (
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
     ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
-    if [[ "$(get_env_var HTTPS_ENABLED "${env_file}" last only)" = 1 ]]; then
+    https_on=$(get_env_var HTTPS_ENABLED "${env_file}" last only) || exit $?
+    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+    if [[ "${https_on}" = 1 ]]; then
         require_env_value_for_update IP_HTTPS "$env_file"
         ip_https=$(get_env_var IP_HTTPS "${env_file}" last only) || exit $?
         require_separate_lan_ips "$ip_http" "$ip_https"
@@ -6366,7 +6412,7 @@ backup_compose_volumes() {
     while IFS= read -r volume; do
         [[ -n "$volume" ]] || continue
         if [[ "$mode" != "full" && "$volume" = "$cache_volume" ]]; then
-            print_warn "Skipping cache volume in $mode-mode backup: $volume"
+            print_skip "Cache volume $volume: a $mode backup leaves it out"
             continue
         fi
         print_ok "Including Docker volume: $volume"
@@ -8545,7 +8591,7 @@ cmd_auto_update() {
     # What: re-checks AUTO_UPDATE_ENABLED before acting
     # Why: a timer may stay enabled after .env is edited
     # From: Issue #1683 | PR #1858
-    auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") || exit $?
+    auto_update_enabled=$(env_flag AUTO_UPDATE_ENABLED "$env_file") || exit $?
     current_channel=$(resolve_lancache_image_channel "$env_file") || exit $?
     fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
     kind=$(lancache_tag_kind "$fixed_tag") || exit $?
@@ -8680,8 +8726,7 @@ reconcile_auto_update_timer_state() {
         print_skip "Syncing the auto-update timer: $(host_unit_name "$unit") is not installed"
         return 0
     fi
-    desired=$(env_or_sot_default AUTO_UPDATE_ENABLED "$env_file") \
-        || die "Cannot read AUTO_UPDATE_ENABLED from $env_file (exit $?)."
+    desired=$(env_flag AUTO_UPDATE_ENABLED "$env_file") || exit $?
     if [[ "$desired" = "1" ]]; then
         host_unit_enabled "$unit" || host_unit_action "$unit" enable
         host_unit_active "$unit" || host_unit_action "$unit" start
@@ -9887,7 +9932,7 @@ cmd_update_ip() {
     apply_env_change_gated snapshot "$install_dir" "$deploy_env" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
 
-    print_result_banner "$GREEN" "Reconfiguration complete!"
+    print_result_banner '0;32' "Reconfiguration complete!"
     printf "  Done. Update your clients to use the new DNS IP.\n\n"
 }
 
@@ -9957,7 +10002,7 @@ cmd_configure_upstream_dns() {
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
-    old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
+    old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
     ip_http=$(get_env_var IP_HTTP "$env_file") || exit $?
     ip_https=$(get_env_var IP_HTTPS "$env_file") || exit $?
@@ -11286,6 +11331,7 @@ fi
 # From: Issue #1918 | PR #1858
 print_step "Reverse lookups (PTR)"
 install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
+install_reverse_zones=$(bool_word DNS_LOCAL_REVERSE_ZONES "${install_reverse_zones}") || exit $?
 prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
 
 # What: asks for the NTP start value
@@ -11816,9 +11862,9 @@ if [[ "$ui_url_rc" -ne 0 || -z "$ui_url" ]]; then
     ui_url="(see the ui ports in $INSTALL_DIR/docker-compose.yml)"
 fi
 if [[ "$install_healthy" = 0 ]]; then
-    print_result_banner "$YELLOW" "LanCache-NG started, but not all containers are healthy"
+    print_result_banner '0;33' "LanCache-NG started, but not all containers are healthy"
 else
-    print_result_banner "$GREEN" "LanCache-NG is running!"
+    print_result_banner '0;32' "LanCache-NG is running!"
 fi
 if [[ -n "$UI_AUTH_USER" ]]; then
     printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "$ui_url" "$UI_AUTH_USER"
