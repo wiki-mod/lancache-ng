@@ -1,0 +1,284 @@
+=== V001-bash: [] bash ./setup.sh --help
+rc=0
+--- stdout (61 Zeilen, sha256 957a85b078ce5831)
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V001-sh: [] sh ./setup.sh --help
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+setup.sh needs bash: run it as ./setup.sh or bash setup.sh.
+--- geänderte Dateien
+(keine)
+=== V001-sh-pipe: [] sh -c sh < ./setup.sh
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+setup.sh needs bash: run it as ./setup.sh or bash setup.sh.
+--- geänderte Dateien
+(keine)
+=== V002-ohne-befehl: [] bash ./setup.sh
+rc=0
+--- stdout (61 Zeilen, sha256 957a85b078ce5831)
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-help: [] bash ./setup.sh help
+rc=0
+--- stdout (61 Zeilen, sha256 957a85b078ce5831)
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-dash-h: [] bash ./setup.sh -h
+rc=0
+--- stdout (61 Zeilen, sha256 957a85b078ce5831)
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-unbekannt: [] bash ./setup.sh gibtsnicht
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ Unknown command: gibtsnicht. Run './setup.sh --help' for available commands.
+--- geänderte Dateien
+(keine)
+=== V036-reconfigure-help: [] bash ./setup.sh --reconfigure --help
+rc=0
+--- stdout (8 Zeilen, sha256 546ce96727465539)
+Usage: ./setup.sh update-ip [install-dir]
+
+Interactively changes the HTTP and HTTPS listener IP addresses for an
+existing installation. The stack then restarts through the same health-gated
+steps as ./setup.sh update; if it does not become healthy, the previous IPs
+are restored. If [install-dir] is omitted, /opt/lancache-ng is used.
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V036-secondary-alias-help: [] bash ./setup.sh --secondary --help
+rc=0
+--- stdout (30 Zeilen, sha256 6469becd7ce182ff)
+Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+
+Registers and starts a secondary DNS node on a remote host. The command
+creates a local compose directory, writes the secondary .env file, and starts
+the container after the primary server returns the required secrets.
+Use --rotate in an existing secondary directory to refresh credentials after
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V036-install-req-primary-help: [] bash ./setup.sh install-requirements-primary --help
+rc=0
+--- stdout (15 Zeilen, sha256 55e9ea8f20344772)
+Usage: ./setup.sh install-requirements
+
+Installs only the prerequisites, then stops:
+curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+the Compose v2 plugin, and on Alpine the GNU tools setup.sh uses.
+It starts the Docker daemon and enables it for boot. If Docker's
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V036-install-req-secondary-help: [] bash ./setup.sh install-requirements-secondary --help
+rc=0
+--- stdout (15 Zeilen, sha256 55e9ea8f20344772)
+Usage: ./setup.sh install-requirements
+
+Installs only the prerequisites, then stops:
+curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+the Compose v2 plugin, and on Alpine the GNU tools setup.sh uses.
+It starts the Docker daemon and enables it for boot. If Docker's
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-install: [] bash ./setup.sh install --help
+rc=0
+--- stdout (14 Zeilen, sha256 caac66a1070e6a89)
+Usage: ./setup.sh install [<channel>]
+
+Runs the guided LanCache-NG installer. The optional channel word
+(one of: nightly latest) skips the channel prompt.
+setup.sh does nothing without a command, so the curl | bash one-liner
+passes it: ... | sudo bash -s -- install [<channel>]
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-update: [] bash ./setup.sh update --help
+rc=0
+--- stdout (10 Zeilen, sha256 ad07fabce4d60f68)
+Usage: ./setup.sh update [install-dir]
+
+Updates an existing LanCache-NG installation, pulls fresh container images, and
+restarts the stack. If [install-dir] is omitted, /opt/lancache-ng is used.
+
+Applies the same ordered, health-gated sequence as auto-update below: the
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-auto-update: [] bash ./setup.sh auto-update --help
+rc=0
+--- stdout (9 Zeilen, sha256 dfc7cb9464c9fbf2)
+Usage: ./setup.sh auto-update [install-dir]
+
+Scheduled entry point, normally invoked by the lancache-auto-update
+systemd timer or OpenRC service, not run directly by an operator. Does nothing unless
+AUTO_UPDATE_ENABLED=1 in .env AND the resolved release channel has actually
+moved to a new image set since the last update -- an unchanged channel is a
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-debug: [] bash ./setup.sh debug --help
+rc=0
+--- stdout (5 Zeilen, sha256 853b259c8d8e3c28)
+Usage: ./setup.sh debug [install-dir]
+
+Prints container status, recent logs, cache usage, LAN addresses, and health
+checks for an existing installation. If [install-dir] is omitted,
+/opt/lancache-ng is used.
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-create-logs-for-issue: [] bash ./setup.sh create-logs-for-issue --help
+rc=0
+--- stdout (13 Zeilen, sha256 c5e7fb3164840ba8)
+Usage: ./setup.sh create-logs-for-issue [install-dir] [--dest /output/path]
+
+Bundles docker compose logs/ps/config, a secret-redacted copy of .env, host
+facts (Docker/Compose versions, disk space), and known-good-snapshot
+directory listings into one compressed, timestamped archive, then prints its
+path. Attach that one file to a GitHub bug report instead of manually
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-backup: [] bash ./setup.sh backup --help
+rc=0
+--- stdout (6 Zeilen, sha256 366f8b47bc87f20a)
+Usage: ./setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+
+Creates a timestamped backup archive. Config backups include configuration,
+certificates, secrets, runtime databases, and Docker named volumes (excluding
+the cache volume), plus image revision metadata. Full backups also include
+cache directories and the cache volume, and can be very large.
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-restore: [] bash ./setup.sh restore --help
+rc=0
+--- stdout (17 Zeilen, sha256 0933fc2debd3b29b)
+Usage: ./setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+
+Restores a setup-script backup. Files from the archived install directory are
+remapped to [install-dir] when it differs from the original path. After
+restoring, runs the same .env convergence and Compose validation as
+setup.sh update, then starts the stack again if it was running and waits
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-secondary: [] bash ./setup.sh secondary --help
+rc=0
+--- stdout (30 Zeilen, sha256 6469becd7ce182ff)
+Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+
+Registers and starts a secondary DNS node on a remote host. The command
+creates a local compose directory, writes the secondary .env file, and starts
+the container after the primary server returns the required secrets.
+Use --rotate in an existing secondary directory to refresh credentials after
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-update-ip: [] bash ./setup.sh update-ip --help
+rc=0
+--- stdout (8 Zeilen, sha256 546ce96727465539)
+Usage: ./setup.sh update-ip [install-dir]
+
+Interactively changes the HTTP and HTTPS listener IP addresses for an
+existing installation. The stack then restarts through the same health-gated
+steps as ./setup.sh update; if it does not become healthy, the previous IPs
+are restored. If [install-dir] is omitted, /opt/lancache-ng is used.
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-configure-upstream-dns: [] bash ./setup.sh configure-upstream-dns --help
+rc=0
+--- stdout (11 Zeilen, sha256 106e57203488d47d)
+Usage: ./setup.sh configure-upstream-dns [install-dir]
+
+Shows the external DNS setting of an existing primary installation and lets
+you set, change or remove it. It also asks whether LanCache-NG answers
+reverse lookups (PTR) of private networks itself; with Kea as DHCP server
+this stays on. The answers are checked while you type, and each DNS server
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-reset-to-last-known-good-config: [] bash ./setup.sh reset-to-last-known-good-config --help
+rc=0
+--- stdout (34 Zeilen, sha256 ad33535227691126)
+Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+       ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+
+CLI fallback for when the Admin UI itself is unreachable but a service's own
+control surface still is. Automates the exact by-hand recovery
+sequence docs/README.md section 6.5
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-reset-sign-in: [] bash ./setup.sh reset-sign-in --help
+rc=0
+--- stdout (9 Zeilen, sha256 2b72c8250174afa7)
+Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+
+Turns the Admin UI sign-in off when you are locked out. It asks first; only
+"y" (or --yes) changes anything. It removes the saved password hash and
+restarts the ui container. Afterwards open the Admin UI and
+set a new user name and password under General, Sign-in. If .env.local sets
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-list-prompts: [] bash ./setup.sh list-prompts --help
+rc=0
+--- stdout (16 Zeilen, sha256 23956a0e6faae726)
+Usage: ./setup.sh list-prompts [answers-file]
+
+Introspection mode: walks the install wizard's real,
+current branch logic (the exact same code ./setup.sh install runs) and
+prints the ordered prompt sequence it would ask, one per line, as
+"PROMPT<TAB>text<TAB>default". Never touches the filesystem, network, or
+--- stderr
+--- geänderte Dateien
+(keine)
+=== V002-kommando-help-install-requirements: [] bash ./setup.sh install-requirements --help
+rc=0
+--- stdout (15 Zeilen, sha256 55e9ea8f20344772)
+Usage: ./setup.sh install-requirements
+
+Installs only the prerequisites, then stops:
+curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+the Compose v2 plugin, and on Alpine the GNU tools setup.sh uses.
+It starts the Docker daemon and enables it for boot. If Docker's
+--- stderr
+--- geänderte Dateien
+(keine)

@@ -1,0 +1,166 @@
+=== V005-ohne-root-install: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh install
+rc=1
+--- stdout (10 Zeilen, sha256 42ed63aa2bbd5b53)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh install).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-update: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh update
+rc=1
+--- stdout (1 Zeilen, sha256 8eade6c61ec0c8c3)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-auto-update: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh auto-update
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-debug: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh debug
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-backup: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh backup
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-restore: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh restore
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ Usage: ./setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-secondary: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh secondary
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh secondary).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-update-ip: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh update-ip
+rc=1
+--- stdout (5 Zeilen, sha256 a88f58c277027554)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Reconfigure IPs        ║
+╚═══════════════════════════════════════╝
+
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh update-ip [install-dir]).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-configure-upstream-dns: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh configure-upstream-dns
+rc=1
+--- stdout (5 Zeilen, sha256 d30e93a0621b811c)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — External DNS server    ║
+╚═══════════════════════════════════════╝
+
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh configure-upstream-dns [install-dir]).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-reset-to-last-known-good-config: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh reset-to-last-known-good-config
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack, kea, dns. Run './setup.sh reset-to-last-known-good-config --help' for details.
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-reset-sign-in: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh reset-sign-in
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh reset-sign-in [install-dir]).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-install-requirements: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh install-requirements
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ This command must be run as root (sudo ./setup.sh install-requirements).
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V005-ohne-root-create-logs-for-issue: [--user 1000:1000 -e WORK=/tmp/work] timeout 120 bash ./setup.sh create-logs-for-issue
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+find: ‘/root’: Permission denied
+find: ‘/etc/ssl/private’: Permission denied
+(keine)
+=== V006-install-ohne-tty: [] timeout 120 sh -c bash ./setup.sh install </dev/null
+rc=1
+--- stdout (12 Zeilen, sha256 36b7794129cfbf9a)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+--- stderr
+  ✗ Neither systemd nor OpenRC runs here; cannot enable docker.service.
+--- geänderte Dateien
+(keine)
+=== V006-secondary-ohne-tty: [] timeout 120 sh -c bash ./setup.sh secondary </dev/null
+rc=1
+--- stdout (0 Zeilen, sha256 e3b0c44298fc1c14)
+--- stderr
+  ✗ Required argument(s) missing (see ./setup.sh secondary --help): --name
+--- geänderte Dateien
+(keine)
+=== V006-update-ip-ohne-tty: [] timeout 120 sh -c bash ./setup.sh update-ip </dev/null
+rc=1
+--- stdout (5 Zeilen, sha256 a88f58c277027554)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Reconfigure IPs        ║
+╚═══════════════════════════════════════╝
+
+--- stderr
+  ✗ No stack found in /opt/lancache-ng. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+--- geänderte Dateien
+(keine)
