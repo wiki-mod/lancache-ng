@@ -395,6 +395,11 @@ require_root() {
     [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
 }
 
+# What: 1 once the root table named the command
+# Why: only such a command may install a missing tool
+# From: Issue #1683
+COMMAND_CHANGES_HOST=0
+
 # What: root check of command $1 before its first step
 # Why: one table; help and reading commands need no root
 # From: Issue #1683
@@ -404,6 +409,7 @@ require_root_for_command() {
             | update-ip | configure-upstream-dns | reset-to-last-known-good-config | reset-sign-in \
             | converge-reconcile | converge-tick | openrc-loop)
             require_root "$1"
+            COMMAND_CHANGES_HOST=1
             ;;
         *) ;;
     esac
@@ -6980,10 +6986,12 @@ cmd_restore() (
     restore_cleanup
 )
 
-# What: keeps the top-level usage text compact
+# What: keeps the top-level usage text compact; $1 names
+#       the default dir when no SOT was read
 # Why: per-command detail lives in its own help block
 # From: Issue #1683 | PR #1858
 print_usage() {
+    local default_dir="${1:-${DEFAULT_INSTALL_DIR}}"
     cat <<EOF
 LanCache-NG setup
 
@@ -7006,17 +7014,17 @@ Commands:
                        sequence the install wizard would ask for a given set
                        of answers, without touching the filesystem, network,
                        or Docker. See './setup.sh list-prompts --help'.
-  update [install-dir] Update an existing stack. Default dir: ${DEFAULT_INSTALL_DIR}
+  update [install-dir] Update an existing stack. Default dir: ${default_dir}
   auto-update [install-dir]
                        Run the scheduled update check now; the update timer
-                       calls it. Default dir: ${DEFAULT_INSTALL_DIR}
+                       calls it. Default dir: ${default_dir}
   update-ip [install-dir]
                        Change the configured HTTP and HTTPS listener IPs.
-                       Default dir: ${DEFAULT_INSTALL_DIR}
+                       Default dir: ${default_dir}
   configure-upstream-dns [install-dir]
                        Show, set, change or remove the external DNS server
                        for names LanCache-NG does not know.
-                       Default dir: ${DEFAULT_INSTALL_DIR}
+                       Default dir: ${default_dir}
   debug [install-dir]  Print diagnostic information for an existing stack.
   compose <install-dir> <compose args>
                        Run docker compose with the files and settings of the
@@ -10146,14 +10154,29 @@ check_dns_upstream_or_restore() {
 # Why: one owner; a curl|bash secondary has no checkout
 # From: Issue #1683 | PR #1858
 lancache_repo_file_text() {
-    local path="$1" local_file="$SCRIPT_DIR/$1" ref raw
-    if [[ -f "$local_file" ]]; then
-        cat -- "$local_file" || die "Failed to read $local_file (exit $?)."
+    local path="$1" local_file="${SCRIPT_DIR}/$1" ref
+    if [[ -f "${local_file}" ]]; then
+        cat -- "${local_file}" || die "Failed to read ${local_file} (exit $?)."
         return 0
     fi
     ref=$(resolve_setup_bootstrap_ref) || exit $?
-    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
-    curl -fsSL "$raw" || die "Failed to download ${path} from $raw (exit $?)."
+    lancache_ref_file_download "${path}" "${ref}"
+}
+
+# What: downloads repo file $1 at ref $2 (empty: HEAD);
+#       a missing curl is installed only for a command of
+#       the root table, never for help or a reading command
+# Why: a bootstrap host may lack curl; help changes nothing
+# From: Issue #1683
+lancache_ref_file_download() {
+    local path="$1" raw
+    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${2:-HEAD}/${path}"
+    if [[ "${COMMAND_CHANGES_HOST}" = 1 ]]; then
+        install_missing_tools curl
+    fi
+    command_available curl \
+        || die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
+    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
 }
 
 # What: dies naming each NAME=VALUE pair with empty value
@@ -10865,24 +10888,11 @@ load_script_dir_sot() {
     PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
     PROD_COMPOSE="$SCRIPT_DIR/$PROD_COMPOSE_REL"
 }
-load_script_dir_sot
 
-# What: DEFAULT_INSTALL_DIR is set before any command
-# Why: the help and every command read it
-# From: Issue #1683 | PR #1912
-ensure_default_install_dir
-
-# What: no command prints the help and changes nothing
-# Why: only the explicit install command installs
-# From: Issue #1683 | PR #1858
-if [[ -z "${1:-}" ]]; then
-    print_usage
-    exit 0
-fi
 # What: maps old command spellings to their names
 # Why: docs/README.md still names --reconfigure
 # From: Issue #1683 | PR #1912
-setup_command="$1"
+setup_command="${1:-}"
 case "$setup_command" in
     --secondary) setup_command=secondary ;;
     --reconfigure|reconfigure) setup_command=update-ip ;;
@@ -10900,11 +10910,34 @@ if [[ "${setup_command}" = secondary ]]; then
         [[ "${help_arg}" != "-h" && "${help_arg}" != "--help" ]] || help_asked=1
     done
 fi
-if [[ "${help_asked}" = 1 ]] \
-    && [[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
-    print_command_help "${setup_command}" && exit 0
+[[ "${help_asked}" = 1 ]] \
+    && [[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop)$ ]] \
+    || help_asked=0
+# What: no command or help prints the help and changes
+#       nothing; without a local SOT it downloads nothing
+# Why: only the explicit install command installs
+# From: Issue #1683 | PR #1858
+if [[ "${setup_command}" =~ ^(|help|--help|-h)$ ]]; then
+    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}"; exit 0; }
+    load_script_dir_sot
+    ensure_default_install_dir
+    print_usage
+    exit 0
 fi
-require_root_for_command "${setup_command}"
+[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+load_script_dir_sot
+# What: DEFAULT_INSTALL_DIR is set before any command
+# Why: the help and every command read it
+# From: Issue #1683 | PR #1912
+ensure_default_install_dir
+# What: a command without a help block runs as without
+#       --help, so it gets its root check here
+# Why: print_command_help knows which commands have one
+# From: Issue #1683
+if [[ "${help_asked}" = 1 ]]; then
+    print_command_help "${setup_command}" && exit 0
+    require_root_for_command "${setup_command}"
+fi
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
 # From: Issue #1683 | PR #1858
@@ -10977,7 +11010,6 @@ case "$setup_command" in
         shift; cmd_reset_to_last_known_good_config "$@"; exit 0 ;;
     reset-sign-in)
         shift; cmd_reset_sign_in "$@"; exit 0 ;;
-    help|--help|-h) print_usage; exit 0 ;;
     *)           die "Unknown command: $1. Run './setup.sh --help' for available commands." ;;
 esac
 
