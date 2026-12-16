@@ -1,0 +1,17 @@
+#!/bin/bash
+echo "SHIM docker $*" >> /w/docker.log
+case "$1" in
+  info) echo "Server Version: 27"; exit 0;;
+  --version) echo "Docker version 27.3.1, build x"; exit 0;;
+  compose) [[ "$*" == *version* ]] && { [[ "$*" == *--short* ]] && echo 2.30.0 || echo "Docker Compose version v2.30.0"; exit 0; }; echo "SHIM-COMPOSE $*" >&2; exit 0;;
+  buildx)
+    if [[ "$2" == imagetools ]]; then
+      case "$*" in
+        *Manifest.Digest*) echo "sha256:$(printf '%064d' 1)";;
+        *'json .Image'*) echo '{}';;
+        *Image.OS*) echo "linux/amd64";;
+        *) echo "Platform: linux/amd64";;
+      esac
+    fi; exit 0;;
+  *) exit 0;;
+esac
