@@ -1,0 +1,85 @@
+tmpfs                 64    64         0 100% /voll
+== voll: set_env_key A (rewrite via write_file_atomically)
+cat: write error: No space left on device
+DIE: Failed to write the temporary file for /voll/.env (exit 1).
+DIE: Failed to write A into /voll/.env (exit 9).
+  rc=9
+  Inhalt:
+    A=alt
+    B=alt
+  Reste:
+    .env
+    .env.lock
+    fueller
+== voll: set_env_key C (append)
+  rc=0
+  Inhalt:
+    A=alt
+    B=alt
+    C=neu
+  Reste:
+    .env
+    .env.lock
+    fueller
+== voll: remove_env_key B
+cat: write error: No space left on device
+DIE: Failed to write the temporary file for /voll/.env (exit 1).
+DIE: Failed to write B into /voll/.env (exit 9).
+  rc=9
+  Inhalt:
+    A=alt
+    B=alt
+    C=neu
+  Reste:
+    .env
+    .env.lock
+    fueller
+tmpfs                 64    60         4  94% /voll
+== fast voll: set_env_key A (Inhalt größer als freier Platz)
+cat: write error: No space left on device
+DIE: Failed to write the temporary file for /voll/.env (exit 1).
+DIE: Failed to write A into /voll/.env (exit 9).
+  rc=9
+  .env unverändert
+    .env
+    .env.lock
+    fueller
+4096
+tmpfs                 64    64         0 100% /voll
+== voll, neue Seite nötig: set_env_key C (append)
+/p/unit.sh: line 20: printf: write error: No space left on device
+DIE: Failed to append C to /voll/.env.
+  rc=9
+  .env unverändert
+4090
+tmpfs                 64    64         0 100% /voll
+== voll, Teil passt: set_env_key C neuneu (append)
+/p/unit.sh: line 20: printf: write error: No space left on device
+DIE: Failed to append C to /voll/.env.
+  rc=9
+  .env GEÄNDERT, Bytes: 4096
+  letzte Zeile:    x   x   x   x   x  \n   C   =   n   e   u   n
+== danach Platz frei, set_env_key D x
+  rc=0
+  Ende:    x   x   x   x   x   x   x   x  \n   C   =   n   e   u   n  \n
+   D   =   x  \n
+  setup liest C=[neun]
+== ro: set_env_key A
+/p/unit.sh: line 26: /ro/.env.lock: Read-only file system
+DIE: Cannot open /ro/.env.lock (exit 1).
+  rc=9
+  Inhalt:
+    A=alt
+    B=alt
+  Reste:
+    .env
+== ro: lock schon da, set_env_key A
+mktemp: failed to create file via template ‘/ro/..env.tmp.XXXXXX’: Read-only file system
+DIE: Failed to create a temporary file in /ro (exit 1).
+DIE: Failed to write A into /ro/.env (exit 9).
+  rc=9
+  Inhalt:
+    A=alt
+    B=alt
+  Reste:
+    .env

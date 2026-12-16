@@ -1,0 +1,165 @@
+rc=1
+Script started on 2026-12-16 11:32:43+00:00 [COMMAND="bash ./setup.sh install latest" <not executed on terminal>]
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of master.
+n
+/srv/lng-daten
+Switched to a new branch 'master'
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (b6720baafada4b957474f17804f95fa2cafa689a)
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of master.
+Reset branch 'master'
+  ✓ Code of channel latest is at b6720baafada4b957474f17804f95fa2cafa689a
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+▶ Network configuration
+  Found LAN addresses:
+    192.0.2.20/24 dev dummy0
+  Server IP (HTTP mode) [192.0.2.20]: 
+  HTTPS mode: also caches HTTPS downloads (Epic, EA, Blizzard…)
+  Needs a second LAN IP and a CA certificate on clients.
+  Enable HTTPS mode? [Y/n] [Y]:   ✓ HTTPS mode disabled
+▶ Data directory
+  LanCache-NG itself stays in /opt/lancache-ng/current/deploy/prod.
+  Here you choose where its data goes: cache, DNS, DHCP, NTP.
+  Data folder (not the install folder) [/opt/lancache-ng]: 
+▶ Cache configuration
+  Cache directory (absolute path) [/srv/lng-daten/cache]:   Cache size in GiB [50]:   RAM for the list of cached files (nginx keys_zone). It is no
+  file cache: 1 MB holds about 8000 entries. Linux keeps hot
+  files in free RAM by itself.
+  RAM for the cache index in MB [512]: 
+▶ Scheduled automatic updates
+  A host service can periodically run this project's own update logic:
+  it only proceeds if the release channel actually moved to a new
+  immutable image set, updates the Admin UI first and verifies it is
+  healthy, then the other services, and rolls back to the pre-update
+  backup automatically if a health check fails.
+  Default: disabled. Update manually any time with: ./setup.sh update
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+▶ LAN domain
+  Every local name ends in this domain. With lancache-ng.lan
+  a printer is printer.lancache-ng.lan; with lan printer.lan.
+  LAN domain [lancache-ng.lan]:   ✓ LAN domain: lancache-ng.lan
+  More LAN domains are optional, for example lab.lan for a
+  second subnet. Each one gets its own zone. Empty = none.
+  Additional LAN domains (space or comma separated) []:   ✓ No additional LAN domains
+▶ External DNS server (optional)
+  Names LanCache-NG does not know (for example your NAS) are
+  resolved from the internet. A router or firewall that knows
+  them can answer instead. Game CDN names stay with LanCache-NG.
+  Use an external DNS server? [y/N] [N]:   ✓ No external DNS server; LanCache-NG resolves names itself
+▶ DHCP mode
+  Kea (full mode): route and DNS options via Admin-UI
+  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server
+  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)
+  off: keep router DHCP and do nothing in LanCache
+  DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay) [off]:   ✓ DHCP skipped — existing router DHCP remains active
+▶ Reverse lookups (PTR)
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+  Answer private reverse lookups locally? [Y/n] [Y]: 
+▶ LanCache-NG-NTP
+  A small, self-contained NTP server, disciplined against public NTP
+  servers, that serves time to LAN clients on UDP/123. Enable/disable and
+  upstream server list are then configured from the Admin UI.
+  Default: enabled.
+  Enable LanCache-NG-NTP? [Y/n] [Y]:   ✓ LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page
+▶ Admin-UI access control
+  Admin-UI runs on 192.0.2.20 — reachable from your LAN by default.
+  Password protection is optional, but recommended on shared or untrusted networks.
+  To restrict the UI to this host later, set UI_BIND_IP=127.0.0.1 in .env.
+  Protect Admin-UI with password? [y/N] [N]:   Allow Admin-UI without authentication? [Y/n] [Y]:   ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  ⚠ This is explicitly allowed by ALLOW_INSECURE_UI=true
+▶ Writing .env
+  ✓ .env written: /opt/lancache-ng/current/deploy/prod/.env
+/opt/lancache-ng/current/setup.sh: line 2194: printf: write error: No space left on device
+  ✗ Failed to append LANCACHE_IMAGE_REF_DNS to /opt/lancache-ng/current/deploy/prod/.env.
+Script done on 2026-12-16 11:32:59+00:00 [COMMAND_EXIT_CODE="1"]
+--- .env (Pfade)
+LANCACHE_STATE_DIR=/srv/lng-daten
+CACHE_DIR=/srv/lng-daten/cache
+KEA_DATA_DIR=
+NTP_DATA_DIR=/srv/lng-daten/ntp
+--- angelegte Daten-Ordner
+/srv:
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+drwxr-xr-x 2 root root 4096 Dec 16 11:32 lng-daten
+
+/w/src:
+drwxr-xr-x 6 root root   4096 Dec 16 11:32 .
+drwxr-xr-x 4 root root   4096 Dec 16 11:32 ..
+drwxr-xr-x 7 root root   4096 Dec 16 11:32 .git
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 .github
+-rw-r--r-- 1 root root     17 Dec 16 11:32 .gitignore
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 deploy
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 services
+-rwxr-xr-x 1 root root 503141 Dec 16 11:32 setup.sh
+--- /opt/lancache-ng
+total 4
+drwxrwxrwt 3 root root   80 Dec 16 11:32 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+lrwxrwxrwx 1 root root    6 Dec 16 11:32 current -> latest
+drwxr-xr-x 6 root root  160 Dec 16 11:32 latest
+--- Belegung /opt/lancache-ng
+1044	/opt/lancache-ng
+tmpfs               1044  1044         0 100% /opt/lancache-ng
+--- .env (Schlüssel)
+# What: LAN IP for HTTP; HTTP cached, HTTPS passed on # Why: HTTP mode needs no CA certificate # From: Issue #1683 | PR #1858 IP_HTTP  # What: second LAN IP for the HTTPS DNS and proxy # Why: only with HTTPS mode; empty in HTTP mode # From: Issue #1683 | PR #1858 IP_HTTPS  # What: root of all persistent state # Why: cache, DNS, DHCP and NTP data live below it # From: Issue #1683 | PR #1858 LANCACHE_STATE_DIR  HTTPS_ENABLED  CACHE_DIR CACHE_MEM_MB  # What: cache size in GiB, a whole number # Why: nginx max_size and the Admin UI read it # From: Issue #1683 | PR #1858 CACHE_MAX_GB  # What: image source; a channel pins each image digest # Why: pulls go by digest or by an immutable tag # From: Issue #1683 | PR #1858 LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG  KEA_DATA_DIR DHCP_MODE DHCP_SUBNET DHCP_GATEWAY DHCP_RANGE_START DHCP_RANGE_END DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP # What: relay local address (giaddr); see docs/README.md # Why: only DHCP_MODE # From: Issue #1683 | PR #1858 DHCP_RELAY_LOCAL_ADDR  # What: optional dnsmasq proxy options; empty by default # Why: only PXE clients get them via ProxyDHCP # From: Issue #1683 | PR #1858 DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_CUSTOM_OPTIONS # What: PXE boot-pointer fields; empty means no PXE # Why: dnsmasq-proxy points PXE clients only when set # From: Issue #705 DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI  # What: start value; the Admin UI setup page changes it # Why: the watchdog runs chronyd in services only when 1 # From: Issue #1683 | PR #1912 NTP_ENABLED NTP_DATA_DIR  # What: generated secrets; keep them unchanged # Why: DHCP, DNS and the Admin UI share these values # From: Issue #1683 | PR #1858 KEA_CTRL_TOKEN DDNS_TSIG_KEY PDNS_API_KEY SNMP_COMMUNITY  # What: token for ./setup.sh secondary registration # Why: whoever knows it can register a secondary # From: Issue #1683 | PR #1858 SECONDARY_REGISTRATION_TOKEN  # What: 1  # Why: 0  # From: Issue #1683 | PR #1858 AUTO_UPDATE_ENABLED  # What: external DNS; empty zones send all names there # Why: empty servers: LanCache-NG resolves on its own # From: Issue #1918 | PR #1858 DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES  # What: LAN domain; printer.<domain> for local names # Why: the Admin UI DNS settings can change it later # From: Issue #1683 | PR #1980 DHCP_DOMAIN  # What: more LAN domains, comma separated; may be empty # Why: each one is its own zone; the Admin UI edits them # From: Issue #1683 DNS_EXTRA_LAN_DOMAINS  # What: 1  # Why: 0 sends them on like every other name; kea needs 1 # From: Issue #1918 | PR #1858 DNS_LOCAL_REVERSE_ZONES  # What: Admin UI login; empty only with ALLOW_INSECURE_UI # Why: an open Admin UI controls the whole stack # From: Issue #1683 | PR #1858 UI_AUTH_USER UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI  # What: session lifetime in seconds # Why: empty uses the built-in default # From: Issue #1683 | PR #1858 UI_SESSION_TTL_SECONDS  # What: Admin UI bind address; default is the LAN IP # Why: 127.0.0.1 limits access to this host # From: Issue #1683 | PR #1858 UI_BIND_IP LANCACHE_IMAGE_REF_DHCP LANCA 
+--- docker/systemctl-Log
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+SHIM docker buildx version
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 --format {{json .Image}}
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 --format {{json .Image}}
+SHIM docker buildx version
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}
+--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev
+/srv
+/srv/lng-daten

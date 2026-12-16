@@ -37,7 +37,18 @@ else
   timeout 150 bash ./setup.sh install latest </dev/null > /w/out 2>&1
   echo "rc=$?"; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/out | grep -v '^\s*$'
 fi
+if [[ ${V033_ENDE:-} = 1 ]]; then
+  echo "--- .env Ende (od)"; tail -c 160 /opt/lancache-ng/latest/deploy/prod/.env | od -An -c | tail -4
+  echo "--- Reste *.tmp.*"; find /opt/lancache-ng -name '*.tmp.*' 2>&1
+fi
+if [[ ${V033_WIEDER:-} = 1 ]]; then
+  echo "=== zweiter Lauf nach Platzfreigabe (tmpfs neu, größer)"; mount -o remount,size=4m /opt/lancache-ng 2>&1 || echo "remount nicht möglich"
+  cd /w/src; (sleep 8; for z in "" "n" "/srv/lng-daten"; do printf '%s\n' "$z"; sleep 0.5; done; for i in $(seq 1 40); do printf '\n'; sleep 0.5; done) | timeout 150 script -qfec "bash ./setup.sh install latest" /w/typescript2 > /dev/null 2>&1
+  echo "rc2=$?"; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/typescript2 | grep -v '^\s*$' | tail -25
+  echo "--- .env Image-Refs nach Lauf 2"; grep -n 'LANCACHE_IMAGE_REF' /opt/lancache-ng/latest/deploy/prod/.env
+fi
 echo "--- /opt/lancache-ng"; ls -la /opt/lancache-ng 2>&1
+echo "--- Belegung /opt/lancache-ng"; du -sk /opt/lancache-ng 2>&1; df -k /opt/lancache-ng 2>&1 | tail -1
 echo "--- .env (Schlüssel)"; cut -d= -f1 /opt/lancache-ng/latest/deploy/prod/.env 2>&1 | tr '\n' ' '; echo
 echo "--- docker/systemctl-Log"; grep -v ' info$' /w/docker.log 2>&1
 echo "--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev"

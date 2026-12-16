@@ -1,0 +1,69 @@
+rc=1
+Script started on 2026-12-16 11:32:31+00:00 [COMMAND="bash ./setup.sh install latest" <not executed on terminal>]
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of master.
+n
+/srv/lng-daten
+fatal: cannot update the ref 'refs/heads/master': unable to append to '.git/logs/refs/heads/master': No space left on device
+  ✗ Failed to set master of /opt/lancache-ng/latest to 3aaa959432f51624fb73671d4e9f3574a4440573.
+Script done on 2026-12-16 11:32:42+00:00 [COMMAND_EXIT_CODE="1"]
+--- .env (Pfade)
+grep: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory
+--- angelegte Daten-Ordner
+/srv:
+drwxr-xr-x 2 root root 4096 Dec  3 21:08 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+
+/w/src:
+drwxr-xr-x 6 root root   4096 Dec 16 11:32 .
+drwxr-xr-x 4 root root   4096 Dec 16 11:32 ..
+drwxr-xr-x 7 root root   4096 Dec 16 11:32 .git
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 .github
+-rw-r--r-- 1 root root     17 Dec 16 11:32 .gitignore
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 deploy
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 services
+-rwxr-xr-x 1 root root 503141 Dec 16 11:32 setup.sh
+--- /opt/lancache-ng
+total 4
+drwxrwxrwt 3 root root   60 Dec 16 11:32 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+drwxr-xr-x 6 root root  160 Dec 16 11:32 latest
+--- Belegung /opt/lancache-ng
+1032	/opt/lancache-ng
+tmpfs               1036  1032         4 100% /opt/lancache-ng
+--- .env (Schlüssel)
+cut: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory 
+--- docker/systemctl-Log
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+SHIM docker buildx version
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dns:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/proxy:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/services:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/ui:latest --format {{.Manifest.Digest}}
+SHIM docker buildx imagetools inspect ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 --format {{json .Image}}
+--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev

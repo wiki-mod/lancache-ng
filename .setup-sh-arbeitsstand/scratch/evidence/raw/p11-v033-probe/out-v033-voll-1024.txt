@@ -1,0 +1,56 @@
+rc=1
+Script started on 2026-12-16 11:32:20+00:00 [COMMAND="bash ./setup.sh install latest" <not executed on terminal>]
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Docker userland-proxy: unset -> false
+  ⚠ Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set "userland-proxy": false in /etc/docker/daemon.json and restart Docker yourself.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+fatal: sha1 file '/opt/lancache-ng/latest/.git/index.lock' write error. Out of diskspace
+warning: Clone succeeded, but checkout failed.
+You can inspect what was checked out with 'git status'
+and retry with 'git restore --source=HEAD :/'
+  ✗ Failed to clone into /opt/lancache-ng/latest (exit 128).
+Script done on 2026-12-16 11:32:26+00:00 [COMMAND_EXIT_CODE="1"]
+--- .env (Pfade)
+grep: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory
+--- angelegte Daten-Ordner
+/srv:
+drwxr-xr-x 2 root root 4096 Dec  3 21:08 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+
+/w/src:
+drwxr-xr-x 6 root root   4096 Dec 16 11:32 .
+drwxr-xr-x 4 root root   4096 Dec 16 11:32 ..
+drwxr-xr-x 7 root root   4096 Dec 16 11:32 .git
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 .github
+-rw-r--r-- 1 root root     17 Dec 16 11:32 .gitignore
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 deploy
+drwxr-xr-x 3 root root   4096 Dec 16 11:32 services
+-rwxr-xr-x 1 root root 503141 Dec 16 11:32 setup.sh
+--- /opt/lancache-ng
+total 4
+drwxrwxrwt 3 root root   60 Dec 16 11:32 .
+drwxr-xr-x 1 root root 4096 Dec 16 11:32 ..
+drwxr-xr-x 6 root root  160 Dec 16 11:32 latest
+--- Belegung /opt/lancache-ng
+1024	/opt/lancache-ng
+tmpfs               1024  1024         0 100% /opt/lancache-ng
+--- .env (Schlüssel)
+cut: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory 
+--- docker/systemctl-Log
+SHIM docker compose version
+SHIM docker --version
+SHIM docker compose version --short
+--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev

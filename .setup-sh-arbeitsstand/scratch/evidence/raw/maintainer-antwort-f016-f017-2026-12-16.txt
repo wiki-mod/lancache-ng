@@ -1,0 +1,10 @@
+Maintainer-Antwort, wörtlich, eingegangen 2026-12-16 im Chat:
+
+F-016: ACK U-02, U-01, U-04, U-05, U-06, U-07, U-08 ohne J-34, U-09, U-10, U-11, U-12, U-13/U-14. C-1 a, C-2 a, C-3 a, C-4 b, C-5 a, C-6 a, C-7 a, C-8 a, C-9 a, C-10 b.
+
+A-1: Prüfe beide Richtungen. Der gefundene Fehler war Primary-Install auf einem bestehenden Secondary. Belege in beiden Fällen von außen, dass current, die vorhandene .env und der laufende Stack unverändert bleiben.
+A-3: Belege, dass der obere Einstieg auch beim Bootstrap und nach einem fehlgeschlagenen Wechsel nutzbar bleibt. Ein readlink nach erfolgreichem Install reicht dafür nicht.
+J-35: Root und Rolle dort vorab prüfen, wo der Befehl sie wirklich voraussetzt. Hilfe und lesende Befehle behalten ihre bisherige Nutzbarkeit.
+J-34: Ergänze für Token-Sichtbarkeit, --rotate und den Start zuvor gestoppter Container jeweils die konkrete Korrektur und eine Gegenprobe. Belege separat, ob erneutes Ausführen tatsächlich denselben Registrierungseintrag ersetzt, statt einen zweiten anzulegen. Bearbeite die übrigen freigegebenen Chargen in der vorgesehenen Reihenfolge.
+
+F-017: t2 ist vorgesehen: eine isolierte Debian-VM mit systemd und eine Alpine-VM mit OpenRC. Bereite die Fälle pro VM vor; ich benenne die konkreten Testsysteme separat. Bis dahin nutze für die Arbeit die vorhandenen Wegwerfproben. setup.sh bleibt idempotent, konvergent und vollständig unabhängig von der CI.
