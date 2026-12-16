@@ -1,0 +1,67 @@
+=== J-09 Plattform je uname -m (Funktion)
+  x86_64     ✓ Host architecture x86_64 maps to image platform linux/amd64 rc=0 
+  aarch64    ✓ Host architecture aarch64 maps to image platform linux/arm64 rc=0 
+  armv7l     ✗ LanCache-NG builds no images for this host's architecture armv7l (linux/arm/v7); images exist for linux/amd64, linux/arm64. Nothing was changed. 
+  riscv64    ✗ LanCache-NG builds no images for this host's architecture riscv64 (linux/riscv64); images exist for linux/amd64, linux/arm64. Nothing was changed. 
+  mips       ✗ This host's architecture 'mips' has no container image platform; LanCache-NG cannot run here. 
+=== J-09 install-requirements mit uname-Shim riscv64 (root, Dateibaum)
+  rc=1 baum_gleich=ja
+      ✗ LanCache-NG builds no images for this host's architecture riscv64 (linux/riscv64); images exist for linux/amd64, linux/arm64. Nothing was changed.
+=== J-42 os-release-Varianten
+  nur /etc, ohne Quotes              ID=debian ID_LIKE= VERSION_CODENAME=trixie
+  nur /etc, doppelte Quotes, ID_LIKE ID=ubuntu ID_LIKE=debian VERSION_CODENAME=noble
+  nur /etc, einfache Quotes          ID=linuxmint ID_LIKE=ubuntu debian VERSION_CODENAME=
+  nur /usr/lib                       ID=arch ID_LIKE= VERSION_CODENAME=
+  beide (/etc gewinnt)               ID=alpine ID_LIKE= VERSION_CODENAME=
+  keine Datei                        ID= ID_LIKE= VERSION_CODENAME=
+=== J-42 Hinweistext je Paketmanager (docker buildx fehlt)
+  apt-get   ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install one of the packages docker-buildx-plugin docker-buildx, then rerun setup.sh. 
+  dnf       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the package docker-buildx-plugin, then rerun setup.sh. 
+  yum       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the package docker-buildx-plugin, then rerun setup.sh. 
+  pacman    ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the package docker-buildx, then rerun setup.sh. 
+  apk       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the package docker-cli-buildx, then rerun setup.sh. 
+  none      ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install Docker Buildx, then rerun setup.sh. 
+=== J-42 Docker da, Buildx fehlt -> Installation (Stubs)
+  apk            ⚠ Docker Buildx not usable (unknown command: buildx) — installing...|INSTALL Docker Buildx missing. docker-cli-buildx|rc=0|
+  pacman         ⚠ Docker Buildx not usable (unknown command: buildx) — installing...|INSTALL Docker Buildx missing. docker-buildx|rc=0|
+  dnf            ⚠ Docker Buildx not usable (unknown command: buildx) — installing...|ANNOUNCE Docker Buildx missing, from Docker's RPM repository docker-buildx-plugin|RPM dnf docker-buildx-plugin|rc=0|
+  apt-get        ⚠ Docker Buildx not usable (unknown command: buildx) — installing...|ANNOUNCE Docker Buildx missing one of docker-buildx-plugin docker-buildx|APT-GET update -y|APT_INSTALL docker-buildx-plugin|rc=0|
+  apt-get-leer   ⚠ Docker Buildx not usable (unknown command: buildx) — installing...|ANNOUNCE Docker Buildx missing one of docker-buildx-plugin docker-buildx|APT-GET update -y|  ✗ The apt index has no Buildx package (docker-buildx-plugin docker-buildx). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh.|
+=== J-35 Befehle ohne root (uid 65534), Dateibaum
+  install                                        rc=1   baum=gleich | must be run as root (sudo ./setup.sh install)
+  install-requirements                           rc=1   baum=gleich | must be run as root (sudo ./setup.sh install-requirements)
+  update /w/pri                                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh update)
+  auto-update /w/pri                             rc=1   baum=gleich | must be run as root (sudo ./setup.sh auto-update)
+  backup /w/pri                                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh backup)
+  restore /w/x.tar.gz /w/pri                     rc=1   baum=gleich | must be run as root (sudo ./setup.sh restore)
+  secondary --name s1                            rc=1   baum=gleich | must be run as root (sudo ./setup.sh secondary)
+  update-ip /w/pri                               rc=1   baum=gleich | must be run as root (sudo ./setup.sh update-ip)
+  configure-upstream-dns /w/pri                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh configure-upstream-dns)
+  reset-to-last-known-good-config stack /w/pri   rc=1   baum=gleich | must be run as root (sudo ./setup.sh reset-to-last-known-good-config)
+  reset-sign-in /w/pri                           rc=1   baum=gleich | must be run as root (sudo ./setup.sh reset-sign-in)
+  converge-reconcile /w/pri                      rc=1   baum=gleich | must be run as root (sudo ./setup.sh converge-reconcile)
+  converge-tick /w/pri                           rc=1   baum=gleich | must be run as root (sudo ./setup.sh converge-tick)
+  openrc-loop converge /w/pri                    rc=1   baum=gleich | must be run as root (sudo ./setup.sh openrc-loop)
+  debug /w/pri                                   rc=1   baum=gleich | 
+  compose /w/pri ps                              rc=1   baum=gleich | 
+  create-logs-for-issue /w/pri                   rc=1   baum=gleich | 
+  list-prompts                                   rc=1   baum=gleich | 
+  --help                                         rc=0   baum=gleich | Usage:
+  update --help                                  rc=0   baum=gleich | Usage: 
+  install --help                                 rc=0   baum=gleich | Usage: 
+  update-ip help                                 rc=0   baum=gleich | Usage: 
+  secondary --help                               rc=0   baum=gleich | Usage: 
+  secondary -h                                   rc=0   baum=gleich | Usage: 
+  secondary --name s1 --help                     rc=0   baum=gleich | Usage: 
+  secondary --name s1 -h                         rc=0   baum=gleich | Usage: 
+=== J-35 falsche Rolle: Secondary-Verzeichnis, als root
+  update /w/sec/s1                   rc=1   baum=gleich env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; setup.sh update runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+  auto-update /w/sec/s1              rc=1   baum=gleich env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; setup.sh auto-update runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+  reset-sign-in --yes /w/sec/s1      rc=1   baum=gleich env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; setup.sh reset-sign-in runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+  update-ip /w/sec/s1                rc=1   baum=gleich env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; setup.sh update-ip runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+  configure-upstream-dns /w/sec/s1   rc=1   baum=gleich env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; setup.sh configure-upstream-dns runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was change

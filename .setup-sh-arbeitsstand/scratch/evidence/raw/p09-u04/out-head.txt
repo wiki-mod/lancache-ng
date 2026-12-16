@@ -1,0 +1,69 @@
+=== J-09 Plattform je uname -m (Funktion)
+  x86_64     ✓ Host architecture x86_64 maps to image platform linux/amd64 rc=0 
+  aarch64    ✓ Host architecture aarch64 maps to image platform linux/arm64 rc=0 
+  armv7l     ✓ Host architecture armv7l maps to image platform linux/arm/v7 rc=0 
+  riscv64    ✓ Host architecture riscv64 maps to image platform linux/riscv64 rc=0 
+  mips       ✗ This host's architecture 'mips' has no container image platform; LanCache-NG cannot run here. 
+=== J-09 install-requirements mit uname-Shim riscv64 (root, Dateibaum)
+  rc=1 baum_gleich=ja
+      ✓ Host architecture riscv64 maps to image platform linux/riscv64
+      ⚠ Docker daemon not reachable (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory) — starting now...
+      ✗ Neither systemd nor OpenRC runs here; cannot enable docker.service.
+=== J-42 os-release-Varianten
+  nur /etc, ohne Quotes              ID=debian ID_LIKE= VERSION_CODENAME=trixie
+  nur /etc, doppelte Quotes, ID_LIKE ID=ubuntu ID_LIKE=debian VERSION_CODENAME=noble
+  nur /etc, einfache Quotes          ID=linuxmint ID_LIKE=ubuntu debian VERSION_CODENAME=
+  nur /usr/lib                       ID= ID_LIKE= VERSION_CODENAME=
+  beide (/etc gewinnt)               ID=alpine ID_LIKE= VERSION_CODENAME=
+  keine Datei                        ID= ID_LIKE= VERSION_CODENAME=
+=== J-42 Hinweistext je Paketmanager (docker buildx fehlt)
+  apt-get   ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+  dnf       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+  yum       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+  pacman    ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+  apk       ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+  none      ✗ docker buildx is required to pull the images (exit 125: unknown command: buildx). Install the docker-buildx-plugin package, then rerun setup.sh. 
+=== J-42 Docker da, Buildx fehlt -> Installation (Stubs)
+  apk          rc=0|
+  pacman       rc=0|
+  dnf          rc=0|
+  apt-get      rc=0|
+  apt-get-leer rc=0|
+=== J-35 Befehle ohne root (uid 65534), Dateibaum
+  install                                        rc=1   baum=gleich | must be run as root (sudo ./setup.sh install)
+  install-requirements                           rc=1   baum=gleich | must be run as root (sudo ./setup.sh install-requirements)
+  update /w/pri                                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh update)
+  auto-update /w/pri                             rc=1   baum=gleich | 
+  backup /w/pri                                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh backup)
+  restore /w/x.tar.gz /w/pri                     rc=1   baum=gleich | 
+  secondary --name s1                            rc=1   baum=gleich | must be run as root (sudo ./setup.sh secondary)
+  update-ip /w/pri                               rc=1   baum=gleich | must be run as root (sudo ./setup.sh update-ip [install-dir])
+  configure-upstream-dns /w/pri                  rc=1   baum=gleich | must be run as root (sudo ./setup.sh configure-upstream-dns [install-dir])
+  reset-to-last-known-good-config stack /w/pri   rc=1   baum=gleich | 
+  reset-sign-in /w/pri                           rc=1   baum=gleich | must be run as root (sudo ./setup.sh reset-sign-in [install-dir])
+  converge-reconcile /w/pri                      rc=0   baum=gleich | 
+  converge-tick /w/pri                           rc=1   baum=gleich | 
+  openrc-loop converge /w/pri                    rc=124 baum=gleich | 
+  debug /w/pri                                   rc=1   baum=gleich | 
+  compose /w/pri ps                              rc=1   baum=gleich | 
+  create-logs-for-issue /w/pri                   rc=1   baum=gleich | 
+  list-prompts                                   rc=1   baum=gleich | 
+  --help                                         rc=0   baum=gleich | Usage:
+  update --help                                  rc=0   baum=gleich | Usage: 
+  install --help                                 rc=0   baum=gleich | Usage: 
+  update-ip help                                 rc=0   baum=gleich | Usage: 
+  secondary --help                               rc=0   baum=gleich | Usage: 
+  secondary -h                                   rc=0   baum=gleich | Usage: 
+  secondary --name s1 --help                     rc=0   baum=gleich | Usage: 
+  secondary --name s1 -h                         rc=0   baum=gleich | Usage: 
+=== J-35 falsche Rolle: Secondary-Verzeichnis, als root
+  update /w/sec/s1                   rc=1   baum=ANDERS env=gleich
+      ✗ /w/sec/s1 is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+  auto-update /w/sec/s1              rc=1   baum=gleich env=gleich
+      ✗ Failed to read the promote lock refs/ci/promote-lock/latest from origin (exit 128). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise.
+  reset-sign-in --yes /w/sec/s1      rc=1   baum=gleich env=ANDERS
+      ✗ The ui container did not restart (exit 1); sign-in turns off on its next start.
+  update-ip /w/sec/s1                rc=1   baum=gleich env=gleich
+      ✗ setup.sh needs a terminal to ask 'New HTTP mode IP'; run it in an interactive shell (for SSH: ssh -t).
+  configure-upstream-dns /w/sec/s1   rc=1   baum=gleich env=gleich
+      ✗ setup.sh needs a terminal to ask 'Use an external DNS server? [y/N]'; run it in an interactive shell (for SSH: ssh -t).

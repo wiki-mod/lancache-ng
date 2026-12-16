@@ -1,0 +1,13 @@
+== debug /w/pri
+  ✗ No stack found in /w/pri. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+rc=1
+== compose /w/pri ps
+  ✗ No stack found in /w/pri. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+rc=1
+== create-logs-for-issue /w/pri
+  ✗ No stack found in /w/pri. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+rc=1
+== list-prompts
+PROMPT	Server IP (HTTP mode)	
+  ✗ list-prompts: 'Server IP (HTTP mode)' rejected its answer; add a valid one to the answers file.
+rc=1
