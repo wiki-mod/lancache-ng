@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "SHIM apk $*" >> /w/docker.log
+[[ "${APK_SHIM:-}" = ok ]] && exit 0
+echo "SHIM apk: kein Netz" >&2; exit 1

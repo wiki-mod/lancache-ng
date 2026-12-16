@@ -1,0 +1,7 @@
+NTP_ENABLED=0	0	aus (x=0)
+NTP_ENABLED="0"	0	AN (x="0")
+NTP_ENABLED='0'	0	AN (x='0')
+NTP_ENABLED=0 # aus	0	AN (x=aus)
+NTP_ENABLED=false	false	aus (x=false)
+NTP_ENABLED= 0	0	aus (x=0)
+NTP_ENABLED=0   	0	AN (x=)

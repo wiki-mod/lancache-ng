@@ -1,0 +1,40 @@
+{
+  "name": "p11-v025",
+  "networks": {
+    "default": {
+      "name": "p11-v025_default",
+      "ipam": {}
+    }
+  },
+  "services": {
+    "s": {
+      "command": null,
+      "entrypoint": null,
+      "environment": {
+        "A": "[plain]",
+        "B": "[quoted value]",
+        "C": "[single $$x]",
+        "D": "[val]",
+        "E": "[val#nocomment]",
+        "F": "[]",
+        "G": "[esc\"aped]",
+        "H": "[multi\nline]",
+        "I": "[exp]",
+        "J": "[spaced]",
+        "K": "[plain-ref]",
+        "L": "[  pad  ]",
+        "M": "[2]",
+        "N": "[trail]",
+        "O": "[]",
+        "P": "[lead]",
+        "Q": "[a]",
+        "R": "[x=y]",
+        "S": "[lokal]"
+      },
+      "image": "scratch",
+      "networks": {
+        "default": null
+      }
+    }
+  }
+}

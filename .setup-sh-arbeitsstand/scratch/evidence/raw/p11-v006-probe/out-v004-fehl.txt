@@ -1,0 +1,19 @@
+rc=1
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Installing requirements: missing tool(s) jq (jq)
+SHIM apk: kein Netz
+  ✗ apk update failed (exit 1); nothing was installed.
+--- /opt/lancache-ng
+ls: cannot access '/opt/lancache-ng': No such file or directory
+--- .env (Schlüssel)
+cut: /opt/lancache-ng/latest/deploy/prod/.env: No such file or directory 
+--- docker/systemctl-Log
+SHIM apk update
+--- geänderte Dateien außerhalb /w, /opt/lancache-ng, /proc, /sys, /dev

@@ -1,0 +1,7 @@
+services:
+  s:
+    image: scratch
+    environment:
+      UI_BIND_IP: "${UI_BIND_IP-UNSET}"
+      CACHE_SIZE_GB: "${CACHE_SIZE_GB-UNSET}"
+      K3: "${K3-UNSET}"

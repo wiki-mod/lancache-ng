@@ -1,0 +1,23 @@
+services:
+  s:
+    image: scratch
+    environment:
+      A: "[${A-UNSET}]"
+      B: "[${B-UNSET}]"
+      C: "[${C-UNSET}]"
+      D: "[${D-UNSET}]"
+      E: "[${E-UNSET}]"
+      F: "[${F-UNSET}]"
+      G: "[${G-UNSET}]"
+      H: "[${H-UNSET}]"
+      I: "[${I-UNSET}]"
+      J: "[${J-UNSET}]"
+      K: "[${K-UNSET}]"
+      L: "[${L-UNSET}]"
+      M: "[${M-UNSET}]"
+      N: "[${N-UNSET}]"
+      O: "[${O-UNSET}]"
+      P: "[${P-UNSET}]"
+      Q: "[${Q-UNSET}]"
+      R: "[${R-UNSET}]"
+      S: "[${S-UNSET}]"
