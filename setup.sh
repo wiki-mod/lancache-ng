@@ -10386,10 +10386,6 @@ cmd_secondary() {
                 rotate=1
                 shift
                 ;;
-            -h|--help)
-                print_command_help secondary
-                exit 0
-                ;;
             *)
                 print_command_help secondary >&2
                 die "Unknown argument: $1"
@@ -10893,12 +10889,20 @@ case "$setup_command" in
     install-requirements-primary|install-requirements-secondary)
         setup_command=install-requirements ;;
 esac
-# What: "<command> --help" asks print_command_help
-# Why: one check; that function owns the help list
+# What: "<command> --help" asks print_command_help;
+#       secondary takes -h or --help at any place
+# Why: one check, before the root check; help needs no root
 # From: Issue #1683 | PR #1912
-if [[ "${2:-}" = "--help" || "${2:-}" = "help" ]] \
-    && [[ ! "$setup_command" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
-    print_command_help "$setup_command" && exit 0
+help_asked=0
+[[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
+if [[ "${setup_command}" = secondary ]]; then
+    for help_arg in "${@:2}"; do
+        [[ "${help_arg}" != "-h" && "${help_arg}" != "--help" ]] || help_asked=1
+    done
+fi
+if [[ "${help_asked}" = 1 ]] \
+    && [[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+    print_command_help "${setup_command}" && exit 0
 fi
 require_root_for_command "${setup_command}"
 # What: runs the subcommand named in the first argument
