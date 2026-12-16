@@ -5352,10 +5352,12 @@ lancache_channel_branch_words() {
 lancache_channel_code_ref() {
     local channel="$1" tag="$2" pairs ref kind
     kind=$(lancache_tag_kind "$tag") || exit $?
-    if [[ "$kind" = fixed ]]; then
-        # What: sha-<commit> is a commit, vX.Y.Z a tag
-        # Why: the image tag says which tree built it
-        # From: Issue #1683 | PR #1858
+    if [[ "${kind}" = fixed ]]; then
+        # What: a valid sha-<commit> is a commit, vX.Y.Z a tag
+        # Why: the image tag says which tree built it; a bad
+        #   tag stops here, so no caller sees an empty ref
+        # From: Issue #1683 | PR #1858 (J-31a)
+        validate_lancache_image_tag "${tag}"
         printf '%s\n' "${tag#sha-}"
         return 0
     fi
@@ -7958,10 +7960,6 @@ channel_checkout_target() {
         return 0
     fi
     target=$(lancache_channel_code_ref "$channel" "$tag") || exit $?
-    if [[ -z "$target" ]]; then
-        print_warn "Channel $channel has no LANCACHE_IMAGE_TAG; repository not updated." >&2
-        return 0
-    fi
     # What: config/prod edits do not hold the code back
     # Why: the update moves them before it moves the code
     # From: Issue #1683 | PR #2020
@@ -8060,7 +8058,6 @@ channel_code_checkout() {
     dir=$(channel_code_dir "$channel") || exit $?
     target=$(resolve_setup_bootstrap_ref) || exit $?
     [[ -n "$target" ]] || target=$(lancache_channel_code_ref "$channel" "${LANCACHE_IMAGE_TAG:-}") || exit $?
-    [[ -n "$target" ]] || die "Channel $channel needs LANCACHE_IMAGE_TAG to name its code."
     [[ ! -e "$dir/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "$dir") || exit $?
     print_step "Code of channel $channel in $dir ($target)"
     ensure_channel_checkout "$dir" "$target"
@@ -8197,7 +8194,6 @@ update_code_plan() {
         dir=$(channel_code_dir "$_plan_channel") || exit $?
         if [[ -z "$branch" && "$(realpath -m "$_plan_repo")" != "$(realpath -m "$dir")" ]]; then
             _plan_target=$(lancache_channel_code_ref "$_plan_channel" "$tag") || exit $?
-            [[ -n "$_plan_target" ]] || die "Channel $_plan_channel needs LANCACHE_IMAGE_TAG to name its code."
             _plan_action=switch
             return 0
         fi
