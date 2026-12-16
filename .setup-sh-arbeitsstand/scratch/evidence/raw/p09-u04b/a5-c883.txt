@@ -1,0 +1,69 @@
+== a1 kein Befehl, curl da, kein Checkout  rc=0
+   LanCache-NG setup
+   Usage:
+                          setup.sh only prints this help; curl | bash passes
+     update [install-dir] Update an existing stack. Default dir: /opt/lancache-ng
+                          calls it. Default dir: /opt/lancache-ng
+                          Default dir: /opt/lancache-ng
+   LOG CURL ref=HEAD path=.github/yaml/build-manifest.yml
+== a2 kein Befehl, ohne curl, kein Checkout  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== a3 kein Befehl, Checkout  rc=0
+   LanCache-NG setup
+   Usage:
+                          setup.sh only prints this help; curl | bash passes
+     update [install-dir] Update an existing stack. Default dir: /opt/lancache-ng
+                          calls it. Default dir: /opt/lancache-ng
+                          Default dir: /opt/lancache-ng
+== b1 Ref vOLD, install-requirements, curl da  rc=1
+     ✗ Neither systemd nor OpenRC runs here; cannot enable docker.service.
+   LOG CURL ref=vOLD path=.github/yaml/build-manifest.yml
+== b2 Ref vMISSING, install-requirements  rc=1
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vMISSING/.github/yaml/build-manifest.yml (exit 22).
+   LOG CURL ref=vMISSING path=.github/yaml/build-manifest.yml
+== b3 Ref vOLD, Checkout vorhanden, update --help  rc=0
+   Usage: ./setup.sh update [install-dir]
+== b4 Ref vNEW (gleiches Skript), update --help  rc=0
+   Usage: ./setup.sh update [install-dir]
+   LOG CURL ref=vNEW path=.github/yaml/build-manifest.yml
+== c1 ohne curl, root, update --help (apk-Stub)  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== c4 ohne curl, root, install-requirements (apk-Stub)  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== c2 ohne curl, nobody, update --help  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== c3 ohne curl, nobody, install  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e1 help, root, ohne curl, kein Checkout  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e2 help, nobody, ohne curl, kein Checkout  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e3 -h, nobody, ohne curl, kein Checkout  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e4 help --help, nobody, Checkout  rc=0
+   LanCache-NG setup
+   Usage:
+                          setup.sh only prints this help; curl | bash passes
+     update [install-dir] Update an existing stack. Default dir: /opt/lancache-ng
+                          calls it. Default dir: /opt/lancache-ng
+                          Default dir: /opt/lancache-ng
+== e5 debug, root, ohne curl, kein Checkout (apk-Stub)  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e6 list-prompts, root, ohne curl, kein Checkout  rc=1
+   bash: line 10156: curl: command not found
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 127).
+== e7 gibtsnicht, nobody, Checkout  rc=1
+     ✗ Unknown command: gibtsnicht. Run './setup.sh --help' for available commands.
+== d1 backup --help als nobody, Checkout  rc=0
+   Usage: ./setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+== d2 openrc-loop --help als nobody, Checkout  rc=1
+     ✗ This command must be run as root (sudo ./setup.sh openrc-loop).

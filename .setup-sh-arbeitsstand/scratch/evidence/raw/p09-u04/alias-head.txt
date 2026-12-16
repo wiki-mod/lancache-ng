@@ -1,0 +1,9 @@
+[--secondary --name s1]            rc=1   |   ✗ This command must be run as root (sudo ./setup.sh secondary).
+[--reconfigure /w/pri]             rc=1   | ╔═══════════════════════════════════════╗
+[reconfigure /w/pri]               rc=1   | ╔═══════════════════════════════════════╗
+[install-requirements-primary]     rc=1   |   ✗ This command must be run as root (sudo ./setup.sh install-requirements).
+[install-requirements-secondary]   rc=1   |   ✗ This command must be run as root (sudo ./setup.sh install-requirements).
+[--secondary --help]               rc=0   | Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-http
+[reconfigure --help]               rc=0   | Usage: ./setup.sh update-ip [install-dir]
+[gibtsnicht]                       rc=1   |   ✗ Unknown command: gibtsnicht. Run './setup.sh --help' for available commands.
+[]                                 rc=0   | LanCache-NG setup

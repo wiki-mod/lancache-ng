@@ -776,5 +776,49 @@ table.sub td { max-width: 320px; }
   <td></td>
   <td>Nach der Antwort: U-03 in der Reihenfolge nach U-02; BF-032 im Rahmen von U-02.</td>
 </tr>
+<tr>
+  <td class="id">F-019</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-16</td>
+  <td><b>J-08 (BF-009): Wie sollen Skript und SOT aus derselben Ref kommen?</b><br><br>
+    <b>Das Problem heute.</b> Die README nennt in Z. 426 diesen Aufruf: <code>curl …/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install</code>. Dabei kommt setup.sh von master. Die SOT-Datei (<code>build-manifest.yml</code>, daraus liest setup.sh alle Vorgaben) kommt aber von vX.Y.Z. Ist die Ref älter als master, fehlen setup.sh Vorgaben, und die Installation bricht mitten im Lauf ab. Belegt ist das per Probe mit der SOT von v0.4.0: Es fehlen 9 von 67 Vorgaben, der Abbruch kommt nach dem Docker-Neustart.<br>
+    Teil A von F-016 (A-5) sagt: „SOT kommt aus derselben Ref wie das Skript.“ Wie das geschehen soll, sagt A-5 nicht. Ein über eine Pipe gestartetes Skript kennt seine eigene Ref nicht. Und E-0133 N1 sagt: „curl|bash bleibt unberührt.“ Jeder Weg ändert also etwas an genau diesem Aufruf. Darum frage ich.<br><br>
+    <b>Varianten:</b>
+    <ul>
+      <li><b>a</b>: Ist <code>LANCACHE_SETUP_GIT_REF</code> gesetzt und liegt keine lokale Kopie vor, lädt setup.sh die setup.sh dieser Ref und übergibt ihr den Aufruf unverändert. Dann passen Skript und SOT immer zusammen. Ist die Ref nicht abrufbar, bricht setup.sh ab, bevor sich etwas ändert. Der Aufruf aus der README bleibt gleich. Es läuft aber der Code der Ref, nicht der von master. Der Entwurf ist geprobt (E-0139 §3), aber nicht im Code.</li>
+      <li><b>b</b>: setup.sh bricht in diesem Fall vor jeder Änderung ab und nennt den passenden Aufruf: <code>curl …/vX.Y.Z/setup.sh | sudo bash -s -- install</code>. Die README Z. 426 wird entsprechend geändert. Der heutige Aufruf funktioniert dann nicht mehr.</li>
+      <li><b>c</b>: Alles bleibt wie heute. BF-009 bleibt offen, der Abschlussbericht nennt es.</li>
+    </ul>
+    <b>So antwortest du:</b> z. B. „F-019 a“.</td>
+  <td>Nur J-08. J-52 aus A-5 ist umgesetzt (E-0139, Code 8d936e3e): curl wird vor dem ersten Download geholt, die Hilfe ohne Befehl braucht kein Netz. Alle anderen Chargen laufen weiter.</td>
+  <td><ul>
+    <li>F-016 Liste v2, Teil A, A-5 (Wortlaut in E-0139 oben).</li>
+    <li>E-0133 §3 N1: „curl|bash bleibt unberührt: Der Bootstrap lädt weiter nur die Datei und übergibt an den Klon.“</li>
+    <li>01-work-status BF-009; E-0078 §9.1/§9.8, raw/e0078-sotprobe.out; README Z. 426.</li>
+    <li>E-0139 §3 und evidence/raw/p09-u04b/j08-entwurf-reexec.diff, a5-a5.txt (Fälle b1–b4).</li>
+    <li>setup.sh 8d936e3e: <code>lancache_repo_file_text</code>, <code>lancache_ref_file_download</code>, <code>exec_setup_sh</code> (bestehender Owner für die Übergabe an eine andere setup.sh).</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: bestanden. A-5 nennt das Ziel, aber keinen Mechanismus.</li>
+    <li>Entscheidungen: bestanden. F-014 sagt: „LANCACHE_SETUP_GIT_REF wählt den Quellcode per Branch, Tag oder Commit.“ Das spricht für a. Ob dazu auch das Startskript selbst gehört, also der Wechsel des laufenden Codes im curl|bash-Aufruf, legen weder F-014 noch F-016 fest. E-0133 N1 („curl|bash bleibt unberührt“) steht jeder Lösung entgegen.</li>
+    <li>Bestand: bestanden. Weder Auftrag noch Doku noch frühere Antworten nennen einen Weg.</li>
+    <li>AG-CODE-011: bestanden. Bei Variante a übernimmt der vorhandene Owner <code>exec_setup_sh</code> die Übergabe, es entsteht kein zweiter Weg.</li>
+    <li>Native: bestanden. bash kann die Herkunft eines über eine Pipe gelesenen Skripts nicht kennen.</li>
+    <li>Recherche: bestanden. Proben b1–b4 vorher/nachher (E-0139 §4).</li>
+    <li>Alternativen: bestanden. Es gibt drei Varianten. Eine vierte Variante wäre, setup.sh mit dem Text der Ref zu vergleichen. Unter einer Pipe ist der eigene Text nicht lesbar, daher entfällt sie.</li>
+    <li>Verifikation: bestanden. Der Entwurf zu a ist im Container geprobt; b2 bricht ab, bevor sich etwas ändert.</li>
+    <li>Zuständigkeit: bestanden. Es ändert den Kundenaufruf aus der README; das entscheidest du (§12.1).</li>
+    <li>Unvermeidbarkeit: bestanden. A-5 und N1 widersprechen sich ohne deine Wahl.</li>
+    <li>Keine FAQ: bestanden. Gefragt ist eine Wahl, keine Wissensfrage.</li>
+  </ol></td>
+  <td><ul>
+    <li>Ohne Antwort gilt Variante c: Das Verhalten bleibt wie heute, BF-009 bleibt offen.</li>
+    <li>Wählst du a, prüfe ich vorher, dass die übergebene setup.sh keine Skriptreste von der Pipe als Eingabe liest.</li>
+  </ul></td>
+  <td>Variante a. Der dokumentierte Aufruf bleibt, und Skript und SOT stammen sicher aus derselben Ref.</td>
+  <td>§12.1 Satz 3; Teil A, A-5.</td>
+  <td></td>
+  <td>Nach der Antwort: Umsetzung als eigener Commit nach U-04, mit Gegenprobe b1–b4 und einer Probe, in der die übergebene setup.sh von stdin liest.</td>
+</tr>
 </tbody>
 </table></div>
