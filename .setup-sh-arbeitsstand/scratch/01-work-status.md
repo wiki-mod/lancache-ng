@@ -23,6 +23,13 @@
    `worttext_jq` (codetexte.sh: wort_literal/wort_lit/wort_form/arith_wort), read/mapfile-Optionen nur über
    `opt_args`/`opt_ende` (stdinquelle.sh); die Nachsuche umfasst auch die Synonyme der Darstellung (E-0049 R14-F).
 
+## Review-Branch (Maintainerwunsch 2026-12-16)
+
+- Remote-Branch `cld/setup-sh-konsolidierung` (wiki-mod/lancache-ng, öffentlich), Worktree `/opt/lancache_ng/worktree/setup_sh_konsolidierung`, Basis origin/current_dev 68c3a518.
+- Ordner `.setup-sh-arbeitsstand/` = Spiegel des committeten Scratch-Stands + Werkzeuge; vor jedem PR entfernen.
+- Nach jedem Scratch-Commit (mit der Sicherung): `cd /opt/lancache_ng && pwd && TMPDIR=/opt/lancache_ng/tmp bash scripts/arbeitsstand_sync.sh "<Anlass>"`.
+- Kein PR ohne wörtliches `ACK for PR` (AG-WF-043).
+
 ## Konventionen inventory.tsv (EINE Liste, alle Felder)
 - TSV, 26 Spalten, keine Tabs/Zeilenumbrüche in Werten; Mehrfachwerte mit `;` getrennt. Leerwerte je Spalte (E-0048):
   inputs/outputs/effects_direct nie leer, `-` = keine; calls/vars_read/vars_written/locals leer = keine, nie `-`;
