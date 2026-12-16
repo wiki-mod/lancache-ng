@@ -11,6 +11,9 @@ ns = {}
 exec(src[:src.index("def tr(")], ns)
 C = ns["C"]
 V1 = {r[0]: r for r in ns["KORR"] + ns["GRUND"]}
+x = {}
+exec(open(os.path.join(here, "f016_v2_gprw.py"), encoding="utf-8").read(), x)
+GP, RW, A_EXTRA, C_RW = x["GP"], x["RW"], x["A_EXTRA"], x["C_RW"]
 
 # Belegart und Originalbeleg je Eintrag (E-0132 §1)
 BELEG = {
@@ -135,17 +138,17 @@ def row_b(nr):
     nr, t, h, d = entry(nr)
     beleg, art = BELEG[nr]
     return (f"<tr><td class=\"id\">{nr}</td><td><b>{t}</b></td><td>{h}</td><td>{d}</td>"
-            f"<td>{CODE[nr]}</td><td>{beleg}</td><td>{art}</td></tr>")
+            f"<td>{CODE[nr]}</td><td>{beleg}</td><td>{art}</td><td>{GP[nr]}</td><td>{RW[nr]}</td></tr>")
 
 def teil_b():
     head = ("<tr><th>Nr</th><th>Punkt</th><th>Heute</th><th>Danach</th><th>Zuständiger Code</th>"
-            "<th>Originalbeleg</th><th>Belegart</th></tr>")
+            "<th>Originalbeleg</th><th>Belegart</th><th>Gegenprobe</th><th>Rückweg</th></tr>")
     out = ["<table class=\"sub\">", head]
     for ch, titel, gp, rw, items in CHARGEN:
         if not items:
             continue
-        out.append(f"<tr><td class=\"id\" colspan=\"7\" style=\"text-align:left\"><b>{ch} {titel}</b> · "
-                   f"<b>Gegenprobe:</b> {gp}; am echten Stack (R) in P11 · <b>Rückweg:</b> {rw}</td></tr>")
+        out.append(f"<tr><td class=\"id\" colspan=\"9\" style=\"text-align:left\"><b>{ch} {titel}</b> · "
+                   f"Gemeinsame Probe der Charge: {gp}; am echten Stack (R) in P11</td></tr>")
         out += [row_b(n) for n in items]
     out.append("</table>")
     return "".join(out)
@@ -182,9 +185,10 @@ TEIL_A = [
 ]
 
 def teil_a():
-    head = "<tr><th>Nr</th><th>Punkt</th><th>Quelle (wörtlich)</th><th>Umsetzung, Beleg, Gegenprobe</th></tr>"
+    head = "<tr><th>Nr</th><th>Punkt</th><th>Quelle (wörtlich)</th><th>Wirkung und zuständiger Code</th><th>Belegart</th><th>Gegenprobe</th><th>Rückweg</th></tr>"
     return ("<table class=\"sub\">" + head + "".join(
-        f"<tr><td class=\"id\">{a}</td><td><b>{b}</b></td><td>{c}</td><td>{d}</td></tr>" for a, b, c, d in TEIL_A)
+        f"<tr><td class=\"id\">{a}</td><td><b>{b}</b></td><td>{c}</td><td>{d}</td>"
+        f"<td>{A_EXTRA[a][0]}</td><td>{A_EXTRA[a][1]}</td><td>{A_EXTRA[a][2]}</td></tr>" for a, b, c, d in TEIL_A)
         + "</table>")
 
 # Teil C: echte Entscheidungen (nr, frage, optionen, empfehlung, ohne_antwort)
@@ -229,9 +233,9 @@ TEIL_C = [
 ]
 
 def teil_c():
-    head = "<tr><th>Nr</th><th>Entscheidung</th><th>Möglichkeiten</th><th>Empfehlung</th><th>Ohne Antwort</th></tr>"
+    head = "<tr><th>Nr</th><th>Entscheidung</th><th>Möglichkeiten</th><th>Empfehlung</th><th>Rückweg der Empfehlung</th><th>Ohne Antwort</th></tr>"
     return ("<table class=\"sub\">" + head + "".join(
-        f"<tr><td class=\"id\">{a}</td><td><b>{b}</b></td><td>{c}</td><td>{d}</td><td>{e}</td></tr>" for a, b, c, d, e in TEIL_C)
+        f"<tr><td class=\"id\">{a}</td><td><b>{b}</b></td><td>{c}</td><td>{d}</td><td>{C_RW[a]}</td><td>{e}</td></tr>" for a, b, c, d, e in TEIL_C)
         + "</table>")
 
 HINWEIS = [
@@ -286,6 +290,11 @@ def build_row(antwort):
             f"  <td class=\"wide\">{frage}</td>\n  <td>{wartet}</td>\n  <td>{belege}</td>\n  <td>{huerden}</td>\n"
             f"  <td>{alt}</td>\n  <td>{empf}</td>\n  <td>{zust}</td>\n  <td>{antwort}</td>\n  <td>{folge}</td>\n</tr>\n")
 
+import re as _re
+for _tab in _re.findall(r"<table class=\"sub\">.*?</table>", frage, _re.S):
+    for _row in _re.findall(r"<tr>(.*?)</tr>", _tab, _re.S):
+        for _c in _re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", _row, _re.S):
+            assert _re.sub("<[^>]+>", "", _c).strip(), _row[:120]
 if __name__ == "__main__":
     antwort = open(sys.argv[3], encoding="utf-8").read() if len(sys.argv) > 3 else ""
     row = build_row(antwort)
