@@ -1,0 +1,647 @@
+59 [I-0007 LANCACHE_ARCHIVE_REF | C004;C032 | - ] read -r LANCACHE_ARCHIVE_REF <<'EOF'
+63 [I-0008 (Docker-Paketnamen) | C003 | EG-019 ] # Why: apt, rpm, conflict guard and prompts share them
+72 [I-0008 (Docker-Paketnamen) | C003 | EG-019 ] # Why: lookups, install sets, hints and prompts share them
+82 [I-0008 (Docker-Paketnamen) | C003 | EG-019 ] # Why: lookups, install sets, hints and prompts share them
+90 [I-0009 (Farben) | C023 | (keine)] if [[ -t 1 ]]; then
+146 [I-0019 list_items_into | C036 | EG-028 ] read -ra _items_ref <<< "${_items_text//$'\n'/ }"
+154 [I-0020 lines_joined | C036 | - ] while IFS= read -r line; do
+155 [I-0020 lines_joined | C036 | - ] if (( first )); then
+171 [I-0021 list_has | C036 | - ] mapfile -t items <<< "${items[0]}"
+188 [I-0023 (Prompt-Globals) | C022 | - ] # What: REPLY holds the last answer of ask()
+191 [I-0023 (Prompt-Globals) | C022 | - ] REPLY=""
+192 [I-0023 (Prompt-Globals) | C022 | - ] # What: list-prompts makes ask()/confirm() record prompts
+193 [I-0023 (Prompt-Globals) | C022 | - ] # Why: one shared recorder keeps the prompt walk in sync
+195 [I-0023 (Prompt-Globals) | C022 | - ] WIZARD_INTROSPECT_MODE=0
+196 [I-0023 (Prompt-Globals) | C022 | - ] # What: fd 9 is the optional list-prompts answers file
+197 [I-0023 (Prompt-Globals) | C022 | - ] # Why: unset means every prompt takes its default
+199 [I-0023 (Prompt-Globals) | C022 | - ] WIZARD_INTROSPECT_ANSWERS_FD=""
+200 [I-0023 (Prompt-Globals) | C022 | - ] # What: the previous prompt of the list-prompts walk
+203 [I-0023 (Prompt-Globals) | C022 | - ] WIZARD_INTROSPECT_LAST_PROMPT=""
+205 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] # What: prints PROMPT; REPLY from answer fd, else default
+208 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] wizard_introspect_record_prompt() {
+209 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] local prompt="$1" default="$2" line="" answered=0
+210 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] printf 'PROMPT\t%s\t%s\n' "$prompt" "$default"
+212 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] # Why: read fails at EOF even when it read text
+214 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] if [[ -n "$WIZARD_INTROSPECT_ANSWERS_FD" ]] \
+215 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] && { IFS= read -r line <&"$WIZARD_INTROSPECT_ANSWERS_FD" || [[ -n "$line" ]]; }; then
+218 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] # What: a re-asked prompt without a new answer fails
+221 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] [[ "$answered" = 1 || "$prompt" != "$WIZARD_INTROSPECT_LAST_PROMPT" ]] \
+222 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] || die "list-prompts: '$prompt' rejected its answer; add a valid one to the answers file."
+223 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] WIZARD_INTROSPECT_LAST_PROMPT="$prompt"
+224 [I-0024 wizard_introspect_record_prompt | C022 | (keine)] REPLY="${line:-$default}"
+227 [I-0025 terminal_available | C022 | (keine)] # What: 0 when /dev/tty opens, so setup.sh can ask
+228 [I-0025 terminal_available | C022 | (keine)] # Why: curl ... | bash: stdin is the script, not the user
+230 [I-0025 terminal_available | C022 | (keine)] terminal_available() {
+231 [I-0025 terminal_available | C022 | (keine)] { : < /dev/tty; } 2>/dev/null
+234 [I-0026 ask | C022 | (keine)] # What: ask() reads from /dev/tty, not stdin
+235 [I-0026 ask | C022 | (keine)] # Why: curl ... | bash occupies stdin with the script body
+237 [I-0026 ask | C022 | (keine)] ask() {
+238 [I-0026 ask | C022 | (keine)] local prompt="$1" default="${2:-}"
+239 [I-0026 ask | C022 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+240 [I-0026 ask | C022 | (keine)] wizard_introspect_record_prompt "$prompt" "$default"
+245 [I-0026 ask | C022 | (keine)] # Why: a failed tty read must not take the default
+247 [I-0026 ask | C022 | (keine)] terminal_available \
+248 [I-0026 ask | C022 | (keine)] || die "setup.sh needs a terminal to ask '$prompt'; run it in an interactive shell (for SSH: ssh -t)."
+249 [I-0026 ask | C022 | (keine)] exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '$prompt' (exit $?)."
+250 [I-0026 ask | C022 | (keine)] printf '  %s%s%s [%s]: ' "${BOLD}" "$prompt" "${RESET}" "$default"
+252 [I-0026 ask | C022 | (keine)] read -r REPLY <&"$tty_fd" || read_rc=$?
+257 [I-0026 ask | C022 | (keine)] [[ "$read_rc" -eq 0 || -n "$REPLY" ]] \
+258 [I-0026 ask | C022 | (keine)] || die "No answer to '$prompt': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on."
+259 [I-0026 ask | C022 | (keine)] REPLY="${REPLY:-$default}"
+263 [I-0027 ask_checked | C022 | EG-023 ] # Why: one owner of the ask, check and retry loop
+265 [I-0027 ask_checked | C022 | EG-023 ] ask_checked() {
+267 [I-0027 ask_checked | C022 | EG-023 ] local prompt="$2" default="$3" check="$4" error="$5" optional="${6:-0}" normalize="${7:-}" retry_default="$3"
+270 [I-0027 ask_checked | C022 | EG-023 ] [[ "$optional" != 1 ]] || retry_default=""
+275 [I-0027 ask_checked | C022 | EG-023 ] ask "$prompt" "$default"
+277 [I-0027 ask_checked | C022 | EG-023 ] _ask_checked_ref="$REPLY"
+281 [I-0027 ask_checked | C022 | EG-023 ] [[ -z "$normalize" ]] || _ask_checked_ref=$("$normalize" "$REPLY") || exit $?
+282 [I-0027 ask_checked | C022 | EG-023 ] [[ "$optional" = 1 && -z "$_ask_checked_ref" ]] && break
+286 [I-0027 ask_checked | C022 | EG-023 ] ask "$prompt" "$retry_default"
+292 [I-0028 _list_answer_ok | C022 | (keine)] # Why: the list check of ask_list, run by ask_checked
+294 [I-0028 _list_answer_ok | C022 | (keine)] _list_answer_ok() {
+315 [I-0029 ask_list | C022 | (keine)] # What: asks a list, checks each entry, asks again on fault
+316 [I-0029 ask_list | C022 | (keine)] # Why: the list form of ask_checked; items into array $1
+318 [I-0029 ask_list | C022 | (keine)] ask_list() {
+324 [I-0029 ask_list | C022 | (keine)] *) die "ask_list: unknown option $1" ;;
+328 [I-0029 ask_list | C022 | (keine)] local prompt="$2" default="$3" label="$4" check="$5"
+330 [I-0029 ask_list | C022 | (keine)] ask_checked answer "$prompt" "$default" _list_answer_ok "Invalid ${label}" 0 "" \
+337 [I-0030 yn_default | C022;C007 | EG-077 ] # Why: the SOT owns each default; a prompt only shows it
+339 [I-0030 yn_default | C022;C007 | EG-077 ] yn_default() {
+343 [I-0030 yn_default | C022;C007 | EG-077 ] 1|true) printf 'Y\n' ;;
+344 [I-0030 yn_default | C022;C007 | EG-077 ] 0|false) printf 'N\n' ;;
+353 [I-0031 require_root | C002;C035 | EG-016 ] [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+359 [I-0032 require_value | C022 | - ] require_value() {
+387 [I-0035 is_positive_integer | C036 | EG-105 ] # Why: ask_checked takes a check with one argument
+424 [I-0039 is_valid_dns_name | C018 | EG-106 ] IFS='.' read -r -a labels <<< "$domain"
+499 [I-0045 ip_value_form | C017 | EG-096 ] IFS=. read -r -a _ipv_oct <<< "$_ipv_v4"
+505 [I-0045 ip_value_form | C017 | EG-096 ] [[ -z "$_ipv_head" ]] || IFS=: read -r -a _ipv_hg <<< "$_ipv_head"
+506 [I-0045 ip_value_form | C017 | EG-096 ] [[ -z "$_ipv_tail" ]] || IFS=: read -r -a _ipv_tg <<< "$_ipv_tail"
+513 [I-0045 ip_value_form | C017 | EG-096 ] IFS=: read -r -a _ipv_parts <<< "$_ipv_ip"
+536 [I-0046 ipv4_in_cidr | C017 | - ] IFS=. read -r a b c d <<< "$ip"
+538 [I-0046 ipv4_in_cidr | C017 | - ] IFS=. read -r a b c d <<< "$net"
+565 [I-0048 dns_upstream_server_problem | C018 | EG-023 EG-154 ] # Why: the prompt names the reason while the user types
+573 [I-0048 dns_upstream_server_problem | C018 | EG-023 EG-028 EG-154 ] read -r -a loopback_nets <<< "$nets"
+575 [I-0048 dns_upstream_server_problem | C018 | EG-023 EG-154 ] if [[ "$split_rc" != 0 ]] || { [[ -n "$port" ]] && ! uint_in_range "$port" 1 65535; }; then
+623 [I-0049 dns_upstream_zone_problem | C018 | EG-023 EG-154 ] elif [[ "$local_zone" = 1 ]]; then
+625 [I-0049 dns_upstream_zone_problem | C018 | EG-023 EG-154 ] elif [[ -n "$forwarded" && "$inside" = 0 ]]; then
+643 [I-0051 dns_short_answer | C018 | - ] # Why: the health check and the upstream probe ask alike
+650 [I-0051 dns_short_answer | C018 | - ] if [[ "$rc" -ne 0 || -z "$answer" || "$answer" == *";;"* ]]; then
+662 [I-0052 dns_upstream_answers | C018 | (keine)] # What: list-prompts sends no query
+665 [I-0052 dns_upstream_answers | C018 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" = 1 ]]; then
+680 [I-0052 dns_upstream_answers | C018 | (keine)] [[ "$failed" = 0 ]]
+684 [I-0053 is_dns_forward_scope | C018 | EG-080 ] # Why: the check of the forward question for ask_checked
+703 [I-0054 lan_domain_problem | C018 | EG-023 EG-154 ] # Why: RFC 6761; resolvers never ask a server for them
+711 [I-0055 is_lan_domain | C018 | EG-023 ] # Why: ask_checked takes a yes/no check with one argument
+720 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] # Why: install and configure-upstream-dns ask the same
+722 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] prompt_dns_upstream() {
+732 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] if ! confirm "Use an external DNS server?" "$use_yn"; then
+736 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] ask_list entries "DNS server IPs (space or comma separated)" "$servers" "DNS server" dns_upstream_server_problem "$own"
+738 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+745 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or '
+747 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
+754 [I-0056 prompt_dns_upstream | C018;C022 | (keine)] ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private doma
+762 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] prompt_dns_local_reverse_zones() {
+769 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | EG-077 ] [[ "$current" != 1 ]] || yn="Y"
+774 [I-0057 prompt_dns_local_reverse_zones | C018;C019;C022 | (keine)] confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "$yn"
+815 [I-0060 host_ipv4_addresses | C017 | EG-028 ] read -ra prefixes <<< "$skip"
+816 [I-0060 host_ipv4_addresses | C017 | (keine)] while read -r line; do
+859 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if [[ "$assigned" = 1 ]]; then
+865 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] read -r prefix dev <<< "$link"
+866 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
+867 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+869 [I-0063 ensure_host_ipv4 | C017;C020 | (keine)] # Why: list-prompts only walks the prompts
+945 [I-0066 free_bind_ip_suggestion | C017 | EG-085 ] while read -r candidate _; do
+957 [I-0066 free_bind_ip_suggestion | C017 | (keine)] [[ "$loopback" = 1 ]] || return 1
+972 [I-0067 choose_bind_ip | C017 | (keine)] # What: port $2 free on the IP in variable $1; else ask
+973 [I-0067 choose_bind_ip | C017 | (keine)] # Why: a nameref: in $(...) the prompt has no terminal
+975 [I-0067 choose_bind_ip | C017 | (keine)] choose_bind_ip() {
+1004 [I-0067 choose_bind_ip | C017 | (keine)] if ! terminal_available; then
+1010 [I-0067 choose_bind_ip | C017 | (keine)] ask_checked "$1" "Use another bind IP" "${suggestion:-$_bind_ref}" is_valid_ipv4 "Invalid IPv4 address"
+1098 [I-0074 confirm | C022 | (keine)] # What: yes/no prompt; y, yes, n or no, any case
+1099 [I-0074 confirm | C022 | (keine)] # Why: wraps ask() for boolean decisions
+1101 [I-0074 confirm | C022 | (keine)] confirm() {
+1102 [I-0074 confirm | C022 | (keine)] local prompt="$1" default="${2:-N}" hint="[y/N]"
+1106 [I-0074 confirm | C022 | EG-077 ] [[ "$default" != "Y" ]] || hint="[Y/n]"
+1107 [I-0074 confirm | C022 | (keine)] # What: ask again until the answer is y, yes, n or no.
+1111 [I-0074 confirm | C022 | (keine)] ask_checked answer "$prompt $hint" "$default" is_yes_no "Answer y or n" 0 lower_case
+1112 [I-0074 confirm | C022 | EG-076 ] [[ "$answer" = y || "$answer" = yes ]]
+1115 [I-0075 is_yes_no | C022 | EG-076 ] # What: true for y, yes, n or no (lower case)
+1116 [I-0075 is_yes_no | C022 | EG-076 ] # Why: the check of confirm, run by ask_checked
+1118 [I-0075 is_yes_no | C022 | EG-076 ] is_yes_no() {
+1120 [I-0075 is_yes_no | C022 | EG-076 ] y|yes|n|no) return 0 ;;
+1126 [I-0076 lower_case | C036 | - ] # Why: the normalizer ask_checked runs on a free answer
+1128 [I-0076 lower_case | C036 | - ] lower_case() {
+1132 [I-0077 confirm_flag | C022 | EG-078 ] # What: sets $1 to 1 when a yes/no question gets a yes
+1135 [I-0077 confirm_flag | C022 | EG-078 ] confirm_flag() {
+1137 [I-0077 confirm_flag | C022 | EG-078 ] ! confirm "$2" "$3" || _confirm_flag_ref=1
+1147 [I-0079 confirm_experimental_channel | C032;C022 | EG-089 ] # What: warns of channel $1, asks a second yes, marks it
+1148 [I-0079 confirm_experimental_channel | C032;C022 | EG-089 ] # Why: prompt and preset channel take the same steps
+1150 [I-0079 confirm_experimental_channel | C032;C022 | EG-089 ] confirm_experimental_channel() {
+1152 [I-0079 confirm_experimental_channel | C032;C022 | EG-089 ] confirm "Install from $1 anyway?" "N" || return 1
+1157 [I-0080 choose_lancache_channel | C032;C022 | (keine)] # Why: one channel choice; role install adds the second yes
+1159 [I-0080 choose_lancache_channel | C032;C022 | (keine)] choose_lancache_channel() {
+1175 [I-0080 choose_lancache_channel | C032;C022 | (keine)] # Why: same warning and second yes as the prompt
+1180 [I-0080 choose_lancache_channel | C032;C022 | EG-089 ] confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" \
+1187 [I-0080 choose_lancache_channel | C032;C022 | (keine)] while IFS= read -r offered; do
+1197 [I-0080 choose_lancache_channel | C032;C022 | (keine)] ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [$channel_hint]" "$default" \
+1198 [I-0080 choose_lancache_channel | C032;C022 | (keine)] is_offered_channel "Not a channel" 0 lower_case
+1199 [I-0080 choose_lancache_channel | C032;C022 | (keine)] # What: install: another channel, a second yes
+1203 [I-0080 choose_lancache_channel | C032;C022 | EG-089 ] confirm_experimental_channel "$LANCACHE_IMAGE_CHANNEL" || continue
+1211 [I-0081 is_offered_channel | C032;C022 | EG-041 ] # Why: the check of the channel prompt, run by ask_checked
+1255 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | EG-052 EG-156 ] output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+1257 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | EG-156 ] stack_compose "$INSTALL_DIR" "$env_file" stop "$svc" || die "Failed to stop $svc again (exit $?)."
+1259 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] if [[ "$probe_rc" -ne 0 ]] || ! count=$(json_value '.servers | length' "$output") \
+1262 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."
+1263 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] confirm "Continue with Kea activation anyway?" "N" \
+1271 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] if [[ "$count" != 0 ]]; then
+1275 [I-0083 run_kea_dhcp_activation_preflight | C019;C013 | (keine)] confirm "Continue with Kea activation anyway?" "N" \
+1304 [I-0086 apt_install | C003 | (keine)] # What: apt-get install without recommends, no prompt
+1308 [I-0086 apt_install | C003 | EG-019 ] apt-get install -y --no-install-recommends "$@"
+1331 [I-0088 install_packages | C003 | EG-019 EG-116 ] apt-get) apt-get update -y && apt_install "${packages[@]}" ;;
+1332 [I-0088 install_packages | C003 | EG-019 ] dnf|yum) "$manager" install -y "${packages[@]}" ;;
+1333 [I-0088 install_packages | C003 | EG-019 ] pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+1347 [I-0089 apk_install | C003 | (keine)] [[ "$rc" -eq 0 ]] && return 0
+1490 [I-0099 install_docker_apt_repo | C003 | EG-116 ] apt-get update -y || die "apt-get update failed (exit $?); Docker's repository was not added."
+1498 [I-0099 install_docker_apt_repo | C003 | (keine)] | gpg --batch --yes --dearmor -o "$key_file" \
+1505 [I-0099 install_docker_apt_repo | C003 | EG-116 ] apt-get update -y || die "apt-get update failed after adding Docker's repository (exit $?)."
+1532 [I-0101 install_docker_apt | C003 | EG-116 ] apt-get update -y || die "apt-get update failed (exit $?); $what was not installed."
+1638 [I-0106 guard_rpm_docker_conflicts | C003 | - ] while IFS= read -r package; do
+1683 [I-0108 install_docker_rpm | C003 | (keine)] if (( needs_engine )); then
+1693 [I-0108 install_docker_rpm | C003 | EG-115 ] dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
+1700 [I-0108 install_docker_rpm | C003 | EG-019 ] dnf install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1702 [I-0108 install_docker_rpm | C003 | EG-115 ] yum install -y yum-utils || die "Failed to install yum-utils (exit $?)."
+1704 [I-0108 install_docker_rpm | C003 | EG-019 ] yum install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
+1808 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if ! terminal_available; then
+1809 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] print_warn "No terminal: Docker unchanged. Run this setup.sh command again in a terminal to apply it."
+1812 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] confirm "Change it and restart Docker now?" "Y" || {
+1832 [I-0113 ensure_docker_userland_proxy | C003 | (keine)] if [[ "$had_file" = 1 ]]; then
+1908 [I-0116 install_secret_generator_tools | C003 | EG-115 ] mapfile -t generator_tools <<< "$tools_text"
+1955 [I-0120 env_raw_assignments | C008 | EG-001 EG-003 EG-109 ] # Why: one reader of a key's lines; a read error must stop
+1967 [I-0120 env_raw_assignments | C008 | EG-001 EG-003 EG-109 ] if [[ ${#files[@]} -eq 0 ]]; then
+1981 [I-0120 env_raw_assignments | C008 | EG-001 EG-003 EG-109 ] while IFS= read -r raw; do
+2050 [I-0125 secret_generator_output | C021 | EG-159 ] read -ra cmd <<< "${row#"$kind "}"
+2158 [I-0132 with_env_lock | C034 | EG-005 ] # What: both helpers read no stdin
+2159 [I-0132 with_env_lock | C034 | EG-005 ] # Why: the caller's stdin holds the file to write
+2161 [I-0132 with_env_lock | C034 | EG-005 EG-115 ] install_missing_tools flock </dev/null
+2162 [I-0132 with_env_lock | C034 | EG-005 EG-124 ] [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+2206 [I-0136 rewrite_env_key_locked | C009 | EG-005 ] # Why: read and replace must see no other writer between
+2372 [I-0145 (Legacy-Pfade) | C027;C006 | EG-128 ] # Why: legacy move and PDNS_DIR rename read one name
+2416 [I-0148 legacy_dir_or_default | C027;C006 | EG-129 ] if [[ "$held" = 1 ]]; then
+2619 [I-0159 stack_compose | C011 | (keine)] mapfile -t sot_env <<< "$rows"
+2670 [I-0161 stack_services_into | C011 | - ] mapfile -t _stack_services_ref <<< "$list"
+2683 [I-0162 path_manifest | C027 | (keine)] while IFS= read -r p; do
+2707 [I-0163 manifest_mismatch_die | C027 | - ] mapfile -t w <<< "$want"
+2708 [I-0163 manifest_mismatch_die | C027 | - ] mapfile -t h <<< "$have"
+2728 [I-0164 volume_copy_recorded | C027 | (keine)] [[ "$state" = "1" ]]
+2745 [I-0166 copy_volume_to_dir | C027 | (keine)] if [[ "$rc" -eq 1 ]]; then
+2749 [I-0166 copy_volume_to_dir | C027 | (keine)] [[ "$rc" -eq 0 ]] || die "Cannot check the Docker volume $volume; nothing was copied."
+2781 [I-0166 copy_volume_to_dir | C027 | (keine)] mapfile -t lines <<< "$want"
+2793 [I-0167 prod_state_subdir | C006;C007 | EG-029 ] while read -r row_key name; do
+2805 [I-0168 prod_state_keys | C006;C007 | EG-029 ] # Why: backup and update read the one list in the SOT
+2810 [I-0168 prod_state_keys | C006;C007 | EG-029 ] while read -r row_key name; do
+2816 [I-0169 quickstart_volume_dirs | C027;C006 | EG-130 ] # Why: copy and postcondition read the same mapping
+2821 [I-0169 quickstart_volume_dirs | C027;C006 | EG-130 ] while read -r volume key; do
+2859 [I-0171 prod_state_role_sub | C006;C016 | EG-028 ] read -ra role_keys <<< "$keys"
+2921 [I-0173 migrate_legacy_ca | C027;C020 | (keine)] [[ "$remove" = 1 ]] || return 0
+2934 [I-0174 resolve_stack_dir | C005 | EG-142 ] # Why: after a move, the old code must not run again
+2960 [I-0175 restore_quickstart_mounts | C027 | EG-069 ] sources=$(jq -r '.services[].volumes[]? | select(.type == "bind") | .source' <<< "$json") \
+2962 [I-0175 restore_quickstart_mounts | C027 | (keine)] while IFS= read -r src; do
+2999 [I-0175 restore_quickstart_mounts | C027 | (keine)] while IFS=$'\t' read -r meta path; do
+3007 [I-0175 restore_quickstart_mounts | C027 | (keine)] [[ "$empty_dir" = 1 ]] || missing+=" $src"
+3014 [I-0175 restore_quickstart_mounts | C027 | (keine)] IFS='|' read -r commit perms rel empty_dir <<< "$item"
+3020 [I-0175 restore_quickstart_mounts | C027 | (keine)] if [[ "$empty_dir" = 1 ]]; then
+3053 [I-0176 migrate_quickstart_install | C027 | EG-133 ] [[ "$https_on" != 1 || -n "$https_ip" ]] \
+3062 [I-0176 migrate_quickstart_install | C027 | (keine)] # What: a retry without live copies starts afresh
+3063 [I-0176 migrate_quickstart_install | C027 | (keine)] # Why: a failed run's .env must not block a retry
+3074 [I-0176 migrate_quickstart_install | C027 | (keine)] if [[ "$fresh" = 1 ]]; then
+3097 [I-0176 migrate_quickstart_install | C027 | (keine)] while IFS= read -r key; do
+3130 [I-0176 migrate_quickstart_install | C027 | (keine)] while IFS= read -r volume; do
+3153 [I-0176 migrate_quickstart_install | C027 | (keine)] mapfile -t copy_lines <<< "$copies"
+3186 [I-0176 migrate_quickstart_install | C027 | (keine)] [[ "$apply_rc" -eq 0 ]] \
+3187 [I-0176 migrate_quickstart_install | C027 | (keine)] || die_with_recovery_help "The migrated stack failed its health gate; the quickstart stack in $old_dir runs again and no
+3194 [I-0176 migrate_quickstart_install | C027 | (keine)] while IFS= read -r copy; do
+3201 [I-0176 migrate_quickstart_install | C027 | (keine)] while IFS= read -r copy; do
+3208 [I-0176 migrate_quickstart_install | C027 | (keine)] while IFS= read -r copy; do
+3255 [I-0178 rollback_quickstart_migration | C027 | (keine)] while IFS= read -r dir; do
+3263 [I-0178 rollback_quickstart_migration | C027 | (keine)] # What: "runs again" only for a healthy quickstart stack
+3269 [I-0178 rollback_quickstart_migration | C027 | EG-049 ] 0) ;;
+3273 [I-0178 rollback_quickstart_migration | C027 | (keine)] print_ok "The quickstart stack in $old_dir runs again"
+3321 [I-0182 stack_unit_install_dir | C014;C005 | (keine)] [[ "$rc" -eq 0 ]] || die "Failed to read the directory of $STACK_UNIT (exit $rc): $out"
+3378 [I-0183 write_lancache_openrc_services | C014 | (keine)] retry="TERM/${stop_seconds}/KILL/5"
+3414 [I-0184 write_lancache_systemd_units | C014 | (keine)] RemainAfterExit=yes
+3483 [I-0185 git_tracked_changes | C004 | EG-043 ] # Why: untracked ca/ must not count; a read error stops
+3519 [I-0188 channel_ref_commit | C004;C032 | EG-122 ] # Why: a move and its "already there" check read one commit
+3583 [I-0192 deploy_prod_repo_input_paths | C005;C011 | (keine)] while IFS= read -r rel; do
+3600 [I-0193 psl_file_is_valid | C020 | - ] IFS=, read -ra list <<< "$markers"
+3645 [I-0196 psl_backup | C020 | (keine)] while IFS= read -r f; do
+3660 [I-0197 psl_restore_backup | C020 | (keine)] while IFS= read -r f; do
+3684 [I-0198 ensure_public_suffix_list | C020 | EG-058 ] if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+3709 [I-0198 ensure_public_suffix_list | C020 | (keine)] die "No valid Public Suffix List: the download from $url failed and no backup exists. Check network access and run setup
+3721 [I-0200 set_ui_password_hash | C021 | (keine)] # Why: only the hash is kept; a hash cannot be read back
+3730 [I-0200 set_ui_password_hash | C021 | (keine)] || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+3733 [I-0200 set_ui_password_hash | C021 | EG-097 ] read -ra argon_args <<< "$args"
+3824 [I-0207 runtime_defaults_expand | C007 | EG-070 ] # What: KEY=value rows on stdin, @KEY@ resolved.
+3876 [I-0209 sot_compose_env | C007;C011 | EG-028 ] read -ra words <<< "$value"
+3922 [I-0211 adopt_moved_config_prod_keys | C027 | (keine)] while read -r svc key target; do
+3964 [I-0212 config_prod_edited_files | C027;C004 | (keine)] # Why: the move of edits and the update check read one list
+3980 [I-0213 adopt_config_prod_edits | C027 | (keine)] mapfile -t changed <<< "$list"
+3997 [I-0213 adopt_config_prod_edits | C027 | (keine)] while IFS= read -r key; do
+4001 [I-0213 adopt_config_prod_edits | C027 | (keine)] head_raw=$(env_raw_assignments "$key" /dev/stdin last <<< "$head") \
+4003 [I-0213 adopt_config_prod_edits | C027 | (keine)] if [[ "$raw" != "$head_raw" ]] || ! env_raw_assignments "$key" /dev/stdin exists only <<< "$head"; then
+4014 [I-0214 write_file_atomically | C036 | EG-034 ] # What: writes stdin via a same-dir temp file and a rename
+4031 [I-0214 write_file_atomically | C036 | EG-034 ] # Why: files that others read name their own mode
+4100 [I-0218 secondary_https_bind | C016;C017;C020 | EG-053 ] choose_bind_ip "$1" "$dns_port" "$keep" 1 \
+4149 [I-0223 host_arch_and_platform | C002 | (keine)] # Why: one read and one error text for both checks
+4203 [I-0225 assert_resolved_image_tag_platform_supported | C032;C002 | (keine)] while IFS= read -r plat_line; do
+4206 [I-0225 assert_resolved_image_tag_platform_supported | C032;C002 | (keine)] [[ "$plat_found" -eq 1 ]] \
+4207 [I-0225 assert_resolved_image_tag_platform_supported | C032;C002 | (keine)] || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "$discov
+4243 [I-0228 host_unit_exists | C014 | (keine)] [[ "$rc" -eq 0 ]] || die "Failed to look up the systemd unit $unit (exit $rc): $out"
+4267 [I-0229 host_unit_active | C014 | - ] [[ "$rc" -eq 0 || "$rc" -eq 3 ]] \
+4269 [I-0229 host_unit_active | C014 | - ] [[ "$rc" -eq 0 ]]
+4319 [I-0231 host_unit_action | C014 | (keine)] [[ "$rc" -eq 0 ]] || die "Failed to $action ${name:-$unit} (exit $rc): $out"
+4370 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "0" && "$service_exists" = "0" ]]; then
+4374 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_active "$CONVERGE_TIMER_UNIT"; then
+4380 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$service_exists" = "1" ]] && host_unit_active "$CONVERGE_SERVICE_UNIT"; then
+4389 [I-0235 pause_lancache_convergence_for_update | C030 | (keine)] if [[ "$timer_exists" = "1" ]] && host_unit_enabled "$CONVERGE_TIMER_UNIT"; then
+4412 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if [[ "$restart_service" = "true" ]] \
+4413 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] && [[ "$CONVERGENCE_SERVICE_WAS_ACTIVE" = "1" ]] \
+4422 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+4426 [I-0237 resume_lancache_convergence_after_update | C030 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+4438 [I-0238 resume_lancache_convergence_after_failed_update | C030;C029 | (keine)] if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
+4439 [I-0238 resume_lancache_convergence_after_failed_update | C030;C029 | (keine)] && [[ "${UPDATE_CONVERGENCE_COMPLETED:-0}" != "1" ]]; then
+4451 [I-0239 pause_convergence_for_command | C030 | (keine)] [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != "1" ]] || return 0
+4463 [I-0240 resume_convergence_for_command | C030 | (keine)] [[ "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]] || return 0
+4524 [I-0246 convergence_resume_command | C030;C014 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+4527 [I-0246 convergence_resume_command | C030;C014 | (keine)] if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+4596 [I-0250 lancache_release_rows | C007;C032 | (keine)] read -r n_channel n_release <<< "$counts"
+4597 [I-0250 lancache_release_rows | C007;C032 | (keine)] [[ "$n_channel" -ge 1 && "$n_release" -eq 1 ]] \
+4636 [I-0253 derive_release_archive_image_tag | C032 | (keine)] # Why: git errors must not read as no checkout
+4645 [I-0253 derive_release_archive_image_tag | C032 | EG-121 ] if [[ "$git_status" -ne 0 ]]; then
+4669 [I-0253 derive_release_archive_image_tag | C032 | EG-030 ] while IFS= read -r line; do
+4684 [I-0253 derive_release_archive_image_tag | C032 | EG-030 ] # Why: git still refuses the .git after the retry
+4957 [I-0275 lancache_channel_ref_pass | C032 | (keine)] while read -r var slug; do
+4970 [I-0275 lancache_channel_ref_pass | C032 | EG-030 ] To proceed, choose one of these options:
+4972 [I-0275 lancache_channel_ref_pass | C032 | EG-030 ] 1. Check the network access to the registry, then run setup.sh again.
+4996 [I-0276 lancache_channel_image_refs | C032 | (keine)] # What: lock-free, twice-identical channel refs, else retry
+5044 [I-0276 lancache_channel_image_refs | C032 | EG-057 ] while IFS= read -r line; do
+5051 [I-0276 lancache_channel_image_refs | C032 | EG-057 ] print_warn "Channel ${channel}: ${reason}; retry in ${backoff}s (${n}/${max})." >&2
+5095 [I-0280 pin_channel_stack | C032;C004 | (keine)] # Why: the plan read them with the stored registry
+5112 [I-0281 channel_stack_commit | C032;C004 | (keine)] while IFS= read -r ref; do
+5132 [I-0281 channel_stack_commit | C032;C004 | (keine)] while IFS= read -r rev; do
+5144 [I-0281 channel_stack_commit | C032;C004 | (keine)] while IFS= read -r commit; do
+5147 [I-0281 channel_stack_commit | C032;C004 | (keine)] while IFS= read -r ref; do
+5164 [I-0281 channel_stack_commit | C032;C004 | (keine)] if [[ "$fits" = 1 ]]; then
+5182 [I-0282 lancache_image_refs_for_tag | C032 | (keine)] # Why: a second read could meet a newer promotion
+5199 [I-0282 lancache_image_refs_for_tag | C032 | EG-090 ] while read -r var slug; do
+5232 [I-0285 lancache_image_refs_in_env | C032;C008 | EG-001 ] # Why: update and restore read the pins one way
+5246 [I-0286 write_lancache_image_refs | C032;C009 | (keine)] while IFS= read -r line; do
+5252 [I-0286 write_lancache_image_refs | C032;C009 | (keine)] while read -r var _; do
+5255 [I-0286 write_lancache_image_refs | C032;C009 | EG-001 ] while IFS= read -r line; do
+5344 [I-0290 migrate_env_restore | C027;C029 | EG-101 ] if [[ "$migrate_done" != 1 && "$migrate_snapshot_ok" = 1 ]]; then
+5397 [I-0291 migrate_env_for_update | C027;C024 | (keine)] if [[ "$(get_env_var HTTPS_ENABLED "$env_file")" = 1 ]]; then
+5422 [I-0291 migrate_env_for_update | C027;C024 | EG-086 ] if [[ "$preserve_image_tag" = "1" ]] \
+5431 [I-0291 migrate_env_for_update | C027;C024 | (keine)] elif [[ "$preserve_image_tag" = "1" && -n "$existing_image_tag" && -n "$archived_refs" ]] \
+5447 [I-0291 migrate_env_for_update | C027;C024 | (keine)] if [[ "$preserve_image_tag" != "1" ]]; then
+5465 [I-0291 migrate_env_for_update | C027;C024 | (keine)] [[ "$keep_image_refs" = "1" ]] || write_lancache_image_refs "$env_file" "$lancache_image_refs"
+5534 [I-0291 migrate_env_for_update | C027;C024 | (keine)] while IFS= read -r state_key; do
+5583 [I-0291 migrate_env_for_update | C027;C024 | (keine)] if [[ "${dhcp_mode}" = "1" ]]; then
+5588 [I-0291 migrate_env_for_update | C027;C024 | (keine)] elif [[ ",$compose_profiles," = *,dhcp-kea,* || "$dhcp_enabled" = "1" ]]; then
+5696 [I-0291 migrate_env_for_update | C027;C024 | (keine)] while read -r secret_key _; do
+5812 [I-0295 backup_manifest | C025 | (keine)] while IFS= read -r copy; do
+5820 [I-0295 backup_manifest | C025 | (keine)] while IFS= read -r key; do
+5889 [I-0300 compose_stack_start | C013 | (keine)] [[ "$wait" != 1 ]] || flags+=(--wait-healthy)
+5891 [I-0300 compose_stack_start | C013 | EG-049 ] if [[ "$rc" -eq 3 || ( "$wait" != 1 && "$rc" -ne 0 ) ]]; then
+5949 [I-0304 compose_volume_names | C011;C025 | - ] while IFS= read -r container; do
+5986 [I-0306 backup_compose_volumes | C025 | (keine)] while IFS= read -r volume; do
+6009 [I-0307 restore_compose_volumes | C026 | (keine)] || die "Backup contains Docker volume payloads, but $install_dir has no docker-compose.yml or Docker is not available. C
+6013 [I-0307 restore_compose_volumes | C026 | (keine)] while IFS= read -r archive; do
+6021 [I-0307 restore_compose_volumes | C026 | (keine)] # What: the archive is read before the wipe
+6042 [I-0309 container_compose_dirs | C012 | EG-141 ] # What: "id|compose dir" of each container filters select
+6043 [I-0309 container_compose_dirs | C012 | EG-141 ] # Why: restore guard and secondary check read one label
+6063 [I-0310 remove_containers_of_dir | C013;C012 | EG-140 ] mapfile -t list <<< "$ids"
+6074 [I-0311 guard_project_is_own | C035;C012 | EG-141 ] while IFS='|' read -r container working_dir; do
+6077 [I-0311 guard_project_is_own | C035;C012 | (keine)] || die "Refusing to $action: container $container of compose project '$project' has no working directory label, so its i
+6130 [I-0314 archive_compressor | C025;C007 | - ] while read -r -a row; do
+6151 [I-0315 write_compressed_tar | C025 | (keine)] read -r -a compressor <<< "$command"
+6178 [I-0317 cmd_backup | C025;C031 | (keine)] --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;;
+6207 [I-0318 backup_cleanup | C025;C029 | EG-032 EG-139 ] if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
+6212 [I-0318 backup_cleanup | C025;C029 | EG-032 ] [[ "$status" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+6214 [I-0318 backup_cleanup | C025;C029 | EG-032 ] if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
+6237 [I-0317 cmd_backup | C025;C031 | (keine)] while IFS= read -r path; do
+6248 [I-0317 cmd_backup | C025;C031 | (keine)] if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "$install_dir"; then
+6261 [I-0317 cmd_backup | C025;C031 | (keine)] while IFS= read -r path; do
+6323 [I-0321 restore_cleanup | C026;C029 | EG-139 ] if [[ "$stack_stopped" = "1" ]]; then
+6324 [I-0321 restore_cleanup | C026;C029 | (keine)] if [[ "$status" -eq 0 ]]; then
+6328 [I-0321 restore_cleanup | C026;C029 | EG-139 ] if [[ "$stack_was_running" = "1" ]]; then
+6349 [I-0321 restore_cleanup | C026;C029 | (keine)] if [[ "$status" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+6432 [I-0320 cmd_restore | C026;C031 | (keine)] while IFS= read -r path; do
+6501 [I-0322 print_usage | C031;C023 | EG-017 ] list-prompts [answers-file]
+6502 [I-0322 print_usage | C031;C023 | EG-017 ] Introspection mode: reports the exact ordered prompt
+6503 [I-0322 print_usage | C031;C023 | EG-017 ] sequence the install wizard would ask for a given set
+6505 [I-0322 print_usage | C031;C023 | EG-016 EG-017 ] or Docker. See './setup.sh list-prompts --help'.
+6533 [I-0322 print_usage | C031;C023 | EG-017 ] reset-sign-in [install-dir] [--yes]
+6561 [I-0323 print_command_help | C031;C023 | EG-017 ] (one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+6592 [I-0323 print_command_help | C031;C023 | EG-017 ] list-prompts)
+6594 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: ./setup.sh list-prompts [answers-file]
+6598 [I-0323 print_command_help | C031;C023 | EG-017 ] prints the ordered prompt sequence it would ask, one per line, as
+6599 [I-0323 print_command_help | C031;C023 | EG-017 ] "PROMPT<TAB>text<TAB>default". Never touches the filesystem, network, or
+6602 [I-0323 print_command_help | C031;C023 | EG-017 ] [answers-file] is optional: a plain text file with one reply per line, in
+6603 [I-0323 print_command_help | C031;C023 | EG-017 ] the order prompts are expected to be asked. A blank line (or running out of
+6604 [I-0323 print_command_help | C031;C023 | EG-017 ] lines) falls back to that prompt's own default, the same as an operator
+6607 [I-0323 print_command_help | C031;C023 | EG-017 ] Intended consumer: docs/combined-release-and-checklist.md reads the real prompt
+6608 [I-0323 print_command_help | C031;C023 | EG-017 ] sequence from this output instead of hand-encoding it, so a new prompt
+6641 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+6644 [I-0323 print_command_help | C031;C023 | EG-017 ] "y" (or --yes) changes anything. It removes the saved password hash and
+6656 [I-0323 print_command_help | C031;C023 | EG-017 ] Interactively changes the HTTP and HTTPS listener IP addresses for an
+6673 [I-0323 print_command_help | C031;C023 | EG-017 ] confirm it, and the setting is undone if it still does not answer once
+6714 [I-0323 print_command_help | C031;C023 | EG-017 ] Order: check, ask, then act. The name and the host are checked before any
+6724 [I-0323 print_command_help | C031;C023 | EG-017 ] is asked again. A primary on another channel than the chosen
+6756 [I-0323 print_command_help | C031;C023 | EG-017 ] setup.sh update, then starts the stack again if it was running and waits
+6772 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+6773 [I-0323 print_command_help | C031;C023 | EG-016 EG-017 ] ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+6780 [I-0323 print_command_help | C031;C023 | EG-017 ] confirmation if omitted -- via that service's own real validate/apply/persist
+6802 [I-0323 print_command_help | C031;C023 | EG-017 ] --yes, -y     Skip the interactive confirmation prompt (e.g. for scripted use).
+6849 [I-0326 service_container_state | C012 | EG-137 ] # Why: unhealthy comes after start_period and retries
+6864 [I-0326 service_container_state | C012 | EG-137 ] # Why: it retries until its peer is up, then exits 0
+6879 [I-0326 service_container_state | C012 | EG-137 ] if [[ "$status" = "exited" && "$restart_policy" =~ ^(no|on-failure)$ && "$exit_code" = "0" ]]; then
+6915 [I-0329 _tcp_port_reachable | C033;C017 | (keine)] if [[ "$rc" -ne 0 ]]; then
+6927 [I-0330 _proxy_container_publishes_port | C033;C012 | (keine)] while IFS= read -r binding; do
+6974 [I-0332 service_published_ips | C011;C017 | - ] "[.services[\$svc].ports[]? | select(.protocol == \$proto and (.published | tostring) == \$port and (.host_ip // \"\") !
+7099 [I-0335 wanted_stack_services | C012;C019 | EG-138 ] [[ "$dhcp_mode" = "off" && "$svc" = "$dhcp_svc" ]] && continue
+7158 [I-0337 _stack_health_round | C012 | - ] if [[ "$baseline" = "1" ]]; then
+7166 [I-0337 _stack_health_round | C012 | - ] if [[ "$all_healthy" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
+7205 [I-0339 started_stack_health_gate | C012;C013 | (keine)] if [[ "$rc" -eq 0 ]]; then
+7254 [I-0340 rollback_stack_update | C024;C026 | (keine)] print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
+7299 [I-0340 rollback_stack_update | C024;C026 | (keine)] print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
+7375 [I-0342 stack_update_step | C024;C023 | (keine)] [[ "$rc" -ne 0 ]] || return 0
+7548 [I-0356 install_repo_follow_channel | C004;C032 | (keine)] [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]] || return 0
+7561 [I-0356 install_repo_follow_channel | C004;C032 | EG-120 ] # Why: its channel prompt is then skipped, not repeated
+7592 [I-0357 remove_root_checkout | C004;C027 | (keine)] while IFS= read -r -d '' f; do
+7604 [I-0357 remove_root_checkout | C004;C027 | (keine)] while IFS= read -r d; do
+7755 [I-0363 update_resume_handoff | C024;C030 | EG-095 ] # What: read -a splits the pairs without glob expansion
+7758 [I-0363 update_resume_handoff | C024;C030 | EG-095 ] read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
+7776 [I-0364 stack_container_drift | C024;C012 | (keine)] while read -r svc want; do
+7838 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+7850 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "$migrated" = 0 ]]; then
+7855 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "$migrated" = 0 ]]; then
+7875 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7891 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+7927 [I-0366 perform_stack_update_flow | C024 | (keine)] if [[ "$apply_rc" -ne 0 ]]; then
+7930 [I-0366 perform_stack_update_flow | C024 | (keine)] [[ "$apply_rc" -eq 1 ]] \
+8025 [I-0369 stack_up | C013 | EG-049 ] if [[ "$wait" = 1 ]]; then
+8052 [I-0370 timespan_seconds | C036 | - ] # Why: OpenRC loops read the SOT values of the timers
+8110 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] while [[ "$OPENRC_LOOP_STOP" = 0 ]]; do
+8114 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] (( spread == 0 )) || openrc_loop_sleep "$(( (RANDOM * 32768 + RANDOM) % spread ))"
+8115 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$OPENRC_LOOP_STOP" = 0 ]] || break
+8122 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+8123 [I-0372 cmd_openrc_loop | C014;C030 | (keine)] [[ "$OPENRC_LOOP_STOP" = 0 ]] || break
+8135 [I-0373 lancache_auto_update_should_proceed | C024 | - ] if [[ "$auto_update_enabled" != "1" ]]; then
+8173 [I-0374 cmd_auto_update | C024;C031 | (keine)] if [[ "$auto_update_enabled" = "1" && -z "$fixed_tag" ]]; then
+8227 [I-0378 merge_retired_ui_settings | C027 | (keine)] [[ "$rc" -ne 1 ]] || return 0
+8228 [I-0378 merge_retired_ui_settings | C027 | (keine)] [[ "$rc" -eq 0 ]] || die "Cannot check the Docker volume $volume; the old Admin UI settings were not read."
+8248 [I-0378 merge_retired_ui_settings | C027 | (keine)] while IFS= read -r line; do
+8279 [I-0378 merge_retired_ui_settings | C027 | (keine)] [[ "$count" -eq 0 ]] || print_ok "Merged $count Admin UI setting(s) from $name into $env_file"
+8301 [I-0379 reconcile_auto_update_timer_state | C014;C024 | EG-143 ] if [[ "$desired" = "1" ]]; then
+8316 [I-0380 cmd_converge_tick | C030;C031 | (keine)] [[ "$rc" -eq 0 ]] || print_error "converge-reconcile failed (exit $rc); compose up runs anyway."
+8462 [I-0387 logbundle_collect_secret_values | C033;C021 | EG-160 ] while IFS= read -r key; do
+8470 [I-0387 logbundle_collect_secret_values | C033;C021 | EG-160 ] while IFS= read -r key; do
+8506 [I-0388 logbundle_redact_stream | C033;C021 | EG-161 ] while IFS= read -r secret; do
+8521 [I-0389 logbundle_capture | C033 | (keine)] [[ "$rc" -eq 0 ]] || text+=$'\n'"(exit $rc)"
+8535 [I-0390 logbundle_redact_env_file | C033;C021 | (keine)] while IFS= read -r line || [[ -n "$line" ]]; do
+8558 [I-0391 logbundle_named_volume_listing | C033 | (keine)] [[ "$prc" -ne 0 ]] || volume=$(compose_project_volumes "$project" "$base_name") || prc=$?
+8559 [I-0391 logbundle_named_volume_listing | C033 | (keine)] if [[ "$prc" -ne 0 ]]; then
+8605 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] --dest) require_value "$1" "${2:-}"; dest_root="$2"; shift 2 ;;
+8686 [I-0393 cmd_create_logs_for_issue | C033;C031 | (keine)] if [[ "$slrc" -ne 0 ]]; then
+8768 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] local service="" install_dir="$DEFAULT_INSTALL_DIR" snapshot_id="" zone="" assume_yes=0
+8772 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | (keine)] --yes|-y) assume_yes=1; shift ;;
+8805 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] reset_stack_to_last_known_good_config "$install_dir" "$snapshot_id" "$assume_yes"
+8808 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] reset_kea_to_last_known_good_config "$install_dir" "$snapshot_id" "$assume_yes"
+8814 [I-0395 cmd_reset_to_last_known_good_config | C026;C031 | EG-063 ] reset_dns_to_last_known_good_config "dns" "$install_dir" "$zone" "$snapshot_id" "$assume_yes"
+8838 [I-0396 list_kea_snapshot_ids | C019;C026 | EG-099 ] [[ ${#ids[@]} -eq 0 ]] && return 0
+8842 [I-0397 http_post_json | C031 | EG-059 ] # What: POSTs JSON; sets the reply body and HTTP code
+8848 [I-0397 http_post_json | C031 | EG-059 ] # What: body on stdin, login via a -K config pipe
+8885 [I-0400 compose_config_value | C011 | EG-012 ] # Why: callers ask a name, not compose's JSON layout
+8895 [I-0400 compose_config_value | C011 | EG-012 ] filter="[.volumes[]? | select(.driver_opts.device == \$dir) | .name] as \$n
+8896 [I-0400 compose_config_value | C011 | EG-012 ] | [.services[]?.volumes[]? | select(.type == \"bind\" and .source == \$dir)] as \$b
+8920 [I-0401 kea_ctrl_send | C019;C031 | EG-059 EG-099 ] 1) die "Failed to connect to Kea's control API at ${kea_ctrl_url}. Is the dhcp container running?" ;;
+8937 [I-0403 kea_reply_check | C019;C031 | EG-099 ] # What: stops unless a Kea reply carries result 0
+8947 [I-0403 kea_reply_check | C019;C031 | EG-099 ] if [[ "$result_code" != "0" ]]; then
+8969 [I-0405 kea_snapshot_host_dir | C019;C026 | EG-036 EG-099 ] "[.services[\$svc].volumes[]? | select(.source == \$src) | .target] | first" \
+8982 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+9019 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-099 ] [[ -z "$sid" ]] || mapfile -t snapshot_ids <<< "$sid"
+9040 [I-0406 reset_kea_to_last_known_good_config | C019;C026 | EG-050 EG-099 ] confirm_snapshot_rollback "Kea" "$snapshot_id" "$assume_yes"
+9073 [I-0408 print_snapshot_line | C023;C026 | (keine)] [[ "$rc" -eq 0 ]] || when+=" (exit $rc)"
+9087 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] confirm_snapshot_rollback() {
+9088 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] local target="$1" snapshot_id="$2" assume_yes="$3"
+9089 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] [[ "$assume_yes" != "1" ]] || return 0
+9090 [I-0410 confirm_snapshot_rollback | C022;C026 | (keine)] confirm "Roll ${target} back to snapshot ${snapshot_id} now? This applies immediately." "N" \
+9098 [I-0411 list_dns_zones_with_snapshots | C018;C026 | EG-100 ] json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "$1"
+9115 [I-0413 ui_container_exec | C012;C031 | EG-052 ] out=$(stack_compose "$install_dir" "$env_file" exec -T "$ui_svc" "$@" 2>&1) || rc=$?
+9116 [I-0413 ui_container_exec | C012;C031 | EG-052 ] [[ $rc -eq 0 ]] || die "$* in the ui container failed (exit $rc): $out"
+9124 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+9134 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] [[ -z "$entry_list" ]] || mapfile -t entries <<< "$entry_list"
+9151 [I-0414 reset_stack_to_last_known_good_config | C026 | EG-050 ] [[ "$found" -eq 1 ]] || die "Stack state '$snapshot_id' not found."
+9153 [I-0414 reset_stack_to_last_known_good_config | C026 | EG-050 ] confirm_snapshot_rollback "the whole stack" "$snapshot_id" "$assume_yes"
+9159 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] [[ "$(json_value .answer.ok "$resp")" == "true" ]] \
+9160 [I-0414 reset_stack_to_last_known_good_config | C026 | (keine)] || die "Stack state $snapshot_id restored only in part; run it again: $resp"
+9168 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | (keine)] local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+9183 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | (keine)] [[ -z "$zone_list" ]] || mapfile -t zone_names <<< "$zone_list"
+9185 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | (keine)] if [[ ${#zone_names[@]} -eq 0 ]]; then
+9192 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-016 ] die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). U
+9200 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | (keine)] [[ -z "$entry_list" ]] || mapfile -t entries <<< "$entry_list"
+9225 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-050 ] [[ "$found" -eq 1 ]] \
+9228 [I-0415 reset_dns_to_last_known_good_config | C018;C026 | EG-050 ] confirm_snapshot_rollback "$container's zone $zone_canon" "$snapshot_id" "$assume_yes"
+9260 [I-0417 _env_keys_restore_locked | C009;C026 | EG-101 ] while IFS= read -r line; do
+9276 [I-0418 rollback_env_keys | C009;C026;C013 | (keine)] if [[ "$rc" -ne 0 ]]; then
+9285 [I-0418 rollback_env_keys | C009;C026;C013 | EG-049 ] 0) ;;
+9320 [I-0419 apply_env_change_gated | C009;C013;C030 | EG-101 ] 0) ;;
+9321 [I-0419 apply_env_change_gated | C009;C013;C030 | EG-101 ] 1) die_with_recovery_help "The new $what failed the health gate; the stack is back to the previous $what.${hint:+ $hint}
+9330 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] local install_dir="$DEFAULT_INSTALL_DIR" assume_yes=0 env_file ui_svc key
+9333 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] --yes|-y) assume_yes=1 ;;
+9346 [I-0420 cmd_reset_sign_in | C021;C031 | EG-005 EG-109 ] || die "$env_file.local sets $key, which wins over $env_file. Remove that line, then run reset-sign-in again; nothing wa
+9348 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] # What: nothing changes without an explicit yes
+9351 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] if [[ "$assume_yes" != "1" ]]; then
+9353 [I-0420 cmd_reset_sign_in | C021;C031 | (keine)] confirm "Turn the Admin UI sign-in off now?" "N" || die "Cancelled; nothing was changed."
+9413 [I-0421 cmd_update_ip | C017;C031 | (keine)] print_step "Prompt for new IPs"
+9415 [I-0421 cmd_update_ip | C017;C031 | EG-053 EG-111 ] ask_checked new_ip_http "New HTTP mode IP" "$current_ip_http" is_valid_ipv4 "Invalid IPv4 address"
+9423 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] if [[ "$https_on" = 1 ]]; then
+9425 [I-0421 cmd_update_ip | C017;C031 | EG-053 EG-133 ] ask_checked new_ip_https "New HTTPS mode IP" "$current_ip_https" is_valid_ipv4 "Invalid IPv4 address"
+9433 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] choose_bind_ip new_ip_http "$dns_port" "$current_ip_http" \
+9435 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] if [[ "$https_on" = 1 ]]; then
+9436 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] choose_bind_ip new_ip_https "$dns_port" "$current_ip_https" \
+9447 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+9453 [I-0421 cmd_update_ip | C017;C031 | EG-053 ] [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+9518 [I-0423 _dns_upstream_conf_round | C018 | (keine)] 0) (( ${#wanted[@]} > 0 )) || ok=0 ;;
+9519 [I-0423 _dns_upstream_conf_round | C018 | (keine)] 1) (( ${#wanted[@]} == 0 )) || ok=0 ;;
+9525 [I-0423 _dns_upstream_conf_round | C018 | (keine)] (( ok == 1 ))
+9562 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] printf "    Local PTR zones:    %s\n\n" "$([[ "$old_reverse" = 1 ]] && echo on || echo off)"
+9564 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] print_step "Prompt for the new setting"
+9566 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+9567 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+9579 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] printf "    Local PTR zones:    %s\n\n" "$([[ "$DNS_LOCAL_REVERSE_ZONES" = 1 ]] && echo on || echo off)"
+9581 [I-0424 cmd_configure_upstream_dns | C018;C031 | EG-007 ] confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+9588 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] 0) print_ok "External DNS setting applied and active in the dns container" ;;
+9589 [I-0424 cmd_configure_upstream_dns | C018;C031 | (keine)] 1) die "The new external DNS setting did not work after the start; the previous setting is active again." ;;
+9636 [I-0427 die_if_any_empty | C029 | - ] [[ ${#missing[@]} -eq 0 ]] || die "${message}: ${missing[*]}"
+9668 [I-0432 is_nonempty_value | C036 | - ] # Why: the secondary wizard asks again on an empty token
+9710 [I-0435 assert_secondary_host_free | C016;C035 | EG-040 ] mapfile -t -O 2 subs <<< "$channels"
+9733 [I-0435 assert_secondary_host_free | C016;C035 | (keine)] print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements
+9754 [I-0436 secondary_register_post | C016;C031 | (keine)] # What: jq builds the body; the token comes on stdin
+9762 [I-0436 secondary_register_post | C016;C031 | EG-059 ] 1) die "Failed to connect to primary server at ${primary}. Check the URL, network connectivity, and that the primary ser
+9780 [I-0437 own_secondary_dir | C016;C005 | EG-040 ] mapfile -t -O 2 subs <<< "$channels"
+9828 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9833 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9838 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9843 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9848 [I-0438 cmd_secondary | C016;C031 | (keine)] require_value "$1" "${2:-}"
+9872 [I-0438 cmd_secondary | C016;C031 | (keine)] local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+9874 [I-0438 cmd_secondary | C016;C031 | (keine)] terminal_available && tty=1
+9875 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 && -z "$name" ]]; then
+9877 [I-0438 cmd_secondary | C016;C031 | EG-142 ] [[ "$rotate" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+9878 [I-0438 cmd_secondary | C016;C031 | EG-026 ] ask_checked name "Name of this secondary (a-z, 0-9, -)" "$name_default" is_secondary_name "Not a valid name ($(secondary
+9888 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$rotate" -eq 1 ]]; then
+9894 [I-0438 cmd_secondary | C016;C031 | (keine)] # What: host check, requirements, then the check again
+9909 [I-0438 cmd_secondary | C016;C031 | (keine)] # Why: --rotate asks again only for the token
+9930 [I-0438 cmd_secondary | C016;C031 | (keine)] # What: ask each missing value; check it at once
+9931 [I-0438 cmd_secondary | C016;C031 | (keine)] # Why: an empty or bad answer is asked again, not later
+9933 [I-0438 cmd_secondary | C016;C031 | (keine)] if [[ "$tty" = 1 ]]; then
+9935 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$primary_arg" ]] || ask_checked primary "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "$stored_primary" is_http
+9936 [I-0438 cmd_secondary | C016;C031 | (keine)] [[ -n "$token" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The tok
+9947 [I-0438 cmd_secondary | C016;C031 | (keine)] printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
+9948 [I-0438 cmd_secondary | C016;C031 | EG-055 ] choose_lancache_channel "$channel_default" secondary
+9956 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ask_checked listen_ip "DNS IP of this secondary" "$listen_default" is_valid_ipv4 "Invalid IPv4 address"
+9974 [I-0438 cmd_secondary | C016;C031 | EG-053 ] local -a again=(secondary --primary "$primary" --token "$token" --name "$name")
+9975 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip" ]] || again+=(--listen-ip "$listen_ip")
+9976 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ -z "$listen_ip_https" ]] || again+=(--listen-ip-https "$listen_ip_https")
+9977 [I-0438 cmd_secondary | C016;C031 | EG-053 ] [[ "$rotate" -ne 1 ]] || again+=(--rotate)
+9978 [I-0438 cmd_secondary | C016;C031 | EG-053 EG-055 ] install_repo_follow_channel "$LANCACHE_IMAGE_CHANNEL" "${again[@]}"
+10000 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if [[ "$rotate" -eq 1 ]]; then
+10004 [I-0438 cmd_secondary | C016;C031 | EG-053 ] choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
+10007 [I-0438 cmd_secondary | C016;C031 | EG-053 ] # What: the kit, read before any question about HTTPS
+10020 [I-0438 cmd_secondary | C016;C031 | EG-053 ] elif [[ "$tty" = 1 ]]; then
+10026 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "$https_default"; then
+10030 [I-0438 cmd_secondary | C016;C031 | EG-053 ] ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "$https_listen_default" is_valid_ipv4 "Inv
+10042 [I-0438 cmd_secondary | C016;C031 | EG-053 ] if [[ "$tty" = 1 ]]; then
+10101 [I-0438 cmd_secondary | C016;C031 | EG-055 ] while read -r pin_var _; do
+10115 [I-0438 cmd_secondary | C016;C031 | EG-055 ] # What: the HTTPS IP must match the one read before
+10121 [I-0438 cmd_secondary | C016;C031 | EG-055 ] || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
+10232 [I-0438 cmd_secondary | C016;C031 | EG-055 ] # Why: one dns container name; rollback starts it again
+10254 [I-0438 cmd_secondary | C016;C031 | EG-055 EG-144 ] if [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]]; then
+10258 [I-0438 cmd_secondary | C016;C031 | EG-055 ] if [[ "$HOST_SERVICES_AVAILABLE" = 1 ]]; then
+10288 [I-0439 old_secondary_act | C016;C013 | EG-141 ] while IFS='|' read -r id _; do
+10302 [I-0439 old_secondary_act | C016;C013 | EG-138 ] # What: those that always run start again
+10321 [I-0440 secondary_start_failed | C016;C029 | (keine)] || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker 
+10322 [I-0440 secondary_start_failed | C016;C029 | (keine)] die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
+10326 [I-0441 LANCACHE_SOT | C007 | EG-075 ] # Why: one name for the local read and the download
+10344 [I-0443 (Start: SOT und Install-Dir) | C001;C007 | EG-124 ] # Why: the help and every command read it
+10378 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] # Why: one-liner needs no env var or prompt
+10386 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] list-prompts)
+10387 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] # What: list-prompts records, then falls through
+10390 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] WIZARD_INTROSPECT_MODE=1
+10397 [I-0444 (Dispatcher) | C031 | EG-017 EG-054 ] WIZARD_INTROSPECT_ANSWERS_FD=9
+10449 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] # Why: prompt, write config once, then start containers
+10457 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] # What: list-prompts skips root, Docker, git checks
+10458 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] # Why: lets list-prompts run cheaply in CI
+10460 [I-0445 (Install: Einleitung und Voraussetzungen) | C015;C003 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10506 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | EG-055 ] choose_lancache_channel "$install_channel" install
+10511 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10528 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] confirm "Overwrite?" "N" || die "Cancelled; nothing was changed."
+10537 [I-0446 (Install: Kanal, bestehende Installation) | C015;C032 | (keine)] confirm "Move them to $INSTALL_DIR?" "N" \
+10556 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] [[ "$detect_rc" -eq 0 ]] \
+10564 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] # Why: ask_checked fills them by name; the init shows it
+10568 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 EG-111 ] ask_checked IP_HTTP "Server IP (HTTP mode)" "$detected_ip" is_valid_ipv4 "Invalid IPv4 address"
+10573 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+10575 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "$https_yn"
+10579 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] if [[ "$HTTPS_ENABLED" = 1 ]]; then
+10581 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 EG-133 ] ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "$suggested_https" is_valid_ipv4 "Invalid IPv4 address"
+10587 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10594 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
+10596 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] if [[ "$HTTPS_ENABLED" = 1 ]]; then
+10597 [I-0447 (Install: Netzwerk) | C015;C017 | EG-053 ] choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
+10602 [I-0447 (Install: Netzwerk) | C015;C017 | (keine)] print_ok "HTTPS mode $([[ "$HTTPS_ENABLED" = 1 ]] && echo "enabled (second IP $IP_HTTPS)" || echo disabled)"
+10612 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+10613 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] ask "Data folder (not the install folder)" "$STATE_ROOT_DEFAULT"
+10614 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-127 ] LANCACHE_STATE_DIR="$(realpath -m "$REPLY")"
+10616 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] # What: creates the data folder; list-prompts does not
+10619 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-147 ] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+10630 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-111 ] ask_checked CACHE_DIR "Cache directory (absolute path)" "$cache_default" is_absolute_path "Not an absolute path"
+10635 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-111 ] ask_checked cache_gb "Cache size in GiB" "$default_cache_gb" is_positive_integer "Not a positive number"
+10646 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-133 ] ask_checked CACHE_MEM_MB "RAM for the cache index in MB" "$default_cache_mem_mb" is_positive_integer "Not a positive num
+10659 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+10661 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | EG-077 ] "$([[ "$auto_update_yn" = "Y" ]] && echo enabled || echo disabled)"
+10664 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "$auto_update_yn"
+10665 [I-0448 (Install: Daten, Cache, Auto-Update) | C015;C006;C028 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = 1 ]]; then
+10678 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | EG-111 ] ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; 
+10687 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "$DNS_EXTRA_LAN_DOMAINS" \
+10701 [I-0449 (Install: LAN-Domain, Upstream-DNS) | C015;C018 | (keine)] prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
+10720 [I-0450 (Install: DHCP) | C015;C019 | (keine)] # Why: ask_checked fills it by name; the init shows it
+10723 [I-0450 (Install: DHCP) | C015;C019 | EG-010 ] ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "$default_dhcp_mode" is_valid_dhcp_mode "Inva
+10768 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked KEA_DATA_DIR "Kea data directory (config + leases, absolute path)" "$kea_default" is_absolute_path "Not an a
+10770 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_SUBNET "DHCP subnet (CIDR)" "$DHCP_SUBNET_DEFAULT" is_valid_cidr "Invalid CIDR"
+10772 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_GATEWAY "Gateway" "$DHCP_GATEWAY_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10774 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RANGE_START "IP pool start" "$DHCP_RANGE_START_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10776 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RANGE_END "IP pool end" "$DHCP_RANGE_END_DEFAULT" is_valid_ipv4 "Invalid IPv4 address"
+10789 [I-0450 (Install: DHCP) | C015;C019 | (keine)] confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+10790 [I-0450 (Install: DHCP) | C015;C019 | (keine)] || die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
+10795 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of $IP_HTTP)" "$DHCP_SUBNET_START_DEFAUL
+10797 [I-0450 (Install: DHCP) | C015;C019 | EG-133 EG-155 ] ask_checked DHCP_DNS_PRIMARY "Primary DNS option for proxy-DHCP/PXE clients (blank = HTTP IP)" "$DHCP_DNS_PRIMARY" is_va
+10799 [I-0450 (Install: DHCP) | C015;C019 | EG-133 EG-155 ] ask_checked DHCP_DNS_SECONDARY "Secondary DNS option for proxy-DHCP/PXE clients (blank = none)" "$DHCP_DNS_SECONDARY" is
+10807 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+10808 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_PROXY_INTERFACE "Listen interface (blank = listen on all interfaces)" "$DHCP_PROXY_INTERFACE" is_valid_
+10810 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "$DHCP_PROXY_ROUTER" is_valid_ipv4 "Inv
+10812 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "$DHCP_NTP_SERVERS" is_valid_dhcp
+10814 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "$DHCP_PROXY_DOMAIN" is_valid_dns_name "Invalid
+10816 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "$DHCP_PROXY_BOOT_FILENAME" is_val
+10819 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_BOOT_SERVER "PXE boot server address (blank = this host's own address)" "$DHCP_PROXY_BOOT_SERVER"
+10831 [I-0450 (Install: DHCP) | C015;C019 | (keine)] if confirm "Configure PXE boot-pointer support now?" "N"; then
+10832 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_SERVER "External PXE/TFTP boot server address (blank = skip PXE boot-pointer support)" "
+10835 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "BIOS (legacy x86PC) boot filename (blank = skip BIOS clients)" "$DHCP_PRO
+10837 [I-0450 (Install: DHCP) | C015;C019 | EG-133 ] ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "$DHCP_PRO
+10862 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked DHCP_RELAY_LOCAL_ADDR "This relay's own IP on the client-facing network (giaddr, blank = $IP_HTTP)" "" is_va
+10864 [I-0450 (Install: DHCP) | C015;C019 | EG-111 ] ask_checked UPSTREAM_DHCP_IP "Upstream DHCP server IP" "$DHCP_GATEWAY" is_valid_ipv4 "Invalid IPv4 address"
+10876 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+10884 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+10888 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | EG-077 ] printf "  Default: %s.\n\n" "$([[ "$ntp_yn" = "Y" ]] && echo enabled || echo disabled)"
+10891 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "$ntp_yn"
+10894 [I-0451 (Install: PTR und NTP) | C015;C018;C019 | (keine)] if [[ "$NTP_ENABLED" = "1" ]]; then
+10914 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] # What: ask again until protection or open access is chosen
+10918 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] if confirm "Protect Admin-UI with password?" "N"; then
+10920 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] ask "Username" "$ui_user_default"
+10921 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] UI_AUTH_USER="$REPLY"
+10923 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] # What: the stored user is read before it is compared
+10924 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] # Why: a read error must not rotate the stored password
+10940 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] elif [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+10957 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+10958 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-146 ] if confirm "Allow Admin-UI without authentication?" "$insecure_yn"; then
+10964 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | (keine)] print_warn "The Admin-UI then needs a password; the question comes again."
+10971 [I-0452 (Install: Admin-UI-Zugang) | C015;C021 | EG-053 ] [[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+10981 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+11015 [I-0453 (Install: Beginn der Mutationen) | C015;C009 | (keine)] while read -r secret_key _; do
+11051 [I-0454 render_initial_env | C010 | EG-006 ] # Why: nginx max_size and the Admin UI read it
+11167 [I-0455 validate_initial_env | C010 | EG-006 ] while IFS= read -r line; do
+11202 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | EG-055 EG-147 ] if [[ "$NTP_ENABLED" = "1" && -n "$NTP_DATA_DIR" ]]; then
+11231 [I-0456 (Install: .env schreiben, Verzeichnisse, Host-Services) | C015;C009;C014 | (keine)] [[ "$HOST_SERVICES_AVAILABLE" != "1" ]] \
+11240 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] # Why: nothing starts without the operator yes
+11247 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11278 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$NTP_ENABLED" = "1" ]]; then
+11284 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
+11298 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] if [[ "$ALLOW_INSECURE_UI" = "true" ]]; then
+11306 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] # What: "Start now?" asks like every yes/no question
+11307 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] # Why: y, yes, n and no count; a typo asks again
+11310 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] confirm "Start now?" "Y" || start_now=0
+11314 [I-0457 (Install: Zusammenfassung, Startfrage) | C015;C023;C022 | (keine)] [[ "$WIZARD_INTROSPECT_MODE" != "1" ]] \
+11344 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
+11346 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
+11348 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] # Why: the hint names the starts the yes path runs
+11350 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$start_now" = "0" ]]; then
+11353 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || printf '    %s\n' "$(host_unit_command "$AUTO_UPDATE_TIMER_UNIT" start)"
+11358 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 EG-143 ] if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
+11363 [I-0458 (Install: Pull und Start) | C015;C013 | EG-055 ] if [[ "$start_now" = "0" ]]; then
+11375 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] # Why: the prompt promised: rolled back if still dead
+11377 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
+11387 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] 0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
+11388 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | EG-016 ] 1) print_warn "External DNS server ${DNS_UPSTREAM_SERVERS} did not work; LanCache-NG resolves names itself. Set it again
+11401 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$ui_url_rc" -ne 0 || -z "$ui_url" ]]; then
+11405 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$install_healthy" = 0 ]]; then
+11416 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then
+11425 [I-0459 (Install: Health, Upstream-Prüfung, Abschluss) | C015;C012;C018 | (keine)] if [[ "$HTTPS_ENABLED" = "1" ]]; then

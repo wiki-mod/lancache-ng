@@ -1,0 +1,20 @@
+cfeb9930 CLD-1797422853 C022 Sonnet: stage 2 result, advisor round 12 passed, base re-verified
+42cf674b CLD-1797422723 C022 Sonnet WIP: advisor round 11 fixes, checkpoint 14
+a780e67c CLD-1797422610 C022 Sonnet WIP: advisor round 10 fixes, checkpoint 13
+8f7b2a32 CLD-1797422445 C022 Sonnet WIP: advisor round 9 fixes, checkpoint 12
+acbdc7ec CLD-1797422274 C022 Sonnet WIP: advisor round 8 fixes, checkpoint 11
+b388c24f CLD-1797421880 C022 Sonnet WIP: advisor round 7 fixes (citations, commands, counts), checkpoint 10
+b2187929 CLD-1797421722 C022 Sonnet WIP: advisor round 6 fixes, checkpoint 9
+2b758cd0 CLD-1797421538 C022 Sonnet WIP: advisor round 5 fixes and section 9 draft, checkpoint 8
+50bd8023 CLD-1797421210 C022 Sonnet WIP: advisor round 4 fixes (issue re-read order, measured times, fi evidence), checkpoint 7
+7397d16c CLD-1797421077 C022 Sonnet WIP: advisor round 3 fixes (Do 10 order, reading list), checkpoint 6
+d376ddf2 CLD-1797420952 C022 Sonnet WIP: advisor round 2 fixes (issue body read, RC reclassification, disclosures), checkpoint 5
+171f54bd CLD-1797420739 C022 Sonnet WIP: S2 extended by P4 patterns (647 hits), report corrections after advisor findings, issue 1683 history read, checkpoint 4
+433abb86 CLD-1797410016 C022 Sonnet WIP: report with S2 assessment (452 lines outside C022), findings B1-B7, checkpoint 3
+a92c93ed CLD-1797409548 C022 Sonnet WIP: S1 assignment of 398 lines (coverage check passed), S2 hits extended by bool-compare and noninteractive patterns, checkpoint 2
+70a32d3b CLD-1797408911 C022 Sonnet WIP: S2 hits of setup.sh assigned to inventory (553 lines), checkpoint 1
+16c37f31 CLD-1797408748 C022 coordinator marker: agent task ID a9f066b66a82bde71 relayed and stage 2 released (agent marker c53944e4); binding #1683 (closed, per maintainer F-013); branch stays local, no push
+c53944e4 CLD-1797408736 C022 Sonnet agent marker: task binding #1683 (closed, per maintainer F-013), dispatch checklist read and accepted, agent task ID a9f066b66a82bde71
+cc9263f2 CLD-1797408496 C022 Sonnet comparison (S1/S2 interaction search) for setup.sh rewrite, bound to #1683 (closed, no new issue per maintainer F-013)
+68c3a518 Revise AG-WF-035 for agent acceptance protocol
+cfeb99305aed6124cffafafaf4909cb9b29fd7df

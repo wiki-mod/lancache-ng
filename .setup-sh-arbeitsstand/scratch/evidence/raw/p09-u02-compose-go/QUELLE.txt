@@ -1,0 +1,7 @@
+Quelle: https://raw.githubusercontent.com/compose-spec/compose-go/v2.17.0/dotenv/{parser,godotenv,env}.go; go.mod von docker/compose v5.8.0 (compose-go v2.17.0); abgerufen 2026-12-16 per curl
+838028b25c5c3f394e65b9410276e75409b35ef726a18a3745f456230aebbe19  dotenv_env.go
+a835e13b51780b8747ff280397964f2a00a2d53780f9fc409034cd030ee63aaf  dotenv_godotenv.go
+9a6588ccec7a08924b4b895373c13dd1868feba9a8830b2e4fc0c3473b247e83  dotenv_parser.go
+714753dd6ab2fdf2616c8c3146da56276f448ecf1b828a1a5b8358e388860b6b  compose-go.mod
+Nachtrag: https://raw.githubusercontent.com/compose-spec/compose-go/v2.17.0/template/template.go; abgerufen 2026-12-16 per curl, gespeichert als template.go
+704bcac07c8581146c214704353e752c6287d4582a601ff2a4b689d7842e9281  template.go
