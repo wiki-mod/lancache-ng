@@ -3,7 +3,7 @@
 # What: Validate pinned stacks with optional telemetry.
 # Why: Keep functional checks separate from telemetry.
 # From: Issue #2037
-name: Exploratory only - conditional telemetry mount validation
+name: Exploratory only - validate canonical CI telemetry patch
 on:
   push:
     branches: ['cdx/2037-nightly-mount-diagnostic']
@@ -69,74 +69,105 @@ jobs:
           printf 'KERNEL=%s ARCH=%s\n' "$(uname -r)" "$(uname -m)"
           docker version
           docker compose version
+          patch_file="$(mktemp)"
+          trap 'rm -f -- "$patch_file"' EXIT
+          cat > "$patch_file" <<'CI_PATCH_EOF'
+          --- a/.github/scripts/ci.sh
+          +++ b/.github/scripts/ci.sh
+          @@ -13735,6 +13735,73 @@
+               done
+           }
+           
+          +# What: Probe one read-only CI telemetry bind.
+          +# Why: Readable procfs can still reject a bind mount.
+          +# From: Issue #2037
+          +_ci_validate_telemetry_bind() {
+          +    local image="$1" source="$2" target="$3" out
+          +    if out="$(docker run --rm --pull never --network none \
+          +        --mount "type=bind,src=${source},dst=${target},readonly" \
+          +        --entrypoint /bin/sh "${image}" -ec ':' 2>&1)"; then
+          +        return 0
+          +    fi
+          +    if [[ ( "${out}" == *"error mounting \"${source}\""* && "${out}" == *"no such file or directory"* ) ||
+          +          "${out}" == *"bind source path does not exist: ${source}"* ]]; then
+          +        ci_error "[CI-WARN-VALIDATE-0165]" "source=\"${source}\" target=\"${target}\" status=unavailable" "${out}"
+          +        return 1
+          +    fi
+          +    ci_error "[CI-ERROR-VALIDATE-0166]" "source=\"${source}\" target=\"${target}\" reason=\"unexpected bind probe failure\"" "${out}"
+          +    return 2
+          +}
+          +
+          +# What: Drop unavailable binds from the CI Compose copy.
+          +# Why: Missing telemetry must not block stack probes.
+          +# From: Issue #2037
+          +_ci_validate_telemetry_fixture() {
+          +    local compose="$1" candidate="$2" digest image src_dev dst_dev src_stat dst_stat tmp rc=0
+          +    local omit_dev=0 omit_stat=0 dev_mount stat_mount
+          +    digest="$(_ci_kv_line ui "${candidate}")"
+          +    digest="${digest#*=}"
+          +    if [[ ! "${digest}" =~ ^${CI_DIGEST_RE}$ ]]; then
+          +        ci_log "[CI-ERROR-VALIDATE-0167]" 'reason="no pinned UI image for telemetry bind probe"'
+          +        return 2
+          +    fi
+          +    image="$(_ci_image_ref ui "${digest}")" || return 2
+          +    _ci_run "[CI-ERROR-VALIDATE-0168]" "image=\"${image}\" reason=\"telemetry probe image not pullable\"" \
+          +        docker pull "${image}" || return 2
+          +    src_dev="$(_ci_runtime_default HOST_NET_DEV_SOURCE)" || return 2
+          +    dst_dev="$(_ci_runtime_default HOST_NET_DEV_FILE)" || return 2
+          +    src_stat="$(_ci_runtime_default HOST_NET_STAT_SOURCE)" || return 2
+          +    dst_stat="$(_ci_runtime_default HOST_NET_STAT_DIR)" || return 2
+          +    _ci_validate_telemetry_bind "${image}" "${src_dev}" "${dst_dev}" || rc=$?
+          +    [ "${rc}" -le 1 ] || return "${rc}"
+          +    omit_dev="${rc}"
+          +    rc=0
+          +    _ci_validate_telemetry_bind "${image}" "${src_stat}" "${dst_stat}" || rc=$?
+          +    [ "${rc}" -le 1 ] || return "${rc}"
+          +    omit_stat="${rc}"
+          +    [ "${omit_dev}${omit_stat}" != 00 ] || return 0
+          +    tmp="$(_ci_mktemp "${compose}.XXXXXX")" || return 2
+          +    dev_mount='${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
+          +    stat_mount='${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
+          +    if ! awk -v dev="${dev_mount}" -v stat="${stat_mount}" -v d="${omit_dev}" -v s="${omit_stat}" '
+          +        NF == 2 && $1 == "-" && $2 == dev { nd++; if (d == 1) next }
+          +        NF == 2 && $1 == "-" && $2 == stat { ns++; if (s == 1) next }
+          +        { print }
+          +        END { if (nd != 1 || ns != 1) exit 2 }
+          +    ' "${compose}" > "${tmp}"; then
+          +        rm -f -- "${tmp}"
+          +        ci_log "[CI-ERROR-VALIDATE-0169]" 'reason="expected each telemetry mount exactly once in CI Compose copy"'
+          +        return 2
+          +    fi
+          +    if ! cp -- "${tmp}" "${compose}"; then
+          +        rm -f -- "${tmp}"
+          +        ci_log "[CI-ERROR-VALIDATE-0170]" 'reason="could not update the CI Compose copy"'
+          +        return 2
+          +    fi
+          +    rm -f -- "${tmp}"
+          +}
+          +
+           # What: Validate the candidate on one live prod stack.
+           # Why: One up, all checks, one teardown (AG-VAL-027).
+           # From: Issue #1683 | PR #1858
+          @@ -13785,6 +13852,10 @@
+                   return 2
+               fi
+               export CI_COMPOSE_COPY="${compose_copy}"
+          +    if ! _ci_validate_telemetry_fixture "${compose_copy}" "${candidate}"; then
+          +        _ci_validate_teardown "${holder}" "${project}"
+          +        return 2
+          +    fi
+               if ! net_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-net.XXXXXX.yml")" \
+                   || ! pin_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-pin.XXXXXX.yml")"; then
+                   rm -f "${net_ovr:-}"
+          CI_PATCH_EOF
+          git -c "safe.directory=$GITHUB_WORKSPACE" apply --check "$patch_file"
+          git -c "safe.directory=$GITHUB_WORKSPACE" apply "$patch_file"
+          test "$(git -c "safe.directory=$GITHUB_WORKSPACE" diff --name-only)" = .github/scripts/ci.sh
           source .github/scripts/ci.sh
-          fixture_mount_probe() {
-            local image="$1" source="$2" target="$3" result
-            if result="$(docker run --rm --pull never --platform linux/amd64 --network none \
-              --mount "type=bind,src=$source,dst=$target,readonly" \
-              --entrypoint /bin/sh "$image" -ec ':' 2>&1)"; then
-              printf 'Telemetry available: %s\n' "$source" | tee -a "$GITHUB_STEP_SUMMARY"
-              return 0
-            fi
-            printf '%s\n' "$result" >&2
-            if [[ ( "$result" == *"error mounting \"$source\""* &&
-                    "$result" == *"no such file or directory"* ) ||
-                  "$result" == *"bind source path does not exist: $source"* ]]; then
-              printf '::notice::Telemetry unavailable: %s\n' "$source" | tee -a "$GITHUB_STEP_SUMMARY"
-              return 10
-            fi
-            echo '::error::Unexpected failure during telemetry preflight'
-            return 2
-          }
           diagnostic_validate() {
-            local compose=deploy/prod/docker-compose.yml tmp src_dev dst_dev src_stat dst_stat ui
-            local skip_dev=no skip_stat=no dev_mount stat_mount rc
-            test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
-            _ci_validate_host_tools || return 2
-            ui="$(awk -F= '$1 == "ui" {print $2}' <<< "$1")" || return 2
-            [[ "$ui" =~ ^sha256:[0-9a-f]{64}$ ]] || return 2
-            ui="$(_ci_image_ref ui "$ui")" || return 2
-            docker pull --platform linux/amd64 "$ui" || return 2
-            src_dev="$(_ci_runtime_default HOST_NET_DEV_SOURCE)" || return 2
-            dst_dev="$(_ci_runtime_default HOST_NET_DEV_FILE)" || return 2
-            src_stat="$(_ci_runtime_default HOST_NET_STAT_SOURCE)" || return 2
-            dst_stat="$(_ci_runtime_default HOST_NET_STAT_DIR)" || return 2
-            if fixture_mount_probe "$ui" "$src_dev" "$dst_dev"; then
-              :
-            else
-              rc=$?
-              [[ "$rc" == 10 ]] || return "$rc"
-              skip_dev=yes
-            fi
-            if fixture_mount_probe "$ui" "$src_stat" "$dst_stat"; then
-              :
-            else
-              rc=$?
-              [[ "$rc" == 10 ]] || return "$rc"
-              skip_stat=yes
-            fi
-            if [[ "$skip_dev" == yes || "$skip_stat" == yes ]]; then
-              tmp="$(mktemp)" || return 2
-              dev_mount='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
-              stat_mount='      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
-              if ! awk -v dev="$dev_mount" -v stat="$stat_mount" -v d="$skip_dev" -v s="$skip_stat" '
-                $0 == dev { nd++; if (d == "yes") next }
-                $0 == stat { ns++; if (s == "yes") next }
-                { print }
-                END { if (nd != 1 || ns != 1) exit 2 }
-              ' "$compose" > "$tmp"; then
-                rm -f -- "$tmp"
-                echo 'Expected exactly one mount for each host telemetry source' >&2
-                return 2
-              fi
-              cp -- "$tmp" "$compose"
-              rm -f -- "$tmp"
-              test "$(git diff --name-only)" = "$compose" || return 2
-              git diff --unified=0 -- "$compose"
-            else
-              git diff --exit-code -- "$compose" || return 2
-            fi
-            _ci_validate_run "$1"
+              test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
+              _ci_validate_host_tools || return 2
+              _ci_validate_run "$1"
           }
           CI_DISPATCH[diagnostic-fixed-stack]=diagnostic_validate
           ci_main diagnostic-fixed-stack "$FIXED_STACK"
