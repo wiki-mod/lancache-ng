@@ -62,24 +62,26 @@ jobs:
           diagnostic_validate() {
             test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
             _ci_validate_host_tools || return 2
-            local compose tmp mount_row
+            local compose tmp dev_mount stat_mount
             compose=deploy/prod/docker-compose.yml
             tmp="$(mktemp)" || return 2
-            mount_row='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
-            if ! awk -v mount_row="$mount_row" '
-              $0 == mount_row { count++; next }
+            dev_mount='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
+            stat_mount='      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
+            if ! awk -v dev_mount="$dev_mount" -v stat_mount="$stat_mount" '
+              $0 == dev_mount { net_dev++; next }
+              $0 == stat_mount { net_stat++; next }
               { print }
-              END { if (count != 1) exit 2 }
+              END { if (net_dev != 1 || net_stat != 1) exit 2 }
             ' "$compose" > "$tmp"; then
               rm -f -- "$tmp"
-              echo 'Expected exactly one host network telemetry mount' >&2
+              echo 'Expected exactly one mount for each host telemetry source' >&2
               return 2
             fi
             cp -- "$tmp" "$compose"
             rm -f -- "$tmp"
             git diff --unified=0 -- "$compose"
             test "$(git diff --name-only)" = "$compose" || return 2
-            echo '::notice::Optional host network telemetry is intentionally absent in this test.'
+            echo '::notice::Host network chart and conntrack telemetry are intentionally unavailable in this test.'
             _ci_validate_run "$1"
           }
           CI_DISPATCH[diagnostic-fixed-stack]=diagnostic_validate
