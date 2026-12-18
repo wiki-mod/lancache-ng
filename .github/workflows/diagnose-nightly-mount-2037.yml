@@ -1,89 +1,86 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# What: Compare native bind system calls on Ubuntu 26.04.
-# Why: Separate kernel mount failure from userland remount.
+# What: Validate pinned stacks without optional telemetry.
+# Why: Keep functional checks separate from telemetry.
 # From: Issue #2037
-name: Exploratory only - native mount root cause on Ubuntu 26.04
+name: Exploratory only - optional telemetry absent on Ubuntu 26.04
 on:
   push:
     branches: ['cdx/2037-nightly-mount-diagnostic']
     paths: ['.github/workflows/diagnose-nightly-mount-2037.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  mount-kernel:
+  mount-stack:
     if: github.event_name == 'push' && github.ref == 'refs/heads/cdx/2037-nightly-mount-diagnostic'
     runs-on: ubuntu-26.04
-    timeout-minutes: 8
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
-        replica: [1, 2]
+        include:
+          - channel: latest
+            revision: 6cd04bc122406e6047304284a26186ee7cec42bd
+            stack: |-
+              services=sha256:6e0b381d3791aaf1fdc1fe546eef8e3e49eba5886c25b01c77eb689136cc8589
+              proxy=sha256:4bd17acd8622585cdcb8f15cf6937366546054b2519d31ed1d01313af326b512
+              dns=sha256:4ef93dee837d1be188c891c27581fe7b697f9112f430bcfab9043faf0adba39a
+              dhcp=sha256:b4ff0eb8e385a60266eef0946d4b440ee80928d9890c29b935a206a5ba8cf359
+              ui=sha256:27438f581a5388fbdb6821a947c963f6aac46681e19d3e09ab0671d79649160c
+          - channel: nightly
+            revision: 68c3a518b8ca684e5b4677af4c84a8be2e5ead71
+            stack: |-
+              services=sha256:5fabfabe2cc425593609a78bfe48b25b4231d5ac0ddd4f54f243f7f13a57ab4a
+              proxy=sha256:adbba44def6c4a4e6c397623f49bbd80e2037f6400228c250ad0291bb0cfd8bd
+              dns=sha256:a170163246e15ca6db4a45c54672d257fcae3d833eba6c6d1881888d2860dbfa
+              dhcp=sha256:7307596c3953c3f6bbe71571a7b03c628c9326cf88e4b62b83b9dcd460af8a71
+              ui=sha256:77fbc9fc199d55e392725f57f8a6f7de2c6584b6ee57006ce6ca53a9e82f6d8d
+    container:
+      image: ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:29c3bbef1170d009bdeb6a9361278a924adc9af750bb634011e6b3ae4d10bdfa
+      volumes:
+        - /var/tmp/ci-validate:/var/tmp/ci-validate
+      env:
+        CI_BUILD_TOOLS_IMAGE: ghcr.io/wiki-mod/lancache-ng/build-tools@sha256:29c3bbef1170d009bdeb6a9361278a924adc9af750bb634011e6b3ae4d10bdfa
     steps:
-      - name: Compare original and control sources in a private mount namespace
+      - name: Check out the exact historical channel revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.revision }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run canonical read-only stack validation
         shell: bash
+        env:
+          FIXED_STACK: ${{ matrix.stack }}
+          HISTORICAL_REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
-          uname -a
-          cat /etc/os-release
-          printf 'RUNNER_IMAGE=%s\n' "${ImageVersion:-unknown}"
-          dpkg-query -W -f='${Package} ${Version}\n' "linux-image-$(uname -r)" || :
-          for pkg in "linux-image-$(uname -r)" "linux-modules-$(uname -r)"; do
-            for doc in "/usr/share/doc/$pkg/changelog.Debian.gz" "/usr/share/doc/$pkg/changelog.gz"; do
-              if [[ -r "$doc" ]]; then
-                printf 'CHANGELOG=%s\n' "$doc"
-                zgrep -niE 'allow bind mounts of ephemeral procfs|aad0a8ec|eeecea75|75f4197f' "$doc" | head -15 || :
-              fi
-            done
-          done
-          findmnt -T /proc/1/net/dev -no FSTYPE,OPTIONS
-          tmp="$(mktemp -d)"
-          cleanup() {
-            rm -f -- "$tmp/file" "$tmp/sample"
-            rmdir -- "$tmp/directory" "$tmp"
+          printf 'RUNNER_IMAGE=%s KERNEL=%s ARCH=%s\n' "${ImageVersion:-unknown}" "$(uname -r)" "$(uname -m)"
+          docker version
+          docker compose version
+          source .github/scripts/ci.sh
+          diagnostic_validate() {
+            test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
+            _ci_validate_host_tools || return 2
+            local compose tmp mount_row
+            compose=deploy/prod/docker-compose.yml
+            tmp="$(mktemp)" || return 2
+            mount_row='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
+            if ! awk -v mount_row="$mount_row" '
+              $0 == mount_row { count++; next }
+              { print }
+              END { if (count != 1) exit 2 }
+            ' "$compose" > "$tmp"; then
+              rm -f -- "$tmp"
+              echo 'Expected exactly one host network telemetry mount' >&2
+              return 2
+            fi
+            cp -- "$tmp" "$compose"
+            rm -f -- "$tmp"
+            git diff --unified=0 -- "$compose"
+            test "$(git diff --name-only)" = "$compose" || return 2
+            echo '::notice::Optional host network telemetry is intentionally absent in this test.'
+            _ci_validate_run "$1"
           }
-          trap cleanup EXIT
-          sudo -n unshare --mount --propagation private python3 - "$tmp" <<'PY'
-          import ctypes, errno, os, sys
-          from pathlib import Path
-          p = Path(sys.argv[1])
-          libc = ctypes.CDLL(None, use_errno=True)
-          libc.mount.argtypes = [ctypes.c_char_p,ctypes.c_char_p,ctypes.c_char_p,ctypes.c_ulong,ctypes.c_void_p]
-          libc.umount.argtypes = [ctypes.c_char_p]
-          file = p / "file"
-          directory = p / "directory"
-          normal = p / "sample"
-          file.touch()
-          directory.mkdir()
-          normal.write_bytes(Path("/proc/1/net/dev").read_bytes())
-          cases = [
-              ("regular-copy", str(normal), file, False),
-              ("proc-global", "/proc/stat", file, False),
-              ("proc-pid", "/proc/1/status", file, False),
-              ("proc-pid1-net", "/proc/1/net/dev", file, False),
-              ("proc-self-net", "/proc/self/net/dev", file, False),
-              ("proc-parent-dir", "/proc/1/net", directory, True),
-          ]
-          print(f"NETNS self={os.readlink('/proc/self/ns/net')} pid1={os.readlink('/proc/1/ns/net')}", flush=True)
-          for label, source, target, is_dir in cases:
-              try:
-                  if is_dir:
-                      evidence = Path(source, "dev").read_bytes()
-                  else:
-                      evidence = Path(source).read_bytes()
-                  if not evidence:
-                      raise OSError("source is empty")
-              except OSError as exc:
-                  print(f"RESULT {label}: SOURCE_FAIL {exc}", flush=True)
-                  continue
-              rc = libc.mount(os.fsencode(source), os.fsencode(target), None, 4096, None)
-              if rc:
-                  n = ctypes.get_errno()
-                  print(f"RESULT {label}: MS_BIND errno={n} {errno.errorcode.get(n)}", flush=True)
-                  continue
-              try:
-                  data = (target / "dev" if is_dir else target).read_bytes()
-                  print(f"RESULT {label}: MS_BIND rc=0 read_ok={bool(data)}", flush=True)
-              finally:
-                  if libc.umount(os.fsencode(target)):
-                      raise OSError(ctypes.get_errno(), "umount of test fixture")
-          PY
+          CI_DISPATCH[diagnostic-fixed-stack]=diagnostic_validate
+          ci_main diagnostic-fixed-stack "$FIXED_STACK"
