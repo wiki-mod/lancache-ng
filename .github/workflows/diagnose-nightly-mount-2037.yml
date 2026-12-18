@@ -23,33 +23,16 @@ jobs:
           unset DOCKER_CONTEXT
           printf 'RUNNER_IMAGE=%s KERNEL=%s ARCH=%s\n' "${ImageVersion:-unknown}" "$(uname -r)" "$(uname -m)"
           if [[ "${ImageVersion:-}" != 20261214.36.1 || "$(uname -r)" != 7.0.0-1024-azure || "$(uname -m)" != x86_64 ]]; then
-            echo '::notice::Historical comparison NOT RUN: runner image, kernel or architecture differs.'
-            echo 'Historical comparison: NOT RUN (runner mismatch).' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Historical comparison: NOT RUN (runner mismatch).' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 78
           fi
-          readonly registry=ghcr.io/wiki-mod/lancache-ng
-          readonly ui=$registry/ui@sha256:27438f581a5388fbdb6821a947c963f6aac46681e19d3e09ab0671d79649160c
-          readonly old=$registry/build-tools@sha256:62034311a7160922ab8d9af6bbafd8dc1330c5294d6b618991e6954b62df5627
-          readonly new=$registry/build-tools@sha256:29c3bbef1170d009bdeb6a9361278a924adc9af750bb634011e6b3ae4d10bdfa
-          readonly source=/proc/1/net/dev target=/host/net_dev socket=/var/run/docker.sock
           docker version
           test "$(docker info --format '{{.KernelVersion}}')" = "$(uname -r)"
-          stat -L -- "$source" || :
-          pull_exact() {
-            docker pull --platform linux/amd64 "$1" &&
-              docker image inspect --format 'IMAGE {{.Id}} {{.Os}}/{{.Architecture}}' "$1"
-          }
-          if ! pull_exact "$ui"; then
-            echo '::error::Comparison NOT RUN: pinned UI image unavailable.'
-            exit 78
-          fi
-          old_available=yes
-          new_available=yes
-          pull_exact "$old" || old_available=no
-          pull_exact "$new" || new_available=no
+          readonly ui=ghcr.io/wiki-mod/lancache-ng/ui@sha256:27438f581a5388fbdb6821a947c963f6aac46681e19d3e09ab0671d79649160c
+          readonly target=/host/net_dev
+          docker pull --platform linux/amd64 "$ui"
           tmp=$(mktemp -d)
-          key=lcdiag-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT
-          label=lan-cache.diag-run=$key
+          label=lan-cache.diag-run=lcdiag-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT
           cleanup() {
             local rc=$? ids id cleanup_rc=0
             trap - EXIT
@@ -60,72 +43,36 @@ jobs:
             else
               cleanup_rc=1
             fi
-            rm -f -- "$tmp/compose.yml" || cleanup_rc=1
+            rm -f -- "$tmp/net-dev-snapshot" || cleanup_rc=1
             rmdir -- "$tmp" || cleanup_rc=1
-            if (( cleanup_rc != 0 )); then echo '::error::Diagnostic cleanup failed'; exit 3; fi
+            if ((cleanup_rc != 0)); then echo '::error::Diagnostic cleanup failed'; exit 3; fi
             exit "$rc"
           }
           trap cleanup EXIT
           trap 'exit 130' INT
           trap 'exit 143' TERM
-          cat > "$tmp/compose.yml" <<YAML
-          services:
-            probe:
-              image: $ui
-              platform: linux/amd64
-              network_mode: none
-              labels:
-                lan-cache.diag-run: "$key"
-              entrypoint: ["/bin/sh", "-ec"]
-              command: ["grep -m 1 Receive $target"]
-              volumes:
-                - "$source:$target:ro"
-          YAML
-          compose_lane() {
-            timeout --signal=TERM --kill-after=10s 120s \
-              docker run --rm --pull never --platform linux/amd64 --network none \
-              --label "$label" --mount "type=bind,src=$socket,dst=$socket" \
-              --mount "type=bind,src=$tmp/compose.yml,dst=/tmp/lcdiag.yml,readonly" \
-              --entrypoint /bin/sh "$1" -ec '
-                unset DOCKER_CONTEXT
-                export DOCKER_HOST=unix:///var/run/docker.sock
-                docker version
-                docker compose version
-                docker compose -p "$1" -f /tmp/lcdiag.yml config
-                docker compose -p "$1" -f /tmp/lcdiag.yml up --no-build --pull never --exit-code-from probe
-              ' sh "$2"
-          }
-          outcome=0
-          lane() {
-            local name=$1 rc=0
-            shift
-            printf '\n=== %s ===\n' "$name"
-            "$@" || rc=$?
-            printf 'Lane %s: exit %s\n' "$name" "$rc" | tee -a "$GITHUB_STEP_SUMMARY"
-            if ((rc != 0)); then outcome=1; fi
-          }
-          lane A0-control timeout --signal=TERM --kill-after=10s 60s \
-            docker run --rm --pull never --platform linux/amd64 --network none \
-            --label "$label" --entrypoint /bin/sh "$ui" -ec 'printf "UI base container started\n"'
-          lane A1-docker timeout --signal=TERM --kill-after=10s 60s \
-            docker run --rm --pull never --platform linux/amd64 --network none \
-            --label "$label" --mount "type=bind,src=$source,dst=$target,readonly" \
-            --entrypoint /bin/sh "$ui" -ec "grep -m 1 Receive $target"
-          if stat -L -- "$source" >/dev/null; then
-            if [[ "$old_available" == yes ]]; then
-              lane B-old compose_lane "$old" "$key-old"
-            else
-              echo 'Lane B-old: NOT RUN, pinned image unavailable.' | tee -a "$GITHUB_STEP_SUMMARY"
-              outcome=1
+          readonly original=/proc/1/net/dev
+          cat -- "$original" > "$tmp/net-dev-snapshot"
+          grep -q '^Inter-' "$tmp/net-dev-snapshot"
+          probe() {
+            local name=$1 source=$2 expected=$3 id rc=0
+            printf '\n=== %s (%s) ===\n' "$name" "$source"
+            if ! stat -L --printf='SOURCE file=%n type=%F dev=%d inode=%i\n' -- "$source"; then
+              printf '%s: NOT RUN (source unavailable)\n' "$name" | tee -a "$GITHUB_STEP_SUMMARY"
+              return 0
             fi
-            if [[ "$new_available" == yes ]]; then
-              lane C-new compose_lane "$new" "$key-new"
-            else
-              echo 'Lane C-new: NOT RUN, pinned image unavailable.' | tee -a "$GITHUB_STEP_SUMMARY"
-              outcome=1
+            if ! id=$(docker create --pull never --platform linux/amd64 --network none \
+              --label "$label" --mount "type=bind,src=$source,dst=$target,readonly" \
+              --entrypoint /bin/sh "$ui" -ec 'grep -qm 1 -- "$1" "$2"' sh "$expected" "$target"); then
+              printf '%s: CREATE FAILED\n' "$name" | tee -a "$GITHUB_STEP_SUMMARY"
+              return 0
             fi
-          else
-            echo 'Compose lanes: NOT RUN, host source missing; do not create it.' | tee -a "$GITHUB_STEP_SUMMARY"
-            outcome=1
-          fi
-          exit "$outcome"
+            docker inspect --format 'ENGINE mounts={{json .HostConfig.Mounts}} image={{.Image}}' "$id"
+            timeout --signal=TERM --kill-after=10s 60s docker start -a "$id" || rc=$?
+            docker inspect --format 'STATE status={{.State.Status}} exit={{.State.ExitCode}} error={{json .State.Error}}' "$id"
+            printf '%s: exit %s\n' "$name" "$rc" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          probe regular-file "$tmp/net-dev-snapshot" '^Inter-'
+          probe proc-global /proc/stat '^cpu '
+          probe proc-pid /proc/1/status '^Name:'
+          probe proc-pid-net "$original" '^Inter-'
