@@ -55,10 +55,14 @@ jobs:
           HISTORICAL_REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION"
           printf 'RUNNER_IMAGE=%s KERNEL=%s ARCH=%s\n' "${ImageVersion:-unknown}" "$(uname -r)" "$(uname -m)"
           docker version
           docker compose version
           source .github/scripts/ci.sh
-          _ci_validate_host_tools
-          _ci_validate_run "$FIXED_STACK"
+          diagnostic_validate() {
+            test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
+            _ci_validate_host_tools || return 2
+            _ci_validate_run "$1"
+          }
+          CI_DISPATCH[diagnostic-fixed-stack]=diagnostic_validate
+          ci_main diagnostic-fixed-stack "$FIXED_STACK"
