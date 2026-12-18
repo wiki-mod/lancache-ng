@@ -12,7 +12,11 @@ permissions: {}
 jobs:
   mount-diagnostic:
     if: github.event_name == 'push' && github.ref == 'refs/heads/cdx/2037-nightly-mount-diagnostic'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
       - name: Compare pinned clients on the same host
@@ -22,9 +26,14 @@ jobs:
           export DOCKER_HOST=unix:///var/run/docker.sock
           unset DOCKER_CONTEXT
           printf 'RUNNER_IMAGE=%s KERNEL=%s ARCH=%s\n' "${ImageVersion:-unknown}" "$(uname -r)" "$(uname -m)"
-          if [[ "${ImageVersion:-}" != 20261214.36.1 || "$(uname -r)" != 7.0.0-1024-azure || "$(uname -m)" != x86_64 ]]; then
-            echo 'Historical comparison: NOT RUN (runner mismatch).' | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$(uname -m)" != x86_64 ]]; then
+            echo 'Comparison: NOT RUN (architecture mismatch).' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 78
+          fi
+          if [[ "${ImageVersion:-}" == 20261214.36.1 && "$(uname -r)" == 7.0.0-1024-azure ]]; then
+            echo 'Runner matches the original Azure image and kernel.' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Alternative runner; not a replay of the original Azure host.' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           docker version
           test "$(docker info --format '{{.KernelVersion}}')" = "$(uname -r)"
