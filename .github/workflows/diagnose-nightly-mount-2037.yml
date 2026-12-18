@@ -1,9 +1,9 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# What: Validate pinned stacks without optional telemetry.
+# What: Validate pinned stacks with optional telemetry.
 # Why: Keep functional checks separate from telemetry.
 # From: Issue #2037
-name: Exploratory only - optional telemetry absent on Ubuntu 26.04
+name: Exploratory only - conditional telemetry mount validation
 on:
   push:
     branches: ['cdx/2037-nightly-mount-diagnostic']
@@ -13,13 +13,14 @@ permissions:
 jobs:
   mount-stack:
     if: github.event_name == 'push' && github.ref == 'refs/heads/cdx/2037-nightly-mount-diagnostic'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
         include:
           - channel: latest
+            runner: ubuntu-26.04
             revision: 6cd04bc122406e6047304284a26186ee7cec42bd
             stack: |-
               services=sha256:6e0b381d3791aaf1fdc1fe546eef8e3e49eba5886c25b01c77eb689136cc8589
@@ -28,6 +29,16 @@ jobs:
               dhcp=sha256:b4ff0eb8e385a60266eef0946d4b440ee80928d9890c29b935a206a5ba8cf359
               ui=sha256:27438f581a5388fbdb6821a947c963f6aac46681e19d3e09ab0671d79649160c
           - channel: nightly
+            runner: ubuntu-26.04
+            revision: 68c3a518b8ca684e5b4677af4c84a8be2e5ead71
+            stack: |-
+              services=sha256:5fabfabe2cc425593609a78bfe48b25b4231d5ac0ddd4f54f243f7f13a57ab4a
+              proxy=sha256:adbba44def6c4a4e6c397623f49bbd80e2037f6400228c250ad0291bb0cfd8bd
+              dns=sha256:a170163246e15ca6db4a45c54672d257fcae3d833eba6c6d1881888d2860dbfa
+              dhcp=sha256:7307596c3953c3f6bbe71571a7b03c628c9326cf88e4b62b83b9dcd460af8a71
+              ui=sha256:77fbc9fc199d55e392725f57f8a6f7de2c6584b6ee57006ce6ca53a9e82f6d8d
+          - channel: nightly
+            runner: ubuntu-24.04
             revision: 68c3a518b8ca684e5b4677af4c84a8be2e5ead71
             stack: |-
               services=sha256:5fabfabe2cc425593609a78bfe48b25b4231d5ac0ddd4f54f243f7f13a57ab4a
@@ -55,33 +66,76 @@ jobs:
           HISTORICAL_REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
-          printf 'RUNNER_IMAGE=%s KERNEL=%s ARCH=%s\n' "${ImageVersion:-unknown}" "$(uname -r)" "$(uname -m)"
+          printf 'KERNEL=%s ARCH=%s\n' "$(uname -r)" "$(uname -m)"
           docker version
           docker compose version
           source .github/scripts/ci.sh
+          fixture_mount_probe() {
+            local image="$1" source="$2" target="$3" result
+            if result="$(docker run --rm --pull never --platform linux/amd64 --network none \
+              --mount "type=bind,src=$source,dst=$target,readonly" \
+              --entrypoint /bin/sh "$image" -ec ':' 2>&1)"; then
+              printf 'Telemetry available: %s\n' "$source" | tee -a "$GITHUB_STEP_SUMMARY"
+              return 0
+            fi
+            printf '%s\n' "$result" >&2
+            if [[ ( "$result" == *"error mounting \"$source\""* &&
+                    "$result" == *"no such file or directory"* ) ||
+                  "$result" == *"bind source path does not exist: $source"* ]]; then
+              printf '::notice::Telemetry unavailable: %s\n' "$source" | tee -a "$GITHUB_STEP_SUMMARY"
+              return 10
+            fi
+            echo '::error::Unexpected failure during telemetry preflight'
+            return 2
+          }
           diagnostic_validate() {
+            local compose=deploy/prod/docker-compose.yml tmp src_dev dst_dev src_stat dst_stat ui
+            local skip_dev=no skip_stat=no dev_mount stat_mount rc
             test "$(git rev-parse HEAD)" = "$HISTORICAL_REVISION" || return 2
             _ci_validate_host_tools || return 2
-            local compose tmp dev_mount stat_mount
-            compose=deploy/prod/docker-compose.yml
-            tmp="$(mktemp)" || return 2
-            dev_mount='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
-            stat_mount='      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
-            if ! awk -v dev_mount="$dev_mount" -v stat_mount="$stat_mount" '
-              $0 == dev_mount { net_dev++; next }
-              $0 == stat_mount { net_stat++; next }
-              { print }
-              END { if (net_dev != 1 || net_stat != 1) exit 2 }
-            ' "$compose" > "$tmp"; then
-              rm -f -- "$tmp"
-              echo 'Expected exactly one mount for each host telemetry source' >&2
-              return 2
+            ui="$(awk -F= '$1 == "ui" {print $2}' <<< "$1")" || return 2
+            [[ "$ui" =~ ^sha256:[0-9a-f]{64}$ ]] || return 2
+            ui="$(_ci_image_ref ui "$ui")" || return 2
+            docker pull --platform linux/amd64 "$ui" || return 2
+            src_dev="$(_ci_runtime_default HOST_NET_DEV_SOURCE)" || return 2
+            dst_dev="$(_ci_runtime_default HOST_NET_DEV_FILE)" || return 2
+            src_stat="$(_ci_runtime_default HOST_NET_STAT_SOURCE)" || return 2
+            dst_stat="$(_ci_runtime_default HOST_NET_STAT_DIR)" || return 2
+            if fixture_mount_probe "$ui" "$src_dev" "$dst_dev"; then
+              :
+            else
+              rc=$?
+              [[ "$rc" == 10 ]] || return "$rc"
+              skip_dev=yes
             fi
-            cp -- "$tmp" "$compose"
-            rm -f -- "$tmp"
-            git diff --unified=0 -- "$compose"
-            test "$(git diff --name-only)" = "$compose" || return 2
-            echo '::notice::Host network chart and conntrack telemetry are intentionally unavailable in this test.'
+            if fixture_mount_probe "$ui" "$src_stat" "$dst_stat"; then
+              :
+            else
+              rc=$?
+              [[ "$rc" == 10 ]] || return "$rc"
+              skip_stat=yes
+            fi
+            if [[ "$skip_dev" == yes || "$skip_stat" == yes ]]; then
+              tmp="$(mktemp)" || return 2
+              dev_mount='      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
+              stat_mount='      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
+              if ! awk -v dev="$dev_mount" -v stat="$stat_mount" -v d="$skip_dev" -v s="$skip_stat" '
+                $0 == dev { nd++; if (d == "yes") next }
+                $0 == stat { ns++; if (s == "yes") next }
+                { print }
+                END { if (nd != 1 || ns != 1) exit 2 }
+              ' "$compose" > "$tmp"; then
+                rm -f -- "$tmp"
+                echo 'Expected exactly one mount for each host telemetry source' >&2
+                return 2
+              fi
+              cp -- "$tmp" "$compose"
+              rm -f -- "$tmp"
+              test "$(git diff --name-only)" = "$compose" || return 2
+              git diff --unified=0 -- "$compose"
+            else
+              git diff --exit-code -- "$compose" || return 2
+            fi
             _ci_validate_run "$1"
           }
           CI_DISPATCH[diagnostic-fixed-stack]=diagnostic_validate
