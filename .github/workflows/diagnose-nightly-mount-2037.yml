@@ -43,7 +43,7 @@ jobs:
             else
               cleanup_rc=1
             fi
-            rm -f -- "$tmp/net-dev-snapshot" || cleanup_rc=1
+            rm -f -- "$tmp/net-dev-snapshot" "$tmp/native-target" || cleanup_rc=1
             rmdir -- "$tmp" || cleanup_rc=1
             if ((cleanup_rc != 0)); then echo '::error::Diagnostic cleanup failed'; exit 3; fi
             exit "$rc"
@@ -72,7 +72,21 @@ jobs:
             docker inspect --format 'STATE status={{.State.Status}} exit={{.State.ExitCode}} error={{json .State.Error}}' "$id"
             printf '%s: exit %s\n' "$name" "$rc" | tee -a "$GITHUB_STEP_SUMMARY"
           }
-          probe regular-file "$tmp/net-dev-snapshot" '^Inter-'
-          probe proc-global /proc/stat '^cpu '
-          probe proc-pid /proc/1/status '^Name:'
-          probe proc-pid-net "$original" '^Inter-'
+          native_probe() {
+            local name=$1 source=$2 expected=$3 rc=0
+            shift 3
+            printf '\n=== %s (%s) ===\n' "$name" "$source"
+            timeout --signal=TERM --kill-after=5s 30s \
+              sudo -n unshare --mount --propagation private "$@" /bin/bash -ec '
+                mount -o bind,ro -- "$1" "$2"
+                trap '\''umount -- "$2"'\'' EXIT
+                grep -qm 1 -- "$3" "$2"
+              ' sh "$source" "$tmp/native-target" "$expected" || rc=$?
+            printf '%s: exit %s\n' "$name" "$rc" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          touch -- "$tmp/native-target"
+          native_probe native-regular "$tmp/net-dev-snapshot" '^Inter-'
+          native_probe native-host-net "$original" '^Inter-'
+          native_probe native-isolated-net "$original" '^Inter-' --net
+          probe container-proc-pid-net "$original" '^Inter-'
+          probe container-proc-pid-snmp /proc/1/net/snmp '^Ip:'
