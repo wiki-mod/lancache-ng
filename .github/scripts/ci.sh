@@ -13782,8 +13782,8 @@ _ci_validate_telemetry_fixture() {
     omit_stat="${rc}"
     [ "${omit_dev}${omit_stat}" != 00 ] || return 0
     tmp="$(_ci_mktemp "${compose}.XXXXXX")" || return 2
-    dev_mount='${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro'
-    stat_mount='${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro'
+    dev_mount="\${SOT_HOST_NET_DEV_SOURCE}:\${SOT_HOST_NET_DEV_FILE}:ro"
+    stat_mount="\${SOT_HOST_NET_STAT_SOURCE}:\${SOT_HOST_NET_STAT_DIR}:ro"
     if ! awk -v dev="${dev_mount}" -v stat="${stat_mount}" -v d="${omit_dev}" -v s="${omit_stat}" '
         NF == 2 && $1 == "-" && $2 == dev { nd++; if (d == 1) next }
         NF == 2 && $1 == "-" && $2 == stat { ns++; if (s == 1) next }
