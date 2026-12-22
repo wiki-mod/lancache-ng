@@ -1054,12 +1054,11 @@ Important paths:
 ```text
 deploy/prod/             Production compose used by setup.sh
 docs/                    Documentation
-services/watchdog/       services image: watchdog, cachehamster, syslog-ng, chrony, snmpd
+.github/yaml/            Build manifest: service roles, packages and process settings
 services/proxy/          Unified proxy for HTTP mode and HTTPS mode
-services/dns/            DNS image: dnsdist, PowerDNS auth and recursor
-services/dhcp/           DHCP image: Kea or dnsmasq proxy/relay
-services/ui/             Admin UI
-services/lancache-ng/    The one Rust program: ui, dns, watchdog and cachehamster roles, CLI tools
+services/dns/            CDN domains and shared Rust image recipe
+services/ui/             Admin UI templates, translations and static files
+services/lancache-ng/    The shared Rust program for the services, DNS, DHCP and UI images
 ```
 
 ## Common problems

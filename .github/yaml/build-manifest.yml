@@ -59,17 +59,12 @@ services:
   # Why: the watchdog owns the services image.
   # From: Issue #1683
   services:
-    context: services/watchdog
     labels: [services, watchdog, syslog, ntp]
     # What: the image.description label ci.sh sets.
     # Why: the Dockerfile holds no label text (AG-CI-023).
     # From: Issue #1683 | PR #1912
     description: "LanCache-NG services: watchdog, cachehamster, syslog-ng, chrony and snmpd."
     build_type: rust
-    # What: crates (cargo -p) the services image builds.
-    # Why: watchdog and cachehamster run in one container.
-    # From: Issue #1683
-    crates: [lancache-ng]
     # What: OpenRC services of the services image.
     # Why: ci.sh bakes them as LANCACHE_PROCESSES; one list.
     # From: Issue #1683
@@ -163,14 +158,9 @@ services:
       - 'printf "include /etc/nginx/modules/*.conf;\nevents {}\nstream { server { listen 127.0.0.1:9; ssl_preread on; return 1; } }\nhttp { server { listen 127.0.0.1:8; slice 1m; } }\n" > /tmp/smoke.conf && nginx -e stderr -t -q -c /tmp/smoke.conf'
       - 'grep -q "modules/\*.conf" /etc/nginx/nginx.conf'
   dns:
-    context: services/dns
     labels: [dns, pdns]
     description: "LanCache-NG dns: dnsdist, PowerDNS auth, one recursor, dns helper."
     build_type: rust
-    # What: crates (cargo -p) the dns image builds.
-    # Why: the dns helper runs in the dns container.
-    # From: Issue #1683
-    crates: [lancache-ng]
     processes:
       - lancache-dns=/usr/local/bin/lancache-ng,dns,daemon
       - pdns=/usr/sbin/pdns_server,--config-dir=@CONFIG_DIR@/dns,--guardian=no,--daemon=no
@@ -216,14 +206,9 @@ services:
       - iproute2
     smoke:
   dhcp:
-    context: services/dhcp
     labels: [dhcp, kea, dnsmasq]
     description: "LanCache-NG dhcp: Kea DHCP with HTTP control and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
     build_type: rust
-    # What: crates (cargo -p) the dhcp image builds.
-    # Why: the DHCP probe runs on its host network.
-    # From: Issue #1683 | PR #2020
-    crates: [lancache-ng]
     processes:
       - "off:"
       - kea:kea-dhcp4=/usr/sbin/kea-dhcp4,-c,@KEA_DHCP4_CONF_FILE@
@@ -252,14 +237,14 @@ services:
       - kea-dhcp4 -v
       - dnsmasq
   ui:
-    context: services/ui
     labels: [admin-ui]
     description: "lancache-ng Admin UI and control-plane service for cache, DNS, DHCP, and secondary management."
     build_type: rust
-    # What: crates the ui image builds.
-    # Why: rust checks target crates, not the build context
-    # From: Issue #1683 | PR #1858
-    crates: [lancache-ng]
+    # What: Select the layer with the web files.
+    # Why: These files are not input to the other roles.
+    # From: Issue #1683
+    runtime_target: web
+    external_contexts: [ui-assets=services/ui/src]
     # What: runtime defaults the Dockerfile takes as args.
     # Why: the image builds with the value; it names none.
     # From: Issue #1683 | PR #1912
@@ -2504,7 +2489,18 @@ status_reports:
 # From: Issue #1683
 build_identity:
   rust:
-    inputs: [source_sha, toolchain_packages, base_digest, build_variables, package_refresh]
+    # What: Build one binary per target and input set.
+    # Why: All Rust roles package the same workspace.
+    # From: Issue #1683
+    context: services/dns
+    crates: [lancache-ng]
+    runtime_target: runtime
+    installed_binary: /usr/local/bin/lancache-ng
+    # What: Include files embedded from outside the crate.
+    # Why: Rust reads these at compile time, not startup.
+    # From: Issue #1683
+    embedded: [services/ui/src/lang/en.json]
+    inputs: [source_sha, rust_binary, installed_binary, build_variables, toolchain_packages, base_digest, package_refresh]
     # What: build-tools apk packages a rust build runs.
     # Why: only they and their deps key the id (§39).
     # From: Issue #1683 | PR #1858
@@ -3290,7 +3286,7 @@ file_headers:
 # Why: builders read repo/org vars; no YAML or literal copy.
 # From: Issue #1683 | PR #1858
 build_variables:
-  rust: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, CI_TOOLCHAIN_COMPILERS, CI_CACHE_PREFIX, CI_CARGO_HOME, CI_RUST_SOURCE_DIR]
+  rust: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, CI_TOOLCHAIN_COMPILERS, CI_CACHE_PREFIX, CI_CARGO_HOME, CI_RUST_SOURCE_DIR, CI_CARGO_LOCK]
 
 # What: repo variables each ci.sh workflow passes by name.
 # Why: toJSON(vars) would show LAN IPs in public logs.
