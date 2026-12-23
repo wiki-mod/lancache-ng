@@ -2315,7 +2315,7 @@ ensure_docker_userland_proxy() {
     mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
     if [[ -f "$file" ]]; then
         had_file=1
-        cp -p -- "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
+        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
         new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
             || die "Cannot update $file (exit $?); Docker was not changed."
     else
@@ -2330,7 +2330,7 @@ ensure_docker_userland_proxy() {
     if host_unit_exists "${STACK_UNIT}" && host_unit_active "${STACK_UNIT}"; then stack_ran=1; fi
     if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
         if [[ "$had_file" = 1 ]]; then
-            cp -p -- "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
         else
             rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
         fi
@@ -2962,6 +2962,15 @@ with_env_lock() {
     return "$rc"
 }
 
+# What: notes key $2 when a run records its writes to $1
+# Why: a failed run then puts back only its own keys
+# From: Issue #1683 | PR #2017
+# _ENV_CHANGED_IN names the recorded file; empty records none.
+note_env_key_change() {
+    [[ -n "${_ENV_CHANGED_IN:-}" && "${_ENV_CHANGED_IN}" = "$1" ]] || return 0
+    _ENV_CHANGED_KEYS[$2]=1
+}
+
 # What: appends KEY=VALUE to an env file under the lock
 # Why: one owner of the append and its explicit die
 # From: Issue #1683 | PR #2017
@@ -2974,6 +2983,7 @@ append_env_line() {
 # From: Issue #1683 | PR #2017
 append_env_line_locked() {
     local env_file="$1" key="$2" value="$3" last="" lead=""
+    note_env_key_change "${env_file}" "${key}"
     # What: a missing final newline is added first
     # Why: a hand-edited end would else glue to the new line
     # From: Issue #1683
@@ -3027,6 +3037,7 @@ rewrite_env_key_locked() {
         }
         { print }' "$env_file" && printf x) \
         || die "Failed to rewrite $key in $env_file (exit $?); it was not changed."
+    note_env_key_change "${env_file}" "${key}"
     # What: a failed write ends the run in any context
     # Why: if/|| turn set -e off; a bare rc gets lost
     # From: Issue #1683 | PR #1858
@@ -3055,6 +3066,17 @@ set_env_key() {
     local key="$1" value="$2" env_file="$3"
     validate_env_value "$key" "$value"
     set_env_assignment "$key" "$value" "$env_file"
+}
+
+# What: set_env_key, but adds no line for the default $3
+# Why: .env repeats no default; a line there is kept
+# From: Issue #1683 | PR #2017
+set_env_key_unless_default() {
+    local key="$1" value="$2" default="$3" env_file="$4"
+    if [[ "${value}" = "${default}" ]] && ! env_raw_assignments "${key}" "${env_file}" exists only; then
+        return 0
+    fi
+    set_env_key "${key}" "${value}" "${env_file}"
 }
 
 # What: dies on a bad .env key or a line break in a value
@@ -3153,11 +3175,11 @@ env_key_fill() {
     set_env_assignment "$key" "$value" "$env_file"
 }
 
-# What: renamed .env keys: add, move, or read (no write)
-# Why: add keeps a rollback's old compose working
+# What: renamed .env keys: add, move, move-quietly or read
+# Why: add serves an old compose; quietly skips a repeat
 # From: Issue #1683 | PR #1912
 env_key_or_old_name() {
-    local env_file="$1" mode="$2" pair value file
+    local env_file="$1" mode="$2" pair value
     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
         PDNS_DIR:PDNS_STANDARD_DIR; do
         # What: "read KEY": KEY, else its old name; no write
@@ -3170,14 +3192,15 @@ env_key_or_old_name() {
             printf '%s\n' "$value"
             return 0
         fi
-        # What: <env>.local is renamed in place as well
-        # Why: compose lets the later file win
+        # What: an old name in <env>.local is only reported
+        # Why: that file is the operator's; setup.sh reads it
         # From: Issue #1683 | PR #2017
-        for file in "$env_file" "$env_file.local"; do
-            [[ "$file" = "$env_file" || -f "$file" ]] || continue
-            env_key_fill "${pair%%:*}" "$file" absent "" "${pair#*:}"
-            [[ "$mode" = add ]] || remove_env_key "${pair#*:}" "$file"
-        done
+        if [[ "${mode}" = move && -f "${env_file}.local" ]] \
+            && env_raw_assignments "${pair#*:}" "${env_file}.local" exists only; then
+            print_warn "${env_file}.local sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
+        fi
+        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}"
+        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}"
     done
 }
 
@@ -3234,14 +3257,25 @@ legacy_state_path() {
     fi
 }
 
-# What: true if a known pre-v0.1 state subdirectory exists
+# What: true if directory $1 exists and has an entry
+# Why: an empty old directory must not hide the new place
+# From: Issue #1683 | PR #2017
+legacy_dir_holds_data() {
+    local entry
+    [[ -d "$1" ]] || return 1
+    entry=$(dir_first_entry "$1") || die "Cannot read $1 (exit $?)."
+    [[ -n "${entry}" ]]
+}
+
+# What: true if a known pre-v0.1 state dir holds data
 # Why: an unrelated /srv/lancache dir is not legacy state
 # From: Issue #1683 | PR #1858
 legacy_state_root_has_known_children() {
-    local child
+    local child path
 
     for child in "${LEGACY_STATE_CHILDREN[@]}"; do
-        [[ -d "$(legacy_state_path "$child")" ]] && return 0
+        path=$(legacy_state_path "${child}") || exit $?
+        ! legacy_dir_holds_data "${path}" || return 0
     done
     return 1
 }
@@ -3254,7 +3288,7 @@ legacy_dir_or_default() {
 
     if [[ "$legacy_dir" = "$(legacy_state_path)" ]]; then
         ! legacy_state_root_has_known_children || held=1
-    elif [[ -d "$legacy_dir" ]]; then
+    elif legacy_dir_holds_data "${legacy_dir}"; then
         held=1
     fi
     if [[ "$held" = 1 ]]; then
@@ -3392,13 +3426,12 @@ install_dir_is() {
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
     local env_file="$1/.env" tracked
-    # What: a lone .env.local is renamed to .env
-    # Why: v0.4.0 kept all settings in .env.local
+    # What: a lone .env.local holds the settings
+    # Why: v0.4.0 kept them there; reading changes no file
     # From: Issue #1683 | PR #2017
     if [[ -f "$env_file.local" && ! -e "$env_file" ]]; then
-        mv -- "$env_file.local" "$env_file" \
-            || die "Failed to rename $env_file.local to $env_file (exit $?)."
-        print_warn "Renamed $env_file.local to $env_file: .env holds the settings, a new .env.local only overrides single keys." >&2
+        printf '%s\n' "${env_file}.local"
+        return 0
     fi
     # What: next to a .env git tracks, .env.local counts
     # Why: v0.3 kept .env as template; a write blocks git
@@ -3409,6 +3442,17 @@ runtime_env_file_for_install_dir() {
         [[ -z "$tracked" ]] || env_file="$env_file.local"
     fi
     printf '%s\n' "$env_file"
+}
+
+# What: renames a lone .env.local in $1 to .env
+# Why: writers need .env; .env.local only overrides it
+# From: Issue #1683 | PR #2017
+rename_lone_env_local() {
+    local env_file="$1/.env"
+    [[ -f "${env_file}.local" && ! -e "${env_file}" ]] || return 0
+    mv -- "${env_file}.local" "${env_file}" \
+        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
+    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
 }
 
 # What: names the keys <file>.local overrides
@@ -3678,7 +3722,7 @@ quickstart_volume_dirs() {
 # Why: the one owner of the default; no env file = root only
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
-    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub entry=""
+    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub
     [[ -z "$env_file" ]] || dir=$(get_env_var "$key" "$env_file") \
         || die "Cannot read $key from $env_file (exit $?)."
     if [[ -z "$dir" ]]; then
@@ -3691,10 +3735,9 @@ prod_state_dir_for_key() {
         # What: old data in the flat dir stays put.
         # Why: a new default must not hide old zones.
         # From: Issue #1683 | PR #2020
-        if [[ -n "$role_sub" && ! -d "$dir$role_sub" && -d "$dir" ]]; then
-            entry=$(dir_first_entry "$dir") || die "Cannot read $dir (exit $?)."
+        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+            dir="${dir}${role_sub}"
         fi
-        [[ -n "$entry" ]] || dir="$dir$role_sub"
     fi
     printf '%s\n' "$dir"
 }
@@ -3753,7 +3796,7 @@ migrate_legacy_ca() {
             *) to=${f##*/} ;;
         esac
         if [[ ! -f "$dest/$ca_file" ]] || [[ ! -e "$dest/$to" ]]; then
-            cp -p -- "$f" "$dest/$to" \
+            copy_with_attributes --content "${f}" "${dest}/${to}" \
                 || die "Failed to copy $f to $dest/$to (exit $?)."
         fi
         # What: the serial counter is not compared
@@ -3889,6 +3932,7 @@ migrate_quickstart_install() (
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "$path_keys"
     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+    rename_lone_env_local "${stack_dir}"
     new_env=$(runtime_env_file_for_install_dir "$stack_dir") || exit $?
     old_env="$old_dir/.env"
     record="$old_dir/.quickstart-migration"
@@ -4870,7 +4914,7 @@ config_prod_moved_keys() {
         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
-        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
@@ -4878,11 +4922,30 @@ config_prod_moved_keys() {
         'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
 }
 
+# What: says why old env file $1 cannot be adopted, or ""
+# Why: old files allowed text that .env cannot keep
+# From: Issue #1683 | PR #2017
+moved_config_file_problem() {
+    local file="$1" rows="$2" svc key value _ENV_P_FILE_ONLY=1
+    if ! env_file_parse "${file}"; then
+        printf '%s.\n' "${_ENV_P_ERROR}"
+        return 0
+    fi
+    while read -r svc key _; do
+        [[ "${file##*/}" = "${svc}.local.env" ]] || continue
+        value=$(get_env_var "${key}" "${file}" last only) || exit $?
+        env_value_is_safe "${value}" && continue
+        printf '%s holds a character that .env cannot keep (%s).\n' "${key}" "${ENV_UNSAFE_CHARS_TEXT}"
+        return 0
+    done <<< "${rows}"
+}
+
 # What: moves those keys from <svc>.local.env to the .env
 # Why: compose environment would shadow them silently
 # From: Issue #1683 | PR #1858
 adopt_moved_config_prod_keys() {
-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
+    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem
+    local -A bad_files=()
     install_dir_is prod "$install_dir" || return 0
     repo_root=$(legacy_repo_root "$install_dir") \
         || die "Cannot resolve the repository root of $install_dir (exit $?)."
@@ -4890,8 +4953,19 @@ adopt_moved_config_prod_keys() {
     # What: copy runs in the update, drop after it succeeds
     # Why: a failed update must never lose an operator value
     # From: Issue #1683 | PR #1858
+    # What: every old file is checked before any write
+    # Why: a bad value must not end up in .env
+    # From: Issue #1683 | PR #2017
+    for file in "${repo_root}"/config/prod/*.local.env; do
+        [[ -f "${file}" ]] || continue
+        problem=$(moved_config_file_problem "${file}" "${rows}") || exit $?
+        [[ -n "${problem}" ]] || continue
+        bad_files[${file}]=1
+        [[ "${step}" = drop ]] || print_warn "Nothing was taken from ${file}: ${problem} The file stays; fix it and rerun setup.sh update, or delete it."
+    done
     while read -r svc key target; do
         local_env="$repo_root/config/prod/$svc.local.env"
+        [[ -z "${bad_files[${local_env}]:-}" ]] || continue
         env_raw_assignments "$key" "$local_env" exists only || continue
         if [[ "$step" = drop ]]; then
             remove_env_key "$key" "$local_env"
@@ -4913,10 +4987,10 @@ adopt_moved_config_prod_keys() {
     # What: an emptied legacy <svc>.local.env is deleted
     # Why: AG-SETUP-001: config/prod files must be deleted
     # From: Issue #1683 | PR #1858
-    local dir="$repo_root/config/prod" file left
+    local dir="${repo_root}/config/prod" left
     [[ -d "$dir" ]] || return 0
     for file in "$dir"/*.local.env; do
-        [[ -f "$file" ]] || continue
+        [[ -f "${file}" && -z "${bad_files[${file}]:-}" ]] || continue
         left=$(env_file_keys "$file") || exit $?
         if [[ -n "$left" ]]; then
             print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "$left"), which no container reads. Move them into ${env_file##*/} or delete the file."
@@ -5096,15 +5170,20 @@ ensure_secret_env_key() {
     print_ok "Generated missing or placeholder secret: $key"
 }
 
-# What: "50g"/"50G"/"50" as bare GB; rc 1 unless above 0
+# What: a size as whole GiB: 50, 50g, 2048m; else rc 1
 # Why: callers pick the fallback from the SOT defaults
 # From: Issue #1683 | PR #1858
 cache_size_gb_from_env() {
-    local cache_max_size="$1"
-    cache_max_size="${cache_max_size,,}"
-    cache_max_size="${cache_max_size%g}"
-    uint_in_range "$cache_max_size" 1 || return 1
-    printf '%s\n' "$(( 10#$cache_max_size ))"
+    local size="${1,,}" per_gb=1 number
+    case "${size}" in
+        *m) per_gb=1024 ;;
+        *k) per_gb=1048576 ;;
+        *) ;;
+    esac
+    number="${size%[gmk]}"
+    uint_in_range "${number}" 1 || return 1
+    (( 10#${number} % per_gb == 0 )) || return 1
+    printf '%s\n' "$(( 10#${number} / per_gb ))"
 }
 
 # What: dies unless the SOT builds images for this host
@@ -6317,14 +6396,32 @@ resolve_lancache_image_tag() {
 # From: Issue #1683 | PR #1912
 migrate_env_restore() {
     if [[ "$2" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
-        # What: the restore runs under the .env lock
-        # Why: the Admin UI must not write between the two
+        # What: only the keys this run wrote go back
+        # Why: the Admin UI may have changed others meanwhile
         # From: Issue #1683
-        (with_env_lock "${migrate_target}" write_file_atomically "${migrate_target}") < "${migrate_snapshot}" || {
-            print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
+        local before
+        local -a rows
+        _ENV_CHANGED_IN=""
+        if (
+            before=$(env_keys_snapshot "${migrate_snapshot}" "${!_ENV_CHANGED_KEYS[@]}") || exit $?
+            # What: more rows than keys: a value has line breaks
+            # Why: the row form would tear that value apart
+            # From: Issue #1683 | PR #2017
+            mapfile -t rows <<< "${before}"
+            (( ${#_ENV_CHANGED_KEYS[@]} == 0 || ${#rows[@]} == ${#_ENV_CHANGED_KEYS[@]} )) || exit 1
+            with_env_lock "${migrate_target}" _env_keys_restore_locked "${migrate_target}" "${before}"
+        ); then
+            (( ${#_ENV_CHANGED_KEYS[@]} == 0 )) \
+                || print_warn "Put the ${#_ENV_CHANGED_KEYS[@]} changed key(s) of ${migrate_target} back to their state before the update"
+        # What: else the whole snapshot goes back
+        # Why: a half restored .env must not stay
+        # From: Issue #1683 | PR #2017
+        elif (with_env_lock "${migrate_target}" write_file_atomically "${migrate_target}") < "${migrate_snapshot}"; then
+            print_warn "Restored the whole ${migrate_target} to its state before the update; a change someone else made to it meanwhile is lost."
+        else
+            print_error "Could not restore ${migrate_target}; its snapshot stays at ${migrate_snapshot}."
             return "$1"
-        }
-        print_warn "Restored $migrate_target to its state before the update"
+        fi
     fi
     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
     return "$1"
@@ -6333,22 +6430,24 @@ migrate_env_restore() {
 # What: adds missing keys and normalizes legacy .env state
 # Why: updates must be idempotent and keep operator secrets
 # From: Issue #1683 | PR #1858
+# $3 "check" reads no live volume: $1 is a copy to test on.
 migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on
+    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on default_dhcp_mode
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
-    local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
-    local state_keys state_key state_sub state_sub_dir legacy_path
-    local state_dir ui_session_ttl legacy_ca_root
+    local cache_dir cache_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip
+    local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
+    local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
     local required_keys required_key required_value
     local -a required_key_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+    rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
 
     [[ -f "${env_file}" ]] || require_stack_env_file "${install_dir}"
@@ -6361,8 +6460,10 @@ migrate_env_for_update() (
     migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
         || die "Cannot snapshot $env_file before the update (exit $?)."
     on_exit migrate_env_restore
-    with_env_lock "${env_file}" cp -p -- "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+    with_env_lock "${env_file}" copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
     migrate_snapshot_ok=1
+    declare -gA _ENV_CHANGED_KEYS=()
+    _ENV_CHANGED_IN="${env_file}"
 
     print_step "Checking runtime .env"
 
@@ -6458,11 +6559,11 @@ migrate_env_for_update() (
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
-    env_key_or_old_name "$env_file" move
+    env_key_or_old_name "${env_file}" move-quietly
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    merge_retired_ui_settings "$install_dir" "$env_file" merge
+    [[ "${3:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -6492,11 +6593,15 @@ migrate_env_for_update() (
 
         cache_dir="${legacy_cache_http:-$legacy_cache_https}"
     fi
+    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
     if [[ -z "$cache_dir" ]]; then
-        cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
-        cache_dir=$(legacy_dir_or_default "$(legacy_state_path cache)" "$cache_dir")
+        legacy_path=$(legacy_state_path cache) || exit $?
+        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
     fi
-    set_env_key CACHE_DIR "$cache_dir" "$env_file"
+    # What: CACHE_DIR is kept only away from its default
+    # Why: a later LANCACHE_STATE_DIR change still applies
+    # From: Issue #1683 | PR #2017
+    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
     remove_env_key CACHE_DIR_STANDARD "$env_file"
     remove_env_key CACHE_DIR_SSL "$env_file"
 
@@ -6504,7 +6609,9 @@ migrate_env_for_update() (
     # Why: moving the key must not move the zone data.
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "$state_dir") || exit $?
-    if [[ -z "$(get_env_var PDNS_DIR "${env_file}" nonempty only)" && -d "${state_dir}/${LEGACY_PDNS_SUBDIR}" && ! -d "${pdns_default}" ]]; then
+    pdns_set=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+    if [[ -z "${pdns_set}" && ! -d "${pdns_default}" ]] \
+        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
         set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
     fi
 
@@ -6516,12 +6623,20 @@ migrate_env_for_update() (
         state_sub=$(prod_state_subdir "$state_key") \
             || die "Cannot read the default directory of $state_key (exit $?)."
         [[ "$state_key" != CACHE_DIR ]] || continue
-        state_sub_dir="$state_dir/$state_sub"
+        role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
+        state_default="${state_dir}/${state_sub}${role_sub}"
+        # What: a set path stays while flat data outranks it
+        # Why: without the key the other directory would count
+        # From: Issue #1683 | PR #2017
+        in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
+        existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
+        [[ "${in_effect}" = "${state_default}" || "${existing_path}" != /* ]] || continue
+        state_sub_dir="${state_default}"
         if list_has "$state_sub" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "$state_sub") || exit $?
             state_sub_dir=$(legacy_dir_or_default "$legacy_path" "$state_sub_dir") || exit $?
         fi
-        set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
     done <<< "$state_keys"
     # What: the checkout CA becomes the CA state dir
     # Why: the old compose mounted ../../certs
@@ -6536,6 +6651,12 @@ migrate_env_for_update() (
     cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-$cache_max_gb}"); then
         env_key_fill CACHE_MAX_GB "$env_file" empty "$cache_gb"
+    elif [[ -n "${cache_max_size}" && -z "${cache_max_gb}" ]]; then
+        # What: names the old size and the one now in force
+        # Why: only whole GiB exist; no value is rounded
+        # From: Issue #1683 | PR #2017
+        cache_gb=$(env_or_sot_default CACHE_MAX_GB "${env_file}") || exit $?
+        print_warn "CACHE_MAX_SIZE=${cache_max_size} is no whole number of GiB, so no container uses it; it stays in ${env_file}. The cache size is now ${cache_gb} GiB. Set CACHE_MAX_GB to another size if needed."
     fi
     # What: a broken CACHE_MEM_MB is removed, not replaced
     # Why: the image then takes the SOT default itself
@@ -6547,7 +6668,11 @@ migrate_env_for_update() (
     drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
     note_strict_proxy_networks "${env_file}"
     migrate_dhcp_mode_for_update "$env_file"
-    env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+    # What: a copy of IP_HTTP in UI_BIND_IP is removed
+    # Why: compose derives it; another address stays set
+    # From: Issue #1683 | PR #2017
+    ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
+    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}"
 
     # What: drops the retired global logging switch
     # Why: the Admin UI holds one switch per service
@@ -6573,7 +6698,11 @@ migrate_env_for_update() (
         fi
     fi
 
-    set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+    # What: the default mode is not added to .env
+    # Why: .env holds deviations only, as after an install
+    # From: Issue #1683 | PR #2017
+    default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}"
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
@@ -6651,20 +6780,20 @@ migrate_env_for_update() (
             ;;
     esac
 
-    set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
-    set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
-    set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
-    set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
-    set_env_key DHCP_RELAY_LOCAL_ADDR "$dhcp_relay_local_addr" "$env_file"
-    set_env_key DHCP_PROXY_INTERFACE "$dhcp_proxy_interface" "$env_file"
-    set_env_key DHCP_PROXY_ROUTER "$dhcp_proxy_router" "$env_file"
-    set_env_key DHCP_NTP_SERVERS "$dhcp_ntp_servers" "$env_file"
-    set_env_key DHCP_PROXY_DOMAIN "$dhcp_proxy_domain" "$env_file"
-    set_env_key DHCP_PROXY_BOOT_FILENAME "$dhcp_proxy_boot_filename" "$env_file"
-    set_env_key DHCP_PROXY_BOOT_SERVER "$dhcp_proxy_boot_server" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_SERVER "$dhcp_proxy_pxe_boot_server" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$dhcp_proxy_pxe_boot_filename_bios" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$dhcp_proxy_pxe_boot_filename_uefi" "$env_file"
+    set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}"
+    set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}"
+    set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}"
+    set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}"
+    set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}"
+    set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}"
 
     # What: generates empty or placeholder SOT secrets
     # Why: real operator values are preserved
@@ -6781,8 +6910,13 @@ backup_manifest() {
     stack_env_context "$install_dir" env_file state_dir
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
 
-    printf '%s\n' "$env_file"
-    [[ ! -f "$env_file.local" ]] || printf '%s\n' "$env_file.local"
+    # What: lists the operator files, also the absent ones
+    # Why: restore then knows which files the stack had
+    # From: Issue #1683 | PR #2017
+    for copy in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "${copy}" != .env || "${env_file}" = "${install_dir}/.env" ]] || continue
+        printf '%s\n' "${install_dir}/${copy}"
+    done
     printf '%s\n' "$install_dir/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
     # Why: restore brings back what a quickstart had
@@ -6835,9 +6969,11 @@ die_no_stack_found() {
 # What: prints the stack's env file; dies when it is absent
 # Why: one check and one text for every command needing it
 # From: Issue #1683 | PR #1858
+# $2 "write": the caller changes the file, so it must be .env.
 require_stack_env_file() {
     local install_dir env_file
     install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+    [[ "${2:-}" != write ]] || rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
     [[ -f "$env_file" ]] || die "No .env found for $install_dir (expected $env_file)."
     printf '%s\n' "$env_file"
@@ -6937,16 +7073,23 @@ compose_volume_names() {
 }
 
 # What: copies file or dir $1 to $2 with all attributes
-# Why: backup and restore copy alike; $2 keeps $1's name
+# Why: every kept copy has the owner, mode and time of $1
 # From: Issue #1683 | PR #2017
 copy_with_attributes() {
+    # What: --content copies one file, through any link
+    # Why: a .bak must hold the content, not a link to it
+    # From: Issue #1683 | PR #2017
+    if [[ "$1" = --content ]]; then
+        cp -p -- "$2" "$3"
+        return
+    fi
     local src="$1" dst="$2"
     if [[ -d "$src" ]]; then
         mkdir -p "$dst" || die "Failed to create $dst (exit $?)."
         rsync -aH --numeric-ids "$src/" "$dst/"
     else
         mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
-        rsync -aH --numeric-ids "$src" "$(dirname "$dst")/"
+        rsync -aH --numeric-ids "${src}" "${dst}"
     fi
 }
 
@@ -6958,8 +7101,14 @@ backup_compose_volumes() {
     compose_stack_available "$install_dir" "Archiving the Docker volumes" || return 0
     mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
-    cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
-        || die "Cannot resolve the cache volume of $install_dir (exit $?)."
+    # What: a secondary has no cache volume to leave out
+    # Why: its role profile renders neither proxy nor cache
+    # From: Issue #1683 | PR #2017
+    cache_volume=""
+    if ! install_dir_is secondary "${install_dir}"; then
+        cache_volume=$(compose_config_value "${install_dir}" "${env_file}" --cache) \
+            || die "Cannot resolve the cache volume of ${install_dir} (exit $?)."
+    fi
     volumes=$(compose_volume_names "$install_dir") \
         || die "Cannot list the Docker volumes of $install_dir (exit $?)."
     while IFS= read -r volume; do
@@ -6973,6 +7122,13 @@ backup_compose_volumes() {
         tar -C "$dir" -cpf "$volume_root/$volume.tar" . \
             || die "Failed to archive Docker volume $volume (exit $?)."
     done <<< "$volumes"
+}
+
+# What: unpacks tar archive $1 into the directory $2
+# Why: rights come from the archive, never from the umask
+# From: Issue #1683 | PR #2017
+unpack_tar() {
+    tar -C "$2" -xpf "$1"
 }
 
 # What: wipes each volume and replaces it from its archive
@@ -6997,14 +7153,9 @@ restore_compose_volumes() {
         docker volume create "$volume" \
             || die "Failed to create Docker volume $volume (exit $?)."
         dir=$(volume_dir "$volume") || exit $?
-        # What: the archive is read before the wipe
-        # Why: a damaged archive must not cost the old data
-        # From: Issue #1683 | PR #2020
-        tar -tf "$archive" >/dev/null \
-            || die "The archive $archive is damaged (exit $?); the volume $volume was not changed."
         find "$dir" -mindepth 1 -delete \
             || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
-        tar -C "$dir" -xpf "$archive" \
+        unpack_tar "${archive}" "${dir}" \
             || die "Failed to restore Docker volume $volume from $archive (exit $?). Rerun the restore; the archive is unchanged."
     done <<< "$archives"
 }
@@ -7299,19 +7450,87 @@ EOF
     EXIT_COMPLETE=1
 )
 
-# What: moves stale .env.local aside when archive lacks one
-# Why: its keys would win over the restored .env
+# What: moves operator files aside that the archive lacks
+# Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
-restore_clear_stale_env_local_if_unarchived() {
-    local archived_install_root="$1" install_dir="$2" stale_target
+restore_move_unarchived_files_aside() {
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "${f}" != .env && -f "${install_dir}/${f}" && ! -f "${archived_install_root}/${f}" ]] || continue
+        # What: a manifest without an override says nothing
+        # Why: such a backup never looked for the file
+        # From: Issue #1683 | PR #2017
+        if [[ "${f}" != .env.local ]] && ! grep -qxF -- "${archived_install}/${f}" "${manifest}"; then
+            print_warn "This backup does not record compose overrides; ${install_dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
+            continue
+        fi
+        stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)"
+        mv -- "${install_dir}/${f}" "${stale_target}" \
+            || die "Failed to move the stale ${install_dir}/${f} aside (exit $?)."
+        print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
+    done
+}
 
-    [[ -f "$archived_install_root/.env.local" ]] && return 0
-    [[ -f "$install_dir/.env.local" ]] || return 0
+# What: checks an unpacked backup; changes only $1
+# Why: a bad backup must not stop a running stack
+# From: Issue #1683 | PR #2017
+check_unpacked_backup() {
+    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f keep_tag=1
+    local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
+    local unchanged="Nothing was stopped or changed."
+    [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
+    [[ -f "${env_file}" ]] || die "The backup has no .env of its stack. ${unchanged}"
+    archives=$(find "${backup_dir}" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
+        || die "Failed to list the volume archives of the backup (exit $?). ${unchanged}"
+    if [[ -n "${archives}" ]]; then
+        command_available docker || die "The backup holds Docker volumes, but Docker is not available here. ${unchanged}"
+        while IFS= read -r archive; do
+            tar -tf "${archive}" > /dev/null \
+                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"
+        done <<< "${archives}"
+    fi
+    # What: a secondary skips the migration, here and later
+    # Why: it would turn the secondary into a primary
+    # From: Issue #1683 | PR #2017
+    ! install_dir_is secondary "${archived_dir}" || return 0
+    if install_dir_is quickstart "${archived_dir}"; then
+        keep_tag=0
+        compose="${PROD_COMPOSE}"
+    fi
+    # What: the migration runs on a copy of the settings
+    # Why: its checks are the ones the restore ends with
+    # From: Issue #1683 | PR #2017
+    mkdir -p "${rehearsal}" || die "Failed to create ${rehearsal} (exit $?)."
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
+            || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
+    done
+    [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" \
+        || die "Failed to copy ${compose} (exit $?). ${unchanged}"
+    (
+        migrate_env_for_update "${rehearsal}" "${keep_tag}" check || exit $?
+        ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
+    ) > /dev/null || die "The settings in the backup do not give a valid stack; the error above names a test copy of its .env. ${unchanged}"
+}
 
-    stale_target="$install_dir/.env.local.pre-restore-$(utc_stamp)"
-    mv "$install_dir/.env.local" "$stale_target" \
-        || die "Failed to move the stale $install_dir/.env.local aside (exit $?)."
-    print_warn "The backup has no .env.local, so the .env.local that was here is now $stale_target; only the restored settings count."
+# What: stops a stack that did not run before the restore
+# Why: the quickstart migration always starts what it moves
+# From: Issue #1683 | PR #2017
+# $2: exit of the migration; a stack that runs after a failed
+# one keeps running, so stack_stopped of cmd_restore is 0.
+restore_run_state_after_migration() {
+    local install_dir="$1" migrated="$2" was_running="$3" env_file running
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
+        || die "Failed to list the containers of ${install_dir} (exit $?)."
+    [[ -n "${running}" ]] || return 0
+    if [[ "${was_running}" = 1 ]]; then
+        [[ "${migrated}" -eq 0 ]] || stack_stopped=0
+        return 0
+    fi
+    print_warn "The stack did not run before the restore, so it is stopped again."
+    stack_compose "${install_dir}" "${env_file}" stop \
+        || die "Failed to stop the stack in ${install_dir} (exit $?)."
 }
 
 # What: restores a backup archive; the body is a subshell
@@ -7328,13 +7547,22 @@ cmd_restore() (
     # Why: fails before restore mutations on minimal hosts
     # From: Issue #1683 | PR #1858
     install_missing_tools tar rsync
+    # What: the program that wrote the archive reads it
+    # Why: tar calls it by name to unpack
+    # From: Issue #1683 | PR #2017
+    unpackers=$(archive_compressor exts) || exit $?
+    if list_has ".tar.${archive##*.}" "${unpackers}"; then
+        unpacker=$(archive_compressor command "${archive##*.}") || exit $?
+        unpacker="${unpacker%% *}"
+        command_available "${unpacker}" || install_missing_tools "${unpacker}"
+    fi
     install_secret_generator_tools
 
     stack_stopped=0
     stack_was_running=0
     on_exit restore_cleanup
     work_path tmp -d
-    tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
     # What: find stops at the first rootfs match via -quit
     # Why: avoids SIGPIPE from an early pipe close
     # From: Issue #1377
@@ -7366,7 +7594,9 @@ cmd_restore() (
     # What: a v0.4.0 archive's lone .env.local becomes .env
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
+    rename_lone_env_local "${root}/${rel_install}"
     archived_env=$(runtime_env_file_for_install_dir "$root/$rel_install") || exit $?
+    check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
     # From: Issue #1683 | PR #1858
@@ -7390,20 +7620,24 @@ cmd_restore() (
     if [[ -d "$root/$rel_install" ]]; then
         copy_with_attributes "$root/$rel_install" "$install_dir" \
             || die "Failed to restore $install_dir (exit $?)."
-        # What: moves a stale .env.local aside first
-        # Why: the rewrite must not treat it as archived
+        # What: moves stale operator files aside first
+        # Why: the rewrite must not treat one as archived
         # From: Issue #1683 | PR #1858
-        restore_clear_stale_env_local_if_unarchived "$root/$rel_install" "$install_dir"
+        restore_move_unarchived_files_aside "${root}/${rel_install}" "${install_dir}" "${archived_install}" "${backup_dir}/manifest.txt"
         if [[ "$archived_install" != "$install_dir" ]]; then
             # What: old path becomes new path, literally
             # Why: regex or sed chars must not skip a line
             # From: Issue #1683 | PR #1858
             [[ "$archived_install$install_dir" != *$'\n'* ]] \
                 || die "Cannot rewrite restored config: an install path contains a line break."
-            for path in "$install_dir/.env" "$install_dir/.env.local"; do
-                [[ -f "$path" ]] || continue
-                replace_literal_in_file "$path" "$archived_install" "$install_dir"
-            done
+            [[ ! -f "${install_dir}/.env" ]] \
+                || replace_literal_in_file "${install_dir}/.env" "${archived_install}" "${install_dir}"
+            # What: a path in .env.local is only reported
+            # Why: that file is the operator's
+            # From: Issue #1683 | PR #2017
+            if [[ -f "${install_dir}/.env.local" ]] && grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
+                print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
+            fi
         fi
     fi
     while IFS= read -r path; do
@@ -7429,8 +7663,11 @@ cmd_restore() (
             stack_stopped=0
             die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update $install_dir"
         fi
-        migrate_quickstart_install "$install_dir" || exit $?
-        install_dir="${PROD_COMPOSE%/*}"
+        migrated=0
+        migrate_quickstart_install "${install_dir}" || migrated=$?
+        [[ "${migrated}" -ne 0 ]] || install_dir="${PROD_COMPOSE%/*}"
+        restore_run_state_after_migration "${install_dir}" "${migrated}" "${stack_was_running}"
+        [[ "${migrated}" -eq 0 ]] || exit "${migrated}"
     fi
 
     # What: runs migration and config check in a subshell
@@ -7440,7 +7677,9 @@ cmd_restore() (
         # What: each step's failure ends the subshell
         # Why: errexit is off inside "if !"
         # From: Issue #1683 | PR #1858
-        migrate_env_for_update "$install_dir" 1 || exit $?
+        if ! install_dir_is secondary "${install_dir}"; then
+            migrate_env_for_update "${install_dir}" 1 || exit $?
+        fi
         if compose_stack_available "$install_dir"; then
             validate_compose_config "$install_dir"
         else
@@ -8223,23 +8462,24 @@ rollback_stack_update() {
     # Why: the old dir kept its code; its backup restores
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local link
+        local link f
         # What: the new containers go before the restore
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "$install_dir" || return 1
-        link=$(channel_active_link) || exit $?
         if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+            link=$(channel_active_link) || exit $?
             rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
         else
-            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
-                || { print_error "Failed to point $link back (exit $?)."; return 1; }
+            # What: the setter's die ends only this subshell
+            # Why: the caller still prints how to recover
+            # From: Issue #1683 | PR #2017
+            ( set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" ) || return 1
         fi
         print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
         # What: the copied stack files leave the new dir
         # Why: one copy of credentials; a switch recopies
         # From: Issue #1683 | PR #1858
-        local f
         for f in "${CHANNEL_STACK_FILES[@]}"; do
             rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
                 || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
@@ -8273,13 +8513,10 @@ rollback_stack_update() {
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
-            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
-            # What: only the restored files get the channel
-            # Why: old .env.local wins over a new .env
-            # From: Issue #1683 | PR #2020
-            for f in "$install_dir/.env" "$install_dir/.env.local"; do
-                [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
-            done
+            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
+            f=$(runtime_env_file_for_install_dir "${install_dir}") \
+                || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+            [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}"
             print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
         fi
         # What: old stack must be healthy before success
@@ -8774,7 +9011,7 @@ switch_channel_dir_and_resume() {
         # From: Issue #1683 | PR #2020
         [[ "$f" != .env || "$_UPDATE_ENV_FILE" = "$install_dir/.env" ]] || continue
         [[ -f "$install_dir/$f" ]] || continue
-        with_env_lock "${_UPDATE_ENV_FILE}" cp -p -- "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+        with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
             || die "Failed to copy $install_dir/$f to $dir/$PROD_STACK_REL (exit $?)."
     done
     # What: the copied .env names the new channel
@@ -8977,6 +9214,7 @@ perform_stack_update_flow() {
     install_health_gate_tools
     ensure_docker_userland_proxy
     cd "$install_dir"
+    rename_lone_env_local "${install_dir}"
     _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
     _UPDATE_STACK_DIR="$install_dir"
     # What: new key names join before the first compose call
@@ -9472,7 +9710,7 @@ merge_retired_ui_settings() {
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "$volume") || exit $?
-    cmp -s "$dir/$name" "$dir/$name.merged" || cp -p -- "$dir/$name" "$dir/$name.merged" \
+    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged" \
         || die "Failed to mark the old Admin UI settings as merged in $volume (exit $?)."
 }
 
@@ -9591,7 +9829,7 @@ cmd_debug() {
 
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
     local cache_dir
-    cache_dir=$(get_env_var CACHE_DIR "$env_file") || exit $?
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
 
     print_step "Container status"
     stack_compose "$install_dir" "$env_file" ps || print_error "docker compose ps failed (exit $?)."
@@ -10598,7 +10836,7 @@ cmd_reset_sign_in() {
     done
     install_dir=$(resolve_stack_dir "$install_dir") || exit $?
     require_primary_dir reset-sign-in "${install_dir}"
-    env_file=$(require_stack_env_file "$install_dir") || exit $?
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
@@ -10652,7 +10890,7 @@ cmd_update_ip() {
     # Why: dns gets its IPs from IP_HTTP and IP_HTTPS
     # From: Issue #1683 | PR #1858
     local deploy_env
-    deploy_env=$(require_stack_env_file "$install_dir") || exit $?
+    deploy_env=$(require_stack_env_file "${install_dir}" write) || exit $?
 
     local current_ip_http current_ip_https
     local new_ip_http new_ip_https host_ips
@@ -10725,11 +10963,11 @@ cmd_update_ip() {
 
     local snapshot
     local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
-    # What: rewrites UI_BIND_IP while it equals old IP
-    # Why: an empty or explicit value stays untouched
+    # What: empties UI_BIND_IP while it equals the old IP
+    # Why: compose then derives it; another address stays
     # From: Issue #666 | PR #745
     if [[ -n "$current_ui_bind_ip" && "$current_ui_bind_ip" = "$current_ip_http" ]]; then
-        changes+=("UI_BIND_IP=$new_ip_http")
+        changes+=("UI_BIND_IP=")
     fi
     # What: rewrites DHCP DNS while it equals old IP
     # Why: dnsmasq-proxy reads these; Kea derives its own
@@ -10811,7 +11049,7 @@ cmd_configure_upstream_dns() {
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
-    env_file=$(require_stack_env_file "$install_dir") || exit $?
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
     old_zones=$(dns_forward_zones_form "${old_zones}")
@@ -12014,7 +12252,8 @@ fi
 # Why: own step; texts and offer show the SOT default
 # From: Issue #1683 | PR #1980
 print_step "LAN domain"
-DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+default_dhcp_domain=$(prod_env_default DHCP_DOMAIN) || exit $?
+DHCP_DOMAIN="${default_dhcp_domain}"
 printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
 printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
 ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
@@ -12085,7 +12324,6 @@ DHCP_NTP_SERVERS=""
 DHCP_PROXY_DOMAIN=""
 DHCP_PROXY_BOOT_FILENAME=""
 DHCP_PROXY_BOOT_SERVER=""
-DHCP_PROXY_CUSTOM_OPTIONS=""
 # What: PXE boot-pointer fields set by the wizard or default
 # Why: .env is the one place an operator sets them
 # From: Issue #1683 | PR #1858
@@ -12151,7 +12389,7 @@ elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
             DHCP_PROXY_BOOT_SERVER=""
         fi
 
-        print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be added later from the Admin UI DHCP page."
+        print_ok "Additional dnsmasq relay/proxy options configured. More options can be added later on the Admin UI DHCP page."
     fi
 
     # What: PXE boot-pointer is its own opt-in gate
@@ -12327,6 +12565,7 @@ if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
 # From: Issue #1683 | PR #2017
+rename_lone_env_local "${INSTALL_DIR}"
 ENV_FILE=$(runtime_env_file_for_install_dir "$INSTALL_DIR") || exit $?
 if [[ -f "$ENV_FILE.local" ]]; then
     install_override="$ENV_FILE.local.pre-install-$(utc_stamp)"
@@ -12366,6 +12605,24 @@ done <<< "$secret_rows"
 UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "$ENV_FILE")
 [[ -z "$UI_SESSION_TTL_SECONDS" ]] || validate_ui_session_ttl_seconds "$UI_SESSION_TTL_SECONDS" "$ENV_FILE"
 
+# What: prints "$1=$2", or nothing when $2 is the default $3
+# Why: .env never repeats a default, as after an update
+# From: Issue #1683 | PR #2017
+env_deviation_line() {
+    [[ "$2" = "$3" ]] || printf '%s=%s\n' "$1" "$2"
+}
+CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
+KEA_DATA_DIR_LINE=""
+[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
+CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
+DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
+DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}")
+DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}")
+default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
+default_ntp=$(bool_word NTP_ENABLED "${default_ntp}") || exit $?
+NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}")
+
 # What: the first .env text; values are unquoted
 # Why: the one key list; the check below reads this body
 # From: Issue #1683 | PR #1912
@@ -12388,13 +12645,16 @@ LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
 
 HTTPS_ENABLED=${HTTPS_ENABLED}
 
-CACHE_DIR=${CACHE_DIR}
-CACHE_MEM_MB=${CACHE_MEM_MB}
+# What: cache directory, only when it is not the default
+# Why: the default lies below LANCACHE_STATE_DIR
+# From: Issue #1683 | PR #2017
+${CACHE_DIR_LINE}
 
-# What: cache size in GiB, a whole number
-# Why: nginx max_size and the Admin UI read it
-# From: Issue #1683 | PR #1858
-CACHE_MAX_GB=${cache_gb}
+# What: index RAM in MB and cache size in whole GiB
+# Why: each is set only when it is not the default
+# From: Issue #1683 | PR #2017
+${CACHE_MEM_MB_LINE}
+${CACHE_MAX_GB_LINE}
 
 # What: image source; a channel pins each image digest
 # Why: pulls go by digest or by an immutable tag
@@ -12404,8 +12664,14 @@ LANCACHE_IMAGE_PREFIX=${LANCACHE_IMAGE_PREFIX}
 LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
 LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
 
-KEA_DATA_DIR=${KEA_DATA_DIR}
-DHCP_MODE=${DHCP_MODE}
+# What: Kea directory, only when it is not the default
+# Why: the default lies below LANCACHE_STATE_DIR
+# From: Issue #1683 | PR #2017
+${KEA_DATA_DIR_LINE}
+# What: DHCP_MODE, only when it is not the default
+# Why: a plain install keeps the DHCP of the router
+# From: Issue #1683 | PR #2017
+${DHCP_MODE_LINE}
 DHCP_SUBNET=${DHCP_SUBNET}
 DHCP_GATEWAY=${DHCP_GATEWAY}
 DHCP_RANGE_START=${DHCP_RANGE_START}
@@ -12428,7 +12694,6 @@ DHCP_NTP_SERVERS=${DHCP_NTP_SERVERS}
 DHCP_PROXY_DOMAIN=${DHCP_PROXY_DOMAIN}
 DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
 DHCP_PROXY_BOOT_SERVER=${DHCP_PROXY_BOOT_SERVER}
-DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
 # What: PXE boot-pointer fields; empty means no PXE
 # Why: dnsmasq-proxy points PXE clients only when set
 # From: Issue #705
@@ -12436,11 +12701,10 @@ DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
 
-# What: start value; the Admin UI setup page changes it
+# What: NTP_ENABLED, only when it is not the default
 # Why: the watchdog runs chronyd in services only when 1
 # From: Issue #1683 | PR #1912
-NTP_ENABLED=${NTP_ENABLED}
-NTP_DATA_DIR=${NTP_DATA_DIR}
+${NTP_ENABLED_LINE}
 
 # What: generated secrets; keep them unchanged
 # Why: DHCP, DNS and the Admin UI share these values
@@ -12467,10 +12731,10 @@ DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}
 DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
 DNS_UPSTREAM_UNSIGNED_ZONES=${DNS_UPSTREAM_UNSIGNED_ZONES}
 
-# What: LAN domain; printer.<domain> for local names
+# What: DHCP_DOMAIN, the LAN domain, if not the default
 # Why: the Admin UI DNS settings can change it later
 # From: Issue #1683 | PR #1980
-DHCP_DOMAIN=${DHCP_DOMAIN}
+${DHCP_DOMAIN_LINE}
 
 # What: more LAN domains, comma separated; may be empty
 # Why: each one is its own zone; the Admin UI edits them
@@ -12480,7 +12744,7 @@ DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
 # What: 1 = LanCache-NG answers private PTR lookups itself
 # Why: 0 sends them on like every other name; kea needs 1
 # From: Issue #1918 | PR #1858
-DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}
+${DNS_LOCAL_REVERSE_ZONES_LINE}
 
 # What: Admin UI login; empty only with ALLOW_INSECURE_UI
 # Why: an open Admin UI controls the whole stack
@@ -12494,10 +12758,9 @@ ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
 # From: Issue #1683 | PR #1858
 UI_SESSION_TTL_SECONDS=${UI_SESSION_TTL_SECONDS}
 
-# What: Admin UI bind address; default is the LAN IP
+# What: UI_BIND_IP binds the Admin UI elsewhere than IP_HTTP
 # Why: ${UI_LOOPBACK_HINT} limits access to this host
 # From: Issue #1683 | PR #1858
-UI_BIND_IP=${IP_HTTP}
 EOF
 }
 

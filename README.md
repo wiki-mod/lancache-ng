@@ -838,12 +838,16 @@ changing `.env`, as a `.local` file does in fail2ban:
   with `.env` alone again.
 - `setup.sh install` moves an existing `.env.local` aside to
   `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
-  `.env.local.pre-restore-<UTC time>` when the backup has none.
+  `.env.local.pre-restore-<UTC time>` when the backup has none. When it uses an
+  old key name or names a path that a restore changed, `setup.sh` prints a
+  warning; the change in the file is yours.
 - Backups and `setup.sh create-logs-for-issue` include it.
 
-Up to v0.4.0, `.env.local` held all settings. The first `setup.sh` run of a
-newer version renames a `.env.local` without a `.env` beside it to `.env`, also
-inside a restored v0.4.0 backup. The `setup.sh` of v0.4.0 reads `.env` when no
+Up to v0.4.0, `.env.local` held all settings. The first command of a newer
+version that writes settings (`install`, `update`, `restore`, `update-ip`,
+`configure-upstream-dns`, `reset-sign-in`) renames a `.env.local` without a
+`.env` beside it to `.env`, also inside a restored v0.4.0 backup. Commands that
+only read, such as `debug` and `backup`, change no file. The `setup.sh` of v0.4.0 reads `.env` when no
 `.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
 since v0.4.0 takes it as the whole configuration.
 
@@ -866,7 +870,8 @@ cd /opt/lancache-ng/latest
 No env file is tracked. `setup.sh install` writes the untracked settings file
 `deploy/prod/.env` with the values of your installation. Every default value
 lives in `.github/yaml/build-manifest.yml` (`runtime.defaults`) and is baked
-into the images, so `.env` never repeats a default. To set the installation
+into the images, so `.env` never repeats a default: `setup.sh install` leaves out
+every path, size, mode and domain that you accept unchanged. To set the installation
 values by hand, create `deploy/prod/.env` and set at least:
 
 ```env
@@ -881,11 +886,11 @@ LANCACHE_STATE_DIR=/opt/lancache-ng
 # the cache on a separate disk; setup.sh derives it from LANCACHE_STATE_DIR.
 # CACHE_DIR=/opt/lancache-ng/cache
 
-CACHE_MEM_MB=512
-PROXY_SECURITY_MODE=lazy
-PROXY_ALLOWED_CLIENT_CIDRS=
-
-CACHE_MAX_GB=50
+# Optional; set a key only to a value other than its default.
+# CACHE_MAX_GB=<cache size in whole GiB>
+# CACHE_MEM_MB=<RAM for the cache index in MB>
+# PROXY_SECURITY_MODE=strict
+# PROXY_ALLOWED_CLIENT_CIDRS=<client networks>
 
 # First-party service image selector.
 # latest is the channel from master, promoted after the full release
