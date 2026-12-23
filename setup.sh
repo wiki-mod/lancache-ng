@@ -546,12 +546,12 @@ is_valid_dns_name() {
     done
 }
 
-# What: a DNS name in lower case without its final dot
-# Why: one spelling, so names compare and store alike
+# What: a DNS name in lower case without its final dots
+# Why: one spelling, as Rust bare_zone; "." becomes empty
 # From: Issue #1683 | PR #2017
 dns_name_normalized() {
     local name="${1,,}"
-    printf '%s\n' "${name%.}"
+    printf '%s\n' "${name%"${name##*[!.]}"}"
 }
 
 # What: true for one DHCP NTP entry: an IPv4 or a DNS name
@@ -716,6 +716,15 @@ dns_upstream_server_problem() {
     fi
 }
 
+# What: why one zone to forward is unusable, else nothing
+# Why: the rule of Rust upstream_zones; "." is every name
+# From: Issue #1683 | PR #2020
+dns_forward_zone_problem() {
+    local zone
+    zone=$(dns_name_normalized "$1")
+    [[ -z "${zone}" ]] || dns_upstream_zone_problem "$1" "$2"
+}
+
 # What: why one upstream zone is unusable, else nothing
 # Why: LAN zones stay; unsigned ones must be forwarded
 # From: Issue #1918 | PR #1858
@@ -732,6 +741,7 @@ dns_upstream_zone_problem() {
     # From: Issue #1683
     list_items_into lan_zones "$lans"
     for item in "${lan_zones[@]}"; do
+        item=$(dns_name_normalized "${item}")
         [[ "$zone" = "$item" || "$zone" == *".$item" ]] && local_zone=1
     done
     # What: "_" counts as a letter in zone names
@@ -756,6 +766,20 @@ dns_names_joined() {
         out+="${out:+,}${item}"
     done
     printf '%s\n' "$out"
+}
+
+# What: the zones of text $1 as .env holds them; empty = all
+# Why: "." names every zone, whatever else the list holds
+# From: Issue #1683 | PR #2020
+dns_forward_zones_form() {
+    local item name
+    local -a items=()
+    list_items_into items "$1"
+    for item in "${items[@]}"; do
+        name=$(dns_name_normalized "${item}")
+        [[ -n "${name}" ]] || return 0
+    done
+    dns_names_joined "${items[@]}"
 }
 
 # What: the +short answer of one DNS query, else the error
@@ -839,7 +863,7 @@ is_lan_domain() {
 # Why: install and configure-upstream-dns ask the same
 # From: Issue #1918 | PR #1858
 prompt_dns_upstream() {
-    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5" reverse="${6:-}"
     local use_yn="N" scope="all"
     local -a entries
     [[ -z "$servers" ]] || use_yn="Y"
@@ -863,8 +887,8 @@ prompt_dns_upstream() {
     printf "  other names on the internet itself.\n"
     ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or 'domains'"
     if [[ "${scope,,}" = "domains" ]]; then
-        ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
-        DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem "${lan} ${reverse}"
+        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}")
     fi
     printf "  DNSSEC checks stay on. Private domains of your network have\n"
     printf "  no signature; name them here, or their lookups fail.\n"
@@ -10270,10 +10294,11 @@ cmd_configure_upstream_dns() {
     print_step "Reading current configuration"
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
     env_file=$(require_stack_env_file "$install_dir") || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
+    old_zones=$(dns_forward_zones_form "${old_zones}")
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
     old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
@@ -10294,8 +10319,12 @@ cmd_configure_upstream_dns() {
 
     print_step "Prompt for the new setting"
 
-    prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+    # What: reverse zones first; those answered here are local
+    # Why: a zone of this stack is never forwarded
+    # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}")
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}"
     if [[ "$DNS_UPSTREAM_SERVERS" = "$old_servers" && "$DNS_UPSTREAM_ZONES" = "$old_zones" \
         && "$DNS_UPSTREAM_UNSIGNED_ZONES" = "$old_unsigned" \
         && "$DNS_LOCAL_REVERSE_ZONES" = "$old_reverse" ]]; then
@@ -11444,18 +11473,6 @@ else
     print_ok "No additional LAN domains"
 fi
 
-# What: optional external DNS server for unknown names
-# Why: a router may answer the names of LAN devices
-# From: Issue #1918 | PR #1858
-print_step "External DNS server (optional)"
-install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
-if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
-    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
-else
-    print_ok "No external DNS server; LanCache-NG resolves names itself"
-fi
-
 # What: DHCP mode and its addresses
 # Why: each mode needs its own set of keys
 # From: Issue #1683 | PR #1858
@@ -11626,6 +11643,23 @@ print_step "Reverse lookups (PTR)"
 install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
 install_reverse_zones=$(bool_word DNS_LOCAL_REVERSE_ZONES "${install_reverse_zones}") || exit $?
 prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+
+# What: optional external DNS server for unknown names
+# Why: a router may answer the names of LAN devices
+# From: Issue #1918 | PR #1858
+print_step "External DNS server (optional)"
+install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+# What: the reverse zones answered here are local zones too
+# Why: a zone of this stack is never forwarded
+# From: Issue #1683 | PR #2020
+install_reverse_names=""
+[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES)
+prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}"
+if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
+    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+else
+    print_ok "No external DNS server; LanCache-NG resolves names itself"
+fi
 
 # What: asks for the NTP start value
 # Why: the watchdog runs chronyd in the services container
