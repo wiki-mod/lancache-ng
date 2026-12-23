@@ -2783,11 +2783,11 @@ env_key_fill() {
     set_env_assignment "$key" "$value" "$env_file"
 }
 
-# What: renamed .env keys: add, move, or read (no write)
-# Why: add keeps a rollback's old compose working
+# What: renamed .env keys: add, move, move-quietly or read
+# Why: add serves an old compose; quietly skips a repeat
 # From: Issue #1683 | PR #1912
 env_key_or_old_name() {
-    local env_file="$1" mode="$2" pair value file
+    local env_file="$1" mode="$2" pair value
     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
         PDNS_DIR:PDNS_STANDARD_DIR; do
         # What: "read KEY": KEY, else its old name; no write
@@ -2800,14 +2800,15 @@ env_key_or_old_name() {
             printf '%s\n' "$value"
             return 0
         fi
-        # What: <env>.local is renamed in place as well
-        # Why: compose lets the later file win
+        # What: an old name in <env>.local is only reported
+        # Why: that file is the operator's; setup.sh reads it
         # From: Issue #1683 | PR #2017
-        for file in "$env_file" "$env_file.local"; do
-            [[ "$file" = "$env_file" || -f "$file" ]] || continue
-            env_key_fill "${pair%%:*}" "$file" absent "" "${pair#*:}"
-            [[ "$mode" = add ]] || remove_env_key "${pair#*:}" "$file"
-        done
+        if [[ "${mode}" = move && -f "${env_file}.local" ]] \
+            && env_raw_assignments "${pair#*:}" "${env_file}.local" exists only; then
+            print_warn "${env_file}.local sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
+        fi
+        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}"
+        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}"
     done
 }
 
@@ -6028,7 +6029,7 @@ migrate_env_for_update() (
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
-    env_key_or_old_name "$env_file" move
+    env_key_or_old_name "${env_file}" move-quietly
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
@@ -7088,10 +7089,14 @@ cmd_restore() (
             # From: Issue #1683 | PR #1858
             [[ "$archived_install$install_dir" != *$'\n'* ]] \
                 || die "Cannot rewrite restored config: an install path contains a line break."
-            for path in "$install_dir/.env" "$install_dir/.env.local"; do
-                [[ -f "$path" ]] || continue
-                replace_literal_in_file "$path" "$archived_install" "$install_dir"
-            done
+            [[ ! -f "${install_dir}/.env" ]] \
+                || replace_literal_in_file "${install_dir}/.env" "${archived_install}" "${install_dir}"
+            # What: a path in .env.local is only reported
+            # Why: that file is the operator's
+            # From: Issue #1683 | PR #2017
+            if [[ -f "${install_dir}/.env.local" ]] && grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
+                print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
+            fi
         fi
     fi
     while IFS= read -r path; do
@@ -7962,13 +7967,10 @@ rollback_stack_update() {
         # Why: the backup holds the asked one, not the run
         # From: Issue #1683 | PR #1858
         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
-            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}" f
-            # What: only the restored files get the channel
-            # Why: old .env.local wins over a new .env
-            # From: Issue #1683 | PR #2020
-            for f in "$install_dir/.env" "$install_dir/.env.local"; do
-                [[ ! -f "$f" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "$old_channel" "$f"
-            done
+            local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
+            f=$(runtime_env_file_for_install_dir "${install_dir}") \
+                || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+            [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}"
             print_warn "LANCACHE_IMAGE_CHANNEL is $old_channel again; set it anew and run update to retry the switch"
         fi
         # What: old stack must be healthy before success
