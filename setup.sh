@@ -646,6 +646,17 @@ ip_value_form() {
         $(( 16#$_ipv_lo >> 8 )) $(( 16#$_ipv_lo & 255 ))
 }
 
+# What: host:port of $1 and $2; an IPv6 host gets brackets
+# Why: the rule of Rust host_port; bare, the port is unclear
+# From: Issue #1683 | PR #2020
+host_port() {
+    if [[ "$1" == *:* ]]; then
+        printf '[%s]:%s\n' "$1" "$2"
+    else
+        printf '%s:%s\n' "$1" "$2"
+    fi
+}
+
 # What: true if an IPv4 lies inside an IPv4 CIDR
 # Why: LOOPBACK_NETS names loopback as nets, not as IPs
 # From: Issue #1918 | PR #1858
@@ -9747,7 +9758,7 @@ reset_kea_to_last_known_good_config() {
     # From: Issue #1683 | PR #1858
     [[ "$kea_ctrl_host" != "$any_ip" ]] || kea_ctrl_host="$loopback_ip"
     kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
-    kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
+    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
 
     state_dir=$(install_state_root "$install_dir" "$env_file") \
         || die "Cannot resolve the state root of $install_dir (exit $?)."
