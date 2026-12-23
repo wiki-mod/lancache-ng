@@ -474,14 +474,15 @@ exit_on_signal() {
     exit "$2"
 }
 
-# What: runs the handler with the exit code, then cleans up
+# What: runs the handler with the exit code and the end
+#   flag, then cleans up
 # Why: the handler is a subshell; an exit in it cannot skip
 #   the removal of the work files (V-85)
 # From: Issue #1683 | PR #2017 (J-14)
 exit_frame() {
     local rc=$?
     trap - EXIT
-    [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" ) || rc=$?
+    [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
     remove_work_paths
     exit "${rc}"
 }
@@ -6079,7 +6080,7 @@ resolve_lancache_image_tag() {
 # Why: EXIT trap of migrate_env_for_update
 # From: Issue #1683 | PR #1912
 migrate_env_restore() {
-    if [[ "${EXIT_COMPLETE}" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
+    if [[ "$2" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
         # What: the restore runs under the .env lock
         # Why: the Admin UI must not write between the two
         # From: Issue #1683
@@ -6907,6 +6908,69 @@ _tar_through() {
     tar -C "$parent" -cf - "$entry" | "$@"
 }
 
+# What: restarts a stopped stack, drops partial output
+# Why: any exit must leave the stack as it was found
+# From: Issue #1683 | PR #2017
+backup_cleanup() {
+    local status="$1" complete="$2"
+    if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
+        # What: a lone backup waits for the restart
+        # Why: in an update, the update's gate follows
+        # From: Issue #1683 | PR #2017
+        local wait=0 start_rc=0
+        [[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
+        # What: a subshell; an exit in the start ends only it
+        # Why: convergence must resume after it anyway (V-85)
+        # From: Issue #1683 | PR #2017 (J-14)
+        ( compose_stack_start "${install_dir}" "${wait}" ) || start_rc=$?
+        if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
+            print_warn "The backup is complete, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+        fi
+    fi
+    resume_convergence
+    rm -rf "$dest" || print_error "Failed to remove the unfinished backup $dest (exit $?)."
+    return "${status}"
+}
+
+# What: restarts the stack or keeps it stopped
+# Why: a failed restore must not start a partial stack
+# From: Issue #1683 | PR #2017
+restore_cleanup() {
+    local status="$1" complete="$2"
+    if [[ "$stack_stopped" = "1" ]]; then
+        if [[ "${complete}" = 1 ]]; then
+            # What: restarts only if it was running
+            # Why: a stopped stack must stay stopped
+            # From: Issue #1683 | PR #1858
+            if [[ "$stack_was_running" = "1" ]]; then
+                # What: the restart must become healthy
+                # Why: success only with a healthy stack
+                # From: Issue #1683 | PR #2017
+                if ! compose_stack_start "$install_dir" 1; then
+                    print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
+                    status=1
+                fi
+            fi
+        else
+            # What: failure keeps the stack stopped
+            # Why: no start on a partial restore
+            # From: Issue #1683 | PR #1858
+            print_warn "Restore failed; leaving the stack stopped at $install_dir for manual recovery."
+            print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
+            print_recovery_help "$install_dir"
+        fi
+    fi
+    # What: a failed restore keeps convergence paused
+    # Why: a converge run would start the partial stack
+    # From: Issue #1683 | PR #2017
+    if [[ "${complete}" != 1 && -n "${CONVERGENCE_PAUSED_BY}" ]]; then
+        keep_convergence_paused
+        [[ -z "${CONVERGENCE_HINT}" ]] || print_warn "${CONVERGENCE_HINT# }"
+    fi
+    resume_convergence
+    return "${status}"
+}
+
 # What: config or full backup; the body is a subshell
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
@@ -6942,29 +7006,6 @@ cmd_backup() (
     archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
     mkdir -p "$backup_root" || die "Failed to create $backup_root (exit $?)."
     umask 077
-    # What: restarts a stopped stack, drops partial output
-    # Why: any exit must leave the stack as it was found
-    # From: Issue #1683 | PR #2017
-    backup_cleanup() {
-        local status="$1"
-        if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
-            # What: a lone backup waits for the restart
-            # Why: in an update, the update's gate follows
-            # From: Issue #1683 | PR #2017
-            local wait=0 start_rc=0
-            [[ "${EXIT_COMPLETE}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
-            # What: a subshell; an exit in the start ends only it
-            # Why: convergence must resume after it anyway (V-85)
-            # From: Issue #1683 | PR #2017 (J-14)
-            ( compose_stack_start "${install_dir}" "${wait}" ) || start_rc=$?
-            if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
-                print_warn "The backup is complete, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
-            fi
-        fi
-        resume_convergence
-        rm -rf "$dest" || print_error "Failed to remove the unfinished backup $dest (exit $?)."
-        return "${status}"
-    }
     backup_in_update=0
     begin_stack_change backup backup_cleanup
     ! convergence_paused_outside || backup_in_update=1
@@ -7056,44 +7097,6 @@ cmd_restore() (
 
     stack_stopped=0
     stack_was_running=0
-    # What: restarts the stack or keeps it stopped
-    # Why: a failed restore must not start a partial stack
-    # From: Issue #1683 | PR #2017
-    restore_cleanup() {
-        local status="$1"
-        if [[ "$stack_stopped" = "1" ]]; then
-            if [[ "${EXIT_COMPLETE}" = 1 ]]; then
-                # What: restarts only if it was running
-                # Why: a stopped stack must stay stopped
-                # From: Issue #1683 | PR #1858
-                if [[ "$stack_was_running" = "1" ]]; then
-                    # What: the restart must become healthy
-                    # Why: success only with a healthy stack
-                    # From: Issue #1683 | PR #2017
-                    if ! compose_stack_start "$install_dir" 1; then
-                        print_error "Files restored, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
-                        status=1
-                    fi
-                fi
-            else
-                # What: failure keeps the stack stopped
-                # Why: no start on a partial restore
-                # From: Issue #1683 | PR #1858
-                print_warn "Restore failed; leaving the stack stopped at $install_dir for manual recovery."
-                print_warn "Investigate the error above, then run: $SCRIPT_DIR/setup.sh compose \"$install_dir\" up -d"
-                print_recovery_help "$install_dir"
-            fi
-        fi
-        # What: a failed restore keeps convergence paused
-        # Why: a converge run would start the partial stack
-        # From: Issue #1683 | PR #2017
-        if [[ "${EXIT_COMPLETE}" != 1 && -n "${CONVERGENCE_PAUSED_BY}" ]]; then
-            keep_convergence_paused
-            [[ -z "${CONVERGENCE_HINT}" ]] || print_warn "${CONVERGENCE_HINT# }"
-        fi
-        resume_convergence
-        return "${status}"
-    }
     on_exit restore_cleanup
     work_path tmp -d
     tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
@@ -10758,8 +10761,9 @@ assert_primary_host_free() {
         print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
     fi
     while IFS= read -r dir; do
-        [[ -n "${dir}" ]] && install_dir_is secondary "${dir}" || continue
-        die "This host runs a secondary DNS node (settings in ${dir}). A primary needs its own host; nothing was changed."
+        if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
+            die "This host runs a secondary DNS node (settings in ${dir}). A primary needs its own host; nothing was changed."
+        fi
     done <<< "${dirs}"
 }
 
