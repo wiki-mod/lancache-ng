@@ -22,6 +22,7 @@ data/
 /.env
 deploy/prod/.env
 deploy/prod/.env.local
+deploy/prod/.env*.pre-*
 config/prod/*.local.env
 
 # What: flock file of the stack .env (setup.sh and ui)

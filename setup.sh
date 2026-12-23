@@ -814,6 +814,22 @@ ipv4_in_cidr() {
     (( bits == 0 || (n >> (32 - bits)) == (m >> (32 - bits)) ))
 }
 
+# What: true if $1, an IP in value form, is loopback
+# Why: one reader of the SOT nets for DNS and bind IPs
+# From: Issue #1918 | PR #2017
+is_loopback_ip() {
+    local nets net other=""
+    local -a loopback_nets
+    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+    read -r -a loopback_nets <<< "${nets}"
+    for net in "${loopback_nets[@]}"; do
+        if { ip_value_form "${net}" other && [[ "${other}" = "$1" ]]; } || ipv4_in_cidr "$1" "${net}"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # What: host and port of one upstream DNS entry
 # Why: [v6]:port, v4:port and a bare IP name one server
 # From: Issue #1918 | PR #1858
@@ -839,12 +855,10 @@ dns_upstream_split() {
 # Why: the prompt names the reason while the user types
 # From: Issue #1918 | PR #1858
 dns_upstream_server_problem() {
-    local entry="$1" own="$2" host port net nets addr="" other=""
-    local -a loopback_nets own_ips
+    local entry="$1" own="$2" host port net addr="" other=""
+    local -a own_ips
     local split_rc=0
     dns_upstream_split "$entry" host port || split_rc=$?
-    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
-    read -r -a loopback_nets <<< "$nets"
     list_items_into own_ips "$own"
     if [[ "$split_rc" != 0 ]] || { [[ -n "$port" ]] && ! uint_in_range "$port" 1 65535; }; then
         printf "'%s' has no port from 1 to 65535\n" "$entry"
@@ -862,12 +876,9 @@ dns_upstream_server_problem() {
                 return 0
             fi
         done
-        for net in "${loopback_nets[@]}"; do
-            if { ip_value_form "$net" other && [[ "$other" = "$addr" ]]; } || ipv4_in_cidr "$addr" "$net"; then
-                printf "'%s' is this host itself, not an external DNS server\n" "$entry"
-                break
-            fi
-        done
+        if is_loopback_ip "${addr}"; then
+            printf "'%s' is this host itself, not an external DNS server\n" "${entry}"
+        fi
     fi
 }
 
@@ -1177,11 +1188,13 @@ lan_ip_state_into() {
     [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
 }
 
-# What: offer ip addr add for each IP missing on this host
-# Why: one owner for the primary and the secondary binds
+# What: offer ip addr add for each IP missing on this host;
+#   without a terminal a missing IP ends the run
+# Why: one owner for the primary and the secondary binds;
+#   an IP is added only with a yes (A-9)
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc asks=1
     local -a missing_ips=() unsure=()
     shift
     # What: the IPs go on the device and prefix of the first
@@ -1197,17 +1210,22 @@ ensure_host_ipv4() {
         END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}")
     ref="${ref##* }"
     [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}"
+    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
     # What: every IP is checked before the first is added
     # Why: a taken one stops the run with the host unchanged
     # From: Issue #1683 | PR #2020
     for ip in "$@"; do
-        rc=$(list_has "${ip}" "${assigned}"; printf '%s' "$?")
+        # What: loopback IPs count as present
+        # Why: the kernel answers all of 127/8 without an entry
+        # From: Issue #1683 | PR #2017 (A-9)
+        rc=$(list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; printf '%s' "$?")
         if [[ "${rc}" = 0 ]]; then
             print_ok "${ip} already assigned"
             continue
         fi
         print_warn "${ip} not yet assigned to an interface"
         missing_ips+=("${ip}")
+        [[ "${asks}" = 1 ]] || continue
         # What: list-prompts and a missing link skip the check
         # Why: introspection sends nothing and installs nothing
         # From: Issue #1683 | PR #2020
@@ -1218,6 +1236,8 @@ ensure_host_ipv4() {
         [[ "${state}" = free ]] || unsure+=("${ip}")
     done
     (( ${#missing_ips[@]} )) || return 0
+    [[ "${asks}" = 1 ]] \
+        || die "Not an address of this host: ${missing_ips[*]}. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered."
     for ip in "${missing_ips[@]}"; do
         if [[ " ${unsure[*]} " = *" ${ip} "* ]]; then
             print_warn "Check that no other device uses ${ip} before you add it."
@@ -11602,12 +11622,8 @@ cmd_secondary() {
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
     local host_ref=""
-    if [[ "$tty" = 1 ]]; then
-        host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
-        if [[ -n "$host_ref" ]]; then
-            ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
-        fi
-    fi
+    host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
+    ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
     assert_prebuilt_image_platform_supported
 
     bad_response="Unrecognized response from primary server at ${primary}."
@@ -12496,6 +12512,11 @@ ALLOW_INSECURE_UI=""
 # From: Issue #1683 | PR #1980
 while true; do
 if confirm "Protect Admin-UI with password?" "N"; then
+    # What: open access is switched off with the choice
+    # Why: the hash comes after the pull; an abort before it
+    #   must not leave the UI open by the SOT default (V-45)
+    # From: Issue #1683 | PR #2017 (J-33)
+    ALLOW_INSECURE_UI=false
     ui_user_default=$(prod_env_default SETUP_UI_USER_DEFAULT) || exit $?
     ask "Username" "$ui_user_default"
     UI_AUTH_USER="$REPLY"
@@ -12561,6 +12582,11 @@ print_step "Writing .env"
 # Why: introspection mode must leave the host untouched
 # From: Issue #1683 | PR #1858
 if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
+
+# What: the lock and the convergence pause, before any file
+# Why: a tick between .env and start ran a half-done install
+# From: Issue #1683 | PR #2017 (J-33, V-47)
+begin_stack_change install
 
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
@@ -12789,6 +12815,15 @@ validate_initial_env() {
 # Why: a bad value must stop before the file exists
 # From: Issue #1683 | PR #2017
 validate_initial_env
+# What: a copy of the settings this install replaces
+# Why: the way back; keys only the Admin UI wrote are in it
+# From: Issue #1683 | PR #2017 (J-33, V-44)
+if [[ -f "${ENV_FILE}" ]]; then
+    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
+    with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
+        || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
+    print_ok "Previous settings kept in ${env_copy}"
+fi
 with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
     || die "Failed to write $ENV_FILE (exit $?)."
 print_ok ".env written: $ENV_FILE"
@@ -12927,7 +12962,6 @@ confirm "Start now?" "Y" || start_now=0
 if install_dir_is prod "$INSTALL_DIR"; then
     ensure_public_suffix_list "$(deploy_prod_repo_root "$INSTALL_DIR")"
 fi
-begin_stack_change install
 print_step "Pulling images"
 cd "$INSTALL_DIR"
 stack_compose "$INSTALL_DIR" "$ENV_FILE" pull \
