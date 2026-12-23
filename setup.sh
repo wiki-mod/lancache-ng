@@ -4417,7 +4417,7 @@ config_prod_moved_keys() {
         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
-        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
@@ -5947,7 +5947,7 @@ migrate_env_for_update() (
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
     local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
+    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip
     local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
@@ -6170,7 +6170,11 @@ migrate_env_for_update() (
     drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
     migrate_proxy_security_mode_for_update "$env_file"
     migrate_dhcp_mode_for_update "$env_file"
-    env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
+    # What: a copy of IP_HTTP in UI_BIND_IP is removed
+    # Why: compose derives it; another address stays set
+    # From: Issue #1683 | PR #2017
+    ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
+    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}"
 
     # What: drops the retired global logging switch
     # Why: the Admin UI holds one switch per service
@@ -10194,11 +10198,11 @@ cmd_update_ip() {
 
     local snapshot
     local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
-    # What: rewrites UI_BIND_IP while it equals old IP
-    # Why: an empty or explicit value stays untouched
+    # What: empties UI_BIND_IP while it equals the old IP
+    # Why: compose then derives it; another address stays
     # From: Issue #666 | PR #745
     if [[ -n "$current_ui_bind_ip" && "$current_ui_bind_ip" = "$current_ip_http" ]]; then
-        changes+=("UI_BIND_IP=$new_ip_http")
+        changes+=("UI_BIND_IP=")
     fi
     # What: rewrites DHCP DNS while it equals old IP
     # Why: dnsmasq-proxy reads these; Kea derives its own
@@ -11517,7 +11521,6 @@ DHCP_NTP_SERVERS=""
 DHCP_PROXY_DOMAIN=""
 DHCP_PROXY_BOOT_FILENAME=""
 DHCP_PROXY_BOOT_SERVER=""
-DHCP_PROXY_CUSTOM_OPTIONS=""
 # What: PXE boot-pointer fields set by the wizard or default
 # Why: .env is the one place an operator sets them
 # From: Issue #1683 | PR #1858
@@ -11583,7 +11586,7 @@ elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
             DHCP_PROXY_BOOT_SERVER=""
         fi
 
-        print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be added later from the Admin UI DHCP page."
+        print_ok "Additional dnsmasq relay/proxy options configured. More options can be added later on the Admin UI DHCP page."
     fi
 
     # What: PXE boot-pointer is its own opt-in gate
@@ -11848,7 +11851,6 @@ DHCP_NTP_SERVERS=${DHCP_NTP_SERVERS}
 DHCP_PROXY_DOMAIN=${DHCP_PROXY_DOMAIN}
 DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
 DHCP_PROXY_BOOT_SERVER=${DHCP_PROXY_BOOT_SERVER}
-DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
 # What: PXE boot-pointer fields; empty means no PXE
 # Why: dnsmasq-proxy points PXE clients only when set
 # From: Issue #705
@@ -11914,10 +11916,9 @@ ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
 # From: Issue #1683 | PR #1858
 UI_SESSION_TTL_SECONDS=${UI_SESSION_TTL_SECONDS}
 
-# What: Admin UI bind address; default is the LAN IP
+# What: UI_BIND_IP binds the Admin UI elsewhere than IP_HTTP
 # Why: ${UI_LOOPBACK_HINT} limits access to this host
 # From: Issue #1683 | PR #1858
-UI_BIND_IP=${IP_HTTP}
 EOF
 }
 
