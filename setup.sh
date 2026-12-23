@@ -7778,23 +7778,24 @@ rollback_stack_update() {
     # Why: the old dir kept its code; its backup restores
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
-        local link
+        local link f
         # What: the new containers go before the restore
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "$install_dir" || return 1
-        link=$(channel_active_link) || exit $?
         if is_channel_root_dir "$LANCACHE_UPDATE_SWITCHED_FROM"; then
+            link=$(channel_active_link) || exit $?
             rm -f -- "$link" || { print_error "Failed to remove $link (exit $?)."; return 1; }
         else
-            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "$link" \
-                || { print_error "Failed to point $link back (exit $?)."; return 1; }
+            # What: the setter's die ends only this subshell
+            # Why: the caller still prints how to recover
+            # From: Issue #1683 | PR #2017
+            ( set_active_channel_dir "$LANCACHE_UPDATE_SWITCHED_FROM" ) || return 1
         fi
         print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
         # What: the copied stack files leave the new dir
         # Why: one copy of credentials; a switch recopies
         # From: Issue #1683 | PR #1858
-        local f
         for f in "${CHANNEL_STACK_FILES[@]}"; do
             rm -f -- "$LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f" \
                 || { print_error "Failed to remove $LANCACHE_UPDATE_REPO/$PROD_STACK_REL/$f (exit $?)."; return 1; }
