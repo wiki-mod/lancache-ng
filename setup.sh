@@ -304,7 +304,7 @@ ask_checked() {
     # What: a failed check may print its reason to stdout
     # Why: the error names it; the check runs in this shell
     # From: Issue #1683 | PR #2017
-    reason_file=$(mktemp) || die "Cannot create a temporary file (exit $?)."
+    work_path reason_file
     ask "$prompt" "$default"
     while true; do
         _ask_checked_ref="$REPLY"
@@ -434,6 +434,73 @@ require_primary_dir() {
     local what="$1" dir="$2"
     ! install_dir_is secondary "${dir}" \
         || die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name $(secondary_name_of "${dir}") --rotate (asks for a new token). Nothing was changed."
+}
+
+# What: the exit frame: its shell, handler, end flag, files
+# Why: after a signal $? may be 0; only the flag proves that
+#   a run got to its end (BF-013)
+# From: Issue #1683 | PR #2017 (J-14)
+EXIT_FRAME_PID=""
+EXIT_HANDLER=""
+EXIT_COMPLETE=0
+WORK_PATHS=()
+
+# What: function $1 (empty: none) runs when this shell exits
+# Why: one frame; a subshell opens its own, never its
+#   parent's, and a new handler replaces the one before
+# From: Issue #1683 | PR #2017 (J-14)
+on_exit() {
+    if [[ "${EXIT_FRAME_PID}" != "${BASHPID}" ]]; then
+        EXIT_FRAME_PID="${BASHPID}"
+        WORK_PATHS=()
+        trap exit_frame EXIT
+        trap 'exit_on_signal HUP 129' HUP
+        trap 'exit_on_signal INT 130' INT
+        trap 'exit_on_signal TERM 143' TERM
+    fi
+    EXIT_HANDLER="${1:-}"
+    EXIT_COMPLETE=0
+}
+
+# What: names the signal and exits with 128 + its number
+# Why: the abort must not read as a success or a mere error
+# From: Issue #1683 | PR #2017 (J-14)
+exit_on_signal() {
+    (( BASH_SUBSHELL > 0 )) || print_error "Stopped by signal $1 before the end."
+    exit "$2"
+}
+
+# What: runs the handler with the exit code, then cleans up
+# Why: the handler is a subshell; an exit in it cannot skip
+#   the removal of the work files (V-85)
+# From: Issue #1683 | PR #2017 (J-14)
+exit_frame() {
+    local rc=$?
+    trap - EXIT
+    [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" ) || rc=$?
+    remove_work_paths
+    exit "${rc}"
+}
+
+# What: a temporary file or dir; its path goes to var $1
+# Why: the exit frame removes it on every way out (V-83)
+# From: Issue #1683 | PR #2017 (J-14)
+work_path() {
+    local -n _work_path_ref="$1"
+    shift
+    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
+    _work_path_ref=$(mktemp "$@") || die "Failed to create a temporary file (exit $?): mktemp $*"
+    WORK_PATHS+=("${_work_path_ref}")
+}
+
+# What: removes the work files of this shell
+# Why: exec runs no EXIT trap; it calls this first
+# From: Issue #1683 | PR #2017 (J-14)
+remove_work_paths() {
+    (( ${#WORK_PATHS[@]} > 0 )) || return 0
+    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || return 0
+    rm -rf -- "${WORK_PATHS[@]}" || print_error "Failed to remove temporary files (exit $?): ${WORK_PATHS[*]}"
+    WORK_PATHS=()
 }
 
 # What: one host-wide lock for runs that change the stack
@@ -3683,7 +3750,7 @@ migrate_quickstart_install() (
     # From: Issue #1683 | PR #1858
     apply_stack_update_ordered "$stack_dir" rollback_quickstart_migration "$old_dir" "$record" "$stack_dir" "$new_env" || apply_rc=$?
     if [[ "$apply_rc" -eq 2 ]]; then
-        trap - EXIT
+        on_exit ""
         UPDATE_CONVERGENCE_COMPLETED=1
         die_convergence_kept_paused "The migrated stack failed its health gate, and restarting the quickstart stack in $old_dir failed too." "$old_dir"
     fi
@@ -3714,7 +3781,7 @@ migrate_quickstart_install() (
         remove_empty_dirs_up "$old_dir" "${copy%/*}"
     done <<< "$bundle"$'\n'"$restored"
     rm -f "$old_dir/docker-compose.yml" "$old_env" || die "Failed to remove the quickstart files in $old_dir."
-    trap - EXIT
+    on_exit ""
     resume_lancache_convergence_after_update
     UPDATE_CONVERGENCE_COMPLETED=1
     print_ok "Quickstart install migrated to $stack_dir; its old Docker volumes were kept"
@@ -4239,7 +4306,7 @@ ensure_public_suffix_list() {
     dest="$dir/$name"
     print_step "Loading the Public Suffix List"
     install_missing_tools curl
-    tmp=$(mktemp) || die "Failed to create a temporary file (exit $?)."
+    work_path tmp
     if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
         if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest"; then
             rm -f -- "$tmp"
@@ -4583,9 +4650,7 @@ write_file_atomically() (
     fi
     [[ "${1:-}" != "--" ]] || shift
     dir=$(dirname "$target")
-    tmp=$(mktemp "$dir/.$(basename "$target").tmp.XXXXXX") \
-        || die "Failed to create a temporary file in $dir (exit $?)."
-    trap 'rm -f -- "$tmp"' EXIT
+    work_path tmp "${dir}/.$(basename "${target}").tmp.XXXXXX"
     # What: mode $2, if given, is set on the file
     # Why: files that others read name their own mode
     # From: Issue #1683 | PR #2017
@@ -4979,7 +5044,7 @@ pause_lancache_convergence_for_update() {
 start_update_convergence_pause() {
     UPDATE_CONVERGENCE_PAUSED=0
     UPDATE_CONVERGENCE_COMPLETED=0
-    trap resume_lancache_convergence_after_failed_update EXIT
+    on_exit resume_lancache_convergence_after_failed_update
     UPDATE_CONVERGENCE_PAUSED=1
     pause_lancache_convergence_for_update
 }
@@ -5013,16 +5078,13 @@ resume_lancache_convergence_after_update() {
 # Why: a failed run must not leave the timer stopped
 # From: Issue #1683 | PR #1858
 resume_lancache_convergence_after_failed_update() {
-    local exit_code=$?
-
-    trap - EXIT
     if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
         && [[ "${UPDATE_CONVERGENCE_COMPLETED:-0}" != "1" ]]; then
         print_warn "Update failed after pausing convergence; restoring convergence state."
         resume_lancache_convergence_after_update true
     fi
 
-    exit "$exit_code"
+    return "$1"
 }
 
 # What: pauses convergence unless an outer update did
@@ -5050,7 +5112,7 @@ resume_convergence_for_command() {
 # Why: commands without their own cleanup share one pair
 # From: Issue #1683 | PR #2017
 pause_convergence_until_exit() {
-    trap resume_convergence_for_command EXIT
+    on_exit resume_convergence_for_command
     pause_convergence_for_command
 }
 
@@ -5058,16 +5120,18 @@ pause_convergence_until_exit() {
 # Why: units must not start new code with the old .env
 # From: Issue #1683 | PR #1858
 rollback_update_after_env_failure() {
-    local exit_code=$?
-
-    trap - EXIT
+    # What: 0 reaches this only when a signal ended the run
+    # Why: an update that was rolled back is no success (V-82)
+    # From: Issue #1683 | PR #2017 (J-14)
+    local exit_code="$1"
+    [[ "${exit_code}" != 0 ]] || exit_code=1
     UPDATE_CONVERGENCE_COMPLETED=1
     rollback_stack_update "$_UPDATE_ROLLBACK_DIR" \
         || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
     resume_lancache_convergence_after_update
     print_error "Preparing .env for the new code failed (exit $exit_code); the update was rolled back."
     print_recovery_help "$_UPDATE_ROLLBACK_DIR"
-    exit "$exit_code"
+    return "${exit_code}"
 }
 
 # What: dies; convergence stays paused, prints how to resume
@@ -5911,17 +5975,18 @@ resolve_lancache_image_tag() {
 # Why: EXIT trap of migrate_env_for_update
 # From: Issue #1683 | PR #1912
 migrate_env_restore() {
-    if [[ "$migrate_done" != 1 && "$migrate_snapshot_ok" = 1 ]]; then
+    if [[ "${EXIT_COMPLETE}" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
         # What: the restore runs under the .env lock
         # Why: the Admin UI must not write between the two
         # From: Issue #1683
         (with_env_lock "${migrate_target}" write_file_atomically "${migrate_target}") < "${migrate_snapshot}" || {
             print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
-            return
+            return "$1"
         }
         print_warn "Restored $migrate_target to its state before the update"
     fi
     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
+    return "$1"
 }
 
 # What: adds missing keys and normalizes legacy .env state
@@ -5951,10 +6016,10 @@ migrate_env_for_update() (
     # What: a failed run puts the original .env back
     # Why: no failed check may leave .env half-written
     # From: Issue #1683 | PR #1858
-    migrate_target="$env_file" migrate_done=0 migrate_snapshot_ok=0
+    migrate_target="$env_file" migrate_snapshot_ok=0
     migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
         || die "Cannot snapshot $env_file before the update (exit $?)."
-    trap migrate_env_restore EXIT
+    on_exit migrate_env_restore
     with_env_lock "${env_file}" cp -p -- "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
     migrate_snapshot_ok=1
 
@@ -6304,7 +6369,7 @@ migrate_env_for_update() (
     done
 
     print_ok ".env is complete for the current deploy/prod template"
-    migrate_done=1
+    EXIT_COMPLETE=1
     adopt_moved_config_prod_keys "$install_dir" "$env_file" drop
 )
 
@@ -6772,31 +6837,31 @@ cmd_backup() (
     archive_ext=$(archive_compressor best)
     archive="$backup_root/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
     mkdir -p "$backup_root" || die "Failed to create $backup_root (exit $?)."
-    old_umask=$(umask)
     umask 077
     # What: restarts a stopped stack, drops partial output
     # Why: any exit must leave the stack as it was found
     # From: Issue #1683 | PR #2017
     backup_cleanup() {
-        local status=$?
+        local status="$1"
         if [[ "$stack_stopped" = "1" && "$stack_was_running" = "1" ]]; then
             # What: a lone backup waits for the restart
             # Why: in an update, the update's gate follows
             # From: Issue #1683 | PR #2017
             local wait=0 start_rc=0
-            [[ "$status" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
-            compose_stack_start "$install_dir" "$wait" || start_rc=$?
+            [[ "${EXIT_COMPLETE}" != 1 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+            # What: a subshell; an exit in the start ends only it
+            # Why: convergence must resume after it anyway (V-85)
+            # From: Issue #1683 | PR #2017 (J-14)
+            ( compose_stack_start "${install_dir}" "${wait}" ) || start_rc=$?
             if [[ "$wait" = 1 && ( "$start_rc" -eq 1 || "$start_rc" -eq 2 ) ]]; then
                 print_warn "The backup is complete, but the restarted stack is not healthy; see: $SCRIPT_DIR/setup.sh debug $install_dir"
             fi
         fi
         resume_convergence_for_command
         rm -rf "$dest" || print_error "Failed to remove the unfinished backup $dest (exit $?)."
-        umask "$old_umask"
-        trap - EXIT
-        return "$status"
+        return "${status}"
     }
-    trap backup_cleanup EXIT
+    on_exit backup_cleanup
     mkdir -p "$dest/rootfs" || die "Failed to create $dest/rootfs (exit $?)."
 
     # What: pauses convergence unless cmd_update did
@@ -6854,7 +6919,7 @@ EOF
     write_compressed_tar "$archive_ext" "$archive" "$backup_root" "$stamp" \
         || die "Failed to write $archive (exit $?)."
     print_ok "Backup written: $archive"
-    backup_cleanup
+    EXIT_COMPLETE=1
 )
 
 # What: moves stale .env.local aside when archive lacks one
@@ -6890,14 +6955,13 @@ cmd_restore() (
 
     stack_stopped=0
     stack_was_running=0
-    tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
-    # What: restarts or keeps the stack, drops the workspace
+    # What: restarts the stack or keeps it stopped
     # Why: a failed restore must not start a partial stack
     # From: Issue #1683 | PR #2017
     restore_cleanup() {
-        local status=$? resume
+        local status="$1" resume
         if [[ "$stack_stopped" = "1" ]]; then
-            if [[ "$status" -eq 0 ]]; then
+            if [[ "${EXIT_COMPLETE}" = 1 ]]; then
                 # What: restarts only if it was running
                 # Why: a stopped stack must stay stopped
                 # From: Issue #1683 | PR #1858
@@ -6922,17 +6986,16 @@ cmd_restore() (
         # What: a failed restore keeps convergence paused
         # Why: a converge run would start the partial stack
         # From: Issue #1683 | PR #2017
-        if [[ "$status" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+        if [[ "${EXIT_COMPLETE}" != 1 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
             COMMAND_PAUSED_CONVERGENCE=0
             resume=$(convergence_resume_command)
             [[ -z "$resume" ]] || print_warn "Convergence stays paused; after recovery run: $resume"
         fi
         resume_convergence_for_command
-        rm -rf "$tmp" || print_error "Failed to remove the restore workspace $tmp (exit $?)."
-        trap - EXIT
-        return "$status"
+        return "${status}"
     }
-    trap restore_cleanup EXIT
+    on_exit restore_cleanup
+    work_path tmp -d
     tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
     # What: find stops at the first rootfs match via -quit
     # Why: avoids SIGPIPE from an early pipe close
@@ -7050,7 +7113,7 @@ cmd_restore() (
         die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update $install_dir"
     fi
 
-    restore_cleanup
+    EXIT_COMPLETE=1
 )
 
 # What: keeps the top-level usage text compact; $1 names
@@ -8319,7 +8382,7 @@ remove_root_checkout() {
         print_warn "Old code in $root stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
         return 0
     fi
-    list=$(mktemp) || die "Failed to create a temporary file (exit $?)."
+    work_path list
     git -C "$root" ls-files -z > "$list" || die "Failed to list the files of $root (exit $?)."
     while IFS= read -r -d '' f; do
         rm -f -- "$root/$f" || die "Failed to remove $root/$f (exit $?)."
@@ -8472,6 +8535,7 @@ exec_setup_sh() {
     local script="$1" failed="$2" rc
     shift 2
     chmod +x "$script" || die "Failed to make $script executable (exit $?)."
+    remove_work_paths
     shopt -s execfail
     set +e
     exec "$script" "$@"
@@ -8576,7 +8640,7 @@ perform_stack_update_flow() {
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
         update_resume_handoff
         UPDATE_CONVERGENCE_PAUSED=1
-        trap resume_lancache_convergence_after_failed_update EXIT
+        on_exit resume_lancache_convergence_after_failed_update
     else
         # What: an update without work keeps the stack up
         # Why: the backup would stop it for nothing
@@ -8613,7 +8677,7 @@ perform_stack_update_flow() {
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
         print_step "Creating pre-update rollback backup"
         if ! ( cmd_backup --config "$install_dir" ); then
-            trap - EXIT
+            on_exit ""
             resume_lancache_convergence_after_update true
             UPDATE_CONVERGENCE_COMPLETED=1
             die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
@@ -8635,21 +8699,21 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         _UPDATE_ROLLBACK_DIR="$install_dir"
-        trap rollback_update_after_env_failure EXIT
+        on_exit rollback_update_after_env_failure
     fi
     if install_dir_is prod "$install_dir"; then
         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
     fi
     migrate_env_for_update "$install_dir"
     validate_compose_config "$install_dir"
-    trap resume_lancache_convergence_after_failed_update EXIT
+    on_exit resume_lancache_convergence_after_failed_update
 
     print_step "Pulling selected images"
     if ! stack_compose "$install_dir" "$_UPDATE_ENV_FILE" pull; then
         # What: a failed pull restores code and .env
         # Why: new code with an old stack would mix
         # From: Issue #1683 | PR #1858
-        trap - EXIT
+        on_exit ""
         UPDATE_CONVERGENCE_COMPLETED=1
         rollback_stack_update "$install_dir" \
             || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "$install_dir"
@@ -8664,7 +8728,7 @@ perform_stack_update_flow() {
     local apply_rc=0
     apply_stack_update_ordered "$install_dir" || apply_rc=$?
     if [[ "$apply_rc" -ne 0 ]]; then
-        trap - EXIT
+        on_exit ""
         UPDATE_CONVERGENCE_COMPLETED=1
         [[ "$apply_rc" -eq 1 ]] \
             || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "$install_dir"
@@ -8683,7 +8747,7 @@ perform_stack_update_flow() {
         write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
         remove_root_checkout "$DEFAULT_INSTALL_DIR"
     fi
-    trap - EXIT
+    on_exit ""
     resume_lancache_convergence_after_update
     UPDATE_CONVERGENCE_COMPLETED=1
     print_ok "Stack updated"
@@ -9382,28 +9446,18 @@ cmd_create_logs_for_issue() (
     [[ ! -f "$env_file.local" ]] || env_files+=("$env_file.local")
 
     local stamp ext archive
-    secrets_file=""
     stamp=$(utc_stamp)
     dest="$dest_root/.create-logs-for-issue-$stamp"
-    old_umask=$(umask)
     umask 077
 
-    # What: cleanup removes the workspace and secrets file
-    # Why: the secrets file must not outlive this run
-    # From: Issue #1683 | PR #1858
-    logbundle_cleanup() {
-        local status=$?
-        rm -rf "$dest" || print_error "Failed to remove the bundle workspace $dest (exit $?)."
-        [[ -z "$secrets_file" ]] || rm -f "$secrets_file" \
-            || print_error "Failed to remove the secret scratch file $secrets_file (exit $?); delete it by hand."
-        umask "$old_umask"
-        trap - EXIT
-        return "$status"
-    }
-    trap logbundle_cleanup EXIT
+    # What: the exit frame removes the workspace as well
+    # Why: it holds secrets and must not outlive this run
+    # From: Issue #1683 | PR #2017 (J-14)
+    on_exit ""
+    WORK_PATHS+=("${dest}")
     mkdir -p "$dest_root" "$dest/logs" "$dest/env" "$dest/known-good-snapshots" \
         || die "Failed to create the bundle directories under $dest_root (exit $?)."
-    secrets_file=$(mktemp) || die "Could not create a temporary file for secret redaction (exit $?)."
+    work_path secrets_file
     chmod 600 "$secrets_file" || die "Failed to restrict $secrets_file (exit $?)."
 
     print_step "Collecting diagnostic bundle for issue report"
@@ -9521,7 +9575,6 @@ EOF
     write_compressed_tar "$ext" "$archive" "$dest_root" "$(basename "$dest")" \
         || die "Failed to write $archive (exit $?)."
 
-    logbundle_cleanup
     print_ok "Diagnostic bundle written: $archive"
     printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "$archive"
 )
@@ -11200,6 +11253,11 @@ if [[ "${help_asked}" = 1 ]]; then
     print_command_help "${setup_command}" && exit 0
     require_root_for_command "${setup_command}"
 fi
+# What: a frame for the whole run, before any command
+# Why: a signal waits for the cleanup of a running command;
+#   else the cleanup goes on alone and keeps the lock
+# From: Issue #1683 | PR #2017 (J-14)
+on_exit ""
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
 # From: Issue #1683 | PR #1858
