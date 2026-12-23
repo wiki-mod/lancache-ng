@@ -11328,7 +11328,10 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     elif [[ -n "$move_from" ]]; then
         secondary_start_failed "$move_from" "$install_dir" "not healthy"
     else
-        print_warn "Secondary DNS '${name}' started, but not all containers are healthy."
+        # What: an unhealthy secondary ends with an error
+        # Why: without an old one only the way back is missing
+        # From: Issue #1683 | PR #2017 (A-8, J-55)
+        die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh secondary again." "${install_dir}"
     fi
 }
 
@@ -12308,7 +12311,7 @@ else
 fi
 
 # What: boot start, convergence, daily update
-# Why: units are enabled only after the first pull succeeds
+# Why: units are enabled only after a healthy start (C-6)
 # From: Issue #1683 | PR #1858
 print_step "Installing host services"
 
@@ -12317,7 +12320,7 @@ print_step "Installing host services"
 # From: Issue #1683 | PR #1983
 write_lancache_host_services "$INSTALL_DIR"
 [[ "$HOST_SERVICES_AVAILABLE" != "1" ]] \
-    || print_ok "Host services installed; they will be enabled after image pull succeeds"
+    || print_ok "Host services installed; they are enabled after a healthy start"
 
 # What: ends the block opened before "Writing .env"
 # Why: its lines are not indented; this names the pair
@@ -12426,35 +12429,24 @@ fi
 # From: Issue #1683 | PR #2017
 run_kea_dhcp_activation_preflight "$ENV_FILE"
 
-# What: enables the units for boot, then starts the stack
-# Why: "Start now? n" still leaves the boot start set
+# What: "Start now? n" stops here, units on for boot
+# Why: the hint names the starts the yes path runs
 # From: Issue #1683 | PR #2017
 print_step "Starting stack"
-if [[ "$HOST_SERVICES_AVAILABLE" = "1" ]]; then
-    enable_stack_units
-    [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || host_unit_action "$AUTO_UPDATE_TIMER_UNIT" enable
-    # What: "Start now? n" stops here, units on for boot
-    # Why: the hint names the starts the yes path runs
-    # From: Issue #1683 | PR #2017
-    if [[ "$start_now" = "0" ]]; then
+if [[ "${start_now}" = 0 ]]; then
+    if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+        enable_stack_units
+        [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
         printf "\n  Not started. Start later with:\n"
-        printf '    %s\n' "$(host_unit_command "$STACK_UNIT" start)" "$(host_unit_command "$CONVERGE_TIMER_UNIT" start)"
-        [[ "$AUTO_UPDATE_ENABLED" != "1" ]] || printf '    %s\n' "$(host_unit_command "$AUTO_UPDATE_TIMER_UNIT" start)"
+        printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
+        [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
         printf "\n"
-        exit 0
+    else
+        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"
     fi
-    start_stack_units
-    if [[ "$AUTO_UPDATE_ENABLED" = "1" ]]; then
-        host_unit_action "$AUTO_UPDATE_TIMER_UNIT" start
-        print_ok "$(host_unit_name "$AUTO_UPDATE_TIMER_UNIT") enabled (scheduled automatic updates)"
-    fi
-else
-    if [[ "$start_now" = "0" ]]; then
-        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "$SCRIPT_DIR/setup.sh" "$INSTALL_DIR"
-        exit 0
-    fi
-    stack_up "$INSTALL_DIR" "$ENV_FILE" -d || die "Failed to start the stack in $INSTALL_DIR (exit $?)."
+    exit 0
 fi
+stack_up "${INSTALL_DIR}" "${ENV_FILE}" -d || die "Failed to start the stack in ${INSTALL_DIR} (exit $?)."
 print_ok "Stack started"
 
 install_healthy=1
@@ -12475,8 +12467,25 @@ if [[ "$install_healthy" = 1 && -n "$DNS_UPSTREAM_SERVERS" ]]; then
     case "$upstream_rc" in
         0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
         1) print_warn "External DNS server ${DNS_UPSTREAM_SERVERS} did not work; LanCache-NG resolves names itself. Set it again with: $SCRIPT_DIR/setup.sh configure-upstream-dns" ;;
-        *) print_error "External DNS server ${DNS_UPSTREAM_SERVERS} did not work, and switching it off failed; see: $SCRIPT_DIR/setup.sh debug" ;;
+        *)
+            print_error "External DNS server ${DNS_UPSTREAM_SERVERS} did not work, and switching it off failed; see: $SCRIPT_DIR/setup.sh debug"
+            install_healthy=0
+            ;;
     esac
+fi
+
+# What: boot start, drift repair and daily update, after a
+#   healthy start only; a secondary does the same
+# Why: they would start a broken stack over and over
+# From: Issue #1683 | PR #2017 (C-6, A-8)
+if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+    enable_stack_units
+    start_stack_units
+    if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
+        print_ok "$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") enabled (scheduled automatic updates)"
+    fi
 fi
 
 # What: Admin UI URL from the ui port mapping
@@ -12525,3 +12534,8 @@ printf "\n"
 printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"
 printf "    Also in the Admin-UI: DNS, Secondary DNS.\n"
 printf "\n"
+# What: an unhealthy start ends with an error
+# Why: a caller must not take it for a finished install
+# From: Issue #1683 | PR #2017 (A-8, J-55)
+[[ "${install_healthy}" = 1 ]] \
+    || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
