@@ -89,6 +89,7 @@ Default installation path:
 /opt/lancache-ng/latest     code of the latest channel (master)
 /opt/lancache-ng/nightly    code of the nightly channel (current_dev)
 /opt/lancache-ng/current    link to the channel that runs
+/opt/lancache-ng/setup.sh   link to current/setup.sh
 ```
 
 One stack runs at a time: both channels use the same ports and data.

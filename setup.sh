@@ -25,15 +25,22 @@ export LANG=C LC_ALL=C
 # From: Issue #1683 | PR #2020
 umask 022
 
-# What: absolute directory of this setup.sh
-# Why: SOT, compose and state paths resolve from it
-# From: Issue #1683 | PR #1858
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
-# What: 1 when setup.sh runs from a file, 0 from a pipe
-# Why: under curl | bash SCRIPT_DIR is just the working dir
-# From: Issue #1683 | PR #2017
-SETUP_IS_FILE=0
-[[ ! -f "${BASH_SOURCE[0]:-}" ]] || SETUP_IS_FILE=1
+# What: the real file of this setup.sh; empty from a pipe
+# Why: <state root>/setup.sh is a link into current
+# From: Issue #1683 | PR #2017 (A-3)
+SETUP_FILE="${BASH_SOURCE[0]:-}"
+while [[ -L "${SETUP_FILE}" ]]; do
+    setup_link=$(readlink -- "${SETUP_FILE}")
+    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}"
+    SETUP_FILE="${setup_link}"
+done
+[[ -f "${SETUP_FILE}" ]] || SETUP_FILE=""
+# What: directory of this setup.sh; /dev/null from a pipe
+# Why: SOT, compose and state paths resolve from it; under
+#   curl | bash the working dir is no source (BF-016)
+# From: Issue #1683 | PR #2017 (J-12)
+SCRIPT_DIR=/dev/null
+[[ -z "${SETUP_FILE}" ]] || SCRIPT_DIR="$(cd "$(dirname -- "${SETUP_FILE}")" && pwd)"
 # What: the units this script manages
 # Why: one owner for every unit name
 # From: Issue #1683 | PR #1858
@@ -3084,9 +3091,16 @@ docker_volume_exists() {
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
 stack_compose() {
-    local install_dir="$1" env_file="$2" rows state override existing profiles name
-    local -a files=(-f "$install_dir/docker-compose.yml") sot_env=() env_args=() role_env=()
+    local install_dir="$1" env_file="$2" real rows state override existing profiles name
+    local -a files=() sot_env=() env_args=() role_env=()
     shift 2
+    # What: compose gets the real path, never the link current
+    # Why: labels and bind sources name one dir per stack
+    # From: Issue #1683 | PR #2017 (J-13, V-37)
+    real=$(cd -- "${install_dir}" && pwd -P) || die "Cannot resolve the directory ${install_dir} (exit $?)."
+    [[ ! "${env_file%/*}" -ef "${real}" ]] || env_file="${real}/${env_file##*/}"
+    install_dir="${real}"
+    files=(-f "${install_dir}/docker-compose.yml")
     # What: the setup.sh of other code runs its compose
     # Why: rolled-back compose files need their own SOT
     # From: Issue #1683 | PR #2020
@@ -3819,12 +3833,23 @@ stack_unit_install_dir() {
     esac
 }
 
+# What: the setup.sh a unit of stack dir $1 runs
+# Why: a stack below current follows its code; this run may
+#   come from a channel dir that current leaves later
+# From: Issue #1683 | PR #2017 (A-2)
+unit_setup_sh() {
+    local root="${1%/"${PROD_STACK_REL}"}"
+    [[ "${root}" != "$1" ]] || root="${SCRIPT_DIR}"
+    printf '%s/setup.sh\n' "${root}"
+}
+
 # What: writes the three OpenRC services of the stack
 # Why: Alpine runs OpenRC; loops stand in for the timers
 # From: Issue #1683 | PR #1858
 write_lancache_openrc_services() {
-    local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" defaults init_dir log_dir stop_seconds
+    local stack_dir="$1" setup_sh defaults init_dir log_dir stop_seconds
     local name job
+    setup_sh=$(unit_setup_sh "${stack_dir}")
     defaults=$(runtime_defaults_list) || exit $?
     init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
     log_dir=$(runtime_default_in "$defaults" OPENRC_LOG_DIR) || exit $?
@@ -3879,9 +3904,10 @@ EOF
 # Why: fresh install and migration share one unit definition
 # From: Issue #1683 | PR #1858
 write_lancache_systemd_units() {
-    local stack_dir="$1" setup_sh="$SCRIPT_DIR/setup.sh" unit_dir
+    local stack_dir="$1" setup_sh unit_dir
     local docker_unit="$DOCKER_UNIT" timer_target="timers.target" defaults
     local converge_minutes boot_minutes restart_seconds update_calendar update_spread
+    setup_sh=$(unit_setup_sh "${stack_dir}")
     defaults=$(runtime_defaults_list) || exit $?
     unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
     converge_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
@@ -3975,6 +4001,18 @@ EOF
 git_tracked_changes() {
     git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
         || die "Failed to read the git status of $1 (exit $?)."
+}
+
+# What: dies when git refuses to work in checkout $1
+# Why: one rule for every git call; nobody else's checkout is
+#   trusted by one call and refused by the next (V-14)
+# From: Issue #1683 | PR #2017 (J-12)
+require_usable_checkout() {
+    local out
+    [[ -e "$1/.git" ]] || return 0
+    command_available git || return 0
+    out=$(git -C "$1" rev-parse --git-dir 2>&1) \
+        || die "git refuses the checkout $1: ${out}"$'\n'"Run setup.sh as the owner of that directory (with sudo), or give the directory to root. Nothing was changed."
 }
 
 # What: dies when a checkout has local changes
@@ -5172,61 +5210,32 @@ validate_lancache_image_channel() {
 # Why: rc 1 means no tag; rc 2 means found but malformed
 # From: Issue #1683 | PR #1912
 derive_release_archive_image_tag() {
-    local version tag tags line git_stderr git_status
-    local -a safe_dir_opt=()
+    local tag tags line
 
     # What: a .git entry means a real git checkout
     # Why: git errors must not read as no checkout
-    # From: Issue #1683 | PR #1858
-    if [[ -e "$SCRIPT_DIR/.git" ]]; then
-        if git_stderr=$(git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
-            git_status=0
-        else
-            git_status=$?
+    # From: Issue #1683 | PR #2017
+    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+        ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
+        if ! tags=$(git -C "${SCRIPT_DIR}" tag --points-at HEAD); then
+            printf 'Failed to list the tags at HEAD of %s.\n' "${SCRIPT_DIR}" >&2
+            return 2
         fi
-
-        if [[ "$git_status" -ne 0 ]]; then
-            if [[ "$git_stderr" == *"detected dubious ownership"* ]]; then
-                # What: trusts the path git names on stderr
-                # Why: bind mounts trigger dubious ownership
-                # From: Issue #1683 | PR #1858
-                local dubious_path="$SCRIPT_DIR"
-                local dubious_first_line="${git_stderr%%$'\n'*}"
-                if [[ "$dubious_first_line" =~ dubious\ ownership\ in\ repository\ at\ \'(.+)\' ]]; then
-                    dubious_path="${BASH_REMATCH[1]}"
-                fi
-                safe_dir_opt=(-c "safe.directory=$dubious_path")
-                printf 'Note: %s has different file ownership than the current user; trusting it for this run only (see: git help safe.directory).\n' "$dubious_path" >&2
-            else
-                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "$SCRIPT_DIR" "$git_stderr" >&2
-            fi
+        [[ -n "${tags}" ]] || return 1
+        tag=""
+        while IFS= read -r line; do
+            is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
+        done <<< "${tags}"
+        if [[ -z "${tag}" ]]; then
+            printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "${tags}")" >&2
+            return 2
         fi
-
-        if git_stderr=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree 2>&1); then
-            if ! tags=$(git "${safe_dir_opt[@]}" -C "$SCRIPT_DIR" tag --points-at HEAD); then
-                printf 'Failed to list the tags at HEAD of %s.\n' "$SCRIPT_DIR" >&2
-                return 2
-            fi
-            [[ -n "$tags" ]] || return 1
-            tag=""
-            while IFS= read -r line; do
-                is_release_tag "$line" && tag+="${tag:+$'\n'}$line"
-            done <<< "$tags"
-            if [[ -z "$tag" ]]; then
-                printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "$tags")" >&2
-                return 2
-            fi
-            if [[ "$tag" == *$'\n'* ]]; then
-                printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "$tag")" >&2
-                return 2
-            fi
-            printf '%s\n' "$tag"
-            return 0
+        if [[ "${tag}" == *$'\n'* ]]; then
+            printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "${tag}")" >&2
+            return 2
         fi
-        # What: falls through to the archive tag below
-        # Why: git still refuses the .git after the retry
-        # From: Issue #1683 | PR #1858
-        printf 'Warning: git still rejects %s:\n%s\nUsing the archive tag, if any.\n' "$SCRIPT_DIR" "$git_stderr" >&2
+        printf '%s\n' "${tag}"
+        return 0
     fi
 
     # What: the tag git wrote into this source archive
@@ -8084,6 +8093,26 @@ set_active_channel_dir() {
     local dir="$1" link
     link=$(channel_active_link) || exit $?
     ln -sfn "${dir##*/}" "$link" || die "Failed to point $link at $dir (exit $?)."
+    link_top_setup_sh
+}
+
+# What: a channel switch turns current, before the start
+# Why: until images and config are checked, units and
+#   commands keep the old channel; the leaving setup.sh
+#   looks for this function name in the new code
+# From: Issue #1683 | PR #2017 (A-2)
+turn_current_when_ready() {
+    [[ -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] || set_active_channel_dir "${LANCACHE_UPDATE_REPO}"
+}
+
+# What: <state root>/setup.sh links to current/setup.sh
+# Why: one entry for every channel; a file of an old root
+#   checkout stays until that checkout is removed
+# From: Issue #1683 | PR #2017 (A-3)
+link_top_setup_sh() {
+    local top="${DEFAULT_INSTALL_DIR}/setup.sh"
+    [[ -L "${top}" || ! -e "${top}" ]] || return 0
+    ln -sfn current/setup.sh "${top}" || die "Failed to link ${top} (exit $?)."
 }
 
 # What: dies when channel, image tag and code ref disagree
@@ -8116,7 +8145,7 @@ require_one_code_choice() {
 # From: Issue #1683 | PR #2017 (J-54, V-99)
 has_local_source() {
     local dir="$1" own=""
-    [[ "${SETUP_IS_FILE}" = 1 && -f "${PROD_COMPOSE}" ]] || return 1
+    [[ -f "${PROD_COMPOSE}" ]] || return 1
     is_channel_layout_repo "${SCRIPT_DIR}" || return 0
     if [[ -e "${SCRIPT_DIR}/.git" ]]; then
         [[ "${LANCACHE_LOCAL_SOURCE:-}" -ef "${SCRIPT_DIR}" ]] && return 0
@@ -8202,6 +8231,7 @@ copy_local_source() {
 channel_code_checkout() {
     local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
     CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+    require_usable_checkout "${SCRIPT_DIR}"
     ref=$(resolve_setup_bootstrap_ref) || exit $?
     require_one_code_choice "${channel}" "${ref}"
     dir=$(channel_code_dir "${channel}") || exit $?
@@ -8308,6 +8338,7 @@ remove_root_checkout() {
         remove_empty_dirs_up "$root" "$d"
     done <<< "$sorted"
     rm -rf -- "$root/.git" || die "Failed to remove $root/.git (exit $?)."
+    link_top_setup_sh
     print_ok "Old code in $root removed; its data stays"
 }
 
@@ -8315,10 +8346,9 @@ remove_root_checkout() {
 # Why: a channel change runs the code of the new channel
 # From: Issue #1683 | PR #1858
 switch_channel_dir_and_resume() {
-    local install_dir="$1" repo_dir="$2" channel="$3" target="$4" dir link old="" f
+    local install_dir="$1" repo_dir="$2" channel="$3" target="$4" dir old="" f
     local -a files=("${CHANNEL_STACK_FILES[@]}")
     dir=$(channel_code_dir "$channel") || exit $?
-    link=$(channel_active_link) || exit $?
     [[ ! -e "$dir/.git" ]] || old=$(checkout_head "$dir") || exit $?
     print_step "Moving the stack to $dir (channel $channel)"
     # What: old copies of the stack files leave first
@@ -8341,7 +8371,6 @@ switch_channel_dir_and_resume() {
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
     set_env_key LANCACHE_IMAGE_CHANNEL "$channel" "$dir/$PROD_STACK_REL/${_UPDATE_ENV_FILE##*/}"
-    set_active_channel_dir "$dir"
     print_ok "Stack settings copied to $dir; continuing with its setup.sh"
     # What: the switch is undone by the link, not by git
     # Why: the old dir keeps its code; rollback starts it
@@ -8349,7 +8378,13 @@ switch_channel_dir_and_resume() {
     export_update_resume_state "$dir" "" ""
     export LANCACHE_UPDATE_SWITCHED_FROM="$repo_dir" LANCACHE_UPDATE_FROM_INSTALL="$install_dir"
     [[ -n "$old" ]] || print_ok "New channel dir $dir"
-    exec_setup_sh "$link/setup.sh" "the stack was not changed." update "$link/$PROD_STACK_REL"
+    # What: code without turn_current_when_ready gets a
+    #   turned current; other code turns it after its pull
+    # Why: v0.4.0 expects the caller to turn it; current
+    #   would stay on the old channel for good
+    # From: Issue #1683 | PR #2017 (A-2)
+    grep -q '^turn_current_when_ready()' "${dir}/setup.sh" || set_active_channel_dir "${dir}"
+    exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
 }
 
 # What: how an update moves the code: switch, move or stay
@@ -8362,6 +8397,7 @@ update_code_plan() {
     install_dir_is prod "$install_dir" && _plan_repo=$(deploy_prod_repo_root "$install_dir")
     _plan_channel=$(resolve_lancache_image_channel "$_UPDATE_ENV_FILE") || exit $?
     require_one_code_choice "${_plan_channel}" ""
+    require_usable_checkout "${_plan_repo}"
     tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$_UPDATE_ENV_FILE") || exit $?
     # What: another channel's dir or the old root moves
     # Why: each channel runs the code of its own dir
@@ -8624,6 +8660,7 @@ perform_stack_update_flow() {
     ensure_ui_password_hash "$_UPDATE_ENV_FILE"
     validate_compose_config "$install_dir"
 
+    turn_current_when_ready
     local apply_rc=0
     apply_stack_update_ordered "$install_dir" || apply_rc=$?
     if [[ "$apply_rc" -ne 0 ]]; then
@@ -10436,12 +10473,48 @@ same_secondary() {
     [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
 }
 
+# What: the dirs a stack can live in: root, current, channels
+# Why: one list for the role guard and the secondary search
+# From: Issue #1683 | PR #2017 (EG-040)
+host_stack_dirs() {
+    local channels sub
+    local -a subs=("" current)
+    channels=$(lancache_release_rows channel) || exit $?
+    mapfile -t -O 2 subs <<< "${channels}"
+    for sub in "${subs[@]}"; do
+        printf '%s\n' "${DEFAULT_INSTALL_DIR}${sub:+/${sub}}/${PROD_STACK_REL}"
+    done
+}
+
+# What: dies when a secondary lives on this host
+# Why: one role per host: both roles share one compose
+#   project; a primary install would turn current away
+# From: Issue #1683 | PR #2017 (A-1, C-1)
+assert_primary_host_free() {
+    local dirs dir cname rows info
+    dirs=$(host_stack_dirs) || exit $?
+    if host_unit_exists "${STACK_UNIT}"; then
+        dir=$(stack_unit_install_dir) || exit $?
+        dirs+=$'\n'"${dir}"
+    fi
+    if command_available docker && info=$(docker info 2>&1); then
+        cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+        rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+        dirs+=$'\n'"${rows#*|}"
+    else
+        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
+    fi
+    while IFS= read -r dir; do
+        [[ -n "${dir}" ]] && install_dir_is secondary "${dir}" || continue
+        die "This host runs a secondary DNS node (settings in ${dir}). A primary needs its own host; nothing was changed."
+    done <<< "${dirs}"
+}
+
 # What: dies when this host holds another lancache system
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own sub dir channels info cname rows owner unit_dir
-    local -a subs=("" current)
+    local own dir dirs info cname rows owner unit_dir
     # What: the physical path of the secondary dir, by cd
     # Why: BusyBox lacks realpath -m before the requirements
     # From: Issue #1683 | PR #2017
@@ -10453,10 +10526,8 @@ assert_secondary_host_free() {
     # What: settings of an install below the state root
     # Why: a stopped primary has no container to find
     # From: Issue #1683 | PR #2017
-    channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "$channels"
-    for sub in "${subs[@]}"; do
-        dir="${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}"
+    dirs=$(host_stack_dirs) || exit $?
+    while IFS= read -r dir; do
         # What: the own secondary is no other install
         # Why: rotate and update run where it already lives
         # From: Issue #1683 | PR #2020
@@ -10464,7 +10535,7 @@ assert_secondary_host_free() {
         same_secondary "$dir" "$1" && continue
         [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
-    done
+    done <<< "${dirs}"
     [[ ! -f "$DEFAULT_INSTALL_DIR/docker-compose.yml" || "$DEFAULT_INSTALL_DIR" -ef "$own" ]] \
         || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
     # What: the stack unit of an install in any directory
@@ -10517,17 +10588,14 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" sub dir channels rows
-    local -a subs=("" current) found=()
+    local name="$1" dir known rows
+    local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
     # From: Issue #1683 | PR #2020
     local -a dirs=("${PROD_COMPOSE%/*}")
-    channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "$channels"
-    for sub in "${subs[@]}"; do
-        dirs+=("${DEFAULT_INSTALL_DIR}${sub:+/$sub}/${PROD_STACK_REL}")
-    done
+    known=$(host_stack_dirs) || exit $?
+    mapfile -t -O 1 dirs <<< "${known}"
     for dir in "${dirs[@]}"; do
         install_dir_is secondary "$dir" || continue
         [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
@@ -11223,9 +11291,12 @@ if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
     print_step "Checking prerequisites"
 
     # What: installs what the stack needs on this host
-    # Why: every later step uses Docker, jq or the tools
+    # Why: every later step uses Docker, jq or the tools;
+    #   the role check runs first, then again with Docker
     # From: Issue #1683 | PR #2017
+    assert_primary_host_free
     ensure_stack_requirements_installed
+    assert_primary_host_free
 
     # What: no checkout here: the channel step clones it
     # Why: it goes straight into the chosen channel's dir
@@ -11289,7 +11360,7 @@ done
 # Why: the other install would no longer start at boot
 # From: Issue #1683 | PR #1980
 host_unit_owner=$(stack_unit_install_dir) || exit $?
-if [[ -n "$host_unit_owner" && "$host_unit_owner" != "$INSTALL_DIR" ]]; then
+if [[ -n "${host_unit_owner}" && ! "${host_unit_owner}" -ef "${INSTALL_DIR}" ]]; then
     print_warn "Host services now run the install in $host_unit_owner."
     confirm "Move them to $INSTALL_DIR?" "N" \
         || die "Stopped; host services stay with $host_unit_owner. Nothing was changed."
