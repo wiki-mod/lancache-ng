@@ -1,0 +1,21 @@
+=== umzug
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+=== wechsel
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+38
+SOT_DNS_STATE_DIR=/var/lib/powerdns-state
+SOT_PDNS_DATA_DIR=/var/lib/powerdns
+--- /w/env.1
++++ /w/env.2
+@@ -10,7 +10,7 @@
+ ROLE_DNS_HTTPS_HOST_PORT=
+ ROLE_DNS_HTTPS_IP=
+ ROLE_DNS_IP=192.0.2.20
+-ROLE_LOG_HOST=192.0.2.20
++ROLE_LOG_HOST=192.0.2.9
+ ROLE_LOG_SUFFIX=-zwei
+ SOT_CACHEHAMSTER_DATA_DIR=/var/lib/lancache-cachehamster
+ SOT_CACHE_DIR=/var/cache/lancache
+vor/nach Kanalwechsel gleich

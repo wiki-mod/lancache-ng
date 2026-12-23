@@ -1,0 +1,8 @@
+=== m9 TERM beim zweiten Pull, nach dem Tausch
+  rc=143
+  ✓ Repository moved ff527e691998ebc58ef1249e52e5e9108a6dca1b -> 1e6666a3440af04d835ca79892070ae715e29a7a; continuing with its setup.sh
+  ✗ Stopped by signal TERM before the end.
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code ff527e6 -> 1e6666a (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja

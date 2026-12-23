@@ -1,0 +1,16 @@
+=== m9 TERM beim zweiten Pull, nach dem Tausch
+  rc=143
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved 3eef42872ff6e4cde7130b05c1498a8eb209a9bc -> a058fa57b32ec69519ea4a382d7a7b6d1f60a36e; continuing with its setup.sh
+  ✗ Stopped by signal TERM before the end.
+  ⚠ Returned /opt/lancache-ng/nightly to 3eef42872ff6e4cde7130b05c1498a8eb209a9bc
+  ✗ The update stopped before the new start (exit 143) and was rolled back.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+  Code 3eef428 -> 3eef428 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
