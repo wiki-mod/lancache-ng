@@ -2624,6 +2624,11 @@ get_env_var() {
 # From: Issue #1683 | PR #1858
 secret_value_is_placeholder() {
     local value="$1" normalized
+    # What: blanks around the value do not count
+    # Why: Rust is_placeholder trims them too
+    # From: Issue #1683 | PR #2020
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
     normalized=$(printf '%s' "$value" | tr '[:upper:]-' '[:lower:]_')
     case "$normalized" in
         ""|*change_me*|changeme*|your_*|*_here)
