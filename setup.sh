@@ -1958,7 +1958,7 @@ ensure_docker_userland_proxy() {
     mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
     if [[ -f "$file" ]]; then
         had_file=1
-        cp -p -- "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
+        copy_with_attributes --content "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
         new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
             || die "Cannot update $file (exit $?); Docker was not changed."
     else
@@ -1971,7 +1971,7 @@ ensure_docker_userland_proxy() {
     # From: Issue #1683
     if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
         if [[ "$had_file" = 1 ]]; then
-            cp -p -- "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+            copy_with_attributes --content "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
         else
             rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
         fi
@@ -3379,7 +3379,7 @@ migrate_legacy_ca() {
             *) to=${f##*/} ;;
         esac
         if [[ ! -f "$dest/$ca_file" ]] || [[ ! -e "$dest/$to" ]]; then
-            cp -p -- "$f" "$dest/$to" \
+            copy_with_attributes --content "$f" "$dest/$to" \
                 || die "Failed to copy $f to $dest/$to (exit $?)."
         fi
         # What: the serial counter is not compared
@@ -5909,7 +5909,7 @@ migrate_env_for_update() (
     migrate_snapshot=$(mktemp "$(dirname "$env_file")/.$(basename "$env_file").before.XXXXXX") \
         || die "Cannot snapshot $env_file before the update (exit $?)."
     trap migrate_env_restore EXIT
-    with_env_lock "${env_file}" cp -p -- "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+    with_env_lock "${env_file}" copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
     migrate_snapshot_ok=1
 
     print_step "Checking runtime .env"
@@ -6486,16 +6486,23 @@ compose_volume_names() {
 }
 
 # What: copies file or dir $1 to $2 with all attributes
-# Why: backup and restore copy alike; $2 keeps $1's name
+# Why: every kept copy has the owner, mode and time of $1
 # From: Issue #1683 | PR #2017
 copy_with_attributes() {
+    # What: --content copies one file, through any link
+    # Why: a .bak must hold the content, not a link to it
+    # From: Issue #1683 | PR #2017
+    if [[ "$1" = --content ]]; then
+        cp -p -- "$2" "$3"
+        return
+    fi
     local src="$1" dst="$2"
     if [[ -d "$src" ]]; then
         mkdir -p "$dst" || die "Failed to create $dst (exit $?)."
         rsync -aH --numeric-ids "$src/" "$dst/"
     else
         mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
-        rsync -aH --numeric-ids "$src" "$(dirname "$dst")/"
+        rsync -aH --numeric-ids "$src" "$dst"
     fi
 }
 
@@ -8166,7 +8173,7 @@ switch_channel_dir_and_resume() {
         # From: Issue #1683 | PR #2020
         [[ "$f" != .env || "$_UPDATE_ENV_FILE" = "$install_dir/.env" ]] || continue
         [[ -f "$install_dir/$f" ]] || continue
-        with_env_lock "${_UPDATE_ENV_FILE}" cp -p -- "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+        with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
             || die "Failed to copy $install_dir/$f to $dir/$PROD_STACK_REL (exit $?)."
     done
     # What: the copied .env names the new channel
@@ -8818,7 +8825,7 @@ merge_retired_ui_settings() {
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "$volume") || exit $?
-    cmp -s "$dir/$name" "$dir/$name.merged" || cp -p -- "$dir/$name" "$dir/$name.merged" \
+    cmp -s "$dir/$name" "$dir/$name.merged" || copy_with_attributes --content "$dir/$name" "$dir/$name.merged" \
         || die "Failed to mark the old Admin UI settings as merged in $volume (exit $?)."
 }
 
