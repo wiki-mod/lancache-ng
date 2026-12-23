@@ -1181,7 +1181,8 @@ lan_ip_state_into() {
 # Why: one owner for the primary and the secondary binds
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc missing=() unsure=()
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc
+    local -a missing_ips=() unsure=()
     shift
     # What: the IPs go on the device and prefix of the first
     #   address in $1 that this host has
@@ -1206,7 +1207,7 @@ ensure_host_ipv4() {
             continue
         fi
         print_warn "${ip} not yet assigned to an interface"
-        missing+=("${ip}")
+        missing_ips+=("${ip}")
         # What: list-prompts and a missing link skip the check
         # Why: introspection sends nothing and installs nothing
         # From: Issue #1683 | PR #2020
@@ -1216,8 +1217,8 @@ ensure_host_ipv4() {
             || die "${ip} belongs to another device in the LAN of ${dev}. Choose another IP; no IP was added."
         [[ "${state}" = free ]] || unsure+=("${ip}")
     done
-    (( ${#missing[@]} )) || return 0
-    for ip in "${missing[@]}"; do
+    (( ${#missing_ips[@]} )) || return 0
+    for ip in "${missing_ips[@]}"; do
         if [[ " ${unsure[*]} " = *" ${ip} "* ]]; then
             print_warn "Check that no other device uses ${ip} before you add it."
         fi
@@ -1290,12 +1291,11 @@ stack_binds_into() {
 # Why: an answer is checked before any file holds it
 # From: Issue #1683 | PR #2020
 stack_bind_rows() (
-    local dir="$1" env_file="$2" tmp="" stack file rows names svc bind
+    local dir="$1" env_file="$2" tmp stack file rows names svc bind
     local -a services=() wanted=()
     local -A runs=()
     shift 2
-    trap '[[ -z "${tmp}" ]] || rm -rf -- "${tmp:?}"' EXIT
-    tmp=$(mktemp -d) || die "Failed to create a temporary directory (exit $?)."
+    work_path tmp -d
     stack="${tmp}/${PROD_STACK_REL}"
     mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
     for file in "${dir}"/docker-compose.yml "${dir}"/docker-compose.override.{yml,yaml}; do
@@ -4205,13 +4205,17 @@ unit_setup_sh() {
     printf '%s/setup.sh\n' "${root}"
 }
 
-# What: $1 as one word of a systemd command line
+# What: $1 as one word of a systemd command line; $2 = 1
+#   for its first word, the program
 # Why: a space in the path would split it; a plain path
 #   stays as it is, so its unit file does not change
 # From: Issue #1683 | PR #2017 (V-17)
 systemd_word() {
     local word="${1//%/%%}"
-    word="${word//\$/\$\$}"
+    # What: $$ is a dollar sign in arguments only
+    # Why: systemd expands no variable in the program path
+    # From: Issue #1683 | PR #2017 (V-17)
+    [[ "${2:-}" = 1 ]] || word="${word//\$/\$\$}"
     if [[ ! "$1" =~ ^[A-Za-z0-9/._:@%+,=-]+$ ]]; then
         word="${word//\\/\\\\}"
         word="\"${word//\"/\\\"}\""
@@ -4311,7 +4315,7 @@ write_lancache_systemd_units() {
     # Why: a space in the path would split a command (V-17)
     # From: Issue #1683 | PR #2017
     local work_dir="${stack_dir//%/%%}"
-    setup_sh=$(systemd_word "${setup_sh}")
+    setup_sh=$(systemd_word "${setup_sh}" 1)
     stack_dir=$(systemd_word "${stack_dir}")
     local compose="${setup_sh} compose ${stack_dir}"
     cat > "$unit_dir/$STACK_UNIT" <<EOF || die "Failed to write $STACK_UNIT."
@@ -10130,15 +10134,15 @@ json_value() {
 # Why: compose owns ports and mounts; setup keeps no copy
 # From: Issue #1683 | PR #1858
 compose_config_value() {
-    local install_dir="$1" env_file="$2" filter cfg value cache_dir
+    local install_dir="$1" env_file="$2" mode="$3" filter cfg value cache_dir
     local -a args=()
-    shift 2
+    shift 3
     # What: modes: --project, --volume <key>, --cache, or jq
     # Why: callers ask a name, not compose's JSON layout
     # From: Issue #1683 | PR #1858
-    case "$1" in
+    case "${mode}" in
         --project) filter='.name | strings' ;;
-        --volume) filter=".volumes[\$k].name | strings" args=(--arg k "$2") ;;
+        --volume) filter=".volumes[\$k].name | strings" args=(--arg k "$1") ;;
         --cache)
             cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file") || exit $?
             # What: one cache volume, or only bind mounts
@@ -10150,14 +10154,14 @@ compose_config_value() {
                   elif (\$n | length) == 0 and (\$b | length) > 0 then \"\"
                   else error(\"CACHE_DIR \\(\$dir): \\(\$n | length) volume(s), \\(\$b | length) bind mount(s)\") end"
             args=(--arg dir "$cache_dir") ;;
-        *) filter="$1"; shift; args=("$@") ;;
+        *) filter="${mode}" args=("$@") ;;
     esac
     cfg=$(stack_compose "$install_dir" "$env_file" config --format json) \
         || die "Cannot render the compose config of $install_dir (exit $?)."
     value=$(json_value "$filter" "$cfg" "${args[@]}") \
-        || die "Cannot read $1 from the compose config of $install_dir (exit $?)."
-    [[ "$1" != --project && "$1" != --volume || -n "$value" ]] \
-        || die "The compose config of $install_dir has no name for $1 ${2:-}."
+        || die "Cannot read ${mode} from the compose config of $install_dir (exit $?)."
+    [[ "${mode}" != --project && "${mode}" != --volume || -n "${value}" ]] \
+        || die "The compose config of $install_dir has no name for ${mode} ${1:-}."
     printf '%s\n' "$value"
 }
 
