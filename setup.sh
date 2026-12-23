@@ -1311,14 +1311,15 @@ stack_binds_into() {
 # Why: an answer is checked before any file holds it
 # From: Issue #1683 | PR #2020
 stack_bind_rows() (
-    local dir="$1" env_file="$2" tmp stack file rows names svc bind
+    local dir="$1" env_file="$2" tmp stack file rows names svc bind settings
     local -a services=() wanted=()
     local -A runs=()
     shift 2
     work_path tmp -d
     stack="${tmp}/${PROD_STACK_REL}"
     mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
-    for file in "${dir}"/docker-compose.yml "${dir}"/docker-compose.override.{yml,yaml}; do
+    settings=$(stack_settings_dir "${dir}") || exit $?
+    for file in "${dir}"/docker-compose.yml "${settings}"/docker-compose.override.{yml,yaml}; do
         [[ ! -f "${file}" ]] || ln -s -- "${file}" "${stack}/" \
             || die "Failed to link ${file} (exit $?)."
     done
@@ -3417,15 +3418,61 @@ resolve_stack_dir_checked() {
     printf '%s\n' "$dir"
 }
 
+# What: the settings dir a secondary with stack dir $1 uses:
+#   <state root>/secondary, else $1 itself
+# Why: a channel switch then swaps code, never settings; a
+#   checkout elsewhere and an old ./secondary stack keep theirs
+# From: Issue #1683 | PR #2017 (C-2)
+SECONDARY_SETTINGS_NAME=secondary
+secondary_settings_dir() {
+    local dir="${1%/}" root
+    root="${dir%/*/"${PROD_STACK_REL}"}"
+    # What: the state root, also inside an unpacked backup
+    # Why: restore reads the archived stack the same way
+    # From: Issue #1683 | PR #2017 (C-2)
+    if [[ "${root}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
+        && [[ "${root}" -ef "${DEFAULT_INSTALL_DIR}" || "${root}" = */"${DEFAULT_INSTALL_DIR#/}" ]]; then
+        dir="${root}/${SECONDARY_SETTINGS_NAME}"
+    fi
+    printf '%s\n' "${dir}"
+}
+
+# What: the dir that holds the settings files of stack dir $1
+# Why: every reader asks here; only a secondary keeps them
+#   outside its stack dir
+# From: Issue #1683 | PR #2017 (C-2)
+stack_settings_dir() {
+    local dir
+    dir=$(secondary_settings_dir "$1") || exit $?
+    # What: only .env counts, a lone .env.local does not
+    # Why: a move that stopped half-way must not win
+    # From: Issue #1683 | PR #2017 (C-2)
+    [[ -f "${dir}/.env" ]] || dir="${1%/}"
+    printf '%s\n' "${dir}"
+}
+
+# What: the stack dir whose settings dir is $1
+# Why: state paths and compose belong to the stack dir
+# From: Issue #1683 | PR #2017 (C-2)
+stack_dir_of_settings() {
+    local dir="${1%/}" stack
+    stack="${dir%/*}/current/${PROD_STACK_REL}"
+    if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" && "$(stack_settings_dir "${stack}")" = "${dir}" ]]; then
+        dir="${stack}"
+    fi
+    printf '%s\n' "${dir}"
+}
+
 # What: dir $2 has role $1: prod, secondary or quickstart
 # Why: one owner of the roles and of how they exclude
 # From: Issue #1683 | PR #1858
 install_dir_is() {
-    local role="$1" dir="${2%/}" found=none stored secondary
+    local role="$1" dir="${2%/}" found=none stored secondary settings
+    settings=$(stack_settings_dir "${dir}") || exit $?
     # What: the role setup.sh stored in this .env, if any
     # Why: one stored value; .env.local never sets it
     # From: Issue #1683 | PR #2020
-    stored=$(get_env_var DNS_REPLICATION_ROLE "${dir}/.env" last only) || exit $?
+    stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     # What: deploy/prod is the primary unless stored else
     # Why: a hand-set LISTEN_IP must not change its role
@@ -3433,7 +3480,7 @@ install_dir_is() {
     if [[ "$dir" = "$PROD_STACK_REL" || "$dir" = */"$PROD_STACK_REL" ]]; then
         found=prod
         [[ "$stored" != "$secondary" ]] || found=secondary
-    elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "$dir/.env" exists only; then
+    elif [[ "$stored" = "$secondary" ]] || env_raw_assignments LISTEN_IP "${settings}/.env" exists only; then
         found=secondary
     elif [[ -f "$dir/docker-compose.yml" && -f "$PROD_COMPOSE" ]]; then
         found=quickstart
@@ -3445,7 +3492,9 @@ install_dir_is() {
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
-    local env_file="$1/.env" tracked
+    local env_file tracked
+    env_file=$(stack_settings_dir "$1") || exit $?
+    env_file="${env_file}/.env"
     # What: a lone .env.local holds the settings
     # Why: v0.4.0 kept them there; reading changes no file
     # From: Issue #1683 | PR #2017
@@ -3468,7 +3517,9 @@ runtime_env_file_for_install_dir() {
 # Why: writers need .env; .env.local only overrides it
 # From: Issue #1683 | PR #2017
 rename_lone_env_local() {
-    local env_file="$1/.env"
+    local env_file
+    env_file=$(stack_settings_dir "$1") || exit $?
+    env_file="${env_file}/.env"
     [[ -f "${env_file}.local" && ! -e "${env_file}" ]] || return 0
     mv -- "${env_file}.local" "${env_file}" \
         || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
@@ -3502,7 +3553,7 @@ docker_volume_exists() {
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
 stack_compose() {
-    local install_dir="$1" env_file="$2" real rows state override existing profiles name
+    local install_dir="$1" env_file="$2" real rows state override existing profiles name settings
     local -a files=() sot_env=() env_args=() role_env=()
     shift 2
     # What: compose gets the real path, never the link current
@@ -3522,7 +3573,8 @@ stack_compose() {
     # What: the base file plus the first operator override
     # Why: any -f disables compose's own file discovery
     # From: Issue #1683 | PR #1858
-    for override in "$install_dir"/docker-compose.override.{yml,yaml}; do
+    settings=$(stack_settings_dir "${install_dir}") || exit $?
+    for override in "${settings}"/docker-compose.override.{yml,yaml}; do
         [[ -f "$override" ]] || continue
         files+=(-f "$override")
         break
@@ -3746,7 +3798,7 @@ prod_state_dir_for_key() {
     [[ -z "$env_file" ]] || dir=$(get_env_var "$key" "$env_file") \
         || die "Cannot read $key from $env_file (exit $?)."
     if [[ -z "$dir" ]]; then
-        [[ -n "$state" || -z "$env_file" ]] || state=$(install_state_root "${env_file%/*}" "$env_file") \
+        [[ -n "$state" || -z "$env_file" ]] || state=$(install_state_root "$(stack_dir_of_settings "${env_file%/*}")" "$env_file") \
             || die "Cannot resolve the state root of $env_file (exit $?)."
         [[ -n "$state" ]] || die "No LANCACHE_STATE_DIR for $key (env file: ${env_file:-none})."
         sub=$(prod_state_subdir "$key") || die "Cannot read the default directory of $key (exit $?)."
@@ -3777,7 +3829,7 @@ prod_state_role_sub() {
         return 0
     fi
     role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    name=$(secondary_name_of "${env_file%/*}") || exit $?
+    name=$(secondary_name_of "$(stack_dir_of_settings "${env_file%/*}")") || exit $?
     printf '/%s/%s\n' "$role" "$name"
 }
 
@@ -3785,8 +3837,9 @@ prod_state_role_sub() {
 # Why: old secondaries store none; --rotate names the dir
 # From: Issue #1683 | PR #2020
 secondary_name_of() {
-    local dir="${1%/}" name
-    name=$(get_env_var DNS_SECONDARY_NAME "$dir/.env") || exit $?
+    local dir="${1%/}" name settings
+    settings=$(stack_settings_dir "${dir}") || exit $?
+    name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $?
     if [[ -z "$name" && "$dir" != "$PROD_STACK_REL" && "$dir" != */"$PROD_STACK_REL" ]]; then
         name="${dir##*/}"
     fi
@@ -3850,6 +3903,8 @@ resolve_stack_dir() {
         out="$dir/current/$PROD_STACK_REL"
     elif [[ ! -f "$dir/docker-compose.yml" && -f "$dir/$PROD_COMPOSE_REL" ]]; then
         out="$dir/$PROD_STACK_REL"
+    elif [[ ! -f "$dir/docker-compose.yml" ]]; then
+        out=$(stack_dir_of_settings "${dir}") || exit $?
     else
         out="$dir"
     fi
@@ -5547,26 +5602,43 @@ resume_convergence_at_exit() {
     return "$1"
 }
 
-# What: exit handler of install: settings that are not
-#   complete give way to the previous ones
-# Why: the next tick or boot would start a half-done
-#   install; without previous settings nothing runs yet
-# From: Issue #1683 | PR #2017 (J-33, V-47)
-INSTALL_ENV_COPY="" INSTALL_OVERRIDE_COPY="" INSTALL_SETTINGS_COMPLETE=0
-install_exit() {
-    local ok=1
-    if [[ "${INSTALL_SETTINGS_COMPLETE}" != 1 && -n "${INSTALL_ENV_COPY}${INSTALL_OVERRIDE_COPY}" ]]; then
-        [[ -z "${INSTALL_ENV_COPY}" ]] \
-            || with_env_lock "${ENV_FILE}" mv -f -- "${INSTALL_ENV_COPY}" "${ENV_FILE}" || ok=0
-        [[ -z "${INSTALL_OVERRIDE_COPY}" ]] \
-            || mv -f -- "${INSTALL_OVERRIDE_COPY}" "${ENV_FILE}.local" || ok=0
-        if [[ "${ok}" = 1 ]]; then
-            print_warn "The install did not finish; the previous settings are back in ${ENV_FILE}."
-        else
+# What: settings a run replaces: the file, its copy (empty:
+#   there was none), the copy of the override
+# Why: install and secondary go back the same way
+# From: Issue #1683 | PR #2017 (J-33, C-2)
+SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
+SETTINGS_COMPLETE=1
+# What: files the run added next to them
+# Why: they go with the new settings
+# From: Issue #1683 | PR #2017 (C-2)
+SETTINGS_ADDED=()
+
+# What: puts the replaced settings back; new ones without a
+#   previous file go
+# Why: what runs and what .env says must stay one state
+# From: Issue #1683 | PR #2017 (J-33, C-2)
+put_settings_back() {
+    [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || return 1
+    if [[ -n "${SETTINGS_COPY}" ]]; then
+        with_env_lock "${SETTINGS_FILE}" mv -f -- "${SETTINGS_COPY}" "${SETTINGS_FILE}" || return 1
+    else
+        rm -f -- "${SETTINGS_FILE}" || return 1
+    fi
+    [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
+}
+
+# What: exit handler of install and secondary: settings that
+#   are not complete give way to the previous ones
+# Why: the next tick or boot would start a half-done run
+# From: Issue #1683 | PR #2017 (J-33, V-47, C-2)
+settings_exit() {
+    if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
+        if ! put_settings_back; then
             keep_convergence_paused
-            print_error "The install did not finish, and the previous settings could not be put back. Copy by hand: ${INSTALL_ENV_COPY} to ${ENV_FILE}${INSTALL_OVERRIDE_COPY:+, ${INSTALL_OVERRIDE_COPY} to ${ENV_FILE}.local}.${CONVERGENCE_HINT}"
+            print_error "The run did not finish, and the previous settings could not be put back. Copy by hand: ${SETTINGS_COPY:-(none)} to ${SETTINGS_FILE}${SETTINGS_OVERRIDE_COPY:+, ${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local}.${CONVERGENCE_HINT}"
             return "$1"
         fi
+        print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     fi
     resume_convergence_at_exit "$1"
 }
@@ -6951,7 +7023,8 @@ tool_usable() {
 backup_manifest() {
     local install_dir="$1" mode="$2"
     local env_file="" state_dir=""
-    local cache_dir keys key dir sub bundle copy
+    local cache_dir keys key dir sub bundle copy settings
+    settings=$(stack_settings_dir "${install_dir}") || exit $?
     stack_env_context "$install_dir" env_file state_dir
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
 
@@ -6959,8 +7032,8 @@ backup_manifest() {
     # Why: restore then knows which files the stack had
     # From: Issue #1683 | PR #2017
     for copy in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ "${copy}" != .env || "${env_file}" = "${install_dir}/.env" ]] || continue
-        printf '%s\n' "${install_dir}/${copy}"
+        [[ "${copy}" != .env || "${env_file}" = "${settings}/.env" ]] || continue
+        printf '%s\n' "${settings}/${copy}"
     done
     printf '%s\n' "$install_dir/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
@@ -7499,7 +7572,17 @@ EOF
 # Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
 restore_move_unarchived_files_aside() {
-    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings
+    # What: a backup with its settings in the stack dir moves
+    #   those in <state root>/secondary aside
+    # Why: they would win over the restored ones
+    # From: Issue #1683 | PR #2017 (C-2)
+    settings=$(stack_settings_dir "${install_dir}") || exit $?
+    if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
+        stale_target="${settings}.pre-restore-$(utc_stamp)"
+        mv -- "${settings}" "${stale_target}" || die "Failed to move ${settings} aside (exit $?)."
+        print_warn "The backup keeps its settings in ${install_dir}; those of ${settings} are now in ${stale_target}."
+    fi
     for f in "${CHANNEL_STACK_FILES[@]}"; do
         [[ "${f}" != .env && -f "${install_dir}/${f}" && ! -f "${archived_install_root}/${f}" ]] || continue
         # What: a manifest without an override says nothing
@@ -8971,7 +9054,11 @@ channel_code_checkout() {
             ensure_channel_checkout "${dir}" "${target}"
         fi
     fi
-    set_active_channel_dir "${dir}"
+    # What: a secondary turns current itself, before its start
+    # Why: its settings are shared; a tick would start them
+    #   with code that is not checked yet
+    # From: Issue #1683 | PR #2017 (C-2)
+    [[ "${2:-}" = secondary ]] || set_active_channel_dir "${dir}"
     CHANNEL_CODE_DIR="${dir}"
 }
 
@@ -8981,10 +9068,11 @@ channel_code_checkout() {
 install_repo_follow_channel() {
     local channel="$1" dir link old new
     shift
-    channel_code_checkout "$channel"
+    channel_code_checkout "${channel}" "${1:-}"
     [[ "$CHANNEL_CODE_IN_PLACE" = 0 ]] || return 0
     dir="$CHANNEL_CODE_DIR" old="$CHANNEL_CODE_OLD"
     link=$(channel_active_link) || exit $?
+    [[ "${1:-}" != secondary ]] || link="${dir}"
     new=$(code_version "${dir}") || exit $?
     # What: running from current at its HEAD goes on here
     # Why: units then name current, the link, not a dir
@@ -9158,7 +9246,7 @@ prepare_code_move() {
     # What: a dir an aborted run left goes first
     # Why: git adds no worktree over an existing dir
     # From: Issue #1683 | PR #2017
-    rm -rf -- "${new}" && git -C "${repo_dir}" worktree prune \
+    { rm -rf -- "${new}" && git -C "${repo_dir}" worktree prune; } \
         || die "Failed to remove the leftover ${new} (exit $?)."
     print_step "Preparing the new code in ${new}"
     WORK_PATHS+=("${new}")
@@ -11353,7 +11441,7 @@ assert_primary_host_free() {
     fi
     while IFS= read -r dir; do
         if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
-            die "This host runs a secondary DNS node (settings in ${dir}). A primary needs its own host; nothing was changed."
+            die "This host runs a secondary DNS node (settings in $(stack_settings_dir "${dir}")). A primary needs its own host; nothing was changed."
         fi
     done <<< "${dirs}"
 }
@@ -11381,6 +11469,7 @@ assert_secondary_host_free() {
         # From: Issue #1683 | PR #2020
         [[ -z "$1" || ! "$dir" -ef "$1" ]] || continue
         same_secondary "$dir" "$1" && continue
+        dir=$(stack_settings_dir "${dir}") || exit $?
         [[ ! -f "$dir/.env" && ! -f "$dir/.env.local" ]] \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done <<< "${dirs}"
@@ -11444,6 +11533,16 @@ own_secondary_dir() {
     local -a dirs=("${PROD_COMPOSE%/*}")
     known=$(host_stack_dirs) || exit $?
     mapfile -t -O 1 dirs <<< "${known}"
+    # What: settings in <state root>/secondary name one stack
+    # Why: every channel dir reads them; current is the one
+    #   that runs
+    # From: Issue #1683 | PR #2017 (C-2)
+    dir="$(channel_active_link)/${PROD_STACK_REL}"
+    if [[ -d "${dir}" && "$(stack_settings_dir "${dir}")" != "${dir}" && "$(secondary_name_of "${dir}")" = "${name}" ]]; then
+        dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+        printf '%s\n' "${dir}"
+        return 0
+    fi
     for dir in "${dirs[@]}"; do
         install_dir_is secondary "$dir" || continue
         [[ "$(secondary_name_of "$dir")" = "$name" ]] && found+=("$dir")
@@ -11480,9 +11579,9 @@ cmd_secondary() {
     local response cmd ddns_tsig_key tag_input
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
-    local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+    local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
-    local secondary_env_file bad_response found install_dir move_from="" unit_dir
+    local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
@@ -11561,7 +11660,10 @@ cmd_secondary() {
     # What: the .env of the secondary dir; empty if none
     # Why: one file answers the wizard and keeps its values
     # From: Issue #1683 | PR #2017
-    existing_env_file="${found:+$found/.env}"
+    if [[ -n "${found}" ]]; then
+        found_settings=$(stack_settings_dir "${found}") || exit $?
+        existing_env_file="${found_settings}/.env"
+    fi
     # What: an existing secondary's .env answers the wizard
     # Why: --rotate asks again only for the token
     # From: Issue #1683
@@ -11645,8 +11747,20 @@ cmd_secondary() {
     # Why: one compose file; the stored role picks dns only
     # From: Issue #1683 | PR #2020
     install_dir="${PROD_COMPOSE%/*}"
-    secondary_env_file="$install_dir/.env"
-    [[ -z "$found" || "$found" -ef "$install_dir" ]] || move_from="$found"
+    # What: the settings go to <state root>/secondary
+    # Why: a channel switch swaps code, never settings
+    # From: Issue #1683 | PR #2017 (C-2)
+    settings_dir=$(secondary_settings_dir "${install_dir}") || exit $?
+    secondary_env_file="${settings_dir}/.env"
+    if [[ -n "${found}" && ! "${found}" -ef "${install_dir}" ]]; then
+        move_from="${found}"
+        # What: the real dir behind the link current
+        # Why: current points elsewhere when the way back runs
+        # From: Issue #1683 | PR #2017 (C-2)
+        if [[ "${found}" = */"${PROD_STACK_REL}" ]]; then
+            move_from=$(cd -- "${found}" && pwd -P) || die "Cannot resolve the directory ${found} (exit $?)."
+        fi
+    fi
     local host_addrs=""
     if [[ -n "$listen_ip" ]]; then
         require_lan_ip "${listen_ip}" --listen-ip
@@ -11870,7 +11984,26 @@ ${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
 LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
 LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
 LANCACHE_IMAGE_TAG=${lancache_image_tag}"
-    begin_stack_change secondary
+    begin_stack_change secondary settings_exit
+    mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
+    if [[ -f "${secondary_env_file}" ]]; then
+        work_path SETTINGS_COPY "${settings_dir}/.env.before.XXXXXX"
+        with_env_lock "${secondary_env_file}" copy_with_attributes --content "${secondary_env_file}" "${SETTINGS_COPY}" \
+            || die "Failed to copy ${secondary_env_file} (exit $?); it was not changed."
+    fi
+    SETTINGS_FILE="${secondary_env_file}" SETTINGS_COMPLETE=0
+    # What: the operator's override files move along
+    # Why: from here on only the settings dir is read
+    # From: Issue #1683 | PR #2017 (C-2)
+    if [[ "${found}" = */"${PROD_STACK_REL}" && "${found_settings}" != "${settings_dir}" ]]; then
+        local f
+        for f in "${CHANNEL_STACK_FILES[@]}"; do
+            [[ "${f}" != .env && -f "${found_settings}/${f}" ]] || continue
+            SETTINGS_ADDED+=("${settings_dir}/${f}")
+            copy_with_attributes --content "${found_settings}/${f}" "${settings_dir}/${f}" \
+                || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
+        done
+    fi
     with_env_lock "$secondary_env_file" write_file_atomically "$secondary_env_file" <<< "$env_text" \
         || die "Failed to write $secondary_env_file (exit $?)."
     write_lancache_image_refs "$secondary_env_file" "$secondary_refs"
@@ -11880,6 +12013,8 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     print_step "Pulling images"
     stack_compose "$install_dir" "$secondary_env_file" pull \
         || die "Failed to pull the images (exit $?); nothing was started or stopped."
+    SETTINGS_COMPLETE=1
+    [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
     # From: Issue #1683 | PR #2020
@@ -11898,6 +12033,12 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # From: Issue #1683 | PR #2020
         [[ -z "$move_from" ]] || old_secondary_act rm "$move_from" \
             || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+        # What: settings left in the channel dirs go, one run
+        #   after the move
+        # Why: until then an older setup.sh still finds them
+        # From: Issue #1683 | PR #2017 (C-2)
+        [[ "${found_settings}" != "${settings_dir}" || "${settings_dir}" = "${install_dir}" ]] \
+            || remove_moved_secondary_settings "${name}"
         # What: the same host services as a primary
         # Why: start at boot and drift repair for every role
         # From: Issue #1683 | PR #2020
@@ -11965,13 +12106,38 @@ old_secondary_act() {
     done <<< "$rows"
 }
 
+# What: removes the settings of secondary $1 that the move to
+#   <state root>/secondary left in the channel dirs
+# Why: one copy of the keys; another name is not touched
+# From: Issue #1683 | PR #2017 (C-2)
+remove_moved_secondary_settings() {
+    local name="$1" dirs dir stored f
+    dirs=$(host_stack_dirs) || exit $?
+    while IFS= read -r dir; do
+        stored=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env" last only) || exit $?
+        [[ "${stored}" = "${name}" ]] || continue
+        for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
+            rm -f -- "${dir}/${f}" || die "Failed to remove ${dir}/${f} (exit $?)."
+        done
+        print_ok "Old settings in ${dir} removed"
+    done <<< "${dirs}"
+}
+
 # What: a failed new secondary gives way to the old one
 # Why: the host must never stay without its DNS
 # From: Issue #1683 | PR #2020
 secondary_start_failed() {
     local old="$1" new="$2" why="$3"
     [[ -n "$old" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
-    stack_compose "$new" "$new/.env" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+    local env_file
+    env_file=$(runtime_env_file_for_install_dir "${new}") || exit $?
+    stack_compose "$new" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+    # What: settings and current go back to the old code
+    # Why: channel dirs share <state root>/secondary
+    # From: Issue #1683 | PR #2017 (C-2)
+    put_settings_back \
+        || die "The new secondary: ${why}; its settings ${env_file} could not be put back (exit $?)."
+    ! is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}" || set_active_channel_dir "${old%/"${PROD_STACK_REL}"}"
     old_secondary_act start "$old" \
         || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
@@ -12673,18 +12839,28 @@ if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
 # What: the lock and the convergence pause, before any file
 # Why: a tick between .env and start ran a half-done install
 # From: Issue #1683 | PR #2017 (J-33, V-47)
-begin_stack_change install install_exit
+begin_stack_change install settings_exit
 
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
 # From: Issue #1683 | PR #2017
 rename_lone_env_local "${INSTALL_DIR}"
 ENV_FILE=$(runtime_env_file_for_install_dir "$INSTALL_DIR") || exit $?
+# What: a copy of the settings this install replaces
+# Why: the way back; keys only the Admin UI wrote are in it
+# From: Issue #1683 | PR #2017 (J-33, V-44)
+if [[ -f "${ENV_FILE}" ]]; then
+    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
+    with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
+        || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
+    SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
+    print_ok "Previous settings kept in ${env_copy}"
+fi
 if [[ -f "$ENV_FILE.local" ]]; then
     install_override="$ENV_FILE.local.pre-install-$(utc_stamp)"
     mv -- "$ENV_FILE.local" "$install_override" \
         || die "Failed to move $ENV_FILE.local aside (exit $?)."
-    INSTALL_OVERRIDE_COPY="${install_override}"
+    SETTINGS_OVERRIDE_COPY="${install_override}"
     print_warn "Moved the override $ENV_FILE.local to $install_override; this install writes $ENV_FILE alone."
 fi
 
@@ -12903,16 +13079,6 @@ validate_initial_env() {
 # Why: a bad value must stop before the file exists
 # From: Issue #1683 | PR #2017
 validate_initial_env
-# What: a copy of the settings this install replaces
-# Why: the way back; keys only the Admin UI wrote are in it
-# From: Issue #1683 | PR #2017 (J-33, V-44)
-if [[ -f "${ENV_FILE}" ]]; then
-    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
-    with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
-        || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
-    INSTALL_ENV_COPY="${env_copy}"
-    print_ok "Previous settings kept in ${env_copy}"
-fi
 with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
     || die "Failed to write $ENV_FILE (exit $?)."
 print_ok ".env written: $ENV_FILE"
@@ -13071,7 +13237,7 @@ run_kea_dhcp_activation_preflight "$ENV_FILE"
 # Why: up to here an abort goes back to the old settings
 # From: Issue #1683 | PR #2017 (J-33)
 merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire
-INSTALL_SETTINGS_COMPLETE=1
+SETTINGS_COMPLETE=1
 
 # What: "Start now? n" stops here, units on for boot
 # Why: the hint names the starts the yes path runs

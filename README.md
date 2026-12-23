@@ -747,8 +747,8 @@ The order is: check, ask, then act.
 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent;
    `arping`, installed if missing, first checks that no other device in the
    LAN answers for it), clone the code of the channel as the primary install
-   does, register at the primary, write the `.env` in `deploy/prod` of that checkout (role
-   `secondary`, name, image pins), start only the `dns` service and, with
+   does, register at the primary, write the `.env` (role `secondary`, name,
+   image pins) in `/opt/lancache-ng/secondary/`, start only the `dns` service and, with
    systemd or OpenRC, enable the host services for the start at boot and the
    regular check (`lancache.service`, `lancache-converge.timer`). If the
    primary runs another channel than the one chosen, setup stops before it
@@ -769,6 +769,16 @@ To update a secondary or renew its keys, run `setup.sh secondary --name <name>
 primary's channel and image pins again and rewrites the secondary's `.env`
 without changing its name. In a terminal, `--rotate` offers the stored values
 (primary URL, bind IPs); only the token is asked again.
+
+The settings of a secondary (`.env`, and your own `.env.local` and
+`docker-compose.override.yml`) are in `/opt/lancache-ng/secondary/`; the code
+and the compose file are in `/opt/lancache-ng/current/deploy/prod`. A channel
+switch swaps only the code. A secondary that still keeps its settings in
+`deploy/prod` of its channel is moved by the next `--rotate`; the run after
+that removes the old copies. If a run fails before the new settings are
+complete, or the new code does not start, the previous settings are put back.
+If you run setup.sh from your own checkout outside `/opt/lancache-ng`, the
+settings stay in `deploy/prod` of that checkout.
 
 A secondary from an older version lives in its own directory `./<name>` with
 its own compose file (also one from 0.3.x). Run the same `--rotate` command
