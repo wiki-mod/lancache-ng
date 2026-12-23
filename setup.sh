@@ -1958,7 +1958,7 @@ ensure_docker_userland_proxy() {
     mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
     if [[ -f "$file" ]]; then
         had_file=1
-        copy_with_attributes --content "$file" "${file}.bak" || die "Cannot back up $file (exit $?)."
+        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
         new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
             || die "Cannot update $file (exit $?); Docker was not changed."
     else
@@ -1971,7 +1971,7 @@ ensure_docker_userland_proxy() {
     # From: Issue #1683
     if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
         if [[ "$had_file" = 1 ]]; then
-            copy_with_attributes --content "${file}.bak" "$file" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
         else
             rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
         fi
@@ -3379,7 +3379,7 @@ migrate_legacy_ca() {
             *) to=${f##*/} ;;
         esac
         if [[ ! -f "$dest/$ca_file" ]] || [[ ! -e "$dest/$to" ]]; then
-            copy_with_attributes --content "$f" "$dest/$to" \
+            copy_with_attributes --content "${f}" "${dest}/${to}" \
                 || die "Failed to copy $f to $dest/$to (exit $?)."
         fi
         # What: the serial counter is not compared
@@ -5892,7 +5892,7 @@ migrate_env_for_update() (
     local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
     local state_keys state_key state_sub state_sub_dir legacy_path
-    local state_dir ui_session_ttl legacy_ca_root
+    local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
     local required_keys required_key required_value
     local -a required_key_list=()
@@ -6010,7 +6010,7 @@ migrate_env_for_update() (
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    [[ "${3:-}" = check ]] || merge_retired_ui_settings "$install_dir" "$env_file" merge
+    [[ "${3:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -6335,8 +6335,8 @@ backup_manifest() {
     # Why: restore then knows which files the stack had
     # From: Issue #1683 | PR #2017
     for copy in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ "$copy" != .env || "$env_file" = "$install_dir/.env" ]] || continue
-        printf '%s\n' "$install_dir/$copy"
+        [[ "${copy}" != .env || "${env_file}" = "${install_dir}/.env" ]] || continue
+        printf '%s\n' "${install_dir}/${copy}"
     done
     printf '%s\n' "$install_dir/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
@@ -6508,7 +6508,7 @@ copy_with_attributes() {
         rsync -aH --numeric-ids "$src/" "$dst/"
     else
         mkdir -p "$(dirname "$dst")" || die "Failed to create the directory of $dst (exit $?)."
-        rsync -aH --numeric-ids "$src" "$dst"
+        rsync -aH --numeric-ids "${src}" "${dst}"
     fi
 }
 
@@ -6524,9 +6524,9 @@ backup_compose_volumes() {
     # Why: its role profile renders neither proxy nor cache
     # From: Issue #1683 | PR #2017
     cache_volume=""
-    if ! install_dir_is secondary "$install_dir"; then
-        cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
-            || die "Cannot resolve the cache volume of $install_dir (exit $?)."
+    if ! install_dir_is secondary "${install_dir}"; then
+        cache_volume=$(compose_config_value "${install_dir}" "${env_file}" --cache) \
+            || die "Cannot resolve the cache volume of ${install_dir} (exit $?)."
     fi
     volumes=$(compose_volume_names "$install_dir") \
         || die "Cannot list the Docker volumes of $install_dir (exit $?)."
@@ -6574,7 +6574,7 @@ restore_compose_volumes() {
         dir=$(volume_dir "$volume") || exit $?
         find "$dir" -mindepth 1 -delete \
             || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
-        unpack_tar "$archive" "$dir" \
+        unpack_tar "${archive}" "${dir}" \
             || die "Failed to restore Docker volume $volume from $archive (exit $?). Rerun the restore; the archive is unchanged."
     done <<< "$archives"
 }
@@ -6838,18 +6838,18 @@ EOF
 restore_move_unarchived_files_aside() {
     local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target
     for f in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ "$f" != .env && -f "$install_dir/$f" && ! -f "$archived_install_root/$f" ]] || continue
+        [[ "${f}" != .env && -f "${install_dir}/${f}" && ! -f "${archived_install_root}/${f}" ]] || continue
         # What: a manifest without an override says nothing
         # Why: such a backup never looked for the file
         # From: Issue #1683 | PR #2017
-        if [[ "$f" != .env.local ]] && ! grep -qxF -- "$archived_install/$f" "$manifest"; then
-            print_warn "This backup does not record compose overrides; $install_dir/$f stays in use. Remove it if it does not belong to the restored stack."
+        if [[ "${f}" != .env.local ]] && ! grep -qxF -- "${archived_install}/${f}" "${manifest}"; then
+            print_warn "This backup does not record compose overrides; ${install_dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
-        stale_target="$install_dir/$f.pre-restore-$(utc_stamp)"
-        mv -- "$install_dir/$f" "$stale_target" \
-            || die "Failed to move the stale $install_dir/$f aside (exit $?)."
-        print_warn "The backup has no $f, so the $f that was here is now $stale_target; only the restored settings count."
+        stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)"
+        mv -- "${install_dir}/${f}" "${stale_target}" \
+            || die "Failed to move the stale ${install_dir}/${f} aside (exit $?)."
+        print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
     done
 }
 
@@ -6858,41 +6858,41 @@ restore_move_unarchived_files_aside() {
 # From: Issue #1683 | PR #2017
 check_unpacked_backup() {
     local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f keep_tag=1
-    local rehearsal="$work/check/$PROD_STACK_REL" compose="$archived_dir/docker-compose.yml"
+    local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
     local unchanged="Nothing was stopped or changed."
-    [[ -r "$backup_dir/manifest.txt" ]] || die "The backup has no manifest.txt. $unchanged"
-    [[ -f "$env_file" ]] || die "The backup has no .env of its stack. $unchanged"
-    archives=$(find "$backup_dir" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
-        || die "Failed to list the volume archives of the backup (exit $?). $unchanged"
-    if [[ -n "$archives" ]]; then
-        command_available docker || die "The backup holds Docker volumes, but Docker is not available here. $unchanged"
+    [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
+    [[ -f "${env_file}" ]] || die "The backup has no .env of its stack. ${unchanged}"
+    archives=$(find "${backup_dir}" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
+        || die "Failed to list the volume archives of the backup (exit $?). ${unchanged}"
+    if [[ -n "${archives}" ]]; then
+        command_available docker || die "The backup holds Docker volumes, but Docker is not available here. ${unchanged}"
         while IFS= read -r archive; do
-            tar -tf "$archive" > /dev/null \
-                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). $unchanged"
-        done <<< "$archives"
+            tar -tf "${archive}" > /dev/null \
+                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"
+        done <<< "${archives}"
     fi
     # What: a secondary skips the migration, here and later
     # Why: it would turn the secondary into a primary
     # From: Issue #1683 | PR #2017
-    ! install_dir_is secondary "$archived_dir" || return 0
-    if install_dir_is quickstart "$archived_dir"; then
+    ! install_dir_is secondary "${archived_dir}" || return 0
+    if install_dir_is quickstart "${archived_dir}"; then
         keep_tag=0
-        compose="$PROD_COMPOSE"
+        compose="${PROD_COMPOSE}"
     fi
     # What: the migration runs on a copy of the settings
     # Why: its checks are the ones the restore ends with
     # From: Issue #1683 | PR #2017
-    mkdir -p "$rehearsal" || die "Failed to create $rehearsal (exit $?)."
+    mkdir -p "${rehearsal}" || die "Failed to create ${rehearsal} (exit $?)."
     for f in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ ! -f "$archived_dir/$f" ]] || copy_with_attributes --content "$archived_dir/$f" "$rehearsal/$f" \
-            || die "Failed to copy $f of the backup (exit $?). $unchanged"
+        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
+            || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
     done
-    [[ ! -f "$compose" ]] || copy_with_attributes --content "$compose" "$rehearsal/docker-compose.yml" \
-        || die "Failed to copy $compose (exit $?). $unchanged"
+    [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" \
+        || die "Failed to copy ${compose} (exit $?). ${unchanged}"
     (
-        migrate_env_for_update "$rehearsal" "$keep_tag" check || exit $?
-        ! compose_stack_available "$rehearsal" || validate_compose_config "$rehearsal"
-    ) > /dev/null || die "The settings in the backup do not give a valid stack; the error above names a test copy of its .env. $unchanged"
+        migrate_env_for_update "${rehearsal}" "${keep_tag}" check || exit $?
+        ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
+    ) > /dev/null || die "The settings in the backup do not give a valid stack; the error above names a test copy of its .env. ${unchanged}"
 }
 
 # What: stops a stack that did not run before the restore
@@ -6901,18 +6901,18 @@ check_unpacked_backup() {
 # $2: exit of the migration; a stack that runs after a failed
 # one keeps running, so stack_stopped of cmd_restore is 0.
 restore_run_state_after_migration() {
-    local install_dir="$1" migrated="$2" env_file running
+    local install_dir="$1" migrated="$2" was_running="$3" env_file running
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
     running=$(stack_compose "$install_dir" "$env_file" ps -q) \
         || die "Failed to list the containers of $install_dir (exit $?)."
-    [[ -n "$running" ]] || return 0
-    if [[ "$stack_was_running" = 1 ]]; then
-        [[ "$migrated" -eq 0 ]] || stack_stopped=0
+    [[ -n "${running}" ]] || return 0
+    if [[ "${was_running}" = 1 ]]; then
+        [[ "${migrated}" -eq 0 ]] || stack_stopped=0
         return 0
     fi
     print_warn "The stack did not run before the restore, so it is stopped again."
     stack_compose "$install_dir" "$env_file" stop \
-        || die "Failed to stop the stack in $install_dir (exit $?)."
+        || die "Failed to stop the stack in ${install_dir} (exit $?)."
 }
 
 # What: restores a backup archive; the body is a subshell
@@ -6933,10 +6933,10 @@ cmd_restore() (
     # Why: tar calls it by name to unpack
     # From: Issue #1683 | PR #2017
     unpackers=$(archive_compressor exts) || exit $?
-    if list_has ".tar.${archive##*.}" "$unpackers"; then
+    if list_has ".tar.${archive##*.}" "${unpackers}"; then
         unpacker=$(archive_compressor command "${archive##*.}") || exit $?
         unpacker="${unpacker%% *}"
-        command_available "$unpacker" || install_missing_tools "$unpacker"
+        command_available "${unpacker}" || install_missing_tools "${unpacker}"
     fi
     install_secret_generator_tools
 
@@ -6985,7 +6985,7 @@ cmd_restore() (
         return "$status"
     }
     trap restore_cleanup EXIT
-    unpack_tar "$archive" "$tmp" || die "Failed to unpack $archive (exit $?)."
+    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
     # What: find stops at the first rootfs match via -quit
     # Why: avoids SIGPIPE from an early pipe close
     # From: Issue #1377
@@ -7018,7 +7018,7 @@ cmd_restore() (
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
     archived_env=$(runtime_env_file_for_install_dir "$root/$rel_install") || exit $?
-    check_unpacked_backup "$tmp" "$backup_dir" "$root/$rel_install" "$archived_env"
+    check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
     # From: Issue #1683 | PR #1858
@@ -7045,7 +7045,7 @@ cmd_restore() (
         # What: moves stale operator files aside first
         # Why: the rewrite must not treat one as archived
         # From: Issue #1683 | PR #1858
-        restore_move_unarchived_files_aside "$root/$rel_install" "$install_dir" "$archived_install" "$backup_dir/manifest.txt"
+        restore_move_unarchived_files_aside "${root}/${rel_install}" "${install_dir}" "${archived_install}" "${backup_dir}/manifest.txt"
         if [[ "$archived_install" != "$install_dir" ]]; then
             # What: old path becomes new path, literally
             # Why: regex or sed chars must not skip a line
@@ -7082,10 +7082,10 @@ cmd_restore() (
             die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update $install_dir"
         fi
         migrated=0
-        migrate_quickstart_install "$install_dir" || migrated=$?
-        [[ "$migrated" -ne 0 ]] || install_dir="${PROD_COMPOSE%/*}"
-        restore_run_state_after_migration "$install_dir" "$migrated"
-        [[ "$migrated" -eq 0 ]] || exit "$migrated"
+        migrate_quickstart_install "${install_dir}" || migrated=$?
+        [[ "${migrated}" -ne 0 ]] || install_dir="${PROD_COMPOSE%/*}"
+        restore_run_state_after_migration "${install_dir}" "${migrated}" "${stack_was_running}"
+        [[ "${migrated}" -eq 0 ]] || exit "${migrated}"
     fi
 
     # What: runs migration and config check in a subshell
@@ -7095,7 +7095,9 @@ cmd_restore() (
         # What: each step's failure ends the subshell
         # Why: errexit is off inside "if !"
         # From: Issue #1683 | PR #1858
-        install_dir_is secondary "$install_dir" || migrate_env_for_update "$install_dir" 1 || exit $?
+        if ! install_dir_is secondary "${install_dir}"; then
+            migrate_env_for_update "${install_dir}" 1 || exit $?
+        fi
         if compose_stack_available "$install_dir"; then
             validate_compose_config "$install_dir"
         else
@@ -7885,7 +7887,7 @@ rollback_stack_update() {
             # What: the setter's die ends only this subshell
             # Why: the caller still prints how to recover
             # From: Issue #1683 | PR #2017
-            ( set_active_channel_dir "$LANCACHE_UPDATE_SWITCHED_FROM" ) || return 1
+            ( set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" ) || return 1
         fi
         print_warn "Code of the stack is $LANCACHE_UPDATE_SWITCHED_FROM again"
         # What: the copied stack files leave the new dir
@@ -8913,7 +8915,7 @@ merge_retired_ui_settings() {
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "$volume") || exit $?
-    cmp -s "$dir/$name" "$dir/$name.merged" || copy_with_attributes --content "$dir/$name" "$dir/$name.merged" \
+    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged" \
         || die "Failed to mark the old Admin UI settings as merged in $volume (exit $?)."
 }
 
