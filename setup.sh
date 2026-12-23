@@ -2706,7 +2706,7 @@ set_env_key_unless_default() {
     if [[ "${value}" = "${default}" ]] && ! env_raw_assignments "${key}" "${env_file}" exists only; then
         return 0
     fi
-    set_env_key "$key" "$value" "$env_file"
+    set_env_key "${key}" "${value}" "${env_file}"
 }
 
 # What: dies on a bad .env key or a line break in a value
@@ -4482,7 +4482,7 @@ adopt_moved_config_prod_keys() {
     # Why: a bad value must not end up in .env
     # From: Issue #1683 | PR #2017
     for file in "${repo_root}"/config/prod/*.local.env; do
-        [[ -f "$file" ]] || continue
+        [[ -f "${file}" ]] || continue
         problem=$(moved_config_file_problem "${file}" "${rows}") || exit $?
         [[ -n "${problem}" ]] || continue
         bad_files[${file}]=1
@@ -7032,16 +7032,16 @@ check_unpacked_backup() {
 # one keeps running, so stack_stopped of cmd_restore is 0.
 restore_run_state_after_migration() {
     local install_dir="$1" migrated="$2" was_running="$3" env_file running
-    env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
-    running=$(stack_compose "$install_dir" "$env_file" ps -q) \
-        || die "Failed to list the containers of $install_dir (exit $?)."
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
+        || die "Failed to list the containers of ${install_dir} (exit $?)."
     [[ -n "${running}" ]] || return 0
     if [[ "${was_running}" = 1 ]]; then
         [[ "${migrated}" -eq 0 ]] || stack_stopped=0
         return 0
     fi
     print_warn "The stack did not run before the restore, so it is stopped again."
-    stack_compose "$install_dir" "$env_file" stop \
+    stack_compose "${install_dir}" "${env_file}" stop \
         || die "Failed to stop the stack in ${install_dir} (exit $?)."
 }
 
