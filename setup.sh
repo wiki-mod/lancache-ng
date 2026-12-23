@@ -57,6 +57,10 @@ OPENRC_STACK_SERVICE="lancache"
 OPENRC_CONVERGE_SERVICE="lancache-converge"
 OPENRC_AUTO_UPDATE_SERVICE="lancache-auto-update"
 OPENRC_DOCKER_SERVICE="docker"
+# What: mark of OpenRC: the stack stopped along with Docker
+# Why: the next tick starts it again, unlike a stop by hand
+# From: Issue #1683 | PR #2017 (V-39)
+readonly STACK_STOPPED_BY_DOCKER=/run/lancache-ng/stopped-by-docker
 # What: the directory that holds the backups
 # Why: one place; rollback must find the backups there
 # From: Issue #1683 | PR #1858
@@ -3922,8 +3926,23 @@ write_lancache_host_services() {
             HOST_SERVICES_AVAILABLE=0
             print_warn "Neither systemd nor OpenRC found — host services were not written."
             print_warn "Start the stack after a reboot with: $SCRIPT_DIR/setup.sh compose $stack_dir up -d"
+            print_warn "Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule."
             ;;
     esac
+}
+
+# What: rewrites the units of this stack in today's form
+# Why: an update must bring fixes of the units along, too;
+#   the enabled state stays, only its links are renewed
+# From: Issue #1683 | PR #2017 (J-39)
+refresh_host_services() {
+    local install_dir="$1" owner enabled=0
+    host_unit_exists "${STACK_UNIT}" || return 0
+    owner=$(stack_unit_install_dir) || exit $?
+    [[ -n "${owner}" && "${owner}" -ef "${install_dir}" ]] || return 0
+    ! host_unit_enabled "${STACK_UNIT}" || enabled=1
+    write_lancache_host_services "${owner}"
+    [[ "${enabled}" = 0 ]] || host_unit_action "${STACK_UNIT}" enable
 }
 
 # What: the stack and converge units run and start at boot
@@ -3962,8 +3981,8 @@ stack_unit_install_dir() {
             ;;
         openrc)
             init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "$STACK_UNIT")" || exit $?
-            sed -n 's/^[[:space:]]*[^[:space:]]* compose \(.*\) up -d$/\1/p' "$init_file" \
-                || die "Failed to read $init_file (exit $?)."
+            sed -n 's/^[[:space:]].* compose \(.*\) up -d$/\1/;t found;d;:found;s/\\\(.\)/\1/g;p' "${init_file}" \
+                || die "Failed to read ${init_file} (exit $?)."
             ;;
     esac
 }
@@ -3978,6 +3997,20 @@ unit_setup_sh() {
     printf '%s/setup.sh\n' "${root}"
 }
 
+# What: $1 as one word of a systemd command line
+# Why: a space in the path would split it; a plain path
+#   stays as it is, so its unit file does not change
+# From: Issue #1683 | PR #2017 (V-17)
+systemd_word() {
+    local word="${1//%/%%}"
+    word="${word//\$/\$\$}"
+    if [[ ! "$1" =~ ^[A-Za-z0-9/._:@%+,=-]+$ ]]; then
+        word="${word//\\/\\\\}"
+        word="\"${word//\"/\\\"}\""
+    fi
+    printf '%s\n' "${word}"
+}
+
 # What: writes the three OpenRC services of the stack
 # Why: Alpine runs OpenRC; loops stand in for the timers
 # From: Issue #1683 | PR #1858
@@ -3989,6 +4022,11 @@ write_lancache_openrc_services() {
     init_dir=$(runtime_default_in "$defaults" OPENRC_INIT_DIR) || exit $?
     log_dir=$(runtime_default_in "$defaults" OPENRC_LOG_DIR) || exit $?
     stop_seconds=$(runtime_default_in "$defaults" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+    # What: shell-quoted words; a plain path stays as it is
+    # Why: the init scripts are shell code (V-17)
+    # From: Issue #1683 | PR #2017
+    printf -v setup_sh '%q' "${setup_sh}"
+    printf -v stack_dir '%q' "${stack_dir}"
     local compose="${setup_sh} compose ${stack_dir}"
     cat > "$init_dir/$OPENRC_STACK_SERVICE" <<EOF || die "Failed to write $init_dir/$OPENRC_STACK_SERVICE."
 #!/sbin/openrc-run
@@ -4004,8 +4042,15 @@ start() {
 	eend \$?
 }
 
+start_post() {
+	rm -f ${STACK_STOPPED_BY_DOCKER}
+}
+
 stop() {
 	ebegin "Stopping LanCache-NG"
+	if service_stopping ${OPENRC_DOCKER_SERVICE}; then
+		mkdir -p ${STACK_STOPPED_BY_DOCKER%/*} && : > ${STACK_STOPPED_BY_DOCKER}
+	fi
 	${compose} down
 	eend \$?
 }
@@ -4028,7 +4073,7 @@ error_log="${log_dir}/${name}.log"
 retry="TERM/${stop_seconds}/KILL/5"
 
 depend() {
-	need ${OPENRC_DOCKER_SERVICE}
+	after ${OPENRC_DOCKER_SERVICE}
 }
 EOF
         chmod 0755 "$init_dir/$name" || die "Failed to make $init_dir/$name executable (exit $?)."
@@ -4053,6 +4098,13 @@ write_lancache_systemd_units() {
     # What: units run compose through setup.sh at run time
     # Why: overrides may change after the unit is written
     # From: Issue #1683 | PR #1858
+    # What: quoted words; WorkingDirectory= takes the rest of
+    #   its line as it is and only knows % as special
+    # Why: a space in the path would split a command (V-17)
+    # From: Issue #1683 | PR #2017
+    local work_dir="${stack_dir//%/%%}"
+    setup_sh=$(systemd_word "${setup_sh}")
+    stack_dir=$(systemd_word "${stack_dir}")
     local compose="${setup_sh} compose ${stack_dir}"
     cat > "$unit_dir/$STACK_UNIT" <<EOF || die "Failed to write $STACK_UNIT."
 [Unit]
@@ -4063,14 +4115,14 @@ Requires=${docker_unit}
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=${stack_dir}
+WorkingDirectory=${work_dir}
 ExecStart=${compose} up -d
 ExecStop=${compose} down
 Restart=on-failure
 RestartSec=${restart_seconds}
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target ${docker_unit}
 EOF
     # What: one convergence run per start
     # Why: converge-tick owns the steps; OpenRC runs it too
@@ -4082,7 +4134,7 @@ After=${docker_unit}
 
 [Service]
 Type=oneshot
-WorkingDirectory=${stack_dir}
+WorkingDirectory=${work_dir}
 ExecStart=${setup_sh} converge-tick ${stack_dir}
 EOF
     cat > "$unit_dir/$CONVERGE_TIMER_UNIT" <<EOF || die "Failed to write $CONVERGE_TIMER_UNIT."
@@ -4108,7 +4160,7 @@ Requires=${docker_unit}
 
 [Service]
 Type=oneshot
-WorkingDirectory=${stack_dir}
+WorkingDirectory=${work_dir}
 ExecStart=${setup_sh} auto-update ${stack_dir}
 EOF
     # What: calendar with a spread; missed runs caught up
@@ -8794,6 +8846,7 @@ perform_stack_update_flow() {
         write_lancache_host_services "$(channel_active_link)/$PROD_STACK_REL"
         remove_root_checkout "$DEFAULT_INSTALL_DIR"
     fi
+    refresh_host_services "${install_dir}"
     resume_convergence
     print_ok "Stack updated"
 }
@@ -8924,11 +8977,52 @@ openrc_loop_sleep() {
     fi
 }
 
+# What: the file whose time is the last daily run
+# Why: beside the log of the loop; it survives a reboot
+# From: Issue #1683 | PR #2017 (V-38)
+daily_run_file() {
+    local log_dir
+    log_dir=$(prod_env_default OPENRC_LOG_DIR) || exit $?
+    printf '%s/%s.stamp\n' "${log_dir}" "${OPENRC_AUTO_UPDATE_SERVICE}"
+}
+
+# What: notes the daily run as of now
+# Why: daily_run_delay compares it with the last midnight
+# From: Issue #1683 | PR #2017 (V-38)
+daily_run_mark() {
+    local file
+    file=$(daily_run_file) || exit $?
+    : > "${file}" || die "Failed to write ${file} (exit $?)."
+}
+
+# What: seconds to the next midnight; 0 after a missed one
+# Why: OnCalendar=daily with Persistent=true on systemd; the
+#   first start only notes the time, it runs nothing
+# From: Issue #1683 | PR #2017 (V-38)
+daily_run_delay() {
+    local file last now midnight next
+    file=$(daily_run_file) || exit $?
+    [[ -e "${file}" ]] || daily_run_mark
+    last=$(stat -c %Y -- "${file}") || die "Failed to read ${file} (exit $?)."
+    now=$(date +%s)
+    midnight=$(date -d "$(date +%Y-%m-%d) 00:00" +%s) || die "Cannot compute midnight (exit $?)."
+    if (( last < midnight )); then
+        printf '0\n'
+        return
+    fi
+    # What: 26 h after midnight lie in the next day, always
+    # Why: a day has 23 or 25 hours at a clock change
+    # From: Issue #1683 | PR #2017 (V-38)
+    next=$(date -d "@$(( midnight + 26 * 3600 ))" +%Y-%m-%d) || die "Cannot compute the next day (exit $?)."
+    next=$(date -d "${next} 00:00" +%s) || die "Cannot compute midnight (exit $?)."
+    printf '%s\n' "$(( next - now ))"
+}
+
 # What: runs converge or auto-update forever, as a timer
 # Why: OpenRC has no timers; supervise-daemon runs this
 # From: Issue #1683 | PR #1858
 cmd_openrc_loop() {
-    local job="${1:-}" stack_dir="${2:-}" defaults first interval spread=0 calendar rc
+    local job="${1:-}" stack_dir="${2:-}" defaults first interval spread=0 calendar rc next
     [[ -n "$job" && -n "$stack_dir" ]] \
         || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
     defaults=$(runtime_defaults_list) || exit $?
@@ -8945,8 +9039,8 @@ cmd_openrc_loop() {
                 || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '$calendar'."
             spread=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_SPREAD) || exit $?
             spread=$(timespan_seconds "$spread")
-            first=0
-            interval=$(timespan_seconds 24h)
+            first=$(daily_run_delay) || exit $?
+            interval=""
             ;;
         *) die "Unknown openrc-loop job '$job'; use converge or auto-update." ;;
     esac
@@ -8957,6 +9051,10 @@ cmd_openrc_loop() {
     trap 'OPENRC_LOOP_STOP=1' TERM
     openrc_loop_sleep "$first"
     while [[ "$OPENRC_LOOP_STOP" = 0 ]]; do
+        # What: marks the daily run before its random delay
+        # Why: like systemd: a restart does not repeat the day
+        # From: Issue #1683 | PR #2017 (V-38)
+        [[ "${job}" != auto-update ]] || daily_run_mark
         # What: a random delay below spread, of two RANDOMs
         # Why: one RANDOM ends at 32767; spread may be more
         # From: Issue #1683 | PR #1858
@@ -8968,9 +9066,11 @@ cmd_openrc_loop() {
         else
             "$SCRIPT_DIR/setup.sh" auto-update "$stack_dir" || rc=$?
         fi
-        [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${interval} s."
+        next="${interval}"
+        [[ "${job}" != auto-update ]] || next=$(daily_run_delay) || exit $?
+        [[ "$rc" -eq 0 ]] || print_error "openrc-loop $job failed (exit $rc); next run in ${next} s."
         [[ "$OPENRC_LOOP_STOP" = 0 ]] || break
-        openrc_loop_sleep "$interval"
+        openrc_loop_sleep "${next}"
     done
     print_ok "openrc-loop $job stopped"
 }
@@ -9157,6 +9257,34 @@ reconcile_auto_update_timer_state() {
     fi
 }
 
+# What: true when somebody stopped the stack unit on purpose
+# Why: a tick must not start it again (V-35). Four cases:
+#   stopped by hand: unit inactive, no container: true;
+#   stopped with Docker: systemd starts the unit with Docker
+#     (WantedBy), under OpenRC the tick did it: false;
+#   start failed: the unit is failed, not inactive: false;
+#   stack started without its unit: has containers: false
+# From: Issue #1683 | PR #2017 (V-35, V-39)
+stack_stopped_by_hand() {
+    local install_dir="$1" env_file="$2" state rc=0 ids name
+    host_unit_exists "${STACK_UNIT}" || return 1
+    case "$(host_service_manager)" in
+        systemd)
+            state=$(systemctl show -p ActiveState --value "${STACK_UNIT}") \
+                || die "Failed to read the state of ${STACK_UNIT} (exit $?)."
+            [[ "${state}" = inactive ]] || return 1
+            ;;
+        openrc)
+            name=$(openrc_service_for_unit "${STACK_UNIT}")
+            rc-service "${name}" status > /dev/null 2>&1 || rc=$?
+            (( rc == 3 )) || return 1
+            ;;
+        *) return 1 ;;
+    esac
+    ids=$(stack_compose "${install_dir}" "${env_file}" ps -a -q) || return 1
+    [[ -z "${ids}" ]]
+}
+
 # What: one convergence run: reconcile, then compose up
 # Why: a failed reconcile must not stop the drift repair
 # From: Issue #819
@@ -9168,6 +9296,24 @@ cmd_converge_tick() {
     # From: Issue #1683 | PR #2017 (J-39)
     if ! try_operation_lock converge-tick; then
         print_skip "Converge tick: ${OPERATION_LOCK_HOLDER:-another setup.sh run} is in progress"
+        return 0
+    fi
+    local install_dir env_file
+    install_dir=$(resolve_stack_dir "${stack_dir}") || exit $?
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    # What: the stack that stopped with Docker starts with it
+    # Why: OpenRC does not; as a service it can be stopped
+    #   by hand again later
+    # From: Issue #1683 | PR #2017 (V-39)
+    if [[ -e "${STACK_STOPPED_BY_DOCKER}" ]]; then
+        if ! host_unit_active "${DOCKER_UNIT}"; then
+            print_skip "Converge tick: Docker is stopped"
+            return 0
+        fi
+        host_unit_action "${STACK_UNIT}" start
+    fi
+    if [[ -f "${env_file}" ]] && stack_stopped_by_hand "${install_dir}" "${env_file}"; then
+        print_skip "Converge tick: $(host_unit_name "${STACK_UNIT}") was stopped; start it with: $(host_unit_command "${STACK_UNIT}" start)"
         return 0
     fi
     ( cmd_converge_reconcile "$stack_dir" ) || rc=$?
