@@ -941,13 +941,16 @@ is_valid_dhcp_proxy_boot_filename() {
     env_value_is_safe "$filename"
 }
 
-# What: true if a server and any filename are both set
-# Why: dnsmasq emits no pxe-service with a half missing
+# What: dies on a PXE server without any filename, or the
+#   other way round; $4 = where, $5 = the next step
+# Why: dnsmasq answers no PXE client with a half missing
 # From: Issue #1683 | PR #1858
-pxe_boot_pointer_answers_are_complete() {
-    local server="$1" filename_bios="$2" filename_uefi="$3"
-    [[ -n "$server" ]] || return 1
-    [[ -n "$filename_bios" || -n "$filename_uefi" ]]
+require_complete_pxe_boot_pointer() {
+    local server="$1" filenames="$2$3" where="$4" next="$5"
+    [[ -z "${server}" || -n "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has the server ${server} but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; ${next}"
+    [[ -n "${server}" || -z "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; ${next}"
 }
 
 # What: host IPv4 rows "ip prefix dev"; lan: SOT-skipped out
@@ -6378,12 +6381,8 @@ migrate_env_for_update() (
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
-            if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
-                && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_proxy_pxe_boot_filename_uefi"; then
-                die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
-            elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filename_uefi" ) ]]; then
-                die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
-            fi
+            require_complete_pxe_boot_pointer "${dhcp_proxy_pxe_boot_server}" "${dhcp_proxy_pxe_boot_filename_bios}" \
+                "${dhcp_proxy_pxe_boot_filename_uefi}" "in ${env_file}" "then rerun setup.sh update."
             ;;
         dnsmasq-relay)
             # What: needs upstream IP; empty local IP kept
@@ -11612,15 +11611,9 @@ elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
 
             ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" is_valid_dhcp_proxy_boot_filename "$boot_filename_error" 1
 
-            if pxe_boot_pointer_answers_are_complete "$DHCP_PROXY_PXE_BOOT_SERVER" "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI"; then
-                print_ok "PXE boot-pointer support configured (external boot server: $DHCP_PROXY_PXE_BOOT_SERVER)."
-            else
-                # What: a server alone renders nothing
-                # Why: it only logs a startup warning
-                # From: Issue #1683 | PR #1858
-                print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
-                DHCP_PROXY_PXE_BOOT_SERVER=""
-            fi
+            require_complete_pxe_boot_pointer "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" \
+                "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" "in your answers" "no .env was written; run setup.sh install again."
+            print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
         fi
     fi
 
