@@ -1031,40 +1031,54 @@ lan_ip_state_into() {
     [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
 }
 
-# What: offer ip addr add for an IP missing on this host
+# What: offer ip addr add for each IP missing on this host
 # Why: one owner for the primary and the secondary binds
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev state
-    # What: $1 goes on the device and prefix of $2
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc missing=() unsure=()
+    shift
+    # What: the IPs go on the device and prefix of the first
+    #   address in $1 that this host has
     # Why: same link and subnet; no guessed device or mask
-    # From: Issue #1683 | PR #1858
+    # From: Issue #1683 | PR #2020
     if addrs=$(host_ipv4_addresses); then
-        list_has "$ip" "$(cut -d" " -f1 <<< "$addrs")" && assigned=1
-        link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+        assigned=$(cut -d" " -f1 <<< "${addrs}")
     else
         print_host_addresses_failed "$?" warn
     fi
-    if [[ "$assigned" = 1 ]]; then
-        print_ok "$ip already assigned"
-        return 0
-    fi
-    print_warn "$ip not yet assigned to an interface"
-    # What: no offer for an IP another device answers for
-    # Why: introspection sends nothing and installs nothing
+    found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
+        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}")
+    ref="${ref##* }"
+    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}"
+    # What: every IP is checked before the first is added
+    # Why: a taken one stops the run with the host unchanged
     # From: Issue #1683 | PR #2020
-    if [[ -n "${link}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-        dev="${link#* }"
+    for ip in "$@"; do
+        rc=$(list_has "${ip}" "${assigned}"; printf '%s' "$?")
+        if [[ "${rc}" = 0 ]]; then
+            print_ok "${ip} already assigned"
+            continue
+        fi
+        print_warn "${ip} not yet assigned to an interface"
+        missing+=("${ip}")
+        # What: list-prompts and a missing link skip the check
+        # Why: introspection sends nothing and installs nothing
+        # From: Issue #1683 | PR #2020
+        [[ -n "${dev}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]] || continue
         lan_ip_state_into state "${ip}" "${dev}"
         [[ "${state}" != taken ]] \
-            || die "${ip} belongs to another device in the LAN of ${dev}. Choose another IP; it was not added."
-        if [[ "${state}" != free ]]; then
+            || die "${ip} belongs to another device in the LAN of ${dev}. Choose another IP; no IP was added."
+        [[ "${state}" = free ]] || unsure+=("${ip}")
+    done
+    (( ${#missing[@]} )) || return 0
+    for ip in "${missing[@]}"; do
+        if [[ " ${unsure[*]} " = *" ${ip} "* ]]; then
             print_warn "Check that no other device uses ${ip} before you add it."
-            link=""
         fi
-    fi
-    if [[ -n "$link" ]]; then
-        read -r prefix dev <<< "$link"
+        if [[ -z "${dev}" || " ${unsure[*]} " = *" ${ip} "* ]]; then
+            print_warn "Add ${ip} to the interface of your LAN${ref:+ (it carries ${ref})}."
+            continue
+        fi
         if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
             if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
                 # What: introspection skips ip addr add
@@ -1077,9 +1091,7 @@ ensure_host_ipv4() {
                 print_warn "Adding failed (exit $?) — please add manually"
             fi
         fi
-    else
-        print_warn "Add ${ip} to the interface of your LAN${ref:+ (it carries ${ref})}."
-    fi
+    done
     printf "\n"
     print_warn "For persistent configuration after reboot:"
     printf "    netplan:    sudo nano /etc/netplan/01-netcfg.yaml\n"
@@ -10169,7 +10181,7 @@ cmd_update_ip() {
     deploy_env=$(require_stack_env_file "$install_dir") || exit $?
 
     local current_ip_http current_ip_https
-    local new_ip_http new_ip_https
+    local new_ip_http new_ip_https host_ips
     current_ip_http=$(get_env_var IP_HTTP "$deploy_env") || exit $?
     current_ip_https=$(get_env_var IP_HTTPS "$deploy_env") || exit $?
 
@@ -10233,8 +10245,9 @@ cmd_update_ip() {
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
-    ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
-    [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+    host_ips=("${new_ip_http}")
+    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
+    ensure_host_ipv4 "${current_ip_http}" "${host_ips[@]}"
 
     local snapshot
     local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
@@ -10845,8 +10858,7 @@ cmd_secondary() {
     if [[ "$tty" = 1 ]]; then
         host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
         if [[ -n "$host_ref" ]]; then
-            ensure_host_ipv4 "$listen_ip" "$host_ref"
-            [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+            ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
         fi
     fi
     assert_prebuilt_image_platform_supported
@@ -11777,8 +11789,9 @@ done
 # What: IPs missing here are offered after all answers
 # Why: no host change before every question is answered
 # From: Issue #1683 | PR #2017
-ensure_host_ipv4 "${IP_HTTP}" "${detected_ip}"
-[[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+HOST_IPS=("${IP_HTTP}")
+[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${HOST_IPS[@]}"
 
 # What: writes .env in one atomic step
 # Why: a half-written .env must never exist
