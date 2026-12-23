@@ -333,13 +333,16 @@ sudo /opt/lancache-ng/current/setup.sh update
 
 The update command can:
 
+- check the new code with a copy of your settings and pull its images beside the
+  running stack first; if that fails, nothing is changed
 - create a config-only rollback backup before changing the stack
 - pull the current repository state
 - update the compose file
 - pull newer images
 - restart the Admin UI first and verify it is healthy (it writes the configs the
   other services wait for), then restart the others and verify the whole stack
-- automatically roll back to the pre-update backup if that health check fails
+- automatically roll back to the pre-update backup if a later step or that health
+  check fails, or if you stop the update before the new start
 - move the stack to the other code directory when the channel changed
   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
   `/opt/lancache-ng/current/deploy/prod/.env`, or

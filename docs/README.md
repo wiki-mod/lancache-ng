@@ -515,9 +515,11 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
 - Archives go to `/var/backups/lancache-ng` unless `--dest` is given. Set
   `LANCACHE_BACKUP_ROOT` to move the default for every command, including the
   automatic pre-update backup that `update` and `auto-update` roll back from.
-- `update` takes the pre-update backup first, then updates the checkout when it
-  sits on its channel's branch with no changed tracked files, and continues with
-  the pulled `setup.sh`. A failed update returns the checkout to its previous
+- `update` first checks out new code beside the running one (`<checkout>.new`),
+  tests a copy of the settings with it and pulls the images; a failure there
+  changes nothing. Then it takes the pre-update backup, updates the checkout when
+  it sits on its channel's branch with no changed tracked files, and continues
+  with the pulled `setup.sh`. A failed update returns the checkout to its previous
   revision together with the restored configuration. A checkout on another
   branch, or with changed tracked files, is left where it is.
 - Each channel has its own code directory below the state root:

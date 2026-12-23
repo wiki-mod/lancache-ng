@@ -423,7 +423,7 @@ require_root_for_command() {
     case "$1" in
         install | install-requirements | update | auto-update | backup | restore | secondary \
             | update-ip | configure-upstream-dns | reset-to-last-known-good-config | reset-sign-in \
-            | converge-reconcile | converge-tick | openrc-loop)
+            | prepare-update | converge-reconcile | converge-tick | openrc-loop)
             require_root "$1"
             COMMAND_CHANGES_HOST=1
             ;;
@@ -5581,20 +5581,21 @@ keep_convergence_paused() {
     CONVERGENCE_PAUSED_BY=""
 }
 
-# What: EXIT trap while .env is prepared for moved code
-# Why: units must not start new code with the old .env
-# From: Issue #1683 | PR #1858
-rollback_update_after_env_failure() {
+# What: exit handler of an update up to its new start
+# Why: units must not start new code with the old .env, nor
+#   the old code with a migrated one
+# From: Issue #1683 | PR #2017 (C-3)
+rollback_unstarted_update() {
     # What: 0 reaches this only when a signal ended the run
     # Why: an update that was rolled back is no success (V-82)
     # From: Issue #1683 | PR #2017 (J-14)
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
     run_rollback rollback_stack_update "${_UPDATE_ROLLBACK_DIR}" \
-        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "$_UPDATE_ROLLBACK_DIR"
+        || die_convergence_kept_paused "The update stopped before the new start, and the rollback to the pre-update backup failed too." "${_UPDATE_ROLLBACK_DIR}"
     resume_convergence
-    print_error "Preparing .env for the new code failed (exit $exit_code); the update was rolled back."
-    print_recovery_help "$_UPDATE_ROLLBACK_DIR"
+    print_error "The update stopped before the new start (exit ${exit_code}) and was rolled back."
+    print_recovery_help "${_UPDATE_ROLLBACK_DIR}"
     return "${exit_code}"
 }
 
@@ -7515,6 +7516,15 @@ restore_move_unarchived_files_aside() {
     done
 }
 
+# What: migrates and checks a copy of a stack dir; $2 = 1
+#   keeps its image tag
+# Why: restore and update test the settings the same way
+# From: Issue #1683 | PR #2017 (J-40, C-3)
+check_stack_copy() {
+    migrate_env_for_update "$1" "$2" check || exit $?
+    ! compose_stack_available "$1" || validate_compose_config "$1"
+}
+
 # What: checks an unpacked backup; changes only $1
 # Why: a bad backup must not stop a running stack
 # From: Issue #1683 | PR #2017
@@ -7556,8 +7566,7 @@ check_unpacked_backup() {
     # From: Issue #1683 | PR #2017
     messages=$(
         exec 2>&1
-        migrate_env_for_update "${rehearsal}" "${keep_tag}" check || exit $?
-        ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
+        check_stack_copy "${rehearsal}" "${keep_tag}"
     ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
 }
 
@@ -9125,6 +9134,49 @@ update_code_plan() {
     _plan_action=move
 }
 
+# What: checks a copy of the stack with this code and pulls
+#   its images; the running stack stays as it is
+# Why: prepare_code_move runs it from the new code; it looks
+#   for this function name there
+# From: Issue #1683 | PR #2017 (C-3)
+cmd_prepare_update() {
+    local env_file
+    check_stack_copy "$1" 0
+    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
+    stack_compose "$1" "${env_file}" pull \
+        || die "Failed to pull required container images. Check network access and GHCR authentication."
+}
+
+# What: tries the new code beside the running one: settings,
+#   compose and images; then the dir beside it goes
+# Why: the running ui reads its templates from the checkout;
+#   it moves only when nothing else can fail (BF-022)
+# From: Issue #1683 | PR #2017 (C-3)
+prepare_code_move() {
+    local install_dir="$1" repo_dir="$2" target="$3" new="$2.new" commit f
+    commit=$(channel_ref_commit "${repo_dir}" "${target}") || exit $?
+    # What: a dir an aborted run left goes first
+    # Why: git adds no worktree over an existing dir
+    # From: Issue #1683 | PR #2017
+    rm -rf -- "${new}" && git -C "${repo_dir}" worktree prune \
+        || die "Failed to remove the leftover ${new} (exit $?)."
+    print_step "Preparing the new code in ${new}"
+    WORK_PATHS+=("${new}")
+    git -C "${repo_dir}" worktree add --quiet --detach "${new}" "${commit}" \
+        || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
+    if grep -q '^cmd_prepare_update()' "${new}/setup.sh"; then
+        for f in "${CHANNEL_STACK_FILES[@]}"; do
+            [[ -f "${install_dir}/${f}" ]] || continue
+            with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${install_dir}/${f}" "${new}/${PROD_STACK_REL}/${f}" \
+                || die "Failed to copy ${install_dir}/${f} to ${new}/${PROD_STACK_REL} (exit $?)."
+        done
+        bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
+            || die "The new code does not fit the settings of ${install_dir}, or its images did not load; the errors above name a test copy in ${new}. The stack was not changed."
+    fi
+    git -C "${repo_dir}" worktree remove --force "${new}" \
+        || die "Failed to remove ${new} (exit $?); the stack was not changed."
+}
+
 # What: carries out the code plan and reruns the update
 # Why: compose, templates and setup.sh must move together
 # From: Issue #1683 | PR #1858
@@ -9307,6 +9359,8 @@ perform_stack_update_flow() {
     fi
 
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+        [[ "${plan_action}" != move ]] || ! install_dir_is prod "${install_dir}" \
+            || prepare_code_move "${install_dir}" "${plan_repo}" "${plan_target}"
         print_step "Creating pre-update rollback backup"
         if ! ( cmd_backup --config "$install_dir" ); then
             die "Pre-update rollback backup failed; no update step ran. The convergence timer runs again as before."
@@ -9323,33 +9377,33 @@ perform_stack_update_flow() {
         update_repo_and_resume "$install_dir" "$plan_action" "$plan_repo" "$plan_channel" "$plan_target"
     fi
 
-    # What: after a code move a failed .env step rolls back
-    # Why: the moved code must not stay with the old stack
-    # From: Issue #1683 | PR #1858
+    # What: up to the new start a failure or signal rolls back;
+    #   code that stayed needs it only once .env is migrated
+    # Why: new code or settings must not stay with the old
+    #   stack; the next converge tick would start them
+    # From: Issue #1683 | PR #2017 (C-3)
+    _UPDATE_ROLLBACK_DIR="${install_dir}"
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        _UPDATE_ROLLBACK_DIR="$install_dir"
-        on_exit rollback_update_after_env_failure
+        on_exit rollback_unstarted_update
     fi
     if install_dir_is prod "$install_dir"; then
         ensure_public_suffix_list "$(deploy_prod_repo_root "$install_dir")"
     fi
     migrate_env_for_update "$install_dir"
+    on_exit rollback_unstarted_update
     validate_compose_config "$install_dir"
-    on_exit resume_convergence_at_exit
 
     print_step "Pulling selected images"
-    if ! stack_compose "$install_dir" "$_UPDATE_ENV_FILE" pull; then
-        # What: a failed pull restores code and .env
-        # Why: new code with an old stack would mix
-        # From: Issue #1683 | PR #1858
-        run_rollback rollback_stack_update "${install_dir}" \
-            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "$install_dir"
-        die_with_recovery_help "Failed to pull required container images; the update was rolled back. Check network access and GHCR authentication, then rerun setup.sh update." "$install_dir"
-    fi
+    stack_compose "$install_dir" "$_UPDATE_ENV_FILE" pull \
+        || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh update."
 
     ensure_ui_password_hash "$_UPDATE_ENV_FILE"
     validate_compose_config "$install_dir"
 
+    # What: from here on the ordered start rolls back itself
+    # Why: one rollback per failure
+    # From: Issue #1683 | PR #2017 (C-3)
+    on_exit resume_convergence_at_exit
     turn_current_when_ready
     local apply_rc=0
     apply_stack_update_ordered "$install_dir" || apply_rc=$?
@@ -11962,7 +12016,7 @@ if [[ "${setup_command}" = secondary ]]; then
     done
 fi
 [[ "${help_asked}" = 1 ]] \
-    && [[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop)$ ]] \
+    && [[ ! "${setup_command}" =~ ^(compose|prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]] \
     || help_asked=0
 # What: no command or help prints the help and changes
 #       nothing; without a local SOT it downloads nothing
@@ -12028,6 +12082,11 @@ case "$setup_command" in
         cmd_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
     auto-update)
         cmd_auto_update "${2:-$DEFAULT_INSTALL_DIR}"; exit 0 ;;
+    prepare-update)
+        # What: internal-only; not in the usage text
+        # Why: the update of the running code calls it
+        # From: Issue #1683 | PR #2017 (C-3)
+        cmd_prepare_update "$2"; exit 0 ;;
     converge-reconcile)
         # What: internal-only; not in the usage text
         # Why: units written by older setup.sh still call it
