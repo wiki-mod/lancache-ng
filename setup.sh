@@ -5547,6 +5547,30 @@ resume_convergence_at_exit() {
     return "$1"
 }
 
+# What: exit handler of install: settings that are not
+#   complete give way to the previous ones
+# Why: the next tick or boot would start a half-done
+#   install; without previous settings nothing runs yet
+# From: Issue #1683 | PR #2017 (J-33, V-47)
+INSTALL_ENV_COPY="" INSTALL_OVERRIDE_COPY="" INSTALL_SETTINGS_COMPLETE=0
+install_exit() {
+    local ok=1
+    if [[ "${INSTALL_SETTINGS_COMPLETE}" != 1 && -n "${INSTALL_ENV_COPY}${INSTALL_OVERRIDE_COPY}" ]]; then
+        [[ -z "${INSTALL_ENV_COPY}" ]] \
+            || with_env_lock "${ENV_FILE}" mv -f -- "${INSTALL_ENV_COPY}" "${ENV_FILE}" || ok=0
+        [[ -z "${INSTALL_OVERRIDE_COPY}" ]] \
+            || mv -f -- "${INSTALL_OVERRIDE_COPY}" "${ENV_FILE}.local" || ok=0
+        if [[ "${ok}" = 1 ]]; then
+            print_warn "The install did not finish; the previous settings are back in ${ENV_FILE}."
+        else
+            keep_convergence_paused
+            print_error "The install did not finish, and the previous settings could not be put back. Copy by hand: ${INSTALL_ENV_COPY} to ${ENV_FILE}${INSTALL_OVERRIDE_COPY:+, ${INSTALL_OVERRIDE_COPY} to ${ENV_FILE}.local}.${CONVERGENCE_HINT}"
+            return "$1"
+        fi
+    fi
+    resume_convergence_at_exit "$1"
+}
+
 # What: gives the pause up; its end is named in the hint
 # Why: a timer start must not race the manual recovery
 # From: Issue #1683 | PR #2017 (J-39, V-71)
@@ -11839,7 +11863,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # What: an unhealthy secondary ends with an error
         # Why: without an old one only the way back is missing
         # From: Issue #1683 | PR #2017 (A-8, J-55)
-        die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh secondary again." "${install_dir}"
+        die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "${install_dir}"
     fi
 }
 
@@ -12590,7 +12614,7 @@ if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
 # What: the lock and the convergence pause, before any file
 # Why: a tick between .env and start ran a half-done install
 # From: Issue #1683 | PR #2017 (J-33, V-47)
-begin_stack_change install
+begin_stack_change install install_exit
 
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
@@ -12601,6 +12625,7 @@ if [[ -f "$ENV_FILE.local" ]]; then
     install_override="$ENV_FILE.local.pre-install-$(utc_stamp)"
     mv -- "$ENV_FILE.local" "$install_override" \
         || die "Failed to move $ENV_FILE.local aside (exit $?)."
+    INSTALL_OVERRIDE_COPY="${install_override}"
     print_warn "Moved the override $ENV_FILE.local to $install_override; this install writes $ENV_FILE alone."
 fi
 
@@ -12826,6 +12851,7 @@ if [[ -f "${ENV_FILE}" ]]; then
     env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
     with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
         || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
+    INSTALL_ENV_COPY="${env_copy}"
     print_ok "Previous settings kept in ${env_copy}"
 fi
 with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_env \
@@ -12833,7 +12859,6 @@ with_env_lock "$ENV_FILE" write_file_atomically "$ENV_FILE" -- render_initial_en
 print_ok ".env written: $ENV_FILE"
 write_lancache_image_refs "$ENV_FILE" "$LANCACHE_IMAGE_REFS"
 set_compose_profiles "$INSTALL_DIR" "$ENV_FILE" ""
-merge_retired_ui_settings "$INSTALL_DIR" "$ENV_FILE" retire
 
 # What: creates the state directories
 # Why: compose bind mounts need existing directories
@@ -12982,6 +13007,12 @@ fi
 # Why: two DHCP servers on one LAN break its clients
 # From: Issue #1683 | PR #2017
 run_kea_dhcp_activation_preflight "$ENV_FILE"
+
+# What: old UI settings are marked done; the .env stands
+# Why: up to here an abort goes back to the old settings
+# From: Issue #1683 | PR #2017 (J-33)
+merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire
+INSTALL_SETTINGS_COMPLETE=1
 
 # What: "Start now? n" stops here, units on for boot
 # Why: the hint names the starts the yes path runs
