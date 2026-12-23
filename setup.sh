@@ -10389,7 +10389,7 @@ cmd_secondary() {
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
-    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+    local secondary_env_file bad_response found install_dir move_from="" unit_dir
     local response_tag_kind dns_port primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
@@ -10483,6 +10483,9 @@ cmd_secondary() {
             || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
         stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
             || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
+        # What: a stored loopback bind means HTTPS is off
+        # Why: a .env may hold it in place of an empty value
+        # From: Issue #1683 | PR #2020
         loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
         [[ "$stored_listen_https" != "$loopback" ]] || stored_listen_https=""
     fi
@@ -10748,16 +10751,6 @@ cmd_secondary() {
         own_profiles=$(get_env_var COMPOSE_PROFILES "$existing_env_file") || exit $?
     fi
 
-    # What: https bind: given IP on DNS port, else loopback
-    # Why: compose derives nothing; the SOT owns both values
-    # From: Issue #1683 | PR #1912
-    dns_https_host_port=""
-    if [[ -n "$listen_ip_https" ]]; then
-        dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
-    else
-        listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
-    fi
-
     # What: the .env of the secondary, checked, then locked
     # Why: one writer at a time; a bad value writes nothing
     # From: Issue #1683 | PR #2020
@@ -10765,6 +10758,9 @@ cmd_secondary() {
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     validate_env_value LISTEN_IP "$listen_ip"
     validate_env_value IP_HTTP "$ip_http"
+    # What: no own https IP leaves LISTEN_IP_HTTPS empty
+    # Why: compose owns the off bind and the port of both roles
+    # From: Issue #1683 | PR #2020
     env_text="PRIMARY_URL=${primary}
 DNS_SECONDARY_NAME=${name}
 DNS_REPLICATION_ROLE=${role_secondary}
@@ -10772,7 +10768,6 @@ IP_HTTP=${ip_http}
 LISTEN_IP=${listen_ip}
 IP_HTTPS=${ip_https}
 LISTEN_IP_HTTPS=${listen_ip_https}
-DNS_HTTPS_HOST_PORT=${dns_https_host_port}
 PDNS_API_KEY=${pdns_api_key}
 SNMP_COMMUNITY=${snmp_community}
 DDNS_TSIG_KEY=${ddns_tsig_key}
