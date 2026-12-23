@@ -5880,6 +5880,7 @@ migrate_env_restore() {
 # What: adds missing keys and normalizes legacy .env state
 # Why: updates must be idempotent and keep operator secrets
 # From: Issue #1683 | PR #1858
+# $3 "check" reads no live volume: $1 is a copy to test on.
 migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
@@ -6009,7 +6010,7 @@ migrate_env_for_update() (
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    merge_retired_ui_settings "$install_dir" "$env_file" merge
+    [[ "${3:-}" = check ]] || merge_retired_ui_settings "$install_dir" "$env_file" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -6330,8 +6331,13 @@ backup_manifest() {
     stack_env_context "$install_dir" env_file state_dir
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "$env_file" "$state_dir") || exit $?
 
-    printf '%s\n' "$env_file"
-    [[ ! -f "$env_file.local" ]] || printf '%s\n' "$env_file.local"
+    # What: lists the operator files, also the absent ones
+    # Why: restore then knows which files the stack had
+    # From: Issue #1683 | PR #2017
+    for copy in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "$copy" != .env || "$env_file" = "$install_dir/.env" ]] || continue
+        printf '%s\n' "$install_dir/$copy"
+    done
     printf '%s\n' "$install_dir/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
     # Why: restore brings back what a quickstart had
@@ -6514,8 +6520,14 @@ backup_compose_volumes() {
     compose_stack_available "$install_dir" "Archiving the Docker volumes" || return 0
     mkdir -p "$volume_root" || die "Failed to create $volume_root (exit $?)."
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
-    cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
-        || die "Cannot resolve the cache volume of $install_dir (exit $?)."
+    # What: a secondary has no cache volume to leave out
+    # Why: its role profile renders neither proxy nor cache
+    # From: Issue #1683 | PR #2017
+    cache_volume=""
+    if ! install_dir_is secondary "$install_dir"; then
+        cache_volume=$(compose_config_value "$install_dir" "$env_file" --cache) \
+            || die "Cannot resolve the cache volume of $install_dir (exit $?)."
+    fi
     volumes=$(compose_volume_names "$install_dir") \
         || die "Cannot list the Docker volumes of $install_dir (exit $?)."
     while IFS= read -r volume; do
@@ -6560,11 +6572,6 @@ restore_compose_volumes() {
         docker volume create "$volume" \
             || die "Failed to create Docker volume $volume (exit $?)."
         dir=$(volume_dir "$volume") || exit $?
-        # What: the archive is read before the wipe
-        # Why: a damaged archive must not cost the old data
-        # From: Issue #1683 | PR #2020
-        tar -tf "$archive" >/dev/null \
-            || die "The archive $archive is damaged (exit $?); the volume $volume was not changed."
         find "$dir" -mindepth 1 -delete \
             || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
         unpack_tar "$archive" "$dir" \
@@ -6825,19 +6832,87 @@ EOF
     backup_cleanup
 )
 
-# What: moves stale .env.local aside when archive lacks one
-# Why: its keys would win over the restored .env
+# What: moves operator files aside that the archive lacks
+# Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
-restore_clear_stale_env_local_if_unarchived() {
-    local archived_install_root="$1" install_dir="$2" stale_target
+restore_move_unarchived_files_aside() {
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "$f" != .env && -f "$install_dir/$f" && ! -f "$archived_install_root/$f" ]] || continue
+        # What: a manifest without an override says nothing
+        # Why: such a backup never looked for the file
+        # From: Issue #1683 | PR #2017
+        if [[ "$f" != .env.local ]] && ! grep -qxF -- "$archived_install/$f" "$manifest"; then
+            print_warn "This backup does not record compose overrides; $install_dir/$f stays in use. Remove it if it does not belong to the restored stack."
+            continue
+        fi
+        stale_target="$install_dir/$f.pre-restore-$(utc_stamp)"
+        mv -- "$install_dir/$f" "$stale_target" \
+            || die "Failed to move the stale $install_dir/$f aside (exit $?)."
+        print_warn "The backup has no $f, so the $f that was here is now $stale_target; only the restored settings count."
+    done
+}
 
-    [[ -f "$archived_install_root/.env.local" ]] && return 0
-    [[ -f "$install_dir/.env.local" ]] || return 0
+# What: checks an unpacked backup; changes only $1
+# Why: a bad backup must not stop a running stack
+# From: Issue #1683 | PR #2017
+check_unpacked_backup() {
+    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f keep_tag=1
+    local rehearsal="$work/check/$PROD_STACK_REL" compose="$archived_dir/docker-compose.yml"
+    local unchanged="Nothing was stopped or changed."
+    [[ -r "$backup_dir/manifest.txt" ]] || die "The backup has no manifest.txt. $unchanged"
+    [[ -f "$env_file" ]] || die "The backup has no .env of its stack. $unchanged"
+    archives=$(find "$backup_dir" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
+        || die "Failed to list the volume archives of the backup (exit $?). $unchanged"
+    if [[ -n "$archives" ]]; then
+        command_available docker || die "The backup holds Docker volumes, but Docker is not available here. $unchanged"
+        while IFS= read -r archive; do
+            tar -tf "$archive" > /dev/null \
+                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). $unchanged"
+        done <<< "$archives"
+    fi
+    # What: a secondary skips the migration, here and later
+    # Why: it would turn the secondary into a primary
+    # From: Issue #1683 | PR #2017
+    ! install_dir_is secondary "$archived_dir" || return 0
+    if install_dir_is quickstart "$archived_dir"; then
+        keep_tag=0
+        compose="$PROD_COMPOSE"
+    fi
+    # What: the migration runs on a copy of the settings
+    # Why: its checks are the ones the restore ends with
+    # From: Issue #1683 | PR #2017
+    mkdir -p "$rehearsal" || die "Failed to create $rehearsal (exit $?)."
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ ! -f "$archived_dir/$f" ]] || copy_with_attributes --content "$archived_dir/$f" "$rehearsal/$f" \
+            || die "Failed to copy $f of the backup (exit $?). $unchanged"
+    done
+    [[ ! -f "$compose" ]] || copy_with_attributes --content "$compose" "$rehearsal/docker-compose.yml" \
+        || die "Failed to copy $compose (exit $?). $unchanged"
+    (
+        migrate_env_for_update "$rehearsal" "$keep_tag" check || exit $?
+        ! compose_stack_available "$rehearsal" || validate_compose_config "$rehearsal"
+    ) > /dev/null || die "The settings in the backup do not give a valid stack; the error above names a test copy of its .env. $unchanged"
+}
 
-    stale_target="$install_dir/.env.local.pre-restore-$(utc_stamp)"
-    mv "$install_dir/.env.local" "$stale_target" \
-        || die "Failed to move the stale $install_dir/.env.local aside (exit $?)."
-    print_warn "The backup has no .env.local, so the .env.local that was here is now $stale_target; only the restored settings count."
+# What: stops a stack that did not run before the restore
+# Why: the quickstart migration always starts what it moves
+# From: Issue #1683 | PR #2017
+# $2: exit of the migration; a stack that runs after a failed
+# one keeps running, so stack_stopped of cmd_restore is 0.
+restore_run_state_after_migration() {
+    local install_dir="$1" migrated="$2" env_file running
+    env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
+    running=$(stack_compose "$install_dir" "$env_file" ps -q) \
+        || die "Failed to list the containers of $install_dir (exit $?)."
+    [[ -n "$running" ]] || return 0
+    if [[ "$stack_was_running" = 1 ]]; then
+        [[ "$migrated" -eq 0 ]] || stack_stopped=0
+        return 0
+    fi
+    print_warn "The stack did not run before the restore, so it is stopped again."
+    stack_compose "$install_dir" "$env_file" stop \
+        || die "Failed to stop the stack in $install_dir (exit $?)."
 }
 
 # What: restores a backup archive; the body is a subshell
@@ -6854,6 +6929,15 @@ cmd_restore() (
     # Why: fails before restore mutations on minimal hosts
     # From: Issue #1683 | PR #1858
     install_missing_tools tar rsync
+    # What: the program that wrote the archive reads it
+    # Why: tar calls it by name to unpack
+    # From: Issue #1683 | PR #2017
+    unpackers=$(archive_compressor exts) || exit $?
+    if list_has ".tar.${archive##*.}" "$unpackers"; then
+        unpacker=$(archive_compressor command "${archive##*.}") || exit $?
+        unpacker="${unpacker%% *}"
+        command_available "$unpacker" || install_missing_tools "$unpacker"
+    fi
     install_secret_generator_tools
 
     stack_stopped=0
@@ -6934,6 +7018,7 @@ cmd_restore() (
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
     archived_env=$(runtime_env_file_for_install_dir "$root/$rel_install") || exit $?
+    check_unpacked_backup "$tmp" "$backup_dir" "$root/$rel_install" "$archived_env"
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
     # From: Issue #1683 | PR #1858
@@ -6957,10 +7042,10 @@ cmd_restore() (
     if [[ -d "$root/$rel_install" ]]; then
         copy_with_attributes "$root/$rel_install" "$install_dir" \
             || die "Failed to restore $install_dir (exit $?)."
-        # What: moves a stale .env.local aside first
-        # Why: the rewrite must not treat it as archived
+        # What: moves stale operator files aside first
+        # Why: the rewrite must not treat one as archived
         # From: Issue #1683 | PR #1858
-        restore_clear_stale_env_local_if_unarchived "$root/$rel_install" "$install_dir"
+        restore_move_unarchived_files_aside "$root/$rel_install" "$install_dir" "$archived_install" "$backup_dir/manifest.txt"
         if [[ "$archived_install" != "$install_dir" ]]; then
             # What: old path becomes new path, literally
             # Why: regex or sed chars must not skip a line
@@ -6996,8 +7081,11 @@ cmd_restore() (
             stack_stopped=0
             die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update $install_dir"
         fi
-        migrate_quickstart_install "$install_dir" || exit $?
-        install_dir="${PROD_COMPOSE%/*}"
+        migrated=0
+        migrate_quickstart_install "$install_dir" || migrated=$?
+        [[ "$migrated" -ne 0 ]] || install_dir="${PROD_COMPOSE%/*}"
+        restore_run_state_after_migration "$install_dir" "$migrated"
+        [[ "$migrated" -eq 0 ]] || exit "$migrated"
     fi
 
     # What: runs migration and config check in a subshell
@@ -7007,7 +7095,7 @@ cmd_restore() (
         # What: each step's failure ends the subshell
         # Why: errexit is off inside "if !"
         # From: Issue #1683 | PR #1858
-        migrate_env_for_update "$install_dir" 1 || exit $?
+        install_dir_is secondary "$install_dir" || migrate_env_for_update "$install_dir" 1 || exit $?
         if compose_stack_available "$install_dir"; then
             validate_compose_config "$install_dir"
         else
