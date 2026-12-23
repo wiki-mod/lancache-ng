@@ -1350,7 +1350,7 @@ _ci_paths_touch() {
 # Why: plan and the release gate read one path list
 # From: Issue #1683 | PR #1858
 _ci_target_paths() {
-    local target="$1" context contexts edge type
+    local target="$1" view="${2:-}" context contexts edge type path
     type="$(_ci_required_field "${target}" build_type)" || return 2
     if [ "${type}" = rust ]; then
         context="$(_ci_service_path "${target}" Dockerfile "")" || return 2
@@ -1362,10 +1362,25 @@ _ci_target_paths() {
     while IFS= read -r edge; do
         [ -z "${edge}" ] || printf '%s\n' "${edge#*=}"
     done <<< "${contexts}"
-    # What: Include Rust paths only for candidates.
-    # Why: The identity reader weighs them separately.
-    # From: Issue #1683
-    [ "${2:-}" = plain ] || ci_service_context_paths "${target}"
+    # What: Scan runtime templates outside the image.
+    # Why: Templates still select baked defaults.
+    # From: Issue #1683 | PR #2043
+    if [ "${view}" != plain ]; then
+        contexts="$(_ci_target_list "${target}" runtime_default_sources)" || return 2
+        while IFS= read -r edge; do
+            [ -n "${edge}" ] || continue
+            path="$(_ci_runtime_default "${edge}")" || return 2
+            [ -n "${path}" ] || return 2
+            printf '%s\n' "${path}"
+        done <<< "${contexts}"
+    fi
+    # What: List Rust source paths for planning only.
+    # Why: Defaults and identities scan Rust separately.
+    # From: Issue #1683 | PR #2043
+    case "${view}" in
+        plain|defaults) ;;
+        *) ci_service_context_paths "${target}" ;;
+    esac
 }
 
 # What: True if a target's contexts touch changed paths.
@@ -15195,8 +15210,8 @@ _ci_service_default_rows() {
     fi
     # What: non-Rust files and SOT lists of the image.
     # Why: templates and processes name keys too.
-    # From: Issue #1683 | PR #1912
-    paths="$(_ci_target_paths "${service}" plain)" || return 2
+    # From: Issue #1683 | PR #2043
+    paths="$(_ci_target_paths "${service}" defaults)" || return 2
     while IFS= read -r p; do
         [ -n "${p}" ] || continue
         [ "${p}" = "${df}" ] || specs+=("${p}")
