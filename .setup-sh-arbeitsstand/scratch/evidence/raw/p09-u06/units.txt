@@ -1,0 +1,6 @@
+alt aus current: 8 Dateien, setup.sh-Pfade:  8 /opt/lancache-ng/current/setup.sh;
+alt aus latest: 8 Dateien, setup.sh-Pfade:  8 /opt/lancache-ng/latest/setup.sh;
+neu aus current: 8 Dateien, setup.sh-Pfade:  8 /opt/lancache-ng/current/setup.sh;
+neu aus latest: 8 Dateien, setup.sh-Pfade:  8 /opt/lancache-ng/current/setup.sh;
+alt und neu aus current: byte-gleich
+neu: aus current und aus latest byte-gleich
