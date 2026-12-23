@@ -4663,15 +4663,20 @@ ensure_secret_env_key() {
     print_ok "Generated missing or placeholder secret: $key"
 }
 
-# What: "50g"/"50G"/"50" as bare GB; rc 1 unless above 0
+# What: a size as whole GiB: 50, 50g, 2048m; else rc 1
 # Why: callers pick the fallback from the SOT defaults
 # From: Issue #1683 | PR #1858
 cache_size_gb_from_env() {
-    local cache_max_size="$1"
-    cache_max_size="${cache_max_size,,}"
-    cache_max_size="${cache_max_size%g}"
-    uint_in_range "$cache_max_size" 1 || return 1
-    printf '%s\n' "$(( 10#$cache_max_size ))"
+    local size="${1,,}" per_gb=1 number
+    case "${size}" in
+        *m) per_gb=1024 ;;
+        *k) per_gb=1048576 ;;
+        *) ;;
+    esac
+    number="${size%[gmk]}"
+    uint_in_range "${number}" 1 || return 1
+    (( 10#${number} % per_gb == 0 )) || return 1
+    printf '%s\n' "$(( 10#${number} / per_gb ))"
 }
 
 # What: dies unless the SOT builds images for this host
@@ -6148,6 +6153,12 @@ migrate_env_for_update() (
     cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-$cache_max_gb}"); then
         env_key_fill CACHE_MAX_GB "$env_file" empty "$cache_gb"
+    elif [[ -n "${cache_max_size}" && -z "${cache_max_gb}" ]]; then
+        # What: names the old size and the one now in force
+        # Why: only whole GiB exist; no value is rounded
+        # From: Issue #1683 | PR #2017
+        cache_gb=$(env_or_sot_default CACHE_MAX_GB "${env_file}") || exit $?
+        print_warn "CACHE_MAX_SIZE=${cache_max_size} is no whole number of GiB, so no container uses it; it stays in ${env_file}. The cache size is now ${cache_gb} GiB. Set CACHE_MAX_GB to another size if needed."
     fi
     # What: a broken CACHE_MEM_MB is removed, not replaced
     # Why: the image then takes the SOT default itself
