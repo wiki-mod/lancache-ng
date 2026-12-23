@@ -5946,7 +5946,7 @@ migrate_env_for_update() (
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
-    local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+    local cache_dir cache_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip
     local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
@@ -6098,12 +6098,15 @@ migrate_env_for_update() (
 
         cache_dir="${legacy_cache_http:-$legacy_cache_https}"
     fi
+    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
     if [[ -z "$cache_dir" ]]; then
-        cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
         legacy_path=$(legacy_state_path cache) || exit $?
-        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_dir}") || exit $?
+        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
     fi
-    set_env_key CACHE_DIR "$cache_dir" "$env_file"
+    # What: CACHE_DIR is kept only away from its default
+    # Why: a later LANCACHE_STATE_DIR change still applies
+    # From: Issue #1683 | PR #2017
+    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
     remove_env_key CACHE_DIR_STANDARD "$env_file"
     remove_env_key CACHE_DIR_SSL "$env_file"
 
@@ -9064,7 +9067,7 @@ cmd_debug() {
 
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
     local cache_dir
-    cache_dir=$(get_env_var CACHE_DIR "$env_file") || exit $?
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
 
     print_step "Container status"
     stack_compose "$install_dir" "$env_file" ps || print_error "docker compose ps failed (exit $?)."
@@ -11789,6 +11792,16 @@ done <<< "$secret_rows"
 UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "$ENV_FILE")
 [[ -z "$UI_SESSION_TTL_SECONDS" ]] || validate_ui_session_ttl_seconds "$UI_SESSION_TTL_SECONDS" "$ENV_FILE"
 
+# What: prints "$1=$2", or nothing when $2 is the default $3
+# Why: .env never repeats a default, as after an update
+# From: Issue #1683 | PR #2017
+env_deviation_line() {
+    [[ "$2" = "$3" ]] || printf '%s=%s\n' "$1" "$2"
+}
+CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
+KEA_DATA_DIR_LINE=""
+[[ -z "$KEA_DATA_DIR" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+
 # What: the first .env text; values are unquoted
 # Why: the one key list; the check below reads this body
 # From: Issue #1683 | PR #1912
@@ -11811,7 +11824,11 @@ LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
 
 HTTPS_ENABLED=${HTTPS_ENABLED}
 
-CACHE_DIR=${CACHE_DIR}
+# What: cache directory, only when it is not the default
+# Why: the default lies below LANCACHE_STATE_DIR
+# From: Issue #1683 | PR #2017
+${CACHE_DIR_LINE}
+
 CACHE_MEM_MB=${CACHE_MEM_MB}
 
 # What: cache size in GiB, a whole number
@@ -11827,7 +11844,10 @@ LANCACHE_IMAGE_PREFIX=${LANCACHE_IMAGE_PREFIX}
 LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
 LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
 
-KEA_DATA_DIR=${KEA_DATA_DIR}
+# What: Kea directory, only when it is not the default
+# Why: the default lies below LANCACHE_STATE_DIR
+# From: Issue #1683 | PR #2017
+${KEA_DATA_DIR_LINE}
 DHCP_MODE=${DHCP_MODE}
 DHCP_SUBNET=${DHCP_SUBNET}
 DHCP_GATEWAY=${DHCP_GATEWAY}
@@ -11862,7 +11882,6 @@ DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
 # Why: the watchdog runs chronyd in services only when 1
 # From: Issue #1683 | PR #1912
 NTP_ENABLED=${NTP_ENABLED}
-NTP_DATA_DIR=${NTP_DATA_DIR}
 
 # What: generated secrets; keep them unchanged
 # Why: DHCP, DNS and the Admin UI share these values
