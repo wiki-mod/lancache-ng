@@ -1,0 +1,19 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== Normalpfad alt gegen neu
+diff -r /tmp/a/lancache.service /tmp/n/lancache.service
+16c16
+< WantedBy=multi-user.target
+---
+> WantedBy=multi-user.target docker.service
+== /opt/mit leer/ng
+WorkingDirectory=/opt/mit leer/ng/deploy/prod
+ExecStart="/opt/mit leer/ng/setup.sh" compose "/opt/mit leer/ng/deploy/prod" up -d
+verify rc=0
+== /opt/hundert%i/ng
+WorkingDirectory=/opt/hundert%%i/ng/deploy/prod
+ExecStart=/opt/hundert%%i/ng/setup.sh compose /opt/hundert%%i/ng/deploy/prod up -d
+verify rc=0
+== /opt/geld$HOME/ng
+WorkingDirectory=/opt/geld$HOME/ng/deploy/prod
+ExecStart="/opt/geld$HOME/ng/setup.sh" compose "/opt/geld$$HOME/ng/deploy/prod" up -d
+verify rc=0

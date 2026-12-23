@@ -1,0 +1,52 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+eigene Zonen | Reverse örtlich | Eingabe => Bash / Rust
+gleich  home.lan||home.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||home.lan.  =>  abgelehnt / abgelehnt
+ABWEICHUNG  home.lan||HOME.LAN..  =>  angenommen: home.lan. / abgelehnt
+gleich  home.lan||nas.home.lan.  =>  abgelehnt / abgelehnt
+gleich  home.lan||xhome.lan  =>  angenommen: xhome.lan / angenommen: xhome.lan
+ABWEICHUNG  home.lan.||home.lan  =>  angenommen: home.lan / abgelehnt
+ABWEICHUNG  Home.Lan lab.lan.||pc.lab.lan  =>  angenommen: pc.lab.lan / abgelehnt
+ABWEICHUNG  home.lan|<private Reverse-Zonen>|10.in-addr.arpa  =>  angenommen: 10.in-addr.arpa / abgelehnt
+ABWEICHUNG  home.lan|<private Reverse-Zonen>|1.168.192.in-addr.arpa.  =>  angenommen: 1.168.192.in-addr.arpa / abgelehnt
+gleich  home.lan||10.in-addr.arpa  =>  angenommen: 10.in-addr.arpa / angenommen: 10.in-addr.arpa
+gleich  home.lan|<private Reverse-Zonen>|in-addr.arpa  =>  angenommen: in-addr.arpa / angenommen: in-addr.arpa
+ABWEICHUNG  home.lan|<private Reverse-Zonen>|d.f.ip6.arpa  =>  angenommen: d.f.ip6.arpa / abgelehnt
+gleich  home.lan||fritz.box  =>  angenommen: fritz.box / angenommen: fritz.box
+ABWEICHUNG  home.lan||Fritz.Box..  =>  angenommen: fritz.box. / angenommen: fritz.box
+gleich  home.lan||fritz.box, firma.local.  =>  angenommen: fritz.box,firma.local / angenommen: fritz.box,firma.local
+ABWEICHUNG  home.lan||.  =>  abgelehnt / angenommen: alle
+ABWEICHUNG  home.lan||...  =>  abgelehnt / angenommen: alle
+ABWEICHUNG  home.lan||. fritz.box  =>  abgelehnt / angenommen: alle
+ABWEICHUNG  home.lan||fritz.box .  =>  abgelehnt / angenommen: alle
+gleich  home.lan||. home.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||_msdcs.firma.lan  =>  angenommen: _msdcs.firma.lan / angenommen: _msdcs.firma.lan
+gleich  home.lan||a..b  =>  abgelehnt / abgelehnt
+gleich  home.lan||.a  =>  abgelehnt / abgelehnt
+gleich  home.lan||-bad-  =>  abgelehnt / abgelehnt
+gleich  home.lan||-a.b  =>  abgelehnt / abgelehnt
+gleich  home.lan||<63+ a>.lan  =>  angenommen: <63+ a>.lan / angenommen: <63+ a>.lan
+gleich  home.lan||<63+ a>.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||ex*mple.org  =>  abgelehnt / abgelehnt
+gleich  home.lan||*.example.org  =>  abgelehnt / abgelehnt
+gleich  home.lan||lan  =>  angenommen: lan / angenommen: lan
+Abweichungen: 11
+##### Dialog configure-upstream-dns
+    Forwarded domains:  all
+  Use an external DNS server? [y/N] [N]: y
+  DNS server IPs (space or comma separated) []: 192.0.2.1
+  Forward all names, or only some domains? [all/domains] [all]: domains
+  Domains to forward (space or comma separated) []: 10.in-addr.arpa
+  Answer private reverse lookups locally? [Y/n] [Y]: y
+    Forwarded domains:  10.in-addr.arpa
+  Apply changes? [y/N] [N]: y
+--- neu: PTR örtlich, dann 10.in-addr.arpa weiterleiten ==> APPLY DNS_UPSTREAM_SERVERS=192.0.2.1;APPLY DNS_UPSTREAM_ZONES=10.in-addr.arpa;APPLY DNS_UPSTREAM_UNSIGNED_ZONES=;APPLY DNS_LOCAL_REVERSE_ZONES=1;
+    Forwarded domains:  .
+  Use an external DNS server? [Y/n] [Y]: 
+  DNS server IPs (space or comma separated) [192.0.2.1]:   all: every name LanCache-NG does not answer itself goes to
+  Forward all names, or only some domains? [all/domains] [domains]:   Domains to forward (space or comma separated) [.]:   ✗ Invalid domain: '.' is no valid domain name
+  Domains to forward (space or comma separated) [.]:   ✗ Invalid domain: '.' is no valid domain name
+  Domains to forward (space or comma separated) [.]:   ✗ Invalid domain: '.' is no valid domain name
+  Domains to forward (space or comma separated) [.]:   ✗ Invalid domain: '.' is no valid domain name
+  Domains to forward (space or comma separated) [.]:   ✗ No answer to 'Domains to forward (space or comma separated)': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+--- gespeichert '.'; nur Enter ==> 

@@ -1,0 +1,4 @@
+#!/bin/bash
+if [[ "$(cat /w/haenge 2>/dev/null)" = sicherung && "$*" == *deploy/prod* ]]; then touch /w/drin; sleep 3; fi
+if [[ "$(cat /w/haenge 2>/dev/null)" = zurueck ]] && grep -q "^stop" /w/docker.log; then touch /w/drin; sleep 3; fi
+exec /bin/cp "$@"

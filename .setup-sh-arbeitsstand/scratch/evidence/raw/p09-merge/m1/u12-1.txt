@@ -1,0 +1,63 @@
+=== J-49: alter Ort /srv/lancache/kea
+-- fehlt
+   rc=0
+   (keiner von KEA_DATA_DIR)
+-- leer
+   rc=0
+   (keiner von KEA_DATA_DIR)
+-- daten
+   rc=0
+KEA_DATA_DIR=/srv/lancache/kea
+-- versteckt
+   rc=0
+KEA_DATA_DIR=/srv/lancache/kea
+-- link
+   rc=0
+KEA_DATA_DIR=/srv/lancache/kea
+-- Wurzel ohne LANCACHE_STATE_DIR: leer / daten
+   rc=0
+LANCACHE_STATE_DIR=/opt/lancache-ng
+   rc=0
+LANCACHE_STATE_DIR=/srv/lancache
+=== J-28: PDNS_DIR
+-- gesetzt-flach-leer
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns
+PDNS_DIR=/opt/lancache-ng/pdns
+-- gesetzt-flach-daten
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns
+PDNS_DIR=/opt/lancache-ng/pdns
+-- gesetzt-rolle
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns/primary
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns/primary
+   (keiner von PDNS_DIR)
+-- gesetzt-rolle-flachdaten
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns/primary
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns/primary
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+-- gesetzt-fremd
+   vorher:  PDNS_DIR=/data/pdns
+   rc=0
+   nachher: PDNS_DIR=/data/pdns
+PDNS_DIR=/data/pdns
+-- nicht-gesetzt
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns/primary
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns/primary
+   (keiner von PDNS_DIR)
+-- nicht-gesetzt-flachdaten
+   vorher:  PDNS_DIR=/opt/lancache-ng/pdns
+   rc=0
+   nachher: PDNS_DIR=/opt/lancache-ng/pdns
+   (keiner von PDNS_DIR)
+-- kaputt
+   vorher:  PDNS_DIR=50
+   rc=1
+     ✗ Cannot render the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+   nachher: PDNS_DIR=50
+PDNS_DIR=50

@@ -1,0 +1,748 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== v040 alt
+   rc=0
+     ⚠ Renamed /opt/lancache-ng/nightly/deploy/prod/.env.local to /opt/lancache-ng/nightly/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (alt):
+gleich
+== v040 neu
+   rc=0
+     ⚠ Renamed /opt/lancache-ng/nightly/deploy/prod/.env.local to /opt/lancache-ng/nightly/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (neu):
+gleich
+== v040: .env alt/neu
+-CACHE_DIR=/opt/lancache-ng/cache
++CACHE_MAX_GB=2
+-DHCP_DNS_PRIMARY=
+-DHCP_DNS_SECONDARY=
+-DHCP_NTP_SERVERS=
+-DHCP_PROXY_BOOT_FILENAME=
+-DHCP_PROXY_BOOT_SERVER=
+-DHCP_PROXY_DOMAIN=
+-DHCP_PROXY_INTERFACE=
+-DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+-DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
+-DHCP_PROXY_PXE_BOOT_SERVER=
+-DHCP_PROXY_ROUTER=
+-DHCP_RELAY_LOCAL_ADDR=
+-DHCP_SUBNET_START=
+-UI_BIND_IP=192.0.2.20
+-UPSTREAM_DHCP_IP=
+== v040: Pfade alt/neu
+gleich
+== v040: Compose alt/neu
+-      CACHE_MAX_GB: ""
++      CACHE_MAX_GB: "2"
+-      CACHE_MAX_GB: ""
++      CACHE_MAX_GB: "2"
+-    CACHE_MAX_GB: ""
++    CACHE_MAX_GB: "2"
+== flach alt
+   rc=124
+     ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (alt):
+gleich
+== flach neu
+   rc=0
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (neu):
+gleich
+PROBE UNGUELTIG
+== flach: .env alt/neu
++ALLOW_INSECURE_UI=true
++AUTO_UPDATE_ENABLED=0
++CACHE_MAX_GB=2
+-DHCP_MODE=disabled
++DHCP_MODE=off
+-IP_STANDARD=192.0.2.20
++HTTPS_ENABLED=0
++IP_HTTP=192.0.2.20
+-LOGGING_ENABLED=1
+-SSL_ENABLED=0
+-UI_BIND_IP=192.0.2.20
++UI_AUTH_PASSWORD_HASH=
++UI_AUTH_USER=
+== flach: Pfade alt/neu
+gleich
+== flach: Compose alt/neu
++  dhcp:
++    profiles:
++      - primary
++    restart: unless-stopped
++    container_name: LanCache-NG-dhcp
++    cap_add:
++      - NET_BIND_SERVICE
++      - NET_ADMIN
++      - SYS_BOOT
++    environment:
++      DDNS_TSIG_KEY: "00000000000000000000000000000007"
++      DHCP_DDNS_ENABLED: ""
++      DHCP_DNS_PRIMARY: ""
++      DHCP_DNS_SECONDARY: ""
++      DHCP_DOMAIN: ""
++      DHCP_GATEWAY: ""
++      DHCP_MODE: "off"
++      DHCP_NTP_SERVERS: ""
++      DHCP_PROXY_BOOT_FILENAME: ""
++      DHCP_PROXY_BOOT_SERVER: ""
++      DHCP_PROXY_CUSTOM_OPTIONS: ""
++      DHCP_PROXY_DOMAIN: ""
++      DHCP_PROXY_INTERFACE: ""
++      DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: ""
++      DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: ""
++      DHCP_PROXY_PXE_BOOT_SERVER: ""
++      DHCP_PROXY_ROUTER: ""
++      DHCP_RANGE_END: ""
++      DHCP_RANGE_START: ""
++      DHCP_RELAY_LOCAL_ADDR: ""
++      DHCP_RUNLEVEL: ""
++      DHCP_SUBNET: ""
++      DHCP_SUBNET_START: ""
++      DNS_EXTRA_LAN_DOMAINS: ""
++      DNS_LOCAL_REVERSE_ZONES: ""
++      IP_HTTP: 192.0.2.20
++      IP_HTTPS: ""
++      LANCACHE_SETTINGS_FILE: /stack/.env
++      SNMP_COMMUNITY: "00000000000000000000000000000007"
++      UPSTREAM_DHCP_IP: ""
++    image: ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001
++    logging:
++      driver: syslog
++      options:
++        syslog-address: udp://127.0.0.1:5514
++        syslog-format: rfc5424
++        tag: '{{.Name}}'
++    network_mode: host
++    tmpfs:
++      - /run
++    volumes:
++      - type: volume
++        source: lancache-config
++        target: /etc/lancache
++        read_only: true
++        volume: {}
++      - type: volume
++        source: shared-secrets
++        target: /var/lib/lancache-secrets
++        volume: {}
++      - type: volume
++        source: ui-data
++        target: /data
++        read_only: true
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/kea
++        target: /var/lib/kea
++        bind: {}
++    healthcheck:
++      test:
++        - CMD-SHELL
++        - '! rc-status --crashed | grep -q .'
++      timeout: 5s
++      interval: 30s
++      retries: 3
++      start_period: 20s
++  dns:
++    restart: always
++    container_name: LanCache-NG-dns
++    cap_add:
++      - SYS_BOOT
++    environment:
++      DDNS_TSIG_KEY: "00000000000000000000000000000007"
++      DDNS_TSIG_NAME: ""
++      DHCP_DOMAIN: ""
++      DNS_EXTRA_LAN_DOMAINS: ""
++      DNS_LOCAL_REVERSE_ZONES: ""
++      DNS_REPLICATION_ROLE: primary
++      DNS_SECONDARY_ZONES: ""
++      DNS_UPSTREAM_SERVERS: ""
++      DNS_UPSTREAM_UNSIGNED_ZONES: ""
++      DNS_UPSTREAM_ZONES: ""
++      IP_HTTP: 192.0.2.20
++      IP_HTTPS: ""
++      LANCACHE_SETTINGS_FILE: /stack/.env
++      LISTEN_IP: ""
++      LISTEN_IP_HTTPS: ""
++      LOG_QUERIES: ""
++      PDNS_API_KEY: "00000000000000000000000000000007"
++      ROOT_ZONE_MIRROR: ""
++      SNMP_COMMUNITY: "00000000000000000000000000000007"
++    image: ghcr.io/wiki-mod/lancache-ng/dns@sha256:0000000000000000000000000000000000000000000000000000000000000001
++    logging:
++      driver: syslog
++      options:
++        syslog-address: udp://127.0.0.1:5514
++        syslog-format: rfc5424
++        tag: '{{.Name}}'
++    networks:
++      default: null
++    tmpfs:
++      - /run
++    volumes:
++      - type: volume
++        source: lancache-config
++        target: /etc/lancache
++        read_only: true
++        volume: {}
++      - type: volume
++        source: shared-secrets
++        target: /var/lib/lancache-secrets
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
++        target: /usr/share/lancache/cdn-domains.txt
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/pdns
++        target: /var/lib/powerdns
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/pdns-filter-state/primary
++        target: /var/lib/powerdns-state
++        bind: {}
++    healthcheck:
++      test:
++        - CMD
++        - lancache-ng
++        - dns
++        - healthcheck
++      timeout: 5s
++      interval: 30s
++      retries: 3
++      start_period: 20s
++    ports:
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 53
++        published: "53"
++        protocol: udp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 53
++        published: "53"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 127.0.0.2
++        target: 1053
++        published: "53"
++        protocol: udp
++      - mode: ingress
++        host_ip: 127.0.0.2
++        target: 1053
++        published: "53"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 5300
++        published: "5300"
++        protocol: udp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 5300
++        published: "5300"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 127.0.0.1
++        target: 8081
++        published: "8081"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 127.0.0.1
++        target: 8083
++        published: "8083"
++        protocol: tcp
++  proxy:
++    profiles:
++      - primary
++    restart: always
++    container_name: LanCache-NG-proxy
++    cap_add:
++      - SYS_BOOT
++    environment:
++      CACHE_INACTIVE: ""
++      CACHE_MAX_GB: "2"
++      CACHE_MEM_MB: "700"
++      CACHE_MIN_FREE: ""
++      CACHE_SLICE_SIZE: ""
++      CACHE_VALID_ANY: ""
++      CACHE_VALID_HIT: ""
++      HTTPS_ENABLED: "0"
++      IP_HTTP: 192.0.2.20
++      IP_HTTPS: ""
++      LANCACHE_SETTINGS_FILE: /stack/.env
++      NGINX_UPSTREAM_RESOLVER: ""
++      PROXY_ALLOWED_CLIENT_CIDRS: ""
++      PROXY_SECURITY_MODE: ""
++      SNMP_COMMUNITY: "00000000000000000000000000000007"
++    image: ghcr.io/wiki-mod/lancache-ng/proxy@sha256:0000000000000000000000000000000000000000000000000000000000000001
++    logging:
++      driver: syslog
++      options:
++        syslog-address: udp://127.0.0.1:5514
++        syslog-format: rfc5424
++        tag: '{{.Name}}'
++    networks:
++      default: null
++    tmpfs:
++      - /run
++    volumes:
++      - type: bind
++        source: /opt/lancache-ng/ca
++        target: /etc/nginx/ssl/ca
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
++        target: /usr/share/lancache/cdn-domains.txt
++        bind: {}
++      - type: volume
++        source: proxy-cache
++        target: /var/cache/nginx/lancache
++        volume: {}
++      - type: volume
++        source: proxy-certs
++        target: /etc/nginx/ssl/certs
++        volume: {}
++      - type: volume
++        source: lancache-config
++        target: /etc/lancache
++        read_only: true
++        volume: {}
++    healthcheck:
++      test:
++        - CMD-SHELL
++        - curl -fsS -o /dev/null --max-time 2 http://127.0.0.1:80/healthz
++      timeout: 5s
++      interval: 30s
++      retries: 3
++      start_period: 20s
++    ports:
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 80
++        published: "80"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 8443
++        published: "443"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 127.0.0.2
++        target: 80
++        published: "80"
++        protocol: tcp
++      - mode: ingress
++        host_ip: 127.0.0.2
++        target: 443
++        published: "443"
++        protocol: tcp
++  services:
++    profiles:
++      - primary
++    restart: always
++    container_name: LanCache-NG-services
++    cap_add:
++      - CHOWN
++      - DAC_OVERRIDE
++      - FOWNER
++      - KILL
++      - SETGID
++      - SETUID
++      - SETPCAP
++      - NET_BIND_SERVICE
++      - SYS_TIME
++      - SYS_PTRACE
++      - SYS_BOOT
++    cap_drop:
++      - ALL
++    environment:
++      CACHE_VALID_DAYS: ""
++      COMPOSE_PROJECT: lancache-ng
++      IP_HTTP: 192.0.2.20
++      IP_HTTPS: ""
++      LANCACHE_SETTINGS_FILE: /stack/.env
++      NGINX_UPSTREAM_RESOLVER: ""
++      NTP_ALLOWED_CLIENT_CIDRS: ""
++      NTP_ENABLED: ""
++      NTP_UPSTREAM_SERVERS: ""
++      PDNS_API_KEY: "00000000000000000000000000000007"
++      SNMP_COMMUNITY: "00000000000000000000000000000007"
++    image: ghcr.io/wiki-mod/lancache-ng/services@sha256:0000000000000000000000000000000000000000000000000000000000000001
++    logging:
++      driver: syslog
++      options:
++        syslog-address: udp://127.0.0.1:5514
++        syslog-format: rfc5424
++        tag: '{{.Name}}'
++    networks:
++      default: null
++    tmpfs:
++      - /run
++    volumes:
++      - type: volume
++        source: lancache-config
++        target: /etc/lancache
++        read_only: true
++        volume: {}
++      - type: bind
++        source: /var/run/docker.sock
++        target: /var/run/docker.sock
++        bind: {}
++      - type: bind
++        source: /etc/localtime
++        target: /etc/localtime
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /proc/1/net/stat
++        target: /host/net_stat
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /dev/null
++        target: /host/machine-id
++        read_only: true
++        bind: {}
++      - type: volume
++        source: shared-secrets
++        target: /var/lib/lancache-secrets
++        volume: {}
++      - type: volume
++        source: ui-data
++        target: /data
++        read_only: true
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/deploy/prod
++        target: /stack
++        read_only: true
++        bind: {}
++      - type: volume
++        source: watchdog-status
++        target: /var/run/watchdog
++        volume: {}
++      - type: volume
++        source: services-api
++        target: /var/run/services-api
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/ui/nginx
++        target: /usr/share/lancache/nginx
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/ca
++        target: /etc/nginx/ssl/ca
++        read_only: true
++        bind: {}
++      - type: volume
++        source: proxy-cache
++        target: /var/cache/lancache
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/syslog-ng
++        target: /var/log/lancache-syslog-ng
++        bind: {}
++      - type: volume
++        source: retention-state
++        target: /var/lib/lancache-retention-state
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/ntp
++        target: /var/lib/chrony
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/cachehamster
++        target: /var/lib/lancache-cachehamster
++        bind: {}
++    healthcheck:
++      test:
++        - CMD
++        - lancache-ng
++        - watchdog
++        - healthcheck
++      timeout: 5s
++      interval: 30s
++      retries: 3
++      start_period: 20s
++    ports:
++      - mode: ingress
++        host_ip: 127.0.0.1
++        target: 5514
++        published: "5514"
++        protocol: udp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 5514
++        published: "5514"
++        protocol: udp
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 123
++        published: "123"
++        protocol: udp
++  ui:
++    profiles:
++      - primary
++    restart: always
++    container_name: LanCache-NG-ui
++    cap_add:
++      - SYS_BOOT
++    environment:
++      ALLOW_INSECURE_UI: "true"
++      CACHE_MAX_GB: "2"
++      COMPOSE_PROJECT: lancache-ng
++      DHCP_DNS_PRIMARY: ""
++      DHCP_DNS_SECONDARY: ""
++      DHCP_DOMAIN: ""
++      DHCP_GATEWAY: ""
++      DHCP_MODE: "off"
++      DHCP_NTP_SERVERS: ""
++      DHCP_PROXY_BOOT_FILENAME: ""
++      DHCP_PROXY_BOOT_SERVER: ""
++      DHCP_PROXY_CUSTOM_OPTIONS: ""
++      DHCP_PROXY_DOMAIN: ""
++      DHCP_PROXY_INTERFACE: ""
++      DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: ""
++      DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: ""
++      DHCP_PROXY_PXE_BOOT_SERVER: ""
++      DHCP_PROXY_ROUTER: ""
++      DHCP_RANGE_END: ""
++      DHCP_RANGE_START: ""
++      DHCP_RELAY_LOCAL_ADDR: ""
++      DHCP_SUBNET: ""
++      DHCP_SUBNET_START: ""
++      DNS_EXTRA_LAN_DOMAINS: ""
++      DNS_LOCAL_REVERSE_ZONES: ""
++      DNS_UPSTREAM_SERVERS: ""
++      DNS_UPSTREAM_UNSIGNED_ZONES: ""
++      DNS_UPSTREAM_ZONES: ""
++      HTTPS_ENABLED: "0"
++      IP_HTTP: 192.0.2.20
++      IP_HTTPS: ""
++      LANCACHE_IMAGE_CHANNEL: nightly
++      LANCACHE_IMAGE_PREFIX: wiki-mod/lancache-ng
++      LANCACHE_IMAGE_REGISTRY: ghcr.io
++      LANCACHE_IMAGE_TAG: nightly
++      LANCACHE_SETTINGS_FILE: /stack/.env
++      NGINX_UPSTREAM_RESOLVER: ""
++      NTP_ALLOWED_CLIENT_CIDRS: ""
++      PDNS_API_KEY: "00000000000000000000000000000007"
++      SECONDARY_REGISTRATION_TOKEN: "00000000000000000000000000000007"
++      SNMP_COMMUNITY: "00000000000000000000000000000007"
++      UI_SESSION_TTL_SECONDS: ""
++      UPSTREAM_DHCP_IP: ""
++    extra_hosts:
++      - host.docker.internal=host-gateway
++    image: ghcr.io/wiki-mod/lancache-ng/ui@sha256:0000000000000000000000000000000000000000000000000000000000000001
++    logging:
++      driver: syslog
++      options:
++        syslog-address: udp://127.0.0.1:5514
++        syslog-format: rfc5424
++        tag: '{{.Name}}'
++    networks:
++      default: null
++    tmpfs:
++      - /run
++    volumes:
++      - type: volume
++        source: lancache-config
++        target: /etc/lancache
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/ui/nginx
++        target: /usr/share/lancache/nginx
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /var/run/docker.sock
++        target: /var/run/docker.sock
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/ca
++        target: /etc/nginx/ssl/ca
++        bind: {}
++      - type: volume
++        source: proxy-certs
++        target: /etc/nginx/ssl/certs
++        volume: {}
++      - type: volume
++        source: shared-secrets
++        target: /var/lib/lancache-secrets
++        volume: {}
++      - type: volume
++        source: ui-data
++        target: /data
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/deploy/prod
++        target: /stack
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
++        target: /usr/share/lancache/cdn-domains.txt
++        bind: {}
++      - type: volume
++        source: proxy-cache
++        target: /var/cache/lancache
++        read_only: true
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/pdns-filter-state/primary
++        target: /var/lib/powerdns-state
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/kea
++        target: /var/lib/kea
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/syslog-ng
++        target: /var/log/lancache-syslog-ng
++        read_only: true
++        bind: {}
++      - type: volume
++        source: watchdog-status
++        target: /var/run/watchdog
++        read_only: true
++        volume: {}
++      - type: volume
++        source: services-api
++        target: /var/run/services-api
++        volume: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/ui/src/templates
++        target: /templates
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/ui/src/lang
++        target: /lang
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /opt/lancache-ng/nightly/services/ui/src/static
++        target: /static
++        read_only: true
++        bind: {}
++      - type: bind
++        source: /proc/1/net/dev
++        target: /host/net_dev
++        read_only: true
++        bind: {}
++    healthcheck:
++      test:
++        - CMD
++        - lancache-ng
++        - ui
++        - healthcheck
++      timeout: 5s
++      interval: 30s
++      retries: 3
++      start_period: 20s
++    ports:
++      - mode: ingress
++        host_ip: 192.0.2.20
++        target: 8080
++        published: "8080"
++        protocol: tcp
++  default:
++    name: lancache-ng_default
++  lancache-config:
++    name: lancache-ng_lancache-config
++  proxy-cache:
++    name: lancache-ng_proxy-cache
++    driver: local
++    driver_opts:
++      device: /opt/lancache-ng/cache
++      o: bind
++      type: none
++  proxy-certs:
++    name: lancache-ng_proxy-certs
++  retention-state:
++    name: lancache-ng_retention-state
++  services-api:
++    name: lancache-ng_services-api
++  shared-secrets:
++    name: lancache-ng_shared-secrets
++  ui-data:
++    name: lancache-ng_ui-data
++  watchdog-status:
++    name: lancache-ng_watchdog-status
++  dhcp-ui:
++    DHCP_DNS_PRIMARY: ""
++    DHCP_DNS_SECONDARY: ""
++    DHCP_GATEWAY: ""
++    DHCP_MODE: "off"
++    DHCP_NTP_SERVERS: ""
++    DHCP_PROXY_BOOT_FILENAME: ""
++    DHCP_PROXY_BOOT_SERVER: ""
++    DHCP_PROXY_CUSTOM_OPTIONS: ""
++    DHCP_PROXY_DOMAIN: ""
++    DHCP_PROXY_INTERFACE: ""
++    DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: ""
++    DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: ""
++    DHCP_PROXY_PXE_BOOT_SERVER: ""
++    DHCP_PROXY_ROUTER: ""
++    DHCP_RANGE_END: ""
++    DHCP_RANGE_START: ""
++    DHCP_RELAY_LOCAL_ADDR: ""
++    DHCP_SUBNET: ""
++    DHCP_SUBNET_START: ""
++    UPSTREAM_DHCP_IP: ""
++  dns-dhcp:
++    DDNS_TSIG_KEY: "00000000000000000000000000000007"
++  dns-dhcp-ui:
++    DHCP_DOMAIN: ""
++    DNS_EXTRA_LAN_DOMAINS: ""
++    DNS_LOCAL_REVERSE_ZONES: ""
++  dns-ui:
++    DNS_UPSTREAM_SERVERS: ""
++    DNS_UPSTREAM_UNSIGNED_ZONES: ""
++    DNS_UPSTREAM_ZONES: ""
++    PDNS_API_KEY: "00000000000000000000000000000007"
++  proxy-ui:
++    CACHE_MAX_GB: "2"
++    HTTPS_ENABLED: "0"
++    NGINX_UPSTREAM_RESOLVER: ""
++  services-ui:
++    COMPOSE_PROJECT: lancache-ng
++    NTP_ALLOWED_CLIENT_CIDRS: ""
++  stack:
++    IP_HTTP: 192.0.2.20
++    IP_HTTPS: ""
++    LANCACHE_SETTINGS_FILE: /stack/.env
++    SNMP_COMMUNITY: "00000000000000000000000000000007"
++  interval: 30s
++  retries: "3"
++  start_period: 20s
++  timeout: 5s
++  driver: syslog
++  options:
++    syslog-address: udp://127.0.0.1:5514
++    syslog-format: rfc5424
++    tag: '{{.Name}}'
++  cap_add:
++    - SYS_BOOT
++  logging:
++    driver: syslog
++    options:
++      syslog-address: udp://127.0.0.1:5514
++      syslog-format: rfc5424
++      tag: '{{.Name}}'
++  profiles:
++    - primary
++  restart: always
++  cap_add:
++    - SYS_BOOT
++  logging:
++    driver: syslog
++    options:
++      syslog-address: udp://127.0.0.1:5514
++      syslog-format: rfc5424
++      tag: '{{.Name}}'
++  restart: always
+== srv alt
+   rc=0

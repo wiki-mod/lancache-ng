@@ -1,0 +1,46 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== Backup [INT] rc=130
+  ✗ Docker reports ui dns as unhealthy or stopped after 1 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: ui dns
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/current/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Backup [TERM] rc=143
+  nach Signal, docker:  1 stop current=nightly];
+  Reste: tmp=[] backup=[ 1 STAMP;] prod=[] current=nightly
+=== Backup [HUP] rc=1
+  ✗ Another setup.sh run is in progress: backup (pid 3854, since 2026-12-23T19:53:39Z). Wait for it to end, then run setup.sh backup again; nothing was changed.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Backup [kein] rc=1
+  ✗ Another setup.sh run is in progress: backup (pid 3854, since 2026-12-23T19:53:39Z). Wait for it to end, then run setup.sh backup again; nothing was changed.
+  nach Signal, docker:  1 up current=nightly];
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+ls: cannot access '/var/backups/lancache-ng/*.tar.*': No such file or directory
+=== Restore [INT] rc=1
+  ✗ Usage: /opt/lancache-ng/current/setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+ls: cannot access '/var/backups/lancache-ng/*.tar.*': No such file or directory
+=== Restore [TERM] rc=1
+  ✗ Usage: /opt/lancache-ng/current/setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Restore [HUP] rc=1
+  ✗ Usage: /opt/lancache-ng/current/setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+  nach Signal, docker: 
+ls: cannot access '/var/backups/lancache-ng/*.tar.*': No such file or directory
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Update nach dem Kanalwechsel [INT] rc=1
+  ✗ Another setup.sh run is in progress: backup (pid 3854, since 2026-12-23T19:53:39Z). Wait for it to end, then run setup.sh update again; nothing was changed.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Update nach dem Kanalwechsel [TERM] rc=1
+  ✗ Another setup.sh run is in progress: backup (pid 3854, since 2026-12-23T19:53:39Z). Wait for it to end, then run setup.sh update again; nothing was changed.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Issue-Buendel [TERM] rc=143
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly

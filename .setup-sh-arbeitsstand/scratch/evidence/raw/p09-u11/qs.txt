@@ -1,0 +1,133 @@
+######## alt
+=== alt lief=1 Gate=OK
+   rc=0 laeuft: ja stop: 3
+     ✓ Quickstart install migrated to /opt/lancache-ng/nightly/deploy/prod; its old Docker volumes were kept
+.quickstart-migration kea 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+UI_BIND_IP=192.0.2.20
+=== alt lief=1 Gate=BAD
+   rc=1 laeuft: ja stop: 4
+     ✓ The quickstart stack in /opt/quick runs again
+     ✗ The migrated stack failed its health gate; the quickstart stack in /opt/quick runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+     ⚠ Restore failed; leaving the stack stopped at /opt/quick for manual recovery.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+.env .quickstart-migration docker-compose.yml kea scripts 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+UI_BIND_IP=192.0.2.20
+=== alt lief=0 Gate=OK
+   rc=0 laeuft: ja stop: 3
+     ✓ Quickstart install migrated to /opt/lancache-ng/nightly/deploy/prod; its old Docker volumes were kept
+.quickstart-migration kea 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+UI_BIND_IP=192.0.2.20
+=== alt lief=0 Gate=BAD
+   rc=1 laeuft: ja stop: 4
+     ✓ The quickstart stack in /opt/quick runs again
+     ✗ The migrated stack failed its health gate; the quickstart stack in /opt/quick runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+     ⚠ Restore failed; leaving the stack stopped at /opt/quick for manual recovery.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+.env .quickstart-migration docker-compose.yml kea scripts 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+UI_BIND_IP=192.0.2.20
+######## neu
+=== neu lief=1 Gate=OK
+   rc=0 laeuft: ja stop: 3
+     ✓ Quickstart install migrated to /opt/lancache-ng/nightly/deploy/prod; its old Docker volumes were kept
+.quickstart-migration kea 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+=== neu lief=1 Gate=BAD
+   rc=1 laeuft: ja stop: 4
+     ✓ The quickstart stack in /opt/quick runs again
+     ✗ The migrated stack failed its health gate; the quickstart stack in /opt/quick runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+.env .quickstart-migration docker-compose.yml kea scripts 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+=== neu lief=0 Gate=OK
+   rc=0 laeuft: nein stop: 4
+     ✓ Quickstart install migrated to /opt/lancache-ng/nightly/deploy/prod; its old Docker volumes were kept
+     ⚠ The stack did not run before the restore, so it is stopped again.
+.quickstart-migration kea 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick
+=== neu lief=0 Gate=BAD
+   rc=1 laeuft: nein stop: 5
+     ✓ The quickstart stack in /opt/quick runs again
+     ✗ The migrated stack failed its health gate; the quickstart stack in /opt/quick runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+     ⚠ The stack did not run before the restore, so it is stopped again.
+     ⚠ Restore failed; leaving the stack stopped at /opt/quick for manual recovery.
+     ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/quick
+     ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+.env .quickstart-migration docker-compose.yml kea scripts 
+CACHE_DIR=/opt/lancache-ng/cache
+CACHE_MAX_GB=50
+CACHE_MAX_SIZE=50g
+CACHE_MEM_MB=512
+DHCP_MODE=off
+DHCP_PROXY_CUSTOM_OPTIONS=
+IP_HTTP=192.0.2.20
+IP_HTTPS=192.0.2.21
+LANCACHE_STATE_DIR=/opt/quick

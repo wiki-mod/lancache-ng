@@ -1,0 +1,42 @@
+######## alt
+== [] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+      3         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      9         host_ip: 192.0.2.21
+== [UI_BIND_IP=192.0.2.20] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+UI_BIND_IP=192.0.2.21
+      3         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      9         host_ip: 192.0.2.21
+== [UI_BIND_IP=127.0.0.1] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+UI_BIND_IP=127.0.0.1
+      4         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      8         host_ip: 192.0.2.21
+######## neu
+== [] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+      3         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      9         host_ip: 192.0.2.21
+== [UI_BIND_IP=192.0.2.20] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+UI_BIND_IP=
+      3         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      9         host_ip: 192.0.2.21
+== [UI_BIND_IP=127.0.0.1] update-ip auf .21
+rc=0
+IP_HTTP=192.0.2.21
+UI_BIND_IP=127.0.0.1
+      4         host_ip: 127.0.0.1
+      4         host_ip: 127.0.0.2
+      8         host_ip: 192.0.2.21

@@ -1,0 +1,26 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- eigene Adresse am Host
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.20;STACK_UP;  .env: geschrieben
+  Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- Adresse nicht am Host
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.77;STACK_UP;  .env: geschrieben
+  Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- Loopback
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=127.0.0.9;STACK_UP;  .env: geschrieben
+  Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- HTTPS-Adresse nicht am Host
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.20;STACK_UP;  .env: geschrieben
+  Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 

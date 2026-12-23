@@ -1,0 +1,35 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== /opt/lancache-ng/current; zurueckgelesen: [/opt/lancache-ng/current/deploy/prod]
+  gestartet: docker=started lancache=started marke=nein container=ja
+    Aufruf compose|/opt/lancache-ng/current/deploy/prod|up|-d|
+  docker stop: docker=stopped lancache=stopped marke=ja container=nein
+    ↷ Converge tick: Docker is stopped
+  Tick bei gestopptem Docker: docker=stopped lancache=stopped marke=ja container=nein
+  docker start: docker=started lancache=stopped marke=ja container=nein
+    Dienst: lancache.service start
+    compose up -d --remove-orphans
+  Tick danach: docker=started lancache=started marke=nein container=ja
+  lancache stop von Hand: docker=started lancache=stopped marke=nein container=nein
+    ↷ Converge tick: lancache was stopped; start it with: rc-service lancache start
+  Tick danach: docker=started lancache=stopped marke=nein container=nein
+  docker restart: docker=started lancache=started marke=nein container=ja
+== /opt/mit leer/ng; zurueckgelesen: [/opt/mit leer/ng/deploy/prod]
+  gestartet: docker=started lancache=started marke=nein container=nein
+cat: /w/aufruf: No such file or directory
+  docker stop: docker=stopped lancache=stopped marke=ja container=nein
+    ↷ Converge tick: Docker is stopped
+  Tick bei gestopptem Docker: docker=stopped lancache=stopped marke=ja container=nein
+  docker start: docker=started lancache=stopped marke=ja container=nein
+    Dienst: lancache.service start
+    compose up -d --remove-orphans
+  Tick danach: docker=started lancache=started marke=nein container=ja
+  lancache stop von Hand: docker=started lancache=stopped marke=nein container=nein
+    ↷ Converge tick: lancache was stopped; start it with: rc-service lancache start
+  Tick danach: docker=started lancache=stopped marke=nein container=nein
+  docker restart: docker=started lancache=started marke=nein container=ja
+== Zeitplan
+  erster Start: 12003 s, Mitternacht in 12003 s
+  Lauf verpasst: 0 s
+  nach dem Lauf: wartet bis Mitternacht
+  10:depend() {
+  11-	after docker

@@ -1,0 +1,17 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== k1 Update mit Kanalwechsel, Stack gesund
+  rc=0
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+  ✓ Stack updated
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     pull latest current=nightly timer=aus
+      2     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[update]

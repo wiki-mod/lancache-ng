@@ -1,0 +1,3 @@
+. /p/lib.sh; F=$1
+stub='ask_checked() { printf -v "$1" %s 192.0.2.21; }; confirm() { :; }; choose_bind_ip() { :; }; ensure_host_ipv4() { :; }; assert_prebuilt_image_platform_supported() { :; }; apply_env_change_gated() { local e=$3 p; shift 5; for p; do set_env_key "${p%%=*}" "${p#*=}" "$e"; done; };'
+for u in "" "UI_BIND_IP=192.0.2.20\n" "UI_BIND_IP=127.0.0.1\n"; do lab_new $F; { env_std; printf "$u"; } > $D/.env; echo "== [${u%\\n}] update-ip auf .21"; f "$stub cmd_update_ip $D" > /w/o.txt; echo "rc=$?"; grep '✗' /w/o.txt; grep -E '^(IP_HTTP|UI_BIND_IP)=' $D/.env; cfg | grep host_ip | sort | uniq -c; done

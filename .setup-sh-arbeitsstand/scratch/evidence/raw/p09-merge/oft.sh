@@ -1,0 +1,2 @@
+. /p/lib.sh; net; lab_new neu; env_std > $D/.env; touch /w/running; g=0; b=0
+for i in $(seq 1 25); do rm -rf /var/backups/lancache-ng; ZEILEN=30 s backup $D > /w/l.txt; if grep -q '^rc=0' /w/l.txt && ls /var/backups/lancache-ng/*.tar.* > /dev/null 2>&1; then g=$((g+1)); else b=$((b+1)); echo "Lauf $i ohne Archiv:"; cat /w/l.txt; fi; [[ -e /w/running ]] || { echo "Lauf $i: Stack steht"; touch /w/running; }; sleep 1.1; done; echo "25 Sicherungen: gut=$g ohne Archiv=$b; Reste: $(ls /var/backups/lancache-ng | tr '\n' ' ') $(ls /tmp | tr '\n' ' ')"

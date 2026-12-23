@@ -1,0 +1,68 @@
+Paket für arping mit apt-get: arping
+Paket für arping mit dnf: arping
+Paket für arping mit yum: arping
+Paket für arping mit pacman: arping
+Paket für arping mit apk: arping
+=== ipu: IP frei
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+=== ipu: IP gehört dem anderen Gerät
+  ⚠ 192.0.2.50 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.50/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.50/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.50/24 
+=== ipu: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: Link unten
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+/usr/sbin/arping
+arping: unrecognized option: V
+=== hab: IP frei
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+=== hab: IP gehört dem anderen Gerät
+  ⚠ 192.0.2.50 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.50/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.50/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.50/24 
+=== hab: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: Link unten
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+/usr/sbin/arping
+arping: unrecognized option: V
+=== Paket nicht installierbar
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+=== list-prompts
+  ⚠ 192.0.2.60 not yet assigned to an interface
+PROMPT	Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n]	Y
+  ✓ 192.0.2.60 would be added (skipped: introspection mode)
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 

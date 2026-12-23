@@ -1,0 +1,147 @@
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+▶ Release channel
+  nightly — experimental daily builds; they may break; not for production.
+  latest — tested releases; the recommended default.
+
+PROMPT	Release channel [nightly/latest]	latest
+  ✓ Using the latest channel.
+
+▶ Existing install
+  ✓ Installing into /w/r/deploy/prod
+
+▶ Network configuration
+
+  Found LAN addresses:
+    192.0.2.20/24 dev dummy0
+
+PROMPT	Server IP (HTTP mode)	192.0.2.20
+
+  HTTPS mode: also caches HTTPS downloads (Epic, EA, Blizzard…)
+  Needs a second LAN IP and a CA certificate on clients.
+
+PROMPT	Enable HTTPS mode? [Y/n]	Y
+PROMPT	Second LAN IP (HTTPS mode)	192.0.2.21
+  ✓ HTTPS mode enabled (second IP 192.0.2.21)
+
+▶ Data directory
+  LanCache-NG itself stays in /w/r/deploy/prod.
+  Here you choose where its data goes: cache, DNS, DHCP, NTP.
+PROMPT	Data folder (not the install folder)	/opt/lancache-ng
+
+▶ Cache configuration
+PROMPT	Cache directory (absolute path)	/opt/lancache-ng/cache
+PROMPT	Cache size in GiB	50
+  RAM for the list of cached files (nginx keys_zone). It is no
+  file cache: 1 MB holds about 8000 entries. Linux keeps hot
+  files in free RAM by itself.
+PROMPT	RAM for the cache index in MB	512
+
+▶ Scheduled automatic updates
+  A host service can periodically run this project's own update logic:
+  it only proceeds if the release channel actually moved to a new
+  immutable image set, updates the Admin UI first and verifies it is
+  healthy, then the other services, and rolls back to the pre-update
+  backup automatically if a health check fails.
+  Default: disabled. Update manually any time with: ./setup.sh update
+
+PROMPT	Enable scheduled automatic updates? [y/N]	N
+  ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+
+▶ LAN domain
+  Every local name ends in this domain. With lancache-ng.lan
+  a printer is printer.lancache-ng.lan; with lan printer.lan.
+
+PROMPT	LAN domain	lancache-ng.lan
+  ✓ LAN domain: lancache-ng.lan
+  More LAN domains are optional, for example lab.lan for a
+  second subnet. Each one gets its own zone. Empty = none.
+
+PROMPT	Additional LAN domains (space or comma separated)	
+  ✓ No additional LAN domains
+
+▶ External DNS server (optional)
+  Names LanCache-NG does not know (for example your NAS) are
+  resolved from the internet. A router or firewall that knows
+  them can answer instead. Game CDN names stay with LanCache-NG.
+
+PROMPT	Use an external DNS server? [y/N]	N
+  ✓ No external DNS server; LanCache-NG resolves names itself
+
+▶ DHCP mode
+  Kea (full mode): route and DNS options via Admin-UI
+  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server
+  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)
+  off: keep router DHCP and do nothing in LanCache
+
+PROMPT	DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)	off
+  ✓ DHCP skipped — existing router DHCP remains active
+
+▶ Reverse lookups (PTR)
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+
+PROMPT	Answer private reverse lookups locally? [Y/n]	Y
+
+▶ LanCache-NG-NTP
+  A small, self-contained NTP server, disciplined against public NTP
+  servers, that serves time to LAN clients on UDP/123. Enable/disable and
+  upstream server list are then configured from the Admin UI.
+  Default: enabled.
+
+PROMPT	Enable LanCache-NG-NTP? [Y/n]	Y
+  ✓ LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page
+
+▶ Admin-UI access control
+  Admin-UI runs on 192.0.2.20 — reachable from your LAN by default.
+  Password protection is optional, but recommended on shared or untrusted networks.
+  To restrict the UI to this host later, set UI_BIND_IP=127.0.0.1 in .env.
+
+PROMPT	Protect Admin-UI with password? [y/N]	N
+PROMPT	Allow Admin-UI without authentication? [Y/n]	Y
+  ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  ⚠ This is explicitly allowed by ALLOW_INSECURE_UI=true
+  ⚠ 192.0.2.21 not yet assigned to an interface
+PROMPT	Add now? (ip addr add 192.0.2.21/24 dev dummy0) [Y/n]	Y
+  ✓ 192.0.2.21 would be added (skipped: introspection mode)
+
+  ⚠ For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+
+▶ Writing .env
+
+┌──────────────────────────────────────────────┐
+│              Configuration                   │
+├──────────────────────────────────────────────┤
+  HTTP IP:                   192.0.2.20
+  HTTPS IP:                  192.0.2.21
+  Stack directory:           /w/r/deploy/prod
+  Data directory:            /opt/lancache-ng
+  Cache:                     /opt/lancache-ng/cache
+  Cache size:                50 GiB
+  Cache RAM:                 512 MB
+  DHCP mode:                 off
+  DHCP server:               disabled
+  LanCache-NG-NTP:           enabled (configure upstream servers from the Admin UI)
+  Central logging:           on for every service; switch each in the Admin UI (Logs)
+  Scheduled updates:         disabled — manual: ./setup.sh update
+  External DNS:              none — LanCache-NG resolves names itself
+  Admin-UI auth:             disabled (explicitly allowed)
+└──────────────────────────────────────────────┘
+
+PROMPT	Start now? [Y/n]	Y
+
+  Start later with: /w/r/setup.sh compose /w/r/deploy/prod up -d
+
+rc=0
+keine Datei geändert
+192.0.2.20/24

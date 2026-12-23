@@ -1,0 +1,209 @@
+standard alt rc=0
+standard neu rc=0
+== standard: Unterschied der .env-Schluessel
+--- /q/standard.alt.env
++++ /q/standard.neu.env
+@@ -1,19 +1,13 @@
+ ALLOW_INSECURE_UI=false
+ AUTO_UPDATE_ENABLED=0
+-CACHE_DIR=/opt/lancache-ng/cache
+-CACHE_MAX_GB=50
+-CACHE_MEM_MB=512
+ COMPOSE_PROFILES=primary
+ DDNS_TSIG_KEY=fest
+ DHCP_DNS_PRIMARY=
+ DHCP_DNS_SECONDARY=
+-DHCP_DOMAIN=lancache-ng.lan
+ DHCP_GATEWAY=
+-DHCP_MODE=off
+ DHCP_NTP_SERVERS=
+ DHCP_PROXY_BOOT_FILENAME=
+ DHCP_PROXY_BOOT_SERVER=
+-DHCP_PROXY_CUSTOM_OPTIONS=
+ DHCP_PROXY_DOMAIN=
+ DHCP_PROXY_INTERFACE=
+ DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+@@ -26,7 +20,6 @@
+ DHCP_SUBNET=
+ DHCP_SUBNET_START=
+ DNS_EXTRA_LAN_DOMAINS=
+-DNS_LOCAL_REVERSE_ZONES=1
+ DNS_UPSTREAM_SERVERS=
+ DNS_UPSTREAM_UNSIGNED_ZONES=
+ DNS_UPSTREAM_ZONES=
+@@ -34,7 +27,6 @@
+ IP_HTTP=192.0.2.20
+ IP_HTTPS=
+ KEA_CTRL_TOKEN=fest
+-KEA_DATA_DIR=
+ LANCACHE_IMAGE_CHANNEL=nightly
+ LANCACHE_IMAGE_PREFIX=wiki-mod/lancache-ng
+ LANCACHE_IMAGE_REF_DHCP=ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001
+@@ -45,13 +37,10 @@
+ LANCACHE_IMAGE_REGISTRY=ghcr.io
+ LANCACHE_IMAGE_TAG=nightly
+ LANCACHE_STATE_DIR=/opt/lancache-ng
+-NTP_DATA_DIR=
+-NTP_ENABLED=1
+ PDNS_API_KEY=fest
+ SECONDARY_REGISTRATION_TOKEN=fest
+ SNMP_COMMUNITY=fest
+ UI_AUTH_PASSWORD_HASH=x
+ UI_AUTH_USER=admin
+-UI_BIND_IP=192.0.2.20
+ UI_SESSION_TTL_SECONDS=
+ UPSTREAM_DHCP_IP=
+== standard: Compose (688 Zeilen)
+--- /q/standard.alt.cfg
++++ /q/standard.neu.cfg
+@@ -14,9 +14,9 @@
+       DHCP_DDNS_ENABLED: ""
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -34,7 +34,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       IP_HTTP: 192.0.2.20
+       IP_HTTPS: ""
+       KEA_CTRL_TOKEN: fest
+@@ -86,9 +86,9 @@
+     environment:
+       DDNS_TSIG_KEY: fest
+       DDNS_TSIG_NAME: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_REPLICATION_ROLE: ""
+       DNS_SECONDARY_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+@@ -196,8 +196,8 @@
+       - SYS_BOOT
+     environment:
+       CACHE_INACTIVE: ""
+-      CACHE_MAX_GB: "50"
+-      CACHE_MEM_MB: "512"
++      CACHE_MAX_GB: ""
++      CACHE_MEM_MB: ""
+       CACHE_MIN_FREE: ""
+       CACHE_SLICE_SIZE: ""
+       CACHE_VALID_ANY: ""
+@@ -299,7 +299,7 @@
+       LANCACHE_SETTINGS_FILE: /stack/.env
+       NGINX_UPSTREAM_RESOLVER: ""
+       NTP_ALLOWED_CLIENT_CIDRS: ""
+-      NTP_ENABLED: "1"
++      NTP_ENABLED: ""
+       NTP_UPSTREAM_SERVERS: ""
+       PDNS_API_KEY: fest
+       SNMP_COMMUNITY: fest
+@@ -426,13 +426,13 @@
+       - SYS_BOOT
+     environment:
+       ALLOW_INSECURE_UI: "false"
+-      CACHE_MAX_GB: "50"
++      CACHE_MAX_GB: ""
+       COMPOSE_PROJECT: lancache-ng
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -449,7 +449,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+       DNS_UPSTREAM_UNSIGNED_ZONES: ""
+       DNS_UPSTREAM_ZONES: ""
+@@ -613,7 +613,7 @@
+     DHCP_DNS_PRIMARY: ""
+     DHCP_DNS_SECONDARY: ""
+     DHCP_GATEWAY: ""
+-    DHCP_MODE: "off"
++    DHCP_MODE: ""
+     DHCP_NTP_SERVERS: ""
+     DHCP_PROXY_BOOT_FILENAME: ""
+     DHCP_PROXY_BOOT_SERVER: ""
+@@ -633,16 +633,16 @@
+   dns-dhcp:
+     DDNS_TSIG_KEY: fest
+   dns-dhcp-ui:
+-    DHCP_DOMAIN: lancache-ng.lan
++    DHCP_DOMAIN: ""
+     DNS_EXTRA_LAN_DOMAINS: ""
+-    DNS_LOCAL_REVERSE_ZONES: "1"
++    DNS_LOCAL_REVERSE_ZONES: ""
+   dns-ui:
+     DNS_UPSTREAM_SERVERS: ""
+     DNS_UPSTREAM_UNSIGNED_ZONES: ""
+     DNS_UPSTREAM_ZONES: ""
+     PDNS_API_KEY: fest
+   proxy-ui:
+-    CACHE_MAX_GB: "50"
++    CACHE_MAX_GB: ""
+     HTTPS_ENABLED: "0"
+     NGINX_UPSTREAM_RESOLVER: ""
+   services-ui:
+== standard: Zustandspfade
+gleich
+abweichend alt rc=0
+abweichend neu rc=0
+== abweichend: Unterschied der .env-Schluessel
+--- /q/abweichend.alt.env
++++ /q/abweichend.neu.env
+@@ -13,7 +13,6 @@
+ DHCP_NTP_SERVERS=
+ DHCP_PROXY_BOOT_FILENAME=
+ DHCP_PROXY_BOOT_SERVER=
+-DHCP_PROXY_CUSTOM_OPTIONS=
+ DHCP_PROXY_DOMAIN=
+ DHCP_PROXY_INTERFACE=
+ DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+@@ -45,13 +44,10 @@
+ LANCACHE_IMAGE_REGISTRY=ghcr.io
+ LANCACHE_IMAGE_TAG=nightly
+ LANCACHE_STATE_DIR=/opt/lancache-ng
+-NTP_DATA_DIR=
+-NTP_ENABLED=1
+ PDNS_API_KEY=fest
+ SECONDARY_REGISTRATION_TOKEN=fest
+ SNMP_COMMUNITY=fest
+ UI_AUTH_PASSWORD_HASH=x
+ UI_AUTH_USER=admin
+-UI_BIND_IP=192.0.2.20
+ UI_SESSION_TTL_SECONDS=
+ UPSTREAM_DHCP_IP=
+== abweichend: Compose (688 Zeilen)
+--- /q/abweichend.alt.cfg
++++ /q/abweichend.neu.cfg
+@@ -299,7 +299,7 @@
+       LANCACHE_SETTINGS_FILE: /stack/.env
+       NGINX_UPSTREAM_RESOLVER: ""
+       NTP_ALLOWED_CLIENT_CIDRS: ""
+-      NTP_ENABLED: "1"
++      NTP_ENABLED: ""
+       NTP_UPSTREAM_SERVERS: ""
+       PDNS_API_KEY: fest
+       SNMP_COMMUNITY: fest
+== abweichend: Zustandspfade
+gleich

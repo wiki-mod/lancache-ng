@@ -1,0 +1,56 @@
+gleich der Vereinigung  []  setup.sh: Platzhalter / Rust: Platzhalter
+ABWEICHUNG  [   ]  setup.sh: echt / Rust: Platzhalter
+gleich der Vereinigung  [CHANGE_ME]  setup.sh: Platzhalter / Rust: Platzhalter
+gleich der Vereinigung  [  change-me  ]  setup.sh: Platzhalter / Rust: Platzhalter
+gleich der Vereinigung  [x-change-me-y]  setup.sh: Platzhalter / Rust: Platzhalter
+gleich der Vereinigung  [changeme123]  setup.sh: Platzhalter / Rust: Platzhalter
+ABWEICHUNG  [ ChangeMe ]  setup.sh: echt / Rust: Platzhalter
+gleich der Vereinigung  [your_token]  setup.sh: Platzhalter / Rust: Platzhalter
+ABWEICHUNG  [ your-secret]  setup.sh: echt / Rust: Platzhalter
+gleich der Vereinigung  [token_here]  setup.sh: Platzhalter / Rust: Platzhalter
+ABWEICHUNG  [token-here  ]  setup.sh: echt / Rust: Platzhalter
+gleich der Vereinigung  [<token>]  setup.sh: Platzhalter / Rust: Platzhalter
+ABWEICHUNG  [ <token> ]  setup.sh: echt / Rust: Platzhalter
+gleich der Vereinigung  [<>]  setup.sh: Platzhalter / Rust: Platzhalter
+gleich der Vereinigung  [<a]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [lancache_dev_secret]  setup.sh: Platzhalter / Rust: echt
+gleich der Vereinigung  [ lancache-x-secret ]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [lancache_dev]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [aGVsbG8+/w==]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [0123456789abcdef]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [here_token]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [my_your_x]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [  9f8e7d6c5b4a  ]  setup.sh: echt / Rust: echt
+gleich der Vereinigung  [pass word]  setup.sh: echt / Rust: echt
+##### ensure_secret_env_key: Platzhalter ersetzt, echter Wert byte-gleich
+[] rc=0 ersetzt (64 Zeichen)
+[   ] rc=0 Datei byte-gleich
+[CHANGE_ME] rc=0 ersetzt (64 Zeichen)
+[  change-me  ] rc=0 ersetzt (64 Zeichen)
+[x-change-me-y] rc=0 ersetzt (64 Zeichen)
+[changeme123] rc=0 ersetzt (64 Zeichen)
+[ ChangeMe ] rc=0 Datei byte-gleich
+[your_token] rc=0 ersetzt (64 Zeichen)
+[ your-secret] rc=0 Datei byte-gleich
+[token_here] rc=0 ersetzt (64 Zeichen)
+[token-here  ] rc=0 Datei byte-gleich
+[<token>] rc=0 ersetzt (64 Zeichen)
+[ <token> ] rc=0 Datei byte-gleich
+[<>] rc=0 ersetzt (64 Zeichen)
+[<a] rc=0 Datei byte-gleich
+[lancache_dev_secret] rc=0 ersetzt (64 Zeichen)
+[ lancache-x-secret ] rc=0 Datei byte-gleich
+[lancache_dev] rc=0 Datei byte-gleich
+[aGVsbG8+/w==] rc=0 Datei byte-gleich
+[0123456789abcdef] rc=0 Datei byte-gleich
+[here_token] rc=0 Datei byte-gleich
+[my_your_x] rc=0 Datei byte-gleich
+[  9f8e7d6c5b4a  ] rc=0 Datei byte-gleich
+[pass word] rc=0 Datei byte-gleich
+##### ganze Update-Migration mit echten, erfundenen Secrets
+rc=0 
+KEA_CTRL_TOKEN byte-gleich
+PDNS_API_KEY byte-gleich
+SNMP_COMMUNITY byte-gleich
+SECONDARY_REGISTRATION_TOKEN byte-gleich
+DDNS_TSIG_KEY byte-gleich

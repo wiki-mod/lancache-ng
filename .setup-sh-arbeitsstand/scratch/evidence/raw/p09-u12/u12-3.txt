@@ -1,0 +1,114 @@
+######## alt
+=== J-27: debug auf v0.4.0-Layout
+rc=0
+--- /w/a
++++ -
+@@ -1,7 +1,7 @@
+ fe10e933a1ba34853896379ead748e8f313b2a9d4de6e4625245ddc2a865ae1b  ./nightly/.github/yaml/build-manifest.yml
+ 99ee08005a998e16ac7293fa030015191088754face8866ec3ff49c34f2f962d  ./nightly/.gitignore
+ 9a786d04e3574b1c49f1cac272414a5a994e6aeef9c782239e8c784d364ee7a8  ./nightly/README.md
+-b68422b2bae2360413db2174b9a2f57c8289ef8367c424c04858b48b50876c6e  ./nightly/deploy/prod/.env.local
++b68422b2bae2360413db2174b9a2f57c8289ef8367c424c04858b48b50876c6e  ./nightly/deploy/prod/.env
+ 1639796898bfc2482fddf319de9f005a9b6dd7c4babc7adb12633586dd5eabe4  ./nightly/deploy/prod/docker-compose.yml
+ 6ba112c9265bbffed6d996285d183c0d80527552029f0bf8b911367832e01528  ./nightly/services/dns/cdn-domains.txt
+ 094a5b167df68859cde969f055b09d71a684586d9ed5f171683d9e1b87c29c60  ./nightly/setup.sh
+=== J-27/J-29: Befehle mit .env und .env.local
+-- debug: rc=0 .env.local gleich: ja
+-- backup: rc=0 .env.local gleich: ja
+-- create-logs-for-issue: rc=0 .env.local gleich: ja
+-- auto-update: rc=0 .env.local gleich: ja
+-- update: rc=1 .env.local gleich: NEIN
+-- compose: rc=0 .env.local gleich: ja
+-- Migration:
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_SSL of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+   .env.local gleich: NEIN
+-- Schreiber auf v0.4.0-Layout: Migration
+   rc=0
+     ⚠ Renamed /opt/lancache-ng/nightly/deploy/prod/.env.local to /opt/lancache-ng/nightly/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+.env .env.lock docker-compose.yml 
+=== J-48
+-- Abbruch in require_separate_lan_ips, dabei aendert jemand EIGENER
+   rc=0 
+   +ALLOW_INSECURE_UI=true
+   +AUTO_UPDATE_ENABLED=0
+   -CACHE_DIR_STANDARD=/data/c
+   +CACHE_DIR=/data/c
+   +DHCP_DNS_PRIMARY=
+   +DHCP_DNS_SECONDARY=
+   +DHCP_NTP_SERVERS=
+   +DHCP_PROXY_BOOT_FILENAME=
+   +DHCP_PROXY_BOOT_SERVER=
+   +DHCP_PROXY_DOMAIN=
+   +DHCP_PROXY_INTERFACE=
+   +DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+   +DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
+   +DHCP_PROXY_PXE_BOOT_SERVER=
+   +DHCP_PROXY_ROUTER=
+   +DHCP_RELAY_LOCAL_ADDR=
+   +DHCP_SUBNET_START=
+   +HTTPS_ENABLED=0
+   +KEA_CTRL_TOKEN=d235ff4dd938a3591619103942caf5378d9b7cf6b9dfdd4af56e9320d62431f2
+   -LOGGING_ENABLED=1
+   -SSL_ENABLED=0
+   +UI_AUTH_PASSWORD_HASH=
+   +UI_AUTH_USER=
+   +UI_BIND_IP=192.0.2.20
+   +UPSTREAM_DHCP_IP=
+-- Abbruch in merge_retired_ui_settings, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update 
+-- Abbruch in legacy_repo_root, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update 
+-- Abbruch in set_compose_profiles, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update 
+-- Abbruch in lancache_sot_value, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update 
+######## neu
+=== J-27: debug auf v0.4.0-Layout
+rc=0
+   Dateibaum gleich
+=== J-27/J-29: Befehle mit .env und .env.local
+-- debug: rc=0 .env.local gleich: ja
+-- backup: rc=0 .env.local gleich: ja
+-- create-logs-for-issue: rc=0 .env.local gleich: ja
+-- auto-update: rc=0 .env.local gleich: ja
+-- update: rc=1 .env.local gleich: ja
+-- compose: rc=0 .env.local gleich: ja
+-- Migration:
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_SSL of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local sets the old name IP_SSL, which no container reads. Rename it to IP_HTTPS there; setup.sh never writes that file.
+   .env.local gleich: ja
+-- Schreiber auf v0.4.0-Layout: Migration
+   rc=0
+     ⚠ Renamed /opt/lancache-ng/nightly/deploy/prod/.env.local to /opt/lancache-ng/nightly/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+.env .env.lock docker-compose.yml 
+=== J-48
+-- Abbruch in require_separate_lan_ips, dabei aendert jemand EIGENER
+   rc=0 
+   +ALLOW_INSECURE_UI=true
+   +AUTO_UPDATE_ENABLED=0
+   -CACHE_DIR_STANDARD=/data/c
+   +CACHE_DIR=/data/c
+   +HTTPS_ENABLED=0
+   +KEA_CTRL_TOKEN=c0ddf08f743f2e68be5c4f693816db95010d2d3b197be158a3e0e0f6b971d0cf
+   -LOGGING_ENABLED=1
+   -SSL_ENABLED=0
+   +UI_AUTH_PASSWORD_HASH=
+   +UI_AUTH_USER=
+-- Abbruch in merge_retired_ui_settings, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 2 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in legacy_repo_root, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 2 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in set_compose_profiles, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 7 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in lancache_sot_value, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 10 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu

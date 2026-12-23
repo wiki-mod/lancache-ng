@@ -1,0 +1,83 @@
+=== Rueckweg: Archiv einer migrierten neuen .env, Restore mit alt
+   rc=0
+-- rolle: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/
+fehlend im Archiv: CACHE_DIR UI_BIND_IP PDNS_DIR 
+Schluessel:
++CACHE_DIR=/opt/lancache-ng/cache
++DHCP_DNS_PRIMARY=
++DHCP_DNS_SECONDARY=
++DHCP_NTP_SERVERS=
++DHCP_PROXY_BOOT_FILENAME=
++DHCP_PROXY_BOOT_SERVER=
++DHCP_PROXY_DOMAIN=
++DHCP_PROXY_INTERFACE=
++DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
++DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
++DHCP_PROXY_PXE_BOOT_SERVER=
++DHCP_PROXY_ROUTER=
++DHCP_RELAY_LOCAL_ADDR=
++DHCP_SUBNET_START=
++UI_BIND_IP=192.0.2.20
++UPSTREAM_DHCP_IP=
+Pfade:
+gleich
+Compose (686 Zeilen):
+/opt/lancache-ng/pdns/primary/pdns.sqlite3
+   rc=0
+-- flachdaten: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/
+fehlend im Archiv: CACHE_DIR UI_BIND_IP PDNS_DIR 
+Schluessel:
++CACHE_DIR=/opt/lancache-ng/cache
++DHCP_DNS_PRIMARY=
++DHCP_DNS_SECONDARY=
++DHCP_NTP_SERVERS=
++DHCP_PROXY_BOOT_FILENAME=
++DHCP_PROXY_BOOT_SERVER=
++DHCP_PROXY_DOMAIN=
++DHCP_PROXY_INTERFACE=
++DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
++DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
++DHCP_PROXY_PXE_BOOT_SERVER=
++DHCP_PROXY_ROUTER=
++DHCP_RELAY_LOCAL_ADDR=
++DHCP_SUBNET_START=
++UI_BIND_IP=192.0.2.20
++UPSTREAM_DHCP_IP=
+Pfade:
+gleich
+Compose (686 Zeilen):
+/opt/lancache-ng/pdns/pdns.sqlite3
+=== J-29: Restore in einen anderen Ordner, alter Pfad in .env.local
+-- alt rc=1
+   .env.local gleich: NEIN
+cp: cannot stat '/var/backups/lancache-ng/*.tar.*': No such file or directory
+-- neu rc=0
+  ⚠ /opt/lancache-ng/latest/deploy/prod/.env.local still names the old path /opt/lancache-ng/nightly/deploy/prod; change it there, setup.sh never writes that file.
+   .env.local gleich: ja
+=== J-29/J-27: schreibende Befehle
+-- alt cmd_update_ip beide rc=0: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.21 
+-- alt cmd_update_ip allein rc=0: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.21 
+-- alt cmd_configure_upstream_dns beide rc=1: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.20 DNS_UPSTREAM_SERVERS=192.0.2.1 
+-- alt cmd_configure_upstream_dns allein rc=1: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.20 DNS_UPSTREAM_SERVERS=192.0.2.1 
+-- alt cmd_reset_sign_in beide rc=0: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.20 ALLOW_INSECURE_UI=true 
+-- alt cmd_reset_sign_in allein rc=0: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.20 ALLOW_INSECURE_UI=true 
+-- neu cmd_update_ip beide rc=0: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.21 
+-- neu cmd_update_ip allein rc=0: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.21 
+-- neu cmd_configure_upstream_dns beide rc=1: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.20 DNS_UPSTREAM_SERVERS=192.0.2.1 
+-- neu cmd_configure_upstream_dns allein rc=1: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.20 DNS_UPSTREAM_SERVERS=192.0.2.1 
+-- neu cmd_reset_sign_in beide rc=0: .env .env.local .env.lock docker-compose.yml  .env.local gleich
+IP_HTTP=192.0.2.20 ALLOW_INSECURE_UI=true 
+-- neu cmd_reset_sign_in allein rc=0: .env .env.lock docker-compose.yml  
+IP_HTTP=192.0.2.20 ALLOW_INSECURE_UI=true 

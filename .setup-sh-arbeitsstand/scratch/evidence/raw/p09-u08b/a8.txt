@@ -1,0 +1,40 @@
+######## alt
+--- gesund
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;HOSTDIENSTE;ENABLE;START;  .env: geschrieben
+--- krank
+rc=0
+▶ Pulling images
+
+▶ Starting secondary DNS container
+  ⚠ Secondary DNS 'sec1' started, but not all containers are healthy.
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- Start scheitert
+rc=1
+▶ Pulling images
+
+▶ Starting secondary DNS container
+  ✗ The secondary in /w/repo/deploy/prod: start failed (exit 1). Review the Docker logs.
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP_FEHLER;  .env: geschrieben
+######## neu
+--- gesund
+rc=0
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;HOSTDIENSTE;ENABLE;START;  .env: geschrieben
+--- krank
+rc=1
+▶ Starting secondary DNS container
+  ✗ Secondary DNS 'sec1' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh secondary again.
+  ✗ Logs for a bug report: sudo /w/repo/setup.sh create-logs-for-issue /w/repo/deploy/prod
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- Start scheitert
+rc=1
+▶ Pulling images
+
+▶ Starting secondary DNS container
+  ✗ The secondary in /w/repo/deploy/prod: start failed (exit 1). Review the Docker logs.
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP_FEHLER;  .env: geschrieben

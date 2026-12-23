@@ -1,0 +1,193 @@
+######## alt
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== 1 gueltiges Archiv, Stack lief
+rc=0
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+rc=1
+  ✗ Service(s) not healthy after this start: ui dns proxy services
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+=== 2 abgeschnittenes Archiv
+rc=1
+/*stdin*\ : Read error (39) : premature end 
+tar: Child returned status 1
+tar: Error is not recoverable: exiting now
+  ✗ Failed to unpack /var/backups/lancache-ng/lancache-ng-config-20261223T202519Z.tar.zst (exit 2).
+   laeuft: ja; stop-Aufrufe: 0; .env gleich: ja; .env docker-compose.yml 
+=== 3 Volume-Archiv beschaedigt
+rc=1
+tar: Exiting with failure status due to previous errors
+  ✗ The archive /tmp/tmp.lpKVWhu7qN/20261223T202527Z/docker-volumes/lancache-ng_x.tar is damaged (exit 2); the volume lancache-ng_x was not changed.
+  ⚠ Restore failed; leaving the stack stopped at /opt/lancache-ng/nightly/deploy/prod for manual recovery.
+  ⚠ Investigate the error above, then run: /opt/lancache-ng/nightly/setup.sh compose "/opt/lancache-ng/nightly/deploy/prod" up -d
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+   laeuft: nein; stop-Aufrufe: 1; .env gleich: ja; .env docker-compose.yml 
+=== 4 HTTPS an ohne zweite IP im Archiv
+rc=1
+▶ Restoring backup
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261223T202538Z.tar.zst
+▶ Checking runtime .env
+  ✗ IP_HTTPS is missing or empty in /opt/lancache-ng/nightly/deploy/prod/.env. Set it before running setup.sh update.
+  ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+  ✗ Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update /opt/lancache-ng/nightly/deploy/prod
+   laeuft: nein; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+=== 5 Archiv eines Secondary
+rc=1
+▶ Restoring backup
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261223T202547Z.tar.zst
+▶ Checking runtime .env
+  ✗ The compose config of /opt/lancache-ng/nightly/deploy/prod has no name for --volume ui-data.
+  ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+  ✗ Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update /opt/lancache-ng/nightly/deploy/prod
+   laeuft: nein; stop-Aufrufe: 1; .env gleich: ja; .env .env.lock docker-compose.yml 
+=== 5b Sicherung eines Secondary
+rc=1
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/pdns
+jq: error (at <stdin>:264): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+▶ Starting stack
+=== 6 Override im Archiv, anderer am Ziel
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.override.yml docker-compose.yml 
+services:
+  proxy:
+    mem_limit: 9g
+=== 7 kein Override im Archiv, einer am Ziel
+rc=1
+  ✗ Service(s) not healthy after this start: ui dns proxy services
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.override.yml docker-compose.yml 
+=== 8 v0.4.0-Archiv: nur .env.local
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+=== 9 Archiv ohne bekannte Endung (.tar)
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+######## neu
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== 1 gueltiges Archiv, Stack lief
+rc=0
+  ✗ Service(s) not healthy after this start: proxy services ui dns
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+=== 2 abgeschnittenes Archiv
+rc=1
+/*stdin*\ : Read error (39) : premature end 
+tar: Child returned status 1
+tar: Error is not recoverable: exiting now
+  ✗ Failed to unpack /var/backups/lancache-ng/lancache-ng-config-20261223T203221Z.tar.zst (exit 2).
+   laeuft: ja; stop-Aufrufe: 0; .env gleich: ja; .env docker-compose.yml 
+=== 3 Volume-Archiv beschaedigt
+rc=1
+tar: This does not look like a tar archive
+tar: Skipping to next header
+tar: Exiting with failure status due to previous errors
+  ✗ The volume archive lancache-ng_x.tar in the backup is damaged (exit 2). Nothing was stopped or changed.
+   laeuft: ja; stop-Aufrufe: 0; .env gleich: ja; .env docker-compose.yml 
+=== 4 HTTPS an ohne zweite IP im Archiv
+rc=1
+  ✗ IP_HTTPS is missing or empty in /tmp/tmp.oeMt52dETo/check/deploy/prod/.env. Set it before running setup.sh update.
+  ✗ The settings in the backup do not give a valid stack; the error above names a test copy of its .env. Nothing was stopped or changed.
+   laeuft: ja; stop-Aufrufe: 0; .env gleich: ja; .env docker-compose.yml 
+=== 5 Archiv eines Secondary
+rc=1
+  ✓ Docker Compose configuration is valid
+▶ Starting stack
+  ✗ Docker reports dns as unhealthy or stopped after 0 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: dns
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: ja; .env docker-compose.yml 
+=== 5b Sicherung eines Secondary
+rc=0
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261223T203400Z.tar.zst
+▶ Starting stack
+  ✗ Docker reports dns as unhealthy or stopped after 0 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: dns
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+lancache-ng-config-20261223T203400Z.tar.zst
+=== 6 Override im Archiv, anderer am Ziel
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.override.yaml docker-compose.override.yml.pre-restore-20261223T203417Z docker-compose.yml 
+services:
+  proxy:
+    mem_limit: 1g
+=== 7 kein Override im Archiv, einer am Ziel
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.override.yml.pre-restore-20261223T203435Z docker-compose.yml 
+=== 8 v0.4.0-Archiv: nur .env.local
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 
+=== 9 Archiv ohne bekannte Endung (.tar)
+rc=1
+  ✗ Service(s) not healthy after this start: dns proxy services ui
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'proxy' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'services' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+   laeuft: ja; stop-Aufrufe: 1; .env gleich: nein; .env .env.lock docker-compose.yml 

@@ -1,0 +1,22 @@
+#!/bin/bash
+# systemctl mit Gedaechtnis: /w/units/<unit>.active|.enabled; startet die Stack-Unit wirklich
+U=/w/units; D=/etc/systemd/system; mkdir -p $U
+a="$1"; shift; u="${*: -1}"
+[[ "$a" =~ ^(is-|list|show|daemon) ]] || echo "$(date +%s.%N | cut -c7-14) systemctl $a $u" >> /w/docker.log
+start_stack() { # ExecStart in eigener Umgebung, wie systemd
+  local c; c=$(sed -n 's/^ExecStart=//p' $D/lancache.service)
+  env -i PATH="$PATH" PROBE_REPO_URL="${PROBE_REPO_URL:-}" $c >> /w/unit.log 2>&1 && touch $U/lancache.service.active; }
+case "$a" in
+  list-unit-files) [[ -f $D/$u || $u = docker.service ]] && echo "$u enabled"; exit 0;;
+  is-active) [[ $u = docker.service || -f $U/$u.active ]];;
+  is-enabled) [[ -f $U/$u.enabled ]];;
+  show) [[ "$*" = *ActiveState* ]] && { [[ -f $U/$u.active ]] && echo active || echo "$(cat $U/$u.state 2>/dev/null || echo inactive)"; exit 0; }; sed -n 's/^WorkingDirectory=//p' $D/$u;;
+  enable) touch $U/$u.enabled;;
+  disable) rm -f $U/$u.enabled;;
+  start) if [[ $u = lancache.service ]]; then flock /w/unitjob -c true; [[ -f $U/$u.active ]] || start_stack; else touch $U/$u.active; fi;;
+  stop) rm -f $U/$u.active;;
+  restart) if [[ $u = docker.service && -f $U/lancache.service.active ]]; then rm -f $U/lancache.service.active
+      ( exec 8>/w/unitjob; flock 8; start_stack ) > /dev/null 2>&1 &  # Auftrag in der Warteschlange
+      sleep 0.3; fi;;
+  daemon-reload) ;;
+esac

@@ -1,0 +1,22 @@
+=== J-40: Vorpruefung ohne Nebenwirkung
+-- neu rc=0
+   Baum gleich (35 Zeilen)
+   Docker-Aufrufe:
+ALLOW_INSECURE_UI=true
+AUTO_UPDATE_ENABLED=0
+CACHEHAMSTER_SESSION_KEY=<gesetzt>
+CACHE_MAX_GB=2
+-- v040 rc=0
+   Baum gleich (35 Zeilen)
+   Docker-Aufrufe:
+ALLOW_INSECURE_UI=true
+AUTO_UPDATE_ENABLED=0
+CACHEHAMSTER_SESSION_KEY=<gesetzt>
+CACHE_MAX_GB=2
+-- altca rc=0
+   Baum gleich (45 Zeilen)
+   Docker-Aufrufe:
+ALLOW_INSECURE_UI=true
+AUTO_UPDATE_ENABLED=0
+CACHEHAMSTER_SESSION_KEY=<gesetzt>
+CACHE_MAX_GB=2

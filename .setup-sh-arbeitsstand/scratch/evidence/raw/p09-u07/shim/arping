@@ -1,0 +1,4 @@
+#!/bin/bash
+# Ersatz: iputils-arping, Adresse frei
+[[ "$1" != -V ]] || { echo "arping from iputils 20250605"; exit 0; }
+exit 0

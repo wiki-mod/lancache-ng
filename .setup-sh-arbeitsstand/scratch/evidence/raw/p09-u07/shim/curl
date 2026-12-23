@@ -1,0 +1,10 @@
+#!/bin/bash
+# raw.githubusercontent.com/<repo>/<ref>/<pfad> aus /w/o
+out="" url=""; a=("$@")
+for ((i=0;i<${#a[@]};i++)); do case "${a[i]}" in -o|--output) out="${a[i+1]}";; http*) url="${a[i]}";; esac; done
+echo "curl $url" >> /w/curl.log
+p="${url#*/w/o/}"; ref="${p%%/*}"; f="${p#*/}"
+if [[ "$(cat /w/haenge 2>/dev/null)" = psl && "$url" == *publicsuffix* ]]; then touch /w/drin; sleep 3; fi
+if [[ "$url" == *publicsuffix* ]]; then { echo "// ===BEGIN ICANN DOMAINS==="; for i in $(seq 1 12000); do echo "a$i"; done; printf 'com\nnet\norg\nco.uk\nde\n'; echo "// ===END ICANN DOMAINS==="; echo "// ===BEGIN PRIVATE DOMAINS==="; echo "// ===END PRIVATE DOMAINS==="; } > "$out"; exit 0; fi
+[[ "$url" == *raw.github* ]] || exit 6
+if [[ -n "$out" ]]; then /usr/bin/git -C /w/o show "$ref:$f" > "$out"; else /usr/bin/git -C /w/o show "$ref:$f"; fi || exit 22

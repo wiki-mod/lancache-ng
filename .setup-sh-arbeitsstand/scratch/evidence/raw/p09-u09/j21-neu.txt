@@ -1,0 +1,16 @@
+::1: Bash [::1]:8000 / Rust [::1]:8000
+fd00::1: Bash [fd00::1]:8000 / Rust [fd00::1]:8000
+127.0.0.1: Bash 127.0.0.1:8000 / Rust 127.0.0.1:8000
+kea.lan: Bash kea.lan:8000 / Rust kea.lan:8000
+::: Bash [::]:8000 / Rust [::]:8000
+4:    local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+28:    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
+65:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-test "$config_json"
+69:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-set "$config_json"
+73:    kea_dhcp4_command "$kea_ctrl_url" "$kea_ctrl_user" "$kea_ctrl_token" config-write
+KEA_CTRL_ADDRESS='::1' -> http://[::1]:8000/
+KEA_CTRL_ADDRESS='192.0.2.5' -> http://192.0.2.5:8000/
+KEA_CTRL_ADDRESS='0.0.0.0' -> http://127.0.0.1:8000/
+KEA_CTRL_ADDRESS='' -> http://127.0.0.1:8000/
+curl http://::1:8000/ rc 3 curl: (3) URL rejected: No host present
+curl http://[::1]:8000/ rc 0 ok

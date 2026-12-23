@@ -1,0 +1,20 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+--- 443/udp belegt (kein Port des Stacks) ::  => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 0.0.0.0%dummy0:53/udp :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    53/udp on 192.0.2.40: 0.0.0.0%dummy0:53 0.0.0.0:* 
+--- 192.0.2.40%dummy0:80/tcp :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    80/tcp on 192.0.2.40: 192.0.2.40%dummy0:80 0.0.0.0:* 
+--- ::ffff:192.0.2.40:53/tcp :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    53/tcp on 192.0.2.40: [::ffff:192.0.2.40]:53 *:* 
+--- 0.0.0.0:80/tcp :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    80/tcp on 192.0.2.40: 0.0.0.0:80 0.0.0.0:* 
+--- *:80/tcp (Dual-Stack) :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    80/tcp on 192.0.2.40: *:80 *:* 
+--- [::]:80/tcp nur IPv6 ::  => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- gleiche IP, eigener Port 80 belegt ::  => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.20 IP_HTTPS= UI_BIND_IP=192.0.2.20;
+--- Port 80 belegt, andere IP gewählt :: Ports of the stack are already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20]; => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.41 IP_HTTPS= UI_BIND_IP=192.0.2.41;
+    80/tcp on 192.0.2.40: 192.0.2.40:80 0.0.0.0:* 
+--- HTTPS an, 443 auf zweiter IP belegt :: Ports of the stack are already in use for bind IP 192.0.2.41.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+    443/tcp on 192.0.2.41: 192.0.2.41:443 0.0.0.0:* 
+--- HTTPS an, frei ::  => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.40 IP_HTTPS=192.0.2.41 UI_BIND_IP=192.0.2.40;
+--- proxy in SERVICES_STOPPED, 80 belegt ::  => HOSTIP 192.0.2.20;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;

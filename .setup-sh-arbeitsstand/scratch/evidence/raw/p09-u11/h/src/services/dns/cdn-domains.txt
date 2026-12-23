@@ -1,0 +1,293 @@
+
+# LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What: bare host = exact match; ".host" = subdomains only.
+# Why: a bare entry never wildcards; "#" lines are skipped.
+# From: Issue #1072
+
+# What: a "!" prefix disables a row; the UI toggle sets it.
+# Why: watchdog skips "!" rows; UI reads the "====" marker.
+# From: Issue #1683 | PR #1912
+
+# ---- Steam ----
+# What: only .steamcontent.com is listed, not the apex.
+# Why: Steam edge hosts are subdomains, not the apex.
+.steamcontent.com
+content1.steampowered.com
+content2.steampowered.com
+content3.steampowered.com
+content4.steampowered.com
+content5.steampowered.com
+cs.steampowered.com
+lancache.steampowered.com
+
+# ---- Epic Games ----
+download.epicgames.com
+download2.epicgames.com
+download3.epicgames.com
+download4.epicgames.com
+epicgames-download1.akamaized.net
+fastly.cdn.epicgames.com
+fastly-download.epicgames.com
+egdownload.fastly-edge.com
+cloudflare.epicgamescdn.com
+cdn.unrealengine.com
+cdn1.unrealengine.com
+cdn2.unrealengine.com
+cdn3.unrealengine.com
+cdn1.epicgames.com
+cdn2.epicgames.com
+
+# ---- Blizzard / Battle.net ----
+# What: akamaihd.net is listed per host, not wildcarded.
+# Why: Akamai's zone is shared; a wildcard hits other sites.
+level3.blizzard.com
+cdn.blizzard.com
+dist.blizzard.com
+dist.blizzard.com.edgesuite.net
+blzddist1-a.akamaihd.net
+blzddist2-a.akamaihd.net
+blzddist3-a.akamaihd.net
+blizzard.vo.llnwd.net
+edge.blizzard.top.comcast.net
+nydus.battle.net
+
+# ---- EA / Origin ----
+# What: download2.cdn.ea.com is not listed separately.
+# Why: the .cdn.ea.com wildcard below covers it.
+.cdn.ea.com
+lvlt.cdn.ea.com
+cdn-patch.swtor.com
+download.origin.com
+origin-a.akamaihd.net
+
+# ---- Riot Games ----
+# What: one-label secure.dyn.riotcdn.net hosts are omitted.
+# Why: the .secure.dyn.riotcdn.net wildcard below covers.
+.secure.dyn.riotcdn.net
+riotgamespatchcdn.riotgames.com
+
+# ---- Ubisoft ----
+# What: cdn.ubi.com (bare) and .cdn.ubi.com are both listed.
+# Why: a leading-dot entry does not match the bare root.
+cdn.ubi.com
+.cdn.ubi.com
+static3.cdn.ubi.com
+ubistatic-a.akamaihd.net
+
+# ---- GOG ----
+cdn.gog.com
+downloads.gog.com
+gamedownloads.gog.com
+
+# ---- Bethesda ----
+content.bethesda.net
+
+# ---- Rockstar ----
+gamedownloads.rockstargames.com
+patches.rockstargames.com
+
+# ---- Warframe ----
+content.warframe.com
+origin.warframe.com
+
+# ---- Path of Exile ----
+patchcdn.pathofexile.com
+
+# ---- Guild Wars 2 ----
+assetcdn.101.arenanetworks.com
+assetcdn.102.arenanetworks.com
+assetcdn.103.arenanetworks.com
+
+# ---- BSG / Escape from Tarkov ----
+cdn-11.eft-store.com
+cl-453343cd.gcdn.co
+
+# ---- Call of Duty ----
+cod-assets.cdn.callofduty.com
+cod-assets.cdn.callofduty.com.edgesuite.net
+
+# ---- City of Heroes (Homecoming) ----
+cdn-eu1.homecomingservers.com
+cdn-na1.homecomingservers.com
+cdn-na2.homecomingservers.com
+cdn-na3.homecomingservers.com
+
+# ---- Daybreak Games ----
+# What: manifest.patch.daybreakgames.com is not listed.
+# Why: per-session manifests; caching makes them stale.
+pls.patch.daybreakgames.com
+
+# ---- Elder Scrolls Online ----
+live.patcher.elderscrollsonline.com
+
+# ---- Final Fantasy XIV (Square Enix) ----
+patch-dl.ffxiv.com
+
+# ---- Frontier (Elite Dangerous) ----
+cdn.zaonce.net
+
+# ---- Neverwinter (Cryptic) ----
+level3.nwhttppatch.crypticstudios.com
+
+# ---- NexusMods ----
+filedelivery.nexusmods.com
+
+# ---- RenegadeX ----
+patches.totemarts.games
+patches.totemarts.services
+
+# ---- Wargaming.net (World of Tanks / Warplanes / Warships) ----
+dl-wot-ak.wargaming.net
+dl-wot-cdx.wargaming.net
+dl-wot-gc.wargaming.net
+dl-wot-se.wargaming.net
+dl-wowp-ak.wargaming.net
+dl-wowp-cdx.wargaming.net
+dl-wowp-gc.wargaming.net
+dl-wowp-se.wargaming.net
+dl-wows-ak.wargaming.net
+dl-wows-cdx.wargaming.net
+dl-wows-gc.wargaming.net
+dl-wows-se.wargaming.net
+dl2.wargaming.net
+wg.gcdn.co
+wgus-wotasia.wargaming.net
+wgus-woteu.wargaming.net
+
+# ---- Windows Update / Microsoft ----
+download.windowsupdate.com
+.windowsupdate.com
+.update.microsoft.com
+fg.download.windowsupdate.com.delivery.microsoft.com
+emdl.ws.microsoft.com
+.mp.microsoft.com
+.dl.delivery.mp.microsoft.com
+.do.dsp.mp.microsoft.com
+tlu.dl.delivery.mp.microsoft.com
+dl.delivery.mp.microsoft.com
+download.microsoft.com
+officecdn.microsoft.com
+officecdn.microsoft.com.edgesuite.net
+officecdn-microsoft-com.akamaized.net
+.microsoft.com.edgesuite.net
+software-download.microsoft.com
+amupdatedl.microsoft.com
+amupdatedl2.microsoft.com
+amupdatedl3.microsoft.com
+amupdatedl4.microsoft.com
+amupdatedl5.microsoft.com
+
+# ---- Xbox / Game Pass ----
+assets1.xboxlive.com
+assets2.xboxlive.com
+d1.xboxlive.com
+d2.xboxlive.com
+dlassets.xboxlive.com
+dlassets2.xboxlive.com
+xbox-mbr.xboxlive.com
+xvcf1.xboxlive.com
+xvcf2.xboxlive.com
+
+# ---- Ubuntu / Canonical ----
+archive.ubuntu.com
+security.ubuntu.com
+ports.ubuntu.com
+releases.ubuntu.com
+esm.ubuntu.com
+
+# ---- Debian ----
+# What: ftp.de and ftp.us debian.org hosts are not listed.
+# Why: wildcards .de.debian.org and .us.debian.org cover.
+deb.debian.org
+security.debian.org
+cdimage.debian.org
+ftp.debian.org
+.de.debian.org
+.us.debian.org
+
+# ---- Fedora ----
+dl.fedoraproject.org
+mirrors.fedoraproject.org
+
+# ---- Alpine Linux ----
+dl-cdn.alpinelinux.org
+dl.alpinelinux.org
+
+# ---- Proxmox ----
+download.proxmox.com
+
+# ---- Kali Linux ----
+http.kali.org
+kali.download
+
+# ---- Raspberry Pi OS ----
+archive.raspberrypi.com
+archive.raspberrypi.org
+downloads.raspberrypi.com
+
+# ---- CentOS Stream ----
+mirror.stream.centos.org
+
+# ---- Rocky Linux ----
+dl.rockylinux.org
+download.rockylinux.org
+
+# ---- AlmaLinux ----
+repo.almalinux.org
+
+# ---- openSUSE ----
+download.opensuse.org
+mirrorcache.opensuse.org
+
+# ---- Linux Mint ----
+packages.linuxmint.com
+
+# ---- Arch Linux ----
+geo.mirror.pkgbuild.com
+mirror.pkgbuild.com
+
+# ---- CachyOS (Arch-based gaming distro) ----
+mirror.cachyos.org
+cdn.cachyos.org
+
+# ---- Garuda Linux (Arch-based gaming distro) ----
+cf-mirror.garudalinux.org
+builds.garudalinux.org
+
+# ---- Manjaro ----
+repo.manjaro.org
+cdn-mirror.manjaro.org
+
+# ---- EndeavourOS (Arch-based) ----
+fastpkg.endeavouros.com
+mirror.endeavouros.com
+
+# ---- Pop!_OS (System76, Ubuntu-based, gaming-friendly) ----
+apt.pop-os.org
+iso.pop-os.org
+
+# ---- Nobara (Fedora-based gaming distro, GloriousEggroll) ----
+updates.nobaraproject.org
+dl.nobaraproject.org
+
+# ---- SteamOS / Steam Deck ----
+# What: one-label steamos.cloud hosts are not listed.
+# Why: the .steamos.cloud wildcard below covers them.
+.steamos.cloud
+
+# ---- NVIDIA ----
+# What: one-label download.nvidia.com hosts are not listed.
+# Why: the .download.nvidia.com wildcard below covers them.
+download.nvidia.com
+.download.nvidia.com
+
+# ---- AMD ----
+drivers.amd.com
+pat.downloads.amd.com
+
+# What: no console CDN hosts; consoles cannot use our CA.
+# Why: docs/README.md lists hosts to add by hand.
+# From: Issue #1683 | PR #1912
+
+# ==== lancache-ng: entries added via the Admin UI are appended below this exact line ====

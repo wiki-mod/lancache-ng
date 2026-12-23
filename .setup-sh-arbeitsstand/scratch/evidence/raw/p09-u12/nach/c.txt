@@ -1,0 +1,72 @@
+== alt Sicherung
+rc=0
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/ca
+  ✓ Included: /opt/lancache-ng/kea
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env.local
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+  ✓ Included: /opt/lancache-ng/pdns/primary
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261223T210156Z.tar.zst
+/opt/lancache-ng/nightly/deploy/prod:
+.env
+.env.local
+docker-compose.yml
+
+/var/backups/lancache-ng:
+lancache-ng-config-20261223T210156Z.tar.zst
+== alt Restore nach latest
+rc=1
+▶ Stopping stack for consistent backup/restore
+▶ Restoring backup
+  ✓ Files restored from /q/o.tar.zst
+  ⚠ /opt/lancache-ng/latest/deploy/prod/.env.local overrides CACHE_DIR LOG_QUERIES of /opt/lancache-ng/latest/deploy/prod/.env; delete it to run with /opt/lancache-ng/latest/deploy/prod/.env alone.
+▶ Checking runtime .env
+  ✗ /opt/lancache-ng/latest/deploy/prod/.env.local sets CACHE_DIR, which wins over /opt/lancache-ng/latest/deploy/prod/.env. Remove that line, then run setup.sh restore again; nothing was changed.
+  ⚠ Restored /opt/lancache-ng/latest/deploy/prod/.env to its state before the update
+  ✗ Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update /opt/lancache-ng/latest/deploy/prod
+.env
+.env.local
+.env.lock
+docker-compose.yml
+CACHE_DIR=/opt/lancache-ng/latest/deploy/prod/cache
+LOG_QUERIES=1
+== neu Sicherung
+rc=0
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/ca
+  ✓ Included: /opt/lancache-ng/kea
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env.local
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+  ✓ Included: /opt/lancache-ng/pdns/primary
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261223T210204Z.tar.zst
+/opt/lancache-ng/nightly/deploy/prod:
+.env
+.env.local
+docker-compose.yml
+
+/var/backups/lancache-ng:
+lancache-ng-config-20261223T210204Z.tar.zst
+== neu Restore nach latest
+rc=0
+▶ Stopping stack for consistent backup/restore
+▶ Restoring backup
+  ⚠ /opt/lancache-ng/latest/deploy/prod/.env.local still names the old path /opt/lancache-ng/nightly/deploy/prod; change it there, setup.sh never writes that file.
+  ✓ Files restored from /q/o.tar.zst
+  ⚠ /opt/lancache-ng/latest/deploy/prod/.env.local overrides CACHE_DIR LOG_QUERIES of /opt/lancache-ng/latest/deploy/prod/.env; delete it to run with /opt/lancache-ng/latest/deploy/prod/.env alone.
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+.env
+.env.local
+.env.lock
+docker-compose.yml
+CACHE_DIR=/opt/lancache-ng/nightly/deploy/prod/cache
+LOG_QUERIES=1

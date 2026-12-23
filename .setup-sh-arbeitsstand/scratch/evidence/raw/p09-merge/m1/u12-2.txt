@@ -1,0 +1,119 @@
+=== A-7
+-- 2g
+   rc=0
+CACHE_MAX_SIZE=2g
+CACHE_MAX_GB=2
+-- 2048m
+   rc=0
+CACHE_MAX_SIZE=2048m
+CACHE_MAX_GB=2
+-- 2097152k
+   rc=0
+CACHE_MAX_SIZE=2097152k
+CACHE_MAX_GB=2
+-- 500m
+   rc=0
+     ⚠ CACHE_MAX_SIZE=500m is no whole number of GiB, so no container uses it; it stays in /opt/lancache-ng/nightly/deploy/prod/.env. The cache size is now 50 GiB. Set CACHE_MAX_GB to another size if needed.
+CACHE_MAX_SIZE=500m
+-- 2049m
+   rc=0
+     ⚠ CACHE_MAX_SIZE=2049m is no whole number of GiB, so no container uses it; it stays in /opt/lancache-ng/nightly/deploy/prod/.env. The cache size is now 50 GiB. Set CACHE_MAX_GB to another size if needed.
+CACHE_MAX_SIZE=2049m
+-- 0
+   rc=0
+     ⚠ CACHE_MAX_SIZE=0 is no whole number of GiB, so no container uses it; it stays in /opt/lancache-ng/nightly/deploy/prod/.env. The cache size is now 50 GiB. Set CACHE_MAX_GB to another size if needed.
+CACHE_MAX_SIZE=0
+-- abc
+   rc=0
+     ⚠ CACHE_MAX_SIZE=abc is no whole number of GiB, so no container uses it; it stays in /opt/lancache-ng/nightly/deploy/prod/.env. The cache size is now 50 GiB. Set CACHE_MAX_GB to another size if needed.
+CACHE_MAX_SIZE=abc
+-- 500m und CACHE_MAX_GB=7
+   rc=0
+CACHE_MAX_SIZE=500m
+CACHE_MAX_GB=7
+=== J-50
+-- CACHE_MEM_MB=700 CACHE_MAX_SIZE=500m 
+   rc=0
+     ⚠ CACHE_MAX_SIZE=500m is no whole number of GiB, so no container uses it; it stays in /opt/lancache-ng/nightly/deploy/prod/.env. The cache size is now 50 GiB. Set CACHE_MAX_GB to another size if needed.
+CACHE_MAX_SIZE=500m
+CACHE_MEM_MB=700
+NTP_UPSTREAM_SERVERS=ptb.example
+
+-- CACHE_MEM_MB=700 CACHE_VALID_HIT='a$b' 
+   rc=0
+     ⚠ Nothing was taken from /opt/lancache-ng/nightly/config/prod/proxy.local.env: CACHE_VALID_HIT holds a character that .env cannot keep (line break, $, `, ", ', \ or #). The file stays; fix it and rerun setup.sh update, or delete it.
+NTP_UPSTREAM_SERVERS=ptb.example
+proxy.local.env 
+-- CACHE_MEM_MB=700 CACHE_VALID_HIT="offen 
+   rc=0
+     ⚠ Nothing was taken from /opt/lancache-ng/nightly/config/prod/proxy.local.env: line 2: unterminated quoted value of CACHE_VALID_HIT. The file stays; fix it and rerun setup.sh update, or delete it.
+NTP_UPSTREAM_SERVERS=ptb.example
+proxy.local.env 
+=== J-30
+   rc=0
+-- [] ui:       3         host_ip: 127.0.0.1       4         host_ip: 127.0.0.2       9         host_ip: 192.0.2.20 
+   (keiner von UI_BIND_IP|DHCP_PROXY_CUSTOM_OPTIONS)
+   Compose-Unterschied:
+--- /w/c1
++++ /w/c2
+@@ -424,7 +424,7 @@
+     cap_add:
+       - SYS_BOOT
+     environment:
+-      ALLOW_INSECURE_UI: ""
++      ALLOW_INSECURE_UI: "true"
+   rc=0
+-- [UI_BIND_IP=192.0.2.20] ui:       3         host_ip: 127.0.0.1       4         host_ip: 127.0.0.2       9         host_ip: 192.0.2.20 
+   (keiner von UI_BIND_IP|DHCP_PROXY_CUSTOM_OPTIONS)
+   Compose-Unterschied:
+--- /w/c1
++++ /w/c2
+@@ -424,7 +424,7 @@
+     cap_add:
+       - SYS_BOOT
+     environment:
+-      ALLOW_INSECURE_UI: ""
++      ALLOW_INSECURE_UI: "true"
+   rc=0
+-- [UI_BIND_IP=127.0.0.1] ui:       4         host_ip: 127.0.0.1       4         host_ip: 127.0.0.2       8         host_ip: 192.0.2.20 
+UI_BIND_IP=127.0.0.1
+   Compose-Unterschied:
+--- /w/c1
++++ /w/c2
+@@ -424,7 +424,7 @@
+     cap_add:
+       - SYS_BOOT
+     environment:
+-      ALLOW_INSECURE_UI: ""
++      ALLOW_INSECURE_UI: "true"
+   rc=0
+-- [UI_BIND_IP=] ui:       3         host_ip: 127.0.0.1       4         host_ip: 127.0.0.2       9         host_ip: 192.0.2.20 
+   (keiner von UI_BIND_IP|DHCP_PROXY_CUSTOM_OPTIONS)
+   Compose-Unterschied:
+--- /w/c1
++++ /w/c2
+@@ -424,7 +424,7 @@
+     cap_add:
+       - SYS_BOOT
+     environment:
+-      ALLOW_INSECURE_UI: ""
++      ALLOW_INSECURE_UI: "true"
+   rc=0
+-- [DHCP_PROXY_CUSTOM_OPTIONS=x] ui:       3         host_ip: 127.0.0.1       4         host_ip: 127.0.0.2       9         host_ip: 192.0.2.20 
+DHCP_PROXY_CUSTOM_OPTIONS=x
+   Compose-Unterschied:
+--- /w/c1
++++ /w/c2
+@@ -424,7 +424,7 @@
+     cap_add:
+       - SYS_BOOT
+     environment:
+-      ALLOW_INSECURE_UI: ""
++      ALLOW_INSECURE_UI: "true"
+=== J-06/J-05 im Update: Schluessel, die die Migration ergaenzt
+   rc=0
++ALLOW_INSECURE_UI=true
++AUTO_UPDATE_ENABLED=0
++KEA_CTRL_TOKEN=<gesetzt>
++UI_AUTH_PASSWORD_HASH=
++UI_AUTH_USER=

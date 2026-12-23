@@ -1,0 +1,27 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+--- Terminal, keine LAN-IP erkannt, Adresse fehlt
+rc=0
+  ⚠ No LAN IP detected (exit 1); cannot offer to add a bind IP.
+  ⚠ 192.0.2.77 not yet assigned to an interface
+  ⚠ Add 192.0.2.77 to the interface of your LAN.
+  ⚠ For persistent configuration after reboot:
+  ⚠ Cache IP 192.0.2.20 is an address of this host; it must be the proxy IP of the primary.
+Protokoll: REGISTRIERT listen=192.0.2.77;STACK_UP; Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- Terminal, Antwort nein
+rc=0
+  ⚠ 192.0.2.77 not yet assigned to an interface
+  ⚠ arping gave no usable answer for 192.0.2.77 on dummy0 (exit 1): 	DST_IP		Target IP address
+  ⚠ Check that no other device uses 192.0.2.77 before you add it.
+  ⚠ Add 192.0.2.77 to the interface of your LAN (it carries 192.0.2.20).
+  ⚠ For persistent configuration after reboot:
+  ⚠ Cache IP 192.0.2.20 is an address of this host; it must be the proxy IP of the primary.
+Protokoll: REGISTRIERT listen=192.0.2.77;STACK_UP; Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 
+--- Terminal, Antwort ja
+rc=0
+  ⚠ 192.0.2.77 not yet assigned to an interface
+  ⚠ arping gave no usable answer for 192.0.2.77 on dummy0 (exit 1): 	DST_IP		Target IP address
+  ⚠ Check that no other device uses 192.0.2.77 before you add it.
+  ⚠ Add 192.0.2.77 to the interface of your LAN (it carries 192.0.2.20).
+  ⚠ For persistent configuration after reboot:
+  ⚠ Cache IP 192.0.2.20 is an address of this host; it must be the proxy IP of the primary.
+Protokoll: REGISTRIERT listen=192.0.2.77;STACK_UP; Adressen: 192.0.2.20/24 192.0.2.40/24 192.0.2.41/24 192.0.2.31/24 

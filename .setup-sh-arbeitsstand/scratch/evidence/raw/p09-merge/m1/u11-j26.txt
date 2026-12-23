@@ -1,0 +1,21 @@
+== alt / schreibbar
+   WARNUNG: Code of the stack is /q/lc/latest again
+   WARNUNG: Rolling back to pre-update backup: /q/b/lancache-ng-config-1.tar.zst
+   RESTORE restore /q/b/lancache-ng-config-1.tar.zst /q/lc/latest/deploy/prod
+   WARNUNG: LANCACHE_IMAGE_CHANNEL is latest again; set it anew and run update to retry the switch
+   OK: Rollback completed; stack restored to its pre-update state.
+   rc=0 current -> latest
+== alt / gesperrt
+   ln: failed to create symbolic link '/q/lc/current': Permission denied
+   FEHLER: Failed to point /q/lc/current back (exit 1).
+   HILFE: Konvergenz bleibt angehalten
+   rc=1 current -> nightly
+== neu / schreibbar
+   /q/r.sh: line 16: link_top_setup_sh: command not found
+   HILFE: Konvergenz bleibt angehalten
+   rc=1 current -> latest
+== neu / gesperrt
+   ln: failed to create symbolic link '/q/lc/current': Permission denied
+   FEHLER: Failed to point /q/lc/current at /q/lc/latest (exit 1).
+   HILFE: Konvergenz bleibt angehalten
+   rc=1 current -> nightly

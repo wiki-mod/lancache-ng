@@ -1,0 +1,69 @@
+Paket für arping mit apt-get: iputils-arping
+Paket für arping mit dnf: iputils
+Paket für arping mit yum: iputils
+Paket für arping mit pacman: iputils
+Paket für arping mit apk: iputils-arping
+=== ipu: IP frei
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: PAKET iputils-arping;IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+=== ipu: IP gehört dem anderen Gerät
+  ⚠ 192.0.2.50 not yet assigned to an interface
+  ✗ 192.0.2.50 belongs to another device in the LAN of v0. Choose another IP; it was not added.
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: Link unten
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  ⚠ arping gave no usable answer for 192.0.2.60 on v0 (exit 2): Interface "v0" is down
+  ⚠ Check that no other device uses 192.0.2.60 before you add it.
+  ⚠ Add 192.0.2.60 to the interface of your LAN (it carries 192.0.2.20).
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+/usr/local/bin/arping
+arping from iputils 20250605
+=== hab: IP frei
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n] [Y]: y
+WEITER
+Protokoll: PAKET iputils-arping;IP addr add 192.0.2.60/24 dev v0;
+Adressen: 192.0.2.20/24 192.0.2.60/24 
+=== hab: IP gehört dem anderen Gerät
+  ⚠ 192.0.2.50 not yet assigned to an interface
+  ✗ 192.0.2.50 belongs to another device in the LAN of v0. Choose another IP; it was not added.
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: Link unten
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  ⚠ arping gave no usable answer for 192.0.2.60 on v0 (exit 1): arping: libnet_init(LIBNET_LINK, v0): libnet_check_iface(): v0 is down
+  ⚠ Check that no other device uses 192.0.2.60 before you add it.
+  ⚠ Add 192.0.2.60 to the interface of your LAN (it carries 192.0.2.20).
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+/usr/local/bin/arping
+arping: option requires an argument: V
+=== Paket nicht installierbar
+  ⚠ 192.0.2.60 not yet assigned to an interface
+  ✗ Failed to install required tool(s): arping
+Protokoll: PAKET iputils-arping;
+Adressen: 192.0.2.20/24 
+=== list-prompts
+  ⚠ 192.0.2.60 not yet assigned to an interface
+PROMPT	Add now? (ip addr add 192.0.2.60/24 dev v0) [Y/n]	Y
+  ✓ 192.0.2.60 would be added (skipped: introspection mode)
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 

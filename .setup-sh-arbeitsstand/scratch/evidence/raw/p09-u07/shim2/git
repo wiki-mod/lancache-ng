@@ -1,0 +1,4 @@
+#!/bin/bash
+a=("$@"); while [[ "${a[0]:-}" = -* ]]; do case "${a[0]}" in -C|-c) a=("${a[@]:2}");; *) a=("${a[@]:1}");; esac; done
+case "${a[0]:-}" in clone|fetch|reset|checkout|ls-remote|remote) echo "git ${a[*]}" >> /w/git.log;; esac
+exec /usr/bin/git "$@"

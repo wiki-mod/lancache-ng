@@ -1,0 +1,37 @@
+== srv alt
+   rc=0
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (alt):
+gleich
+== srv neu
+   rc=0
+.env .env.lock docker-compose.yml 
+Pfade vorher/nachher (neu):
+gleich
+== srv: .env alt/neu
+-CACHE_DIR=/srv/lancache/cache
++CACHE_MAX_GB=2
+-DHCP_DNS_PRIMARY=
+-DHCP_DNS_SECONDARY=
+-DHCP_NTP_SERVERS=
+-DHCP_PROXY_BOOT_FILENAME=
+-DHCP_PROXY_BOOT_SERVER=
+-DHCP_PROXY_DOMAIN=
+-DHCP_PROXY_INTERFACE=
+-DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=
+-DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=
+-DHCP_PROXY_PXE_BOOT_SERVER=
+-DHCP_PROXY_ROUTER=
+-DHCP_RELAY_LOCAL_ADDR=
+-DHCP_SUBNET_START=
+-UI_BIND_IP=192.0.2.20
+-UPSTREAM_DHCP_IP=
+== srv: Pfade alt/neu
+gleich
+== srv: Compose alt/neu
+-      CACHE_MAX_GB: ""
++      CACHE_MAX_GB: "2"
+-      CACHE_MAX_GB: ""
++      CACHE_MAX_GB: "2"
+-    CACHE_MAX_GB: ""
++    CACHE_MAX_GB: "2"

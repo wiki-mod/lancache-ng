@@ -1,0 +1,58 @@
+=== J-48: mehrzeiliger Wert, Abbruch in set_compose_profiles
+-- alt [CACHEHAMSTER_URLS="a\nb"] rc=1
+    ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+   Werte gleich
+   Datei byte-gleich
+-rw-r--r--
+-- alt [CACHEHAMSTER_URLS="a\nFREMD=c"] rc=1
+    ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+   Werte gleich
+   Datei byte-gleich
+-rw-r--r--
+-- alt [CACHEHAMSTER_URLS=a] rc=1
+    ⚠ Restored /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update
+   Werte gleich
+   Datei byte-gleich
+-rw-r--r--
+-- vorfb [CACHEHAMSTER_URLS="a\nb"] rc=1
+    ✗ Could not restore /opt/lancache-ng/nightly/deploy/prod/.env; its snapshot stays at /opt/lancache-ng/nightly/deploy/prod/..env.before.y0huXQ.
+   +AUTO_UPDATE_ENABLED=0
+   -CACHEHAMSTER_URLS=a
+   -EIGENER=alt
+   +EIGENER=neu
+   +HTTPS_ENABLED=0
+   +KEA_CTRL_TOKEN=8dd3ee5b7299a367f26183d529ddf1d86fd5c567320796238e08a02531d953a2
+   -b
+..env.before.y0huXQ
+-rw-r--r--
+-- vorfb [CACHEHAMSTER_URLS="a\nFREMD=c"] rc=1
+    ✗ Could not restore /opt/lancache-ng/nightly/deploy/prod/.env; its snapshot stays at /opt/lancache-ng/nightly/deploy/prod/..env.before.L6csz2.
+   +AUTO_UPDATE_ENABLED=0
+   -CACHEHAMSTER_URLS=a
+   -EIGENER=alt
+   -FREMD=c
+   +EIGENER=neu
+   +HTTPS_ENABLED=0
+   +KEA_CTRL_TOKEN=8f3051fcda5fd867837e8253a1d799567d4c7f3c55f297105a242bb1844c434f
+..env.before.L6csz2
+-rw-r--r--
+-- vorfb [CACHEHAMSTER_URLS=a] rc=1
+    ⚠ Put the 5 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update
+   -EIGENER=alt
+   +EIGENER=neu
+-rw-r--r--
+-- neu [CACHEHAMSTER_URLS="a\nb"] rc=1
+    ⚠ Restored the whole /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update; a change someone else made to it meanwhile is lost.
+   Werte gleich
+   Datei byte-gleich
+-rw-r--r--
+-- neu [CACHEHAMSTER_URLS="a\nFREMD=c"] rc=1
+    ⚠ Restored the whole /opt/lancache-ng/nightly/deploy/prod/.env to its state before the update; a change someone else made to it meanwhile is lost.
+   Werte gleich
+   Datei byte-gleich
+-rw-r--r--
+-- neu [CACHEHAMSTER_URLS=a] rc=1
+    ⚠ Put the 5 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update
+   -EIGENER=alt
+   +EIGENER=neu
+-rw-r--r--

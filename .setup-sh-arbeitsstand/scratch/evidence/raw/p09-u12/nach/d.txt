@@ -1,0 +1,24 @@
+=== J-29: Restore in einen anderen Ordner, alter Pfad in .env.local
+rc=0
+7
+-- alt rc=1
+   .env.local gleich: NEIN
+rc=0
+7
+-- neu rc=0
+  ⚠ /opt/lancache-ng/latest/deploy/prod/.env.local still names the old path /opt/lancache-ng/nightly/deploy/prod; change it there, setup.sh never writes that file.
+   .env.local gleich: ja
+    Forwarded domains:  all
+    No DNSSEC:          none
+    Local PTR zones:    on
+/opt/lancache-ng/nightly/probe.sh: line 10141: snapshot: unbound variable
+    Forwarded domains:  all
+    No DNSSEC:          none
+    Local PTR zones:    on
+/opt/lancache-ng/nightly/probe.sh: line 10379: snapshot: unbound variable
+Lauf 1 rc=0 1 Archiv
+Lauf 2 rc=0 1 Archiv
+Lauf 3 rc=0 1 Archiv
+Lauf 4 rc=0 1 Archiv
+Lauf 5 rc=0 1 Archiv
+Lauf 6 rc=0 1 Archiv
