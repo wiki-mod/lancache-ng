@@ -426,8 +426,16 @@ for example to validate a pre-release branch:
 curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
 ```
 
-A checkout on a branch that is no channel branch installs from where it is,
-with a warning.
+That code must contain the commit the channel's images were built from;
+otherwise the installer stops. To run older code, set `LANCACHE_IMAGE_TAG` to
+its release tag instead: it picks code and images together. A ref and an image
+tag that name different code are refused.
+
+`setup.sh install` from a checkout or a release archive takes that code as it
+is: it copies it into the channel's directory and downloads no other code. The
+checkout has to fit the chosen channel or `LANCACHE_IMAGE_TAG`, and changes in
+it have to be committed. A release archive needs `LANCACHE_IMAGE_TAG` set to
+its release. An install that already runs from its own checkout stays there.
 
 ## Debug information
 
