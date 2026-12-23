@@ -7495,7 +7495,7 @@ restore_move_unarchived_files_aside() {
 # Why: a bad backup must not stop a running stack
 # From: Issue #1683 | PR #2017
 check_unpacked_backup() {
-    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f keep_tag=1
+    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f messages keep_tag=1
     local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
     local unchanged="Nothing was stopped or changed."
     [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
@@ -7527,10 +7527,14 @@ check_unpacked_backup() {
     done
     [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" \
         || die "Failed to copy ${compose} (exit $?). ${unchanged}"
-    (
+    # What: the messages appear only when the check fails
+    # Why: the restore itself prints the same warnings again
+    # From: Issue #1683 | PR #2017
+    messages=$(
+        exec 2>&1
         migrate_env_for_update "${rehearsal}" "${keep_tag}" check || exit $?
         ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
-    ) > /dev/null || die "The settings in the backup do not give a valid stack; the error above names a test copy of its .env. ${unchanged}"
+    ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
 }
 
 # What: stops a stack that did not run before the restore
