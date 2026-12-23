@@ -2867,14 +2867,25 @@ legacy_state_path() {
     fi
 }
 
-# What: true if a known pre-v0.1 state subdirectory exists
+# What: true if directory $1 exists and has an entry
+# Why: an empty old directory must not hide the new place
+# From: Issue #1683 | PR #2017
+legacy_dir_holds_data() {
+    local entry
+    [[ -d "$1" ]] || return 1
+    entry=$(dir_first_entry "$1") || die "Cannot read $1 (exit $?)."
+    [[ -n "${entry}" ]]
+}
+
+# What: true if a known pre-v0.1 state dir holds data
 # Why: an unrelated /srv/lancache dir is not legacy state
 # From: Issue #1683 | PR #1858
 legacy_state_root_has_known_children() {
-    local child
+    local child path
 
     for child in "${LEGACY_STATE_CHILDREN[@]}"; do
-        [[ -d "$(legacy_state_path "$child")" ]] && return 0
+        path=$(legacy_state_path "${child}") || exit $?
+        ! legacy_dir_holds_data "${path}" || return 0
     done
     return 1
 }
@@ -2887,7 +2898,7 @@ legacy_dir_or_default() {
 
     if [[ "$legacy_dir" = "$(legacy_state_path)" ]]; then
         ! legacy_state_root_has_known_children || held=1
-    elif [[ -d "$legacy_dir" ]]; then
+    elif legacy_dir_holds_data "${legacy_dir}"; then
         held=1
     fi
     if [[ "$held" = 1 ]]; then
@@ -3304,7 +3315,7 @@ quickstart_volume_dirs() {
 # Why: the one owner of the default; no env file = root only
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
-    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub entry=""
+    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub
     [[ -z "$env_file" ]] || dir=$(get_env_var "$key" "$env_file") \
         || die "Cannot read $key from $env_file (exit $?)."
     if [[ -z "$dir" ]]; then
@@ -3317,10 +3328,9 @@ prod_state_dir_for_key() {
         # What: old data in the flat dir stays put.
         # Why: a new default must not hide old zones.
         # From: Issue #1683 | PR #2020
-        if [[ -n "$role_sub" && ! -d "$dir$role_sub" && -d "$dir" ]]; then
-            entry=$(dir_first_entry "$dir") || die "Cannot read $dir (exit $?)."
+        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+            dir="${dir}${role_sub}"
         fi
-        [[ -n "$entry" ]] || dir="$dir$role_sub"
     fi
     printf '%s\n' "$dir"
 }
@@ -6042,7 +6052,8 @@ migrate_env_for_update() (
     fi
     if [[ -z "$cache_dir" ]]; then
         cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "$state_dir") || exit $?
-        cache_dir=$(legacy_dir_or_default "$(legacy_state_path cache)" "$cache_dir")
+        legacy_path=$(legacy_state_path cache) || exit $?
+        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_dir}") || exit $?
     fi
     set_env_key CACHE_DIR "$cache_dir" "$env_file"
     remove_env_key CACHE_DIR_STANDARD "$env_file"
@@ -6052,7 +6063,9 @@ migrate_env_for_update() (
     # Why: moving the key must not move the zone data.
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "$state_dir") || exit $?
-    if [[ -z "$(get_env_var PDNS_DIR "${env_file}" nonempty only)" && -d "${state_dir}/${LEGACY_PDNS_SUBDIR}" && ! -d "${pdns_default}" ]]; then
+    pdns_set=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+    if [[ -z "${pdns_set}" && ! -d "${pdns_default}" ]] \
+        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
         set_env_key PDNS_DIR "$state_dir/$LEGACY_PDNS_SUBDIR" "$env_file"
     fi
 
