@@ -2687,6 +2687,17 @@ set_env_key() {
     set_env_assignment "$key" "$value" "$env_file"
 }
 
+# What: set_env_key, but adds no line for the default $3
+# Why: .env repeats no default; a line there is kept
+# From: Issue #1683 | PR #2017
+set_env_key_unless_default() {
+    local key="$1" value="$2" default="$3" env_file="$4"
+    if [[ "${value}" = "${default}" ]] && ! env_raw_assignments "${key}" "${env_file}" exists only; then
+        return 0
+    fi
+    set_env_key "$key" "$value" "$env_file"
+}
+
 # What: dies on a bad .env key or a line break in a value
 # Why: one owner of the raw-assignment check
 # From: Issue #1683 | PR #1858
@@ -5942,7 +5953,7 @@ migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on
+    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on default_dhcp_mode
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
@@ -6203,7 +6214,11 @@ migrate_env_for_update() (
         fi
     fi
 
-    set_env_key DHCP_MODE "$dhcp_mode" "$env_file"
+    # What: the default mode is not added to .env
+    # Why: .env holds deviations only, as after an install
+    # From: Issue #1683 | PR #2017
+    default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}"
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
@@ -6285,20 +6300,20 @@ migrate_env_for_update() (
             ;;
     esac
 
-    set_env_key DHCP_SUBNET_START "$dhcp_subnet_start" "$env_file"
-    set_env_key DHCP_DNS_PRIMARY "$dhcp_dns_primary" "$env_file"
-    set_env_key DHCP_DNS_SECONDARY "$dhcp_dns_secondary" "$env_file"
-    set_env_key UPSTREAM_DHCP_IP "$upstream_dhcp_ip" "$env_file"
-    set_env_key DHCP_RELAY_LOCAL_ADDR "$dhcp_relay_local_addr" "$env_file"
-    set_env_key DHCP_PROXY_INTERFACE "$dhcp_proxy_interface" "$env_file"
-    set_env_key DHCP_PROXY_ROUTER "$dhcp_proxy_router" "$env_file"
-    set_env_key DHCP_NTP_SERVERS "$dhcp_ntp_servers" "$env_file"
-    set_env_key DHCP_PROXY_DOMAIN "$dhcp_proxy_domain" "$env_file"
-    set_env_key DHCP_PROXY_BOOT_FILENAME "$dhcp_proxy_boot_filename" "$env_file"
-    set_env_key DHCP_PROXY_BOOT_SERVER "$dhcp_proxy_boot_server" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_SERVER "$dhcp_proxy_pxe_boot_server" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "$dhcp_proxy_pxe_boot_filename_bios" "$env_file"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "$dhcp_proxy_pxe_boot_filename_uefi" "$env_file"
+    set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}"
+    set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}"
+    set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}"
+    set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}"
+    set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}"
+    set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}"
+    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}"
 
     # What: generates empty or placeholder SOT secrets
     # Why: real operator values are preserved
@@ -11441,7 +11456,8 @@ fi
 # Why: own step; texts and offer show the SOT default
 # From: Issue #1683 | PR #1980
 print_step "LAN domain"
-DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+default_dhcp_domain=$(prod_env_default DHCP_DOMAIN) || exit $?
+DHCP_DOMAIN="${default_dhcp_domain}"
 printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
 printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
 ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
@@ -11801,6 +11817,14 @@ env_deviation_line() {
 CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
 KEA_DATA_DIR_LINE=""
 [[ -z "$KEA_DATA_DIR" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
+CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
+DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
+DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}")
+DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}")
+default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
+default_ntp=$(bool_word NTP_ENABLED "${default_ntp}") || exit $?
+NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}")
 
 # What: the first .env text; values are unquoted
 # Why: the one key list; the check below reads this body
@@ -11829,12 +11853,11 @@ HTTPS_ENABLED=${HTTPS_ENABLED}
 # From: Issue #1683 | PR #2017
 ${CACHE_DIR_LINE}
 
-CACHE_MEM_MB=${CACHE_MEM_MB}
-
-# What: cache size in GiB, a whole number
-# Why: nginx max_size and the Admin UI read it
-# From: Issue #1683 | PR #1858
-CACHE_MAX_GB=${cache_gb}
+# What: index RAM in MB and cache size in whole GiB
+# Why: each is set only when it is not the default
+# From: Issue #1683 | PR #2017
+${CACHE_MEM_MB_LINE}
+${CACHE_MAX_GB_LINE}
 
 # What: image source; a channel pins each image digest
 # Why: pulls go by digest or by an immutable tag
@@ -11848,7 +11871,10 @@ LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
 # Why: the default lies below LANCACHE_STATE_DIR
 # From: Issue #1683 | PR #2017
 ${KEA_DATA_DIR_LINE}
-DHCP_MODE=${DHCP_MODE}
+# What: DHCP_MODE, only when it is not the default
+# Why: a plain install keeps the DHCP of the router
+# From: Issue #1683 | PR #2017
+${DHCP_MODE_LINE}
 DHCP_SUBNET=${DHCP_SUBNET}
 DHCP_GATEWAY=${DHCP_GATEWAY}
 DHCP_RANGE_START=${DHCP_RANGE_START}
@@ -11878,10 +11904,10 @@ DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
 
-# What: start value; the Admin UI setup page changes it
+# What: NTP_ENABLED, only when it is not the default
 # Why: the watchdog runs chronyd in services only when 1
 # From: Issue #1683 | PR #1912
-NTP_ENABLED=${NTP_ENABLED}
+${NTP_ENABLED_LINE}
 
 # What: generated secrets; keep them unchanged
 # Why: DHCP, DNS and the Admin UI share these values
@@ -11908,10 +11934,10 @@ DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}
 DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
 DNS_UPSTREAM_UNSIGNED_ZONES=${DNS_UPSTREAM_UNSIGNED_ZONES}
 
-# What: LAN domain; printer.<domain> for local names
+# What: DHCP_DOMAIN, the LAN domain, if not the default
 # Why: the Admin UI DNS settings can change it later
 # From: Issue #1683 | PR #1980
-DHCP_DOMAIN=${DHCP_DOMAIN}
+${DHCP_DOMAIN_LINE}
 
 # What: more LAN domains, comma separated; may be empty
 # Why: each one is its own zone; the Admin UI edits them
@@ -11921,7 +11947,7 @@ DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
 # What: 1 = LanCache-NG answers private PTR lookups itself
 # Why: 0 sends them on like every other name; kea needs 1
 # From: Issue #1918 | PR #1858
-DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}
+${DNS_LOCAL_REVERSE_ZONES_LINE}
 
 # What: Admin UI login; empty only with ALLOW_INSECURE_UI
 # Why: an open Admin UI controls the whole stack
