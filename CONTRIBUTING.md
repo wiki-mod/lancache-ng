@@ -148,11 +148,12 @@ Both are checked by `ci.sh check comments`.
 
 ## Building from source
 
-The stack has five containers: `services`, `proxy`, `dns`, `dhcp`, `ui`. Each
-is a build target in the SOT with its own Dockerfile (`services` from
-`services/watchdog/`, the others from `services/<name>/`). Building from
-source means building these images instead of pulling
-`ghcr.io/wiki-mod/lancache-ng/*`.
+The SOT defines five images: `services`, `proxy`, `dns`, `dhcp` and `ui`.
+The four Rust roles share the build recipe in `services/dns/Dockerfile`.
+They use the same binary for the same target and inputs. Each image keeps
+its own packages, process list and runtime checks. Only the UI adds web
+assets. The proxy uses its separate Alpine recipe. Building from source
+replaces pulling the corresponding `ghcr.io/wiki-mod/lancache-ng/*` images.
 
 ### Tooling
 
@@ -165,15 +166,50 @@ source means building these images instead of pulling
 - A local Rust toolchain for editor tooling is optional; verification counts
   only inside the build-tools container.
 
-### One service image
+### Building an image
+
+Use the CI planner and its `CI_RUN_IDENTITIES` output for the same checkout.
+A standalone `docker build` lacks the resolved inputs, the `ci-scripts`
+context and the selected role. The `build` command requires the plan,
+registry credentials and the selected tool image. It only builds a missing
+image when the planner proves a relevant change. It does not publish.
+
+### Recovering an interrupted Rust producer
+
+For channel builds the plan reserves each needed compiler identity and
+platform until the product aggregator accepts matching bytes. The local
+binary, its verified receipt and the optional BuildKit cache are distinct.
+No action on a cache failure may execute Cargo again. PRs may read accepted
+channel artifacts, but cannot create or reset protected producer reservations.
+
+A reservation without a dispatch can be taken over after the owning run ends.
+A reservation with a dispatch survives cancellation: the new owner has no
+proof that the previous runner stopped before the compiler. Garbage
+collection preserves that reservation and any published candidate image
+and index children until a matching accepted result exists. To read the
+exact original run, role image digests, lock object and acceptance state,
+use the repository checkout and the CI read credentials:
 
 ```bash
-bash .github/scripts/ci.sh build ui linux/amd64
+bash .github/scripts/ci.sh rust-locks inspect PLATFORM FULL_COMPILER_ID
 ```
 
-The Dockerfiles declare their build arguments without defaults and need the
-`ci-scripts` build context, so a plain `docker build` fails; `ci.sh build`
-passes all of them.
+If a product digest exists but is not yet accepted, resume the original
+verify, scan or aggregate jobs on the same inputs. An unaccepted digest is
+not a source of Rust bytes. Recovery uses the accepted digest only after
+the aggregator records it. If publication stopped but the runner still
+holds the exact output, resume publication of that output.
+
+If neither remote bytes nor the runner output exist, absence is not proof
+that Cargo never started. Do not retry the compiler. Only if the owning run
+has ended **and independent evidence proves the compiler was never
+entered** may the maintainer use the existing owner-checked lock recovery
+procedure for the exact `ref` and `lease` reported by the inspection.
+Inspection itself does not release the reservation or authorize a build.
+
+A moved lease is a different owner. Inspect again, never force it. If the
+compiler did run and its bytes are irretrievable, report that exact loss;
+a replacement is a separate maintainer decision, not an automatic retry.
 
 ### Full stack
 

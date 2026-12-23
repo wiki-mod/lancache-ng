@@ -47,6 +47,10 @@ CI_TMPDIR="${CI_TMPDIR:-/var/tmp}"
 # Why: one owner for every digest shape check and match.
 # From: Issue #1683 | PR #1858
 CI_DIGEST_RE='sha256:[0-9a-f]{64}'
+# What: Identify the sealed Rust payload in an OCI image.
+# Why: Only a proven input may source a later image.
+# From: Issue #1683
+CI_RUST_RECEIPT_LABEL="io.github.wiki-mod.lancache-ng.rust-receipt"
 # What: one @KEY@ token; the group is the KEY.
 # Why: fill and bake read one grammar, as lancache-ng.
 # From: Issue #1683 | PR #2020
@@ -85,7 +89,7 @@ CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVE
 declare -A CI_DISPATCH=(
     [plan]=ci_cmd_plan [plan-matrix]=ci_cmd_plan_matrix [impact]=ci_cmd_impact [codeql-impact]=ci_cmd_codeql_impact [codeql-analyze]=ci_cmd_codeql_analyze [identity]=ci_cmd_identity
     [resolve]=ci_cmd_resolve [build]=ci_cmd_build [rust-build]=ci_cmd_rust_build [apk-setup]=ci_cmd_apk_setup [image-setup]=ci_cmd_image_setup [openrc-setup]=ci_cmd_openrc_setup
-    [build-tools]=ci_cmd_build_tools [job-settings]=ci_cmd_job_settings [tool-releases]=ci_cmd_tool_releases [publish]=ci_cmd_publish [verify]=ci_cmd_verify [ship]=ci_cmd_ship [ship-release]=ci_cmd_ship_release [build-tools-run]=ci_cmd_build_tools_run [gha-runtime-args]=ci_cmd_gha_runtime_args
+    [build-tools]=ci_cmd_build_tools [job-settings]=ci_cmd_job_settings [tool-releases]=ci_cmd_tool_releases [publish]=ci_cmd_publish [verify]=ci_cmd_verify [ship]=ci_cmd_ship [ship-release]=ci_cmd_ship_release [rust-locks]=ci_cmd_rust_locks [build-tools-run]=ci_cmd_build_tools_run [gha-runtime-args]=ci_cmd_gha_runtime_args
     [test]=ci_cmd_test [scan-channel]=ci_cmd_scan_channel [assemble]=ci_cmd_assemble
     [aggregate-stack]=ci_cmd_aggregate_stack [scan-stack]=ci_cmd_scan_stack [changed-files]=ci_cmd_changed_files [checks-plan]=ci_cmd_checks_plan [rust-memo]=ci_cmd_rust_memo [update-psl]=ci_cmd_update_psl
     [assemble-stack]=ci_cmd_assemble_stack [test-stack]=ci_cmd_test_stack [nightly-report]=ci_cmd_nightly_report
@@ -426,9 +430,16 @@ _ci_mktemp() {
 _ci_with_workdir() {
     local prefix="$1" dir rc=0
     shift
-    dir="$(_ci_mktemp -d "${CI_TMPDIR}/${prefix}.XXXXXX")" || return 2
+    [[ "${prefix}" = /* ]] || prefix="${CI_TMPDIR}/${prefix}"
+    dir="$(_ci_mktemp -d -- "${prefix}.XXXXXX")" || return 2
     "$@" "${dir}" || rc=$?
-    rm -rf "${dir}"
+    # What: Remove only the directory mktemp created.
+    # Why: A cleanup error must not hide a prior error.
+    # From: Issue #1683
+    if ! rm -rf -- "${dir}"; then
+        ci_log "[CI-ERROR-CORE-0148]" "dir=\"${dir}\" reason=\"work directory not removed\""
+        [ "${rc}" -ne 0 ] || rc=2
+    fi
     return "${rc}"
 }
 
@@ -996,10 +1007,17 @@ _ci_block_entry_list() {
 # Why: build-tools uses same reader, not a services entry.
 # From: Issue #1683
 ci_service_field() {
-    local v
-    _ci_block_entry_field "services" "$1" "$2" v || return 2
-    [ -n "${v}" ] && { printf '%s\n' "${v}"; return 0; }
-    _ci_block_entry_field "build_toolchain" "$1" "$2"
+    local v type
+    _ci_block_entry_field services "$1" "$2" v || return 2
+    [ -n "${v}" ] || _ci_block_entry_field build_toolchain "$1" "$2" v || return 2
+    # What: Resolve shared fields by build type.
+    # Why: Roles name no duplicate paths or targets.
+    # From: Issue #1683
+    if [ -z "${v}" ] && [[ "$2" = context || "$2" = runtime_target || "$2" = installed_binary ]]; then
+        type="$(_ci_required_field "$1" build_type)" || return 2
+        _ci_block_entry_field build_identity "${type}" "$2" v || return 2
+    fi
+    [ -z "${v}" ] || printf '%s\n' "${v}"
 }
 
 # What: read a required target field; empty is an error.
@@ -1102,43 +1120,60 @@ _ci_workspace_src_dir() {
 # Why: one owner of the SOT crates filter over Cargo.
 # From: Issue #1683 | PR #2020
 _ci_service_crate_dirs() {
-    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" crates rows dir bin crate
+    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" crates rows="${3:-}" dir bin crate src
     crates="$(_ci_required_field "${svc}" crates list)" || return 2
     crates=" ${crates//$'\n'/ } "
-    rows="$(_ci_workspace_rows "${root}")" || return 2
+    [ -n "${rows}" ] || rows="$(_ci_workspace_rows "${root}")" || return 2
     while IFS='|' read -r dir bin crate; do
         [ -n "${bin}" ] || continue
         [[ "${crates}" == *" ${crate} "* ]] || continue
-        printf '%s|%s\n' "${dir}" "$(_ci_workspace_src_dir "${dir}" "${bin}")"
+        src="$(_ci_workspace_src_dir "${dir}" "${bin}")" || return 2
+        printf '%s|%s\n' "${dir}" "${src}"
     done <<< "${rows}"
 }
 
-# What: the repo paths a Rust service builds from.
-# Why: plan and the context-edge check read one list.
-# From: Issue #1683 | PR #1912
+# What: List source paths with optional input kinds.
+# Why: Impact and identity must read the same inputs.
+# From: Issue #1683
 ci_service_context_paths() {
-    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" own manifest lock rows dirs dir bin crate src type
+    local svc="$1" root="${2:-${CI_REPO_ROOT:-.}}" view="${3:-paths}" type
+    local manifest lock rows dirs dir bin crate src embedded member row
     local -A crate_src=()
+    local -a inputs=()
     type="$(_ci_required_field "${svc}" build_type)" || return 2
     [ "${type}" = rust ] || return 0
-    own="$(_ci_required_field "${svc}" context)" || return 2
-    dirs="$(_ci_service_crate_dirs "${svc}" "${root}")" || return 2
+    rows="$(_ci_workspace_rows "${root}")" || return 2
+    dirs="$(_ci_service_crate_dirs "${svc}" "${root}" "${rows}")" || return 2
     while IFS='|' read -r dir src; do
         [ -z "${dir}" ] || crate_src["${dir}"]="${src}"
     done <<< "${dirs}"
     manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
     lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
-    rows="$(_ci_workspace_rows "${root}")" || return 2
-    printf '%s\n%s\n' "${manifest}" "${lock}"
+    embedded="$(_ci_target_list "${svc}" embedded)" || return 2
+    inputs=("file|${manifest}" "lock|${lock}")
+    while IFS= read -r member; do
+        [ -z "${member}" ] || inputs+=("file|${member}")
+    done <<< "${embedded}"
+    # What: Select package inputs by their actual role.
+    # Why: Only reached libraries enter a binary's key.
+    # From: Issue #1683
     while IFS='|' read -r dir bin crate; do
-        case "${dir}" in "${own}" | "${own}"/*) continue ;; esac
+        [ -n "${dir}" ] || continue
         if [ -z "${bin}" ]; then
-            printf '%s\n' "${dir}"
-            continue
+            inputs+=("library|${dir}|${crate}")
+        elif [ -n "${crate_src["${dir}"]+set}" ]; then
+            inputs+=("file|${dir}/${manifest}" "source|${crate_src["${dir}"]}|${crate}")
+        else
+            inputs+=("candidate|${dir}/${manifest}")
         fi
-        printf '%s/%s\n' "${dir}" "${manifest}"
-        [ -z "${crate_src["${dir}"]+set}" ] || printf '%s\n' "${crate_src["${dir}"]}"
     done <<< "${rows}"
+    case "${view}" in
+        records) printf '%s\n' "${inputs[@]}" ;;
+        paths)
+            for row in "${inputs[@]#*|}"; do printf '%s\n' "${row%%|*}"; done
+            ;;
+        *) ci_log "[CI-ERROR-IDENTITY-0040]" "view=${view} reason=\"unknown build input view\""; return 2 ;;
+    esac
 }
 
 # What: every workspace source dir CodeQL analyzes.
@@ -1172,7 +1207,12 @@ _ci_codeql_paths() {
 # Why: one lookup rule for every target-scoped list.
 # From: Issue #1683 | PR #1858
 _ci_target_list() {
-    local out
+    local out type
+    if [[ "$2" = crates || "$2" = embedded ]]; then
+        type="$(_ci_required_field "$1" build_type)" || return 2
+        _ci_block_entry_list build_identity "${type}" "$2"
+        return "$?"
+    fi
     out="$(_ci_block_entry_list services "$1" "$2")" || return 2
     [ -n "${out}" ] || out="$(_ci_block_entry_list build_toolchain "$1" "$2")" || return 2
     [ -z "${out}" ] || printf '%s\n' "${out}"
@@ -1310,10 +1350,37 @@ _ci_paths_touch() {
 # Why: plan and the release gate read one path list
 # From: Issue #1683 | PR #1858
 _ci_target_paths() {
-    local target="$1" context
-    context="$(_ci_required_field "${target}" context)" || return 2
+    local target="$1" view="${2:-}" context contexts edge type path
+    type="$(_ci_required_field "${target}" build_type)" || return 2
+    if [ "${type}" = rust ]; then
+        context="$(_ci_service_path "${target}" Dockerfile "")" || return 2
+    else
+        context="$(_ci_required_field "${target}" context)" || return 2
+    fi
     printf '%s\n' "${context}"
-    ci_service_context_paths "${target}"
+    contexts="$(_ci_target_list "${target}" external_contexts)" || return 2
+    while IFS= read -r edge; do
+        [ -z "${edge}" ] || printf '%s\n' "${edge#*=}"
+    done <<< "${contexts}"
+    # What: Scan runtime templates outside the image.
+    # Why: Templates still select baked defaults.
+    # From: Issue #1683 | PR #2043
+    if [ "${view}" != plain ]; then
+        contexts="$(_ci_target_list "${target}" runtime_default_sources)" || return 2
+        while IFS= read -r edge; do
+            [ -n "${edge}" ] || continue
+            path="$(_ci_runtime_default "${edge}")" || return 2
+            [ -n "${path}" ] || return 2
+            printf '%s\n' "${path}"
+        done <<< "${contexts}"
+    fi
+    # What: List Rust source paths for planning only.
+    # Why: Defaults and identities scan Rust separately.
+    # From: Issue #1683 | PR #2043
+    case "${view}" in
+        plain|defaults) ;;
+        *) ci_service_context_paths "${target}" ;;
+    esac
 }
 
 # What: True if a target's contexts touch changed paths.
@@ -1504,6 +1571,7 @@ _ci_fetch_drop() {
     local out
     if ! out="$(rm -f -- "$1" 2>&1)"; then
         ci_error "[CI-ERROR-FETCH-0004]" "dest=\"$1\" reason=\"unverified download not removed\"" "${out}"
+        return 2
     fi
 }
 
@@ -2203,7 +2271,15 @@ _ci_release_plan_gate() {
 # Why: Base-CI builds only what identity proves needs work.
 # From: Issue #1683
 ci_cmd_plan_matrix() {
-    local out
+    _ci_with_workdir ci-plan _ci_plan_matrix "$@"
+}
+
+# What: Scope resolved inputs to this one invocation.
+# Why: All readers must share the exact same values.
+# From: Issue #1683
+_ci_plan_matrix() {
+    local out RUNNER_TEMP="${RUNNER_TEMP:-${!#}}"
+    set -- "${@:1:$#-1}"
     out="$(_ci_env_required GITHUB_OUTPUT)" || return 2
     local -a changed=()
     _ci_collect_changed changed "$@" || return 2
@@ -2212,12 +2288,19 @@ ci_cmd_plan_matrix() {
     case "${drc}" in 0) docs_only=true ;; 1) ;; *) return 2 ;; esac
     local service platform include='[]' any=false resolved paction pident pimpact runner authed=false test_services=''
     local runners='[]' any_runner=false pdig vrc pairs="" native
-    local _ci_plan_ids=""
+    local _ci_plan_ids="" _ci_plan_binary="" _ci_plan_locks=none
+    local -A needed=()
     local sot_changed=false f path_cand rc plats unknown=""
     # What: SOT change makes every target id candidate.
     # Why: pins live in SOT; identity decides BUILD.
     # From: Issue #1683 | PR #1858
-    for f in "${changed[@]}"; do [ "${f}" = "${CI_MANIFEST_REL}" ] && sot_changed=true; done
+    local recipe_changed=false
+    for f in "${changed[@]}"; do
+        case "${f}" in
+            "${CI_MANIFEST_REL}") sot_changed=true ;;
+            "${CI_SCRIPT_REL}") recipe_changed=true ;;
+        esac
+    done
     # What: audit only when a Rust pair gets a runner.
     # Why: no Rust build means no new lock to audit.
     # From: Issue #1683 | PR #1858
@@ -2249,8 +2332,8 @@ ci_cmd_plan_matrix() {
         # What: log a service with no changed input
         # Why: §79: a skipped service names its reason
         # From: Issue #1683 | PR #1858
-        if [ "${path_cand}" = false ] && [ "${sot_changed}" = false ]; then
-            ci_log "[CI-INFO-PLAN-0006]" "service=\"${service}\" action=skip reason=\"no input path and no SOT change\""
+        if [ "${path_cand}" = false ] && [ "${sot_changed}" = false ] && [ "${recipe_changed}" = false ]; then
+            ci_log "[CI-INFO-PLAN-0006]" "service=\"${service}\" action=skip reason=\"no input path and no SOT or recipe change\""
             continue
         fi
         # What: path-changed rust is test candidate (§60).
@@ -2263,16 +2346,6 @@ ci_cmd_plan_matrix() {
         if [ "${authed}" = false ]; then
             _ci_require_ghcr_auth || return "$?"
             authed=true
-            # What: read the final base while the ids run.
-            # Why: A3: its registry read held pass 1 5-7 s.
-            # From: Issue #1683 | PR #1858
-            _ci_base_image_prefetch _ci_alpine_build_arg "" || return 2
-            # What: SOT change: all pairs; ids at once.
-            # Why: one batch call, not one per pair.
-            # From: Issue #1683 | PR #1858
-            if [ "${sot_changed}" = true ]; then
-                _ci_identity_prefill "${targets}" || return "$?"
-            fi
         fi
         # What: tests and audit follow content, not paths.
         # Why: §29 §64: equal content, equal test identity.
@@ -2370,7 +2443,22 @@ ci_cmd_plan_matrix() {
             continue
         fi
         native="$(_ci_platform_field "${platform}" native "[CI-ERROR-PLAN-0025]" "service=\"${service}\" reason=\"no native flag for platform\"")" || return 2
-        runners="$(_ci_matrix_append "${runners}" service="${service}" arch="${platform##*/}" runner="${runner}" platform="${platform}" native="${native}")" || return 2
+        # What: Group Rust packaging by the planned binary.
+        # Why: A cold cache must not start sibling compiles.
+        # From: Issue #1683
+        if [ "${svc_type}" = rust ]; then
+            case "${paction}" in build|wait) needed["${platform}"]=1 ;; esac
+            local grouped
+            grouped="$(_ci_capture 0 jq -c --arg platform "${platform}" --arg role "${service}" "
+                if any(.[]; .platform == \$platform and .build_type == \"rust\")
+                then map(if .platform == \$platform and .build_type == \"rust\" then .service += \",\" + \$role else . end)
+                else empty end" <<< "${runners}")" || return 2
+            if [ -n "${grouped}" ]; then
+                runners="${grouped}"
+                continue
+            fi
+        fi
+        runners="$(_ci_matrix_append "${runners}" service="${service}" arch="${platform##*/}" runner="${runner}" platform="${platform}" native="${native}" build_type="${svc_type}")" || return 2
         any_runner=true
         [ "${svc_type}" != rust ] || rust_audit=true
     done <<< "${pairs}"
@@ -2484,6 +2572,16 @@ ci_cmd_plan_matrix() {
     )" || return 2
     printf '%s\n' "${plan_out}" >> "${out}"
     printf '%s\n' "${plan_out}" >&2
+    # What: Reserve only the final producer candidates.
+    # Why: NOOP and verify-only work never claim a lock.
+    # From: Issue #1683
+    if [ "${any_runner}" = true ] && (( ${#needed[@]} )) && [ "${GITHUB_EVENT_NAME:-}" != pull_request ]; then
+        local ordered
+        ordered="$(printf '%s\n' "${!needed[@]}" | LC_ALL=C sort -u)" || return 2
+        local writers
+        writers="$(_ci_build_writers)" || return 2
+        if [ -n "${writers}" ]; then _ci_plan_locks="${ordered//$'\n'/,}"; else _ci_plan_locks=local; fi
+    fi
     _ci_record_emit || return 2
     if [ -n "${unknown}" ]; then
         ci_error "[CI-ERROR-PLAN-0008]" "reason=\"UNKNOWN pairs: no build, escalate (2.3)\"" "${unknown}"
@@ -3791,7 +3889,8 @@ ci_cmd_rust_memo() {
             ;;
         save)
             [ -d "${dir}" ] || return 0
-            _ci_gha_cache_put "${key}" "${sha}" "${dir}"
+            _ci_gha_cache_put "${key}" "${sha}" "${dir}" || rc=$?
+            [ "${rc}" -eq 3 ] || return "${rc}"
             ;;
         *)
             ci_log "[CI-ERROR-CACHE-0031]" "got=\"${mode}\" reason=\"rust-memo needs restore or save\""
@@ -3840,7 +3939,8 @@ ci_cmd_update_psl() {
         refresh)
             _ci_retry download _ci_http_download "${url}" "${dir}/${name}" >&2 || return 2
             sum="$(_ci_sha256_hex < "${dir}/${name}")" || return 2
-            _ci_gha_cache_put "psl-${sum}" "${ver}" "${dir}" || return 2
+            _ci_gha_cache_put "psl-${sum}" "${ver}" "${dir}" || rc=$?
+            [ "${rc}" -eq 3 ] || return "${rc}"
             ;;
         *)
             ci_log "[CI-ERROR-CACHE-0035]" "got=\"${mode}\" reason=\"psl needs restore or refresh\""
@@ -3899,13 +3999,43 @@ _ci_listing_items() {
     fi
 }
 
-# What: the workspace lock, once per job; $1 record
-# Why: §17: a refresh run resolves the latest; ids stay
-# From: Issue #1683 | PR #1858
+# What: Match Cargo.lock before and after compilation.
+# Why: A changed dependency must invalidate the build.
+# From: Issue #1683
+_ci_lock_matches() {
+    local actual
+    actual="$(_ci_sha256_hex < "$2")" || return 2
+    if [ "${actual}" != "$1" ]; then
+        ci_log "[CI-ERROR-RESOLVE-0032]" "path=\"$2\" wanted=$1 got=${actual} reason=\"Cargo lock differs from plan\""
+        return 2
+    fi
+}
+
+# What: Resolve the workspace lock during planning.
+# Why: A service job must not update a frozen lock.
+# From: Issue #1683
 _ci_cargo_lock() {
     local write="${1:-}" lock seen out remote rc=0 val="" refresh=0
     local run="${GITHUB_RUN_ID:-local}" memo=cargo-lock.done
     lock="$(_ci_repo_path CI_CARGO_LOCK)" || return 2
+    # What: Restore the planner's exact lock in consumers.
+    # Why: Another job must never resolve fresh versions.
+    # From: Issue #1683
+    if [ -n "${CI_RUN_IDENTITIES+x}" ]; then
+        local encoded expected
+        expected="$(_ci_record_field "${CI_RUN_IDENTITIES}" cargo-sha run)" || return 2
+        if [ -s "${lock}" ]; then
+            seen="$(_ci_sha256_hex < "${lock}")" || return 2
+            [ "${seen}" != "${expected}" ] || return 0
+        fi
+        encoded="$(_ci_record_field "${CI_RUN_IDENTITIES}" cargo-lock run)" || return 2
+        if ! printf '%s' "${encoded}" | base64 -d | gzip -dc > "${lock}"; then
+            ci_log "[CI-ERROR-RESOLVE-0031]" "path=\"${lock}\" reason=\"run lock cannot be restored\""
+            return 2
+        fi
+        _ci_lock_matches "${expected}" "${lock}"
+        return "$?"
+    fi
     if seen="$(_ci_job_memo_get "${memo}")" && [ "${seen}" = "${lock}" ] && [ -s "${lock}" ]; then
         return 0
     fi
@@ -3931,7 +4061,7 @@ _ci_cargo_lock() {
         fi
         [ -z "${out}" ] || printf '%s\n' "${out}" >&2
         ci_log "[CI-INFO-RESOLVE-0017]" "path=\"${lock}\" run=\"${val%% *}\" reason=\"lock of the last refresh run; reuse\""
-        _ci_job_memo_put "${memo}" "${lock}"
+        _ci_job_memo_put "${memo}" "${lock}" || return 2
         return 0
     fi
     if ! out="$(cd "${CI_REPO_ROOT:-.}" && _ci_retry cargo cargo generate-lockfile)"; then
@@ -3946,25 +4076,50 @@ _ci_cargo_lock() {
         rc=0
         val="$(_ci_capture 0 base64 -w0 "${lock}")" || return 2
         printf 'cargo-lock\t%s %s\n' "${run}" "${val}" | _ci_ledger_upsert "${remote}" CI_REFRESH_REF CI_REFRESH_FILE replace || rc=$?
-        [ "${rc}" -eq 0 ] || ci_log "[CI-WARN-RESOLVE-0019]" "path=\"${lock}\" rc=${rc} reason=\"lock record not written (raw above); later runs resolve anew\""
+        if [ "${rc}" -ne 0 ]; then
+            ci_log "[CI-ERROR-RESOLVE-0019]" "path=\"${lock}\" rc=${rc} reason=\"refresh lock not recorded; no build\""
+            return 2
+        fi
     fi
     _ci_job_memo_put "${memo}" "${lock}"
 }
 
-# What: Rust id lines; $3 text: the reached item texts.
-# Why: 64.4: only what the service reaches is input.
-# From: Issue #1683 | PR #1912
+# What: Read common Rust inputs once per checkout.
+# Why: Runtime roles consume the same compiled program.
+# From: Issue #1683
 _ci_rust_content() {
-    local service="$1" ref="${2:-}" mode="${3:-id}" crates rows dirs lock dir bin crate src listing line items
-    local roots="" pkgs lib sel h refs lockf
-    crates="$(_ci_required_field "${service}" crates list)" || return 2
-    crates=" ${crates//$'\n'/ } "
-    lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
-    rows="$(_ci_workspace_rows "${CI_REPO_ROOT:-.}")" || return 2
-    dirs="$(_ci_service_crate_dirs "${service}")" || return 2
-    while IFS='|' read -r dir src; do
-        [ -n "${dir}" ] || continue
-        listing="$(_ci_tracked_listing "${src}" "${ref}")" || return 2
+    local memo rows
+    memo="rust-${_CI_CALL_KEY}-${2:-tree}-${3:-id}"
+    memo="${memo//\//-}"
+    if ! rows="$(_ci_job_memo_get "${memo}")"; then
+        rows="$(_ci_rust_inputs "$@")" || return 2
+        _ci_job_memo_put "${memo}" "${rows}" || return 2
+    fi
+    printf '%s\n' "${rows}"
+}
+
+# What: Resolve reachable Rust text or build identity.
+# Why: Default discovery reads text, not fingerprints.
+# From: Issue #1683
+_ci_rust_inputs() {
+    local service="$1" ref="${2:-}" mode="${3:-id}" rows kind dir crate listing line items
+    local roots="" crates=" " lock="" pkgs lib sel h refs lockf
+    rows="$(ci_service_context_paths "${service}" "${CI_REPO_ROOT:-.}" records)" || return 2
+    # What: Keep selected manifests and embedded data.
+    # Why: Feature flags and embedded bytes affect Rust.
+    # From: Issue #1683
+    while IFS='|' read -r kind dir crate; do
+        case "${kind}" in
+            lock) lock="${dir}"; continue ;;
+            library|candidate) continue ;;
+            file)
+                [ "${mode}" = text ] || _ci_tracked_content_ids "${dir}" "${ref}" build || return 2
+                continue
+                ;;
+            source) crates+="${crate} " ;;
+            *) ci_log "[CI-ERROR-IDENTITY-0041]" "kind=${kind} reason=\"invalid Rust input kind\""; return 2 ;;
+        esac
+        listing="$(_ci_tracked_listing "${dir}" "${ref}")" || return 2
         while IFS= read -r line; do
             [ -n "${line}" ] || continue
             if [[ "${line%%$'\t'*}" != *.rs ]]; then
@@ -3987,7 +4142,11 @@ _ci_rust_content() {
             h="$(_ci_sha256_hex <<< "${items}")" || return 2
             printf '%s\t%s\n' "${line%%$'\t'*}" "${h}"
         done <<< "${listing}"
-    done <<< "${dirs}"
+    done <<< "${rows}"
+    if [ "${crates}" = " " ] || [ -z "${lock}" ]; then
+        ci_log "[CI-ERROR-IDENTITY-0042]" "service=${service} reason=\"no Rust source or lock path\""
+        return 2
+    fi
     # What: every ref reads this job's generated lock.
     # Why: a resolved input, like a base image digest.
     # From: Issue #1683 | PR #1858
@@ -3998,8 +4157,8 @@ _ci_rust_content() {
         h="$(_ci_sha256_hex <<< "${pkgs}")" || return 2
         printf '%s\t%s\n' "${lock}" "${h}"
     fi
-    while IFS='|' read -r dir bin crate; do
-        [ -z "${bin}" ] || continue
+    while IFS='|' read -r kind dir crate; do
+        [ "${kind}" = library ] || continue
         [[ $'\n'"${pkgs}" == *$'\n'"${crate} "* ]] || continue
         listing="$(_ci_tracked_listing "${dir}" "${ref}")" || return 2
         lib=""
@@ -4080,7 +4239,22 @@ _ci_identity_pins() {
         printf 'input=%s\n' "${input}"
         case "${input}" in
             source_sha) : ;;
-            build_variables) _ci_build_variable_args "${build_type}" || return 2 ;;
+            installed_binary) _ci_required_field "${service}" installed_binary || return 2 ;;
+            build_variables) _ci_build_variable_args "${build_type}" build_variables identity || return 2 ;;
+            rust_binary)
+                # What: Read historical compiler arguments.
+                # Why: A run record holds only the head.
+                # From: Issue #1683
+                if [ "${6:-}" = recipe ]; then
+                    _ci_rust_bin_key "${service}" "${platform}" "" recipe || return 2
+                elif [ -n "${CI_RUN_IDENTITIES+x}" ]; then
+                    _ci_identity_for rust-bin "${platform}" || return 2
+                elif [ -n "${_ci_plan_binary:-}" ]; then
+                    _ci_identity_recorded "${_ci_plan_binary}" rust-bin "${platform}" || return 2
+                else
+                    _ci_rust_bin_key "${service}" "${platform}" "${5:-}" || return 2
+                fi
+                ;;
             toolchain_source_sha) _ci_build_tools_signature || return 2 ;;
             toolchain_packages)
                 # What: build-tools package versions used.
@@ -4111,26 +4285,6 @@ _ci_identity_pins() {
     done
 }
 
-# What: a target's SOT paths without the Rust-owned ones.
-# Why: the id and the default-key scan read one path set.
-# From: Issue #1683 | PR #1912
-_ci_target_plain_paths() {
-    local service="$1" paths p type skip=" "
-    paths="$(_ci_target_paths "${service}")" || return 2
-    type="$(_ci_required_field "${service}" build_type)" || return 2
-    # What: lock, libs, foreign manifests come from Rust.
-    # Why: only the reached part of each is an input.
-    # From: Issue #1683 | PR #1912
-    if [ "${type}" = rust ]; then
-        skip="$(_ci_rust_skip_paths "${service}")" || return 2
-    fi
-    while IFS= read -r p; do
-        [ -n "${p}" ] || continue
-        [[ "${skip}" != *" ${p} "* ]] || continue
-        printf '%s\n' "${p}"
-    done <<< "${paths}"
-}
-
 # What: normalized content ids of a target's SOT paths.
 # Why: one reader for build id, impact and test identity.
 # From: Issue #1683 | PR #1912
@@ -4145,13 +4299,13 @@ _ci_identity_content() {
         return 0
     fi
     buf=""
-    paths="$(_ci_target_plain_paths "${service}")" || return 2
+    paths="$(_ci_target_paths "${service}" plain)" || return 2
     type="$(_ci_required_field "${service}" build_type)" || return 2
     ctx="$(_ci_required_field "${service}" context)" || return 2
     while IFS= read -r p; do
         [ -n "${p}" ] || continue
         part="$(_ci_tracked_content_ids "${p}" "${ref}" "${mode}")" || return 2
-        if [ "${p}" = "${ctx}" ] && [ -n "${part}" ]; then
+        if [[ "${p}" = "${ctx}" || "${p}" = "${ctx}/Dockerfile" ]] && [ -n "${part}" ]; then
             part="$(_ci_context_build_rows "${service}" "${ref}" "${part}")" || return 2
         fi
         [ -z "${part}" ] || buf+="${part}"$'\n'
@@ -4169,22 +4323,14 @@ _ci_identity_content() {
 # From: Issue #1683 | PR #1858
 _ci_context_build_rows() {
     local service="$1" ref="$2" rows="$3" df text srcs src line path keep type
-    local manifest wrows dir
     df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
-    text="$(_ci_identity_git "${df}" "${ref}" show "${ref}:${df}")" || return 2
-    srcs="$(_ci_dockerfile_copy_sources "${text}")" || return 2
-    # What: a Rust service's own bin crates count as copied.
-    # Why: rust-build mounts the tree; cargo reads them.
-    # From: Issue #1683 | PR #1858
     type="$(_ci_required_field "${service}" build_type)" || return 2
     if [ "${type}" = rust ]; then
-        manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
-        wrows="$(_ci_service_crate_dirs "${service}")" || return 2
-        while IFS='|' read -r dir src; do
-            [ -n "${dir}" ] || continue
-            srcs+=$'\n'"${dir}/${manifest}"$'\n'"${src}"
-        done <<< "${wrows}"
+        _ci_with_workdir ci-stages _ci_rust_stage_rows "${service}" "${ref}"
+        return "$?"
     fi
+    text="$(_ci_identity_git "${df}" "${ref}" show "${ref}:${df}")" || return 2
+    srcs="$(_ci_dockerfile_copy_sources "${text}")" || return 2
     while IFS= read -r line; do
         [ -n "${line}" ] || continue
         path="${line%%$'\t'*}"
@@ -4198,6 +4344,27 @@ _ci_context_build_rows() {
         done <<< "${srcs}"
         [ -z "${keep}" ] || printf '%s\n' "${line}"
     done <<< "${rows}"
+}
+
+# What: Read the target and file at the requested ref.
+# Why: Older recipes used one whole file per service.
+# From: Issue #1683
+_ci_rust_stage_rows() {
+    local service="$1" ref="$2" tmp="$3" df target text signature
+    local CI_MANIFEST="${CI_MANIFEST}"
+    if [ -n "${ref}" ]; then
+        CI_MANIFEST="${tmp}/manifest.yml"
+        _ci_manifest_at "${ref}" "${CI_MANIFEST}" || return 2
+    fi
+    df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
+    target="$(ci_service_field "${service}" runtime_target)" || return 2
+    if [ -z "${target}" ] && [ -n "${ref}" ]; then
+        _ci_tracked_content_ids "${df}" "${ref}" build
+        return "$?"
+    fi
+    text="$(_ci_identity_git "${df}" "${ref}" show "${ref}:${df}")" || return 2
+    signature="$(_ci_recipe_stages "${text}" "${target}" | _ci_sha256_hex)" || return 2
+    printf '%s\t%s\n' "${df}" "${signature}"
 }
 
 # What: COPY sources of a Dockerfile text, one per line.
@@ -4261,37 +4428,13 @@ _ci_dockerfile_copy_sources() {
     [ -z "${out}" ] || printf '%s\n' "${out}"
 }
 
-# What: context paths the Rust reader owns, space-framed.
-# Why: lock, library dirs, other crates' manifests.
-# From: Issue #1683 | PR #1912
-_ci_rust_skip_paths() {
-    local rows dirs manifest dir bin crate src lock out
-    local -A crate_own=()
-    dirs="$(_ci_service_crate_dirs "$1")" || return 2
-    while IFS='|' read -r dir src; do
-        [ -z "${dir}" ] || crate_own["${dir}"]=1
-    done <<< "${dirs}"
-    manifest="$(_ci_variable CI_CARGO_MANIFEST)" || return 2
-    lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
-    out=" ${lock} "
-    rows="$(_ci_workspace_rows "${CI_REPO_ROOT:-.}")" || return 2
-    while IFS='|' read -r dir bin crate; do
-        if [ -z "${bin}" ]; then
-            out+="${dir} "
-        elif [ -z "${crate_own["${dir}"]+set}" ]; then
-            out+="${dir}/${manifest} "
-        fi
-    done <<< "${rows}"
-    printf '%s' "${out}"
-}
-
 # What: build_type and SOT pins of one target+platform.
 # Why: the SOT half of the id; compared alone at base.
 # From: Issue #1683 | PR #1912
 _ci_identity_sot() {
     local service="$1" platform="$2" build_type pins
     build_type="$(_ci_required_field "${service}" build_type)" || return 2
-    pins="$(_ci_identity_pins "${service}" "${build_type}" "${platform}")" || return "$?"
+    pins="$(_ci_identity_pins "${service}" "${build_type}" "${platform}" "" "" recipe)" || return "$?"
     printf 'build_type=%s\n%s\n' "${build_type}" "${pins}"
 }
 
@@ -4299,10 +4442,8 @@ _ci_identity_sot() {
 # Why: one parser for the plan output and the plan itself.
 # From: Issue #1683 | PR #1912
 _ci_identity_recorded() {
-    local rec=" $1 " key="$2@$3=" id
-    [[ "${rec}" == *" ${key}"* ]] || return 1
-    id="${rec#*" ${key}"}"
-    id="${id%% *}"
+    local id
+    id="$(_ci_record_field "$1" "$2@$3" pair)" || return "$?"
     if [[ ! "${id}" =~ ^[0-9a-f]{64}$ ]]; then
         ci_log "[CI-ERROR-IDENTITY-0014]" "pair=\"$2@$3\" got=\"${id}\" reason=\"run record holds no 64-hex id\""
         return 2
@@ -4351,7 +4492,7 @@ _ci_identity_compute() {
     # What: every id input is captured and checked first.
     # Why: a failed part in a hash pipe mints a wrong id.
     # From: Issue #1683 | PR #1858
-    pins="$(_ci_identity_pins "${service}" "${build_type}" "${platform}")" || return "$?"
+    pins="$(_ci_identity_pins "${service}" "${build_type}" "${platform}" "" "${ref}")" || return "$?"
     content="$(_ci_identity_content "${service}" "${ref}")" || return 2
     buf="$(printf 'service=%s\nbuild_type=%s\nplatform=%s' "${service}" "${build_type}" "${platform}")"$'\n'
     [ -z "${content}" ] || buf+="${content}"$'\n'
@@ -4407,82 +4548,59 @@ _ci_plan_record() {
         1) ;;
         *) return 2 ;;
     esac
-    # What: take the id the prefill of this call computed.
-    # Why: same compute, same inputs; a miss computes here.
-    # From: Issue #1683 | PR #1858
-    rc=0; id="$(_ci_job_memo_get "$(_ci_identity_prefill_key "$1" "$2")")" || rc=$?
-    if [ "${rc}" -ne 0 ] || [[ ! "${id}" =~ ^[0-9a-f]{64}$ ]]; then
-        id="$(_ci_identity_compute "$1" "$2")" || return "$?"
+    local type binary
+    type="$(_ci_required_field "$1" build_type)" || return 2
+    if [ "${type}" = rust ]; then
+        rc=0
+        binary="$(_ci_identity_recorded "${_ci_plan_binary}" rust-bin "$2")" || rc=$?
+        case "${rc}" in
+            0) ;;
+            1)
+                binary="$(_ci_rust_bin_key "$1" "$2")" || return 2
+                _ci_plan_binary+=" rust-bin@$2=${binary}"
+                ;;
+            *) return 2 ;;
+        esac
     fi
+    id="$(_ci_identity_compute "$1" "$2")" || return "$?"
     _ci_plan_ids+=" $1@$2=${id}"
-}
-
-# What: memo name of one pair's prefilled id.
-# Why: only this ci.sh call may read it.
-# From: Issue #1683 | PR #1858
-_ci_identity_prefill_key() {
-    printf 'idfill-%s-%s-%s' "${_CI_CALL_KEY}" "$1" "${2//\//-}"
-}
-
-# What: one service's prefill: ids of platforms $2.
-# Why: then the test content, so plan reads only memos.
-# From: Issue #1683 | PR #1858
-_ci_identity_prefill_one() {
-    local s="$1" p id type
-    while IFS= read -r p; do
-        [ -n "${p}" ] || continue
-        id="$(_ci_identity_compute "${s}" "${p}")" || continue
-        _ci_job_memo_put "$(_ci_identity_prefill_key "${s}" "${p}")" "${id}" || continue
-    done <<< "$2"
-    # What: read the test content base and head here.
-    # Why: plan compared them per service in turn, 2 s each.
-    # From: Issue #1683 | PR #1858
-    type="$(_ci_required_field "${s}" build_type)" || return 0
-    [ "${type}" = rust ] || return 0
-    _ci_content_changed _ci_identity_content "${s}" || return 0
-}
-
-# What: compute the ids of all pairs of list $1 at once.
-# Why: one batch call, not one per pair.
-# From: Issue #1683 | PR #1858
-_ci_identity_prefill() {
-    local s p plats key wrc
-    local -a pids=() keys=() rcs=()
-    [ -n "${RUNNER_TEMP:-}" ] || return 0
-    for s in $1; do
-        plats="$(_ci_platforms "${s}")" || return "$?"
-        key="$(_ci_identity_prefill_key "${s}" all)"
-        # What: one job per service; its platforms in turn.
-        # Why: the second platform reads the content memo.
-        # From: Issue #1683 | PR #1858
-        _ci_identity_prefill_one "${s}" "${plats}" 2> "${RUNNER_TEMP}/${key}.err" &
-        pids+=("$!")
-        keys+=("${key}")
-        # What: first service runs alone, then the rest.
-        # Why: 12 fetches at once: lock retry 14 s.
-        # From: Issue #1683 | PR #1858
-        if [ "${#pids[@]}" -eq 1 ]; then
-            wrc=0; wait "${pids[0]}" || wrc=$?
-            rcs[0]="${wrc}"
-        fi
-    done
-    # What: a failed pair keeps no memo; logs come here.
-    # Why: _ci_plan_record computes it again and logs why.
-    # From: Issue #1683 | PR #1858
-    for p in "${!pids[@]}"; do
-        wrc="${rcs[$p]:-}"
-        [ -n "${wrc}" ] || { wrc=0; wait "${pids[$p]}" || wrc=$?; }
-        [ "${wrc}" -eq 0 ] || continue
-        printf '%s\n' "$(<"${RUNNER_TEMP}/${keys[$p]}.err")" >&2
-    done
 }
 
 # What: write the run record to the log and step output.
 # Why: plan and --run-record emit one format, one writer.
 # From: Issue #1683 | PR #1912
 _ci_record_emit() {
-    _ci_step_output "[CI-ERROR-IDENTITY-0016]" identities "${_ci_plan_ids# }" || return 2
-    printf 'identities=%s\n' "${_ci_plan_ids# }"
+    local page record="${_ci_plan_ids# }" base commit lock digest blob tools options entry="CI_RUN_IDENTITIES="
+    if [ -n "${record}" ]; then
+        commit="$(_ci_head_commit)" || return 2
+        base="$(_ci_base_image alpine "[CI-ERROR-IDENTITY-0036]" "reason=\"resolved Alpine base is absent from plan\"" sealed)" || return 2
+        record+=" commit=${commit} alpine=${base}"
+    fi
+    if [ -n "${_ci_plan_binary:-}" ]; then
+        # What: Carry the lock and digest in the run record.
+        # Why: A new job cannot trust a moving refresh ref.
+        # From: Issue #1683
+        lock="$(_ci_repo_path CI_CARGO_LOCK)" || return 2
+        digest="$(_ci_sha256_hex < "${lock}")" || return 2
+        blob="$(gzip -c < "${lock}" | base64 -w0)" || return 2
+        tools="$(_ci_build_tools_run_image)" || return 2
+        options="$(_ci_build_variable_args rust build_variables identity | _ci_sha256_hex)" || return 2
+        record+="${_ci_plan_binary} compiler=${tools} cargo-options=${options} cargo-sha=${digest} cargo-lock=${blob}"
+    fi
+    if [ -n "${_ci_plan_locks+x}" ] && [ -n "${_ci_plan_binary:-}" ]; then
+        if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then _ci_plan_locks=local; fi
+        record+=" rust-locks=${_ci_plan_locks}"
+    fi
+    # What: Check the size of one environment entry.
+    # Why: Linux allows at most 32 pages per argument.
+    # From: Issue #1683
+    page="$(_ci_capture 0 getconf PAGE_SIZE)" || return 2
+    if (( ${#record} + ${#entry} + 1 >= 32 * page )); then
+        ci_log "[CI-ERROR-IDENTITY-0037]" "length=${#record} reason=\"run record exceeds portable Linux argument size\""
+        return 2
+    fi
+    _ci_step_output "[CI-ERROR-IDENTITY-0016]" identities "${record}" || return 2
+    printf 'identities=%s\n' "${record}"
 }
 
 # What: run one_fn service platform for every target pair.
@@ -4500,7 +4618,15 @@ _ci_for_all_pairs() {
 # Why: the call is a planner scope; its record is local.
 # From: Issue #1683 | PR #1912
 ci_cmd_identity() {
-    local service="${1:-}" platform="${2:-}" _ci_plan_ids=""
+    _ci_with_workdir ci-identity _ci_identity_in "${1:-}" "${2:-}"
+}
+
+# What: Share resolution state across all CLI pairs.
+# Why: A single run record cannot mix lock versions.
+# From: Issue #1683
+_ci_identity_in() {
+    local service="$1" platform="$2" RUNNER_TEMP="$3"
+    local _ci_plan_ids="" _ci_plan_binary=""
     [ -n "${service}" ] || { ci_log "[CI-ERROR-IDENTITY-0001]" "reason=\"service arg required\""; return 2; }
     if [ "${service}" = --run-record ]; then
         _ci_for_all_pairs _ci_plan_record || return "$?"
@@ -4573,7 +4699,7 @@ _ci_impact_run() {
 # Why: 2.2 BUILD needs proof; 2.3 UNKNOWN != BUILD.
 # From: Issue #1683 | PR #1912
 _ci_impact_classify() {
-    local t="$1" p="$2" hid="$3" base="$4" base_manifest="$5" head="${6:-}" hc bc hs bs bt hi bi sd
+    local t="$1" p="$2" hid="$3" base="$4" base_manifest="$5" head="${6:-}" hc bc hs bs bt hi bi
     if [ -z "${hid}" ]; then
         ci_log "[CI-INFO-IMPACT-0009]" "service=\"${t}\" platform=\"${p}\" reason=\"head identity not computed (error above); UNKNOWN\""
         printf 'UNKNOWN\n'; return 0
@@ -4600,19 +4726,6 @@ _ci_impact_classify() {
     fi
     if [ "${hi}" != "${bi}" ]; then
         ci_log "[CI-INFO-IMPACT-0017]" "service=\"${t}\" platform=\"${p}\" base=\"${base}\" reason=\"identity inputs changed from ${bi//$'\n'/ } to ${hi//$'\n'/ }; BUILD\""
-        printf 'BUILD\n'; return 0
-    fi
-    # What: a changed ci.sh is a changed service id recipe.
-    # Why: ci.sh derives pins; AG-CI-010 spares toolchain.
-    # From: Issue #1683 | PR #2017
-    if [ "${bt}" = toolchain ]; then
-        sd=""
-    elif ! sd="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 0 git diff --name-only "${base}" "${head:-HEAD}" -- "${CI_SCRIPT_REL}")"; then
-        ci_log "[CI-INFO-IMPACT-0022]" "service=\"${t}\" platform=\"${p}\" base=\"${base}\" reason=\"ci.sh diff unreadable (error above); UNKNOWN\""
-        printf 'UNKNOWN\n'; return 0
-    fi
-    if [ -n "${sd}" ]; then
-        ci_log "[CI-INFO-IMPACT-0021]" "service=\"${t}\" platform=\"${p}\" base=\"${base}\" reason=\"ci.sh changed from base, so the identity recipe changed; BUILD\""
         printf 'BUILD\n'; return 0
     fi
     # What: same inputs: only an SOT pin change is impact.
@@ -4711,19 +4824,27 @@ _ci_resolve_action() {
     printf '%s\n' "${action}"
 }
 
-# What: one key=value field of a record; absent key fails
+# What: Read one field; a plan pair may be absent.
 # Why: a missing key is UNKNOWN, never a guessed value
 # From: Issue #1683 | PR #1858
 _ci_record_field() {
-    local rec=" $1" key="$2"
+    local rec=" $1" key="$2" mode="${3:-}"
     case "${rec}" in
         *" ${key}="*) ;;
         *)
+            [ "${mode}" != pair ] || return 1
             ci_log "[CI-ERROR-CORE-0143]" "key=\"${key}\" record=\"$1\" reason=\"record has no such field\""
             return 2
             ;;
     esac
     rec="${rec#*" ${key}="}"
+    # What: Require one nonempty value per plan field.
+    # Why: Two inputs may name different artifacts.
+    # From: Issue #1683
+    if [ -n "${mode}" ] && [[ -z "${rec%% *}" || "${rec}" == *" ${key}="* || "$1" == *[$'\r\n\t']* ]]; then
+        ci_log "[CI-ERROR-IDENTITY-0039]" "key=\"${key}\" reason=\"invalid or ambiguous run record\""
+        return 2
+    fi
     printf '%s' "${rec%% *}"
 }
 
@@ -4782,14 +4903,48 @@ _ci_classify_failure() {
             *"gh auth login"*|*"populate the gh_token environment variable"*) printf 'permanent\n'; return 0 ;;
         esac
     fi
-    # What: op=accel: only an accelerator outage retries.
-    # Why: a real compile error must fail, never degrade.
-    # From: Issue #1683 | PR #1858
-    if [ "${op}" = "accel" ]; then
+    # What: Give actual compiler errors precedence.
+    # Why: A later cache error cannot undo a failure.
+    # From: Issue #1683
+    case "${op}" in
+        accel|cargo|buildx|gha-cache|rust-cache-export)
+            case "${low}" in
+                *"error: could not compile"*|*"error[e"[0-9]*|*"error: linking with"*|*"linker command failed"*|*"undefined reference to"*|*"collect2: error:"*|*"compilation terminated."*|*"[ci-error-rustbuild-"*) printf 'permanent\n'; return 0 ;;
+                *"permission denied"*|*"access denied"*|*"unauthorized"*|*"authentication failed"*|*"unknown option"*|*"invalid configuration"*) printf 'permanent\n'; return 0 ;;
+            esac ;;
+    esac
+    # What: Classify the secret-free cache replay.
+    # Why: Only a missing layer or transport is optional.
+    # From: Issue #1683
+    if [ "${op}" = rust-cache-export ]; then
         case "${low}" in
-            *"failed to distribute"*|*"sccache: error"*|*"ccache: error"*) printf 'transient\n' ;;
-            *) printf 'permanent\n' ;;
+            *"denied"*|*"forbidden"*|*"401 unauthorized"*|*"403 "*|*"x509:"*|*"digest mismatch"*|*"unexpected digest"*|*"failed size validation"*|*"invalid checksum"*|*"no space left"*)
+                printf 'permanent\n'; return 0 ;;
         esac
+        case "${low##*$'\n'}" in
+            *"secret sccache_policy: not found") printf 'cache_miss\n'; return 0 ;;
+        esac
+        if _ci_failure_is_network "${low}"; then printf 'transient\n'; else printf 'permanent\n'; fi
+        return 0
+    fi
+    # What: Drop a layer only on its own network error.
+    # Why: A wrapper may report a failed compiler too.
+    # From: Issue #1683
+    if [ "${op}" = accel ]; then
+        local layer="" line name
+        while IFS= read -r line; do
+            case "${line}" in
+                *"sccache: error:"*|*"sccache: caused by:"*) name=sccache ;;
+                *"ccache: error:"*) name=ccache ;;
+                *"distcc["*|*"distcc:"*) name=distcc ;;
+                *"error:"*|*"fatal:"*) printf 'permanent\n'; return 0 ;;
+                *) continue ;;
+            esac
+            _ci_failure_is_network "${line}" || continue
+            if [ -n "${layer}" ] && [ "${name}" != "${layer}" ]; then printf 'permanent\n'; return 0; fi
+            layer="${name}"
+        done <<< "${low}"
+        printf '%s\n' "${layer:-permanent}"
         return 0
     fi
     # What: trivy: only a DB download failure is transient.
@@ -4802,10 +4957,10 @@ _ci_classify_failure() {
         esac
         return 0
     fi
-    # What: op=cargo: only a network failure is transient.
-    # Why: a missing crate or bad manifest fails again.
-    # From: Issue #1683 | PR #1858
-    if [ "${op}" = cargo ]; then
+    # What: Retry only supported transport failures.
+    # Why: Invalid manifests and bad credentials persist.
+    # From: Issue #1683
+    if [[ "${op}" = cargo || "${op}" = gha-cache ]]; then
         if _ci_failure_is_network "${low}"; then printf 'transient\n'; else printf 'permanent\n'; fi
         return 0
     fi
@@ -4849,7 +5004,7 @@ _ci_classify_failure() {
         *"http 401"*|*"unauthorized"*|*"denied: requested access"*) printf 'permanent\n'; return 0 ;;
         *"http 400"*|*"http 422"*|*"invalid reference format"*) printf 'permanent\n'; return 0 ;;
         *"pull access denied"*) printf 'permanent\n'; return 0 ;;
-        *"error: could not compile"*|*"dockerfile parse error"*|*"failed to solve"*"parse"*|*"lint violation found"*) printf 'permanent\n'; return 0 ;;
+        *"dockerfile parse error"*|*"failed to solve"*"parse"*|*"lint violation found"*) printf 'permanent\n'; return 0 ;;
         *"couldn't find remote ref"*|*"not our ref"*|*"fatal: repository"*"not found"*) printf 'permanent\n'; return 0 ;;
     esac
     # What: a local image that does not exist is permanent.
@@ -4874,6 +5029,8 @@ _ci_classify_failure() {
                 if _ci_failure_is_network "${low}"; then printf 'transient\n'; else printf 'permanent\n'; fi
                 return 0 ;;
         esac
+        if _ci_failure_is_network "${low}"; then printf 'transient\n'; else printf 'permanent\n'; fi
+        return 0
     fi
     # What: apk package or repo-tag resolution errors.
     # Why: a missing package or tag never heals on retry.
@@ -4899,9 +5056,9 @@ _ci_classify_failure() {
 # From: Issue #1683 | PR #1858
 _ci_failure_is_network() {
     case "$1" in
-        *"http 403"*|*"http 429"*|*"toomanyrequests"*|*"rate limit"*) return 0 ;;
-        *"http 5"[0-9][0-9]*|*"i/o timeout"*|*"connection refused"*|*"tls handshake timeout"*) return 0 ;;
-        *"eof"*|*"connection reset by peer"*|*"temporary failure"*) return 0 ;;
+        *"http 429"*|*"toomanyrequests"*|*"rate limit exceeded"*|*"returned error: 429"*) return 0 ;;
+        *"http 5"[0-9][0-9]*|*"returned error: 5"[0-9][0-9]*|*"i/o timeout"*|*"connection refused"*|*"tls handshake timeout"*) return 0 ;;
+        *"connection reset by peer"*|*"temporary failure in name resolution"*|*"couldn't connect to server"*|*"timeout was reached"*|*"operation timed out"*) return 0 ;;
         *"unexpected disconnect"*|*"remote end hung up"*|*"connection timed out"*) return 0 ;;
         *"could not resolve host"*|*"could not connect to server"*) return 0 ;;
         *"rpc failed; curl 92"*|*"rpc failed; curl 5"*) return 0 ;;
@@ -4991,20 +5148,18 @@ _ci_lock_holder_ended() {
     return 1
 }
 
-# What: fetch a ref in full; print its head subject.
-# Why: lock holders and verified marks live in the subject.
-# From: Issue #1683 | PR #1912
-_ci_ref_subject() {
-    local remote="$1" ref="$2" retry="${3:-0}"
-    # What: full fetch of a one-commit ref; retry on ask.
-    # Why: shallow breaks the next push; loops retry above.
-    # From: Issue #1683 | PR #1912
+# What: Fetch the object named by the ref lookup.
+# Why: FETCH_HEAD may point to a concurrent reader.
+# From: Issue #1683
+_ci_fetch_state() {
+    local remote="$1" sha="$2" mode="$3" retry="${4:-1}"
+    local -a args=(-c "remote.${remote}.partialclonefilter=" fetch --no-tags --no-write-fetch-head)
+    if [ "${mode}" = shallow ]; then args+=(--depth=1); fi
     if [ "${retry}" = 1 ]; then
-        _ci_retry git git fetch "${remote}" "${ref}" >&2 || return 2
+        _ci_retry git git "${args[@]}" "${remote}" "${sha}" >&2 || return 2
     else
-        _ci_git_run fetch "${remote}" "${ref}" >&2 || return 2
+        _ci_git_run "${args[@]}" "${remote}" "${sha}" >&2 || return 2
     fi
-    _ci_capture 0 git log -1 --format=%s FETCH_HEAD
 }
 
 # What: ref head as sha, tab, subject; 1 absent, 2 unknown.
@@ -5014,7 +5169,8 @@ _ci_ref_head() {
     local remote="$1" ref="$2" retry="${3:-0}" sha subject rc=0
     sha="$(_ci_cas_ref_sha "${remote}" "${ref}")" || rc=$?
     [ "${rc}" -eq 0 ] || return "${rc}"
-    subject="$(_ci_ref_subject "${remote}" "${ref}" "${retry}")" || return 2
+    _ci_fetch_state "${remote}" "${sha}" full "${retry}" || return 2
+    subject="$(_ci_capture 0 git log -1 --format=%s "${sha}")" || return 2
     printf '%s\t%s\n' "${sha}" "${subject}"
 }
 
@@ -5034,6 +5190,9 @@ _ci_lock_try() {
     fi
     [ "${rc}" -eq 0 ] || return 3
     cur="${head%%$'\t'*}"; prev="${head#*$'\t'}"
+    if [[ "${note}" == 'build rust-bin '* && ( "${prev}" == "${note}" || "${prev}" == "${note} dispatched="* ) ]]; then
+        return 0
+    fi
     # What: run state only on ask; git-only polls between.
     # Why: AG-CI-020: run state reads stay >= 300 s apart.
     # From: Issue #1683 | PR #1912
@@ -5046,6 +5205,12 @@ _ci_lock_try() {
     if [ "${rc}" -ne 0 ]; then
         ci_log "[CI-ERROR-CAS-0003]" "ref=\"${ref}\" holder=\"${prev}\" reason=\"holder run state unknown; not taking over\""
         return 3
+    fi
+    # What: A takeover retains the first dispatch.
+    # Why: A lost runner is not proof Cargo never ran.
+    # From: Issue #1683
+    if [[ "${note}" == 'build rust-bin '* && "${prev}" == *' dispatched='* ]]; then
+        note+=" dispatched=${prev#* dispatched=}"
     fi
     sha="$(_ci_cas_note_commit "${note}")" || return 3
     rc=0; raw="$(_ci_cas_push "${remote}" "${ref}" "${sha}" "${cur}")" || rc=$?
@@ -5125,6 +5290,15 @@ _ci_lock_release() {
     [ "${rc}" -ne 1 ] || return 0
     [ "${rc}" -eq 0 ] || return 1
     cur="${head%%$'\t'*}"; held="${head#*$'\t'}"
+    if [[ -n "${4:-}" && "${held}" == "${note} dispatched="* ]]; then
+        rc=0; _ci_rust_bin_source "$4" "$5" >/dev/null || rc=$?
+        if [ "${rc}" -eq 1 ]; then
+            ci_log "[CI-WARN-CAS-0013]" "ref=${ref} lease=${cur} holder=${held} reason=\"dispatch has no accepted result; retaining this identity's reservation\""
+            return 0
+        fi
+        [ "${rc}" -eq 0 ] || return 2
+        note="${held}"
+    fi
     if [ "${held}" != "${note}" ]; then
         ci_log "[CI-INFO-CAS-0007]" "ref=\"${ref}\" holder=\"${held}\" mine=\"${note}\" reason=\"lock reassigned; not released\""
         return 0
@@ -5149,27 +5323,131 @@ _ci_lock_note() {
     printf '%s run=%s attempt=%s' "$*" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-1}"
 }
 
-# What: take the build lock; wait while another run builds.
-# Why: the waiter then re-resolves and verifies, no rebuild.
-# From: Issue #1683 | PR #1912
-_ci_build_lock_take() {
-    local remote ref backoff identity
+# What: Bind a build or its cache writer to one lock.
+# Why: Different builds can publish to the same cache.
+# From: Issue #1683
+_ci_build_lock() {
+    local action="$1" target="$2" platform="$3" kind="${4:-build}" remote ref backoff identity note rc=0
     remote="$(_ci_git_remote)" || return 2
-    identity="$(_ci_identity_for "$1" "$2")" || return 2
-    ref="$(_ci_build_lock_ref "${identity}" "$1" "$2")" || return 2
-    backoff="$(_ci_variable CI_LOCK_POLL_SECONDS)" || return 2
-    _ci_lock_acquire "${remote}" "${ref}" "$(_ci_lock_note build "$1" "$2")" "${backoff}" || return 2
+    if [ "${kind}" = cache ]; then
+        identity="$(_ci_build_cache_ref "${target}" "${platform}" | _ci_sha256_hex)" || return 2
+    else
+        identity="$(_ci_identity_for "${target}" "${platform}")" || return 2
+    fi
+    ref="$(_ci_build_lock_ref "${identity}" "${target}" "${platform}")" || return 2
+    note="$(_ci_lock_note "${kind}" "${target}" "${platform}")" || return 2
+    case "${action}" in
+        take)
+            backoff="$(_ci_variable CI_LOCK_POLL_SECONDS)" || return 2
+            _ci_lock_acquire "${remote}" "${ref}" "${note}" "${backoff}" || return 2
+            ;;
+        held|dispatch)
+            local owner head cur sha raw pairs origin
+            head="$(_ci_ref_head "${remote}" "${ref}" 1)" || return 2
+            cur="${head%%$'\t'*}"; owner="${head#*$'\t'}"
+            if [[ "${owner}" == "${note} dispatched="* ]]; then
+                [ "${action}" != held ] || return 0
+                _ci_rust_bin_pending "${identity}" "${platform}" "${owner}" "${ref}" "${cur}" || return 2
+                return 2
+            fi
+            if [ "${owner}" != "${note}" ]; then
+                ci_log "[CI-ERROR-CAS-0009]" "ref=${ref} holder=${owner} expected=${note} reason=\"wrong producer reservation\""
+                return 2
+            fi
+            if [ "${action}" = dispatch ]; then
+                origin="${GITHUB_RUN_ID:-}.${GITHUB_RUN_ATTEMPT:-1}"
+                [[ "${origin}" =~ ^[0-9]+\.[0-9]+$ ]] || return 2
+                pairs="$(_ci_rust_bin_pairs "${platform}")" || return 2
+                sha="$(_ci_cas_note_commit "${note} dispatched=${origin} pairs=${pairs}" "${cur}")" || return 2
+                if ! raw="$(_ci_cas_push "${remote}" "${ref}" "${sha}" "${cur}")"; then
+                    ci_error "[CI-ERROR-CAS-0014]" "ref=${ref} reason=\"compiler reservation not confirmed; no Cargo\"" "${raw}"
+                    return 2
+                fi
+                ci_log "[CI-INFO-CAS-0015]" "ref=${ref} lease=${sha} dispatched=${origin} reason=\"single compiler request reserved\""
+            fi ;;
+        release|drop)
+            # What: Release both locks after cancellation.
+            # Why: A cache failure must not hold the build.
+            # From: Issue #1683
+            if [ "${action}" = release ]; then
+                _ci_build_lock drop "${target}" "${platform}" cache || rc=$?
+            fi
+            if [ "${target}:${kind}" = rust-bin:build ]; then
+                _ci_lock_release "${remote}" "${ref}" "${note}" "${identity}" "${platform}" || return 2
+            else
+                _ci_lock_release "${remote}" "${ref}" "${note}" || return 2
+            fi
+            return "${rc}"
+            ;;
+        *) ci_log "[CI-ERROR-BUILD-0056]" "action=${action} reason=\"invalid lock operation\""; return 2 ;;
+    esac
 }
 
-# What: free the build lock of this run.
-# Why: a finished pair must not make the next run wait.
-# From: Issue #1683 | PR #1912
-_ci_build_lock_drop() {
-    local remote ref identity
-    remote="$(_ci_git_remote)" || return 2
-    identity="$(_ci_identity_for "$1" "$2")" || return 2
-    ref="$(_ci_build_lock_ref "${identity}" "$1" "$2")" || return 2
-    _ci_lock_release "${remote}" "${ref}" "$(_ci_lock_note build "$1" "$2")"
+# What: Reserve ordered producers until acceptance.
+# Why: Opposite matrix starts must never deadlock.
+# From: Issue #1683
+ci_cmd_rust_locks() {
+    local mode="${1:-}" rec="${CI_RUN_IDENTITIES:-}" platforms rc=0 p prior="" held
+    local -a keys=() acquired=()
+    if [ "${mode}" = inspect ]; then
+        local platform="${2:-}" key="${3:-}" ref head owner known remote
+        if [[ ! "${platform}" =~ ^[a-z0-9_-]+/[a-z0-9_-]+$ || ! "${key}" =~ ^[0-9a-f]{64}$ ]]; then
+            ci_log "[CI-ERROR-CAS-0016]" "usage=rust-locks inspect PLATFORM FULL-COMPILER-IDENTITY"
+            return 2
+        fi
+        remote="$(_ci_git_remote)" || return 2
+        ref="$(_ci_build_lock_ref "${key}" rust-bin "${platform}")" || return 2
+        rc=0; known="$(_ci_rust_bin_source "${key}" "${platform}")" || rc=$?
+        if [ "${rc}" -eq 0 ]; then
+            printf 'identity=%s platform=%s state=PRESENT_ACCEPTED image=%s seal=%s\n' "${key}" "${platform}" "${known%% *}" "${known#* }"
+            return 0
+        fi
+        [ "${rc}" -eq 1 ] || return 2
+        rc=0; head="$(_ci_ref_head "${remote}" "${ref}" 1)" || rc=$?
+        if [ "${rc}" -eq 1 ]; then
+            printf 'identity=%s platform=%s reservation=absent build_ack=not-evaluated\n' "${key}" "${platform}"
+            return 0
+        fi
+        [ "${rc}" -eq 0 ] || return 2
+        owner="${head#*$'\t'}"
+        printf 'ref=%s lease=%s owner=%s\n' "${ref}" "${head%%$'\t'*}" "${owner}"
+        [[ "${owner}" == *' dispatched='* ]] || return 0
+        _ci_require_ghcr_auth || return 2
+        _ci_rust_bin_pending "${key}" "${platform}" "${owner}" "${ref}" "${head%%$'\t'*}"
+        return
+    fi
+    case "${mode}" in take|drop) ;; *) return 2 ;; esac
+    platforms="$(_ci_record_field "${rec}" rust-locks pair)" || rc=$?
+    [ "${rc}" -ne 1 ] || return 0
+    [ "${rc}" -eq 0 ] || return 2
+    case "${platforms}" in none|local) return 0 ;; esac
+    if [ "${GITHUB_EVENT_NAME:-}" = pull_request ] || [ "${PR_IS_FORK:-false}" = true ]; then
+        ci_log "[CI-ERROR-CAS-0010]" "reason=\"a pull request may not reserve a protected producer\""
+        return 2
+    fi
+    local LC_ALL=C
+    IFS=, read -r -a keys <<< "${platforms}"
+    if [[ "${platforms}" == *, ]]; then return 2; fi
+    for p in "${keys[@]}"; do
+        if [[ ! "${p}" =~ ^[a-z0-9_-]+/[a-z0-9_-]+$ || ( -n "${prior}" && ! "${prior}" < "${p}" ) ]]; then
+            ci_log "[CI-ERROR-CAS-0011]" "platforms=${platforms} reason=\"invalid reservation order\""
+            return 2
+        fi
+        _ci_identity_for rust-bin "${p}" >/dev/null || return 2
+        prior="${p}"
+    done
+    for p in "${keys[@]}"; do
+        if _ci_build_lock "${mode}" rust-bin "${p}"; then
+            acquired+=("${p}")
+        else
+            rc=2
+            if [ "${mode}" = take ]; then
+                for held in "${acquired[@]}"; do _ci_build_lock drop rust-bin "${held}" || rc=2; done
+                break
+            fi
+        fi
+    done
+    return "${rc}"
 }
 
 # What: head subject of a ref; rc 1 absent, 2 unknown.
@@ -5177,7 +5455,7 @@ _ci_build_lock_drop() {
 # From: Issue #1683 | PR #1912
 _ci_ref_note() {
     local head
-    head="$(_ci_ref_head "$1" "$2")" || return $?
+    head="$(_ci_ref_head "$1" "$2" "${3:-0}")" || return "$?"
     printf '%s\n' "${head#*$'\t'}"
 }
 
@@ -5246,8 +5524,7 @@ _ci_mark_write() {
     # Why: the ref history shows which run checked what.
     # From: Issue #1683 | PR #1858
     if [ -n "${cur}" ]; then
-        _ci_retry git git fetch --no-tags --depth=1 "${remote}" "${ref}" >&2 || return 2
-        cur="$(_ci_capture 0 git rev-parse FETCH_HEAD)" || return 2
+        _ci_fetch_state "${remote}" "${cur}" shallow || return 2
     fi
     sha="$(_ci_cas_note_commit "$3" "${cur}")" || return 2
     rc=0; raw="$(_ci_cas_push "${remote}" "${ref}" "${sha}" "${cur}")" || rc=$?
@@ -5430,19 +5707,18 @@ _ci_ledger_blob() {
         printf '%s\n' "${blob}"
         return 0
     fi
-    # What: no retry level; no clone blob filter.
-    # Why: op=git retry truth; blob:none cost a lazy fetch.
-    # From: Issue #1683 | PR #1858
-    _ci_retry git git -c "remote.${remote}.partialclonefilter=" \
-        fetch --depth=1 "${remote}" "${ledger_ref}" >&2 || return 2
-    if ! blob="$(git cat-file -p "FETCH_HEAD:${file}" 2>&1)"; then
+    # What: Read the same object used as the parent.
+    # Why: A moved ref must fail the CAS, not lose data.
+    # From: Issue #1683
+    _ci_fetch_state "${remote}" "${sha}" shallow || return 2
+    if ! blob="$(git cat-file -p "${sha}:${file}" 2>&1)"; then
         ci_error "[CI-WARN-RESOLVE-0009]" "ref=\"${ledger_ref}\" file=\"${file}\" reason=\"ledger file unreadable; UNKNOWN\"" "${blob}"
         return 2
     fi
-    # What: keep the text under the state it was read at.
-    # Why: a moved ref has a new state and is fetched anew.
-    # From: Issue #1683 | PR #1858
-    sha="$(_ci_capture 0 git rev-parse FETCH_HEAD)" || return 2
+    # What: Pass back the exact parent on CAS reads.
+    # Why: A separate lookup could select a later write.
+    # From: Issue #1683
+    if [ "${5:-}" = parent ]; then printf '%s\n' "${sha}"; fi
     _ci_job_memo_put "${memo}-${sha}" "${blob}" || return 2
     printf '%s\n' "${blob}"
 }
@@ -5486,10 +5762,14 @@ _ci_ledger_upsert_once() {
     new="$(cat)"
     new="$(_ci_nonblank_lines "${new}")" || return 3
     [ -n "${new}" ] || return 0
-    # What: the writer always fetches the ledger.
-    # Why: FETCH_HEAD below is the parent of the CAS write.
-    # From: Issue #1683 | PR #1858
-    blob="$(_ci_ledger_blob "${remote}" "${refvar}" "${filevar}" fetch)" || rc=$?
+    # What: Read the records and their parent atomically.
+    # Why: CAS must fail if those records change.
+    # From: Issue #1683
+    blob="$(_ci_ledger_blob "${remote}" "${refvar}" "${filevar}" fetch parent)" || rc=$?
+    if [ "${rc}" -eq 0 ]; then
+        parent="${blob%%$'\n'*}"
+        if [ "${blob}" = "${parent}" ]; then blob=""; else blob="${blob#*$'\n'}"; fi
+    fi
     if [ "${rc}" -eq 2 ]; then
         ci_log "[CI-ERROR-LEDGER-0001]" "ref=\"${ledger_ref}\" remote=\"${remote}\" reason=\"ledger read UNKNOWN (raw above); refusing to write\""
         return 3
@@ -5522,7 +5802,6 @@ _ci_ledger_upsert_once() {
     if [ "${rc}" -eq 1 ]; then
         kept=""
     else
-        parent="$(_ci_capture 0 git rev-parse FETCH_HEAD)" || return 3
         local -A drop=()
         local id line
         [ -z "${ids}" ] || while IFS= read -r id; do drop["k${id}"]=1; done <<< "${ids}"
@@ -5579,9 +5858,12 @@ _ci_result_record() {
     # What: one jq call; each field a non-empty string.
     # Why: ACCEPTED without a digest accepts nothing.
     # From: Issue #1683 | PR #1858
-    if ! out="$(jq -er '[.build_identity, .service, .platform, .state, .digest]
-            | if all(type == "string" and length > 0) then @tsv
-              else error("missing or empty field in " + (tojson)) end' "${f}" 2>&1)"; then
+    if ! out="$(jq -er '. as $row | [.build_identity, .service, .platform, .state, .digest]
+            | if all(type == "string" and length > 0) then . else error("missing or empty result field") end
+            | if ($row | has("rust_receipt")) then
+                if ($row.rust_receipt | test("^[0-9a-f]{64}:[0-9a-f]{64}$")) then . + [$row.rust_receipt]
+                else error("invalid Rust receipt") end
+              else . end | @tsv' "${f}" 2>&1)"; then
         ci_error "[CI-ERROR-AGGREGATE-0004]" "file=\"${f}\" reason=\"malformed or incomplete result.json\"" "${out}"
         return 2
     fi
@@ -5643,8 +5925,19 @@ ci_cmd_emit_result() {
         ci_log "[CI-ERROR-RESULT-0004]" "service=\"${service}\" platform=\"${platform}\" identity=\"${identity}\" digest=\"${digest}\" reason=\"empty identity or digest; nothing to accept\""
         return 2
     fi
-    jq -cn --arg s "${service}" --arg p "${platform}" --arg i "${identity}" --arg d "${digest}" \
-        '{service:$s, platform:$p, build_identity:$i, digest:$d, state:"ACCEPTED"}'
+    local type stamp="" ref key
+    type="$(_ci_required_field "${service}" build_type)" || return 2
+    if [ "${type}" = rust ]; then
+        ref="$(_ci_image_ref "${service}" "${digest}")" || return 2
+        stamp="$(_ci_registry_read "${ref}" rust-receipt "[CI-ERROR-RESULT-0005]" fail)" || return 2
+        key="$(_ci_identity_for rust-bin "${platform}")" || return 2
+        if [ "${stamp%%:*}" != "${key}" ]; then
+            ci_log "[CI-ERROR-RESULT-0006]" "image=${ref} planned=${key} observed=${stamp} reason=\"wrong Rust producer in verified image\""
+            return 2
+        fi
+    fi
+    jq -cn --arg s "${service}" --arg p "${platform}" --arg i "${identity}" --arg d "${digest}" --arg r "${stamp}" \
+        '{service:$s, platform:$p, build_identity:$i, digest:$d, state:"ACCEPTED"} + (if $r == "" then {} else {rust_receipt:$r} end)'
 }
 
 # What: emit "service platform" per built matrix pair.
@@ -5934,7 +6227,7 @@ _ci_glob_ere() {
 # Why: SOT pr_labels rules plus each target's labels.
 # From: Issue #1683 | PR #1858
 _ci_pr_labels_for() {
-    local label globs g re f t ctx tl keys targets labels
+    local label globs g re f t rc tl keys targets labels
     local -A hit=()
     local -a res=()
     keys="$(_ci_block_keys pr_labels all)" || return 2
@@ -5952,14 +6245,20 @@ _ci_pr_labels_for() {
         done
     done
     for t in ${targets}; do
-        ctx="$(_ci_required_field "${t}" context)" || return 2
+        # What: Reuse the planner's full list of inputs.
+        # Why: A shared recipe is not a service directory.
+        # From: Issue #1683
+        rc=0
+        _ci_plan_candidate "${t}" "$@" || rc=$?
+        case "${rc}" in
+            0) ;;
+            1) continue ;;
+            *) return 2 ;;
+        esac
         tl="$(_ci_target_list "${t}" labels)" || return 2
-        for f in "$@"; do
-            [[ "${f}" == "${ctx}"/* ]] || continue
-            while IFS= read -r label; do
-                [ -n "${label}" ] && hit["${label}"]=1
-            done <<< "${tl}"
-        done
+        while IFS= read -r label; do
+            [ -n "${label}" ] && hit["${label}"]=1
+        done <<< "${tl}"
     done
     if [ "${#hit[@]}" -gt 0 ]; then
         printf -v labels '%s\n' "${!hit[@]}"
@@ -6895,6 +7194,20 @@ _ci_retry() {
         fi
         cls="$(_ci_classify_failure "${raw}" "${op}")"
         if [ "${cls}" != "transient" ] || [ "${n}" -ge "${max}" ]; then
+            # What: Preserve a sealed build on cache outage.
+            # Why: This replay cannot enter the compiler.
+            # From: Issue #1683
+            if [ "${op}" = rust-cache-export ] && [[ "${cls}" = transient || "${cls}" = cache_miss ]]; then
+                ci_error "[CI-WARN-CACHE-0046]" "op=${op} class=${cls} attempts=${n} reason=\"optional layer cache unavailable; using sealed output\"" "${raw}"
+                return 3
+            fi
+            # What: Tell the cache reader about an outage.
+            # Why: Access errors must stay visible.
+            # From: Issue #1683
+            if [ "${op}" = gha-cache ] && [ "${cls}" = transient ]; then
+                ci_error "[CI-WARN-CACHE-0043]" "mode=uncached backend=actions-cache cmd=$1 attempt=${n}/${max} reason=\"cache transport unavailable\"" "${raw}"
+                return 3
+            fi
             # What: *-read ops: raw out; rc 1 = absent.
             # Why: a probe miss is a state; the caller logs.
             # From: Issue #1683 | PR #1858
@@ -6986,14 +7299,76 @@ _ci_oci_labels() {
     printf 'org.opencontainers.image.base.digest=%s\n' "${base#*@}"
 }
 
-# What: registry layer cache ref of a target and arch.
-# Why: §35: one cache per service and arch; GC reads it.
-# From: Issue #1683 | PR #1912
+# What: Derive build and retention refs from one tag.
+# Why: The shared compiler is not a runtime image.
+# From: Issue #1683
 _ci_build_cache_ref() {
-    local name tag
-    name="$(_ci_image_ref "$1")" || return 2
+    local target="$1" arch="${2##*/}" name tag tool
     tag="$(_ci_variable CI_BUILD_CACHE_TAG)" || return 2
-    printf '%s:%s-%s' "${name}" "${tag}" "${2##*/}"
+    if [ "${target}" = rust-bin ] || [ "${3:-}" = roots ]; then
+        tool="$(_ci_toolchain_target)" || return 2
+    fi
+    if [ "${target}" = rust-bin ]; then
+        target="${tool}"
+        tag="${tag}-rust-bin"
+    fi
+    name="$(_ci_image_ref "${target}")" || return 2
+    printf '%s:%s-%s\n' "${name}" "${tag}" "${arch}"
+    if [ "${3:-}" = roots ] && [ "${target}" = "${tool}" ]; then
+        _ci_build_cache_ref rust-bin "$2" || return 2
+    fi
+}
+
+# What: Resolve trusted channel writers from the SOT.
+# Why: A PR never writes a protected producer state.
+# From: Issue #1683
+_ci_build_writers() {
+    case "${GITHUB_EVENT_NAME:-}" in
+        push|schedule|workflow_dispatch) _ci_channels_where source_ref "${GITHUB_REF:-}" ;;
+    esac
+}
+
+# What: Export binaries before publishing cache layers.
+# Why: Cache retries cannot dispatch compilation.
+# From: Issue #1683
+_ci_buildx_run() {
+    local target="$1" platform="$2" context="$3" phase="$4" cref writers="" rc=0 drop=0 op=buildx
+    shift 4
+    local -a cache_args=()
+    cref="$(_ci_build_cache_ref "${target}" "${platform}")" || return 2
+    case "${phase}" in
+        produce)
+            # What: Export the compiler output once.
+            # Why: A lost reply must not rerun Cargo.
+            # From: Issue #1683
+            if [ "${_ci_fence_compiler:-false}" = true ]; then
+                _ci_build_lock dispatch "${target}" "${platform}" || return 2
+            fi
+            _ci_run "[CI-ERROR-BUILD-0062]" "target=${target} platform=${platform} reason=\"single Rust solve failed; no rebuild\"" \
+                docker buildx build --platform "${platform}" --cache-from "type=registry,ref=${cref}" "$@" "${context}" >&2
+            return ;;
+        cache) op=rust-cache-export; cache_args=(--output type=cacheonly) ;;
+        image) cache_args=(--cache-from "type=registry,ref=${cref}") ;;
+        *) ci_log "[CI-ERROR-BUILD-0063]" "phase=${phase} reason=\"unknown BuildKit operation\""; return 2 ;;
+    esac
+    # What: Restrict exports to the channel sources.
+    # Why: A PR must not replace a shared layer cache.
+    # From: Issue #1683
+    writers="$(_ci_build_writers)" || return 2
+    if [ -n "${writers}" ]; then
+        _ci_build_lock take "${target}" "${platform}" cache || return 2
+        cache_args+=(--cache-to "type=registry,ref=${cref},mode=max")
+    elif [ "${phase}" = cache ]; then
+        return 0
+    fi
+    ci_log "[CI-INFO-BUILD-0057]" "target=${target} cache=${cref} writers=${writers:-none} reason=\"BuildKit layer cache only\""
+    _ci_retry "${op}" docker buildx build --platform "${platform}" "${cache_args[@]}" "$@" "${context}" >&2 || rc=$?
+    if [ -n "${writers}" ]; then
+        _ci_build_lock drop "${target}" "${platform}" cache || drop=$?
+    fi
+    if [ "${phase}" = cache ] && [ "${rc}" -eq 3 ]; then rc=0; fi
+    [ "${rc}" -eq 0 ] || return "${rc}"
+    return "${drop}"
 }
 
 # What: start a docker-container BuildKit for one build.
@@ -7083,6 +7458,9 @@ _ci_build_variable_args() {
     vnames="$(_ci_block_entry_list "${block}" "" "${build_type}")" || return 2
     while IFS= read -r vname; do
         [ -n "${vname}" ] || continue
+        if [ "${3:-}" = identity ]; then
+            case "${vname}" in CARGO_BUILD_JOBS|CI_CACHE_PREFIX) continue ;; esac
+        fi
         vrc=0
         vval="$(_ci_variable_value "${vname}")" || vrc=$?
         case "${vrc}" in
@@ -7093,69 +7471,338 @@ _ci_build_variable_args() {
     done <<< "${vnames}"
 }
 
-# What: Actions cache key of a service's Rust binaries.
-# Why: Rust files, lock, toolchain, target; nothing else.
-# From: Issue #1683 | PR #1858
+# What: Select the SOT target's effective Docker stages.
+# Why: A web-only change must not rebuild another role.
+# From: Issue #1683
+_ci_recipe_stages() {
+    local text="$1" target="$2" base image stage lines line target_reached="" take=1
+    base="$(_ci_block_entry_field build_identity rust runtime_target)" || return 2
+    lines="$(_ci_norm_content dockerfile "${text}")" || return 2
+    lines="$(_ci_dockerfile_logical_lines - <<< "${lines}")" || return 2
+    while IFS= read -r line; do
+        if _ci_dockerfile_from_parts "${line}" image stage; then
+            if [ "${stage}" = "k${target}" ]; then
+                target_reached=1
+            elif [ -n "${target_reached}" ]; then
+                take=0
+            fi
+            if [ "${target}" != builder ] && [ "${stage}" = "k${base}" ]; then take=1; fi
+        fi
+        [ "${take}" != 1 ] || printf '%s\n' "${line}"
+    done <<< "${lines}"
+    if [ -z "${target_reached}" ]; then
+        ci_log "[CI-ERROR-IDENTITY-0038]" "stage=\"${target}\" reason=\"Rust recipe has no matching target\""
+        return 2
+    fi
+}
+
+# What: Hash the single producer's complete inputs.
+# Why: Two packages may share only the same program.
+# From: Issue #1683
 _ci_rust_bin_key() {
-    local service="$1" platform="$2" crates content vargs tools h
+    local service="$1" platform="$2" ref="${3:-}" crates content vargs tools triple df recipe lock program
     crates="$(_ci_required_field "${service}" crates list)" || return 2
-    content="$(_ci_rust_content "${service}")" || return 2
-    vargs="$(_ci_build_variable_args rust)" || return 2
-    # What: the job count is left out of the key.
-    # Why: it changes the build time, never the binary.
-    # From: Issue #1683 | PR #1858
-    vargs="$(_ci_capture 1 grep -v '^CARGO_BUILD_JOBS=' <<< "${vargs}")" || return 2
-    tools="$(_ci_env_required CI_BUILD_TOOLS_IMAGE)" || return 2
-    h="$(printf '%s\n' "tools=${tools}" "platform=${platform}" "crates=${crates//$'\n'/ }" "${vargs}" "${content}" | _ci_sha256_hex)" || return 2
-    printf 'rust-bin-%s-%s-%s\n' "${service}" "${platform//\//-}" "${h}"
+    triple="$(_ci_rust_target "${platform}")" || return 2
+    # What: Hash the command vector used by the builder.
+    # Why: Bash's function listing is not a build input.
+    # From: Issue #1683
+    local -a cargo_argv=()
+    _ci_rust_cargo_argv cargo_argv "${crates//$'\n'/ }" "${triple}" || return 2
+    program="$(printf '%s\0' "${cargo_argv[@]}" | _ci_sha256_hex)" || return 2
+    # What: Compare only the selected SOT's recipe.
+    # Why: One planned id cannot represent both refs.
+    # From: Issue #1683
+    if [ "${4:-}" = recipe ]; then
+        printf 'command=%s\n' "${program}"
+        _ci_target_list "${service}" embedded | LC_ALL=C sort -u || return 2
+        return 0
+    fi
+    content="$(_ci_rust_content "${service}" "${ref}")" || return 2
+    vargs="$(_ci_build_variable_args rust build_variables identity)" || return 2
+    tools="$(_ci_build_tools_run_image)" || return 2
+    df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
+    recipe="$(_ci_identity_git "${df}" "${ref}" show "${ref}:${df}")" || return 2
+    recipe="$(_ci_recipe_stages "${recipe}" builder)" || return 2
+    lock="$(_ci_repo_path CI_CARGO_LOCK)" || return 2
+    lock="$(_ci_sha256_hex < "${lock}")" || return 2
+    printf '%s\n' "tools=${tools}" "platform=${platform}" \
+        "lock=${lock}" "${vargs}" "${recipe}" "${program}" "${content}" | _ci_sha256_hex
+}
+
+# What: Select the native musl target.
+# Why: Identity and compiler must agree on the ABI.
+# From: Issue #1683
+_ci_rust_target() {
+    _ci_platform_field "$1" rust_target "[CI-ERROR-BUILDARGS-0010]" "reason=\"no rust target for platform; FAIL CLOSED\""
 }
 
 # What: one Actions cache v2 call; JSON body, JSON reply.
 # Why: arm64 jobs run no JS action; ci.sh owns the cache.
 # From: Issue #1683 | PR #1858
 _ci_gha_cache_call() {
-    local method="$1" body="$2" url tok
-    url="$(_ci_env_required ACTIONS_RESULTS_URL)" || return 2
-    tok="$(_ci_env_required ACTIONS_RUNTIME_TOKEN)" || return 2
-    printf 'header = "Authorization: Bearer %s"\n' "${tok}" \
-        | _ci_download_curl --fail-with-body -sS -K - -X POST -H 'Content-Type: application/json' \
-            --data "${body}" "${url%/}/twirp/github.actions.results.api.v1.CacheService/${method}"
+    local method="$1" payload="$2" response status code body
+    response="$(_ci_retry gha-cache _ci_gha_cache_transfer "${method}" "${payload}")" || return "$?"
+    status="${response##*$'\n'}"
+    body="${response%$'\n'*}"
+    if [ "${status}" = 200 ]; then printf '%s\n' "${body}"; return 0; fi
+    # What: Match the Twirp error as well as HTTP.
+    # Why: A bad route also returns HTTP 404.
+    # From: Issue #1683
+    code="$(_ci_run -s "[CI-ERROR-CACHE-0044]" "method=${method} status=${status} reason=\"malformed cache error\"" jq -er .code <<< "${body}")" || return 2
+    case "${method}:${status}:${code}" in
+        GetCacheEntryDownloadURL:404:not_found|CreateCacheEntry:409:already_exists)
+            ci_error "[CI-INFO-CACHE-0042]" "method=${method} status=${status} state=${code}" "${body}"
+            return 1 ;;
+        *) ci_error "[CI-ERROR-CACHE-0045]" "method=${method} status=${status} reason=\"cache service error\"" "${body}"; return 2 ;;
+    esac
 }
 
-# What: the builder stage a Dockerfile COPYs binaries from.
-# Why: a cache hit replaces exactly this stage.
-# From: Issue #1683 | PR #1858
-_ci_rust_bin_stage() {
-    local df="$1" line stage=""
-    while IFS= read -r line; do
-        [[ "${line}" =~ ^COPY\ --from=([A-Za-z0-9_-]+)\ /build/[A-Za-z0-9_-]+-out\  ]] || continue
-        if [ -n "${stage}" ] && [ "${stage}" != "${BASH_REMATCH[1]}" ]; then
-            ci_log "[CI-ERROR-BUILD-0028]" "dockerfile=\"${df}\" reason=\"binaries come from more than one stage\""
-            return 2
-        fi
-        stage="${BASH_REMATCH[1]}"
-    done < "${df}"
-    if [ -z "${stage}" ]; then
-        ci_log "[CI-ERROR-BUILD-0029]" "dockerfile=\"${df}\" reason=\"no COPY of a built binary\""
+# What: Submit one cache request with its HTTP status.
+# Why: Only a transport outage allows cache bypass.
+# From: Issue #1683
+_ci_gha_cache_transfer() {
+    local method="$1" body="$2" url tok reply status rc=0
+    url="$(_ci_env_required ACTIONS_RESULTS_URL)" || return 2
+    tok="$(_ci_env_required ACTIONS_RUNTIME_TOKEN)" || return 2
+    reply="$(printf 'header = "Authorization: Bearer %s"\n' "${tok}" \
+        | _ci_download_curl -sS -K - -X POST -H 'Content-Type: application/json' --write-out '\n%{response_code}' \
+            --data "${body}" "${url%/}/twirp/github.actions.results.api.v1.CacheService/${method}")" || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        printf '%s\n' "${reply}" >&2
+        return "${rc}"
+    fi
+    status="${reply##*$'\n'}"
+    case "${status}" in
+        200|404|409) printf '%s\n' "${reply}" ;;
+        *) printf 'HTTP %s\n%s\n' "${status}" "${reply%$'\n'*}"; return 2 ;;
+    esac
+}
+
+# What: Bind Cargo output names to their file digests.
+# Why: A directory alone cannot prove binary reuse.
+# From: Issue #1683
+_ci_rust_bin_seal() (
+    local service="$1" root="$2" crates crate path digest count=0
+    crates="$(_ci_required_field "${service}" crates list)" || return 2
+    if [ ! -d "${root}/build" ] || [ -L "${root}" ] || [ -L "${root}/build" ]; then
+        ci_log "[CI-ERROR-BUILD-0052]" "path=\"${root}\" reason=\"missing or indirect binary export\""
         return 2
     fi
-    printf '%s\n' "${stage}"
+    while IFS= read -r crate; do
+        path="${root}/build/${crate}-out"
+        if [[ -z "${crate}" || "${crate}" == */* || ! -f "${path}" || ! -s "${path}" || ! -x "${path}" || -L "${path}" ]]; then
+            ci_log "[CI-ERROR-BUILD-0053]" "path=\"${path}\" reason=\"expected a direct, executable Cargo output\""
+            return 2
+        fi
+        digest="$(_ci_sha256_hex < "${path}")" || return 2
+        printf '%s=%s\n' "${crate}" "${digest}"
+        count=$((count + 1))
+    done <<< "${crates}"
+    # What: Count hidden and unexpected files as well.
+    # Why: Cache entries must contain only the payload.
+    # From: Issue #1683
+    shopt -s nullglob dotglob
+    local -a entries=("${root}"/* "${root}"/build/*)
+    if (( ${#entries[@]} != count + 1 )); then
+        ci_log "[CI-ERROR-BUILD-0054]" "path=\"${root}\" reason=\"unexpected files in binary export\""
+        return 2
+    fi
+)
+
+# What: Resolve an accepted Rust receipt to a digest.
+# Why: A cold cache is not a missing artifact.
+# From: Issue #1683
+_ci_rust_bin_source() {
+    local key="$1" platform="$2" remote rows rc=0
+    local build svc plat state digest stamp extra expected="" ref=""
+    remote="$(_ci_git_remote)" || return 2
+    rows="$(_ci_ledger_blob "${remote}" CI_LEDGER_REF CI_LEDGER_FILE fetch)" || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        ci_log "[CI-ERROR-BUILD-0064]" "identity=${key} ledger_rc=${rc} state=UNKNOWN reason=\"acceptance ledger unavailable; no compile\""
+        return 2
+    fi
+    while IFS=$'\t' read -r build svc plat state digest stamp extra; do
+        [ -n "${stamp}" ] && [ "${plat}" = "${platform}" ] || continue
+        if [[ ! "${stamp}" =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ || -n "${extra}" ]]; then
+            ci_log "[CI-ERROR-BUILD-0065]" "identity=${build} state=UNKNOWN reason=\"invalid Rust evidence in accepted record\""
+            return 2
+        fi
+        [ "${stamp%%:*}" = "${key}" ] || continue
+        if [[ "${state}" != ACCEPTED || ! "${digest}" =~ ^${CI_DIGEST_RE}$ || ( -n "${expected}" && "${expected}" != "${stamp#*:}" ) ]]; then
+            ci_log "[CI-ERROR-BUILD-0066]" "identity=${key} service=${svc} digest=${digest} state=${state} reason=\"unverified or conflicting Rust result; no compile\""
+            return 2
+        fi
+        if [ -z "${expected}" ]; then
+            expected="${stamp#*:}"
+            ref="$(_ci_image_ref "${svc}" "${digest}")" || return 2
+        fi
+    done <<< "${rows}"
+    [ -n "${expected}" ] || return 1
+    printf '%s %s\n' "${ref}" "${expected}"
+}
+
+# What: List possible outputs of the first dispatch.
+# Why: A later job may plan different role image ids.
+# From: Issue #1683
+_ci_rust_bin_pairs() {
+    local platform="$1" services svc type id rc joined=""
+    services="$(ci_build_targets)" || return 2
+    for svc in ${services}; do
+        type="$(_ci_required_field "${svc}" build_type)" || return 2
+        [ "${type}" = rust ] || continue
+        rc=0; id="$(_ci_identity_for "${svc}" "${platform}" absent-ok)" || rc=$?
+        [ "${rc}" -ne 1 ] || continue
+        [ "${rc}" -eq 0 ] || return 2
+        joined+="${joined:+,}${svc}:${id}"
+    done
+    [ -n "${joined}" ] || return 2
+    printf '%s\n' "${joined}"
+}
+
+# What: Resolve an interrupted producer's exact tags.
+# Why: Readback can recover a digest, not a build ACK.
+# From: Issue #1683
+_ci_rust_bin_pending() {
+    local key="$1" platform="$2" note="$3" ref="$4" lease="$5" entry role id tag digest seen actual rc origin candidates found=false
+    local -a recovery_refs=()
+    origin="$(_ci_record_field "${note}" dispatched run)" || return 2
+    candidates="$(_ci_record_field "${note}" pairs run)" || return 2
+    [[ "${origin}" =~ ^[0-9]+\.[0-9]+$ ]] || return 2
+    IFS=, read -r -a recovery_refs <<< "${candidates}"
+    for entry in "${recovery_refs[@]}"; do
+        role="${entry%%:*}"; id="${entry#*:}"
+        if [[ ! "${role}" =~ ^[a-z0-9_-]+$ || ! "${id}" =~ ^[0-9a-f]{64}$ ]]; then return 2; fi
+        tag="$(_ci_image_tag "${role}" "${platform}" "${id}")" || return 2
+        rc=0; digest="$(_ci_registry_probe "${tag}")" || rc=$?
+        [ "${rc}" -ne 1 ] || continue
+        [ "${rc}" -eq 0 ] || return 2
+        actual="$(_ci_image_ref "${role}" "${digest}")" || return 2
+        seen="$(_ci_registry_read "${actual}" rust-receipt "[CI-ERROR-BUILD-0072]" fail)" || return 2
+        if [ "${seen%%:*}" != "${key}" ]; then
+            ci_log "[CI-ERROR-BUILD-0073]" "image=${actual} identity=${key} observed=${seen} state=MISMATCH reason=\"wrong previously produced identity; no replacement\""
+            return 2
+        fi
+        found=true
+        if [ "${6:-}" = roots ]; then
+            printf '%s\t%s\n' "${role}" "${digest}"
+            continue
+        fi
+        ci_log "[CI-WARN-BUILD-0074]" "image=${actual} identity=${key} origin=${origin} state=PRODUCED_UNVERIFIED action=\"resume failed verify/scan/aggregate jobs in the original run; no Cargo\""
+    done
+    [ "${6:-}" != roots ] || return 0
+    ci_log "[CI-ERROR-BUILD-0075]" "identity=${key} platform=${platform} origin=${origin} published_candidate=${found} ref=${ref} lease=${lease} reason=\"compilation may already have run; reconcile the original run or recover its bytes, never auto-rearm\""
+}
+
+# What: Pull and seal bytes only from accepted digests.
+# Why: Cache availability must not govern acceptance.
+# From: Issue #1683
+_ci_rust_bin_restore() {
+    local -n _ci_rbr_seal="$1"
+    local key="$2" dir="$3" platform="$4" role="$5" source ref expected file crate got
+    source="$(_ci_rust_bin_source "${key}" "${platform}")" || return "$?"
+    read -r ref expected <<< "${source}"
+    file="$(_ci_required_field "${role}" installed_binary)" || return 2
+    crate="$(_ci_required_field "${role}" crates list)" || return 2
+    if [[ "${file}" != /* || "${file##*/}" != "${crate}" ]]; then
+        ci_log "[CI-ERROR-BUILD-0067]" "service=${role} path=${file} reason=\"installed executable differs from the planned Cargo binary\""
+        return 2
+    fi
+    _ci_run "[CI-ERROR-BUILD-0068]" "dir=${dir} reason=\"reuse directory not created\"" mkdir -p "${dir}/out/build" || return 2
+    _ci_image_files "${ref}" "${platform}" "${dir}/out/build" "${file}" || return 2
+    _ci_run "[CI-ERROR-BUILD-0069]" "image=${ref} reason=\"copied executable not staged\"" mv -- "${dir}/out/build/${crate}" "${dir}/out/build/${crate}-out" || return 2
+    _ci_rbr_seal="$(_ci_rust_bin_seal "${role}" "${dir}/out")" || return 2
+    got="$(printf '%s\n' "${key}" "${_ci_rbr_seal}" | _ci_sha256_hex)" || return 2
+    if [ "${got}" != "${expected}" ]; then
+        ci_log "[CI-ERROR-BUILD-0070]" "image=${ref} identity=${key} expected=${expected} got=${got} state=MISMATCH reason=\"accepted Rust bytes differ; no replacement build\""
+        return 2
+    fi
+    ci_log "[CI-INFO-BUILD-0071]" "image=${ref} identity=${key} platform=${platform} state=PRESENT_ACCEPTED reason=\"copied verified Rust bytes; no compiler\""
+}
+
+# What: Share only the planned, sealed output.
+# Why: A failed producer must not start a second build.
+# From: Issue #1683
+_ci_rust_bin_stage() {
+    local dir="$1" platform="$2" role="$3" receipt id rc=0 expected compiler options
+    id="$(_ci_identity_for rust-bin "${platform}")" || return 2
+    expected="$(_ci_record_field "${CI_RUN_IDENTITIES}" compiler run)" || return 2
+    compiler="$(_ci_build_tools_run_image)" || return 2
+    if [ "${expected}" != "${compiler}" ]; then
+        ci_log "[CI-ERROR-BUILD-0028]" "planned=${expected} actual=${compiler} reason=\"wrong Rust compiler image\""
+        return 2
+    fi
+    # What: Compare the effective Cargo options.
+    # Why: Repository variables may change between jobs.
+    # From: Issue #1683
+    expected="$(_ci_record_field "${CI_RUN_IDENTITIES}" cargo-options run)" || return 2
+    options="$(_ci_build_variable_args rust build_variables identity | _ci_sha256_hex)" || return 2
+    if [ "${options}" != "${expected}" ]; then
+        ci_log "[CI-ERROR-BUILD-0051]" "planned=${expected} actual=${options} reason=\"Rust build options changed after planning\""
+        return 2
+    fi
+    if [ -e "${dir}.attempt" ] || [ -L "${dir}.attempt" ] || [ -e "${dir}" ] || [ -L "${dir}" ]; then
+        if [ ! -s "${dir}/seal" ] || [ -L "${dir}/seal" ] || [ -L "${dir}" ]; then
+            ci_log "[CI-ERROR-BUILD-0055]" "identity=${id} reason=\"unsealed Rust output; no recompile\""
+            return 2
+        fi
+        receipt="$(_ci_rust_bin_seal "${role}" "${dir}/out")" || return 2
+        if [ "$(<"${dir}/seal")" != "${id}"$'\n'"${receipt}" ]; then
+            ci_log "[CI-ERROR-BUILD-0029]" "identity=${id} platform=${platform} reason=\"producer failed or wrong identity; no recompile\""
+            return 2
+        fi
+        ci_log "[CI-INFO-BUILD-0038]" "identity=${id} platform=${platform} reason=\"same job; reuse Rust output\""
+        return 0
+    fi
+    # What: Retain the attempt outside the exported tree.
+    # Why: A lost output directory must not rearm Cargo.
+    # From: Issue #1683
+    _ci_run "[CI-ERROR-BUILD-0032]" "dir=\"${dir}\" reason=\"binary attempt not recorded\"" mkdir "${dir}.attempt" "${dir}" || return 2
+    local plan="" _ci_fence_compiler=false prc=0
+    plan="$(_ci_record_field "${CI_RUN_IDENTITIES}" rust-locks pair)" || prc=$?
+    [ "${prc}" -le 1 ] || return 2
+    if [ "${plan}" = local ] || { [ "${prc}" -eq 1 ] && [ "${GITHUB_ACTIONS:-false}" != true ]; }; then
+        ci_log "[CI-INFO-BUILD-0076]" "identity=${id} reason=\"isolated candidate; no protected producer writes\""
+    elif [[ ",${plan}," == *",${platform},"* ]]; then
+        _ci_build_lock held rust-bin "${platform}" || return 2
+        _ci_fence_compiler=true
+    else
+        ci_log "[CI-ERROR-CAS-0012]" "identity=${id} platform=${platform} reason=\"unplanned Rust producer; no compile\""
+        return 2
+    fi
+    _ci_rust_bin_restore receipt "${id}" "${dir}" "${platform}" "${role}" || rc=$?
+    if [ "${rc}" -eq 1 ]; then
+        rc=0
+        _ci_rust_bin_produce receipt "${id}" "$@" || rc=$?
+    fi
+    [ "${rc}" -eq 0 ] || return "${rc}"
+    if ! printf '%s\n' "${id}" "${receipt}" > "${dir}/seal"; then
+        ci_log "[CI-ERROR-BUILD-0034]" "identity=${id} reason=\"Rust output seal not recorded\""
+        return 2
+    fi
 }
 
 # What: unpack entry $1, else newest of prefix $2, to $4.
 # Why: one cache reader; busybox tar; rc 1 = not cached.
 # From: Issue #1683 | PR #1858
 _ci_gha_cache_get() {
-    local key="$1" prefix="$2" ver="$3" dir="$4" keys="[]" reply dl out
+    local key="$1" prefix="$2" ver="$3" dir="$4" keys="[]" reply dl out rc=0
     [ -z "${prefix}" ] || keys="[\"${prefix}\"]"
-    if ! reply="$(_ci_gha_cache_call GetCacheEntryDownloadURL "{\"key\":\"${key}\",\"restore_keys\":${keys},\"version\":\"${ver}\"}")"; then
-        [[ "${reply}" != *not_found* ]] || return 1
-        ci_error "[CI-ERROR-CACHE-0022]" "key=\"${key}\" reason=\"Actions cache lookup failed\"" "${reply}"
-        return 2
-    fi
-    dl="$(_ci_capture 0 jq -r 'select(.ok == true) | .signed_download_url // empty' <<< "${reply}")" || return 2
-    [ -n "${dl}" ] || return 1
-    _ci_retry download _ci_http_download "${dl}" "${dir}.tgz" >&2 || return 2
+    reply="$(_ci_gha_cache_call GetCacheEntryDownloadURL "{\"key\":\"${key}\",\"restore_keys\":${keys},\"version\":\"${ver}\"}")" || rc=$?
+    case "${rc}" in
+        0) ;;
+        1|3) return 1 ;;
+        *) return 2 ;;
+    esac
+    # What: Require a valid response even on a miss.
+    # Why: Bad data must never authorize compilation.
+    # From: Issue #1683
+    dl="$(_ci_run -q -s "[CI-ERROR-CACHE-0038]" "key=\"${key}\" reason=\"invalid cache response\"" jq -er '
+            if . == {} or .ok == false then "miss"
+            elif .ok == true and ((.signed_download_url // .signedDownloadUrl) | type) == "string" and ((.signed_download_url // .signedDownloadUrl) | startswith("https://"))
+            then .signed_download_url // .signedDownloadUrl else error("invalid cache download response") end' <<< "${reply}")" || return 2
+    [ "${dl}" != miss ] || return 1
+    _ci_retry gha-cache _ci_http_download "${dl}" "${dir}.tgz" >&2 || rc=$?
+    case "${rc}" in 0) ;; 3) return 1 ;; *) return 2 ;; esac
     if ! out="$(mkdir -p "${dir}" 2>&1 && tar -xzf "${dir}.tgz" -C "${dir}" 2>&1 && rm -f "${dir}.tgz" 2>&1)"; then
         ci_error "[CI-ERROR-CACHE-0023]" "key=\"${key}\" reason=\"cache entry not unpacked\"" "${out}"
         return 2
@@ -7171,46 +7818,82 @@ _ci_gha_cache_put() {
     # What: an existing entry answers already_exists.
     # Why: a parallel job stored the same entry first.
     # From: Issue #1683 | PR #1858
-    if ! reply="$(_ci_gha_cache_call CreateCacheEntry "{\"key\":\"${key}\",\"version\":\"${ver}\"}")"; then
-        if [[ "${reply}" != *already_exists* ]]; then
-            ci_error "[CI-ERROR-CACHE-0025]" "key=\"${key}\" reason=\"Actions cache entry not created\"" "${reply}"
-            return 2
-        fi
-        reply='{"ok":false}'
-    fi
-    up="$(_ci_capture 0 jq -r 'select(.ok == true) | .signed_upload_url // empty' <<< "${reply}")" || return 2
-    if [ -z "${up}" ]; then
-        ci_log "[CI-INFO-CACHE-0026]" "key=\"${key}\" reason=\"entry already stored\""
+    local rc=0
+    reply="$(_ci_gha_cache_call CreateCacheEntry "{\"key\":\"${key}\",\"version\":\"${ver}\"}")" || rc=$?
+    if [ "${rc}" = 1 ]; then
+        ci_log "[CI-INFO-CACHE-0026]" "key=\"${key}\" reason=\"entry already exists\""
         return 0
     fi
-    _ci_retry download _ci_download_curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-version: 2020-04-08' \
-        --data-binary "@${dir}.tgz" "${up}" >&2 || return 2
+    [ "${rc}" = 0 ] || return "${rc}"
+    up="$(_ci_run -q -s "[CI-ERROR-CACHE-0039]" "key=\"${key}\" reason=\"invalid cache upload response\"" jq -er '
+        if .ok == true and ((.signed_upload_url // .signedUploadUrl) | type) == "string" and ((.signed_upload_url // .signedUploadUrl) | startswith("https://"))
+        then .signed_upload_url // .signedUploadUrl else error("invalid cache upload response") end' <<< "${reply}")" || return 2
+    _ci_retry gha-cache _ci_download_curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-version: 2020-04-08' \
+        --data-binary "@${dir}.tgz" "${up}" >&2 || return "$?"
     size="$(_ci_capture 0 stat -c %s "${dir}.tgz")" || return 2
-    reply="$(_ci_gha_cache_call FinalizeCacheEntryUpload "{\"key\":\"${key}\",\"version\":\"${ver}\",\"size_bytes\":${size}}")" || {
-        ci_error "[CI-ERROR-CACHE-0027]" "key=\"${key}\" reason=\"Actions cache upload not finalized\"" "${reply}"
-        return 2
-    }
+    reply="$(_ci_gha_cache_call FinalizeCacheEntryUpload "{\"key\":\"${key}\",\"version\":\"${ver}\",\"size_bytes\":${size}}")" || return "$?"
+    _ci_run -q -s "[CI-ERROR-CACHE-0040]" "key=\"${key}\" reason=\"cache finalization was not acknowledged\"" jq -e '.ok == true' <<< "${reply}" >&2 || return 2
     ci_log "[CI-INFO-CACHE-0028]" "key=\"${key}\" bytes=${size} reason=\"stored in the Actions cache\""
 }
 
-# What: store the built binaries of an image under key.
-# Why: the next build with the same Rust input reuses them.
-# From: Issue #1683 | PR #1858
-_ci_rust_bin_put() {
-    local key="$1" df="$2" tag="$3" platform="$4" dir="$5" line
-    local -a from=() to=()
-    _ci_run "[CI-ERROR-BUILD-0032]" "dir=\"${dir}\" reason=\"binary dir not created\"" mkdir -p "${dir}/build" "${dir}.image" || return 2
-    while IFS= read -r line; do
-        [[ "${line}" =~ ^COPY\ --from=[A-Za-z0-9_-]+\ (/build/[A-Za-z0-9_-]+-out)\ (/[^ ]+)$ ]] || continue
-        to+=("${BASH_REMATCH[1]}")
-        from+=("${BASH_REMATCH[2]}")
-    done < "${df}"
-    _ci_local_image_files "${tag}" "${platform}" "${dir}.image" "${from[@]}" || return 2
-    for line in "${!from[@]}"; do
-        _ci_run "[CI-ERROR-BUILD-0034]" "path=\"${from[line]}\" reason=\"binary not placed for the cache\"" \
-            mv "${dir}.image/${from[line]##*/}" "${dir}${to[line]}" || return 2
-    done
-    _ci_gha_cache_put "${key}" "${key##*-}" "${dir}"
+# What: Export one native builder result per platform.
+# Why: A cache is not an accepted binary or a ledger.
+# From: Issue #1683
+_ci_rust_bin_produce() {
+    local -n _ci_rbp_receipt="$1"
+    shift
+    local id="$1" dir="$2" platform="$3" role="$4" builder="$5" context="$6"
+    local lock lock_sha secret_root paths rel actual source="${dir}/source"
+    local -a inputs=()
+    shift 6
+    # What: Require a workspace-local lock name.
+    # Why: Its contents are restored after staging.
+    # From: Issue #1683
+    lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
+    case "${lock}" in
+        ""|.|..|*/*)
+            ci_log "[CI-ERROR-BUILD-0061]" "path=${lock} reason=\"expected the workspace lock name\""
+            return 2
+            ;;
+    esac
+    # What: Stage only Cargo inputs from the export.
+    # Why: A UI-only edit must not evict a shared layer.
+    # From: Issue #1683
+    paths="$(ci_service_context_paths "${role}" "${context}")" || return 2
+    while IFS= read -r rel; do
+        [ "${rel}" != "${lock}" ] || continue
+        # What: Require canonical paths below the tree.
+        # Why: Links and traversal can read other files.
+        # From: Issue #1683
+        actual="$(_ci_capture 0 realpath -e -- "${context}/${rel}")" || return 2
+        if [ -z "${rel}" ] || [ "${actual}" != "${context}/${rel}" ]; then
+            ci_log "[CI-ERROR-BUILD-0058]" "path=${rel} reason=\"invalid compiler input path\""
+            return 2
+        fi
+        inputs+=("${rel}")
+    done <<< "${paths}"
+    _ci_run "[CI-ERROR-BUILD-0059]" "dir=${source} reason=\"source directory not created\"" mkdir "${source}" || return 2
+    (cd -- "${context}" && _ci_run "[CI-ERROR-BUILD-0060]" "dir=${source} reason=\"compiler inputs not staged\"" \
+        cp -a --parents -- "${inputs[@]}" "${source}") || return 2
+    # What: Install only the planned lock in the export.
+    # Why: Cargo must not resolve a newer dependency set.
+    # From: Issue #1683
+    lock_sha="$(_ci_record_field "${CI_RUN_IDENTITIES}" cargo-sha run)" || return 2
+    CI_REPO_ROOT="${source}" _ci_cargo_lock || return 2
+    _ci_lock_matches "${lock_sha}" "${source}/${lock}" || return 2
+    ci_log "[CI-INFO-BUILD-0050]" "identity=${id} platform=${platform} reason=\"request planned BuildKit result; use build-tools on a miss\""
+    # What: Mount secrets only on the producer target.
+    # Why: One compiler invocation owns all its mounts.
+    # From: Issue #1683
+    secret_root="$(_ci_runtime_secret_dir)" || return 2
+    local -a solve=(--builder "${builder}" --target builder --build-arg "CI_RUST_LOCK_SHA=${lock_sha}" --build-arg "CI_RUST_BUILD_ID=${id}" "$@")
+    _ci_with_workdir "${secret_root}" _ci_set_runtime "${source}" "${platform}" \
+        --output "type=local,dest=${dir}/out" "${solve[@]}" || return "$?"
+    _ci_rbp_receipt="$(_ci_rust_bin_seal "${role}" "${dir}/out")" || return 2
+    # What: Export cached layers without compiler secrets.
+    # Why: An absent required mount stops a cold RUN.
+    # From: Issue #1683
+    _ci_buildx_run rust-bin "${platform}" "${source}" cache "${solve[@]}"
 }
 
 # What: Build one service image once and load it locally.
@@ -7223,6 +7906,28 @@ _ci_docker_build() {
     df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
     context="${df%/Dockerfile}"
     tag="$(_ci_image_tag "${service}" "${platform}" "${identity}")" || return 2
+    local -a args=()
+    local tree="${_ci_bin_work}/tree" commit head
+    commit="$(_ci_record_field "${CI_RUN_IDENTITIES:-}" commit run)" || return 2
+    head="$(_ci_head_commit)" || return 2
+    if [ "${head}" != "${commit}" ]; then
+        ci_log "[CI-ERROR-BUILD-0048]" "planned=${commit} head=${head} reason=\"build revision mismatch\""
+        return 2
+    fi
+    # What: Export only the exact tracked source tree.
+    # Why: Runner leftovers must never enter an image.
+    # From: Issue #1683
+    if [ ! -e "${tree}" ]; then
+        _ci_git_run -C "${CI_REPO_ROOT}" diff --cached --exit-code "${commit}" || return 2
+        # What: Reject modified policy or build code.
+        # Why: We execute them before reading the export.
+        # From: Issue #1683
+        _ci_git_run -C "${CI_REPO_ROOT}" diff --exit-code "${commit}" -- "${CI_SCRIPT_REL}" "${CI_MANIFEST_REL}" || return 2
+        _ci_git_run -C "${CI_REPO_ROOT}" checkout-index --all --prefix="${tree}.part/" || return 2
+        _ci_run "[CI-ERROR-BUILD-0049]" "commit=${commit} reason=\"build context not sealed\"" mv "${tree}.part" "${tree}" || return 2
+    fi
+    context="${tree}/${context}"
+    df="${tree}/${df}"
     # What: the Dockerfile must declare ARG BUILD_IDENTITY.
     # Why: else a stale cached apk layer ships silently.
     # From: Issue #1683 | PR #1858
@@ -7236,36 +7941,11 @@ _ci_docker_build() {
             ;;
         *) return 2 ;;
     esac
-    local -a args=()
-    # What: rust builds from repo-root, not service dir.
-    # Why: bind-mount + workspace COPYs need the tree.
-    # From: Issue #1683
     if [ "${build_type}" = rust ]; then
         args+=(--file "${df}")
-        context="."
+        context="${tree}"
     fi
-    # What: every stage bind-mounts ci.sh via one context.
-    # Why: one mount form for apk-setup and rust-build.
-    # From: Issue #1683 | PR #1858
-    args+=(--build-context "ci-scripts=${CI_SCRIPT_DIR}")
-    # What: cached binaries replace the builder stage.
-    # Why: §2.1 NOOP: unchanged Rust input never compiles.
-    # From: Issue #1683 | PR #1858
-    local bkey="" bdir="" bstage hrc=0
-    if [ "${build_type}" = rust ]; then
-        bkey="$(_ci_rust_bin_key "${service}" "${platform}")" || return 2
-        bstage="$(_ci_rust_bin_stage "${df}")" || return 2
-        bdir="$(_ci_mktemp -d "${CI_TMPDIR}/rust-bin.XXXXXX")" || return 2
-        _ci_gha_cache_get "${bkey}" "" "${bkey##*-}" "${bdir}/get" || hrc=$?
-        case "${hrc}" in
-            0)
-                ci_log "[CI-INFO-BUILD-0038]" "service=\"${service}\" platform=\"${platform}\" key=\"${bkey}\" reason=\"Rust unchanged; binaries from the Actions cache, no compile\""
-                args+=(--build-context "${bstage}=${bdir}/get")
-                ;;
-            1) ci_log "[CI-INFO-BUILD-0039]" "service=\"${service}\" platform=\"${platform}\" key=\"${bkey}\" reason=\"Rust input not cached; compiling\"" ;;
-            *) return 2 ;;
-        esac
-    fi
+    args+=(--build-context "ci-scripts=${tree}/${CI_SCRIPT_REL%/*}")
     # What: capture labels + build-args before reading them.
     # Why: < <(...) drops a failure; never build without.
     # From: Issue #1683 | PR #1858
@@ -7325,66 +8005,51 @@ _ci_docker_build() {
     produced="$(_ci_block_entry_list services "${service}" external_contexts)" || produced_rc=$?
     _ci_producer_ok "${produced_rc}" 0 || return 2
     while IFS= read -r a; do
-        [ -n "${a}" ] && args+=(--build-context "${a}")
+        [ -n "${a}" ] && args+=(--build-context "${a%%=*}=${tree}/${a#*=}")
     done <<<"${produced}"
-    # What: write this build's secrets; mount them by id.
-    # Why: build-only secrets; cleared after the build.
-    # From: Issue #1683 | PR #1858
-    local rt line
-    if ! rt="$(_ci_set_runtime "${build_type}")"; then
-        _ci_clear_runtime >&2 || return 2
-        return 2
-    fi
-    while IFS= read -r line; do
-        [ -n "${line}" ] && args+=(--secret "${line#--secret }")
-    done <<< "${rt}"
-    # What: registry layer cache, always read (§35).
-    # Why: one writer: only non-PR runs export layers.
-    # From: Issue #1683 | PR #1912
-    local cref builder
-    cref="$(_ci_build_cache_ref "${service}" "${platform}")" || { _ci_clear_runtime >&2; return 2; }
-    args+=(--cache-from "type=registry,ref=${cref}")
-    case "${GITHUB_EVENT_NAME:-}" in
-        ''|pull_request) ;;
-        *) args+=(--cache-to "type=registry,ref=${cref},mode=max,ignore-error=true") ;;
-    esac
+    local builder
     # What: self-hosted: the host builder; hosted: own one.
     # Why: §34 keeps host state; a hosted VM ends anyway.
     # From: Issue #1683 | PR #1912
     local own=1 comp
-    builder="$(_ci_variable CI_BUILDX_BUILDER)" || { _ci_clear_runtime >&2; return 2; }
+    builder="$(_ci_variable CI_BUILDX_BUILDER)" || return 2
     # What: load into Docker with the SOT layer compression.
     # Why: A3: gzip unpack took 12 s per job container.
     # From: Issue #1683 | PR #1858
-    comp="$(_ci_variable CI_IMAGE_COMPRESSION)" || { _ci_clear_runtime >&2; return 2; }
+    comp="$(_ci_variable CI_IMAGE_COMPRESSION)" || return 2
     if _ci_runner_self_hosted; then
         own=0
-        _ci_buildx_host "${builder}" || { _ci_clear_runtime >&2; return 2; }
+        _ci_buildx_host "${builder}" || return 2
     else
         builder+="-$$"
-        _ci_buildx_start "${builder}" || { _ci_clear_runtime >&2; return 2; }
+        _ci_buildx_start "${builder}" || return 2
     fi
-    # What: retry buildx and capture its output once.
-    # Why: ci_error already shows raw; avoid double output.
+    # What: Bind an exported binary before packaging.
+    # Why: The runtime target must never start Cargo.
     # From: Issue #1683
-    local buildlog rc=0 crc=0 brc=0
-    buildlog="$(_ci_retry buildx docker buildx build --builder "${builder}" --output "type=docker,compression=${comp},force-compression=true" --platform "${platform}" --tag "${tag}" "${args[@]}" "${context}")" || rc=$?
+    local rc=0 brc=0 bdir target stamp installed
+    if [ "${build_type}" = rust ]; then
+        bdir="${_ci_bin_work}/${platform//\//-}"
+        _ci_rust_bin_stage "${bdir}" "${platform}" "${service}" "${builder}" "${context}" "${args[@]}" || rc=$?
+        if [ "${rc}" -eq 0 ]; then
+            target="$(_ci_required_field "${service}" runtime_target)" || rc=$?
+            installed="$(_ci_required_field "${service}" installed_binary)" || rc=$?
+            stamp="$(_ci_sha256_hex < "${bdir}/seal")" || rc=$?
+            local key
+            key="$(_ci_identity_for rust-bin "${platform}")" || rc=$?
+            args+=(--target "${target}" --build-context "builder=${bdir}/out" --build-arg "CI_RUST_BINARY_PATH=${installed}" --label "${CI_RUST_RECEIPT_LABEL}=${key}:${stamp}")
+        fi
+    fi
+    if [ "${rc}" -eq 0 ]; then
+        _ci_buildx_run "${service}" "${platform}" "${context}" image --builder "${builder}" \
+            --output "type=docker,compression=${comp},force-compression=true" --tag "${tag}" "${args[@]}" || rc=$?
+    fi
     [ "${own}" -eq 0 ] || _ci_buildx_stop "${builder}" || brc=$?
-    _ci_clear_runtime >&2 || crc=$?
     if [ "${rc}" -ne 0 ]; then
         ci_log "[CI-ERROR-BUILD-0019]" "service=\"${service}\" platform=\"${platform}\" tag=\"${tag}\" context=\"${context}\" rc=${rc} reason=\"docker buildx build failed (raw above)\""
         return "${rc}"
     fi
-    [ "${crc}" -eq 0 ] || return 2
     [ "${brc}" -eq 0 ] || return 2
-    printf '%s\n' "${buildlog}" >&2
-    # What: a compiled set goes into the Actions cache.
-    # Why: the next image with this Rust input skips cargo.
-    # From: Issue #1683 | PR #1858
-    if [ -n "${bkey}" ] && [ ! -d "${bdir}/get" ]; then
-        _ci_rust_bin_put "${bkey}" "${df}" "${tag}" "${platform}" "${bdir}/put" || return 2
-    fi
-    [ -z "${bdir}" ] || _ci_run "[CI-ERROR-BUILD-0040]" "dir=\"${bdir}\" reason=\"binary dir not removed\"" rm -rf "${bdir}" || return 2
     printf '%s\n' "${tag}"
 }
 
@@ -7699,6 +8364,10 @@ _ci_rb_layer_off() {
             _CI_RB_CCACHE=0
             _ci_rb_export_drivers ;;
         distcc)
+            # What: Stop the dependent wrapper first.
+            # Why: Its prefix requires a live distcc.
+            # From: Issue #1683
+            if [ "${_CI_RB_CCACHE}" = 1 ]; then _ci_rb_layer_off ccache || return 2; fi
             # What: pump stops, masq leaves PATH, env goes.
             # Why: plain names then find the compiler.
             # From: Issue #1683 | PR #2020
@@ -7722,28 +8391,36 @@ _ci_rb_layer_off() {
     esac
 }
 
+# What: Construct the effective Cargo build arguments.
+# Why: The key must describe the invocation, not the log.
+# From: Issue #1683
+_ci_rust_cargo_argv() {
+    local -n _ci_cargo_argv="$1"
+    local crate
+    local -a packages=()
+    read -ra packages <<< "$2" || return 2
+    if [ "${#packages[@]}" -eq 0 ] || [ -z "$3" ]; then
+        ci_log "[CI-ERROR-RUSTBUILD-0077]" "reason=\"build requires both packages and a native target\""
+        return 2
+    fi
+    _ci_cargo_argv=(cargo build --release --target "$3")
+    for crate in "${packages[@]}"; do _ci_cargo_argv+=(-p "${crate}"); done
+}
+
 # What: cargo build; an accelerator outage degrades.
 # Why: §72.2: a real build error fails, never degrades.
 # From: Issue #1683 | PR #2019
 _ci_rust_cargo_build() {
-    local crates="$1" musl_target="$2" cargo_jobs="$3" crate
-    local cargo_log cargo_status degraded=0
-    local -a layers=() picks=() pst=() cl=()
-    read -ra cl <<< "${crates}"
-    for crate in "${cl[@]}"; do picks+=(-p "${crate}"); done
-    # What: active layers of rust-build, dropped in order.
-    # Why: ccache wraps distcc; sccache is the rustc layer.
-    # From: Issue #1683 | PR #1912
-    [ "${_CI_RB_CCACHE}" = 1 ] && layers+=(ccache)
-    [ "${_CI_RB_DISTCC}" = 1 ] && layers+=(distcc)
-    [ -n "${RUSTC_WRAPPER:-}" ] && layers+=(sccache)
+    local cargo_jobs="$3" cargo_log cargo_status degraded=0 decision
+    local -a cargo_argv=() pst=()
+    _ci_rust_cargo_argv cargo_argv "$1" "$2" || return 2
     while :; do
         cargo_log="$(_ci_mktemp -p "${CI_TMPDIR}")" || return 2
         # What: PIPESTATUS splits cargo's rc from tee's rc.
         # Why: the classifier needs the whole cargo log.
         # From: Issue #1683 | PR #1912
         pst=(0 0)
-        cargo build -j "${cargo_jobs}" --release --target "${musl_target}" "${picks[@]}" 2>&1 \
+        "${cargo_argv[@]}" -j "${cargo_jobs}" 2>&1 \
             | tee "${cargo_log}" || pst=("${PIPESTATUS[@]}")
         if [ "${pst[1]}" -ne 0 ]; then
             rm -f "${cargo_log}"
@@ -7757,20 +8434,25 @@ _ci_rust_cargo_build() {
             [ -z "${RUSTC_WRAPPER:-}" ] || _ci_sccache_report || return 2
             return 0
         fi
-        if [ "$(_ci_classify_failure "$(cat "${cargo_log}")" accel)" != transient ]; then
-            rm -f "${cargo_log}"
-            ci_log "[CI-ERROR-RUSTBUILD-0010]" "rc=${cargo_status} reason=\"cargo build failed without an accelerator outage; no fallback\""
+        decision="$(_ci_classify_failure "$(<"${cargo_log}")" accel)" || return 2
+        _ci_run "[CI-ERROR-RUSTBUILD-0076]" "path=\"${cargo_log}\" reason=\"log cleanup failed\"" rm -f "${cargo_log}" || return 2
+        # What: Require a live layer named by the failure.
+        # Why: No retry after an unrelated compiler error.
+        # From: Issue #1683
+        case "${decision}" in
+            ccache) [ "${_CI_RB_CCACHE}" = 1 ] || decision="" ;;
+            distcc) [ "${_CI_RB_DISTCC}" = 1 ] || decision="" ;;
+            sccache) [ -n "${RUSTC_WRAPPER:-}" ] || decision="" ;;
+            *) ci_log "[CI-ERROR-RUSTBUILD-0010]" "rc=${cargo_status} reason=\"cargo failure without proven outage; no fallback\""
+               return "${cargo_status}" ;;
+        esac
+        if [ -z "${decision}" ]; then
+            ci_log "[CI-ERROR-RUSTBUILD-0014]" "rc=${cargo_status} reason=\"failed accelerator is not active; no fallback\""
             return "${cargo_status}"
         fi
-        rm -f "${cargo_log}"
         degraded=1
-        if [ "${#layers[@]}" -eq 0 ]; then
-            ci_log "[CI-ERROR-RUSTBUILD-0014]" "rc=${cargo_status} reason=\"accelerator outage output but no accelerator left\""
-            return "${cargo_status}"
-        fi
-        _ci_rb_layer_off "${layers[0]}" || return 2
-        ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${layers[0]} reason=\"accelerator outage; retry without it\""
-        layers=("${layers[@]:1}")
+        _ci_rb_layer_off "${decision}" || return 2
+        ci_log "[CI-WARN-RUSTBUILD-0013]" "layer=${decision} rc=${cargo_status} reason=\"backend outage above; retry without it\""
     done
 }
 
@@ -8097,9 +8779,16 @@ _ci_rb_write() {
 # Why: one owner for every rust builder stage.
 # From: Issue #1683 | PR #1912
 ci_cmd_rust_build() {
-    local service="${1:-}" crates="${2:-}" crate out="${PWD}" src
+    local crates="${1:-}" crate out="${PWD}" src
     local -a cl=()
-    [ -n "${service}" ] || { ci_log "[CI-ERROR-RUSTBUILD-0001]" "reason=\"service arg required\""; return 2; }
+    local lock lock_sha program_id
+    # What: Require the producer's planned lock.
+    # Why: A package stage may not run a compiler.
+    # From: Issue #1683
+    lock="$(_ci_variable CI_CARGO_LOCK)" || return 2
+    lock_sha="$(_ci_env_required CI_RUST_LOCK_SHA)" || return 2
+    program_id="$(_ci_env_required CI_RUST_BUILD_ID)" || return 2
+    ci_log "[CI-INFO-RUSTBUILD-0078]" "identity=${program_id} reason=\"executing the planned Rust compiler stage\""
     [ -n "${crates}" ] || { ci_log "[CI-ERROR-RUSTBUILD-0002]" "reason=\"crates arg required\""; return 2; }
     # What: the crates arg is a space-separated list.
     # Why: read -a splits words without glob expansion.
@@ -8160,7 +8849,7 @@ ci_cmd_rust_build() {
     # What: a down accelerator is dropped with a warning.
     # Why: §72.2: build is the goal; wiring defects stop it.
     # From: Issue #1683 | PR #2020
-    _ci_rb_sccache "${service}" || return 2
+    _ci_rb_sccache "${crates// /-}" || return 2
     _ci_rb_distcc || return 2
     _ci_rb_ccache || return 2
     # What: cargo home from the SOT, the cache mount root.
@@ -8180,7 +8869,9 @@ ci_cmd_rust_build() {
         return 2
     fi
     export CARGO_TARGET_DIR="${out}/target"
-    _ci_rust_cargo_build "${crates}" "${musl_target}" "${cargo_jobs}" || return 2
+    _ci_lock_matches "${lock_sha}" "${lock}" || return 2
+    _ci_rust_cargo_build "${crates}" "${musl_target}" "${cargo_jobs}" || return "$?"
+    _ci_lock_matches "${lock_sha}" "${lock}" || return 2
     # What: show ccache stats; a Redis error warns.
     # Why: §72.2: a cache fault after a compile never fails.
     # From: Issue #1683 | PR #2020
@@ -8218,6 +8909,7 @@ _ci_registry_read() {
     case "${view}" in
         digest) how=(--format '{{.Manifest.Digest}}') ;;
         revision) how=(--format '{{index .Image.Config.Labels "org.opencontainers.image.revision"}}') ;;
+        rust-receipt) how=(--format "{{index .Image.Config.Labels \"${CI_RUST_RECEIPT_LABEL}\"}}") ;;
     esac
     out="$(_ci_retry registry-read docker buildx imagetools inspect "${ref}" "${how[@]}")" || rc=$?
     if [ "${rc}" -eq 0 ]; then
@@ -8228,6 +8920,11 @@ _ci_registry_read() {
         # What: the revision label names the build commit.
         # Why: §28: an index stays under its build commit.
         # From: Issue #1683 | PR #1858
+        if [ "${view}" = rust-receipt ]; then
+            if [[ "${out}" =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]]; then printf '%s\n' "${out}"; return 0; fi
+            ci_error "${id}" "ref=\"${ref}\" reason=\"invalid immutable Rust receipt\"" "${out}"
+            return 2
+        fi
         if [ "${view}" = revision ]; then
             if [[ "${out}" =~ ^[0-9a-f]{40}$ ]]; then
                 printf '%s\n' "${out}"
@@ -8782,7 +9479,7 @@ _ci_package_refresh_value() {
 # Why: §17: one write; the new value changes the pair id.
 # From: Issue #1683 | PR #1858
 _ci_package_refresh_all() {
-    local _ci_plan_ids="" _ci_refresh_new="" remote rc=0
+    local _ci_plan_ids="" _ci_plan_binary="" _ci_refresh_new="" remote rc=0
     _ci_for_all_pairs _ci_package_refresh_pair || return "$?"
     [ -n "${_ci_refresh_new}" ] || return 0
     remote="$(_ci_git_remote)" || return 2
@@ -9224,7 +9921,19 @@ _ci_build_one() {
 ci_cmd_build() {
     local service="${1:-}" platform="${2:-}"
     [ -n "${service}" ] || { ci_log "[CI-ERROR-BUILD-0001]" "reason=\"service arg required\""; return 2; }
-    _ci_for_platforms "${service}" "${platform}" "[CI-ERROR-BUILD-0006]" _ci_build_one
+    if [ -n "${_ci_bin_work:-}" ]; then
+        _ci_build_in "${service}" "${platform}" "${_ci_bin_work}"
+    else
+        _ci_with_workdir ci-bin _ci_build_in "${service}" "${platform}"
+    fi
+}
+
+# What: Give CLI builds and group builds one scope.
+# Why: Only a group may pass output to the next role.
+# From: Issue #1683
+_ci_build_in() {
+    local _ci_bin_work="$3"
+    _ci_for_platforms "$1" "$2" "[CI-ERROR-BUILD-0006]" _ci_build_one
 }
 
 # =========================================================
@@ -9255,28 +9964,65 @@ ci_cmd_publish() {
     _ci_for_platforms "${service}" "${platform}" "[CI-ERROR-PUBLISH-0004]" _ci_publish_one
 }
 
-# What: free the build lock on a cancel, then stop.
-# Why: a cancelled run must not make the next one wait.
-# From: Issue #1683 | PR #1912
+# What: Release owned locks on interruption.
+# Why: A cancelled compiler can hold two locks.
+# From: Issue #1683
 _ci_ship_abort() {
-    _ci_build_lock_drop "$1" "$2" || ci_log "[CI-ERROR-SHIP-0006]" "service=\"$1\" platform=\"$2\" reason=\"build lock not released on cancel\""
+    ci_cmd_ship_release "$1" "$2" || ci_log "[CI-ERROR-SHIP-0006]" "service=\"$1\" platform=\"$2\" reason=\"build lock not released on cancel\""
     exit "$3"
 }
 
-# What: ship one pair under the build lock of its identity.
-# Why: one build per identity (§20); waiter re-resolves.
-# From: Issue #1683 | PR #1912
+# What: Package all roles for this platform together.
+# Why: Exactly one process owns the compiled result.
+# From: Issue #1683
 ci_cmd_ship() {
-    local service="${1:-}" platform="${2:-}" rc=0 lrc=0
-    if [ -z "${service}" ] || [ -z "${platform}" ]; then
+    _ci_with_workdir ci-ship _ci_ship_group ship "${1:-}" "${2:-}"
+}
+
+# What: Keep each role's publisher and smoke checks.
+# Why: A package failure cannot cancel other roles.
+# From: Issue #1683
+_ci_ship_group() {
+    local mode="$1" group="$2" platform="$3" _ci_bin_work="$4"
+    local service type need_drop="" rc=0 current
+    local -a members=()
+    if [ -z "${group}" ] || [ -z "${platform}" ]; then
         ci_log "[CI-ERROR-SHIP-0001]" "reason=\"service and platform args required\""
         return 2
     fi
+    IFS=, read -r -a members <<< "${group}"
+    for service in "${members[@]}"; do
+        current=0
+        if [ "${mode}" = release ]; then
+            type="$(_ci_required_field "${service}" build_type)" || return 2
+            [ "${type}" != rust ] || need_drop=1
+            _ci_build_lock release "${service}" "${platform}" || current=$?
+        else
+            _ci_ship_pair "${service}" "${platform}" || current=$?
+        fi
+        if [ "${current}" -ne 0 ] && [ "${rc}" -eq 0 ]; then rc="${current}"; fi
+    done
+    if [ -n "${need_drop}" ]; then
+        local plan="" prc=0
+        plan="$(_ci_record_field "${CI_RUN_IDENTITIES:-}" rust-locks pair)" || prc=$?
+        [ "${prc}" -le 1 ] || return 2
+        if [[ ",${plan}," == *",${platform},"* ]]; then
+            _ci_build_lock drop rust-bin "${platform}" cache || return 2
+        fi
+    fi
+    return "${rc}"
+}
+
+# What: Ship each image under its own build lock.
+# Why: Waiters must resolve again after the producer.
+# From: Issue #1683
+_ci_ship_pair() {
+    local service="$1" platform="$2" rc=0 lrc=0
     # What: each ship part in its own timed log group.
     # Why: the step log shows its parts by name.
     # From: Issue #1683 | PR #1858
     ci_group "ship: take build lock"
-    _ci_build_lock_take "${service}" "${platform}" || return "$?"
+    _ci_build_lock take "${service}" "${platform}" || return "$?"
     # What: exit 128 + signal number per signal.
     # Why: a TERM cancel must not read as INT.
     # From: Issue #1683 | PR #1858
@@ -9285,7 +10031,7 @@ ci_cmd_ship() {
     _ci_ship_chain "${service}" "${platform}" || rc=$?
     trap - INT TERM
     ci_group "ship: release build lock"
-    _ci_build_lock_drop "${service}" "${platform}" || lrc=$?
+    _ci_build_lock drop "${service}" "${platform}" || lrc=$?
     if [ "${lrc}" -ne 0 ]; then
         ci_log "[CI-ERROR-SHIP-0005]" "service=\"${service}\" platform=\"${platform}\" rc=${lrc} reason=\"build lock not released\""
         [ "${rc}" -ne 0 ] || rc=2
@@ -9294,16 +10040,11 @@ ci_cmd_ship() {
     return "${rc}"
 }
 
-# What: frees this run's build lock of one pair.
-# Why: a cancel stops the docker exec step; no trap runs
-# From: Issue #1683 | PR #1912
+# What: Release this job's locks after cancellation.
+# Why: Docker may not forward a signal into the job.
+# From: Issue #1683
 ci_cmd_ship_release() {
-    local service="${1:-}" platform="${2:-}"
-    if [ -z "${service}" ] || [ -z "${platform}" ]; then
-        ci_log "[CI-ERROR-SHIP-0008]" "reason=\"service and platform args required\""
-        return 2
-    fi
-    _ci_build_lock_drop "${service}" "${platform}"
+    _ci_with_workdir ci-release _ci_ship_group release "${1:-}" "${2:-}"
 }
 
 # What: build, then publish+verify only what was built.
@@ -9312,8 +10053,10 @@ ci_cmd_ship_release() {
 _ci_ship_chain() {
     local service="${1:-}" platform="${2:-}" out digest result
     ci_group "ship: build or reuse"
-    out="$(ci_cmd_build "${service}" "${platform}")" || return "$?"
+    local rc=0
+    out="$(ci_cmd_build "${service}" "${platform}")" || rc=$?
     printf '%s\n' "${out}"
+    [ "${rc}" -eq 0 ] || return "${rc}"
     result="$(_ci_record_field "${out}" result)" || return 2
     # What: smoke-tests an unverified artifact
     # Why: PRODUCED_UNVERIFIED needs verify, no rebuild
@@ -9341,8 +10084,9 @@ _ci_ship_chain() {
     ci_group "ship: bake check"
     _ci_bake_check "${tag}" || return "$?"
     ci_group "ship: publish"
-    out="$(ci_cmd_publish "${service}" "${platform}")" || return "$?"
+    out="$(ci_cmd_publish "${service}" "${platform}")" || rc=$?
     printf '%s\n' "${out}"
+    [ "${rc}" -eq 0 ] || return "${rc}"
     digest="$(_ci_record_field "${out}" published)" || return 2
     if [ -z "${digest}" ]; then
         ci_error "[CI-ERROR-SHIP-0002]" "service=\"${service}\" platform=\"${platform}\" reason=\"publish reported no digest\"" "${out}"
@@ -11857,26 +12601,58 @@ _ci_gc_release_tags() {
     done <<<"${mig}"
 }
 
-# What: sha, tab, ref of every PR images mark.
-# Why: a cheap ls-remote shows a changed mark.
+# What: Identify an armed compiler coordination lock.
+# Why: Only matching input/platform dispatches outlive jobs.
 # From: Issue #1683
-_ci_gc_pr_mark_shas() {
-    local remote marks
-    remote="$(_ci_git_remote)" || return 2
-    marks="$(_ci_green_ref_of '*' images)" || return 2
-    _ci_capture 0 git ls-remote --refs "${remote}" "${marks}"
+_ci_rust_lock_identity() {
+    local ref="$1" holder="$2" id platform want
+    [[ "${holder}" == 'build rust-bin '* && "${holder}" == *' dispatched='* ]] || return 1
+    id="${ref##*/}"; id="${id%%-*}"
+    platform="${holder#build rust-bin }"; platform="${platform%% *}"
+    if [[ ! "${id}" =~ ^[0-9a-f]{64}$ || ! "${platform}" =~ ^[a-z0-9_-]+/[a-z0-9_-]+$ ]]; then
+        ci_log "[CI-ERROR-GC-0074]" "ref=${ref} reason=\"malformed compiler reservation; refusing deletion\""
+        return 2
+    fi
+    want="$(_ci_build_lock_ref "${id}" rust-bin "${platform}")" || return 2
+    if [ "${want}" != "${ref}" ]; then
+        ci_log "[CI-ERROR-GC-0075]" "ref=${ref} expected=${want} reason=\"compiler reservation names a different platform\""
+        return 2
+    fi
+    printf '%s %s\n' "${id}" "${platform}"
 }
 
-# What: service, tab, digest of each marked PR image.
-# Why: an absent tag keeps nothing; UNKNOWN refuses.
+# What: Observe PR, compiler and ledger heads together.
+# Why: Their ownership can change between GC steps.
 # From: Issue #1683
-_ci_gc_pr_roots() {
-    local remote marks sha ref subj item tag dig prc
+_ci_gc_live_shas() {
+    local remote marks locks ledger
     remote="$(_ci_git_remote)" || return 2
-    marks="$(_ci_gc_pr_mark_shas)" || return 2
+    marks="$(_ci_green_ref_of '*' images)" || return 2
+    locks="$(_ci_build_lock_ref '*' rust-bin '*')" || return 2
+    ledger="$(_ci_variable CI_LEDGER_REF)" || return 2
+    _ci_capture 0 git ls-remote --refs "${remote}" "${marks}" "${locks}" "${ledger}"
+}
+
+# What: Resolve PR and pending compiler outputs.
+# Why: Failure and age alone never free unaccepted bytes.
+# From: Issue #1683
+_ci_gc_live_pairs() {
+    local marks="$1" mode="$2" remote locks ledger sha ref subj item tag dig prc claim
+    remote="$(_ci_git_remote)" || return 2
+    locks="$(_ci_variable CI_BUILD_LOCK_REF)" || return 2
+    ledger="$(_ci_variable CI_LEDGER_REF)" || return 2
     while IFS=$'\t' read -r sha ref; do
-        [ -n "${ref}" ] || continue
-        subj="$(_ci_ref_subject "${remote}" "${ref}" 1)" || return 2
+        [ -n "${ref}" ] && [ "${ref}" != "${ledger}" ] || continue
+        if [ "${mode}" = pending ] && [[ "${ref}" != "${locks}/"* ]]; then continue; fi
+        _ci_fetch_state "${remote}" "${sha}" full || return 2
+        subj="$(_ci_capture 0 git log -1 --format=%s "${sha}")" || return 2
+        if [[ "${ref}" == "${locks}/"* ]]; then
+            prc=0; claim="$(_ci_rust_lock_identity "${ref}" "${subj}")" || prc=$?
+            [ "${prc}" -ne 1 ] || continue
+            [ "${prc}" -eq 0 ] || return 2
+            _ci_rust_bin_pending "${claim%% *}" "${claim#* }" "${subj}" "${ref}" "${sha}" roots || return 2
+            continue
+        fi
         if [ "${subj%% *}" != images ]; then
             ci_log "[CI-ERROR-GC-0053]" "ref=\"${ref}\" sha=\"${sha}\" subject=\"${subj}\" reason=\"PR images mark is no images list; refusing roots\""
             return 2
@@ -11898,22 +12674,26 @@ _ci_gc_pr_roots() {
             esac
         done
     done <<< "${marks}"
+    if [ "${mode}" = full ]; then _ci_gc_ledger_pairs "${remote}" "${ledger}"; fi
 }
 
-# What: re-read PR images marks; add roots on change.
-# Why: the pre-delete check must see marks made now.
+# What: Refresh protection just before each delete.
+# Why: A pending tag may appear under an unchanged lock.
 # From: Issue #1683
-_ci_gc_pr_refresh() {
-    local now add dig roots=""
-    now="$(_ci_gc_pr_mark_shas)" || return 2
-    [ "${now}" != "${_ci_gc_marks-}" ] || return 0
-    add="$(_ci_gc_pr_roots)" || return 2
+_ci_gc_live_refresh() {
+    local now add roots base mode=full
+    now="$(_ci_gc_live_shas)" || return 2
+    if [ "${now}" = "${_ci_gc_marks-}" ]; then
+        [[ "${now}" == *-rust-bin-* ]] || return 0
+        mode=pending
+    fi
+    add="$(_ci_gc_live_pairs "${now}" "${mode}")" || return 2
     _ci_gc_marks="${now}"
-    while IFS=$'\t' read -r _ dig; do
-        [ -z "${dig}" ] || roots+="${dig}"$'\n'
-    done <<< "${add}"
+    [ -n "${add}" ] || return 0
+    base="$(_ci_image_ref)" || return 2
+    roots="$(_ci_gc_pair_digests "${base}" "${add}")" || return 2
     _ci_gc_root_add "${roots}" || return 2
-    ci_log "[CI-INFO-GC-0056]" "reason=\"a PR images mark changed during gc; its roots were added\""
+    ci_log "[CI-INFO-GC-0056]" "mode=${mode} reason=\"current roots re-established before delete\""
 }
 
 # What: append the digest lines $1 to the roots file.
@@ -11969,12 +12749,9 @@ _ci_gc_commit_roots() {
 # What: Emit the transitive protected-root digest set.
 # Why: Ledger + channels + their index children (§75).
 # From: Issue #1683
-_ci_gc_roots() {
-    local remote base blob rc=0 pairs="" out="" svc channel dig prc line s d raw ledger_ref
-    remote="$(_ci_git_remote)" || return 2
-    ledger_ref="$(_ci_variable CI_LEDGER_REF)" || return 2
-    base="$(_ci_image_ref)" || return 2
-    blob="$(_ci_ledger_blob "${remote}")" || rc=$?
+_ci_gc_ledger_pairs() {
+    local remote="$1" ledger_ref="$2" blob rc=0 line
+    blob="$(_ci_ledger_blob "${remote}" CI_LEDGER_REF CI_LEDGER_FILE fetch)" || rc=$?
     # What: A failed ledger read refuses, never empties.
     # Why: UNKNOWN roots would delete live artifacts.
     # From: Issue #1683
@@ -12004,15 +12781,22 @@ _ci_gc_roots() {
             ci_log "[CI-ERROR-GC-0058]" "ref=\"${ledger_ref}\" record=\"${line}\" reason=\"ledger record without service or digest; refusing roots\""
             return 2
         fi
-        pairs="${pairs}${f2}"$'\t'"${f5}"$'\n'
+        printf '%s\t%s\n' "${f2}" "${f5}"
     done <<< "${blob}"
-    pairs="${pairs%$'\n'}"
-    # What: images an open PR's mark names are roots.
-    # Why: a PR writes no ledger record; it uses them.
-    # From: Issue #1683
-    local prs
-    prs="$(_ci_gc_pr_roots)" || return 2
-    [ -z "${prs}" ] || pairs="${pairs}"$'\n'"${prs}"
+}
+
+# What: Combine live claims with existing channel roots.
+# Why: Accepted data and pending uploads are distinct.
+# From: Issue #1683
+_ci_gc_roots() {
+    local base pairs svc channel dig prc marks
+    base="$(_ci_image_ref)" || return 2
+    if [ -n "${_ci_gc_marks+x}" ]; then
+        marks="${_ci_gc_marks}"
+    else
+        marks="$(_ci_gc_live_shas)" || return 2
+    fi
+    pairs="$(_ci_gc_live_pairs "${marks}" full)" || return 2
     local targets targets_rc=0 reltags
     targets="$(ci_build_targets)" || targets_rc=$?
     _ci_producer_ok "${targets_rc}" 0 || return 2
@@ -12041,17 +12825,27 @@ _ci_gc_roots() {
         # What: each layer cache tag of a target is a root.
         # Why: §35 live cache; an old one gets the grace.
         # From: Issue #1683 | PR #1912
-        local plats plat cref
+        local plats plat cref crefs
         plats="$(_ci_platforms "${svc}")" || return 2
         while IFS= read -r plat; do
             [ -n "${plat}" ] || continue
-            cref="$(_ci_build_cache_ref "${svc}" "${plat}")" || return 2
-            prc=0
-            dig="$(_ci_registry_probe "${cref}")" || prc=$?
-            [ "${prc}" -eq 2 ] && { ci_log "[CI-ERROR-GC-0035]" "ref=\"${cref}\" reason=\"cache probe UNKNOWN; refusing roots\""; return 2; }
-            [ "${prc}" -eq 0 ] && pairs="${pairs}"$'\n'"${svc}"$'\t'"${dig}"
+            crefs="$(_ci_build_cache_ref "${svc}" "${plat}" roots)" || return 2
+            while IFS= read -r cref; do
+                prc=0
+                dig="$(_ci_registry_probe "${cref}")" || prc=$?
+                [ "${prc}" -eq 2 ] && { ci_log "[CI-ERROR-GC-0035]" "ref=\"${cref}\" reason=\"cache probe UNKNOWN; refusing roots\""; return 2; }
+                [ "${prc}" -eq 0 ] && pairs="${pairs}"$'\n'"${svc}"$'\t'"${dig}"
+            done <<< "${crefs}"
         done <<<"${plats}"
     done <<<"${targets}"
+    _ci_gc_pair_digests "${base}" "${pairs}"
+}
+
+# What: Protect each root and all its index children.
+# Why: Initial and pre-delete reads need the same walk.
+# From: Issue #1683
+_ci_gc_pair_digests() {
+    local base="$1" pairs="$2" s d out="" rc
     pairs="$(_ci_capture 0 env LC_ALL=C sort -u <<< "${pairs}")" || return 2
     while IFS=$'\t' read -r s d; do
         [ -n "${d}" ] || continue
@@ -12354,7 +13148,7 @@ ci_cmd_gc() {
     # What: the PR images marks are read before the roots.
     # Why: a mark changed after this is re-read on delete.
     # From: Issue #1683
-    _ci_gc_marks="$(_ci_gc_pr_mark_shas)" || return 2
+    _ci_gc_marks="$(_ci_gc_live_shas)" || return 2
     if ! roots="$(_ci_gc_roots)"; then
         ci_log "[CI-ERROR-GC-0028]" "mode=${mode} source=\"_ci_gc_roots\" reason=\"protected roots not derivable (raw above); no gc\""
         return 2
@@ -12459,7 +13253,7 @@ _ci_gc_run() {
             # What: re-check after the pause; marks re-read.
             # Why: the first roots file misses new marks.
             # From: Issue #1683
-            _ci_gc_pr_refresh || return 2
+            _ci_gc_live_refresh || return 2
             if ! action="$(_ci_gc_classify "${line}")"; then return 2; fi
             if [ "${action}" != "DELETE" ]; then
                 ci_log "[CI-INFO-GC-0011]" "candidate=\"${line}\" reason=\"referenced at delete time; skipped\""
@@ -12570,7 +13364,7 @@ ci_cmd_gc_refs() {
         refs="$(_ci_capture 0 git ls-remote --refs "${remote}" "${prefix}/*")" || return 2
         while IFS=$'\t' read -r sha ref; do
             [ -n "${ref}" ] || continue
-            holder="$(_ci_ref_subject "${remote}" "${ref}" 1)" || return 2
+            holder="$(_ci_ref_note "${remote}" "${ref}" 1)" || return 2
             # What: a mixed promote lock stays to a rerun.
             # Why: setup.sh never installs a mixed channel.
             # From: Issue #1683
@@ -12582,6 +13376,20 @@ ci_cmd_gc_refs() {
             rc=0; _ci_lock_holder_ended "${holder}" || rc=$?
             case "${rc}" in
                 0)
+                    # What: Keep an unacknowledged dispatch.
+                    # Why: Expiry cannot prove no build ran.
+                    # From: Issue #1683
+                    local claim crc=0
+                    claim="$(_ci_rust_lock_identity "${ref}" "${holder}")" || crc=$?
+                    if [ "${crc}" -eq 0 ]; then
+                        _ci_rust_bin_source "${claim%% *}" "${claim#* }" >/dev/null || crc=$?
+                        if [ "${crc}" -eq 1 ]; then
+                            keep=$((keep + 1))
+                            printf 'gc-refs ref=%s holder="%s" state=awaiting-acceptance action=KEEP\n' "${ref}" "${holder}"
+                            continue
+                        fi
+                    fi
+                    [ "${crc}" -le 1 ] || return 2
                     del=$((del + 1))
                     printf 'gc-refs ref=%s holder="%s" state=ended action=DELETE mode=%s\n' "${ref}" "${holder}" "${mode}"
                     [ "${mode}" = apply ] || continue
@@ -14131,9 +14939,9 @@ _ci_bake_check() {
     printf 'bake-check result=clean image=%s\n' "${image}"
 }
 
-# What: Path of the dir holding runtime secret files.
-# Why: set-runtime writes here; clear-runtime removes it.
-# From: Issue #1683 | PR #1858
+# What: Resolve the compiler's temporary prefix.
+# Why: Only a fresh directory may hold credentials.
+# From: Issue #1683
 _ci_runtime_secret_dir() {
     local name
     if [ -n "${CI_RUNTIME_SECRET_DIR:-}" ]; then
@@ -14203,7 +15011,7 @@ _ci_emit_secret_ref() {
         ci_log "[CI-ERROR-VARIABLES-0014]" "id=\"${id}\" reason=\"secret id not in the central list\""
         return 2
     fi
-    printf -- '--secret id=%s,src=%s\n' "${id}" "${dir}/${id}"
+    _ci_runtime_args+=(--secret "id=${id},src=${dir}/${id}")
 }
 
 # What: Write a plain secret value then emit its ref.
@@ -14214,17 +15022,18 @@ _ci_emit_secret() {
     _ci_emit_secret_ref "$1" "$2"
 }
 
-# What: build-time secret files + --secret args per kind.
-# Why: cache secrets for rust only; the proxy CA for all.
-# From: Issue #1683 | PR #1858
+# What: Give secrets only to the active compiler.
+# Why: Runtime images and cache hits use no mounts.
+# From: Issue #1683
 _ci_set_runtime() {
-    local kind="${1:-rust}" dir policy="" mode=off chain="" sccache_enabled=0
-    dir="$(_ci_runtime_secret_dir)" || return 2
-    if [ "${kind}" = rust ]; then
-        policy="$(_ci_sccache_policy)" || return 2
-        read -r mode chain <<< "${policy}"
-        [ "${mode}" = off ] || sccache_enabled=1
-    fi
+    local context="$1" platform="$2" dir="${!#}" policy mode chain sccache_enabled=0
+    # What: The work directory is the last argument.
+    # Why: Keep temporary mounts out of the parent job.
+    # From: Issue #1683
+    local -a _ci_runtime_args=("${@:3:$#-3}")
+    policy="$(_ci_sccache_policy)" || return 2
+    read -r mode chain <<< "${policy}" || return 2
+    [ "${mode}" = off ] || sccache_enabled=1
     # What: dist scheduler and distcc hosts from env.
     # Why: the workflow sets them on self-hosted only.
     # From: Issue #1683 | PR #1858
@@ -14232,13 +15041,13 @@ _ci_set_runtime() {
     # What: dist farm is read on self-hosted runners only.
     # Why: its scheduler and distcc hosts are LAN-only.
     # From: Issue #1683 | PR #1912
-    if [ "${kind}" = rust ] && _ci_runner_self_hosted; then
+    if _ci_runner_self_hosted; then
         sched="$(_ci_variable_value SCCACHE_DIST_SCHEDULER_URL)" || vrc=$?
         [ "${vrc}" -le 1 ] || return 2
         vrc=0
         hosts="$(_ci_variable_value DISTCC_POTENTIAL_HOSTS)" || vrc=$?
         [ "${vrc}" -le 1 ] || return 2
-    elif [ "${kind}" = rust ]; then
+    else
         ci_log "[CI-INFO-VARIABLES-0024]" "dist=off distcc=off runner=\"${RUNNER_ENVIRONMENT:-unset}\" reason=\"LAN-only farm needs a self-hosted runner\""
     fi
     if _ci_runner_self_hosted && [ "${sccache_enabled}" = "1" ] && [ -n "${sched}" ] && [ -z "${SCCACHE_DIST_AUTH_TOKEN:-}" ]; then
@@ -14252,7 +15061,7 @@ _ci_set_runtime() {
     # What: check every input before any secret is written.
     # Why: a failed check must leave no partial secret dir.
     # From: Issue #1683 | PR #1858
-    if [ "${kind}" = rust ] && [ -n "${hosts}" ]; then
+    if [ -n "${hosts}" ]; then
         case "${hosts}" in
             *,cpp*) : ;;
             *)
@@ -14271,11 +15080,7 @@ _ci_set_runtime() {
                 ;;
         esac
     fi
-    if ! out="$( ( umask 077; mkdir -p "${dir}" ) 2>&1 )"; then
-        ci_error "[CI-ERROR-VARIABLES-0019]" "dir=\"${dir}\" reason=\"runtime secret dir not created\"" "${out}"
-        return 2
-    fi
-    [ -z "${policy}" ] || _ci_emit_secret "${dir}" sccache_policy "${policy}" || return "$?"
+    _ci_emit_secret "${dir}" sccache_policy "${policy}" || return 2
     if [[ ",${chain}," == *,redis,* ]]; then
         _ci_emit_secret "${dir}" sccache_redis_url "${SCCACHE_REDIS_URL:-}" || return "$?"
         _ci_emit_secret "${dir}" ccache_redis_url "${SCCACHE_REDIS_URL:-}" || return "$?"
@@ -14307,24 +15112,12 @@ _ci_set_runtime() {
         fi
         _ci_emit_secret_ref "${dir}" sccache_dist_config || return "$?"
     fi
-    [ "${kind}" != rust ] || [ -z "${hosts}" ] \
+    [ -z "${hosts}" ] \
         || _ci_emit_secret "${dir}" distcc_potential_hosts "${hosts}" || return "$?"
     if [ -n "${PROJECT_SELFHOSTED_PROXY_CA:-}" ]; then
         _ci_emit_secret "${dir}" project_selfhosted_proxy_ca "${PROJECT_SELFHOSTED_PROXY_CA:-}" || return "$?"
     fi
-}
-
-# What: Remove all runtime secret files after the build.
-# Why: Secrets must not linger on the runner.
-# From: Issue #1683
-_ci_clear_runtime() {
-    local dir out
-    dir="$(_ci_runtime_secret_dir)" || return 2
-    if ! out="$(rm -rf -- "${dir}" 2>&1)"; then
-        ci_error "[CI-ERROR-VARIABLES-0022]" "dir=\"${dir}\" reason=\"runtime secret dir not removed\"" "${out}"
-        return 2
-    fi
-    printf 'clear-runtime result=cleared dir=%s\n' "${dir}"
+    _ci_buildx_run rust-bin "${platform}" "${context}" produce "${_ci_runtime_args[@]}"
 }
 
 # What: the SOT bootstrap apk list as one build-arg.
@@ -14401,22 +15194,35 @@ _ci_service_default_rows() {
         d="$(_ci_runtime_defaults)" || return 2
         rows="$(_ci_required_field runtime defaults blocklist)" || return 2
     fi
+    local df="" target recipe
     type="$(_ci_required_field "${service}" build_type)" || return 2
     if [ "${type}" = rust ]; then
         text="$(_ci_rust_content "${service}" "" text)" || return 2
+        # What: Read only the role's own packaging stages.
+        # Why: The common file includes web-only settings.
+        # From: Issue #1683
+        df="$(_ci_service_path "${service}" Dockerfile "")" || return 2
+        target="$(_ci_required_field "${service}" runtime_target)" || return 2
+        recipe="$(_ci_identity_git "${df}" "" show ":${df}")" || return 2
+        part="$(_ci_recipe_stages "${recipe}" "${target}")" || return 2
+        text+=$'\n'"${part}"
+        if [[ "${part}" == *openrc-setup* ]]; then text+=$'\n'"${CI_OPENRC_KEYS}"; fi
     fi
     # What: non-Rust files and SOT lists of the image.
     # Why: templates and processes name keys too.
-    # From: Issue #1683 | PR #1912
-    paths="$(_ci_target_plain_paths "${service}")" || return 2
+    # From: Issue #1683 | PR #2043
+    paths="$(_ci_target_paths "${service}" defaults)" || return 2
     while IFS= read -r p; do
         [ -n "${p}" ] || continue
-        specs+=("${p}")
+        [ "${p}" = "${df}" ] || specs+=("${p}")
     done <<< "${paths}"
     # What: tracked image files without Rust sources.
     # Why: _ci_rust_content already reads the Rust text.
     # From: Issue #1683 | PR #1912
-    tracked="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-files --cached -- "${specs[@]}")" || return 2
+    tracked=""
+    if [ "${#specs[@]}" -ne 0 ]; then
+        tracked="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-files --cached -- "${specs[@]}")" || return 2
+    fi
     while IFS= read -r p; do
         case "${p}" in '' | *.rs) continue ;; esac
         files+=("${p}")
@@ -14550,9 +15356,9 @@ _ci_service_build_args() {
     local own_type
     own_type="$(_ci_required_field "${service}" build_type)" || return 2
     if [ "${own_type}" = rust ]; then
-        # What: identity omits the ref and its digest.
-        # Why: toolchain_packages keys the packages it runs.
-        # From: Issue #1683 | PR #1858
+        # What: Supply the plan's compiler reference.
+        # Why: A build must use the exact checked toolset.
+        # From: Issue #1683
         if [ "${with_toolchain}" = yes ]; then
             val="$(_ci_build_tools_run_image)" || return 2
             [ -n "${val}" ] || { ci_log "[CI-ERROR-BUILDARGS-0009]" "arg=\"${CI_ARG_TOOLCHAIN_IMAGE}\" service=\"${service}\" reason=\"empty resolved build-tools image; FAIL CLOSED\""; return 2; }
@@ -14568,7 +15374,7 @@ _ci_service_build_args() {
         # From: Issue #1683 | PR #1858
         if [ -n "${platform}" ]; then
             local triple
-            triple="$(_ci_platform_field "${platform}" rust_target "[CI-ERROR-BUILDARGS-0010]" "service=\"${service}\" reason=\"no rust target for platform; FAIL CLOSED\"")" || return 2
+            triple="$(_ci_rust_target "${platform}")" || return 2
             out="${out}${prefix}${CI_ARG_TARGET}=${triple}"$'\n'
         fi
     fi
@@ -14899,56 +15705,29 @@ ci_cmd_build_tools() {
 # Why: no third-party pin; the run resolves latest.
 # From: Issue #1683 | PR #1858
 _ci_base_image() {
-    local key="$1" id="$2" ctx="$3" val digest memo wait="" err
-    local lock="${RUNNER_TEMP:-}/base-image.lock"
+    local key="$1" id="$2" ctx="$3" val digest memo
     local name="base-image-$1.ref"
-    # What: a running background read: wait once, reread.
-    # Why: one read per base; no second read beside it.
-    # From: Issue #1683 | PR #1858
-    [ -z "${RUNNER_TEMP:-}" ] || [ -n "${_CI_BASE_LOCK_HELD:-}" ] || [ ! -e "${lock}" ] || wait=1
-    # What: one job resolves a base once, in RUNNER_TEMP.
-    # Why: build arg, labels and id name the same digest.
-    # From: Issue #1683 | PR #1858
-    while :; do
-        if memo="$(_ci_job_memo_get "${name}")"; then
-            printf '%s\n' "${memo}"
-            return 0
-        fi
-        [ -n "${wait}" ] || break
-        if ! err="$(flock -s "${lock}" true 2>&1)"; then
-            ci_error "[CI-ERROR-RESOLVE-0014]" "lock=\"${lock}\" reason=\"wait on the base image read failed\"" "${err}"
+    val="$(_ci_block_entry_field base_images "" "${key}")" || return 2
+    [ -n "${val}" ] || { ci_log "${id}" "${ctx}"; return 2; }
+    # What: Pass the planner's pinned base to every job.
+    # Why: A later tag lookup could select another image.
+    # From: Issue #1683
+    if [ "${key}" = alpine ] && [ -n "${CI_RUN_IDENTITIES+x}" ]; then
+        memo="$(_ci_record_field "${CI_RUN_IDENTITIES}" alpine run)" || return 2
+    elif ! memo="$(_ci_job_memo_get "${name}")" || [[ "${memo}" != "${val}@"* ]]; then
+        if [ "${4:-}" = sealed ]; then
+            ci_log "${id}" "${ctx}"
             return 2
         fi
-        wait=""
-    done
-    val="$(_ci_block_entry_field base_images "" "${key}")" || return 2
-    if [ -z "${val}" ]; then
-        ci_log "${id}" "${ctx}"
+        digest="$(_ci_registry_digest "${val}")" || return 2
+        memo="${val}@${digest}"
+        _ci_job_memo_put "${name}" "${memo}" || return 2
+    fi
+    if [[ "${memo}" != "${val}@sha256:"* ]] || [[ ! "${memo##*@sha256:}" =~ ^[0-9a-f]{64}$ ]]; then
+        ci_log "[CI-ERROR-RESOLVE-0033]" "base=\"${val}\" got=\"${memo}\" reason=\"invalid resolved digest reference\""
         return 2
     fi
-    digest="$(_ci_registry_digest "${val}")" || return 2
-    _ci_job_memo_put "${name}" "${val}@${digest}" || return 2
-    printf '%s@%s\n' "${val}" "${digest}"
-}
-
-# What: run base reader "$@" in the background, locked.
-# Why: A3: the base read held the plan ids 5-7 s.
-# From: Issue #1683 | PR #1858
-_ci_base_image_prefetch() {
-    local lock fd err
-    [ -n "${RUNNER_TEMP:-}" ] || return 0
-    lock="${RUNNER_TEMP}/base-image.lock"
-    exec {fd}>"${lock}"
-    if ! err="$(flock -x "${fd}" 2>&1)"; then
-        exec {fd}>&-
-        ci_error "[CI-ERROR-RESOLVE-0015]" "lock=\"${lock}\" reason=\"lock for the base image read failed\"" "${err}"
-        return 2
-    fi
-    # What: the child keeps the lock until it exits.
-    # Why: a reader waits on the lock, never on a clock.
-    # From: Issue #1683 | PR #1858
-    _CI_BASE_LOCK_HELD=1 "$@" > "${lock}.out" &
-    exec {fd}>&-
+    printf '%s\n' "${memo}"
 }
 
 # What: The SOT alpine base as ALPINE_IMAGE, fail-closed.

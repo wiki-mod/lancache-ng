@@ -184,6 +184,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Reserve admitted Rust producers
+        env:
+          CI_RUN_IDENTITIES: ${{ steps.plan.outputs.identities }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/ci.sh rust-locks take
+
   # What: build, publish, verify one target per platform
   # Why: ci.sh owns identity, publish, readback lifecycle
   # From: Issue #1683 | PR #1858
@@ -339,6 +345,12 @@ jobs:
           CI_BUILD_MATRIX: ${{ needs.plan.outputs.matrix }}
           CI_RUN_IDENTITIES: *run_ids
         run: bash .github/scripts/ci.sh aggregate-stack
+      - &release_rust_producers
+        name: Release this run's Rust producers
+        if: always()
+        env:
+          CI_RUN_IDENTITIES: *run_ids
+        run: bash .github/scripts/ci.sh rust-locks drop
 
   # What: merge platform digests into multi-arch index
   # Why: ci.sh owns merge; a red platform is left out
@@ -704,6 +716,7 @@ jobs:
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: bash .github/scripts/ci.sh result-gate
+      - *release_rust_producers
       # What: record a green PR run for the next PR run.
       # Why: runs only after the gate step succeeded.
       # From: Issue #1683 | PR #1858

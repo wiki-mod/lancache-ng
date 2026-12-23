@@ -150,6 +150,11 @@ jobs:
     # Why: build, validate and promote all need the plan.
     # From: Issue #1683 | PR #1858
     if: ${{ !inputs.only-channel-check }}
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+      issues: write
     runs-on: ${{ needs.platform.outputs.runner }}
     timeout-minutes: ${{ fromJSON(needs.platform.outputs.timeouts)['plan'] }}
     container:
@@ -191,6 +196,12 @@ jobs:
           CHANGED_FILES: ${{ steps.changed.outputs.file }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/ci.sh plan-matrix
+
+      - name: Reserve admitted Rust producers
+        env:
+          CI_RUN_IDENTITIES: ${{ steps.plan.outputs.identities }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/ci.sh rust-locks take
 
   # What: build only what the plan admitted, then ship it.
   # Why: §6.2: nightly produces the missing results.
@@ -300,6 +311,12 @@ jobs:
           CI_BUILD_MATRIX: ${{ needs.scan.outputs.passed }}
           CI_RUN_IDENTITIES: *run_ids
         run: bash .github/scripts/ci.sh aggregate-stack
+      - &release_rust_producers
+        name: Release this run's Rust producers
+        if: always()
+        env:
+          CI_RUN_IDENTITIES: *run_ids
+        run: bash .github/scripts/ci.sh rust-locks drop
 
   # What: merge the platform digests into one index.
   # Why: ci.sh owns the merge; a red platform stays out.
@@ -550,3 +567,4 @@ jobs:
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: bash .github/scripts/ci.sh nightly-report
+      - *release_rust_producers

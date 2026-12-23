@@ -2,9 +2,9 @@
 # LanCache-NG (https://github.com/wiki-mod/lancache-ng)
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# What: dns image: PowerDNS, recursor, dns helper.
-# Why: OpenRC keeps each SOT process alive.
-# From: Issue #1683 | PR #1980
+# What: Build the four Rust service images.
+# Why: Their roles differ at runtime, not in Cargo.
+# From: Issue #1683
 
 # What: base image pin, supplied by ci.sh from the SOT.
 # Why: SOT base_images.alpine is the sole owner.
@@ -19,7 +19,7 @@ ARG BUILD_TOOLS_IMAGE
 # What: Rust build stage; ci.sh rust-build does the work.
 # Why: ci.sh owns caches, target and crate list.
 # From: Issue #1683 | PR #1980
-FROM ${BUILD_TOOLS_IMAGE:-scratch} AS builder
+FROM ${BUILD_TOOLS_IMAGE:-scratch} AS compiler
 ARG MUSL_TARGET
 ARG RUST_CRATES
 ARG CARGO_BUILD_JOBS=
@@ -30,6 +30,12 @@ ARG CI_TOOLCHAIN_COMPILERS
 ARG CI_CACHE_PREFIX
 ARG CI_CARGO_HOME
 ARG CI_RUST_SOURCE_DIR
+ARG CI_CARGO_LOCK
+ARG CI_RUST_LOCK_SHA
+# What: Key compiler layers by the planned binary.
+# Why: BuildKit must distinguish changed Cargo inputs.
+# From: Issue #1683
+ARG CI_RUST_BUILD_ID
 ARG CI_RETRY_MAX_ATTEMPTS
 ARG CI_RETRY_BACKOFF_BASE_SECONDS
 ARG CI_DOWNLOAD_CONNECT_TIMEOUT
@@ -41,7 +47,7 @@ WORKDIR /build
 RUN --mount=type=bind,from=ci-scripts,source=ci.sh,target=/usr/local/bin/ci.sh \
     --mount=type=bind,target=${CI_RUST_SOURCE_DIR},rw \
     --mount=type=secret,id=sccache_redis_url \
-    --mount=type=secret,id=sccache_policy \
+    --mount=type=secret,id=sccache_policy,required=true \
     --mount=type=secret,id=sccache_gha \
     --mount=type=secret,id=sccache_dist_config \
     --mount=type=secret,id=distcc_potential_hosts \
@@ -49,12 +55,18 @@ RUN --mount=type=bind,from=ci-scripts,source=ci.sh,target=/usr/local/bin/ci.sh \
     --mount=type=secret,id=project_selfhosted_proxy_ca \
     --mount=type=cache,target=${CI_CARGO_HOME}/registry,sharing=locked \
     --mount=type=cache,target=${CI_CARGO_HOME}/git,sharing=locked \
-    bash /usr/local/bin/ci.sh rust-build dns "${RUST_CRATES}"
+    bash /usr/local/bin/ci.sh rust-build "${RUST_CRATES}"
 
-# What: final image on the SOT Alpine pin.
-# Why: scratch only fails a build without the arg.
-# From: Issue #1683 | PR #1980
-FROM ${ALPINE_IMAGE:-scratch}
+# What: Export just the resulting executables.
+# Why: Packages cannot inherit compiler state.
+# From: Issue #1683
+FROM scratch AS builder
+COPY --from=compiler /build/*-out /build/
+
+# What: Base each role on the planned Alpine digest.
+# Why: The compiler and runtime have different inputs.
+# From: Issue #1683
+FROM ${ALPINE_IMAGE:-scratch} AS runtime
 
 # What: build identity keys the cache of later layers.
 # Why: a new package set must not reuse a stale layer.
@@ -90,10 +102,11 @@ ENV LANCACHE_RUNTIME_GID=${LANCACHE_RUNTIME_GID} \
     LANCACHE_RUNTIME_DEFAULTS=${LANCACHE_RUNTIME_DEFAULTS} \
     LANCACHE_RUNTIME_SCHEMA=${LANCACHE_RUNTIME_SCHEMA}
 
-# What: the dns helper, the Rust program of this image.
-# Why: built in the builder stage from this checkout.
+# What: Install the planned binary in each role.
+# Why: Only the launch arguments select its behavior.
 # From: Issue #1683
-COPY --from=builder /build/lancache-ng-out /usr/local/bin/lancache-ng
+ARG CI_RUST_BINARY_PATH
+COPY --from=builder /build/lancache-ng-out ${CI_RUST_BINARY_PATH}
 
 # What: one supervise-daemon script per SOT process.
 # Why: OpenRC restarts crashes; @KEY@ e.g. CONFIG_DIR.
@@ -109,3 +122,16 @@ RUN --mount=type=bind,from=ci-scripts,source=ci.sh,target=/usr/local/bin/ci.sh \
 # Why: openrc-init reaps zombies and stops on SIGTERM.
 # From: Issue #1683 | PR #1980
 ENTRYPOINT ["/usr/local/bin/lancache-init"]
+
+# What: Supply the UI's pages and listening port.
+# Why: Only the UI uses these runtime assets.
+# From: Issue #1683
+FROM runtime AS web
+ARG TEMPLATE_DIR
+ARG LANG_DIR
+ARG STATIC_DIR
+COPY --from=ui-assets /templates ${TEMPLATE_DIR}
+COPY --from=ui-assets /lang ${LANG_DIR}
+COPY --from=ui-assets /static ${STATIC_DIR}
+ARG UI_LISTEN_PORT
+EXPOSE ${UI_LISTEN_PORT}
