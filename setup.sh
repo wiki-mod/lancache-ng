@@ -6524,6 +6524,13 @@ backup_compose_volumes() {
     done <<< "$volumes"
 }
 
+# What: unpacks tar archive $1 into the directory $2
+# Why: rights come from the archive, never from the umask
+# From: Issue #1683 | PR #2017
+unpack_tar() {
+    tar -C "$2" -xpf "$1"
+}
+
 # What: wipes each volume and replaces it from its archive
 # Why: skipping would restore an incomplete stack
 # From: Issue #1683 | PR #1858
@@ -6553,7 +6560,7 @@ restore_compose_volumes() {
             || die "The archive $archive is damaged (exit $?); the volume $volume was not changed."
         find "$dir" -mindepth 1 -delete \
             || die "Failed to empty Docker volume $volume (exit $?). Rerun the restore; the archive is unchanged."
-        tar -C "$dir" -xpf "$archive" \
+        unpack_tar "$archive" "$dir" \
             || die "Failed to restore Docker volume $volume from $archive (exit $?). Rerun the restore; the archive is unchanged."
     done <<< "$archives"
 }
@@ -6887,7 +6894,7 @@ cmd_restore() (
         return "$status"
     }
     trap restore_cleanup EXIT
-    tar -C "$tmp" -xf "$archive" || die "Failed to unpack $archive (exit $?)."
+    unpack_tar "$archive" "$tmp" || die "Failed to unpack $archive (exit $?)."
     # What: find stops at the first rootfs match via -quit
     # Why: avoids SIGPIPE from an early pipe close
     # From: Issue #1377
