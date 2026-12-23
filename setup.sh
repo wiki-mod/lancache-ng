@@ -2990,20 +2990,17 @@ env_key_or_old_name() {
     done
 }
 
-# What: sets strict proxy mode to default if no allowlist
-# Why: no allowlist means no strict policy to preserve
-# From: Issue #563 | PR #572
-migrate_proxy_security_mode_for_update() {
-    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
+# What: names the client networks of strict without a list
+# Why: strict is the operator's choice; empty = SOT networks
+# From: Issue #563 | PR #2020
+note_strict_proxy_networks() {
+    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
 
     proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}" last only) || exit $?
-    default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
     proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}" last only) || exit $?
-
-    if [[ "$proxy_security_mode" = "strict" && -z "$proxy_allowed_client_cidrs" ]]; then
-        set_env_key PROXY_SECURITY_MODE "$default_mode" "$env_file"
-        print_ok "Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to $default_mode"
-    fi
+    [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
+    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS)
+    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
 # What: a stored DHCP_MODE gets the answer spelling
@@ -6284,7 +6281,7 @@ migrate_env_for_update() (
     # Why: 0 empties the cache; the setting needs >= 1
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
-    migrate_proxy_security_mode_for_update "$env_file"
+    note_strict_proxy_networks "${env_file}"
     migrate_dhcp_mode_for_update "$env_file"
     env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
 
