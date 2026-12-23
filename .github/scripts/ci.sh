@@ -7323,8 +7323,8 @@ _ci_buildx_run() {
     cref="$(_ci_build_cache_ref "${target}" "${platform}")" || return 2
     case "${phase}" in
         produce)
-            # What: Materialize compiler output exactly once.
-            # Why: A lost export reply must not start Cargo again.
+            # What: Export the compiler output once.
+            # Why: A lost reply must not rerun Cargo.
             # From: Issue #1683
             if [ "${_ci_fence_compiler:-false}" = true ]; then
                 _ci_build_lock dispatch "${target}" "${platform}" || return 2
@@ -13362,7 +13362,7 @@ ci_cmd_gc_refs() {
             case "${rc}" in
                 0)
                     # What: Keep an unacknowledged dispatch.
-                    # Why: Expiry cannot prove Cargo never ran.
+                    # Why: Expiry cannot prove no build ran.
                     # From: Issue #1683
                     local claim crc=0
                     claim="$(_ci_rust_lock_identity "${ref}" "${holder}")" || crc=$?
