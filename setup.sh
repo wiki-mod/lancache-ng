@@ -4433,7 +4433,7 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user hash
+    local env_file="$1" password user hash open placeholder
     if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
         password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
         set_ui_password_hash "$env_file" "$password"
@@ -4450,7 +4450,20 @@ ensure_ui_password_hash() {
     # What: a user without a hash gets a new password
     # Why: the UI needs both; the plaintext is shown once
     # From: Issue #1683 | PR #1912
-    [[ -n "$user" && -z "$hash" ]] || return 0
+    placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?")
+    [[ -n "${user}" && "${placeholder}" = 0 ]] || return 0
+    # What: an Admin UI set to open access stays open
+    # Why: reset-sign-in or the operator chose it in the .env;
+    #   a missing key is no choice, so its default is not read
+    # From: Issue #1683 | PR #2020
+    if [[ -z "${hash}" ]]; then
+        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}")
+        open=$(bool_word ALLOW_INSECURE_UI "${open}")
+        if [[ "${open}" = 1 ]]; then
+            print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
+            return 0
+        fi
+    fi
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
     set_ui_password_hash "$env_file" "$password"
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
@@ -10103,7 +10116,7 @@ cmd_reset_sign_in() {
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
-    for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+    for key in UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
         die_if_env_local_sets "${key}" "${env_file}"
     done
     # What: nothing changes without an explicit yes
@@ -10120,6 +10133,10 @@ cmd_reset_sign_in() {
     # What: hash out, open UI allowed, in the one .env
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2017
+    # What: a plaintext password key goes too
+    # Why: the next update would hash it and lock the UI again
+    # From: Issue #1683 | PR #2020
+    remove_env_key UI_AUTH_PASSWORD "${env_file}"
     set_env_key UI_AUTH_PASSWORD_HASH "" "$env_file"
     set_env_key ALLOW_INSECURE_UI true "$env_file"
     # What: a restart; the ui reads the .env only at start
