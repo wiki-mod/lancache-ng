@@ -2592,6 +2592,15 @@ with_env_lock() {
     return "$rc"
 }
 
+# What: notes key $2 when a run records its writes to $1
+# Why: a failed run then puts back only its own keys
+# From: Issue #1683 | PR #2017
+# _ENV_CHANGED_IN names the recorded file; empty records none.
+note_env_key_change() {
+    [[ -n "${_ENV_CHANGED_IN:-}" && "${_ENV_CHANGED_IN}" = "$1" ]] || return 0
+    _ENV_CHANGED_KEYS[$2]=1
+}
+
 # What: appends KEY=VALUE to an env file under the lock
 # Why: one owner of the append and its explicit die
 # From: Issue #1683 | PR #2017
@@ -2604,6 +2613,7 @@ append_env_line() {
 # From: Issue #1683 | PR #2017
 append_env_line_locked() {
     local env_file="$1" key="$2" value="$3" last="" lead=""
+    note_env_key_change "${env_file}" "${key}"
     # What: a missing final newline is added first
     # Why: a hand-edited end would else glue to the new line
     # From: Issue #1683
@@ -2657,6 +2667,7 @@ rewrite_env_key_locked() {
         }
         { print }' "$env_file" && printf x) \
         || die "Failed to rewrite $key in $env_file (exit $?); it was not changed."
+    note_env_key_change "${env_file}" "${key}"
     # What: a failed write ends the run in any context
     # Why: if/|| turn set -e off; a bare rc gets lost
     # From: Issue #1683 | PR #1858
@@ -5933,14 +5944,20 @@ resolve_lancache_image_tag() {
 # From: Issue #1683 | PR #1912
 migrate_env_restore() {
     if [[ "$migrate_done" != 1 && "$migrate_snapshot_ok" = 1 ]]; then
-        # What: the restore runs under the .env lock
-        # Why: the Admin UI must not write between the two
+        # What: only the keys this run wrote go back
+        # Why: the Admin UI may have changed others meanwhile
         # From: Issue #1683
-        (with_env_lock "${migrate_target}" write_file_atomically "${migrate_target}") < "${migrate_snapshot}" || {
+        local before
+        _ENV_CHANGED_IN=""
+        (
+            before=$(env_keys_snapshot "${migrate_snapshot}" "${!_ENV_CHANGED_KEYS[@]}") || exit $?
+            with_env_lock "${migrate_target}" _env_keys_restore_locked "${migrate_target}" "${before}"
+        ) || {
             print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
             return
         }
-        print_warn "Restored $migrate_target to its state before the update"
+        (( ${#_ENV_CHANGED_KEYS[@]} == 0 )) \
+            || print_warn "Put the ${#_ENV_CHANGED_KEYS[@]} changed key(s) of ${migrate_target} back to their state before the update"
     fi
     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
 }
@@ -5981,6 +5998,8 @@ migrate_env_for_update() (
     trap migrate_env_restore EXIT
     with_env_lock "${env_file}" copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
     migrate_snapshot_ok=1
+    declare -gA _ENV_CHANGED_KEYS=()
+    _ENV_CHANGED_IN="${env_file}"
 
     print_step "Checking runtime .env"
 
