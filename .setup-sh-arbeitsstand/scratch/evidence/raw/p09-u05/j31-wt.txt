@@ -1,0 +1,126 @@
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=sha-\n
+LANCACHE_IMAGE_TAG=sha-
+rc=1
+Script started on 2026-12-16 16:44:11+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ LANCACHE_IMAGE_TAG 'sha-' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+Script done on 2026-12-16 16:44:11+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=sha-abc\n
+LANCACHE_IMAGE_TAG=sha-abc
+rc=1
+Script started on 2026-12-16 16:44:19+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+Script done on 2026-12-16 16:44:20+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=v1\n
+LANCACHE_IMAGE_TAG=v1
+rc=1
+Script started on 2026-12-16 16:44:28+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+Script done on 2026-12-16 16:44:28+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=v0.9.0\n
+LANCACHE_IMAGE_TAG=v0.9.0
+rc=1
+Script started on 2026-12-16 16:44:36+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+remote: Enumerating objects: 9, done.        
+remote: Counting objects:  11% (1/9)        remote: Counting objects:  22% (2/9)        remote: Counting objects:  33% (3/9)        remote: Counting objects:  44% (4/9)        remote: Counting objects:  55% (5/9)        remote: Counting objects:  66% (6/9)        remote: Counting objects:  77% (7/9)        remote: Counting objects:  88% (8/9)        remote: Counting objects: 100% (9/9)        remote: Counting objects: 100% (9/9), done.        
+remote: Compressing objects:  50% (1/2)        remote: Compressing objects: 100% (2/2)        remote: Compressing objects: 100% (2/2), done.        
+remote: Total 5 (delta 1), reused 0 (delta 0), pack-reused 0 (from 0)        
+Unpacking objects:  20% (1/5)Unpacking objects:  40% (2/5)Unpacking objects:  60% (3/5)Unpacking objects:  80% (4/5)Unpacking objects: 100% (5/5)Unpacking objects: 100% (5/5), 303 bytes | 303.00 KiB/s, done.
+From /w/origin
+   d69fe58..df25070  current_dev -> origin/current_dev
+fatal: couldn't find remote ref v0.9.0
+  ✗ Branch, tag or commit 'v0.9.0' is not on origin of /opt/lancache-ng/nightly; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF.
+Script done on 2026-12-16 16:44:42+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+/opt/lancache-ng/nightly/.git/objects/9d/69e873d898422b3705926b8ed4a836c0c4687c
+/opt/lancache-ng/nightly/.git/objects/df/2507012511cdb606b0a2d58db57b481456c961
+/opt/lancache-ng/nightly/.git/objects/56/0dbb53241d8843f24063b2b3389a33aef1f058
+/opt/lancache-ng/nightly/.git/objects/9b/2cfcdf2e47686407fcfac0c794d9aaa6b72fb0
+/opt/lancache-ng/nightly/.git/objects/8c/1384d825dbbe41309b7dc18ee7991a9085c46e
+/opt/lancache-ng/nightly/.git/logs/refs/remotes/origin/current_dev
+/opt/lancache-ng/nightly/.git/FETCH_HEAD
+/opt/lancache-ng/nightly/.git/index
+/opt/lancache-ng/nightly/.git/refs/remotes/origin/current_dev
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=sha-0123456789abcdef0123456789abcdef01234567\n
+LANCACHE_IMAGE_TAG=sha-0123456789abcdef0123456789abcdef01234567
+rc=1
+Script started on 2026-12-16 16:44:49+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+remote: Enumerating objects: 9, done.        
+remote: Counting objects:  11% (1/9)        remote: Counting objects:  22% (2/9)        remote: Counting objects:  33% (3/9)        remote: Counting objects:  44% (4/9)        remote: Counting objects:  55% (5/9)        remote: Counting objects:  66% (6/9)        remote: Counting objects:  77% (7/9)        remote: Counting objects:  88% (8/9)        remote: Counting objects: 100% (9/9)        remote: Counting objects: 100% (9/9), done.        
+remote: Compressing objects:  50% (1/2)        remote: Compressing objects: 100% (2/2)        remote: Compressing objects: 100% (2/2), done.        
+remote: Total 5 (delta 1), reused 0 (delta 0), pack-reused 0 (from 0)        
+Unpacking objects:  20% (1/5)Unpacking objects:  40% (2/5)Unpacking objects:  60% (3/5)Unpacking objects:  80% (4/5)Unpacking objects: 100% (5/5)Unpacking objects: 100% (5/5), 302 bytes | 302.00 KiB/s, done.
+From /w/origin
+   0acb897..3208c56  current_dev -> origin/current_dev
+fatal: git upload-pack: not our ref 0123456789abcdef0123456789abcdef01234567
+fatal: remote error: upload-pack: not our ref 0123456789abcdef0123456789abcdef01234567
+  ✗ Branch, tag or commit '0123456789abcdef0123456789abcdef01234567' is not on origin of /opt/lancache-ng/nightly; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF.
+Script done on 2026-12-16 16:44:54+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+/opt/lancache-ng/nightly/.git/objects/9d/69e873d898422b3705926b8ed4a836c0c4687c
+/opt/lancache-ng/nightly/.git/objects/32/08c5624ede8e0c83886883eb9cdc069f922c6e
+/opt/lancache-ng/nightly/.git/objects/56/0dbb53241d8843f24063b2b3389a33aef1f058
+/opt/lancache-ng/nightly/.git/objects/9b/2cfcdf2e47686407fcfac0c794d9aaa6b72fb0
+/opt/lancache-ng/nightly/.git/objects/8c/1384d825dbbe41309b7dc18ee7991a9085c46e
+/opt/lancache-ng/nightly/.git/logs/refs/remotes/origin/current_dev
+/opt/lancache-ng/nightly/.git/FETCH_HEAD
+/opt/lancache-ng/nightly/.git/index
+/opt/lancache-ng/nightly/.git/refs/remotes/origin/current_dev
+##### EXTRA_ENV=LANCACHE_IMAGE_TAG=nightly\n
+LANCACHE_IMAGE_TAG=nightly
+rc=1
+Script started on 2026-12-16 16:45:01+00:00 [COMMAND=" bash /opt/lancache-ng/current/setup.sh update " <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+remote: Enumerating objects: 9, done.        
+remote: Counting objects:  11% (1/9)        remote: Counting objects:  22% (2/9)        remote: Counting objects:  33% (3/9)        remote: Counting objects:  44% (4/9)        remote: Counting objects:  55% (5/9)        remote: Counting objects:  66% (6/9)        remote: Counting objects:  77% (7/9)        remote: Counting objects:  88% (8/9)        remote: Counting objects: 100% (9/9)        remote: Counting objects: 100% (9/9), done.        
+remote: Compressing objects:  50% (1/2)        remote: Compressing objects: 100% (2/2)        remote: Compressing objects: 100% (2/2), done.        
+remote: Total 5 (delta 1), reused 0 (delta 0), pack-reused 0 (from 0)        
+Unpacking objects:  20% (1/5)Unpacking objects:  40% (2/5)Unpacking objects:  60% (3/5)Unpacking objects:  80% (4/5)Unpacking objects: 100% (5/5)Unpacking objects: 100% (5/5), 304 bytes | 304.00 KiB/s, done.
+From /w/origin
+   d76f8f3..45311ba  current_dev -> origin/current_dev
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; the code follows the tip of current_dev.
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --hash *
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+  ✓ Update needed: the code moves (move); the image pins change (nightly)
+▶ Capturing pre-update health baseline
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml config --services
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -a -q 
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml images --format json
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml ps -q
+▶ Stopping stack for consistent backup/restore
+SHIM-COMPOSE compose --env-file /opt/lancache-ng/nightly/deploy/prod/.env -f /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml stop
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+jq: error (at <stdin>:1): CACHE_DIR /opt/lancache-ng/cache: 0 volume(s), 0 bind mount(s)
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+Script done on 2026-12-16 16:45:11+00:00 [COMMAND_EXIT_CODE="1"]
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+/run/lancache-ng/operation.lock
+/opt/lancache-ng/nightly/.git/objects/9d/69e873d898422b3705926b8ed4a836c0c4687c
+/opt/lancache-ng/nightly/.git/objects/45/311babb58e1d79bf42e941f1f44814257a943b
+/opt/lancache-ng/nightly/.git/objects/56/0dbb53241d8843f24063b2b3389a33aef1f058
+/opt/lancache-ng/nightly/.git/objects/9b/2cfcdf2e47686407fcfac0c794d9aaa6b72fb0
+/opt/lancache-ng/nightly/.git/objects/8c/1384d825dbbe41309b7dc18ee7991a9085c46e
+/opt/lancache-ng/nightly/.git/logs/refs/remotes/origin/current_dev
+/opt/lancache-ng/nightly/.git/FETCH_HEAD
+/opt/lancache-ng/nightly/.git/index
+/opt/lancache-ng/nightly/.git/refs/remotes/origin/current_dev

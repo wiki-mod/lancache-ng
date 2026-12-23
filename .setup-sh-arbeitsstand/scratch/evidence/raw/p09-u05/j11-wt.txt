@@ -1,0 +1,31 @@
+5
+== s1 lokaler Commit auf work, Ziel work
+   work=dc761ba head=dc761ba L=1
+   ERR: Existing repository at /w/c has local commits on work that the target does not contain (first: <sha>). Push or move them first, then rerun setup.sh.
+   rc=1
+   work=dc761ba head=dc761ba L=1
+== s2 kein lokaler Commit, work hinter origin
+   work=0cec8af head=0cec8af L=0
+   Reset branch 'work'
+   rc=0
+   work=f4d0cc9 head=f4d0cc9 L=0
+== s3 keine lokale work-Branch
+   work= head=0cec8af L=0
+   Previous HEAD position was 0cec8af c1
+   Switched to a new branch 'work'
+   rc=0
+   work=f4d0cc9 head=f4d0cc9 L=0
+== s4 HEAD auf Tag v1 (auf keiner Remote-Branch), Ziel work
+   work=0cec8af head=dd19522 L=0
+   Previous HEAD position was dd19522 side
+   Switched to and reset branch 'work'
+   rc=0
+   work=f4d0cc9 head=f4d0cc9 L=0
+== s5 Ziel Tag v1, lokaler Commit auf work
+   work=dc761ba head=dc761ba L=1
+   HEAD is now at dd19522 side
+   rc=0
+   work=dc761ba head=dd19522 L=1
+== s6 Owner fuer remove_root_checkout: HEAD --branches
+   leer=[]
+   L=[L]

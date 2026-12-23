@@ -1,0 +1,64 @@
+== Haupt-Domain x.arpa
+     ✗ Not a usable LAN domain (like lancache.lan or lan; no .arpa, .localhost or .invalid): x.arpa
+   D=gut.lan
+   rc=0
+== Weitere Domain x.arpa
+     ✗ Invalid LAN domain: 'x.arpa' is a reverse zone
+   E=gut.lan
+   rc=0
+== Haupt-Domain a_b..c
+     ✗ Not a usable LAN domain (like lancache.lan or lan; no .arpa, .localhost or .invalid): a_b..c
+   D=gut.lan
+   rc=0
+== Weitere Domain a_b..c
+     ✗ Invalid LAN domain: 'a_b..c' is no valid domain name
+   E=gut.lan
+   rc=0
+== Haupt-Domain x.localhost
+     ✗ Not a usable LAN domain (like lancache.lan or lan; no .arpa, .localhost or .invalid): x.localhost
+   D=gut.lan
+   rc=0
+== Weitere Domain x.localhost
+     ✗ Invalid LAN domain: 'x.localhost' ends in the special name localhost
+   E=gut.lan
+   rc=0
+== Haupt-Domain lab.lan
+   D=lab.lan
+   rc=0
+== Weitere Domain lab.lan
+   E=lab.lan
+   rc=0
+== is_offered_channel 'latest'
+   rc=0
+== is_offered_channel 'nightly'
+   rc=0
+== is_offered_channel 'stable'
+   answer one of: nightly/latest
+   rc=1
+== is_offered_channel 'edge'
+   'edge' is no longer supported (renamed to nightly in v0.3.0); answer one of: nightly/latest
+   rc=1
+== is_offered_channel 'bogus'
+   answer one of: nightly/latest
+   rc=1
+== is_offered_channel ''
+   answer one of: nightly/latest
+   rc=1
+== Owner: Compose ohne .env
+     ✗ No .env found for /w/s1 (expected /w/s1/.env).
+   rc=1
+== Migration: Compose ohne .env
+     ✗ Missing /w/s1/.env. Cannot update safely because local runtime configuration is not available.
+   rc=1
+== Owner: kein Stack
+     ✗ No stack found in /w/s2. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+   rc=1
+== Migration: kein Stack
+     ✗ Missing /w/s2/.env. Cannot update safely because local runtime configuration is not available.
+   rc=1
+== update einzeln: Compose ohne .env
+     ✗ No stack found in /w/s1. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+   rc=1
+== update einzeln: kein Stack
+     ✗ No stack found in /w/s2. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory
+   rc=1

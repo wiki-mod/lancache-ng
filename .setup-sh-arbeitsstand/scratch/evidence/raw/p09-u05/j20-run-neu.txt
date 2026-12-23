@@ -1,0 +1,18 @@
+### install stable
+--- .env:
+DNS_REPLICATION_ROLE=primary
+COMPOSE_PROFILES=primary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+rc=1
+  ✗ Not a channel: 'stable' is not offered; use one of: nightly/latest
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
+### install bogus
+--- .env:
+DNS_REPLICATION_ROLE=primary
+COMPOSE_PROFILES=primary
+LANCACHE_IMAGE_CHANNEL=nightly
+IP_HTTP=192.0.2.20
+rc=1
+  ✗ Not a channel: 'bogus' is not offered; use one of: nightly/latest
+--- geänderte Dateien seit Start (ohne /proc /sys /dev /w /tmp):
