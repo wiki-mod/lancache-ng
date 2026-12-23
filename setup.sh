@@ -826,13 +826,15 @@ lan_domain_problem() {
     fi
 }
 
-# What: true if lan_domain_problem names no problem
-# Why: ask_checked takes a yes/no check with one argument
-# From: Issue #1683
+# What: true for a usable LAN domain; else prints the reason
+# Why: the check of the LAN domain prompt, by ask_checked
+# From: Issue #1683 | PR #2017
 is_lan_domain() {
     local problem
     problem=$(lan_domain_problem "$1") || exit $?
-    [[ -z "$problem" ]]
+    [[ -n "${problem}" ]] || return 0
+    printf '%s\n' "${problem}"
+    return 1
 }
 
 # What: asks the optional upstream DNS questions
@@ -1327,14 +1329,20 @@ choose_lancache_channel() {
 }
 
 # What: true for an offered channel; else prints the reason
-# Why: the check of the channel prompt, run by ask_checked
-# From: Issue #1683 | PR #1858
+# Why: prompt, argument and stored value get one text
+# From: Issue #1683 | PR #2017
 is_offered_channel() {
     local selectable reason
     selectable=$(lancache_selectable_channels) || exit $?
     list_has "$1" "$selectable" && return 0
     reason=$(retired_channel_reason "$1") || exit $?
-    printf '%sanswer one of: %s\n' "${reason:+"'$1' is no longer supported ($reason); "}" "$(lines_joined / "$selectable")"
+    selectable=$(lines_joined / "${selectable}") || exit $?
+    if [[ -n "${reason}" ]]; then
+        reason="no longer supported (${reason})"
+    else
+        reason="not offered"
+    fi
+    printf "'%s' is %s; use one of: %s\n" "$1" "${reason}" "${selectable}"
     return 1
 }
 
@@ -5898,8 +5906,7 @@ migrate_env_for_update() (
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
 
-    [[ -f "$env_file" ]] \
-        || die "Missing $env_file. Cannot update safely because local runtime configuration is not available."
+    [[ -f "${env_file}" ]] || require_stack_env_file "${install_dir}"
     note_env_overrides "$env_file"
 
     # What: a failed run puts the original .env back
@@ -8492,7 +8499,7 @@ cmd_update() {
     if [[ ! -f "$PROD_COMPOSE" ]]; then
         local env_file channel tag
         env_file=$(runtime_env_file_for_install_dir "$install_dir") || exit $?
-        [[ -f "$env_file" ]] || die_no_stack_found "$install_dir"
+        [[ -f "${env_file}" ]] || require_stack_env_file "${install_dir}"
         channel=$(resolve_lancache_image_channel "$env_file") || exit $?
         tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "$env_file") || exit $?
         if is_commit_image_tag "$tag" || is_release_tag "$tag"; then
@@ -10489,7 +10496,7 @@ cmd_secondary() {
     # What: release channel: default without a stored one
     # Why: a new secondary most likely follows a release
     # From: Issue #1683
-    local release_channel channel_default
+    local release_channel channel_default channel_problem
     release_channel=$(lancache_release_rows release) || exit $?
     # What: ask each missing value; check it at once
     # Why: an empty or bad answer is asked again, not later
@@ -10505,8 +10512,11 @@ cmd_secondary() {
             channel_default="$release_channel"
             if [[ -n "$stored_channel" ]]; then
                 stored_channel=$(lancache_stack_pointer_channel_for "$stored_channel") || exit $?
-                ! list_has "$stored_channel" "$(lancache_selectable_channels)" \
-                    || channel_default="$stored_channel"
+                if channel_problem=$(is_offered_channel "${stored_channel}"); then
+                    channel_default="${stored_channel}"
+                else
+                    print_warn "Not a channel${channel_problem:+: ${channel_problem}}"
+                fi
             fi
             printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
             choose_lancache_channel "$channel_default" secondary
@@ -10961,8 +10971,8 @@ case "$setup_command" in
         # Why: one-liner needs no env var or prompt
         # From: Issue #1683
         if [[ -n "${2:-}" ]]; then
-            list_has "$2" "$(lancache_release_rows channel)" \
-                || die "Unknown channel '$2'; use one of: $(lines_joined ' ' "$(lancache_release_rows channel)")."
+            channel_problem=$(is_offered_channel "$2") \
+                || die "Not a channel${channel_problem:+: ${channel_problem}}"
             export LANCACHE_IMAGE_CHANNEL="$2"
         fi
         ;;
@@ -11252,7 +11262,7 @@ print_step "LAN domain"
 DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
 printf "  Every local name ends in this domain. With %s\n" "$DHCP_DOMAIN"
 printf "  a printer is printer.%s; with lan printer.lan.\n\n" "$DHCP_DOMAIN"
-ask_checked DHCP_DOMAIN "LAN domain" "$DHCP_DOMAIN" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
 print_ok "LAN domain: $DHCP_DOMAIN"
 # What: optional extra LAN domains, each its own zone
 # Why: DHCP subnets may hand out another LAN domain
