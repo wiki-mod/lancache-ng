@@ -690,12 +690,12 @@ is_valid_dns_name() {
     done
 }
 
-# What: a DNS name in lower case without its final dot
-# Why: one spelling, so names compare and store alike
+# What: a DNS name in lower case without its final dots
+# Why: one spelling, as Rust bare_zone; "." becomes empty
 # From: Issue #1683 | PR #2017
 dns_name_normalized() {
     local name="${1,,}"
-    printf '%s\n' "${name%.}"
+    printf '%s\n' "${name%"${name##*[!.]}"}"
 }
 
 # What: true for one DHCP NTP entry: an IPv4 or a DNS name
@@ -790,6 +790,17 @@ ip_value_form() {
         $(( 16#$_ipv_lo >> 8 )) $(( 16#$_ipv_lo & 255 ))
 }
 
+# What: host:port of $1 and $2; an IPv6 host gets brackets
+# Why: the rule of Rust host_port; bare, the port is unclear
+# From: Issue #1683 | PR #2020
+host_port() {
+    if [[ "$1" == *:* ]]; then
+        printf '[%s]:%s\n' "$1" "$2"
+    else
+        printf '%s:%s\n' "$1" "$2"
+    fi
+}
+
 # What: true if an IPv4 lies inside an IPv4 CIDR
 # Why: LOOPBACK_NETS names loopback as nets, not as IPs
 # From: Issue #1918 | PR #1858
@@ -860,6 +871,15 @@ dns_upstream_server_problem() {
     fi
 }
 
+# What: why one zone to forward is unusable, else nothing
+# Why: the rule of Rust upstream_zones; "." is every name
+# From: Issue #1683 | PR #2020
+dns_forward_zone_problem() {
+    local zone
+    zone=$(dns_name_normalized "$1")
+    [[ -z "${zone}" ]] || dns_upstream_zone_problem "$1" "$2"
+}
+
 # What: why one upstream zone is unusable, else nothing
 # Why: LAN zones stay; unsigned ones must be forwarded
 # From: Issue #1918 | PR #1858
@@ -876,6 +896,7 @@ dns_upstream_zone_problem() {
     # From: Issue #1683
     list_items_into lan_zones "$lans"
     for item in "${lan_zones[@]}"; do
+        item=$(dns_name_normalized "${item}")
         [[ "$zone" = "$item" || "$zone" == *".$item" ]] && local_zone=1
     done
     # What: "_" counts as a letter in zone names
@@ -900,6 +921,20 @@ dns_names_joined() {
         out+="${out:+,}${item}"
     done
     printf '%s\n' "$out"
+}
+
+# What: the zones of text $1 as .env holds them; empty = all
+# Why: "." names every zone, whatever else the list holds
+# From: Issue #1683 | PR #2020
+dns_forward_zones_form() {
+    local item name
+    local -a items=()
+    list_items_into items "$1"
+    for item in "${items[@]}"; do
+        name=$(dns_name_normalized "${item}")
+        [[ -n "${name}" ]] || return 0
+    done
+    dns_names_joined "${items[@]}"
 }
 
 # What: the +short answer of one DNS query, else the error
@@ -985,7 +1020,7 @@ is_lan_domain() {
 # Why: install and configure-upstream-dns ask the same
 # From: Issue #1918 | PR #1858
 prompt_dns_upstream() {
-    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5" reverse="${6:-}"
     local use_yn="N" scope="all"
     local -a entries
     [[ -z "$servers" ]] || use_yn="Y"
@@ -1009,8 +1044,8 @@ prompt_dns_upstream() {
     printf "  other names on the internet itself.\n"
     ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or 'domains'"
     if [[ "${scope,,}" = "domains" ]]; then
-        ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_upstream_zone_problem "$lan"
-        DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem "${lan} ${reverse}"
+        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}")
     fi
     printf "  DNSSEC checks stay on. Private domains of your network have\n"
     printf "  no signature; name them here, or their lookups fail.\n"
@@ -1052,13 +1087,16 @@ is_valid_dhcp_proxy_boot_filename() {
     env_value_is_safe "$filename"
 }
 
-# What: true if a server and any filename are both set
-# Why: dnsmasq emits no pxe-service with a half missing
+# What: dies on a PXE server without any filename, or the
+#   other way round; $4 = where, $5 = the next step
+# Why: dnsmasq answers no PXE client with a half missing
 # From: Issue #1683 | PR #1858
-pxe_boot_pointer_answers_are_complete() {
-    local server="$1" filename_bios="$2" filename_uefi="$3"
-    [[ -n "$server" ]] || return 1
-    [[ -n "$filename_bios" || -n "$filename_uefi" ]]
+require_complete_pxe_boot_pointer() {
+    local server="$1" filenames="$2$3" where="$4" next="$5"
+    [[ -z "${server}" || -n "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has the server ${server} but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; ${next}"
+    [[ -n "${server}" || -z "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; ${next}"
 }
 
 # What: host IPv4 rows "ip prefix dev"; lan: SOT-skipped out
@@ -1107,27 +1145,86 @@ next_ipv4() {
     printf '%s.%s\n' "${1%.*}" "$((10#${1##*.} + 1))"
 }
 
-# What: offer ip addr add for an IP missing on this host
+# What: $1 = free, taken or unknown: IP $2 in the LAN of
+#   device $3
+# Why: an IP that two devices hold breaks both
+# From: Issue #1683 | PR #2020
+lan_ip_state_into() {
+    local -n _ls_ref="$1"
+    local ip="$2" dev="$3" version out rc=0
+    _ls_ref=unknown
+    install_missing_tools arping
+    version=$(arping -V 2>&1) || rc=$?
+    if [[ "${version}" == *iputils* ]]; then
+        rc=0
+        out=$(arping -D -c 2 -w 3 -I "${dev}" "${ip}" 2>&1) || rc=$?
+        case "${rc}" in
+            0) _ls_ref=free ;;
+            1) _ls_ref=taken ;;
+            *) ;;
+        esac
+    else
+        # What: the arping of Thomas Habets; its count decides
+        # Why: -D is only a display option there; errors exit 1
+        # From: Issue #1683 | PR #2020
+        rc=0
+        out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
+        if [[ "${out}" =~ ([0-9]+)\ packets\ received ]]; then
+            _ls_ref=taken
+            [[ "${BASH_REMATCH[1]}" != 0 ]] || _ls_ref=free
+        fi
+    fi
+    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+}
+
+# What: offer ip addr add for each IP missing on this host
 # Why: one owner for the primary and the secondary binds
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev
-    # What: $1 goes on the device and prefix of $2
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc missing=() unsure=()
+    shift
+    # What: the IPs go on the device and prefix of the first
+    #   address in $1 that this host has
     # Why: same link and subnet; no guessed device or mask
-    # From: Issue #1683 | PR #1858
+    # From: Issue #1683 | PR #2020
     if addrs=$(host_ipv4_addresses); then
-        list_has "$ip" "$(cut -d" " -f1 <<< "$addrs")" && assigned=1
-        link=$(awk -v ip="$ref" '$1 == ip { print $2, $3; exit }' <<< "$addrs")
+        assigned=$(cut -d" " -f1 <<< "${addrs}")
     else
         print_host_addresses_failed "$?" warn
     fi
-    if [[ "$assigned" = 1 ]]; then
-        print_ok "$ip already assigned"
-        return 0
-    fi
-    print_warn "$ip not yet assigned to an interface"
-    if [[ -n "$link" ]]; then
-        read -r prefix dev <<< "$link"
+    found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
+        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}")
+    ref="${ref##* }"
+    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}"
+    # What: every IP is checked before the first is added
+    # Why: a taken one stops the run with the host unchanged
+    # From: Issue #1683 | PR #2020
+    for ip in "$@"; do
+        rc=$(list_has "${ip}" "${assigned}"; printf '%s' "$?")
+        if [[ "${rc}" = 0 ]]; then
+            print_ok "${ip} already assigned"
+            continue
+        fi
+        print_warn "${ip} not yet assigned to an interface"
+        missing+=("${ip}")
+        # What: list-prompts and a missing link skip the check
+        # Why: introspection sends nothing and installs nothing
+        # From: Issue #1683 | PR #2020
+        [[ -n "${dev}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]] || continue
+        lan_ip_state_into state "${ip}" "${dev}"
+        [[ "${state}" != taken ]] \
+            || die "${ip} belongs to another device in the LAN of ${dev}. Choose another IP; no IP was added."
+        [[ "${state}" = free ]] || unsure+=("${ip}")
+    done
+    (( ${#missing[@]} )) || return 0
+    for ip in "${missing[@]}"; do
+        if [[ " ${unsure[*]} " = *" ${ip} "* ]]; then
+            print_warn "Check that no other device uses ${ip} before you add it."
+        fi
+        if [[ -z "${dev}" || " ${unsure[*]} " = *" ${ip} "* ]]; then
+            print_warn "Add ${ip} to the interface of your LAN${ref:+ (it carries ${ref})}."
+            continue
+        fi
         if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
             if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
                 # What: introspection skips ip addr add
@@ -1140,9 +1237,7 @@ ensure_host_ipv4() {
                 print_warn "Adding failed (exit $?) — please add manually"
             fi
         fi
-    else
-        print_warn "Add $ip to the interface that carries $ref."
-    fi
+    done
     printf "\n"
     print_warn "For persistent configuration after reboot:"
     printf "    netplan:    sudo nano /etc/netplan/01-netcfg.yaml\n"
@@ -1178,102 +1273,212 @@ detect_lan_ip() {
     return 1
 }
 
-# What: listeners of port $2 on IP $1 (or on all IPs)
-# Why: a busy port would fail silently at container start
-# From: Issue #1683 | PR #1858
-port_holders() {
-    local listen_ip="$1" port="$2" sockets
-
-    sockets=$(ss -H -ltnup "( sport = :${port} )") \
-        || die "Failed to list the port ${port} listeners of this host (exit $?)."
-    awk -v ip="$listen_ip" '
-        {
-            local = $5
-            sub(/:[0-9]+$/, "", local)
-            if (ip == "0.0.0.0") {
-                print
-            } else if (local == ip || local == "0.0.0.0" || local == "*") {
-                print
-            }
-        }
-    ' <<< "$sockets"
+# What: fills array $1 with "ip port/proto" binds of a stack
+# Why: compose owns ports and addresses; no list is copied
+# From: Issue #1683 | PR #2020
+stack_binds_into() {
+    local -n _sb_ref="$1"
+    local text
+    shift
+    text=$(stack_bind_rows "$@")
+    [[ -n "${text}" ]] || die "Cannot read the port binds of the stack in $1 (see above)."
+    mapfile -t _sb_ref <<< "${text}"
 }
 
-# What: a free IP for port $2: LAN, then loopback if $3 = 1
-# Why: 1 = none free, 2 = listing failed; never swallowed
+# What: prints the binds of stack dir $1 for .env $2 (or "")
+#   and the KEY=VALUE settings $3..
+# Why: an answer is checked before any file holds it
+# From: Issue #1683 | PR #2020
+stack_bind_rows() (
+    local dir="$1" env_file="$2" tmp="" stack file rows names svc bind
+    local -a services=() wanted=()
+    local -A runs=()
+    shift 2
+    trap '[[ -z "${tmp}" ]] || rm -rf -- "${tmp:?}"' EXIT
+    tmp=$(mktemp -d) || die "Failed to create a temporary directory (exit $?)."
+    stack="${tmp}/${PROD_STACK_REL}"
+    mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+    for file in "${dir}"/docker-compose.yml "${dir}"/docker-compose.override.{yml,yaml}; do
+        [[ ! -f "${file}" ]] || ln -s -- "${file}" "${stack}/" \
+            || die "Failed to link ${file} (exit $?)."
+    done
+    # What: a value for each setting compose wants by name
+    # Why: images and keys do not change a bind
+    # From: Issue #1683 | PR #2020
+    names=$(grep -oE '\$\{[A-Z][A-Z_]*(:\?|\})' "${dir}/docker-compose.yml" \
+        | tr -cd 'A-Z_\n' | awk '!/^SOT_/ && !/_DIR$/ && $0 != "IP_HTTP" && !seen[$0]++ { print $0 "=preview" }') \
+        || die "Failed to read the settings of ${dir}/docker-compose.yml (exit $?)."
+    {
+        for file in "${env_file}" "${env_file:+${env_file}.local}"; do
+            [[ ! -f "${file}" ]] || { cat -- "${file}" && printf '\n'; } || exit $?
+        done
+        printf '%s\n' "${names}" "$@"
+    } > "${stack}/.env" || die "Failed to write ${stack}/.env (exit $?)."
+    rows=$(compose_config_value "${stack}" "${stack}/.env" \
+        ".services | to_entries[] | .key as \$svc | .value.ports[]?
+            | \"\(\$svc) \(.host_ip // \$any) \(.published)/\(.protocol)\"" --arg any 0.0.0.0)
+    [[ -n "${rows}" ]] || exit 1
+    # What: a service that stays stopped binds nothing
+    # Why: its port may serve another program
+    # From: Issue #1683 | PR #2020
+    names=$(cut -d" " -f1 <<< "${rows}" | sort -u) || exit $?
+    mapfile -t services <<< "${names}"
+    wanted_stack_services wanted "${stack}/.env" "${services[@]}"
+    for svc in "${wanted[@]}"; do runs["${svc}"]=1; done
+    while read -r svc bind; do
+        [[ -z "${runs["${svc}"]:-}" ]] || printf '%s\n' "${bind}"
+    done <<< "${rows}"
+)
+
+# What: $1 = bound address $2 as plain IPv4; * is 0.0.0.0
+# Why: ss and docker add brackets, %device and ::ffff:
+# From: Issue #1683 | PR #2020
+bind_address_form() {
+    local -n _bf_ref="$1"
+    local addr="$2"
+    addr="${addr#\[}"
+    addr="${addr%\]}"
+    addr="${addr%%\%*}"
+    [[ "${addr}" != ::ffff:*.* ]] || addr="${addr#::ffff:}"
+    [[ "${addr}" != "*" ]] || addr=0.0.0.0
+    _bf_ref="${addr}"
+}
+
+# What: $1 = lines on who holds one of the binds $2..
+# Why: a busy port would fail only at container start
+# From: Issue #1683 | PR #2020
+port_holders_into() {
+    local -n _ph_ref="$1"
+    local sockets proto addr rest bind ip form
+    shift
+    _ph_ref=""
+    sockets=$(ss -H -ltnup) \
+        || die "Failed to list the port listeners of this host (exit $?)."
+    for bind in "$@"; do
+        ip="${bind% *}"
+        while read -r proto _ _ _ addr rest; do
+            [[ "${addr##*:}/${proto}" = "${bind#* }" ]] || continue
+            bind_address_form form "${addr%:*}"
+            if [[ "${ip}" = 0.0.0.0 || "${form}" = 0.0.0.0 || "${form}" = "${ip}" ]]; then
+                _ph_ref+="    ${bind#* } on ${ip}: ${addr} ${rest}"$'\n'
+            fi
+        done <<< "${sockets}"
+    done
+}
+
+# What: $1 = the binds $4.. moved to IP $2, less own ones $3
+# Why: running containers of this stack hold their own ports
+# From: Issue #1683 | PR #2020
+foreign_binds_into() {
+    local -n _fb_ref="$1"
+    local ip="$2" own=$'\n'"$3"$'\n' bind
+    shift 3
+    _fb_ref=()
+    for bind in "$@"; do
+        bind="${ip} ${bind#* }"
+        [[ "${own}" == *$'\n'"${bind}"$'\n'* ]] || _fb_ref+=("${bind}")
+    done
+}
+
+# What: $1 = first free IP for the binds of $2: LAN, then
+#   loopback if $5 = 1; empty when none is free
+# Why: $3 are all binds, $4 the own ones; no IP serves twice
 # From: Issue #1683 | PR #1858
-free_bind_ip_suggestion() {
-    local current="$1" port="$2" loopback="${3:-0}" candidate addrs conflicts loopback_ip n count
-
+free_bind_ip_into() {
+    local -n _fi_ref="$1" _fi_all="$3"
+    local current="$2" own="$4" loopback="${5:-0}" addrs candidate bind all taken held n count
+    local -a candidates=() moving=() foreign=()
+    _fi_ref=""
     addrs=$(host_ipv4_addresses lan) \
-        || { print_host_addresses_failed "$?"; return 2; }
+        || { print_host_addresses_failed "$?"; exit 2; }
     while read -r candidate _; do
-        [[ -n "$candidate" ]] || continue
-        [[ "$candidate" = "$current" ]] && continue
-        conflicts=$(port_holders "$candidate" "$port") || return 2
-        [[ -z "$conflicts" ]] || continue
-        printf '%s\n' "$candidate"
-        return 0
-    done <<< "$addrs"
-
+        [[ -z "${candidate}" ]] || candidates+=("${candidate}")
+    done <<< "${addrs}"
     # What: loopback IPs only where the caller allows them
     # Why: primary clients reach the stack over the LAN only
     # From: Issue #1683 | PR #2017
-    [[ "$loopback" = 1 ]] || return 1
-    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
-    count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
-    for (( n = 1; n <= count; n++ )); do
-        candidate="${loopback_ip%.*}.${n}"
-        [[ "$candidate" = "$current" ]] && continue
-        conflicts=$(port_holders "$candidate" "$port") || return 2
-        [[ -z "$conflicts" ]] || continue
-        printf '%s\n' "$candidate"
+    if [[ "${loopback}" = 1 ]]; then
+        addrs=$(prod_env_default LOOPBACK_BIND_IP)
+        count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES)
+        for (( n = 1; n <= count; n++ )); do candidates+=("${addrs%.*}.${n}"); done
+    fi
+    all=$'\n'
+    for bind in "${_fi_all[@]}"; do
+        all+="${bind}"$'\n'
+        [[ "${bind% *}" != "${current}" ]] || moving+=("${bind}")
+    done
+    for candidate in "${candidates[@]}"; do
+        [[ "${candidate}" != "${current}" ]] || continue
+        taken=0
+        for bind in "${moving[@]}"; do
+            [[ "${all}" != *$'\n'"${candidate} ${bind#* }"$'\n'* ]] || taken=1
+        done
+        [[ "${taken}" = 0 ]] || continue
+        foreign_binds_into foreign "${candidate}" "${own}" "${moving[@]}"
+        port_holders_into held "${foreign[@]}"
+        [[ -z "${held}" ]] || continue
+        _fi_ref="${candidate}"
         return 0
     done
-
-    return 1
 }
 
-# What: port $2 free on the IP in variable $1; else ask
+# What: all binds in array $2 on the IP in variable $1 are
+#   free; else asks and moves them; $4 = hint when it stops
 # Why: a nameref: in $(...) the prompt has no terminal
 # From: Issue #1683 | PR #1858
 choose_bind_ip() {
-    local -n _bind_ref="$1"
-    local port="$2" keep="${3:-}" loopback="${4:-0}" conflicts suggestion
+    local -n _bind_ref="$1" _bind_all="$2"
+    local own="$3" hint="$4" loopback="${5:-0}" held suggestion asked i
+    local -a moving=() foreign=()
 
     while true; do
-        # What: the stack's own bind IP is kept unchecked
-        # Why: its running container holds that port
+        moving=()
+        for i in "${!_bind_all[@]}"; do
+            [[ "${_bind_all[i]% *}" != "${_bind_ref}" ]] || moving+=("${_bind_all[i]}")
+        done
+        # What: the stack's own binds are kept unchecked
+        # Why: its running containers hold those ports
         # From: Issue #1683
-        [[ -n "$keep" && "$_bind_ref" = "$keep" ]] && return 0
-        conflicts="$(port_holders "$_bind_ref" "$port")" || exit $?
-        [[ -z "$conflicts" ]] && return 0
+        foreign_binds_into foreign "${_bind_ref}" "${own}" "${moving[@]}"
+        port_holders_into held "${foreign[@]}"
+        [[ -n "${held}" ]] || return 0
 
-        print_warn "Port ${port} is already in use for bind IP ${_bind_ref}."
-        {
-            printf '%s\n' "$conflicts" | sed 's/^/    /'
-            # What: port holder details, raw output
-            # Why: diagnostics only; exit code is no result
-            # From: Issue #1683 | PR #1858
-            if command_available fuser; then
-                fuser -v "${port}/tcp" "${port}/udp" 2>&1 | sed 's/^/    /' || printf '    (fuser exit %s)\n' "$?"
-            fi
-            if command_available lsof; then
-                lsof -nP "-iTCP:${port}" "-iUDP:${port}" -sTCP:LISTEN 2>&1 | sed 's/^/    /' || printf '    (lsof exit %s)\n' "$?"
-            fi
-        } >&2
+        print_warn "Ports of the stack are already in use for bind IP ${_bind_ref}."
+        printf '%s' "${held}" >&2
 
         # What: without a terminal the conflict ends the run
         # Why: another bind IP can only be offered by asking
         # From: Issue #1683 | PR #2017
         if ! terminal_available; then
-            return 1
+            die "No usable bind IP: ${hint}"
         fi
 
-        suggestion=$(free_bind_ip_suggestion "$_bind_ref" "$port" "$loopback") \
-            || (( $? == 1 )) || exit 2
+        asked="${_bind_ref}"
+        free_bind_ip_into suggestion "${asked}" "$2" "${own}" "${loopback}"
         ask_checked "$1" "Use another bind IP" "${suggestion:-$_bind_ref}" is_valid_ipv4 "Invalid IPv4 address"
+        for i in "${!_bind_all[@]}"; do
+            [[ "${_bind_all[i]% *}" != "${asked}" ]] || _bind_all[i]="${_bind_ref} ${_bind_all[i]#* }"
+        done
     done
+}
+
+# What: dies if a bind of $2.. is busy or needed twice
+# Why: $1 are own binds; also addresses nobody was asked for
+# From: Issue #1683 | PR #2020
+require_free_binds() {
+    local own=$'\n'"$1"$'\n' bind held twice
+    local -a foreign=()
+    shift
+    twice=$(printf '%s\n' "$@" | sort | uniq -d) || die "Failed to compare the port binds (exit $?)."
+    [[ -z "${twice}" ]] || die "The stack would bind the same address twice: ${twice//$'\n'/, }. Choose another IP; nothing was changed."
+    for bind in "$@"; do
+        [[ "${own}" == *$'\n'"${bind}"$'\n'* ]] || foreign+=("${bind}")
+    done
+    port_holders_into held "${foreign[@]}"
+    [[ -n "${held}" ]] || return 0
+    print_warn "Ports of the stack are already in use:"
+    printf '%s' "${held}" >&2
+    die "Free these ports or choose another IP; nothing was changed."
 }
 
 # What: validates IPv4 CIDR with prefix 1-32
@@ -2591,6 +2796,11 @@ get_env_var() {
 # From: Issue #1683 | PR #1858
 secret_value_is_placeholder() {
     local value="$1" normalized
+    # What: blanks around the value do not count
+    # Why: Rust is_placeholder trims them too
+    # From: Issue #1683 | PR #2020
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
     normalized=$(printf '%s' "$value" | tr '[:upper:]-' '[:lower:]_')
     case "$normalized" in
         ""|*change_me*|changeme*|your_*|*_here)
@@ -2971,20 +3181,17 @@ env_key_or_old_name() {
     done
 }
 
-# What: sets strict proxy mode to default if no allowlist
-# Why: no allowlist means no strict policy to preserve
-# From: Issue #563 | PR #572
-migrate_proxy_security_mode_for_update() {
-    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
+# What: names the client networks of strict without a list
+# Why: strict is the operator's choice; empty = SOT networks
+# From: Issue #563 | PR #2020
+note_strict_proxy_networks() {
+    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
 
     proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}" last only) || exit $?
-    default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
     proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}" last only) || exit $?
-
-    if [[ "$proxy_security_mode" = "strict" && -z "$proxy_allowed_client_cidrs" ]]; then
-        set_env_key PROXY_SECURITY_MODE "$default_mode" "$env_file"
-        print_ok "Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to $default_mode"
-    fi
+    [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
+    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS)
+    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
 # What: a stored DHCP_MODE gets the answer spelling
@@ -4489,7 +4696,7 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user hash
+    local env_file="$1" password user hash open placeholder
     if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
         password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
         set_ui_password_hash "$env_file" "$password"
@@ -4506,7 +4713,20 @@ ensure_ui_password_hash() {
     # What: a user without a hash gets a new password
     # Why: the UI needs both; the plaintext is shown once
     # From: Issue #1683 | PR #1912
-    [[ -n "$user" && -z "$hash" ]] || return 0
+    placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?")
+    [[ -n "${user}" && "${placeholder}" = 0 ]] || return 0
+    # What: an Admin UI set to open access stays open
+    # Why: reset-sign-in or the operator chose it in the .env;
+    #   a missing key is no choice, so its default is not read
+    # From: Issue #1683 | PR #2020
+    if [[ -z "${hash}" ]]; then
+        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}")
+        open=$(bool_word ALLOW_INSECURE_UI "${open}")
+        if [[ "${open}" = 1 ]]; then
+            print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
+            return 0
+        fi
+    fi
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
     set_ui_password_hash "$env_file" "$password"
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
@@ -4825,25 +5045,37 @@ require_env_value_for_update() {
         || die "$key is missing or empty in $env_file. Set it before running setup.sh update."
 }
 
+# What: dies unless $1 is an IPv4; $2 names the value
+# Why: A records, dnsmasq and NTP options take IPv4 only
+# From: Issue #1683 | PR #2020
+require_lan_ip() {
+    local name="${2:-IP_HTTP}" rc
+    rc=$(is_valid_ipv4 "$1"; printf '%s' "$?")
+    [[ "${rc}" = 0 ]] || die "${name} is not a valid IPv4 address: $1"
+}
+
 # What: two valid, distinct IPv4s; $3 $4 name them
 # Why: http and https DNS bind apart (AG-SETUP-001)
 # From: Issue #1683 | PR #2017
 require_separate_lan_ips() {
     local first="${3:-IP_HTTP}" second="${4:-IP_HTTPS}"
-    is_valid_ipv4 "$1" || die "$first is not a valid IPv4 address: $1"
-    is_valid_ipv4 "$2" || die "$second is not a valid IPv4 address: $2"
+    require_lan_ip "$1" "${first}"
+    require_lan_ip "$2" "${second}"
     [[ "$1" != "$2" ]] || die "$first and $second must be different."
 }
 
-# What: checks and picks the https bind of a secondary
+# What: checks and picks the https bind of a secondary;
+#   array $3 = its binds, $4 = those it holds now, $5 = name
 # Why: argument and terminal path take the same steps
 # From: Issue #1683 | PR #2017
 secondary_https_bind() {
     local -n _hb_ref="$1"
-    local http_bind="$2" keep="$3" dns_port
-    dns_port=$(prod_env_default DNS_PORT) || exit $?
-    choose_bind_ip "$1" "$dns_port" "$keep" 1 \
-        || die "No usable secondary https bind IP on port ${dns_port} (exit $?; see above). Re-run with --listen-ip-https <ip> after freeing the port."
+    local http_bind="$2" own="$4" stack="${PROD_COMPOSE%/*}" role
+    require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
+    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+    stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}"
+    choose_bind_ip "$1" "$3" "${own}" "re-run with --listen-ip-https <ip> or free the ports." 1
     require_separate_lan_ips "$http_bind" "$_hb_ref" "the http bind IP" "the https bind IP"
     print_ok "Secondary https DNS bind IP: ${_hb_ref}"
 }
@@ -6132,10 +6364,11 @@ migrate_env_for_update() (
 
     env_key_or_old_name "$env_file" move
     require_env_value_for_update IP_HTTP "$env_file"
-    # What: the second LAN IP only with HTTPS mode on
+    # What: IP_HTTP always, IP_HTTPS only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
     ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
+    require_lan_ip "${ip_http}"
     https_on=$(get_env_var HTTPS_ENABLED "${env_file}" last only) || exit $?
     https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
     if [[ "${https_on}" = 1 ]]; then
@@ -6308,7 +6541,7 @@ migrate_env_for_update() (
     # Why: 0 empties the cache; the setting needs >= 1
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "$env_file"
-    migrate_proxy_security_mode_for_update "$env_file"
+    note_strict_proxy_networks "${env_file}"
     migrate_dhcp_mode_for_update "$env_file"
     env_key_fill UI_BIND_IP "$env_file" absent "$ip_http" IP_HTTP
 
@@ -6394,12 +6627,8 @@ migrate_env_for_update() (
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
-            if [[ -n "$dhcp_proxy_pxe_boot_server" ]] \
-                && ! pxe_boot_pointer_answers_are_complete "$dhcp_proxy_pxe_boot_server" "$dhcp_proxy_pxe_boot_filename_bios" "$dhcp_proxy_pxe_boot_filename_uefi"; then
-                die "DHCP_PROXY_PXE_BOOT_SERVER is set in $env_file but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
-            elif [[ -z "$dhcp_proxy_pxe_boot_server" && ( -n "$dhcp_proxy_pxe_boot_filename_bios" || -n "$dhcp_proxy_pxe_boot_filename_uefi" ) ]]; then
-                die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in $env_file but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
-            fi
+            require_complete_pxe_boot_pointer "${dhcp_proxy_pxe_boot_server}" "${dhcp_proxy_pxe_boot_filename_bios}" \
+                "${dhcp_proxy_pxe_boot_filename_uefi}" "in ${env_file}" "then rerun setup.sh update."
             ;;
         dnsmasq-relay)
             # What: needs upstream IP; empty local IP kept
@@ -6490,6 +6719,8 @@ package_name_for_tool() {
         pacman:dig) printf 'bind\n' ;;
         dnf:ss|dnf:ip|yum:ss|yum:ip) printf 'iproute\n' ;;
         *:ss|*:ip) printf 'iproute2\n' ;;
+        apt-get:arping|apk:arping) printf 'iputils-arping\n' ;;
+        *:arping) printf 'iputils\n' ;;
         apk:flock) printf 'flock\n' ;;
         *:flock) printf 'util-linux\n' ;;
         *:realpath) printf 'coreutils\n' ;;
@@ -7671,12 +7902,12 @@ _tcp_port_reachable() {
 # Why: the binding must belong to this proxy container
 # From: Issue #1683 | PR #1858
 _proxy_container_publishes_port() {
-    local container_id="$1" ip="$2" port="$3" binding bindings
+    local container_id="$1" ip="$2" port="$3" binding bindings form
     bindings=$(docker port "$container_id" "${port}/tcp") || return 1
     while IFS= read -r binding; do
-        case "$binding" in
-            "0.0.0.0:${port}"|"${ip}:${port}"|"[::]:${port}") return 0 ;;
-        esac
+        [[ "${binding##*:}" = "${port}" ]] || continue
+        bind_address_form form "${binding%:*}"
+        [[ "${form}" != "${ip}" && "${form}" != 0.0.0.0 ]] || return 0
     done <<< "$bindings"
     return 1
 }
@@ -10026,7 +10257,7 @@ reset_kea_to_last_known_good_config() {
     # From: Issue #1683 | PR #1858
     [[ "$kea_ctrl_host" != "$any_ip" ]] || kea_ctrl_host="$loopback_ip"
     kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
-    kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
+    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
 
     state_dir=$(install_state_root "$install_dir" "$env_file") \
         || die "Cannot resolve the state root of $install_dir (exit $?)."
@@ -10367,7 +10598,7 @@ cmd_reset_sign_in() {
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
-    for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+    for key in UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
         die_if_env_local_sets "${key}" "${env_file}"
     done
     # What: nothing changes without an explicit yes
@@ -10384,6 +10615,10 @@ cmd_reset_sign_in() {
     # What: hash out, open UI allowed, in the one .env
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2017
+    # What: a plaintext password key goes too
+    # Why: the next update would hash it and lock the UI again
+    # From: Issue #1683 | PR #2020
+    remove_env_key UI_AUTH_PASSWORD "${env_file}"
     set_env_key UI_AUTH_PASSWORD_HASH "" "$env_file"
     set_env_key ALLOW_INSECURE_UI true "$env_file"
     # What: a restart; the ui reads the .env only at start
@@ -10416,7 +10651,7 @@ cmd_update_ip() {
     deploy_env=$(require_stack_env_file "$install_dir") || exit $?
 
     local current_ip_http current_ip_https
-    local new_ip_http new_ip_https
+    local new_ip_http new_ip_https host_ips
     current_ip_http=$(get_env_var IP_HTTP "$deploy_env") || exit $?
     current_ip_https=$(get_env_var IP_HTTPS "$deploy_env") || exit $?
 
@@ -10450,18 +10685,24 @@ cmd_update_ip() {
         ask_checked new_ip_https "New HTTPS mode IP" "$current_ip_https" is_valid_ipv4 "Invalid IPv4 address"
         require_separate_lan_ips "$new_ip_http" "$new_ip_https"
     fi
-    # What: port 53 free on each new IP; the old ones kept
-    # Why: dns binds 53 there; a busy one fails at start
+    # What: every port free on the new IPs; own ones kept
+    # Why: a busy one fails only at container start
     # From: Issue #1683 | PR #2017
-    local dns_port
-    dns_port=$(prod_env_default DNS_PORT) || exit $?
-    choose_bind_ip new_ip_http "$dns_port" "$current_ip_http" \
-        || die "Port ${dns_port} is busy on ${new_ip_http} (see above); nothing was changed."
+    local own_binds="" new_ui_bind_ip="${current_ui_bind_ip}"
+    local -a binds=()
+    if [[ -n "${current_ip_http}" ]]; then
+        stack_binds_into binds "${install_dir}" "${deploy_env}"
+        printf -v own_binds '%s\n' "${binds[@]}"
+    fi
+    [[ "${current_ui_bind_ip}" != "${current_ip_http}" ]] || new_ui_bind_ip="${new_ip_http}"
+    stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ip_http}" \
+        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}"
+    choose_bind_ip new_ip_http binds "${own_binds}" "nothing was changed."
     if [[ "$https_on" = 1 ]]; then
-        choose_bind_ip new_ip_https "$dns_port" "$current_ip_https" \
-            || die "Port ${dns_port} is busy on ${new_ip_https} (see above); nothing was changed."
+        choose_bind_ip new_ip_https binds "${own_binds}" "nothing was changed."
         require_separate_lan_ips "$new_ip_http" "$new_ip_https"
     fi
+    require_free_binds "${own_binds}" "${binds[@]}"
 
     printf "\n"
     printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
@@ -10474,8 +10715,9 @@ cmd_update_ip() {
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
-    ensure_host_ipv4 "$new_ip_http" "$current_ip_http"
-    [[ "$https_on" != 1 ]] || ensure_host_ipv4 "$new_ip_https" "$current_ip_http"
+    host_ips=("${new_ip_http}")
+    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
+    ensure_host_ipv4 "${current_ip_http}" "${host_ips[@]}"
 
     local snapshot
     local -a changes=("IP_HTTP=$new_ip_http" "IP_HTTPS=$new_ip_https")
@@ -10564,10 +10806,11 @@ cmd_configure_upstream_dns() {
     print_step "Reading current configuration"
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
     env_file=$(require_stack_env_file "$install_dir") || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "$env_file") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "$env_file") || exit $?
+    old_zones=$(dns_forward_zones_form "${old_zones}")
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "$env_file") || exit $?
     old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "$env_file") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "$env_file") || exit $?
@@ -10588,8 +10831,12 @@ cmd_configure_upstream_dns() {
 
     print_step "Prompt for the new setting"
 
-    prompt_dns_upstream "$old_servers" "$old_zones" "$old_unsigned" "${ip_http},${ip_https}" "$lan"
+    # What: reverse zones first; those answered here are local
+    # Why: a zone of this stack is never forwarded
+    # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "$old_reverse" "$dhcp_mode"
+    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}")
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}"
     if [[ "$DNS_UPSTREAM_SERVERS" = "$old_servers" && "$DNS_UPSTREAM_ZONES" = "$old_zones" \
         && "$DNS_UPSTREAM_UNSIGNED_ZONES" = "$old_unsigned" \
         && "$DNS_LOCAL_REVERSE_ZONES" = "$old_reverse" ]]; then
@@ -10891,8 +11138,8 @@ cmd_secondary() {
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
-    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
-    local response_tag_kind dns_port primary_channel primary_tag_hint
+    local secondary_env_file bad_response found install_dir move_from="" unit_dir
+    local response_tag_kind primary_channel primary_tag_hint
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -10985,6 +11232,9 @@ cmd_secondary() {
             || die "Cannot read IP_HTTP from $existing_env_file (exit $?)."
         stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "$existing_env_file") \
             || die "Cannot read LANCACHE_IMAGE_CHANNEL from $existing_env_file (exit $?)."
+        # What: a stored loopback bind means HTTPS is off
+        # Why: a .env may hold it in place of an empty value
+        # From: Issue #1683 | PR #2020
         loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
         [[ "$stored_listen_https" != "$loopback" ]] || stored_listen_https=""
     fi
@@ -11055,23 +11305,25 @@ cmd_secondary() {
     [[ -z "$found" || "$found" -ef "$install_dir" ]] || move_from="$found"
     local host_addrs=""
     if [[ -n "$listen_ip" ]]; then
-        is_valid_ipv4 "$listen_ip" \
-            || die "--listen-ip must be a valid IPv4 address"
+        require_lan_ip "${listen_ip}" --listen-ip
     else
         listen_ip=$(detect_lan_ip) \
             || die "Could not auto-detect a secondary bind IP. Re-run with --listen-ip <ip>."
     fi
-    dns_port=$(prod_env_default DNS_PORT) || exit $?
-    # What: --rotate keeps its stored bind IPs unchecked
+    # What: --rotate keeps its stored binds unchecked
     # Why: its own running container holds them
     # From: Issue #1683
-    local keep_listen="" keep_listen_https=""
-    if [[ "$rotate" -eq 1 ]]; then
-        keep_listen="$stored_listen"
-        keep_listen_https="$stored_listen_https"
+    local own_binds="" bind_role
+    local -a binds=()
+    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+    if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
+        stack_binds_into binds "${install_dir}" "${existing_env_file}" \
+            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+        printf -v own_binds '%s\n' "${binds[@]}"
     fi
-    choose_bind_ip listen_ip "$dns_port" "$keep_listen" 1 \
-        || die "No usable secondary bind IP on port ${dns_port} (exit $?; see above). Re-run with --listen-ip <ip> after freeing the port."
+    stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}"
+    choose_bind_ip listen_ip binds "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1
     print_ok "Secondary DNS bind IP: ${listen_ip}"
     # What: the kit, read before any question about HTTPS
     # Why: the primary knows its HTTPS IP; nothing changes
@@ -11083,9 +11335,8 @@ cmd_secondary() {
         [[ -z "$listen_ip_https" ]] \
             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
     elif [[ -n "$listen_ip_https" ]]; then
-        is_valid_ipv4 "$listen_ip_https" \
-            || die "--listen-ip-https must be a valid IPv4 address"
-        secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+        require_lan_ip "${listen_ip_https}" --listen-ip-https
+        secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
     elif [[ "$tty" = 1 ]]; then
         # What: https asked with the other questions
         # Why: no change before all answers are known
@@ -11097,13 +11348,14 @@ cmd_secondary() {
             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
             printf '  it must differ from %s.\n\n' "$listen_ip"
             ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "$https_listen_default" is_valid_ipv4 "Invalid IPv4 address"
-            secondary_https_bind listen_ip_https "$listen_ip" "$keep_listen_https"
+            secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
         fi
     fi
     # What: no second DNS IP means no HTTPS here
     # Why: HTTPS stays optional; IP_HTTPS only with its bind
     # From: Issue #1683 | PR #2020
     [[ -n "$listen_ip_https" ]] || ip_https=""
+    require_free_binds "${own_binds}" "${binds[@]}"
     # What: missing bind IPs are added after all answers
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
@@ -11111,8 +11363,7 @@ cmd_secondary() {
     if [[ "$tty" = 1 ]]; then
         host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
         if [[ -n "$host_ref" ]]; then
-            ensure_host_ipv4 "$listen_ip" "$host_ref"
-            [[ -z "$listen_ip_https" ]] || ensure_host_ipv4 "$listen_ip_https" "$host_ref"
+            ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
         fi
     fi
     assert_prebuilt_image_platform_supported
@@ -11213,8 +11464,7 @@ cmd_secondary() {
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
     # From: Issue #1683 | PR #2020
-    is_valid_ipv4 "$ip_http" \
-        || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+    require_lan_ip "${ip_http}" "IP_HTTP of the primary"
     if [[ -n "$stored_ip_http" && "$stored_ip_http" != "$ip_http" ]]; then
         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
@@ -11253,16 +11503,6 @@ cmd_secondary() {
         own_profiles=$(get_env_var COMPOSE_PROFILES "$existing_env_file") || exit $?
     fi
 
-    # What: https bind: given IP on DNS port, else loopback
-    # Why: compose derives nothing; the SOT owns both values
-    # From: Issue #1683 | PR #1912
-    dns_https_host_port=""
-    if [[ -n "$listen_ip_https" ]]; then
-        dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
-    else
-        listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
-    fi
-
     # What: the .env of the secondary, checked, then locked
     # Why: one writer at a time; a bad value writes nothing
     # From: Issue #1683 | PR #2020
@@ -11270,6 +11510,9 @@ cmd_secondary() {
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     validate_env_value LISTEN_IP "$listen_ip"
     validate_env_value IP_HTTP "$ip_http"
+    # What: no own https IP leaves LISTEN_IP_HTTPS empty
+    # Why: compose owns the off bind and the port of both roles
+    # From: Issue #1683 | PR #2020
     env_text="PRIMARY_URL=${primary}
 DNS_SECONDARY_NAME=${name}
 DNS_REPLICATION_ROLE=${role_secondary}
@@ -11277,7 +11520,6 @@ IP_HTTP=${ip_http}
 LISTEN_IP=${listen_ip}
 IP_HTTPS=${ip_https}
 LISTEN_IP_HTTPS=${listen_ip_https}
-DNS_HTTPS_HOST_PORT=${dns_https_host_port}
 PDNS_API_KEY=${pdns_api_key}
 SNMP_COMMUNITY=${snmp_community}
 DDNS_TSIG_KEY=${ddns_tsig_key}
@@ -11675,23 +11917,25 @@ if [[ "$HTTPS_ENABLED" = 1 ]]; then
     ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "$suggested_https" is_valid_ipv4 "Invalid IPv4 address"
     require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
 fi
-# What: port 53 free on each used IP; the stack's own kept
-# Why: dns binds port 53 there; a busy one fails at start
+# What: every port free on each used IP; own ones kept
+# Why: a busy one fails only at container start
 # From: Issue #1683 | PR #2017
 if [[ "$WIZARD_INTROSPECT_MODE" != "1" ]]; then
-    keep_ip_http="" keep_ip_https=""
+    own_binds="" keep_ip_http="" stack_binds=()
     if [[ -f "$ENV_FILE" ]]; then
         keep_ip_http=$(get_env_var IP_HTTP "$ENV_FILE") || exit $?
-        keep_ip_https=$(get_env_var IP_HTTPS "$ENV_FILE") || exit $?
     fi
-    dns_port=$(prod_env_default DNS_PORT) || exit $?
-    choose_bind_ip IP_HTTP "$dns_port" "$keep_ip_http" \
-        || die "Port ${dns_port} is busy on ${IP_HTTP} (see above); nothing was changed."
+    if [[ -n "${keep_ip_http}" ]]; then
+        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}"
+        printf -v own_binds '%s\n' "${stack_binds[@]}"
+    fi
+    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}"
+    choose_bind_ip IP_HTTP stack_binds "${own_binds}" "nothing was changed."
     if [[ "$HTTPS_ENABLED" = 1 ]]; then
-        choose_bind_ip IP_HTTPS "$dns_port" "$keep_ip_https" \
-            || die "Port ${dns_port} is busy on ${IP_HTTPS} (see above); nothing was changed."
+        choose_bind_ip IP_HTTPS stack_binds "${own_binds}" "nothing was changed."
         require_separate_lan_ips "$IP_HTTP" "$IP_HTTPS"
     fi
+    require_free_binds "${own_binds}" "${stack_binds[@]}"
 fi
 print_ok "HTTPS mode $([[ "$HTTPS_ENABLED" = 1 ]] && echo "enabled (second IP $IP_HTTPS)" || echo disabled)"
 
@@ -11785,18 +12029,6 @@ if [[ -n "$DNS_EXTRA_LAN_DOMAINS" ]]; then
     print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
 else
     print_ok "No additional LAN domains"
-fi
-
-# What: optional external DNS server for unknown names
-# Why: a router may answer the names of LAN devices
-# From: Issue #1918 | PR #1858
-print_step "External DNS server (optional)"
-install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "$install_lan_zone"
-if [[ -n "$DNS_UPSTREAM_SERVERS" ]]; then
-    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
-else
-    print_ok "No external DNS server; LanCache-NG resolves names itself"
 fi
 
 # What: DHCP mode and its addresses
@@ -11930,15 +12162,9 @@ elif [[ "$DHCP_MODE" = "dnsmasq-proxy" ]]; then
 
             ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI" is_valid_dhcp_proxy_boot_filename "$boot_filename_error" 1
 
-            if pxe_boot_pointer_answers_are_complete "$DHCP_PROXY_PXE_BOOT_SERVER" "$DHCP_PROXY_PXE_BOOT_FILENAME_BIOS" "$DHCP_PROXY_PXE_BOOT_FILENAME_UEFI"; then
-                print_ok "PXE boot-pointer support configured (external boot server: $DHCP_PROXY_PXE_BOOT_SERVER)."
-            else
-                # What: a server alone renders nothing
-                # Why: it only logs a startup warning
-                # From: Issue #1683 | PR #1858
-                print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
-                DHCP_PROXY_PXE_BOOT_SERVER=""
-            fi
+            require_complete_pxe_boot_pointer "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" \
+                "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" "in your answers" "no .env was written; run setup.sh install again."
+            print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
         fi
     fi
 
@@ -11969,6 +12195,23 @@ print_step "Reverse lookups (PTR)"
 install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
 install_reverse_zones=$(bool_word DNS_LOCAL_REVERSE_ZONES "${install_reverse_zones}") || exit $?
 prompt_dns_local_reverse_zones "$install_reverse_zones" "$DHCP_MODE"
+
+# What: optional external DNS server for unknown names
+# Why: a router may answer the names of LAN devices
+# From: Issue #1918 | PR #1858
+print_step "External DNS server (optional)"
+install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+# What: the reverse zones answered here are local zones too
+# Why: a zone of this stack is never forwarded
+# From: Issue #1683 | PR #2020
+install_reverse_names=""
+[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES)
+prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}"
+if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
+    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+else
+    print_ok "No external DNS server; LanCache-NG resolves names itself"
+fi
 
 # What: asks for the NTP start value
 # Why: the watchdog runs chronyd in the services container
@@ -12060,10 +12303,12 @@ else
 fi
 done
 
-# What: a missing second IP is offered after all answers
+# What: IPs missing here are offered after all answers
 # Why: no host change before every question is answered
 # From: Issue #1683 | PR #2017
-[[ "$HTTPS_ENABLED" != 1 ]] || ensure_host_ipv4 "$IP_HTTPS" "$IP_HTTP"
+HOST_IPS=("${IP_HTTP}")
+[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${HOST_IPS[@]}"
 
 # What: writes .env in one atomic step
 # Why: a half-written .env must never exist
