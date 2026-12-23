@@ -4425,11 +4425,30 @@ config_prod_moved_keys() {
         'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
 }
 
+# What: says why old env file $1 cannot be adopted, or ""
+# Why: old files allowed text that .env cannot keep
+# From: Issue #1683 | PR #2017
+moved_config_file_problem() {
+    local file="$1" rows="$2" svc key value _ENV_P_FILE_ONLY=1
+    if ! env_file_parse "${file}"; then
+        printf '%s.\n' "${_ENV_P_ERROR}"
+        return 0
+    fi
+    while read -r svc key _; do
+        [[ "${file##*/}" = "${svc}.local.env" ]] || continue
+        value=$(get_env_var "${key}" "${file}" last only) || exit $?
+        env_value_is_safe "${value}" && continue
+        printf '%s holds a character that .env cannot keep (%s).\n' "${key}" "${ENV_UNSAFE_CHARS_TEXT}"
+        return 0
+    done <<< "${rows}"
+}
+
 # What: moves those keys from <svc>.local.env to the .env
 # Why: compose environment would shadow them silently
 # From: Issue #1683 | PR #1858
 adopt_moved_config_prod_keys() {
-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
+    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem
+    local -A bad_files=()
     install_dir_is prod "$install_dir" || return 0
     repo_root=$(legacy_repo_root "$install_dir") \
         || die "Cannot resolve the repository root of $install_dir (exit $?)."
@@ -4437,8 +4456,19 @@ adopt_moved_config_prod_keys() {
     # What: copy runs in the update, drop after it succeeds
     # Why: a failed update must never lose an operator value
     # From: Issue #1683 | PR #1858
+    # What: every old file is checked before any write
+    # Why: a bad value must not end up in .env
+    # From: Issue #1683 | PR #2017
+    for file in "${repo_root}"/config/prod/*.local.env; do
+        [[ -f "$file" ]] || continue
+        problem=$(moved_config_file_problem "${file}" "${rows}") || exit $?
+        [[ -n "${problem}" ]] || continue
+        bad_files[${file}]=1
+        [[ "${step}" = drop ]] || print_warn "Nothing was taken from ${file}: ${problem} The file stays; fix it and rerun setup.sh update, or delete it."
+    done
     while read -r svc key target; do
         local_env="$repo_root/config/prod/$svc.local.env"
+        [[ -z "${bad_files[${local_env}]:-}" ]] || continue
         env_raw_assignments "$key" "$local_env" exists only || continue
         if [[ "$step" = drop ]]; then
             remove_env_key "$key" "$local_env"
@@ -4460,10 +4490,10 @@ adopt_moved_config_prod_keys() {
     # What: an emptied legacy <svc>.local.env is deleted
     # Why: AG-SETUP-001: config/prod files must be deleted
     # From: Issue #1683 | PR #1858
-    local dir="$repo_root/config/prod" file left
+    local dir="${repo_root}/config/prod" left
     [[ -d "$dir" ]] || return 0
     for file in "$dir"/*.local.env; do
-        [[ -f "$file" ]] || continue
+        [[ -f "${file}" && -z "${bad_files[${file}]:-}" ]] || continue
         left=$(env_file_keys "$file") || exit $?
         if [[ -n "$left" ]]; then
             print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "$left"), which no container reads. Move them into ${env_file##*/} or delete the file."
