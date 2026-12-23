@@ -5901,7 +5901,7 @@ migrate_env_for_update() (
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
     local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
-    local state_keys state_key state_sub state_sub_dir legacy_path
+    local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
     local required_keys required_key required_value
@@ -6077,12 +6077,20 @@ migrate_env_for_update() (
         state_sub=$(prod_state_subdir "$state_key") \
             || die "Cannot read the default directory of $state_key (exit $?)."
         [[ "$state_key" != CACHE_DIR ]] || continue
-        state_sub_dir="$state_dir/$state_sub"
+        role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
+        state_default="${state_dir}/${state_sub}${role_sub}"
+        # What: a set path stays while flat data outranks it
+        # Why: without the key the other directory would count
+        # From: Issue #1683 | PR #2017
+        in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
+        existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
+        [[ "${in_effect}" = "${state_default}" || "${existing_path}" != /* ]] || continue
+        state_sub_dir="${state_default}"
         if list_has "$state_sub" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "$state_sub") || exit $?
             state_sub_dir=$(legacy_dir_or_default "$legacy_path" "$state_sub_dir") || exit $?
         fi
-        set_optional_env_path_override_if_needed "$state_key" "$state_sub_dir" "$state_dir/$state_sub" "$env_file"
+        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
     done <<< "$state_keys"
     # What: the checkout CA becomes the CA state dir
     # Why: the old compose mounted ../../certs
