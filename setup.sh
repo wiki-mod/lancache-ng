@@ -5948,16 +5948,28 @@ migrate_env_restore() {
         # Why: the Admin UI may have changed others meanwhile
         # From: Issue #1683
         local before
+        local -a rows
         _ENV_CHANGED_IN=""
-        (
+        if (
             before=$(env_keys_snapshot "${migrate_snapshot}" "${!_ENV_CHANGED_KEYS[@]}") || exit $?
+            # What: more rows than keys: a value has line breaks
+            # Why: the row form would tear that value apart
+            # From: Issue #1683 | PR #2017
+            mapfile -t rows <<< "${before}"
+            (( ${#_ENV_CHANGED_KEYS[@]} == 0 || ${#rows[@]} == ${#_ENV_CHANGED_KEYS[@]} )) || exit 1
             with_env_lock "${migrate_target}" _env_keys_restore_locked "${migrate_target}" "${before}"
-        ) || {
-            print_error "Could not restore $migrate_target; its snapshot stays at $migrate_snapshot."
+        ); then
+            (( ${#_ENV_CHANGED_KEYS[@]} == 0 )) \
+                || print_warn "Put the ${#_ENV_CHANGED_KEYS[@]} changed key(s) of ${migrate_target} back to their state before the update"
+        # What: else the whole snapshot goes back
+        # Why: a half restored .env must not stay
+        # From: Issue #1683 | PR #2017
+        elif (with_env_lock "${migrate_target}" write_file_atomically "${migrate_target}") < "${migrate_snapshot}"; then
+            print_warn "Restored the whole ${migrate_target} to its state before the update; a change someone else made to it meanwhile is lost."
+        else
+            print_error "Could not restore ${migrate_target}; its snapshot stays at ${migrate_snapshot}."
             return
-        }
-        (( ${#_ENV_CHANGED_KEYS[@]} == 0 )) \
-            || print_warn "Put the ${#_ENV_CHANGED_KEYS[@]} changed key(s) of ${migrate_target} back to their state before the update"
+        fi
     fi
     rm -f -- "$migrate_snapshot" || print_error "Failed to remove the snapshot $migrate_snapshot (exit $?)."
 }
@@ -11835,7 +11847,7 @@ env_deviation_line() {
 }
 CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
 KEA_DATA_DIR_LINE=""
-[[ -z "$KEA_DATA_DIR" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
 CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
 CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
 DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
