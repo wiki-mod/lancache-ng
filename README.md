@@ -732,9 +732,10 @@ The order is: check, ask, then act.
    registering; if the primary has HTTPS, it asks whether this secondary
    supports it and for a second DNS IP of this secondary. Each answer is
    checked at once.
-3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent),
-   clone the code of the channel as the primary install does, register at the
-   primary, write the `.env` in `deploy/prod` of that checkout (role
+3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent;
+   `arping`, installed if missing, first checks that no other device in the
+   LAN answers for it), clone the code of the channel as the primary install
+   does, register at the primary, write the `.env` in `deploy/prod` of that checkout (role
    `secondary`, name, image pins), start only the `dns` service and, with
    systemd or OpenRC, enable the host services for the start at boot and the
    regular check (`lancache.service`, `lancache-converge.timer`). If the

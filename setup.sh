@@ -961,11 +961,43 @@ next_ipv4() {
     printf '%s.%s\n' "${1%.*}" "$((10#${1##*.} + 1))"
 }
 
+# What: $1 = free, taken or unknown: IP $2 in the LAN of
+#   device $3
+# Why: an IP that two devices hold breaks both
+# From: Issue #1683 | PR #2020
+lan_ip_state_into() {
+    local -n _ls_ref="$1"
+    local ip="$2" dev="$3" version out rc=0
+    _ls_ref=unknown
+    install_missing_tools arping
+    version=$(arping -V 2>&1) || rc=$?
+    if [[ "${version}" == *iputils* ]]; then
+        rc=0
+        out=$(arping -D -c 2 -w 3 -I "${dev}" "${ip}" 2>&1) || rc=$?
+        case "${rc}" in
+            0) _ls_ref=free ;;
+            1) _ls_ref=taken ;;
+            *) ;;
+        esac
+    else
+        # What: the arping of Thomas Habets; its count decides
+        # Why: -D is only a display option there; errors exit 1
+        # From: Issue #1683 | PR #2020
+        rc=0
+        out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
+        if [[ "${out}" =~ ([0-9]+)\ packets\ received ]]; then
+            _ls_ref=taken
+            [[ "${BASH_REMATCH[1]}" != 0 ]] || _ls_ref=free
+        fi
+    fi
+    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+}
+
 # What: offer ip addr add for an IP missing on this host
 # Why: one owner for the primary and the secondary binds
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev
+    local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev state
     # What: $1 goes on the device and prefix of $2
     # Why: same link and subnet; no guessed device or mask
     # From: Issue #1683 | PR #1858
@@ -980,6 +1012,19 @@ ensure_host_ipv4() {
         return 0
     fi
     print_warn "$ip not yet assigned to an interface"
+    # What: no offer for an IP another device answers for
+    # Why: introspection sends nothing and installs nothing
+    # From: Issue #1683 | PR #2020
+    if [[ -n "${link}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+        dev="${link#* }"
+        lan_ip_state_into state "${ip}" "${dev}"
+        [[ "${state}" != taken ]] \
+            || die "${ip} belongs to another device in the LAN of ${dev}. Choose another IP; it was not added."
+        if [[ "${state}" != free ]]; then
+            print_warn "Check that no other device uses ${ip} before you add it."
+            link=""
+        fi
+    fi
     if [[ -n "$link" ]]; then
         read -r prefix dev <<< "$link"
         if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
@@ -6397,6 +6442,8 @@ package_name_for_tool() {
         pacman:dig) printf 'bind\n' ;;
         dnf:ss|dnf:ip|yum:ss|yum:ip) printf 'iproute\n' ;;
         *:ss|*:ip) printf 'iproute2\n' ;;
+        apt-get:arping|apk:arping) printf 'iputils-arping\n' ;;
+        *:arping) printf 'iputils\n' ;;
         apk:flock) printf 'flock\n' ;;
         *:flock) printf 'util-linux\n' ;;
         *:realpath) printf 'coreutils\n' ;;
