@@ -1,0 +1,111 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+unshare: unshare failed: Operation not permitted
+Error: argument "26" is wrong: Invalid "netns" value
+
+nsenter: cannot open /proc/26/ns/net: No such file or directory
+Paket für arping mit apt-get: iputils-arping
+Paket für arping mit dnf: iputils
+Paket für arping mit yum: iputils
+Paket für arping mit pacman: iputils
+Paket für arping mit apk: iputils-arping
+=== ipu: IP frei
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: IP gehört dem anderen Gerät
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: zwei IPs, die zweite belegt
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: zwei IPs, beide frei
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: erste am Host, zweite frei
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: Bezug: nur die zweite Adresse am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== ipu: Link unten
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+/usr/sbin/arping
+arping: unrecognized option: V
+=== hab: IP frei
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: IP gehört dem anderen Gerät
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: IP schon am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: zwei IPs, die zweite belegt
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: zwei IPs, beide frei
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: erste am Host, zweite frei
+  ✓ 192.0.2.20 already assigned
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: Bezug: nur die zweite Adresse am Host
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== hab: Link unten
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+/usr/sbin/arping
+arping: unrecognized option: V
+=== Paket nicht installierbar
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+Adressen: 192.0.2.20/24 
+=== list-prompts
+  ✓ 192.0.2.20 already assigned
+WEITER
+Protokoll: 
+/probe.sh: line 26: kill: (26) - No such process
+Adressen: 192.0.2.20/24 

@@ -1,0 +1,20 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+/p/p09-u08b/a9.sh: line 1: /q/j36lib.sh: No such file or directory
+Device "dummy0" does not exist.
+
+--- eigene Adresse am Host
+/p/p09-u08b/a9.sh: line 4: sec: command not found
+Device "dummy0" does not exist.
+  Adressen: 
+--- Adresse nicht am Host
+/p/p09-u08b/a9.sh: line 4: sec: command not found
+Device "dummy0" does not exist.
+  Adressen: 
+--- Loopback
+/p/p09-u08b/a9.sh: line 4: sec: command not found
+Device "dummy0" does not exist.
+  Adressen: 
+--- HTTPS-Adresse nicht am Host
+/p/p09-u08b/a9.sh: line 4: sec: command not found
+Device "dummy0" does not exist.
+  Adressen: 

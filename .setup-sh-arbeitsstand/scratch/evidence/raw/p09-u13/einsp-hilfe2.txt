@@ -1,0 +1,12 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# hilfe2 ohne Fehler: alt rc=0
+# hilfe2 ohne Fehler: neu rc=0
+hilfe2 awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+hilfe2 awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+hilfe2 awk 3 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_file from .github/yaml/build-manifest.yml.
+hilfe2 awk 4 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds no default for LANCACHE_STATE_DIR.
+hilfe2 awk 5 alt=0 neu=1 ja |   ✗ Backup archive not found: --help
+hilfe2 dirname 1 alt=1 neu=1 ja | setup.sh: line 42: cd: null directory
+hilfe2 cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+hilfe2 cat 2 alt=1 neu=1 ja |   ✗ Backup archive not found: --help
+# FERTIG hilfe2

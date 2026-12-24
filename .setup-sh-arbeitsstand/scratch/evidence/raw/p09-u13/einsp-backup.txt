@@ -1,0 +1,54 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# backup ohne Fehler: alt rc=0
+# backup ohne Fehler: neu rc=0
+backup awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+backup awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+backup awk 3 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_file from .github/yaml/build-manifest.yml.
+backup awk 4 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds no default for LANCACHE_STATE_DIR.
+backup awk 5 alt=1 neu=1 ja |   ✗ Failed to read runtime.archive_compressors from .github/yaml/build-manifest.yml.
+backup awk 6 alt=1 neu=1 ja |   ✗ Cannot list the paths to back up from /opt/lancache-ng/nightly/deploy/prod (exit 1).
+backup sed 1 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup sed 2 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup sed 3 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup sed 4 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup sort 1 alt=0 neu=1 ja |   ✗ Cannot list the paths to back up from /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup sort 2 alt=1 neu=1 ja |   ✗ Failed to write /var/backups/lancache-ng/20261224T124558Z/manifest.txt (exit 97).
+backup sort 3 alt=1 neu=1 ja | ▶ Starting stack
+backup date 1 alt=0 neu=1 ja |   ✗ date failed (exit 97).
+backup date 2 alt=1 neu=1 ja |   ✗ date failed (exit 97).
+backup realpath 1 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup realpath 2 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup realpath 3 alt=97 neu=97 ja | realpath: eingespeister Fehler
+backup realpath 4 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup realpath 5 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup realpath 6 alt=1 neu=1 ja |   ✗ Cannot list the paths to back up from /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup readlink 1 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+backup readlink 2 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+backup readlink 3 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+backup dirname 1 alt=1 neu=1 ja | setup.sh: line 43: cd: null directory
+backup dirname 2 alt=1 neu=1 ja | ▶ Starting stack
+backup dirname 3 alt=1 neu=1 ja | ▶ Starting stack
+backup dirname 4 alt=1 neu=1 ja | ▶ Starting stack
+backup dirname 5 alt=0 neu=1 ja | ▶ Starting stack
+backup basename 1 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+backup cat 2 alt=1 neu=1 ja | ▶ Starting stack
+backup mktemp 1 alt=1 neu=1 ja | ▶ Starting stack
+backup mv 1 alt=1 neu=1 ja | ▶ Starting stack
+backup rm 1 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup rm 2 alt=0 neu=0 ja |   ✗ Failed to remove the unfinished backup /var/backups/lancache-ng/20261224T125026Z (exit
+backup mkdir 1 alt=1 neu=1 ja |   ✗ Failed to create /run/lancache-ng (exit 97).
+backup mkdir 2 alt=1 neu=1 ja |   ✗ Failed to create /var/backups/lancache-ng (exit 97).
+backup mkdir 3 alt=1 neu=1 ja |   ✗ Failed to create /var/backups/lancache-ng/20261224T125042Z/rootfs (exit 97).
+backup mkdir 4 alt=1 neu=1 ja | ▶ Starting stack
+backup mkdir 5 alt=1 neu=1 ja | ▶ Starting stack
+backup mkdir 6 alt=1 neu=1 ja | ▶ Starting stack
+backup chmod 1 alt=1 neu=1 ja | ▶ Starting stack
+backup id 1 alt=1 neu=97 ja | id: eingespeister Fehler
+backup id 2 alt=1 neu=97 ja | id: eingespeister Fehler
+backup docker 1 alt=0 neu=0 ja |   ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/
+backup docker 2 alt=1 neu=1 ja |   ✗ Cannot render the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup docker 3 alt=1 neu=1 ja |   ✗ Failed to list the containers with label=com.docker.compose.project=lancache-ng (exit 
+backup docker 4 alt=1 neu=1 ja |   ✗ Failed to list the containers of /opt/lancache-ng/nightly/deploy/prod (exit 97).
+backup docker 5 alt=1 neu=1 ja | ▶ Starting stack
+backup docker 6 alt=1 neu=1 ja | ▶ Starting stack

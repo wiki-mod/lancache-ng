@@ -1,0 +1,766 @@
+diff --git a/setup.sh b/setup.sh
+index ef78085c..81a76e9c 100755
+--- a/setup.sh
++++ b/setup.sh
+@@ -7381,11 +7381,13 @@ archive_compressor() {
+             best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
+             command) [[ "${row[0]}" = "${ext}" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
+             exts) printf '.tar.%s\n' "${row[0]}" ;;
++            *) ;;
+         esac
+     done <<< "${rows}"
+     case "${mode}" in
+         best) die "No compressor of runtime.archive_compressors is installed." ;;
+         command) die "No compressor for .${ext} archives in runtime.archive_compressors." ;;
++        *) ;;
+     esac
+ }
+ 
+@@ -7490,9 +7492,9 @@ cmd_backup() (
+             *) install_dir="$1"; shift ;;
+         esac
+     done
+-    hold_operation_lock backup
++    hold_operation_lock backup || return $?
+     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+-    backup_root=$(realpath -m "${backup_root}")
++    backup_root=$(realpath -m "${backup_root}") || return $?
+     # What: stops unless the stack's .env exists
+     # Why: a backup without settings restores no stack
+     # From: Issue #1683 | PR #2017
+@@ -7501,15 +7503,15 @@ cmd_backup() (
+ 
+     stack_stopped=0
+     stack_was_running=0
+-    stamp=$(utc_stamp)
++    stamp=$(utc_stamp) || return $?
+     dest="${backup_root}/${stamp}"
+     # What: backup packs with the best present compressor
+     # Why: zstd -T0 uses all cores; gzip used only one
+     # From: Issue #1683
+-    archive_ext=$(archive_compressor best)
++    archive_ext=$(archive_compressor best) || return $?
+     archive="${backup_root}/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
+-    umask 077
++    umask 077 || return $?
+     backup_in_update=0
+     begin_stack_change backup backup_cleanup
+     ! convergence_paused_outside || backup_in_update=1
+@@ -7579,7 +7581,7 @@ restore_move_unarchived_files_aside() {
+     # From: Issue #1683 | PR #2017 (C-2)
+     settings=$(stack_settings_dir "${install_dir}") || exit $?
+     if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
+-        stale_target="${settings}.pre-restore-$(utc_stamp)"
++        stale_target="${settings}.pre-restore-$(utc_stamp)" || exit $?
+         mv -- "${settings}" "${stale_target}" || die "Failed to move ${settings} aside (exit $?)."
+         print_warn "The backup keeps its settings in ${install_dir}; those of ${settings} are now in ${stale_target}."
+     fi
+@@ -7592,7 +7594,7 @@ restore_move_unarchived_files_aside() {
+             print_warn "This backup does not record compose overrides; ${install_dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
+             continue
+         fi
+-        stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)"
++        stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)" || exit $?
+         mv -- "${install_dir}/${f}" "${stale_target}" \
+             || die "Failed to move the stale ${install_dir}/${f} aside (exit $?)."
+         print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
+@@ -7677,12 +7679,17 @@ restore_run_state_after_migration() {
+ # Why: its EXIT trap reads the state; nothing leaks out
+ # From: Issue #1683 | PR #1858
+ cmd_restore() (
++    local arch_raw arch_exts
+     archive="${1:-}"
+     install_dir="${2:-${DEFAULT_INSTALL_DIR}}"
+     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+-    [[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
++    if [[ -z "${archive}" ]]; then
++        arch_raw=$(archive_compressor exts) || exit $?
++        arch_exts=$(lines_joined ' ' "${arch_raw}") || exit $?
++        die "Usage: $0 restore <backup archive (${arch_exts})> [install-dir]"
++    fi
+     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
+-    hold_operation_lock restore
++    hold_operation_lock restore || exit $?
+     # What: tools of the restore and its convergence step
+     # Why: fails before restore mutations on minimal hosts
+     # From: Issue #1683 | PR #1858
+@@ -7709,7 +7716,7 @@ cmd_restore() (
+     root=$(find "${tmp}" -mindepth 2 -maxdepth 2 -type d -name rootfs -print -quit) \
+         || die "Failed to search ${tmp} for the archived rootfs (exit $?)."
+     [[ -n "${root}" && -d "${root}" ]] || die "Backup archive has no rootfs payload."
+-    backup_dir=$(dirname "${root}")
++    backup_dir=$(dirname "${root}") || exit $?
+     archived_install=""
+     if [[ -e "${backup_dir}/README.txt" ]]; then
+         archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "${backup_dir}/README.txt") \
+@@ -7839,7 +7846,7 @@ cmd_restore() (
+ # From: Issue #1683 | PR #1858
+ print_usage() {
+     local default_dir="${1:-${DEFAULT_INSTALL_DIR}}"
+-    cat <<EOF
++    cat <<EOF || exit $?
+ LanCache-NG setup
+ 
+ Usage:
+@@ -7908,15 +7915,17 @@ EOF
+ # Why: the dispatcher then reports the unknown command
+ # From: Issue #1683 | PR #1912
+ print_command_help() {
+-    local command="$1"
++    local command="$1" rel_rows rel_names sec_rule arch_raw arch_exts
+ 
+     case "${command}" in
+         install)
+-            cat <<EOF
++            rel_rows=$(lancache_release_rows channel) || return $?
++            rel_names=$(lines_joined ' ' "${rel_rows}") || return $?
++            cat <<EOF || return $?
+ Usage: ./setup.sh install [<channel>]
+ 
+ Runs the guided LanCache-NG installer. The optional channel word
+-(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
++(one of: ${rel_names}) skips the channel prompt.
+ setup.sh does nothing without a command, so the curl | bash one-liner
+ passes it: ... | sudo bash -s -- install [<channel>]
+ 
+@@ -7935,7 +7944,7 @@ if it does not. An install that already runs from its checkout stays there.
+ EOF
+             ;;
+         install-requirements)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh install-requirements
+ 
+ Installs only the prerequisites, then stops:
+@@ -7953,7 +7962,7 @@ Aliases: install-requirements-primary, install-requirements-secondary.
+ EOF
+             ;;
+         list-prompts)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh list-prompts [answers-file]
+ 
+ Introspection mode: walks the install wizard's real,
+@@ -7973,7 +7982,7 @@ cannot silently drift out of sync with the validated install.
+ EOF
+             ;;
+         update)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh update [install-dir]
+ 
+ Updates an existing LanCache-NG installation, pulls fresh container images, and
+@@ -7987,7 +7996,7 @@ backup this command takes automatically.
+ EOF
+             ;;
+         auto-update)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh auto-update [install-dir]
+ 
+ Scheduled entry point, normally invoked by the lancache-auto-update
+@@ -8000,7 +8009,7 @@ exact same ordered, health-gated update as ./setup.sh update. If
+ EOF
+             ;;
+         reset-sign-in)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+ 
+ Turns the Admin UI sign-in off when you are locked out. It asks first; only
+@@ -8013,7 +8022,7 @@ omitted, ${DEFAULT_INSTALL_DIR} is used.
+ EOF
+             ;;
+         update-ip)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh update-ip [install-dir]
+ 
+ Interactively changes the HTTP and HTTPS listener IP addresses for an
+@@ -8025,7 +8034,7 @@ Compatibility: ./setup.sh --reconfigure still works and runs this command.
+ EOF
+             ;;
+         configure-upstream-dns)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh configure-upstream-dns [install-dir]
+ 
+ Shows the external DNS setting of an existing primary installation and lets
+@@ -8040,7 +8049,7 @@ restored. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+ EOF
+             ;;
+         debug)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh debug [install-dir]
+ 
+ Prints container status, recent logs, cache usage, LAN addresses, and health
+@@ -8049,7 +8058,7 @@ ${DEFAULT_INSTALL_DIR} is used.
+ EOF
+             ;;
+         create-logs-for-issue)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh create-logs-for-issue [install-dir] [--dest /output/path]
+ 
+ Bundles docker compose logs/ps/config, a secret-redacted copy of .env, host
+@@ -8066,7 +8075,8 @@ anything automatically -- review the archive yourself before attaching it.
+ EOF
+             ;;
+         secondary)
+-            cat <<EOF
++            sec_rule=$(secondary_name_rule) || return $?
++            cat <<EOF || return $?
+ Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+ 
+ Registers and starts a secondary DNS node on a remote host. The command
+@@ -8091,7 +8101,7 @@ LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
+ Required arguments:
+   --primary <url>    Primary LanCache UI/API URL, for example ${PRIMARY_URL_EXAMPLE}
+   --token <token>    Secondary registration token from the primary server
+-  --name <name>      Secondary node name: $(secondary_name_rule)
++  --name <name>      Secondary node name: ${sec_rule}
+ 
+ Optional arguments:
+   --listen-ip <ip>   Bind IP for the secondary DNS container (default: detected host LAN IP)
+@@ -8100,7 +8110,7 @@ Optional arguments:
+ EOF
+             ;;
+         backup)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+ 
+ Creates a timestamped backup archive. Config backups include configuration,
+@@ -8110,8 +8120,10 @@ cache directories and the cache volume, and can be very large.
+ EOF
+             ;;
+         restore)
+-            cat <<EOF
+-Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
++            arch_raw=$(archive_compressor exts) || return $?
++            arch_exts=$(lines_joined ' ' "${arch_raw}") || return $?
++            cat <<EOF || return $?
++Usage: ./setup.sh restore <backup archive (${arch_exts})> [install-dir]
+ 
+ Restores a setup-script backup. Files from the archived install directory are
+ remapped to [install-dir] when it differs from the original path. After
+@@ -8131,7 +8143,7 @@ overwriting its live volumes.
+ EOF
+             ;;
+         reset-to-last-known-good-config)
+-            cat <<EOF
++            cat <<EOF || return $?
+ Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+        ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+ 
+@@ -8217,6 +8229,7 @@ service_container_state() {
+         healthy) printf 'healthy\n'; return 0 ;;
+         unhealthy) printf 'failed\n'; return 0 ;;
+         ?*) printf 'starting\n'; return 0 ;;
++        *) ;;
+     esac
+ 
+     status=$(docker inspect --format '{{.State.Status}}' "${container_id}") \
+@@ -8232,6 +8245,7 @@ service_container_state() {
+         running) printf 'healthy\n'; return 0 ;;
+         created) printf 'starting\n'; return 0 ;;
+         restarting|dead) printf 'failed\n'; return 0 ;;
++        *) ;;
+     esac
+ 
+     # What: a one-shot service passes on exit 0
+@@ -8250,7 +8264,9 @@ service_container_state() {
+ # Why: callers that only wait share the state above
+ # From: Issue #1683
+ service_container_is_healthy() {
+-    [[ "$(service_container_state "$1")" = healthy ]]
++    local state
++    state=$(service_container_state "$1") || exit $?
++    [[ "${state}" = healthy ]]
+ }
+ 
+ # What: fails when a required probe tool is missing
+@@ -8437,7 +8453,9 @@ capture_stack_health_baseline() {
+                 healthy_streak=0
+                 break
+             fi
+-            (( sample < samples - 1 )) && sleep "${interval}"
++            if (( sample < samples - 1 )); then
++                sleep "${interval}" || return $?
++            fi
+         done
+         _UPDATE_HEALTH_BASELINE["${svc}"]="${healthy_streak}"
+     done
+@@ -8844,7 +8862,10 @@ channel_active_link() {
+ # Why: an old install cloned the code right into it
+ # From: Issue #1683 | PR #1858
+ is_channel_root_dir() {
+-    [[ "$(realpath -m "$1")" = "$(realpath -m "${DEFAULT_INSTALL_DIR}")" ]]
++    local real_dir real_root
++    real_dir=$(realpath -m "$1") || exit $?
++    real_root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
++    [[ "${real_dir}" = "${real_root}" ]]
+ }
+ 
+ # What: true for the state root or one of its channel dirs
+@@ -9162,7 +9183,7 @@ switch_channel_dir_and_resume() {
+     # What: the copied .env names the new channel
+     # Why: else the next update moves the stack back
+     # From: Issue #1683 | PR #1858
+-    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
++    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+     print_ok "Stack settings copied to ${dir}; continuing with its setup.sh"
+     # What: the switch is undone by the link, not by git
+     # Why: the old dir keeps its code; rollback starts it
+@@ -9184,9 +9205,11 @@ switch_channel_dir_and_resume() {
+ # From: Issue #1683
+ update_code_plan() {
+     local -n _plan_action="$1" _plan_repo="$2" _plan_channel="$3" _plan_target="$4"
+-    local install_dir="$5" tag branch dir commit head
++    local install_dir="$5" tag branch dir commit head plan_real dir_real
+     _plan_action=stay _plan_repo="${install_dir}" _plan_target=""
+-    install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
++    if install_dir_is prod "${install_dir}"; then
++        _plan_repo=$(deploy_prod_repo_root "${install_dir}") || exit $?
++    fi
+     _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
+     require_one_code_choice "${_plan_channel}" ""
+     require_usable_checkout "${_plan_repo}"
+@@ -9197,7 +9220,11 @@ update_code_plan() {
+     if [[ -e "${_plan_repo}/.git" ]] && is_channel_layout_repo "${_plan_repo}"; then
+         branch=$(checkout_own_branch "${_plan_repo}") || exit $?
+         dir=$(channel_code_dir "${_plan_channel}") || exit $?
+-        if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
++        if [[ -z "${branch}" ]]; then
++            plan_real=$(realpath -m "${_plan_repo}") || exit $?
++            dir_real=$(realpath -m "${dir}") || exit $?
++        fi
++        if [[ -z "${branch}" && "${plan_real}" != "${dir_real}" ]]; then
+             _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
+             _plan_action=switch
+             return 0
+@@ -9274,6 +9301,7 @@ update_repo_and_resume() {
+     case "${action}" in
+         stay) return 0 ;;
+         switch) switch_channel_dir_and_resume "${install_dir}" "${repo_dir}" "${channel}" "${target}" ;;
++        *) ;;
+     esac
+     branch=$(checkout_branch_name "${repo_dir}") || exit $?
+     old=$(checkout_head "${repo_dir}") || exit $?
+@@ -9329,7 +9357,7 @@ update_resume_handoff() {
+     # What: read -a splits the pairs without glob expansion
+     # Why: an unquoted loop word would expand * or ?
+     # From: Issue #1683 | PR #1858
+-    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
++    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}" || exit $?
+     for pair in "${pairs[@]}"; do
+         _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
+     done
+@@ -9366,10 +9394,11 @@ stack_container_drift() {
+ # Why: a converged stack must not stop for a backup
+ # From: Issue #1683
+ update_pending_reasons() {
+-    local install_dir="$1" code_action="$2" edited tag want have
++    local install_dir="$1" code_action="$2" edited tag want have repo_root
+     [[ "${code_action}" = stay ]] || printf 'the code moves (%s)\n' "${code_action}"
+     if install_dir_is prod "${install_dir}"; then
+-        edited=$(config_prod_edited_files "$(deploy_prod_repo_root "${install_dir}")") || exit $?
++        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
++        edited=$(config_prod_edited_files "${repo_root}") || exit $?
+         [[ -z "${edited}" ]] || printf 'config/prod has local edits\n'
+     fi
+     image_pin_fingerprints want have "${_UPDATE_ENV_FILE}" tag
+@@ -9381,7 +9410,7 @@ update_pending_reasons() {
+ # Why: reordering can leave a half-migrated stack running
+ # From: Issue #1683 | PR #1858
+ perform_stack_update_flow() {
+-    local install_dir="$1" migrated=0
++    local install_dir="$1" migrated=0 joined repo_root root_dir prod_dir link_dir
+     # What: refuses an unsupported arch before any change
+     # Why: the quickstart migration below already mutates
+     # From: Issue #1683 | PR #1858
+@@ -9401,14 +9430,14 @@ perform_stack_update_flow() {
+     # From: Issue #1683 | PR #1858
+     install_health_gate_tools
+     ensure_docker_userland_proxy
+-    cd "${install_dir}"
++    cd "${install_dir}" || exit $?
+     rename_lone_env_local "${install_dir}"
+     _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+     _UPDATE_STACK_DIR="${install_dir}"
+     # What: new key names join before the first compose call
+     # Why: after git pull the new compose needs them at once
+     # From: Issue #1683 | PR #1912
+-    env_key_or_old_name "${_UPDATE_ENV_FILE}" add
++    env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
+     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+         update_resume_handoff
+         on_exit resume_convergence_at_exit
+@@ -9432,11 +9461,12 @@ perform_stack_update_flow() {
+                 # What: old key names leave on a no-op
+                 # Why: no code move or rollback needs them
+                 # From: Issue #1683 | PR #1912
+-                env_key_or_old_name "${_UPDATE_ENV_FILE}" move
++                env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
+                 print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
+                 return 0
+             fi
+-            print_ok "Update needed: $(lines_joined '; ' "${pending}")"
++            joined=$(lines_joined '; ' "${pending}") || exit $?
++            print_ok "Update needed: ${joined}"
+         fi
+         # What: health baseline before sync, backup, restart
+         # Why: a later restart bakes regressions into it
+@@ -9459,7 +9489,8 @@ perform_stack_update_flow() {
+     # Why: a rollback needs them where the old code reads
+     # From: Issue #1683 | PR #2020
+     if install_dir_is prod "${install_dir}"; then
+-        adopt_config_prod_edits "$(deploy_prod_repo_root "${install_dir}")"
++        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
++        adopt_config_prod_edits "${repo_root}"
+     fi
+     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+         update_repo_and_resume "${install_dir}" "${plan_action}" "${plan_repo}" "${plan_channel}" "${plan_target}"
+@@ -9475,7 +9506,8 @@ perform_stack_update_flow() {
+         on_exit rollback_unstarted_update
+     fi
+     if install_dir_is prod "${install_dir}"; then
+-        ensure_public_suffix_list "$(deploy_prod_repo_root "${install_dir}")"
++        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
++        ensure_public_suffix_list "${repo_root}"
+     fi
+     migrate_env_for_update "${install_dir}"
+     on_exit rollback_unstarted_update
+@@ -9507,9 +9539,14 @@ perform_stack_update_flow() {
+     # What: the root keeps no code once a channel dir runs
+     # Why: switch and quickstart migration both leave it
+     # From: Issue #1683 | PR #2002
+-    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
++    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" ]]; then
++        root_dir=$(realpath -m "${install_dir}") || exit $?
++        prod_dir=$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}") || exit $?
++    fi
++    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "${root_dir}" != "${prod_dir}" ]]; then
+         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
+-        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
++        link_dir=$(channel_active_link) || exit $?
++        write_lancache_host_services "${link_dir}/${PROD_STACK_REL}"
+         remove_root_checkout "${DEFAULT_INSTALL_DIR}"
+     fi
+     refresh_host_services "${install_dir}"
+@@ -9527,7 +9564,7 @@ cmd_update() {
+     # Why: it would migrate the secondary into a primary
+     # From: Issue #1683 | PR #2017
+     require_primary_dir update "${install_dir}"
+-    hold_operation_lock update
++    hold_operation_lock update || exit $?
+     # What: a lone setup.sh first fetches its channel code
+     # Why: without it a v0.3 quickstart is not migrated
+     # From: Issue #1683
+@@ -9562,14 +9599,14 @@ cmd_compose() {
+     # From: Issue #1683
+     if [[ "${1:-}" = "up" ]]; then
+         for arg in "${@:2}"; do
+-            [[ "${arg}" = -* ]] || { stack_compose "${install_dir}" "${env_file}" "$@"; return; }
++            [[ "${arg}" = -* ]] || { stack_compose "${install_dir}" "${env_file}" "$@" || exit $?; return; }
+         done
+         shift
+-        hold_operation_lock_for_start
+-        stack_up "${install_dir}" "${env_file}" "$@"
++        hold_operation_lock_for_start || exit $?
++        stack_up "${install_dir}" "${env_file}" "$@" || exit $?
+         return
+     fi
+-    stack_compose "${install_dir}" "${env_file}" "$@"
++    stack_compose "${install_dir}" "${env_file}" "$@" || exit $?
+ }
+ 
+ # What: compose up; unwanted services are only created
+@@ -9613,7 +9650,7 @@ stack_up() {
+         stack_compose "${install_dir}" "${env_file}" up --no-start "${idle[@]}" || return $?
+     fi
+     (( ${#wanted[@]} > 0 )) || return 0
+-    stack_compose "${install_dir}" "${env_file}" up "${flags[@]}" "${wanted[@]}"
++    stack_compose "${install_dir}" "${env_file}" up "${flags[@]}" "${wanted[@]}" || return $?
+ }
+ 
+ # What: seconds of a systemd span like 90s, 5min or 1h
+@@ -9625,6 +9662,7 @@ timespan_seconds() {
+         *min) uint_in_range "${span%min}" 0 && printf '%s\n' "$(( 10#${span%min} * 60 ))" && return 0 ;;
+         *h) uint_in_range "${span%h}" 0 && printf '%s\n' "$(( 10#${span%h} * 3600 ))" && return 0 ;;
+         *s) uint_in_range "${span%s}" 0 && printf '%s\n' "$(( 10#${span%s} ))" && return 0 ;;
++        *) ;;
+     esac
+     die "Unsupported time span '${span}'; use <n>s, <n>min or <n>h."
+ }
+@@ -9633,13 +9671,16 @@ timespan_seconds() {
+ # Why: a stopped OpenRC loop must not wait out its sleep
+ # From: Issue #1683 | PR #1858
+ openrc_loop_sleep() {
+-    local seconds="$1" pid rc=0
++    local seconds="$1" pid rc=0 jobs_left
+     (( seconds > 0 )) || return 0
+     sleep "${seconds}" &
+     pid=$!
+     wait "${pid}" || rc=$?
+-    if [[ "${rc}" -gt 128 && -n "$(jobs -pr)" ]]; then
+-        kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
++    if [[ "${rc}" -gt 128 ]]; then
++        jobs_left=$(jobs -pr) || exit $?
++        if [[ -n "${jobs_left}" ]]; then
++            kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
++        fi
+     fi
+ }
+ 
+@@ -9666,12 +9707,13 @@ daily_run_mark() {
+ #   first start only notes the time, it runs nothing
+ # From: Issue #1683 | PR #2017 (V-38)
+ daily_run_delay() {
+-    local file last now midnight next
++    local file last now midnight next day
+     file=$(daily_run_file) || exit $?
+     [[ -e "${file}" ]] || daily_run_mark
+     last=$(stat -c %Y -- "${file}") || die "Failed to read ${file} (exit $?)."
+     now=$(date +%s)
+-    midnight=$(date -d "$(date +%Y-%m-%d) 00:00" +%s) || die "Cannot compute midnight (exit $?)."
++    day=$(date +%Y-%m-%d) || exit $?
++    midnight=$(date -d "${day} 00:00" +%s) || die "Cannot compute midnight (exit $?)."
+     if (( last < midnight )); then
+         printf '0\n'
+         return
+@@ -9696,15 +9738,15 @@ cmd_openrc_loop() {
+         converge)
+             first=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+             interval=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+-            first=$(timespan_seconds "${first}min")
+-            interval=$(timespan_seconds "${interval}min")
++            first=$(timespan_seconds "${first}min") || exit $?
++            interval=$(timespan_seconds "${interval}min") || exit $?
+             ;;
+         auto-update)
+             calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+             [[ "${calendar}" = daily ]] \
+                 || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '${calendar}'."
+             spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+-            spread=$(timespan_seconds "${spread}")
++            spread=$(timespan_seconds "${spread}") || exit $?
+             first=$(daily_run_delay) || exit $?
+             interval=""
+             ;;
+@@ -9791,7 +9833,7 @@ cmd_auto_update() {
+     fi
+ 
+     if decision=$(lancache_auto_update_should_proceed "${auto_update_enabled}" "${current_channel}" "${current_tag}" "${deployed_tag}" "${fixed_tag}"); then
+-        hold_operation_lock auto-update
++        hold_operation_lock auto-update || exit $?
+         print_step "Scheduled automatic update: ${decision#proceed: }"
+         perform_stack_update_flow "${install_dir}"
+     else
+@@ -9879,6 +9921,7 @@ merge_retired_ui_settings() {
+                             || die "Failed to encode the Admin UI password hash (exit $?)."
+                     fi
+                     ;;
++                *) ;;
+             esac
+             # What: names the key, not its value, and a fix
+             # Why: the old ui file allowed what .env bars
+@@ -9890,7 +9933,7 @@ merge_retired_ui_settings() {
+             merge_values+=("${value}")
+         done <<< "${raw}"
+         for i in "${!merge_keys[@]}"; do
+-            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}"
++            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}" || return $?
+             count=$((count + 1))
+         done
+         [[ "${count}" -eq 0 ]] || print_ok "Merged ${count} Admin UI setting(s) from ${name} into ${env_file}"
+@@ -9908,9 +9951,10 @@ merge_retired_ui_settings() {
+ # Why: the .env value is the source of truth
+ # From: Issue #1683 | PR #1858
+ reconcile_auto_update_timer_state() {
+-    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}"
++    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}" unit_name
+     if ! host_unit_exists "${unit}"; then
+-        print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
++        unit_name=$(host_unit_name "${unit}") || return $?
++        print_skip "Syncing the auto-update timer: ${unit_name} is not installed"
+         return 0
+     fi
+     desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+@@ -9955,7 +9999,7 @@ stack_stopped_by_hand() {
+ # Why: a failed reconcile must not stop the drift repair
+ # From: Issue #819
+ cmd_converge_tick() {
+-    local stack_dir="$1" rc=0
++    local stack_dir="$1" rc=0 unit_name unit_cmd
+     # What: a tick beside a running setup.sh does nothing
+     # Why: both would start the same containers; the next
+     #   tick repairs what is left
+@@ -9979,12 +10023,14 @@ cmd_converge_tick() {
+         host_unit_action "${STACK_UNIT}" start
+     fi
+     if [[ -f "${env_file}" ]] && stack_stopped_by_hand "${install_dir}" "${env_file}"; then
+-        print_skip "Converge tick: $(host_unit_name "${STACK_UNIT}") was stopped; start it with: $(host_unit_command "${STACK_UNIT}" start)"
++        unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
++        unit_cmd=$(host_unit_command "${STACK_UNIT}" start) || exit $?
++        print_skip "Converge tick: ${unit_name} was stopped; start it with: ${unit_cmd}"
+         return 0
+     fi
+     ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
+     [[ "${rc}" -eq 0 ]] || print_error "converge-reconcile failed (exit ${rc}); compose up runs anyway."
+-    cmd_compose "${stack_dir}" up -d --remove-orphans
++    cmd_compose "${stack_dir}" up -d --remove-orphans || exit $?
+ }
+ 
+ # What: syncs the auto-update timer with the .env per tick
+@@ -10055,7 +10101,7 @@ cmd_debug() {
+     print_step "Network (LAN IPs)"
+     local addrs
+     if addrs=$(host_ipv4_addresses lan); then
+-        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}"
++        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}" || exit $?
+     else
+         print_host_addresses_failed "$?"
+     fi
+@@ -10302,7 +10348,7 @@ cmd_create_logs_for_issue() (
+         esac
+     done
+     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+-    dest_root=$(realpath -m "${dest_root}")
++    dest_root=$(realpath -m "${dest_root}") || exit $?
+     install_missing_tools tar
+ 
+     local env_file="" state_dir=""
+@@ -10311,10 +10357,10 @@ cmd_create_logs_for_issue() (
+     local -a env_files=("${env_file}")
+     [[ ! -f "${env_file}.local" ]] || env_files+=("${env_file}.local")
+ 
+-    local stamp ext archive
+-    stamp=$(utc_stamp)
++    local stamp ext archive dock_ver comp_ver kern_ver upt_ver os_name os_ver_id os_ver_num
++    stamp=$(utc_stamp) || exit $?
+     dest="${dest_root}/.create-logs-for-issue-${stamp}"
+-    umask 077
++    umask 077 || exit $?
+ 
+     # What: the exit frame removes the workspace as well
+     # Why: it holds secrets and must not outlive this run
+@@ -10337,17 +10383,27 @@ cmd_create_logs_for_issue() (
+     {
+         printf 'Generated: %s UTC\n' "${stamp}"
+         printf 'Install directory: %s\n' "${install_dir}"
+-        printf 'Docker: %s\n' "$(docker --version 2>&1 || printf ' (exit %s)' "$?")"
+-        printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
+-        printf 'Kernel: %s\n' "$(uname -srm 2>&1 || printf ' (exit %s)' "$?")"
+-        printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "${n}" ]] \
+-            || n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
++        dock_ver=$(docker --version 2>&1 || printf ' (exit %s)' "$?") || exit $?
++        printf 'Docker: %s\n' "${dock_ver}"
++        comp_ver=$(docker compose version 2>&1 || printf ' (exit %s)' "$?") || exit $?
++        printf 'Docker Compose: %s\n' "${comp_ver}"
++        kern_ver=$(uname -srm 2>&1 || printf ' (exit %s)' "$?") || exit $?
++        printf 'Kernel: %s\n' "${kern_ver}"
++        os_name=$(os_release_field PRETTY_NAME) || exit $?
++        if [[ -z "${os_name}" ]]; then
++            os_ver_id=$(os_release_field ID) || exit $?
++            os_ver_num=$(os_release_field VERSION_ID) || exit $?
++            os_name="${os_ver_id} ${os_ver_num}"
++        fi
++        os_name="${os_name# }"; os_name="${os_name% }"
++        printf 'OS: %s\n' "${os_name:-unknown}"
+         printf '\nDisk usage:\n'
+         df -h 2>&1 || printf '(df failed, exit %s)\n' "$?"
+         # What: uptime, memory and processes of the host
+         # Why: load and memory help to triage a report
+         # From: Issue #1683 | PR #1980
+-        printf '\nUptime: %s\n' "$(uptime 2>&1 || printf ' (exit %s)' "$?")"
++        upt_ver=$(uptime 2>&1 || printf ' (exit %s)' "$?") || exit $?
++        printf '\nUptime: %s\n' "${upt_ver}"
+         printf '\nMemory:\n'
+         free -m 2>&1 || printf '(free failed, exit %s)\n' "$?"
+         printf '\nProcesses (by memory):\n'
+@@ -10370,7 +10426,7 @@ cmd_create_logs_for_issue() (
+     stack_services_into services "${install_dir}" "${env_file}" 2> "${list_err}" || slrc=$?
+     if [[ "${slrc}" -ne 0 ]]; then
+         { printf 'service list failed (exit %s): ' "${slrc}"; cat "${list_err}"; } \
+-            | logbundle_redact_stream "${secrets_file}" > "${dest}/logs/_service-list-error.log"
++            | logbundle_redact_stream "${secrets_file}" > "${dest}/logs/_service-list-error.log" || exit $?
+         print_warn "Could not list the compose services; see logs/_service-list-error.log in the bundle."
+         services=()
+     fi
+@@ -10436,7 +10492,7 @@ Review the contents before attaching this archive to a GitHub issue --
+ automatic upload is intentionally not part of this tool.
+ EOF
+ 
+-    ext=$(archive_compressor best)
++    ext=$(archive_compressor best) || exit $?
+     archive="${dest_root}/lancache-ng-issue-logs-${stamp}.tar.${ext}"
+     write_compressed_tar "${ext}" "${archive}" "${dest_root}" "$(basename "${dest}")" \
+         || die "Failed to write ${archive} (exit $?)."
+@@ -10528,13 +10584,14 @@ list_kea_snapshot_ids() {
+ # From: Issue #1683 | PR #1858
+ http_post_json() {
+     local -n _post_body_ref="$1" _post_code_ref="$2"
+-    local url="$3" body="$4" user="${5:-}" token="${6:-}" out
++    local url="$3" body="$4" user="${5:-}" token="${6:-}" out cfg
+     # What: body on stdin, login via a -K config pipe
+     # Why: argv caps one arg at 128 KiB and shows secrets
+     # From: Issue #1304 | PR #1550
++    cfg=$(curl_user_config "${user}" "${token}") || exit $?
+     out=$(printf '%s' "${body}" | curl -sS -w '\n%{http_code}' \
+         -H "Content-Type: application/json" --data-binary @- \
+-        -K <(curl_user_config "${user}" "${token}") "${url}") || return 1
++        -K <(printf '%s\n' "${cfg}") "${url}") || return 1
+     _post_code_ref="${out##*$'\n'}"
+     _post_body_ref="${out%$'\n'*}"
+     [[ "${_post_code_ref}" =~ ^[0-9]{3}$ ]] || return 2
+@@ -10545,8 +10602,10 @@ http_post_json() {
+ # Why: quotes and backslashes in the token stay literal
+ # From: Issue #1304 | PR #1550
+ curl_user_config() {
++    local cred
+     [[ -n "$1" ]] || return 0
+-    printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
++    cred=$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g') || exit $?
++    printf 'user = "%s"\n' "${cred}"
+ }
+ 
+ # What: values of a jq filter on JSON; null prints ""
+@@ -10555,7 +10614,7 @@ curl_user_config() {
+ json_value() {
+     local filter="$1" json="$2"
+     shift 2
+-    jq -r "$@" "(${filter}) | if . == null then \"\" elif type == \"string\" then . else tojson end" <<< "${json}"
++    jq -r "$@" "(${filter}) | if . == null then \"\" elif type == \"string\" then . else tojson end" <<< "${json}" || return $?
+ }
+ 
+ # What: one jq value of the rendered compose config
+@@ -10689,7 +10748,7 @@ reset_kea_to_last_known_good_config() {
+     # From: Issue #1683 | PR #1858
+     [[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
+     kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
+-    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
++    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
+ 
+     state_dir=$(install_state_root "${install_dir}" "${env_file}") \
+         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+@@ -10700,7 +10759,7 @@ reset_kea_to_last_known_good_config() {
+         || die "No known-good Kea config snapshots found at ${snapshot_root}."
+ 
+     sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+-    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
++    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
+     [[ ${#snapshot_ids[@]} -gt 0 ]] \
+         || die "No valid known-good Kea config snapshots found under ${snapshot_root}."
+ 
+@@ -10723,7 +10782,7 @@ reset_kea_to_last_known_good_config() {
+         || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+     confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+ 
+-    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json")
++    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json") || exit $?
+ 
+     print_step "Validating snapshot ${snapshot_id} (config-test)"
+     kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-test "${config_json}"

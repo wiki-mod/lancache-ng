@@ -1,0 +1,14 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# compose ohne Fehler: alt rc=0
+# compose ohne Fehler: neu rc=0
+compose awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+compose awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+compose awk 3 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_file from .github/yaml/build-manifest.yml.
+compose awk 4 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds no default for LANCACHE_STATE_DIR.
+compose awk 5 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_keys from .github/yaml/build-manifest.yml.
+compose realpath 1 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+compose realpath 2 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+compose dirname 1 alt=1 neu=1 ja | setup.sh: line 42: cd: null directory
+compose cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+compose docker 1 alt=97 neu=97 ja | docker: eingespeister Fehler
+# FERTIG compose

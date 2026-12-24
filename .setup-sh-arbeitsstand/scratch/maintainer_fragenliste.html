@@ -864,5 +864,57 @@ table.sub td { max-width: 320px; }
   <td></td>
   <td>Nach der Antwort: Entwurf als eigener Commit übernehmen, Proben am Endstand wiederholen.</td>
 </tr>
+<tr>
+  <td class="id">F-021</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-24</td>
+  <td><b>Gesamtprüfung: Darf ich die folgenden Altfehler beheben und den überflüssigen Code abbauen?</b><br><br>
+    Die ganze setup.sh wurde in sechs Abschnitten geprüft und jeder Fund ein zweites Mal gegengeprüft. Fehler aus unserem eigenen Umbau habe ich direkt behoben. Hier steht nur, was schon vorher so war und deshalb deine Freigabe braucht.<br><br>
+    <b>A. Altfehler (Verhalten ändert sich)</b>
+    <ul>
+      <li><b>A1.</b> Der regelmäßige Abgleich (<code>converge-tick</code>) meldet Erfolg, auch wenn sein erster Teil gescheitert ist. Neu: Er meldet den Fehler weiter.</li>
+      <li><b>A2.</b> Bricht ein Update kurz nach dem Codewechsel ab, bleibt der Abgleich-Timer ohne Hinweis aus. Neu: Er bleibt aus, aber die Meldung sagt es und nennt den Befehl zum Einschalten.</li>
+      <li><b>A3.</b> Wird <code>update-ip</code> oder <code>configure-upstream-dns</code> mittendrin abgebrochen, stehen die neuen Werte ungeprüft in der <code>.env</code>, und der nächste Abgleich wendet sie an. Neu: Bei Abbruch kommen die alten Werte zurück.</li>
+      <li><b>A4.</b> Ein einzelner kurzer Docker-Fehler beendet das Warten auf einen gesunden Stack. Neu: Nur diese eine Runde zählt als „noch nicht gesund“.</li>
+      <li><b>A5.</b> Ein Restore auf einem v0.3-Aufbau, bei dem die <code>.env</code> zum Git-Stand gehört, überschreibt diese Datei. Danach verweigert das nächste Update. Neu: Die Einstellungen bleiben dort in <code>.env.local</code>.</li>
+      <li><b>A6.</b> Zwei Meldungen nennen etwas, das es nicht gibt (eine Sicherung der Docker-Einstellung und eine IP am Netzwerkanschluss). Neu: Text nur, wenn es stimmt.</li>
+    </ul>
+    <b>B. Doppelter Code nach AG-CODE-011 (Verhalten bleibt gleich)</b>
+    <ul>
+      <li>Auswahl eines Snapshots (zweimal), Prüfung „Rechner frei“ für Primary und Secondary, Kopieren der Einstellungen beim Kanalwechsel und beim Probelauf, Abfrage eines Image-Digests, Lesen von <code>DHCP_MODE</code> beim Update, Zustand der OpenRC-Dienste, Frage „ist das ein Stack-Ordner“ (ohne die gesperrte Stelle aus F-018).</li>
+    </ul>
+    <b>C. Überflüssiger Code (Verhalten bleibt gleich)</b>
+    <ul>
+      <li>Toter Code: <code>is_valid_ipv6</code>, nie erreichbare Zweige in der Secondary-Einrichtung, der Install-Zusammenfassung und im Debug-Bericht.</li>
+      <li>Rund 15 Hüllfunktionen mit nur einem Aufrufer oder nur einer Zeile Inhalt, dazu mehrfaches Lesen desselben Werts und doppelte Aufräumzeilen.</li>
+    </ul>
+    B und C zusammen sparen geschätzt 150 bis 200 Zeilen; genau weiß ich es erst nach dem Einbau.<br><br>
+    <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B, C“.</td>
+  <td>Nur diese Punkte. Der übrige Umbau läuft weiter.</td>
+  <td><ul>
+    <li>E-0154; evidence/raw/p10-ultracode/urteile.txt (alle Funde mit Zeile und Gegenprüfung) und journal.jsonl.</li>
+    <li>Antwort zu F-016/F-017: „Nicht Genanntes gilt als nicht freigegeben.“</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: bestanden. §12.1 verlangt für Korrekturen eine Freigabe je Punkt.</li>
+    <li>Entscheidungen: bestanden. Keine der freigegebenen Listen nennt diese Punkte.</li>
+    <li>Bestand: bestanden. Jeder Fund steht auch in der Fassung von current_dev oder ist dort angelegt.</li>
+    <li>AG-CODE-011: bestanden. Je Doppelung ist der verbleibende Owner benannt.</li>
+    <li>Native: bestanden. Die Vorschläge nutzen vorhandene Funktionen und bash-Bordmittel.</li>
+    <li>Recherche: bestanden. Zwei unabhängige Leser je Abschnitt; Aufrufer im ganzen Repository gesucht.</li>
+    <li>Alternativen: bestanden. Nicht beheben hieße, bekannte Fehler auszuliefern; das entscheide ich nicht selbst.</li>
+    <li>Verifikation: am Code bestätigt, noch nicht durch Ausführung. Die Probe alt gegen neu gehört zum Einbau.</li>
+    <li>Zuständigkeit: bestanden. A ändert Verhalten für Kunden.</li>
+    <li>Unvermeidbarkeit: bestanden. Ohne ACK darf ich nicht einbauen.</li>
+    <li>Keine FAQ: bestanden. Gefragt ist eine Freigabe.</li>
+  </ol></td>
+  <td><ul>
+    <li>Ohne Antwort bleibt alles wie heute; der Abschlussbericht nennt es.</li>
+  </ul></td>
+  <td>ACK für alles. A behebt am Code belegte Fehler, B und C machen die Datei kleiner.</td>
+  <td>§12.1 Satz 3; AG-CODE-011; AG-WF-027.</td>
+  <td></td>
+  <td>Nach der Antwort: je Punkt ein Commit mit Probe alt gegen neu.</td>
+</tr>
 </tbody>
 </table></div>

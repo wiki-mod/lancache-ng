@@ -1,0 +1,719 @@
+diff --git a/setup.sh b/setup.sh
+index ef78085c..230e90f7 100755
+--- a/setup.sh
++++ b/setup.sh
+@@ -10745,7 +10745,9 @@ reset_kea_to_last_known_good_config() {
+ # Why: dns_name_normalized owns case; the dot is the ui's
+ # From: Issue #1683 | PR #1858
+ canonical_dns_zone() {
+-    printf '%s.\n' "$(dns_name_normalized "$1")"
++    local normalized_zone
++    normalized_zone=$(dns_name_normalized "$1") || exit $?
++    printf '%s.\n' "${normalized_zone}" || exit $?
+ }
+ 
+ # What: one snapshot line: id $1, UTC time of seconds $2
+@@ -10806,16 +10808,16 @@ ui_container_exec() (
+ # From: Issue #1683 | PR #2020
+ reset_stack_to_last_known_good_config() {
+     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+-    local env_file body entry_list resp entry eid found=0 idx n
++    local env_file body entry_list resp entry eid found=0 idx n json_ok
+     local -a entries=()
+ 
+     env_file=$(require_stack_env_file "${install_dir}") || exit $?
+     install_missing_tools jq
+ 
+-    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
++    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
+     entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
+         || die "Unrecognized snapshot list from the ui: ${body}"
+-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
++    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
+     [[ ${#entries[@]} -gt 0 ]] || die "No saved stack state found."
+ 
+     print_step "Saved stack states (oldest first)"
+@@ -10838,9 +10840,10 @@ reset_stack_to_last_known_good_config() {
+ 
+     print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
+     resp=$(ui_container_exec "${install_dir}" "${env_file}" \
+-        lancache-ng system snapshot restore "${snapshot_id}")
+-    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /'
+-    [[ "$(json_value .answer.ok "${resp}")" == "true" ]] \
++        lancache-ng system snapshot restore "${snapshot_id}") || exit $?
++    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /' || exit $?
++    json_ok=$(json_value .answer.ok "${resp}") || exit $?
++    [[ "${json_ok}" == "true" ]] \
+         || die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
+     print_ok "Stack rolled back to saved state ${snapshot_id}."
+ }
+@@ -10850,7 +10853,7 @@ reset_stack_to_last_known_good_config() {
+ # From: Issue #1683 | PR #1858
+ reset_dns_to_last_known_good_config() {
+     local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+-    local env_file snapshots_body zone_canon resp zone_list entry_list
++    local env_file snapshots_body zone_canon resp zone_list entry_list json_restored
+     local -a zone_names=()
+     local -a entries=()
+     local idx n entry eid ecreated found zn
+@@ -10858,13 +10861,13 @@ reset_dns_to_last_known_good_config() {
+     env_file=$(require_stack_env_file "${install_dir}") || exit $?
+     install_missing_tools jq
+ 
+-    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots)
++    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
+ 
+     if [[ -z "${zone}" ]]; then
+         zone_list=$(list_dns_zones_with_snapshots "${snapshots_body}") \
+             || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+         zone_names=()
+-        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}"
++        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}" || exit $?
+         print_step "Zones with known-good snapshots on ${container}"
+         if [[ ${#zone_names[@]} -eq 0 ]]; then
+             print_warn "No zone currently has any known-good snapshot on ${container}."
+@@ -10876,12 +10879,12 @@ reset_dns_to_last_known_good_config() {
+         die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]"
+     fi
+ 
+-    zone_canon=$(canonical_dns_zone "${zone}")
++    zone_canon=$(canonical_dns_zone "${zone}") || exit $?
+ 
+     entry_list=$(dns_zone_snapshot_entries "${snapshots_body}" "${zone_canon}") \
+         || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+     entries=()
+-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
++    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
+     [[ ${#entries[@]} -gt 0 ]] \
+         || die "No known-good snapshots found for zone ${zone_canon} on ${container}."
+ 
+@@ -10912,8 +10915,9 @@ reset_dns_to_last_known_good_config() {
+     confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+ 
+     print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
+-    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}")
+-    [[ -n "$(json_value .restored "${resp}")" ]] \
++    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
++    json_restored=$(json_value .restored "${resp}") || exit $?
++    [[ -n "${json_restored}" ]] \
+         || die "Unrecognized rollback answer: ${resp}"
+ 
+     print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
+@@ -11000,7 +11004,7 @@ apply_env_change_gated() {
+         || die "Cannot read ${env_file} (exit $?); nothing was changed."
+     print_step "Saving configuration"
+     for pair in "$@"; do
+-        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
++        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}" || exit $?
+     done
+     print_ok "Updated: ${env_file} (${keys[*]})"
+     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+@@ -11050,9 +11054,9 @@ cmd_reset_sign_in() {
+     # What: a plaintext password key goes too
+     # Why: the next update would hash it and lock the UI again
+     # From: Issue #1683 | PR #2020
+-    remove_env_key UI_AUTH_PASSWORD "${env_file}"
+-    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}"
+-    set_env_key ALLOW_INSECURE_UI true "${env_file}"
++    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
++    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
++    set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
+     # What: a restart; the ui reads the .env only at start
+     # Why: the compose config is unchanged, up -d keeps it
+     # From: Issue #1683 | PR #2017
+@@ -11123,12 +11127,12 @@ cmd_update_ip() {
+     local own_binds="" new_ui_bind_ip="${current_ui_bind_ip}"
+     local -a binds=()
+     if [[ -n "${current_ip_http}" ]]; then
+-        stack_binds_into binds "${install_dir}" "${deploy_env}"
++        stack_binds_into binds "${install_dir}" "${deploy_env}" || exit $?
+         printf -v own_binds '%s\n' "${binds[@]}"
+     fi
+     [[ "${current_ui_bind_ip}" != "${current_ip_http}" ]] || new_ui_bind_ip="${new_ip_http}"
+     stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ip_http}" \
+-        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}"
++        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
+     choose_bind_ip new_ip_http binds "${own_binds}" "nothing was changed."
+     if [[ "${https_on}" = 1 ]]; then
+         choose_bind_ip new_ip_https binds "${own_binds}" "nothing was changed."
+@@ -11238,11 +11242,11 @@ cmd_configure_upstream_dns() {
+     print_step "Reading current configuration"
+ 
+     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+-    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
++    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" old_reverse_word new_reverse_word
+     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
+     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
+-    old_zones=$(dns_forward_zones_form "${old_zones}")
++    old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
+     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
+     old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+     dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+@@ -11259,7 +11263,8 @@ cmd_configure_upstream_dns() {
+     printf "    DNS servers:        %s\n" "${old_servers:-none (LanCache-NG resolves names itself)}"
+     printf "    Forwarded domains:  %s\n" "${old_zones:-all}"
+     printf "    No DNSSEC:          %s\n" "${old_unsigned:-none}"
+-    printf "    Local PTR zones:    %s\n\n" "$([[ "${old_reverse}" = 1 ]] && echo on || echo off)"
++    old_reverse_word=$([[ "${old_reverse}" = 1 ]] && echo on || echo off) || exit $?
++    printf "    Local PTR zones:    %s\n\n" "${old_reverse_word}" || exit $?
+ 
+     print_step "Prompt for the new setting"
+ 
+@@ -11267,8 +11272,8 @@ cmd_configure_upstream_dns() {
+     # Why: a zone of this stack is never forwarded
+     # From: Issue #1683 | PR #2020
+     prompt_dns_local_reverse_zones "${old_reverse}" "${dhcp_mode}"
+-    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}")
+-    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}"
++    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
++    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}" || exit $?
+     if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
+         && "${DNS_UPSTREAM_UNSIGNED_ZONES}" = "${old_unsigned}" \
+         && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
+@@ -11280,7 +11285,8 @@ cmd_configure_upstream_dns() {
+     printf "    DNS servers:        %s\n" "${DNS_UPSTREAM_SERVERS:-none (LanCache-NG resolves names itself)}"
+     printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
+     printf "    No DNSSEC:          %s\n" "${DNS_UPSTREAM_UNSIGNED_ZONES:-none}"
+-    printf "    Local PTR zones:    %s\n\n" "$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off)"
++    new_reverse_word=$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off) || exit $?
++    printf "    Local PTR zones:    %s\n\n" "${new_reverse_word}" || exit $?
+ 
+     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+     apply_env_change_gated snapshot "${install_dir}" "${env_file}" "external DNS setting" "" \
+@@ -11396,16 +11402,23 @@ is_nonempty_value() {
+ is_secondary_name() {
+     local max
+     max=$(secondary_name_max) || exit $?
+-    [[ "$1" != *.* && "${#1}" -le "${max}" ]] && is_valid_dns_name "$1"
++    if [[ "$1" != *.* && "${#1}" -le "${max}" ]]; then
++        is_valid_dns_name "$1" || return $?
++    else
++        return 1
++    fi
+ }
+ 
+ # What: true if both dirs are a secondary of one name
+ # Why: an aborted move leaves it in its old and new dir
+ # From: Issue #1683 | PR #2020
+ same_secondary() {
++    local name_one name_two
+     [[ -n "$1" && -n "$2" ]] || return 1
+     install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+-    [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
++    name_one=$(secondary_name_of "$1") || exit $?
++    name_two=$(secondary_name_of "$2") || exit $?
++    [[ "${name_one}" = "${name_two}" ]] || return $?
+ }
+ 
+ # What: the dirs a stack can live in: root, current, channels
+@@ -11426,7 +11439,7 @@ host_stack_dirs() {
+ #   project; a primary install would turn current away
+ # From: Issue #1683 | PR #2017 (A-1, C-1)
+ assert_primary_host_free() {
+-    local dirs dir cname rows info
++    local dirs dir cname rows info blocking_settings
+     dirs=$(host_stack_dirs) || exit $?
+     if host_unit_exists "${STACK_UNIT}"; then
+         dir=$(stack_unit_install_dir) || exit $?
+@@ -11441,7 +11454,8 @@ assert_primary_host_free() {
+     fi
+     while IFS= read -r dir; do
+         if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
+-            die "This host runs a secondary DNS node (settings in $(stack_settings_dir "${dir}")). A primary needs its own host; nothing was changed."
++            blocking_settings=$(stack_settings_dir "${dir}") || exit $?
++            die "This host runs a secondary DNS node (settings in ${blocking_settings}). A primary needs its own host; nothing was changed."
+         fi
+     done <<< "${dirs}"
+ }
+@@ -11450,14 +11464,14 @@ assert_primary_host_free() {
+ # Why: runs before any change; a secondary needs its host
+ # From: Issue #1683 | PR #2017
+ assert_secondary_host_free() {
+-    local own dir dirs info cname rows owner unit_dir
++    local own dir dirs info cname rows owner unit_dir blocking_unit_name
+     # What: the physical path of the secondary dir, by cd
+     # Why: BusyBox lacks realpath -m before the requirements
+     # From: Issue #1683 | PR #2017
+     if [[ -d "$1" ]]; then
+         own=$(cd -- "$1" && pwd -P) || die "Cannot resolve the directory $1 (exit $?)."
+     else
+-        own="$(pwd -P)/$1"
++        own="$(pwd -P)/$1" || exit $?
+     fi
+     # What: settings of an install below the state root
+     # Why: a stopped primary has no container to find
+@@ -11479,8 +11493,10 @@ assert_secondary_host_free() {
+     # Why: an in-place install keeps no settings in the root
+     # From: Issue #1683 | PR #2017
+     unit_dir=$(stack_unit_install_dir) || exit $?
+-    ! host_unit_exists "${STACK_UNIT}" || same_secondary "${unit_dir}" "$1" \
+-        || die "This host holds a LanCache-NG install (host service $(host_unit_name "${STACK_UNIT}")). A secondary needs its own host; nothing was changed."
++    if host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
++        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
++        die "This host holds a LanCache-NG install (host service ${blocking_unit_name}). A secondary needs its own host; nothing was changed."
++    fi
+     # What: the container check needs a Docker that answers
+     # Why: before the requirements Docker may be absent
+     # From: Issue #1683 | PR #2017
+@@ -11525,7 +11541,7 @@ secondary_register_post() {
+ # Why: rotate and the move find it by its name alone
+ # From: Issue #1683 | PR #2020
+ own_secondary_dir() {
+-    local name="$1" dir known rows
++    local name="$1" dir known rows dir_settings dir_name env_name
+     local -a found=()
+     # What: this script's own checkout is a place too
+     # Why: an install from its own branch stays in it
+@@ -11538,14 +11554,23 @@ own_secondary_dir() {
+     #   that runs
+     # From: Issue #1683 | PR #2017 (C-2)
+     dir="$(channel_active_link)/${PROD_STACK_REL}"
+-    if [[ -d "${dir}" && "$(stack_settings_dir "${dir}")" != "${dir}" && "$(secondary_name_of "${dir}")" = "${name}" ]]; then
++    if [[ -d "${dir}" ]]; then
++        dir_settings=$(stack_settings_dir "${dir}") || exit $?
++        if [[ "${dir_settings}" != "${dir}" ]]; then
++            dir_name=$(secondary_name_of "${dir}") || exit $?
++        fi
++    fi
++    if [[ -d "${dir}" && "${dir_settings}" != "${dir}" && "${dir_name}" = "${name}" ]]; then
+         dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+         printf '%s\n' "${dir}"
+         return 0
+     fi
+     for dir in "${dirs[@]}"; do
+         install_dir_is secondary "${dir}" || continue
+-        [[ "$(secondary_name_of "${dir}")" = "${name}" ]] && found+=("${dir}")
++        dir_name=$(secondary_name_of "${dir}") || exit $?
++        if [[ "${dir_name}" = "${name}" ]]; then
++            found+=("${dir}")
++        fi
+     done
+     # What: the old layout: ./<name> with its own compose
+     # Why: setup.sh secondary wrote it before the prod file
+@@ -11554,7 +11579,10 @@ own_secondary_dir() {
+         [[ -f "${dir}/docker-compose.yml" ]] || continue
+         install_dir_is secondary "${dir}" || continue
+         dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+-        [[ "$(get_env_var DNS_SECONDARY_NAME "${dir}/.env")" = "${name}" || "${dir##*/}" = "${name}" ]] && found+=("${dir}")
++        env_name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
++        if [[ "${env_name}" = "${name}" || "${dir##*/}" = "${name}" ]]; then
++            found+=("${dir}")
++        fi
+     done
+     [[ "${#found[@]}" -gt 0 ]] || return 0
+     # What: of several, the one whose container runs
+@@ -11576,7 +11604,7 @@ own_secondary_dir() {
+ # From: Issue #1683 | PR #1858
+ cmd_secondary() {
+     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+-    local response cmd ddns_tsig_key tag_input
++    local response cmd ddns_tsig_key tag_input secondary_rule_text image_ref_vars first_host_addr
+     local pdns_api_key tsig_name
+     local response_image_registry response_image_prefix response_image_channel response_image_tag
+     local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+@@ -11616,7 +11644,7 @@ cmd_secondary() {
+                 shift
+                 ;;
+             *)
+-                print_command_help secondary >&2
++                print_command_help secondary >&2 || exit $?
+                 die "Unknown argument: $1"
+                 ;;
+         esac
+@@ -11629,13 +11657,20 @@ cmd_secondary() {
+     local primary_arg="${primary}" stored_primary=""
+     terminal_available && tty=1
+     if [[ "${tty}" = 1 && -z "${name}" ]]; then
+-        local name_default=""
+-        [[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+-        ask_checked name "Name of this secondary (a-z, 0-9, -)" "${name_default}" is_secondary_name "Not a valid name ($(secondary_name_rule))"
++        local name_default="" cwd_phys=""
++        if [[ "${rotate}" -eq 1 ]] && install_dir_is secondary .; then
++            cwd_phys=$(pwd -P) || exit $?
++            name_default=$(secondary_name_of "${cwd_phys}") || exit $?
++        fi
++        secondary_rule_text=$(secondary_name_rule) || exit $?
++        ask_checked name "Name of this secondary (a-z, 0-9, -)" "${name_default}" is_secondary_name "Not a valid name (${secondary_rule_text})" || exit $?
+     fi
+     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" "--name=${name}"
+     is_secondary_name "${name}" \
+-        || die "--name allows $(secondary_name_rule)"
++        || {
++            secondary_rule_text=$(secondary_name_rule) || exit $?
++            die "--name allows ${secondary_rule_text}"
++        }
+ 
+     # What: this host's own secondary of that name, if any
+     # Why: before any question; a failed run blocks nothing
+@@ -11773,14 +11808,14 @@ cmd_secondary() {
+     # From: Issue #1683
+     local own_binds="" bind_role
+     local -a binds=()
+-    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
++    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+     if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
+         stack_binds_into binds "${install_dir}" "${existing_env_file}" \
+-            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
++            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}" || exit $?
+         printf -v own_binds '%s\n' "${binds[@]}"
+     fi
+     stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+-        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}"
++        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
+     choose_bind_ip listen_ip binds "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1
+     print_ok "Secondary DNS bind IP: ${listen_ip}"
+     # What: the kit, read before any question about HTTPS
+@@ -11802,7 +11837,7 @@ cmd_secondary() {
+         local https_default="Y" https_listen_default
+         [[ -z "${existing_env_file}" || -n "${stored_listen_https}" ]] || https_default="N"
+         if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "${https_default}"; then
+-            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}"
++            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}" || exit $?
+             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
+             printf '  it must differ from %s.\n\n' "${listen_ip}"
+             ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "${https_listen_default}" is_valid_ipv4 "Invalid IPv4 address"
+@@ -11872,10 +11907,13 @@ cmd_secondary() {
+         lancache_expected_image_pins resolved_tag secondary_refs ""
+     lancache_image_tag="${resolved_tag}"
+     [[ -n "${lancache_image_tag}" ]] || die "No image tag resolved for the ${lancache_image_channel} channel; nothing was written."
+-    while read -r pin_var _; do
+-        [[ $'\n'"${secondary_refs}" == *$'\n'"${pin_var}="?* ]] \
+-            || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
+-    done < <(lancache_image_ref_vars)
++    image_ref_vars=$(lancache_image_ref_vars) || exit $?
++    if [[ -n "${image_ref_vars}" ]]; then
++        while read -r pin_var _; do
++            [[ $'\n'"${secondary_refs}" == *$'\n'"${pin_var}="?* ]] \
++                || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
++        done <<< "${image_ref_vars}"
++    fi
+ 
+     # What: verifies tag platform before secondary writes
+     # Why: a platform failure must stop before registering
+@@ -11923,7 +11961,8 @@ cmd_secondary() {
+         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
+     fi
+     if host_addrs=$(host_ipv4_addresses); then
+-        if list_has "${ip_http}" "$(cut -d" " -f1 <<< "${host_addrs}")"; then
++        first_host_addr=$(cut -d" " -f1 <<< "${host_addrs}") || exit $?
++        if list_has "${ip_http}" "${first_host_addr}"; then
+             print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
+         fi
+     else
+@@ -12007,7 +12046,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
+     with_env_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
+         || die "Failed to write ${secondary_env_file} (exit $?)."
+     write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}"
+-    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}"
++    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
+     print_ok ".env written: ${secondary_env_file}"
+ 
+     print_step "Pulling images"
+@@ -12100,8 +12139,10 @@ old_secondary_act() {
+                 # From: Issue #1683 | PR #2020
+                 case "${policy}" in
+                     always|unless-stopped) docker start "${id}" >/dev/null || return $? ;;
++                    *) ;;
+                 esac
+                 ;;
++            *) ;;
+         esac
+     done <<< "${rows}"
+ }
+@@ -12127,7 +12168,7 @@ remove_moved_secondary_settings() {
+ # Why: the host must never stay without its DNS
+ # From: Issue #1683 | PR #2020
+ secondary_start_failed() {
+-    local old="$1" new="$2" why="$3"
++    local old="$1" new="$2" why="$3" start_rc dns_container
+     [[ -n "${old}" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
+     local env_file
+     env_file=$(runtime_env_file_for_install_dir "${new}") || exit $?
+@@ -12139,7 +12180,11 @@ secondary_start_failed() {
+         || die "The new secondary: ${why}; its settings ${env_file} could not be put back (exit $?)."
+     ! is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}" || set_active_channel_dir "${old%/"${PROD_STACK_REL}"}"
+     old_secondary_act start "${old}" \
+-        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
++        || {
++            start_rc=$?
++            dns_container=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
++            die "The new secondary: ${why}; the old one in ${old} did not start again either (exit ${start_rc}). Start it by hand: docker start ${dns_container}."
++        }
+     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
+ }
+ 
+@@ -12169,6 +12214,7 @@ case "${setup_command}" in
+     --reconfigure|reconfigure) setup_command=update-ip ;;
+     install-requirements-primary|install-requirements-secondary)
+         setup_command=install-requirements ;;
++    *) ;;
+ esac
+ # What: "<command> --help" asks print_command_help;
+ #       secondary takes -h or --help at any place
+@@ -12189,10 +12235,10 @@ fi
+ # Why: only the explicit install command installs
+ # From: Issue #1683 | PR #1858
+ if [[ "${setup_command}" =~ ^(|help|--help|-h)$ ]]; then
+-    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}"; exit 0; }
++    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?; exit 0; }
+     load_script_dir_sot
+     ensure_default_install_dir
+-    print_usage
++    print_usage || exit $?
+     exit 0
+ fi
+ [[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+@@ -12262,7 +12308,7 @@ case "${setup_command}" in
+         # What: internal-only; not in the usage text
+         # Why: the converge service and OpenRC loop call it
+         # From: Issue #819
+-        cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}"; exit $? ;;
++        cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}" || exit $?; exit $? ;;
+     openrc-loop)
+         # What: internal-only; not in the usage text
+         # Why: the OpenRC loop services call it
+@@ -12272,7 +12318,7 @@ case "${setup_command}" in
+         # What: docker compose for the stack; also for units
+         # Why: compose always needs the stack's file list
+         # From: Issue #1683 | PR #1858
+-        shift; cmd_compose "$@"; exit 0 ;;
++        shift; cmd_compose "$@" || exit $?; exit 0 ;;
+     debug)
+         cmd_debug  "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+     create-logs-for-issue)
+@@ -12397,7 +12443,7 @@ print_step "Network configuration"
+ detected_ip=""
+ if lan_addresses=$(host_ipv4_addresses lan); then
+     printf "\n  Found LAN addresses:\n"
+-    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}"
++    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}" || exit $?
+     detect_rc=0
+     detected_ip=$(detect_lan_ip) || detect_rc=$?
+     [[ "${detect_rc}" -eq 0 ]] \
+@@ -12424,7 +12470,7 @@ confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "${https_yn}"
+ # Why: HTTPS is optional; HTTP mode needs one IP (README)
+ # From: Issue #1683 | PR #1912
+ if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+-    suggested_https=$(next_ipv4 "${IP_HTTP}")
++    suggested_https=$(next_ipv4 "${IP_HTTP}") || exit $?
+     ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "${suggested_https}" is_valid_ipv4 "Invalid IPv4 address"
+     require_separate_lan_ips "${IP_HTTP}" "${IP_HTTPS}"
+ fi
+@@ -12437,10 +12483,10 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+         keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
+     fi
+     if [[ -n "${keep_ip_http}" ]]; then
+-        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}"
++        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}" || exit $?
+         printf -v own_binds '%s\n' "${stack_binds[@]}"
+     fi
+-    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}"
++    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
+     choose_bind_ip IP_HTTP stack_binds "${own_binds}" "nothing was changed."
+     if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+         choose_bind_ip IP_HTTPS stack_binds "${own_binds}" "nothing was changed."
+@@ -12448,7 +12494,8 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+     fi
+     require_free_binds "${own_binds}" "${stack_binds[@]}"
+ fi
+-print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
++https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
++print_ok "HTTPS mode ${https_mode_word}" || exit $?
+ 
+ # What: the directory for all persistent state
+ # Why: cache, DNS, DHCP and NTP data live below it
+@@ -12460,7 +12507,7 @@ STATE_ROOT_DEFAULT=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \
+ printf "  LanCache-NG itself stays in %s.\n" "${INSTALL_DIR}"
+ printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
+ ask "Data folder (not the install folder)" "${STATE_ROOT_DEFAULT}"
+-LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")"
++LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")" || exit $?
+ 
+ # What: creates the data folder; list-prompts does not
+ # Why: the next steps place their defaults below it
+@@ -12478,7 +12525,8 @@ CACHE_DIR=""
+ cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
+ ask_checked CACHE_DIR "Cache directory (absolute path)" "${cache_default}" is_absolute_path "Not an absolute path"
+ 
+-default_cache_gb=$(cache_size_gb_from_env "$(prod_env_default CACHE_MAX_GB)") \
++cache_max_gb_default=$(prod_env_default CACHE_MAX_GB) || exit $?
++default_cache_gb=$(cache_size_gb_from_env "${cache_max_gb_default}") \
+     || die "The CACHE_MAX_GB default is not a GiB number."
+ cache_gb=""
+ ask_checked cache_gb "Cache size in GiB" "${default_cache_gb}" is_positive_integer "Not a positive number"
+@@ -12506,8 +12554,9 @@ printf "  immutable image set, updates the Admin UI first and verifies it is\n"
+ printf "  healthy, then the other services, and rolls back to the pre-update\n"
+ printf "  backup automatically if a health check fails.\n"
+ auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
++auto_update_word=$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
+ printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
+-    "$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled)"
++    "${auto_update_word}" || exit $?
+ 
+ AUTO_UPDATE_ENABLED=0
+ confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "${auto_update_yn}"
+@@ -12536,7 +12585,7 @@ DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+ extra_entries=()
+ ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "${DNS_EXTRA_LAN_DOMAINS}" \
+     "LAN domain" lan_domain_problem "${DHCP_DOMAIN}"
+-DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
++DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}") || exit $?
+ if [[ -n "${DNS_EXTRA_LAN_DOMAINS}" ]]; then
+     print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+ else
+@@ -12716,8 +12765,8 @@ install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAIN
+ # Why: a zone of this stack is never forwarded
+ # From: Issue #1683 | PR #2020
+ install_reverse_names=""
+-[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES)
+-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}"
++[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
++prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}" || exit $?
+ if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
+     print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+ else
+@@ -12734,7 +12783,8 @@ ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+ ntp_port=$(prod_env_default NTP_PORT) || exit $?
+ printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "${ntp_port}"
+ printf "  upstream server list are then configured from the Admin UI.\n"
+-printf "  Default: %s.\n\n" "$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled)"
++ntp_default_word=$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
++printf "  Default: %s.\n\n" "${ntp_default_word}" || exit $?
+ 
+ NTP_ENABLED=0
+ confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "${ntp_yn}"
+@@ -12850,14 +12900,14 @@ ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
+ # Why: the way back; keys only the Admin UI wrote are in it
+ # From: Issue #1683 | PR #2017 (J-33, V-44)
+ if [[ -f "${ENV_FILE}" ]]; then
+-    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
++    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)" || exit $?
+     with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
+         || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
+     SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
+     print_ok "Previous settings kept in ${env_copy}"
+ fi
+ if [[ -f "${ENV_FILE}.local" ]]; then
+-    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)"
++    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)" || exit $?
+     mv -- "${ENV_FILE}.local" "${install_override}" \
+         || die "Failed to move ${ENV_FILE}.local aside (exit $?)."
+     SETTINGS_OVERRIDE_COPY="${install_override}"
+@@ -12867,9 +12917,9 @@ fi
+ # What: resolves registry, prefix, channel, tag and pins
+ # Why: the image keys are fixed before .env is written
+ # From: Issue #1683 | PR #1858
+-LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}")
+-LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}")
+-LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}")
++LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
++LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
++LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?
+ # What: the pins start empty; the call fills them by name
+ # Why: shellcheck sees no assignment through a nameref
+ # From: Issue #1683
+@@ -12892,7 +12942,7 @@ done <<< "${secret_rows}"
+ # What: an empty TTL means the SOT default
+ # Why: .env never repeats a runtime.defaults value
+ # From: Issue #1683 | PR #1912
+-UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
++UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}") || exit $?
+ [[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
+ 
+ # What: prints "$1=$2", or nothing when $2 is the default $3
+@@ -12901,17 +12951,17 @@ UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
+ env_deviation_line() {
+     [[ "$2" = "$3" ]] || printf '%s=%s\n' "$1" "$2"
+ }
+-CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
++CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+ KEA_DATA_DIR_LINE=""
+-[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+-CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
+-CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
+-DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
+-DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}")
+-DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}")
++[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
++CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
++CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
++DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
++DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
++DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+ default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
+ default_ntp=$(bool_word NTP_ENABLED "${default_ntp}") || exit $?
+-NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}")
++NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+ 
+ # What: the first .env text; values are unquoted
+ # Why: the one key list; the check below reads this body
+@@ -13083,7 +13133,7 @@ with_env_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initia
+     || die "Failed to write ${ENV_FILE} (exit $?)."
+ print_ok ".env written: ${ENV_FILE}"
+ write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}"
+-set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" ""
++set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" "" || exit $?
+ 
+ # What: creates the state directories
+ # Why: compose bind mounts need existing directories
+@@ -13214,10 +13264,11 @@ confirm "Start now?" "Y" || start_now=0
+ # Why: failed first installs stay reversible
+ # From: Issue #1683 | PR #1858
+ if install_dir_is prod "${INSTALL_DIR}"; then
+-    ensure_public_suffix_list "$(deploy_prod_repo_root "${INSTALL_DIR}")"
++    suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $?
++    ensure_public_suffix_list "${suffix_repo_root}" || exit $?
+ fi
+ print_step "Pulling images"
+-cd "${INSTALL_DIR}"
++cd "${INSTALL_DIR}" || exit $?
+ stack_compose "${INSTALL_DIR}" "${ENV_FILE}" pull \
+     || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh."
+ 
+@@ -13225,7 +13276,7 @@ stack_compose "${INSTALL_DIR}" "${ENV_FILE}" pull \
+ # Why: the plaintext never reaches .env
+ # From: Issue #1683 | PR #1912
+ if [[ -n "${UI_AUTH_PASSWORD}" ]]; then
+-    set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}"
++    set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $?
+ fi
+ 
+ # What: probes the LAN for a DHCP server before Kea runs
+@@ -13248,8 +13299,13 @@ if [[ "${start_now}" = 0 ]]; then
+         enable_stack_units
+         [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+         printf "\n  Not started. Start later with:\n"
+-        printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
+-        [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
++        stack_start_cmd=$(host_unit_command "${STACK_UNIT}" start) || exit $?
++        converge_start_cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
++        printf '    %s\n' "${stack_start_cmd}" "${converge_start_cmd}" || exit $?
++        if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
++            auto_start_cmd=$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start) || exit $?
++            printf '    %s\n' "${auto_start_cmd}" || exit $?
++        fi
+         printf "\n"
+     else
+         printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"
+@@ -13294,7 +13350,8 @@ if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+     if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+         host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+         host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
+-        print_ok "$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") enabled (scheduled automatic updates)"
++        auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
++        print_ok "${auto_unit_name} enabled (scheduled automatic updates)" || exit $?
+     fi
+ fi
+ 
+@@ -13323,7 +13380,9 @@ fi
+ printf "\n"
+ if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+     printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+-    printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "${ENV_FILE}")" "$(prod_env_default CA_CERT_FILE)"
++    ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $?
++    ca_cert_name=$(prod_env_default CA_CERT_FILE) || exit $?
++    printf "    %s/%s\n" "${ca_state_dir}" "${ca_cert_name}" || exit $?
+     printf "    → install on clients for HTTPS mode\n"
+     printf '    → guide: %s/wiki\n' "${LANCACHE_REPO_URL}"
+     printf "\n"

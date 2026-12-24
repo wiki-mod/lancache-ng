@@ -1,0 +1,9 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# hilfe ohne Fehler: alt rc=0
+# hilfe ohne Fehler: neu rc=0
+hilfe awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+hilfe awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+hilfe dirname 1 alt=1 neu=1 ja | setup.sh: line 43: cd: null directory
+hilfe cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+hilfe cat 2 alt=97 neu=97 ja | cat: eingespeister Fehler
+# FERTIG hilfe

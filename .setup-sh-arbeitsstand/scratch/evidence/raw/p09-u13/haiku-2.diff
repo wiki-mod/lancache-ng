@@ -1,0 +1,659 @@
+diff --git a/setup.sh b/setup.sh
+index ef78085c..af87ae3a 100755
+--- a/setup.sh
++++ b/setup.sh
+@@ -4635,10 +4635,13 @@ deploy_prod_repo_root() {
+ # Why: after a switch they lie in the dir it came from
+ # From: Issue #1683 | PR #2020
+ legacy_repo_root() {
+-    local root
++    local root switched_root
+     root=$(deploy_prod_repo_root "$1") || exit $?
+-    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${root}" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+-        root="${LANCACHE_UPDATE_SWITCHED_FROM}"
++    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
++        switched_root=$(realpath -m "${LANCACHE_UPDATE_REPO:-}") || exit $?
++        if [[ "${root}" = "${switched_root}" ]]; then
++            root="${LANCACHE_UPDATE_SWITCHED_FROM}"
++        fi
+     fi
+     printf '%s\n' "${root}"
+ }
+@@ -4760,7 +4763,7 @@ ensure_public_suffix_list() {
+     work_path tmp
+     if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
+         if [[ -f "${dest}" ]] && cmp -s "${tmp}" "${dest}"; then
+-            rm -f -- "${tmp}"
++            rm -f -- "${tmp}" || return $?
+             print_ok "Public Suffix List is current"
+             return 0
+         fi
+@@ -4769,20 +4772,20 @@ ensure_public_suffix_list() {
+         fi
+         write_file_atomically "${dest}" 0644 < "${tmp}" \
+             || die "Failed to put the Public Suffix List in ${dest} (exit $?)."
+-        rm -f -- "${tmp}"
++        rm -f -- "${tmp}" || return $?
+         print_ok "Public Suffix List updated from ${url}"
+         return 0
+     fi
+     if psl_file_is_valid "${dest}"; then
+-        rm -f -- "${tmp}"
++        rm -f -- "${tmp}" || return $?
+         print_warn "No valid Public Suffix List from ${url}; the current list stays."
+         return 0
+     fi
+     if psl_restore_backup "${dest}" "${tmp}"; then
+-        rm -f -- "${tmp}"
++        rm -f -- "${tmp}" || return $?
+         return 0
+     fi
+-    rm -f -- "${tmp}"
++    rm -f -- "${tmp}" || return $?
+     die "No valid Public Suffix List: the download from ${url} failed and no backup exists. Check network access and run setup.sh again."
+ }
+ 
+@@ -4807,12 +4810,12 @@ set_ui_password_hash() {
+         || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+     install_missing_tools argon2
+     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+-    read -ra argon_args <<< "${args}"
++    read -ra argon_args <<< "${args}" || return $?
+     salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+     phc=$(printf '%s' "${password}" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+         || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+     hash=$(phc_env_form "${phc}") || die "Failed to encode the Admin UI password hash (exit $?)."
+-    set_env_key UI_AUTH_PASSWORD_HASH "${hash}" "${env_file}"
++    set_env_key UI_AUTH_PASSWORD_HASH "${hash}" "${env_file}" || return $?
+ }
+ 
+ # What: hash a plaintext UI password, or make one per user
+@@ -4822,36 +4825,36 @@ ensure_ui_password_hash() {
+     local env_file="$1" password user hash open placeholder
+     if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
+         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+-        set_ui_password_hash "${env_file}" "${password}"
+-        remove_env_key UI_AUTH_PASSWORD "${env_file}"
++        set_ui_password_hash "${env_file}" "${password}" || return $?
++        remove_env_key UI_AUTH_PASSWORD "${env_file}" || return $?
+         print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
+         return 0
+     fi
+     # What: drops an empty or placeholder plaintext key
+     # Why: only the hash is kept; the key must not linger
+     # From: Issue #1683 | PR #1912
+-    remove_env_key UI_AUTH_PASSWORD "${env_file}"
++    remove_env_key UI_AUTH_PASSWORD "${env_file}" || return $?
+     user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+     hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+     # What: a user without a hash gets a new password
+     # Why: the UI needs both; the plaintext is shown once
+     # From: Issue #1683 | PR #1912
+-    placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?")
++    placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?") || return $?
+     [[ -n "${user}" && "${placeholder}" = 0 ]] || return 0
+     # What: an Admin UI set to open access stays open
+     # Why: reset-sign-in or the operator chose it in the .env;
+     #   a missing key is no choice, so its default is not read
+     # From: Issue #1683 | PR #2020
+     if [[ -z "${hash}" ]]; then
+-        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}")
+-        open=$(bool_word ALLOW_INSECURE_UI "${open}")
++        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || return $?
++        open=$(bool_word ALLOW_INSECURE_UI "${open}") || return $?
+         if [[ "${open}" = 1 ]]; then
+             print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
+             return 0
+         fi
+     fi
+     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+-    set_ui_password_hash "${env_file}" "${password}"
++    set_ui_password_hash "${env_file}" "${password}" || return $?
+     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
+     print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
+     print_warn "Note the password now; only its hash is stored."
+@@ -5019,12 +5022,12 @@ moved_config_file_problem() {
+ # Why: compose environment would shadow them silently
+ # From: Issue #1683 | PR #1858
+ adopt_moved_config_prod_keys() {
+-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem
++    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem joined
+     local -A bad_files=()
+     install_dir_is prod "${install_dir}" || return 0
+     repo_root=$(legacy_repo_root "${install_dir}") \
+         || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
+-    rows=$(config_prod_moved_keys)
++    rows=$(config_prod_moved_keys) || return $?
+     # What: copy runs in the update, drop after it succeeds
+     # Why: a failed update must never lose an operator value
+     # From: Issue #1683 | PR #1858
+@@ -5043,14 +5046,14 @@ adopt_moved_config_prod_keys() {
+         [[ -z "${bad_files[${local_env}]:-}" ]] || continue
+         env_raw_assignments "${key}" "${local_env}" exists only || continue
+         if [[ "${step}" = drop ]]; then
+-            remove_env_key "${key}" "${local_env}"
++            remove_env_key "${key}" "${local_env}" || return $?
+             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
+             continue
+         fi
+         raw=$(env_raw_assignments "${key}" "${local_env}" last) \
+             || die "Cannot read ${key} from ${local_env} (exit $?)."
+         if [[ -z "${target}" ]]; then
+-            set_env_assignment "${key}" "${raw}" "${env_file}"
++            set_env_assignment "${key}" "${raw}" "${env_file}" || return $?
+             continue
+         fi
+         current=$(env_raw_assignments "${target}" "${env_file}" last) \
+@@ -5068,7 +5071,8 @@ adopt_moved_config_prod_keys() {
+         [[ -f "${file}" && -z "${bad_files[${file}]:-}" ]] || continue
+         left=$(env_file_keys "${file}") || exit $?
+         if [[ -n "${left}" ]]; then
+-            print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "${left}"), which no container reads. Move them into ${env_file##*/} or delete the file."
++            joined=$(lines_joined ', ' "${left}") || return $?
++            print_warn "Kept ${file##*/}: it still sets ${joined}, which no container reads. Move them into ${env_file##*/} or delete the file."
+             continue
+         fi
+         # What: the file goes with its lock file
+@@ -5097,7 +5101,7 @@ adopt_config_prod_edits() {
+     local repo_root="$1" rel template local_env key raw head_raw head list in_head keys
+     local -a changed
+     list=$(config_prod_edited_files "${repo_root}") || exit $?
+-    mapfile -t changed <<< "${list}"
++    mapfile -t changed <<< "${list}" || exit $?
+     for rel in "${changed[@]}"; do
+         [[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
+         template="${repo_root}/${rel}"
+@@ -5121,7 +5125,7 @@ adopt_config_prod_edits() {
+                 head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
+                     || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
+                 if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
+-                    set_env_assignment "${key}" "${raw}" "${local_env}"
++                    set_env_assignment "${key}" "${raw}" "${local_env}" || exit $?
+                 fi
+             done <<< "${keys}"
+         fi
+@@ -5203,7 +5207,7 @@ require_env_value_for_update() {
+ # From: Issue #1683 | PR #2020
+ require_lan_ip() {
+     local name="${2:-IP_HTTP}" rc
+-    rc=$(is_valid_ipv4 "$1"; printf '%s' "$?")
++    rc=$(is_valid_ipv4 "$1"; printf '%s' "$?") || return $?
+     [[ "${rc}" = 0 ]] || die "${name} is not a valid IPv4 address: $1"
+ }
+ 
+@@ -5225,9 +5229,9 @@ secondary_https_bind() {
+     local -n _hb_ref="$1"
+     local http_bind="$2" own="$4" stack="${PROD_COMPOSE%/*}" role
+     require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
+-    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
++    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+     stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+-        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}"
++        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}" || exit $?
+     choose_bind_ip "$1" "$3" "${own}" "re-run with --listen-ip-https <ip> or free the ports." 1
+     require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
+     print_ok "Secondary https DNS bind IP: ${_hb_ref}"
+@@ -5241,7 +5245,7 @@ ensure_secret_env_key() {
+     current=$(get_env_var "${key}" "${env_file}") || exit $?
+     value=$(get_or_generate_secret "${key}" "${env_file}" "${owner}") || exit $?
+     [[ "${value}" != "${current}" ]] || return 0
+-    set_env_key "${key}" "${value}" "${env_file}"
++    set_env_key "${key}" "${value}" "${env_file}" || return $?
+     print_ok "Generated missing or placeholder secret: ${key}"
+ }
+ 
+@@ -5283,7 +5287,7 @@ require_docker_buildx() {
+     command_available docker || die "docker is required to ${purpose}."
+     out=$(docker buildx version 2>&1) || rc=$?
+     (( rc != 0 )) || return 0
+-    packages=$(docker_buildx_packages)
++    packages=$(docker_buildx_packages) || return $?
+     die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install ${packages:-Docker Buildx}, then rerun setup.sh."
+ }
+ 
+@@ -5332,7 +5336,7 @@ host_image_platform() {
+ # From: Issue #1683 | PR #1858
+ assert_resolved_image_tag_platform_supported() {
+     local registry="$1" prefix="$2" tag="$3"
+-    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0
++    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0 published_platforms
+ 
+     host_arch_and_platform arch platform
+ 
+@@ -5348,7 +5352,7 @@ assert_resolved_image_tag_platform_supported() {
+     else
+         inspect_text=$(docker buildx imagetools inspect "${image}" 2>&1) \
+             || die "Failed to inspect ${image} manifest to verify it publishes a ${platform} image (${inspect_text}). Check network access and registry reachability, then rerun setup.sh."
+-        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u)
++        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || return $?
+     fi
+ 
+     [[ -n "${discovered_platforms}" ]] \
+@@ -5361,7 +5365,10 @@ assert_resolved_image_tag_platform_supported() {
+         if [[ "${plat_line}" == "${platform}" || "${plat_line}" == "${platform}"/* ]]; then plat_found=1; fi
+     done <<<"${discovered_platforms}"
+     [[ "${plat_found}" -eq 1 ]] \
+-        || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
++        || {
++            published_platforms=$(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//') || return $?
++            die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: ${published_platforms}). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
++        }
+ }
+ 
+ # What: the running init: systemd, openrc or empty
+@@ -5384,6 +5391,7 @@ openrc_service_for_unit() {
+         "${CONVERGE_TIMER_UNIT}") printf '%s\n' "${OPENRC_CONVERGE_SERVICE}" ;;
+         "${AUTO_UPDATE_TIMER_UNIT}") printf '%s\n' "${OPENRC_AUTO_UPDATE_SERVICE}" ;;
+         "${DOCKER_UNIT}") printf '%s\n' "${OPENRC_DOCKER_SERVICE}" ;;
++        *) ;;
+     esac
+ }
+ 
+@@ -5452,7 +5460,7 @@ host_unit_enabled() {
+ # From: Issue #1683 | PR #1858
+ host_unit_action() {
+     local unit="$1" action="$2" manager name out rc=0 limit
+-    manager=$(host_service_manager)
++    manager=$(host_service_manager) || return $?
+     # What: a start or stop ends after the SOT stop limit
+     # Why: a hung stop must not hold up setup.sh update
+     # From: Issue #1683 | PR #1858
+@@ -5468,7 +5476,7 @@ host_unit_action() {
+     case "${manager}" in
+         systemd) out=$("${via[@]}" timeout "${limit}" systemctl "${action}" "${unit}" 2>&1) || rc=$? ;;
+         openrc)
+-            name=$(openrc_service_for_unit "${unit}")
++            name=$(openrc_service_for_unit "${unit}") || return $?
+             [[ -n "${name}" ]] || die "No OpenRC service stands for ${unit}."
+             case "${action}" in
+                 start|stop|restart) out=$("${via[@]}" timeout "${limit}" rc-service "${name}" "${action}" 2>&1) || rc=$? ;;
+@@ -5487,8 +5495,9 @@ host_unit_action() {
+ # Why: messages name what the operator sees on OpenRC
+ # From: Issue #1683 | PR #2017
+ host_unit_name() {
+-    local name=""
+-    [[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
++    local name="" manager
++    manager=$(host_service_manager) || exit $?
++    [[ "${manager}" != openrc ]] || name=$(openrc_service_for_unit "$1") || exit $?
+     printf '%s\n' "${name:-$1}"
+ }
+ 
+@@ -5531,7 +5540,7 @@ ROLLBACK_RUNS=0
+ #   no tick and no second command changes them meanwhile
+ # From: Issue #1683 | PR #2017 (J-39, V-86, V-87)
+ begin_stack_change() {
+-    hold_operation_lock "$1"
++    hold_operation_lock "$1" || return $?
+     on_exit "${2:-resume_convergence_at_exit}"
+     pause_convergence
+ }
+@@ -5541,6 +5550,7 @@ begin_stack_change() {
+ #   loss no timer may start a half-changed stack
+ # From: Issue #1683 | PR #2017 (J-39)
+ pause_convergence() {
++    local unit_name
+     [[ -z "${CONVERGENCE_PAUSED_BY}" ]] || return 0
+     CONVERGENCE_TIMER_WAS_ACTIVE=0
+     CONVERGENCE_TIMER_WAS_ENABLED=0
+@@ -5565,7 +5575,10 @@ pause_convergence() {
+     if host_unit_exists "${CONVERGE_SERVICE_UNIT}" && host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
+         host_unit_action "${CONVERGE_SERVICE_UNIT}" stop
+         ! host_unit_active "${CONVERGE_SERVICE_UNIT}" \
+-            || die "$(host_unit_name "${CONVERGE_SERVICE_UNIT}") is still active after stop; refusing to change the stack concurrently."
++            || {
++                unit_name=$(host_unit_name "${CONVERGE_SERVICE_UNIT}") || return $?
++                die "${unit_name} is still active after stop; refusing to change the stack concurrently."
++            }
+     fi
+ }
+ 
+@@ -5640,7 +5653,7 @@ settings_exit() {
+         fi
+         print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
+     fi
+-    resume_convergence_at_exit "$1"
++    resume_convergence_at_exit "$1" || exit $?
+ }
+ 
+ # What: gives the pause up; its end is named in the hint
+@@ -5747,6 +5760,7 @@ validate_lancache_image_tag() {
+                 || die "LANCACHE_IMAGE_TAG '${tag}' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+             return 0
+             ;;
++        *) ;;
+     esac
+ 
+     is_release_tag "${tag}" \
+@@ -5800,7 +5814,7 @@ validate_lancache_image_channel() {
+     accepted=$(lancache_channel_words) || exit $?
+     [[ -z "${channel}" ]] || ! list_has "${channel}" "${accepted}" || return 0
+     valid=$(lancache_release_rows channel) || exit $?
+-    valid=$(lines_joined ' ' "${valid}")
++    valid=$(lines_joined ' ' "${valid}") || return $?
+     reason=$(retired_channel_reason "${channel}") || exit $?
+     [[ -z "${reason}" ]] \
+         || die "LANCACHE_IMAGE_CHANNEL=${channel} is no longer supported (${reason}). Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
+@@ -5811,7 +5825,7 @@ validate_lancache_image_channel() {
+ # Why: rc 1 means no tag; rc 2 means found but malformed
+ # From: Issue #1683 | PR #1912
+ derive_release_archive_image_tag() {
+-    local tag tags line
++    local tag tags line joined
+ 
+     # What: a .git entry means a real git checkout
+     # Why: git errors must not read as no checkout
+@@ -5828,11 +5842,13 @@ derive_release_archive_image_tag() {
+             is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
+         done <<< "${tags}"
+         if [[ -z "${tag}" ]]; then
+-            printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "${tags}")" >&2
++            joined=$(lines_joined ' ' "${tags}") || exit $?
++            printf 'Invalid release tag from git checkout: %s\n' "${joined}" >&2
+             return 2
+         fi
+         if [[ "${tag}" == *$'\n'* ]]; then
+-            printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "${tag}")" >&2
++            joined=$(lines_joined ' ' "${tag}") || exit $?
++            printf 'Several release tags point at HEAD: %s\n' "${joined}" >&2
+             return 2
+         fi
+         printf '%s\n' "${tag}"
+@@ -6250,7 +6266,7 @@ pin_channel_stack() {
+     local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
+     channel_follows_images "${branch}" || return 0
+     pairs=$(lancache_channel_source_branches) || exit $?
+-    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}")
++    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}") || exit $?
+     # What: without an env file any pins of it count
+     # Why: the plan read them with the stored registry
+     # From: Issue #1683 | PR #2020
+@@ -6346,7 +6362,7 @@ channel_stack_commit() {
+ # Why: the prod compose has no image default; resolve first
+ # From: Issue #1683 | PR #1858
+ lancache_image_refs_for_tag() {
+-    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned
++    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned pinned_keys var_keys
+     channels=$(lancache_release_rows channel) || exit $?
+     if list_has "${tag}" "${channels}"; then
+         # What: the pins the code was chosen by, if complete
+@@ -6356,7 +6372,9 @@ lancache_image_refs_for_tag() {
+         if [[ "${LANCACHE_CHANNEL_PINS:-}" = "${head}"$'\n'* ]]; then
+             pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+             vars=$(lancache_image_ref_vars) || exit $?
+-            if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
++            pinned_keys=$(cut -d= -f1 <<< "${pinned}" | sort) || exit $?
++            var_keys=$(cut -d' ' -f1 <<< "${vars}" | sort) || exit $?
++            if [[ "${pinned_keys}" = "${var_keys}" ]]; then
+                 printf '%s\n' "${pinned}"
+                 return
+             fi
+@@ -6584,7 +6602,7 @@ migrate_env_for_update() (
+ 
+     print_step "Checking runtime .env"
+ 
+-    env_key_or_old_name "${env_file}" move
++    env_key_or_old_name "${env_file}" move || return $?
+     require_env_value_for_update IP_HTTP "${env_file}"
+     # What: IP_HTTP always, IP_HTTPS only with HTTPS mode on
+     # Why: HTTPS is optional; HTTP mode runs on one IP
+@@ -6610,7 +6628,7 @@ migrate_env_for_update() (
+     # Why: AG-REL-015 needs 40 hex; the channel picks images
+     # From: Issue #1683
+     if [[ "${existing_image_tag}" == sha-* ]] && ! is_commit_image_tag "${existing_image_tag}"; then
+-        remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
++        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || return $?
+         print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=${existing_image_tag}; the channel picks the images."
+         existing_image_tag=""
+     fi
+@@ -6647,9 +6665,9 @@ migrate_env_for_update() (
+         assert_resolved_image_tag_platform_supported \
+             "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
+     fi
+-    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}"
+-    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}"
+-    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}"
++    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}" || return $?
++    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}" || return $?
++    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}" || return $?
+     # What: a former channel name in .env becomes current
+     # Why: a former name has no stack tag of its own
+     # From: Issue #1683 | PR #1858
+@@ -6657,10 +6675,10 @@ migrate_env_for_update() (
+     env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}" last only) || exit $?
+     current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
+     if [[ "${current_channel}" != "${env_channel}" ]]; then
+-        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}"
++        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}" || return $?
+         print_ok "LANCACHE_IMAGE_CHANNEL=${env_channel} is now ${current_channel} in ${env_file}"
+     fi
+-    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}"
++    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}" || return $?
+     [[ "${keep_image_refs}" = "1" ]] || write_lancache_image_refs "${env_file}" "${lancache_image_refs}"
+     adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy
+     # What: drops NATS, Netdata and cachehamster URL keys.
+@@ -6671,12 +6689,12 @@ migrate_env_for_update() (
+         NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
+         NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
+         NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
+-        remove_env_key "${retired}" "${env_file}"
++        remove_env_key "${retired}" "${env_file}" || return $?
+     done
+     # What: config/prod may bring back SSL_ENABLED
+     # Why: the adopted old name moves like any other
+     # From: Issue #1683 | PR #1912
+-    env_key_or_old_name "${env_file}" move-quietly
++    env_key_or_old_name "${env_file}" move-quietly || return $?
+     # What: old ui settings merge once names and pins exist
+     # Why: the merge asks compose, which needs a full .env
+     # From: Issue #1683 | PR #2017
+@@ -6691,11 +6709,11 @@ migrate_env_for_update() (
+     # What: an install without the key gets auto-update off
+     # Why: the user never agreed; a SOT change must not
+     # From: Issue #1683 | PR #1912
+-    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0"
++    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0" || return $?
+ 
+     state_dir=$(install_state_root "${install_dir}" "${env_file}") \
+         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+-    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}"
++    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || return $?
+ 
+     # What: CACHE_DIR is the canonical cache path
+     # Why: legacy split cache keys must collapse into it
+@@ -6718,9 +6736,9 @@ migrate_env_for_update() (
+     # What: CACHE_DIR is kept only away from its default
+     # Why: a later LANCACHE_STATE_DIR change still applies
+     # From: Issue #1683 | PR #2017
+-    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
+-    remove_env_key CACHE_DIR_STANDARD "${env_file}"
+-    remove_env_key CACHE_DIR_SSL "${env_file}"
++    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || return $?
++    remove_env_key CACHE_DIR_STANDARD "${env_file}" || return $?
++    remove_env_key CACHE_DIR_SSL "${env_file}" || return $?
+ 
+     # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
+     # Why: moving the key must not move the zone data.
+@@ -6729,7 +6747,7 @@ migrate_env_for_update() (
+     pdns_set=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+     if [[ -z "${pdns_set}" && ! -d "${pdns_default}" ]] \
+         && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
+-        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}"
++        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}" || return $?
+     fi
+ 
+     # What: derives state dirs from the legacy root
+@@ -6753,7 +6771,7 @@ migrate_env_for_update() (
+             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
+             state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
+         fi
+-        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
++        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}" || return $?
+     done <<< "${state_keys}"
+     # What: the checkout CA becomes the CA state dir
+     # Why: the old compose mounted ../../certs
+@@ -6767,7 +6785,7 @@ migrate_env_for_update() (
+     cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty only) || exit $?
+     cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
+     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-${cache_max_gb}}"); then
+-        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}"
++        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}" || return $?
+     elif [[ -n "${cache_max_size}" && -z "${cache_max_gb}" ]]; then
+         # What: names the old size and the one now in force
+         # Why: only whole GiB exist; no value is rounded
+@@ -6789,12 +6807,12 @@ migrate_env_for_update() (
+     # Why: compose derives it; another address stays set
+     # From: Issue #1683 | PR #2017
+     ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
+-    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}"
++    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || return $?
+ 
+     # What: drops the retired global logging switch
+     # Why: the Admin UI holds one switch per service
+     # From: Issue #1683 | PR #1912
+-    remove_env_key LOGGING_ENABLED "${env_file}"
++    remove_env_key LOGGING_ENABLED "${env_file}" || return $?
+ 
+     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
+     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+@@ -6819,11 +6837,11 @@ migrate_env_for_update() (
+     # Why: .env holds deviations only, as after an install
+     # From: Issue #1683 | PR #2017
+     default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+-    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}"
++    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}" || return $?
+     # What: drops the 1.x Kea switch after it was read
+     # Why: DHCP_MODE owns the choice; nothing reads the key
+     # From: Issue #1683 | PR #1912
+-    remove_env_key DHCP_ENABLED "${env_file}"
++    remove_env_key DHCP_ENABLED "${env_file}" || return $?
+     dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}" last only) || exit $?
+     dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}" last only) || exit $?
+     dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}" last only) || exit $?
+@@ -6897,20 +6915,20 @@ migrate_env_for_update() (
+             ;;
+     esac
+ 
+-    set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}"
+-    set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}"
+-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}"
++    set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}" || return $?
++    set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}" || return $?
++    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}" || return $?
+ 
+     # What: generates empty or placeholder SOT secrets
+     # Why: real operator values are preserved
+@@ -6923,13 +6941,13 @@ migrate_env_for_update() (
+     # What: role profile in, retired project profiles out
+     # Why: old installs lack the role, list dhcp-kea, ntp
+     # From: Issue #1683 | PR #1912
+-    set_compose_profiles "${install_dir}" "${env_file}"
++    set_compose_profiles "${install_dir}" "${env_file}" || return $?
+ 
+     # What: UI auth is user-chosen; user needs a password
+     # Why: unset user and password mean insecure UI
+     # From: Issue #1683 | PR #1858
+-    env_key_fill UI_AUTH_USER "${env_file}" absent ""
+-    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent ""
++    env_key_fill UI_AUTH_USER "${env_file}" absent "" || return $?
++    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent "" || return $?
+     ui_user=$(get_env_var UI_AUTH_USER "${env_file}" last only) || exit $?
+     ui_password=$(get_env_var UI_AUTH_PASSWORD "${env_file}" last only) || exit $?
+     ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}" last only) || exit $?
+@@ -6938,7 +6956,7 @@ migrate_env_for_update() (
+     # Why: an open install stays open; others use the SOT
+     # From: Issue #1683 | PR #1912
+     if [[ -z "${ui_user}" && -z "${ui_password}" && -z "${ui_password_hash}" ]]; then
+-        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true
++        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true || return $?
+     fi
+ 
+     # What: every SOT-required key holds a value by now
+@@ -7013,8 +7031,11 @@ install_missing_tools() {
+ # Why: applets lack options like flock -w or realpath -m
+ # From: Issue #1683
+ tool_usable() {
++    local cmd_path real_path
+     command_available "$1" || return 1
+-    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
++    cmd_path=$(command -v "$1") || exit $?
++    real_path=$(readlink -f "${cmd_path}") || exit $?
++    [[ "${real_path}" != */busybox ]]
+ }
+ 
+ # What: lists the paths a config or full backup includes
+@@ -7023,7 +7044,7 @@ tool_usable() {
+ backup_manifest() {
+     local install_dir="$1" mode="$2"
+     local env_file="" state_dir=""
+-    local cache_dir keys key dir sub bundle copy settings
++    local cache_dir keys key dir sub bundle copy settings legacy_dir
+     settings=$(stack_settings_dir "${install_dir}") || exit $?
+     stack_env_context "${install_dir}" env_file state_dir
+     cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
+@@ -7049,16 +7070,18 @@ backup_manifest() {
+     # From: Issue #1683 | PR #1858
+     keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+     while IFS= read -r key; do
+-        case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
++        case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; *) ;; esac
+         dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") \
+             || die "Cannot resolve the directory of ${key} (exit $?)."
+         [[ -d "${dir}" ]] && printf '%s\n' "${dir}"
+         sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+-        [[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
++        legacy_dir=$(legacy_state_path "${sub}") || exit $?
++        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
+     done <<< "${keys}"
+     if [[ "${mode}" = "full" ]]; then
+         [[ -d "${cache_dir}" ]] && printf '%s\n' "${cache_dir}"
+-        [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
++        legacy_dir=$(legacy_state_path cache) || exit $?
++        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
+     fi
+     # What: success even when the last test is false
+     # Why: a false && test would become its return value
+@@ -7262,10 +7285,10 @@ restore_compose_volumes() {
+         || die "Backup contains Docker volume payloads, but ${install_dir} has no docker-compose.yml or Docker is not available. Check the restored files and Docker, then restore again."
+     archives=$(find "${volume_root}" -maxdepth 1 -type f -name '*.tar') \
+         || die "Failed to list the volume archives in ${volume_root} (exit $?)."
+-    archives=$(sort <<< "${archives}")
++    archives=$(sort <<< "${archives}") || exit $?
+     while IFS= read -r archive; do
+         [[ -n "${archive}" ]] || continue
+-        volume="$(basename "${archive}" .tar)"
++        volume="$(basename "${archive}" .tar)" || exit $?
+         [[ -n "${volume}" ]] || continue
+         print_ok "Restoring Docker volume: ${volume}"
+         docker volume create "${volume}" \
+@@ -7323,7 +7346,7 @@ guard_project_is_own() {
+         [[ -n "${container}" ]] || continue
+         [[ -n "${working_dir}" ]] \
+             || die "Refusing to ${action}: container ${container} of compose project '${project}' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm ${container}', then ${action} again."
+-        working_dir=$(realpath -m "${working_dir}")
++        working_dir=$(realpath -m "${working_dir}") || return $?
+         # What: root, latest and nightly are one install
+         # Why: their stack and data are one; a label may lag
+         # From: Issue #1683 | PR #1858

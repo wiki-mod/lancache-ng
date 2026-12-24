@@ -1,0 +1,30 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# tick ohne Fehler: alt rc=0
+# tick ohne Fehler: neu rc=0
+tick awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+tick awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+tick awk 3 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_file from .github/yaml/build-manifest.yml.
+tick awk 4 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds no default for LANCACHE_STATE_DIR.
+tick awk 5 alt=1 neu=1 ja |   ✗ Cannot list the services of /opt/lancache-ng/nightly/deploy/prod (exit 1); nothing was
+tick awk 6 alt=1 neu=1 ja |   ✗ Cannot list the services of /opt/lancache-ng/nightly/deploy/prod (exit 1); nothing was
+tick awk 7 alt=1 neu=1 ja |   ✗ Cannot list the services of /opt/lancache-ng/nightly/deploy/prod (exit 1); nothing was
+tick awk 8 alt=1 neu=1 ja |   ✗ Cannot list the services of /opt/lancache-ng/nightly/deploy/prod (exit 1); nothing was
+tick date 1 alt=0 neu=1 ja |   ✗ date failed (exit 97).
+tick realpath 1 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+tick realpath 2 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+tick realpath 3 alt=0 neu=0 ja |   ✗ converge-reconcile failed (exit 1); compose up runs anyway.
+tick realpath 4 alt=0 neu=0 ja |   ✗ converge-reconcile failed (exit 1); compose up runs anyway.
+tick realpath 5 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+tick realpath 6 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+tick readlink 1 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+tick dirname 1 alt=1 neu=1 ja | setup.sh: line 42: cd: null directory
+tick cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+tick mkdir 1 alt=1 neu=1 ja |   ✗ Failed to create /run/lancache-ng (exit 97).
+tick id 1 alt=1 neu=97 ja | id: eingespeister Fehler
+tick id 2 alt=1 neu=97 ja | id: eingespeister Fehler
+tick docker 1 alt=1 neu=1 ja |   ✗ Cannot list the services of /opt/lancache-ng/nightly/deploy/prod (exit 97); nothing wa
+tick docker 2 alt=97 neu=97 ja | docker: eingespeister Fehler
+tick docker 3 alt=97 neu=97 ja | docker: eingespeister Fehler
+tick flock 1 alt=0 neu=0 ja |   ↷ SKIP: Converge tick: another setup.sh run is in progress
+tick flock 2 alt=0 neu=0 ja |   ✓ Waiting for: converge-tick (pid 18602, since 2026-12-24T13:00:17Z)
+# FERTIG tick

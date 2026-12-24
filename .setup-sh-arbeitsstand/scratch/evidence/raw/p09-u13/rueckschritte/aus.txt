@@ -1,0 +1,91 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+######## alt
+-- P1a relay, UPSTREAM_DHCP_IP nur in .env.local
+   rc=1
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides UPSTREAM_DHCP_IP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+     ✗ DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in /opt/lancache-ng/nightly/deploy/prod/.env. Set it, then rerun setup.sh update.
+     ⚠ Put the 1 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update
+0
+-- P1b IP_HTTP nur in .env.local
+   rc=1
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+     ✗ IP_HTTP is not a valid IPv4 address: 
+-- P1c kea, ungueltige Adresse in .env geht; Modus nur in .local mit fehlendem Upstream bricht ab
+   rc=0
+DHCP_SUBNET_START=
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides DHCP_MODE of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+-- P2 restore: secondary/.env.local fehlt im Archiv
+rc=0
+.env
+.env.local
+-- P3 Zurueckstellen scheitert: bleibt die Kopie?
+  ✗ The run did not finish, and the previous settings could not be put back. Copy by hand: /w/sf.before.X to /w/sf.
+0
+alt
+0
+-- P4 Meldung CACHE_DIR
+  ✗ CACHE_DIR_LINE contains unsafe characters for .env. Cannot proceed. Value: CACHE_DIR=/srv/a#b
+-- P5 curl-Installation: stdout
+[LAERM
+INHALT]
+-- P6 Bindungen
+192.0.2.5 80/tcp|
+  ⚠ Ports of the stack are already in use:
+2.2.2.2 80/tcp;  ✗ Free these ports or choose another IP; nothing was changed.
+-- P7 Platzhalter
+ja:
+ja:CHANGE-ME_x
+ja:  Your-pw
+nein:abc
+ja:lancache_ui_secret
+-- P8 openrc: Ende in der Zufallspause, dann Neustart
+  ✓ openrc-loop auto-update stopped
+naechster Start in: 1
+-- P9 Compose ohne Ports
+rc=1
+######## neu
+-- P1a relay, UPSTREAM_DHCP_IP nur in .env.local
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides UPSTREAM_DHCP_IP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+0
+-- P1b IP_HTTP nur in .env.local
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+-- P1c kea, ungueltige Adresse in .env geht; Modus nur in .local mit fehlendem Upstream bricht ab
+   rc=0
+DHCP_SUBNET_START=
+   rc=1
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides DHCP_MODE of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+     ✗ DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in /opt/lancache-ng/nightly/deploy/prod/.env. Set it, then rerun setup.sh update.
+     ⚠ Put the 1 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update
+-- P2 restore: secondary/.env.local fehlt im Archiv
+  ⚠ The backup has no .env.local, so the .env.local that was here is now /opt/lancache-ng/secondary/.env.local.pre-restore-20261224T131227Z; only the restored settings count.
+rc=0
+.env
+.env.local.pre-restore-ZEIT
+-- P3 Zurueckstellen scheitert: bleibt die Kopie?
+  ✗ The run did not finish, and the previous settings could not be put back. Copy by hand: /w/sf.before.X.kept to /w/sf.
+1
+alt
+1
+-- P4 Meldung CACHE_DIR
+  ✗ CACHE_DIR contains unsafe characters for .env. Cannot proceed. Value: CACHE_DIR=/srv/a#b
+-- P5 curl-Installation: stdout
+[INHALT]
+-- P6 Bindungen
+192.0.2.5 80/tcp|
+  ⚠ Ports of the stack are already in use:
+2.2.2.2 80/tcp;  ✗ Free these ports or choose another IP; nothing was changed.
+-- P7 Platzhalter
+ja:
+ja:CHANGE-ME_x
+ja:  Your-pw
+nein:abc
+ja:lancache_ui_secret
+-- P8 openrc: Ende in der Zufallspause, dann Neustart
+  ✓ openrc-loop auto-update stopped
+naechster Start in: 0
+-- P9 Compose ohne Ports
+  ✗ The compose config of /opt/lancache-ng/nightly/deploy/prod publishes no port.
+rc=1

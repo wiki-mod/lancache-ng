@@ -1,0 +1,17 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== alt als root: rc=0 [tar -C "$tmp" -xf "$archive"]
+   666 0:0 a
+   2775 0:0 d
+   640 0:0 d/b
+== alt als nobody: rc=0 [tar -C "$tmp" -xf "$archive"]
+   644 65534:65534 a
+   755 65534:65534 d
+   640 65534:65534 d/b
+== neu als root: rc=0 [unpack_tar "${archive}" "${tmp}"]
+   666 0:0 a
+   2775 0:0 d
+   640 0:0 d/b
+== neu als nobody: rc=0 [unpack_tar "${archive}" "${tmp}"]
+   666 65534:65534 a
+   2775 65534:65534 d
+   640 65534:65534 d/b

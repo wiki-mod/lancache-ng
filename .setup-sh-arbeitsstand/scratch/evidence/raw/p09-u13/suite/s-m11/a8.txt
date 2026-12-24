@@ -1,0 +1,8 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+--- gesund
+/p/p09-u08b/a8.sh: line 1: /q/j36lib.sh: No such file or directory
+/p/p09-u08b/a8.sh: line 4: sec: command not found
+--- krank
+/p/p09-u08b/a8.sh: line 5: sec: command not found
+--- Start scheitert
+/p/p09-u08b/a8.sh: line 6: sec: command not found

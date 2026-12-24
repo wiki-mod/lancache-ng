@@ -1,0 +1,48 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== Primary ohne HTTPS
+rc=1
+  ⚠ No LAN IP detected (exit 1); cannot offer to add a bind IP.
+  ⚠ 192.0.2.31 not yet assigned to an interface
+  ✗ Not an address of this host: 192.0.2.31. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered.
+=== --rotate derselben Secondary
+rc=1
+  ✗ No existing secondary 'sec1' on this host. Run without --rotate to install it, or run --rotate from the parent of an old 'sec1' directory.
+sed: can't read /w/repo/deploy/prod/.env: No such file or directory
+grep: /w/repo/deploy/prod/.env: No such file or directory
+=== --rotate mit alter .env (127.0.0.1)
+rc=1
+  ⚠ No LAN IP detected (exit 1); cannot offer to add a bind IP.
+  ⚠ 192.0.2.31 not yet assigned to an interface
+  ✗ Not an address of this host: 192.0.2.31. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered.
+DNS_HTTPS_HOST_PORT=
+  ✗ Cannot render the compose config of /w/repo/deploy/prod (exit 1).
+error while interpolating services.dhcp.environment.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+error while interpolating services.dhcp.image: required variable LANCACHE_IMAGE_REF_DHCP is missing a value: LANCACHE_IMAGE_REF_DHCP is required
+error while interpolating services.dns.environment.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+error while interpolating services.dns.image: required variable LANCACHE_IMAGE_REF_DNS is missing a value: LANCACHE_IMAGE_REF_DNS is required
+error while interpolating services.proxy.environment.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+error while interpolating services.proxy.image: required variable LANCACHE_IMAGE_REF_PROXY is missing a value: LANCACHE_IMAGE_REF_PROXY is required
+error while interpolating services.services.environment.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+error while interpolating services.services.image: required variable LANCACHE_IMAGE_REF_SERVICES is missing a value: LANCACHE_IMAGE_REF_SERVICES is required
+error while interpolating services.ui.environment.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+error while interpolating services.ui.environment.LANCACHE_IMAGE_PREFIX: required variable LANCACHE_IMAGE_PREFIX is missing a value: LANCACHE_IMAGE_PREFIX is required
+error while interpolating services.ui.environment.LANCACHE_IMAGE_REGISTRY: required variable LANCACHE_IMAGE_REGISTRY is missing a value: LANCACHE_IMAGE_REGISTRY is required
+error while interpolating services.ui.environment.LANCACHE_IMAGE_TAG: required variable LANCACHE_IMAGE_TAG is missing a value: LANCACHE_IMAGE_TAG is required
+error while interpolating services.ui.image: required variable LANCACHE_IMAGE_REF_UI is missing a value: LANCACHE_IMAGE_REF_UI is required
+error while interpolating x-environment.stack.IP_HTTP: required variable IP_HTTP is missing a value: IP_HTTP is required
+=== eigene HTTPS-IP
+rc=1
+  ⚠ No LAN IP detected (exit 1); cannot offer to add a bind IP.
+  ⚠ 192.0.2.31 not yet assigned to an interface
+  ⚠ 192.0.2.32 not yet assigned to an interface
+  ✗ Not an address of this host: 192.0.2.31 192.0.2.32. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered.
+rm: cannot remove '/w/repo/deploy/prod/.env': No such file or directory
+=== Vergleich: Primary ohne HTTPS
+127.0.0.1:8081->8081/tcp
+127.0.0.1:8083->8083/tcp
+127.0.0.2:53->1053/tcp
+127.0.0.2:53->1053/udp
+192.0.2.20:53->53/tcp
+192.0.2.20:53->53/udp
+192.0.2.20:5300->5300/tcp
+192.0.2.20:5300->5300/udp
