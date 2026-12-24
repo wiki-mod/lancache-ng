@@ -637,16 +637,20 @@ exit_on_signal() {
 # Why: the handler is a subshell; its exit skips no cleanup
 # From: Issue #1683 | PR #2017
 exit_frame() {
-    local rc=$? signal_rc=""
+    local rc=$? signal_rc="" path left=""
     trap - EXIT
-    # What: a signal from here on only sets the exit code
-    # Why: the handler ends first, then the work files go
+    # What: a signal from here on keeps the work files
+    # Why: it may end the handler; one may be the last copy
     # From: Issue #1683
     trap 'signal_rc=129' HUP
     trap 'signal_rc=130' INT
     trap 'signal_rc=143' TERM
     [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
-    remove_work_paths
+    [[ -n "${signal_rc}" ]] || remove_work_paths
+    for path in "${WORK_PATHS[@]}"; do
+        [[ ! -e "${path}" ]] || left+=" ${path}"
+    done
+    [[ -z "${left}" ]] || print_error "Stopped by a signal during the cleanup; these work files stay:${left}"
     exit "${signal_rc:-${rc}}"
 }
 
