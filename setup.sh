@@ -59,10 +59,17 @@ OPENRC_STACK_SERVICE="lancache"
 OPENRC_CONVERGE_SERVICE="lancache-converge"
 OPENRC_AUTO_UPDATE_SERVICE="lancache-auto-update"
 OPENRC_DOCKER_SERVICE="docker"
+# What: one host-wide lock for runs that change the stack
+# Why: two runs at once stop, write and start each other
+# From: Issue #1683
+readonly OPERATION_LOCK_DIR=/run/lancache-ng
+readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
+readonly OPERATION_LOCK_STARTS="; starts the stack unit"
+OPERATION_LOCK_HOLDER=""
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
-readonly STACK_STOPPED_BY_DOCKER=/run/lancache-ng/stopped-by-docker
+readonly STACK_STOPPED_BY_DOCKER="${OPERATION_LOCK_DIR}/stopped-by-docker"
 # What: the directory that holds the backups
 # Why: one place; rollback must find the backups there
 # From: Issue #1683 | PR #1858
@@ -103,6 +110,64 @@ PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}")
 APK_COMPOSE="docker-cli-compose"
 APK_BUILDX="docker-cli-buildx"
 APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
+# What: 1 once the root table named the command
+# Why: only such a command may install a missing tool
+# From: Issue #1683
+COMMAND_CHANGES_HOST=0
+# What: the exit frame: its shell, handler, end flag, files
+# Why: after a signal $? may be 0; the flag proves the end
+# From: Issue #1683 | PR #2017
+EXIT_FRAME_PID=""
+EXIT_HANDLER=""
+EXIT_COMPLETE=0
+WORK_PATHS=()
+# What: names stack_compose removes from compose's env
+# Why: compose takes them from the env files, not the shell
+# From: Issue #1683 | PR #2020
+readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
+    LANCACHE_IMAGE_TAG)
+# What: the exit frame that paused convergence; empty: none
+# Why: a backup inside an update leaves its pause alone
+# From: Issue #1683 | PR #2017
+CONVERGENCE_PAUSED_BY=""
+CONVERGENCE_HINT=""
+ROLLBACK_RUNS=0
+# What: replaced settings: file, its copy, override copy
+# Why: install and secondary go back the same way
+# From: Issue #1683 | PR #2017
+SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
+SETTINGS_COMPLETE=1
+# What: files the run added next to them
+# Why: they go with the new settings
+# From: Issue #1683 | PR #2017
+SETTINGS_ADDED=()
+# What: the commit prepare_code_move has tried
+# Why: a push during the backup must not slip in untested
+# From: Issue #1683 | PR #2017
+_UPDATE_TESTED_COMMIT=""
+# What: folder of a secondary's settings in the state root
+# Why: a channel switch then swaps code, never settings
+# From: Issue #1683 | PR #2017
+SECONDARY_SETTINGS_NAME=secondary
+# What: results of the last env file read; [i] is one line
+# Why: subshells per key would make an update slow
+# From: Issue #1683
+_ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=()
+_ENV_P_ERROR="" _ENV_P_LOOKUP="" _ENV_P_PROC="" _ENV_P_VALUE_OUT=""
+declare -A _ENV_P_MAP=()
+# What: the lines of one key, and the one that counts
+# Why: the last line wins, as in compose
+# From: Issue #1683
+_ENV_S_RAW=() _ENV_S_VALUE=() _ENV_S_PICK=-1
+# What: env file under watch and its changed keys
+# Why: a failed migration puts back only what it changed
+# From: Issue #1683
+_ENV_CHANGED_IN=""
+declare -A _ENV_CHANGED_KEYS=()
+# What: first commit no remote holds; empty: none
+# Why: such work must not be lost by a move or a cleanup
+# From: Issue #1683
+UNPUSHED_COMMIT=""
 
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes
@@ -433,11 +498,6 @@ require_root() {
     [[ "${uid}" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
 }
 
-# What: 1 once the root table named the command
-# Why: only such a command may install a missing tool
-# From: Issue #1683
-COMMAND_CHANGES_HOST=0
-
 # What: root check of command $1 before its first step
 # Why: one table; help and reading commands need no root
 # From: Issue #1683
@@ -463,14 +523,6 @@ require_primary_dir() {
         die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
     fi
 }
-
-# What: the exit frame: its shell, handler, end flag, files
-# Why: after a signal $? may be 0; the flag proves the end
-# From: Issue #1683 | PR #2017
-EXIT_FRAME_PID=""
-EXIT_HANDLER=""
-EXIT_COMPLETE=0
-WORK_PATHS=()
 
 # What: function $1 (empty: none) runs when this shell exits
 # Why: a subshell opens its own frame, never its parent's
@@ -528,12 +580,6 @@ remove_work_paths() {
     WORK_PATHS=()
 }
 
-# What: one host-wide lock for runs that change the stack
-# Why: two runs at once stop, write and start each other
-# From: Issue #1683
-readonly OPERATION_LOCK_DIR=/run/lancache-ng
-readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
-
 # What: true while this run or its caller holds the lock
 # Why: an exec or a nested setup.sh inherits the open fd
 # From: Issue #1683
@@ -545,7 +591,6 @@ holds_operation_lock() {
 # What: takes the operation lock for $1; 1 when it is held
 # Why: the fd passes through exec; a nested call reuses it
 # From: Issue #1683 | PR #2017
-OPERATION_LOCK_HOLDER=""
 try_operation_lock() {
     local what="$1" fd stamp
     # What: a nested call or the next setup.sh keeps it
@@ -612,7 +657,6 @@ hold_operation_lock_for_start() {
 # What: runs $@ while units may start the stack
 # Why: units run setup.sh themselves and would wait for us
 # From: Issue #1683 | PR #2017
-readonly OPERATION_LOCK_STARTS="; starts the stack unit"
 let_units_start() {
     local note rc=0
     if ! holds_operation_lock; then
@@ -2511,12 +2555,6 @@ cmd_install_requirements() {
     print_ok "Requirements installed (${requirements}). Next: ./setup.sh install (primary) or ./setup.sh secondary."
 }
 
-# What: names stack_compose removes from compose's env
-# Why: compose takes them from the env files, not the shell
-# From: Issue #1683 | PR #2020
-readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
-    LANCACHE_IMAGE_TAG)
-
 # What: true for a name stack_compose sets or removes
 # Why: a shell value of such a name never reaches compose
 # From: Issue #1683
@@ -3462,7 +3500,6 @@ resolve_stack_dir_checked() {
 # What: the settings dir of a secondary with stack dir $1
 # Why: a channel switch then swaps code, never settings
 # From: Issue #1683 | PR #2017
-SECONDARY_SETTINGS_NAME=secondary
 secondary_settings_dir() {
     local dir="${1%/}" root
     root="${dir%/*/"${PROD_STACK_REL}"}"
@@ -5601,13 +5638,6 @@ if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
     CONVERGENCE_TIMER_WAS_ACTIVE=0
     CONVERGENCE_TIMER_WAS_ENABLED=0
 fi
-# What: the exit frame that paused convergence; empty: none
-# Why: a backup inside an update leaves its pause alone
-# From: Issue #1683 | PR #2017
-CONVERGENCE_PAUSED_BY=""
-CONVERGENCE_HINT=""
-ROLLBACK_RUNS=0
-
 # What: lock, exit handler $2 and pause for a stack change
 # Why: no tick or second command changes containers then
 # From: Issue #1683 | PR #2017
@@ -5683,16 +5713,6 @@ resume_convergence_at_exit() {
     fi
     return "$1"
 }
-
-# What: replaced settings: file, its copy, override copy
-# Why: install and secondary go back the same way
-# From: Issue #1683 | PR #2017
-SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
-SETTINGS_COMPLETE=1
-# What: files the run added next to them
-# Why: they go with the new settings
-# From: Issue #1683 | PR #2017
-SETTINGS_ADDED=()
 
 # What: puts the replaced settings back; new ones go
 # Why: what runs and what .env says must stay one state
@@ -9391,11 +9411,6 @@ cmd_prepare_update() {
     stack_compose "$1" "${env_file}" pull \
         || die "Failed to pull required container images. Check network access and GHCR authentication."
 }
-
-# What: the commit prepare_code_move has tried
-# Why: a push during the backup must not slip in untested
-# From: Issue #1683 | PR #2017
-_UPDATE_TESTED_COMMIT=""
 
 # What: tries the new code beside the running one
 # Why: the running ui reads its templates from the checkout
