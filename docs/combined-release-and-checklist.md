@@ -835,7 +835,7 @@ before (or has no baseline) and is unhealthy now.
 | What | How | Pass |
 | --- | --- | --- |
 | A service already unhealthy before the update does not roll the update back | bring a stack up with a `docker-compose.override.yml` that makes one service (not `proxy` or `dns`) fail its healthcheck before and after the update; run `setup.sh update` | the update completes with `Proceeding despite service(s) unhealthy before this update started too` |
-| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) regressed from healthy to unhealthy during this update: <service>` and `rollback_stack_update` restores the backup |
+| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) not healthy after this start: <service>` and `rollback_stack_update` restores the backup |
 
 ---
 

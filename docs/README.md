@@ -330,7 +330,7 @@ Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
 | `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; a host name is resolved once and its IPv4 address kept in `DHCP_NAME_CACHE_FILE`; every `DHCP_NAME_CHECK_SECONDS` (SOT 1 day) the name must still resolve and the kept server must still answer, else an answering address of the name replaces it |
 | `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
 | `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
-| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |
+| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; set it on the Admin UI DHCP page |
 
 An empty optional value renders no line. A value with a line break stops the
 render with an error.
@@ -515,9 +515,11 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
 - Archives go to `/var/backups/lancache-ng` unless `--dest` is given. Set
   `LANCACHE_BACKUP_ROOT` to move the default for every command, including the
   automatic pre-update backup that `update` and `auto-update` roll back from.
-- `update` takes the pre-update backup first, then updates the checkout when it
-  sits on its channel's branch with no changed tracked files, and continues with
-  the pulled `setup.sh`. A failed update returns the checkout to its previous
+- `update` first checks out new code beside the running one (`<checkout>.new`),
+  tests a copy of the settings with it and pulls the images; a failure there
+  changes nothing. Then it takes the pre-update backup, updates the checkout when
+  it sits on its channel's branch with no changed tracked files, and continues
+  with the pulled `setup.sh`. A failed update returns the checkout to its previous
   revision together with the restored configuration. A checkout on another
   branch, or with changed tracked files, is left where it is.
 - Each channel has its own code directory below the state root:
@@ -547,7 +549,8 @@ records the running image revisions in it (`image-revisions.txt`) before
 
 The manifest includes these paths when they exist:
 
-- the stack `.env`, its `.env.local` and `docker-compose.yml`; backups of
+- the stack `.env`, its `.env.local`, a `docker-compose.override.yml` (or
+  `.yaml`) and `docker-compose.yml`; backups of
   `deploy/prod` also include the repository runtime inputs the compose file
   reaches through `../../` (today `services/dns/cdn-domains.txt`);
 - Docker named volumes of the compose project, including those of stopped
@@ -574,6 +577,11 @@ rejected.
 
 ### 7.4 Restore
 
+`restore` first unpacks the archive and checks it: the volume archives must be
+readable, and a copy of the archived settings must pass the same migration and
+compose check that end the restore. If a check fails, `restore` stops before it
+touches the running stack or any file.
+
 `restore` restores what the archive captured, including the shape `.env` had at
 backup time. After restoring files and volumes it:
 
@@ -581,7 +589,10 @@ backup time. After restoring files and volumes it:
    `update` performs);
 2. converges `.env` through the path `update` uses (`migrate_env_for_update`,
    then `validate_compose_config`);
-3. starts the stack.
+3. starts the stack if it ran before the restore.
+
+For the backup of a secondary, step 2 only validates; the migration is for
+primaries.
 
 Further behavior:
 
@@ -596,10 +607,14 @@ Further behavior:
   renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
   alone takes effect. The renamed file is never deleted. An archive of v0.4.0
   holds all settings in `.env.local`; restore renames it to `.env`.
+- A compose override at the target that the backup does not have is renamed the
+  same way. Backups made before overrides were recorded cannot tell; then the
+  override stays in use and `restore` prints a warning.
 - Without Docker or Compose for the target, a config-only restore still works;
   the compose validation and the stack start are skipped with a warning. Docker
   is required when the archive contains volume payloads.
-- If convergence or validation fails, `restore` fails closed: it keeps the
+- If convergence or validation still fails after the files were restored,
+  `restore` fails closed: it keeps the
   restored files and volumes as restored and leaves the stack **stopped**. Fix
   `.env`, then run `setup.sh update [install-dir]`.
 - `restore` refuses when another install directory still has containers for the
@@ -643,7 +658,8 @@ To roll back to a different revision than the one in the backup, read
 
 Restore periodically on a spare host or VM, then check:
 
-1. the stack is running (`restore` starts it after a successful convergence);
+1. the stack is running (`restore` starts it only if it ran before; on a new
+   host start it with `setup.sh compose [install-dir] up -d`);
 2. DNS answers on port 53;
 3. the Admin UI answers on port 8080 (`UI_LISTEN_PORT`);
 4. HTTP cache traffic works on port 80;

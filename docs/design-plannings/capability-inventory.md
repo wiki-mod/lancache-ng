@@ -371,7 +371,8 @@ and `secondary` run it on their own), `list-prompts`, `update`,
 `auto-update`, `update-ip`, `configure-upstream-dns`, `debug`, `compose`,
 `create-logs-for-issue`, `secondary`, `backup`, `restore`,
 `reset-to-last-known-good-config` and `reset-sign-in`. Internal commands,
-not in the usage text: `converge-reconcile` and `openrc-loop`.
+not in the usage text: `prepare-update`, `converge-reconcile`,
+`converge-tick` and `openrc-loop`.
 
 - `install` runs the wizard and writes the environment file for `deploy/prod`;
   `secondary` takes the registration token of a primary (`--token`), reads the
@@ -379,15 +380,16 @@ not in the usage text: `converge-reconcile` and `openrc-loop`.
   in `deploy/prod` of its channel checkout (profile `secondary`).
 - `update` and `auto-update` resolve the image channel and tag and pin each
   image to its channel digest (`docs/combined-release-and-checklist.md`);
-  `auto-update` and `converge-reconcile` run from host units for `systemd` or OpenRC.
+  `auto-update` and `converge-tick` run from host units for `systemd` or OpenRC.
 - `install` and `update` call `ensure_docker_userland_proxy`: it sets
   `userland-proxy` in `docker_daemon_json` to `docker_userland_proxy` (SOT) and
   restarts Docker once after a confirmation; without a terminal it leaves Docker
   unchanged.
 - `reset-sign-in` asks first (`--yes` skips the question), empties
-  `UI_AUTH_PASSWORD_HASH`, sets `ALLOW_INSECURE_UI=true` in `.env` and
-  restarts the `ui` container. When `.env.local` sets one of the two keys, it
-  stops before the question and changes nothing, because that file wins.
+  `UI_AUTH_PASSWORD_HASH`, removes `UI_AUTH_PASSWORD`, sets
+  `ALLOW_INSECURE_UI=true` in `.env` and restarts the `ui` container. When
+  `.env.local` sets one of the three keys, it stops before the question and
+  changes nothing, because that file wins.
 - `backup` and `restore` cover the persistent state; `reset-to-last-known-good-config
   <service>` restores a DNS zone snapshot (`ui zone-rollback`) or a Kea
   snapshot.
