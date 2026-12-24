@@ -39,7 +39,10 @@ done
 # Why: curl pipes have no source dir; paths resolve from it
 # From: Issue #1683 | PR #2017
 SCRIPT_DIR=/dev/null
-[[ -z "${SETUP_FILE}" ]] || SCRIPT_DIR="$(cd "$(dirname -- "${SETUP_FILE}")" && pwd)" || exit $?
+if [[ -n "${SETUP_FILE}" ]]; then
+    SCRIPT_DIR=$(dirname -- "${SETUP_FILE}") || exit $?
+    SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
+fi
 # What: the units this script manages
 # Why: one owner for every unit name
 # From: Issue #1683 | PR #1858
@@ -381,7 +384,14 @@ sot_flag() {
 yn_default() {
     local value
     value=$(sot_flag "$1") || exit $?
-    if [[ "${value}" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
+    flag_yn "${value}"
+}
+
+# What: the prompt default Y or N of flag $1
+# Why: a SOT default and a stored flag ask the same way
+# From: Issue #1683
+flag_yn() {
+    if [[ "$1" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
 }
 
 # What: Y or N as the word a prompt text shows
@@ -833,7 +843,7 @@ is_loopback_ip() {
     local nets net other=""
     local -a loopback_nets
     nets=$(prod_env_default LOOPBACK_NETS) || exit $?
-    read -r -a loopback_nets <<< "${nets}" || return $?
+    list_items_into loopback_nets "${nets}"
     for net in "${loopback_nets[@]}"; do
         if { ip_value_form "${net}" other && [[ "${other}" = "$1" ]]; } || ipv4_in_cidr "$1" "${net}"; then
             return 0
@@ -1083,13 +1093,13 @@ prompt_dns_upstream() {
 # Why: off sends PTR lookups on like every other name
 # From: Issue #1918 | PR #1858
 prompt_dns_local_reverse_zones() {
-    local current="$1" dhcp_mode="$2" yn="N"
+    local current="$1" dhcp_mode="$2" yn
     if [[ "${dhcp_mode}" = "kea" ]]; then
         DNS_LOCAL_REVERSE_ZONES=1
         print_ok "Local reverse zones on: Kea writes PTR records for its leases"
         return 0
     fi
-    [[ "${current}" != 1 ]] || yn="Y"
+    yn=$(flag_yn "${current}") || exit $?
     printf "  Reverse lookups (IP to name, PTR) of private networks go to\n"
     printf "  the external DNS server or the internet. LanCache-NG can\n"
     printf "  answer them itself instead, from its own reverse zones.\n\n"
@@ -2521,13 +2531,20 @@ stack_compose_owns_name() {
     list_has "${name}" "${keys}"
 }
 
+# What: is $1 a name the shell and compose both take?
+# Why: .env keys and process variables share one rule
+# From: Issue #1683
+is_env_name() {
+    [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
+}
+
 # What: sets _ENV_P_PROC to the process value of $1, or 1
 # Why: compose lets the process env win over env files
 # From: Issue #1683
 _env_process_value() {
     local name="$1" attrs
     [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || return 1
-    [[ "${name}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ && -v "${name}" ]] || return 1
+    is_env_name "${name}" && [[ -v "${name}" ]] || return 1
     attrs="${!name@a}"
     [[ "${attrs}" == *x* ]] || return 1
     ! stack_compose_owns_name "${name}" || return 1
@@ -3132,12 +3149,7 @@ set_env_key_unless_default() {
 # From: Issue #1683 | PR #1858
 validate_env_assignment() {
     local key="$1" assignment_value="$2" _ENV_P_FILE_ONLY=1
-    case "${key}" in
-        ""|*[!A-Za-z0-9_]*|[0-9]*)
-            die "Invalid .env key: ${key}"
-            ;;
-        *) ;;
-    esac
+    is_env_name "${key}" || die "Invalid .env key: ${key}"
     # What: only a quoted raw value may span lines
     # Why: compose reads a quoted value up to its quote
     # From: Issue #1683
@@ -4608,6 +4620,16 @@ require_images_fit() {
         || channel_images_commit "${repo}" "${commit}" "${name}" > /dev/null
 }
 
+# What: true if the repo $1 has the ref $2; stops on error
+# Why: git ends with 1 only for a missing ref
+# From: Issue #1683
+git_ref_exists() {
+    local rc=0
+    git -C "$1" rev-parse --verify --quiet "$2" > /dev/null || rc=$?
+    [[ "${rc}" -le 1 ]] || die "Cannot look up $2 in $1 (git exit ${rc}); nothing was changed there."
+    return "${rc}"
+}
+
 # What: a clean checkout on a branch, a tag or a commit
 # Why: one move: a branch follows origin, the rest detaches
 # From: Issue #1683 | PR #1858
@@ -4618,11 +4640,11 @@ sync_repo_to_code_ref() {
     pin_channel_stack "${repo_dir}" "${ref}"
     [[ -n "${commit}" ]] || commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
     [[ -z "${channel}" ]] || require_images_fit "${repo_dir}" "${commit}" "${ref}" "${channel}"
-    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+    if git_ref_exists "${repo_dir}" "refs/remotes/origin/${ref}"; then
         # What: a reset drops no commit only .git holds
         # Why: after checkout -B only the reflog has them
         # From: Issue #1683
-        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+        if git_ref_exists "${repo_dir}" "refs/heads/${ref}"; then
             unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
             [[ -z "${UNPUSHED_COMMIT}" ]] \
                 || die "Existing repository at ${repo_dir} has local commits on ${ref} that the target does not contain (first: ${UNPUSHED_COMMIT}). Push or move them first, then rerun setup.sh."
@@ -5194,7 +5216,7 @@ write_file_atomically() (
     fi
     [[ "${1:-}" != "--" ]] || shift
     dir=$(dirname "${target}") || exit $?
-    work_path tmp "${dir}/.$(basename "${target}").tmp.XXXXXX"
+    work_path tmp "${dir}/.${target##*/}.tmp.XXXXXX"
     # What: mode $2, if given, is set on the file
     # Why: files that others read name their own mode
     # From: Issue #1683 | PR #2017
@@ -6326,7 +6348,7 @@ pin_channel_stack() {
 # Why: one rule says whether code (named $3) fits images
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
-    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
+    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev older
     rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
@@ -6350,7 +6372,16 @@ channel_images_commit() {
         while IFS= read -r rev; do
             git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
                 || die "${ref} was built from ${rev}, which is not in ${name}; the code does not fit its images. The stack was not changed."
-            [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+            # What: 0 keeps newest, 1 takes rev, else dies
+            # Why: a git error must not pick an older commit
+            # From: Issue #1683
+            older=1
+            [[ -z "${newest}" ]] || { older=0; git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || older=$?; }
+            case "${older}" in
+                0) ;;
+                1) newest="${rev}" ;;
+                *) die "Cannot compare ${rev} and ${newest} in ${repo} (git exit ${older}). The stack was not changed." ;;
+            esac
         done <<< "${revs}"
     done <<< "${rows}"
     printf '%s\n' "${newest}"
@@ -6465,8 +6496,12 @@ image_pin_fingerprints() {
 # Why: update and restore read the pins one way
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
-    awk '/^LANCACHE_IMAGE_REF_[A-Z_]+=/' "$1" \
-        || die "Failed to read the image pins from $1 (exit $?)."
+    local i _ENV_P_FILE_ONLY=1
+    env_file_parse "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
+    for i in "${!_ENV_P_KEY[@]}"; do
+        [[ "${_ENV_P_KEY[i]}" == LANCACHE_IMAGE_REF_* ]] || continue
+        printf '%s=%s\n' "${_ENV_P_KEY[i]}" "${_ENV_P_RAW[i]}"
+    done
 }
 
 # What: replaces all image pins in an env file
@@ -6587,7 +6622,7 @@ migrate_env_restore() {
             # From: Issue #1683 | PR #2017
             mapfile -t rows <<< "${before}"
             (( ${#_ENV_CHANGED_KEYS[@]} == 0 || ${#rows[@]} == ${#_ENV_CHANGED_KEYS[@]} )) || exit 1
-            with_env_lock "${migrate_target}" _env_keys_restore_locked "${migrate_target}" "${before}"
+            with_env_lock "${migrate_target}" _env_keys_set_locked "${migrate_target}" "${before}"
         ); then
             (( ${#_ENV_CHANGED_KEYS[@]} == 0 )) \
                 || print_warn "Put the ${#_ENV_CHANGED_KEYS[@]} changed key(s) of ${migrate_target} back to their state before the update"
@@ -6634,7 +6669,7 @@ migrate_env_for_update() (
     # Why: no failed check may leave .env half-written
     # From: Issue #1683 | PR #1858
     migrate_target="${env_file}" migrate_snapshot_ok=0
-    migrate_snapshot=$(mktemp "$(dirname "${env_file}")/.$(basename "${env_file}").before.XXXXXX") \
+    migrate_snapshot=$(mktemp "${env_file%/*}/.${env_file##*/}.before.XXXXXX") \
         || die "Cannot snapshot ${env_file} before the update (exit $?)."
     on_exit migrate_env_restore
     with_env_lock "${env_file}" copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
@@ -7270,12 +7305,13 @@ copy_with_attributes() {
         cp -p -- "$2" "$3"
         return
     fi
-    local src="$1" dst="$2"
+    local src="$1" dst="$2" parent
     if [[ -d "${src}" ]]; then
         mkdir -p "${dst}" || die "Failed to create ${dst} (exit $?)."
         rsync -aH --numeric-ids "${src}/" "${dst}/"
     else
-        mkdir -p "$(dirname "${dst}")" || die "Failed to create the directory of ${dst} (exit $?)."
+        parent=$(dirname "${dst}") || exit $?
+        mkdir -p "${parent}" || die "Failed to create ${parent} (exit $?)."
         rsync -aH --numeric-ids "${src}" "${dst}"
     fi
 }
@@ -7850,7 +7886,7 @@ cmd_restore() (
             [[ "${archived_install}${install_dir}" != *$'\n'* ]] \
                 || die "Cannot rewrite restored config: an install path contains a line break."
             [[ ! -f "${install_dir}/.env" ]] \
-                || replace_literal_in_file "${install_dir}/.env" "${archived_install}" "${install_dir}"
+                || with_env_lock "${install_dir}/.env" replace_literal_in_file "${install_dir}/.env" "${archived_install}" "${install_dir}" || exit $?
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
@@ -8967,8 +9003,8 @@ is_channel_root_dir() {
 # From: Issue #1683 | PR #1858
 is_channel_layout_repo() {
     local repo root pointers
-    repo=$(realpath -m "$1") || return $?
-    root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || return $?
+    repo=$(realpath -m "$1") || exit $?
+    root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
     [[ "${repo}" != "${root}" ]] || return 0
     [[ "${repo%/*}" = "${root}" ]] || return 1
     pointers=$(lancache_release_rows channel) || exit $?
@@ -9215,7 +9251,7 @@ remove_root_checkout() {
     # Why: only .git holds them; no backup has them
     # From: Issue #1683 | PR #2017
     unpushed_commit "${root}" HEAD --branches
-    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+    if [[ -n "${UNPUSHED_COMMIT}" ]] || git_ref_exists "${root}" refs/stash; then
         print_warn "Old code in ${root} stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
         return 0
     fi
@@ -10563,7 +10599,7 @@ EOF
 
     ext=$(archive_compressor best) || exit $?
     archive="${dest_root}/lancache-ng-issue-logs-${stamp}.tar.${ext}"
-    write_compressed_tar "${ext}" "${archive}" "${dest_root}" "$(basename "${dest}")" \
+    write_compressed_tar "${ext}" "${archive}" "${dest_root}" "${dest##*/}" \
         || die "Failed to write ${archive} (exit $?)."
 
     print_ok "Diagnostic bundle written: ${archive}"
@@ -11068,10 +11104,10 @@ env_keys_snapshot() {
     done
 }
 
-# What: puts each snapshot key back: raw value or absent
+# What: per line sets KEY=raw value, or removes a bare KEY
 # Why: only these keys; what the ui wrote meanwhile stays
 # From: Issue #1683 | PR #2017
-_env_keys_restore_locked() {
+_env_keys_set_locked() {
     local env_file="$1" line
     while IFS= read -r line; do
         [[ -n "${line}" ]] || continue
@@ -11088,7 +11124,7 @@ _env_keys_restore_locked() {
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
     local install_dir="$1" env_file="$2" what="$3" snapshot="$4" rc=0
-    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+    with_env_lock "${env_file}" _env_keys_set_locked "${env_file}" "${snapshot}" || rc=$?
     if [[ "${rc}" -ne 0 ]]; then
         print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
         return 1
@@ -11122,7 +11158,7 @@ require_env_changes_apply() {
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
     local -n _change_snapshot_ref="$1"
-    local install_dir="$2" env_file="$3" what="$4" hint="$5" pair rc=0
+    local install_dir="$2" env_file="$3" what="$4" hint="$5" pair pairs rc=0
     local -a keys=()
     shift 5
     for pair in "$@"; do
@@ -11139,9 +11175,11 @@ apply_env_change_gated() {
     _change_snapshot_ref=$(env_keys_snapshot "${env_file}" "${keys[@]}") \
         || die "Cannot read ${env_file} (exit $?); nothing was changed."
     print_step "Saving configuration"
-    for pair in "$@"; do
-        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}" || exit $?
-    done
+    # What: one lock around all keys of the change
+    # Why: the Admin UI must not write between two of them
+    # From: Issue #1683
+    printf -v pairs '%s\n' "$@"
+    with_env_lock "${env_file}" _env_keys_set_locked "${env_file}" "${pairs}" || exit $?
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
         "${_change_snapshot_ref}" || rc=$?
@@ -11550,13 +11588,14 @@ same_secondary() {
 # Why: one list for the role guard and the secondary search
 # From: Issue #1683 | PR #2017
 host_stack_dirs() {
-    local channels sub
-    local -a subs=("" current)
+    local channels channel dir
+    printf '%s\n' "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}"
+    channel_active_stack || exit $?
     channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "${channels}" || exit $?
-    for sub in "${subs[@]}"; do
-        printf '%s\n' "${DEFAULT_INSTALL_DIR}${sub:+/${sub}}/${PROD_STACK_REL}"
-    done
+    while IFS= read -r channel; do
+        dir=$(channel_code_dir "${channel}") || exit $?
+        printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+    done <<< "${channels}"
 }
 
 # What: fills $1 with "id|compose dir" of the dns container
@@ -11566,7 +11605,7 @@ dns_container_into() {
     local -n _dc_ref="$1"
     local info="" name
     _dc_ref=""
-    if ! command_available docker || ! info=$(docker info 2>&1); then
+    if ! command_available docker || ! _docker_info_round; then
         print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
         return 1
     fi
@@ -11708,7 +11747,7 @@ own_secondary_dir() {
     # What: of several, the one whose container runs
     # Why: an aborted move leaves settings in both dirs
     # From: Issue #1683 | PR #2020
-    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && _docker_info_round; then
         for dir in "${found[@]}"; do
             rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
             [[ -n "${rows}" ]] || continue
@@ -13225,7 +13264,7 @@ validate_initial_env() {
         || die "Cannot read render_initial_env (exit $?)."
     while IFS= read -r line; do
         key="${line%%=*}"
-        [[ "${key}" =~ ^[A-Z][A-Z0-9_]*$ ]] || key=""
+        is_env_name "${key}" || key=""
         # What: every form counts: ${VAR}, ${VAR?}
         # Why: the secrets are written as ${VAR?}
         # From: Issue #1683 | PR #2017
@@ -13265,7 +13304,8 @@ fi
 # Why: Docker would create it root-owned, unwritable
 # From: Issue #1683 | PR #1912
 syslog_ng_subdir=$(prod_env_default STATE_SUBDIR_SYSLOG_NG) || exit $?
-syslog_ng_log_dir="${SYSLOG_NG_LOG_DIR:-${LANCACHE_STATE_DIR}/${syslog_ng_subdir}}"
+syslog_ng_log_dir=$(get_env_var SYSLOG_NG_LOG_DIR "${ENV_FILE}" nonempty) || exit $?
+[[ -n "${syslog_ng_log_dir}" ]] || syslog_ng_log_dir="${LANCACHE_STATE_DIR}/${syslog_ng_subdir}"
 mkdir -p "${syslog_ng_log_dir}" || die "Failed to create ${syslog_ng_log_dir} (exit $?)."
 runtime_id=$(lancache_sot_value gid runtime) || exit $?
 if chown_err=$(chown "${runtime_id}:${runtime_id}" "${syslog_ng_log_dir}" 2>&1); then
