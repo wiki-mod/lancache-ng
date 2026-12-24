@@ -1,0 +1,106 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="realpath" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="mkdir" rc=0 ms=1
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="env yq" rc=0 ms=212
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="rm" rc=0 ms=3
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_check_ci_bats cmd="grep" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_check_ci_bats cmd="rm" rc=0 ms=1
+[CI-INFO-CORE-0161] cmd="grep" stdout:
+27
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_check_ci_bats cmd="grep" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_check_ci_bats cmd="rm" rc=0 ms=2
+[CI-INFO-CORE-0161] cmd="grep" stdout:
+proxy_nginx_policy_is_enabled:-false
+proxy_cert_volume_is_enabled:-false
+proxy_stream_map_is_enabled:-false
+https_mitm_is_enabled:-false
+https_dispatch_map_is_enabled:-false
+ui_dns_is_enabled:-false
+dns_rollback_is_enabled:-false
+kea_rollback_is_enabled:-false
+secondary_identity_is_enabled:-false
+compose_config_is_enabled:-true
+prebuilt_prod_is_enabled:-true
+image_channel_resolution_is_enabled:-true
+compose_healthchecks_is_enabled:-true
+dockerfiles_is_enabled:-false
+logging_matrix_is_enabled:-false
+prod_state_wiring_is_enabled:-false
+sot_external_images_is_enabled:-false
+setup_update_safety_is_enabled:-false
+cargo_profile_tuning_is_enabled:-false
+vex_drift_is_enabled:-false
+proxy_cache_env_doc_drift_is_enabled:-false
+naming_consistency_is_enabled:-false
+version_drift_is_enabled:-false
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_parallel_jobs cmd="nproc" rc=0 ms=14
+[CI-INFO-CORE-0159] fn=_ci_parallel_jobs cmd="rm" rc=0 ms=1
+[CI-INFO-CORE-0161] cmd="nproc" stdout:
+20
+[CI-INFO-CHECK-0125] suite="/w/.github/scripts/ci.bats" jobs=20 cpus=20 reason="running the regression contract"
+1..27
+ 22:52:20 up 23:57,  0 users,  load average: 21.41, 18.15, 16.98
+ok 1 base: uptime
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  1.2  0.0   9276  2452 ?        Ss   22:52   0:00 timeout 500 bash .github/scripts/ci.sh check ci-bats setup.sh
+root           9 22.5  0.1  11172 10472 ?        S    22:52   0:00 bash .github/scripts/ci.sh check ci-bats setup.sh
+root          75  0.0  0.0   2484  1856 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats --print-output-on-failure --jobs 20 /w/.github/scripts/ci.bats
+root          82  0.0  0.0   3200  2596 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-suite --dummy-flag --print-output-on-failure -j 20 /w/.github/scripts/ci.bats
+root          83  0.0  0.0   2464  1376 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats --print-output-on-failure --jobs 20 /w/.github/scripts/ci.bats
+root          84  0.0  0.0   2396  1784 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-format-cat --dummy-flag
+root          85  0.0  0.0   9276  2552 ?        S    22:52   0:00 cat
+root         103 43.9  0.2  26512 23896 ?        R    22:52   0:00 perl /usr/bin/parallel --keep-order --jobs 20 -- bats-exec-file --dummy-flag --print-output-on-failure -j 20  {#} {} /var/tmp/bats-run-B3unIE/test_list_file.txt
+root         157 43.7  0.0   3688  3068 ?        R    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-file --dummy-flag --print-output-on-failure -j 20 1 /w/.github/scripts/ci.bats /var/tmp/bats-run-B3unIE/test_list_file.txt
+root         178  0.0  0.0   3692  2604 ?        R    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-file --dummy-flag --print-output-on-failure -j 20 1 /w/.github/scripts/ci.bats /var/tmp/bats-run-B3unIE/test_list_file.txt
+root         199  0.0  0.0   3692  2604 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-file --dummy-flag --print-output-on-failure -j 20 1 /w/.github/scripts/ci.bats /var/tmp/bats-run-B3unIE/test_list_file.txt
+root         203 50.0  0.0   3688  3080 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-test --dummy-flag --print-output-on-failure /w/.github/scripts/ci.bats test_base-3a_ps_auxwww 2 2 1
+root         224  0.0  0.0   3692  2604 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-file --dummy-flag --print-output-on-failure -j 20 1 /w/.github/scripts/ci.bats /var/tmp/bats-run-B3unIE/test_list_file.txt
+root         229  0.0  0.0   3660  2604 ?        S    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-test --dummy-flag --print-output-on-failure /w/.github/scripts/ci.bats test_base-3a_ps_auxwww 2 2 1
+root         230  0.0  0.0   2892  1980 ?        R    22:52   0:00 ps auxwww
+root         232  0.0  0.0   2456  1848 ?        R    22:52   0:00 bash /usr/libexec/bats-core/bats-exec-test --dummy-flag --print-output-on-failure /w/.github/scripts/ci.bats test_base-3a_df_-2dh 3 3 1
+ok 2 base: ps auxwww
+Filesystem      Size  Used Avail Use% Mounted on
+overlay        1007G  886G   70G  93% /
+tmpfs            64M     0   64M   0% /dev
+shm              64M     0   64M   0% /dev/shm
+/dev/sdd       1007G  886G   70G  93% /neu.sh
+tmpfs           4.0K     0  4.0K   0% /proc/acpi
+ok 3 base: df -h
+               total        used        free      shared  buff/cache   available
+Mem:            7939        4412        2100          67        1777        3527
+Swap:           8193         665        7527
+ok 4 base: free -m
+ok 5 proxy_nginx_policy # skip proxy_nginx_policy_is_enabled=false
+ok 6 proxy_cert_volume # skip proxy_cert_volume_is_enabled=false
+ok 7 proxy_stream_map # skip proxy_stream_map_is_enabled=false
+ok 8 https_mitm # skip https_mitm_is_enabled=false
+ok 9 https_dispatch_map # skip https_dispatch_map_is_enabled=false
+ok 10 ui_dns # skip ui_dns_is_enabled=false
+ok 11 dns_rollback # skip dns_rollback_is_enabled=false
+ok 12 kea_rollback # skip kea_rollback_is_enabled=false
+ok 13 secondary_identity # skip secondary_identity_is_enabled=false
+compose-config=clean checks=2
+ok 14 compose_config
+prebuilt-prod=clean
+ok 15 prebuilt_prod
+image-channel-resolution=clean
+ok 16 image_channel_resolution
+compose-healthchecks=clean checked=5
+ok 17 compose_healthchecks
+ok 18 dockerfiles # skip dockerfiles_is_enabled=false
+ok 19 logging_matrix # skip logging_matrix_is_enabled=false
+ok 20 prod_state_wiring # skip prod_state_wiring_is_enabled=false
+ok 21 sot_external_images # skip sot_external_images_is_enabled=false
+ok 22 setup_update_safety # skip setup_update_safety_is_enabled=false
+ok 23 cargo_profile_tuning # skip cargo_profile_tuning_is_enabled=false
+ok 24 vex_drift # skip vex_drift_is_enabled=false
+ok 25 proxy_cache_env_doc_drift # skip proxy_cache_env_doc_drift_is_enabled=false
+ok 26 naming_consistency # skip naming_consistency_is_enabled=false
+ok 27 version_drift # skip version_drift_is_enabled=false
+[CI-INFO-CORE-0159] fn=_ci_check_ci_bats cmd="env bats" rc=0 ms=27836
+ci-bats=clean

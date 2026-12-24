@@ -1,0 +1,8 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="realpath" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="mkdir" rc=0 ms=1
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="env yq" rc=0 ms=162
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="rm" rc=0 ms=1
+bats-and-chain=clean files=10

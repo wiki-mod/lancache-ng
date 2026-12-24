@@ -1,0 +1,22 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="realpath" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="mkdir" rc=0 ms=1
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="env yq" rc=0 ms=149
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="rm" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_check_line_endings cmd="git ls-files" rc=0 ms=78
+[CI-INFO-CORE-0159] fn=_ci_check_line_endings cmd="rm" rc=0 ms=1
+[CI-INFO-CORE-0161] cmd="git" stdout:
+i/lf    w/lf    attr/text=auto eol=lf 	.gitignore
+i/lf    w/lf    attr/text=auto eol=lf 	README.md
+i/lf    w/lf    attr/text=auto eol=lf 	deploy/prod/docker-compose.yml
+i/lf    w/lf    attr/text=auto eol=lf 	docs/README.md
+i/lf    w/lf    attr/text=auto eol=lf 	docs/architecture-ng.md
+i/lf    w/lf    attr/text=auto eol=lf 	docs/combined-release-and-checklist.md
+i/lf    w/lf    attr/text=auto eol=lf 	docs/design-plannings/capability-inventory.md
+i/lf    w/lf    attr/text=auto eol=lf 	docs/policy/setup-sh-audit.md
+i/lf    w/lf    attr/text=auto eol=lf 	docs/threat-model.md
+i/lf    w/lf    attr/text=auto eol=lf 	setup.sh
+line-endings=clean files=10

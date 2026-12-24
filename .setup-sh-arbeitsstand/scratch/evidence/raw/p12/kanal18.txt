@@ -1,0 +1,2640 @@
+$Format:%D$|||| -> 0 latest
+$Format:%D$||||latest -> 0 latest
+$Format:%D$||||nightly -> 0 nightly
+$Format:%D$||||pinned -> 0 latest
+$Format:%D$||||edge -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||||dev -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||||quatsch -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||||v0.4.0 -> 0 v0.4.0
+$Format:%D$||||v0.5.0 -> 0 v0.5.0
+$Format:%D$||||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$||||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|||latest| -> 0 latest
+$Format:%D$|||latest|latest -> 0 latest
+$Format:%D$|||latest|nightly -> 0 latest
+$Format:%D$|||latest|pinned -> 0 latest
+$Format:%D$|||latest|edge -> 0 latest
+$Format:%D$|||latest|dev -> 0 latest
+$Format:%D$|||latest|quatsch -> 0 latest
+$Format:%D$|||latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|||latest|v0.5.0 -> 0 v0.5.0
+$Format:%D$|||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|||nightly| -> 0 nightly
+$Format:%D$|||nightly|latest -> 0 nightly
+$Format:%D$|||nightly|nightly -> 0 nightly
+$Format:%D$|||nightly|pinned -> 0 nightly
+$Format:%D$|||nightly|edge -> 0 nightly
+$Format:%D$|||nightly|dev -> 0 nightly
+$Format:%D$|||nightly|quatsch -> 0 nightly
+$Format:%D$|||nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|||nightly|v0.5.0 -> 0 v0.5.0
+$Format:%D$|||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|||pinned| -> 0 latest
+$Format:%D$|||pinned|latest -> 0 latest
+$Format:%D$|||pinned|nightly -> 0 latest
+$Format:%D$|||pinned|pinned -> 0 latest
+$Format:%D$|||pinned|edge -> 0 latest
+$Format:%D$|||pinned|dev -> 0 latest
+$Format:%D$|||pinned|quatsch -> 0 latest
+$Format:%D$|||pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|||pinned|v0.5.0 -> 0 v0.5.0
+$Format:%D$|||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|||edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|||edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|||edge|v0.5.0 -> 0 v0.5.0
+$Format:%D$|||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|||quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|||quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|||quatsch|v0.5.0 -> 0 v0.5.0
+$Format:%D$|||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$||latest|| -> 0 latest
+$Format:%D$||latest||latest -> 0 latest
+$Format:%D$||latest||nightly -> 0 latest
+$Format:%D$||latest||pinned -> 0 latest
+$Format:%D$||latest||edge -> 0 latest
+$Format:%D$||latest||dev -> 0 latest
+$Format:%D$||latest||quatsch -> 0 latest
+$Format:%D$||latest||v0.4.0 -> 0 latest
+$Format:%D$||latest||v0.5.0 -> 0 latest
+$Format:%D$||latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest||sha-abc -> 0 latest
+$Format:%D$||latest|latest| -> 0 latest
+$Format:%D$||latest|latest|latest -> 0 latest
+$Format:%D$||latest|latest|nightly -> 0 latest
+$Format:%D$||latest|latest|pinned -> 0 latest
+$Format:%D$||latest|latest|edge -> 0 latest
+$Format:%D$||latest|latest|dev -> 0 latest
+$Format:%D$||latest|latest|quatsch -> 0 latest
+$Format:%D$||latest|latest|v0.4.0 -> 0 latest
+$Format:%D$||latest|latest|v0.5.0 -> 0 latest
+$Format:%D$||latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest|latest|sha-abc -> 0 latest
+$Format:%D$||latest|nightly| -> 0 latest
+$Format:%D$||latest|nightly|latest -> 0 latest
+$Format:%D$||latest|nightly|nightly -> 0 latest
+$Format:%D$||latest|nightly|pinned -> 0 latest
+$Format:%D$||latest|nightly|edge -> 0 latest
+$Format:%D$||latest|nightly|dev -> 0 latest
+$Format:%D$||latest|nightly|quatsch -> 0 latest
+$Format:%D$||latest|nightly|v0.4.0 -> 0 latest
+$Format:%D$||latest|nightly|v0.5.0 -> 0 latest
+$Format:%D$||latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest|nightly|sha-abc -> 0 latest
+$Format:%D$||latest|pinned| -> 0 latest
+$Format:%D$||latest|pinned|latest -> 0 latest
+$Format:%D$||latest|pinned|nightly -> 0 latest
+$Format:%D$||latest|pinned|pinned -> 0 latest
+$Format:%D$||latest|pinned|edge -> 0 latest
+$Format:%D$||latest|pinned|dev -> 0 latest
+$Format:%D$||latest|pinned|quatsch -> 0 latest
+$Format:%D$||latest|pinned|v0.4.0 -> 0 latest
+$Format:%D$||latest|pinned|v0.5.0 -> 0 latest
+$Format:%D$||latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest|pinned|sha-abc -> 0 latest
+$Format:%D$||latest|edge| -> 0 latest
+$Format:%D$||latest|edge|latest -> 0 latest
+$Format:%D$||latest|edge|nightly -> 0 latest
+$Format:%D$||latest|edge|pinned -> 0 latest
+$Format:%D$||latest|edge|edge -> 0 latest
+$Format:%D$||latest|edge|dev -> 0 latest
+$Format:%D$||latest|edge|quatsch -> 0 latest
+$Format:%D$||latest|edge|v0.4.0 -> 0 latest
+$Format:%D$||latest|edge|v0.5.0 -> 0 latest
+$Format:%D$||latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest|edge|sha-abc -> 0 latest
+$Format:%D$||latest|quatsch| -> 0 latest
+$Format:%D$||latest|quatsch|latest -> 0 latest
+$Format:%D$||latest|quatsch|nightly -> 0 latest
+$Format:%D$||latest|quatsch|pinned -> 0 latest
+$Format:%D$||latest|quatsch|edge -> 0 latest
+$Format:%D$||latest|quatsch|dev -> 0 latest
+$Format:%D$||latest|quatsch|quatsch -> 0 latest
+$Format:%D$||latest|quatsch|v0.4.0 -> 0 latest
+$Format:%D$||latest|quatsch|v0.5.0 -> 0 latest
+$Format:%D$||latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||latest|quatsch|sha-abc -> 0 latest
+$Format:%D$||nightly|| -> 0 nightly
+$Format:%D$||nightly||latest -> 0 nightly
+$Format:%D$||nightly||nightly -> 0 nightly
+$Format:%D$||nightly||pinned -> 0 nightly
+$Format:%D$||nightly||edge -> 0 nightly
+$Format:%D$||nightly||dev -> 0 nightly
+$Format:%D$||nightly||quatsch -> 0 nightly
+$Format:%D$||nightly||v0.4.0 -> 0 nightly
+$Format:%D$||nightly||v0.5.0 -> 0 nightly
+$Format:%D$||nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly||sha-abc -> 0 nightly
+$Format:%D$||nightly|latest| -> 0 nightly
+$Format:%D$||nightly|latest|latest -> 0 nightly
+$Format:%D$||nightly|latest|nightly -> 0 nightly
+$Format:%D$||nightly|latest|pinned -> 0 nightly
+$Format:%D$||nightly|latest|edge -> 0 nightly
+$Format:%D$||nightly|latest|dev -> 0 nightly
+$Format:%D$||nightly|latest|quatsch -> 0 nightly
+$Format:%D$||nightly|latest|v0.4.0 -> 0 nightly
+$Format:%D$||nightly|latest|v0.5.0 -> 0 nightly
+$Format:%D$||nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly|latest|sha-abc -> 0 nightly
+$Format:%D$||nightly|nightly| -> 0 nightly
+$Format:%D$||nightly|nightly|latest -> 0 nightly
+$Format:%D$||nightly|nightly|nightly -> 0 nightly
+$Format:%D$||nightly|nightly|pinned -> 0 nightly
+$Format:%D$||nightly|nightly|edge -> 0 nightly
+$Format:%D$||nightly|nightly|dev -> 0 nightly
+$Format:%D$||nightly|nightly|quatsch -> 0 nightly
+$Format:%D$||nightly|nightly|v0.4.0 -> 0 nightly
+$Format:%D$||nightly|nightly|v0.5.0 -> 0 nightly
+$Format:%D$||nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly|nightly|sha-abc -> 0 nightly
+$Format:%D$||nightly|pinned| -> 0 nightly
+$Format:%D$||nightly|pinned|latest -> 0 nightly
+$Format:%D$||nightly|pinned|nightly -> 0 nightly
+$Format:%D$||nightly|pinned|pinned -> 0 nightly
+$Format:%D$||nightly|pinned|edge -> 0 nightly
+$Format:%D$||nightly|pinned|dev -> 0 nightly
+$Format:%D$||nightly|pinned|quatsch -> 0 nightly
+$Format:%D$||nightly|pinned|v0.4.0 -> 0 nightly
+$Format:%D$||nightly|pinned|v0.5.0 -> 0 nightly
+$Format:%D$||nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly|pinned|sha-abc -> 0 nightly
+$Format:%D$||nightly|edge| -> 0 nightly
+$Format:%D$||nightly|edge|latest -> 0 nightly
+$Format:%D$||nightly|edge|nightly -> 0 nightly
+$Format:%D$||nightly|edge|pinned -> 0 nightly
+$Format:%D$||nightly|edge|edge -> 0 nightly
+$Format:%D$||nightly|edge|dev -> 0 nightly
+$Format:%D$||nightly|edge|quatsch -> 0 nightly
+$Format:%D$||nightly|edge|v0.4.0 -> 0 nightly
+$Format:%D$||nightly|edge|v0.5.0 -> 0 nightly
+$Format:%D$||nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly|edge|sha-abc -> 0 nightly
+$Format:%D$||nightly|quatsch| -> 0 nightly
+$Format:%D$||nightly|quatsch|latest -> 0 nightly
+$Format:%D$||nightly|quatsch|nightly -> 0 nightly
+$Format:%D$||nightly|quatsch|pinned -> 0 nightly
+$Format:%D$||nightly|quatsch|edge -> 0 nightly
+$Format:%D$||nightly|quatsch|dev -> 0 nightly
+$Format:%D$||nightly|quatsch|quatsch -> 0 nightly
+$Format:%D$||nightly|quatsch|v0.4.0 -> 0 nightly
+$Format:%D$||nightly|quatsch|v0.5.0 -> 0 nightly
+$Format:%D$||nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||nightly|quatsch|sha-abc -> 0 nightly
+$Format:%D$||v0.4.0|| -> 0 v0.4.0
+$Format:%D$||v0.4.0||latest -> 0 v0.4.0
+$Format:%D$||v0.4.0||nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0||pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0||edge -> 0 v0.4.0
+$Format:%D$||v0.4.0||dev -> 0 v0.4.0
+$Format:%D$||v0.4.0||quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0||v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0||v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0||sha-abc -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest| -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|latest -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|edge -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|dev -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0|latest|sha-abc -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly| -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|latest -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|edge -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|dev -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0|nightly|sha-abc -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned| -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|latest -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|edge -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|dev -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0|pinned|sha-abc -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge| -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|latest -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|edge -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|dev -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0|edge|sha-abc -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch| -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|latest -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|nightly -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|pinned -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|edge -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|dev -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|quatsch -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$||v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+$Format:%D$||quatsch|| -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||latest -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||nightly -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||pinned -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||edge -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||dev -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||quatsch -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||v0.4.0 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||v0.5.0 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+$Format:%D$||quatsch|latest| -> 0 latest
+$Format:%D$||quatsch|latest|latest -> 0 latest
+$Format:%D$||quatsch|latest|nightly -> 0 latest
+$Format:%D$||quatsch|latest|pinned -> 0 latest
+$Format:%D$||quatsch|latest|edge -> 0 latest
+$Format:%D$||quatsch|latest|dev -> 0 latest
+$Format:%D$||quatsch|latest|quatsch -> 0 latest
+$Format:%D$||quatsch|latest|v0.4.0 -> 0 latest
+$Format:%D$||quatsch|latest|v0.5.0 -> 0 latest
+$Format:%D$||quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||quatsch|latest|sha-abc -> 0 latest
+$Format:%D$||quatsch|nightly| -> 0 nightly
+$Format:%D$||quatsch|nightly|latest -> 0 nightly
+$Format:%D$||quatsch|nightly|nightly -> 0 nightly
+$Format:%D$||quatsch|nightly|pinned -> 0 nightly
+$Format:%D$||quatsch|nightly|edge -> 0 nightly
+$Format:%D$||quatsch|nightly|dev -> 0 nightly
+$Format:%D$||quatsch|nightly|quatsch -> 0 nightly
+$Format:%D$||quatsch|nightly|v0.4.0 -> 0 nightly
+$Format:%D$||quatsch|nightly|v0.5.0 -> 0 nightly
+$Format:%D$||quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$||quatsch|nightly|sha-abc -> 0 nightly
+$Format:%D$||quatsch|pinned| -> 0 latest
+$Format:%D$||quatsch|pinned|latest -> 0 latest
+$Format:%D$||quatsch|pinned|nightly -> 0 latest
+$Format:%D$||quatsch|pinned|pinned -> 0 latest
+$Format:%D$||quatsch|pinned|edge -> 0 latest
+$Format:%D$||quatsch|pinned|dev -> 0 latest
+$Format:%D$||quatsch|pinned|quatsch -> 0 latest
+$Format:%D$||quatsch|pinned|v0.4.0 -> 0 latest
+$Format:%D$||quatsch|pinned|v0.5.0 -> 0 latest
+$Format:%D$||quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$||quatsch|pinned|sha-abc -> 0 latest
+$Format:%D$||quatsch|edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$||quatsch|quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$||quatsch|quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+$Format:%D$|nightly||| -> 0 nightly
+$Format:%D$|nightly|||latest -> 0 nightly
+$Format:%D$|nightly|||nightly -> 0 nightly
+$Format:%D$|nightly|||pinned -> 0 nightly
+$Format:%D$|nightly|||edge -> 0 nightly
+$Format:%D$|nightly|||dev -> 0 nightly
+$Format:%D$|nightly|||quatsch -> 0 nightly
+$Format:%D$|nightly|||v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|||v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly||latest| -> 0 nightly
+$Format:%D$|nightly||latest|latest -> 0 nightly
+$Format:%D$|nightly||latest|nightly -> 0 nightly
+$Format:%D$|nightly||latest|pinned -> 0 nightly
+$Format:%D$|nightly||latest|edge -> 0 nightly
+$Format:%D$|nightly||latest|dev -> 0 nightly
+$Format:%D$|nightly||latest|quatsch -> 0 nightly
+$Format:%D$|nightly||latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly||latest|v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly||nightly| -> 0 nightly
+$Format:%D$|nightly||nightly|latest -> 0 nightly
+$Format:%D$|nightly||nightly|nightly -> 0 nightly
+$Format:%D$|nightly||nightly|pinned -> 0 nightly
+$Format:%D$|nightly||nightly|edge -> 0 nightly
+$Format:%D$|nightly||nightly|dev -> 0 nightly
+$Format:%D$|nightly||nightly|quatsch -> 0 nightly
+$Format:%D$|nightly||nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly||nightly|v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly||pinned| -> 0 nightly
+$Format:%D$|nightly||pinned|latest -> 0 nightly
+$Format:%D$|nightly||pinned|nightly -> 0 nightly
+$Format:%D$|nightly||pinned|pinned -> 0 nightly
+$Format:%D$|nightly||pinned|edge -> 0 nightly
+$Format:%D$|nightly||pinned|dev -> 0 nightly
+$Format:%D$|nightly||pinned|quatsch -> 0 nightly
+$Format:%D$|nightly||pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly||pinned|v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly||edge| -> 0 nightly
+$Format:%D$|nightly||edge|latest -> 0 nightly
+$Format:%D$|nightly||edge|nightly -> 0 nightly
+$Format:%D$|nightly||edge|pinned -> 0 nightly
+$Format:%D$|nightly||edge|edge -> 0 nightly
+$Format:%D$|nightly||edge|dev -> 0 nightly
+$Format:%D$|nightly||edge|quatsch -> 0 nightly
+$Format:%D$|nightly||edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly||edge|v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly||quatsch| -> 0 nightly
+$Format:%D$|nightly||quatsch|latest -> 0 nightly
+$Format:%D$|nightly||quatsch|nightly -> 0 nightly
+$Format:%D$|nightly||quatsch|pinned -> 0 nightly
+$Format:%D$|nightly||quatsch|edge -> 0 nightly
+$Format:%D$|nightly||quatsch|dev -> 0 nightly
+$Format:%D$|nightly||quatsch|quatsch -> 0 nightly
+$Format:%D$|nightly||quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly||quatsch|v0.5.0 -> 0 v0.5.0
+$Format:%D$|nightly||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|nightly||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|nightly|latest|| -> 0 latest
+$Format:%D$|nightly|latest||latest -> 0 latest
+$Format:%D$|nightly|latest||nightly -> 0 latest
+$Format:%D$|nightly|latest||pinned -> 0 latest
+$Format:%D$|nightly|latest||edge -> 0 latest
+$Format:%D$|nightly|latest||dev -> 0 latest
+$Format:%D$|nightly|latest||quatsch -> 0 latest
+$Format:%D$|nightly|latest||v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest||v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest||sha-abc -> 0 latest
+$Format:%D$|nightly|latest|latest| -> 0 latest
+$Format:%D$|nightly|latest|latest|latest -> 0 latest
+$Format:%D$|nightly|latest|latest|nightly -> 0 latest
+$Format:%D$|nightly|latest|latest|pinned -> 0 latest
+$Format:%D$|nightly|latest|latest|edge -> 0 latest
+$Format:%D$|nightly|latest|latest|dev -> 0 latest
+$Format:%D$|nightly|latest|latest|quatsch -> 0 latest
+$Format:%D$|nightly|latest|latest|v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest|latest|v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest|latest|sha-abc -> 0 latest
+$Format:%D$|nightly|latest|nightly| -> 0 latest
+$Format:%D$|nightly|latest|nightly|latest -> 0 latest
+$Format:%D$|nightly|latest|nightly|nightly -> 0 latest
+$Format:%D$|nightly|latest|nightly|pinned -> 0 latest
+$Format:%D$|nightly|latest|nightly|edge -> 0 latest
+$Format:%D$|nightly|latest|nightly|dev -> 0 latest
+$Format:%D$|nightly|latest|nightly|quatsch -> 0 latest
+$Format:%D$|nightly|latest|nightly|v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest|nightly|v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest|nightly|sha-abc -> 0 latest
+$Format:%D$|nightly|latest|pinned| -> 0 latest
+$Format:%D$|nightly|latest|pinned|latest -> 0 latest
+$Format:%D$|nightly|latest|pinned|nightly -> 0 latest
+$Format:%D$|nightly|latest|pinned|pinned -> 0 latest
+$Format:%D$|nightly|latest|pinned|edge -> 0 latest
+$Format:%D$|nightly|latest|pinned|dev -> 0 latest
+$Format:%D$|nightly|latest|pinned|quatsch -> 0 latest
+$Format:%D$|nightly|latest|pinned|v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest|pinned|v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest|pinned|sha-abc -> 0 latest
+$Format:%D$|nightly|latest|edge| -> 0 latest
+$Format:%D$|nightly|latest|edge|latest -> 0 latest
+$Format:%D$|nightly|latest|edge|nightly -> 0 latest
+$Format:%D$|nightly|latest|edge|pinned -> 0 latest
+$Format:%D$|nightly|latest|edge|edge -> 0 latest
+$Format:%D$|nightly|latest|edge|dev -> 0 latest
+$Format:%D$|nightly|latest|edge|quatsch -> 0 latest
+$Format:%D$|nightly|latest|edge|v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest|edge|v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest|edge|sha-abc -> 0 latest
+$Format:%D$|nightly|latest|quatsch| -> 0 latest
+$Format:%D$|nightly|latest|quatsch|latest -> 0 latest
+$Format:%D$|nightly|latest|quatsch|nightly -> 0 latest
+$Format:%D$|nightly|latest|quatsch|pinned -> 0 latest
+$Format:%D$|nightly|latest|quatsch|edge -> 0 latest
+$Format:%D$|nightly|latest|quatsch|dev -> 0 latest
+$Format:%D$|nightly|latest|quatsch|quatsch -> 0 latest
+$Format:%D$|nightly|latest|quatsch|v0.4.0 -> 0 latest
+$Format:%D$|nightly|latest|quatsch|v0.5.0 -> 0 latest
+$Format:%D$|nightly|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|nightly|latest|quatsch|sha-abc -> 0 latest
+$Format:%D$|nightly|nightly|| -> 0 nightly
+$Format:%D$|nightly|nightly||latest -> 0 nightly
+$Format:%D$|nightly|nightly||nightly -> 0 nightly
+$Format:%D$|nightly|nightly||pinned -> 0 nightly
+$Format:%D$|nightly|nightly||edge -> 0 nightly
+$Format:%D$|nightly|nightly||dev -> 0 nightly
+$Format:%D$|nightly|nightly||quatsch -> 0 nightly
+$Format:%D$|nightly|nightly||v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly||v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly||sha-abc -> 0 nightly
+$Format:%D$|nightly|nightly|latest| -> 0 nightly
+$Format:%D$|nightly|nightly|latest|latest -> 0 nightly
+$Format:%D$|nightly|nightly|latest|nightly -> 0 nightly
+$Format:%D$|nightly|nightly|latest|pinned -> 0 nightly
+$Format:%D$|nightly|nightly|latest|edge -> 0 nightly
+$Format:%D$|nightly|nightly|latest|dev -> 0 nightly
+$Format:%D$|nightly|nightly|latest|quatsch -> 0 nightly
+$Format:%D$|nightly|nightly|latest|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly|latest|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly|latest|sha-abc -> 0 nightly
+$Format:%D$|nightly|nightly|nightly| -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|latest -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|nightly -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|pinned -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|edge -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|dev -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|quatsch -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly|nightly|sha-abc -> 0 nightly
+$Format:%D$|nightly|nightly|pinned| -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|latest -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|nightly -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|pinned -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|edge -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|dev -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|quatsch -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly|pinned|sha-abc -> 0 nightly
+$Format:%D$|nightly|nightly|edge| -> 0 nightly
+$Format:%D$|nightly|nightly|edge|latest -> 0 nightly
+$Format:%D$|nightly|nightly|edge|nightly -> 0 nightly
+$Format:%D$|nightly|nightly|edge|pinned -> 0 nightly
+$Format:%D$|nightly|nightly|edge|edge -> 0 nightly
+$Format:%D$|nightly|nightly|edge|dev -> 0 nightly
+$Format:%D$|nightly|nightly|edge|quatsch -> 0 nightly
+$Format:%D$|nightly|nightly|edge|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly|edge|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly|edge|sha-abc -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch| -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|latest -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|nightly -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|pinned -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|edge -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|dev -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|quatsch -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|nightly|quatsch|sha-abc -> 0 nightly
+$Format:%D$|nightly|v0.4.0|| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0||sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|latest|sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|edge|sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch| -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|latest -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|nightly -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|pinned -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|edge -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|dev -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|nightly|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+$Format:%D$|nightly|quatsch|| -> 0 nightly
+$Format:%D$|nightly|quatsch||latest -> 0 nightly
+$Format:%D$|nightly|quatsch||nightly -> 0 nightly
+$Format:%D$|nightly|quatsch||pinned -> 0 nightly
+$Format:%D$|nightly|quatsch||edge -> 0 nightly
+$Format:%D$|nightly|quatsch||dev -> 0 nightly
+$Format:%D$|nightly|quatsch||quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch||v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch||v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch||sha-abc -> 0 nightly
+$Format:%D$|nightly|quatsch|latest| -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|latest -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|nightly -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|pinned -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|edge -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|dev -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch|latest|sha-abc -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly| -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|latest -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|nightly -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|pinned -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|edge -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|dev -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch|nightly|sha-abc -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned| -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|latest -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|nightly -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|pinned -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|edge -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|dev -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch|pinned|sha-abc -> 0 nightly
+$Format:%D$|nightly|quatsch|edge| -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|latest -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|nightly -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|pinned -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|edge -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|dev -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch|edge|sha-abc -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch| -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|latest -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|nightly -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|pinned -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|edge -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|dev -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|quatsch -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|v0.4.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|v0.5.0 -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|nightly|quatsch|quatsch|sha-abc -> 0 nightly
+$Format:%D$|pinned||| -> 0 latest
+$Format:%D$|pinned|||latest -> 0 latest
+$Format:%D$|pinned|||nightly -> 0 latest
+$Format:%D$|pinned|||pinned -> 0 latest
+$Format:%D$|pinned|||edge -> 0 latest
+$Format:%D$|pinned|||dev -> 0 latest
+$Format:%D$|pinned|||quatsch -> 0 latest
+$Format:%D$|pinned|||v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|||v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned||latest| -> 0 latest
+$Format:%D$|pinned||latest|latest -> 0 latest
+$Format:%D$|pinned||latest|nightly -> 0 latest
+$Format:%D$|pinned||latest|pinned -> 0 latest
+$Format:%D$|pinned||latest|edge -> 0 latest
+$Format:%D$|pinned||latest|dev -> 0 latest
+$Format:%D$|pinned||latest|quatsch -> 0 latest
+$Format:%D$|pinned||latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned||latest|v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned||nightly| -> 0 latest
+$Format:%D$|pinned||nightly|latest -> 0 latest
+$Format:%D$|pinned||nightly|nightly -> 0 latest
+$Format:%D$|pinned||nightly|pinned -> 0 latest
+$Format:%D$|pinned||nightly|edge -> 0 latest
+$Format:%D$|pinned||nightly|dev -> 0 latest
+$Format:%D$|pinned||nightly|quatsch -> 0 latest
+$Format:%D$|pinned||nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned||nightly|v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned||pinned| -> 0 latest
+$Format:%D$|pinned||pinned|latest -> 0 latest
+$Format:%D$|pinned||pinned|nightly -> 0 latest
+$Format:%D$|pinned||pinned|pinned -> 0 latest
+$Format:%D$|pinned||pinned|edge -> 0 latest
+$Format:%D$|pinned||pinned|dev -> 0 latest
+$Format:%D$|pinned||pinned|quatsch -> 0 latest
+$Format:%D$|pinned||pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned||pinned|v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned||edge| -> 0 latest
+$Format:%D$|pinned||edge|latest -> 0 latest
+$Format:%D$|pinned||edge|nightly -> 0 latest
+$Format:%D$|pinned||edge|pinned -> 0 latest
+$Format:%D$|pinned||edge|edge -> 0 latest
+$Format:%D$|pinned||edge|dev -> 0 latest
+$Format:%D$|pinned||edge|quatsch -> 0 latest
+$Format:%D$|pinned||edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned||edge|v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned||quatsch| -> 0 latest
+$Format:%D$|pinned||quatsch|latest -> 0 latest
+$Format:%D$|pinned||quatsch|nightly -> 0 latest
+$Format:%D$|pinned||quatsch|pinned -> 0 latest
+$Format:%D$|pinned||quatsch|edge -> 0 latest
+$Format:%D$|pinned||quatsch|dev -> 0 latest
+$Format:%D$|pinned||quatsch|quatsch -> 0 latest
+$Format:%D$|pinned||quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned||quatsch|v0.5.0 -> 0 v0.5.0
+$Format:%D$|pinned||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|pinned||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|pinned|latest|| -> 0 latest
+$Format:%D$|pinned|latest||latest -> 0 latest
+$Format:%D$|pinned|latest||nightly -> 0 latest
+$Format:%D$|pinned|latest||pinned -> 0 latest
+$Format:%D$|pinned|latest||edge -> 0 latest
+$Format:%D$|pinned|latest||dev -> 0 latest
+$Format:%D$|pinned|latest||quatsch -> 0 latest
+$Format:%D$|pinned|latest||v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest||v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest||sha-abc -> 0 latest
+$Format:%D$|pinned|latest|latest| -> 0 latest
+$Format:%D$|pinned|latest|latest|latest -> 0 latest
+$Format:%D$|pinned|latest|latest|nightly -> 0 latest
+$Format:%D$|pinned|latest|latest|pinned -> 0 latest
+$Format:%D$|pinned|latest|latest|edge -> 0 latest
+$Format:%D$|pinned|latest|latest|dev -> 0 latest
+$Format:%D$|pinned|latest|latest|quatsch -> 0 latest
+$Format:%D$|pinned|latest|latest|v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest|latest|v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest|latest|sha-abc -> 0 latest
+$Format:%D$|pinned|latest|nightly| -> 0 latest
+$Format:%D$|pinned|latest|nightly|latest -> 0 latest
+$Format:%D$|pinned|latest|nightly|nightly -> 0 latest
+$Format:%D$|pinned|latest|nightly|pinned -> 0 latest
+$Format:%D$|pinned|latest|nightly|edge -> 0 latest
+$Format:%D$|pinned|latest|nightly|dev -> 0 latest
+$Format:%D$|pinned|latest|nightly|quatsch -> 0 latest
+$Format:%D$|pinned|latest|nightly|v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest|nightly|v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest|nightly|sha-abc -> 0 latest
+$Format:%D$|pinned|latest|pinned| -> 0 latest
+$Format:%D$|pinned|latest|pinned|latest -> 0 latest
+$Format:%D$|pinned|latest|pinned|nightly -> 0 latest
+$Format:%D$|pinned|latest|pinned|pinned -> 0 latest
+$Format:%D$|pinned|latest|pinned|edge -> 0 latest
+$Format:%D$|pinned|latest|pinned|dev -> 0 latest
+$Format:%D$|pinned|latest|pinned|quatsch -> 0 latest
+$Format:%D$|pinned|latest|pinned|v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest|pinned|v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest|pinned|sha-abc -> 0 latest
+$Format:%D$|pinned|latest|edge| -> 0 latest
+$Format:%D$|pinned|latest|edge|latest -> 0 latest
+$Format:%D$|pinned|latest|edge|nightly -> 0 latest
+$Format:%D$|pinned|latest|edge|pinned -> 0 latest
+$Format:%D$|pinned|latest|edge|edge -> 0 latest
+$Format:%D$|pinned|latest|edge|dev -> 0 latest
+$Format:%D$|pinned|latest|edge|quatsch -> 0 latest
+$Format:%D$|pinned|latest|edge|v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest|edge|v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest|edge|sha-abc -> 0 latest
+$Format:%D$|pinned|latest|quatsch| -> 0 latest
+$Format:%D$|pinned|latest|quatsch|latest -> 0 latest
+$Format:%D$|pinned|latest|quatsch|nightly -> 0 latest
+$Format:%D$|pinned|latest|quatsch|pinned -> 0 latest
+$Format:%D$|pinned|latest|quatsch|edge -> 0 latest
+$Format:%D$|pinned|latest|quatsch|dev -> 0 latest
+$Format:%D$|pinned|latest|quatsch|quatsch -> 0 latest
+$Format:%D$|pinned|latest|quatsch|v0.4.0 -> 0 latest
+$Format:%D$|pinned|latest|quatsch|v0.5.0 -> 0 latest
+$Format:%D$|pinned|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|latest|quatsch|sha-abc -> 0 latest
+$Format:%D$|pinned|nightly|| -> 0 nightly
+$Format:%D$|pinned|nightly||latest -> 0 nightly
+$Format:%D$|pinned|nightly||nightly -> 0 nightly
+$Format:%D$|pinned|nightly||pinned -> 0 nightly
+$Format:%D$|pinned|nightly||edge -> 0 nightly
+$Format:%D$|pinned|nightly||dev -> 0 nightly
+$Format:%D$|pinned|nightly||quatsch -> 0 nightly
+$Format:%D$|pinned|nightly||v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly||v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly||sha-abc -> 0 nightly
+$Format:%D$|pinned|nightly|latest| -> 0 nightly
+$Format:%D$|pinned|nightly|latest|latest -> 0 nightly
+$Format:%D$|pinned|nightly|latest|nightly -> 0 nightly
+$Format:%D$|pinned|nightly|latest|pinned -> 0 nightly
+$Format:%D$|pinned|nightly|latest|edge -> 0 nightly
+$Format:%D$|pinned|nightly|latest|dev -> 0 nightly
+$Format:%D$|pinned|nightly|latest|quatsch -> 0 nightly
+$Format:%D$|pinned|nightly|latest|v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly|latest|v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly|latest|sha-abc -> 0 nightly
+$Format:%D$|pinned|nightly|nightly| -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|latest -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|nightly -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|pinned -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|edge -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|dev -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|quatsch -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly|nightly|sha-abc -> 0 nightly
+$Format:%D$|pinned|nightly|pinned| -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|latest -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|nightly -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|pinned -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|edge -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|dev -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|quatsch -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly|pinned|sha-abc -> 0 nightly
+$Format:%D$|pinned|nightly|edge| -> 0 nightly
+$Format:%D$|pinned|nightly|edge|latest -> 0 nightly
+$Format:%D$|pinned|nightly|edge|nightly -> 0 nightly
+$Format:%D$|pinned|nightly|edge|pinned -> 0 nightly
+$Format:%D$|pinned|nightly|edge|edge -> 0 nightly
+$Format:%D$|pinned|nightly|edge|dev -> 0 nightly
+$Format:%D$|pinned|nightly|edge|quatsch -> 0 nightly
+$Format:%D$|pinned|nightly|edge|v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly|edge|v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly|edge|sha-abc -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch| -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|latest -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|nightly -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|pinned -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|edge -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|dev -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|quatsch -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|v0.4.0 -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|v0.5.0 -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|pinned|nightly|quatsch|sha-abc -> 0 nightly
+$Format:%D$|pinned|v0.4.0|| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0||sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|latest|sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|edge|sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch| -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|latest -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|nightly -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|pinned -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|edge -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|dev -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|pinned|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+$Format:%D$|pinned|quatsch|| -> 0 latest
+$Format:%D$|pinned|quatsch||latest -> 0 latest
+$Format:%D$|pinned|quatsch||nightly -> 0 latest
+$Format:%D$|pinned|quatsch||pinned -> 0 latest
+$Format:%D$|pinned|quatsch||edge -> 0 latest
+$Format:%D$|pinned|quatsch||dev -> 0 latest
+$Format:%D$|pinned|quatsch||quatsch -> 0 latest
+$Format:%D$|pinned|quatsch||v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch||v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch||sha-abc -> 0 latest
+$Format:%D$|pinned|quatsch|latest| -> 0 latest
+$Format:%D$|pinned|quatsch|latest|latest -> 0 latest
+$Format:%D$|pinned|quatsch|latest|nightly -> 0 latest
+$Format:%D$|pinned|quatsch|latest|pinned -> 0 latest
+$Format:%D$|pinned|quatsch|latest|edge -> 0 latest
+$Format:%D$|pinned|quatsch|latest|dev -> 0 latest
+$Format:%D$|pinned|quatsch|latest|quatsch -> 0 latest
+$Format:%D$|pinned|quatsch|latest|v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch|latest|v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch|latest|sha-abc -> 0 latest
+$Format:%D$|pinned|quatsch|nightly| -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|latest -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|nightly -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|pinned -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|edge -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|dev -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|quatsch -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch|nightly|sha-abc -> 0 latest
+$Format:%D$|pinned|quatsch|pinned| -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|latest -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|nightly -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|pinned -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|edge -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|dev -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|quatsch -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch|pinned|sha-abc -> 0 latest
+$Format:%D$|pinned|quatsch|edge| -> 0 latest
+$Format:%D$|pinned|quatsch|edge|latest -> 0 latest
+$Format:%D$|pinned|quatsch|edge|nightly -> 0 latest
+$Format:%D$|pinned|quatsch|edge|pinned -> 0 latest
+$Format:%D$|pinned|quatsch|edge|edge -> 0 latest
+$Format:%D$|pinned|quatsch|edge|dev -> 0 latest
+$Format:%D$|pinned|quatsch|edge|quatsch -> 0 latest
+$Format:%D$|pinned|quatsch|edge|v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch|edge|v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch|edge|sha-abc -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch| -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|latest -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|nightly -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|pinned -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|edge -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|dev -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|quatsch -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|v0.4.0 -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|v0.5.0 -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|pinned|quatsch|quatsch|sha-abc -> 0 latest
+$Format:%D$|edge||| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|||v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|||v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge||latest| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge||latest|v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge||nightly| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge||nightly|v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge||pinned| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge||pinned|v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge||edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge||edge|v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge||quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge||quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge||quatsch|v0.5.0 -> 0 v0.5.0
+$Format:%D$|edge||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+$Format:%D$|edge||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+$Format:%D$|edge|latest|| -> 0 latest
+$Format:%D$|edge|latest||latest -> 0 latest
+$Format:%D$|edge|latest||nightly -> 0 latest
+$Format:%D$|edge|latest||pinned -> 0 latest
+$Format:%D$|edge|latest||edge -> 0 latest
+$Format:%D$|edge|latest||dev -> 0 latest
+$Format:%D$|edge|latest||quatsch -> 0 latest
+$Format:%D$|edge|latest||v0.4.0 -> 0 latest
+$Format:%D$|edge|latest||v0.5.0 -> 0 latest
+$Format:%D$|edge|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest||sha-abc -> 0 latest
+$Format:%D$|edge|latest|latest| -> 0 latest
+$Format:%D$|edge|latest|latest|latest -> 0 latest
+$Format:%D$|edge|latest|latest|nightly -> 0 latest
+$Format:%D$|edge|latest|latest|pinned -> 0 latest
+$Format:%D$|edge|latest|latest|edge -> 0 latest
+$Format:%D$|edge|latest|latest|dev -> 0 latest
+$Format:%D$|edge|latest|latest|quatsch -> 0 latest
+$Format:%D$|edge|latest|latest|v0.4.0 -> 0 latest
+$Format:%D$|edge|latest|latest|v0.5.0 -> 0 latest
+$Format:%D$|edge|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest|latest|sha-abc -> 0 latest
+$Format:%D$|edge|latest|nightly| -> 0 latest
+$Format:%D$|edge|latest|nightly|latest -> 0 latest
+$Format:%D$|edge|latest|nightly|nightly -> 0 latest
+$Format:%D$|edge|latest|nightly|pinned -> 0 latest
+$Format:%D$|edge|latest|nightly|edge -> 0 latest
+$Format:%D$|edge|latest|nightly|dev -> 0 latest
+$Format:%D$|edge|latest|nightly|quatsch -> 0 latest
+$Format:%D$|edge|latest|nightly|v0.4.0 -> 0 latest
+$Format:%D$|edge|latest|nightly|v0.5.0 -> 0 latest
+$Format:%D$|edge|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest|nightly|sha-abc -> 0 latest
+$Format:%D$|edge|latest|pinned| -> 0 latest
+$Format:%D$|edge|latest|pinned|latest -> 0 latest
+$Format:%D$|edge|latest|pinned|nightly -> 0 latest
+$Format:%D$|edge|latest|pinned|pinned -> 0 latest
+$Format:%D$|edge|latest|pinned|edge -> 0 latest
+$Format:%D$|edge|latest|pinned|dev -> 0 latest
+$Format:%D$|edge|latest|pinned|quatsch -> 0 latest
+$Format:%D$|edge|latest|pinned|v0.4.0 -> 0 latest
+$Format:%D$|edge|latest|pinned|v0.5.0 -> 0 latest
+$Format:%D$|edge|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest|pinned|sha-abc -> 0 latest
+$Format:%D$|edge|latest|edge| -> 0 latest
+$Format:%D$|edge|latest|edge|latest -> 0 latest
+$Format:%D$|edge|latest|edge|nightly -> 0 latest
+$Format:%D$|edge|latest|edge|pinned -> 0 latest
+$Format:%D$|edge|latest|edge|edge -> 0 latest
+$Format:%D$|edge|latest|edge|dev -> 0 latest
+$Format:%D$|edge|latest|edge|quatsch -> 0 latest
+$Format:%D$|edge|latest|edge|v0.4.0 -> 0 latest
+$Format:%D$|edge|latest|edge|v0.5.0 -> 0 latest
+$Format:%D$|edge|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest|edge|sha-abc -> 0 latest
+$Format:%D$|edge|latest|quatsch| -> 0 latest
+$Format:%D$|edge|latest|quatsch|latest -> 0 latest
+$Format:%D$|edge|latest|quatsch|nightly -> 0 latest
+$Format:%D$|edge|latest|quatsch|pinned -> 0 latest
+$Format:%D$|edge|latest|quatsch|edge -> 0 latest
+$Format:%D$|edge|latest|quatsch|dev -> 0 latest
+$Format:%D$|edge|latest|quatsch|quatsch -> 0 latest
+$Format:%D$|edge|latest|quatsch|v0.4.0 -> 0 latest
+$Format:%D$|edge|latest|quatsch|v0.5.0 -> 0 latest
+$Format:%D$|edge|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+$Format:%D$|edge|latest|quatsch|sha-abc -> 0 latest
+$Format:%D$|edge|nightly|| -> 0 nightly
+$Format:%D$|edge|nightly||latest -> 0 nightly
+$Format:%D$|edge|nightly||nightly -> 0 nightly
+$Format:%D$|edge|nightly||pinned -> 0 nightly
+$Format:%D$|edge|nightly||edge -> 0 nightly
+$Format:%D$|edge|nightly||dev -> 0 nightly
+$Format:%D$|edge|nightly||quatsch -> 0 nightly
+$Format:%D$|edge|nightly||v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly||v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly||sha-abc -> 0 nightly
+$Format:%D$|edge|nightly|latest| -> 0 nightly
+$Format:%D$|edge|nightly|latest|latest -> 0 nightly
+$Format:%D$|edge|nightly|latest|nightly -> 0 nightly
+$Format:%D$|edge|nightly|latest|pinned -> 0 nightly
+$Format:%D$|edge|nightly|latest|edge -> 0 nightly
+$Format:%D$|edge|nightly|latest|dev -> 0 nightly
+$Format:%D$|edge|nightly|latest|quatsch -> 0 nightly
+$Format:%D$|edge|nightly|latest|v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly|latest|v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly|latest|sha-abc -> 0 nightly
+$Format:%D$|edge|nightly|nightly| -> 0 nightly
+$Format:%D$|edge|nightly|nightly|latest -> 0 nightly
+$Format:%D$|edge|nightly|nightly|nightly -> 0 nightly
+$Format:%D$|edge|nightly|nightly|pinned -> 0 nightly
+$Format:%D$|edge|nightly|nightly|edge -> 0 nightly
+$Format:%D$|edge|nightly|nightly|dev -> 0 nightly
+$Format:%D$|edge|nightly|nightly|quatsch -> 0 nightly
+$Format:%D$|edge|nightly|nightly|v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly|nightly|v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly|nightly|sha-abc -> 0 nightly
+$Format:%D$|edge|nightly|pinned| -> 0 nightly
+$Format:%D$|edge|nightly|pinned|latest -> 0 nightly
+$Format:%D$|edge|nightly|pinned|nightly -> 0 nightly
+$Format:%D$|edge|nightly|pinned|pinned -> 0 nightly
+$Format:%D$|edge|nightly|pinned|edge -> 0 nightly
+$Format:%D$|edge|nightly|pinned|dev -> 0 nightly
+$Format:%D$|edge|nightly|pinned|quatsch -> 0 nightly
+$Format:%D$|edge|nightly|pinned|v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly|pinned|v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly|pinned|sha-abc -> 0 nightly
+$Format:%D$|edge|nightly|edge| -> 0 nightly
+$Format:%D$|edge|nightly|edge|latest -> 0 nightly
+$Format:%D$|edge|nightly|edge|nightly -> 0 nightly
+$Format:%D$|edge|nightly|edge|pinned -> 0 nightly
+$Format:%D$|edge|nightly|edge|edge -> 0 nightly
+$Format:%D$|edge|nightly|edge|dev -> 0 nightly
+$Format:%D$|edge|nightly|edge|quatsch -> 0 nightly
+$Format:%D$|edge|nightly|edge|v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly|edge|v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly|edge|sha-abc -> 0 nightly
+$Format:%D$|edge|nightly|quatsch| -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|latest -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|nightly -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|pinned -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|edge -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|dev -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|quatsch -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|v0.4.0 -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|v0.5.0 -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+$Format:%D$|edge|nightly|quatsch|sha-abc -> 0 nightly
+$Format:%D$|edge|v0.4.0|| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0||sha-abc -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|latest|sha-abc -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|edge|sha-abc -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch| -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|latest -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|nightly -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|pinned -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|edge -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|dev -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+$Format:%D$|edge|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+$Format:%D$|edge|quatsch|| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch||sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+$Format:%D$|edge|quatsch|quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||| -> 0 v0.5.0
+v0.5.0||||latest -> 0 latest
+v0.5.0||||nightly -> 0 nightly
+v0.5.0||||pinned -> 0 latest
+v0.5.0||||edge -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||||dev -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||||quatsch -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||||v0.4.0 -> 0 v0.4.0
+v0.5.0||||v0.5.0 -> 0 v0.5.0
+v0.5.0||||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0||||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|||latest| -> 0 latest
+v0.5.0|||latest|latest -> 0 latest
+v0.5.0|||latest|nightly -> 0 latest
+v0.5.0|||latest|pinned -> 0 latest
+v0.5.0|||latest|edge -> 0 latest
+v0.5.0|||latest|dev -> 0 latest
+v0.5.0|||latest|quatsch -> 0 latest
+v0.5.0|||latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|||latest|v0.5.0 -> 0 v0.5.0
+v0.5.0|||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|||nightly| -> 0 nightly
+v0.5.0|||nightly|latest -> 0 nightly
+v0.5.0|||nightly|nightly -> 0 nightly
+v0.5.0|||nightly|pinned -> 0 nightly
+v0.5.0|||nightly|edge -> 0 nightly
+v0.5.0|||nightly|dev -> 0 nightly
+v0.5.0|||nightly|quatsch -> 0 nightly
+v0.5.0|||nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|||nightly|v0.5.0 -> 0 v0.5.0
+v0.5.0|||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|||pinned| -> 0 latest
+v0.5.0|||pinned|latest -> 0 latest
+v0.5.0|||pinned|nightly -> 0 latest
+v0.5.0|||pinned|pinned -> 0 latest
+v0.5.0|||pinned|edge -> 0 latest
+v0.5.0|||pinned|dev -> 0 latest
+v0.5.0|||pinned|quatsch -> 0 latest
+v0.5.0|||pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|||pinned|v0.5.0 -> 0 v0.5.0
+v0.5.0|||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|||edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|||edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|||edge|v0.5.0 -> 0 v0.5.0
+v0.5.0|||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|||quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|||quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|||quatsch|v0.5.0 -> 0 v0.5.0
+v0.5.0|||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0||latest|| -> 0 latest
+v0.5.0||latest||latest -> 0 latest
+v0.5.0||latest||nightly -> 0 latest
+v0.5.0||latest||pinned -> 0 latest
+v0.5.0||latest||edge -> 0 latest
+v0.5.0||latest||dev -> 0 latest
+v0.5.0||latest||quatsch -> 0 latest
+v0.5.0||latest||v0.4.0 -> 0 latest
+v0.5.0||latest||v0.5.0 -> 0 latest
+v0.5.0||latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest||sha-abc -> 0 latest
+v0.5.0||latest|latest| -> 0 latest
+v0.5.0||latest|latest|latest -> 0 latest
+v0.5.0||latest|latest|nightly -> 0 latest
+v0.5.0||latest|latest|pinned -> 0 latest
+v0.5.0||latest|latest|edge -> 0 latest
+v0.5.0||latest|latest|dev -> 0 latest
+v0.5.0||latest|latest|quatsch -> 0 latest
+v0.5.0||latest|latest|v0.4.0 -> 0 latest
+v0.5.0||latest|latest|v0.5.0 -> 0 latest
+v0.5.0||latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest|latest|sha-abc -> 0 latest
+v0.5.0||latest|nightly| -> 0 latest
+v0.5.0||latest|nightly|latest -> 0 latest
+v0.5.0||latest|nightly|nightly -> 0 latest
+v0.5.0||latest|nightly|pinned -> 0 latest
+v0.5.0||latest|nightly|edge -> 0 latest
+v0.5.0||latest|nightly|dev -> 0 latest
+v0.5.0||latest|nightly|quatsch -> 0 latest
+v0.5.0||latest|nightly|v0.4.0 -> 0 latest
+v0.5.0||latest|nightly|v0.5.0 -> 0 latest
+v0.5.0||latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest|nightly|sha-abc -> 0 latest
+v0.5.0||latest|pinned| -> 0 latest
+v0.5.0||latest|pinned|latest -> 0 latest
+v0.5.0||latest|pinned|nightly -> 0 latest
+v0.5.0||latest|pinned|pinned -> 0 latest
+v0.5.0||latest|pinned|edge -> 0 latest
+v0.5.0||latest|pinned|dev -> 0 latest
+v0.5.0||latest|pinned|quatsch -> 0 latest
+v0.5.0||latest|pinned|v0.4.0 -> 0 latest
+v0.5.0||latest|pinned|v0.5.0 -> 0 latest
+v0.5.0||latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest|pinned|sha-abc -> 0 latest
+v0.5.0||latest|edge| -> 0 latest
+v0.5.0||latest|edge|latest -> 0 latest
+v0.5.0||latest|edge|nightly -> 0 latest
+v0.5.0||latest|edge|pinned -> 0 latest
+v0.5.0||latest|edge|edge -> 0 latest
+v0.5.0||latest|edge|dev -> 0 latest
+v0.5.0||latest|edge|quatsch -> 0 latest
+v0.5.0||latest|edge|v0.4.0 -> 0 latest
+v0.5.0||latest|edge|v0.5.0 -> 0 latest
+v0.5.0||latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest|edge|sha-abc -> 0 latest
+v0.5.0||latest|quatsch| -> 0 latest
+v0.5.0||latest|quatsch|latest -> 0 latest
+v0.5.0||latest|quatsch|nightly -> 0 latest
+v0.5.0||latest|quatsch|pinned -> 0 latest
+v0.5.0||latest|quatsch|edge -> 0 latest
+v0.5.0||latest|quatsch|dev -> 0 latest
+v0.5.0||latest|quatsch|quatsch -> 0 latest
+v0.5.0||latest|quatsch|v0.4.0 -> 0 latest
+v0.5.0||latest|quatsch|v0.5.0 -> 0 latest
+v0.5.0||latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||latest|quatsch|sha-abc -> 0 latest
+v0.5.0||nightly|| -> 0 nightly
+v0.5.0||nightly||latest -> 0 nightly
+v0.5.0||nightly||nightly -> 0 nightly
+v0.5.0||nightly||pinned -> 0 nightly
+v0.5.0||nightly||edge -> 0 nightly
+v0.5.0||nightly||dev -> 0 nightly
+v0.5.0||nightly||quatsch -> 0 nightly
+v0.5.0||nightly||v0.4.0 -> 0 nightly
+v0.5.0||nightly||v0.5.0 -> 0 nightly
+v0.5.0||nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly||sha-abc -> 0 nightly
+v0.5.0||nightly|latest| -> 0 nightly
+v0.5.0||nightly|latest|latest -> 0 nightly
+v0.5.0||nightly|latest|nightly -> 0 nightly
+v0.5.0||nightly|latest|pinned -> 0 nightly
+v0.5.0||nightly|latest|edge -> 0 nightly
+v0.5.0||nightly|latest|dev -> 0 nightly
+v0.5.0||nightly|latest|quatsch -> 0 nightly
+v0.5.0||nightly|latest|v0.4.0 -> 0 nightly
+v0.5.0||nightly|latest|v0.5.0 -> 0 nightly
+v0.5.0||nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly|latest|sha-abc -> 0 nightly
+v0.5.0||nightly|nightly| -> 0 nightly
+v0.5.0||nightly|nightly|latest -> 0 nightly
+v0.5.0||nightly|nightly|nightly -> 0 nightly
+v0.5.0||nightly|nightly|pinned -> 0 nightly
+v0.5.0||nightly|nightly|edge -> 0 nightly
+v0.5.0||nightly|nightly|dev -> 0 nightly
+v0.5.0||nightly|nightly|quatsch -> 0 nightly
+v0.5.0||nightly|nightly|v0.4.0 -> 0 nightly
+v0.5.0||nightly|nightly|v0.5.0 -> 0 nightly
+v0.5.0||nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly|nightly|sha-abc -> 0 nightly
+v0.5.0||nightly|pinned| -> 0 nightly
+v0.5.0||nightly|pinned|latest -> 0 nightly
+v0.5.0||nightly|pinned|nightly -> 0 nightly
+v0.5.0||nightly|pinned|pinned -> 0 nightly
+v0.5.0||nightly|pinned|edge -> 0 nightly
+v0.5.0||nightly|pinned|dev -> 0 nightly
+v0.5.0||nightly|pinned|quatsch -> 0 nightly
+v0.5.0||nightly|pinned|v0.4.0 -> 0 nightly
+v0.5.0||nightly|pinned|v0.5.0 -> 0 nightly
+v0.5.0||nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly|pinned|sha-abc -> 0 nightly
+v0.5.0||nightly|edge| -> 0 nightly
+v0.5.0||nightly|edge|latest -> 0 nightly
+v0.5.0||nightly|edge|nightly -> 0 nightly
+v0.5.0||nightly|edge|pinned -> 0 nightly
+v0.5.0||nightly|edge|edge -> 0 nightly
+v0.5.0||nightly|edge|dev -> 0 nightly
+v0.5.0||nightly|edge|quatsch -> 0 nightly
+v0.5.0||nightly|edge|v0.4.0 -> 0 nightly
+v0.5.0||nightly|edge|v0.5.0 -> 0 nightly
+v0.5.0||nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly|edge|sha-abc -> 0 nightly
+v0.5.0||nightly|quatsch| -> 0 nightly
+v0.5.0||nightly|quatsch|latest -> 0 nightly
+v0.5.0||nightly|quatsch|nightly -> 0 nightly
+v0.5.0||nightly|quatsch|pinned -> 0 nightly
+v0.5.0||nightly|quatsch|edge -> 0 nightly
+v0.5.0||nightly|quatsch|dev -> 0 nightly
+v0.5.0||nightly|quatsch|quatsch -> 0 nightly
+v0.5.0||nightly|quatsch|v0.4.0 -> 0 nightly
+v0.5.0||nightly|quatsch|v0.5.0 -> 0 nightly
+v0.5.0||nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||nightly|quatsch|sha-abc -> 0 nightly
+v0.5.0||v0.4.0|| -> 0 v0.4.0
+v0.5.0||v0.4.0||latest -> 0 v0.4.0
+v0.5.0||v0.4.0||nightly -> 0 v0.4.0
+v0.5.0||v0.4.0||pinned -> 0 v0.4.0
+v0.5.0||v0.4.0||edge -> 0 v0.4.0
+v0.5.0||v0.4.0||dev -> 0 v0.4.0
+v0.5.0||v0.4.0||quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0||v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0||v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0||sha-abc -> 0 v0.4.0
+v0.5.0||v0.4.0|latest| -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|latest -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|nightly -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|pinned -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|edge -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|dev -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0|latest|sha-abc -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly| -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|latest -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|nightly -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|pinned -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|edge -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|dev -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0|nightly|sha-abc -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned| -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|latest -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|nightly -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|pinned -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|edge -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|dev -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0|pinned|sha-abc -> 0 v0.4.0
+v0.5.0||v0.4.0|edge| -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|latest -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|nightly -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|pinned -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|edge -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|dev -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0|edge|sha-abc -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch| -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|latest -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|nightly -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|pinned -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|edge -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|dev -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|quatsch -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0||v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+v0.5.0||quatsch|| -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||latest -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||nightly -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||pinned -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||edge -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||dev -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||quatsch -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||v0.4.0 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||v0.5.0 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+v0.5.0||quatsch|latest| -> 0 latest
+v0.5.0||quatsch|latest|latest -> 0 latest
+v0.5.0||quatsch|latest|nightly -> 0 latest
+v0.5.0||quatsch|latest|pinned -> 0 latest
+v0.5.0||quatsch|latest|edge -> 0 latest
+v0.5.0||quatsch|latest|dev -> 0 latest
+v0.5.0||quatsch|latest|quatsch -> 0 latest
+v0.5.0||quatsch|latest|v0.4.0 -> 0 latest
+v0.5.0||quatsch|latest|v0.5.0 -> 0 latest
+v0.5.0||quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||quatsch|latest|sha-abc -> 0 latest
+v0.5.0||quatsch|nightly| -> 0 nightly
+v0.5.0||quatsch|nightly|latest -> 0 nightly
+v0.5.0||quatsch|nightly|nightly -> 0 nightly
+v0.5.0||quatsch|nightly|pinned -> 0 nightly
+v0.5.0||quatsch|nightly|edge -> 0 nightly
+v0.5.0||quatsch|nightly|dev -> 0 nightly
+v0.5.0||quatsch|nightly|quatsch -> 0 nightly
+v0.5.0||quatsch|nightly|v0.4.0 -> 0 nightly
+v0.5.0||quatsch|nightly|v0.5.0 -> 0 nightly
+v0.5.0||quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0||quatsch|nightly|sha-abc -> 0 nightly
+v0.5.0||quatsch|pinned| -> 0 latest
+v0.5.0||quatsch|pinned|latest -> 0 latest
+v0.5.0||quatsch|pinned|nightly -> 0 latest
+v0.5.0||quatsch|pinned|pinned -> 0 latest
+v0.5.0||quatsch|pinned|edge -> 0 latest
+v0.5.0||quatsch|pinned|dev -> 0 latest
+v0.5.0||quatsch|pinned|quatsch -> 0 latest
+v0.5.0||quatsch|pinned|v0.4.0 -> 0 latest
+v0.5.0||quatsch|pinned|v0.5.0 -> 0 latest
+v0.5.0||quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0||quatsch|pinned|sha-abc -> 0 latest
+v0.5.0||quatsch|edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0||quatsch|quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0||quatsch|quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+v0.5.0|nightly||| -> 0 nightly
+v0.5.0|nightly|||latest -> 0 nightly
+v0.5.0|nightly|||nightly -> 0 nightly
+v0.5.0|nightly|||pinned -> 0 nightly
+v0.5.0|nightly|||edge -> 0 nightly
+v0.5.0|nightly|||dev -> 0 nightly
+v0.5.0|nightly|||quatsch -> 0 nightly
+v0.5.0|nightly|||v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|||v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly||latest| -> 0 nightly
+v0.5.0|nightly||latest|latest -> 0 nightly
+v0.5.0|nightly||latest|nightly -> 0 nightly
+v0.5.0|nightly||latest|pinned -> 0 nightly
+v0.5.0|nightly||latest|edge -> 0 nightly
+v0.5.0|nightly||latest|dev -> 0 nightly
+v0.5.0|nightly||latest|quatsch -> 0 nightly
+v0.5.0|nightly||latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly||latest|v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly||nightly| -> 0 nightly
+v0.5.0|nightly||nightly|latest -> 0 nightly
+v0.5.0|nightly||nightly|nightly -> 0 nightly
+v0.5.0|nightly||nightly|pinned -> 0 nightly
+v0.5.0|nightly||nightly|edge -> 0 nightly
+v0.5.0|nightly||nightly|dev -> 0 nightly
+v0.5.0|nightly||nightly|quatsch -> 0 nightly
+v0.5.0|nightly||nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly||nightly|v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly||pinned| -> 0 nightly
+v0.5.0|nightly||pinned|latest -> 0 nightly
+v0.5.0|nightly||pinned|nightly -> 0 nightly
+v0.5.0|nightly||pinned|pinned -> 0 nightly
+v0.5.0|nightly||pinned|edge -> 0 nightly
+v0.5.0|nightly||pinned|dev -> 0 nightly
+v0.5.0|nightly||pinned|quatsch -> 0 nightly
+v0.5.0|nightly||pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly||pinned|v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly||edge| -> 0 nightly
+v0.5.0|nightly||edge|latest -> 0 nightly
+v0.5.0|nightly||edge|nightly -> 0 nightly
+v0.5.0|nightly||edge|pinned -> 0 nightly
+v0.5.0|nightly||edge|edge -> 0 nightly
+v0.5.0|nightly||edge|dev -> 0 nightly
+v0.5.0|nightly||edge|quatsch -> 0 nightly
+v0.5.0|nightly||edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly||edge|v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly||quatsch| -> 0 nightly
+v0.5.0|nightly||quatsch|latest -> 0 nightly
+v0.5.0|nightly||quatsch|nightly -> 0 nightly
+v0.5.0|nightly||quatsch|pinned -> 0 nightly
+v0.5.0|nightly||quatsch|edge -> 0 nightly
+v0.5.0|nightly||quatsch|dev -> 0 nightly
+v0.5.0|nightly||quatsch|quatsch -> 0 nightly
+v0.5.0|nightly||quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly||quatsch|v0.5.0 -> 0 v0.5.0
+v0.5.0|nightly||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|nightly||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|nightly|latest|| -> 0 latest
+v0.5.0|nightly|latest||latest -> 0 latest
+v0.5.0|nightly|latest||nightly -> 0 latest
+v0.5.0|nightly|latest||pinned -> 0 latest
+v0.5.0|nightly|latest||edge -> 0 latest
+v0.5.0|nightly|latest||dev -> 0 latest
+v0.5.0|nightly|latest||quatsch -> 0 latest
+v0.5.0|nightly|latest||v0.4.0 -> 0 latest
+v0.5.0|nightly|latest||v0.5.0 -> 0 latest
+v0.5.0|nightly|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest||sha-abc -> 0 latest
+v0.5.0|nightly|latest|latest| -> 0 latest
+v0.5.0|nightly|latest|latest|latest -> 0 latest
+v0.5.0|nightly|latest|latest|nightly -> 0 latest
+v0.5.0|nightly|latest|latest|pinned -> 0 latest
+v0.5.0|nightly|latest|latest|edge -> 0 latest
+v0.5.0|nightly|latest|latest|dev -> 0 latest
+v0.5.0|nightly|latest|latest|quatsch -> 0 latest
+v0.5.0|nightly|latest|latest|v0.4.0 -> 0 latest
+v0.5.0|nightly|latest|latest|v0.5.0 -> 0 latest
+v0.5.0|nightly|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest|latest|sha-abc -> 0 latest
+v0.5.0|nightly|latest|nightly| -> 0 latest
+v0.5.0|nightly|latest|nightly|latest -> 0 latest
+v0.5.0|nightly|latest|nightly|nightly -> 0 latest
+v0.5.0|nightly|latest|nightly|pinned -> 0 latest
+v0.5.0|nightly|latest|nightly|edge -> 0 latest
+v0.5.0|nightly|latest|nightly|dev -> 0 latest
+v0.5.0|nightly|latest|nightly|quatsch -> 0 latest
+v0.5.0|nightly|latest|nightly|v0.4.0 -> 0 latest
+v0.5.0|nightly|latest|nightly|v0.5.0 -> 0 latest
+v0.5.0|nightly|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest|nightly|sha-abc -> 0 latest
+v0.5.0|nightly|latest|pinned| -> 0 latest
+v0.5.0|nightly|latest|pinned|latest -> 0 latest
+v0.5.0|nightly|latest|pinned|nightly -> 0 latest
+v0.5.0|nightly|latest|pinned|pinned -> 0 latest
+v0.5.0|nightly|latest|pinned|edge -> 0 latest
+v0.5.0|nightly|latest|pinned|dev -> 0 latest
+v0.5.0|nightly|latest|pinned|quatsch -> 0 latest
+v0.5.0|nightly|latest|pinned|v0.4.0 -> 0 latest
+v0.5.0|nightly|latest|pinned|v0.5.0 -> 0 latest
+v0.5.0|nightly|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest|pinned|sha-abc -> 0 latest
+v0.5.0|nightly|latest|edge| -> 0 latest
+v0.5.0|nightly|latest|edge|latest -> 0 latest
+v0.5.0|nightly|latest|edge|nightly -> 0 latest
+v0.5.0|nightly|latest|edge|pinned -> 0 latest
+v0.5.0|nightly|latest|edge|edge -> 0 latest
+v0.5.0|nightly|latest|edge|dev -> 0 latest
+v0.5.0|nightly|latest|edge|quatsch -> 0 latest
+v0.5.0|nightly|latest|edge|v0.4.0 -> 0 latest
+v0.5.0|nightly|latest|edge|v0.5.0 -> 0 latest
+v0.5.0|nightly|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest|edge|sha-abc -> 0 latest
+v0.5.0|nightly|latest|quatsch| -> 0 latest
+v0.5.0|nightly|latest|quatsch|latest -> 0 latest
+v0.5.0|nightly|latest|quatsch|nightly -> 0 latest
+v0.5.0|nightly|latest|quatsch|pinned -> 0 latest
+v0.5.0|nightly|latest|quatsch|edge -> 0 latest
+v0.5.0|nightly|latest|quatsch|dev -> 0 latest
+v0.5.0|nightly|latest|quatsch|quatsch -> 0 latest
+v0.5.0|nightly|latest|quatsch|v0.4.0 -> 0 latest
+v0.5.0|nightly|latest|quatsch|v0.5.0 -> 0 latest
+v0.5.0|nightly|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|nightly|latest|quatsch|sha-abc -> 0 latest
+v0.5.0|nightly|nightly|| -> 0 nightly
+v0.5.0|nightly|nightly||latest -> 0 nightly
+v0.5.0|nightly|nightly||nightly -> 0 nightly
+v0.5.0|nightly|nightly||pinned -> 0 nightly
+v0.5.0|nightly|nightly||edge -> 0 nightly
+v0.5.0|nightly|nightly||dev -> 0 nightly
+v0.5.0|nightly|nightly||quatsch -> 0 nightly
+v0.5.0|nightly|nightly||v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly||v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly||sha-abc -> 0 nightly
+v0.5.0|nightly|nightly|latest| -> 0 nightly
+v0.5.0|nightly|nightly|latest|latest -> 0 nightly
+v0.5.0|nightly|nightly|latest|nightly -> 0 nightly
+v0.5.0|nightly|nightly|latest|pinned -> 0 nightly
+v0.5.0|nightly|nightly|latest|edge -> 0 nightly
+v0.5.0|nightly|nightly|latest|dev -> 0 nightly
+v0.5.0|nightly|nightly|latest|quatsch -> 0 nightly
+v0.5.0|nightly|nightly|latest|v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly|latest|v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly|latest|sha-abc -> 0 nightly
+v0.5.0|nightly|nightly|nightly| -> 0 nightly
+v0.5.0|nightly|nightly|nightly|latest -> 0 nightly
+v0.5.0|nightly|nightly|nightly|nightly -> 0 nightly
+v0.5.0|nightly|nightly|nightly|pinned -> 0 nightly
+v0.5.0|nightly|nightly|nightly|edge -> 0 nightly
+v0.5.0|nightly|nightly|nightly|dev -> 0 nightly
+v0.5.0|nightly|nightly|nightly|quatsch -> 0 nightly
+v0.5.0|nightly|nightly|nightly|v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly|nightly|v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly|nightly|sha-abc -> 0 nightly
+v0.5.0|nightly|nightly|pinned| -> 0 nightly
+v0.5.0|nightly|nightly|pinned|latest -> 0 nightly
+v0.5.0|nightly|nightly|pinned|nightly -> 0 nightly
+v0.5.0|nightly|nightly|pinned|pinned -> 0 nightly
+v0.5.0|nightly|nightly|pinned|edge -> 0 nightly
+v0.5.0|nightly|nightly|pinned|dev -> 0 nightly
+v0.5.0|nightly|nightly|pinned|quatsch -> 0 nightly
+v0.5.0|nightly|nightly|pinned|v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly|pinned|v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly|pinned|sha-abc -> 0 nightly
+v0.5.0|nightly|nightly|edge| -> 0 nightly
+v0.5.0|nightly|nightly|edge|latest -> 0 nightly
+v0.5.0|nightly|nightly|edge|nightly -> 0 nightly
+v0.5.0|nightly|nightly|edge|pinned -> 0 nightly
+v0.5.0|nightly|nightly|edge|edge -> 0 nightly
+v0.5.0|nightly|nightly|edge|dev -> 0 nightly
+v0.5.0|nightly|nightly|edge|quatsch -> 0 nightly
+v0.5.0|nightly|nightly|edge|v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly|edge|v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly|edge|sha-abc -> 0 nightly
+v0.5.0|nightly|nightly|quatsch| -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|latest -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|nightly -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|pinned -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|edge -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|dev -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|quatsch -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|v0.4.0 -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|v0.5.0 -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|nightly|quatsch|sha-abc -> 0 nightly
+v0.5.0|nightly|v0.4.0|| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0||sha-abc -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|latest|sha-abc -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|edge|sha-abc -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch| -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|latest -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|nightly -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|pinned -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|edge -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|dev -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|nightly|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+v0.5.0|nightly|quatsch|| -> 0 nightly
+v0.5.0|nightly|quatsch||latest -> 0 nightly
+v0.5.0|nightly|quatsch||nightly -> 0 nightly
+v0.5.0|nightly|quatsch||pinned -> 0 nightly
+v0.5.0|nightly|quatsch||edge -> 0 nightly
+v0.5.0|nightly|quatsch||dev -> 0 nightly
+v0.5.0|nightly|quatsch||quatsch -> 0 nightly
+v0.5.0|nightly|quatsch||v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch||v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch||sha-abc -> 0 nightly
+v0.5.0|nightly|quatsch|latest| -> 0 nightly
+v0.5.0|nightly|quatsch|latest|latest -> 0 nightly
+v0.5.0|nightly|quatsch|latest|nightly -> 0 nightly
+v0.5.0|nightly|quatsch|latest|pinned -> 0 nightly
+v0.5.0|nightly|quatsch|latest|edge -> 0 nightly
+v0.5.0|nightly|quatsch|latest|dev -> 0 nightly
+v0.5.0|nightly|quatsch|latest|quatsch -> 0 nightly
+v0.5.0|nightly|quatsch|latest|v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch|latest|v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch|latest|sha-abc -> 0 nightly
+v0.5.0|nightly|quatsch|nightly| -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|latest -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|nightly -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|pinned -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|edge -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|dev -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|quatsch -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch|nightly|sha-abc -> 0 nightly
+v0.5.0|nightly|quatsch|pinned| -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|latest -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|nightly -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|pinned -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|edge -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|dev -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|quatsch -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch|pinned|sha-abc -> 0 nightly
+v0.5.0|nightly|quatsch|edge| -> 0 nightly
+v0.5.0|nightly|quatsch|edge|latest -> 0 nightly
+v0.5.0|nightly|quatsch|edge|nightly -> 0 nightly
+v0.5.0|nightly|quatsch|edge|pinned -> 0 nightly
+v0.5.0|nightly|quatsch|edge|edge -> 0 nightly
+v0.5.0|nightly|quatsch|edge|dev -> 0 nightly
+v0.5.0|nightly|quatsch|edge|quatsch -> 0 nightly
+v0.5.0|nightly|quatsch|edge|v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch|edge|v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch|edge|sha-abc -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch| -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|latest -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|nightly -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|pinned -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|edge -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|dev -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|quatsch -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|v0.4.0 -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|v0.5.0 -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|nightly|quatsch|quatsch|sha-abc -> 0 nightly
+v0.5.0|pinned||| -> 0 latest
+v0.5.0|pinned|||latest -> 0 latest
+v0.5.0|pinned|||nightly -> 0 latest
+v0.5.0|pinned|||pinned -> 0 latest
+v0.5.0|pinned|||edge -> 0 latest
+v0.5.0|pinned|||dev -> 0 latest
+v0.5.0|pinned|||quatsch -> 0 latest
+v0.5.0|pinned|||v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|||v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned||latest| -> 0 latest
+v0.5.0|pinned||latest|latest -> 0 latest
+v0.5.0|pinned||latest|nightly -> 0 latest
+v0.5.0|pinned||latest|pinned -> 0 latest
+v0.5.0|pinned||latest|edge -> 0 latest
+v0.5.0|pinned||latest|dev -> 0 latest
+v0.5.0|pinned||latest|quatsch -> 0 latest
+v0.5.0|pinned||latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned||latest|v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned||nightly| -> 0 latest
+v0.5.0|pinned||nightly|latest -> 0 latest
+v0.5.0|pinned||nightly|nightly -> 0 latest
+v0.5.0|pinned||nightly|pinned -> 0 latest
+v0.5.0|pinned||nightly|edge -> 0 latest
+v0.5.0|pinned||nightly|dev -> 0 latest
+v0.5.0|pinned||nightly|quatsch -> 0 latest
+v0.5.0|pinned||nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned||nightly|v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned||pinned| -> 0 latest
+v0.5.0|pinned||pinned|latest -> 0 latest
+v0.5.0|pinned||pinned|nightly -> 0 latest
+v0.5.0|pinned||pinned|pinned -> 0 latest
+v0.5.0|pinned||pinned|edge -> 0 latest
+v0.5.0|pinned||pinned|dev -> 0 latest
+v0.5.0|pinned||pinned|quatsch -> 0 latest
+v0.5.0|pinned||pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned||pinned|v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned||edge| -> 0 latest
+v0.5.0|pinned||edge|latest -> 0 latest
+v0.5.0|pinned||edge|nightly -> 0 latest
+v0.5.0|pinned||edge|pinned -> 0 latest
+v0.5.0|pinned||edge|edge -> 0 latest
+v0.5.0|pinned||edge|dev -> 0 latest
+v0.5.0|pinned||edge|quatsch -> 0 latest
+v0.5.0|pinned||edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned||edge|v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned||quatsch| -> 0 latest
+v0.5.0|pinned||quatsch|latest -> 0 latest
+v0.5.0|pinned||quatsch|nightly -> 0 latest
+v0.5.0|pinned||quatsch|pinned -> 0 latest
+v0.5.0|pinned||quatsch|edge -> 0 latest
+v0.5.0|pinned||quatsch|dev -> 0 latest
+v0.5.0|pinned||quatsch|quatsch -> 0 latest
+v0.5.0|pinned||quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned||quatsch|v0.5.0 -> 0 v0.5.0
+v0.5.0|pinned||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|pinned||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|pinned|latest|| -> 0 latest
+v0.5.0|pinned|latest||latest -> 0 latest
+v0.5.0|pinned|latest||nightly -> 0 latest
+v0.5.0|pinned|latest||pinned -> 0 latest
+v0.5.0|pinned|latest||edge -> 0 latest
+v0.5.0|pinned|latest||dev -> 0 latest
+v0.5.0|pinned|latest||quatsch -> 0 latest
+v0.5.0|pinned|latest||v0.4.0 -> 0 latest
+v0.5.0|pinned|latest||v0.5.0 -> 0 latest
+v0.5.0|pinned|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest||sha-abc -> 0 latest
+v0.5.0|pinned|latest|latest| -> 0 latest
+v0.5.0|pinned|latest|latest|latest -> 0 latest
+v0.5.0|pinned|latest|latest|nightly -> 0 latest
+v0.5.0|pinned|latest|latest|pinned -> 0 latest
+v0.5.0|pinned|latest|latest|edge -> 0 latest
+v0.5.0|pinned|latest|latest|dev -> 0 latest
+v0.5.0|pinned|latest|latest|quatsch -> 0 latest
+v0.5.0|pinned|latest|latest|v0.4.0 -> 0 latest
+v0.5.0|pinned|latest|latest|v0.5.0 -> 0 latest
+v0.5.0|pinned|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest|latest|sha-abc -> 0 latest
+v0.5.0|pinned|latest|nightly| -> 0 latest
+v0.5.0|pinned|latest|nightly|latest -> 0 latest
+v0.5.0|pinned|latest|nightly|nightly -> 0 latest
+v0.5.0|pinned|latest|nightly|pinned -> 0 latest
+v0.5.0|pinned|latest|nightly|edge -> 0 latest
+v0.5.0|pinned|latest|nightly|dev -> 0 latest
+v0.5.0|pinned|latest|nightly|quatsch -> 0 latest
+v0.5.0|pinned|latest|nightly|v0.4.0 -> 0 latest
+v0.5.0|pinned|latest|nightly|v0.5.0 -> 0 latest
+v0.5.0|pinned|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest|nightly|sha-abc -> 0 latest
+v0.5.0|pinned|latest|pinned| -> 0 latest
+v0.5.0|pinned|latest|pinned|latest -> 0 latest
+v0.5.0|pinned|latest|pinned|nightly -> 0 latest
+v0.5.0|pinned|latest|pinned|pinned -> 0 latest
+v0.5.0|pinned|latest|pinned|edge -> 0 latest
+v0.5.0|pinned|latest|pinned|dev -> 0 latest
+v0.5.0|pinned|latest|pinned|quatsch -> 0 latest
+v0.5.0|pinned|latest|pinned|v0.4.0 -> 0 latest
+v0.5.0|pinned|latest|pinned|v0.5.0 -> 0 latest
+v0.5.0|pinned|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest|pinned|sha-abc -> 0 latest
+v0.5.0|pinned|latest|edge| -> 0 latest
+v0.5.0|pinned|latest|edge|latest -> 0 latest
+v0.5.0|pinned|latest|edge|nightly -> 0 latest
+v0.5.0|pinned|latest|edge|pinned -> 0 latest
+v0.5.0|pinned|latest|edge|edge -> 0 latest
+v0.5.0|pinned|latest|edge|dev -> 0 latest
+v0.5.0|pinned|latest|edge|quatsch -> 0 latest
+v0.5.0|pinned|latest|edge|v0.4.0 -> 0 latest
+v0.5.0|pinned|latest|edge|v0.5.0 -> 0 latest
+v0.5.0|pinned|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest|edge|sha-abc -> 0 latest
+v0.5.0|pinned|latest|quatsch| -> 0 latest
+v0.5.0|pinned|latest|quatsch|latest -> 0 latest
+v0.5.0|pinned|latest|quatsch|nightly -> 0 latest
+v0.5.0|pinned|latest|quatsch|pinned -> 0 latest
+v0.5.0|pinned|latest|quatsch|edge -> 0 latest
+v0.5.0|pinned|latest|quatsch|dev -> 0 latest
+v0.5.0|pinned|latest|quatsch|quatsch -> 0 latest
+v0.5.0|pinned|latest|quatsch|v0.4.0 -> 0 latest
+v0.5.0|pinned|latest|quatsch|v0.5.0 -> 0 latest
+v0.5.0|pinned|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|latest|quatsch|sha-abc -> 0 latest
+v0.5.0|pinned|nightly|| -> 0 nightly
+v0.5.0|pinned|nightly||latest -> 0 nightly
+v0.5.0|pinned|nightly||nightly -> 0 nightly
+v0.5.0|pinned|nightly||pinned -> 0 nightly
+v0.5.0|pinned|nightly||edge -> 0 nightly
+v0.5.0|pinned|nightly||dev -> 0 nightly
+v0.5.0|pinned|nightly||quatsch -> 0 nightly
+v0.5.0|pinned|nightly||v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly||v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly||sha-abc -> 0 nightly
+v0.5.0|pinned|nightly|latest| -> 0 nightly
+v0.5.0|pinned|nightly|latest|latest -> 0 nightly
+v0.5.0|pinned|nightly|latest|nightly -> 0 nightly
+v0.5.0|pinned|nightly|latest|pinned -> 0 nightly
+v0.5.0|pinned|nightly|latest|edge -> 0 nightly
+v0.5.0|pinned|nightly|latest|dev -> 0 nightly
+v0.5.0|pinned|nightly|latest|quatsch -> 0 nightly
+v0.5.0|pinned|nightly|latest|v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly|latest|v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly|latest|sha-abc -> 0 nightly
+v0.5.0|pinned|nightly|nightly| -> 0 nightly
+v0.5.0|pinned|nightly|nightly|latest -> 0 nightly
+v0.5.0|pinned|nightly|nightly|nightly -> 0 nightly
+v0.5.0|pinned|nightly|nightly|pinned -> 0 nightly
+v0.5.0|pinned|nightly|nightly|edge -> 0 nightly
+v0.5.0|pinned|nightly|nightly|dev -> 0 nightly
+v0.5.0|pinned|nightly|nightly|quatsch -> 0 nightly
+v0.5.0|pinned|nightly|nightly|v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly|nightly|v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly|nightly|sha-abc -> 0 nightly
+v0.5.0|pinned|nightly|pinned| -> 0 nightly
+v0.5.0|pinned|nightly|pinned|latest -> 0 nightly
+v0.5.0|pinned|nightly|pinned|nightly -> 0 nightly
+v0.5.0|pinned|nightly|pinned|pinned -> 0 nightly
+v0.5.0|pinned|nightly|pinned|edge -> 0 nightly
+v0.5.0|pinned|nightly|pinned|dev -> 0 nightly
+v0.5.0|pinned|nightly|pinned|quatsch -> 0 nightly
+v0.5.0|pinned|nightly|pinned|v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly|pinned|v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly|pinned|sha-abc -> 0 nightly
+v0.5.0|pinned|nightly|edge| -> 0 nightly
+v0.5.0|pinned|nightly|edge|latest -> 0 nightly
+v0.5.0|pinned|nightly|edge|nightly -> 0 nightly
+v0.5.0|pinned|nightly|edge|pinned -> 0 nightly
+v0.5.0|pinned|nightly|edge|edge -> 0 nightly
+v0.5.0|pinned|nightly|edge|dev -> 0 nightly
+v0.5.0|pinned|nightly|edge|quatsch -> 0 nightly
+v0.5.0|pinned|nightly|edge|v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly|edge|v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly|edge|sha-abc -> 0 nightly
+v0.5.0|pinned|nightly|quatsch| -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|latest -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|nightly -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|pinned -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|edge -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|dev -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|quatsch -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|v0.4.0 -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|v0.5.0 -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|pinned|nightly|quatsch|sha-abc -> 0 nightly
+v0.5.0|pinned|v0.4.0|| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0||sha-abc -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|latest|sha-abc -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|edge|sha-abc -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch| -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|latest -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|nightly -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|pinned -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|edge -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|dev -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|pinned|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+v0.5.0|pinned|quatsch|| -> 0 latest
+v0.5.0|pinned|quatsch||latest -> 0 latest
+v0.5.0|pinned|quatsch||nightly -> 0 latest
+v0.5.0|pinned|quatsch||pinned -> 0 latest
+v0.5.0|pinned|quatsch||edge -> 0 latest
+v0.5.0|pinned|quatsch||dev -> 0 latest
+v0.5.0|pinned|quatsch||quatsch -> 0 latest
+v0.5.0|pinned|quatsch||v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch||v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch||sha-abc -> 0 latest
+v0.5.0|pinned|quatsch|latest| -> 0 latest
+v0.5.0|pinned|quatsch|latest|latest -> 0 latest
+v0.5.0|pinned|quatsch|latest|nightly -> 0 latest
+v0.5.0|pinned|quatsch|latest|pinned -> 0 latest
+v0.5.0|pinned|quatsch|latest|edge -> 0 latest
+v0.5.0|pinned|quatsch|latest|dev -> 0 latest
+v0.5.0|pinned|quatsch|latest|quatsch -> 0 latest
+v0.5.0|pinned|quatsch|latest|v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch|latest|v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch|latest|sha-abc -> 0 latest
+v0.5.0|pinned|quatsch|nightly| -> 0 latest
+v0.5.0|pinned|quatsch|nightly|latest -> 0 latest
+v0.5.0|pinned|quatsch|nightly|nightly -> 0 latest
+v0.5.0|pinned|quatsch|nightly|pinned -> 0 latest
+v0.5.0|pinned|quatsch|nightly|edge -> 0 latest
+v0.5.0|pinned|quatsch|nightly|dev -> 0 latest
+v0.5.0|pinned|quatsch|nightly|quatsch -> 0 latest
+v0.5.0|pinned|quatsch|nightly|v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch|nightly|v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch|nightly|sha-abc -> 0 latest
+v0.5.0|pinned|quatsch|pinned| -> 0 latest
+v0.5.0|pinned|quatsch|pinned|latest -> 0 latest
+v0.5.0|pinned|quatsch|pinned|nightly -> 0 latest
+v0.5.0|pinned|quatsch|pinned|pinned -> 0 latest
+v0.5.0|pinned|quatsch|pinned|edge -> 0 latest
+v0.5.0|pinned|quatsch|pinned|dev -> 0 latest
+v0.5.0|pinned|quatsch|pinned|quatsch -> 0 latest
+v0.5.0|pinned|quatsch|pinned|v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch|pinned|v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch|pinned|sha-abc -> 0 latest
+v0.5.0|pinned|quatsch|edge| -> 0 latest
+v0.5.0|pinned|quatsch|edge|latest -> 0 latest
+v0.5.0|pinned|quatsch|edge|nightly -> 0 latest
+v0.5.0|pinned|quatsch|edge|pinned -> 0 latest
+v0.5.0|pinned|quatsch|edge|edge -> 0 latest
+v0.5.0|pinned|quatsch|edge|dev -> 0 latest
+v0.5.0|pinned|quatsch|edge|quatsch -> 0 latest
+v0.5.0|pinned|quatsch|edge|v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch|edge|v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch|edge|sha-abc -> 0 latest
+v0.5.0|pinned|quatsch|quatsch| -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|latest -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|nightly -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|pinned -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|edge -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|dev -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|quatsch -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|v0.4.0 -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|v0.5.0 -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|pinned|quatsch|quatsch|sha-abc -> 0 latest
+v0.5.0|edge||| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|||v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|||v0.5.0 -> 0 v0.5.0
+v0.5.0|edge|||sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge|||sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge||latest| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge||latest|v0.5.0 -> 0 v0.5.0
+v0.5.0|edge||latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge||latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge||nightly| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge||nightly|v0.5.0 -> 0 v0.5.0
+v0.5.0|edge||nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge||nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge||pinned| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge||pinned|v0.5.0 -> 0 v0.5.0
+v0.5.0|edge||pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge||pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge||edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge||edge|v0.5.0 -> 0 v0.5.0
+v0.5.0|edge||edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge||edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge||quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge||quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge||quatsch|v0.5.0 -> 0 v0.5.0
+v0.5.0|edge||quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 sha-0123456789abcdef0123456789abcdef01234567
+v0.5.0|edge||quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+v0.5.0|edge|latest|| -> 0 latest
+v0.5.0|edge|latest||latest -> 0 latest
+v0.5.0|edge|latest||nightly -> 0 latest
+v0.5.0|edge|latest||pinned -> 0 latest
+v0.5.0|edge|latest||edge -> 0 latest
+v0.5.0|edge|latest||dev -> 0 latest
+v0.5.0|edge|latest||quatsch -> 0 latest
+v0.5.0|edge|latest||v0.4.0 -> 0 latest
+v0.5.0|edge|latest||v0.5.0 -> 0 latest
+v0.5.0|edge|latest||sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest||sha-abc -> 0 latest
+v0.5.0|edge|latest|latest| -> 0 latest
+v0.5.0|edge|latest|latest|latest -> 0 latest
+v0.5.0|edge|latest|latest|nightly -> 0 latest
+v0.5.0|edge|latest|latest|pinned -> 0 latest
+v0.5.0|edge|latest|latest|edge -> 0 latest
+v0.5.0|edge|latest|latest|dev -> 0 latest
+v0.5.0|edge|latest|latest|quatsch -> 0 latest
+v0.5.0|edge|latest|latest|v0.4.0 -> 0 latest
+v0.5.0|edge|latest|latest|v0.5.0 -> 0 latest
+v0.5.0|edge|latest|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest|latest|sha-abc -> 0 latest
+v0.5.0|edge|latest|nightly| -> 0 latest
+v0.5.0|edge|latest|nightly|latest -> 0 latest
+v0.5.0|edge|latest|nightly|nightly -> 0 latest
+v0.5.0|edge|latest|nightly|pinned -> 0 latest
+v0.5.0|edge|latest|nightly|edge -> 0 latest
+v0.5.0|edge|latest|nightly|dev -> 0 latest
+v0.5.0|edge|latest|nightly|quatsch -> 0 latest
+v0.5.0|edge|latest|nightly|v0.4.0 -> 0 latest
+v0.5.0|edge|latest|nightly|v0.5.0 -> 0 latest
+v0.5.0|edge|latest|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest|nightly|sha-abc -> 0 latest
+v0.5.0|edge|latest|pinned| -> 0 latest
+v0.5.0|edge|latest|pinned|latest -> 0 latest
+v0.5.0|edge|latest|pinned|nightly -> 0 latest
+v0.5.0|edge|latest|pinned|pinned -> 0 latest
+v0.5.0|edge|latest|pinned|edge -> 0 latest
+v0.5.0|edge|latest|pinned|dev -> 0 latest
+v0.5.0|edge|latest|pinned|quatsch -> 0 latest
+v0.5.0|edge|latest|pinned|v0.4.0 -> 0 latest
+v0.5.0|edge|latest|pinned|v0.5.0 -> 0 latest
+v0.5.0|edge|latest|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest|pinned|sha-abc -> 0 latest
+v0.5.0|edge|latest|edge| -> 0 latest
+v0.5.0|edge|latest|edge|latest -> 0 latest
+v0.5.0|edge|latest|edge|nightly -> 0 latest
+v0.5.0|edge|latest|edge|pinned -> 0 latest
+v0.5.0|edge|latest|edge|edge -> 0 latest
+v0.5.0|edge|latest|edge|dev -> 0 latest
+v0.5.0|edge|latest|edge|quatsch -> 0 latest
+v0.5.0|edge|latest|edge|v0.4.0 -> 0 latest
+v0.5.0|edge|latest|edge|v0.5.0 -> 0 latest
+v0.5.0|edge|latest|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest|edge|sha-abc -> 0 latest
+v0.5.0|edge|latest|quatsch| -> 0 latest
+v0.5.0|edge|latest|quatsch|latest -> 0 latest
+v0.5.0|edge|latest|quatsch|nightly -> 0 latest
+v0.5.0|edge|latest|quatsch|pinned -> 0 latest
+v0.5.0|edge|latest|quatsch|edge -> 0 latest
+v0.5.0|edge|latest|quatsch|dev -> 0 latest
+v0.5.0|edge|latest|quatsch|quatsch -> 0 latest
+v0.5.0|edge|latest|quatsch|v0.4.0 -> 0 latest
+v0.5.0|edge|latest|quatsch|v0.5.0 -> 0 latest
+v0.5.0|edge|latest|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 latest
+v0.5.0|edge|latest|quatsch|sha-abc -> 0 latest
+v0.5.0|edge|nightly|| -> 0 nightly
+v0.5.0|edge|nightly||latest -> 0 nightly
+v0.5.0|edge|nightly||nightly -> 0 nightly
+v0.5.0|edge|nightly||pinned -> 0 nightly
+v0.5.0|edge|nightly||edge -> 0 nightly
+v0.5.0|edge|nightly||dev -> 0 nightly
+v0.5.0|edge|nightly||quatsch -> 0 nightly
+v0.5.0|edge|nightly||v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly||v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly||sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly||sha-abc -> 0 nightly
+v0.5.0|edge|nightly|latest| -> 0 nightly
+v0.5.0|edge|nightly|latest|latest -> 0 nightly
+v0.5.0|edge|nightly|latest|nightly -> 0 nightly
+v0.5.0|edge|nightly|latest|pinned -> 0 nightly
+v0.5.0|edge|nightly|latest|edge -> 0 nightly
+v0.5.0|edge|nightly|latest|dev -> 0 nightly
+v0.5.0|edge|nightly|latest|quatsch -> 0 nightly
+v0.5.0|edge|nightly|latest|v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly|latest|v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly|latest|sha-abc -> 0 nightly
+v0.5.0|edge|nightly|nightly| -> 0 nightly
+v0.5.0|edge|nightly|nightly|latest -> 0 nightly
+v0.5.0|edge|nightly|nightly|nightly -> 0 nightly
+v0.5.0|edge|nightly|nightly|pinned -> 0 nightly
+v0.5.0|edge|nightly|nightly|edge -> 0 nightly
+v0.5.0|edge|nightly|nightly|dev -> 0 nightly
+v0.5.0|edge|nightly|nightly|quatsch -> 0 nightly
+v0.5.0|edge|nightly|nightly|v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly|nightly|v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly|nightly|sha-abc -> 0 nightly
+v0.5.0|edge|nightly|pinned| -> 0 nightly
+v0.5.0|edge|nightly|pinned|latest -> 0 nightly
+v0.5.0|edge|nightly|pinned|nightly -> 0 nightly
+v0.5.0|edge|nightly|pinned|pinned -> 0 nightly
+v0.5.0|edge|nightly|pinned|edge -> 0 nightly
+v0.5.0|edge|nightly|pinned|dev -> 0 nightly
+v0.5.0|edge|nightly|pinned|quatsch -> 0 nightly
+v0.5.0|edge|nightly|pinned|v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly|pinned|v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly|pinned|sha-abc -> 0 nightly
+v0.5.0|edge|nightly|edge| -> 0 nightly
+v0.5.0|edge|nightly|edge|latest -> 0 nightly
+v0.5.0|edge|nightly|edge|nightly -> 0 nightly
+v0.5.0|edge|nightly|edge|pinned -> 0 nightly
+v0.5.0|edge|nightly|edge|edge -> 0 nightly
+v0.5.0|edge|nightly|edge|dev -> 0 nightly
+v0.5.0|edge|nightly|edge|quatsch -> 0 nightly
+v0.5.0|edge|nightly|edge|v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly|edge|v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly|edge|sha-abc -> 0 nightly
+v0.5.0|edge|nightly|quatsch| -> 0 nightly
+v0.5.0|edge|nightly|quatsch|latest -> 0 nightly
+v0.5.0|edge|nightly|quatsch|nightly -> 0 nightly
+v0.5.0|edge|nightly|quatsch|pinned -> 0 nightly
+v0.5.0|edge|nightly|quatsch|edge -> 0 nightly
+v0.5.0|edge|nightly|quatsch|dev -> 0 nightly
+v0.5.0|edge|nightly|quatsch|quatsch -> 0 nightly
+v0.5.0|edge|nightly|quatsch|v0.4.0 -> 0 nightly
+v0.5.0|edge|nightly|quatsch|v0.5.0 -> 0 nightly
+v0.5.0|edge|nightly|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 nightly
+v0.5.0|edge|nightly|quatsch|sha-abc -> 0 nightly
+v0.5.0|edge|v0.4.0|| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0||sha-abc -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|latest|sha-abc -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|nightly|sha-abc -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|pinned|sha-abc -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|edge|sha-abc -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch| -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|latest -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|nightly -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|pinned -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|edge -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|dev -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|quatsch -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|v0.4.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|v0.5.0 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 0 v0.4.0
+v0.5.0|edge|v0.4.0|quatsch|sha-abc -> 0 v0.4.0
+v0.5.0|edge|quatsch|| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch||sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|latest|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|nightly|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|pinned|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|edge|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch| -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|latest -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|nightly -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|pinned -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|edge -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|dev -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|quatsch -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|v0.4.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|v0.5.0 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|sha-0123456789abcdef0123456789abcdef01234567 -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+v0.5.0|edge|quatsch|quatsch|sha-abc -> 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.

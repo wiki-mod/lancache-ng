@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 
-224 Regeln: OK 96, N/A 82, ENTFALLEN 22, OFFEN 19, VERSTOSS 5.
+224 Regeln: OK 98, N/A 82, ENTFALLEN 22, OFFEN 16, VERSTOSS 6.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -204,7 +204,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-WF-016 | OK | AGENTS.md unverändert; keine neue Regel nötig, AG-CODE-011 deckt die wiederholte Ursache |  |
 | AG-WF-017 | OK | CLD-Zeitstempel an Commits; PR-Text beginnt beim Öffnen damit | git log |
 | AG-WF-018 | OK | kein Issue angelegt | F-001 |
-| AG-WF-019 | OK | cd und pwd je Befehl |  |
+| AG-WF-019 | VERSTOSS | mehrere Befehle ohne pwd, zum Beispiel Starts der Suite; kein Schaden daraus | Transkript |
 | AG-WF-020 | ENTFALLEN | RETIRED -> [AG-WF-001] |  |
 | AG-WF-021 | OK | Agents nur lesend auf Kopien, Ergebnisse gegengeprüft | E-0158 §7, E-0161 |
 | AG-WF-022 | OK | Agents nur lesend auf Kopien, Ergebnisse gegengeprüft | E-0158 §7, E-0161 |
@@ -218,15 +218,15 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-WF-030 | OK | Doku am Code geprüft |  |
 | AG-WF-031 | OFFEN | gilt beim Öffnen des PR |  |
 | AG-WF-032 | OFFEN | gilt beim Öffnen des PR |  |
-| AG-WF-033 | OFFEN | advisor am Endstand |  |
+| AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät oder gar nicht gesendet, auch nach der 39.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-040 | OFFEN | advisor am Endstand |  |
-| AG-WF-041 | OFFEN | Abschlussbericht | P14 |
+| AG-WF-040 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
+| AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust | 01-work-status.md |
 | AG-WF-043 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
 | AG-WF-044 | OK | Lesen in Teilen |  |
