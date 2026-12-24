@@ -1,0 +1,41 @@
+== ohne Befehl
+rc 0; Zeilen 61; Paket-/Docker-/git-Aufrufe: 
+LanCache-NG setup
+
+Usage:
+neue Dateien: 
+== Hilfe zu install
+rc 0; Zeilen 19; Paket-/Docker-/git-Aufrufe: 
+Usage: ./setup.sh install [<channel>]
+
+Runs the guided LanCache-NG installer. The optional channel word
+neue Dateien: 
+== install ohne Terminal
+rc 1; Zeilen 12; Paket-/Docker-/git-Aufrufe:       1 docker 
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+▶ Checking prerequisites
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+  ✗ setup.sh needs a terminal to ask 'Server IP (HTTP mode)'; run it in an interactive shell (for SSH: ssh -t).
+neue Dateien: 
+== secondary ohne Terminal
+rc 1; Zeilen 1; Paket-/Docker-/git-Aufrufe: 
+  ✗ Required argument(s) missing (see ./setup.sh secondary --help): --name
+neue Dateien: 
+== secondary mit Terminal über curl | bash
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) []: latest
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+  Primary Admin-UI URL (http://<primary-ip>:<ui-port>) []: http://10.0.0.1:8080
+  Registration token (Admin-UI: DNS, Secondary DNS) []: 
+== secondary mit Terminal über bash <(curl)
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) []: latest
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+  Primary Admin-UI URL (http://<primary-ip>:<ui-port>) []: http://10.0.0.1:8080
+  Registration token (Admin-UI: DNS, Secondary DNS) []: 
