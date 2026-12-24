@@ -1181,7 +1181,7 @@ lan_ip_state_into() {
 # Why: an IP is added only with a yes; no terminal: stop
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state asks=1
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state asks=1 by_hand
     local -a missing_ips=() unsure=()
     shift
     # What: IPs go on the device of the first known one
@@ -1224,10 +1224,10 @@ ensure_host_ipv4() {
     [[ "${asks}" = 1 ]] \
         || die "Not an address of this host: ${missing_ips[*]}. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered."
     for ip in "${missing_ips[@]}"; do
-        if [[ " ${unsure[*]} " = *" ${ip} "* ]]; then
-            print_warn "Check that no other device uses ${ip} before you add it."
-        fi
-        if [[ -z "${dev}" || " ${unsure[*]} " = *" ${ip} "* ]]; then
+        by_hand=0
+        ! list_has "${ip}" "${unsure[@]}" || by_hand=1
+        [[ "${by_hand}" = 0 ]] || print_warn "Check that no other device uses ${ip} before you add it."
+        if [[ -z "${dev}" || "${by_hand}" = 1 ]]; then
             print_warn "Add ${ip} to the interface of your LAN${ref:+ (it carries ${ref})}."
             continue
         fi
@@ -1385,13 +1385,13 @@ foreign_binds_into() {
     done
 }
 
-# What: $1 = first free IP for $2; loopback too if $5 = 1
-# Why: $4 are the own binds; no IP serves twice
+# What: $1 = first free IP for binds $4 of IP $2
+# Why: $3 all, $5 own binds; loopback too if $6 = 1
 # From: Issue #1683 | PR #1858
 free_bind_ip_into() {
-    local -n _fi_ref="$1" _fi_all="$3"
-    local current="$2" own="$4" loopback="${5:-0}" addrs candidate bind all taken held n count
-    local -a candidates=() moving=() foreign=()
+    local -n _fi_ref="$1" _fi_all="$3" _fi_moving="$4"
+    local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind all taken held n count
+    local -a candidates=() foreign=()
     _fi_ref=""
     addrs=$(host_ipv4_addresses lan) \
         || { print_host_addresses_failed "$?"; exit 2; }
@@ -1407,18 +1407,15 @@ free_bind_ip_into() {
         for (( n = 1; n <= count; n++ )); do candidates+=("${addrs%.*}.${n}"); done
     fi
     all=$'\n'
-    for bind in "${_fi_all[@]}"; do
-        all+="${bind}"$'\n'
-        [[ "${bind% *}" != "${current}" ]] || moving+=("${bind}")
-    done
+    for bind in "${_fi_all[@]}"; do all+="${bind}"$'\n'; done
     for candidate in "${candidates[@]}"; do
         [[ "${candidate}" != "${current}" ]] || continue
         taken=0
-        for bind in "${moving[@]}"; do
+        for bind in "${_fi_moving[@]}"; do
             [[ "${all}" != *$'\n'"${candidate} ${bind#* }"$'\n'* ]] || taken=1
         done
         [[ "${taken}" = 0 ]] || continue
-        foreign_binds_into foreign "${candidate}" "${own}" "${moving[@]}"
+        foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}"
         port_holders_into held "${foreign[@]}"
         [[ -z "${held}" ]] || continue
         _fi_ref="${candidate}"
@@ -1457,7 +1454,7 @@ choose_bind_ip() {
         fi
 
         asked="${_bind_ref}"
-        free_bind_ip_into suggestion "${asked}" "$2" "${own}" "${loopback}"
+        free_bind_ip_into suggestion "${asked}" "$2" moving "${own}" "${loopback}"
         ask_checked "$1" "Use another bind IP" "${suggestion:-${_bind_ref}}" is_valid_ipv4 "Invalid IPv4 address"
         for i in "${!_bind_all[@]}"; do
             [[ "${_bind_all[i]% *}" != "${asked}" ]] || _bind_all[i]="${_bind_ref} ${_bind_all[i]#* }"
@@ -4739,7 +4736,6 @@ ensure_public_suffix_list() {
     work_path tmp
     if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
         if [[ -f "${dest}" ]] && cmp -s "${tmp}" "${dest}"; then
-            rm -f -- "${tmp}" || exit $?
             print_ok "Public Suffix List is current"
             return 0
         fi
@@ -4748,20 +4744,14 @@ ensure_public_suffix_list() {
         fi
         write_file_atomically "${dest}" 0644 < "${tmp}" \
             || die "Failed to put the Public Suffix List in ${dest} (exit $?)."
-        rm -f -- "${tmp}" || exit $?
         print_ok "Public Suffix List updated from ${url}"
         return 0
     fi
     if psl_file_is_valid "${dest}"; then
-        rm -f -- "${tmp}" || exit $?
         print_warn "No valid Public Suffix List from ${url}; the current list stays."
         return 0
     fi
-    if psl_restore_backup "${dest}" "${tmp}"; then
-        rm -f -- "${tmp}" || exit $?
-        return 0
-    fi
-    rm -f -- "${tmp}" || exit $?
+    ! psl_restore_backup "${dest}" "${tmp}" || return 0
     die "No valid Public Suffix List: the download from ${url} failed and no backup exists. Check network access and run setup.sh again."
 }
 
@@ -5386,21 +5376,29 @@ host_unit_exists() {
     esac
 }
 
+# What: OpenRC state of unit $1: 0 runs, 3 is stopped
+# Why: one reading of rc-service; other codes are named
+# From: Issue #1683 | PR #2017
+openrc_unit_status() {
+    local name out rc=0
+    name=$(openrc_service_for_unit "$1") || return $?
+    [[ -n "${name}" ]] || return 1
+    out=$(rc-service "${name}" status 2>&1) || rc=$?
+    [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] \
+        || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
+    return "${rc}"
+}
+
 # What: true while the unit or its OpenRC service runs
 # Why: pause and resume keep the state the operator set
 # From: Issue #1683 | PR #1858
 host_unit_active() {
-    local unit="$1" manager name out rc=0
+    local unit="$1" manager
     manager=$(host_service_manager) || return $?
     case "${manager}" in
         systemd) systemctl is-active --quiet "${unit}" ;;
         openrc)
-            name=$(openrc_service_for_unit "${unit}") || return $?
-            [[ -n "${name}" ]] || return 1
-            out=$(rc-service "${name}" status 2>&1) || rc=$?
-            [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] \
-                || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
-            [[ "${rc}" -eq 0 ]]
+            openrc_unit_status "${unit}"
             ;;
         *) return 1 ;;
     esac
@@ -5606,7 +5604,7 @@ put_settings_back() {
 # From: Issue #1683 | PR #2017
 settings_exit() {
     if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
-        if ! put_settings_back; then
+        if ! ( put_settings_back ); then
             keep_convergence_paused
             # What: a copy in WORK_PATHS gets a new name
             # Why: the exit frame would delete the last copy
@@ -6537,7 +6535,7 @@ migrate_env_for_update() (
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
     local cache_dir cache_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip
+    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip stored_ip_http
     local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
@@ -6769,7 +6767,8 @@ migrate_env_for_update() (
     # Why: compose derives it; another address stays set
     # From: Issue #1683 | PR #2017
     ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
-    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
+    stored_ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
+    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${stored_ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
 
     # What: drops the retired global logging switch
     # Why: the Admin UI holds one switch per service
@@ -9122,7 +9121,6 @@ remove_root_checkout() {
         rm -f -- "${root}/${f}" || die "Failed to remove ${root}/${f} (exit $?)."
         [[ "${f}" != */* ]] || dirs+=("${f%/*}")
     done < "${list}" || exit $?
-    rm -f -- "${list}" || die "Failed to remove ${list} (exit $?)."
     for f in .env .env.local .env.lock; do
         rm -f -- "${root}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${root}/${PROD_STACK_REL}/${f} (exit $?)."
     done
@@ -9194,7 +9192,7 @@ switch_channel_dir_and_resume() {
 # From: Issue #1683
 update_code_plan() {
     local -n _plan_action="$1" _plan_repo="$2" _plan_channel="$3" _plan_target="$4"
-    local install_dir="$5" tag branch dir commit head plan_real dir_real
+    local install_dir="$5" tag branch dir commit head
     _plan_action=stay _plan_repo="${install_dir}" _plan_target=""
     if install_dir_is prod "${install_dir}"; then
         _plan_repo=$(deploy_prod_repo_root "${install_dir}") || exit $?
@@ -9209,11 +9207,7 @@ update_code_plan() {
     if [[ -e "${_plan_repo}/.git" ]] && is_channel_layout_repo "${_plan_repo}"; then
         branch=$(checkout_own_branch "${_plan_repo}") || exit $?
         dir=$(channel_code_dir "${_plan_channel}") || exit $?
-        if [[ -z "${branch}" ]]; then
-            plan_real=$(realpath -m "${_plan_repo}") || exit $?
-            dir_real=$(realpath -m "${dir}") || exit $?
-        fi
-        if [[ -z "${branch}" && "${plan_real}" != "${dir_real}" ]]; then
+        if [[ -z "${branch}" && ! "${_plan_repo}" -ef "${dir}" ]]; then
             _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
             _plan_action=switch
             return 0
@@ -9395,7 +9389,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" migrated=0 joined repo_root root_dir prod_dir link_dir
+    local install_dir="$1" migrated=0 joined repo_root link_dir
     # What: refuses an unsupported arch before any change
     # Why: the quickstart migration below already mutates
     # From: Issue #1683 | PR #1858
@@ -9522,11 +9516,7 @@ perform_stack_update_flow() {
     # What: the root keeps no code once a channel dir runs
     # Why: switch and quickstart migration both leave it
     # From: Issue #1683 | PR #2002
-    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" ]]; then
-        root_dir=$(realpath -m "${install_dir}") || exit $?
-        prod_dir=$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}") || exit $?
-    fi
-    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "${root_dir}" != "${prod_dir}" ]]; then
+    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
         link_dir=$(channel_active_link) || exit $?
         write_lancache_host_services "${link_dir}/${PROD_STACK_REL}"
@@ -9953,7 +9943,7 @@ reconcile_auto_update_timer_state() {
 # Why: a tick restarts only what Docker or a failure stopped
 # From: Issue #1683 | PR #2017
 stack_stopped_by_hand() {
-    local install_dir="$1" env_file="$2" state rc=0 ids name
+    local install_dir="$1" env_file="$2" state rc=0 ids
     host_unit_exists "${STACK_UNIT}" || return 1
     case "$(host_service_manager)" in
         systemd)
@@ -9962,8 +9952,7 @@ stack_stopped_by_hand() {
             [[ "${state}" = inactive ]] || return 1
             ;;
         openrc)
-            name=$(openrc_service_for_unit "${STACK_UNIT}") || return $?
-            rc-service "${name}" status > /dev/null 2>&1 || rc=$?
+            openrc_unit_status "${STACK_UNIT}" || rc=$?
             (( rc == 3 )) || return 1
             ;;
         *) return 1 ;;
@@ -11210,7 +11199,7 @@ cmd_update_ip() {
     # Why: they say that nothing was changed
     # From: Issue #1683 | PR #2017
     require_env_changes_apply "${deploy_env}" "${changes[@]}"
-    hold_operation_lock "${setup_command}"
+    hold_operation_lock "${setup_command}" || exit $?
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
@@ -11492,10 +11481,8 @@ dns_container_into() {
 assert_primary_host_free() {
     local dirs dir rows blocking_settings
     dirs=$(host_stack_dirs) || exit $?
-    if host_unit_exists "${STACK_UNIT}"; then
-        dir=$(stack_unit_install_dir) || exit $?
-        dirs+=$'\n'"${dir}"
-    fi
+    dir=$(stack_unit_install_dir) || exit $?
+    dirs+=$'\n'"${dir}"
     ! dns_container_into rows || dirs+=$'\n'"${rows#*|}"
     while IFS= read -r dir; do
         if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
@@ -11886,7 +11873,7 @@ cmd_secondary() {
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
     local host_ref=""
-    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock secondary
+    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock secondary || exit $?
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
     assert_prebuilt_image_platform_supported
@@ -12208,7 +12195,7 @@ secondary_start_failed() {
     # What: settings and current go back to the old code
     # Why: channel dirs share <state root>/secondary
     # From: Issue #1683 | PR #2017
-    if ! put_settings_back; then
+    if ! ( put_settings_back ); then
         # What: the exit handler tries again and says how
         # Why: it keeps the copy and the convergence pause
         # From: Issue #1683 | PR #2017
@@ -12905,7 +12892,7 @@ done
 # From: Issue #1683 | PR #2017
 HOST_IPS=("${IP_HTTP}")
 [[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
-[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install
+[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
 ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${HOST_IPS[@]}"
 
 # What: writes .env in one atomic step
