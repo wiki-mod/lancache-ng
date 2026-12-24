@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 2b681cd4. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig ebb0dbf2. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -27,7 +27,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - git is installed when a checkout has to be read on a host without it.
 
 ## What Changed In Code
-- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the last four come from the checks after it: two fixes and two consolidations. The single steps are on `cld/setup-sh-konsolidierung`.
+- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the last one corrects a README sentence about `curl | bash`. The single steps are on `cld/setup-sh-konsolidierung`.
 - `deploy/prod/docker-compose.yml`: one line removed, `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read.
 - `docs/policy/setup-sh-audit.md`: new, how to audit setup.sh.
 - README and docs: follow the new behaviour.
