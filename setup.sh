@@ -8,14 +8,14 @@
 # What: stop under a non-bash shell with a clear hint
 # Why: sh or dash fails later with cryptic syntax errors
 # From: Issue #1683 | PR #1980
-if [ -z "${BASH_VERSION:-}" ]; then
+if test -z "${BASH_VERSION:-}"; then
     echo "setup.sh needs bash: run it as ./setup.sh or bash setup.sh." >&2
     exit 1
 fi
-# What: stops on errors, unset names and failed pipes
-# Why: a half-run setup must never look like success
+# What: unset names stop setup; a pipe fails with any part
+# Why: each command names its failure; set -e misses some
 # From: Issue #1683 | PR #2017
-set -euo pipefail
+set -uo pipefail
 # What: a fixed C locale for every tool this script calls
 # Why: parsed tool output must not change with the host
 # From: Issue #1683 | PR #2017
@@ -23,24 +23,23 @@ export LANG=C LC_ALL=C
 # What: a fixed umask for every file and folder made here
 # Why: containers must read them; nobody else may write
 # From: Issue #1683 | PR #2020
-umask 022
+umask 022 || exit $?
 
 # What: the real file of this setup.sh; empty from a pipe
 # Why: <state root>/setup.sh is a link into current
-# From: Issue #1683 | PR #2017 (A-3)
+# From: Issue #1683 | PR #2017
 SETUP_FILE="${BASH_SOURCE[0]:-}"
 while [[ -L "${SETUP_FILE}" ]]; do
-    setup_link=$(readlink -- "${SETUP_FILE}")
-    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}"
+    setup_link=$(readlink -- "${SETUP_FILE}") || exit $?
+    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}" || exit $?
     SETUP_FILE="${setup_link}"
 done
 [[ -f "${SETUP_FILE}" ]] || SETUP_FILE=""
 # What: directory of this setup.sh; /dev/null from a pipe
-# Why: SOT, compose and state paths resolve from it; under
-#   curl | bash the working dir is no source (BF-016)
-# From: Issue #1683 | PR #2017 (J-12)
+# Why: curl pipes have no source dir; paths resolve from it
+# From: Issue #1683 | PR #2017
 SCRIPT_DIR=/dev/null
-[[ -z "${SETUP_FILE}" ]] || SCRIPT_DIR="$(cd "$(dirname -- "${SETUP_FILE}")" && pwd)"
+[[ -z "${SETUP_FILE}" ]] || SCRIPT_DIR="$(cd "$(dirname -- "${SETUP_FILE}")" && pwd)" || exit $?
 # What: the units this script manages
 # Why: one owner for every unit name
 # From: Issue #1683 | PR #1858
@@ -59,7 +58,7 @@ OPENRC_AUTO_UPDATE_SERVICE="lancache-auto-update"
 OPENRC_DOCKER_SERVICE="docker"
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
-# From: Issue #1683 | PR #2017 (V-39)
+# From: Issue #1683 | PR #2017
 readonly STACK_STOPPED_BY_DOCKER=/run/lancache-ng/stopped-by-docker
 # What: the directory that holds the backups
 # Why: one place; rollback must find the backups there
@@ -72,7 +71,7 @@ LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
 # What: tag of a source archive; git fills it at export
 # Why: an archive has no .git; the tag is its version
 # From: Issue #1683 | PR #1858
-read -r LANCACHE_ARCHIVE_REF <<'EOF'
+read -r LANCACHE_ARCHIVE_REF <<'EOF' || exit $?
 $Format:%(describe:tags=true)$
 EOF
 # What: Docker's repo root and Docker CE package names
@@ -103,8 +102,7 @@ APK_BUILDX="docker-cli-buildx"
 APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
 
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
-# Why: logs and pipes must not get escape codes; each
-#      channel decides alone (2>file while stdout is a tty)
+# Why: logs and pipes must not get escape codes
 # From: Issue #1683 | PR #1858
 ansi_for_fd() {
     local -n _ansi_ref="$1"
@@ -115,10 +113,8 @@ BOLD="" RESET=""
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
 # What: one output format for steps, results and errors
-# Why: every message of setup.sh looks the same
+# Why: the colors follow the fd that the message goes to
 # From: Issue #1683 | PR #1858
-# The colors follow the fd the message goes to, also when a
-# caller sends print_warn to stderr.
 print_marked() {
     local colour="$1" mark="$2" on off
     shift 2
@@ -155,7 +151,7 @@ print_title_box() {
     local title="$1" inner=39 rule pad
     (( ${#title} + 18 <= inner )) || inner=$(( ${#title} + 18 ))
     pad=$(( inner - 16 - ${#title} ))
-    rule=$(rule_line "${inner}")
+    rule=$(rule_line "${inner}") || exit $?
     printf '\n%s╔%s╗%s\n' "${BOLD}" "${rule}" "${RESET}"
     printf '%s║  LanCache-NG — %s%*s║%s\n' "${BOLD}" "${title}" "${pad}" '' "${RESET}"
     printf '%s╚%s╝%s\n\n' "${BOLD}" "${rule}" "${RESET}"
@@ -168,7 +164,7 @@ print_result_banner() {
     local text="$2" rule colour green
     ansi_for_fd colour 1 "$1"
     ansi_for_fd green 1 '0;32'
-    rule=$(rule_line 50)
+    rule=$(rule_line 50) || exit $?
     printf '\n%s%s%s%s\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
     printf '%s%s  %s%s\n' "${BOLD}" "${colour}" "${text}" "${RESET}"
     printf '%s%s%s%s\n\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
@@ -180,7 +176,7 @@ print_result_banner() {
 list_items_into() {
     local -n _items_ref="$1"
     local _items_text="${2//,/ }"
-    read -ra _items_ref <<< "${_items_text//$'\n'/ }"
+    read -ra _items_ref <<< "${_items_text//$'\n'/ }" || exit $?
 }
 
 # What: the lines of text $2 as one line, joined by $1
@@ -205,7 +201,7 @@ list_has() {
     local needle="$1" item
     local -a items=("${@:2}")
     if (( ${#items[@]} == 1 )) && [[ "${items[0]}" == *$'\n'* ]]; then
-        mapfile -t items <<< "${items[0]}"
+        mapfile -t items <<< "${items[0]}" || return $?
     fi
     for item in "${items[@]}"; do
         [[ -z "${item}" || "${item}" != "${needle}" ]] || return 0
@@ -289,7 +285,7 @@ ask() {
     read -r REPLY <&"${tty_fd}" || read_rc=$?
     exec {tty_fd}<&-
     # What: input that ends without an answer stops setup
-    # Why: set -e would else end the run without a word
+    # Why: an empty answer would else pass for the default
     # From: Issue #1683
     [[ "${read_rc}" -eq 0 || -n "${REPLY}" ]] \
         || die "No answer to '${prompt}': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on."
@@ -318,7 +314,7 @@ ask_checked() {
         [[ -z "${normalize}" ]] || _ask_checked_ref=$("${normalize}" "${REPLY}") || exit $?
         [[ "${optional}" = 1 && -z "${_ask_checked_ref}" ]] && break
         "${check}" "${_ask_checked_ref}" "$@" > "${reason_file}" && break
-        reason=$(<"${reason_file}")
+        reason=$(<"${reason_file}") || exit $?
         print_error "${error}: ${reason:-${_ask_checked_ref}}"
         ask "${prompt}" "${retry_default}"
     done
@@ -340,7 +336,7 @@ _list_answer_ok() {
         # What: the same value twice is refused
         # Why: a list names each server or domain once
         # From: Issue #1683
-        key=$(dns_name_normalized "${entry}")
+        key=$(dns_name_normalized "${entry}") || return $?
         [[ -n "${problem}" ]] || ! list_has "${key}" "${seen[@]}" || problem="'${entry}' is listed twice"
         seen+=("${key}")
     done
@@ -381,8 +377,7 @@ yn_default() {
 }
 
 # What: 1 or 0 for yes/no text $2 of key $1, else dies
-# Why: the words of Rust parse_bool, which every service
-#      reads; an empty value is unset and reads as off
+# Why: same words as Rust parse_bool; empty reads as off
 # From: Issue #1683
 bool_word() {
     local key="$1" word="${2,,}"
@@ -408,7 +403,9 @@ env_flag() {
 # Why: one owner of the root check of every command
 # From: Issue #1683 | PR #2017
 require_root() {
-    [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+    local uid
+    uid=$(id -u) || exit $?
+    [[ "${uid}" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
 }
 
 # What: 1 once the root table named the command
@@ -435,24 +432,24 @@ require_root_for_command() {
 # Why: primary-only commands would rewrite a secondary
 # From: Issue #1683 | PR #2017
 require_primary_dir() {
-    local what="$1" dir="$2"
-    ! install_dir_is secondary "${dir}" \
-        || die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name $(secondary_name_of "${dir}") --rotate (asks for a new token). Nothing was changed."
+    local what="$1" dir="$2" name
+    if install_dir_is secondary "${dir}"; then
+        name=$(secondary_name_of "${dir}") || name="<name>"
+        die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
+    fi
 }
 
 # What: the exit frame: its shell, handler, end flag, files
-# Why: after a signal $? may be 0; only the flag proves that
-#   a run got to its end (BF-013)
-# From: Issue #1683 | PR #2017 (J-14)
+# Why: after a signal $? may be 0; the flag proves the end
+# From: Issue #1683 | PR #2017
 EXIT_FRAME_PID=""
 EXIT_HANDLER=""
 EXIT_COMPLETE=0
 WORK_PATHS=()
 
 # What: function $1 (empty: none) runs when this shell exits
-# Why: one frame; a subshell opens its own, never its
-#   parent's, and a new handler replaces the one before
-# From: Issue #1683 | PR #2017 (J-14)
+# Why: a subshell opens its own frame, never its parent's
+# From: Issue #1683 | PR #2017
 on_exit() {
     if [[ "${EXIT_FRAME_PID}" != "${BASHPID}" ]]; then
         EXIT_FRAME_PID="${BASHPID}"
@@ -468,17 +465,15 @@ on_exit() {
 
 # What: names the signal and exits with 128 + its number
 # Why: the abort must not read as a success or a mere error
-# From: Issue #1683 | PR #2017 (J-14)
+# From: Issue #1683 | PR #2017
 exit_on_signal() {
     (( BASH_SUBSHELL > 0 )) || print_error "Stopped by signal $1 before the end."
     exit "$2"
 }
 
-# What: runs the handler with the exit code and the end
-#   flag, then cleans up
-# Why: the handler is a subshell; an exit in it cannot skip
-#   the removal of the work files (V-85)
-# From: Issue #1683 | PR #2017 (J-14)
+# What: runs the exit handler, then removes the work files
+# Why: the handler is a subshell; its exit skips no cleanup
+# From: Issue #1683 | PR #2017
 exit_frame() {
     local rc=$?
     trap - EXIT
@@ -489,7 +484,7 @@ exit_frame() {
 
 # What: a temporary file or dir; its path goes to var $1
 # Why: the exit frame removes it on every way out (V-83)
-# From: Issue #1683 | PR #2017 (J-14)
+# From: Issue #1683 | PR #2017
 work_path() {
     local -n _work_path_ref="$1"
     shift
@@ -500,7 +495,7 @@ work_path() {
 
 # What: removes the work files of this shell
 # Why: exec runs no EXIT trap; it calls this first
-# From: Issue #1683 | PR #2017 (J-14)
+# From: Issue #1683 | PR #2017
 remove_work_paths() {
     (( ${#WORK_PATHS[@]} > 0 )) || return 0
     [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || return 0
@@ -515,14 +510,12 @@ readonly OPERATION_LOCK_DIR=/run/lancache-ng
 readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
 
 # What: takes the operation lock for $1; 1 when it is held
-# Why: one way to the lock for commands, ticks and units
-# From: Issue #1683 | PR #2017 (J-39)
-# The fd stays open until setup.sh exits and passes through
-# exec; LANCACHE_OPERATION_LOCK_FD lets a nested call reuse it.
+# Why: the fd passes through exec; a nested call reuses it
+# From: Issue #1683 | PR #2017
 OPERATION_LOCK_HOLDER=""
 try_operation_lock() {
-    local what="$1" fd
-    # What: a nested call or the next setup.sh keeps the lock
+    local what="$1" fd stamp
+    # What: a nested call or the next setup.sh keeps it
     # Why: flock on its own held fd succeeds again
     # From: Issue #1683
     fd="${LANCACHE_OPERATION_LOCK_FD:-}"
@@ -536,7 +529,8 @@ try_operation_lock() {
             || die "${OPERATION_LOCK_DIR} is not a directory owned by root; remove it, then run setup.sh ${what} again. Nothing was changed."
         exec {fd}>>"${OPERATION_LOCK_FILE}" || die "Cannot open ${OPERATION_LOCK_FILE} (exit $?)."
         if flock -n "${fd}"; then
-            note_operation_lock "${what} (pid $$, since $(utc_stamp iso))"
+            stamp=$(utc_stamp iso) || exit $?
+            note_operation_lock "${what} (pid $$, since ${stamp})"
             export LANCACHE_OPERATION_LOCK_FD="${fd}"
             return 0
         fi
@@ -548,48 +542,45 @@ try_operation_lock() {
 
 # What: writes who holds the operation lock into its file
 # Why: a refused or waiting run names the holder
-# From: Issue #1683 | PR #2017 (J-39)
+# From: Issue #1683 | PR #2017
 note_operation_lock() {
     printf '%s\n' "$1" > "${OPERATION_LOCK_FILE}" || die "Failed to write ${OPERATION_LOCK_FILE} (exit $?)."
 }
 
 # What: takes the operation lock for command $1 or dies
-# Why: a second command stops at once and names the first; a
-#   convergence run or unit start is short and is waited for
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: a second command stops; short unit starts are awaited
+# From: Issue #1683 | PR #2017
 hold_operation_lock() {
     local what="$1" told=0
     until try_operation_lock "${what}"; do
         [[ "${OPERATION_LOCK_HOLDER}" =~ ^(converge-tick|compose)\  ]] \
-            || die "Another setup.sh run is in progress: ${OPERATION_LOCK_HOLDER:-unknown}. Wait for it to end, then run setup.sh ${what} again; nothing was changed."
+            || die "Another setup.sh run is in progress: ${OPERATION_LOCK_HOLDER:-unknown}. Wait for it to end, then run setup.sh ${what} again; the stack was not changed."
         (( told )) || print_ok "Waiting for a running stack start: ${OPERATION_LOCK_HOLDER}"
         told=1
-        sleep 1
+        sleep 1 || return $?
     done
 }
 
 # What: the lock for a start of the whole stack, or a wait
-# Why: the start of a unit must not meet a running update;
-#   the start that the holder itself asked for goes ahead
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: a unit start must not meet a running update
+# From: Issue #1683 | PR #2017
 hold_operation_lock_for_start() {
     local told=0
     # What: without root the start goes on without the lock
     # Why: only root can change what the lock protects
-    # From: Issue #1683 | PR #2017 (J-39)
+    # From: Issue #1683 | PR #2017
     (( EUID == 0 )) || return 0
     until try_operation_lock compose; do
         [[ "${OPERATION_LOCK_HOLDER}" != *"${OPERATION_LOCK_STARTS}" ]] || return 0
         (( told )) || print_ok "Waiting for: ${OPERATION_LOCK_HOLDER:-another setup.sh run}"
         told=1
-        sleep 1
+        sleep 1 || exit $?
     done
 }
 
 # What: runs $@ while units may start the stack
-# Why: systemd and OpenRC run setup.sh compose in a process
-#   of their own; it would wait for the lock held here
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: units run setup.sh themselves and would wait for us
+# From: Issue #1683 | PR #2017
 readonly OPERATION_LOCK_STARTS="; starts the stack unit"
 let_units_start() {
     local fd="${LANCACHE_OPERATION_LOCK_FD:-}" note rc=0
@@ -684,7 +675,7 @@ is_valid_dns_name() {
     [[ -n "${domain}" && "${#domain}" -le 253 ]] || return 1
     local label
     local -a labels
-    IFS='.' read -r -a labels <<< "${domain}"
+    IFS='.' read -r -a labels <<< "${domain}" || return $?
     for label in "${labels[@]}"; do
         [[ "${label}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || return 1
     done
@@ -759,26 +750,26 @@ ip_value_form() {
     if [[ "${_ipv_ip##*:}" == *.* ]]; then
         _ipv_v4="${_ipv_ip##*:}"
         is_valid_ipv4 "${_ipv_v4}" || return 1
-        IFS=. read -r -a _ipv_oct <<< "${_ipv_v4}"
-        _ipv_ip="${_ipv_ip%:*}:$(printf '%x:%x' $(( _ipv_oct[0] * 256 + _ipv_oct[1] )) $(( _ipv_oct[2] * 256 + _ipv_oct[3] )))"
+        IFS=. read -r -a _ipv_oct <<< "${_ipv_v4}" || return $?
+        _ipv_ip="${_ipv_ip%:*}:$(printf '%x:%x' $(( _ipv_oct[0] * 256 + _ipv_oct[1] )) $(( _ipv_oct[2] * 256 + _ipv_oct[3] )))" || return $?
     fi
     if [[ "${_ipv_ip}" == *::* ]]; then
         _ipv_head="${_ipv_ip%%::*}" _ipv_tail="${_ipv_ip#*::}"
         [[ "${_ipv_tail}" != *::* ]] || return 1
-        [[ -z "${_ipv_head}" ]] || IFS=: read -r -a _ipv_hg <<< "${_ipv_head}"
-        [[ -z "${_ipv_tail}" ]] || IFS=: read -r -a _ipv_tg <<< "${_ipv_tail}"
+        [[ -z "${_ipv_head}" ]] || IFS=: read -r -a _ipv_hg <<< "${_ipv_head}" || return $?
+        [[ -z "${_ipv_tail}" ]] || IFS=: read -r -a _ipv_tg <<< "${_ipv_tail}" || return $?
         _ipv_fill=$(( 8 - ${#_ipv_hg[@]} - ${#_ipv_tg[@]} ))
         (( _ipv_fill >= 1 )) || return 1
         _ipv_parts=("${_ipv_hg[@]}")
         for (( _ipv_n = 0; _ipv_n < _ipv_fill; _ipv_n++ )); do _ipv_parts+=(0); done
         _ipv_parts+=("${_ipv_tg[@]}")
     else
-        IFS=: read -r -a _ipv_parts <<< "${_ipv_ip}"
+        IFS=: read -r -a _ipv_parts <<< "${_ipv_ip}" || return $?
         (( ${#_ipv_parts[@]} == 8 )) || return 1
     fi
     for _ipv_g in "${_ipv_parts[@]}"; do
         [[ "${_ipv_g}" =~ ^[0-9A-Fa-f]{1,4}$ ]] || return 1
-        _ipv_out+="${_ipv_out:+:}$(printf '%x' "$(( 16#${_ipv_g} ))")"
+        _ipv_out+="${_ipv_out:+:}$(printf '%x' "$(( 16#${_ipv_g} ))")" || return $?
     done
     if [[ "${_ipv_out}" != 0:0:0:0:0:ffff:* ]]; then
         _ipv_form_ref="${_ipv_out}"
@@ -807,9 +798,9 @@ host_port() {
 ipv4_in_cidr() {
     local ip="$1" net bits a b c d n m
     is_valid_ipv4 "${ip}" && ipv4_cidr_split "$2" net bits || return 1
-    IFS=. read -r a b c d <<< "${ip}"
+    IFS=. read -r a b c d <<< "${ip}" || return $?
     n=$(( (a << 24) | (b << 16) | (c << 8) | d ))
-    IFS=. read -r a b c d <<< "${net}"
+    IFS=. read -r a b c d <<< "${net}" || return $?
     m=$(( (a << 24) | (b << 16) | (c << 8) | d ))
     (( bits == 0 || (n >> (32 - bits)) == (m >> (32 - bits)) ))
 }
@@ -821,7 +812,7 @@ is_loopback_ip() {
     local nets net other=""
     local -a loopback_nets
     nets=$(prod_env_default LOOPBACK_NETS) || exit $?
-    read -r -a loopback_nets <<< "${nets}"
+    read -r -a loopback_nets <<< "${nets}" || return $?
     for net in "${loopback_nets[@]}"; do
         if { ip_value_form "${net}" other && [[ "${other}" = "$1" ]]; } || ipv4_in_cidr "$1" "${net}"; then
             return 0
@@ -887,7 +878,7 @@ dns_upstream_server_problem() {
 # From: Issue #1683 | PR #2020
 dns_forward_zone_problem() {
     local zone
-    zone=$(dns_name_normalized "$1")
+    zone=$(dns_name_normalized "$1") || exit $?
     [[ -z "${zone}" ]] || dns_upstream_zone_problem "$1" "$2"
 }
 
@@ -897,7 +888,7 @@ dns_forward_zone_problem() {
 dns_upstream_zone_problem() {
     local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
     local -a forwarded_zones lan_zones
-    zone=$(dns_name_normalized "${raw}")
+    zone=$(dns_name_normalized "${raw}") || exit $?
     list_items_into forwarded_zones "${forwarded}"
     for item in "${forwarded_zones[@]}"; do
         [[ "${zone}" = "${item}" || "${zone}" == *".${item}" ]] && inside=1
@@ -907,7 +898,7 @@ dns_upstream_zone_problem() {
     # From: Issue #1683
     list_items_into lan_zones "${lans}"
     for item in "${lan_zones[@]}"; do
-        item=$(dns_name_normalized "${item}")
+        item=$(dns_name_normalized "${item}") || exit $?
         [[ "${zone}" = "${item}" || "${zone}" == *".${item}" ]] && local_zone=1
     done
     # What: "_" counts as a letter in zone names
@@ -928,7 +919,7 @@ dns_upstream_zone_problem() {
 dns_names_joined() {
     local item out=""
     for item in "$@"; do
-        item=$(dns_name_normalized "${item}")
+        item=$(dns_name_normalized "${item}") || exit $?
         out+="${out:+,}${item}"
     done
     printf '%s\n' "${out}"
@@ -942,7 +933,7 @@ dns_forward_zones_form() {
     local -a items=()
     list_items_into items "$1"
     for item in "${items[@]}"; do
-        name=$(dns_name_normalized "${item}")
+        name=$(dns_name_normalized "${item}") || exit $?
         [[ -n "${name}" ]] || return 0
     done
     dns_names_joined "${items[@]}"
@@ -1001,7 +992,7 @@ is_dns_forward_scope() {
 # From: Issue #1683
 lan_domain_problem() {
     local entry main="${2:-}"
-    entry=$(dns_name_normalized "$1")
+    entry=$(dns_name_normalized "$1") || exit $?
     if ! is_valid_dns_name "${entry}"; then
         printf "'%s' is no valid domain name\n" "${entry}"
     elif [[ -n "${main}" && "${entry}" = "${main}" ]]; then
@@ -1048,7 +1039,7 @@ prompt_dns_upstream() {
         dns_upstream_answers "${entries[@]}" && break
         confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
     done
-    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
     printf "  all: every name LanCache-NG does not answer itself goes to\n"
     printf "  this server. domains: only the domains you list (for example\n"
     printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
@@ -1056,7 +1047,7 @@ prompt_dns_upstream() {
     ask_checked scope "Forward all names, or only some domains? [all/domains]" "${scope}" is_dns_forward_scope "Not 'all' or 'domains'"
     if [[ "${scope,,}" = "domains" ]]; then
         ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem "${lan} ${reverse}"
-        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}")
+        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
     fi
     printf "  DNSSEC checks stay on. Private domains of your network have\n"
     printf "  no signature; name them here, or their lookups fail.\n"
@@ -1064,7 +1055,7 @@ prompt_dns_upstream() {
     printf "  resolving. Your own LAN zones (%s) always work.\n" "${lan}"
     ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private domain" \
         dns_upstream_zone_problem "${lan}" "${DNS_UPSTREAM_ZONES}"
-    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}") || exit $?
 }
 
 # What: asks for local private PTR zones; kea needs them on
@@ -1098,8 +1089,7 @@ is_valid_dhcp_proxy_boot_filename() {
     env_value_is_safe "${filename}"
 }
 
-# What: dies on a PXE server without any filename, or the
-#   other way round; $4 = where, $5 = the next step
+# What: dies on a PXE server or filename without the other
 # Why: dnsmasq answers no PXE client with a half missing
 # From: Issue #1683 | PR #1858
 require_complete_pxe_boot_pointer() {
@@ -1126,7 +1116,7 @@ host_ipv4_addresses() {
         return 0
     fi
     skip=$(prod_env_default STATS_HOST_IF_SKIP) || exit $?
-    read -ra prefixes <<< "${skip}"
+    read -ra prefixes <<< "${skip}" || exit $?
     while read -r line; do
         [[ -n "${line}" ]] || continue
         dev=${line##* }
@@ -1156,8 +1146,7 @@ next_ipv4() {
     printf '%s.%s\n' "${1%.*}" "$((10#${1##*.} + 1))"
 }
 
-# What: $1 = free, taken or unknown: IP $2 in the LAN of
-#   device $3
+# What: $1 = free, taken or unknown: IP $2 in $3's LAN
 # Why: an IP that two devices hold breaks both
 # From: Issue #1683 | PR #2020
 lan_ip_state_into() {
@@ -1175,8 +1164,8 @@ lan_ip_state_into() {
             *) ;;
         esac
     else
-        # What: the arping of Thomas Habets; its count decides
-        # Why: -D is only a display option there; errors exit 1
+        # What: the arping of Thomas Habets; count decides
+        # Why: -D is only a display option; errors exit 1
         # From: Issue #1683 | PR #2020
         rc=0
         out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
@@ -1188,46 +1177,42 @@ lan_ip_state_into() {
     [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
 }
 
-# What: offer ip addr add for each IP missing on this host;
-#   without a terminal a missing IP ends the run
-# Why: one owner for the primary and the secondary binds;
-#   an IP is added only with a yes (A-9)
+# What: offers ip addr add for each IP this host lacks
+# Why: an IP is added only with a yes; no terminal: stop
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state rc asks=1
+    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state asks=1
     local -a missing_ips=() unsure=()
     shift
-    # What: the IPs go on the device and prefix of the first
-    #   address in $1 that this host has
+    # What: IPs go on the device of the first known one
     # Why: same link and subnet; no guessed device or mask
     # From: Issue #1683 | PR #2020
     if addrs=$(host_ipv4_addresses); then
-        assigned=$(cut -d" " -f1 <<< "${addrs}")
+        assigned=$(cut -d" " -f1 <<< "${addrs}") || exit $?
     else
         print_host_addresses_failed "$?" warn
     fi
     found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
-        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}")
+        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}") || exit $?
     ref="${ref##* }"
-    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}"
+    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}" || exit $?
     [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
     # What: every IP is checked before the first is added
     # Why: a taken one stops the run with the host unchanged
     # From: Issue #1683 | PR #2020
     for ip in "$@"; do
         # What: loopback IPs count as present
-        # Why: the kernel answers all of 127/8 without an entry
-        # From: Issue #1683 | PR #2017 (A-9)
-        rc=$(list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; printf '%s' "$?")
-        if [[ "${rc}" = 0 ]]; then
+        # Why: the kernel answers 127/8 without an entry
+        # From: Issue #1683 | PR #2017
+        if list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; then
             print_ok "${ip} already assigned"
             continue
         fi
         print_warn "${ip} not yet assigned to an interface"
         missing_ips+=("${ip}")
         [[ "${asks}" = 1 ]] || continue
-        # What: list-prompts and a missing link skip the check
-        # Why: introspection sends nothing and installs nothing
+        # What: list-prompts, a missing link: no check
+        # Why: introspection sends and installs nothing
         # From: Issue #1683 | PR #2020
         [[ -n "${dev}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]] || continue
         lan_ip_state_into state "${ip}" "${dev}"
@@ -1276,7 +1261,7 @@ detect_lan_ip() {
     # From: Issue #1683 | PR #2017
     probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
     if routes=$(ip -4 route get "${probe%:*}"); then
-        ip=$(awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}' <<< "${routes}")
+        ip=$(awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}' <<< "${routes}") || exit $?
         if [[ -n "${ip}" ]] && is_valid_ipv4 "${ip}"; then
             printf '%s\n' "${ip}"
             return 0
@@ -1285,7 +1270,7 @@ detect_lan_ip() {
 
     addrs=$(host_ipv4_addresses lan) \
         || { print_host_addresses_failed "$?"; return 2; }
-    ip=$(awk 'NR == 1 { print $1 }' <<< "${addrs}")
+    ip=$(awk 'NR == 1 { print $1 }' <<< "${addrs}") || exit $?
     if [[ -n "${ip}" ]] && is_valid_ipv4 "${ip}"; then
         printf '%s\n' "${ip}"
         return 0
@@ -1301,13 +1286,12 @@ stack_binds_into() {
     local -n _sb_ref="$1"
     local text
     shift
-    text=$(stack_bind_rows "$@")
-    [[ -n "${text}" ]] || die "Cannot read the port binds of the stack in $1 (see above)."
-    mapfile -t _sb_ref <<< "${text}"
+    text=$(stack_bind_rows "$@") || exit $?
+    [[ -n "${text}" ]] || die "No service that $1 starts publishes a port; check SERVICES_STOPPED and the compose override."
+    mapfile -t _sb_ref <<< "${text}" || exit $?
 }
 
-# What: prints the binds of stack dir $1 for .env $2 (or "")
-#   and the KEY=VALUE settings $3..
+# What: binds of stack $1 with .env $2 and settings $3..
 # Why: an answer is checked before any file holds it
 # From: Issue #1683 | PR #2020
 stack_bind_rows() (
@@ -1337,13 +1321,13 @@ stack_bind_rows() (
     } > "${stack}/.env" || die "Failed to write ${stack}/.env (exit $?)."
     rows=$(compose_config_value "${stack}" "${stack}/.env" \
         ".services | to_entries[] | .key as \$svc | .value.ports[]?
-            | \"\(\$svc) \(.host_ip // \$any) \(.published)/\(.protocol)\"" --arg any 0.0.0.0)
-    [[ -n "${rows}" ]] || exit 1
+            | \"\(\$svc) \(.host_ip // \$any) \(.published)/\(.protocol)\"" --arg any 0.0.0.0) || exit $?
+    [[ -n "${rows}" ]] || die "The compose config of ${dir} publishes no port."
     # What: a service that stays stopped binds nothing
     # Why: its port may serve another program
     # From: Issue #1683 | PR #2020
     names=$(cut -d" " -f1 <<< "${rows}" | sort -u) || exit $?
-    mapfile -t services <<< "${names}"
+    mapfile -t services <<< "${names}" || exit $?
     wanted_stack_services wanted "${stack}/.env" "${services[@]}"
     for svc in "${wanted[@]}"; do runs["${svc}"]=1; done
     while read -r svc bind; do
@@ -1387,7 +1371,7 @@ port_holders_into() {
     done
 }
 
-# What: $1 = the binds $4.. moved to IP $2, less own ones $3
+# What: $1 = binds $4.. on IP $2 (empty: own), less $3
 # Why: running containers of this stack hold their own ports
 # From: Issue #1683 | PR #2020
 foreign_binds_into() {
@@ -1396,14 +1380,13 @@ foreign_binds_into() {
     shift 3
     _fb_ref=()
     for bind in "$@"; do
-        bind="${ip} ${bind#* }"
+        bind="${ip:-${bind% *}} ${bind#* }"
         [[ "${own}" == *$'\n'"${bind}"$'\n'* ]] || _fb_ref+=("${bind}")
     done
 }
 
-# What: $1 = first free IP for the binds of $2: LAN, then
-#   loopback if $5 = 1; empty when none is free
-# Why: $3 are all binds, $4 the own ones; no IP serves twice
+# What: $1 = first free IP for $2; loopback too if $5 = 1
+# Why: $4 are the own binds; no IP serves twice
 # From: Issue #1683 | PR #1858
 free_bind_ip_into() {
     local -n _fi_ref="$1" _fi_all="$3"
@@ -1419,8 +1402,8 @@ free_bind_ip_into() {
     # Why: primary clients reach the stack over the LAN only
     # From: Issue #1683 | PR #2017
     if [[ "${loopback}" = 1 ]]; then
-        addrs=$(prod_env_default LOOPBACK_BIND_IP)
-        count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES)
+        addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+        count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
         for (( n = 1; n <= count; n++ )); do candidates+=("${addrs%.*}.${n}"); done
     fi
     all=$'\n'
@@ -1443,8 +1426,7 @@ free_bind_ip_into() {
     done
 }
 
-# What: all binds in array $2 on the IP in variable $1 are
-#   free; else asks and moves them; $4 = hint when it stops
+# What: checks the binds $2 on IP $1; asks if one is taken
 # Why: a nameref: in $(...) the prompt has no terminal
 # From: Issue #1683 | PR #1858
 choose_bind_ip() {
@@ -1487,14 +1469,12 @@ choose_bind_ip() {
 # Why: $1 are own binds; also addresses nobody was asked for
 # From: Issue #1683 | PR #2020
 require_free_binds() {
-    local own=$'\n'"$1"$'\n' bind held twice
+    local own="$1" held twice
     local -a foreign=()
     shift
     twice=$(printf '%s\n' "$@" | sort | uniq -d) || die "Failed to compare the port binds (exit $?)."
     [[ -z "${twice}" ]] || die "The stack would bind the same address twice: ${twice//$'\n'/, }. Choose another IP; nothing was changed."
-    for bind in "$@"; do
-        [[ "${own}" == *$'\n'"${bind}"$'\n'* ]] || foreign+=("${bind}")
-    done
+    foreign_binds_into foreign "" "${own}" "$@"
     port_holders_into held "${foreign[@]}"
     [[ -n "${held}" ]] || return 0
     print_warn "Ports of the stack are already in use:"
@@ -1550,7 +1530,7 @@ set_compose_profiles() {
         existing=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     fi
     result=$(compose_profiles_for "${stack_dir}" "${existing}") || exit $?
-    set_env_key COMPOSE_PROFILES "${result}" "${env_file}"
+    set_env_key COMPOSE_PROFILES "${result}" "${env_file}" || return $?
     # What: the role itself, as one stored value
     # Why: install_dir_is reads it before path or LISTEN_IP
     # From: Issue #1683 | PR #2020
@@ -1577,6 +1557,7 @@ compose_profiles_for() {
         trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
         case "${trimmed}" in
             ""|ssl|dhcp-kea|dhcp-proxy|ntp|logging|"${primary}"|"${secondary}") continue ;;
+            *) ;;
         esac
         case ",${result}," in
             *",${trimmed},"*) ;;
@@ -1609,6 +1590,7 @@ confirm() {
 is_yes_no() {
     case "$1" in
         y|yes|n|no) return 0 ;;
+        *) ;;
     esac
     return 1
 }
@@ -1683,7 +1665,7 @@ choose_lancache_channel() {
         fi
     done <<< "${selectable}"
     printf "\n"
-    channel_hint=$(lines_joined / "${selectable}")
+    channel_hint=$(lines_joined / "${selectable}") || exit $?
     while true; do
         ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [${channel_hint}]" "${default}" \
             is_offered_channel "Not a channel" 0 lower_case
@@ -1823,7 +1805,7 @@ install_packages() {
     local packages=("$@")
 
     announce_install "${reason}" "${packages[@]}"
-    manager=$(host_package_manager)
+    manager=$(host_package_manager) || return $?
     case "${manager}" in
         apt-get) apt-get update -y && apt_install "${packages[@]}" ;;
         dnf|yum) "${manager}" install -y "${packages[@]}" ;;
@@ -1944,8 +1926,7 @@ ensure_apt_docker_client() {
 }
 
 # What: one os-release field, empty if absent
-# Why: one reader; read as data, never run as shell;
-#      os-release(5): /etc first, else /usr/lib
+# Why: read as data, never run; /etc first: os-release(5)
 # From: Issue #1683 | PR #1858
 os_release_field() {
     local file
@@ -1987,7 +1968,7 @@ install_docker_apt_repo() {
     key_dir="/etc/apt/keyrings"
     key_file="${key_dir}/docker.gpg"
     # What: each repo setup step dies with its own cause
-    # Why: set -e is off under the caller's || die
+    # Why: the cause is lost if only the caller dies
     # From: Issue #1683 | PR #1858
     apt-get update -y || die "apt-get update failed (exit $?); Docker's repository was not added."
     apt_install ca-certificates curl gnupg \
@@ -2198,9 +2179,9 @@ install_docker_rpm() {
     fi
 
     os_id=$(os_release_field ID) || exit $?
-    repo_url=$(docker_rpm_repo_url "${os_id}")
+    repo_url=$(docker_rpm_repo_url "${os_id}") || exit $?
     # What: each package step dies with its own cause
-    # Why: set -e is off under the caller's || die
+    # Why: the cause is lost if only the caller dies
     # From: Issue #1683 | PR #1858
     if [[ "${manager}" = dnf ]]; then
         dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
@@ -2218,8 +2199,7 @@ install_docker_rpm() {
     fi
 }
 
-# What: installs Docker ($1 all), only Compose (compose)
-#       or only Buildx (buildx)
+# What: installs Docker ($1 all), compose or buildx only
 # Why: one dispatch per package manager, then one check
 # From: Issue #1683 | PR #1858
 install_docker_parts() {
@@ -2236,7 +2216,7 @@ install_docker_parts() {
         rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
         apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
     fi
-    manager=$(host_package_manager)
+    manager=$(host_package_manager) || exit $?
     case "${manager}" in
         apt-get)
             announce_install "${reason}" "${apt_list}"
@@ -2303,7 +2283,7 @@ wait_for_docker_daemon() {
 # Why: docker-proxy copies hairpin traffic
 # From: Issue #1683 | PR #1985
 ensure_docker_userland_proxy() {
-    local file want current new
+    local file want current new service_manager
     file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
     want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
     current="unset"
@@ -2316,7 +2296,8 @@ ensure_docker_userland_proxy() {
     # What: no init to restart Docker leaves it unchanged
     # Why: a file without a restart reads as done next run
     # From: Issue #1683
-    if [[ -z "$(host_service_manager)" ]]; then
+    service_manager=$(host_service_manager) || exit $?
+    if [[ -z "${service_manager}" ]]; then
         print_warn "Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set \"userland-proxy\": ${want} in ${file} and restart Docker yourself."
         return 0
     fi
@@ -2359,9 +2340,8 @@ ensure_docker_userland_proxy() {
     fi
     wait_for_docker_daemon "Docker does not answer after the restart; the old file is ${file}.bak"
     # What: the stack unit that ran is up again, too
-    # Why: systemd queues its start and does not wait; the
-    #   next step would find a stack that is half started
-    # From: Issue #1683 | PR #2017 (J-39)
+    # Why: systemd only queues its start; it is needed next
+    # From: Issue #1683 | PR #2017
     [[ "${stack_ran}" = 0 ]] || ( host_unit_action "${STACK_UNIT}" start ) \
         || print_warn "The stack did not start again after the Docker restart; the next steps go on."
     print_ok "Docker userland-proxy is ${want}"
@@ -2438,7 +2418,7 @@ install_secret_generator_tools() {
     generators=$(lancache_sot_list secret_generators runtime) || exit $?
     tools_text=$(awk 'NF { print $2 }' <<< "${generators}" | sort -u) \
         || die "Failed to read the secret generator tools (exit $?)."
-    mapfile -t generator_tools <<< "${tools_text}"
+    mapfile -t generator_tools <<< "${tools_text}" || exit $?
     install_missing_tools "${generator_tools[@]}"
 }
 
@@ -2446,14 +2426,16 @@ install_secret_generator_tools() {
 # Why: result line and help name one list; wrapped for help
 # From: Issue #1683 | PR #2017
 REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
-the Compose v2 plugin, and on Alpine the GNU tools setup.sh uses"
+the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses"
 
 # What: runs the requirements step; prints the next step
 # Why: one set for both; old names stay as aliases
 # From: Issue #1683
 cmd_install_requirements() {
+    local requirements
     ensure_stack_requirements_installed
-    print_ok "Requirements installed ($(lines_joined ' ' "${REQUIREMENTS_TEXT}")). Next: ./setup.sh install (primary) or ./setup.sh secondary."
+    requirements=$(lines_joined ' ' "${REQUIREMENTS_TEXT}") || exit $?
+    print_ok "Requirements installed (${requirements}). Next: ./setup.sh install (primary) or ./setup.sh secondary."
 }
 
 # What: names stack_compose removes from compose's env
@@ -2476,11 +2458,9 @@ stack_compose_owns_name() {
     list_has "${name}" "${keys}"
 }
 
-# What: the process value compose would see for name $1
+# What: sets _ENV_P_PROC to the process value of $1, or 1
 # Why: compose lets the process env win over env files
 # From: Issue #1683
-# Sets _ENV_P_PROC; returns 1 without such a value or when
-# _ENV_P_FILE_ONLY is set (a file read as it is written).
 _env_process_value() {
     local name="$1" attrs
     [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || return 1
@@ -2491,10 +2471,9 @@ _env_process_value() {
     _ENV_P_PROC="${!name}"
 }
 
-# What: value of $1 for interpolation: process, then file
-# Why: compose's lookup order inside an env file
+# What: sets _ENV_P_LOOKUP to the value of $1; 1 if unset
+# Why: compose order in an env file: process, then file
 # From: Issue #1683
-# Sets _ENV_P_LOOKUP; returns 1 when the name is unset.
 _env_lookup() {
     _ENV_P_LOOKUP=""
     if _env_process_value "$1"; then
@@ -2506,9 +2485,8 @@ _env_lookup() {
 }
 
 # What: expands $$, $NAME and ${NAME[op word]} like compose
-# Why: compose interpolates unquoted and "..." values
+# Why: the result is in _ENV_P_VALUE_OUT; 1 if compose fails
 # From: Issue #1683
-# Sets _ENV_P_VALUE_OUT; returns 1 where compose fails.
 _env_interpolate() {
     local text="$1" out="" name op word value set depth i c
     while [[ "${text}" == *'$'* ]]; do
@@ -2520,14 +2498,13 @@ _env_interpolate() {
                 text="${text:1}"
                 ;;
             [A-Za-z_]*)
-                [[ "${text}" =~ ^[A-Za-z_][A-Za-z0-9_]* ]]
+                [[ "${text}" =~ ^[A-Za-z_][A-Za-z0-9_]* ]] || return 1
                 name="${BASH_REMATCH[0]}"
                 text="${text:${#name}}"
-                _env_lookup "${name}" || true
-                out+="${_ENV_P_LOOKUP}"
+                if _env_lookup "${name}"; then out+="${_ENV_P_LOOKUP}"; fi
                 ;;
             '{'*)
-                # What: the closing brace counted like compose
+                # What: the closing brace, as compose does
                 # Why: a default may hold ${...} itself
                 # From: Issue #1683
                 depth=0 i=0
@@ -2564,8 +2541,8 @@ _env_interpolate() {
                         fi
                         ;;
                     :\?|\?)
-                        # What: a file read alone does not enforce "?"
-                        # Why: the name may come from .env or the process
+                        # What: a file read enforces no "?"
+                        # Why: other files can set it too
                         # From: Issue #1683
                         [[ -n "${_ENV_P_FILE_ONLY:-}" ]] \
                             || [[ "${set}" = 1 && ( "${op}" = \? || -n "${value}" ) ]] || return 1
@@ -2612,12 +2589,9 @@ _env_unescape() {
     _ENV_P_VALUE_OUT="${out}${text}"
 }
 
-# What: parses env file $1 the way Docker Compose does
-# Why: one reader; setup.sh decides on the stack's values
+# What: fills the _ENV_P_* arrays from env file $1
+# Why: one reader like compose; $2 keeps the earlier map
 # From: Issue #1683
-# Fills _ENV_P_KEY/_RAW/_VALUE/_FIRST/_LAST/_SET per statement
-# and _ENV_P_MAP (key -> value); _ENV_P_ERROR on failure.
-# $2 non-empty keeps _ENV_P_MAP: a later file sees the earlier.
 env_file_parse() {
     local LC_ALL=C
     local file="$1" keep_map="${2:-}" src n=0 total key c i quote raw chars value first esc bad
@@ -2659,7 +2633,7 @@ env_file_parse() {
         [[ -n "${key}" ]] || { _ENV_P_ERROR="line ${n}: key cannot be empty"; return 1; }
         [[ "${key}" != *[[:space:]]* ]] || { _ENV_P_ERROR="line ${n}: key cannot contain a space"; return 1; }
         if [[ -z "${c}" ]]; then
-            # What: a bare KEY takes the process value, if any
+            # What: a bare KEY takes the process value
             # Why: compose inherits it; no value, no key
             # From: Issue #1683
             _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("") _ENV_P_FIRST+=("${first}") _ENV_P_LAST+=("${n}") _ENV_P_SET+=(0)
@@ -2728,11 +2702,9 @@ env_file_parse() {
     done
 }
 
-# What: statements of key $1 in env file $2, then <file>.local
-# Why: one walk serves raw text, values and existence
+# What: fills _ENV_S_* with key $1 of $2, then <file>.local
+# Why: one walk for all readers; "only" reads $2 alone
 # From: Issue #1683 | PR #2017
-# Fills _ENV_S_RAW/_ENV_S_VALUE in order; "only" reads $2 alone,
-# as written there, without .local and the process env.
 env_key_statements() {
     local key="$1" env_file="$2" scope="${3:-}" f keep="" i _ENV_P_FILE_ONLY=""
     _ENV_S_RAW=() _ENV_S_VALUE=()
@@ -2744,7 +2716,7 @@ env_key_statements() {
         keep=1
         for i in "${!_ENV_P_KEY[@]}"; do
             [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
-            # What: a bare KEY counts only with a process value
+            # What: a bare KEY counts if the process has it
             # Why: compose drops it otherwise
             # From: Issue #1683
             [[ "${_ENV_P_SET[i]}" = 1 ]] || _env_process_value "${key}" || continue
@@ -2768,7 +2740,7 @@ _env_statement_pick() {
 }
 
 # What: raw text of key $1: last, nonempty or exists (rc)
-# Why: copies keep quotes and ${VAR}; scope as env_key_statements
+# Why: copies keep quotes and ${VAR}
 # From: Issue #1683 | PR #1858
 env_raw_assignments() {
     local key="$1" env_file="$2" mode="$3" scope="${4:-}"
@@ -2796,10 +2768,8 @@ env_file_keys() {
 }
 
 # What: the value compose uses for a key, or ""
-# Why: setup must decide on the value the stack runs with
+# Why: order: process, <file>.local, file; "only" = file
 # From: Issue #1683 | PR #1858
-# Order of compose: exported process value, <file>.local, file.
-# Mode last|nonempty; "only" = the file's own value (writers).
 get_env_var() {
     local key="$1" env_file="$2" mode="${3:-last}" scope="${4:-}"
     if [[ "${scope}" != only ]] && _env_process_value "${key}" \
@@ -2822,7 +2792,8 @@ secret_value_is_placeholder() {
     # From: Issue #1683 | PR #2020
     value="${value#"${value%%[![:space:]]*}"}"
     value="${value%"${value##*[![:space:]]}"}"
-    normalized=$(printf '%s' "${value}" | tr '[:upper:]-' '[:lower:]_')
+    normalized="${value,,}"
+    normalized="${normalized//-/_}"
     case "${normalized}" in
         ""|*change_me*|changeme*|your_*|*_here)
             return 0
@@ -2830,11 +2801,14 @@ secret_value_is_placeholder() {
         lancache_*)
             case "${normalized}" in
                 *_secret) return 0 ;;
+                *) ;;
             esac
             ;;
+        *) ;;
     esac
     case "${value}" in
         "<"*">") return 0 ;;
+        *) ;;
     esac
     return 1
 }
@@ -2858,7 +2832,7 @@ secret_generator_output() {
     row=$(awk -v k="${kind}" '$1 == k { print; exit }' <<< "${rows}") \
         || die "Failed to read the generator of ${kind} (exit $?)."
     [[ -n "${row}" ]] || die "Unknown secret generator for ${name}: ${kind}"
-    read -ra cmd <<< "${row#"${kind} "}"
+    read -ra cmd <<< "${row#"${kind} "}" || exit $?
     value=$("${cmd[@]}") || die "Failed to generate ${name} with ${cmd[0]} (exit $?)."
     printf '%s\n' "${value//$'\n'/}"
 }
@@ -2871,7 +2845,7 @@ generate_secret_value() {
     # What: only a key on managed_secret_env_keys is made
     # Why: an unlisted key would ship unredacted in bundles
     # From: Issue #1683 | PR #1858
-    managed=$(managed_secret_env_keys)
+    managed=$(managed_secret_env_keys) || exit $?
     list_has "${name}" "${managed}" \
         || die "Secret ${name} is not in managed_secret_env_keys; add it there so log bundles redact it."
 
@@ -2949,6 +2923,7 @@ env_value_is_safe() {
     ! has_line_break "$1" || return 1
     case "$1" in
         *'$'* | *'`'* | *'"'* | *"'"* | *\\* | *'#'* ) return 1 ;;
+        *) ;;
     esac
     return 0
 }
@@ -2986,21 +2961,13 @@ with_env_lock() {
 # What: notes key $2 when a run records its writes to $1
 # Why: a failed run then puts back only its own keys
 # From: Issue #1683 | PR #2017
-# _ENV_CHANGED_IN names the recorded file; empty records none.
 note_env_key_change() {
     [[ -n "${_ENV_CHANGED_IN:-}" && "${_ENV_CHANGED_IN}" = "$1" ]] || return 0
     _ENV_CHANGED_KEYS[$2]=1
 }
 
-# What: appends KEY=VALUE to an env file under the lock
-# Why: one owner of the append and its explicit die
-# From: Issue #1683 | PR #2017
-append_env_line() {
-    with_env_lock "$1" append_env_line_locked "$@"
-}
-
 # What: the append itself; with_env_lock holds the lock
-# Why: errexit is ignored in tested subshells
+# Why: each failure names the key and the file
 # From: Issue #1683 | PR #2017
 append_env_line_locked() {
     local env_file="$1" key="$2" value="$3" last="" lead=""
@@ -3014,13 +2981,6 @@ append_env_line_locked() {
     fi
     printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
         || die "Failed to append ${key} to ${env_file}."
-}
-
-# What: rewrites KEY= lines of an env file (set or remove)
-# Why: a failed awk must never truncate or mangle the file
-# From: Issue #1683 | PR #1858
-rewrite_env_key() {
-    with_env_lock "$1" rewrite_env_key_locked "$@"
 }
 
 # What: the rewrite itself; with_env_lock holds the lock
@@ -3060,7 +3020,7 @@ rewrite_env_key_locked() {
         || die "Failed to rewrite ${key} in ${env_file} (exit $?); it was not changed."
     note_env_key_change "${env_file}" "${key}"
     # What: a failed write ends the run in any context
-    # Why: if/|| turn set -e off; a bare rc gets lost
+    # Why: a caller that ignores the rc must not go on
     # From: Issue #1683 | PR #1858
     printf '%s' "${out%x}" | write_file_atomically "${env_file}" \
         || die "Failed to write ${key} into ${env_file} (exit $?)."
@@ -3069,7 +3029,6 @@ rewrite_env_key_locked() {
 # What: dies when <file>.local sets key $1 (and $3 differs)
 # Why: its value wins; a write would change nothing
 # From: Issue #1683 | PR #2020
-# With raw text $3, a value equal to the file's one line passes.
 die_if_env_local_sets() {
     local key="$1" env_file="$2"
     env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
@@ -3109,6 +3068,7 @@ validate_env_assignment() {
         ""|*[!A-Za-z0-9_]*|[0-9]*)
             die "Invalid .env key: ${key}"
             ;;
+        *) ;;
     esac
     # What: only a quoted raw value may span lines
     # Why: compose reads a quoted value up to its quote
@@ -3133,7 +3093,7 @@ set_env_assignment() {
     with_env_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
 }
 
-# What: check and write under one lock; equal text is no write
+# What: check and write under one lock; no write if equal
 # Why: a check outside the lock let two runs append twice
 # From: Issue #1683
 set_env_assignment_locked() {
@@ -3177,7 +3137,7 @@ env_key_fill() {
     if [[ "${when}" = empty ]]; then
         existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
-            set_env_assignment "${key}" "${existing}" "${env_file}"
+            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
             return 0
         fi
     fi
@@ -3187,9 +3147,9 @@ env_key_fill() {
         # From: Issue #1683 | PR #1858
         existing=$(env_raw_assignments "${source}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
-            set_env_assignment "${key}" "${existing}" "${env_file}"
+            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
         elif [[ -n "${value}" ]] || env_raw_assignments "${key}" "${env_file}" exists only; then
-            set_env_key "${key}" "${value}" "${env_file}"
+            set_env_key "${key}" "${value}" "${env_file}" || return $?
         fi
         return 0
     fi
@@ -3214,14 +3174,14 @@ env_key_or_old_name() {
             return 0
         fi
         # What: an old name in <env>.local is only reported
-        # Why: that file is the operator's; setup.sh reads it
+        # Why: that file belongs to the operator
         # From: Issue #1683 | PR #2017
         if [[ "${mode}" = move && -f "${env_file}.local" ]] \
             && env_raw_assignments "${pair#*:}" "${env_file}.local" exists only; then
             print_warn "${env_file}.local sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
         fi
-        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}"
-        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}"
+        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}" || return $?
+        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}" || return $?
     done
 }
 
@@ -3231,10 +3191,10 @@ env_key_or_old_name() {
 note_strict_proxy_networks() {
     local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
 
-    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}" last only) || exit $?
-    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}" last only) || exit $?
+    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
     [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
-    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS)
+    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
     print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
@@ -3246,7 +3206,7 @@ migrate_dhcp_mode_for_update() {
     mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
     normalized=$(dhcp_mode_normalized "${mode}") || exit $?
     if [[ "${normalized}" != "${mode}" ]] && is_valid_dhcp_mode "${normalized}"; then
-        set_env_key DHCP_MODE "${normalized}" "${env_file}"
+        set_env_key DHCP_MODE "${normalized}" "${env_file}" || exit $?
         print_ok "Migrated legacy DHCP_MODE=${mode} to ${normalized}"
     fi
 }
@@ -3305,9 +3265,10 @@ legacy_state_root_has_known_children() {
 # Why: the root counts by known children, a dir if present
 # From: Issue #1683 | PR #1858
 legacy_dir_or_default() {
-    local legacy_dir="$1" default_dir="$2" held=0
+    local legacy_dir="$1" default_dir="$2" held=0 legacy_root
 
-    if [[ "${legacy_dir}" = "$(legacy_state_path)" ]]; then
+    legacy_root=$(legacy_state_path) || exit $?
+    if [[ "${legacy_dir}" = "${legacy_root}" ]]; then
         ! legacy_state_root_has_known_children || held=1
     elif legacy_dir_holds_data "${legacy_dir}"; then
         held=1
@@ -3329,16 +3290,16 @@ set_optional_env_path_override_if_needed() {
     existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
     if [[ -n "${existing_assignment}" ]]; then
         if [[ "${existing_assignment}" = "${derived_path}" ]]; then
-            remove_env_key "${key}" "${env_file}"
+            remove_env_key "${key}" "${env_file}" || return $?
             return 0
         elif [[ "${existing_assignment}" == *'$'* ]] || is_absolute_path "${existing_assignment}"; then
-            set_env_assignment "${key}" "${existing_assignment}" "${env_file}"
+            set_env_assignment "${key}" "${existing_assignment}" "${env_file}" || return $?
             return 0
         fi
         # What: a broken value (e.g. 50) is dropped as unset
         # Why: one run converges; a rerun changes nothing
         # From: Issue #1683 | PR #1858
-        remove_env_key "${key}" "${env_file}"
+        remove_env_key "${key}" "${env_file}" || return $?
     fi
 
     # What: leaves optional keys absent at the derived root
@@ -3355,7 +3316,7 @@ remove_env_key() {
     local key="$1" env_file="$2"
 
     env_raw_assignments "${key}" "${env_file}" exists only || return 0
-    rewrite_env_key "${env_file}" "${key}" "" remove
+    with_env_lock "${env_file}" rewrite_env_key_locked "${env_file}" "${key}" "" remove
 }
 
 # What: drops a set key that is no positive number
@@ -3365,7 +3326,7 @@ drop_non_positive_env_key() {
     local key="$1" env_file="$2" value
     value=$(get_env_var "${key}" "${env_file}" last only) || exit $?
     [[ -n "${value}" ]] && ! is_positive_integer "${value}" || return 0
-    remove_env_key "${key}" "${env_file}"
+    remove_env_key "${key}" "${env_file}" || exit $?
     print_warn "${key} '${value}' is no positive number; removed, the build-manifest.yml default applies"
 }
 
@@ -3373,7 +3334,7 @@ drop_non_positive_env_key() {
 # Why: one answer for install, update, backup, logs, DHCP
 # From: Issue #1683 | PR #1858
 install_state_root() {
-    local install_dir="$1" env_file="$2" state
+    local install_dir="$1" env_file="$2" state legacy_root
     state=$(get_env_var LANCACHE_STATE_DIR "${env_file}") \
         || die "Cannot read LANCACHE_STATE_DIR from ${env_file} (exit $?)."
     [[ -z "${state}" ]] || { printf '%s\n' "${state}"; return 0; }
@@ -3394,7 +3355,8 @@ install_state_root() {
         printf '%s\n' "${state}"
         return 0
     fi
-    legacy_dir_or_default "$(legacy_state_path)" "${state}"
+    legacy_root=$(legacy_state_path) || exit $?
+    legacy_dir_or_default "${legacy_root}" "${state}"
 }
 
 # What: the one env file and the state root of a stack
@@ -3418,18 +3380,16 @@ resolve_stack_dir_checked() {
     printf '%s\n' "${dir}"
 }
 
-# What: the settings dir a secondary with stack dir $1 uses:
-#   <state root>/secondary, else $1 itself
-# Why: a channel switch then swaps code, never settings; a
-#   checkout elsewhere and an old ./secondary stack keep theirs
-# From: Issue #1683 | PR #2017 (C-2)
+# What: the settings dir of a secondary with stack dir $1
+# Why: a channel switch then swaps code, never settings
+# From: Issue #1683 | PR #2017
 SECONDARY_SETTINGS_NAME=secondary
 secondary_settings_dir() {
     local dir="${1%/}" root
     root="${dir%/*/"${PROD_STACK_REL}"}"
     # What: the state root, also inside an unpacked backup
     # Why: restore reads the archived stack the same way
-    # From: Issue #1683 | PR #2017 (C-2)
+    # From: Issue #1683 | PR #2017
     if [[ "${root}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
         && [[ "${root}" -ef "${DEFAULT_INSTALL_DIR}" || "${root}" = */"${DEFAULT_INSTALL_DIR#/}" ]]; then
         dir="${root}/${SECONDARY_SETTINGS_NAME}"
@@ -3437,28 +3397,30 @@ secondary_settings_dir() {
     printf '%s\n' "${dir}"
 }
 
-# What: the dir that holds the settings files of stack dir $1
-# Why: every reader asks here; only a secondary keeps them
-#   outside its stack dir
-# From: Issue #1683 | PR #2017 (C-2)
+# What: the dir with the settings files of stack dir $1
+# Why: every reader asks here; a secondary has them outside
+# From: Issue #1683 | PR #2017
 stack_settings_dir() {
     local dir
     dir=$(secondary_settings_dir "$1") || exit $?
     # What: only .env counts, a lone .env.local does not
     # Why: a move that stopped half-way must not win
-    # From: Issue #1683 | PR #2017 (C-2)
+    # From: Issue #1683 | PR #2017
     [[ -f "${dir}/.env" ]] || dir="${1%/}"
     printf '%s\n' "${dir}"
 }
 
 # What: the stack dir whose settings dir is $1
 # Why: state paths and compose belong to the stack dir
-# From: Issue #1683 | PR #2017 (C-2)
+# From: Issue #1683 | PR #2017
 stack_dir_of_settings() {
-    local dir="${1%/}" stack
+    local dir="${1%/}" stack settings
     stack="${dir%/*}/current/${PROD_STACK_REL}"
-    if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" && "$(stack_settings_dir "${stack}")" = "${dir}" ]]; then
-        dir="${stack}"
+    if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" ]]; then
+        settings=$(stack_settings_dir "${stack}") || exit $?
+        if [[ "${settings}" = "${dir}" ]]; then
+            dir="${stack}"
+        fi
     fi
     printf '%s\n' "${dir}"
 }
@@ -3533,7 +3495,7 @@ note_env_overrides() {
     local env_file="$1" keys
     [[ -f "${env_file}.local" ]] || return 0
     keys=$(env_file_keys "${env_file}.local") || exit $?
-    keys=$(lines_joined ' ' "${keys}")
+    keys=$(lines_joined ' ' "${keys}") || exit $?
     print_warn "${env_file}.local overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
 }
 
@@ -3556,9 +3518,9 @@ stack_compose() {
     local install_dir="$1" env_file="$2" real rows state override existing profiles name settings
     local -a files=() sot_env=() env_args=() role_env=()
     shift 2
-    # What: compose gets the real path, never the link current
+    # What: compose gets the real path, not the link
     # Why: labels and bind sources name one dir per stack
-    # From: Issue #1683 | PR #2017 (J-13, V-37)
+    # From: Issue #1683 | PR #2017
     real=$(cd -- "${install_dir}" && pwd -P) || die "Cannot resolve the directory ${install_dir} (exit $?)."
     [[ ! "${env_file%/*}" -ef "${real}" ]] || env_file="${real}/${env_file##*/}"
     install_dir="${real}"
@@ -3582,7 +3544,7 @@ stack_compose() {
     state=$(install_state_root "${install_dir}" "${env_file}") \
         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
     rows=$(sot_compose_env "${env_file}" "${state}") || exit $?
-    mapfile -t sot_env <<< "${rows}"
+    mapfile -t sot_env <<< "${rows}" || return $?
     # What: <file>.local as the second env file
     # Why: compose takes a key from the later file
     # From: Issue #1683 | PR #2017
@@ -3670,8 +3632,8 @@ path_manifest() (
 manifest_mismatch_die() {
     local what="$1" want="$2" have="$3" i
     local -a w h
-    mapfile -t w <<< "${want}"
-    mapfile -t h <<< "${have}"
+    mapfile -t w <<< "${want}" || exit $?
+    mapfile -t h <<< "${have}" || exit $?
     for (( i = 0; i < ${#w[@]} || i < ${#h[@]}; i++ )); do
         if [[ "${w[i]-}" != "${h[i]-}" ]]; then
             die "${what}: entry $(( i + 1 )) differs: source '${w[i]-<none>}', copy '${h[i]-<none>}'."
@@ -3728,7 +3690,7 @@ copy_volume_to_dir() {
         [[ "${have}" == "${want}" ]] \
             || manifest_mismatch_die "${dir} already holds other data than ${volume} and was not changed" "${want}" "${have}"
     else
-        parent=$(dirname -- "${dir}")
+        parent=$(dirname -- "${dir}") || exit $?
         stage="${parent}/.${dir##*/}.quickstart-copy"
         mkdir -p -- "${parent}" || die "Failed to create ${parent} (exit $?)."
         rm -rf -- "${stage}" || die "Failed to remove the unfinished copy ${stage} (exit $?)."
@@ -3744,7 +3706,7 @@ copy_volume_to_dir() {
         mv -- "${stage}" "${dir}" || die "Failed to move ${stage} to ${dir} (exit $?)."
     fi
     digest=$(sha256sum <<< "${want}") || die "Failed to hash the entry list of ${volume} (exit $?)."
-    mapfile -t lines <<< "${want}"
+    mapfile -t lines <<< "${want}" || exit $?
     printf 'copied|%s|%s|%s|%s\n' "${volume}" "${dir}" "${digest%% *}" "${#lines[@]}" >> "${record}" \
         || die "Failed to record the copy of ${volume} in ${record} (exit $?)."
     print_ok "Copied ${volume} into ${dir} (${#lines[@]} entries, verified)"
@@ -3794,12 +3756,15 @@ quickstart_volume_dirs() {
 # Why: the one owner of the default; no env file = root only
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
-    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub
+    local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub stack_dir
     [[ -z "${env_file}" ]] || dir=$(get_env_var "${key}" "${env_file}") \
         || die "Cannot read ${key} from ${env_file} (exit $?)."
     if [[ -z "${dir}" ]]; then
-        [[ -n "${state}" || -z "${env_file}" ]] || state=$(install_state_root "$(stack_dir_of_settings "${env_file%/*}")" "${env_file}") \
-            || die "Cannot resolve the state root of ${env_file} (exit $?)."
+        if [[ -n "${env_file}" && -z "${state}" ]]; then
+            stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
+            state=$(install_state_root "${stack_dir}" "${env_file}") \
+                || die "Cannot resolve the state root of ${env_file} (exit $?)."
+        fi
         [[ -n "${state}" ]] || die "No LANCACHE_STATE_DIR for ${key} (env file: ${env_file:-none})."
         sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
         dir="${state}/${sub}"
@@ -3818,10 +3783,10 @@ prod_state_dir_for_key() {
 # Why: dns runs in both roles; their data never shares a dir
 # From: Issue #1683 | PR #2020
 prod_state_role_sub() {
-    local key="$1" env_file="$2" keys name role
+    local key="$1" env_file="$2" keys name role stack_dir
     local -a role_keys=()
     keys=$(prod_env_default STATE_ROLE_KEYS) || exit $?
-    read -ra role_keys <<< "${keys}"
+    read -ra role_keys <<< "${keys}" || exit $?
     list_has "${key}" "${role_keys[@]}" || return 0
     if [[ -z "${env_file}" ]] || ! install_dir_is secondary "${env_file%/*}"; then
         role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
@@ -3829,7 +3794,8 @@ prod_state_role_sub() {
         return 0
     fi
     role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    name=$(secondary_name_of "$(stack_dir_of_settings "${env_file%/*}")") || exit $?
+    stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
+    name=$(secondary_name_of "${stack_dir}") || exit $?
     printf '/%s/%s\n' "${role}" "${name}"
 }
 
@@ -3837,14 +3803,16 @@ prod_state_role_sub() {
 # Why: old secondaries store none; --rotate names the dir
 # From: Issue #1683 | PR #2020
 secondary_name_of() {
-    local dir="${1%/}" name settings
+    local dir="${1%/}" name settings rule
     settings=$(stack_settings_dir "${dir}") || exit $?
     name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $?
     if [[ -z "${name}" && "${dir}" != "${PROD_STACK_REL}" && "${dir}" != */"${PROD_STACK_REL}" ]]; then
         name="${dir##*/}"
     fi
-    is_secondary_name "${name}" \
-        || die "No valid secondary name for ${dir}: set DNS_SECONDARY_NAME ($(secondary_name_rule)) or run setup.sh secondary --rotate."
+    if ! is_secondary_name "${name}"; then
+        rule=$(secondary_name_rule) || exit $?
+        die "No valid secondary name for ${dir}: set DNS_SECONDARY_NAME (${rule}) or run setup.sh secondary --rotate."
+    fi
     printf '%s\n' "${name}"
 }
 
@@ -3853,7 +3821,7 @@ secondary_name_of() {
 # From: Issue #1683 | PR #1912
 migrate_legacy_ca() {
     local src env_file="$2" remove="${3:-0}" dest f to ca_file
-    src=$(realpath -m "$1")
+    src=$(realpath -m "$1") || exit $?
     [[ -f "${src}/ca.crt" ]] || return 0
     dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
     ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
@@ -3979,7 +3947,7 @@ restore_quickstart_mounts() {
     [[ -z "${missing}" ]] \
         || die "These mount sources are missing and git has no older copy:${missing}. Restore them, then rerun setup.sh update. Nothing was changed."
     for item in "${plan[@]}"; do
-        IFS='|' read -r commit perms rel empty_dir <<< "${item}"
+        IFS='|' read -r commit perms rel empty_dir <<< "${item}" || exit $?
         src="${old_dir}/${rel}"
         # What: the restored file gets the mode git recorded
         # Why: git keeps only the executable bit of a file
@@ -4002,7 +3970,7 @@ restore_quickstart_mounts() {
 migrate_quickstart_install() (
     local old_dir="$1" stack_dir="${PROD_COMPOSE%/*}" new_env old_env record key value volume dir copy f
     local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys bundle
-    local https_ip https_on fresh kept kept_list restored
+    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo
     local -a copy_lines path_key_list=()
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "${path_keys}"
@@ -4043,14 +4011,15 @@ migrate_quickstart_install() (
     fi
     if [[ "${fresh}" = 1 ]]; then
         install -m 0600 "${old_env}" "${new_env}" || die "Failed to create ${new_env} from ${old_env}."
-        printf 'envlocal|%s\n' "$(utc_stamp iso)" >> "${record}" \
+        stamp=$(utc_stamp iso) || exit $?
+        printf 'envlocal|%s\n' "${stamp}" >> "${record}" \
             || die "Failed to record the new ${new_env} in ${record} (exit $?)."
     fi
     # What: without a state root the old dir becomes it
     # Why: the old stack kept its data inside its checkout
     # From: Issue #1683 | PR #2017
-    if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists only; then
-        set_env_key LANCACHE_STATE_DIR "${old_dir}" "${new_env}"
+    if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists; then
+        set_env_key LANCACHE_STATE_DIR "${old_dir}" "${new_env}" || exit $?
     fi
     # What: relative paths become absolute to old dir
     # Why: prod resolves them against deploy/prod instead
@@ -4058,7 +4027,8 @@ migrate_quickstart_install() (
     for key in "${path_key_list[@]}"; do
         value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
         [[ -n "${value}" && "${value}" != /* ]] || continue
-        set_env_key "${key}" "$(realpath -m "${old_dir}/${value}")" "${new_env}"
+        dest=$(realpath -m "${old_dir}/${value}") || exit $?
+        set_env_key "${key}" "${dest}" "${new_env}" || exit $?
     done
     # What: every quickstart setting reaches .env
     # Why: changed secrets or IPs break running clients
@@ -4069,7 +4039,7 @@ migrate_quickstart_install() (
         if list_has "${key}" "${path_key_list[@]}"; then
             old_value=$(get_env_var "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
             new_raw=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-            [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}")
+            [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}") || exit $?
             [[ "${new_raw}" == "${old_value}" ]] && continue
         else
             old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
@@ -4100,7 +4070,8 @@ migrate_quickstart_install() (
     while IFS= read -r volume; do
         [[ -n "${volume}" ]] || continue
         list_has "${volume}" "${prod_volumes}" && continue
-        list_has "${volume}" "$(cut -d' ' -f1 <<< "${rows}")" && continue
+        row_names=$(cut -d' ' -f1 <<< "${rows}") || exit $?
+        list_has "${volume}" "${row_names}" && continue
         # What: SOT-listed v0.3 volumes stay, untouched
         # Why: nothing is deleted; the operator decides
         # From: Issue #1683 | PR #1858
@@ -4114,13 +4085,14 @@ migrate_quickstart_install() (
     # What: the PSL lands before the old stack stops
     # Why: the ui renders nginx only with it; dns/proxy wait
     # From: Issue #1683 | PR #1858
-    ensure_public_suffix_list "$(deploy_prod_repo_root "${stack_dir}")"
+    prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $?
+    ensure_public_suffix_list "${prod_repo}"
     # What: names and target dirs resolve before the backup
     # Why: the backup stops and restarts the old stack too
     # From: Issue #1683 | PR #1858
     copies=$(quickstart_volume_dirs "${new_env}") \
         || die "Cannot resolve the state directories of ${new_env} (exit $?); the quickstart stack was not touched."
-    mapfile -t copy_lines <<< "${copies}"
+    mapfile -t copy_lines <<< "${copies}" || exit $?
     local -a copy_names=()
     for line in "${copy_lines[@]}"; do
         volume=$(compose_config_value "${old_dir}" "${old_env}" --volume "${line%% *}") || exit $?
@@ -4154,7 +4126,8 @@ migrate_quickstart_install() (
     [[ "${apply_rc}" -eq 0 ]] \
         || die_with_recovery_help "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update." "${old_dir}"
     write_lancache_host_services "${stack_dir}"
-    printf 'completed|%s\n' "$(utc_stamp iso)" >> "${record}" \
+    done_stamp=$(utc_stamp iso) || exit $?
+    printf 'completed|%s\n' "${done_stamp}" >> "${record}" \
         || die "Failed to record the completed migration in ${record} (exit $?)."
     # What: bundle removed last; its absence marks done
     # Why: an interrupted run resumes on the next update
@@ -4215,7 +4188,7 @@ rollback_quickstart_migration() {
     print_warn "Rolling back the migration; restarting the quickstart stack in ${old_dir}"
     stack_compose "${stack_dir}" "${env_file}" stop \
         || { print_error "Failed to stop the migrated stack (exit $?)."; return 1; }
-    stamp=$(utc_stamp)
+    stamp=$(utc_stamp) || { print_error "Failed to read the time (exit $?)."; return 1; }
     copies=$(awk -F'|' '$1 == "rolledback" { delete c } $1 == "copied" { c[$3] = 1 } END { for (d in c) print d }' "${record}") \
         || { print_error "Failed to read ${record} (exit $?)."; return 1; }
     while IFS= read -r dir; do
@@ -4244,7 +4217,7 @@ rollback_quickstart_migration() {
 # From: Issue #1683 | PR #1858
 write_lancache_host_services() {
     local stack_dir="$1" manager
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || exit $?
     HOST_SERVICES_AVAILABLE=1
     case "${manager}" in
         systemd) write_lancache_systemd_units "${stack_dir}" ;;
@@ -4259,9 +4232,8 @@ write_lancache_host_services() {
 }
 
 # What: rewrites the units of this stack in today's form
-# Why: an update must bring fixes of the units along, too;
-#   the enabled state stays, only its links are renewed
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: updates bring unit fixes; the enabled state stays
+# From: Issue #1683 | PR #2017
 refresh_host_services() {
     local install_dir="$1" owner enabled=0
     host_unit_exists "${STACK_UNIT}" || return 0
@@ -4276,10 +4248,13 @@ refresh_host_services() {
 # Why: primary and secondary get the same host services
 # From: Issue #1683 | PR #2020
 enable_stack_units() {
+    local unit_name
     host_unit_action "${STACK_UNIT}" enable
     host_unit_action "${CONVERGE_TIMER_UNIT}" enable
-    print_ok "$(host_unit_name "${STACK_UNIT}") enabled for boot"
-    print_ok "$(host_unit_name "${CONVERGE_TIMER_UNIT}") enabled for boot"
+    unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+    print_ok "${unit_name} enabled for boot"
+    unit_name=$(host_unit_name "${CONVERGE_TIMER_UNIT}") || exit $?
+    print_ok "${unit_name} enabled for boot"
 }
 
 # What: starts the stack unit and the converge timer
@@ -4290,7 +4265,7 @@ start_stack_units() {
     host_unit_action "${CONVERGE_TIMER_UNIT}" start
     # What: the timer now runs for good; nothing to resume
     # Why: a pause before this install may have found it off
-    # From: Issue #1683 | PR #2017 (J-39)
+    # From: Issue #1683 | PR #2017
     CONVERGENCE_PAUSED_BY=""
 }
 
@@ -4298,7 +4273,7 @@ start_stack_units() {
 # Why: asked of the running manager, as host_unit_exists
 # From: Issue #1683 | PR #2017
 stack_unit_install_dir() {
-    local init_file out rc=0
+    local init_file init_dir unit_service out rc=0
     host_unit_exists "${STACK_UNIT}" || return 0
     case "$(host_service_manager)" in
         systemd)
@@ -4307,33 +4282,33 @@ stack_unit_install_dir() {
             [[ -z "${out}" ]] || printf '%s\n' "${out}"
             ;;
         openrc)
-            init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "${STACK_UNIT}")" || exit $?
+            init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+            unit_service=$(openrc_service_for_unit "${STACK_UNIT}") || exit $?
+            init_file="${init_dir}/${unit_service}"
             sed -n 's/^[[:space:]].* compose \(.*\) up -d$/\1/;t found;d;:found;s/\\\(.\)/\1/g;p' "${init_file}" \
                 || die "Failed to read ${init_file} (exit $?)."
             ;;
+        *) ;;
     esac
 }
 
 # What: the setup.sh a unit of stack dir $1 runs
-# Why: a stack below current follows its code; this run may
-#   come from a channel dir that current leaves later
-# From: Issue #1683 | PR #2017 (A-2)
+# Why: current may leave the channel dir this run comes from
+# From: Issue #1683 | PR #2017
 unit_setup_sh() {
     local root="${1%/"${PROD_STACK_REL}"}"
     [[ "${root}" != "$1" ]] || root="${SCRIPT_DIR}"
     printf '%s/setup.sh\n' "${root}"
 }
 
-# What: $1 as one word of a systemd command line; $2 = 1
-#   for its first word, the program
-# Why: a space in the path would split it; a plain path
-#   stays as it is, so its unit file does not change
-# From: Issue #1683 | PR #2017 (V-17)
+# What: $1 as one systemd word; $2 = 1 for the program
+# Why: a space would split it; a plain path stays unchanged
+# From: Issue #1683 | PR #2017
 systemd_word() {
     local word="${1//%/%%}"
     # What: $$ is a dollar sign in arguments only
     # Why: systemd expands no variable in the program path
-    # From: Issue #1683 | PR #2017 (V-17)
+    # From: Issue #1683 | PR #2017
     [[ "${2:-}" = 1 ]] || word="${word//\$/\$\$}"
     if [[ ! "$1" =~ ^[A-Za-z0-9/._:@%+,=-]+$ ]]; then
         word="${word//\\/\\\\}"
@@ -4348,7 +4323,7 @@ systemd_word() {
 write_lancache_openrc_services() {
     local stack_dir="$1" setup_sh defaults init_dir log_dir stop_seconds
     local name job
-    setup_sh=$(unit_setup_sh "${stack_dir}")
+    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
     defaults=$(runtime_defaults_list) || exit $?
     init_dir=$(runtime_default_in "${defaults}" OPENRC_INIT_DIR) || exit $?
     log_dir=$(runtime_default_in "${defaults}" OPENRC_LOG_DIR) || exit $?
@@ -4418,7 +4393,7 @@ write_lancache_systemd_units() {
     local stack_dir="$1" setup_sh unit_dir
     local docker_unit="${DOCKER_UNIT}" timer_target="timers.target" defaults
     local converge_minutes boot_minutes restart_seconds update_calendar update_spread
-    setup_sh=$(unit_setup_sh "${stack_dir}")
+    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
     defaults=$(runtime_defaults_list) || exit $?
     unit_dir=$(runtime_default_in "${defaults}" SYSTEMD_UNIT_DIR) || exit $?
     converge_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
@@ -4426,16 +4401,12 @@ write_lancache_systemd_units() {
     restart_seconds=$(runtime_default_in "${defaults}" STACK_UNIT_RESTART_SECONDS) || exit $?
     update_calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
     update_spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
-    # What: units run compose through setup.sh at run time
-    # Why: overrides may change after the unit is written
-    # From: Issue #1683 | PR #1858
-    # What: quoted words; WorkingDirectory= takes the rest of
-    #   its line as it is and only knows % as special
-    # Why: a space in the path would split a command (V-17)
+    # What: quoted words; WorkingDirectory= only escapes %
+    # Why: systemd takes the rest of that line as it is
     # From: Issue #1683 | PR #2017
     local work_dir="${stack_dir//%/%%}"
-    setup_sh=$(systemd_word "${setup_sh}" 1)
-    stack_dir=$(systemd_word "${stack_dir}")
+    setup_sh=$(systemd_word "${setup_sh}" 1) || exit $?
+    stack_dir=$(systemd_word "${stack_dir}") || exit $?
     local compose="${setup_sh} compose ${stack_dir}"
     cat > "${unit_dir}/${STACK_UNIT}" <<EOF || die "Failed to write ${STACK_UNIT}."
 [Unit]
@@ -4522,9 +4493,8 @@ git_tracked_changes() {
 }
 
 # What: dies when git refuses to work in checkout $1
-# Why: one rule for every git call; nobody else's checkout is
-#   trusted by one call and refused by the next (V-14)
-# From: Issue #1683 | PR #2017 (J-12)
+# Why: one rule for every git call and for every owner
+# From: Issue #1683 | PR #2017
 require_usable_checkout() {
     local out
     [[ -e "$1/.git" ]] || return 0
@@ -4543,9 +4513,8 @@ require_clean_repo() {
         || die "Existing repository at ${repo_dir} has local changes. Clean it first or remove ${repo_dir}, then rerun setup.sh."
 }
 
-# What: sets UNPUSHED_COMMIT to the first commit of revs $2..
-#   that no remote branch holds; empty when there is none
-# Why: only this .git holds such work; a move or removal loses it
+# What: UNPUSHED_COMMIT = first commit no remote holds
+# Why: only this .git holds it; a removal would lose it
 # From: Issue #1683 | PR #2017
 unpushed_commit() {
     local repo="$1"
@@ -4556,7 +4525,7 @@ unpushed_commit() {
 
 # What: dies when channel $4 has images commit $2 lacks
 # Why: code and images must fit before anything is changed
-# From: Issue #1683 | PR #2017 (J-31b)
+# From: Issue #1683 | PR #2017
 require_images_fit() {
     local repo="$1" commit="$2" name="$3" channel="$4" branch
     branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
@@ -4569,16 +4538,16 @@ require_images_fit() {
 # Why: one move: a branch follows origin, the rest detaches
 # From: Issue #1683 | PR #1858
 sync_repo_to_code_ref() {
-    local repo_dir="$1" ref="$2" channel="${3:-}" commit
+    local repo_dir="$1" ref="$2" channel="${3:-}" commit="${4:-}"
 
     require_clean_repo "${repo_dir}"
     pin_channel_stack "${repo_dir}" "${ref}"
-    commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
+    [[ -n "${commit}" ]] || commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
     [[ -z "${channel}" ]] || require_images_fit "${repo_dir}" "${commit}" "${ref}" "${channel}"
     if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
-        # What: the reset must not drop commits only .git holds
-        # Why: checkout -B moves the branch; reflog alone keeps them
-        # From: Issue #1683 (J-11, BF-007)
+        # What: a reset drops no commit only .git holds
+        # Why: after checkout -B only the reflog has them
+        # From: Issue #1683
         if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
             unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
             [[ -z "${UNPUSHED_COMMIT}" ]] \
@@ -4635,10 +4604,13 @@ deploy_prod_repo_root() {
 # Why: after a switch they lie in the dir it came from
 # From: Issue #1683 | PR #2020
 legacy_repo_root() {
-    local root
+    local root switched_root
     root=$(deploy_prod_repo_root "$1") || exit $?
-    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${root}" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
-        root="${LANCACHE_UPDATE_SWITCHED_FROM}"
+    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+        switched_root=$(realpath -m "${LANCACHE_UPDATE_REPO:-}") || exit $?
+        if [[ "${root}" = "${switched_root}" ]]; then
+            root="${LANCACHE_UPDATE_SWITCHED_FROM}"
+        fi
     fi
     printf '%s\n' "${root}"
 }
@@ -4647,7 +4619,7 @@ legacy_repo_root() {
 # Why: rollback restores them; a hand list misses mounts
 # From: Issue #1683 | PR #1858
 deploy_prod_repo_input_paths() {
-    local install_dir="$1" repo_root rels rel
+    local install_dir="$1" repo_root rels rel value
     local -a composes
     install_dir_is prod "${install_dir}" || return 0
     repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
@@ -4656,8 +4628,15 @@ deploy_prod_repo_input_paths() {
     rels=$(awk '!/^[[:space:]]*#/ {
             while (match($0, /\.\.\/\.\.\/[^:" ]+/)) { print substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH) }
         }' "${composes[@]}") || die "Failed to read the compose files of ${install_dir} (exit $?)."
-    rels=$(sort -u <<< "${rels}")
+    rels=$(sort -u <<< "${rels}") || exit $?
     while IFS= read -r rel; do
+        # What: ${SOT_<KEY>} in a path becomes its value
+        # Why: a literal name would drop the path silently
+        # From: Issue #1683 | PR #2043
+        while [[ "${rel}" =~ \$\{SOT_([A-Z0-9_]+)\} ]]; do
+            value=$(prod_env_default "${BASH_REMATCH[1]}") || exit $?
+            rel="${rel/"${BASH_REMATCH[0]}"/"${value}"}"
+        done
         [[ -n "${rel}" && -e "${repo_root}/${rel#../../}" ]] && printf '%s\n' "${repo_root}/${rel#../../}"
     done <<< "${rels}"
     # What: success even when the last test is false
@@ -4674,7 +4653,7 @@ psl_file_is_valid() {
     local -a list=()
     [[ -s "${file}" ]] || return 1
     markers=$(prod_env_default NGINX_PSL_MARKERS) || exit $?
-    IFS=, read -ra list <<< "${markers}"
+    IFS=, read -ra list <<< "${markers}" || return $?
     for marker in "${list[@]}"; do
         grep -qF -- "${marker}" "${file}" || return 1
     done
@@ -4696,7 +4675,7 @@ psl_backup_list() {
     local dir="$1" f
     for f in "${dir}"/*.gz; do
         if [[ -f "${f}" ]]; then
-            ls -1t -- "${dir}"/*.gz
+            ls -1t -- "${dir}"/*.gz || exit $?
         fi
         break
     done
@@ -4760,7 +4739,7 @@ ensure_public_suffix_list() {
     work_path tmp
     if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
         if [[ -f "${dest}" ]] && cmp -s "${tmp}" "${dest}"; then
-            rm -f -- "${tmp}"
+            rm -f -- "${tmp}" || exit $?
             print_ok "Public Suffix List is current"
             return 0
         fi
@@ -4769,20 +4748,20 @@ ensure_public_suffix_list() {
         fi
         write_file_atomically "${dest}" 0644 < "${tmp}" \
             || die "Failed to put the Public Suffix List in ${dest} (exit $?)."
-        rm -f -- "${tmp}"
+        rm -f -- "${tmp}" || exit $?
         print_ok "Public Suffix List updated from ${url}"
         return 0
     fi
     if psl_file_is_valid "${dest}"; then
-        rm -f -- "${tmp}"
+        rm -f -- "${tmp}" || exit $?
         print_warn "No valid Public Suffix List from ${url}; the current list stays."
         return 0
     fi
     if psl_restore_backup "${dest}" "${tmp}"; then
-        rm -f -- "${tmp}"
+        rm -f -- "${tmp}" || exit $?
         return 0
     fi
-    rm -f -- "${tmp}"
+    rm -f -- "${tmp}" || exit $?
     die "No valid Public Suffix List: the download from ${url} failed and no backup exists. Check network access and run setup.sh again."
 }
 
@@ -4807,7 +4786,7 @@ set_ui_password_hash() {
         || die "The Admin UI password is longer than 127 characters; choose a shorter one."
     install_missing_tools argon2
     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
-    read -ra argon_args <<< "${args}"
+    read -ra argon_args <<< "${args}" || return $?
     salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
     phc=$(printf '%s' "${password}" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
         || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
@@ -4819,39 +4798,38 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user hash open placeholder
+    local env_file="$1" password user hash open
     if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
-        set_ui_password_hash "${env_file}" "${password}"
-        remove_env_key UI_AUTH_PASSWORD "${env_file}"
+        set_ui_password_hash "${env_file}" "${password}" || exit $?
+        remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
         print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
         return 0
     fi
     # What: drops an empty or placeholder plaintext key
     # Why: only the hash is kept; the key must not linger
     # From: Issue #1683 | PR #1912
-    remove_env_key UI_AUTH_PASSWORD "${env_file}"
+    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
     user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
     hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
     # What: a user without a hash gets a new password
     # Why: the UI needs both; the plaintext is shown once
     # From: Issue #1683 | PR #1912
-    placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?")
-    [[ -n "${user}" && "${placeholder}" = 0 ]] || return 0
+    [[ -n "${user}" ]] || return 0
+    secret_value_is_placeholder "${hash}" || return 0
     # What: an Admin UI set to open access stays open
-    # Why: reset-sign-in or the operator chose it in the .env;
-    #   a missing key is no choice, so its default is not read
+    # Why: the .env holds that choice; a missing key is none
     # From: Issue #1683 | PR #2020
     if [[ -z "${hash}" ]]; then
-        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}")
-        open=$(bool_word ALLOW_INSECURE_UI "${open}")
+        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || exit $?
+        open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
         if [[ "${open}" = 1 ]]; then
             print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
             return 0
         fi
     fi
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
-    set_ui_password_hash "${env_file}" "${password}"
+    set_ui_password_hash "${env_file}" "${password}" || exit $?
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
     print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
     print_warn "Note the password now; only its hash is stored."
@@ -4963,7 +4941,7 @@ sot_compose_env() {
     # Why: a missing bind source would become a directory.
     # From: Issue #871
     value=$(runtime_default_in "${list}" HOST_MACHINE_ID_SOURCES) || exit $?
-    read -ra words <<< "${value}"
+    read -ra words <<< "${value}" || exit $?
     for dir in "${words[@]}" ""; do
         [[ -z "${dir}" || -f "${dir}" || -c "${dir}" ]] && break
     done
@@ -5019,15 +4997,12 @@ moved_config_file_problem() {
 # Why: compose environment would shadow them silently
 # From: Issue #1683 | PR #1858
 adopt_moved_config_prod_keys() {
-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem
+    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current file problem joined
     local -A bad_files=()
     install_dir_is prod "${install_dir}" || return 0
     repo_root=$(legacy_repo_root "${install_dir}") \
         || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
-    rows=$(config_prod_moved_keys)
-    # What: copy runs in the update, drop after it succeeds
-    # Why: a failed update must never lose an operator value
-    # From: Issue #1683 | PR #1858
+    rows=$(config_prod_moved_keys) || exit $?
     # What: every old file is checked before any write
     # Why: a bad value must not end up in .env
     # From: Issue #1683 | PR #2017
@@ -5043,14 +5018,14 @@ adopt_moved_config_prod_keys() {
         [[ -z "${bad_files[${local_env}]:-}" ]] || continue
         env_raw_assignments "${key}" "${local_env}" exists only || continue
         if [[ "${step}" = drop ]]; then
-            remove_env_key "${key}" "${local_env}"
+            remove_env_key "${key}" "${local_env}" || exit $?
             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
             continue
         fi
         raw=$(env_raw_assignments "${key}" "${local_env}" last) \
             || die "Cannot read ${key} from ${local_env} (exit $?)."
         if [[ -z "${target}" ]]; then
-            set_env_assignment "${key}" "${raw}" "${env_file}"
+            set_env_assignment "${key}" "${raw}" "${env_file}" || exit $?
             continue
         fi
         current=$(env_raw_assignments "${target}" "${env_file}" last) \
@@ -5068,7 +5043,8 @@ adopt_moved_config_prod_keys() {
         [[ -f "${file}" && -z "${bad_files[${file}]:-}" ]] || continue
         left=$(env_file_keys "${file}") || exit $?
         if [[ -n "${left}" ]]; then
-            print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "${left}"), which no container reads. Move them into ${env_file##*/} or delete the file."
+            joined=$(lines_joined ', ' "${left}") || exit $?
+            print_warn "Kept ${file##*/}: it still sets ${joined}, which no container reads. Move them into ${env_file##*/} or delete the file."
             continue
         fi
         # What: the file goes with its lock file
@@ -5097,7 +5073,7 @@ adopt_config_prod_edits() {
     local repo_root="$1" rel template local_env key raw head_raw head list in_head keys
     local -a changed
     list=$(config_prod_edited_files "${repo_root}") || exit $?
-    mapfile -t changed <<< "${list}"
+    mapfile -t changed <<< "${list}" || exit $?
     for rel in "${changed[@]}"; do
         [[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
         template="${repo_root}/${rel}"
@@ -5121,7 +5097,7 @@ adopt_config_prod_edits() {
                 head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
                     || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
                 if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
-                    set_env_assignment "${key}" "${raw}" "${local_env}"
+                    set_env_assignment "${key}" "${raw}" "${local_env}" || exit $?
                 fi
             done <<< "${keys}"
         fi
@@ -5143,7 +5119,7 @@ write_file_atomically() (
         shift
     fi
     [[ "${1:-}" != "--" ]] || shift
-    dir=$(dirname "${target}")
+    dir=$(dirname "${target}") || exit $?
     work_path tmp "${dir}/.$(basename "${target}").tmp.XXXXXX"
     # What: mode $2, if given, is set on the file
     # Why: files that others read name their own mode
@@ -5202,9 +5178,7 @@ require_env_value_for_update() {
 # Why: A records, dnsmasq and NTP options take IPv4 only
 # From: Issue #1683 | PR #2020
 require_lan_ip() {
-    local name="${2:-IP_HTTP}" rc
-    rc=$(is_valid_ipv4 "$1"; printf '%s' "$?")
-    [[ "${rc}" = 0 ]] || die "${name} is not a valid IPv4 address: $1"
+    is_valid_ipv4 "$1" || die "${2:-IP_HTTP} is not a valid IPv4 address: $1"
 }
 
 # What: two valid, distinct IPv4s; $3 $4 name them
@@ -5217,17 +5191,16 @@ require_separate_lan_ips() {
     [[ "$1" != "$2" ]] || die "${first} and ${second} must be different."
 }
 
-# What: checks and picks the https bind of a secondary;
-#   array $3 = its binds, $4 = those it holds now, $5 = name
+# What: checks and picks the https bind of a secondary
 # Why: argument and terminal path take the same steps
 # From: Issue #1683 | PR #2017
 secondary_https_bind() {
     local -n _hb_ref="$1"
     local http_bind="$2" own="$4" stack="${PROD_COMPOSE%/*}" role
     require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
-    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
-        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}"
+        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}" || exit $?
     choose_bind_ip "$1" "$3" "${own}" "re-run with --listen-ip-https <ip> or free the ports." 1
     require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
     print_ok "Secondary https DNS bind IP: ${_hb_ref}"
@@ -5241,7 +5214,7 @@ ensure_secret_env_key() {
     current=$(get_env_var "${key}" "${env_file}") || exit $?
     value=$(get_or_generate_secret "${key}" "${env_file}" "${owner}") || exit $?
     [[ "${value}" != "${current}" ]] || return 0
-    set_env_key "${key}" "${value}" "${env_file}"
+    set_env_key "${key}" "${value}" "${env_file}" || exit $?
     print_ok "Generated missing or placeholder secret: ${key}"
 }
 
@@ -5283,7 +5256,7 @@ require_docker_buildx() {
     command_available docker || die "docker is required to ${purpose}."
     out=$(docker buildx version 2>&1) || rc=$?
     (( rc != 0 )) || return 0
-    packages=$(docker_buildx_packages)
+    packages=$(docker_buildx_packages) || exit $?
     die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install ${packages:-Docker Buildx}, then rerun setup.sh."
 }
 
@@ -5292,7 +5265,7 @@ require_docker_buildx() {
 # From: Issue #1683
 docker_buildx_packages() {
     local manager
-    manager=$(host_package_manager)
+    manager=$(host_package_manager) || exit $?
     case "${manager}" in
         apt-get) printf 'one of the packages %s\n' "${APT_BUILDX_PACKAGES[*]}" ;;
         dnf|yum) printf 'the package %s\n' "${DOCKER_BUILDX_PLUGIN}" ;;
@@ -5332,7 +5305,7 @@ host_image_platform() {
 # From: Issue #1683 | PR #1858
 assert_resolved_image_tag_platform_supported() {
     local registry="$1" prefix="$2" tag="$3"
-    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0
+    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0 published_platforms
 
     host_arch_and_platform arch platform
 
@@ -5348,7 +5321,7 @@ assert_resolved_image_tag_platform_supported() {
     else
         inspect_text=$(docker buildx imagetools inspect "${image}" 2>&1) \
             || die "Failed to inspect ${image} manifest to verify it publishes a ${platform} image (${inspect_text}). Check network access and registry reachability, then rerun setup.sh."
-        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u)
+        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || exit $?
     fi
 
     [[ -n "${discovered_platforms}" ]] \
@@ -5361,7 +5334,10 @@ assert_resolved_image_tag_platform_supported() {
         if [[ "${plat_line}" == "${platform}" || "${plat_line}" == "${platform}"/* ]]; then plat_found=1; fi
     done <<<"${discovered_platforms}"
     [[ "${plat_found}" -eq 1 ]] \
-        || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+        || {
+            published_platforms=$(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//') || exit $?
+            die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: ${published_platforms}). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+        }
 }
 
 # What: the running init: systemd, openrc or empty
@@ -5384,6 +5360,7 @@ openrc_service_for_unit() {
         "${CONVERGE_TIMER_UNIT}") printf '%s\n' "${OPENRC_CONVERGE_SERVICE}" ;;
         "${AUTO_UPDATE_TIMER_UNIT}") printf '%s\n' "${OPENRC_AUTO_UPDATE_SERVICE}" ;;
         "${DOCKER_UNIT}") printf '%s\n' "${OPENRC_DOCKER_SERVICE}" ;;
+        *) ;;
     esac
 }
 
@@ -5392,7 +5369,7 @@ openrc_service_for_unit() {
 # From: Issue #1683 | PR #1858
 host_unit_exists() {
     local unit="$1" manager name init_dir out rc=0
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || return $?
     case "${manager}" in
         systemd)
             out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
@@ -5400,7 +5377,7 @@ host_unit_exists() {
             [[ "${rc}" -eq 0 ]] || die "Failed to look up the systemd unit ${unit} (exit ${rc}): ${out}"
             ;;
         openrc)
-            name=$(openrc_service_for_unit "${unit}")
+            name=$(openrc_service_for_unit "${unit}") || return $?
             [[ -n "${name}" ]] || return 1
             init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
             [[ -x "${init_dir}/${name}" ]]
@@ -5414,11 +5391,11 @@ host_unit_exists() {
 # From: Issue #1683 | PR #1858
 host_unit_active() {
     local unit="$1" manager name out rc=0
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || return $?
     case "${manager}" in
         systemd) systemctl is-active --quiet "${unit}" ;;
         openrc)
-            name=$(openrc_service_for_unit "${unit}")
+            name=$(openrc_service_for_unit "${unit}") || return $?
             [[ -n "${name}" ]] || return 1
             out=$(rc-service "${name}" status 2>&1) || rc=$?
             [[ "${rc}" -eq 0 || "${rc}" -eq 3 ]] \
@@ -5434,11 +5411,11 @@ host_unit_active() {
 # From: Issue #1683 | PR #1858
 host_unit_enabled() {
     local unit="$1" manager name runlevel
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || return $?
     case "${manager}" in
         systemd) systemctl is-enabled --quiet "${unit}" ;;
         openrc)
-            name=$(openrc_service_for_unit "${unit}")
+            name=$(openrc_service_for_unit "${unit}") || return $?
             [[ -n "${name}" ]] || return 1
             runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
             awk -v s="${name}" '$1 == s && $2 == "|" { found = 1 } END { exit !found }' <<< "${runlevel}"
@@ -5452,7 +5429,7 @@ host_unit_enabled() {
 # From: Issue #1683 | PR #1858
 host_unit_action() {
     local unit="$1" action="$2" manager name out rc=0 limit
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || exit $?
     # What: a start or stop ends after the SOT stop limit
     # Why: a hung stop must not hold up setup.sh update
     # From: Issue #1683 | PR #1858
@@ -5460,7 +5437,7 @@ host_unit_action() {
     limit=$(( limit + 60 ))
     # What: only a start of the stack may pass the lock
     # Why: Docker starts its dependent stack unit, too
-    # From: Issue #1683 | PR #2017 (J-39)
+    # From: Issue #1683 | PR #2017
     local -a via=(run_without_operation_lock)
     if [[ "${action}" = *start && ( "${unit}" = "${STACK_UNIT}" || "${unit}" = "${DOCKER_UNIT}" ) ]]; then
         via=(let_units_start run_without_operation_lock)
@@ -5468,7 +5445,7 @@ host_unit_action() {
     case "${manager}" in
         systemd) out=$("${via[@]}" timeout "${limit}" systemctl "${action}" "${unit}" 2>&1) || rc=$? ;;
         openrc)
-            name=$(openrc_service_for_unit "${unit}")
+            name=$(openrc_service_for_unit "${unit}") || exit $?
             [[ -n "${name}" ]] || die "No OpenRC service stands for ${unit}."
             case "${action}" in
                 start|stop|restart) out=$("${via[@]}" timeout "${limit}" rc-service "${name}" "${action}" 2>&1) || rc=$? ;;
@@ -5487,8 +5464,9 @@ host_unit_action() {
 # Why: messages name what the operator sees on OpenRC
 # From: Issue #1683 | PR #2017
 host_unit_name() {
-    local name=""
-    [[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
+    local name="" manager
+    manager=$(host_service_manager) || exit $?
+    [[ "${manager}" != openrc ]] || name=$(openrc_service_for_unit "$1") || exit $?
     printf '%s\n' "${name:-$1}"
 }
 
@@ -5497,9 +5475,9 @@ host_unit_name() {
 # From: Issue #1683 | PR #1858
 host_unit_command() {
     local unit="$1" action="$2" manager name
-    manager=$(host_service_manager)
+    manager=$(host_service_manager) || exit $?
     if [[ "${manager}" = openrc ]]; then
-        name=$(host_unit_name "${unit}")
+        name=$(host_unit_name "${unit}") || exit $?
         case "${action}" in
             enable) printf 'rc-update add %s default\n' "${name}" ;;
             disable) printf 'rc-update del %s default\n' "${name}" ;;
@@ -5511,36 +5489,33 @@ host_unit_command() {
 }
 
 # What: what the pause found, for the resume
-# Why: the resume restores exactly the state before it; the
-#   setup.sh of moved code gets the values by export (V-70)
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: the setup.sh of moved code gets the values by export
+# From: Issue #1683 | PR #2017
 if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
     CONVERGENCE_TIMER_WAS_ACTIVE=0
     CONVERGENCE_TIMER_WAS_ENABLED=0
 fi
 # What: the exit frame that paused convergence; empty: none
-# Why: only that shell resumes; a backup inside an update
-#   leaves the pause of the update alone
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: a backup inside an update leaves its pause alone
+# From: Issue #1683 | PR #2017
 CONVERGENCE_PAUSED_BY=""
 CONVERGENCE_HINT=""
 ROLLBACK_RUNS=0
 
 # What: lock, exit handler $2 and pause for a stack change
-# Why: one entry for every command that changes containers;
-#   no tick and no second command changes them meanwhile
-# From: Issue #1683 | PR #2017 (J-39, V-86, V-87)
+# Why: no tick or second command changes containers then
+# From: Issue #1683 | PR #2017
 begin_stack_change() {
-    hold_operation_lock "$1"
+    hold_operation_lock "$1" || exit $?
     on_exit "${2:-resume_convergence_at_exit}"
     pause_convergence
 }
 
 # What: stops and disables the convergence timer
-# Why: the tick of older code knows no lock, and after a power
-#   loss no timer may start a half-changed stack
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: after a power loss it must not start a half change
+# From: Issue #1683 | PR #2017
 pause_convergence() {
+    local unit_name
     [[ -z "${CONVERGENCE_PAUSED_BY}" ]] || return 0
     CONVERGENCE_TIMER_WAS_ACTIVE=0
     CONVERGENCE_TIMER_WAS_ENABLED=0
@@ -5561,25 +5536,27 @@ pause_convergence() {
     fi
     # What: a run of older code that still works ends here
     # Why: it holds no lock, so nobody waited for it
-    # From: Issue #1683 | PR #2017 (J-39)
+    # From: Issue #1683 | PR #2017
     if host_unit_exists "${CONVERGE_SERVICE_UNIT}" && host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
         host_unit_action "${CONVERGE_SERVICE_UNIT}" stop
         ! host_unit_active "${CONVERGE_SERVICE_UNIT}" \
-            || die "$(host_unit_name "${CONVERGE_SERVICE_UNIT}") is still active after stop; refusing to change the stack concurrently."
+            || {
+                unit_name=$(host_unit_name "${CONVERGE_SERVICE_UNIT}") || exit $?
+                die "${unit_name} is still active after stop; refusing to change the stack concurrently."
+            }
     fi
 }
 
 # What: true when an outer run paused convergence
 # Why: a backup inside an update leaves its steps to it
-# From: Issue #1683 | PR #2017 (J-39)
+# From: Issue #1683 | PR #2017
 convergence_paused_outside() {
     [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" != "${EXIT_FRAME_PID}" ]]
 }
 
 # What: restores the timer that this shell paused
-# Why: keeps manual operator choices; a second call does
-#   nothing
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: keeps manual choices; a second call does nothing
+# From: Issue #1683 | PR #2017
 resume_convergence() {
     [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" = "${EXIT_FRAME_PID}" ]] || return 0
     CONVERGENCE_PAUSED_BY=""
@@ -5589,9 +5566,8 @@ resume_convergence() {
 }
 
 # What: exit handler of every stack change
-# Why: a failed run must not leave the timer stopped, but a
-#   broken rollback must
-# From: Issue #1683 | PR #2017 (J-39)
+# Why: only a broken rollback may leave the timer stopped
+# From: Issue #1683 | PR #2017
 resume_convergence_at_exit() {
     if [[ "${ROLLBACK_RUNS}" = 1 ]]; then
         keep_convergence_paused
@@ -5602,21 +5578,19 @@ resume_convergence_at_exit() {
     return "$1"
 }
 
-# What: settings a run replaces: the file, its copy (empty:
-#   there was none), the copy of the override
+# What: replaced settings: file, its copy, override copy
 # Why: install and secondary go back the same way
-# From: Issue #1683 | PR #2017 (J-33, C-2)
+# From: Issue #1683 | PR #2017
 SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
 SETTINGS_COMPLETE=1
 # What: files the run added next to them
 # Why: they go with the new settings
-# From: Issue #1683 | PR #2017 (C-2)
+# From: Issue #1683 | PR #2017
 SETTINGS_ADDED=()
 
-# What: puts the replaced settings back; new ones without a
-#   previous file go
+# What: puts the replaced settings back; new ones go
 # Why: what runs and what .env says must stay one state
-# From: Issue #1683 | PR #2017 (J-33, C-2)
+# From: Issue #1683 | PR #2017
 put_settings_back() {
     [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || return 1
     if [[ -n "${SETTINGS_COPY}" ]]; then
@@ -5627,25 +5601,30 @@ put_settings_back() {
     [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
 }
 
-# What: exit handler of install and secondary: settings that
-#   are not complete give way to the previous ones
+# What: exit handler: incomplete settings give way to old
 # Why: the next tick or boot would start a half-done run
-# From: Issue #1683 | PR #2017 (J-33, V-47, C-2)
+# From: Issue #1683 | PR #2017
 settings_exit() {
     if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
         if ! put_settings_back; then
             keep_convergence_paused
+            # What: a copy in WORK_PATHS gets a new name
+            # Why: the exit frame would delete the last copy
+            # From: Issue #1683 | PR #2017
+            if [[ -f "${SETTINGS_COPY}" ]] && list_has "${SETTINGS_COPY}" "${WORK_PATHS[@]}"; then
+                ! mv -- "${SETTINGS_COPY}" "${SETTINGS_COPY}.kept" || SETTINGS_COPY+=".kept"
+            fi
             print_error "The run did not finish, and the previous settings could not be put back. Copy by hand: ${SETTINGS_COPY:-(none)} to ${SETTINGS_FILE}${SETTINGS_OVERRIDE_COPY:+, ${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local}.${CONVERGENCE_HINT}"
             return "$1"
         fi
         print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     fi
-    resume_convergence_at_exit "$1"
+    resume_convergence_at_exit "$1" || exit $?
 }
 
 # What: gives the pause up; its end is named in the hint
 # Why: a timer start must not race the manual recovery
-# From: Issue #1683 | PR #2017 (J-39, V-71)
+# From: Issue #1683 | PR #2017
 keep_convergence_paused() {
     local resume
     resume=$(convergence_resume_command) || resume=""
@@ -5654,13 +5633,12 @@ keep_convergence_paused() {
 }
 
 # What: exit handler of an update up to its new start
-# Why: units must not start new code with the old .env, nor
-#   the old code with a migrated one
-# From: Issue #1683 | PR #2017 (C-3)
+# Why: units must not mix new code with old settings
+# From: Issue #1683 | PR #2017
 rollback_unstarted_update() {
     # What: 0 reaches this only when a signal ended the run
-    # Why: an update that was rolled back is no success (V-82)
-    # From: Issue #1683 | PR #2017 (J-14)
+    # Why: an update that was rolled back is no success
+    # From: Issue #1683 | PR #2017
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
     run_rollback rollback_stack_update "${_UPDATE_ROLLBACK_DIR}" \
@@ -5704,10 +5682,10 @@ die_with_recovery_help() {
 convergence_resume_command() {
     local resume="" cmd
     if [[ "${CONVERGENCE_TIMER_WAS_ENABLED}" = "1" ]]; then
-        resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable)
+        resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable) || exit $?
     fi
     if [[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" = "1" ]]; then
-        cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)
+        cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
         resume="${resume:+${resume} && }${cmd}"
     fi
     printf '%s\n' "${resume}"
@@ -5747,6 +5725,7 @@ validate_lancache_image_tag() {
                 || die "LANCACHE_IMAGE_TAG '${tag}' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
             return 0
             ;;
+        *) ;;
     esac
 
     is_release_tag "${tag}" \
@@ -5775,7 +5754,7 @@ lancache_release_rows() {
         }' <<< "${text}") || die "Failed to read the release block of ${sot}."
     counts=$(awk '$1 == "channel" { c++ } $1 == "release" { r++ }
         END { print c + 0, r + 0 }' <<< "${rows}") || die "Failed to count the release rows of ${sot}."
-    read -r n_channel n_release <<< "${counts}"
+    read -r n_channel n_release <<< "${counts}" || return $?
     [[ "${n_channel}" -ge 1 && "${n_release}" -eq 1 ]] \
         || die "${sot} needs release channels and one release_tags channel."
     awk -v k="${kind}" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "${rows}"
@@ -5800,7 +5779,7 @@ validate_lancache_image_channel() {
     accepted=$(lancache_channel_words) || exit $?
     [[ -z "${channel}" ]] || ! list_has "${channel}" "${accepted}" || return 0
     valid=$(lancache_release_rows channel) || exit $?
-    valid=$(lines_joined ' ' "${valid}")
+    valid=$(lines_joined ' ' "${valid}") || exit $?
     reason=$(retired_channel_reason "${channel}") || exit $?
     [[ -z "${reason}" ]] \
         || die "LANCACHE_IMAGE_CHANNEL=${channel} is no longer supported (${reason}). Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
@@ -5811,7 +5790,7 @@ validate_lancache_image_channel() {
 # Why: rc 1 means no tag; rc 2 means found but malformed
 # From: Issue #1683 | PR #1912
 derive_release_archive_image_tag() {
-    local tag tags line
+    local tag tags line joined
 
     # What: a .git entry means a real git checkout
     # Why: git errors must not read as no checkout
@@ -5828,11 +5807,13 @@ derive_release_archive_image_tag() {
             is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
         done <<< "${tags}"
         if [[ -z "${tag}" ]]; then
-            printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "${tags}")" >&2
+            joined=$(lines_joined ' ' "${tags}") || exit $?
+            printf 'Invalid release tag from git checkout: %s\n' "${joined}" >&2
             return 2
         fi
         if [[ "${tag}" == *$'\n'* ]]; then
-            printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "${tag}")" >&2
+            joined=$(lines_joined ' ' "${tag}") || exit $?
+            printf 'Several release tags point at HEAD: %s\n' "${joined}" >&2
             return 2
         fi
         printf '%s\n' "${tag}"
@@ -5940,7 +5921,7 @@ lancache_tag_kind() {
 lancache_stack_pointer_channel_for() {
     local channel="$1" formers target
     formers=$(lancache_release_rows former) || exit $?
-    target=$(awk -v a="${channel}" '$1 == a { print $2; exit }' <<< "${formers}")
+    target=$(awk -v a="${channel}" '$1 == a { print $2; exit }' <<< "${formers}") || exit $?
     printf '%s\n' "${target:-${channel}}"
 }
 
@@ -5988,17 +5969,16 @@ lancache_channel_code_ref() {
     local channel="$1" tag="$2" pairs ref kind
     kind=$(lancache_tag_kind "${tag}") || exit $?
     if [[ "${kind}" = fixed ]]; then
-        # What: a valid sha-<commit> is a commit, vX.Y.Z a tag
-        # Why: the image tag says which tree built it; a bad
-        #   tag stops here, so no caller sees an empty ref
-        # From: Issue #1683 | PR #1858 (J-31a)
+        # What: sha-<commit> is a commit, vX.Y.Z a tag
+        # Why: a bad tag stops here, not at the caller
+        # From: Issue #1683 | PR #1858
         validate_lancache_image_tag "${tag}"
         printf '%s\n' "${tag#sha-}"
         return 0
     fi
     channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
     pairs=$(lancache_channel_source_branches) || exit $?
-    ref=$(awk -v c="${channel}" '$1 == c { print $2; exit }' <<< "${pairs}")
+    ref=$(awk -v c="${channel}" '$1 == c { print $2; exit }' <<< "${pairs}") || exit $?
     [[ -n "${ref}" ]] || die "${LANCACHE_SOT} defines no release.channels.${channel}.source_ref."
     printf '%s\n' "${ref}"
 }
@@ -6121,7 +6101,7 @@ lancache_channel_ref_pass() {
                 local on off
                 ansi_for_fd on 2 '0;31'
                 ansi_for_fd off 2 0
-                cat >&2 <<EOF
+                cat >&2 <<EOF || exit $?
 
 ${on}✗${off} Cannot resolve the '${release}' release channel.
 
@@ -6144,7 +6124,7 @@ EOF
             fi
             die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
         fi
-        digest=$(plain_digest "${digest}")
+        digest=$(plain_digest "${digest}") || exit $?
         [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] \
             || die "${ref} returned an invalid digest: ${digest:-<empty>}."
         printf '%s=%s/%s/%s@%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${digest}"
@@ -6207,7 +6187,7 @@ lancache_channel_image_refs() {
             fi
         fi
         print_warn "Channel ${channel}: ${reason}; retry in ${backoff}s (${n}/${max})." >&2
-        sleep "${backoff}"
+        sleep "${backoff}" || exit $?
         n=$((n + 1))
     done
     die "Channel ${channel}: ${reason}; no consistent stack after ${max} attempts."
@@ -6250,7 +6230,7 @@ pin_channel_stack() {
     local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
     channel_follows_images "${branch}" || return 0
     pairs=$(lancache_channel_source_branches) || exit $?
-    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}")
+    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}") || exit $?
     # What: without an env file any pins of it count
     # Why: the plan read them with the stored registry
     # From: Issue #1683 | PR #2020
@@ -6261,8 +6241,7 @@ pin_channel_stack() {
     export LANCACHE_CHANNEL_PINS="${head}"$'\n'"${rows}"
 }
 
-# What: newest build commit of the pinned channel images;
-#   empty when an image names none; dies if $2 lacks one
+# What: newest build commit of the channel images, or empty
 # Why: one rule says whether code (named $3) fits images
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
@@ -6326,7 +6305,7 @@ channel_stack_commit() {
                 fits=0
                 break
             fi
-            digest=$(plain_digest "${digest}")
+            digest=$(plain_digest "${digest}") || exit $?
             if [[ "${digest}" != "${ref#*@}" ]]; then
                 fits=0
                 break
@@ -6346,7 +6325,7 @@ channel_stack_commit() {
 # Why: the prod compose has no image default; resolve first
 # From: Issue #1683 | PR #1858
 lancache_image_refs_for_tag() {
-    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned
+    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned pinned_keys var_keys
     channels=$(lancache_release_rows channel) || exit $?
     if list_has "${tag}" "${channels}"; then
         # What: the pins the code was chosen by, if complete
@@ -6356,7 +6335,9 @@ lancache_image_refs_for_tag() {
         if [[ "${LANCACHE_CHANNEL_PINS:-}" = "${head}"$'\n'* ]]; then
             pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
             vars=$(lancache_image_ref_vars) || exit $?
-            if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+            pinned_keys=$(cut -d= -f1 <<< "${pinned}" | sort) || exit $?
+            var_keys=$(cut -d' ' -f1 <<< "${vars}" | sort) || exit $?
+            if [[ "${pinned_keys}" = "${var_keys}" ]]; then
                 printf '%s\n' "${pinned}"
                 return
             fi
@@ -6480,7 +6461,7 @@ resolve_lancache_image_tag() {
         tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
         kind=$(lancache_tag_kind "${tag}") || exit $?
         if [[ "${kind}" = fixed ]]; then
-            lancache_direct_image_tag "${tag}"
+            lancache_direct_image_tag "${tag}" || exit $?
             return 0
         fi
     fi
@@ -6514,14 +6495,14 @@ resolve_lancache_image_tag() {
 migrate_env_restore() {
     if [[ "$2" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
         # What: only the keys this run wrote go back
-        # Why: the Admin UI may have changed others meanwhile
+        # Why: the Admin UI may have changed others
         # From: Issue #1683
         local before
         local -a rows
         _ENV_CHANGED_IN=""
         if (
             before=$(env_keys_snapshot "${migrate_snapshot}" "${!_ENV_CHANGED_KEYS[@]}") || exit $?
-            # What: more rows than keys: a value has line breaks
+            # What: more rows than keys: multi-line value
             # Why: the row form would tear that value apart
             # From: Issue #1683 | PR #2017
             mapfile -t rows <<< "${before}"
@@ -6545,9 +6526,8 @@ migrate_env_restore() {
 }
 
 # What: adds missing keys and normalizes legacy .env state
-# Why: updates must be idempotent and keep operator secrets
+# Why: idempotent; $3 "check" tests a copy, not live volumes
 # From: Issue #1683 | PR #1858
-# $3 "check" reads no live volume: $1 is a copy to test on.
 migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
@@ -6561,8 +6541,8 @@ migrate_env_for_update() (
     local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
-    local required_keys required_key required_value
-    local -a required_key_list=()
+    local required_keys required_key required_value effective_dhcp_mode dhcp_key dhcp_value
+    local -a required_key_list=() unused_ip_keys=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
@@ -6584,18 +6564,18 @@ migrate_env_for_update() (
 
     print_step "Checking runtime .env"
 
-    env_key_or_old_name "${env_file}" move
+    env_key_or_old_name "${env_file}" move || exit $?
     require_env_value_for_update IP_HTTP "${env_file}"
     # What: IP_HTTP always, IP_HTTPS only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
-    ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
+    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
     require_lan_ip "${ip_http}"
-    https_on=$(get_env_var HTTPS_ENABLED "${env_file}" last only) || exit $?
+    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
     https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
     if [[ "${https_on}" = 1 ]]; then
         require_env_value_for_update IP_HTTPS "${env_file}"
-        ip_https=$(get_env_var IP_HTTPS "${env_file}" last only) || exit $?
+        ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
         require_separate_lan_ips "${ip_http}" "${ip_https}"
     fi
 
@@ -6610,7 +6590,7 @@ migrate_env_for_update() (
     # Why: AG-REL-015 needs 40 hex; the channel picks images
     # From: Issue #1683
     if [[ "${existing_image_tag}" == sha-* ]] && ! is_commit_image_tag "${existing_image_tag}"; then
-        remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
+        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || exit $?
         print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=${existing_image_tag}; the channel picks the images."
         existing_image_tag=""
     fi
@@ -6647,9 +6627,9 @@ migrate_env_for_update() (
         assert_resolved_image_tag_platform_supported \
             "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
     fi
-    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}"
-    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}"
-    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}"
+    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}" || exit $?
+    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}" || exit $?
+    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}" || exit $?
     # What: a former channel name in .env becomes current
     # Why: a former name has no stack tag of its own
     # From: Issue #1683 | PR #1858
@@ -6657,10 +6637,10 @@ migrate_env_for_update() (
     env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}" last only) || exit $?
     current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
     if [[ "${current_channel}" != "${env_channel}" ]]; then
-        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}"
+        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}" || exit $?
         print_ok "LANCACHE_IMAGE_CHANNEL=${env_channel} is now ${current_channel} in ${env_file}"
     fi
-    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}"
+    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}" || exit $?
     [[ "${keep_image_refs}" = "1" ]] || write_lancache_image_refs "${env_file}" "${lancache_image_refs}"
     adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy
     # What: drops NATS, Netdata and cachehamster URL keys.
@@ -6671,12 +6651,12 @@ migrate_env_for_update() (
         NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
         NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
         NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
-        remove_env_key "${retired}" "${env_file}"
+        remove_env_key "${retired}" "${env_file}" || exit $?
     done
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
-    env_key_or_old_name "${env_file}" move-quietly
+    env_key_or_old_name "${env_file}" move-quietly || exit $?
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
@@ -6691,11 +6671,11 @@ migrate_env_for_update() (
     # What: an install without the key gets auto-update off
     # Why: the user never agreed; a SOT change must not
     # From: Issue #1683 | PR #1912
-    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0"
+    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0" || exit $?
 
     state_dir=$(install_state_root "${install_dir}" "${env_file}") \
         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
-    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}"
+    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || exit $?
 
     # What: CACHE_DIR is the canonical cache path
     # Why: legacy split cache keys must collapse into it
@@ -6718,9 +6698,9 @@ migrate_env_for_update() (
     # What: CACHE_DIR is kept only away from its default
     # Why: a later LANCACHE_STATE_DIR change still applies
     # From: Issue #1683 | PR #2017
-    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
-    remove_env_key CACHE_DIR_STANDARD "${env_file}"
-    remove_env_key CACHE_DIR_SSL "${env_file}"
+    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || exit $?
+    remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
+    remove_env_key CACHE_DIR_SSL "${env_file}" || exit $?
 
     # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
     # Why: moving the key must not move the zone data.
@@ -6729,7 +6709,7 @@ migrate_env_for_update() (
     pdns_set=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
     if [[ -z "${pdns_set}" && ! -d "${pdns_default}" ]] \
         && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
-        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}"
+        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}" || exit $?
     fi
 
     # What: derives state dirs from the legacy root
@@ -6743,7 +6723,7 @@ migrate_env_for_update() (
         role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
         state_default="${state_dir}/${state_sub}${role_sub}"
         # What: a set path stays while flat data outranks it
-        # Why: without the key the other directory would count
+        # Why: else the other directory would count
         # From: Issue #1683 | PR #2017
         in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
         existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
@@ -6753,7 +6733,7 @@ migrate_env_for_update() (
             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
             state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
         fi
-        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
+        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}" || exit $?
     done <<< "${state_keys}"
     # What: the checkout CA becomes the CA state dir
     # Why: the old compose mounted ../../certs
@@ -6767,7 +6747,7 @@ migrate_env_for_update() (
     cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty only) || exit $?
     cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-${cache_max_gb}}"); then
-        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}"
+        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}" || exit $?
     elif [[ -n "${cache_max_size}" && -z "${cache_max_gb}" ]]; then
         # What: names the old size and the one now in force
         # Why: only whole GiB exist; no value is rounded
@@ -6789,12 +6769,12 @@ migrate_env_for_update() (
     # Why: compose derives it; another address stays set
     # From: Issue #1683 | PR #2017
     ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
-    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}"
+    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
 
     # What: drops the retired global logging switch
     # Why: the Admin UI holds one switch per service
     # From: Issue #1683 | PR #1912
-    remove_env_key LOGGING_ENABLED "${env_file}"
+    remove_env_key LOGGING_ENABLED "${env_file}" || exit $?
 
     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
@@ -6819,25 +6799,30 @@ migrate_env_for_update() (
     # Why: .env holds deviations only, as after an install
     # From: Issue #1683 | PR #2017
     default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
-    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}"
+    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}" || exit $?
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
-    remove_env_key DHCP_ENABLED "${env_file}"
-    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}" last only) || exit $?
-    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}" last only) || exit $?
-    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}" last only) || exit $?
-    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "${env_file}" last only) || exit $?
-    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "${env_file}" last only) || exit $?
-    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}" last only) || exit $?
-    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "${env_file}" last only) || exit $?
-    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "${env_file}" last only) || exit $?
-    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "${env_file}" last only) || exit $?
-    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "${env_file}" last only) || exit $?
-    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "${env_file}" last only) || exit $?
-    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "${env_file}" last only) || exit $?
-    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${env_file}" last only) || exit $?
-    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${env_file}" last only) || exit $?
+    remove_env_key DHCP_ENABLED "${env_file}" || exit $?
+    # What: the checks read what compose reads
+    # Why: .env.local may hold the mode or an address
+    # From: Issue #1683 | PR #2020
+    effective_dhcp_mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
+    dhcp_mode="${effective_dhcp_mode:-${dhcp_mode}}"
+    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}") || exit $?
+    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}") || exit $?
+    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}") || exit $?
+    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "${env_file}") || exit $?
+    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "${env_file}") || exit $?
+    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}") || exit $?
+    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "${env_file}") || exit $?
+    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "${env_file}") || exit $?
+    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "${env_file}") || exit $?
+    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "${env_file}") || exit $?
+    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "${env_file}") || exit $?
+    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "${env_file}") || exit $?
+    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${env_file}") || exit $?
+    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${env_file}") || exit $?
 
     case "${dhcp_mode}" in
         dnsmasq-proxy)
@@ -6890,27 +6875,25 @@ migrate_env_for_update() (
                 || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in ${env_file}. Set it, then rerun setup.sh update."
             ;;
         *)
-            is_valid_ipv4 "${dhcp_subnet_start}" || dhcp_subnet_start=""
-            is_valid_ipv4 "${dhcp_dns_primary}" || dhcp_dns_primary=""
-            is_valid_ipv4 "${dhcp_dns_secondary}" || dhcp_dns_secondary=""
-            is_valid_ipv4 "${upstream_dhcp_ip}" || upstream_dhcp_ip=""
+            # What: only here a value that is no IPv4 goes
+            # Why: this mode does not use these keys
+            # From: Issue #1683 | PR #1912
+            unused_ip_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP)
             ;;
     esac
 
-    set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}"
-    set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}"
-    set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}"
-    set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}"
-    set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}"
-    set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}"
-    set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}"
+    # What: each key keeps one line with its own value
+    # Why: a key set in .env.local stays as it is in .env
+    # From: Issue #1683 | PR #2020
+    for dhcp_key in DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP \
+        DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS \
+        DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER \
+        DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI; do
+        ! env_raw_assignments "${dhcp_key}" "${env_file}.local" exists only || continue
+        dhcp_value=$(get_env_var "${dhcp_key}" "${env_file}" last only) || exit $?
+        ! list_has "${dhcp_key}" "${unused_ip_keys[@]}" || is_valid_ipv4 "${dhcp_value}" || dhcp_value=""
+        set_env_key_unless_default "${dhcp_key}" "${dhcp_value}" "" "${env_file}" || exit $?
+    done
 
     # What: generates empty or placeholder SOT secrets
     # Why: real operator values are preserved
@@ -6923,22 +6906,22 @@ migrate_env_for_update() (
     # What: role profile in, retired project profiles out
     # Why: old installs lack the role, list dhcp-kea, ntp
     # From: Issue #1683 | PR #1912
-    set_compose_profiles "${install_dir}" "${env_file}"
+    set_compose_profiles "${install_dir}" "${env_file}" || exit $?
 
     # What: UI auth is user-chosen; user needs a password
     # Why: unset user and password mean insecure UI
     # From: Issue #1683 | PR #1858
-    env_key_fill UI_AUTH_USER "${env_file}" absent ""
-    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent ""
-    ui_user=$(get_env_var UI_AUTH_USER "${env_file}" last only) || exit $?
-    ui_password=$(get_env_var UI_AUTH_PASSWORD "${env_file}" last only) || exit $?
-    ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}" last only) || exit $?
+    env_key_fill UI_AUTH_USER "${env_file}" absent "" || exit $?
+    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent "" || exit $?
+    ui_user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+    ui_password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+    ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
 
     # What: an install without UI login keeps running open
     # Why: an open install stays open; others use the SOT
     # From: Issue #1683 | PR #1912
     if [[ -z "${ui_user}" && -z "${ui_password}" && -z "${ui_password_hash}" ]]; then
-        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true
+        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true || exit $?
     fi
 
     # What: every SOT-required key holds a value by now
@@ -6962,7 +6945,7 @@ migrate_env_for_update() (
 # From: Issue #1683 | PR #1858
 package_name_for_tool() {
     local manager
-    manager=$(host_package_manager)
+    manager=$(host_package_manager) || exit $?
     case "${manager}:$1" in
         apk:dig) printf 'bind-tools\n' ;;
         dnf:dig|yum:dig) printf 'bind-utils\n' ;;
@@ -7013,8 +6996,11 @@ install_missing_tools() {
 # Why: applets lack options like flock -w or realpath -m
 # From: Issue #1683
 tool_usable() {
+    local cmd_path real_path
     command_available "$1" || return 1
-    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+    cmd_path=$(command -v "$1") || return $?
+    real_path=$(readlink -f "${cmd_path}") || return $?
+    [[ "${real_path}" != */busybox ]]
 }
 
 # What: lists the paths a config or full backup includes
@@ -7023,7 +7009,7 @@ tool_usable() {
 backup_manifest() {
     local install_dir="$1" mode="$2"
     local env_file="" state_dir=""
-    local cache_dir keys key dir sub bundle copy settings
+    local cache_dir keys key dir sub bundle copy settings legacy_dir
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     stack_env_context "${install_dir}" env_file state_dir
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
@@ -7049,16 +7035,18 @@ backup_manifest() {
     # From: Issue #1683 | PR #1858
     keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
     while IFS= read -r key; do
-        case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
+        case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; *) ;; esac
         dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") \
             || die "Cannot resolve the directory of ${key} (exit $?)."
         [[ -d "${dir}" ]] && printf '%s\n' "${dir}"
         sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
-        [[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
+        legacy_dir=$(legacy_state_path "${sub}") || exit $?
+        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
     done <<< "${keys}"
     if [[ "${mode}" = "full" ]]; then
         [[ -d "${cache_dir}" ]] && printf '%s\n' "${cache_dir}"
-        [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+        legacy_dir=$(legacy_state_path cache) || exit $?
+        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
     fi
     # What: success even when the last test is false
     # Why: a false && test would become its return value
@@ -7071,8 +7059,8 @@ backup_manifest() {
 # From: Issue #1683 | PR #1858
 path_is_inside() {
     local child="$1" parent="$2"
-    child=$(realpath -m "${child}")
-    parent=$(realpath -m "${parent}")
+    child=$(realpath -m "${child}") || exit $?
+    parent=$(realpath -m "${parent}") || exit $?
     [[ "${child}" = "${parent}" || "${child}" = "${parent}"/* ]]
 }
 
@@ -7084,10 +7072,9 @@ die_no_stack_found() {
     die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
 }
 
-# What: prints the stack's env file; dies when it is absent
+# What: the stack's env file, or dies; $2 "write" needs .env
 # Why: one check and one text for every command needing it
 # From: Issue #1683 | PR #1858
-# $2 "write": the caller changes the file, so it must be .env.
 require_stack_env_file() {
     local install_dir env_file
     install_dir=$(resolve_stack_dir_checked "$1") || exit $?
@@ -7262,10 +7249,10 @@ restore_compose_volumes() {
         || die "Backup contains Docker volume payloads, but ${install_dir} has no docker-compose.yml or Docker is not available. Check the restored files and Docker, then restore again."
     archives=$(find "${volume_root}" -maxdepth 1 -type f -name '*.tar') \
         || die "Failed to list the volume archives in ${volume_root} (exit $?)."
-    archives=$(sort <<< "${archives}")
+    archives=$(sort <<< "${archives}") || exit $?
     while IFS= read -r archive; do
         [[ -n "${archive}" ]] || continue
-        volume="$(basename "${archive}" .tar)"
+        volume="$(basename "${archive}" .tar)" || exit $?
         [[ -n "${volume}" ]] || continue
         print_ok "Restoring Docker volume: ${volume}"
         docker volume create "${volume}" \
@@ -7308,7 +7295,7 @@ remove_containers_of_dir() {
     rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
     ids=$(cut -d'|' -f1 <<< "${rows}") || { print_error "Failed to read the containers of $1 (exit $?)."; return 1; }
     [[ -n "${ids}" ]] || return 0
-    mapfile -t list <<< "${ids}"
+    mapfile -t list <<< "${ids}" || return $?
     docker stop "${list[@]}" > /dev/null || { print_error "Failed to stop the containers of $1 (exit $?)."; return 1; }
     docker rm "${list[@]}" > /dev/null || { print_error "Failed to remove the containers of $1 (exit $?)."; return 1; }
 }
@@ -7323,7 +7310,7 @@ guard_project_is_own() {
         [[ -n "${container}" ]] || continue
         [[ -n "${working_dir}" ]] \
             || die "Refusing to ${action}: container ${container} of compose project '${project}' has no working directory label, so its install cannot be attributed. Remove it with 'docker rm ${container}', then ${action} again."
-        working_dir=$(realpath -m "${working_dir}")
+        working_dir=$(realpath -m "${working_dir}") || exit $?
         # What: root, latest and nightly are one install
         # Why: their stack and data are one; a label may lag
         # From: Issue #1683 | PR #1858
@@ -7381,11 +7368,13 @@ archive_compressor() {
             best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
             command) [[ "${row[0]}" = "${ext}" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
             exts) printf '.tar.%s\n' "${row[0]}" ;;
+            *) ;;
         esac
     done <<< "${rows}"
     case "${mode}" in
         best) die "No compressor of runtime.archive_compressors is installed." ;;
         command) die "No compressor for .${ext} archives in runtime.archive_compressors." ;;
+        *) ;;
     esac
 }
 
@@ -7396,7 +7385,7 @@ write_compressed_tar() {
     local ext="$1" archive="$2" parent="$3" entry="$4" command
     local -a compressor=()
     command=$(archive_compressor command "${ext}") || exit $?
-    read -r -a compressor <<< "${command}"
+    read -r -a compressor <<< "${command}" || exit $?
     # What: the archive is written like any file, mode 600
     # Why: write_file_atomically owns temp file and rename
     # From: Issue #1683 | PR #2017
@@ -7423,9 +7412,9 @@ backup_cleanup() {
         # From: Issue #1683 | PR #2017
         local wait=0 start_rc=0
         [[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
-        # What: a subshell; an exit in the start ends only it
-        # Why: convergence must resume after it anyway (V-85)
-        # From: Issue #1683 | PR #2017 (J-14)
+        # What: a subshell; an exit in it ends only it
+        # Why: convergence must resume after it anyway
+        # From: Issue #1683 | PR #2017
         ( compose_stack_start "${install_dir}" "${wait}" ) || start_rc=$?
         if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
             print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
@@ -7448,9 +7437,9 @@ restore_cleanup() {
             # From: Issue #1683 | PR #1858
             if [[ "${stack_was_running}" = "1" ]]; then
                 # What: the restart must become healthy
-                # Why: success only with a healthy stack
+                # Why: in ( ) its exit skips no resume
                 # From: Issue #1683 | PR #2017
-                if ! compose_stack_start "${install_dir}" 1; then
+                if ! ( compose_stack_start "${install_dir}" 1 ); then
                     print_error "Files restored, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
                     status=1
                 fi
@@ -7490,9 +7479,9 @@ cmd_backup() (
             *) install_dir="$1"; shift ;;
         esac
     done
-    hold_operation_lock backup
+    hold_operation_lock backup || exit $?
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    backup_root=$(realpath -m "${backup_root}")
+    backup_root=$(realpath -m "${backup_root}") || exit $?
     # What: stops unless the stack's .env exists
     # Why: a backup without settings restores no stack
     # From: Issue #1683 | PR #2017
@@ -7501,15 +7490,15 @@ cmd_backup() (
 
     stack_stopped=0
     stack_was_running=0
-    stamp=$(utc_stamp)
+    stamp=$(utc_stamp) || exit $?
     dest="${backup_root}/${stamp}"
     # What: backup packs with the best present compressor
     # Why: zstd -T0 uses all cores; gzip used only one
     # From: Issue #1683
-    archive_ext=$(archive_compressor best)
+    archive_ext=$(archive_compressor best) || exit $?
     archive="${backup_root}/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
-    umask 077
+    umask 077 || exit $?
     backup_in_update=0
     begin_stack_change backup backup_cleanup
     ! convergence_paused_outside || backup_in_update=1
@@ -7525,7 +7514,7 @@ cmd_backup() (
         if path_is_inside "${backup_root}" "${path}"; then
             die "Backup destination must not be inside included path: ${path}"
         fi
-    done < "${dest}/manifest.txt"
+    done < "${dest}/manifest.txt" || exit $?
 
     record_image_revisions "${install_dir}" "${dest}/image-revisions.txt"
     # What: a lone backup only stops its own install
@@ -7549,7 +7538,7 @@ cmd_backup() (
         rel="${path#/}"
         copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
         print_ok "Included: ${path}"
-    done < "${dest}/manifest.txt"
+    done < "${dest}/manifest.txt" || exit $?
     backup_compose_volumes "${install_dir}" "${dest}/docker-volumes" "${mode}"
 
     cat > "${dest}/README.txt" <<EOF || die "Failed to write ${dest}/README.txt."
@@ -7572,37 +7561,42 @@ EOF
 # Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
 restore_move_unarchived_files_aside() {
-    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings
-    # What: a backup with its settings in the stack dir moves
-    #   those in <state root>/secondary aside
-    # Why: they would win over the restored ones
-    # From: Issue #1683 | PR #2017 (C-2)
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings dir="$2" from="$1" recorded="$3"
+    # What: a backup with own settings moves others away
+    # Why: those in <state root>/secondary would win over it
+    # From: Issue #1683 | PR #2017
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
-        stale_target="${settings}.pre-restore-$(utc_stamp)"
+        stale_target="${settings}.pre-restore-$(utc_stamp)" || exit $?
         mv -- "${settings}" "${stale_target}" || die "Failed to move ${settings} aside (exit $?)."
         print_warn "The backup keeps its settings in ${install_dir}; those of ${settings} are now in ${stale_target}."
+    elif [[ "${settings}" != "${install_dir}" ]]; then
+        # What: settings outside the stack dir on both sides
+        # Why: the archive holds them under the state root
+        # From: Issue #1683 | PR #2017
+        dir="${settings}"
+        from=$(stack_settings_dir "${archived_install_root}") || exit $?
+        recorded="${from#"${archived_install_root%"${archived_install}"}"}"
     fi
     for f in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ "${f}" != .env && -f "${install_dir}/${f}" && ! -f "${archived_install_root}/${f}" ]] || continue
+        [[ "${f}" != .env && -f "${dir}/${f}" && ! -f "${from}/${f}" ]] || continue
         # What: a manifest without an override says nothing
         # Why: such a backup never looked for the file
         # From: Issue #1683 | PR #2017
-        if [[ "${f}" != .env.local ]] && ! grep -qxF -- "${archived_install}/${f}" "${manifest}"; then
-            print_warn "This backup does not record compose overrides; ${install_dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
+        if [[ "${f}" != .env.local ]] && ! grep -qxF -- "${recorded}/${f}" "${manifest}"; then
+            print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
-        stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)"
-        mv -- "${install_dir}/${f}" "${stale_target}" \
-            || die "Failed to move the stale ${install_dir}/${f} aside (exit $?)."
+        stale_target="${dir}/${f}.pre-restore-$(utc_stamp)" || exit $?
+        mv -- "${dir}/${f}" "${stale_target}" \
+            || die "Failed to move the stale ${dir}/${f} aside (exit $?)."
         print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
     done
 }
 
-# What: migrates and checks a copy of a stack dir; $2 = 1
-#   keeps its image tag
+# What: migrates and checks a copy of a stack dir
 # Why: restore and update test the settings the same way
-# From: Issue #1683 | PR #2017 (J-40, C-3)
+# From: Issue #1683 | PR #2017
 check_stack_copy() {
     migrate_env_for_update "$1" "$2" check || exit $?
     ! compose_stack_available "$1" || validate_compose_config "$1"
@@ -7654,10 +7648,8 @@ check_unpacked_backup() {
 }
 
 # What: stops a stack that did not run before the restore
-# Why: the quickstart migration always starts what it moves
+# Why: the migration starts it; $2 is the migration's exit
 # From: Issue #1683 | PR #2017
-# $2: exit of the migration; a stack that runs after a failed
-# one keeps running, so stack_stopped of cmd_restore is 0.
 restore_run_state_after_migration() {
     local install_dir="$1" migrated="$2" was_running="$3" env_file running
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
@@ -7677,12 +7669,17 @@ restore_run_state_after_migration() {
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
 cmd_restore() (
+    local arch_raw arch_exts
     archive="${1:-}"
     install_dir="${2:-${DEFAULT_INSTALL_DIR}}"
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
-    [[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+    if [[ -z "${archive}" ]]; then
+        arch_raw=$(archive_compressor exts) || exit $?
+        arch_exts=$(lines_joined ' ' "${arch_raw}") || exit $?
+        die "Usage: $0 restore <backup archive (${arch_exts})> [install-dir]"
+    fi
     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
-    hold_operation_lock restore
+    hold_operation_lock restore || exit $?
     # What: tools of the restore and its convergence step
     # Why: fails before restore mutations on minimal hosts
     # From: Issue #1683 | PR #1858
@@ -7709,7 +7706,7 @@ cmd_restore() (
     root=$(find "${tmp}" -mindepth 2 -maxdepth 2 -type d -name rootfs -print -quit) \
         || die "Failed to search ${tmp} for the archived rootfs (exit $?)."
     [[ -n "${root}" && -d "${root}" ]] || die "Backup archive has no rootfs payload."
-    backup_dir=$(dirname "${root}")
+    backup_dir=$(dirname "${root}") || exit $?
     archived_install=""
     if [[ -e "${backup_dir}/README.txt" ]]; then
         archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "${backup_dir}/README.txt") \
@@ -7791,7 +7788,7 @@ cmd_restore() (
             target="${new_repo_root}${path#"${archived_repo_root}"}"
         fi
         copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
-    done < "${backup_dir}/manifest.txt"
+    done < "${backup_dir}/manifest.txt" || exit $?
     restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
     print_ok "Files restored from ${archive}"
 
@@ -7815,7 +7812,7 @@ cmd_restore() (
     # From: Issue #1683 | PR #1858
     if ! (
         # What: each step's failure ends the subshell
-        # Why: errexit is off inside "if !"
+        # Why: the config check must not hide a failed step
         # From: Issue #1683 | PR #1858
         if ! install_dir_is secondary "${install_dir}"; then
             migrate_env_for_update "${install_dir}" 1 || exit $?
@@ -7833,13 +7830,12 @@ cmd_restore() (
     EXIT_COMPLETE=1
 )
 
-# What: keeps the top-level usage text compact; $1 names
-#       the default dir when no SOT was read
+# What: the top-level usage; $1 names the default dir
 # Why: per-command detail lives in its own help block
 # From: Issue #1683 | PR #1858
 print_usage() {
     local default_dir="${1:-${DEFAULT_INSTALL_DIR}}"
-    cat <<EOF
+    cat <<EOF || exit $?
 LanCache-NG setup
 
 Usage:
@@ -7908,15 +7904,17 @@ EOF
 # Why: the dispatcher then reports the unknown command
 # From: Issue #1683 | PR #1912
 print_command_help() {
-    local command="$1"
+    local command="$1" rel_rows rel_names sec_rule arch_raw arch_exts
 
     case "${command}" in
         install)
+            rel_rows=$(lancache_release_rows channel) || return $?
+            rel_names=$(lines_joined ' ' "${rel_rows}") || return $?
             cat <<EOF
 Usage: ./setup.sh install [<channel>]
 
 Runs the guided LanCache-NG installer. The optional channel word
-(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+(one of: ${rel_names}) skips the channel prompt.
 setup.sh does nothing without a command, so the curl | bash one-liner
 passes it: ... | sudo bash -s -- install [<channel>]
 
@@ -8004,10 +8002,10 @@ EOF
 Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
 
 Turns the Admin UI sign-in off when you are locked out. It asks first; only
-"y" (or --yes) changes anything. It removes the saved password hash and
-restarts the ui container. Afterwards open the Admin UI and
+"y" (or --yes) changes anything. It removes the saved password (hash or
+plain text) and restarts the ui container. Afterwards open the Admin UI and
 set a new user name and password under General, Sign-in. If .env.local sets
-the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+the password, its hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
 that file wins; remove the line there first. If [install-dir] is
 omitted, ${DEFAULT_INSTALL_DIR} is used.
 EOF
@@ -8066,6 +8064,7 @@ anything automatically -- review the archive yourself before attaching it.
 EOF
             ;;
         secondary)
+            sec_rule=$(secondary_name_rule) || return $?
             cat <<EOF
 Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
 
@@ -8091,7 +8090,7 @@ LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
 Required arguments:
   --primary <url>    Primary LanCache UI/API URL, for example ${PRIMARY_URL_EXAMPLE}
   --token <token>    Secondary registration token from the primary server
-  --name <name>      Secondary node name: $(secondary_name_rule)
+  --name <name>      Secondary node name: ${sec_rule}
 
 Optional arguments:
   --listen-ip <ip>   Bind IP for the secondary DNS container (default: detected host LAN IP)
@@ -8110,8 +8109,10 @@ cache directories and the cache volume, and can be very large.
 EOF
             ;;
         restore)
+            arch_raw=$(archive_compressor exts) || return $?
+            arch_exts=$(lines_joined ' ' "${arch_raw}") || return $?
             cat <<EOF
-Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+Usage: ./setup.sh restore <backup archive (${arch_exts})> [install-dir]
 
 Restores a setup-script backup. Files from the archived install directory are
 remapped to [install-dir] when it differs from the original path. After
@@ -8217,6 +8218,7 @@ service_container_state() {
         healthy) printf 'healthy\n'; return 0 ;;
         unhealthy) printf 'failed\n'; return 0 ;;
         ?*) printf 'starting\n'; return 0 ;;
+        *) ;;
     esac
 
     status=$(docker inspect --format '{{.State.Status}}' "${container_id}") \
@@ -8232,6 +8234,7 @@ service_container_state() {
         running) printf 'healthy\n'; return 0 ;;
         created) printf 'starting\n'; return 0 ;;
         restarting|dead) printf 'failed\n'; return 0 ;;
+        *) ;;
     esac
 
     # What: a one-shot service passes on exit 0
@@ -8250,7 +8253,9 @@ service_container_state() {
 # Why: callers that only wait share the state above
 # From: Issue #1683
 service_container_is_healthy() {
-    [[ "$(service_container_state "$1")" = healthy ]]
+    local state
+    state=$(service_container_state "$1") || return $?
+    [[ "${state}" = healthy ]]
 }
 
 # What: fails when a required probe tool is missing
@@ -8437,7 +8442,9 @@ capture_stack_health_baseline() {
                 healthy_streak=0
                 break
             fi
-            (( sample < samples - 1 )) && sleep "${interval}"
+            if (( sample < samples - 1 )); then
+                sleep "${interval}" || exit $?
+            fi
         done
         _UPDATE_HEALTH_BASELINE["${svc}"]="${healthy_streak}"
     done
@@ -8492,8 +8499,8 @@ wait_for_stack_health() {
         log_lines=$(prod_env_default SETUP_REGRESSION_LOG_LINES) || exit $?
         for svc in "${regressed_services[@]}"; do
             local container_id
-            # What: container id lookup is an if condition
-            # Why: set -e would abort the update
+            # What: no container is only a warning here
+            # Why: a missing log must not abort the update
             # From: Issue #1683 | PR #1858
             if container_id=$(service_container_id "${svc}") && [[ -n "${container_id}" ]]; then
                 print_warn "Last ${log_lines} log lines for unhealthy service '${svc}' (container ${container_id}):"
@@ -8656,7 +8663,8 @@ rollback_stack_update() {
             local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
             f=$(runtime_env_file_for_install_dir "${install_dir}") \
                 || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
-            [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}"
+            [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
+                || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
             print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
         fi
         # What: old stack must be healthy before success
@@ -8678,7 +8686,7 @@ rollback_stack_update() {
 
 # What: runs rollback $@ and marks it until it succeeded
 # Why: after an abort in it convergence must stay paused
-# From: Issue #1683 | PR #2017 (J-14, J-39)
+# From: Issue #1683 | PR #2017
 run_rollback() {
     ROLLBACK_RUNS=1
     "$@" || return $?
@@ -8757,7 +8765,7 @@ checkout_branch_name() {
     printf '%s\n' "${branch}"
 }
 
-# What: clones the code into dir $1, from local repo $2 if set
+# What: clones the code into dir $1, from local repo $2
 # Why: one owner of the clone address and its call
 # From: Issue #1683 | PR #2017
 clone_code() {
@@ -8844,7 +8852,10 @@ channel_active_link() {
 # Why: an old install cloned the code right into it
 # From: Issue #1683 | PR #1858
 is_channel_root_dir() {
-    [[ "$(realpath -m "$1")" = "$(realpath -m "${DEFAULT_INSTALL_DIR}")" ]]
+    local real_dir real_root
+    real_dir=$(realpath -m "$1") || exit $?
+    real_root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
+    [[ "${real_dir}" = "${real_root}" ]]
 }
 
 # What: true for the state root or one of its channel dirs
@@ -8852,8 +8863,8 @@ is_channel_root_dir() {
 # From: Issue #1683 | PR #1858
 is_channel_layout_repo() {
     local repo root pointers
-    repo=$(realpath -m "$1")
-    root=$(realpath -m "${DEFAULT_INSTALL_DIR}")
+    repo=$(realpath -m "$1") || return $?
+    root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || return $?
     [[ "${repo}" != "${root}" ]] || return 0
     [[ "${repo%/*}" = "${root}" ]] || return 1
     pointers=$(lancache_release_rows channel) || exit $?
@@ -8883,19 +8894,16 @@ set_active_channel_dir() {
     link_top_setup_sh
 }
 
-# What: a channel switch turns current, before the start
-# Why: until images and config are checked, units and
-#   commands keep the old channel; the leaving setup.sh
-#   looks for this function name in the new code
-# From: Issue #1683 | PR #2017 (A-2)
+# What: turns current to the new channel before the start
+# Why: older setup.sh looks for this name in the new code
+# From: Issue #1683 | PR #2017
 turn_current_when_ready() {
     [[ -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] || set_active_channel_dir "${LANCACHE_UPDATE_REPO}"
 }
 
 # What: <state root>/setup.sh links to current/setup.sh
-# Why: one entry for every channel; a file of an old root
-#   checkout stays until that checkout is removed
-# From: Issue #1683 | PR #2017 (A-3)
+# Why: one entry for every channel; an old file stays
+# From: Issue #1683 | PR #2017
 link_top_setup_sh() {
     local top="${DEFAULT_INSTALL_DIR}/setup.sh"
     [[ -L "${top}" || ! -e "${top}" ]] || return 0
@@ -8904,7 +8912,7 @@ link_top_setup_sh() {
 
 # What: dies when channel, image tag and code ref disagree
 # Why: code and images come from one choice, not from two
-# From: Issue #1683 | PR #2017 (J-10, J-31b, BF-006)
+# From: Issue #1683 | PR #2017
 require_one_code_choice() {
     local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted branch
     kind=$(lancache_tag_kind "${tag}") || exit $?
@@ -8927,9 +8935,8 @@ require_one_code_choice() {
 }
 
 # What: true when install takes the code setup.sh lies in
-# Why: a source the operator picked is not replaced from the
-#   network; a channel dir setup.sh manages follows it
-# From: Issue #1683 | PR #2017 (J-54, V-99)
+# Why: a source the operator picked is not replaced
+# From: Issue #1683 | PR #2017
 has_local_source() {
     local dir="$1" own=""
     [[ -f "${PROD_COMPOSE}" ]] || return 1
@@ -8955,7 +8962,7 @@ code_version() {
 
 # What: dies when the local source does not fit its images
 # Why: nothing is swapped for other code behind the operator
-# From: Issue #1683 | PR #2017 (J-54, J-31b)
+# From: Issue #1683 | PR #2017
 require_local_source_fits() {
     local channel="$1" tag="${LANCACHE_IMAGE_TAG:-}" kind names head branch wanted changes
     local hint="Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed."
@@ -8986,9 +8993,8 @@ require_local_source_fits() {
 }
 
 # What: puts the local source into dir $1 of its channel
-# Why: every install runs from the one layout; the source
-#   itself is only read
-# From: Issue #1683 | PR #2017 (J-54, V-99)
+# Why: every install runs from one layout
+# From: Issue #1683 | PR #2017
 copy_local_source() {
     local dir="$1" have want
     if [[ -e "${dir}" ]]; then
@@ -9024,7 +9030,7 @@ channel_code_checkout() {
     dir=$(channel_code_dir "${channel}") || exit $?
     if [[ -z "${ref}" ]] && has_local_source "${dir}"; then
         # What: an install that is there stays where it is
-        # Why: a move is its own migration, never a side effect
+        # Why: a move is a migration, not a side effect
         # From: Issue #1683 | PR #2017
         if [[ ! "${SCRIPT_DIR}" -ef "${dir}" ]] \
             && { is_channel_layout_repo "${SCRIPT_DIR}" || [[ -f "${PROD_COMPOSE%/*}/.env" || -f "${PROD_COMPOSE%/*}/.env.local" ]]; }; then
@@ -9054,10 +9060,9 @@ channel_code_checkout() {
             ensure_channel_checkout "${dir}" "${target}"
         fi
     fi
-    # What: a secondary turns current itself, before its start
-    # Why: its settings are shared; a tick would start them
-    #   with code that is not checked yet
-    # From: Issue #1683 | PR #2017 (C-2)
+    # What: a secondary turns current before its start
+    # Why: a tick would start it with unchecked code
+    # From: Issue #1683 | PR #2017
     [[ "${2:-}" = secondary ]] || set_active_channel_dir "${dir}"
     CHANNEL_CODE_DIR="${dir}"
 }
@@ -9116,7 +9121,7 @@ remove_root_checkout() {
     while IFS= read -r -d '' f; do
         rm -f -- "${root}/${f}" || die "Failed to remove ${root}/${f} (exit $?)."
         [[ "${f}" != */* ]] || dirs+=("${f%/*}")
-    done < "${list}"
+    done < "${list}" || exit $?
     rm -f -- "${list}" || die "Failed to remove ${list} (exit $?)."
     for f in .env .env.local .env.lock; do
         rm -f -- "${root}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${root}/${PROD_STACK_REL}/${f} (exit $?)."
@@ -9162,7 +9167,7 @@ switch_channel_dir_and_resume() {
     # What: the copied .env names the new channel
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
-    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
+    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
     print_ok "Stack settings copied to ${dir}; continuing with its setup.sh"
     # What: the switch is undone by the link, not by git
     # Why: the old dir keeps its code; rollback starts it
@@ -9170,11 +9175,9 @@ switch_channel_dir_and_resume() {
     export_update_resume_state "${dir}" "" ""
     export LANCACHE_UPDATE_SWITCHED_FROM="${repo_dir}" LANCACHE_UPDATE_FROM_INSTALL="${install_dir}"
     [[ -n "${old}" ]] || print_ok "New channel dir ${dir}"
-    # What: code without turn_current_when_ready gets a
-    #   turned current; other code turns it after its pull
-    # Why: v0.4.0 expects the caller to turn it; current
-    #   would stay on the old channel for good
-    # From: Issue #1683 | PR #2017 (A-2)
+    # What: turns current for code that cannot do it itself
+    # Why: v0.4.0 expects its caller to turn the link
+    # From: Issue #1683 | PR #2017
     grep -q '^turn_current_when_ready()' "${dir}/setup.sh" || set_active_channel_dir "${dir}"
     exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
 }
@@ -9184,9 +9187,11 @@ switch_channel_dir_and_resume() {
 # From: Issue #1683
 update_code_plan() {
     local -n _plan_action="$1" _plan_repo="$2" _plan_channel="$3" _plan_target="$4"
-    local install_dir="$5" tag branch dir commit head
+    local install_dir="$5" tag branch dir commit head plan_real dir_real
     _plan_action=stay _plan_repo="${install_dir}" _plan_target=""
-    install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
+    if install_dir_is prod "${install_dir}"; then
+        _plan_repo=$(deploy_prod_repo_root "${install_dir}") || exit $?
+    fi
     _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
     require_one_code_choice "${_plan_channel}" ""
     require_usable_checkout "${_plan_repo}"
@@ -9197,7 +9202,11 @@ update_code_plan() {
     if [[ -e "${_plan_repo}/.git" ]] && is_channel_layout_repo "${_plan_repo}"; then
         branch=$(checkout_own_branch "${_plan_repo}") || exit $?
         dir=$(channel_code_dir "${_plan_channel}") || exit $?
-        if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
+        if [[ -z "${branch}" ]]; then
+            plan_real=$(realpath -m "${_plan_repo}") || exit $?
+            dir_real=$(realpath -m "${dir}") || exit $?
+        fi
+        if [[ -z "${branch}" && "${plan_real}" != "${dir_real}" ]]; then
             _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
             _plan_action=switch
             return 0
@@ -9222,11 +9231,9 @@ update_code_plan() {
     _plan_action=move
 }
 
-# What: checks a copy of the stack with this code and pulls
-#   its images; the running stack stays as it is
-# Why: prepare_code_move runs it from the new code; it looks
-#   for this function name there
-# From: Issue #1683 | PR #2017 (C-3)
+# What: checks a stack copy with this code; pulls images
+# Why: older setup.sh looks for this name in the new code
+# From: Issue #1683 | PR #2017
 cmd_prepare_update() {
     local env_file
     check_stack_copy "$1" 0
@@ -9235,14 +9242,18 @@ cmd_prepare_update() {
         || die "Failed to pull required container images. Check network access and GHCR authentication."
 }
 
-# What: tries the new code beside the running one: settings,
-#   compose and images; then the dir beside it goes
-# Why: the running ui reads its templates from the checkout;
-#   it moves only when nothing else can fail (BF-022)
-# From: Issue #1683 | PR #2017 (C-3)
+# What: the commit prepare_code_move has tried
+# Why: a push during the backup must not slip in untested
+# From: Issue #1683 | PR #2017
+_UPDATE_TESTED_COMMIT=""
+
+# What: tries the new code beside the running one
+# Why: the running ui reads its templates from the checkout
+# From: Issue #1683 | PR #2017
 prepare_code_move() {
     local install_dir="$1" repo_dir="$2" target="$3" new="$2.new" commit f
     commit=$(channel_ref_commit "${repo_dir}" "${target}") || exit $?
+    _UPDATE_TESTED_COMMIT="${commit}"
     # What: a dir an aborted run left goes first
     # Why: git adds no worktree over an existing dir
     # From: Issue #1683 | PR #2017
@@ -9274,11 +9285,12 @@ update_repo_and_resume() {
     case "${action}" in
         stay) return 0 ;;
         switch) switch_channel_dir_and_resume "${install_dir}" "${repo_dir}" "${channel}" "${target}" ;;
+        *) ;;
     esac
     branch=$(checkout_branch_name "${repo_dir}") || exit $?
     old=$(checkout_head "${repo_dir}") || exit $?
     print_step "Updating repo to ${target} (channel ${channel})"
-    sync_repo_to_code_ref "${repo_dir}" "${target}"
+    sync_repo_to_code_ref "${repo_dir}" "${target}" "" "${_UPDATE_TESTED_COMMIT}"
     new=$(checkout_head "${repo_dir}") || exit $?
     if [[ "${new}" = "${old}" ]]; then
         print_ok "Repository already at ${new}"
@@ -9301,7 +9313,7 @@ export_update_resume_state() {
 }
 
 # What: goes on in another setup.sh; a failed exec dies
-# Why: errexit ends bash at a failed exec, skipping EXIT
+# Why: bash ends at a failed exec without execfail
 # From: Issue #1683 | PR #1912
 exec_setup_sh() {
     local script="$1" failed="$2" rc
@@ -9309,10 +9321,8 @@ exec_setup_sh() {
     chmod +x "${script}" || die "Failed to make ${script} executable (exit $?)."
     remove_work_paths
     shopt -s execfail
-    set +e
     exec "${script}" "$@"
     rc=$?
-    set -e
     die "Failed to start ${script} (exit ${rc}); ${failed}"
 }
 
@@ -9329,7 +9339,7 @@ update_resume_handoff() {
     # What: read -a splits the pairs without glob expansion
     # Why: an unquoted loop word would expand * or ?
     # From: Issue #1683 | PR #1858
-    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
+    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}" || exit $?
     for pair in "${pairs[@]}"; do
         _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
     done
@@ -9366,10 +9376,11 @@ stack_container_drift() {
 # Why: a converged stack must not stop for a backup
 # From: Issue #1683
 update_pending_reasons() {
-    local install_dir="$1" code_action="$2" edited tag want have
+    local install_dir="$1" code_action="$2" edited tag want have repo_root
     [[ "${code_action}" = stay ]] || printf 'the code moves (%s)\n' "${code_action}"
     if install_dir_is prod "${install_dir}"; then
-        edited=$(config_prod_edited_files "$(deploy_prod_repo_root "${install_dir}")") || exit $?
+        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+        edited=$(config_prod_edited_files "${repo_root}") || exit $?
         [[ -z "${edited}" ]] || printf 'config/prod has local edits\n'
     fi
     image_pin_fingerprints want have "${_UPDATE_ENV_FILE}" tag
@@ -9381,7 +9392,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" migrated=0
+    local install_dir="$1" migrated=0 joined repo_root root_dir prod_dir link_dir
     # What: refuses an unsupported arch before any change
     # Why: the quickstart migration below already mutates
     # From: Issue #1683 | PR #1858
@@ -9401,14 +9412,14 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #1858
     install_health_gate_tools
     ensure_docker_userland_proxy
-    cd "${install_dir}"
+    cd "${install_dir}" || exit $?
     rename_lone_env_local "${install_dir}"
     _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     _UPDATE_STACK_DIR="${install_dir}"
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
     # From: Issue #1683 | PR #1912
-    env_key_or_old_name "${_UPDATE_ENV_FILE}" add
+    env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
         update_resume_handoff
         on_exit resume_convergence_at_exit
@@ -9432,11 +9443,12 @@ perform_stack_update_flow() {
                 # What: old key names leave on a no-op
                 # Why: no code move or rollback needs them
                 # From: Issue #1683 | PR #1912
-                env_key_or_old_name "${_UPDATE_ENV_FILE}" move
+                env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
                 print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
                 return 0
             fi
-            print_ok "Update needed: $(lines_joined '; ' "${pending}")"
+            joined=$(lines_joined '; ' "${pending}") || exit $?
+            print_ok "Update needed: ${joined}"
         fi
         # What: health baseline before sync, backup, restart
         # Why: a later restart bakes regressions into it
@@ -9459,25 +9471,25 @@ perform_stack_update_flow() {
     # Why: a rollback needs them where the old code reads
     # From: Issue #1683 | PR #2020
     if install_dir_is prod "${install_dir}"; then
-        adopt_config_prod_edits "$(deploy_prod_repo_root "${install_dir}")"
+        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+        adopt_config_prod_edits "${repo_root}"
     fi
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
         update_repo_and_resume "${install_dir}" "${plan_action}" "${plan_repo}" "${plan_channel}" "${plan_target}"
     fi
 
-    # What: up to the new start a failure or signal rolls back;
-    #   code that stayed needs it only once .env is migrated
-    # Why: new code or settings must not stay with the old
-    #   stack; the next converge tick would start them
-    # From: Issue #1683 | PR #2017 (C-3)
+    # What: until the new start a failure rolls back
+    # Why: a tick would start new code, old stack
+    # From: Issue #1683 | PR #2017
     _UPDATE_ROLLBACK_DIR="${install_dir}"
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         on_exit rollback_unstarted_update
     fi
     if install_dir_is prod "${install_dir}"; then
-        ensure_public_suffix_list "$(deploy_prod_repo_root "${install_dir}")"
+        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+        ensure_public_suffix_list "${repo_root}"
     fi
-    migrate_env_for_update "${install_dir}"
+    migrate_env_for_update "${install_dir}" || exit $?
     on_exit rollback_unstarted_update
     validate_compose_config "${install_dir}"
 
@@ -9490,7 +9502,7 @@ perform_stack_update_flow() {
 
     # What: from here on the ordered start rolls back itself
     # Why: one rollback per failure
-    # From: Issue #1683 | PR #2017 (C-3)
+    # From: Issue #1683 | PR #2017
     on_exit resume_convergence_at_exit
     turn_current_when_ready
     local apply_rc=0
@@ -9507,9 +9519,14 @@ perform_stack_update_flow() {
     # What: the root keeps no code once a channel dir runs
     # Why: switch and quickstart migration both leave it
     # From: Issue #1683 | PR #2002
-    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
+    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" ]]; then
+        root_dir=$(realpath -m "${install_dir}") || exit $?
+        prod_dir=$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}") || exit $?
+    fi
+    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "${root_dir}" != "${prod_dir}" ]]; then
         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
-        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
+        link_dir=$(channel_active_link) || exit $?
+        write_lancache_host_services "${link_dir}/${PROD_STACK_REL}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}"
     fi
     refresh_host_services "${install_dir}"
@@ -9527,7 +9544,7 @@ cmd_update() {
     # Why: it would migrate the secondary into a primary
     # From: Issue #1683 | PR #2017
     require_primary_dir update "${install_dir}"
-    hold_operation_lock update
+    hold_operation_lock update || exit $?
     # What: a lone setup.sh first fetches its channel code
     # Why: without it a v0.3 quickstart is not migrated
     # From: Issue #1683
@@ -9565,11 +9582,11 @@ cmd_compose() {
             [[ "${arg}" = -* ]] || { stack_compose "${install_dir}" "${env_file}" "$@"; return; }
         done
         shift
-        hold_operation_lock_for_start
+        hold_operation_lock_for_start || exit $?
         stack_up "${install_dir}" "${env_file}" "$@"
         return
     fi
-    stack_compose "${install_dir}" "${env_file}" "$@"
+    stack_compose "${install_dir}" "${env_file}" "$@" || exit $?
 }
 
 # What: compose up; unwanted services are only created
@@ -9625,6 +9642,7 @@ timespan_seconds() {
         *min) uint_in_range "${span%min}" 0 && printf '%s\n' "$(( 10#${span%min} * 60 ))" && return 0 ;;
         *h) uint_in_range "${span%h}" 0 && printf '%s\n' "$(( 10#${span%h} * 3600 ))" && return 0 ;;
         *s) uint_in_range "${span%s}" 0 && printf '%s\n' "$(( 10#${span%s} ))" && return 0 ;;
+        *) ;;
     esac
     die "Unsupported time span '${span}'; use <n>s, <n>min or <n>h."
 }
@@ -9633,19 +9651,22 @@ timespan_seconds() {
 # Why: a stopped OpenRC loop must not wait out its sleep
 # From: Issue #1683 | PR #1858
 openrc_loop_sleep() {
-    local seconds="$1" pid rc=0
+    local seconds="$1" pid rc=0 jobs_left
     (( seconds > 0 )) || return 0
     sleep "${seconds}" &
     pid=$!
     wait "${pid}" || rc=$?
-    if [[ "${rc}" -gt 128 && -n "$(jobs -pr)" ]]; then
-        kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
+    if [[ "${rc}" -gt 128 ]]; then
+        jobs_left=$(jobs -pr) || exit $?
+        if [[ -n "${jobs_left}" ]]; then
+            kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
+        fi
     fi
 }
 
 # What: the file whose time is the last daily run
 # Why: beside the log of the loop; it survives a reboot
-# From: Issue #1683 | PR #2017 (V-38)
+# From: Issue #1683 | PR #2017
 daily_run_file() {
     local log_dir
     log_dir=$(prod_env_default OPENRC_LOG_DIR) || exit $?
@@ -9654,7 +9675,7 @@ daily_run_file() {
 
 # What: notes the daily run as of now
 # Why: daily_run_delay compares it with the last midnight
-# From: Issue #1683 | PR #2017 (V-38)
+# From: Issue #1683 | PR #2017
 daily_run_mark() {
     local file
     file=$(daily_run_file) || exit $?
@@ -9662,23 +9683,23 @@ daily_run_mark() {
 }
 
 # What: seconds to the next midnight; 0 after a missed one
-# Why: OnCalendar=daily with Persistent=true on systemd; the
-#   first start only notes the time, it runs nothing
-# From: Issue #1683 | PR #2017 (V-38)
+# Why: like OnCalendar=daily with Persistent=true on systemd
+# From: Issue #1683 | PR #2017
 daily_run_delay() {
-    local file last now midnight next
+    local file last now midnight next day
     file=$(daily_run_file) || exit $?
     [[ -e "${file}" ]] || daily_run_mark
     last=$(stat -c %Y -- "${file}") || die "Failed to read ${file} (exit $?)."
-    now=$(date +%s)
-    midnight=$(date -d "$(date +%Y-%m-%d) 00:00" +%s) || die "Cannot compute midnight (exit $?)."
+    now=$(date +%s) || exit $?
+    day=$(date +%Y-%m-%d) || exit $?
+    midnight=$(date -d "${day} 00:00" +%s) || die "Cannot compute midnight (exit $?)."
     if (( last < midnight )); then
         printf '0\n'
         return
     fi
     # What: 26 h after midnight lie in the next day, always
     # Why: a day has 23 or 25 hours at a clock change
-    # From: Issue #1683 | PR #2017 (V-38)
+    # From: Issue #1683 | PR #2017
     next=$(date -d "@$(( midnight + 26 * 3600 ))" +%Y-%m-%d) || die "Cannot compute the next day (exit $?)."
     next=$(date -d "${next} 00:00" +%s) || die "Cannot compute midnight (exit $?)."
     printf '%s\n' "$(( next - now ))"
@@ -9696,15 +9717,15 @@ cmd_openrc_loop() {
         converge)
             first=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
             interval=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
-            first=$(timespan_seconds "${first}min")
-            interval=$(timespan_seconds "${interval}min")
+            first=$(timespan_seconds "${first}min") || exit $?
+            interval=$(timespan_seconds "${interval}min") || exit $?
             ;;
         auto-update)
             calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
             [[ "${calendar}" = daily ]] \
                 || die "OpenRC runs AUTO_UPDATE_TIMER_CALENDAR=daily only, not '${calendar}'."
             spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
-            spread=$(timespan_seconds "${spread}")
+            spread=$(timespan_seconds "${spread}") || exit $?
             first=$(daily_run_delay) || exit $?
             interval=""
             ;;
@@ -9717,15 +9738,15 @@ cmd_openrc_loop() {
     trap 'OPENRC_LOOP_STOP=1' TERM
     openrc_loop_sleep "${first}"
     while [[ "${OPENRC_LOOP_STOP}" = 0 ]]; do
-        # What: marks the daily run before its random delay
-        # Why: like systemd: a restart does not repeat the day
-        # From: Issue #1683 | PR #2017 (V-38)
-        [[ "${job}" != auto-update ]] || daily_run_mark
         # What: a random delay below spread, of two RANDOMs
         # Why: one RANDOM ends at 32767; spread may be more
         # From: Issue #1683 | PR #1858
         (( spread == 0 )) || openrc_loop_sleep "$(( (RANDOM * 32768 + RANDOM) % spread ))"
         [[ "${OPENRC_LOOP_STOP}" = 0 ]] || break
+        # What: marks the daily run right before it starts
+        # Why: a stop during the delay must not skip the day
+        # From: Issue #1683 | PR #2017
+        [[ "${job}" != auto-update ]] || daily_run_mark
         rc=0
         if [[ "${job}" = converge ]]; then
             "${SCRIPT_DIR}/setup.sh" converge-tick "${stack_dir}" || rc=$?
@@ -9791,7 +9812,7 @@ cmd_auto_update() {
     fi
 
     if decision=$(lancache_auto_update_should_proceed "${auto_update_enabled}" "${current_channel}" "${current_tag}" "${deployed_tag}" "${fixed_tag}"); then
-        hold_operation_lock auto-update
+        hold_operation_lock auto-update || exit $?
         print_step "Scheduled automatic update: ${decision#proceed: }"
         perform_stack_update_flow "${install_dir}"
     else
@@ -9879,6 +9900,7 @@ merge_retired_ui_settings() {
                             || die "Failed to encode the Admin UI password hash (exit $?)."
                     fi
                     ;;
+                *) ;;
             esac
             # What: names the key, not its value, and a fix
             # Why: the old ui file allowed what .env bars
@@ -9890,7 +9912,7 @@ merge_retired_ui_settings() {
             merge_values+=("${value}")
         done <<< "${raw}"
         for i in "${!merge_keys[@]}"; do
-            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}"
+            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}" || exit $?
             count=$((count + 1))
         done
         [[ "${count}" -eq 0 ]] || print_ok "Merged ${count} Admin UI setting(s) from ${name} into ${env_file}"
@@ -9908,9 +9930,10 @@ merge_retired_ui_settings() {
 # Why: the .env value is the source of truth
 # From: Issue #1683 | PR #1858
 reconcile_auto_update_timer_state() {
-    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}"
+    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}" unit_name
     if ! host_unit_exists "${unit}"; then
-        print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
+        unit_name=$(host_unit_name "${unit}") || exit $?
+        print_skip "Syncing the auto-update timer: ${unit_name} is not installed"
         return 0
     fi
     desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
@@ -9923,14 +9946,9 @@ reconcile_auto_update_timer_state() {
     fi
 }
 
-# What: true when somebody stopped the stack unit on purpose
-# Why: a tick must not start it again (V-35). Four cases:
-#   stopped by hand: unit inactive, no container: true;
-#   stopped with Docker: systemd starts the unit with Docker
-#     (WantedBy), under OpenRC the tick did it: false;
-#   start failed: the unit is failed, not inactive: false;
-#   stack started without its unit: has containers: false
-# From: Issue #1683 | PR #2017 (V-35, V-39)
+# What: true when somebody stopped the stack by hand
+# Why: a tick restarts only what Docker or a failure stopped
+# From: Issue #1683 | PR #2017
 stack_stopped_by_hand() {
     local install_dir="$1" env_file="$2" state rc=0 ids name
     host_unit_exists "${STACK_UNIT}" || return 1
@@ -9941,7 +9959,7 @@ stack_stopped_by_hand() {
             [[ "${state}" = inactive ]] || return 1
             ;;
         openrc)
-            name=$(openrc_service_for_unit "${STACK_UNIT}")
+            name=$(openrc_service_for_unit "${STACK_UNIT}") || return $?
             rc-service "${name}" status > /dev/null 2>&1 || rc=$?
             (( rc == 3 )) || return 1
             ;;
@@ -9955,11 +9973,10 @@ stack_stopped_by_hand() {
 # Why: a failed reconcile must not stop the drift repair
 # From: Issue #819
 cmd_converge_tick() {
-    local stack_dir="$1" rc=0
+    local stack_dir="$1" rc=0 unit_name unit_cmd
     # What: a tick beside a running setup.sh does nothing
-    # Why: both would start the same containers; the next
-    #   tick repairs what is left
-    # From: Issue #1683 | PR #2017 (J-39)
+    # Why: the next tick repairs what is left
+    # From: Issue #1683 | PR #2017
     if ! try_operation_lock converge-tick; then
         print_skip "Converge tick: ${OPERATION_LOCK_HOLDER:-another setup.sh run} is in progress"
         return 0
@@ -9967,10 +9984,9 @@ cmd_converge_tick() {
     local install_dir env_file
     install_dir=$(resolve_stack_dir "${stack_dir}") || exit $?
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    # What: the stack that stopped with Docker starts with it
-    # Why: OpenRC does not; as a service it can be stopped
-    #   by hand again later
-    # From: Issue #1683 | PR #2017 (V-39)
+    # What: a stack that stopped with Docker starts too
+    # Why: OpenRC does not start it by itself
+    # From: Issue #1683 | PR #2017
     if [[ -e "${STACK_STOPPED_BY_DOCKER}" ]]; then
         if ! host_unit_active "${DOCKER_UNIT}"; then
             print_skip "Converge tick: Docker is stopped"
@@ -9979,12 +9995,14 @@ cmd_converge_tick() {
         host_unit_action "${STACK_UNIT}" start
     fi
     if [[ -f "${env_file}" ]] && stack_stopped_by_hand "${install_dir}" "${env_file}"; then
-        print_skip "Converge tick: $(host_unit_name "${STACK_UNIT}") was stopped; start it with: $(host_unit_command "${STACK_UNIT}" start)"
+        unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+        unit_cmd=$(host_unit_command "${STACK_UNIT}" start) || exit $?
+        print_skip "Converge tick: ${unit_name} was stopped; start it with: ${unit_cmd}"
         return 0
     fi
     ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
     [[ "${rc}" -eq 0 ]] || print_error "converge-reconcile failed (exit ${rc}); compose up runs anyway."
-    cmd_compose "${stack_dir}" up -d --remove-orphans
+    cmd_compose "${stack_dir}" up -d --remove-orphans || exit $?
 }
 
 # What: syncs the auto-update timer with the .env per tick
@@ -10055,7 +10073,7 @@ cmd_debug() {
     print_step "Network (LAN IPs)"
     local addrs
     if addrs=$(host_ipv4_addresses lan); then
-        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}"
+        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}" || exit $?
     else
         print_host_addresses_failed "$?"
     fi
@@ -10132,7 +10150,7 @@ logbundle_collect_secret_values() {
         [[ -n "${key}" ]] && key_set["${key}"]=1
     done <<< "${keys}"
     # What: every form a secret can take in the bundle
-    # Why: each statement's value and raw text, process value
+    # Why: value and raw text of each statement differ
     # From: Issue #1683
     for env_file in "${env_files[@]}"; do
         [[ -f "${env_file}" ]] || continue
@@ -10185,7 +10203,7 @@ logbundle_redact_stream() {
         while IFS= read -r secret; do
             [[ -n "${secret}" ]] || continue
             content="${content//"${secret}"/[REDACTED]}"
-        done < "${secrets_file}"
+        done < "${secrets_file}" || exit $?
     fi
     printf '%s' "${content}"
 }
@@ -10245,29 +10263,29 @@ logbundle_redact_env_file() {
 logbundle_named_volume_listing() {
     local install_dir="$1" env_file="$2" base_name="$3" subpath="$4" out="$5"
     if ! command_available docker; then
-        printf 'docker not available; skipped\n' > "${out}"
+        printf 'docker not available; skipped\n' > "${out}" || exit $?
         return 0
     fi
     local volume project prc=0
     project=$(compose_config_value "${install_dir}" "${env_file}" --project) || prc=$?
     [[ "${prc}" -ne 0 ]] || volume=$(compose_project_volumes "${project}" "${base_name}") || prc=$?
     if [[ "${prc}" -ne 0 ]]; then
-        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}"
+        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}" || exit $?
         return 0
     fi
     if [[ -z "${volume}" ]]; then
         printf 'no volume labeled %s in project %s (not created yet or unlabeled)\n' \
-            "${base_name}" "${project}" > "${out}"
+            "${base_name}" "${project}" > "${out}" || exit $?
         return 0
     fi
     if [[ "${volume}" == *$'\n'* ]]; then
         printf 'several volumes labeled %s in project %s; none listed:\n%s\n' \
-            "${base_name}" "${project}" "${volume}" > "${out}"
+            "${base_name}" "${project}" "${volume}" > "${out}" || exit $?
         return 0
     fi
     local dir
     if ! dir=$(volume_dir "${volume}" 2>&1); then
-        printf '%s\n' "${dir}" > "${out}"
+        printf '%s\n' "${dir}" > "${out}" || exit $?
         return 0
     fi
     if [[ -e "${dir}/${subpath}" ]]; then
@@ -10302,7 +10320,7 @@ cmd_create_logs_for_issue() (
         esac
     done
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    dest_root=$(realpath -m "${dest_root}")
+    dest_root=$(realpath -m "${dest_root}") || exit $?
     install_missing_tools tar
 
     local env_file="" state_dir=""
@@ -10311,14 +10329,14 @@ cmd_create_logs_for_issue() (
     local -a env_files=("${env_file}")
     [[ ! -f "${env_file}.local" ]] || env_files+=("${env_file}.local")
 
-    local stamp ext archive
-    stamp=$(utc_stamp)
+    local stamp ext archive dock_ver comp_ver kern_ver upt_ver os_name os_ver_id os_ver_num
+    stamp=$(utc_stamp) || exit $?
     dest="${dest_root}/.create-logs-for-issue-${stamp}"
-    umask 077
+    umask 077 || exit $?
 
     # What: the exit frame removes the workspace as well
     # Why: it holds secrets and must not outlive this run
-    # From: Issue #1683 | PR #2017 (J-14)
+    # From: Issue #1683 | PR #2017
     on_exit ""
     WORK_PATHS+=("${dest}")
     mkdir -p "${dest_root}" "${dest}/logs" "${dest}/env" "${dest}/known-good-snapshots" \
@@ -10337,22 +10355,32 @@ cmd_create_logs_for_issue() (
     {
         printf 'Generated: %s UTC\n' "${stamp}"
         printf 'Install directory: %s\n' "${install_dir}"
-        printf 'Docker: %s\n' "$(docker --version 2>&1 || printf ' (exit %s)' "$?")"
-        printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
-        printf 'Kernel: %s\n' "$(uname -srm 2>&1 || printf ' (exit %s)' "$?")"
-        printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "${n}" ]] \
-            || n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
+        dock_ver=$(docker --version 2>&1 || printf ' (exit %s)' "$?") || exit $?
+        printf 'Docker: %s\n' "${dock_ver}"
+        comp_ver=$(docker compose version 2>&1 || printf ' (exit %s)' "$?") || exit $?
+        printf 'Docker Compose: %s\n' "${comp_ver}"
+        kern_ver=$(uname -srm 2>&1 || printf ' (exit %s)' "$?") || exit $?
+        printf 'Kernel: %s\n' "${kern_ver}"
+        os_name=$(os_release_field PRETTY_NAME) || exit $?
+        if [[ -z "${os_name}" ]]; then
+            os_ver_id=$(os_release_field ID) || exit $?
+            os_ver_num=$(os_release_field VERSION_ID) || exit $?
+            os_name="${os_ver_id} ${os_ver_num}"
+        fi
+        os_name="${os_name# }"; os_name="${os_name% }"
+        printf 'OS: %s\n' "${os_name:-unknown}"
         printf '\nDisk usage:\n'
         df -h 2>&1 || printf '(df failed, exit %s)\n' "$?"
         # What: uptime, memory and processes of the host
         # Why: load and memory help to triage a report
         # From: Issue #1683 | PR #1980
-        printf '\nUptime: %s\n' "$(uptime 2>&1 || printf ' (exit %s)' "$?")"
+        upt_ver=$(uptime 2>&1 || printf ' (exit %s)' "$?") || exit $?
+        printf '\nUptime: %s\n' "${upt_ver}"
         printf '\nMemory:\n'
         free -m 2>&1 || printf '(free failed, exit %s)\n' "$?"
         printf '\nProcesses (by memory):\n'
         ps aux --sort=-rss 2>&1 || printf '(ps failed, exit %s)\n' "$?"
-    } | logbundle_redact_stream "${secrets_file}" > "${dest}/host-facts.txt"
+    } | logbundle_redact_stream "${secrets_file}" > "${dest}/host-facts.txt" || exit $?
 
     print_step "Container status and configuration"
     logbundle_capture "${secrets_file}" "${dest}/compose-ps.txt" stack_compose "${install_dir}" "${env_file}" ps
@@ -10370,7 +10398,7 @@ cmd_create_logs_for_issue() (
     stack_services_into services "${install_dir}" "${env_file}" 2> "${list_err}" || slrc=$?
     if [[ "${slrc}" -ne 0 ]]; then
         { printf 'service list failed (exit %s): ' "${slrc}"; cat "${list_err}"; } \
-            | logbundle_redact_stream "${secrets_file}" > "${dest}/logs/_service-list-error.log"
+            | logbundle_redact_stream "${secrets_file}" > "${dest}/logs/_service-list-error.log" || exit $?
         print_warn "Could not list the compose services; see logs/_service-list-error.log in the bundle."
         services=()
     fi
@@ -10436,7 +10464,7 @@ Review the contents before attaching this archive to a GitHub issue --
 automatic upload is intentionally not part of this tool.
 EOF
 
-    ext=$(archive_compressor best)
+    ext=$(archive_compressor best) || exit $?
     archive="${dest_root}/lancache-ng-issue-logs-${stamp}.tar.${ext}"
     write_compressed_tar "${ext}" "${archive}" "${dest_root}" "$(basename "${dest}")" \
         || die "Failed to write ${archive} (exit $?)."
@@ -10514,7 +10542,7 @@ list_kea_snapshot_ids() {
     local -a ids=()
     for entry in "${snapshot_root}"/*/; do
         [[ -e "${entry}" ]] || continue
-        id=$(basename "${entry}")
+        id=$(basename "${entry}") || exit $?
         [[ "${id}" =~ ^[0-9]+$ ]] || continue
         [[ -f "${entry}dhcp4.json" ]] || continue
         ids+=("${id}")
@@ -10528,13 +10556,14 @@ list_kea_snapshot_ids() {
 # From: Issue #1683 | PR #1858
 http_post_json() {
     local -n _post_body_ref="$1" _post_code_ref="$2"
-    local url="$3" body="$4" user="${5:-}" token="${6:-}" out
+    local url="$3" body="$4" user="${5:-}" token="${6:-}" out cfg
     # What: body on stdin, login via a -K config pipe
     # Why: argv caps one arg at 128 KiB and shows secrets
     # From: Issue #1304 | PR #1550
+    cfg=$(curl_user_config "${user}" "${token}") || return 1
     out=$(printf '%s' "${body}" | curl -sS -w '\n%{http_code}' \
         -H "Content-Type: application/json" --data-binary @- \
-        -K <(curl_user_config "${user}" "${token}") "${url}") || return 1
+        -K <(printf '%s\n' "${cfg}") "${url}") || return 1
     _post_code_ref="${out##*$'\n'}"
     _post_body_ref="${out%$'\n'*}"
     [[ "${_post_code_ref}" =~ ^[0-9]{3}$ ]] || return 2
@@ -10545,8 +10574,10 @@ http_post_json() {
 # Why: quotes and backslashes in the token stay literal
 # From: Issue #1304 | PR #1550
 curl_user_config() {
+    local cred
     [[ -n "$1" ]] || return 0
-    printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+    cred=$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g') || exit $?
+    printf 'user = "%s"\n' "${cred}"
 }
 
 # What: values of a jq filter on JSON; null prints ""
@@ -10689,7 +10720,7 @@ reset_kea_to_last_known_good_config() {
     # From: Issue #1683 | PR #1858
     [[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
     kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
-    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
+    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
 
     state_dir=$(install_state_root "${install_dir}" "${env_file}") \
         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
@@ -10700,7 +10731,7 @@ reset_kea_to_last_known_good_config() {
         || die "No known-good Kea config snapshots found at ${snapshot_root}."
 
     sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
-    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
+    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
     [[ ${#snapshot_ids[@]} -gt 0 ]] \
         || die "No valid known-good Kea config snapshots found under ${snapshot_root}."
 
@@ -10723,7 +10754,7 @@ reset_kea_to_last_known_good_config() {
         || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
     confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
 
-    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json")
+    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json") || exit $?
 
     print_step "Validating snapshot ${snapshot_id} (config-test)"
     kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-test "${config_json}"
@@ -10745,7 +10776,9 @@ reset_kea_to_last_known_good_config() {
 # Why: dns_name_normalized owns case; the dot is the ui's
 # From: Issue #1683 | PR #1858
 canonical_dns_zone() {
-    printf '%s.\n' "$(dns_name_normalized "$1")"
+    local normalized_zone
+    normalized_zone=$(dns_name_normalized "$1") || exit $?
+    printf '%s.\n' "${normalized_zone}"
 }
 
 # What: one snapshot line: id $1, UTC time of seconds $2
@@ -10806,16 +10839,16 @@ ui_container_exec() (
 # From: Issue #1683 | PR #2020
 reset_stack_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file body entry_list resp entry eid found=0 idx n
+    local env_file body entry_list resp entry eid found=0 idx n json_ok
     local -a entries=()
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools jq
 
-    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
+    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
     entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
         || die "Unrecognized snapshot list from the ui: ${body}"
-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
+    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
     [[ ${#entries[@]} -gt 0 ]] || die "No saved stack state found."
 
     print_step "Saved stack states (oldest first)"
@@ -10838,9 +10871,10 @@ reset_stack_to_last_known_good_config() {
 
     print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
     resp=$(ui_container_exec "${install_dir}" "${env_file}" \
-        lancache-ng system snapshot restore "${snapshot_id}")
-    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /'
-    [[ "$(json_value .answer.ok "${resp}")" == "true" ]] \
+        lancache-ng system snapshot restore "${snapshot_id}") || exit $?
+    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /' || exit $?
+    json_ok=$(json_value .answer.ok "${resp}") || die "Unrecognized restore answer: ${resp}"
+    [[ "${json_ok}" == "true" ]] \
         || die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
     print_ok "Stack rolled back to saved state ${snapshot_id}."
 }
@@ -10850,7 +10884,7 @@ reset_stack_to_last_known_good_config() {
 # From: Issue #1683 | PR #1858
 reset_dns_to_last_known_good_config() {
     local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
-    local env_file snapshots_body zone_canon resp zone_list entry_list
+    local env_file snapshots_body zone_canon resp zone_list entry_list json_restored
     local -a zone_names=()
     local -a entries=()
     local idx n entry eid ecreated found zn
@@ -10858,13 +10892,13 @@ reset_dns_to_last_known_good_config() {
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools jq
 
-    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots)
+    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
 
     if [[ -z "${zone}" ]]; then
         zone_list=$(list_dns_zones_with_snapshots "${snapshots_body}") \
             || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
         zone_names=()
-        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}"
+        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}" || exit $?
         print_step "Zones with known-good snapshots on ${container}"
         if [[ ${#zone_names[@]} -eq 0 ]]; then
             print_warn "No zone currently has any known-good snapshot on ${container}."
@@ -10876,12 +10910,12 @@ reset_dns_to_last_known_good_config() {
         die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]"
     fi
 
-    zone_canon=$(canonical_dns_zone "${zone}")
+    zone_canon=$(canonical_dns_zone "${zone}") || exit $?
 
     entry_list=$(dns_zone_snapshot_entries "${snapshots_body}" "${zone_canon}") \
         || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
     entries=()
-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
+    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
     [[ ${#entries[@]} -gt 0 ]] \
         || die "No known-good snapshots found for zone ${zone_canon} on ${container}."
 
@@ -10912,8 +10946,9 @@ reset_dns_to_last_known_good_config() {
     confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
 
     print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
-    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}")
-    [[ -n "$(json_value .restored "${resp}")" ]] \
+    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
+    json_restored=$(json_value .restored "${resp}") || die "Unrecognized rollback answer: ${resp}"
+    [[ -n "${json_restored}" ]] \
         || die "Unrecognized rollback answer: ${resp}"
 
     print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
@@ -10973,6 +11008,18 @@ rollback_env_keys() {
     print_warn "Back to the previous ${what}"
 }
 
+# What: dies unless each KEY=value of $2.. takes effect
+# Why: a .env.local value would make the change void
+# From: Issue #1683 | PR #2020
+require_env_changes_apply() {
+    local env_file="$1" pair
+    shift
+    for pair in "$@"; do
+        validate_env_value "${pair%%=*}" "${pair#*=}"
+        die_if_env_local_sets "${pair%%=*}" "${env_file}" "${pair#*=}"
+    done
+}
+
 # What: KEY=VALUE pairs written behind the update gate
 # Why: one frame for update-ip and the DNS setting
 # From: Issue #1683 | PR #2017
@@ -10983,12 +11030,8 @@ apply_env_change_gated() {
     shift 5
     for pair in "$@"; do
         keys+=("${pair%%=*}")
-        # What: every key is checked before the first write
-        # Why: a .env.local value would make the change void
-        # From: Issue #1683
-        validate_env_value "${pair%%=*}" "${pair#*=}"
-        die_if_env_local_sets "${pair%%=*}" "${env_file}" "${pair#*=}"
     done
+    require_env_changes_apply "${env_file}" "$@"
     # What: no converge run while the change is applied
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
@@ -11000,7 +11043,7 @@ apply_env_change_gated() {
         || die "Cannot read ${env_file} (exit $?); nothing was changed."
     print_step "Saving configuration"
     for pair in "$@"; do
-        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
+        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}" || exit $?
     done
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
@@ -11044,15 +11087,12 @@ cmd_reset_sign_in() {
     # Why: both recreate the ui and collide on its name
     # From: Issue #1683 | PR #2017
     begin_stack_change reset-sign-in
-    # What: hash out, open UI allowed, in the one .env
+    # What: hash and password out, open UI on in the .env
     # Why: no hash and no opt-out stop the ui (fail closed)
-    # From: Issue #1683 | PR #2017
-    # What: a plaintext password key goes too
-    # Why: the next update would hash it and lock the UI again
     # From: Issue #1683 | PR #2020
-    remove_env_key UI_AUTH_PASSWORD "${env_file}"
-    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}"
-    set_env_key ALLOW_INSECURE_UI true "${env_file}"
+    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
+    set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
     # What: a restart; the ui reads the .env only at start
     # Why: the compose config is unchanged, up -d keeps it
     # From: Issue #1683 | PR #2017
@@ -11123,12 +11163,12 @@ cmd_update_ip() {
     local own_binds="" new_ui_bind_ip="${current_ui_bind_ip}"
     local -a binds=()
     if [[ -n "${current_ip_http}" ]]; then
-        stack_binds_into binds "${install_dir}" "${deploy_env}"
+        stack_binds_into binds "${install_dir}" "${deploy_env}" || exit $?
         printf -v own_binds '%s\n' "${binds[@]}"
     fi
     [[ "${current_ui_bind_ip}" != "${current_ip_http}" ]] || new_ui_bind_ip="${new_ip_http}"
     stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ip_http}" \
-        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}"
+        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
     choose_bind_ip new_ip_http binds "${own_binds}" "nothing was changed."
     if [[ "${https_on}" = 1 ]]; then
         choose_bind_ip new_ip_https binds "${own_binds}" "nothing was changed."
@@ -11143,13 +11183,6 @@ cmd_update_ip() {
     printf "\n"
 
     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
-
-    # What: a new IP not on this host is offered for add
-    # Why: compose binds it; a missing one fails the start
-    # From: Issue #1683 | PR #2017
-    host_ips=("${new_ip_http}")
-    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
-    ensure_host_ipv4 "${current_ip_http}" "${host_ips[@]}"
 
     local snapshot
     local -a changes=("IP_HTTP=${new_ip_http}" "IP_HTTPS=${new_ip_https}")
@@ -11170,6 +11203,17 @@ cmd_update_ip() {
             changes+=("DHCP_DNS_SECONDARY=${new_ip_https}")
         fi
     fi
+    # What: refusals come before the host gets a new IP
+    # Why: they say that nothing was changed
+    # From: Issue #1683 | PR #2017
+    require_env_changes_apply "${deploy_env}" "${changes[@]}"
+    hold_operation_lock "${setup_command}"
+    # What: a new IP not on this host is offered for add
+    # Why: compose binds it; a missing one fails the start
+    # From: Issue #1683 | PR #2017
+    host_ips=("${new_ip_http}")
+    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
+    ensure_host_ipv4 "${current_ip_http}" "${host_ips[@]}"
     apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
 
@@ -11238,11 +11282,11 @@ cmd_configure_upstream_dns() {
     print_step "Reading current configuration"
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" old_reverse_word new_reverse_word
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
-    old_zones=$(dns_forward_zones_form "${old_zones}")
+    old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
     old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
@@ -11259,16 +11303,17 @@ cmd_configure_upstream_dns() {
     printf "    DNS servers:        %s\n" "${old_servers:-none (LanCache-NG resolves names itself)}"
     printf "    Forwarded domains:  %s\n" "${old_zones:-all}"
     printf "    No DNSSEC:          %s\n" "${old_unsigned:-none}"
-    printf "    Local PTR zones:    %s\n\n" "$([[ "${old_reverse}" = 1 ]] && echo on || echo off)"
+    old_reverse_word=$([[ "${old_reverse}" = 1 ]] && echo on || echo off) || exit $?
+    printf "    Local PTR zones:    %s\n\n" "${old_reverse_word}"
 
     print_step "Prompt for the new setting"
 
-    # What: reverse zones first; those answered here are local
+    # What: reverse zones first; those here are local
     # Why: a zone of this stack is never forwarded
     # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "${old_reverse}" "${dhcp_mode}"
-    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}")
-    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}"
+    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}" || exit $?
     if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
         && "${DNS_UPSTREAM_UNSIGNED_ZONES}" = "${old_unsigned}" \
         && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
@@ -11280,7 +11325,8 @@ cmd_configure_upstream_dns() {
     printf "    DNS servers:        %s\n" "${DNS_UPSTREAM_SERVERS:-none (LanCache-NG resolves names itself)}"
     printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
     printf "    No DNSSEC:          %s\n" "${DNS_UPSTREAM_UNSIGNED_ZONES:-none}"
-    printf "    Local PTR zones:    %s\n\n" "$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off)"
+    new_reverse_word=$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off) || exit $?
+    printf "    Local PTR zones:    %s\n\n" "${new_reverse_word}"
 
     confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
     apply_env_change_gated snapshot "${install_dir}" "${env_file}" "external DNS setting" "" \
@@ -11326,16 +11372,14 @@ lancache_repo_file_text() {
     lancache_ref_file_download "${path}" "${ref}"
 }
 
-# What: downloads repo file $1 at ref $2 (empty: HEAD);
-#       a missing curl is installed only for a command of
-#       the root table, never for help or a reading command
-# Why: a bootstrap host may lack curl; help changes nothing
+# What: downloads repo file $1 at ref $2 (empty: HEAD)
+# Why: only commands of the root table may install curl
 # From: Issue #1683
 lancache_ref_file_download() {
     local path="$1" raw
     raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${2:-HEAD}/${path}"
     if [[ "${COMMAND_CHANGES_HOST}" = 1 ]]; then
-        install_missing_tools curl
+        install_missing_tools curl >&2
     fi
     command_available curl \
         || die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
@@ -11403,30 +11447,32 @@ is_secondary_name() {
 # Why: an aborted move leaves it in its old and new dir
 # From: Issue #1683 | PR #2020
 same_secondary() {
+    local name_one name_two
     [[ -n "$1" && -n "$2" ]] || return 1
     install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
-    [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+    name_one=$(secondary_name_of "$1") || return 1
+    name_two=$(secondary_name_of "$2") || return 1
+    [[ "${name_one}" = "${name_two}" ]]
 }
 
-# What: the dirs a stack can live in: root, current, channels
+# What: the dirs of a stack: root, current, channels
 # Why: one list for the role guard and the secondary search
-# From: Issue #1683 | PR #2017 (EG-040)
+# From: Issue #1683 | PR #2017
 host_stack_dirs() {
     local channels sub
     local -a subs=("" current)
     channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "${channels}"
+    mapfile -t -O 2 subs <<< "${channels}" || exit $?
     for sub in "${subs[@]}"; do
         printf '%s\n' "${DEFAULT_INSTALL_DIR}${sub:+/${sub}}/${PROD_STACK_REL}"
     done
 }
 
 # What: dies when a secondary lives on this host
-# Why: one role per host: both roles share one compose
-#   project; a primary install would turn current away
-# From: Issue #1683 | PR #2017 (A-1, C-1)
+# Why: both roles share one compose project
+# From: Issue #1683 | PR #2017
 assert_primary_host_free() {
-    local dirs dir cname rows info
+    local dirs dir cname rows info blocking_settings
     dirs=$(host_stack_dirs) || exit $?
     if host_unit_exists "${STACK_UNIT}"; then
         dir=$(stack_unit_install_dir) || exit $?
@@ -11441,7 +11487,8 @@ assert_primary_host_free() {
     fi
     while IFS= read -r dir; do
         if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
-            die "This host runs a secondary DNS node (settings in $(stack_settings_dir "${dir}")). A primary needs its own host; nothing was changed."
+            blocking_settings=$(stack_settings_dir "${dir}") || exit $?
+            die "This host runs a secondary DNS node (settings in ${blocking_settings}). A primary needs its own host; nothing was changed."
         fi
     done <<< "${dirs}"
 }
@@ -11450,14 +11497,14 @@ assert_primary_host_free() {
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own dir dirs info cname rows owner unit_dir
+    local own dir dirs info cname rows owner unit_dir blocking_unit_name
     # What: the physical path of the secondary dir, by cd
     # Why: BusyBox lacks realpath -m before the requirements
     # From: Issue #1683 | PR #2017
     if [[ -d "$1" ]]; then
         own=$(cd -- "$1" && pwd -P) || die "Cannot resolve the directory $1 (exit $?)."
     else
-        own="$(pwd -P)/$1"
+        own="$(pwd -P)/$1" || exit $?
     fi
     # What: settings of an install below the state root
     # Why: a stopped primary has no container to find
@@ -11479,8 +11526,10 @@ assert_secondary_host_free() {
     # Why: an in-place install keeps no settings in the root
     # From: Issue #1683 | PR #2017
     unit_dir=$(stack_unit_install_dir) || exit $?
-    ! host_unit_exists "${STACK_UNIT}" || same_secondary "${unit_dir}" "$1" \
-        || die "This host holds a LanCache-NG install (host service $(host_unit_name "${STACK_UNIT}")). A secondary needs its own host; nothing was changed."
+    if host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
+        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+        die "This host holds a LanCache-NG install (host service ${blocking_unit_name}). A secondary needs its own host; nothing was changed."
+    fi
     # What: the container check needs a Docker that answers
     # Why: before the requirements Docker may be absent
     # From: Issue #1683 | PR #2017
@@ -11525,27 +11574,32 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" dir known rows
+    local name="$1" dir known rows dir_settings dir_name env_name
     local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
     # From: Issue #1683 | PR #2020
     local -a dirs=("${PROD_COMPOSE%/*}")
     known=$(host_stack_dirs) || exit $?
-    mapfile -t -O 1 dirs <<< "${known}"
-    # What: settings in <state root>/secondary name one stack
-    # Why: every channel dir reads them; current is the one
-    #   that runs
-    # From: Issue #1683 | PR #2017 (C-2)
-    dir="$(channel_active_link)/${PROD_STACK_REL}"
-    if [[ -d "${dir}" && "$(stack_settings_dir "${dir}")" != "${dir}" && "$(secondary_name_of "${dir}")" = "${name}" ]]; then
+    mapfile -t -O 1 dirs <<< "${known}" || exit $?
+    # What: <state root>/secondary names one stack
+    # Why: every channel dir reads them; current runs
+    # From: Issue #1683 | PR #2017
+    dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?
+    dir_name=""
+    if [[ -d "${dir}" ]]; then
+        dir_settings=$(stack_settings_dir "${dir}") || exit $?
+        [[ "${dir_settings}" = "${dir}" ]] || dir_name=$(secondary_name_of "${dir}") || dir_name=""
+    fi
+    if [[ "${dir_name}" = "${name}" ]]; then
         dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
         printf '%s\n' "${dir}"
         return 0
     fi
     for dir in "${dirs[@]}"; do
         install_dir_is secondary "${dir}" || continue
-        [[ "$(secondary_name_of "${dir}")" = "${name}" ]] && found+=("${dir}")
+        dir_name=$(secondary_name_of "${dir}") || continue
+        [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
     done
     # What: the old layout: ./<name> with its own compose
     # Why: setup.sh secondary wrote it before the prod file
@@ -11554,7 +11608,10 @@ own_secondary_dir() {
         [[ -f "${dir}/docker-compose.yml" ]] || continue
         install_dir_is secondary "${dir}" || continue
         dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
-        [[ "$(get_env_var DNS_SECONDARY_NAME "${dir}/.env")" = "${name}" || "${dir##*/}" = "${name}" ]] && found+=("${dir}")
+        env_name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
+        if [[ "${env_name}" = "${name}" || "${dir##*/}" = "${name}" ]]; then
+            found+=("${dir}")
+        fi
     done
     [[ "${#found[@]}" -gt 0 ]] || return 0
     # What: of several, the one whose container runs
@@ -11576,7 +11633,7 @@ own_secondary_dir() {
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local response cmd ddns_tsig_key tag_input
+    local response cmd ddns_tsig_key tag_input secondary_rule_text image_ref_vars host_ips
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
@@ -11616,7 +11673,7 @@ cmd_secondary() {
                 shift
                 ;;
             *)
-                print_command_help secondary >&2
+                print_command_help secondary >&2 || exit $?
                 die "Unknown argument: $1"
                 ;;
         esac
@@ -11629,13 +11686,19 @@ cmd_secondary() {
     local primary_arg="${primary}" stored_primary=""
     terminal_available && tty=1
     if [[ "${tty}" = 1 && -z "${name}" ]]; then
-        local name_default=""
-        [[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
-        ask_checked name "Name of this secondary (a-z, 0-9, -)" "${name_default}" is_secondary_name "Not a valid name ($(secondary_name_rule))"
+        local name_default="" cwd_phys=""
+        if [[ "${rotate}" -eq 1 ]] && install_dir_is secondary .; then
+            cwd_phys=$(pwd -P) || exit $?
+            name_default=$(secondary_name_of "${cwd_phys}") || exit $?
+        fi
+        secondary_rule_text=$(secondary_name_rule) || exit $?
+        ask_checked name "Name of this secondary (a-z, 0-9, -)" "${name_default}" is_secondary_name "Not a valid name (${secondary_rule_text})" || exit $?
     fi
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" "--name=${name}"
-    is_secondary_name "${name}" \
-        || die "--name allows $(secondary_name_rule)"
+    if ! is_secondary_name "${name}"; then
+        secondary_rule_text=$(secondary_name_rule) || exit $?
+        die "--name allows ${secondary_rule_text}"
+    fi
 
     # What: this host's own secondary of that name, if any
     # Why: before any question; a failed run blocks nothing
@@ -11749,14 +11812,14 @@ cmd_secondary() {
     install_dir="${PROD_COMPOSE%/*}"
     # What: the settings go to <state root>/secondary
     # Why: a channel switch swaps code, never settings
-    # From: Issue #1683 | PR #2017 (C-2)
+    # From: Issue #1683 | PR #2017
     settings_dir=$(secondary_settings_dir "${install_dir}") || exit $?
     secondary_env_file="${settings_dir}/.env"
     if [[ -n "${found}" && ! "${found}" -ef "${install_dir}" ]]; then
         move_from="${found}"
         # What: the real dir behind the link current
-        # Why: current points elsewhere when the way back runs
-        # From: Issue #1683 | PR #2017 (C-2)
+        # Why: current is elsewhere on the way back
+        # From: Issue #1683 | PR #2017
         if [[ "${found}" = */"${PROD_STACK_REL}" ]]; then
             move_from=$(cd -- "${found}" && pwd -P) || die "Cannot resolve the directory ${found} (exit $?)."
         fi
@@ -11773,14 +11836,14 @@ cmd_secondary() {
     # From: Issue #1683
     local own_binds="" bind_role
     local -a binds=()
-    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
         stack_binds_into binds "${install_dir}" "${existing_env_file}" \
-            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}" || exit $?
         printf -v own_binds '%s\n' "${binds[@]}"
     fi
     stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
-        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}"
+        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
     choose_bind_ip listen_ip binds "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1
     print_ok "Secondary DNS bind IP: ${listen_ip}"
     # What: the kit, read before any question about HTTPS
@@ -11802,7 +11865,7 @@ cmd_secondary() {
         local https_default="Y" https_listen_default
         [[ -z "${existing_env_file}" || -n "${stored_listen_https}" ]] || https_default="N"
         if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "${https_default}"; then
-            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}"
+            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}" || exit $?
             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
             printf '  it must differ from %s.\n\n' "${listen_ip}"
             ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "${https_listen_default}" is_valid_ipv4 "Invalid IPv4 address"
@@ -11818,6 +11881,7 @@ cmd_secondary() {
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
     local host_ref=""
+    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock secondary
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
     assert_prebuilt_image_platform_supported
@@ -11872,10 +11936,13 @@ cmd_secondary() {
         lancache_expected_image_pins resolved_tag secondary_refs ""
     lancache_image_tag="${resolved_tag}"
     [[ -n "${lancache_image_tag}" ]] || die "No image tag resolved for the ${lancache_image_channel} channel; nothing was written."
-    while read -r pin_var _; do
-        [[ $'\n'"${secondary_refs}" == *$'\n'"${pin_var}="?* ]] \
-            || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
-    done < <(lancache_image_ref_vars)
+    image_ref_vars=$(lancache_image_ref_vars) || exit $?
+    if [[ -n "${image_ref_vars}" ]]; then
+        while read -r pin_var _; do
+            [[ $'\n'"${secondary_refs}" == *$'\n'"${pin_var}="?* ]] \
+                || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
+        done <<< "${image_ref_vars}"
+    fi
 
     # What: verifies tag platform before secondary writes
     # Why: a platform failure must stop before registering
@@ -11923,7 +11990,8 @@ cmd_secondary() {
         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
     if host_addrs=$(host_ipv4_addresses); then
-        if list_has "${ip_http}" "$(cut -d" " -f1 <<< "${host_addrs}")"; then
+        host_ips=$(cut -d" " -f1 <<< "${host_addrs}") || exit $?
+        if list_has "${ip_http}" "${host_ips}"; then
             print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
         fi
     else
@@ -11965,7 +12033,7 @@ cmd_secondary() {
     validate_env_value LISTEN_IP "${listen_ip}"
     validate_env_value IP_HTTP "${ip_http}"
     # What: no own https IP leaves LISTEN_IP_HTTPS empty
-    # Why: compose owns the off bind and the port of both roles
+    # Why: compose owns the off bind and both ports
     # From: Issue #1683 | PR #2020
     env_text="PRIMARY_URL=${primary}
 DNS_SECONDARY_NAME=${name}
@@ -11994,7 +12062,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     SETTINGS_FILE="${secondary_env_file}" SETTINGS_COMPLETE=0
     # What: the operator's override files move along
     # Why: from here on only the settings dir is read
-    # From: Issue #1683 | PR #2017 (C-2)
+    # From: Issue #1683 | PR #2017
     if [[ "${found}" = */"${PROD_STACK_REL}" && "${found_settings}" != "${settings_dir}" ]]; then
         local f
         for f in "${CHANNEL_STACK_FILES[@]}"; do
@@ -12007,7 +12075,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     with_env_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
         || die "Failed to write ${secondary_env_file} (exit $?)."
     write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}"
-    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}"
+    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
     print_ok ".env written: ${secondary_env_file}"
 
     print_step "Pulling images"
@@ -12033,10 +12101,9 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # From: Issue #1683 | PR #2020
         [[ -z "${move_from}" ]] || old_secondary_act rm "${move_from}" \
             || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
-        # What: settings left in the channel dirs go, one run
-        #   after the move
+        # What: old settings in channel dirs go later
         # Why: until then an older setup.sh still finds them
-        # From: Issue #1683 | PR #2017 (C-2)
+        # From: Issue #1683 | PR #2017
         [[ "${found_settings}" != "${settings_dir}" || "${settings_dir}" = "${install_dir}" ]] \
             || remove_moved_secondary_settings "${name}"
         # What: the same host services as a primary
@@ -12056,8 +12123,8 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         secondary_start_failed "${move_from}" "${install_dir}" "not healthy"
     else
         # What: an unhealthy secondary ends with an error
-        # Why: without an old one only the way back is missing
-        # From: Issue #1683 | PR #2017 (A-8, J-55)
+        # Why: only the way back is missing without one
+        # From: Issue #1683 | PR #2017
         die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "${install_dir}"
     fi
 }
@@ -12100,16 +12167,17 @@ old_secondary_act() {
                 # From: Issue #1683 | PR #2020
                 case "${policy}" in
                     always|unless-stopped) docker start "${id}" >/dev/null || return $? ;;
+                    *) ;;
                 esac
                 ;;
+            *) ;;
         esac
     done <<< "${rows}"
 }
 
-# What: removes the settings of secondary $1 that the move to
-#   <state root>/secondary left in the channel dirs
-# Why: one copy of the keys; another name is not touched
-# From: Issue #1683 | PR #2017 (C-2)
+# What: removes settings of secondary $1 from channel dirs
+# Why: one copy of the keys; other names are not touched
+# From: Issue #1683 | PR #2017
 remove_moved_secondary_settings() {
     local name="$1" dirs dir stored f
     dirs=$(host_stack_dirs) || exit $?
@@ -12127,19 +12195,28 @@ remove_moved_secondary_settings() {
 # Why: the host must never stay without its DNS
 # From: Issue #1683 | PR #2020
 secondary_start_failed() {
-    local old="$1" new="$2" why="$3"
+    local old="$1" new="$2" why="$3" start_rc dns_container
     [[ -n "${old}" ]] || die "The secondary in ${new}: ${why}. Review the Docker logs."
     local env_file
     env_file=$(runtime_env_file_for_install_dir "${new}") || exit $?
     stack_compose "${new}" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
     # What: settings and current go back to the old code
     # Why: channel dirs share <state root>/secondary
-    # From: Issue #1683 | PR #2017 (C-2)
-    put_settings_back \
-        || die "The new secondary: ${why}; its settings ${env_file} could not be put back (exit $?)."
+    # From: Issue #1683 | PR #2017
+    if ! put_settings_back; then
+        # What: the exit handler tries again and says how
+        # Why: it keeps the copy and the convergence pause
+        # From: Issue #1683 | PR #2017
+        SETTINGS_COMPLETE=0
+        die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
+    fi
     ! is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}" || set_active_channel_dir "${old%/"${PROD_STACK_REL}"}"
     old_secondary_act start "${old}" \
-        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
+        || {
+            start_rc=$?
+            dns_container=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+            die "The new secondary: ${why}; the old one in ${old} did not start again either (exit ${start_rc}). Start it by hand: docker start ${dns_container}."
+        }
     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
 }
 
@@ -12169,10 +12246,10 @@ case "${setup_command}" in
     --reconfigure|reconfigure) setup_command=update-ip ;;
     install-requirements-primary|install-requirements-secondary)
         setup_command=install-requirements ;;
+    *) ;;
 esac
-# What: "<command> --help" asks print_command_help;
-#       secondary takes -h or --help at any place
-# Why: one check, before the root check; help needs no root
+# What: "<command> --help" asks print_command_help
+# Why: one check before the root check; help needs no root
 # From: Issue #1683 | PR #1912
 help_asked=0
 [[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
@@ -12184,15 +12261,14 @@ fi
 [[ "${help_asked}" = 1 ]] \
     && [[ ! "${setup_command}" =~ ^(compose|prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]] \
     || help_asked=0
-# What: no command or help prints the help and changes
-#       nothing; without a local SOT it downloads nothing
+# What: no command or help prints the help, changes nothing
 # Why: only the explicit install command installs
 # From: Issue #1683 | PR #1858
 if [[ "${setup_command}" =~ ^(|help|--help|-h)$ ]]; then
-    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}"; exit 0; }
+    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?; exit 0; }
     load_script_dir_sot
     ensure_default_install_dir
-    print_usage
+    print_usage || exit $?
     exit 0
 fi
 [[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
@@ -12201,18 +12277,16 @@ load_script_dir_sot
 # Why: the help and every command read it
 # From: Issue #1683 | PR #1912
 ensure_default_install_dir
-# What: a command without a help block runs as without
-#       --help, so it gets its root check here
-# Why: print_command_help knows which commands have one
+# What: a command without help text runs as without --help
+# Why: its root check comes from here
 # From: Issue #1683
 if [[ "${help_asked}" = 1 ]]; then
     print_command_help "${setup_command}" && exit 0
     require_root_for_command "${setup_command}"
 fi
 # What: a frame for the whole run, before any command
-# Why: a signal waits for the cleanup of a running command;
-#   else the cleanup goes on alone and keeps the lock
-# From: Issue #1683 | PR #2017 (J-14)
+# Why: a signal waits for the cleanup of a running command
+# From: Issue #1683 | PR #2017
 on_exit ""
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
@@ -12238,7 +12312,7 @@ case "${setup_command}" in
             # What: fd 9 is opened once for the answers file
             # Why: no nested re-exec can reuse fd 9
             # From: Issue #1683 | PR #1858
-            exec 9<"$2"
+            exec 9<"$2" || exit $?
             WIZARD_INTROSPECT_ANSWERS_FD=9
         fi
         ;;
@@ -12251,7 +12325,7 @@ case "${setup_command}" in
     prepare-update)
         # What: internal-only; not in the usage text
         # Why: the update of the running code calls it
-        # From: Issue #1683 | PR #2017 (C-3)
+        # From: Issue #1683 | PR #2017
         cmd_prepare_update "$2"; exit 0 ;;
     converge-reconcile)
         # What: internal-only; not in the usage text
@@ -12272,15 +12346,15 @@ case "${setup_command}" in
         # What: docker compose for the stack; also for units
         # Why: compose always needs the stack's file list
         # From: Issue #1683 | PR #1858
-        shift; cmd_compose "$@"; exit 0 ;;
+        shift; cmd_compose "$@" || exit $?; exit 0 ;;
     debug)
         cmd_debug  "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
     create-logs-for-issue)
-        shift; cmd_create_logs_for_issue "$@"; exit 0 ;;
+        shift; cmd_create_logs_for_issue "$@" || exit $?; exit 0 ;;
     backup)
-        shift; cmd_backup "$@"; exit 0 ;;
+        shift; cmd_backup "$@" || exit $?; exit 0 ;;
     restore)
-        shift; cmd_restore "$@"; exit 0 ;;
+        shift; cmd_restore "$@" || exit $?; exit 0 ;;
     secondary)
         shift; cmd_secondary "$@"; exit 0 ;;
     update-ip)
@@ -12310,8 +12384,7 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     print_step "Checking prerequisites"
 
     # What: installs what the stack needs on this host
-    # Why: every later step uses Docker, jq or the tools;
-    #   the role check runs first, then again with Docker
+    # Why: every later step uses Docker, jq or the tools
     # From: Issue #1683 | PR #2017
     assert_primary_host_free
     ensure_stack_requirements_installed
@@ -12397,7 +12470,7 @@ print_step "Network configuration"
 detected_ip=""
 if lan_addresses=$(host_ipv4_addresses lan); then
     printf "\n  Found LAN addresses:\n"
-    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}"
+    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}" || exit $?
     detect_rc=0
     detected_ip=$(detect_lan_ip) || detect_rc=$?
     [[ "${detect_rc}" -eq 0 ]] \
@@ -12424,7 +12497,7 @@ confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "${https_yn}"
 # Why: HTTPS is optional; HTTP mode needs one IP (README)
 # From: Issue #1683 | PR #1912
 if [[ "${HTTPS_ENABLED}" = 1 ]]; then
-    suggested_https=$(next_ipv4 "${IP_HTTP}")
+    suggested_https=$(next_ipv4 "${IP_HTTP}") || exit $?
     ask_checked IP_HTTPS "Second LAN IP (HTTPS mode)" "${suggested_https}" is_valid_ipv4 "Invalid IPv4 address"
     require_separate_lan_ips "${IP_HTTP}" "${IP_HTTPS}"
 fi
@@ -12437,10 +12510,10 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
         keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
     fi
     if [[ -n "${keep_ip_http}" ]]; then
-        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}"
+        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}" || exit $?
         printf -v own_binds '%s\n' "${stack_binds[@]}"
     fi
-    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}"
+    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
     choose_bind_ip IP_HTTP stack_binds "${own_binds}" "nothing was changed."
     if [[ "${HTTPS_ENABLED}" = 1 ]]; then
         choose_bind_ip IP_HTTPS stack_binds "${own_binds}" "nothing was changed."
@@ -12448,7 +12521,8 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     fi
     require_free_binds "${own_binds}" "${stack_binds[@]}"
 fi
-print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
+https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
+print_ok "HTTPS mode ${https_mode_word}"
 
 # What: the directory for all persistent state
 # Why: cache, DNS, DHCP and NTP data live below it
@@ -12460,7 +12534,7 @@ STATE_ROOT_DEFAULT=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \
 printf "  LanCache-NG itself stays in %s.\n" "${INSTALL_DIR}"
 printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
 ask "Data folder (not the install folder)" "${STATE_ROOT_DEFAULT}"
-LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")"
+LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")" || exit $?
 
 # What: creates the data folder; list-prompts does not
 # Why: the next steps place their defaults below it
@@ -12478,7 +12552,8 @@ CACHE_DIR=""
 cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
 ask_checked CACHE_DIR "Cache directory (absolute path)" "${cache_default}" is_absolute_path "Not an absolute path"
 
-default_cache_gb=$(cache_size_gb_from_env "$(prod_env_default CACHE_MAX_GB)") \
+cache_max_gb_default=$(prod_env_default CACHE_MAX_GB) || exit $?
+default_cache_gb=$(cache_size_gb_from_env "${cache_max_gb_default}") \
     || die "The CACHE_MAX_GB default is not a GiB number."
 cache_gb=""
 ask_checked cache_gb "Cache size in GiB" "${default_cache_gb}" is_positive_integer "Not a positive number"
@@ -12506,8 +12581,9 @@ printf "  immutable image set, updates the Admin UI first and verifies it is\n"
 printf "  healthy, then the other services, and rolls back to the pre-update\n"
 printf "  backup automatically if a health check fails.\n"
 auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+auto_update_word=$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
 printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
-    "$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled)"
+    "${auto_update_word}"
 
 AUTO_UPDATE_ENABLED=0
 confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "${auto_update_yn}"
@@ -12536,7 +12612,7 @@ DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
 extra_entries=()
 ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "${DNS_EXTRA_LAN_DOMAINS}" \
     "LAN domain" lan_domain_problem "${DHCP_DOMAIN}"
-DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}") || exit $?
 if [[ -n "${DNS_EXTRA_LAN_DOMAINS}" ]]; then
     print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
 else
@@ -12716,8 +12792,8 @@ install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAIN
 # Why: a zone of this stack is never forwarded
 # From: Issue #1683 | PR #2020
 install_reverse_names=""
-[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES)
-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}"
+[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
+prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}" || exit $?
 if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
     print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
 else
@@ -12734,7 +12810,8 @@ ntp_yn=$(yn_default NTP_ENABLED) || exit $?
 ntp_port=$(prod_env_default NTP_PORT) || exit $?
 printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "${ntp_port}"
 printf "  upstream server list are then configured from the Admin UI.\n"
-printf "  Default: %s.\n\n" "$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled)"
+ntp_default_word=$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
+printf "  Default: %s.\n\n" "${ntp_default_word}"
 
 NTP_ENABLED=0
 confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "${ntp_yn}"
@@ -12766,9 +12843,8 @@ ALLOW_INSECURE_UI=""
 while true; do
 if confirm "Protect Admin-UI with password?" "N"; then
     # What: open access is switched off with the choice
-    # Why: the hash comes after the pull; an abort before it
-    #   must not leave the UI open by the SOT default (V-45)
-    # From: Issue #1683 | PR #2017 (J-33)
+    # Why: the hash comes after the pull; a run may stop
+    # From: Issue #1683 | PR #2017
     ALLOW_INSECURE_UI=false
     ui_user_default=$(prod_env_default SETUP_UI_USER_DEFAULT) || exit $?
     ask "Username" "${ui_user_default}"
@@ -12824,6 +12900,7 @@ done
 # From: Issue #1683 | PR #2017
 HOST_IPS=("${IP_HTTP}")
 [[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install
 ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${HOST_IPS[@]}"
 
 # What: writes .env in one atomic step
@@ -12838,7 +12915,7 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
 
 # What: the lock and the convergence pause, before any file
 # Why: a tick between .env and start ran a half-done install
-# From: Issue #1683 | PR #2017 (J-33, V-47)
+# From: Issue #1683 | PR #2017
 begin_stack_change install settings_exit
 
 # What: a lone old .env.local is renamed; an override goes
@@ -12848,16 +12925,16 @@ rename_lone_env_local "${INSTALL_DIR}"
 ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
 # What: a copy of the settings this install replaces
 # Why: the way back; keys only the Admin UI wrote are in it
-# From: Issue #1683 | PR #2017 (J-33, V-44)
+# From: Issue #1683 | PR #2017
 if [[ -f "${ENV_FILE}" ]]; then
-    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
+    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)" || exit $?
     with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
         || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
     SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
     print_ok "Previous settings kept in ${env_copy}"
 fi
 if [[ -f "${ENV_FILE}.local" ]]; then
-    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)"
+    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)" || exit $?
     mv -- "${ENV_FILE}.local" "${install_override}" \
         || die "Failed to move ${ENV_FILE}.local aside (exit $?)."
     SETTINGS_OVERRIDE_COPY="${install_override}"
@@ -12867,9 +12944,9 @@ fi
 # What: resolves registry, prefix, channel, tag and pins
 # Why: the image keys are fixed before .env is written
 # From: Issue #1683 | PR #1858
-LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}")
-LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}")
-LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}")
+LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
+LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
+LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?
 # What: the pins start empty; the call fills them by name
 # Why: shellcheck sees no assignment through a nameref
 # From: Issue #1683
@@ -12887,12 +12964,12 @@ assert_resolved_image_tag_platform_supported "${LANCACHE_IMAGE_REGISTRY}" "${LAN
 secret_rows=$(managed_secret_rows stack) || exit $?
 while read -r secret_key _; do
     secret_value=$(get_or_generate_secret "${secret_key}" "${ENV_FILE}" stack) || exit $?
-    printf -v "${secret_key}" '%s' "${secret_value}"
+    printf -v "${secret_key}" '%s' "${secret_value}" || exit $?
 done <<< "${secret_rows}"
 # What: an empty TTL means the SOT default
 # Why: .env never repeats a runtime.defaults value
 # From: Issue #1683 | PR #1912
-UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
+UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}") || exit $?
 [[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
 
 # What: prints "$1=$2", or nothing when $2 is the default $3
@@ -12901,17 +12978,17 @@ UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
 env_deviation_line() {
     [[ "$2" = "$3" ]] || printf '%s=%s\n' "$1" "$2"
 }
-CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
+CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
 KEA_DATA_DIR_LINE=""
-[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
-CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
-CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
-DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
-DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}")
-DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}")
+[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
 default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
 default_ntp=$(bool_word NTP_ENABLED "${default_ntp}") || exit $?
-NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}")
+NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
 
 # What: the first .env text; values are unquoted
 # Why: the one key list; the check below reads this body
@@ -13007,7 +13084,7 @@ SNMP_COMMUNITY=${SNMP_COMMUNITY?}
 # What: token for ./setup.sh secondary registration
 # Why: whoever knows it can register a secondary
 # From: Issue #1683 | PR #1858
-SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN}
+SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN?}
 
 # What: 1 = a host service runs ./setup.sh auto-update
 # Why: 0 = manual updates only, with ./setup.sh update
@@ -13069,7 +13146,7 @@ validate_initial_env() {
         # From: Issue #1683 | PR #2017
         while [[ "${line}" =~ \$\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\} ]]; do
             ref="${BASH_REMATCH[1]}"
-            validate_env_value "${key:-${ref}}" "${!ref-}"
+            validate_env_value "${key:-${ref%_LINE}}" "${!ref-}"
             line="${line/"${BASH_REMATCH[0]}"/}"
         done
     done <<< "${body}"
@@ -13083,7 +13160,7 @@ with_env_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initia
     || die "Failed to write ${ENV_FILE} (exit $?)."
 print_ok ".env written: ${ENV_FILE}"
 write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}"
-set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" ""
+set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" "" || exit $?
 
 # What: creates the state directories
 # Why: compose bind mounts need existing directories
@@ -13125,7 +13202,7 @@ print_step "Installing host services"
 # From: Issue #1683 | PR #1983
 write_lancache_host_services "${INSTALL_DIR}"
 [[ "${HOST_SERVICES_AVAILABLE}" != "1" ]] \
-    || print_ok "Host services installed; they are enabled after a healthy start"
+    || print_ok "Host services installed; they are enabled after a healthy start, or at the end if you do not start now"
 
 # What: ends the block opened before "Writing .env"
 # Why: its lines are not indented; this names the pair
@@ -13214,10 +13291,11 @@ confirm "Start now?" "Y" || start_now=0
 # Why: failed first installs stay reversible
 # From: Issue #1683 | PR #1858
 if install_dir_is prod "${INSTALL_DIR}"; then
-    ensure_public_suffix_list "$(deploy_prod_repo_root "${INSTALL_DIR}")"
+    suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $?
+    ensure_public_suffix_list "${suffix_repo_root}" || exit $?
 fi
 print_step "Pulling images"
-cd "${INSTALL_DIR}"
+cd "${INSTALL_DIR}" || exit $?
 stack_compose "${INSTALL_DIR}" "${ENV_FILE}" pull \
     || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh."
 
@@ -13225,7 +13303,7 @@ stack_compose "${INSTALL_DIR}" "${ENV_FILE}" pull \
 # Why: the plaintext never reaches .env
 # From: Issue #1683 | PR #1912
 if [[ -n "${UI_AUTH_PASSWORD}" ]]; then
-    set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}"
+    set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $?
 fi
 
 # What: probes the LAN for a DHCP server before Kea runs
@@ -13235,7 +13313,7 @@ run_kea_dhcp_activation_preflight "${ENV_FILE}"
 
 # What: old UI settings are marked done; the .env stands
 # Why: up to here an abort goes back to the old settings
-# From: Issue #1683 | PR #2017 (J-33)
+# From: Issue #1683 | PR #2017
 merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire
 SETTINGS_COMPLETE=1
 
@@ -13248,8 +13326,13 @@ if [[ "${start_now}" = 0 ]]; then
         enable_stack_units
         [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
         printf "\n  Not started. Start later with:\n"
-        printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
-        [[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
+        stack_start_cmd=$(host_unit_command "${STACK_UNIT}" start) || exit $?
+        converge_start_cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
+        printf '    %s\n' "${stack_start_cmd}" "${converge_start_cmd}"
+        if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+            auto_start_cmd=$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start) || exit $?
+            printf '    %s\n' "${auto_start_cmd}"
+        fi
         printf "\n"
     else
         printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"
@@ -13284,17 +13367,17 @@ if [[ "${install_healthy}" = 1 && -n "${DNS_UPSTREAM_SERVERS}" ]]; then
     esac
 fi
 
-# What: boot start, drift repair and daily update, after a
-#   healthy start only; a secondary does the same
+# What: boot start, drift repair and update after health
 # Why: they would start a broken stack over and over
-# From: Issue #1683 | PR #2017 (C-6, A-8)
+# From: Issue #1683 | PR #2017
 if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
     enable_stack_units
     start_stack_units
     if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
         host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
         host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
-        print_ok "$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") enabled (scheduled automatic updates)"
+        auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
+        print_ok "${auto_unit_name} enabled (scheduled automatic updates)"
     fi
 fi
 
@@ -13323,7 +13406,9 @@ fi
 printf "\n"
 if [[ "${HTTPS_ENABLED}" = "1" ]]; then
     printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
-    printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "${ENV_FILE}")" "$(prod_env_default CA_CERT_FILE)"
+    ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $?
+    ca_cert_name=$(prod_env_default CA_CERT_FILE) || exit $?
+    printf "    %s/%s\n" "${ca_state_dir}" "${ca_cert_name}"
     printf "    → install on clients for HTTPS mode\n"
     printf '    → guide: %s/wiki\n' "${LANCACHE_REPO_URL}"
     printf "\n"
@@ -13346,6 +13431,6 @@ printf "    Also in the Admin-UI: DNS, Secondary DNS.\n"
 printf "\n"
 # What: an unhealthy start ends with an error
 # Why: a caller must not take it for a finished install
-# From: Issue #1683 | PR #2017 (A-8, J-55)
+# From: Issue #1683 | PR #2017
 [[ "${install_healthy}" = 1 ]] \
     || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"

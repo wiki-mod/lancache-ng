@@ -735,10 +735,10 @@ The order is: check, ask, then act.
    (settings below the state root, the host service, or a dns container of
    the primary or another secondary, running or stopped), setup stops at
    once. Then missing requirements are installed (curl, jq, ip, flock, the
-   tools that generate secrets, git, Docker with the Compose v2 plugin, and
-   on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
-   change of its userland-proxy setting is asked first) and the container
-   check runs once more.
+   tools that generate secrets, git, Docker with the Compose v2 and Buildx
+   plugins, and on Alpine the GNU tools setup.sh uses; the Docker daemon is
+   started, and a change of its userland-proxy setting is asked first) and
+   the container check runs once more.
 2. Ask: name, primary URL, token, the channel the primary runs and the DNS
    IP of this secondary. setup.sh then reads the primary's settings without
    registering; if the primary has HTTPS, it asks whether this secondary
