@@ -820,5 +820,49 @@ table.sub td { max-width: 320px; }
   <td></td>
   <td>Nach der Antwort: Umsetzung als eigener Commit nach U-04, mit Gegenprobe b1–b4 und einer Probe, in der die übergebene setup.sh von stdin liest.</td>
 </tr>
+<tr>
+  <td class="id">F-020</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-24</td>
+  <td><b>J-34: Darf ich diese vier Korrekturen an der Secondary-Einrichtung einbauen?</b><br><br>
+    Du hattest J-34 zurückgestellt und je Punkt eine Korrektur mit Gegenprobe verlangt. Beides liegt vor. Der Code ist nur ein Entwurf und noch nicht im Branch.<br><br>
+    <b>Die vier Teile:</b>
+    <ul>
+      <li><b>1. Erst fragen, dann ändern.</b> Heute kann setup.sh Docker starten und den Code wechseln, bevor der Primary überhaupt geantwortet hat. Bei falschem Token war das umsonst. Neu: Der Primary antwortet zuerst, alle Angaben werden geprüft, erst dann ändert sich etwas. Scheitert später noch etwas, sagt die Meldung, dass der Primary die Secondary vielleicht schon führt und wie man das löst.</li>
+      <li><b>2. Token nicht mehr in der Prozessliste.</b> Heute kann ihn während Download und Start jeder Benutzer des Rechners lesen, auch wenn er nur eingetippt wurde. Neu: setup.sh reicht ihn unsichtbar weiter. Für Skripte gibt es zusätzlich <code>LANCACHE_SECONDARY_TOKEN</code>. <code>--token</code> funktioniert weiter.</li>
+      <li><b>3. <code>--rotate</code> behält deine Werte.</b> Ohne Terminal springt die DNS-IP heute auf die erkannte LAN-IP, HTTPS geht ohne Warnung aus, und selbst eingetragene Werte sind weg. Neu: Alles Gespeicherte bleibt.</li>
+      <li><b>4. Gestoppt bleibt gestoppt.</b> Scheitert der Umzug einer alten Secondary, startet der Rückweg heute auch Container, die du vorher gestoppt hattest. Neu: Es startet nur, was vorher lief.</li>
+    </ul>
+    <b>Dein separater Beleg:</b> Erneutes Ausführen ersetzt denselben Eintrag. Geprüft am echten UI-Programm (nightly): Aus <code>zwei, drei</code> wird nach erneuter Anmeldung von „zwei“ wieder <code>drei, zwei</code>, kein doppelter Eintrag.<br><br>
+    <b>Dabei gefunden (BF-034, nicht setup.sh):</b> Antwortet der DNS-Dienst des Primary gerade nicht, meldet die Anmeldung einen Fehler, und die nächste Anmeldung löscht den Eintrag davor. Das liegt im Rust-Dienst und braucht dort eine eigene Änderung.<br><br>
+    <b>So antwortest du:</b> „F-020 ACK“ für alle vier Teile, oder z. B. „F-020 ACK 1, 2, 4“.</td>
+  <td>Nur J-34 (Rest von U-08) mit BF-018, BF-019, BF-020. Alle anderen Abschnitte laufen weiter.</td>
+  <td><ul>
+    <li>Antwort zu F-016 vom 2026-12-16: J-34 mit Auflagen, nicht freigegeben.</li>
+    <li>E-0152; evidence/raw/p09-j34/j34-entwurf.diff; j34-alt.txt und j34-neu.txt (Fälle a1 bis e2); echt-ersetzen.txt.</li>
+    <li>E-0131 §1 (Phasen), E-0090 §3.7 (V-48 bis V-51), E-0084 (V-30), E-0086 (V-33).</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: bestanden. Der Auftrag verlangt Vorabprüfung, lässt J-34 aber ohne Freigabe nicht zu (§12.1).</li>
+    <li>Entscheidungen: bestanden. Die Antwort zu F-016 nimmt J-34 ausdrücklich aus.</li>
+    <li>Bestand: bestanden. Keine spätere Antwort gibt J-34 frei.</li>
+    <li>AG-CODE-011: bestanden. Ein Leser für Vorschau und Antwort (<code>read_secondary_kit</code>), ein Rückweg (<code>settings_exit</code>), kein zweiter Weg.</li>
+    <li>Native: bestanden. Umgebung des Prozesses und <code>docker rename</code>, keine eigene Ablage.</li>
+    <li>Recherche: bestanden. Alt und neu mit denselben Fällen geprobt.</li>
+    <li>Alternativen: bestanden. Token per Datei hinterließe eine Datei mit Geheimnis; Rücknahme am Primary bräuchte eine neue Schnittstelle dort.</li>
+    <li>Verifikation: bestanden. Simulierte Proben für setup.sh, echtes UI-Programm für den Eintrag. Ein echter Umzug zwischen zwei Rechnern folgt in den Test-VMs.</li>
+    <li>Zuständigkeit: bestanden. Verhalten für Kunden ändert sich; das entscheidest du.</li>
+    <li>Unvermeidbarkeit: bestanden. Ohne ACK darf ich nicht einbauen.</li>
+    <li>Keine FAQ: bestanden. Gefragt ist eine Freigabe.</li>
+  </ol></td>
+  <td><ul>
+    <li>Ohne Antwort bleibt J-34 wie heute; der Abschlussbericht nennt es.</li>
+    <li>Der Befehl zum Kopieren in der Admin-UI enthält weiter <code>--token</code>. Wer ihn ausführt, zeigt den Token noch wenige Sekunden. Das zu ändern wäre eine eigene Änderung an der UI.</li>
+  </ul></td>
+  <td>ACK für alle vier Teile. Jeder behebt einen belegten Fehler, und die Fälle ohne Fehler verhalten sich wie vorher.</td>
+  <td>§12.1 Satz 3; F-016 J-34.</td>
+  <td></td>
+  <td>Nach der Antwort: Entwurf als eigener Commit übernehmen, Proben am Endstand wiederholen.</td>
+</tr>
 </tbody>
 </table></div>
