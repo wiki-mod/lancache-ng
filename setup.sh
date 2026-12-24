@@ -3594,7 +3594,7 @@ docker_volume_exists() {
 # Why: other code may be older; its own way is then taken
 # From: Issue #1683 | PR #2020
 setup_sh_defines() {
-    grep -q "^$2()" "$1"
+    yes_no_or_die "the functions of $1" grep -q "^$2()" "$1"
 }
 
 # What: docker compose with one install's env and files
@@ -4620,14 +4620,22 @@ require_images_fit() {
         || channel_images_commit "${repo}" "${commit}" "${name}" > /dev/null
 }
 
+# What: runs a test $2..: 0 yes, 1 no, anything else dies
+# Why: a tool error must not read as a plain "no"
+# From: Issue #1683
+yes_no_or_die() {
+    local _yn_what="$1" _yn_rc=0
+    shift
+    "$@" || _yn_rc=$?
+    [[ "${_yn_rc}" -le 1 ]] || die "Cannot check ${_yn_what} (exit ${_yn_rc})."
+    return "${_yn_rc}"
+}
+
 # What: true if the repo $1 has the ref $2; stops on error
 # Why: git ends with 1 only for a missing ref
 # From: Issue #1683
 git_ref_exists() {
-    local rc=0
-    git -C "$1" rev-parse --verify --quiet "$2" > /dev/null || rc=$?
-    [[ "${rc}" -le 1 ]] || die "Cannot look up $2 in $1 (git exit ${rc}); nothing was changed there."
-    return "${rc}"
+    yes_no_or_die "$2 in $1" git -C "$1" rev-parse --verify --quiet "$2" > /dev/null
 }
 
 # What: a clean checkout on a branch, a tag or a commit
@@ -4661,7 +4669,7 @@ sync_repo_to_code_ref() {
 # Why: a move and its "already there" check read one commit
 # From: Issue #1683
 channel_ref_commit() {
-    local repo_dir="$1" ref="$2"
+    local repo_dir="$1" ref="$2" name
     git -C "${repo_dir}" fetch --prune --tags origin \
         || die "Failed to refresh repository metadata for ${repo_dir}."
     # What: a channel branch: the commit of its images
@@ -4671,8 +4679,15 @@ channel_ref_commit() {
         channel_stack_commit "${repo_dir}" "${ref}"
         return
     fi
-    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
-    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+    # What: origin's branch first, then a tag or a commit id
+    # Why: a local branch of that name may be older
+    # From: Issue #1683
+    for name in "refs/remotes/origin/${ref}" "${ref}"; do
+        git_ref_exists "${repo_dir}" "${name}^{commit}" || continue
+        git -C "${repo_dir}" rev-parse --verify "${name}^{commit}" \
+            || die "Failed to read ${name} of ${repo_dir} (exit $?)."
+        return 0
+    done
     # What: a commit no branch or tag holds is fetched by id
     # Why: LANCACHE_SETUP_GIT_REF may name such a commit
     # From: Issue #1683
@@ -6348,7 +6363,7 @@ pin_channel_stack() {
 # Why: one rule says whether code (named $3) fits images
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
-    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev older
+    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
     rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
@@ -6358,7 +6373,7 @@ channel_images_commit() {
         # Why: no labels: nothing to compare, with a warning
         # From: Issue #1683 | PR #2020
         revs=""
-        if jq -e . <<< "${json}" >/dev/null 2>&1; then
+        if [[ "${json}" == "{"* ]]; then
             revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "${json}") \
                 || die "Failed to read the revision label of ${ref} (exit $?)."
         fi
@@ -6372,16 +6387,8 @@ channel_images_commit() {
         while IFS= read -r rev; do
             git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
                 || die "${ref} was built from ${rev}, which is not in ${name}; the code does not fit its images. The stack was not changed."
-            # What: 0 keeps newest, 1 takes rev, else dies
-            # Why: a git error must not pick an older commit
-            # From: Issue #1683
-            older=1
-            [[ -z "${newest}" ]] || { older=0; git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || older=$?; }
-            case "${older}" in
-                0) ;;
-                1) newest="${rev}" ;;
-                *) die "Cannot compare ${rev} and ${newest} in ${repo} (git exit ${older}). The stack was not changed." ;;
-            esac
+            [[ -n "${newest}" ]] && yes_no_or_die "whether ${newest} contains ${rev}" \
+                git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
         done <<< "${revs}"
     done <<< "${rows}"
     printf '%s\n' "${newest}"
@@ -7701,7 +7708,7 @@ restore_move_unarchived_files_aside() {
         # What: a manifest without an override says nothing
         # Why: such a backup never looked for the file
         # From: Issue #1683 | PR #2017
-        if [[ "${f}" != .env.local ]] && ! grep -qxF -- "${recorded}/${f}" "${manifest}"; then
+        if [[ "${f}" != .env.local ]] && ! yes_no_or_die "${manifest}" grep -qxF -- "${recorded}/${f}" "${manifest}"; then
             print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
@@ -7890,7 +7897,8 @@ cmd_restore() (
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
-            if [[ -f "${install_dir}/.env.local" ]] && grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
+            if [[ -f "${install_dir}/.env.local" ]] \
+                && yes_no_or_die "${install_dir}/.env.local" grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
                 print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
             fi
         fi
@@ -11704,7 +11712,7 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" dir known rows dir_settings dir_name env_name
+    local name="$1" info="" dir known rows dir_settings dir_name env_name
     local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
@@ -11747,7 +11755,18 @@ own_secondary_dir() {
     # What: of several, the one whose container runs
     # Why: an aborted move leaves settings in both dirs
     # From: Issue #1683 | PR #2020
-    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && _docker_info_round; then
+    if [[ "${#found[@]}" -gt 1 ]] && command_available docker; then
+        # What: without Docker only one real dir is clear
+        # Why: current is a link; its dir is found twice
+        # From: Issue #1683
+        if ! _docker_info_round; then
+            for dir in "${found[@]}"; do
+                [[ "${dir}" -ef "${found[0]}" ]] \
+                    || die "Secondary '${name}' has settings in ${found[0]} and ${dir}, and Docker does not say which one runs (${info##*$'\n'}). Start Docker, then rerun. Nothing was changed."
+            done
+            printf '%s\n' "${found[0]}"
+            return 0
+        fi
         for dir in "${found[@]}"; do
             rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
             [[ -n "${rows}" ]] || continue
