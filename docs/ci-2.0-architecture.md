@@ -669,6 +669,7 @@ A central file must not become the new global blast-radius file. Therefore: `ci.
 ```text dns build-input logic changed -> re-evaluate DNS build identity -> only DNS is affected ```
 ### 64.4 Shared build function changed
 Only services that genuinely consume this function, and whose build semantics actually change because of it, become candidates. Not automatically all services.
+Runtime-mounted templates also enter candidate selection and the consumer's baked-default scan. They are not Rust compiler or image packaging inputs. The UI's NGINX templates, Compose mount, and PSL restore resolve the same repository directory from the build manifest.
 ## 65. ci.sh internal structure
 ```bash
 # ============================================================
