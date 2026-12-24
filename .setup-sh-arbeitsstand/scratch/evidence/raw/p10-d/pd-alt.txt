@@ -1,0 +1,1129 @@
+== 002 Zeichen
+   ['ok'] 0
+   ['a$b'] 1
+   ['a`b'] 1
+   ['a"b'] 1
+   ['a'\''b'] 1
+   ['a\b'] 1
+   ['a#b'] 1
+   ['a*b?[x]'] 0
+   [$'a\nb'] 1
+   [''] 0
+   ['a b'] 0
+   ['a]b'] 0
+   rc=0
+== 008 SOT
+   -- channel
+   nightly
+   latest
+   -- release
+   latest
+   -- ref
+   latest refs/heads/master
+   -- source
+   nightly refs/heads/current_dev
+   latest refs/heads/master
+   -- former
+   stable latest
+   pinned latest
+   -- retired
+   edge renamed to nightly in v0.3.0
+   dev retired in v0.3.0
+   -- defaults
+   1c93b31bd5190a3080dff6942b863a5def1779b3195993400850b4f75cf14956  -
+   -- state_dir_keys
+   71b4257ce3bd9657646ff91e0d3080b8e06aecbc1b4a021a74edf0d1ca5ab90c  -
+   -- managed_secrets
+   8167679ba33b051313b25b5df7414ca3d4728eed097ed065089cb9a156fdd60f  -
+   -- archive_compressors
+   119d0f3e778d2a9c52cc29a1b253f84b7beb927e720e374242ea744877b38108  -
+   -- quickstart_volume_keys
+   af302bf422fe5288f21e7624b0668f8f5446705113a09ed01ce285e718290dc4  -
+   -- quickstart_path_keys
+   f1c9682752082a873179b837953b4e48810eaa1bd4c210972efbb7a77343d02a  -
+   -- quickstart_bundle_copies
+   d743a3f0fe37ee11b94f59d8d57e597f80b2a6f2be9ae8bfe5a9af5697c8a642  -
+   -- quickstart_volumes_kept
+   70a276df8c740e551e68608b637b8bfbc0f4affc394f19b9141303d4cab02a70  -
+   -- secret_generators
+   1c71af92b3632d6dfbd8ca03f73578482c307c61ce62671aff92f3823b6ff253  -
+   ghcr.io
+   latest
+   refs/ci/promote-lock
+   ^v[0-9]+\.[0-9]+\.[0-9]+$
+   ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+   ^sha-[0-9a-f]{40}$
+   30
+   deploy/prod/docker-compose.yml
+     ✗ .github/yaml/build-manifest.yml defines no runtime.defaults value.
+   1
+     ✗ .github/yaml/build-manifest.yml defines no runtime.gibts list.
+   1
+     ✗ .github/yaml/build-manifest.yml defines no release.registry list.
+   1
+   SYSLOG_NG_LOG_DIR
+   NTP_DATA_DIR
+   CACHEHAMSTER_DATA_DIR
+   CA_DIR
+   PDNS_DIR
+   PDNS_FILTER_STATE_DIR
+   KEA_DATA_DIR
+   CACHE_DIR
+   KEA_CTRL_TOKEN
+   PDNS_API_KEY
+   SNMP_COMMUNITY
+   SECONDARY_REGISTRATION_TOKEN
+   DDNS_TSIG_KEY
+   UI_AUTH_PASSWORD
+   UI_AUTH_PASSWORD_HASH
+   syslog-ng
+   ntp
+   cachehamster
+   ca
+   pdns
+   pdns-filter-state
+   kea
+   cache
+   160a2efb113a57b56127939076c1fc4c8e6a75648a1f985225d9ce18e1627d8c  -
+   rc=0
+== 009 Geheimnis
+     ✗ SOT runtime.managed_secrets needs one primary row for GIBTS.
+   1
+   0 64
+   rc=0
+== 010 028
+   [off] 0
+   [kea] 0
+   [dnsmasq-proxy] 0
+   [dnsmasq-relay] 0
+   [Kea] 1
+   [x] 1
+   [] 1
+   [off kea] 1
+   3:'a':'b':'c':
+   3:'a':'b':'c':
+   0:
+   0:
+   2:$'a\r':'b':
+   0
+   0
+   1
+   0
+   secondary
+   secondary,eigen,x
+   secondary
+   secondary,eigen
+   /secondary/zwei
+   /secondary/zwei
+   primary
+   primary,eigen,x
+   primary
+   primary,eigen
+   /primary
+   /primary
+   0
+   f6c5e89ed1af99088bb63cc2aed1d012bef8f65387d8dc56da23dce1c374f2bb  -
+   651f76807e1d0ad4227cb9f14889477480962c62ed4a7ef060a100bea950c901  -
+   rc=0
+== 018 081 145
+   -- [systemd]
+   systemctl enable lancache.service
+   systemctl enable lancache-converge.timer
+   systemctl enable lancache-auto-update.timer
+   systemctl enable docker.service
+   systemctl disable lancache.service
+   systemctl disable lancache-converge.timer
+   systemctl disable lancache-auto-update.timer
+   systemctl disable docker.service
+   systemctl start lancache.service
+   systemctl start lancache-converge.timer
+   systemctl start lancache-auto-update.timer
+   systemctl start docker.service
+   systemctl stop lancache.service
+   systemctl stop lancache-converge.timer
+   systemctl stop lancache-auto-update.timer
+   systemctl stop docker.service
+   systemctl restart lancache.service
+   systemctl restart lancache-converge.timer
+   systemctl restart lancache-auto-update.timer
+   systemctl restart docker.service
+   systemctl status lancache.service
+   systemctl status lancache-converge.timer
+   systemctl status lancache-auto-update.timer
+   systemctl status docker.service
+   enable 0
+   RUN systemctl enable lancache.service
+   start 0
+   LUS
+   RUN systemctl start lancache.service
+   disable 0
+   RUN systemctl disable lancache.service
+   stop 0
+   RUN systemctl stop lancache.service
+     ✗ Failed to start lancache-converge.timer (exit 5): 
+   1
+     ✗ Could not start lancache-converge.timer within 660 s: 
+   1
+     ✓ lancache.service enabled for boot
+     ✓ lancache-converge.timer enabled for boot
+   RUN systemctl enable lancache.service
+   RUN systemctl enable lancache-converge.timer
+   LUS
+   RUN systemctl start lancache.service
+   RUN systemctl start lancache-converge.timer
+   -- [openrc]
+   rc-update add lancache default
+   rc-update add lancache-converge default
+   rc-update add lancache-auto-update default
+   rc-update add docker default
+   rc-update del lancache default
+   rc-update del lancache-converge default
+   rc-update del lancache-auto-update default
+   rc-update del docker default
+   rc-service lancache start
+   rc-service lancache-converge start
+   rc-service lancache-auto-update start
+   rc-service docker start
+   rc-service lancache stop
+   rc-service lancache-converge stop
+   rc-service lancache-auto-update stop
+   rc-service docker stop
+   rc-service lancache restart
+   rc-service lancache-converge restart
+   rc-service lancache-auto-update restart
+   rc-service docker restart
+   rc-service lancache status
+   rc-service lancache-converge status
+   rc-service lancache-auto-update status
+   rc-service docker status
+   enable 0
+   RUN rc-update add lancache default
+   start 0
+   LUS
+   RUN rc-service lancache start
+   disable 0
+   RUN rc-update del lancache default
+   stop 0
+   RUN rc-service lancache stop
+     ✗ Failed to start lancache-converge (exit 5): 
+   1
+     ✗ Could not start lancache-converge within 660 s: 
+   1
+     ✓ lancache enabled for boot
+     ✓ lancache-converge enabled for boot
+   RUN rc-update add lancache default
+   RUN rc-update add lancache-converge default
+   LUS
+   RUN rc-service lancache start
+   RUN rc-service lancache-converge start
+   -- []
+   systemctl enable lancache.service
+   systemctl enable lancache-converge.timer
+   systemctl enable lancache-auto-update.timer
+   systemctl enable docker.service
+   systemctl disable lancache.service
+   systemctl disable lancache-converge.timer
+   systemctl disable lancache-auto-update.timer
+   systemctl disable docker.service
+   systemctl start lancache.service
+   systemctl start lancache-converge.timer
+   systemctl start lancache-auto-update.timer
+   systemctl start docker.service
+   systemctl stop lancache.service
+   systemctl stop lancache-converge.timer
+   systemctl stop lancache-auto-update.timer
+   systemctl stop docker.service
+   systemctl restart lancache.service
+   systemctl restart lancache-converge.timer
+   systemctl restart lancache-auto-update.timer
+   systemctl restart docker.service
+   systemctl status lancache.service
+   systemctl status lancache-converge.timer
+   systemctl status lancache-auto-update.timer
+   systemctl status docker.service
+     ✗ Neither systemd nor OpenRC runs here; cannot enable lancache.service.
+   enable 1
+     ✗ Neither systemd nor OpenRC runs here; cannot start lancache.service.
+   start 1
+     ✗ Neither systemd nor OpenRC runs here; cannot disable lancache.service.
+   disable 1
+     ✗ Neither systemd nor OpenRC runs here; cannot stop lancache.service.
+   stop 1
+     ✗ Neither systemd nor OpenRC runs here; cannot start lancache-converge.timer.
+   1
+     ✗ Neither systemd nor OpenRC runs here; cannot start lancache-converge.timer.
+   1
+     ✗ Neither systemd nor OpenRC runs here; cannot enable lancache.service.
+   rc=0
+== 034 Dienstdateien
+   755 init/lancache
+   65d74bfc35c1bfc71b46faed12f32d29064d71092e3e65ee923eca5c1ac891c0  -
+   755 init/lancache-auto-update
+   a9c2500019bb73f56c50b13828802d8052f00f497853b5d00da343f408564535  -
+   755 init/lancache-converge
+   021620553813b89cb580550d091f35a81e76a16f7108ebd0e290bcfa3c1de0a0  -
+   644 sys/lancache-auto-update.service
+   f8e7509a86f1320be77df071368d1305922e9036f6139a103ec1cbc3a79b6575  -
+   644 sys/lancache-auto-update.timer
+   fdb66667773a71a1bdfa0a05dbefa8363346517815a90ad82c5b4d8916d50e58  -
+   644 sys/lancache-converge.service
+   369a5931c9befa0773b1f10744abe7660152993feb18b483c23deee38d4fd6ea  -
+   644 sys/lancache-converge.timer
+   e5418d954021f8f57223bee0534a7ea0412935dc150843dc4d3d2a1855c0b589  -
+   644 sys/lancache.service
+   1962f11f857d7565e8785b2b1353fcc7aa0397731ed08c86363912d2f2095857  -
+   
+   init:
+   lancache
+   lancache-auto-update
+   lancache-auto-update.service
+   lancache-auto-update.timer
+   lancache-converge
+   lancache-converge.service
+   lancache-converge.timer
+   lancache.service
+   sys:
+   /opt/x y/dp
+   0
+   1
+   rc=0
+== 187 .env.local
+     ⚠ Renamed /t/l/.env.local to /t/l/.env: .env holds the settings, a new .env.local only overrides single keys.
+   .env
+   640
+   A=1
+   rc=0
+== 019 020 026
+   
+   ▶ Installing requirements: grund (a b)
+   apt-get update -y
+   apt-get install -y --no-install-recommends a b
+   0
+   
+   ▶ Installing requirements: grund (a b)
+   dnf install -y a b
+   0
+   
+   ▶ Installing requirements: grund (a b)
+   yum install -y a b
+   0
+   
+   ▶ Installing requirements: grund (a)
+   apt-get update -y
+   1
+   dnf install -y dnf-plugins-core
+   dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+   dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   0
+   dnf install -y dnf-plugins-core
+   dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+   dnf install -y docker-compose-plugin
+   yum install -y yum-utils
+   ycm --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+   yum install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   0
+   yum install -y yum-utils
+   ycm --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+   yum install -y docker-compose-plugin
+   dnsutils
+   bind9-dnsutils
+   rc=0
+== 024 DNS-Zonen
+   fritz.box []: 
+   fritz.box [fritz.box firma.local]: 
+   a.fritz.box []: 
+   a.fritz.box [fritz.box firma.local]: 
+   fritz.boxx []: 
+   fritz.boxx [fritz.box firma.local]: 'fritz.boxx' is not inside a forwarded domain
+   lan []: 'lan' is answered by LanCache-NG itself
+   lan [fritz.box firma.local]: 'lan' is answered by LanCache-NG itself
+   x.lan []: 'x.lan' is answered by LanCache-NG itself
+   x.lan [fritz.box firma.local]: 'x.lan' is answered by LanCache-NG itself
+   firma.local []: 
+   firma.local [fritz.box firma.local]: 
+   bad name []: 'bad name' is no valid domain name
+   bad name [fritz.box firma.local]: 'bad name' is no valid domain name
+   _m.lan []: '_m.lan' is answered by LanCache-NG itself
+   _m.lan [fritz.box firma.local]: '_m.lan' is answered by LanCache-NG itself
+   rc=0
+== 039 041 042 086 088
+   'edge' is no longer supported (renamed to nightly in v0.3.0); use one of: nightly/latest
+   1
+     ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+   1
+   'dev' is no longer supported (retired in v0.3.0); use one of: nightly/latest
+   1
+     ✗ LANCACHE_IMAGE_CHANNEL=dev is no longer supported (retired in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+   1
+   0
+   0
+   0
+   0
+   'stable' is not offered; use one of: nightly/latest
+   1
+   0
+   'x' is not offered; use one of: nightly/latest
+   1
+     ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+   1
+   '' is not offered; use one of: nightly/latest
+   1
+     ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+   1
+   0
+   0
+     ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+   1
+     ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+   1
+   0
+     ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+   1
+     ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+   1
+   nightly
+   current/setup.sh
+   /t/i/nightly/deploy/prod
+   /t/i/current/deploy/prod
+   /t/i/deploy/prod
+   /t/i/current/deploy/prod
+   /t/i/nightly/deploy/prod
+   /t/i/latest/deploy/prod
+   /t/i 0
+   0
+   /t/i/nightly 0
+   1
+   /t/i/x 1
+   1
+   /t/i/nightly/x 1
+   1
+   /t 1
+   1
+   -- latest install nein=0 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- latest install nein=0 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- latest install nein=1 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- latest install nein=1 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- latest secondary nein=0 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- latest secondary nein=0 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- latest secondary nein=1 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- latest secondary nein=1 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- nightly install nein=0 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+     ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+   FRAGE Install from nightly anyway? N
+   nightly [1]
+   0
+   -- nightly install nein=0 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly [1]
+   0
+   -- nightly install nein=1 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+     ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+   FRAGE Install from nightly anyway? N
+     ✗ Install cancelled; nothing was changed.
+   1
+   -- nightly install nein=1 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly [1]
+   0
+   -- nightly secondary nein=0 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly []
+   0
+   -- nightly secondary nein=0 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly [1]
+   0
+   -- nightly secondary nein=1 bestaetigt=
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly []
+   0
+   -- nightly secondary nein=1 bestaetigt=1
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+   nightly [1]
+   0
+   -- stable install nein=0 bestaetigt=
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- stable install nein=0 bestaetigt=1
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- stable install nein=1 bestaetigt=
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- stable install nein=1 bestaetigt=1
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- stable secondary nein=0 bestaetigt=
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- stable secondary nein=0 bestaetigt=1
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   -- stable secondary nein=1 bestaetigt=
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest []
+   0
+   -- stable secondary nein=1 bestaetigt=1
+     ⚠ LANCACHE_IMAGE_CHANNEL=stable is now called latest; using latest.
+     ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+   latest [1]
+   0
+   rc=0
+== 059
+   ANTWORT
+   kea 0
+   ANTWORT
+   sec 0
+     ✗ Failed to connect to Kea's control API at http://k/. Is the dhcp container running?
+   kea 1
+     ✗ Failed to connect to primary server at http://p. Check the URL, network connectivity, and that the primary service is running.
+   sec 1
+     ✗ Unrecognized response from Kea's control API: ANTWORT
+   kea 1
+     ✗ Unrecognized response from primary server at http://p.
+   sec 1
+     ✗ Kea's control API rejected the request with HTTP 403. Response: ANTWORT
+   kea 1
+     ✗ Primary server rejected the registration request with HTTP 403. Verify the registration token, secondary name, and primary server logs.
+   sec 1
+   rc=0
+== 063 163
+   -- stack
+   stack
+   <D:/d><><0>
+   -- stack s1 --yes
+   stack
+   <D:/d><s1><1>
+   -- kea /x 5
+   kea
+   <D:/x><5><0>
+   -- dhcp 5 -y
+   kea
+   <D:/d><5><1>
+   -- dns /x lan 7
+   dns
+   <dns><D:/x><lan><7><0>
+   -- pdns lan 7 --yes
+   dns
+   <dns><D:/d><lan><7><1>
+   -- dns lan
+   dns
+   <dns><D:/d><lan><><0>
+   -- -y stack
+   stack
+   <D:/d><><1>
+   -- 
+     ✗ Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack, kea, dns. Run './setup.sh reset-to-last-known-good-config --help' for details.
+   -- quatsch
+     ✗ Unknown service 'quatsch' for reset-to-last-known-good-config. Supported: stack, kea, dns. Run './setup.sh reset-to-last-known-good-config --help' for details.
+   -- signin 
+   P reset-sign-in D:/d
+     ⚠ This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI.
+   FRAGE Turn the Admin UI sign-in off now?
+     ✗ Cancelled; nothing was changed.
+   1
+   -- signin /x
+   P reset-sign-in D:/x
+     ⚠ This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI.
+   FRAGE Turn the Admin UI sign-in off now?
+     ✗ Cancelled; nothing was changed.
+   1
+   -- signin /x --yes
+   P reset-sign-in D:/x
+   change
+   rm
+   set UI_AUTH_PASSWORD_HASH=
+   set ALLOW_INSECURE_UI=true
+     ✓ Admin UI sign-in is off. Set a new user name and password under General, Sign-in.
+   0
+   -- signin -y
+   P reset-sign-in D:/d
+   change
+   rm
+   set UI_AUTH_PASSWORD_HASH=
+   set ALLOW_INSECURE_UI=true
+     ✓ Admin UI sign-in is off. Set a new user name and password under General, Sign-in.
+   0
+   rc=0
+== 072 090 091
+   -- gut latest
+   V1=ghcr.io:5000/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io:5000/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- gut nightly
+   V1=ghcr.io:5000/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io:5000/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- text latest
+   V1=ghcr.io:5000/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io:5000/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- text nightly
+   V1=ghcr.io:5000/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io:5000/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- fehlt latest
+     ✗ ghcr.io:5000/w/l/dns:latest does not exist: channel 'latest' has no 'dns' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install.
+   1
+   -- fehlt nightly
+     ✗ ghcr.io:5000/w/l/dns:nightly does not exist: channel 'nightly' has no 'dns' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install.
+   1
+   -- netz latest
+   
+   ✗ Cannot resolve the 'latest' release channel.
+   
+   To proceed, choose one of these options:
+   
+     1. Check the network access to the registry, then run setup.sh again.
+   
+     2. Pin to a specific release version or commit (immutable):
+        LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+        LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+   
+     3. Use the 'nightly' channel (experimental, may break, not for production):
+        LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install
+   
+   For details on release channels and their stability, see:
+     docs/combined-release-and-checklist.md
+   
+     ✗ Cannot resolve the latest channel image ghcr.io:5000/w/l/dns:latest (ERROR: timeout).
+   1
+   -- netz nightly
+     ✗ Failed to resolve ghcr.io:5000/w/l/dns:nightly to a digest (ERROR: timeout). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag.
+   1
+   -- krumm latest
+     ✗ ghcr.io:5000/w/l/dns:latest returned an invalid digest: quatsch.
+   1
+   -- krumm nightly
+     ✗ ghcr.io:5000/w/l/dns:nightly returned an invalid digest: quatsch.
+   1
+   -- gut
+   0
+   -- fremd
+     ✗ Image tag 'v1' does not publish a linux/amd64 image for this x86_64 host (published: linux/arm64). Choose a tag or channel that publishes linux/amd64, then rerun setup.sh.
+   1
+   -- leer
+   0
+   -- nov
+   0
+   -- text
+     ✗ Image tag 'v1' does not publish a linux/amd64 image for this x86_64 host (published: Name: a,Manifests:,  Platform:    linux/amd64,  Platform: unknown/unknown). Choose a tag or channel that publishes linux/amd64, then rerun setup.sh.
+   1
+   -- textfremd
+     ✗ Image tag 'v1' does not publish a linux/amd64 image for this x86_64 host (published: Name: a,Manifests:,  Platform:    linux/arm64,  Platform: unknown/unknown). Choose a tag or channel that publishes linux/amd64, then rerun setup.sh.
+   1
+   LANCACHE_IMAGE_REF_DHCP=r.io/wiki-mod/lancache-ng/dhcp:v1.2.3
+   LANCACHE_IMAGE_REF_DNS=r.io/wiki-mod/lancache-ng/dns:v1.2.3
+   LANCACHE_IMAGE_REF_PROXY=r.io/wiki-mod/lancache-ng/proxy:v1.2.3
+   LANCACHE_IMAGE_REF_SERVICES=r.io/wiki-mod/lancache-ng/services:v1.2.3
+   LANCACHE_IMAGE_REF_UI=r.io/wiki-mod/lancache-ng/ui:v1.2.3
+   rc=0
+== 049 139 171
+     ⚠ Back to the previous IPs
+   keys 0 -> 0
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+     ✓ The quickstart stack in /old runs again
+   qs 0 -> 0
+     ⚠ Back to the previous IPs
+   keys 1 -> 0
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+     ✓ The quickstart stack in /old runs again
+   qs 1 -> 0
+     ⚠ Back to the previous IPs
+   keys 2 -> 0
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+     ✓ The quickstart stack in /old runs again
+   qs 2 -> 0
+     ⚠ Back to the previous IPs
+   keys 3 -> 0
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+     ✓ The quickstart stack in /old runs again
+   qs 3 -> 0
+   -- rc0 gestoppt0 lief0 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc0 gestoppt0 lief0 fertig0 update1
+   resume
+   0
+   -- rc0 gestoppt0 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc0 gestoppt0 lief0 fertig1 update1
+   resume
+   0
+   -- rc0 gestoppt0 lief1 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc0 gestoppt0 lief1 fertig0 update1
+   resume
+   0
+   -- rc0 gestoppt0 lief1 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc0 gestoppt0 lief1 fertig1 update1
+   resume
+   0
+   -- rc0 gestoppt1 lief0 fertig0 update0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc0 gestoppt1 lief0 fertig0 update1
+   resume
+   0
+   -- rc0 gestoppt1 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc0 gestoppt1 lief0 fertig1 update1
+   resume
+   0
+   -- rc0 gestoppt1 lief1 fertig0 update0
+   start wait=0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc0 gestoppt1 lief1 fertig0 update1
+   start wait=0
+   resume
+   0
+   -- rc0 gestoppt1 lief1 fertig1 update0
+   start wait=1
+   resume
+   0
+   start wait=1
+   resume
+   0
+   -- rc0 gestoppt1 lief1 fertig1 update1
+   start wait=0
+   resume
+   0
+   -- rc1 gestoppt0 lief0 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc1 gestoppt0 lief0 fertig0 update1
+   resume
+   0
+   -- rc1 gestoppt0 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc1 gestoppt0 lief0 fertig1 update1
+   resume
+   0
+   -- rc1 gestoppt0 lief1 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc1 gestoppt0 lief1 fertig0 update1
+   resume
+   0
+   -- rc1 gestoppt0 lief1 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc1 gestoppt0 lief1 fertig1 update1
+   resume
+   0
+   -- rc1 gestoppt1 lief0 fertig0 update0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc1 gestoppt1 lief0 fertig0 update1
+   resume
+   0
+   -- rc1 gestoppt1 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc1 gestoppt1 lief0 fertig1 update1
+   resume
+   0
+   -- rc1 gestoppt1 lief1 fertig0 update0
+   start wait=0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc1 gestoppt1 lief1 fertig0 update1
+   start wait=0
+   resume
+   0
+   -- rc1 gestoppt1 lief1 fertig1 update0
+   start wait=1
+     ⚠ The backup is complete, but the restarted stack is not healthy; see: /t/repo/setup.sh debug /d
+   resume
+   0
+   start wait=1
+     ✗ Files restored, but the restarted stack is not healthy; see: /t/repo/setup.sh debug /d
+   resume
+   1
+   -- rc1 gestoppt1 lief1 fertig1 update1
+   start wait=0
+   resume
+   0
+   -- rc2 gestoppt0 lief0 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc2 gestoppt0 lief0 fertig0 update1
+   resume
+   0
+   -- rc2 gestoppt0 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc2 gestoppt0 lief0 fertig1 update1
+   resume
+   0
+   -- rc2 gestoppt0 lief1 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc2 gestoppt0 lief1 fertig0 update1
+   resume
+   0
+   -- rc2 gestoppt0 lief1 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc2 gestoppt0 lief1 fertig1 update1
+   resume
+   0
+   -- rc2 gestoppt1 lief0 fertig0 update0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc2 gestoppt1 lief0 fertig0 update1
+   resume
+   0
+   -- rc2 gestoppt1 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc2 gestoppt1 lief0 fertig1 update1
+   resume
+   0
+   -- rc2 gestoppt1 lief1 fertig0 update0
+   start wait=0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc2 gestoppt1 lief1 fertig0 update1
+   start wait=0
+   resume
+   0
+   -- rc2 gestoppt1 lief1 fertig1 update0
+   start wait=1
+     ⚠ The backup is complete, but the restarted stack is not healthy; see: /t/repo/setup.sh debug /d
+   resume
+   0
+   start wait=1
+     ✗ Files restored, but the restarted stack is not healthy; see: /t/repo/setup.sh debug /d
+   resume
+   1
+   -- rc2 gestoppt1 lief1 fertig1 update1
+   start wait=0
+   resume
+   0
+   -- rc3 gestoppt0 lief0 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc3 gestoppt0 lief0 fertig0 update1
+   resume
+   0
+   -- rc3 gestoppt0 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc3 gestoppt0 lief0 fertig1 update1
+   resume
+   0
+   -- rc3 gestoppt0 lief1 fertig0 update0
+   resume
+   0
+   resume
+   0
+   -- rc3 gestoppt0 lief1 fertig0 update1
+   resume
+   0
+   -- rc3 gestoppt0 lief1 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc3 gestoppt0 lief1 fertig1 update1
+   resume
+   0
+   -- rc3 gestoppt1 lief0 fertig0 update0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc3 gestoppt1 lief0 fertig0 update1
+   resume
+   0
+   -- rc3 gestoppt1 lief0 fertig1 update0
+   resume
+   0
+   resume
+   0
+   -- rc3 gestoppt1 lief0 fertig1 update1
+   resume
+   0
+   -- rc3 gestoppt1 lief1 fertig0 update0
+   start wait=0
+   resume
+   0
+     ⚠ Restore failed; leaving the stack stopped at /d for manual recovery.
+     ⚠ Investigate the error above, then run: /t/repo/setup.sh compose "/d" up -d
+   hilfe
+   resume
+   0
+   -- rc3 gestoppt1 lief1 fertig0 update1
+   start wait=0
+   resume
+   0
+   -- rc3 gestoppt1 lief1 fertig1 update0
+   start wait=1
+   resume
+   0
+   start wait=1
+     ✗ Files restored, but the restarted stack is not healthy; see: /t/repo/setup.sh debug /d
+   resume
+   1
+   -- rc3 gestoppt1 lief1 fertig1 update1
+   start wait=0
+   resume
+   0
+   rc=0
+== 165 080 076
+   F: P [d]
+   = a b (2)
+   F: P [d]
+   = a b
+   F: P [d]
+   =  (0)
+   F: P [d]
+   = none
+   F: P [d]
+   =  (0)
+   F: P [d]
+   = NONE
+   F: P [d]
+   =  (0)
+   F: P [d]
+     ✗ Invalid lab: enter at least one lab
+   F: P [d]
+   = y
+   F: P [d]
+     ✗ Invalid lab: 'a' is listed twice
+   F: P [d]
+   = x (1)
+   F: P [d]
+     ✗ Invalid lab: 'a' is listed twice
+   F: P [d]
+   = y
+   F: P [d]
+     ✗ Invalid lab: schlecht
+   F: P [d]
+   = x (1)
+   F: P [d]
+     ✗ Invalid lab: schlecht
+   F: P [d]
+   = y
+   F: Frage [y/N] [N]
+   ja
+   F: Frage [Y/n] [Y]
+   Z=1
+   F: Frage [y/N] [N]
+   ja
+   F: Frage [Y/n] [Y]
+   Z=1
+   F: Frage [y/N] [N]
+   nein
+   F: Frage [Y/n] [Y]
+   Z=7
+   F: Frage [y/N] [N]
+   nein
+   F: Frage [Y/n] [Y]
+   Z=7
+   F: Frage [y/N] [N]
+     ✗ Answer y or n: j
+   F: Frage [y/N] [N]
+   nein
+   F: Frage [Y/n] [Y]
+     ✗ Answer y or n: j
+   F: Frage [Y/n] [Y]
+   Z=7
+     Names LanCache-NG does not know (for example your NAS) are
+     resolved from the internet. A router or firewall that knows
+     them can answer instead. Game CDN names stay with LanCache-NG.
+   
+   F: Use an external DNS server? [y/N] [N]
+   F: DNS server IPs (space or comma separated) []
+     all: every name LanCache-NG does not answer itself goes to
+     this server. domains: only the domains you list (for example
+     fritz.box or firma.local) go there; LanCache-NG looks up all
+     other names on the internet itself.
+   F: Forward all names, or only some domains? [all/domains] [all]
+     DNSSEC checks stay on. Private domains of your network have
+     no signature; name them here, or their lookups fail.
+     Example: fritz.box lan.local. With none, such names stop
+     resolving. Your own LAN zones (lan) always work.
+   F: Private domains without DNSSEC (space or comma, 'none') [none]
+   9.9.9.9||fritz.box
+     Names LanCache-NG does not know (for example your NAS) are
+     resolved from the internet. A router or firewall that knows
+     them can answer instead. Game CDN names stay with LanCache-NG.
+   
+   F: Use an external DNS server? [y/N] [N]
+   F: DNS server IPs (space or comma separated) []
+     all: every name LanCache-NG does not answer itself goes to
+     this server. domains: only the domains you list (for example
+     fritz.box or firma.local) go there; LanCache-NG looks up all
+     other names on the internet itself.
+   F: Forward all names, or only some domains? [all/domains] [all]
+     DNSSEC checks stay on. Private domains of your network have
+     no signature; name them here, or their lookups fail.
+     Example: fritz.box lan.local. With none, such names stop
+     resolving. Your own LAN zones (lan) always work.
+   F: Private domains without DNSSEC (space or comma, 'none') [none]
+   9.9.9.9||fritz.box
+     Names LanCache-NG does not know (for example your NAS) are
+     resolved from the internet. A router or firewall that knows
+     them can answer instead. Game CDN names stay with LanCache-NG.
+   
+   F: Use an external DNS server? [y/N] [N]
+   F: DNS server IPs (space or comma separated) []
+     all: every name LanCache-NG does not answer itself goes to
+     this server. domains: only the domains you list (for example
+     fritz.box or firma.local) go there; LanCache-NG looks up all
+     other names on the internet itself.
+   F: Forward all names, or only some domains? [all/domains] [all]
+   F: Domains to forward (space or comma separated) []
+     DNSSEC checks stay on. Private domains of your network have
+     no signature; name them here, or their lookups fail.
+     Example: fritz.box lan.local. With none, such names stop
+     resolving. Your own LAN zones (lan) always work.
+   F: Private domains without DNSSEC (space or comma, 'none') [none]
+   9.9.9.9|fritz.box|fritz.box
+     Names LanCache-NG does not know (for example your NAS) are
+     resolved from the internet. A router or firewall that knows
+     them can answer instead. Game CDN names stay with LanCache-NG.
+   
+   F: Use an external DNS server? [y/N] [N]
+   F: DNS server IPs (space or comma separated) []
+     all: every name LanCache-NG does not answer itself goes to
+     this server. domains: only the domains you list (for example
+     fritz.box or firma.local) go there; LanCache-NG looks up all
+     other names on the internet itself.
+   F: Forward all names, or only some domains? [all/domains] [all]
+     ✗ Not 'all' or 'domains': quatsch
+   F: Forward all names, or only some domains? [all/domains] [all]
+     ✗ Not 'all' or 'domains': fritz.box
+   F: Forward all names, or only some domains? [all/domains] [all]
+     ✗ Not 'all' or 'domains': fritz.box
+   F: Forward all names, or only some domains? [all/domains] [all]
+     ✗ Not 'all' or 'domains': none
+   F: Forward all names, or only some domains? [all/domains] [all]
+     ✗ Not 'all' or 'domains': none
+   /t/run.sh: line 1: A[I]: unbound variable
+   rc=127
+== 172 180 030
+   0 /t/k/n.tar.zst
+   600
+   ein/
+   ein/f
+   TCP connect to 127.0.0.1:80 failed (exit 1): _: connect: Connection refused
+   _: line 1: /dev/tcp/127.0.0.1/80: Connection refused
+     ✗ Functional check failed: TCP connect to 127.0.0.1:80
+   1
+   rc=0

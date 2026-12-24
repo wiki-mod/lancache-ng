@@ -1,0 +1,614 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== C5 apt Compose
+   -- plugin all
+   apt_install docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx
+      rc 0
+   -- plugin compose
+   apt_install docker-compose-plugin
+      rc 0
+   -- plugin buildx
+   apt_install docker-buildx
+      rc 0
+   -- legacy2 all
+   apt_install docker.io docker-compose docker-buildx
+   client
+      rc 0
+   -- legacy2 compose
+   apt_install docker-compose
+      rc 0
+   -- legacy2 buildx
+   apt_install docker-buildx
+      rc 0
+   -- legacy1 all
+     ⚠ No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository.
+   repo
+   apt_install docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx
+      rc 0
+   -- legacy1 compose
+     ⚠ No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository.
+   repo
+   apt_install docker-compose-plugin
+      rc 0
+   -- legacy1 buildx
+   apt_install docker-buildx
+      rc 0
+   -- nichts all
+     ⚠ No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository.
+   repo
+     ✗ No Docker Compose v2 package found. Please install Docker and the Docker Compose plugin manually, then rerun setup.sh.
+      rc 1
+   -- nichts compose
+     ⚠ No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository.
+   repo
+     ✗ No Docker Compose v2 package found. Please install the Docker Compose plugin manually, then rerun setup.sh.
+      rc 1
+   -- nichts buildx
+   apt_install docker-buildx
+      rc 0
+   rc=0
+== C6 rpm
+   -- fedora
+   x-podman-docker x-docker x-docker-client x-docker-client-latest x-docker-common x-docker-latest x-docker-latest-logrotate x-docker-logrotate x-docker-selinux x-docker-engine-selinux x-docker-engine 
+   -- rhel
+   x-docker x-docker-client x-docker-client-latest x-docker-common x-docker-latest x-docker-latest-logrotate x-docker-logrotate x-docker-selinux x-docker-engine-selinux x-docker-engine x-podman x-runc 
+   -- rocky
+   x-docker x-docker-client x-docker-client-latest x-docker-common x-docker-latest x-docker-latest-logrotate x-docker-logrotate x-docker-selinux x-docker-engine-selinux x-docker-engine x-podman x-runc 
+   rc=0
+== C7
+   bash 0
+   gibtsnicht 1
+   print_ok 0
+   root 0
+   rc=0
+  ✗ This command must be run as root (sudo ./setup.sh update).
+== C9 C10 C11 C12
+   branch [main] 1
+   branch [current_dev] 0
+   branch [nightly] 1
+   branch [gibts] 1
+   branch [refs] 1
+   branch [] 1
+   branch [a b] 1
+   1
+   name 2 0
+   name 3 1
+   name 0 1
+   name 70 1
+   letters, digits and inner dashes, at most 32 characters
+   ghcr.io
+   0
+   localhost:5000
+   0
+     ✗ LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port.
+   1
+     ✗ LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port.
+   1
+   a/b
+   0
+     ✗ LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace.
+   1
+   wiki-mod/lancache-ng
+   0
+     ✗ LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace.
+   1
+   -- [] env=
+   latest
+   0
+   -- [] env=nightly
+   nightly
+   0
+   -- [] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_TAG=v1.2.3] env=
+   v1.2.3
+   0
+   -- [LANCACHE_IMAGE_TAG=v1.2.3] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_TAG=v1.2.3] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_TAG=latest] env=
+   latest
+   0
+   -- [LANCACHE_IMAGE_TAG=latest] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_TAG=latest] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_TAG=quatsch] env=
+     ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag.
+   1
+   -- [LANCACHE_IMAGE_TAG=quatsch] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_TAG=quatsch] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly] env=
+   nightly
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly
+   LANCACHE_IMAGE_TAG=v1.2.3] env=
+   v1.2.3
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly
+   LANCACHE_IMAGE_TAG=v1.2.3] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=nightly
+   LANCACHE_IMAGE_TAG=v1.2.3] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=xx] env=
+     ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+   1
+   -- [LANCACHE_IMAGE_CHANNEL=xx] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_CHANNEL=xx] env=v9.9.9
+   v9.9.9
+   0
+   -- [LANCACHE_IMAGE_TAG=sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] env=
+   sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- [LANCACHE_IMAGE_TAG=sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] env=nightly
+   nightly
+   0
+   -- [LANCACHE_IMAGE_TAG=sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] env=v9.9.9
+   v9.9.9
+   0
+   rc=0
+== B2 Digest
+   -- gut latest
+   V1=ghcr.io/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- gut nightly
+   V1=ghcr.io/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- text latest
+   V1=ghcr.io/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- text nightly
+   V1=ghcr.io/w/l/dns@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   V2=ghcr.io/w/l/ui@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   0
+   -- fehlt latest
+     ✗ ghcr.io/w/l/dns:latest does not exist: channel 'latest' has no 'dns' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install.
+   1
+   -- fehlt nightly
+     ✗ ghcr.io/w/l/dns:nightly does not exist: channel 'nightly' has no 'dns' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install.
+   1
+   -- netz latest
+   
+   ✗ Cannot resolve the 'latest' release channel.
+   
+   To proceed, choose one of these options:
+   
+     1. Check the network access to the registry, then run setup.sh again.
+   
+     2. Pin to a specific release version or commit (immutable):
+        LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+        LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+   
+     3. Use the 'nightly' channel (experimental, may break, not for production):
+        LANCACHE_IMAGE_CHANNEL=nightly ./setup.sh install
+   
+   For details on release channels and their stability, see:
+     docs/combined-release-and-checklist.md
+   
+     ✗ Cannot resolve the latest channel image ghcr.io/w/l/dns:latest (ERROR: timeout).
+   1
+   -- netz nightly
+     ✗ Failed to resolve ghcr.io/w/l/dns:nightly to a digest (ERROR: timeout). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag.
+   1
+   -- krumm latest
+     ✗ ghcr.io/w/l/dns:latest returned an invalid digest: quatsch.
+   1
+   -- krumm nightly
+     ✗ ghcr.io/w/l/dns:nightly returned an invalid digest: quatsch.
+   1
+   rc=0
+== C14 Containerzustand
+   [] running [no] 0 -> healthy
+   [] running [no] 1 -> healthy
+   [] running [always] 0 -> healthy
+   [] running [always] 1 -> healthy
+   [] running [on-failure] 0 -> healthy
+   [] running [on-failure] 1 -> healthy
+   [] running [] 0 -> healthy
+   [] running [] 1 -> healthy
+   [] created [no] 0 -> starting
+   [] created [no] 1 -> starting
+   [] created [always] 0 -> starting
+   [] created [always] 1 -> starting
+   [] created [on-failure] 0 -> starting
+   [] created [on-failure] 1 -> starting
+   [] created [] 0 -> starting
+   [] created [] 1 -> starting
+   [] restarting [no] 0 -> failed
+   [] restarting [no] 1 -> failed
+   [] restarting [always] 0 -> failed
+   [] restarting [always] 1 -> failed
+   [] restarting [on-failure] 0 -> starting
+   [] restarting [on-failure] 1 -> starting
+   [] restarting [] 0 -> failed
+   [] restarting [] 1 -> failed
+   [] dead [no] 0 -> failed
+   [] dead [no] 1 -> failed
+   [] dead [always] 0 -> failed
+   [] dead [always] 1 -> failed
+   [] dead [on-failure] 0 -> failed
+   [] dead [on-failure] 1 -> failed
+   [] dead [] 0 -> failed
+   [] dead [] 1 -> failed
+   [] exited [no] 0 -> healthy
+   [] exited [no] 1 -> failed
+   [] exited [always] 0 -> failed
+   [] exited [always] 1 -> failed
+   [] exited [on-failure] 0 -> healthy
+   [] exited [on-failure] 1 -> failed
+   [] exited [] 0 -> failed
+   [] exited [] 1 -> failed
+   [] paused [no] 0 -> failed
+   [] paused [no] 1 -> failed
+   [] paused [always] 0 -> failed
+   [] paused [always] 1 -> failed
+   [] paused [on-failure] 0 -> failed
+   [] paused [on-failure] 1 -> failed
+   [] paused [] 0 -> failed
+   [] paused [] 1 -> failed
+   [healthy] running [no] 0 -> healthy
+   [healthy] running [no] 1 -> healthy
+   [healthy] running [always] 0 -> healthy
+   [healthy] running [always] 1 -> healthy
+   [healthy] running [on-failure] 0 -> healthy
+   [healthy] running [on-failure] 1 -> healthy
+   [healthy] running [] 0 -> healthy
+   [healthy] running [] 1 -> healthy
+   [healthy] created [no] 0 -> healthy
+   [healthy] created [no] 1 -> healthy
+   [healthy] created [always] 0 -> healthy
+   [healthy] created [always] 1 -> healthy
+   [healthy] created [on-failure] 0 -> healthy
+   [healthy] created [on-failure] 1 -> healthy
+   [healthy] created [] 0 -> healthy
+   [healthy] created [] 1 -> healthy
+   [healthy] restarting [no] 0 -> healthy
+   [healthy] restarting [no] 1 -> healthy
+   [healthy] restarting [always] 0 -> healthy
+   [healthy] restarting [always] 1 -> healthy
+   [healthy] restarting [on-failure] 0 -> healthy
+   [healthy] restarting [on-failure] 1 -> healthy
+   [healthy] restarting [] 0 -> healthy
+   [healthy] restarting [] 1 -> healthy
+   [healthy] dead [no] 0 -> healthy
+   [healthy] dead [no] 1 -> healthy
+   [healthy] dead [always] 0 -> healthy
+   [healthy] dead [always] 1 -> healthy
+   [healthy] dead [on-failure] 0 -> healthy
+   [healthy] dead [on-failure] 1 -> healthy
+   [healthy] dead [] 0 -> healthy
+   [healthy] dead [] 1 -> healthy
+   [healthy] exited [no] 0 -> healthy
+   [healthy] exited [no] 1 -> healthy
+   [healthy] exited [always] 0 -> healthy
+   [healthy] exited [always] 1 -> healthy
+   [healthy] exited [on-failure] 0 -> healthy
+   [healthy] exited [on-failure] 1 -> healthy
+   [healthy] exited [] 0 -> healthy
+   [healthy] exited [] 1 -> healthy
+   [healthy] paused [no] 0 -> healthy
+   [healthy] paused [no] 1 -> healthy
+   [healthy] paused [always] 0 -> healthy
+   [healthy] paused [always] 1 -> healthy
+   [healthy] paused [on-failure] 0 -> healthy
+   [healthy] paused [on-failure] 1 -> healthy
+   [healthy] paused [] 0 -> healthy
+   [healthy] paused [] 1 -> healthy
+   [unhealthy] running [no] 0 -> failed
+   [unhealthy] running [no] 1 -> failed
+   [unhealthy] running [always] 0 -> failed
+   [unhealthy] running [always] 1 -> failed
+   [unhealthy] running [on-failure] 0 -> failed
+   [unhealthy] running [on-failure] 1 -> failed
+   [unhealthy] running [] 0 -> failed
+   [unhealthy] running [] 1 -> failed
+   [unhealthy] created [no] 0 -> failed
+   [unhealthy] created [no] 1 -> failed
+   [unhealthy] created [always] 0 -> failed
+   [unhealthy] created [always] 1 -> failed
+   [unhealthy] created [on-failure] 0 -> failed
+   [unhealthy] created [on-failure] 1 -> failed
+   [unhealthy] created [] 0 -> failed
+   [unhealthy] created [] 1 -> failed
+   [unhealthy] restarting [no] 0 -> failed
+   [unhealthy] restarting [no] 1 -> failed
+   [unhealthy] restarting [always] 0 -> failed
+   [unhealthy] restarting [always] 1 -> failed
+   [unhealthy] restarting [on-failure] 0 -> failed
+   [unhealthy] restarting [on-failure] 1 -> failed
+   [unhealthy] restarting [] 0 -> failed
+   [unhealthy] restarting [] 1 -> failed
+   [unhealthy] dead [no] 0 -> failed
+   [unhealthy] dead [no] 1 -> failed
+   [unhealthy] dead [always] 0 -> failed
+   [unhealthy] dead [always] 1 -> failed
+   [unhealthy] dead [on-failure] 0 -> failed
+   [unhealthy] dead [on-failure] 1 -> failed
+   [unhealthy] dead [] 0 -> failed
+   [unhealthy] dead [] 1 -> failed
+   [unhealthy] exited [no] 0 -> failed
+   [unhealthy] exited [no] 1 -> failed
+   [unhealthy] exited [always] 0 -> failed
+   [unhealthy] exited [always] 1 -> failed
+   [unhealthy] exited [on-failure] 0 -> failed
+   [unhealthy] exited [on-failure] 1 -> failed
+   [unhealthy] exited [] 0 -> failed
+   [unhealthy] exited [] 1 -> failed
+   [unhealthy] paused [no] 0 -> failed
+   [unhealthy] paused [no] 1 -> failed
+   [unhealthy] paused [always] 0 -> failed
+   [unhealthy] paused [always] 1 -> failed
+   [unhealthy] paused [on-failure] 0 -> failed
+   [unhealthy] paused [on-failure] 1 -> failed
+   [unhealthy] paused [] 0 -> failed
+   [unhealthy] paused [] 1 -> failed
+   [starting] running [no] 0 -> starting
+   [starting] running [no] 1 -> starting
+   [starting] running [always] 0 -> starting
+   [starting] running [always] 1 -> starting
+   [starting] running [on-failure] 0 -> starting
+   [starting] running [on-failure] 1 -> starting
+   [starting] running [] 0 -> starting
+   [starting] running [] 1 -> starting
+   [starting] created [no] 0 -> starting
+   [starting] created [no] 1 -> starting
+   [starting] created [always] 0 -> starting
+   [starting] created [always] 1 -> starting
+   [starting] created [on-failure] 0 -> starting
+   [starting] created [on-failure] 1 -> starting
+   [starting] created [] 0 -> starting
+   [starting] created [] 1 -> starting
+   [starting] restarting [no] 0 -> starting
+   [starting] restarting [no] 1 -> starting
+   [starting] restarting [always] 0 -> starting
+   [starting] restarting [always] 1 -> starting
+   [starting] restarting [on-failure] 0 -> starting
+   [starting] restarting [on-failure] 1 -> starting
+   [starting] restarting [] 0 -> starting
+   [starting] restarting [] 1 -> starting
+   [starting] dead [no] 0 -> starting
+   [starting] dead [no] 1 -> starting
+   [starting] dead [always] 0 -> starting
+   [starting] dead [always] 1 -> starting
+   [starting] dead [on-failure] 0 -> starting
+   [starting] dead [on-failure] 1 -> starting
+   [starting] dead [] 0 -> starting
+   [starting] dead [] 1 -> starting
+   [starting] exited [no] 0 -> starting
+   [starting] exited [no] 1 -> starting
+   [starting] exited [always] 0 -> starting
+   [starting] exited [always] 1 -> starting
+   [starting] exited [on-failure] 0 -> starting
+   [starting] exited [on-failure] 1 -> starting
+   [starting] exited [] 0 -> starting
+   [starting] exited [] 1 -> starting
+   [starting] paused [no] 0 -> starting
+   [starting] paused [no] 1 -> starting
+   [starting] paused [always] 0 -> starting
+   [starting] paused [always] 1 -> starting
+   [starting] paused [on-failure] 0 -> starting
+   [starting] paused [on-failure] 1 -> starting
+   [starting] paused [] 0 -> starting
+   [starting] paused [] 1 -> starting
+   [none] running [no] 0 -> starting
+   [none] running [no] 1 -> starting
+   [none] running [always] 0 -> starting
+   [none] running [always] 1 -> starting
+   [none] running [on-failure] 0 -> starting
+   [none] running [on-failure] 1 -> starting
+   [none] running [] 0 -> starting
+   [none] running [] 1 -> starting
+   [none] created [no] 0 -> starting
+   [none] created [no] 1 -> starting
+   [none] created [always] 0 -> starting
+   [none] created [always] 1 -> starting
+   [none] created [on-failure] 0 -> starting
+   [none] created [on-failure] 1 -> starting
+   [none] created [] 0 -> starting
+   [none] created [] 1 -> starting
+   [none] restarting [no] 0 -> starting
+   [none] restarting [no] 1 -> starting
+   [none] restarting [always] 0 -> starting
+   [none] restarting [always] 1 -> starting
+   [none] restarting [on-failure] 0 -> starting
+   [none] restarting [on-failure] 1 -> starting
+   [none] restarting [] 0 -> starting
+   [none] restarting [] 1 -> starting
+   [none] dead [no] 0 -> starting
+   [none] dead [no] 1 -> starting
+   [none] dead [always] 0 -> starting
+   [none] dead [always] 1 -> starting
+   [none] dead [on-failure] 0 -> starting
+   [none] dead [on-failure] 1 -> starting
+   [none] dead [] 0 -> starting
+   [none] dead [] 1 -> starting
+   [none] exited [no] 0 -> starting
+   [none] exited [no] 1 -> starting
+   [none] exited [always] 0 -> starting
+   [none] exited [always] 1 -> starting
+   [none] exited [on-failure] 0 -> starting
+   [none] exited [on-failure] 1 -> starting
+   [none] exited [] 0 -> starting
+   [none] exited [] 1 -> starting
+   [none] paused [no] 0 -> starting
+   [none] paused [no] 1 -> starting
+   [none] paused [always] 0 -> starting
+   [none] paused [always] 1 -> starting
+   [none] paused [on-failure] 0 -> starting
+   [none] paused [on-failure] 1 -> starting
+   [none] paused [] 0 -> starting
+   [none] paused [] 1 -> starting
+     ✗ Failed to read the state of s (c1, exit 3).
+   starting
+   rc=0
+== B1 C16 Snapshots
+   -- stack []
+   
+   ▶ Saved stack states (oldest first)
+     n1  (date: invalid date '@kaputt' (exit 1) UTC)
+     n2  (1970-01-01 00:03:20 UTC)
+     n3  (1970-01-01 00:05:00 UTC)
+     ⚠ No snapshot id given; defaulting to the newest: n3
+   
+   ▶ Restoring stack state n3 (settings, Kea, zones)
+     a
+     b
+     ✓ Stack rolled back to saved state n3.
+   0
+   -- stack [n1]
+   
+   ▶ Saved stack states (oldest first)
+     n1  (date: invalid date '@kaputt' (exit 1) UTC)
+     n2  (1970-01-01 00:03:20 UTC)
+     n3  (1970-01-01 00:05:00 UTC)
+   
+   ▶ Restoring stack state n1 (settings, Kea, zones)
+     a
+     b
+     ✓ Stack rolled back to saved state n1.
+   0
+   -- stack [gibtsnicht]
+   
+   ▶ Saved stack states (oldest first)
+     n1  (date: invalid date '@kaputt' (exit 1) UTC)
+     n2  (1970-01-01 00:03:20 UTC)
+     n3  (1970-01-01 00:05:00 UTC)
+     ✗ Stack state 'gibtsnicht' not found.
+   1
+     ✗ No saved stack state found.
+   1
+   jq: error (at <stdin>:1): Cannot iterate over null (null)
+     ✗ Unrecognized snapshot list from the ui: {}
+   1
+   -- dns [|]
+   
+   ▶ Zones with known-good snapshots on dns
+     lan.
+     ✗ A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]
+   1
+   -- dns [lan|]
+   
+   ▶ Known-good lan. zone snapshots on dns (oldest first)
+     5  (1970-01-01 00:08:20 UTC)
+     7  (1970-01-01 00:11:40 UTC)
+     ⚠ No snapshot id given; defaulting to the newest: 7
+   
+   ▶ Applying snapshot 7 for zone lan. (PowerDNS API restore)
+     ✓ Zone lan. on dns rolled back to known-good snapshot 7.
+     ✓ PowerDNS sends NOTIFY; secondaries pull the zone by AXFR.
+   0
+   -- dns [lan|5]
+   
+   ▶ Known-good lan. zone snapshots on dns (oldest first)
+     5  (1970-01-01 00:08:20 UTC)
+     7  (1970-01-01 00:11:40 UTC)
+   
+   ▶ Applying snapshot 5 for zone lan. (PowerDNS API restore)
+     ✓ Zone lan. on dns rolled back to known-good snapshot 5.
+     ✓ PowerDNS sends NOTIFY; secondaries pull the zone by AXFR.
+   0
+   -- dns [lan|9]
+   
+   ▶ Known-good lan. zone snapshots on dns (oldest first)
+     5  (1970-01-01 00:08:20 UTC)
+     7  (1970-01-01 00:11:40 UTC)
+     ✗ Snapshot '9' not found for zone lan. on dns.
+   1
+   -- dns [leer|]
+     ✗ No known-good snapshots found for zone leer. on dns.
+   1
+   -- dns [weg|]
+     ✗ No known-good snapshots found for zone weg. on dns.
+   1
+     ✗ No valid known-good Kea config snapshots found under /t/kea.
+   1
+   -- kea []
+   
+   ▶ Known-good Kea config snapshots (oldest first)
+     1600000000000000009  (2020-09-13 12:26:40 UTC)
+     1700000000000000001  (2023-11-14 22:13:20 UTC)
+     1700000500000000001  (2023-11-14 22:21:40 UTC)
+     ⚠ No snapshot id given; defaulting to the newest: 1700000500000000001
+   
+   ▶ Validating snapshot 1700000500000000001 (config-test)
+   kea config-test {"Dhcp4":{"s":1700000500000000001}}
+     ✓ Snapshot validated.
+   
+   ▶ Applying snapshot 1700000500000000001 (config-set)
+   kea config-set {"Dhcp4":{"s":1700000500000000001}}
+     ✓ Snapshot applied to the running Kea server.
+   
+   ▶ Persisting snapshot 1700000500000000001 (config-write)
+   kea config-write 
+     ✓ Snapshot persisted to kea-dhcp4.conf.
+     ✓ Kea rolled back to known-good snapshot 1700000500000000001 (validated, applied, and persisted).
+     ⚠ This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP settings in the Admin UI records one.
+   0
+   -- kea [1700000000000000001]
+   
+   ▶ Known-good Kea config snapshots (oldest first)
+     1600000000000000009  (2020-09-13 12:26:40 UTC)
+     1700000000000000001  (2023-11-14 22:13:20 UTC)
+     1700000500000000001  (2023-11-14 22:21:40 UTC)
+   
+   ▶ Validating snapshot 1700000000000000001 (config-test)
+   kea config-test {"Dhcp4":{"s":1700000000000000001}}
+     ✓ Snapshot validated.
+   
+   ▶ Applying snapshot 1700000000000000001 (config-set)
+   kea config-set {"Dhcp4":{"s":1700000000000000001}}
+     ✓ Snapshot applied to the running Kea server.
+   
+   ▶ Persisting snapshot 1700000000000000001 (config-write)
+   kea config-write 
+     ✓ Snapshot persisted to kea-dhcp4.conf.
+     ✓ Kea rolled back to known-good snapshot 1700000000000000001 (validated, applied, and persisted).
+     ⚠ This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP settings in the Admin UI records one.
+   0
+   -- kea [77]
+   
+   ▶ Known-good Kea config snapshots (oldest first)
+     1600000000000000009  (2020-09-13 12:26:40 UTC)
+     1700000000000000001  (2023-11-14 22:13:20 UTC)
+     1700000500000000001  (2023-11-14 22:21:40 UTC)
+     ✗ Snapshot '77' not found under /t/kea.
+   1
+   rc=0
+== B4 Pfade
+   deploy/prod prod 0; deploy/prod secondary 1; deploy/prod quickstart 1;   ✗ No valid secondary name for deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+   deploy/prod/ prod 0; deploy/prod/ secondary 1; deploy/prod/ quickstart 1;   ✗ No valid secondary name for deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+   /t/repo/lib.sh: line 3499: DEFAULT_INSTALL_DIR: unbound variable
+   rc=1
+== C4 C15 C17
+     ✓ Old code in /t/r removed; its data stays
+   /t/r
+   /t/r/data
+   /t/r/data/d
+   rc=0

@@ -1,0 +1,45 @@
+== G1 G2
+   KIND args=compose /t/old/deploy/prod up -d erbt=[/t/old/setup.sh]
+   rc 4
+   grep: /t/old/setup.sh: No such file or directory
+     ✗ Cannot check the functions of /t/old/setup.sh (exit 2).
+   rc=1
+== G3
+   -f /t/a&b/deploy/prod/docker-compose.yml
+   rc=0
+== G4
+     ⚠ Renamed /t/l/.env.local to /t/l/.env: .env holds the settings, a new .env.local only overrides single keys.
+   Pfad=[
+   ▶ Installing requirements: missing tool(s) flock (flock)
+   apk update
+   apk add flock
+   /t/l/.env]
+   .env
+   .env.lock
+   rc=0
+== G5
+   -- fehlt
+   OK Old code in /t/wurzel removed; its data stays
+   rc 0
+   /t/wurzel/latest/deploy/prod/.env
+   ls: cannot access '/t/wurzel/.git': No such file or directory
+   -- gleich
+   OK Old code in /t/wurzel removed; its data stays
+   rc 0
+   /t/wurzel/latest/deploy/prod/.env
+   /t/wurzel/latest/deploy/prod/docker-compose.override.yml
+   ls: cannot access '/t/wurzel/.git': No such file or directory
+   -- anders
+   OK Old code in /t/wurzel removed; its data stays
+   rc 0
+   /t/wurzel/latest/deploy/prod/.env
+   /t/wurzel/latest/deploy/prod/docker-compose.override.yml
+   ls: cannot access '/t/wurzel/.git': No such file or directory
+   -- ohne
+   OK Old code in /t/wurzel removed; its data stays
+   rc 0
+   /t/wurzel/latest/deploy/prod/.env
+   ls: cannot access '/t/wurzel/.git': No such file or directory
+   rc=2
+== G5b
+   rc=0

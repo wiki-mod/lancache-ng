@@ -1,0 +1,91 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== A1 erster Teil scheitert, compose gelingt
+   /t/run.sh: line 2: STACK_STOPPED_BY_DOCKER: readonly variable
+     ✗ converge-reconcile failed (exit 7); compose up runs anyway.
+   compose laeuft
+   Rueckgabe 7
+   rc=0
+== A3 Abbruch mitten in update-ip (TERM / die)
+  -- kill -TERM $$; sleep 1
+   
+   ▶ Capturing health baseline
+   
+   ▶ Saving configuration
+     ✓ Updated: /t/e.env (IP_HTTP)
+     ✗ Stopped by signal TERM before the end.
+     ⚠ The change did not finish; /t/e.env has the previous values again.
+   resume
+   rc=143
+   Datei: IP_HTTP=192.0.2.1 B=2 
+  -- die "kaputt"
+   
+   ▶ Capturing health baseline
+   
+   ▶ Saving configuration
+     ✓ Updated: /t/e.env (IP_HTTP)
+     ✗ kaputt
+     ⚠ The change did not finish; /t/e.env has the previous values again.
+   resume
+   rc=1
+   Datei: IP_HTTP=192.0.2.1 B=2 
+== A4 compose config scheitert einmal in einer Runde
+   docker: kurz weg
+     ↷ SKIP: DNS probe: dns is not part of this check
+   Warten endet mit 0
+   rc=0
+== A6 Texte
+   /t/repo/lib.sh: line 6214: LANCACHE_SOT_TEXT: unbound variable
+   rc=1
+== A7 install ohne Terminal
+     After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+     Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+     ✗ setup.sh needs a terminal to ask 'Server IP (HTTP mode)'; run it in an interactive shell (for SSH: ssh -t).
+   Aufrufe vor dem Abbruch: 0
+   list-prompts Zeilen: 30
+== A2 neuer Code bricht vor der Uebernahme ab
+     ✗ No stack found in /gibtsnicht. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory name
+     ✗ The update stopped right after the change to the new code (exit 1). Convergence stays paused; after recovery run: systemctl enable lancache-converge.timer && systemctl start lancache-converge.timer
+== BF-032 voller Datentraeger
+   cat: /t/klein/.env: No space left on device
+     ✗ Failed to produce the content of /t/klein/.env (exit 1); it was not changed.
+     ✗ Failed to append LANCACHE_NEU to /t/klein/.env (exit 1).
+   rc=1
+   .env unveraendert
+.env f 
+   rc=0
+A=1|B=2|C=3| 640  600 
+== A5 keep_tracked_env
+ -- nur
+     ⚠ Git tracks /t/z/deploy/prod/.env; the settings of the backup go to /t/z/deploy/prod/.env.local.
+   rc=0
+.env.local:V=sicherung 
+ -- beide-gleich
+   rc=0
+.env.local:V=lokal 
+ -- beide-anders
+     ✗ Git tracks /t/z/deploy/prod/.env, and the backup has its own .env and .env.local. Run setup.sh update /t/z/deploy/prod first, then restore. Nothing was restored.
+   rc=1
+.env:V=eigen .env.local:V=lokal 
+ -- ungetrackt
+   rc=0
+.env:V=sicherung 
+== J-08 curl | bash mit Ref
+ -- Ref 'vREF'
+   
+   ▶ Running setup.sh of vREF
+   SKRIPT DER REF: update --help quelle=[/dev/fd/63]
+   stdin leer
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vREF/setup.sh
+ -- Ref 'vWEG'
+     ✗ Failed to download setup.sh from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vWEG/setup.sh (exit 22).
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vWEG/setup.sh
+ -- Ref ''
+   Usage: ./setup.sh update [install-dir]
+   
+   Updates an existing LanCache-NG installation, pulls fresh container images, and
+   restarts the stack. If [install-dir] is omitted, /opt/lancache-ng is used.
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml
+ -- bash <(curl), Schleifenschutz
+   Usage: ./setup.sh update [install-dir]
+   
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vREF/.github/yaml/build-manifest.yml

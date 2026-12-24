@@ -1,0 +1,217 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== B4 Pfade
+   deploy/prod prod 0; deploy/prod secondary 1; deploy/prod quickstart 1;   ✗ No valid secondary name for deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+   deploy/prod/ prod 0; deploy/prod/ secondary 1; deploy/prod/ quickstart 1;   ✗ No valid secondary name for deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+   /a/deploy/prod prod 0; /a/deploy/prod secondary 1; /a/deploy/prod quickstart 1;   ✗ No valid secondary name for /a/deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+   /a/xdeploy/prod prod 1; /a/xdeploy/prod secondary 1; /a/xdeploy/prod quickstart 1; prod
+   0
+   /a/xdeploy/prod
+   /a/deploy/prod/x prod 1; /a/deploy/prod/x secondary 1; /a/deploy/prod/x quickstart 1; x
+   0
+   /a/deploy/prod/x
+   /t/q prod 1; /t/q secondary 0; /t/q quickstart 1; q
+   0
+   /t/q
+   /t/s/deploy/prod prod 1; /t/s/deploy/prod secondary 0; /t/s/deploy/prod quickstart 1;   ✗ No valid secondary name for /t/s/deploy/prod: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /opt/lancache-ng
+    prod 1;  secondary 1;  quickstart 1;   ✗ No valid secondary name for : set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   
+   . prod 1; . secondary 1; . quickstart 1;   ✗ No valid secondary name for .: set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   .
+   / prod 1; / secondary 1; / quickstart 1;   ✗ No valid secondary name for : set DNS_SECONDARY_NAME (letters, digits and inner dashes, at most 32 characters) or run setup.sh secondary --rotate.
+   1
+   /
+   rc=0
+== B3 C13 DHCP beim Update
+-- DHCP_MODE=disabled
+   
+   ▶ Checking runtime .env
+     ✓ Migrated legacy DHCP_MODE=disabled to off
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=off
+-- DHCP_MODE=KEA
+   
+   ▶ Checking runtime .env
+     ✓ Migrated legacy DHCP_MODE=KEA to kea
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=kea
+-- DHCP_MODE=1
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=kea
+-- DHCP_MODE=quatsch\nCOMPOSE_PROFILES=dhcp-proxy
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=dnsmasq-proxy
+-- DHCP_ENABLED=1
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=kea
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_SUBNET_START=192.0.2.0\nDHCP_DNS_PRIMARY=192.0.2.9\nDHCP_PROXY_INTERFACE=eth0\nDHCP_NTP_SERVERS=1.2.3.4
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_DNS_PRIMARY=192.0.2.9
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_NTP_SERVERS=1.2.3.4
+     DHCP_PROXY_INTERFACE=eth0
+     DHCP_SUBNET_START=192.0.2.0
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_SUBNET_START=192.0.2.7
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in /t/st7/deploy/prod/.env. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update.
+     ⚠ Put the 4 changed key(s) of /t/st7/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_SUBNET_START=192.0.2.7
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_DNS_SECONDARY=x
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in /t/st8/deploy/prod/.env. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS).
+     ⚠ Put the 4 changed key(s) of /t/st8/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_DNS_SECONDARY=x
+     DHCP_MODE=dnsmasq-proxy
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_INTERFACE=a/b
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_PROXY_INTERFACE in /t/st9/deploy/prod/.env must be a valid interface name (letters, digits, '.', '-', '_') or empty.
+     ⚠ Put the 4 changed key(s) of /t/st9/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_INTERFACE=a/b
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_ROUTER=x
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_PROXY_ROUTER in /t/st10/deploy/prod/.env must be a valid IPv4 address or empty.
+     ⚠ Put the 4 changed key(s) of /t/st10/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_ROUTER=x
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_NTP_SERVERS=a b
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_NTP_SERVERS=a b
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_DOMAIN=-x
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_PROXY_DOMAIN in /t/st12/deploy/prod/.env must be a valid DNS domain name or empty.
+     ⚠ Put the 4 changed key(s) of /t/st12/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_DOMAIN=-x
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_BOOT_FILENAME=a,b
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_PROXY_BOOT_FILENAME in /t/st13/deploy/prod/.env must not contain whitespace, commas, or other characters unsafe in a .env value (line break, $, `, ", ', \ or #).
+     ⚠ Put the 4 changed key(s) of /t/st13/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_BOOT_FILENAME=a,b
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_BOOT_SERVER=x
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_PROXY_BOOT_SERVER in /t/st14/deploy/prod/.env must be a valid IPv4 address or empty.
+     ⚠ Put the 4 changed key(s) of /t/st14/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_BOOT_SERVER=x
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_PXE_BOOT_SERVER=1.2.3.4
+   
+   ▶ Checking runtime .env
+     ✗ PXE boot-pointer support in /t/st15/deploy/prod/.env has the server 1.2.3.4 but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; then rerun setup.sh update.
+     ⚠ Put the 4 changed key(s) of /t/st15/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_PXE_BOOT_SERVER=1.2.3.4
+-- DHCP_MODE=dnsmasq-proxy\nDHCP_PROXY_PXE_BOOT_SERVER=1.2.3.4\nDHCP_PROXY_PXE_BOOT_FILENAME_BIOS=a.pxe\nDHCP_PROXY_PXE_BOOT_FILENAME_UEFI=b.efi
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=dnsmasq-proxy
+     DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=a.pxe
+     DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=b.efi
+     DHCP_PROXY_PXE_BOOT_SERVER=1.2.3.4
+-- DHCP_MODE=dnsmasq-relay
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in /t/st17/deploy/prod/.env. Set it, then rerun setup.sh update.
+     ⚠ Put the 4 changed key(s) of /t/st17/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-relay
+-- DHCP_MODE=dnsmasq-relay\nUPSTREAM_DHCP_IP=1.2.3.4\nDHCP_RELAY_LOCAL_ADDR=x
+   
+   ▶ Checking runtime .env
+     ✗ DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in /t/st18/deploy/prod/.env. Set this relay's own IPv4 on the client network, or leave it empty for IP_HTTP, then rerun setup.sh update.
+     ⚠ Put the 4 changed key(s) of /t/st18/deploy/prod/.env back to their state before the update
+   rc=1
+     DHCP_MODE=dnsmasq-relay
+     DHCP_RELAY_LOCAL_ADDR=x
+     UPSTREAM_DHCP_IP=1.2.3.4
+-- DHCP_MODE=Dnsmasq-Relay\nUPSTREAM_DHCP_IP=1.2.3.4\nDHCP_RELAY_LOCAL_ADDR=192.0.2.5
+   
+   ▶ Checking runtime .env
+     ✓ Migrated legacy DHCP_MODE=Dnsmasq-Relay to dnsmasq-relay
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=dnsmasq-relay
+     DHCP_RELAY_LOCAL_ADDR=192.0.2.5
+     UPSTREAM_DHCP_IP=1.2.3.4
+-- DHCP_MODE=kea\nDHCP_SUBNET_START=Muell\nUPSTREAM_DHCP_IP=1.2.3.4\nDHCP_NTP_SERVERS=a b
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=kea
+     DHCP_NTP_SERVERS=a b
+     DHCP_SUBNET_START=
+     UPSTREAM_DHCP_IP=1.2.3.4
+-- DHCP_MODE=off\nDHCP_SUBNET_START=1.2.3.0#DHCP_MODE=dnsmasq-relay\nUPSTREAM_DHCP_IP=9.9.9.9
+     ⚠ /t/st21/deploy/prod/.env.local overrides DHCP_MODE UPSTREAM_DHCP_IP of /t/st21/deploy/prod/.env; delete it to run with /t/st21/deploy/prod/.env alone.
+   
+   ▶ Checking runtime .env
+     ✓ .env is complete for the current deploy/prod template
+   rc=0
+     DHCP_MODE=off
+     DHCP_SUBNET_START=1.2.3.0
+== B6
+Usage: ./setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+
+Restores a setup-script backup. Files from the archived install directory are
+remapped to [install-dir] when it differs from the original path. After
+rc=1
+== B7
+-- on=0 frisch
+   rc=0
+-- on=0 lief
+   unit lancache-auto-update.timer disable
+   unit lancache-auto-update.timer stop
+   rc=0
+-- on=1 frisch
+   unit lancache-auto-update.timer enable
+   unit lancache-auto-update.timer start
+   rc=0
+-- on=1 lief
+   rc=0

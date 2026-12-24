@@ -1,5 +1,5 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Prüfergebnisse vor dem Öffnen am PR-Stand neu eintragen. -->
-> **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the change list; the implementation is largely AI-generated.
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 5f4af2bc. -->
+> **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
 setup.sh gets one owner per capability, explicit error handling without `set -e`, and fixes for the defects found on the way. `curl | bash` and all commands stay.
@@ -23,7 +23,8 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - A backup includes a repo path that compose names through `${SOT_<KEY>}`.
 
 ## What Changed In Code
-- `setup.sh`: the whole change. The commits follow the sections of the approved plan.
+- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message. The single steps are on `cld/setup-sh-konsolidierung`.
+- `deploy/prod/docker-compose.yml`: one line removed, `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read.
 - `docs/policy/setup-sh-audit.md`: new, how to audit setup.sh.
 - README and docs: follow the new behaviour.
 
@@ -31,25 +32,41 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 A failed update or restore used to be able to leave the network without DNS or with half-written settings. Both now stop before the first change or go back.
 
 ## Scope Boundaries
-- No change to the Rust services, the images, compose files or CI.
-- <offene Punkte aus F-018 bis F-021 nach der Antwort eintragen>
+- No change to the Rust services, the images or CI.
+- AG-CODE-011: for the capabilities listed in the second commit, no search of the whole repository before the first draft is on record. The search was redone by behavior and found no second owner, but it does not repair the order. Needs a maintainer decision.
 
 ## Risk / Rollback / Follow-up
 - setup.sh is the entry point of every installation. Risk: a path that the container probes do not cover.
-- Rollback: revert the PR. <in der VM prüfen: Rückweg einer Installation und einer Secondary, deren Einstellungen schon in `<state root>/secondary` liegen>
-- <Ergebnis der beiden Test-VMs, F-017>
+- Rollback: revert the PR. An older setup.sh does not know `<state root>/secondary`: copy the settings of a moved secondary back to `deploy/prod` of its channel first. Not tested on a real host.
+- Follow-up: runs on one systemd and one OpenRC machine are still open. The probes used containers with a stand-in for docker.
 
 ## Local Scope Evidence
 ```text
-<git diff --stat gegen current_dev>
+ .gitignore                                    |     1 +
+ README.md                                     |    70 +-
+ deploy/prod/docker-compose.yml                |     1 -
+ docs/README.md                                |    34 +-
+ docs/architecture-ng.md                       |     7 +-
+ docs/combined-release-and-checklist.md        |     2 +-
+ docs/design-plannings/capability-inventory.md |    12 +-
+ docs/policy/setup-sh-audit.md                 |   226 +
+ docs/threat-model.md                          |     5 +-
+ setup.sh                                      | 11277 ++++++++++++++----------
+ 10 files changed, 7096 insertions(+), 4539 deletions(-)
 ```
 
 ## Validation
 ```bash
-shellcheck --norc -x --enable=all --severity=style setup.sh
-<ci.sh-Prüfungen, ci-bats, Suite, Einspeisung am PR-Stand>
+shellcheck --norc -x --enable=all --severity=style setup.sh   # 0 findings, no disable directive
+# on every changed file, each exit 0:
+bash .github/scripts/ci.sh check <name> <files>
+#   comments shellcheck shell-guards language-policy line-endings governance-guards
+#   executable-bits bats-and-chain sot-identity-inputs mutable-refs
+bats   # the 27 setup.sh tests, all ok
 ```
-Not run: <CI, VMs, falls offen>
+Container probes on this code, compared with the version before the last review pass: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, an earlier refusal on a host of the other role, and the order compose lists services in.
+
+Not run: the CI of this pull request, real hosts.
 
 ## Type of change
 - [x] Bug fix
@@ -59,4 +76,4 @@ Not run: <CI, VMs, falls offen>
 - [ ] Chore
 
 ## Changelog
-setup.sh now checks more before it changes anything, rolls a failed update back by itself, and reports failures it used to pass over. A secondary keeps its settings when the channel changes. <nach den VM-Proben: was Betreiber bestehender Installationen tun müssen; Secondary: --rotate verschiebt die Einstellungen>
+setup.sh now checks more before it changes anything, rolls a failed update back by itself, and reports failures it used to pass over. A secondary keeps its settings when the channel changes. On a secondary, the next `setup.sh secondary --name <name> --rotate` (asks for a new token) moves the settings to `<state root>/secondary`.

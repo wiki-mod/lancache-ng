@@ -1,0 +1,72 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== A1 erster Teil scheitert, compose gelingt
+   /t/run.sh: line 2: STACK_STOPPED_BY_DOCKER: readonly variable
+     ✗ converge-reconcile failed (exit 7); compose up runs anyway.
+   compose laeuft
+   Rueckgabe 0
+   rc=0
+== A3 Abbruch mitten in update-ip (TERM / die)
+  -- kill -TERM $$; sleep 1
+   
+   ▶ Capturing health baseline
+   
+   ▶ Saving configuration
+     ✓ Updated: /t/e.env (IP_HTTP)
+     ✗ Stopped by signal TERM before the end.
+   resume
+   rc=143
+   Datei: IP_HTTP=192.0.2.99 B=2 
+  -- die "kaputt"
+   
+   ▶ Capturing health baseline
+   
+   ▶ Saving configuration
+     ✓ Updated: /t/e.env (IP_HTTP)
+     ✗ kaputt
+   resume
+   rc=1
+   Datei: IP_HTTP=192.0.2.99 B=2 
+== A4 compose config scheitert einmal in einer Runde
+   docker: kurz weg
+   rc=1
+== A6 Texte
+   /t/repo/lib.sh: line 6146: LANCACHE_SOT_TEXT: unbound variable
+   rc=1
+== A7 install ohne Terminal
+     ✓ Host architecture x86_64 maps to image platform linux/amd64
+     ⚠ Docker daemon not reachable () — starting now...
+     ✗ Neither systemd nor OpenRC runs here; cannot enable docker.service.
+   Aufrufe vor dem Abbruch: 2
+     docker info
+     docker info
+   list-prompts Zeilen: 30
+== A2 neuer Code bricht vor der Uebernahme ab
+     ✗ No stack found in /gibtsnicht. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory name
+== BF-032 voller Datentraeger
+   /t/repo/lib.sh: line 3104: printf: write error: No space left on device
+     ✗ Failed to append LANCACHE_NEU to /t/klein/.env.
+   rc=1
+cmp: EOF on /t/vorher
+.env f 
+   rc=0
+A=1|B=2|C=3| 640  644 
+== J-08 curl | bash mit Ref
+ -- Ref 'vREF'
+   Usage: ./setup.sh update [install-dir]
+   
+   Updates an existing LanCache-NG installation, pulls fresh container images, and
+   restarts the stack. If [install-dir] is omitted, /opt/lancache-ng is used.
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vREF/.github/yaml/build-manifest.yml
+ -- Ref 'vWEG'
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vWEG/.github/yaml/build-manifest.yml (exit 22).
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vWEG/.github/yaml/build-manifest.yml
+ -- Ref ''
+   Usage: ./setup.sh update [install-dir]
+   
+   Updates an existing LanCache-NG installation, pulls fresh container images, and
+   restarts the stack. If [install-dir] is omitted, /opt/lancache-ng is used.
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml
+ -- bash <(curl), Schleifenschutz
+   Usage: ./setup.sh update [install-dir]
+   
+     curl https://raw.githubusercontent.com/wiki-mod/lancache-ng/vREF/.github/yaml/build-manifest.yml

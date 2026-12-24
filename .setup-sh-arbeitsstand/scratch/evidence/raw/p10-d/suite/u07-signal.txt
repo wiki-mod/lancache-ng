@@ -1,0 +1,85 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== Backup [INT] rc=130
+  ✗ Stopped by signal INT before the end.
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Backup [TERM] rc=143
+  ✗ Stopped by signal TERM before the end.
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Backup [HUP] rc=129
+  ✗ Stopped by signal HUP before the end.
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[] prod=[] current=nightly
+=== Backup [kein] rc=0
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261224T194214Z.tar.zst
+  ✗ Service(s) not healthy after this start: ui dns
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ⚠ The backup is complete, but the restarted stack is not healthy; see: /opt/lancache-ng/current/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore nach dem Stopp [INT] rc=130
+  ⚠ Restore failed; leaving the stack stopped at /opt/lancache-ng/nightly/deploy/prod for manual recovery.
+  ⚠ Investigate the error above, then run: /opt/lancache-ng/current/setup.sh compose "/opt/lancache-ng/nightly/deploy/prod" up -d
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+  ✗ Stopped by signal INT before the end.
+  nach Signal, docker:  1 stop current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore [INT] rc=130
+  ✗ Stopped by signal INT before the end.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore nach dem Stopp [TERM] rc=143
+  ⚠ Restore failed; leaving the stack stopped at /opt/lancache-ng/nightly/deploy/prod for manual recovery.
+  ⚠ Investigate the error above, then run: /opt/lancache-ng/current/setup.sh compose "/opt/lancache-ng/nightly/deploy/prod" up -d
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+  ✗ Stopped by signal TERM before the end.
+  nach Signal, docker:  1 stop current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore [TERM] rc=143
+  ✗ Stopped by signal TERM before the end.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore nach dem Stopp [HUP] rc=129
+  ⚠ Restore failed; leaving the stack stopped at /opt/lancache-ng/nightly/deploy/prod for manual recovery.
+  ⚠ Investigate the error above, then run: /opt/lancache-ng/current/setup.sh compose "/opt/lancache-ng/nightly/deploy/prod" up -d
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+  ✗ Stopped by signal HUP before the end.
+  nach Signal, docker:  1 stop current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Restore [HUP] rc=129
+  ✗ Stopped by signal HUP before the end.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Update nach dem Kanalwechsel [INT] rc=1
+  ✓ .env is complete for the current deploy/prod template
+  ✗ Service(s) not healthy after this start: ui dns
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+  ✗ Rollback itself failed; inspect /var/backups/lancache-ng/lancache-ng-config-20261224T194343Z.tar.zst and /opt/lancache-ng/nightly/deploy/prod directly.
+  ✗ The update stopped before the new start, and the rollback to the pre-update backup failed too. Manual recovery required.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/latest/setup.sh create-logs-for-issue /opt/lancache-ng/latest/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly]; 1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Update nach dem Kanalwechsel [TERM] rc=1
+  ✓ .env is complete for the current deploy/prod template
+  ✗ Service(s) not healthy after this start: ui dns
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+  ✗ Rollback itself failed; inspect /var/backups/lancache-ng/lancache-ng-config-20261224T194421Z.tar.zst and /opt/lancache-ng/nightly/deploy/prod directly.
+  ✗ The update stopped before the new start, and the rollback to the pre-update backup failed too. Manual recovery required.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/latest/setup.sh create-logs-for-issue /opt/lancache-ng/latest/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+  nach Signal, docker:  1 stop current=nightly]; 1 up current=nightly]; 1 stop current=nightly]; 1 up current=nightly];
+  Reste: tmp=[] backup=[ 1 lancache-ng-config-STAMP.tar.zst;] prod=[] current=nightly
+=== Issue-Buendel [TERM] rc=143
+  ✗ Stopped by signal TERM before the end.
+  nach Signal, docker: 
+  Reste: tmp=[] backup=[] prod=[] current=nightly

@@ -1,0 +1,35 @@
+#!/bin/bash
+L=/opt/lancache-ng
+log() { echo "$*  [current=$(readlink $L/current 2>/dev/null)]" >> /w/docker.log; }
+case "$1" in
+  info) echo "Server Version: 27"; exit 0;;
+  --version) echo "Docker version 27.3.1, build x"; exit 0;;
+  ps) [[ ! -f /w/ps ]] || cat /w/ps; exit 0;;
+  compose)
+    a=" $* "
+    [[ "$a" == *" version "* ]] && { [[ "$a" == *--short* ]] && echo 2.30.0 || echo "Docker Compose version v2.30.0"; exit 0; }
+    f=$(sed -n 's/.* -f \([^ ]*\) .*/\1/p' <<< "$a")
+    case "$a" in
+      *" config --format json"*) echo '{"name":"lancache-ng","volumes":{"ui-data":{"name":"lancache-ng_ui-data"},"cache":{"name":"lancache-ng_cache","driver_opts":{"device":"/opt/lancache-ng/cache"}}},"services":{"ui":{},"dns":{}}}'; exit 0;;
+      *" config --services"*) printf 'ui\ndns\n'; exit 0;;
+      *" config "*) exit 0;;
+      *" pull "*) log "pull $f"; [[ ! -f /w/pullfail ]] || exit 1; exit 0;;
+      *" up "*) log "up $f"; [[ ! -f /w/upfail ]] || exit 1; exit 0;;
+      *" ps "*) echo c1; exit 0;;
+      *" logs "*) if [[ "$(cat /w/haenge 2>/dev/null)" = logs ]]; then touch /w/drin; sleep 3; fi; echo zeile; exit 0;;
+      *" stop "*|*" down "*) log "stop $f"; exit 0;;
+      *) log "compose${a##*docker-compose.yml} $f"; exit 0;;
+    esac;;
+  buildx)
+    if [[ "$2" == imagetools ]]; then
+      case "$*" in
+        *Manifest.Digest*) echo "sha256:$(printf '%064d' 1)";;
+        *'json .Image'*) echo '{}';;
+        *Image.OS*) echo "linux/amd64";;
+        *) echo "Platform: linux/amd64";;
+      esac
+    fi; exit 0;;
+  inspect) case "$*" in *Health*ExitCode*) echo 'unhealthy running 0 always';; *Health*) echo unhealthy;; esac; exit 0;;
+  stop|rm|start|restart) log "$*"; exit 0;;
+  *) exit 0;;
+esac

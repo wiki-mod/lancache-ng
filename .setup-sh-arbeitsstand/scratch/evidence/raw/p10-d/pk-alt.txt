@@ -1,0 +1,1202 @@
+== Tag
+   [|||] 0 latest 
+   [|||nightly] 0 nightly 
+   [|||stable] 0 latest 
+   [|||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [||v1.2.3|] 0 v1.2.3 
+   [||v1.2.3|nightly] 0 v1.2.3 
+   [||v1.2.3|stable] 0 v1.2.3 
+   [||v1.2.3|quatsch] 0 v1.2.3 
+   [||nightly|] 0 nightly 
+   [||nightly|nightly] 0 nightly 
+   [||nightly|stable] 0 latest 
+   [||nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [||sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [||sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [||sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [||sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [||quatsch|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [||quatsch|nightly] 0 nightly 
+   [||quatsch|stable] 0 latest 
+   [||quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|latest||] 0 latest 
+   [|latest||nightly] 0 latest 
+   [|latest||stable] 0 latest 
+   [|latest||quatsch] 0 latest 
+   [|latest|v1.2.3|] 0 v1.2.3 
+   [|latest|v1.2.3|nightly] 0 v1.2.3 
+   [|latest|v1.2.3|stable] 0 v1.2.3 
+   [|latest|v1.2.3|quatsch] 0 v1.2.3 
+   [|latest|nightly|] 0 latest 
+   [|latest|nightly|nightly] 0 latest 
+   [|latest|nightly|stable] 0 latest 
+   [|latest|nightly|quatsch] 0 latest 
+   [|latest|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|latest|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|latest|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|latest|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|latest|quatsch|] 0 latest 
+   [|latest|quatsch|nightly] 0 latest 
+   [|latest|quatsch|stable] 0 latest 
+   [|latest|quatsch|quatsch] 0 latest 
+   [|nightly||] 0 nightly 
+   [|nightly||nightly] 0 nightly 
+   [|nightly||stable] 0 nightly 
+   [|nightly||quatsch] 0 nightly 
+   [|nightly|v1.2.3|] 0 v1.2.3 
+   [|nightly|v1.2.3|nightly] 0 v1.2.3 
+   [|nightly|v1.2.3|stable] 0 v1.2.3 
+   [|nightly|v1.2.3|quatsch] 0 v1.2.3 
+   [|nightly|nightly|] 0 nightly 
+   [|nightly|nightly|nightly] 0 nightly 
+   [|nightly|nightly|stable] 0 nightly 
+   [|nightly|nightly|quatsch] 0 nightly 
+   [|nightly|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|nightly|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|nightly|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|nightly|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|nightly|quatsch|] 0 nightly 
+   [|nightly|quatsch|nightly] 0 nightly 
+   [|nightly|quatsch|stable] 0 nightly 
+   [|nightly|quatsch|quatsch] 0 nightly 
+   [|stable||] 0 latest 
+   [|stable||nightly] 0 latest 
+   [|stable||stable] 0 latest 
+   [|stable||quatsch] 0 latest 
+   [|stable|v1.2.3|] 0 v1.2.3 
+   [|stable|v1.2.3|nightly] 0 v1.2.3 
+   [|stable|v1.2.3|stable] 0 v1.2.3 
+   [|stable|v1.2.3|quatsch] 0 v1.2.3 
+   [|stable|nightly|] 0 latest 
+   [|stable|nightly|nightly] 0 latest 
+   [|stable|nightly|stable] 0 latest 
+   [|stable|nightly|quatsch] 0 latest 
+   [|stable|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|stable|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|stable|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|stable|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|stable|quatsch|] 0 latest 
+   [|stable|quatsch|nightly] 0 latest 
+   [|stable|quatsch|stable] 0 latest 
+   [|stable|quatsch|quatsch] 0 latest 
+   [|edge||] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|v1.2.3|] 0 v1.2.3 
+   [|edge|v1.2.3|nightly] 0 v1.2.3 
+   [|edge|v1.2.3|stable] 0 v1.2.3 
+   [|edge|v1.2.3|quatsch] 0 v1.2.3 
+   [|edge|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|edge|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|edge|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|edge|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|edge|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|edge|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [|quatsch||] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|v1.2.3|] 0 v1.2.3 
+   [|quatsch|v1.2.3|nightly] 0 v1.2.3 
+   [|quatsch|v1.2.3|stable] 0 v1.2.3 
+   [|quatsch|v1.2.3|quatsch] 0 v1.2.3 
+   [|quatsch|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|quatsch|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|quatsch|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|quatsch|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [|quatsch|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [|quatsch|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [latest|||] 0 latest 
+   [latest|||nightly] 0 latest 
+   [latest|||stable] 0 latest 
+   [latest|||quatsch] 0 latest 
+   [latest||v1.2.3|] 0 latest 
+   [latest||v1.2.3|nightly] 0 latest 
+   [latest||v1.2.3|stable] 0 latest 
+   [latest||v1.2.3|quatsch] 0 latest 
+   [latest||nightly|] 0 latest 
+   [latest||nightly|nightly] 0 latest 
+   [latest||nightly|stable] 0 latest 
+   [latest||nightly|quatsch] 0 latest 
+   [latest||sha-abc|] 0 latest 
+   [latest||sha-abc|nightly] 0 latest 
+   [latest||sha-abc|stable] 0 latest 
+   [latest||sha-abc|quatsch] 0 latest 
+   [latest||quatsch|] 0 latest 
+   [latest||quatsch|nightly] 0 latest 
+   [latest||quatsch|stable] 0 latest 
+   [latest||quatsch|quatsch] 0 latest 
+   [latest|latest||] 0 latest 
+   [latest|latest||nightly] 0 latest 
+   [latest|latest||stable] 0 latest 
+   [latest|latest||quatsch] 0 latest 
+   [latest|latest|v1.2.3|] 0 latest 
+   [latest|latest|v1.2.3|nightly] 0 latest 
+   [latest|latest|v1.2.3|stable] 0 latest 
+   [latest|latest|v1.2.3|quatsch] 0 latest 
+   [latest|latest|nightly|] 0 latest 
+   [latest|latest|nightly|nightly] 0 latest 
+   [latest|latest|nightly|stable] 0 latest 
+   [latest|latest|nightly|quatsch] 0 latest 
+   [latest|latest|sha-abc|] 0 latest 
+   [latest|latest|sha-abc|nightly] 0 latest 
+   [latest|latest|sha-abc|stable] 0 latest 
+   [latest|latest|sha-abc|quatsch] 0 latest 
+   [latest|latest|quatsch|] 0 latest 
+   [latest|latest|quatsch|nightly] 0 latest 
+   [latest|latest|quatsch|stable] 0 latest 
+   [latest|latest|quatsch|quatsch] 0 latest 
+   [latest|nightly||] 0 latest 
+   [latest|nightly||nightly] 0 latest 
+   [latest|nightly||stable] 0 latest 
+   [latest|nightly||quatsch] 0 latest 
+   [latest|nightly|v1.2.3|] 0 latest 
+   [latest|nightly|v1.2.3|nightly] 0 latest 
+   [latest|nightly|v1.2.3|stable] 0 latest 
+   [latest|nightly|v1.2.3|quatsch] 0 latest 
+   [latest|nightly|nightly|] 0 latest 
+   [latest|nightly|nightly|nightly] 0 latest 
+   [latest|nightly|nightly|stable] 0 latest 
+   [latest|nightly|nightly|quatsch] 0 latest 
+   [latest|nightly|sha-abc|] 0 latest 
+   [latest|nightly|sha-abc|nightly] 0 latest 
+   [latest|nightly|sha-abc|stable] 0 latest 
+   [latest|nightly|sha-abc|quatsch] 0 latest 
+   [latest|nightly|quatsch|] 0 latest 
+   [latest|nightly|quatsch|nightly] 0 latest 
+   [latest|nightly|quatsch|stable] 0 latest 
+   [latest|nightly|quatsch|quatsch] 0 latest 
+   [latest|stable||] 0 latest 
+   [latest|stable||nightly] 0 latest 
+   [latest|stable||stable] 0 latest 
+   [latest|stable||quatsch] 0 latest 
+   [latest|stable|v1.2.3|] 0 latest 
+   [latest|stable|v1.2.3|nightly] 0 latest 
+   [latest|stable|v1.2.3|stable] 0 latest 
+   [latest|stable|v1.2.3|quatsch] 0 latest 
+   [latest|stable|nightly|] 0 latest 
+   [latest|stable|nightly|nightly] 0 latest 
+   [latest|stable|nightly|stable] 0 latest 
+   [latest|stable|nightly|quatsch] 0 latest 
+   [latest|stable|sha-abc|] 0 latest 
+   [latest|stable|sha-abc|nightly] 0 latest 
+   [latest|stable|sha-abc|stable] 0 latest 
+   [latest|stable|sha-abc|quatsch] 0 latest 
+   [latest|stable|quatsch|] 0 latest 
+   [latest|stable|quatsch|nightly] 0 latest 
+   [latest|stable|quatsch|stable] 0 latest 
+   [latest|stable|quatsch|quatsch] 0 latest 
+   [latest|edge||] 0 latest 
+   [latest|edge||nightly] 0 latest 
+   [latest|edge||stable] 0 latest 
+   [latest|edge||quatsch] 0 latest 
+   [latest|edge|v1.2.3|] 0 latest 
+   [latest|edge|v1.2.3|nightly] 0 latest 
+   [latest|edge|v1.2.3|stable] 0 latest 
+   [latest|edge|v1.2.3|quatsch] 0 latest 
+   [latest|edge|nightly|] 0 latest 
+   [latest|edge|nightly|nightly] 0 latest 
+   [latest|edge|nightly|stable] 0 latest 
+   [latest|edge|nightly|quatsch] 0 latest 
+   [latest|edge|sha-abc|] 0 latest 
+   [latest|edge|sha-abc|nightly] 0 latest 
+   [latest|edge|sha-abc|stable] 0 latest 
+   [latest|edge|sha-abc|quatsch] 0 latest 
+   [latest|edge|quatsch|] 0 latest 
+   [latest|edge|quatsch|nightly] 0 latest 
+   [latest|edge|quatsch|stable] 0 latest 
+   [latest|edge|quatsch|quatsch] 0 latest 
+   [latest|quatsch||] 0 latest 
+   [latest|quatsch||nightly] 0 latest 
+   [latest|quatsch||stable] 0 latest 
+   [latest|quatsch||quatsch] 0 latest 
+   [latest|quatsch|v1.2.3|] 0 latest 
+   [latest|quatsch|v1.2.3|nightly] 0 latest 
+   [latest|quatsch|v1.2.3|stable] 0 latest 
+   [latest|quatsch|v1.2.3|quatsch] 0 latest 
+   [latest|quatsch|nightly|] 0 latest 
+   [latest|quatsch|nightly|nightly] 0 latest 
+   [latest|quatsch|nightly|stable] 0 latest 
+   [latest|quatsch|nightly|quatsch] 0 latest 
+   [latest|quatsch|sha-abc|] 0 latest 
+   [latest|quatsch|sha-abc|nightly] 0 latest 
+   [latest|quatsch|sha-abc|stable] 0 latest 
+   [latest|quatsch|sha-abc|quatsch] 0 latest 
+   [latest|quatsch|quatsch|] 0 latest 
+   [latest|quatsch|quatsch|nightly] 0 latest 
+   [latest|quatsch|quatsch|stable] 0 latest 
+   [latest|quatsch|quatsch|quatsch] 0 latest 
+   [nightly|||] 0 nightly 
+   [nightly|||nightly] 0 nightly 
+   [nightly|||stable] 0 nightly 
+   [nightly|||quatsch] 0 nightly 
+   [nightly||v1.2.3|] 0 nightly 
+   [nightly||v1.2.3|nightly] 0 nightly 
+   [nightly||v1.2.3|stable] 0 nightly 
+   [nightly||v1.2.3|quatsch] 0 nightly 
+   [nightly||nightly|] 0 nightly 
+   [nightly||nightly|nightly] 0 nightly 
+   [nightly||nightly|stable] 0 nightly 
+   [nightly||nightly|quatsch] 0 nightly 
+   [nightly||sha-abc|] 0 nightly 
+   [nightly||sha-abc|nightly] 0 nightly 
+   [nightly||sha-abc|stable] 0 nightly 
+   [nightly||sha-abc|quatsch] 0 nightly 
+   [nightly||quatsch|] 0 nightly 
+   [nightly||quatsch|nightly] 0 nightly 
+   [nightly||quatsch|stable] 0 nightly 
+   [nightly||quatsch|quatsch] 0 nightly 
+   [nightly|latest||] 0 nightly 
+   [nightly|latest||nightly] 0 nightly 
+   [nightly|latest||stable] 0 nightly 
+   [nightly|latest||quatsch] 0 nightly 
+   [nightly|latest|v1.2.3|] 0 nightly 
+   [nightly|latest|v1.2.3|nightly] 0 nightly 
+   [nightly|latest|v1.2.3|stable] 0 nightly 
+   [nightly|latest|v1.2.3|quatsch] 0 nightly 
+   [nightly|latest|nightly|] 0 nightly 
+   [nightly|latest|nightly|nightly] 0 nightly 
+   [nightly|latest|nightly|stable] 0 nightly 
+   [nightly|latest|nightly|quatsch] 0 nightly 
+   [nightly|latest|sha-abc|] 0 nightly 
+   [nightly|latest|sha-abc|nightly] 0 nightly 
+   [nightly|latest|sha-abc|stable] 0 nightly 
+   [nightly|latest|sha-abc|quatsch] 0 nightly 
+   [nightly|latest|quatsch|] 0 nightly 
+   [nightly|latest|quatsch|nightly] 0 nightly 
+   [nightly|latest|quatsch|stable] 0 nightly 
+   [nightly|latest|quatsch|quatsch] 0 nightly 
+   [nightly|nightly||] 0 nightly 
+   [nightly|nightly||nightly] 0 nightly 
+   [nightly|nightly||stable] 0 nightly 
+   [nightly|nightly||quatsch] 0 nightly 
+   [nightly|nightly|v1.2.3|] 0 nightly 
+   [nightly|nightly|v1.2.3|nightly] 0 nightly 
+   [nightly|nightly|v1.2.3|stable] 0 nightly 
+   [nightly|nightly|v1.2.3|quatsch] 0 nightly 
+   [nightly|nightly|nightly|] 0 nightly 
+   [nightly|nightly|nightly|nightly] 0 nightly 
+   [nightly|nightly|nightly|stable] 0 nightly 
+   [nightly|nightly|nightly|quatsch] 0 nightly 
+   [nightly|nightly|sha-abc|] 0 nightly 
+   [nightly|nightly|sha-abc|nightly] 0 nightly 
+   [nightly|nightly|sha-abc|stable] 0 nightly 
+   [nightly|nightly|sha-abc|quatsch] 0 nightly 
+   [nightly|nightly|quatsch|] 0 nightly 
+   [nightly|nightly|quatsch|nightly] 0 nightly 
+   [nightly|nightly|quatsch|stable] 0 nightly 
+   [nightly|nightly|quatsch|quatsch] 0 nightly 
+   [nightly|stable||] 0 nightly 
+   [nightly|stable||nightly] 0 nightly 
+   [nightly|stable||stable] 0 nightly 
+   [nightly|stable||quatsch] 0 nightly 
+   [nightly|stable|v1.2.3|] 0 nightly 
+   [nightly|stable|v1.2.3|nightly] 0 nightly 
+   [nightly|stable|v1.2.3|stable] 0 nightly 
+   [nightly|stable|v1.2.3|quatsch] 0 nightly 
+   [nightly|stable|nightly|] 0 nightly 
+   [nightly|stable|nightly|nightly] 0 nightly 
+   [nightly|stable|nightly|stable] 0 nightly 
+   [nightly|stable|nightly|quatsch] 0 nightly 
+   [nightly|stable|sha-abc|] 0 nightly 
+   [nightly|stable|sha-abc|nightly] 0 nightly 
+   [nightly|stable|sha-abc|stable] 0 nightly 
+   [nightly|stable|sha-abc|quatsch] 0 nightly 
+   [nightly|stable|quatsch|] 0 nightly 
+   [nightly|stable|quatsch|nightly] 0 nightly 
+   [nightly|stable|quatsch|stable] 0 nightly 
+   [nightly|stable|quatsch|quatsch] 0 nightly 
+   [nightly|edge||] 0 nightly 
+   [nightly|edge||nightly] 0 nightly 
+   [nightly|edge||stable] 0 nightly 
+   [nightly|edge||quatsch] 0 nightly 
+   [nightly|edge|v1.2.3|] 0 nightly 
+   [nightly|edge|v1.2.3|nightly] 0 nightly 
+   [nightly|edge|v1.2.3|stable] 0 nightly 
+   [nightly|edge|v1.2.3|quatsch] 0 nightly 
+   [nightly|edge|nightly|] 0 nightly 
+   [nightly|edge|nightly|nightly] 0 nightly 
+   [nightly|edge|nightly|stable] 0 nightly 
+   [nightly|edge|nightly|quatsch] 0 nightly 
+   [nightly|edge|sha-abc|] 0 nightly 
+   [nightly|edge|sha-abc|nightly] 0 nightly 
+   [nightly|edge|sha-abc|stable] 0 nightly 
+   [nightly|edge|sha-abc|quatsch] 0 nightly 
+   [nightly|edge|quatsch|] 0 nightly 
+   [nightly|edge|quatsch|nightly] 0 nightly 
+   [nightly|edge|quatsch|stable] 0 nightly 
+   [nightly|edge|quatsch|quatsch] 0 nightly 
+   [nightly|quatsch||] 0 nightly 
+   [nightly|quatsch||nightly] 0 nightly 
+   [nightly|quatsch||stable] 0 nightly 
+   [nightly|quatsch||quatsch] 0 nightly 
+   [nightly|quatsch|v1.2.3|] 0 nightly 
+   [nightly|quatsch|v1.2.3|nightly] 0 nightly 
+   [nightly|quatsch|v1.2.3|stable] 0 nightly 
+   [nightly|quatsch|v1.2.3|quatsch] 0 nightly 
+   [nightly|quatsch|nightly|] 0 nightly 
+   [nightly|quatsch|nightly|nightly] 0 nightly 
+   [nightly|quatsch|nightly|stable] 0 nightly 
+   [nightly|quatsch|nightly|quatsch] 0 nightly 
+   [nightly|quatsch|sha-abc|] 0 nightly 
+   [nightly|quatsch|sha-abc|nightly] 0 nightly 
+   [nightly|quatsch|sha-abc|stable] 0 nightly 
+   [nightly|quatsch|sha-abc|quatsch] 0 nightly 
+   [nightly|quatsch|quatsch|] 0 nightly 
+   [nightly|quatsch|quatsch|nightly] 0 nightly 
+   [nightly|quatsch|quatsch|stable] 0 nightly 
+   [nightly|quatsch|quatsch|quatsch] 0 nightly 
+   [stable|||] 0 latest 
+   [stable|||nightly] 0 latest 
+   [stable|||stable] 0 latest 
+   [stable|||quatsch] 0 latest 
+   [stable||v1.2.3|] 0 latest 
+   [stable||v1.2.3|nightly] 0 latest 
+   [stable||v1.2.3|stable] 0 latest 
+   [stable||v1.2.3|quatsch] 0 latest 
+   [stable||nightly|] 0 latest 
+   [stable||nightly|nightly] 0 latest 
+   [stable||nightly|stable] 0 latest 
+   [stable||nightly|quatsch] 0 latest 
+   [stable||sha-abc|] 0 latest 
+   [stable||sha-abc|nightly] 0 latest 
+   [stable||sha-abc|stable] 0 latest 
+   [stable||sha-abc|quatsch] 0 latest 
+   [stable||quatsch|] 0 latest 
+   [stable||quatsch|nightly] 0 latest 
+   [stable||quatsch|stable] 0 latest 
+   [stable||quatsch|quatsch] 0 latest 
+   [stable|latest||] 0 latest 
+   [stable|latest||nightly] 0 latest 
+   [stable|latest||stable] 0 latest 
+   [stable|latest||quatsch] 0 latest 
+   [stable|latest|v1.2.3|] 0 latest 
+   [stable|latest|v1.2.3|nightly] 0 latest 
+   [stable|latest|v1.2.3|stable] 0 latest 
+   [stable|latest|v1.2.3|quatsch] 0 latest 
+   [stable|latest|nightly|] 0 latest 
+   [stable|latest|nightly|nightly] 0 latest 
+   [stable|latest|nightly|stable] 0 latest 
+   [stable|latest|nightly|quatsch] 0 latest 
+   [stable|latest|sha-abc|] 0 latest 
+   [stable|latest|sha-abc|nightly] 0 latest 
+   [stable|latest|sha-abc|stable] 0 latest 
+   [stable|latest|sha-abc|quatsch] 0 latest 
+   [stable|latest|quatsch|] 0 latest 
+   [stable|latest|quatsch|nightly] 0 latest 
+   [stable|latest|quatsch|stable] 0 latest 
+   [stable|latest|quatsch|quatsch] 0 latest 
+   [stable|nightly||] 0 latest 
+   [stable|nightly||nightly] 0 latest 
+   [stable|nightly||stable] 0 latest 
+   [stable|nightly||quatsch] 0 latest 
+   [stable|nightly|v1.2.3|] 0 latest 
+   [stable|nightly|v1.2.3|nightly] 0 latest 
+   [stable|nightly|v1.2.3|stable] 0 latest 
+   [stable|nightly|v1.2.3|quatsch] 0 latest 
+   [stable|nightly|nightly|] 0 latest 
+   [stable|nightly|nightly|nightly] 0 latest 
+   [stable|nightly|nightly|stable] 0 latest 
+   [stable|nightly|nightly|quatsch] 0 latest 
+   [stable|nightly|sha-abc|] 0 latest 
+   [stable|nightly|sha-abc|nightly] 0 latest 
+   [stable|nightly|sha-abc|stable] 0 latest 
+   [stable|nightly|sha-abc|quatsch] 0 latest 
+   [stable|nightly|quatsch|] 0 latest 
+   [stable|nightly|quatsch|nightly] 0 latest 
+   [stable|nightly|quatsch|stable] 0 latest 
+   [stable|nightly|quatsch|quatsch] 0 latest 
+   [stable|stable||] 0 latest 
+   [stable|stable||nightly] 0 latest 
+   [stable|stable||stable] 0 latest 
+   [stable|stable||quatsch] 0 latest 
+   [stable|stable|v1.2.3|] 0 latest 
+   [stable|stable|v1.2.3|nightly] 0 latest 
+   [stable|stable|v1.2.3|stable] 0 latest 
+   [stable|stable|v1.2.3|quatsch] 0 latest 
+   [stable|stable|nightly|] 0 latest 
+   [stable|stable|nightly|nightly] 0 latest 
+   [stable|stable|nightly|stable] 0 latest 
+   [stable|stable|nightly|quatsch] 0 latest 
+   [stable|stable|sha-abc|] 0 latest 
+   [stable|stable|sha-abc|nightly] 0 latest 
+   [stable|stable|sha-abc|stable] 0 latest 
+   [stable|stable|sha-abc|quatsch] 0 latest 
+   [stable|stable|quatsch|] 0 latest 
+   [stable|stable|quatsch|nightly] 0 latest 
+   [stable|stable|quatsch|stable] 0 latest 
+   [stable|stable|quatsch|quatsch] 0 latest 
+   [stable|edge||] 0 latest 
+   [stable|edge||nightly] 0 latest 
+   [stable|edge||stable] 0 latest 
+   [stable|edge||quatsch] 0 latest 
+   [stable|edge|v1.2.3|] 0 latest 
+   [stable|edge|v1.2.3|nightly] 0 latest 
+   [stable|edge|v1.2.3|stable] 0 latest 
+   [stable|edge|v1.2.3|quatsch] 0 latest 
+   [stable|edge|nightly|] 0 latest 
+   [stable|edge|nightly|nightly] 0 latest 
+   [stable|edge|nightly|stable] 0 latest 
+   [stable|edge|nightly|quatsch] 0 latest 
+   [stable|edge|sha-abc|] 0 latest 
+   [stable|edge|sha-abc|nightly] 0 latest 
+   [stable|edge|sha-abc|stable] 0 latest 
+   [stable|edge|sha-abc|quatsch] 0 latest 
+   [stable|edge|quatsch|] 0 latest 
+   [stable|edge|quatsch|nightly] 0 latest 
+   [stable|edge|quatsch|stable] 0 latest 
+   [stable|edge|quatsch|quatsch] 0 latest 
+   [stable|quatsch||] 0 latest 
+   [stable|quatsch||nightly] 0 latest 
+   [stable|quatsch||stable] 0 latest 
+   [stable|quatsch||quatsch] 0 latest 
+   [stable|quatsch|v1.2.3|] 0 latest 
+   [stable|quatsch|v1.2.3|nightly] 0 latest 
+   [stable|quatsch|v1.2.3|stable] 0 latest 
+   [stable|quatsch|v1.2.3|quatsch] 0 latest 
+   [stable|quatsch|nightly|] 0 latest 
+   [stable|quatsch|nightly|nightly] 0 latest 
+   [stable|quatsch|nightly|stable] 0 latest 
+   [stable|quatsch|nightly|quatsch] 0 latest 
+   [stable|quatsch|sha-abc|] 0 latest 
+   [stable|quatsch|sha-abc|nightly] 0 latest 
+   [stable|quatsch|sha-abc|stable] 0 latest 
+   [stable|quatsch|sha-abc|quatsch] 0 latest 
+   [stable|quatsch|quatsch|] 0 latest 
+   [stable|quatsch|quatsch|nightly] 0 latest 
+   [stable|quatsch|quatsch|stable] 0 latest 
+   [stable|quatsch|quatsch|quatsch] 0 latest 
+   [v1.2.3|||] 0 v1.2.3 
+   [v1.2.3|||nightly] 0 v1.2.3 
+   [v1.2.3|||stable] 0 v1.2.3 
+   [v1.2.3|||quatsch] 0 v1.2.3 
+   [v1.2.3||v1.2.3|] 0 v1.2.3 
+   [v1.2.3||v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3||v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3||v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3||nightly|] 0 v1.2.3 
+   [v1.2.3||nightly|nightly] 0 v1.2.3 
+   [v1.2.3||nightly|stable] 0 v1.2.3 
+   [v1.2.3||nightly|quatsch] 0 v1.2.3 
+   [v1.2.3||sha-abc|] 0 v1.2.3 
+   [v1.2.3||sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3||sha-abc|stable] 0 v1.2.3 
+   [v1.2.3||sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3||quatsch|] 0 v1.2.3 
+   [v1.2.3||quatsch|nightly] 0 v1.2.3 
+   [v1.2.3||quatsch|stable] 0 v1.2.3 
+   [v1.2.3||quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3|latest||] 0 v1.2.3 
+   [v1.2.3|latest||nightly] 0 v1.2.3 
+   [v1.2.3|latest||stable] 0 v1.2.3 
+   [v1.2.3|latest||quatsch] 0 v1.2.3 
+   [v1.2.3|latest|v1.2.3|] 0 v1.2.3 
+   [v1.2.3|latest|v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3|latest|v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3|latest|v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3|latest|nightly|] 0 v1.2.3 
+   [v1.2.3|latest|nightly|nightly] 0 v1.2.3 
+   [v1.2.3|latest|nightly|stable] 0 v1.2.3 
+   [v1.2.3|latest|nightly|quatsch] 0 v1.2.3 
+   [v1.2.3|latest|sha-abc|] 0 v1.2.3 
+   [v1.2.3|latest|sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3|latest|sha-abc|stable] 0 v1.2.3 
+   [v1.2.3|latest|sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3|latest|quatsch|] 0 v1.2.3 
+   [v1.2.3|latest|quatsch|nightly] 0 v1.2.3 
+   [v1.2.3|latest|quatsch|stable] 0 v1.2.3 
+   [v1.2.3|latest|quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3|nightly||] 0 v1.2.3 
+   [v1.2.3|nightly||nightly] 0 v1.2.3 
+   [v1.2.3|nightly||stable] 0 v1.2.3 
+   [v1.2.3|nightly||quatsch] 0 v1.2.3 
+   [v1.2.3|nightly|v1.2.3|] 0 v1.2.3 
+   [v1.2.3|nightly|v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3|nightly|v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3|nightly|v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3|nightly|nightly|] 0 v1.2.3 
+   [v1.2.3|nightly|nightly|nightly] 0 v1.2.3 
+   [v1.2.3|nightly|nightly|stable] 0 v1.2.3 
+   [v1.2.3|nightly|nightly|quatsch] 0 v1.2.3 
+   [v1.2.3|nightly|sha-abc|] 0 v1.2.3 
+   [v1.2.3|nightly|sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3|nightly|sha-abc|stable] 0 v1.2.3 
+   [v1.2.3|nightly|sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3|nightly|quatsch|] 0 v1.2.3 
+   [v1.2.3|nightly|quatsch|nightly] 0 v1.2.3 
+   [v1.2.3|nightly|quatsch|stable] 0 v1.2.3 
+   [v1.2.3|nightly|quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3|stable||] 0 v1.2.3 
+   [v1.2.3|stable||nightly] 0 v1.2.3 
+   [v1.2.3|stable||stable] 0 v1.2.3 
+   [v1.2.3|stable||quatsch] 0 v1.2.3 
+   [v1.2.3|stable|v1.2.3|] 0 v1.2.3 
+   [v1.2.3|stable|v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3|stable|v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3|stable|v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3|stable|nightly|] 0 v1.2.3 
+   [v1.2.3|stable|nightly|nightly] 0 v1.2.3 
+   [v1.2.3|stable|nightly|stable] 0 v1.2.3 
+   [v1.2.3|stable|nightly|quatsch] 0 v1.2.3 
+   [v1.2.3|stable|sha-abc|] 0 v1.2.3 
+   [v1.2.3|stable|sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3|stable|sha-abc|stable] 0 v1.2.3 
+   [v1.2.3|stable|sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3|stable|quatsch|] 0 v1.2.3 
+   [v1.2.3|stable|quatsch|nightly] 0 v1.2.3 
+   [v1.2.3|stable|quatsch|stable] 0 v1.2.3 
+   [v1.2.3|stable|quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3|edge||] 0 v1.2.3 
+   [v1.2.3|edge||nightly] 0 v1.2.3 
+   [v1.2.3|edge||stable] 0 v1.2.3 
+   [v1.2.3|edge||quatsch] 0 v1.2.3 
+   [v1.2.3|edge|v1.2.3|] 0 v1.2.3 
+   [v1.2.3|edge|v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3|edge|v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3|edge|v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3|edge|nightly|] 0 v1.2.3 
+   [v1.2.3|edge|nightly|nightly] 0 v1.2.3 
+   [v1.2.3|edge|nightly|stable] 0 v1.2.3 
+   [v1.2.3|edge|nightly|quatsch] 0 v1.2.3 
+   [v1.2.3|edge|sha-abc|] 0 v1.2.3 
+   [v1.2.3|edge|sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3|edge|sha-abc|stable] 0 v1.2.3 
+   [v1.2.3|edge|sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3|edge|quatsch|] 0 v1.2.3 
+   [v1.2.3|edge|quatsch|nightly] 0 v1.2.3 
+   [v1.2.3|edge|quatsch|stable] 0 v1.2.3 
+   [v1.2.3|edge|quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3|quatsch||] 0 v1.2.3 
+   [v1.2.3|quatsch||nightly] 0 v1.2.3 
+   [v1.2.3|quatsch||stable] 0 v1.2.3 
+   [v1.2.3|quatsch||quatsch] 0 v1.2.3 
+   [v1.2.3|quatsch|v1.2.3|] 0 v1.2.3 
+   [v1.2.3|quatsch|v1.2.3|nightly] 0 v1.2.3 
+   [v1.2.3|quatsch|v1.2.3|stable] 0 v1.2.3 
+   [v1.2.3|quatsch|v1.2.3|quatsch] 0 v1.2.3 
+   [v1.2.3|quatsch|nightly|] 0 v1.2.3 
+   [v1.2.3|quatsch|nightly|nightly] 0 v1.2.3 
+   [v1.2.3|quatsch|nightly|stable] 0 v1.2.3 
+   [v1.2.3|quatsch|nightly|quatsch] 0 v1.2.3 
+   [v1.2.3|quatsch|sha-abc|] 0 v1.2.3 
+   [v1.2.3|quatsch|sha-abc|nightly] 0 v1.2.3 
+   [v1.2.3|quatsch|sha-abc|stable] 0 v1.2.3 
+   [v1.2.3|quatsch|sha-abc|quatsch] 0 v1.2.3 
+   [v1.2.3|quatsch|quatsch|] 0 v1.2.3 
+   [v1.2.3|quatsch|quatsch|nightly] 0 v1.2.3 
+   [v1.2.3|quatsch|quatsch|stable] 0 v1.2.3 
+   [v1.2.3|quatsch|quatsch|quatsch] 0 v1.2.3 
+   [v1.2.3-rc.1|||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1||quatsch|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|latest|quatsch|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|nightly|quatsch|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|stable|quatsch|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|edge|quatsch|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch||] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch||nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch||stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch||quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|v1.2.3|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|v1.2.3|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|v1.2.3|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|v1.2.3|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|nightly|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|nightly|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|nightly|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|nightly|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|sha-abc|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|sha-abc|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|sha-abc|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|sha-abc|quatsch] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|quatsch|] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|quatsch|nightly] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|quatsch|stable] 0 v1.2.3-rc.1 
+   [v1.2.3-rc.1|quatsch|quatsch|quatsch] 0 v1.2.3-rc.1 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa||quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|latest|quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|nightly|quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|stable|quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|edge|quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch||] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch||nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch||stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch||quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|v1.2.3|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|v1.2.3|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|v1.2.3|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|v1.2.3|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|nightly|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|nightly|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|nightly|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|nightly|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|sha-abc|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|sha-abc|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|sha-abc|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|sha-abc|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|quatsch|] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|quatsch|nightly] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|quatsch|stable] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|quatsch|quatsch|quatsch] 0 sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 
+   [sha-abc|||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc||quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|latest|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|nightly|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|stable|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|edge|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch||] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch||nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch||stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch||quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|nightly|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|nightly|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|nightly|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|quatsch|] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|quatsch|stable] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [sha-abc|quatsch|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel. 
+   [quatsch|||] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [quatsch|||nightly] 0 nightly 
+   [quatsch|||stable] 0 latest 
+   [quatsch|||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch||v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [quatsch||v1.2.3|nightly] 0 nightly 
+   [quatsch||v1.2.3|stable] 0 latest 
+   [quatsch||v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch||nightly|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [quatsch||nightly|nightly] 0 nightly 
+   [quatsch||nightly|stable] 0 latest 
+   [quatsch||nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch||sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [quatsch||sha-abc|nightly] 0 nightly 
+   [quatsch||sha-abc|stable] 0 latest 
+   [quatsch||sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch||quatsch|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [quatsch||quatsch|nightly] 0 nightly 
+   [quatsch||quatsch|stable] 0 latest 
+   [quatsch||quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|latest||] 0 latest 
+   [quatsch|latest||nightly] 0 latest 
+   [quatsch|latest||stable] 0 latest 
+   [quatsch|latest||quatsch] 0 latest 
+   [quatsch|latest|v1.2.3|] 0 latest 
+   [quatsch|latest|v1.2.3|nightly] 0 latest 
+   [quatsch|latest|v1.2.3|stable] 0 latest 
+   [quatsch|latest|v1.2.3|quatsch] 0 latest 
+   [quatsch|latest|nightly|] 0 latest 
+   [quatsch|latest|nightly|nightly] 0 latest 
+   [quatsch|latest|nightly|stable] 0 latest 
+   [quatsch|latest|nightly|quatsch] 0 latest 
+   [quatsch|latest|sha-abc|] 0 latest 
+   [quatsch|latest|sha-abc|nightly] 0 latest 
+   [quatsch|latest|sha-abc|stable] 0 latest 
+   [quatsch|latest|sha-abc|quatsch] 0 latest 
+   [quatsch|latest|quatsch|] 0 latest 
+   [quatsch|latest|quatsch|nightly] 0 latest 
+   [quatsch|latest|quatsch|stable] 0 latest 
+   [quatsch|latest|quatsch|quatsch] 0 latest 
+   [quatsch|nightly||] 0 nightly 
+   [quatsch|nightly||nightly] 0 nightly 
+   [quatsch|nightly||stable] 0 nightly 
+   [quatsch|nightly||quatsch] 0 nightly 
+   [quatsch|nightly|v1.2.3|] 0 nightly 
+   [quatsch|nightly|v1.2.3|nightly] 0 nightly 
+   [quatsch|nightly|v1.2.3|stable] 0 nightly 
+   [quatsch|nightly|v1.2.3|quatsch] 0 nightly 
+   [quatsch|nightly|nightly|] 0 nightly 
+   [quatsch|nightly|nightly|nightly] 0 nightly 
+   [quatsch|nightly|nightly|stable] 0 nightly 
+   [quatsch|nightly|nightly|quatsch] 0 nightly 
+   [quatsch|nightly|sha-abc|] 0 nightly 
+   [quatsch|nightly|sha-abc|nightly] 0 nightly 
+   [quatsch|nightly|sha-abc|stable] 0 nightly 
+   [quatsch|nightly|sha-abc|quatsch] 0 nightly 
+   [quatsch|nightly|quatsch|] 0 nightly 
+   [quatsch|nightly|quatsch|nightly] 0 nightly 
+   [quatsch|nightly|quatsch|stable] 0 nightly 
+   [quatsch|nightly|quatsch|quatsch] 0 nightly 
+   [quatsch|stable||] 0 latest 
+   [quatsch|stable||nightly] 0 latest 
+   [quatsch|stable||stable] 0 latest 
+   [quatsch|stable||quatsch] 0 latest 
+   [quatsch|stable|v1.2.3|] 0 latest 
+   [quatsch|stable|v1.2.3|nightly] 0 latest 
+   [quatsch|stable|v1.2.3|stable] 0 latest 
+   [quatsch|stable|v1.2.3|quatsch] 0 latest 
+   [quatsch|stable|nightly|] 0 latest 
+   [quatsch|stable|nightly|nightly] 0 latest 
+   [quatsch|stable|nightly|stable] 0 latest 
+   [quatsch|stable|nightly|quatsch] 0 latest 
+   [quatsch|stable|sha-abc|] 0 latest 
+   [quatsch|stable|sha-abc|nightly] 0 latest 
+   [quatsch|stable|sha-abc|stable] 0 latest 
+   [quatsch|stable|sha-abc|quatsch] 0 latest 
+   [quatsch|stable|quatsch|] 0 latest 
+   [quatsch|stable|quatsch|nightly] 0 latest 
+   [quatsch|stable|quatsch|stable] 0 latest 
+   [quatsch|stable|quatsch|quatsch] 0 latest 
+   [quatsch|edge||] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|v1.2.3|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|sha-abc|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|edge|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [quatsch|quatsch||] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|v1.2.3|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|sha-abc|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [quatsch|quatsch|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|||] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [current|||nightly] 0 nightly 
+   [current|||stable] 0 latest 
+   [current|||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current||v1.2.3|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [current||v1.2.3|nightly] 0 nightly 
+   [current||v1.2.3|stable] 0 latest 
+   [current||v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current||nightly|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [current||nightly|nightly] 0 nightly 
+   [current||nightly|stable] 0 latest 
+   [current||nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current||sha-abc|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [current||sha-abc|nightly] 0 nightly 
+   [current||sha-abc|stable] 0 latest 
+   [current||sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current||quatsch|] 1   ✗ LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag. 
+   [current||quatsch|nightly] 0 nightly 
+   [current||quatsch|stable] 0 latest 
+   [current||quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|latest||] 0 latest 
+   [current|latest||nightly] 0 latest 
+   [current|latest||stable] 0 latest 
+   [current|latest||quatsch] 0 latest 
+   [current|latest|v1.2.3|] 0 latest 
+   [current|latest|v1.2.3|nightly] 0 latest 
+   [current|latest|v1.2.3|stable] 0 latest 
+   [current|latest|v1.2.3|quatsch] 0 latest 
+   [current|latest|nightly|] 0 latest 
+   [current|latest|nightly|nightly] 0 latest 
+   [current|latest|nightly|stable] 0 latest 
+   [current|latest|nightly|quatsch] 0 latest 
+   [current|latest|sha-abc|] 0 latest 
+   [current|latest|sha-abc|nightly] 0 latest 
+   [current|latest|sha-abc|stable] 0 latest 
+   [current|latest|sha-abc|quatsch] 0 latest 
+   [current|latest|quatsch|] 0 latest 
+   [current|latest|quatsch|nightly] 0 latest 
+   [current|latest|quatsch|stable] 0 latest 
+   [current|latest|quatsch|quatsch] 0 latest 
+   [current|nightly||] 0 nightly 
+   [current|nightly||nightly] 0 nightly 
+   [current|nightly||stable] 0 nightly 
+   [current|nightly||quatsch] 0 nightly 
+   [current|nightly|v1.2.3|] 0 nightly 
+   [current|nightly|v1.2.3|nightly] 0 nightly 
+   [current|nightly|v1.2.3|stable] 0 nightly 
+   [current|nightly|v1.2.3|quatsch] 0 nightly 
+   [current|nightly|nightly|] 0 nightly 
+   [current|nightly|nightly|nightly] 0 nightly 
+   [current|nightly|nightly|stable] 0 nightly 
+   [current|nightly|nightly|quatsch] 0 nightly 
+   [current|nightly|sha-abc|] 0 nightly 
+   [current|nightly|sha-abc|nightly] 0 nightly 
+   [current|nightly|sha-abc|stable] 0 nightly 
+   [current|nightly|sha-abc|quatsch] 0 nightly 
+   [current|nightly|quatsch|] 0 nightly 
+   [current|nightly|quatsch|nightly] 0 nightly 
+   [current|nightly|quatsch|stable] 0 nightly 
+   [current|nightly|quatsch|quatsch] 0 nightly 
+   [current|stable||] 0 latest 
+   [current|stable||nightly] 0 latest 
+   [current|stable||stable] 0 latest 
+   [current|stable||quatsch] 0 latest 
+   [current|stable|v1.2.3|] 0 latest 
+   [current|stable|v1.2.3|nightly] 0 latest 
+   [current|stable|v1.2.3|stable] 0 latest 
+   [current|stable|v1.2.3|quatsch] 0 latest 
+   [current|stable|nightly|] 0 latest 
+   [current|stable|nightly|nightly] 0 latest 
+   [current|stable|nightly|stable] 0 latest 
+   [current|stable|nightly|quatsch] 0 latest 
+   [current|stable|sha-abc|] 0 latest 
+   [current|stable|sha-abc|nightly] 0 latest 
+   [current|stable|sha-abc|stable] 0 latest 
+   [current|stable|sha-abc|quatsch] 0 latest 
+   [current|stable|quatsch|] 0 latest 
+   [current|stable|quatsch|nightly] 0 latest 
+   [current|stable|quatsch|stable] 0 latest 
+   [current|stable|quatsch|quatsch] 0 latest 
+   [current|edge||] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|v1.2.3|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|sha-abc|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|edge|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh. 
+   [current|quatsch||] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch||nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch||stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch||quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|v1.2.3|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|v1.2.3|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|v1.2.3|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|v1.2.3|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|nightly|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|nightly|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|nightly|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|nightly|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|sha-abc|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|sha-abc|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|sha-abc|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|sha-abc|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|quatsch|] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|quatsch|nightly] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|quatsch|stable] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   [current|quatsch|quatsch|quatsch] 1   ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest. 
+   rc=0

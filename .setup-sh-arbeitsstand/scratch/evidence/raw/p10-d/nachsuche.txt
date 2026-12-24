@@ -1,0 +1,36 @@
+002 `\[\$`|\$`"|metachar|unsafe|forbidden`: validate_env_value, migrate_env_for_update×3, (Ablauf) || .github/scripts/ci.sh:3 .github/yaml/build-manifest.yml:1 Cargo.toml:1
+004 `-[fe] "?[^ ]*/\.env(\.local)?"? `: stack_settings_dir, has_settings_file, keep_tracked_env×2, restore_move_unarchived_files_aside, cmd_restore || 
+007 `DNS_UPSTREAM_(SERVERS|ZONES|UNSIGNED)[^ ]* DNS_UPSTREAM_`: (Ablauf), prompt_dns_upstream || 
+008 `\bawk\b.*(yaml|yml|SOT)|LANCACHE_SOT\}?"|\byq\b`: stack_bind_rows, lancache_release_rows, run_setup_of_ref, load_script_dir_sot, (Ablauf)×2 || .github/scripts/ci.bats:9 .github/scripts/ci.sh:24 .github/workflows/ci.yml:3 .github/yaml/build-manifest.yml:2 gfx/logo-readme.png:1 services/ui/src/static/logo-icon.png:1
+010 `dnsmasq-proxy.*(kea|relay)|kea.*dnsmasq-proxy`: (Ablauf) || .github/yaml/build-manifest.yml:2
+012 `config --format json`: compose_config_value || 
+014 `override\.ya?ml`: (Ablauf) || 
+018 `\bsystemctl\b|\brc-service\b|\brc-update\b`: stack_unit_install_dir, write_lancache_systemd_units, host_service_manager×2, host_unit_exists, openrc_unit_status×2, host_unit_active, host_unit_enabled×2, host_unit_words_into×4, stack_stopped_by_hand || .github/scripts/ci.sh:19 .github/yaml/build-manifest.yml:3 services/lancache-ng/src/lancache-ng.rs:1
+019 `apt-get|\b(dnf|yum) .*install|apk add|pacman -S`: host_package_manager, apt_install, apt_index_refresh, install_packages×2, apk_install×2, docker_buildx_packages_into, install_docker_parts, package_name_for_tool×2 || .github/build-tools/Dockerfile:1 .github/scripts/ci.sh:9 .github/yaml/build-manifest.yml:1 services/dns/Dockerfile:1 services/proxy/Dockerfile:1
+024 `== \*\.|\*"\.\$|%\.|"\."`: ip_value_form, name_is_in_zone, next_ipv4, free_bind_ip_into, psl_backup, adopt_config_prod_edits, lancache_release_rows, sot_values_at×2, logbundle_redact_stream || .github/scripts/ci.bats:1 .github/scripts/ci.sh:16 gfx/logo-readme.png:4 services/lancache-ng/src/lancache-ng.rs:18 services/ui/src/static/favicon.ico:1 services/ui/src/static/logo-icon.png:3
+028 `read -ra|IFS=,|tr , |//,/`: list_items_into, secret_generator_output, psl_file_is_valid, set_ui_password_hash, update_resume_handoff, cmd_configure_upstream_dns, (Ablauf) || .github/scripts/ci.bats:2 .github/scripts/ci.sh:22 services/proxy/Dockerfile:1
+030 `printf.*>&2|\$\{BOLD\}`: print_title_box×3, print_heading, print_result_banner×3, ask, choose_bind_ip, require_free_binds, ensure_ui_password_hash, cmd_debug, cmd_create_logs_for_issue, cmd_secondary×3, (Ablauf)×11 || .github/scripts/ci.bats:1 .github/scripts/ci.sh:22
+034 `^\s*(cat|tee)\b.*>\s*"|install -m|mv -f`: install_docker_apt_repo, write_file_atomically, put_settings_back×2, cmd_backup, cmd_create_logs_for_issue || .github/scripts/ci.sh:3
+039 `/current\b|CHANNEL_LINK_NAME`: (Ablauf), stack_dir_of_settings, resolve_stack_dir×2, print_command_help, channel_active_link, link_top_setup_sh || 
+049 `stack_up|compose_stack_start|was_running`: migrate_quickstart_install, rollback_unstarted_update, compose_stack_start×2, stop_stack_noting_state, restart_noted_stack×2, cmd_backup, restore_run_state_after_migration×2, cmd_restore×2, rollback_stack_update, apply_stack_update_ordered×8, stack_update_step, perform_stack_update_flow×2, cmd_update, cmd_compose, restart_stack_healthy, stack_up×2, cmd_auto_update, apply_env_change_gated, cmd_secondary, (Ablauf) || 
+058 `\bcurl -|\bwget\b`: install_docker_apt_repo, ensure_public_suffix_list, _verify_healthz_endpoint, http_post_json, lancache_ref_file_download || .github/scripts/ci.sh:6 deploy/prod/docker-compose.yml:1
+059 `http_post_json|http_code|http_status`: http_post_json×2, http_post_or_die || .github/scripts/ci.bats:2 .github/scripts/ci.sh:1
+062 `buildx version|docker info`: _docker_info_round, docker_buildx_version || .github/scripts/ci.sh:3 .github/yaml/build-manifest.yml:1
+070 `\bdaily\b|CALENDAR`: warn_experimental_channel, choose_lancache_channel, write_lancache_systemd_units, cmd_openrc_loop×3, (Ablauf) || .github/scripts/ci.sh:1 .github/workflows/ci.yml:1 .github/workflows/nightly.yml:1 .github/yaml/build-manifest.yml:4 services/lancache-ng/src/lancache-ng.rs:8
+071 `github\.com`: (Ablauf)×2 || .dockerignore:1 .gitattributes:1 .github/CODEOWNERS:1 .github/actionlint.yaml:1 .github/build-tools/Dockerfile:1 .github/dependabot.yml:1 .github/scripts/ci.bats:1 .github/scripts/ci.sh:3
+072 `sha256:`: image_digest_into || .github/scripts/ci.sh:12
+076 `\[Yy\]|\byes\b\)|"y"|"yes"|--yes`: install_docker_apt_repo, print_usage, print_command_help×5, split_yes_option || .github/scripts/ci.bats:1 .github/scripts/ci.sh:1 services/lancache-ng/src/lancache-ng.rs:8
+081 `OPENRC_INIT_DIR|_UNIT\}?" .*_UNIT`: (Ablauf)×2, ensure_docker_userland_proxy, write_lancache_systemd_units×5, openrc_init_file, host_unit_action, pause_convergence || .github/scripts/ci.sh:2 .github/yaml/build-manifest.yml:1
+086 `is_fixed_image_tag|sha-\*|v\[0-9\]|\^v`: is_fixed_image_tag, validate_lancache_image_tag×2, lancache_tag_kind, lancache_channel_ref_pass, migrate_env_for_update×2, cmd_update || .github/scripts/ci.bats:1 .github/scripts/ci.sh:2 .github/yaml/build-manifest.yml:4 gfx/logo-readme.png:4 services/ui/src/static/logo-icon.png:4
+088 `experimental|install_channel`: is_experimental_channel×2, warn_experimental_channel×2, confirm_install_channel×3, choose_lancache_channel×4, lancache_channel_ref_pass, lancache_channel_image_refs×2, (Ablauf)×4 || .github/scripts/ci.sh:1 .github/yaml/build-manifest.yml:1
+090 `(registry|prefix)\}?/\$`:  || 
+093 `LANCACHE_CHANNEL_PINS`: require_images_fit, channel_pins_match, channel_pin_rows, pin_channel_stack×2, rollback_stack_update || 
+122 `refs/remotes/origin|origin/\$`: (Ablauf), channel_stack_commit || 
+124 `PROD_COMPOSE%|PROD_STACK_DIR`: migrate_quickstart_install, secondary_https_bind, cmd_restore, channel_code_checkout, perform_stack_update_flow, own_secondary_dir, cmd_secondary, load_script_dir_sot, (Ablauf) || 
+136 `ps (-a )?-q`: run_kea_dhcp_activation_preflight, stop_stack_noting_state, restore_run_state_after_migration, service_container_id, stack_stopped_by_hand, dns_upstream_is_live || .github/scripts/ci.sh:1
+151 `host_ipv4_addresses`: host_ipv4_addresses, ensure_host_ipv4, detect_lan_ip, free_bind_ip_into, cmd_debug, cmd_secondary, (Ablauf) || 
+166 `─|rule_line`: rule_line, print_title_box, print_result_banner, (Ablauf) || .github/scripts/ci.sh:1
+167 `print_ip_block|print_upstream_block|Current configuration`: print_ip_block, cmd_update_ip×2, print_upstream_block, cmd_configure_upstream_dns×2 || 
+171 `die_convergence_kept_paused|finish_gated_change`: migrate_quickstart_install, rollback_unstarted_update, finish_gated_change×2, die_convergence_kept_paused, perform_stack_update_flow, apply_env_change_gated, cmd_configure_upstream_dns || 
+172 `archive_compressor|archive_path`: archive_compressor×4, archive_path×2, write_compressed_tar, cmd_backup, cmd_restore×2, print_command_help, cmd_create_logs_for_issue || .github/yaml/build-manifest.yml:1
+180 `exit %s|output_with_exit`: stack_container_drift×3, output_with_exit, logbundle_capture, logbundle_named_volume_listing, cmd_create_logs_for_issue×8 || 

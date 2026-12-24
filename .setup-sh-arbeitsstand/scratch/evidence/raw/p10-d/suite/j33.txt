@@ -1,0 +1,75 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== erster Install
+  rc=0
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     up latest current=latest timer=aus
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  Kopien: 0 Rechte: 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0
+== zweiter Install, gleiche Antworten
+  rc=0
+▶ Pausing convergence timer
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261224T195018Z
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  Kopien: 1 Rechte: 600 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0
+  alter Zusatzschluessel in der Kopie: 1
+== Passwort gewaehlt, Pull scheitert
+  rc=1
+▶ Pausing convergence timer
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261224T195044Z
+  ✗ Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh.
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     pull latest current=latest timer=aus
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  Kopien: 1 Rechte: 600 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0
+  .env ist die vorige
+  Override: CACHE_MAX_GB=9
+== Passwort gewaehlt, SIGTERM beim Pull
+  rc=143
+▶ Pausing convergence timer
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261224T195105Z
+  ✗ Stopped by signal TERM before the end.
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  Kopien: 1 Rechte: 600 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0
+  .env ist die vorige
+  Override: CACHE_MAX_GB=9
+  -> naechster Timer-Lauf nur, wenn aktiv: up-Aufrufe=1
+== erneuter Install nach dem Abbruch
+  rc=0
+▶ Pausing convergence timer
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261224T195127Z
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  Kopien: 2 Rechte: 600 600 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0
+  -> naechster Timer-Lauf nur, wenn aktiv: up-Aufrufe=1
+== Overwrite nein
+  rc=1
+  ✗ Cancelled; nothing was changed.
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[converge-tick]
+  Kopien: 2 Rechte: 600 600 600  .env: 6408b56bf9 UI: UI_AUTH_USER= ALLOW_INSECURE_UI=true  Hash: 0

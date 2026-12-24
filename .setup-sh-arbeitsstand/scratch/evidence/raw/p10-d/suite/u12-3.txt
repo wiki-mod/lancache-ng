@@ -1,0 +1,49 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== J-27: debug auf v0.4.0-Layout
+rc=0
+   Dateibaum gleich
+=== J-27/J-29: Befehle mit .env und .env.local
+-- debug: rc=0 .env.local gleich: ja
+-- backup: rc=0 .env.local gleich: ja
+-- create-logs-for-issue: rc=0 .env.local gleich: ja
+-- auto-update: rc=0 .env.local gleich: ja
+-- update: rc=1 .env.local gleich: ja
+-- compose: rc=0 .env.local gleich: ja
+-- Migration:
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_SSL of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local sets the old name IP_SSL, which no container reads. Rename it to IP_HTTPS there; setup.sh never writes that file.
+   .env.local gleich: ja
+-- Schreiber auf v0.4.0-Layout: Migration
+   rc=0
+     ⚠ Renamed /opt/lancache-ng/nightly/deploy/prod/.env.local to /opt/lancache-ng/nightly/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+.env .env.lock docker-compose.yml 
+=== J-48
+-- Abbruch in require_separate_lan_ips, dabei aendert jemand EIGENER
+   rc=0 
+   +ALLOW_INSECURE_UI=true
+   +AUTO_UPDATE_ENABLED=0
+   -CACHE_DIR_STANDARD=/data/c
+   +CACHE_DIR=/data/c
+   +HTTPS_ENABLED=0
+   +KEA_CTRL_TOKEN=7bede57f7967bed05f31af37a288f8f13160d747c45f522e88365da855f88154
+   -LOGGING_ENABLED=1
+   -SSL_ENABLED=0
+   +UI_AUTH_PASSWORD_HASH=
+   +UI_AUTH_USER=
+-- Abbruch in merge_retired_ui_settings, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 2 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in legacy_repo_root, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 2 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in set_compose_profiles, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 7 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu
+-- Abbruch in lancache_sot_value, dabei aendert jemand EIGENER
+   rc=1   ✗ Probe-Abbruch   ⚠ Put the 10 changed key(s) of /opt/lancache-ng/nightly/deploy/prod/.env back to their state before the update 
+   -EIGENER=alt
+   +EIGENER=neu

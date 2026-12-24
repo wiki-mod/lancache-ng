@@ -1,0 +1,40 @@
+#!/bin/bash
+# Docker-Ersatz: "compose config" rechnet das echte CLI, Rest ist Stub; Zustand in /w
+echo "docker $*" >> /w/docker.log
+V=/w/vol; mkdir -p $V
+case "$1" in
+  info) echo "Server Version: 27";;
+  --version) echo "Docker version 27.3.1, build x";;
+  ps|stop|rm|logs) ;;
+  inspect)
+    # Zustand wie echtes Docker: laeuft und ungesund (kein Dienst lauscht im Probencontainer), sonst beendet
+    # Die neue Fassung fragt vier Werte auf einmal, die alte jeden einzeln
+    st=exited; h=-; [[ ! -e /w/running ]] || { st=running; h=unhealthy; }
+    case "$*" in
+      *State.Health*RestartPolicy*) [[ $st = running ]] && echo "unhealthy running 0 unless-stopped" || echo "- exited 137 unless-stopped";;
+      *State.Health*) [[ $h = - ]] && echo || echo "$h";;
+      *'{{.State.Status}}'*) echo "$st";;
+      *'{{.HostConfig.RestartPolicy.Name}}'\ *) echo unless-stopped;;
+      *'{{.State.ExitCode}}'*) [[ $st = running ]] && echo 0 || echo 137;;
+      *Mounts*) ;;
+      *) echo "Nachbau: unbekannte inspect-Frage: $*" >&2; exit 1;;
+    esac;;
+  volume)
+    case "$2" in
+      ls) ls $V;;
+      create) mkdir -p "$V/$3/_data"; echo "$3";;
+      inspect) printf '%s|\n' "$V/${*: -1}/_data";;
+    esac;;
+  compose)
+    if [[ " $* " == *" config "* || "$2" == version ]]; then exec /usr/bin/docker "$@"; fi
+    case " $* " in
+      *" ps "*) [[ ! -e /w/running ]] || echo c1;;
+      *" stop "*) rm -f /w/running; echo "STOP" >> /w/stop.log;;
+      *" up "*) touch /w/running;;
+      *" images "*) echo '[]';;
+    esac;;
+  buildx)
+    if [[ "$2" == imagetools ]]; then case "$*" in
+        *Manifest.Digest*) echo "sha256:$(printf '%064d' 1)";; *'json .Image'*) echo '{}';; *) echo "linux/amd64";; esac; fi;;
+esac
+exit 0

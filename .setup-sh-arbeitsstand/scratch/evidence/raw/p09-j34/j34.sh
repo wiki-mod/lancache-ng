@@ -55,6 +55,7 @@ touch /w/pullfail; lf "c3 Pull scheitert nach der Registrierung" nightly "${A[@]
 sed -i 's/^LANCACHE_IMAGE_CHANNEL=.*/&/' $P/.env; lf "c4 Primary faehrt anderen Kanal" latest "${A[@]}" --token t
 alt_() { rm -rf $L /etc/systemd/system/* /w/units/* /w/leer/zwei; rm -f /w/ct; mkdir -p $L /w/leer/zwei; printf 'services: {}\n' > /w/leer/zwei/docker-compose.yml; printf 'LISTEN_IP=192.0.2.20\nPRIMARY_URL=http://192.0.2.9:8080\n' > /w/leer/zwei/.env
   printf 'c1|/w/leer/zwei|%s|LanCache-NG-dns\nc2|/w/leer/zwei|false|zwei-hilfe\n' "$1" > /w/ct; cp /v/setup.sh /w/leer/s.sh; export LANCACHE_IMAGE_CHANNEL=latest SS=/w/leer/s.sh; }
+alt_ true; printf "DNS_UPSTREAM_SERVERS=9.9.9.9\nEIGEN=\"a b\"\n" >> /w/leer/zwei/.env; printf "DNS_UPSTREAM_SERVERS=1.1.1.1\n" > /w/leer/zwei/.env.local; lf "f1 alter Ordner mit .env.local" latest "${A[@]}" --token t; grep -hE "UPSTREAM|EIGEN" $L/secondary/.env
 alt_ true; touch /w/upfail; lf "d1 Altaufbau: dns lief, Hilfscontainer war gestoppt; neuer Start scheitert" latest "${A[@]}" --token t
 alt_ false; lf "d2 Altaufbau: vom Betreiber gestoppt; neuer Start scheitert" latest "${A[@]}" --token t
 rm -f /w/upfail; alt_ false; sed -i 's/|false|LanCache-NG-dns$/|false|LanCache-NG-dns-old/' /w/ct; touch /w/upfail; lf "d3 frueherer Lauf wurde nach dem Stopp getoetet (dns heisst -old)" latest "${A[@]}" --token t

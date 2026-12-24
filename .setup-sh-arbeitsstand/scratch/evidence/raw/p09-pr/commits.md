@@ -1,3 +1,5 @@
+**Überholt (E-0160 §3):** Der PR-Zweig hat drei Commits statt eines je Abschnitt: 28af3b1a, 438fc2bc, 5f4af2bc.
+
 # Entwurf der Commit-Nachrichten für den PR-Zweig (cld/setup-sh-pr)
 
 Noch nicht committet. Je Abschnitt ein Commit, Baum aus `baeume.txt`. Titel beim Commit mit `CLD-$(date +%s) `.
