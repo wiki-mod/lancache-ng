@@ -141,6 +141,10 @@ SETTINGS_COMPLETE=1
 # Why: they go with the new settings
 # From: Issue #1683 | PR #2017
 SETTINGS_ADDED=()
+# What: env file and old rows of a key change under way
+# Why: a run that stops in between puts them back
+# From: Issue #1683
+ENV_CHANGE_FILE="" ENV_CHANGE_ROWS=""
 # What: name and primary once the registration was sent
 # Why: a failed run then says what the primary may list
 # From: Issue #1683
@@ -336,6 +340,14 @@ terminal_available() {
     { : < /dev/tty; } 2>/dev/null
 }
 
+# What: no terminal for question $1 stops with an error
+# Why: a failed tty read must not take the default
+# From: Issue #1683 | PR #1858
+require_terminal() {
+    terminal_available \
+        || die "setup.sh needs a terminal to ask '$1'; run it in an interactive shell (for SSH: ssh -t)."
+}
+
 # What: ask() reads from /dev/tty, not stdin
 # Why: curl ... | bash occupies stdin with the script body
 # From: Issue #1683 | PR #1858
@@ -346,11 +358,7 @@ ask() {
         return
     fi
     local tty_fd
-    # What: no terminal stops setup.sh with a clear error
-    # Why: a failed tty read must not take the default
-    # From: Issue #1683 | PR #1858
-    terminal_available \
-        || die "setup.sh needs a terminal to ask '${prompt}'; run it in an interactive shell (for SSH: ssh -t)."
+    require_terminal "${prompt}"
     exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '${prompt}' (exit $?)."
     printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
     local read_rc=0
@@ -1273,7 +1281,7 @@ ensure_host_ipv4() {
     fi
     found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
         END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}") || exit $?
-    ref="${ref##* }"
+    ref=""
     [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}" || exit $?
     [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
     # What: every IP is checked before the first is added
@@ -2459,7 +2467,9 @@ ensure_docker_userland_proxy() {
         fi
         die "Docker did not restart; ${file} is as before. Check Docker, then rerun setup.sh."
     fi
-    wait_for_docker_daemon "Docker does not answer after the restart; the old file is ${file}.bak"
+    local old_file="there was no ${file} before"
+    [[ "${had_file}" = 0 ]] || old_file="the old file is ${file}.bak"
+    wait_for_docker_daemon "Docker does not answer after the restart; ${old_file}"
     # What: the stack unit that ran is up again, too
     # Why: systemd only queues its start; it is needed next
     # From: Issue #1683 | PR #2017
@@ -3088,6 +3098,14 @@ note_env_key_change() {
     _ENV_CHANGED_KEYS[$2]=1
 }
 
+# What: file $1, then the text $2
+# Why: an append goes through the one atomic writer
+# From: Issue #1683
+file_with_text() {
+    [[ ! -e "$1" ]] || cat -- "$1" || return $?
+    printf '%s' "$2"
+}
+
 # What: the append itself; with_env_lock holds the lock
 # Why: each failure names the key and the file
 # From: Issue #1683 | PR #2017
@@ -3101,8 +3119,8 @@ append_env_line_locked() {
         last=$(tail -c 1 -- "${env_file}") || die "Failed to read the end of ${env_file} (exit $?)."
         [[ -z "${last}" ]] || lead=$'\n'
     fi
-    printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
-        || die "Failed to append ${key} to ${env_file}."
+    write_file_atomically "${env_file}" -- file_with_text "${env_file}" "${lead}${key}=${value}"$'\n' \
+        || die "Failed to append ${key} to ${env_file} (exit $?)."
 }
 
 # What: the rewrite itself; with_env_lock holds the lock
@@ -3570,11 +3588,37 @@ install_dir_is() {
     [[ "${found}" = "${role}" ]]
 }
 
+# What: true when git tracks the .env of stack dir $1
+# Why: v0.3 kept .env as template; a write blocks git
+# From: Issue #1683
+git_tracks_env() {
+    local tracked
+    [[ -e "${1%/"${PROD_STACK_REL}"}/.git" ]] || return 1
+    tracked=$(git -C "$1" ls-files -- .env) \
+        || die "Failed to read the git index of $1 (exit $?)."
+    [[ -n "${tracked}" ]]
+}
+
+# What: the archived settings $1/.env fit a tracked $2/.env
+# Why: restore must not overwrite the template git tracks
+# From: Issue #1683
+keep_tracked_env() {
+    [[ -f "$1/.env" ]] && git_tracks_env "$2" || return 0
+    if [[ ! -e "$1/.env.local" ]]; then
+        mv -- "$1/.env" "$1/.env.local" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
+        print_warn "Git tracks $2/.env; the settings of the backup go to $2/.env.local."
+    elif git -C "$2" show HEAD:./.env | yes_no_or_die "the unpacked .env" cmp -s -- - "$1/.env"; then
+        rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
+    else
+        die "Git tracks $2/.env, and the backup has its own .env and .env.local. Run setup.sh update $2 first, then restore. Nothing was restored."
+    fi
+}
+
 # What: the stack's settings file, <install dir>/.env
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
-    local env_file tracked
+    local env_file
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
     # What: a lone .env.local holds the settings
@@ -3587,10 +3631,8 @@ runtime_env_file_for_install_dir() {
     # What: next to a .env git tracks, .env.local counts
     # Why: v0.3 kept .env as template; a write blocks git
     # From: Issue #1683 | PR #2020
-    if [[ -f "${env_file}.local" && -e "${1%/"${PROD_STACK_REL}"}/.git" ]]; then
-        tracked=$(git -C "$1" ls-files -- .env) \
-            || die "Failed to read the git index of $1 (exit $?)."
-        [[ -z "${tracked}" ]] || env_file="${env_file}.local"
+    if [[ -f "${env_file}.local" ]] && git_tracks_env "$1"; then
+        env_file="${env_file}.local"
     fi
     printf '%s\n' "${env_file}"
 }
@@ -5757,6 +5799,21 @@ settings_exit() {
     resume_convergence_at_exit "$1" || exit $?
 }
 
+# What: exit handler: an unfinished key change goes back
+# Why: the next tick would apply values nobody checked
+# From: Issue #1683
+env_change_exit() {
+    if [[ -n "${ENV_CHANGE_FILE}" ]]; then
+        if ! ( with_env_lock "${ENV_CHANGE_FILE}" _env_keys_set_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS}" ); then
+            keep_convergence_paused
+            print_error "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}.${CONVERGENCE_HINT}"
+            return "$1"
+        fi
+        print_warn "The change did not finish; ${ENV_CHANGE_FILE} has the previous values again."
+    fi
+    resume_convergence_at_exit "$1" || exit $?
+}
+
 # What: gives the pause up; its end is named in the hint
 # Why: a timer start must not race the manual recovery
 # From: Issue #1683 | PR #2017
@@ -5765,6 +5822,17 @@ keep_convergence_paused() {
     resume=$(convergence_resume_command) || resume=""
     CONVERGENCE_HINT="${resume:+ Convergence stays paused; after recovery run: ${resume}}"
     CONVERGENCE_PAUSED_BY=""
+}
+
+# What: exit handler of resumed code until it took over
+# Why: the timer is off by the old code; nobody else says so
+# From: Issue #1683
+resumed_update_stopped() {
+    local exit_code="$1"
+    [[ "${exit_code}" != 0 ]] || exit_code=1
+    keep_convergence_paused
+    print_error "The update stopped right after the change to the new code (exit ${exit_code}).${CONVERGENCE_HINT}"
+    return "${exit_code}"
 }
 
 # What: exit handler of an update up to its new start
@@ -7896,6 +7964,7 @@ cmd_restore() (
         archived_project=$(compose_config_value "${root}/${rel_install}" "${archived_env}" --project) || exit $?
     fi
     guard_restore_shared_project_volumes "${install_dir}" "${archived_here}" "${archived_project}"
+    keep_tracked_env "${root}/${rel_install}" "${install_dir}"
 
     # What: no converge run while files and volumes return
     # Why: it would start the stack on a half restore
@@ -7921,12 +7990,14 @@ cmd_restore() (
             # From: Issue #1683 | PR #1858
             [[ "${archived_install}${install_dir}" != *$'\n'* ]] \
                 || die "Cannot rewrite restored config: an install path contains a line break."
-            [[ ! -f "${install_dir}/.env" ]] \
-                || with_env_lock "${install_dir}/.env" replace_literal_in_file "${install_dir}/.env" "${archived_install}" "${install_dir}" || exit $?
+            restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+            [[ "${restored_env%/*}" = "${install_dir}" ]] || restored_env="${install_dir}/.env"
+            [[ ! -f "${restored_env}" ]] \
+                || with_env_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
-            if [[ -f "${install_dir}/.env.local" ]] \
+            if [[ -f "${install_dir}/.env.local" && "${restored_env}" != *.local ]] \
                 && yes_no_or_die "${install_dir}/.env.local" grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
                 print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
             fi
@@ -8471,7 +8542,7 @@ _verify_healthz_endpoint() {
         return 1
     fi
 
-    proxy_container_id=$(service_container_id "${proxy_svc}") || exit $?
+    proxy_container_id=$(service_container_id "${proxy_svc}") || return 1
     if [[ -z "${proxy_container_id}" ]]; then
         print_error "Functional check failed: no running '${proxy_svc}' container to probe /healthz through"
         return 1
@@ -8521,8 +8592,10 @@ verify_stack_functional_health() {
     if (( $# > 0 )); then
         stack_svcs=("$@")
     else
-        stack_services_into stack_svcs "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" \
-            || die "Failed to list the services in ${_UPDATE_STACK_DIR} (exit $?)."
+        stack_services_into stack_svcs "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" || {
+            print_error "Failed to list the services in ${_UPDATE_STACK_DIR} (exit $?)."
+            return 1
+        }
     fi
 
     if ! list_has "${proxy_svc}" "${stack_svcs[@]}"; then
@@ -8531,7 +8604,7 @@ verify_stack_functional_health() {
         print_skip "Proxy probe: ${proxy_svc} is in SERVICES_STOPPED"
     else
         port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
-        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${proxy_svc}" tcp "${port}") || exit $?
+        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${proxy_svc}" tcp "${port}") || return 1
         if [[ -z "${ips}" ]]; then
             print_error "Functional check failed: ${proxy_svc} publishes port ${port} on no host IP"
             return 1
@@ -8551,7 +8624,7 @@ verify_stack_functional_health() {
         print_skip "DNS probe: ${dns_svc} is in SERVICES_STOPPED"
     else
         port=$(prod_env_default DNS_PORT) || exit $?
-        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${dns_svc}" udp "${port}") || exit $?
+        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${dns_svc}" udp "${port}") || return 1
         if [[ -z "${ips}" ]]; then
             print_error "Functional check failed: ${dns_svc} publishes port ${port} on no host IP"
             return 1
@@ -8681,7 +8754,7 @@ _stack_health_round() {
     pre_existing_unhealthy_services=()
     failed_services=()
     for svc in "${services[@]}"; do
-        state=$(service_container_state "${svc}") || exit $?
+        state=$(service_container_state "${svc}") || state=starting
         [[ "${state}" != healthy ]] || continue
         baseline="${_UPDATE_HEALTH_BASELINE[${svc}]-1}"
         if [[ "${baseline}" = "1" ]]; then
@@ -10172,6 +10245,7 @@ cmd_converge_tick() {
     ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
     [[ "${rc}" -eq 0 ]] || print_error "converge-reconcile failed (exit ${rc}); compose up runs anyway."
     cmd_compose "${stack_dir}" up -d --remove-orphans || exit $?
+    return "${rc}"
 }
 
 # What: syncs the auto-update timer with the .env per tick
@@ -11204,7 +11278,7 @@ apply_env_change_gated() {
     # What: no converge run while the change is applied
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
-    begin_stack_change "${setup_command}"
+    begin_stack_change "${setup_command}" env_change_exit
     install_health_gate_tools
     print_step "Capturing health baseline"
     capture_stack_health_baseline "${install_dir}" "${env_file}"
@@ -11215,10 +11289,12 @@ apply_env_change_gated() {
     # Why: the Admin UI must not write between two of them
     # From: Issue #1683
     printf -v pairs '%s\n' "$@"
+    ENV_CHANGE_ROWS="${_change_snapshot_ref}" ENV_CHANGE_FILE="${env_file}"
     with_env_lock "${env_file}" _env_keys_set_locked "${env_file}" "${pairs}" || exit $?
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
         "${_change_snapshot_ref}" || rc=$?
+    ENV_CHANGE_FILE=""
     case "${rc}" in
         0) ;;
         1) die_with_recovery_help "The new ${what} failed the health gate; the stack is back to the previous ${what}.${hint:+ ${hint}}" "${install_dir}" ;;
@@ -11549,6 +11625,25 @@ lancache_ref_file_download() {
     command_available curl \
         || die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
     curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+}
+
+# What: runs the setup.sh that LANCACHE_SETUP_GIT_REF names
+# Why: without local files script and SOT need one ref
+# From: Issue #1683
+run_setup_of_ref() {
+    local ref text
+    [[ ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || return 0
+    ref=$(resolve_setup_bootstrap_ref) || exit $?
+    [[ -n "${ref}" && "${LANCACHE_SETUP_REF_RUNS:-}" != "${ref}" ]] || return 0
+    text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
+    [[ "${text}" = '#!'*bash* ]] || die "setup.sh of ${ref} is no bash script. Nothing was changed."
+    print_step "Running setup.sh of ${ref}" >&2
+    export LANCACHE_SETUP_REF_RUNS="${ref}"
+    # What: the unread rest of a piped setup.sh is dropped
+    # Why: a program it starts must not read it as input
+    # From: Issue #1683
+    [[ $- != *s* ]] || exec < /dev/null || exit $?
+    exec bash <(printf '%s\n' "${text}") "$@"
 }
 
 # What: dies naming each NAME=VALUE pair with empty value
@@ -12498,6 +12593,7 @@ if [[ "${usage_asked}" = 1 && ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]]; then
     exit 0
 fi
 [[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
 load_script_dir_sot
 # What: DEFAULT_INSTALL_DIR is set before any command
 # Why: the help and every command read it
@@ -12549,6 +12645,7 @@ case "${setup_command}" in
     install-requirements)
         cmd_install_requirements; exit 0 ;;
     update)
+        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
         cmd_update "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
     auto-update)
         cmd_auto_update "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
@@ -12617,6 +12714,10 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     # Why: every later step uses Docker, jq or the tools
     # From: Issue #1683 | PR #2017
     assert_primary_host_free
+    # What: an install without a terminal ends right here
+    # Why: it always asks; the host must not change before
+    # From: Issue #1683
+    require_terminal "Server IP (HTTP mode)"
     ensure_stack_requirements_installed
     assert_primary_host_free
 
