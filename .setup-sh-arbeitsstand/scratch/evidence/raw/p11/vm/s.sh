@@ -122,7 +122,7 @@ _s3() {
 }
 
 # What: V015, the same answers again
-# Why: without --rotate setup.sh refuses, line 11688
+# Why: without --rotate setup.sh refuses
 _s4() {
     local a="${ANTWORTEN_DIR}/s.tsv"
     braucht_secondary || return

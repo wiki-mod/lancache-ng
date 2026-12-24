@@ -22,8 +22,8 @@ Ein Fehler im Treiber zeigt sich erst beim ersten Lauf; darum zuerst P1 und P2.
 - `ZIEL_COMMIT`: die Skripte holen `setup.sh` von genau diesem Commit und setzen `LANCACHE_SETUP_GIT_REF`.
   Ist `ZIEL_IMAGE_TAG` gesetzt, setzen sie den Tag und als Ref denselben Stand.
   Ohne Tag kommen die Images vom Kanal. setup.sh bricht ab, wenn der Commit nicht zu den Kanal-Images passt
-  (`require_images_fit`, neu.sh 4545). Dann braucht es `ZIEL_IMAGE_TAG`.
-- `update` beachtet `LANCACHE_SETUP_GIT_REF` nicht (`channel_checkout_target`, neu.sh 8799). Für R6 bis R11 und M1 bis M3 muss
+  (`require_images_fit`, setup.sh). Dann braucht es `ZIEL_IMAGE_TAG`.
+- `update` beachtet `LANCACHE_SETUP_GIT_REF` nicht (`channel_checkout_target`, setup.sh). Für R6 bis R11 und M1 bis M3 muss
   ein Image-Tag des Zielstands veröffentlicht sein.
 - Erfolgreiche Installations-, Update- und Secondary-Läufe vergleichen `HEAD` unter `current` mit `ZIEL_COMMIT`.
   Abbruch- und Rückwegfälle vergleichen mit dem Stand davor oder prüfen keinen Commit.
@@ -77,6 +77,8 @@ Hinweise:
 
 Die Skripte prüfen die Erwartung oder nennen die Abweichung als offen; sie passen sie nicht still an.
 
+Die Zeilenangaben der Tabelle stammen aus einer Zwischenfassung; maßgeblich ist der Funktionsname.
+
 | Fall | Erwartung | neu.sh |
 | --- | --- | --- |
 | P2 | jedes `<befehl> --help` rc 0 | `compose --help` hat keine Hilfe (12232) |
@@ -86,3 +88,7 @@ Die Skripte prüfen die Erwartung oder nennen die Abweichung als offen; sie pass
 | P7 | Konflikt vor der ersten Änderung | Docker und Pakete werden vorher installiert |
 | S4 | S1 wiederholen | ohne `--rotate` Abbruch „already exists“ (11688) |
 | S6 | alte Kopien nach dem nächsten Lauf weg | gelesen: nur Kanalordner werden geräumt (`remove_moved_secondary_settings`); nicht ausgeführt |
+
+## Trockenlauf (2026-12-24)
+
+P1, P2, P4 und P6 liefen einmal im Labor gegen Ersatz-Docker (`trocken.sh`, `trocken-aus.txt`), mit ausgeschalteter Prüfung „Snapshot leer“. Treiber, Antworten, Protokoll und Vergleich arbeiten. P6 endet dort am fehlenden Paket argon2 (kein Netz), nicht am Skript. Alle anderen Fälle sind ungelaufen.

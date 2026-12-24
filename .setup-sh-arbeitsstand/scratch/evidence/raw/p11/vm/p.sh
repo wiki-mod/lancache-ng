@@ -15,7 +15,7 @@ hole_setup() {
 }
 
 # What: V001, a non-bash shell gets a hint
-# Why: setup.sh line 12-14
+# Why: the first check of setup.sh, before bash syntax
 _p1() {
     braucht_leer || return
     hole_setup || return
@@ -26,7 +26,7 @@ _p1() {
 }
 
 # What: V002, help exits 0, unknown fails, no new file
-# Why: compose has no help branch in neu.sh line 12232
+# Why: compose is internal and has no help of its own
 _p2() {
     local c
     braucht_leer || return
@@ -36,7 +36,7 @@ _p2() {
     lauf --no-tty -- env "${ZIELENV[@]}" bash "${ROH}" --help
     pruefe "--help rc 0" rc_ist 0
     for c in install install-requirements list-prompts update auto-update update-ip \
-        configure-upstream-dns debug compose create-logs-for-issue secondary backup restore \
+        configure-upstream-dns debug create-logs-for-issue secondary backup restore \
         reset-to-last-known-good-config reset-sign-in; do
         lauf --no-tty -- env "${ZIELENV[@]}" bash "${ROH}" "${c}" --help
         pruefe "${c} --help rc 0" rc_ist 0
@@ -103,7 +103,7 @@ _p5() {
 }
 
 # What: V013, bad input asks again; "n" at the end
-# Why: empty input takes the default, neu.sh line 291-293
+# Why: empty input takes the default, a wrong one asks again
 _p6() {
     local datei laufend
     braucht_leer || return
@@ -123,8 +123,8 @@ _p6() {
     pruefe "Not started" ausgabe_hat "Not started"
     laufend=$(docker ps -q) || { fehler "docker ps"; return; }
     pruefe "kein laufender Container" test -z "${laufend}"
-    offen "vm-faelle erwartet 'n aendert nichts': neu.sh schreibt .env (ab 13110) und aktiviert Units (13305) trotz n"
-    offen "fremde IP: neu.sh nimmt jede gueltige IPv4 und bietet 'Add now?' an (1235); keine Wiederholung"
+    offen "vm-faelle erwartet 'n aendert nichts': setup.sh schreibt .env und schaltet die Units fuer den Systemstart ein, startet aber nichts"
+    offen "fremde IP: setup.sh nimmt jede gueltige IPv4 und bietet 'Add now?' an; keine Wiederholung"
 }
 
 # What: V012, a busy port 53 or 80 is reported

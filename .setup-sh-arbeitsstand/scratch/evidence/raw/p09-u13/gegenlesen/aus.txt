@@ -1,0 +1,26 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+######## alt
+-- Sperre der .env bleibt belegt: bleibt die Kopie?
+  ✗ /w/sf stayed locked by another writer (the Admin UI) for 1s; rerun setup.sh.
+Kopien: 0
+-- UI_BIND_IP a: Kopie in .env, IP_HTTP in .env.local anders
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+UI_BIND_IP-Zeilen: 1
+-- UI_BIND_IP b: eigener Wert gleich dem aus .env.local
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+UI_BIND_IP-Zeilen: 0
+######## neu
+-- Sperre der .env bleibt belegt: bleibt die Kopie?
+  ✗ /w/sf stayed locked by another writer (the Admin UI) for 1s; rerun setup.sh.
+  ✗ The run did not finish, and the previous settings could not be put back. Copy by hand: /w/sf.before.X.kept to /w/sf.
+Kopien: 1
+-- UI_BIND_IP a: Kopie in .env, IP_HTTP in .env.local anders
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+UI_BIND_IP-Zeilen: 0
+-- UI_BIND_IP b: eigener Wert gleich dem aus .env.local
+   rc=0
+     ⚠ /opt/lancache-ng/nightly/deploy/prod/.env.local overrides IP_HTTP of /opt/lancache-ng/nightly/deploy/prod/.env; delete it to run with /opt/lancache-ng/nightly/deploy/prod/.env alone.
+UI_BIND_IP-Zeilen: 1

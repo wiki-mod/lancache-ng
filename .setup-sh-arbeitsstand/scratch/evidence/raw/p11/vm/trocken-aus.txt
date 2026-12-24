@@ -1,0 +1,92 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+0
+OK rc 1
+OK Hinweis auf bash
+OK unveraendert: container
+OK unveraendert: current
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P1: OK
+OK ohne Befehl rc 0
+OK --help rc 0
+OK install --help rc 0
+OK install-requirements --help rc 0
+OK list-prompts --help rc 0
+OK update --help rc 0
+OK auto-update --help rc 0
+OK update-ip --help rc 0
+OK configure-upstream-dns --help rc 0
+OK debug --help rc 0
+FEHLER compose --help rc 0 (rc 1)
+OK create-logs-for-issue --help rc 0
+OK secondary --help rc 0
+OK backup --help rc 0
+OK restore --help rc 0
+OK reset-to-last-known-good-config --help rc 0
+OK reset-sign-in --help rc 0
+OK quatsch rc != 0
+OK quatsch wird benannt
+OK unveraendert: container
+OK unveraendert: current
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P2: FEHLER
+WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/main/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/community/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+OK rc != 0
+OK Meldung nennt das Terminal
+WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/main/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/community/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+OK keine Pakete installiert
+OK unveraendert: container
+OK unveraendert: current
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P4: OK
+FEHLER rc 0 nach n (rc 1)
+OK ungueltige IP abgelehnt
+OK ungueltige Zahl abgelehnt
+FEHLER Not started (rc 1)
+OK kein laufender Container
+OFFEN vm-faelle erwartet 'n aendert nichts': neu.sh schreibt .env (ab 13110) und aktiviert Units (13305) trotz n
+OFFEN fremde IP: neu.sh nimmt jede gueltige IPv4 und bietet 'Add now?' an (1235); keine Wiederholung
+Ergebnis P6: FEHLER
+ENDE rc=1
+== P1
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P1: OK
+== P2
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P2: FEHLER
+== P4
+OK unveraendert: wurzel
+OK unveraendert: env
+OK unveraendert: volumes
+Ergebnis P4: OK
+== P6
+OK kein laufender Container
+OFFEN vm-faelle erwartet 'n aendert nichts': neu.sh schreibt .env (ab 13110) und aktiviert Units (13305) trotz n
+OFFEN fremde IP: neu.sh nimmt jede gueltige IPv4 und bietet 'Add now?' an (1235); keine Wiederholung
+Ergebnis P6: FEHLER
+  Central logging:           on for every service; switch each in the Admin UI (Logs)
+  Scheduled updates:         enabled (ordered, health-gated, daily)
+  External DNS:              none — LanCache-NG resolves names itself
+  Admin-UI auth:             enabled (user: admin)
+└──────────────────────────────────────────────┘
+  Start now? [Y/n] [Y]: n
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+▶ Pulling images
+▶ Installing requirements: missing tool(s) argon2 (argon2)
+7[fetch http://cdn.alpinelinux.org/v3.25/main...]8WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/main/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+7[fetch http://cdn.alpinelinux.org/v3.25/comm...]8WARNING: updating and opening http://cdn.alpinelinux.org/v3.25/community/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+2 unavailable, 0 stale; 278 distinct packages available
+  ✗ apk update failed (exit 2); nothing was installed.
+cat: write error: Broken pipe

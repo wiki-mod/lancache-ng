@@ -879,20 +879,58 @@ table.sub td { max-width: 320px; }
       <li><b>A5.</b> Ein Restore auf einem v0.3-Aufbau, bei dem die <code>.env</code> zum Git-Stand gehört, überschreibt diese Datei. Danach verweigert das nächste Update. Neu: Die Einstellungen bleiben dort in <code>.env.local</code>.</li>
       <li><b>A6.</b> Zwei Meldungen nennen etwas, das es nicht gibt (eine Sicherung der Docker-Einstellung und eine IP am Netzwerkanschluss). Neu: Text nur, wenn es stimmt.</li>
     </ul>
-    <b>B. Doppelter Code nach AG-CODE-011 (Verhalten bleibt gleich)</b>
+    <b>B. Doppelter Code nach AG-CODE-011 (Verhalten bleibt gleich, außer wo „Sichtbar“ steht)</b>
     <ul>
-      <li>Auswahl eines Snapshots (zweimal), Abfrage eines Image-Digests, Lesen von <code>DHCP_MODE</code> beim Update, Frage „ist das ein Stack-Ordner“ (ohne die gesperrte Stelle aus F-018).</li>
+      <li><b>B1.</b> Auswahl eines Snapshots steht zweimal: <code>reset_stack_to_last_known_good_config</code>, <code>reset_dns_to_last_known_good_config</code>.</li>
+      <li><b>B2.</b> Abfrage eines Image-Digests steht zweimal: <code>channel_stack_commit</code>, <code>lancache_channel_ref_pass</code>.</li>
+      <li><b>B3.</b> Lesen und Schreiben von <code>DHCP_MODE</code> beim Update: <code>migrate_dhcp_mode_for_update</code> geht in <code>migrate_env_for_update</code> auf.</li>
+      <li><b>B4.</b> Prüfung „ist das ein Stack-Ordner“: <code>install_dir_is</code>, <code>secondary_name_of</code>. Die gesperrte Stelle <code>install_state_root</code> aus F-018 bleibt unberührt.</li>
+      <li><b>B5.</b> Abfrage der Compose-Version im Fehlerbericht: künftig über <code>compose_v2_version</code>.</li>
+      <li><b>B6.</b> Aufrufhilfe in <code>cmd_restore</code>: künftig über <code>print_command_help</code>. Sichtbar: ganze Hilfe statt einer Zeile.</li>
+      <li><b>B7.</b> Einschalten des Auto-Update-Timers bei der Installation: künftig über <code>reconcile_auto_update_timer_state</code>. Sichtbar: die Meldung dazu kann anders lauten.</li>
     </ul>
     <b>C. Überflüssiger Code (Verhalten bleibt gleich)</b>
     <ul>
-      <li>Toter Code: <code>is_valid_ipv6</code>, nie erreichbare Zweige in der Secondary-Einrichtung, der Install-Zusammenfassung und im Debug-Bericht.</li>
-      <li>Rund 15 Hüllfunktionen mit nur einem Aufrufer oder nur einer Zeile Inhalt, dazu mehrfaches Lesen desselben Werts und doppelte Aufräumzeilen.</li>
+      <li><b>C1.</b> <code>is_valid_ipv6</code> löschen; niemand ruft sie auf.</li>
+      <li><b>C2.</b> <code>cmd_secondary</code>: nie erreichbare Prüfung der Image-Angaben und überflüssige Variablen.</li>
+      <li><b>C3.</b> Install-Zusammenfassung: nie erreichbarer Zweig zur Anmeldung der Admin-UI.</li>
+      <li><b>C4.</b> <code>cmd_debug</code>: nie erreichbare Abfrage auf leeren Cache-Ordner.</li>
+      <li><b>C5.</b> <code>apt_docker_compose_is_v2</code> und <code>resolve_apt_compose_package</code>: in ihre einzigen Aufrufer übernehmen.</li>
+      <li><b>C6.</b> <code>rpm_conflicting_docker_packages</code> und <code>rpm_conflicting_docker_packages_for</code>: zu einer Funktion machen.</li>
+      <li><b>C7.</b> <code>command_available</code> und <code>require_root</code>: ohne Zwischenvariable.</li>
+      <li><b>C8.</b> <code>ensure_stack_requirements_installed</code>: doppelte Installation von jq streichen.</li>
+      <li><b>C9.</b> <code>resolve_setup_bootstrap_ref</code> und <code>secondary_name_max</code>: einzeilige Hüllen auflösen.</li>
+      <li><b>C10.</b> <code>lancache_channel_branches</code>: in <code>is_channel_branch</code> übernehmen.</li>
+      <li><b>C11.</b> <code>validate_lancache_image_registry</code> und <code>validate_lancache_image_prefix</code>: in ihre einzigen Aufrufer übernehmen.</li>
+      <li><b>C12.</b> <code>resolve_lancache_image_tag</code>: denselben Wert nicht zweimal lesen.</li>
+      <li><b>C13.</b> <code>migrate_env_for_update</code>: 14 gleiche Lese- und 14 gleiche Schreibzeilen durch eine Liste ersetzen.</li>
+      <li><b>C14.</b> <code>service_container_state</code>: eine Docker-Abfrage statt vier.</li>
+      <li><b>C15.</b> <code>_verify_healthz_endpoint</code>: Prüfung auf curl am Host streichen; benutzt wird das curl im Container.</li>
+      <li><b>C16.</b> <code>list_dns_zones_with_snapshots</code> und <code>dns_zone_snapshot_entries</code>: in den einzigen Aufrufer übernehmen.</li>
     </ul>
+    <b>D. Geplante Zusammenlegungen, die im Umbau liegen geblieben sind</b> (Nachtrag 2026-12-24, 18 Uhr; Verhalten bleibt gleich)<br>
+    Mein Umbauplan (E-0114, Anhang A) nannte 162 Gruppen von doppeltem Code. Ich habe den Umbau nach den J-Nummern verfolgt und die Gruppen nie einzeln abgehakt. Der Abgleich zeigt: In 134 Gruppen ist noch mindestens eine Stelle offen. Doppelungen aus unserem eigenen Umbau baue ich ohne Frage ab. Die folgenden standen schon vorher so da und kamen in der F-016-Liste nicht vor:
+    <ul>
+      <li><b>D1.</b> Ausgabe und Eingabe: Listen zerlegen, Meldungsform, Ja/Nein-Antworten, Zahlenprüfung, Rahmen, Erklärtext vor Fragen (EG-028, 030, 066, 076, 077, 105, 164, 165, 166, 169).</li>
+      <li><b>D2.</b> <code>.env</code> und feste Vorgaben: Zeilen erkennen, erlaubte Zeichen, Schreiben unter Sperre, Vorgabewerte lesen (EG-001, 002, 005, 008, 029, 070, 124, 131, 187).</li>
+      <li><b>D3.</b> Pakete und Werkzeuge: Paketnamen, Paketquellen, Downloads, Prüfung auf Docker und Compose, Liste der benötigten Werkzeuge (EG-019, 020, 058, 060, 062, 069, 082, 112, 115 bis 118, 181).</li>
+      <li><b>D4.</b> Kanäle, Images und Code: Form der Image-Tags, Kanalnamen, Rangfolge, Warntexte, Registry-Abfragen, Wechsel des Codes (EG-027, 037, 041, 043, 071, 072, 083, 086 bis 091, 093, 119 bis 123, 182, 192).</li>
+      <li><b>D5.</b> Ordner und Rollen: Stackordner erkennen, Pfade vergleichen, Rolle bestimmen, Stack starten und auf ihn warten (EG-011, 013, 014, 039, 040, 042, 049, 051, 061, 113, 114, 125, 135, 140 bis 142).</li>
+      <li><b>D6.</b> Dienste des Hosts: systemd und OpenRC (EG-015, 018, 081, 144, 145).</li>
+      <li><b>D7.</b> IP-Adressen und Installation: Adressabfrage, Namensregel des Secondary, gemeinsame Schritte von Install und Secondary, Anzeige der Werte (EG-026, 053, 055, 079, 151, 157, 167).</li>
+      <li><b>D8.</b> DNS und DHCP: Schlüsselmenge, DHCP-Modi, Prüfer für Antworten, Zonenregel, Befehle im Container, Bestätigen mit --yes (EG-007, 010, 023, 024, 052, 078, 080, 136, 163).</li>
+      <li><b>D9.</b> Geheimnisse und Anmeldung der Admin-UI (EG-009, 146).</li>
+      <li><b>D10.</b> Sicherung und Update: Befehlshinweise, Archivname und -inhalt, Zustand über die Codegrenze (EG-016, 044, 046, 047, 063, 065, 095, 172, 173).</li>
+      <li><b>D11.</b> Migration: gültige env-Datei, Werte aus Compose, Dateien sicher schreiben, alte Schlüssel, Stack anhalten und zurückstarten (EG-004, 012, 033, 034, 068, 102, 109, 128, 130, 133, 139, 171, 175, 176).</li>
+      <li><b>D12.</b> Diagnose und Hilfe: Befehlsliste, Wiederholen mit Wartezeit, Fehler von HTTP-Aufrufen, Protokollausgabe (EG-017, 031, 036, 057, 059, 168, 170, 180).</li>
+    </ul>
+    Wo sich eine Meldung sichtbar ändern würde, bleibt ihr Wortlaut oder ich nenne sie dir vorher einzeln. Die Liste stammt von vier Lesern und ist nur zum Teil von mir nachgeprüft; vor jedem Einbau lese ich die Stelle selbst. Ist Code dort in Wahrheit eigenständig, bleibt er getrennt, und der Grund steht im Beleg. Ohne D gilt das Ziel „jede Fähigkeit hat genau einen zuständigen Code“ nicht.<br><br>
     B und C zusammen sparen höchstens rund 200 Zeilen, vermutlich weniger; genau weiß ich es erst nach dem Einbau. Doppelungen aus unserem eigenen Umbau baue ich ohne diese Frage ab.<br><br>
-    <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B, C“.</td>
+    <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B1 bis B7, C1 bis C16, D1 bis D12“.</td>
   <td>Nur diese Punkte. Der übrige Umbau läuft weiter.</td>
   <td><ul>
     <li>E-0154; evidence/raw/p10-ultracode/urteile.txt (alle Funde mit Zeile und Gegenprüfung) und journal.jsonl.</li>
+    <li>E-0155; evidence/raw/p09-eg/ (Abgleich je Stelle mit Zitat).</li>
     <li>Antwort zu F-016/F-017: „Nicht Genanntes gilt als nicht freigegeben.“</li>
   </ul></td>
   <td><ol>

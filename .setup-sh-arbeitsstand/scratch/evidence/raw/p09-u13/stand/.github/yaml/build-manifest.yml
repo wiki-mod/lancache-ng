@@ -1,0 +1,3399 @@
+
+# LanCache-NG (https://github.com/wiki-mod/lancache-ng)
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# What: Single source of truth for CI 2.0 build inputs.
+# Why: One list ends the copied-in-many-places drift.
+# From: Issue #1683
+schema: build-manifest/v1
+
+# What: runtime apk packages and smoke every image gets
+# Why: CI tools belong to build-tools, not product images
+# From: Issue #1683 | PR #1858
+image_base:
+  # What: apk packages each Dockerfile adds before ci.sh.
+  # Why: ci.sh is bash; alpine has none (AG-REL-001).
+  # From: Issue #1683 | PR #1912
+  bootstrap:
+    - bash
+  packages:
+    - ca-certificates
+    - coreutils
+    - curl
+    - findutils
+    - gettext-envsubst
+    - grep
+    - jq
+    - lsof
+    - nano
+    - net-snmp
+    - ripgrep
+    - rrdtool
+    - sed
+    - tzdata
+    - util-linux
+    - xz
+    - zstd
+  # What: smoke runs; a one-word run gets --version.
+  # Why: ci.sh _ci_image_smoke adds it; one rule.
+  # From: Issue #1683 | PR #1858
+  smoke:
+    - bash
+    - curl
+    - envsubst
+    - find
+    - grep
+    - jq
+    - lsof -v
+    - nano
+    - rg
+    - sed
+    - snmpd -v
+    - zstd
+
+# What: The product services this repository builds.
+# Why: One list; matrices/scans/release derive from it.
+# From: Issue #1683
+services:
+  # What: one image for watchdog, syslog and NTP.
+  # Why: the watchdog owns the services image.
+  # From: Issue #1683
+  services:
+    labels: [services, watchdog, syslog, ntp]
+    # What: the image.description label ci.sh sets.
+    # Why: the Dockerfile holds no label text (AG-CI-023).
+    # From: Issue #1683 | PR #1912
+    description: "LanCache-NG services: watchdog, cachehamster, syslog-ng, chrony and snmpd."
+    build_type: rust
+    # What: OpenRC services of the services image.
+    # Why: ci.sh bakes them as LANCACHE_PROCESSES; one list.
+    # From: Issue #1683
+    processes:
+      - lancache-watchdog=/usr/local/bin/lancache-ng,watchdog,daemon
+      - lancache-cachehamster=/usr/local/bin/lancache-ng,cachehamster,daemon
+      - syslog-ng=/usr/sbin/syslog-ng,-F,-f,@SYSLOG_CONF_FILE@
+      - chronyd=/usr/sbin/chronyd,-d,-f,@CHRONY_CONF_FILE@
+      - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
+    # What: NTP_ENABLED of .env, .env.local wins; 0 = idle.
+    # Why: chronyd idles at 0 and logs no ERROR line.
+    # From: Issue #1683 | PR #2017
+    process_pre:
+      - 'chronyd=x="${NTP_ENABLED:-1}"; f=@STACK_ENV_FILE@; v=""; for g in "$f" "$f.local"; do if [ -r "$g" ] && grep -q "^NTP_ENABLED=" "$g"; then v="$(sed -n "s/^NTP_ENABLED=//p" "$g")"; fi; done; if [ -n "$v" ]; then x="${v##*[[:space:]]}"; fi; if [ "$x" = 0 -o "$x" = false ]; then einfo "NTP_ENABLED=$x: chronyd off"; command=/bin/sleep; command_args=2147483647; return 0; fi; chown chrony:chrony @NTP_STATE_DIR@; until [ -s @CHRONY_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      # What: syslog-ng, snmpd wait for the ui's config.
+      # Why: a start without it fails once and stays down.
+      # From: Issue #1683 | PR #2020
+      - 'syslog-ng=until [ -s @SYSLOG_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+    # What: accounts and dirs ci.sh image-setup creates.
+    # Why: no RUN logic in the Dockerfile; @KEY@ = default.
+    # From: Issue #1683 | PR #1912
+    setup:
+      - group=@LOG_READER_GROUP@:@GID@
+    final_base: alpine
+    # What: final-image apk packages; the SOT owns the list.
+    # Why: consumers derive; no hardcoding (AG-CI-006)
+    # From: Issue #1683
+    packages:
+      - openrc
+      - openrc-init
+      - syslog-ng
+      - chrony-nts
+      - net-snmp
+      # What: openssl for the watchdog certificate check.
+      # Why: without it every check logs an error.
+      # From: Issue #1683 | PR #1980
+      - openssl
+      - xz
+      - tzdata
+    # What: execute-smoke checks run post-build by ci.sh.
+    # Why: prove apk binaries run, not just exist
+    # From: Issue #1613
+    smoke:
+      - syslog-ng
+      - chronyd -v
+  proxy:
+    context: services/proxy
+    labels: [proxy, nginx]
+    description: "LanCache-NG proxy: nginx cache for HTTP and TLS-interception traffic."
+    build_type: apk
+    # What: OpenRC services of the proxy image.
+    # Why: one start path; compose names no command.
+    # From: Issue #1683
+    processes:
+      - nginx=/usr/sbin/nginx
+      - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
+    init_pre:
+      - "rm -rf '@OPENRC_STATE_DIR@'"
+    # What: start_pre: wait for the ui config files.
+    # Why: the ui renders nginx.conf and snmpd.conf.
+    # From: Issue #1683
+    process_pre:
+      - 'nginx=until [ -s @NGINX_CONF_DIR@/nginx.conf ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+    # What: the nginx account first, with the SOT ids.
+    # Why: the package reuses it; old cache files stay ours.
+    # From: Issue #1683 | PR #2017
+    setup:
+      - group=nginx:@NGINX_GID@
+      - user=nginx:@NGINX_UID@:nginx
+      - group=@LOG_READER_GROUP@:@GID@
+      - member=nginx:@LOG_READER_GROUP@
+      - dir=@NGINX_DIR@/@NGINX_SUBDIR_CA@
+      - dir=@NGINX_DIR@/@NGINX_SUBDIR_CERTS@
+      - dir=@NGINX_CACHE_DIR@
+    final_base: alpine
+    # What: final-image apk packages; nginx from Alpine.
+    # Why: AG-KD-007: stream comes as nginx-mod-stream.
+    # From: Issue #1683 | PR #2017
+    packages:
+      - openrc
+      - openrc-init
+      - openssl
+      - nginx
+      - nginx-mod-stream
+    # What: package load line; stream, ssl_preread, slice.
+    # Why: nginx -t fails without the stream module.
+    # From: Issue #1683 | PR #2017
+    smoke:
+      - 'printf "include /etc/nginx/modules/*.conf;\nevents {}\nstream { server { listen 127.0.0.1:9; ssl_preread on; return 1; } }\nhttp { server { listen 127.0.0.1:8; slice 1m; } }\n" > /tmp/smoke.conf && nginx -e stderr -t -q -c /tmp/smoke.conf'
+      - 'grep -q "modules/\*.conf" /etc/nginx/nginx.conf'
+  dns:
+    labels: [dns, pdns]
+    description: "LanCache-NG dns: dnsdist, PowerDNS auth, one recursor, dns helper."
+    build_type: rust
+    processes:
+      - lancache-dns=/usr/local/bin/lancache-ng,dns,daemon
+      - pdns=/usr/sbin/pdns_server,--config-dir=@CONFIG_DIR@/dns,--guardian=no,--daemon=no
+      - dns-recursor=/usr/sbin/pdns_recursor,--config-dir=@CONFIG_DIR@/dns,--daemon=no
+      - dnsdist=/usr/bin/dnsdist,--supervised,--disable-syslog,-u,dnsdist,-g,dnsdist,-C,@DNSDIST_CONF_FILE@
+      - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
+    # What: start script lines before openrc-init.
+    # Why: stale OpenRC state blocks the services.
+    # From: Issue #1683 | PR #1980
+    init_pre:
+      - "rm -rf '@OPENRC_STATE_DIR@'"
+      # What: a secondary starts without old configs.
+      # Why: programs wait for what lancache-dns writes.
+      # From: Issue #1683 | PR #2020
+      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@'' ''@SNMPD_CONF_FILE@'''
+    # What: start_pre: wait for the ui config; seed the DB.
+    # Why: a fresh stack has no config and no PowerDNS DB.
+    # From: Issue #1683 | PR #1980
+    process_pre:
+      - 'dns-recursor=until [ -s @RECURSOR_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      # What: raise the soft open-files limit first.
+      # Why: dnsdist needs more than the default 1024.
+      # From: Issue #1683
+      - 'dnsdist=ulimit -n @DNSDIST_OPEN_FILES@ && until [ -s @DNSDIST_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+      - 'pdns=until [ -s @PDNS_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done; [ -e @PDNS_DATABASE@ ] && return 0; sqlite3 @PDNS_DATABASE@ < @PDNS_SCHEMA_FILE@ && chown pdns:pdns @PDNS_DATABASE@ && return 0; rm -f @PDNS_DATABASE@; return 1'
+    setup:
+      - dir=@PDNS_CONF_DIR@/auth
+      - dir=@PDNS_DATA_DIR@:pdns
+      - dir=@PDNS_RUN_DIR@:pdns
+      - dir=@RECURSOR_RUN_DIR@
+    final_base: alpine
+    packages:
+      - openrc
+      - openrc-init
+      - pdns
+      - pdns-backend-sqlite3
+      - pdns-doc
+      - dnsdist
+      - pdns-recursor-luajit
+      - bind-tools
+      - sqlite
+      - iproute2
+    smoke:
+  dhcp:
+    labels: [dhcp, kea, dnsmasq]
+    description: "LanCache-NG dhcp: Kea DHCP with HTTP control and DDNS, or dnsmasq proxy/relay, plus the DHCP probe."
+    build_type: rust
+    processes:
+      - "off:"
+      - kea:kea-dhcp4=/usr/sbin/kea-dhcp4,-c,@KEA_DHCP4_CONF_FILE@
+      - kea:kea-dhcp-ddns=/usr/sbin/kea-dhcp-ddns,-c,@KEA_DDNS_CONF_FILE@
+      - dnsmasq-proxy:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
+      - dnsmasq-relay:dnsmasq=/usr/sbin/dnsmasq,-k,-C,@DNSMASQ_CONF_FILE@
+    # What: start script lines before openrc-init.
+    # Why: /run is tmpfs; stale state and pids go.
+    # From: Issue #1683 | PR #1980
+    init_pre:
+      - "rm -rf '@OPENRC_STATE_DIR@'; rm -f '@KEA_SOCKET_DIR@'/*.pid"
+      - "mkdir -p '@KEA_SOCKET_DIR@'; chmod @KEA_SOCKET_DIR_MODE@ '@KEA_SOCKET_DIR@'"
+      - 'm="$(cat ''@DHCP_MODE_FILE@'' 2>/dev/null)"; set -- "${DHCP_RUNLEVEL:-${m:-@DHCP_MODE@}}"'
+    final_base: alpine
+    packages:
+      - openrc
+      - openrc-init
+      - kea-dhcp4
+      - kea-dhcp-ddns
+      - kea-admin
+      - kea-hook-lease-cmds
+      - dnsmasq
+      - openssl
+      - iptables
+    smoke:
+      - kea-dhcp4 -v
+      - dnsmasq
+  ui:
+    labels: [admin-ui]
+    description: "lancache-ng Admin UI and control-plane service for cache, DNS, DHCP, and secondary management."
+    build_type: rust
+    # What: Select the layer with the web files.
+    # Why: These files are not input to the other roles.
+    # From: Issue #1683
+    runtime_target: web
+    external_contexts: [ui-assets=services/ui/src]
+    # What: Scan the mounted templates for default keys.
+    # Why: The UI needs values for template variables.
+    # From: Issue #1683 | PR #2043
+    runtime_default_sources: [NGINX_PSL_REPO_DIR]
+    # What: runtime defaults the Dockerfile takes as args.
+    # Why: the image builds with the value; it names none.
+    # From: Issue #1683 | PR #1912
+    default_args: [UI_LISTEN_PORT, TEMPLATE_DIR, LANG_DIR, STATIC_DIR]
+    # What: OpenRC services of the ui image.
+    # Why: one start path; compose names no command.
+    # From: Issue #1683
+    processes:
+      - lancache-ui=/usr/local/bin/lancache-ng,ui,daemon
+      - snmpd=/usr/sbin/snmpd,-f,-C,-c,@SNMPD_CONF_FILE@
+    # What: a command argument runs the ui tool directly.
+    # Why: setup.sh v0.4.0 runs the image with dhcp-probe.
+    # From: Issue #1683
+    init_pre:
+      - 'if [ "$#" -gt 0 ] && [ ! -d "@OPENRC_RUNLEVEL_DIR@/$1" ]; then exec /usr/local/bin/lancache-ng ui "$@"; fi'
+      - "rm -rf '@OPENRC_STATE_DIR@'"
+    process_pre:
+      - 'snmpd=until [ -s @SNMPD_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+    # What: final-image apk packages of the ui.
+    # Why: stats run rrdtool; certs openssl.
+    # From: Issue #1683 | PR #1980
+    packages:
+      - openrc
+      - openrc-init
+      - rrdtool
+      - font-dejavu
+      - openssl
+    setup:
+      - group=@LOG_READER_GROUP@:@GID@
+      - user=@LOG_READER_GROUP@:@GID@:@LOG_READER_GROUP@
+      - dir=@STATS_DIR@
+    final_base: alpine
+
+# What: The toolchain image that builds the product stack.
+# Why: built by generic pipeline; not in stack
+# From: Issue #1683
+build_toolchain:
+  build-tools:
+    context: .github/build-tools
+    labels: [build-tools]
+    description: "Prebuilt lancache-ng CI and developer validation toolchain image (Alpine)."
+    build_type: toolchain
+    final_base: alpine
+    # What: apk packages installed into the toolchain image.
+    # Why: one list; gawk, parallel serve bats --jobs.
+    # From: Issue #1683 | PR #1912
+    packages:
+      - actionlint
+      - bats
+      - bc
+      - bind-tools
+      - build-base
+      - cargo
+      - cargo-audit
+      - ccache
+      - clang
+      - cmake
+      - distcc
+      - distcc-pump
+      - docker-cli
+      - docker-cli-buildx
+      - docker-cli-compose
+      - expect
+      - gawk
+      - gcompat
+      - gettext
+      - git
+      - github-cli
+      - gnupg
+      - iproute2
+      - lld
+      - lsof
+      - make
+      - musl-dev
+      - nano
+      - nodejs
+      - npm
+      - openjdk21-jre-headless
+      - openssl
+      - openssl-dev
+      - openssl-libs-static
+      - parallel
+      - perl
+      - pkgconf
+      - procps-ng
+      - python3
+      - ripgrep
+      - rsync
+      - run-parts
+      - rust
+      - rust-clippy
+      - rust-src
+      - rustup
+      - rustfmt
+      - sccache
+      - shellcheck
+      - shfmt
+      - sqlite
+      - tar
+      - tcpdump
+      - tzdata
+      - xz
+      - yq-go
+      - zlib-dev
+      - zlib-static
+      - zstd
+    # What: tools only checked on PATH, with no run.
+    # Why: a tool has one smoke entry, here or in runs.
+    # From: Issue #1683
+    smoke_tools:
+      - ar
+      - awk
+      - basename
+      - cargo-audit
+      - cat
+      - chgrp
+      - chmod
+      - chown
+      - clang
+      - clippy-driver
+      - cmake
+      - cp
+      - dig
+      - dirname
+      - distcc
+      - flock
+      - getent
+      - gzip
+      - install
+      - ip
+      - ld.lld
+      - make
+      - mkdir
+      - mktemp
+      - mv
+      - node
+      - npm
+      - openssl
+      - pkg-config
+      - ps
+      - pump
+      - rm
+      - rsync
+      - rustc
+      - rustfmt
+      - sha256sum
+      - sort
+      - tar
+      - tcpdump
+      - tee
+      - timeout
+      - xargs
+    # What: Commands the toolchain smoke must run clean.
+    # Why: present is not runnable; one owner of the runs.
+    # From: Issue #1683 | PR #1858
+    smoke_runs:
+      - cargo
+      - cargo fmt --version
+      - cargo clippy --version
+      - cargo audit --version
+      - 'c="$(rustc --print cfg)" && grep -qx target_env=.musl. <<< "${c}"'
+      - sccache
+      - ccache
+      - bc
+      - docker
+      - expect -v
+      - gettext
+      - gh
+      - git
+      - gpg
+      - lsof -v
+      - parallel
+      - rg
+      - xz
+      - actionlint
+      - bats
+      - shellcheck
+      - shfmt
+      - yq
+      - docker compose version
+      - docker buildx version
+      - 'm="$(gcc -dumpmachine)" && [[ "${m}" == *-musl ]]'
+      - java -version
+
+# What: external base images, latest; the run resolves them.
+# Why: no third-party pin; one owner per image.
+# From: Issue #1683
+base_images:
+  alpine: "mirror.gcr.io/library/alpine:latest"
+  # What: BuildKit daemon image of the image builds.
+  # Why: §35 cache export needs a docker-container builder.
+  # From: Issue #1683 | PR #1912
+  buildkit: "mirror.gcr.io/moby/buildkit:latest"
+  # What: official Trivy image; ci.sh copies trivy out.
+  # Why: AG-VAL-017 external; no GitHub API read limit.
+  # From: Issue #1683 | PR #1858
+  trivy: "mirror.gcr.io/aquasec/trivy:latest"
+
+# What: external actions a workflow may use.
+# Why: the vN tag lives in uses:, which Dependabot moves.
+# From: Issue #1683 | PR #1912
+github_actions:
+  attest:
+    uses: actions/attest
+  checkout:
+    uses: actions/checkout
+  claude-code:
+    uses: anthropics/claude-code-action
+  docker-login:
+    uses: docker/login-action
+  github-script:
+    uses: actions/github-script
+
+# What: the runtime group id the containers share.
+# Why: ci.sh bakes it into each image; one owner.
+# From: Issue #1683 | PR #1912
+runtime:
+  gid: 10001
+  # What: the prod compose file, relative to the checkout.
+  # Why: setup.sh starts the stack from this one file.
+  # From: Issue #1683 | PR #1858
+  compose_file: deploy/prod/docker-compose.yml
+  # What: Docker daemon file and its userland-proxy value.
+  # Why: else hairpin traffic runs via docker-proxy.
+  # From: Issue #1683 | PR #1985
+  docker_daemon_json: /etc/docker/daemon.json
+  docker_userland_proxy: false
+  # What: KEY=value defaults; @KEY@ names another entry.
+  # Why: images bake them; no .env template holds any.
+  # From: Issue #1683 | PR #1912
+  defaults:
+    # What: pdns API ports of auth and the recursor.
+    # Why: pdns.conf and the recursor ports build on them.
+    # From: Issue #1683 | PR #2020
+    - PDNS_AUTH_API_PORT=8081
+    - PDNS_HTTP_API_PORT=8082
+    # What: REST port and health route of lancache-dns.
+    # Why: the primary watchdog heals a secondary on it.
+    # From: Issue #1683 | PR #2020
+    - DNS_REST_PORT=8083
+    - DNS_ROUTE_HEALTH=/api/dns/health
+    # What: log level of the pdns auth server.
+    # Why: the dns render writes it into pdns.conf.
+    # From: Issue #1683 | PR #2020
+    - PDNS_AUTH_LOGLEVEL=3
+    # What: private IPv4 nets of a LAN.
+    # Why: other SOT values name them as @PRIVATE_NETS@.
+    # From: Issue #1683 | PR #2020
+    - PRIVATE_NETS=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8
+    # What: clients the recursors answer.
+    # Why: the dns render writes the allow list.
+    # From: Issue #1683 | PR #2020
+    - DNS_QUERY_ALLOW_FROM=@PRIVATE_NETS@ fc00::/7
+    # What: loopback written as nets.
+    # Why: setup.sh tells loopback from a LAN address.
+    # From: Issue #1683 | PR #2020
+    - LOOPBACK_NETS=127.0.0.0/8 ::1
+    # What: RPZ zone SOA, TTL and policy name.
+    # Why: the recursor RPZ sends cache names to the proxy.
+    # From: Issue #1683 | PR #2020
+    - RPZ_SOA_RNAME=admin.rpz.
+    - RPZ_TTL=60
+    - RPZ_SOA_REFRESH=3600
+    - RPZ_SOA_RETRY=900
+    - RPZ_SOA_MNAME=localhost.
+    - RPZ_SOA_EXPIRE=86400
+    - RPZ_SOA_MINIMUM=60
+    - RPZ_POLICY_NAME=lancache-rpz
+    # What: root zone copy: URL, refresh and retry.
+    # Why: the recursors keep a local copy of the root.
+    # From: Issue #1683 | PR #2020
+    - ROOT_ZONE_MIRROR_URL=https://www.internic.net/domain/root.zone
+    - ROOT_ZONE_MIRROR_REFRESH=1800
+    - ROOT_ZONE_MIRROR_RETRY=3600
+    # What: recursor cache sizes, TTL rules, log levels.
+    # Why: the dns render writes them into recursor yaml.
+    # From: Issue #1683 | PR #2020
+    - RECURSOR_MINIMUM_TTL_OVERRIDE=60
+    - RECURSOR_RECORDCACHE_MAX_ENTRIES=1000000
+    - RECURSOR_REFRESH_ON_TTL_PERC=10
+    - RECURSOR_SERVE_STALE_EXTENSIONS=120
+    - RECURSOR_MAX_NEGATIVE_TTL=120
+    - RECURSOR_PACKETCACHE_MAX_ENTRIES=500000
+    - RECURSOR_PACKETCACHE_TTL=3600
+    - RECURSOR_SERVFAIL_TTL=30
+    - RECURSOR_LOGLEVEL=3
+    - RECURSOR_LOGLEVEL_QUERIES=6
+    # What: watchdog round, user stops, restarts, disk use.
+    # Why: the watchdog heals and alarms by them.
+    # From: Issue #1683 | PR #2020
+    - CHECK_INTERVAL=30
+    - SERVICES_STOPPED=
+    - RESTART_AFTER=3
+    - DISK_WARN_PCT=85
+    - DISK_ALARM_PCT=95
+    # What: watchdog wait for the one DHCP probe, seconds.
+    # Why: covers DHCP_PROBE_WINDOW_MS plus the lease wait.
+    # From: Issue #1683 | PR #1985
+    - DHCP_PROBE_WAIT_TIMEOUT=30
+    # What: secondary check wait while own pdns is down.
+    # Why: at ui start the dns may not run yet.
+    # From: Issue #1683 | PR #2020
+    - PDNS_SOA_COLD_RETRY=5
+    # What: seconds until syslog-ng closes an idle log file.
+    # Why: the syslog render writes it as time-reap.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_TIME_REAP=30
+    # What: syslog-ng store modes and transports.
+    # Why: readers get group read; forward is reliable.
+    # From: Issue #1683 | PR #1980
+    - SYSLOG_DIR_PERM=0750
+    - SYSLOG_FILE_PERM=0640
+    - SYSLOG_IN_TRANSPORT=udp
+    - SYSLOG_FWD_TRANSPORT=tcp
+    # What: HTTP client timeout, pool idle and keepalive.
+    # Why: one shared client builder reads them.
+    # From: Issue #1683 | PR #2020
+    - HTTP_CLIENT_TIMEOUT=10
+    # What: most bytes of one answer read into memory.
+    # Why: a far end must not fill the memory.
+    # From: Issue #1683 | PR #2020
+    - HTTP_RESPONSE_MAX_BYTES=268435456
+    - HTTP_POOL_IDLE_TIMEOUT=90
+    - HTTP_TCP_KEEPALIVE=60
+    # What: compose healthcheck interval, timeout, retries.
+    # Why: compose fills every healthcheck from them.
+    # From: Issue #1683 | PR #2020
+    - HEALTHCHECK_INTERVAL=30s
+    - HEALTHCHECK_TIMEOUT=5s
+    - HEALTHCHECK_RETRIES=3
+    - HEALTHCHECK_START_PERIOD=20s
+    # What: wait before a failed log prune runs again.
+    # Why: the watchdog retries the log budget later.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_PRUNE_RETRY_COOLDOWN=3600
+    # What: cachehamster connections and report gap.
+    # Why: cachehamster reads them for each run.
+    # From: Issue #1683 | PR #2020
+    - CACHEHAMSTER_CONCURRENCY=8
+    - CACHEHAMSTER_THROUGHPUT_INTERVAL=10
+    # What: prefill limit in Mbit/s (0 = none), window.
+    # Why: the admin sets prefill bandwidth and hours.
+    # From: Issue #871 | PR #1980
+    - CACHEHAMSTER_MAX_MBIT=0
+    - CACHEHAMSTER_WINDOW=00:00-24:00
+    # What: DHCP lease time, its bounds and the max factor.
+    # Why: the Kea render and the DHCP page use them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_LEASE_TIME=86400
+    - DHCP_LEASE_TIME_MIN=60
+    - DHCP_LEASE_TIME_MAX=604800
+    - DHCP_MAX_LEASE_FACTOR=2
+    # What: cache slices, validity, eviction and keep days.
+    # Why: nginx templates and the watchdog purge read them.
+    # From: Issue #1683 | PR #2020
+    - CACHE_SLICE_SIZE=8m
+    - CACHE_VALID_HIT=@CACHE_FRESH_HOURS@h
+    - CACHE_VALID_ANY=1m
+    - CACHE_INACTIVE=@CACHE_VALID_DAYS@d
+    - CACHE_MIN_FREE=1g
+    - CACHE_VALID_DAYS=365
+    # What: hours a cached file counts as fresh.
+    # Why: then nginx asks the origin; keep days apart.
+    # From: Issue #1683 | PR #2020
+    - CACHE_FRESH_HOURS=24
+    # What: origin mode: auto, online or offline.
+    # Why: offline serves stored files, no origin wait.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_MODE=auto
+    # What: hosts, port, wait and misses of the probe.
+    # Why: offline only when every host fails in a row.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_PROBE_HOSTS=@SETUP_DNS_PROBE_NAME@ deb.debian.org www.msftconnecttest.com
+    - CACHE_OFFLINE_PROBE_PORT=80
+    - CACHE_OFFLINE_PROBE_WAIT_MS=3000
+    - CACHE_OFFLINE_AFTER=3
+    # What: log budget, keep days and xz level.
+    # Why: the watchdog prunes and packs logs by them.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_MAX_GB=10
+    - SYSLOG_RETENTION_DAYS=30
+    - SYSLOG_XZ_PRESET=6
+    # What: setup.sh answer for DNS query logging.
+    # Why: DNS_QUERY_LOG takes it as its default.
+    # From: Issue #1683 | PR #2020
+    - LOG_QUERIES=0
+    # What: local root zone copy on or off.
+    # Why: the dns render adds the root copy when on.
+    # From: Issue #1683 | PR #2020
+    - ROOT_ZONE_MIRROR=1
+    # What: upstream DNS servers and the zones they serve.
+    # Why: the recursors forward these zones there.
+    # From: Issue #1683 | PR #2020
+    - DNS_UPSTREAM_SERVERS=
+    - DNS_UPSTREAM_ZONES=.
+    - DNS_UPSTREAM_UNSIGNED_ZONES=
+    # What: main LAN domain of DHCP and DNS.
+    # Why: zones, SOA and the DHCP domain build on it.
+    # From: Issue #1683 | PR #2020
+    - DHCP_DOMAIN=lancache-ng.lan
+    # What: more LAN domains beside DHCP_DOMAIN.
+    # Why: each gets its own zone; empty = only one.
+    # From: Issue #1683
+    - DNS_EXTRA_LAN_DOMAINS=
+    # What: setup.sh answer for DHCP DDNS.
+    # Why: DHCP_DDNS takes it as its default.
+    # From: Issue #1683 | PR #2020
+    - DHCP_DDNS_ENABLED=false
+    # What: Kea dhcp4 HTTP control user and port.
+    # Why: the ui calls Kea there with basic auth.
+    # From: Issue #1683 | PR #2020
+    - KEA_CTRL_USER=admin
+    - KEA_CTRL_PORT=8000
+    # What: Kea config snapshot dir and file name.
+    # Why: the ui keeps rollback points of the Kea config.
+    # From: Issue #1683 | PR #2020
+    - KEA_CONFIG_SNAPSHOT_DIR=@KEA_DATA_DIR@/config-snapshots
+    - KEA_CONFIG_SNAPSHOT_FILE=dhcp4.json
+    # What: syslog port the stack programs log to.
+    # Why: syslog-ng listens there; the renders send to it.
+    # From: Issue #1683 | PR #2020
+    - LANCACHE_LOG_PORT=5514
+    # What: upstream resolver of the proxy nginx.
+    # Why: nginx must not ask the LanCache DNS.
+    # From: Issue #1683 | PR #2020
+    - NGINX_UPSTREAM_RESOLVER=8.8.8.8 8.8.4.4
+    # What: client ACL mode of the proxy: lazy or strict.
+    # Why: the ui renders the client ACL by it.
+    # From: Issue #1683 | PR #2020
+    - PROXY_SECURITY_MODE=lazy
+    # What: upstream NTP servers of chrony.
+    # Why: chrony syncs the stack clock from them.
+    # From: Issue #1683 | PR #2020
+    - NTP_UPSTREAM_SERVERS=0.debian.pool.ntp.org 1.debian.pool.ntp.org 2.debian.pool.ntp.org 3.debian.pool.ntp.org time.cloudflare.com
+    # What: cache size on disk and key zone memory.
+    # Why: nginx.conf and the dashboard read them.
+    # From: Issue #1683 | PR #2020
+    - CACHE_MAX_GB=50
+    - CACHE_MEM_MB=512
+    # What: default DHCP subnet, range, gateway and NTP.
+    # Why: setup.sh and the Kea render start from them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_SUBNET=10.0.0.0/24
+    - DHCP_SUBNET_ID=1
+    - DHCP_RANGE_START=10.0.0.128
+    - DHCP_RANGE_END=10.0.0.254
+    - DHCP_GATEWAY=10.0.0.1
+    - DHCP_NTP_SERVERS=debian.pool.ntp.org,time.nist.gov
+    # What: the Admin UI is open until a login is set
+    # Why: a new install is usable before a login exists
+    # From: Issue #1683 | PR #1985
+    - ALLOW_INSECURE_UI=true
+    # What: shared secret dir of the images.
+    # Why: compose mounts it; the secrets live there.
+    # From: Issue #1683 | PR #2020
+    - LANCACHE_SHARED_SECRET_DIR=/var/lib/lancache-secrets
+    # What: data dir of the ui.
+    # Why: compose mounts it; ui files sit below it.
+    # From: Issue #1683 | PR #2020
+    - UI_DATA_DIR=/data
+    # What: dir and file of the stack .env in the containers
+    # Why: one file for setup.sh, Compose and the ui
+    # From: Issue #1683 | PR #2017
+    - STACK_ENV_DIR=/stack
+    - STACK_ENV_FILE=@STACK_ENV_DIR@/.env
+    # What: the old ui settings file; update merges it once
+    # Why: its values move into the stack .env, then it goes
+    # From: Issue #1683 | PR #2017
+    - UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
+    # What: port the ui listens on.
+    # Why: compose and the ui image publish it.
+    # From: Issue #1683 | PR #2020
+    - UI_LISTEN_PORT=8080
+    # What: old ui session lifetime.
+    # Why: only setup.sh and compose read it since v0.4.0.
+    # From: Issue #1683 | PR #2020
+    - UI_SESSION_TTL_SECONDS=86400
+    # What: wait for one secondary SOA answer, seconds.
+    # Why: a silent secondary is a status, not a hang.
+    # From: Issue #1683 | PR #1912
+    - SECONDARY_PROBE_TIMEOUT=4
+    # What: wait for one answer of dns query, seconds.
+    # Why: a silent server is a result, not a hang.
+    # From: Issue #1683 | PR #2020
+    - DNS_QUERY_WAIT_SECONDS=4
+    # What: every ui page and route path the ui serves.
+    # Why: one owner for ui, setup.sh, ci.sh (AG-CODE-011)
+    # From: Issue #1683
+    - UI_PAGE_DASHBOARD=/
+    - UI_PAGE_LOGS=/logs
+    - UI_PAGE_STATS=/stats
+    - UI_PAGE_CACHEHAMSTER=/cachehamster
+    - UI_PAGE_DOMAINS=/domains
+    - UI_PAGE_DHCP=/dhcp
+    - UI_PAGE_SETUP=/setup
+    - UI_ROUTE_HAMSTER_ADD=/cachehamster/add
+    - UI_ROUTE_HAMSTER_START=/cachehamster/start
+    - UI_ROUTE_HAMSTER_CANCEL=/cachehamster/cancel
+    - UI_ROUTE_HAMSTER_REMOVE=/cachehamster/remove
+    - UI_ROUTE_HAMSTER_LOGOUT=/cachehamster/logout
+    - UI_ROUTE_HAMSTER_API=/api/cachehamster/{op}
+    - UI_ROUTE_ADMIN_CSS=/static/admin.css
+    - UI_ROUTE_FAVICON=/favicon.ico
+    - UI_ROUTE_LOGO_ICON=/static/logo-icon.png
+    - UI_ROUTE_CONTAINER_STATUS=/api/status
+    - UI_ROUTE_ALARMS=/api/alarms
+    - UI_ROUTE_DHCP_STATE=/api/dhcp
+    - UI_ROUTE_SETTINGS=/api/settings
+    - UI_ROUTE_ZONE_SNAPSHOTS=/api/zone-snapshots
+    - UI_ROUTE_KEA_SNAPSHOTS=/api/kea-snapshots
+    - UI_ROUTE_DHCP_STATS=/api/dhcp-stats
+    - UI_ROUTE_PROXY_STATUS=/api/proxy-status
+    - UI_ROUTE_NTP=/api/ntp
+    - UI_ROUTE_NTP_TRACKING=/api/ntp/tracking
+    - UI_ROUTE_SYSTEM_TIME=/api/system/time
+    - UI_ROUTE_DNS_RECORDS=/api/dns/records
+    - UI_ROUTE_DNS_TSIG=/api/dns/tsig
+    - UI_ROUTE_DNS_SOA_PROBE=/api/dns/soa-probe
+    - UI_ROUTE_PROXY_LOG=/api/proxy-log
+    - UI_ROUTE_SECRETS=/api/secrets
+    - UI_ROUTE_CACHE=/api/cache
+    - UI_ROUTE_APPLY_PLAN=/api/apply/plan
+    - UI_ROUTE_APPLY=/api/apply
+    - UI_ROUTE_APPLY_PREVIEW=/api/apply/preview
+    - UI_ROUTE_PROXY_PSL=/api/proxy/psl
+    - UI_ROUTE_DOCKER=/api/system/docker
+    - UI_ROUTE_STATS_LIST=/api/stats
+    - UI_ROUTE_STATS_SAMPLE=/api/stats/sample
+    - UI_ROUTE_STATS_SNMP_CHECK=/api/stats/snmp
+    - UI_ROUTE_LOGS=/api/logs
+    - UI_ROUTE_LANG=/api/ui/lang
+    - UI_ROUTE_UI_ROUTES=/api/ui/routes
+    - UI_ROUTE_UI_TEMPLATES=/api/ui/templates
+    - UI_ROUTE_CSRF=/api/csrf
+    - UI_ROUTE_PROXY_CERTS=/api/proxy/certs
+    - UI_ROUTE_PROXY_CERTS_RENEW=/api/proxy/certs/renew
+    # What: watchdog reports origins down=1 or up down=0.
+    # Why: the ui keeps the state and renders the switch.
+    # From: Issue #1683 | PR #2020
+    - UI_ROUTE_PROXY_OFFLINE=/api/proxy/offline
+    - UI_ROUTE_STACK_SNAPSHOTS=/api/stack/snapshots
+    - UI_ROUTE_STACK_SNAPSHOT_SAVE=/api/stack/snapshots/save
+    - UI_ROUTE_STACK_SNAPSHOT_RESTORE=/api/stack/snapshots/restore
+    - UI_ROUTE_WATCHDOG_CHECK=/api/watchdog/check
+    - UI_ROUTE_WATCHDOG_PROCESSED=/api/watchdog/processed
+    # What: one origin probe of the offline auto mode.
+    # Why: ui, REST and CLI test the Internet on demand.
+    # From: Issue #1683 | PR #2020
+    - UI_ROUTE_WATCHDOG_ORIGIN_PROBE=/api/watchdog/origin-probe
+    - UI_ROUTE_WATCHDOG_PROGRAMS=/api/watchdog/programs
+    - UI_ROUTE_WATCHDOG_CONVERGE=/api/watchdog/converge/{service}
+    - UI_ROUTE_WATCHDOG_APPLY=/api/watchdog/apply
+    - UI_ROUTE_WATCHDOG_EXEC=/api/watchdog/exec/{key}/{owner}
+    - UI_ROUTE_WATCHDOG_DHCP_PROBE=/api/watchdog/dhcp-probe
+    - UI_ROUTE_WATCHDOG_TIDY=/api/watchdog/{op}
+    - UI_ROUTE_CDN=/api/cdn
+    - UI_ROUTE_SETTINGS_SCHEMA=/api/settings/schema
+    - UI_ROUTE_DNS_FLUSH=/api/dns/flush
+    - UI_ROUTE_DNSSEC=/api/dns/dnssec
+    - UI_ROUTE_DNS_API_CHECK=/api/dns/api-check
+    - UI_ROUTE_DNS_STATS=/api/dns/stats
+    - UI_ROUTE_DNS_QUERY=/api/dns/query
+    - UI_ROUTE_DNS_ZONES_ENSURE=/api/dns/zones/ensure
+    - UI_ROUTE_DESIRED_STATE=/api/container/{service}
+    - UI_ROUTE_RESTART_UI=/api/restart-ui
+    - UI_ROUTE_SETUP_SAVE=/setup/save
+    - UI_ROUTE_PASSWORD=/setup/password
+    - UI_ROUTE_LOGS_SAVE=/logs/save
+    - UI_ROUTE_DNS_ADD=/domains/domain-add
+    - UI_ROUTE_DNS_REMOVE=/domains/domain-remove
+    - UI_ROUTE_DNS_TOGGLE=/domains/domain-toggle
+    - UI_ROUTE_LAN_ADD=/domains/record-add
+    - UI_ROUTE_LAN_REMOVE=/domains/record-remove
+    - UI_ROUTE_LAN_DOMAIN_ADD=/domains/lan-domain-add
+    - UI_ROUTE_LAN_DOMAIN_REMOVE=/domains/lan-domain-remove
+    - UI_ROUTE_LAN_DOMAIN_MAIN=/domains/lan-domain-main
+    - UI_ROUTE_PTR_ADD=/domains/ptr-add
+    - UI_ROUTE_PTR_REMOVE=/domains/ptr-remove
+    - UI_ROUTE_AAAA_FILTER=/domains/aaaa-filter
+    - UI_ROUTE_QUERY_LOG=/domains/query-log
+    - UI_ROUTE_DDNS_UNSIGNED=/domains/ddns-unsigned
+    - UI_ROUTE_ZONE_ROLLBACK=/domains/zone-rollback
+    - UI_ROUTE_TSIG_ROTATE=/domains/tsig-rotate
+    - UI_ROUTE_SECONDARY=/api/secondary/{name}/remove
+    - UI_ROUTE_SECONDARY_ROTATE=/api/secondary/{name}/rotate
+    - UI_ROUTE_SECONDARY_HEALTH=/api/secondary/{name}/health
+    - UI_ROUTE_SECONDARY_ADDRESS=/api/secondary/{name}/address
+    # What: NS entry of one secondary by hand.
+    # Why: a taken out NS comes back only this way.
+    # From: Issue #1683
+    - UI_ROUTE_SECONDARY_NS_ADD=/api/secondary/{name}/ns-add
+    - UI_ROUTE_SECONDARY_NS_REMOVE=/api/secondary/{name}/ns-remove
+    - UI_ROUTE_SECONDARY_NS_SWITCH=/domains/secondary-ns
+    - UI_ROUTE_SECONDARY_NS_AUTO=/domains/secondary-ns-auto
+    # What: serial of each zone on primary and secondaries.
+    # Why: the DNS page shows one zone overview table.
+    # From: Issue #1683
+    - UI_ROUTE_ZONE_OVERVIEW=/api/zones/overview
+    # What: more ui routes: DHCP, services, stats, register.
+    # Why: the ui serves them; templates name them by key.
+    # From: Issue #1683 | PR #2020
+    - UI_ROUTE_DHCP_MODE=/dhcp/mode
+    - UI_ROUTE_DHCP_DDNS=/dhcp/ddns
+    - UI_ROUTE_DHCP_PROXY=/dhcp/proxy
+    - UI_ROUTE_DHCP_RELAY=/dhcp/relay
+    - UI_ROUTE_SUBNET_ADD=/dhcp/subnet-add
+    - UI_ROUTE_SUBNET_UPDATE=/dhcp/subnet-update
+    - UI_ROUTE_SUBNET_REMOVE=/dhcp/subnet-remove
+    - UI_ROUTE_SUBNET_OPTION_ADD=/dhcp/option-add
+    - UI_ROUTE_SUBNET_OPTION_REMOVE=/dhcp/option-remove
+    - UI_ROUTE_STATIC_ADD=/dhcp/static-add
+    - UI_ROUTE_STATIC_REMOVE=/dhcp/static-remove
+    - UI_ROUTE_LEASE_RELEASE=/dhcp/lease-release
+    - UI_ROUTE_KEA_ROLLBACK=/dhcp/kea-rollback
+    - UI_ROUTE_DHCP_CHECK=/dhcp/check
+    - UI_ROUTE_SERVICE_ACTION=/api/service/{container}/{program}/{action}
+    - UI_ROUTE_STATS_GRAPH=/stats/graph/{name}
+    - UI_ROUTE_SECONDARY_REGISTER=/api/secondary/register
+    - UI_ROUTE_HEALTH=@PROXY_HEALTH_PATH@
+    # What: start_pre poll gap until a config file exists.
+    # Why: the ui renders it; a program reads it at start.
+    # From: Issue #1683 | PR #2020
+    - CONFIG_WAIT_SECONDS=1
+    # What: minutes between host convergence runs.
+    # Why: setup.sh timer and ui texts read one value.
+    # From: Issue #1683 | PR #1912
+    - CONVERGE_TIMER_INTERVAL_MINUTES=5
+    # What: other timings of the host units setup.sh writes.
+    # Why: setup.sh reads them here; no unit text literal.
+    # From: Issue #819 | PR #1912
+    - CONVERGE_TIMER_BOOT_DELAY_MINUTES=2
+    - STACK_UNIT_RESTART_SECONDS=10
+    - AUTO_UPDATE_TIMER_CALENDAR=daily
+    - AUTO_UPDATE_TIMER_SPREAD=1h
+    # What: setup.sh log line counts and wizard user name.
+    # Why: setup.sh reads them here; no literal in its code.
+    # From: Issue #1683 | PR #1912
+    - SETUP_REGRESSION_LOG_LINES=50
+    - SETUP_STATUS_LOG_LINES=30
+    - SETUP_LOGBUNDLE_LOG_LINES=2000
+    - SETUP_UI_USER_DEFAULT=admin
+    # What: health gate waits, samples, DNS probe name.
+    # Why: setup.sh reads them here; no literal in its code.
+    # From: Issue #1683 | PR #1858
+    - SETUP_HEALTH_WAIT_SERVICES_SECONDS=180
+    - SETUP_HEALTH_WAIT_UI_SECONDS=120
+    - SETUP_HEALTH_POLL_SECONDS=3
+    - SETUP_HEALTH_BASELINE_SAMPLES=3
+    - SETUP_HEALTH_BASELINE_INTERVAL_SECONDS=2
+    - SETUP_DNS_PROBE_NAME=content1.steampowered.com
+    # What: max wait for dockerd after start or restart.
+    # Why: rc-service returns before dockerd listens.
+    # From: Issue #1683 | PR #2017
+    - SETUP_DOCKER_WAIT_SECONDS=60
+    # What: newest commits checked for the channel's images.
+    # Why: each costs registry reads; older ones never fit.
+    # From: Issue #1683 | PR #2020
+    - SETUP_CHANNEL_COMMITS_MAX=20
+    # What: cost of the Admin UI hash setup.sh makes.
+    # Why: the values the ui uses for its own hashes.
+    # From: Issue #1683 | PR #2020
+    - SETUP_ARGON2_ARGS=-t 2 -k 19456 -p 1
+    # What: max wait of setup.sh for the stack .env lock.
+    # Why: the ui holds it only while it writes one change.
+    # From: Issue #1683 | PR #2017
+    - ENV_LOCK_WAIT_SECONDS=30
+    # What: host service paths for systemd and OpenRC.
+    # Why: setup.sh reads them here; no path in its code.
+    # From: Issue #1683 | PR #1858
+    - SYSTEMD_UNIT_DIR=/etc/systemd/system
+    - OPENRC_LOG_DIR=/var/log
+    - OPENRC_STOP_TIMEOUT_SECONDS=600
+    # What: OpenRC init.d dir on the host and in images.
+    # Why: setup.sh and ci.sh openrc-setup read one row.
+    # From: Issue #1683
+    - OPENRC_INIT_DIR=/etc/init.d
+    # What: 1 = dns answers private PTR zones itself.
+    # Why: RFC 6303: private PTR queries stay in the LAN.
+    # From: Issue #1918 | PR #1858
+    - DNS_LOCAL_REVERSE_ZONES=1
+    # What: 1 = recursor logs every DNS query.
+    # Why: the admin can follow DNS queries in the log.
+    # From: Issue #1683 | PR #1980
+    - DNS_QUERY_LOG=@LOG_QUERIES@
+    # What: private reverse zones the stack serves.
+    # Why: RFC 1918 and ULA ranges; no list in code.
+    # From: Issue #1683 | PR #1980
+    - DNS_PRIVATE_REVERSE_ZONES=10.in-addr.arpa. 168.192.in-addr.arpa. 16.172.in-addr.arpa. 17.172.in-addr.arpa. 18.172.in-addr.arpa. 19.172.in-addr.arpa. 20.172.in-addr.arpa. 21.172.in-addr.arpa. 22.172.in-addr.arpa. 23.172.in-addr.arpa. 24.172.in-addr.arpa. 25.172.in-addr.arpa. 26.172.in-addr.arpa. 27.172.in-addr.arpa. 28.172.in-addr.arpa. 29.172.in-addr.arpa. 30.172.in-addr.arpa. 31.172.in-addr.arpa. c.f.ip6.arpa. d.f.ip6.arpa.
+    # What: project address setup.sh clones from.
+    # Why: setup.sh bootstrap copy; ci.sh checks both.
+    # From: Issue #1683 | PR #2020
+    - LANCACHE_REPO_URL=https://github.com/wiki-mod/lancache-ng
+    # What: Kea data dir, lease file and socket dir.
+    # Why: compose mounts them; the Kea render uses them.
+    # From: Issue #1683 | PR #2020
+    - KEA_DATA_DIR=/var/lib/kea
+    - KEA_LEASE_FILE=@KEA_DATA_DIR@/kea-leases4.csv
+    - KEA_SOCKET_DIR=/run/kea
+    # What: mode of the Kea socket dir.
+    # Why: Kea refuses a dir looser than 750.
+    # From: Issue #1683 | PR #1980
+    - KEA_SOCKET_DIR_MODE=750
+    # What: TSIG key name and algorithm of DDNS and AXFR.
+    # Why: dns and Kea sign with one name; no Rust literal.
+    # From: Issue #858 | PR #1858
+    - DDNS_TSIG_NAME=lancache-ddns-key
+    - DDNS_TSIG_ALGORITHM=hmac-sha256
+    # What: the Docker bridge range of internal clients.
+    # Why: the proxy nginx ACLs admit this range.
+    # From: Issue #1683 | PR #1912
+    - DOCKER_BRIDGE_NET=172.16.0.0/12
+    # What: Kea lease commands hook file.
+    # Why: the Kea render loads it for the lease API.
+    # From: Issue #1683 | PR #2020
+    - KEA_LEASE_CMDS_HOOK=libdhcp_lease_cmds.so
+    # What: Kea DDNS queue, name prefix and name rule.
+    # Why: the Kea render writes them into the configs.
+    # From: Issue #1683 | PR #2020
+    - KEA_NCR_MAX_QUEUE=1024
+    - KEA_DDNS_GENERATED_PREFIX=dhcp
+    - KEA_DDNS_REPLACE_CLIENT_NAME=when-present
+    # What: Kea log severity and debug level.
+    # Why: the Kea render writes the loggers from them.
+    # From: Issue #1683 | PR #2020
+    - KEA_LOG_SEVERITY=INFO
+    - KEA_LOG_DEBUGLEVEL=0
+    # What: dns state dir and pdns data dir.
+    # Why: compose mounts them into the dns container.
+    # From: Issue #1683 | PR #2020
+    - DNS_STATE_DIR=/var/lib/powerdns-state
+    - PDNS_DATA_DIR=/var/lib/powerdns
+    # What: replication role words: primary and secondary.
+    # Why: compose sets the role; the dns render reads it.
+    # From: Issue #1683 | PR #2020
+    - DNS_REPLICATION_ROLE=primary
+    - DNS_REPLICATION_ROLE_SECONDARY=secondary
+    # What: base URL of raw repository files.
+    # Why: CI and other SOT URLs build on it.
+    # From: Issue #1683 | PR #2020
+    - RAW_CONTENT_URL=https://raw.githubusercontent.com
+    # What: loopback addresses setup.sh tries to bind.
+    # Why: a secondary may share its host with a resolver.
+    # From: Issue #1683 | PR #2020
+    - SECONDARY_LOOPBACK_CANDIDATES=10
+    # What: container names of the stack.
+    # Why: compose names the containers; logs file by them.
+    # From: Issue #1683 | PR #2020
+    - CONTAINER_NAME_PREFIX=LanCache-NG
+    - CONTAINER_NAME_SERVICES=@CONTAINER_NAME_PREFIX@-services
+    - CONTAINER_NAME_PROXY=@CONTAINER_NAME_PREFIX@-proxy
+    - CONTAINER_NAME_DNS=@CONTAINER_NAME_PREFIX@-dns
+    - CONTAINER_NAME_DHCP=@CONTAINER_NAME_PREFIX@-dhcp
+    - CONTAINER_NAME_UI=@CONTAINER_NAME_PREFIX@-ui
+    # What: cache domain list file in the images.
+    # Why: compose mounts it; the renders read it.
+    # From: Issue #1683 | PR #2020
+    - CDN_DOMAINS_FILE=/usr/share/lancache/cdn-domains.txt
+    # What: cachehamster data dir.
+    # Why: compose mounts it; cachehamster keeps state.
+    # From: Issue #1683 | PR #2020
+    - CACHEHAMSTER_DATA_DIR=/var/lib/lancache-cachehamster
+    # What: cache dir and the prefix it must stay in.
+    # Why: the purge never deletes outside the prefix.
+    # From: Issue #1683 | PR #2020
+    - CACHE_DIR=/var/cache/lancache
+    - CACHE_DIR_ALLOWED_PREFIX=/var/cache
+    # What: Docker socket path.
+    # Why: compose mounts it; DOCKER_ENDPOINT builds on it.
+    # From: Issue #1683 | PR #2020
+    - DOCKER_SOCKET=/var/run/docker.sock
+    # What: host clock zone file, read only.
+    # Why: the cachehamster window is local time.
+    # From: Issue #871 | PR #1980
+    - LOCALTIME_FILE=/etc/localtime
+    - NTP_STATE_DIR=/var/lib/chrony
+    - NTP_DRIFT_FILE=@NTP_STATE_DIR@/drift
+    # What: chrony makestep: threshold and count.
+    # Why: steps a bad clock only at start.
+    # From: Issue #1683 | PR #1980
+    - NTP_MAKESTEP=1.0 3
+    # What: own NTP server on, and as a DHCP option.
+    # Why: DHCP hands out NTP only when both are on.
+    # From: Issue #1683 | PR #2020
+    - NTP_ENABLED=1
+    - NTP_AUTO_DHCP=0
+    # What: install choice for automatic updates.
+    # Why: setup.sh and the setup page read it.
+    # From: Issue #1683 | PR #2020
+    - AUTO_UPDATE_ENABLED=0
+    # What: stamps of cache owner, cache check, log prune.
+    # Why: the watchdog runs each once a day, restarts too.
+    # From: Issue #1683 | PR #2020
+    - RETENTION_STATE_DIR=/var/lib/lancache-retention-state
+    - CACHE_OWNER_STAMP=@RETENTION_STATE_DIR@/cache-owner.stamp
+    - CACHE_CHECK_STAMP=@RETENTION_STATE_DIR@/cache-check.stamp
+    - SYSLOG_PRUNE_STAMP=@RETENTION_STATE_DIR@/syslog-prune.stamp
+    # What: origin state the watchdog found, ui-owned.
+    # Why: renders survive saves and restarts offline.
+    # From: Issue #1683 | PR #2020
+    - CACHE_OFFLINE_FILE=@UI_DATA_DIR@/proxy-offline.json
+    # What: watchdog state dir; it holds alarms.json.
+    # Why: a named volume keeps alarms over restarts.
+    # From: Issue #1683 | PR #2020
+    - STATUS_DIR=/var/run/watchdog
+    # What: REST sockets of watchdog and cachehamster.
+    # Why: ui and CLI call them; services and ui mount it.
+    # From: Issue #1683 | PR #2020
+    - SERVICES_API_DIR=/var/run/services-api
+    - WATCHDOG_SOCKET=@SERVICES_API_DIR@/watchdog.sock
+    - CACHEHAMSTER_SOCKET=@SERVICES_API_DIR@/cachehamster.sock
+    # What: wait of a call for a services answer.
+    # Why: tidy packs log trees; a library list is slow.
+    # From: Issue #1683 | PR #2020
+    - WATCHDOG_API_TIMEOUT_SECONDS=600
+    - CACHEHAMSTER_API_TIMEOUT_SECONDS=600
+    # What: syslog-ng log root and its allowed prefix.
+    # Why: the watchdog prunes logs only inside it.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_LOG_ROOT=/var/log/lancache-syslog-ng
+    - SYSLOG_LOG_ROOT_ALLOWED_PREFIX=/var/log
+    # What: nginx stub_status path and the ui URL to it.
+    # Why: the dashboard shows live proxy counters.
+    # From: Issue #1683 | PR #2020
+    - PROXY_STATUS_PATH=/nginx_status
+    - PROXY_STATUS_URL=http://@PROXY_SERVICE@@PROXY_STATUS_PATH@
+    # What: host name of Kea on the Docker host.
+    # Why: compose maps it to host-gateway for the ui.
+    # From: Issue #1683 | PR #2020
+    - DHCP_API_HOST=host.docker.internal
+    # What: install defaults: HTTPS on, DHCP mode off.
+    # Why: setup.sh and the ui change them later.
+    # From: Issue #1683 | PR #2020
+    - HTTPS_ENABLED=1
+    - DHCP_MODE=off
+    # What: shared group of logs and TLS keys.
+    # Why: one gid lets the programs of all images read.
+    # From: Issue #1683 | PR #2020
+    - LOG_READER_GROUP=lancache
+    # What: install dir of the stack on the host.
+    # Why: setup.sh installs there; CI cleans it up.
+    # From: Issue #1683 | PR #2020
+    - LANCACHE_STATE_DIR=/opt/lancache-ng
+    # What: ui template, static file and text dirs.
+    # Why: compose mounts them from the checkout.
+    # From: Issue #1683 | PR #2020
+    - TEMPLATE_DIR=/templates
+    - STATIC_DIR=/static
+    - LANG_DIR=/lang
+    # What: pdns config dir, run dir and schema file.
+    # Why: the dns setup and start rows use them.
+    # From: Issue #1683 | PR #2020
+    - PDNS_CONF_DIR=/etc/pdns
+    - PDNS_RUN_DIR=/var/run/pdns
+    - PDNS_SCHEMA_FILE=/usr/share/doc/pdns/schema.sqlite3.sql
+    # What: nginx config root of the proxy and the ui.
+    # Why: templates and the cert dirs sit below it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_DIR=/etc/nginx
+    # What: uid and gid of the nginx worker account.
+    # Why: cache files are 0600; no other uid reads them.
+    # From: Issue #1683 | PR #2017
+    - NGINX_UID=100
+    - NGINX_GID=101
+    # What: NGINX_DIR parts the proxy image links
+    # Why: the ui renders them; package examples go
+    # From: Issue #1683 | PR #2017
+    - NGINX_LINK_PARTS=conf.d stream.d proxy-params.conf
+    # What: CA and leaf cert dirs below NGINX_DIR.
+    # Why: the ui writes them; the proxy reads them.
+    # From: Issue #1683 | PR #2020
+    - NGINX_SUBDIR_CA=ssl/ca
+    - NGINX_SUBDIR_CERTS=ssl/certs
+    # What: stack CA files, subject, key type, lifetime.
+    # Why: the ui creates the CA once, then reuses it.
+    # From: Issue #1683 | PR #2020
+    - CA_CERT_FILE=ca.crt
+    - CA_KEY_FILE=ca.key
+    - CA_SERIAL_FILE=ca.srl
+    - CA_SUBJECT=/CN=LanCache-NG CA/O=LanCache-NG/C=DE
+    - CA_KEY_TYPE=rsa:4096
+    - CA_DAYS=3650
+    # What: leaf cert key type, subject and lifetime.
+    # Why: the ui signs one leaf per covered host.
+    # From: Issue #1683 | PR #2020
+    - LEAF_KEY_TYPE=rsa:2048
+    - LEAF_SUBJECT=/CN=lancache-ng
+    - LEAF_DAYS=3650
+    # What: DNS name in the default leaf cert.
+    # Why: clients without SNI or by IP get this cert.
+    # From: Issue #1683 | PR #2020
+    - DEFAULT_CERT_DNS=lancache-default
+    # What: cert file modes and the CA stamp file name.
+    # Why: nginx workers read keys by the shared gid.
+    # From: Issue #1683 | PR #1980
+    - CERT_DIR_MODE=2750
+    - CERT_KEY_MODE=0640
+    - CERT_FILE_MODE=0644
+    - CA_KEY_MODE=0600
+    - CA_STAMP_FILE=.ca-fingerprint
+    # What: cache dir of the proxy nginx.
+    # Why: proxy_cache_path and the dashboard read it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_CACHE_DIR=/var/cache/nginx/lancache
+    # What: proxy health path and its http/https URLs.
+    # Why: compose healthchecks and CI probe them.
+    # From: Issue #1683 | PR #2020
+    - PROXY_HEALTH_PATH=/healthz
+    - PROXY_HEALTH_URL=http://@LOOPBACK_BIND_IP@:@PROXY_HTTP_PORT@@PROXY_HEALTH_PATH@
+    - PROXY_HEALTH_HTTPS_URL=https://@LOOPBACK_BIND_IP@:@NGINX_HEALTH_HTTPS_PORT@@PROXY_HEALTH_PATH@
+    # What: proxy ports: http, https and internal listens.
+    # Why: the ui renders stream and https files from them.
+    # From: Issue #1683 | PR #2020
+    - PROXY_HTTP_PORT=80
+    - PROXY_HTTPS_PORT=443
+    - NGINX_HEALTH_HTTPS_PORT=8445
+    - NGINX_MITM_PORT=8444
+    - NGINX_MITM_RELAY_PORT=9445
+    - NGINX_PASSTHROUGH_RELAY_PORT=9446
+    - NGINX_PASSTHROUGH_PORT=8443
+    - NGINX_ORIGIN_HTTPS_PORT=443
+    # What: upstream timeouts and the cache lock wait.
+    # Why: proxy-params.conf and the relays read them.
+    # From: Issue #1683 | PR #2020
+    - NGINX_UPSTREAM_CONNECT_TIMEOUT=30
+    - NGINX_UPSTREAM_IDLE_TIMEOUT=3600
+    - NGINX_CACHE_LOCK_TIMEOUT=2h
+    # What: verify depth and CA bundle for origin https.
+    # Why: one owner for the path; Alpine default.
+    # From: Issue #1683 | PR #1980
+    - NGINX_SSL_VERIFY_DEPTH=2
+    - NGINX_SSL_TRUSTED_CA=/etc/ssl/certs/ca-certificates.crt
+    # What: TLS protocols, ciphers, session cache of MITM.
+    # Why: https.conf reads them for the MITM server.
+    # From: Issue #1683 | PR #2020
+    - NGINX_SSL_PROTOCOLS=TLSv1.2 TLSv1.3
+    - NGINX_SSL_CIPHERS=HIGH:!aNULL:!MD5
+    - NGINX_SSL_SESSION_CACHE=shared:SSL:10m
+    - NGINX_SSL_SESSION_TIMEOUT=1d
+    # What: OpenSSL Options for the MITM server; -KTLS off.
+    # Why: kTLS lowers the CPU load of nginx.
+    # From: Issue #1683 | PR #1985
+    - NGINX_SSL_CONF_OPTIONS=KTLS
+    # What: proxy temp file limits for large downloads.
+    # Why: proxy-params.conf reads them.
+    # From: Issue #1683 | PR #2020
+    - NGINX_MAX_TEMP_FILE_SIZE=51200m
+    - NGINX_TEMP_FILE_WRITE_SIZE=8m
+    # What: nginx worker, thread pool and map limits.
+    # Why: nginx.conf reads them; many parallel clients.
+    # From: Issue #1683 | PR #2020
+    - NGINX_WORKER_RLIMIT_NOFILE=65535
+    - NGINX_THREAD_POOL_THREADS=32
+    - NGINX_THREAD_POOL_MAX_QUEUE=65536
+    - NGINX_WORKER_CONNECTIONS=4096
+    - NGINX_MAP_HASH_BUCKET_SIZE=512
+    - NGINX_MAP_HASH_MAX_SIZE=2048
+    # What: keepalive, directio and resolver timings.
+    # Why: nginx.conf reads them for http and stream.
+    # From: Issue #1683 | PR #2020
+    - NGINX_KEEPALIVE_TIMEOUT=65
+    - NGINX_DIRECTIO=4m
+    - NGINX_RESOLVER_VALID=300s
+    - NGINX_RESOLVER_TIMEOUT=5s
+    # What: rendered https listen file below NGINX_DIR.
+    # Why: the ui writes it; https.conf includes it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_HTTPS_LISTEN_FILE=conf.d/https-listen.inc
+    # What: healthz body file and its text.
+    # Why: the ui writes it; proxy-params.conf serves it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_HEALTHZ_FILE=lancache-healthz-body.txt
+    - NGINX_HEALTHZ_BODY=ok
+    # What: PSL file name and its download URL.
+    # Why: setup.sh and CI fetch it; the ui reads it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_PSL_FILE=public_suffix_list.dat
+    - NGINX_PSL_URL=https://publicsuffix.org/list/public_suffix_list.dat
+    # What: PSL place in the checkout, checks, backups.
+    # Why: setup.sh loads it; a broken list never lands.
+    # From: Issue #1683 | PR #1984
+    - NGINX_PSL_REPO_DIR=services/ui/nginx
+    - NGINX_PSL_MARKERS===BEGIN ICANN DOMAINS===,===END ICANN DOMAINS===,===BEGIN PRIVATE DOMAINS===,===END PRIVATE DOMAINS===
+    - NGINX_PSL_BACKUP_SUBDIR=psl
+    - NGINX_PSL_BACKUP_KEEP=3
+    # What: loopback ports that refuse uncovered TLS hosts.
+    # Why: the ui renders the refuse relay of the stream.
+    # From: Issue #1683 | PR #2020
+    - NGINX_DISCARD_PORT=9
+    - NGINX_REFUSE_RELAY_PORT=9447
+    # What: rendered stream, https map and dispatch files.
+    # Why: the ui writes them; nginx includes them.
+    # From: Issue #1683 | PR #2020
+    - NGINX_STREAM_TARGETS_FILE=stream.d/00-stream-targets.conf
+    - NGINX_HTTPS_MAP_FILE=conf.d/00-https-map.conf
+    - NGINX_HTTPS_DISPATCH_FILE=stream.d/01-https-dispatch.conf
+    # What: rendered origin switch, before the servers.
+    # Why: proxy-params.conf reads $lancache_origin.
+    # From: Issue #1683 | PR #2020
+    - NGINX_ORIGIN_FILE=conf.d/00-origin.conf
+    # What: ports of DNS, DNS for HTTPS, pdns auth and NTP.
+    # Why: compose and the rendered configs use them.
+    # From: Issue #1683 | PR #2020
+    - DNS_PORT=53
+    - DNS_HTTPS_PORT=1053
+    - PDNS_AUTH_PORT=5300
+    - NTP_PORT=123
+    # What: bind addresses: loopback and all interfaces.
+    # Why: other SOT values and renders build on them.
+    # From: Issue #1683 | PR #2020
+    - LOOPBACK_BIND_IP=127.0.0.1
+    # What: where HTTPS ports bind while HTTPS is off.
+    # Why: own loopback IP; 127.0.0.1:53 may be in use.
+    # From: Issue #1683 | PR #2020
+    - HTTPS_OFF_BIND_IP=127.0.0.2
+    - ANY_BIND_IP=0.0.0.0
+    # What: address setup.sh asks the route table about.
+    # Why: it finds the LAN IP; nothing is sent.
+    # From: Issue #1683 | PR #2020
+    - ROUTE_PROBE_TARGET=1.1.1.1:53
+    # What: upper bound of UI_SESSION_TTL_SECONDS.
+    # Why: setup.sh rejects a longer session.
+    # From: Issue #1683 | PR #2020
+    - UI_SESSION_TTL_MAX_SECONDS=31536000
+    # What: state subdir names below the install dir.
+    # Why: setup.sh reads them through state_dir_keys.
+    # From: Issue #1683 | PR #2020
+    - STATE_SUBDIR_SYSLOG_NG=syslog-ng
+    - STATE_SUBDIR_NTP=ntp
+    - STATE_SUBDIR_CACHEHAMSTER=cachehamster
+    - STATE_SUBDIR_PDNS=pdns
+    - STATE_SUBDIR_PDNS_FILTER=pdns-filter-state
+    - STATE_SUBDIR_KEA=kea
+    - STATE_SUBDIR_CACHE=cache
+    - STATE_SUBDIR_CA=ca
+    # What: state keys kept apart per DNS role.
+    # Why: dns runs in both roles; data is never shared.
+    # From: Issue #1683 | PR #2020
+    - STATE_ROLE_KEYS=PDNS_DIR PDNS_FILTER_STATE_DIR
+    # What: cachehamster poll gap, queues, service.
+    # Why: cachehamster and the ui read them.
+    # From: Issue #1683 | PR #2020
+    - CACHEHAMSTER_POLL_INTERVAL=5
+    - CACHEHAMSTER_QUEUES=2
+    - CACHEHAMSTER_SERVICE=@SERVICES_SERVICE@
+    # What: rounds without jobs.json write till "down".
+    # Why: one late round must not show the daemon down.
+    # From: Issue #871 | PR #2020
+    - CACHEHAMSTER_ALIVE_ROUNDS=3
+    # What: cache domains: own, default list file, disabled.
+    # Why: the ui edits them; the renders read them.
+    # From: Issue #1683 | PR #2020
+    - CDN_CUSTOM_DOMAINS=
+    - CDN_DEFAULT_DOMAINS_FILE=@CDN_DOMAINS_FILE@
+    - CDN_DISABLED_DOMAINS=
+    # What: compose project name of the stack.
+    # Why: Docker calls pick the stack containers by it.
+    # From: Issue #1683 | PR #2020
+    - COMPOSE_PROJECT=lancache-ng
+    # What: accept DDNS updates without a TSIG key.
+    # Why: dns render and the ui read it; off by default.
+    # From: Issue #1683 | PR #2020
+    - DDNS_ALLOW_UNSIGNED=0
+    # What: Kea options: custom, DDNS, DNS servers, logging.
+    # Why: the Kea render and the DHCP page read them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_CUSTOM_OPTIONS=
+    - DHCP_DDNS=@DHCP_DDNS_ENABLED@
+    - DHCP_DNS_SERVERS=
+    - DHCP_LOG_PACKETS=0
+    - DHCP_OPTION_DATA_MAX=255
+    # What: dhcp-probe ACK wait, sends and listen window.
+    # Why: the probe for a second DHCP server uses them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_PROBE_ACK_WAIT_MS=2000
+    - DHCP_PROBE_SENDS=3
+    - DHCP_PROBE_WINDOW_MS=5000
+    # What: proxy interface, relay address, subnet start.
+    # Why: the DHCP modes and setup.sh read them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_PROXY_INTERFACE=
+    - DHCP_RELAY_LOCAL_ADDR=
+    - DHCP_SUBNET_START=
+    # What: compose service name of the dhcp container.
+    # Why: the ui and setup.sh find the container by it.
+    # From: Issue #1683 | PR #2020
+    - DHCP_SERVICE=dhcp
+    # What: AAAA filter of the recursors; off by default.
+    # Why: the dns render adds the filter script when on.
+    # From: Issue #1683 | PR #2020
+    - DNS_FILTER_AAAA=0
+    # What: LAN record types, TTL and limits of the editor.
+    # Why: the DNS page and the record checks read them.
+    # From: Issue #1683 | PR #2020
+    - DNS_LAN_RECORD_TYPES=A AAAA CNAME MX TXT SRV CAA HTTPS SVCB NAPTR SSHFP TLSA
+    - DNS_RECORD_TTL=300
+    - DNS_RECORD_TTL_MAX=86400
+    - DNS_TXT_MAX_BYTES=255
+    # What: registered secondaries and the zones they hold.
+    # Why: the ui keeps them; the secondary reads its zones.
+    # From: Issue #1683 | PR #2020
+    - DNS_SECONDARIES=
+    - DNS_SECONDARY_ZONES=
+    # What: secondaries as NS records; off by default.
+    # Why: a dead NS slows every resolver that asks it.
+    # From: Issue #1683
+    - DNS_SECONDARY_NS_ENABLED=0
+    # What: NS removal of a dead secondary; off.
+    # Why: removal is a choice of the admin.
+    # From: Issue #1683
+    - DNS_SECONDARY_NS_AUTO_REMOVE=0
+    # What: names entered as NS; names taken out.
+    # Why: a taken out name comes back only by hand.
+    # From: Issue #1683
+    - DNS_SECONDARY_NS=
+    - DNS_SECONDARY_NS_OFF=
+    # What: wait between two rounds of the dns helper.
+    # Why: a zone the primary sets is forwarded soon.
+    # From: Issue #1683
+    - DNS_FOLLOW_SECONDS=10
+    # What: check interval; shorter while one fails.
+    # Why: serials via the pdns-API; a lag is pulled.
+    # From: Issue #1683
+    - DNS_SECONDARY_CHECK_SECONDS=14400
+    - DNS_SECONDARY_RECHECK_SECONDS=3600
+    # What: NS removal needs this time and this count.
+    # Why: one short outage must not remove an NS.
+    # From: Issue #1683
+    - DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS=28800
+    - DNS_SECONDARY_NS_REMOVE_FAILS=3
+    # What: compose service names of dns, proxy, services.
+    # Why: names differ per compose project; services stay.
+    # From: Issue #1683 | PR #1980
+    - DNS_SERVICE=dns
+    - PROXY_SERVICE=proxy
+    - SERVICES_SERVICE=services
+    # What: the program the ui runs in services.
+    # Why: watchdog and cachehamster are one binary.
+    # From: Issue #1683 | PR #2020
+    - SERVICES_PROGRAM=lancache-ng
+    # What: DNS zone snapshot dir and how many stay.
+    # Why: the ui keeps a rollback point per zone change.
+    # From: Issue #1683 | PR #2020
+    - DNS_SNAPSHOT_DIR=@UI_DATA_DIR@/dns-snapshots
+    - DNS_SNAPSHOT_KEEP=20
+    # What: whole-stack state snapshots: dir, count, file.
+    # Why: a restore gives back the state of that time.
+    # From: Issue #1683 | PR #2020
+    - STACK_SNAPSHOT_DIR=@UI_DATA_DIR@/stack-snapshots
+    - STACK_SNAPSHOT_KEEP=50
+    - STACK_SNAPSHOT_FILE=stack.json
+    # What: kept DHCP server names and check cadence.
+    # Why: a pool name gives a new address every time.
+    # From: Issue #1683 | PR #2020
+    - DHCP_NAME_CACHE_FILE=@UI_DATA_DIR@/dhcp-names.json
+    - DHCP_NAME_CHECK_SECONDS=86400
+    # What: Docker API endpoint and call timeout.
+    # Why: ui and watchdog talk to Docker; a hang fails.
+    # From: Issue #1683 | PR #2020
+    - DOCKER_ENDPOINT=unix://@DOCKER_SOCKET@
+    - DOCKER_TIMEOUT=30
+    # What: Kea HTTP control on all interfaces.
+    # Why: the ui reaches it from its own network.
+    # From: Issue #1683 | PR #1980
+    - KEA_CTRL_ADDRESS=@ANY_BIND_IP@
+    # What: Kea DDNS address and port for name updates.
+    # Why: the Kea render sends NCRs there.
+    # From: Issue #1683 | PR #2020
+    - KEA_DDNS_ADDRESS=@LOOPBACK_BIND_IP@
+    - KEA_DDNS_PORT=53001
+    # What: Kea dhcp4 config file and control socket.
+    # Why: the Kea render writes and reloads through them.
+    # From: Issue #1683 | PR #2020
+    - KEA_DHCP4_CONF_FILE=@KEA_DATA_DIR@/kea-dhcp4.conf
+    - KEA_DHCP4_SOCKET=/run/kea/kea4-ctrl-socket
+    # What: number of Kea config snapshots kept.
+    # Why: the ui keeps a rollback point per change.
+    # From: Issue #1683 | PR #2020
+    - KEA_SNAPSHOT_KEEP=20
+    # What: client ACL file and default leaf cert name.
+    # Why: the ui renders both for nginx.
+    # From: Issue #1683 | PR #2020
+    - NGINX_CLIENT_ACL_FILE=@NGINX_CONF_DIR@/conf.d/client-acl.inc
+    - NGINX_DEFAULT_CERT=default
+    # What: nginx templates and their dir in the image.
+    # Why: the ui renders these files for the proxy.
+    # From: Issue #1683 | PR #2020
+    - NGINX_TEMPLATES=nginx.conf conf.d/http.conf conf.d/https.conf proxy-params.conf
+    - NGINX_TEMPLATE_DIR=/usr/share/lancache/nginx
+    # What: NTP client nets and the NTP probe wait.
+    # Why: chrony allows them; DHCP probes NTP first.
+    # From: Issue #1683 | PR #2020
+    - NTP_ALLOWED_CLIENT_CIDRS=@PRIVATE_NETS@
+    - NTP_PROBE_WAIT_MS=2000
+    # What: pdns API access, key and listen address.
+    # Why: the dns render writes them into pdns.conf.
+    # From: Issue #1683 | PR #2020
+    - PDNS_API_ALLOW_FROM=@LOOPBACK_BIND_IP@ @PRIVATE_NETS@
+    - PDNS_API_KEY=
+    - PDNS_API_LISTEN=0.0.0.0
+    # What: pdns auth address, AXFR peers and database.
+    # Why: the dns render writes them into pdns.conf.
+    # From: Issue #1683 | PR #2020
+    - PDNS_AUTH_ADDRESS=@LOOPBACK_BIND_IP@
+    - PDNS_AXFR_FROM=
+    - PDNS_DATABASE=@PDNS_DATA_DIR@/pdns.sqlite3
+    # What: PowerDNS backend module.
+    # Why: sqlite file in PDNS_DATABASE.
+    # From: Issue #1683 | PR #1980
+    - PDNS_LAUNCH=gsqlite3
+    # What: SOA content pdns gives a new zone.
+    # Why: ns1 and hostmaster of DHCP_DOMAIN; dns reads it.
+    # From: Issue #1683 | PR #2020
+    - PDNS_DEFAULT_SOA=ns1.@DHCP_DOMAIN@ hostmaster.@DHCP_DOMAIN@ 0 30 10 604800 300
+    # What: name of the HTTPS IP, A and PTR, never NS.
+    # Why: HTTPS is optional; ns1 is the name server.
+    # From: Issue #1683
+    - DNS_NS_HTTPS_NAME=ns2.@DHCP_DOMAIN@
+    # What: pdns DNS update peers and listen address.
+    # Why: the dns render writes them into pdns.conf.
+    # From: Issue #1683 | PR #2020
+    - PDNS_DNSUPDATE_FROM=@PRIVATE_NETS@
+    - PDNS_LISTEN=0.0.0.0
+    # What: path of the PowerDNS API below host and port.
+    # Why: auth, recursors and secondaries share it.
+    # From: Issue #1683 | PR #2017
+    - PDNS_API_PATH=/api/v1/servers/localhost
+    - PDNS_PRIMARY_API_URL=http://@DNS_SERVICE@:@PDNS_AUTH_API_PORT@@PDNS_API_PATH@
+    # What: SOA serial rule for API and DDNS writes.
+    # Why: a change raises the serial; NOTIFY follows.
+    # From: Issue #1683 | PR #1980
+    - PDNS_SOA_EDIT=INCREASE
+    # What: pdns transfer check interval, seconds.
+    # Why: a secondary pulls a changed zone soon.
+    # From: Issue #1683 | PR #2020
+    - PDNS_XFR_CYCLE=60
+    # What: client nets the proxy serves.
+    # Why: the ui renders the client ACL from it.
+    # From: Issue #1683 | PR #2020
+    - PROXY_ALLOWED_CLIENT_CIDRS=@PRIVATE_NETS@ fc00::/7
+    # What: syslog folder holding proxy access lines.
+    # Why: syslog-ng files them under the container.
+    # From: Issue #1683 | PR #1985
+    - PROXY_LOG_PROGRAM=@CONTAINER_NAME_PROXY@
+    # What: recursor DNS script file and run dir.
+    # Why: the dns render writes and reloads through them.
+    # From: Issue #1683 | PR #2020
+    - RECURSOR_DNS_SCRIPT_FILE=@CONFIG_DIR@/dns/recursor-script.lua
+    - RECURSOR_RUN_DIR=/var/run/pdns-recursor
+    # What: config root and the chrony config below it.
+    # Why: the ui renders files there; images mount it.
+    # From: Issue #1683 | PR #2020
+    - CHRONY_CONF_FILE=@CONFIG_DIR@/services/chrony.conf
+    - CONFIG_DIR=/etc/lancache
+    # What: security headers the ui sends.
+    # Why: browsers block sniffing, framing and leaks.
+    # From: Issue #1683 | PR #2020
+    - UI_CONTENT_TYPE_OPTIONS=nosniff
+    - "UI_CSP=default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self' data:"
+    - UI_FRAME_OPTIONS=DENY
+    - UI_HSTS=max-age=31536000; includeSubDomains
+    - UI_REFERRER_POLICY=no-referrer
+    # What: cookie and header names of the ui session.
+    # Why: Rust and the page script read one name each.
+    # From: Issue #1683 | PR #2020
+    - UI_CSRF_HEADER=x-csrf-token
+    - UI_LANG_COOKIE=lc_lang
+    - UI_SESSION_COOKIE=lancache_session
+    # What: file holding the DHCP mode for the dhcp start.
+    # Why: the ui writes it; dhcp start_pre reads it.
+    # From: Issue #1683 | PR #2020
+    - DHCP_MODE_FILE=@CONFIG_DIR@/dhcp/mode
+    # What: OpenRC run state; dns and dhcp clear it.
+    # Why: /run outlives a restart without tmpfs.
+    # From: Issue #1683 | PR #1980
+    - RUN_DIR=/run
+    - OPENRC_STATE_DIR=/run/openrc
+    # What: OpenRC setup ci.sh openrc-setup writes.
+    # Why: dns, dhcp, services read one list.
+    # From: Issue #1683
+    - OPENRC_RC_CONF=/etc/rc.conf
+    - OPENRC_RC_SETTINGS=rc_sys=docker rc_env_allow=* rc_controller_cgroups=NO rc_cgroup_mode=legacy
+    - OPENRC_RUNLEVEL_DIR=/etc/runlevels
+    - OPENRC_DROP_RUNLEVELS=sysinit boot
+    - OPENRC_DEFAULT_RUNLEVEL=default
+    - OPENRC_SUPERVISOR=supervise-daemon
+    - OPENRC_RESPAWN_DELAY=2
+    # What: stop order: TERM, then KILL if it hangs.
+    # Why: a frozen program ignores TERM.
+    # From: Issue #1683 | PR #2020
+    - OPENRC_STOP_RETRY=SIGTERM/10/SIGKILL/5
+    - OPENRC_OUTPUT_LOG=/proc/1/fd/1
+    - OPENRC_ERROR_LOG=/proc/1/fd/2
+    - LANCACHE_INIT_FILE=/usr/local/bin/lancache-init
+    # What: reload commands per owner without HUP.
+    # Why: a reload must not restart the container.
+    # From: Issue #1683
+    - RELOAD_EXEC=dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+reload-lua-config dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+reload-acls dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+reload-zones dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+reload-lua-script dns:rec_control+--socket-dir=@RECURSOR_RUN_DIR@+wipe-cache+.$ proxy:@SERVICE_CONTROL_PROGRAM@+nginx+reload ui:@SERVICE_CONTROL_PROGRAM@+lancache-ui+reload
+    # What: the program that controls a service.
+    # Why: the exec rows and the program menu name it once.
+    # From: Issue #1683 | PR #2017
+    - SERVICE_CONTROL_PROGRAM=rc-service
+    # What: the program that lists the services it runs.
+    # Why: the watchdog offers what OpenRC runs, no list.
+    # From: Issue #1683 | PR #2020
+    - SERVICE_LIST_PROGRAM=rc-update
+    # What: the program that names the active runlevel.
+    # Why: only its services are offered, so no kea.
+    # From: Issue #1683 | PR #2020
+    - SERVICE_LEVEL_PROGRAM=rc-status
+    # What: the command that reads the state of chronyd.
+    # Why: the watchdog runs it next to chronyd.
+    # From: Issue #1683 | PR #2020
+    - CHRONY_TRACKING_COMMAND=chronyc -c tracking
+    # What: snmpd reload per container on a new snmpd.conf.
+    # Why: one file, several snmpd; HUP rereads it.
+    # From: Issue #1683
+    - SNMPD_RELOAD_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+snmpd+reload proxy:@SERVICE_CONTROL_PROGRAM@+snmpd+reload ui:@SERVICE_CONTROL_PROGRAM@+snmpd+reload
+    # What: pdns restart on a new pdns.conf.
+    # Why: pdns reads its config only at start.
+    # From: Issue #1683
+    - PDNS_RESTART_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+pdns+restart
+    # What: dnsdist restart on a new dnsdist.conf.
+    # Why: dnsdist reads its config only at start.
+    # From: Issue #1683
+    - DNSDIST_RESTART_EXEC=dns:@SERVICE_CONTROL_PROGRAM@+dnsdist+restart
+    # What: dnsmasq restart on a proxy/relay switch.
+    # Why: both sub-modes run the same dnsmasq daemon.
+    # From: Issue #1683
+    - DNSMASQ_RESTART_EXEC=dhcp:@SERVICE_CONTROL_PROGRAM@+dnsmasq+restart
+    # What: rendered nginx config dir of the proxy.
+    # Why: the ui writes there; the proxy image links it.
+    # From: Issue #1683 | PR #2020
+    - NGINX_CONF_DIR=@CONFIG_DIR@/proxy
+    # What: rendered dnsmasq and Kea DDNS files.
+    # Why: the ui writes them; the dhcp image reads them.
+    # From: Issue #1683 | PR #2020
+    - DNSMASQ_CONF_FILE=@CONFIG_DIR@/dhcp/dnsmasq.conf
+    # What: Kea login and TSIG key files.
+    # Why: Kea 3 refuses them as clear text.
+    # From: Issue #2022
+    - KEA_CTRL_USER_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-user
+    - KEA_CTRL_TOKEN_FILE=@CONFIG_DIR@/dhcp/kea-ctrl-token
+    - KEA_DDNS_TSIG_FILE=@CONFIG_DIR@/dhcp/kea-ddns-tsig
+    - KEA_DDNS_CONF_FILE=@CONFIG_DIR@/dhcp/kea-dhcp-ddns.conf
+    # What: rendered pdns, dnsdist and recursor files.
+    # Why: the ui writes them; the dns image reads them.
+    # From: Issue #1683 | PR #2020
+    - PDNS_CONF_FILE=@CONFIG_DIR@/dns/pdns.conf
+    - DNSDIST_CONF_FILE=@CONFIG_DIR@/dns/dnsdist.conf
+    - RECURSOR_CONF_FILE=@CONFIG_DIR@/dns/recursor.yml
+    - RECURSOR_LUA_FILE=@CONFIG_DIR@/dns/recursor.lua
+    - RECURSOR_HTTP_RPZ_FILE=@CONFIG_DIR@/dns/http.rpz
+    - RECURSOR_HTTPS_RPZ_FILE=@CONFIG_DIR@/dns/https.rpz
+    # What: dnsdist listens on DNS_PORT and DNS_HTTPS_PORT.
+    # Why: compose maps IP_HTTP and IP_HTTPS to these ports.
+    # From: Issue #1683
+    - DNSDIST_LISTEN=0.0.0.0
+    # What: dnsdist sender; 127/8, not LOOPBACK_BIND_IP.
+    # Why: pdns and the recursor trust its proxy header.
+    # From: Issue #1683
+    - DNSDIST_SOURCE_ADDRESS=127.126.125.124
+    # What: soft open-files limit of dnsdist.
+    # Why: its TCP queue needs over 10000 descriptors.
+    # From: Issue #1683
+    - DNSDIST_OPEN_FILES=65536
+    # What: the recursor listens behind dnsdist only.
+    # Why: dnsdist owns DNS_PORT and DNS_HTTPS_PORT.
+    # From: Issue #1683
+    - RECURSOR_LISTEN=@LOOPBACK_BIND_IP@
+    - RECURSOR_PORT=5301
+    - RECURSOR_API_PORT=@PDNS_HTTP_API_PORT@
+    # What: rendered snmpd and syslog-ng configs.
+    # Why: the ui writes them; the services read them.
+    # From: Issue #1683 | PR #2020
+    - SNMPD_CONF_FILE=@CONFIG_DIR@/services/snmpd.conf
+    - SYSLOG_CONF_FILE=@CONFIG_DIR@/services/syslog-ng.conf
+    # What: API URL of the recursor.
+    # Why: the ui flushes and asks the recursor there.
+    # From: Issue #1683 | PR #2020
+    - RECURSOR_API_URLS=http://@DNS_SERVICE@:@PDNS_HTTP_API_PORT@@PDNS_API_PATH@
+    # What: project address the ui links to.
+    # Why: the page foot links it; one value owner.
+    # From: Issue #1683 | PR #2020
+    - REPO_URL=@LANCACHE_REPO_URL@
+    # What: dir of the secret files the programs read.
+    # Why: one owner of the secret file place.
+    # From: Issue #1683 | PR #2020
+    - SECRETS_DIR=@LANCACHE_SHARED_SECRET_DIR@
+    # What: git ref per channel for the secondary setup.sh.
+    # Why: script and SOT must come from the same ref.
+    # From: Issue #1683 | PR #1985
+    - SETUP_CHANNEL_NIGHTLY=nightly
+    - SETUP_GIT_REF=master
+    - SETUP_GIT_REF_NIGHTLY=current_dev
+    - SETUP_SCRIPT_URL=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF@/setup.sh
+    - SETUP_SCRIPT_URL_NIGHTLY=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF_NIGHTLY@/setup.sh
+    # What: snmpd agent, access, limits and traps.
+    # Why: the snmpd render writes them.
+    # From: Issue #1683 | PR #2020
+    - SNMP_AGENTX=0
+    - SNMP_AGENTX_SOCKET=/var/agentx/master
+    - SNMP_ALLOW_FROM=default
+    - SNMP_COMMUNITY=
+    - SNMP_DISK_MIN_FREE_PERCENT=10
+    - SNMP_LISTEN=udp:@ANY_BIND_IP@:161
+    - SNMP_LOAD_1=12
+    - SNMP_LOAD_15=8
+    - SNMP_LOAD_5=10
+    - SNMP_LOGMATCH_INTERVAL=60
+    - SNMP_TRAPS=0
+    - SNMP_TRAP_SINK=
+    # What: stats graphs, sources, store dir and sizes.
+    # Why: the stats collector and the charts read them.
+    # From: Issue #1683 | PR #2020
+    - STATS_CONTAINER_GRAPHS=cpu_percent:used=cpu_ns=DERIVE=0.0000001 memory:used=mem_bytes=GAUGE network:in=net_rx=COUNTER+out=net_tx=COUNTER disk_io:read=blk_read=COUNTER+write=blk_write=COUNTER
+    - STATS_CONTAINERS=@PROXY_SERVICE@ @DNS_SERVICE@ @DHCP_SERVICE@ @UI_SERVICE@ @CACHEHAMSTER_SERVICE@
+    - STATS_DARK_COLOURS=BACK#0b1220 CANVAS#0b1220 FONT#e6edf3 AXIS#8b949e GRID#30363d MGRID#30363d
+    - STATS_DIR=@UI_DATA_DIR@/stats
+    - STATS_GRAPHS=load:l1=.1.3.6.1.4.1.2021.10.1.5.1=GAUGE=0.01+l5=.1.3.6.1.4.1.2021.10.1.5.2=GAUGE=0.01 memory:avail=.1.3.6.1.4.1.2021.4.6.0=GAUGE=1024+total=.1.3.6.1.4.1.2021.4.5.0=GAUGE=1024 cpu:user=.1.3.6.1.4.1.2021.11.50.0=COUNTER+system=.1.3.6.1.4.1.2021.11.52.0=COUNTER+iowait=.1.3.6.1.4.1.2021.11.54.0=COUNTER disk_io:read=.1.3.6.1.4.1.2021.11.58.0=COUNTER+write=.1.3.6.1.4.1.2021.11.57.0=COUNTER
+    - STATS_HEARTBEAT_STEPS=2
+    - "STATS_FONTS=DEFAULT:11: TITLE:13: AXIS:10: LEGEND:11:"
+    - STATS_HEIGHT=200
+    # What: host network counter file and its source.
+    # Why: compose mounts it; the stats show host traffic.
+    # From: Issue #1683 | PR #2020
+    - HOST_NET_DEV_FILE=/host/net_dev
+    - HOST_NET_DEV_SOURCE=/proc/1/net/dev
+    # What: more stats: skipped links, colours, RRAs, step.
+    # Why: the stats collector and the charts read them.
+    # From: Issue #1683 | PR #2020
+    - STATS_HOST_IF_SKIP=lo veth docker br-
+    - "STATS_LINE_COLOURS=#2f81f7 #3fb950 #d29922 #f85149"
+    - STATS_RANGES=1h 1d 1w 1m 1y
+    - STATS_RRAS=AVERAGE:0.5:1:1440 AVERAGE:0.5:12:1680 AVERAGE:0.5:288:800 MAX:0.5:12:1680
+    - STATS_SERVICE_GRAPHS=machine.network:in=host:rx=DERIVE+out=host:tx=DERIVE proxy.requests:per_s=nginx:requests=DERIVE proxy.connections:active=nginx:active=GAUGE+waiting=nginx:waiting=GAUGE @DNS_SERVICE@.queries:recursor=recursor:questions=DERIVE+upstream=recursor:all-outqueries=DERIVE+auth=auth:udp-queries=DERIVE @DNS_SERVICE@.cache:hits=recursor:cache-hits=DERIVE+misses=recursor:cache-misses=DERIVE @DHCP_SERVICE@.packets:received=kea:pkt4-received=DERIVE+acks=kea:pkt4-ack-sent=DERIVE+naks=kea:pkt4-nak-sent=DERIVE @CACHEHAMSTER_SERVICE@.time:offset_ms=chrony:offset=GAUGE=1000+stratum=chrony:stratum=GAUGE
+    - STATS_SNMP_TARGET=udp:@CACHEHAMSTER_SERVICE@:161
+    - STATS_SNMP_TIMEOUT=5
+    - STATS_GRAPH_FILE_MODE=0644
+    - STATS_STEP=60
+    # What: gap between two cache usage scans.
+    # Why: the dashboard counts the cache use by it.
+    # From: Issue #1683 | PR #2020
+    - CACHE_USAGE_SCAN_SECONDS=300
+    # What: chart width in pixels.
+    # Why: the stats charts render at this width.
+    # From: Issue #1683 | PR #2020
+    - STATS_WIDTH=540
+    # What: Steam API, CDN host and login client identity.
+    # Why: cachehamster logs in to Steam with them.
+    # From: Issue #1683 | PR #2020
+    - STEAM_API_URL=https://api.steampowered.com
+    - STEAM_BRANCH=public
+    - STEAM_CDN_HOST=lancache.steamcontent.com
+    - STEAM_CELL_ID=0
+    - STEAM_CHAT_MODE=2
+    - STEAM_CLIENT_OS_TYPE=203
+    - STEAM_CLIENT_PACKAGE_VERSION=1771
+    - STEAM_DEVICE_NAME=LanCache-NG
+    - STEAM_AUTH_PLATFORM_TYPE=1
+    - STEAM_HEARTBEAT_DEFAULT=30
+    # What: seconds a stored access token must still live.
+    # Why: a token that ends during a call fails it.
+    # From: Issue #871 | PR #2017
+    - STEAM_TOKEN_MARGIN_SECONDS=60
+    # What: Steam manifest API, OS, protocol and QR size.
+    # Why: cachehamster reads them for login and download.
+    # From: Issue #1683 | PR #2020
+    - STEAM_MANIFEST_API_VERSION=5
+    - STEAM_OS=windows
+    - STEAM_PROTOCOL_VERSION=65580
+    - STEAM_QR_SIZE=220
+    # What: disk buffer size per forward target, bytes.
+    # Why: syslog-ng drops every line without a size.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_BUFFER_BYTES=1073741824
+    # What: control socket of syslog-ng and its read wait.
+    # Why: the watchdog asks it for the processed count.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_CTL_SOCKET=/run/syslog-ng.ctl
+    - SYSLOG_CTL_TIMEOUT=5
+    # What: syslog buffer, forward, line form, mute.
+    # Why: the syslog render writes them.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_BUFFER_DIR=@SYSLOG_LOG_ROOT@/buffer
+    - SYSLOG_FORWARD=
+    - 'SYSLOG_LINE_TEMPLATE=${ISODATE} ${HOST} ${PROGRAM}: ${MSG}\n'
+    - SYSLOG_MUTED=
+    # What: programs the logs page lists.
+    # Why: the ui reads the log folder of each.
+    # From: Issue #1683 | PR #2020
+    - SYSLOG_PROGRAMS=@CONTAINER_NAME_PROXY@ @CONTAINER_NAME_DNS@ @CONTAINER_NAME_DHCP@ @CONTAINER_NAME_UI@ @CONTAINER_NAME_SERVICES@
+    # What: services with a start and stop button.
+    # Why: the ui checks it before it starts or stops.
+    # From: Issue #1683 | PR #2020
+    - UI_CONTROLLABLE_SERVICES=proxy dns dhcp services
+    # What: DHCP modes the ui offers.
+    # Why: the DHCP page lists them.
+    # From: Issue #1683 | PR #2020
+    - DHCP_MODES=off kea dnsmasq-proxy dnsmasq-relay
+    # What: ui default language and listen address.
+    # Why: the ui starts with them.
+    # From: Issue #1683 | PR #2020
+    - UI_LANG_DEFAULT=de
+    - UI_LISTEN=0.0.0.0
+    # What: unix socket of the ui for CLI and watchdog.
+    # Why: writes reach the ui off the network; mode 0600.
+    # From: Issue #1683 | PR #2020
+    - UI_CLI_SOCKET=@SERVICES_API_DIR@/lancache-ui.sock
+    # What: wait of a CLI write for the ui answer.
+    # Why: a save renders and applies before it answers.
+    # From: Issue #1683 | PR #2020
+    - UI_CLI_WRITE_TIMEOUT_SECONDS=600
+    # What: logs page line count and read chunk size.
+    # Why: the logs page reads that much of a file.
+    # From: Issue #1683 | PR #2020
+    - UI_LOG_LINES=500
+    - UI_LOG_TAIL_CHUNK=65536
+    # What: ui password hash and minimum password length.
+    # Why: login checks the hash; a new password, length.
+    # From: Issue #1683 | PR #2020
+    - UI_AUTH_PASSWORD_HASH=
+    - UI_PASSWORD_MIN_LENGTH=12
+    # What: largest request body the Admin UI accepts.
+    # Why: a body is held in memory before it is read.
+    # From: Issue #1683 | PR #2017
+    - UI_REQUEST_BODY_MAX_BYTES=2097152
+    # What: ui port and its public URL.
+    # Why: the install command shows this address.
+    # From: Issue #1683 | PR #2020
+    - UI_PORT=@UI_LISTEN_PORT@
+    - UI_PUBLIC_URL=
+    # What: recent requests the dashboard shows.
+    # Why: the dashboard keeps this many rows.
+    # From: Issue #1683 | PR #2020
+    - UI_RECENT_REQUESTS=50
+    # What: status poll interval of the pages, seconds.
+    # Why: the dots and the dashboard refresh by it.
+    # From: Issue #1683 | PR #2020
+    - UI_STATUS_REFRESH=10
+    # What: how long the pages show done and failed.
+    # Why: one display time for every confirmation.
+    # From: Issue #1683 | PR #2020
+    - UI_NOTICE_DONE_SECONDS=3
+    - UI_NOTICE_FAILED_SECONDS=10
+    # What: login user name of the ui.
+    # Why: basic auth compares the user with it.
+    # From: Issue #1683 | PR #2020
+    - UI_AUTH_USER=admin
+    # What: upstream DHCP server of the relay mode.
+    # Why: the dnsmasq relay forwards to it.
+    # From: Issue #1683 | PR #2020
+    - UPSTREAM_DHCP_IP=
+    # What: watchdog alarm file and its mode.
+    # Why: the watchdog writes alarms; the ui shows them.
+    # From: Issue #1683 | PR #2020
+    - WATCHDOG_ALARM_FILE=@STATUS_DIR@/alarms.json
+    - WATCHDOG_ALARM_FILE_MODE=0644
+    # What: restart limit, its window and the stop grace.
+    # Why: the watchdog stops healing a looping container.
+    # From: Issue #1683 | PR #2020
+    - WATCHDOG_RESTART_LIMIT=3
+    - WATCHDOG_RESTART_WINDOW=900
+    - WATCHDOG_STOP_GRACE=10
+    # What: most file names a tidy answer lists.
+    # Why: a cache purge can pick millions of files.
+    # From: Issue #1683 | PR #2020
+    - WATCHDOG_TIDY_LIST_MAX=100
+    # What: cert files, cert warn time and disk limits.
+    # Why: the watchdog warns before they run out.
+    # From: Issue #1683 | PR #2020
+    - WATCHDOG_CERT_FILES=@NGINX_DIR@/@NGINX_SUBDIR_CA@/ca.crt
+    - WATCHDOG_CERT_WARN_SECS=2592000
+    - WATCHDOG_DISK_MIN_FREE_PERCENT=10
+    - WATCHDOG_DISK_PATHS=@CACHE_DIR@ @SYSLOG_LOG_ROOT@
+    # What: host conntrack counter file and its source.
+    # Why: compose mounts it; the watchdog reads it.
+    # From: Issue #1683 | PR #2020
+    - HOST_NET_STAT_SOURCE=/proc/1/net/stat
+    - HOST_NET_STAT_DIR=/host/net_stat
+    # What: host machine-id sources; first found wins.
+    # Why: the Steam login binds to the host.
+    # From: Issue #871
+    - HOST_MACHINE_ID_SOURCES=/etc/machine-id /var/lib/dbus/machine-id /dev/null
+    - HOST_MACHINE_ID_FILE=/host/machine-id
+    # What: files that bind the Steam login key.
+    # Why: an unreadable or empty file is skipped.
+    # From: Issue #871
+    - CACHEHAMSTER_BIND_FILES=@HOST_MACHINE_ID_FILE@ /sys/class/dmi/id/product_uuid /sys/class/dmi/id/board_serial
+    # What: conntrack max file, stat file, warn level.
+    # Why: a full table drops new connections.
+    # From: Issue #1683 | PR #2020
+    - CONNTRACK_MAX_FILE=/proc/sys/net/netfilter/nf_conntrack_max
+    - CONNTRACK_STAT_FILE=nf_conntrack
+    - WATCHDOG_CONNTRACK_WARN_PCT=80
+    # What: the mode of rendered files.
+    # Why: the ui writes files so.
+    # From: Issue #1683 | PR #2020
+    - UI_CONFIG_FILE_MODE=0644
+    # What: wait for a restarted container to be healthy.
+    # Why: the watchdog ends a plan when it answers.
+    # From: Issue #1683 | PR #1980
+    - APPLY_HEALTH_WAIT_SECONDS=120
+    - APPLY_HEALTH_POLL_SECONDS=1
+    # What: compose service name of the ui.
+    # Why: the ui and setup.sh find the container by it.
+    # From: Issue #1683 | PR #2020
+    - UI_SERVICE=ui
+    # What: cache flush check gap and grace, seconds.
+    # Why: the ui flushes the recursors after zone changes.
+    # From: Issue #1683 | PR #2020
+    - UI_FLUSH_CHECK_SECONDS=5
+    - UI_FLUSH_GRACE_SECONDS=60
+    # What: longest name a secondary may have.
+    # Why: setup.sh and the ui check names by it.
+    # From: Issue #1683 | PR #2020
+    - DNS_SECONDARY_NAME_MAX=32
+  # What: key=kind;min;max;effect;owner; ? = optional.
+  # Why: mod config checks every value against it.
+  # From: Issue #1683 | PR #1980
+  schema:
+    - AUTO_UPDATE_ENABLED=bool;;;live;ui
+    - NTP_AUTO_DHCP=bool;;;reload;dhcp
+    - CACHEHAMSTER_CONCURRENCY=uint;1;1024;restart;services
+    - CACHEHAMSTER_DATA_DIR=path;;;container;services
+    - LOCALTIME_FILE=path;;;container;services
+    - CACHEHAMSTER_ALIVE_ROUNDS=uint;1;100;live;services
+    - CACHEHAMSTER_POLL_INTERVAL=uint;1;3600;live;services
+    - CACHEHAMSTER_QUEUES=uint;1;64;restart;services
+    - CACHEHAMSTER_SERVICE=text;;;fixed;ui
+    - CACHEHAMSTER_THROUGHPUT_INTERVAL=uint;1;3600;live;services
+    - CACHEHAMSTER_MAX_MBIT=uint;0;100000;restart;services
+    - CACHEHAMSTER_WINDOW=window;;;restart;services
+    - CDN_CUSTOM_DOMAINS=list?;;;reload;dns
+    - CDN_DEFAULT_DOMAINS_FILE=path;;;fixed;dns
+    - CDN_DISABLED_DOMAINS=list?;;;reload;dns
+    - COMPOSE_PROJECT=text;;;live;ui
+    - DDNS_ALLOW_UNSIGNED=bool;;;restart;dns
+    - DDNS_TSIG_NAME=text;;;restart;dns
+    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+    - DHCP_DDNS=bool;;;reload;dhcp
+    - DHCP_DDNS_ENABLED=bool;;;reload;dhcp
+    - DHCP_DNS_SERVERS=hosts?;;;reload;dhcp
+    - DHCP_DOMAIN=text;;;reload;dhcp
+    - DHCP_GATEWAY=ip;;;reload;dhcp
+    - DHCP_LEASE_TIME=uint~;60;604800;reload;dhcp
+    - DHCP_LEASE_TIME_MAX=uint;60;31536000;reload;dhcp
+    - DHCP_LEASE_TIME_MIN=uint;1;604800;reload;dhcp
+    - DHCP_LOG_PACKETS=bool;;;reload;dhcp
+    - DHCP_MAX_LEASE_FACTOR=uint;1;100;reload;dhcp
+    - DHCP_MODE=choice;off,kea,dnsmasq-proxy,dnsmasq-relay;;restart;dhcp
+    - DHCP_NAME_CACHE_FILE=path;;;fixed;ui
+    - DHCP_NAME_CHECK_SECONDS=uint;3600;604800;live;ui
+    - DHCP_NTP_SERVERS=hosts?;;;reload;dhcp
+    - DHCP_OPTION_DATA_MAX=uint;1;65535;live;ui
+    - DHCP_PROBE_ACK_WAIT_MS=uint;100;60000;live;ui
+    - DHCP_PROBE_SENDS=uint;1;10;live;ui
+    - DHCP_PROBE_WINDOW_MS=uint;100;60000;live;ui
+    - DHCP_PROXY_INTERFACE=list?;;;reload;dhcp
+    - DHCP_RANGE_END=ip;;;reload;dhcp
+    - DHCP_RANGE_START=ip;;;reload;dhcp
+    - DHCP_RELAY_LOCAL_ADDR=ip?;;;reload;dhcp
+    - DHCP_SERVICE=text;;;fixed;services
+    - DNS_SERVICE=text;;;fixed;ui
+    - PROXY_SERVICE=text;;;fixed;ui
+    - SERVICES_SERVICE=text;;;fixed;ui
+    - SERVICES_PROGRAM=text;;;fixed;ui
+    - DHCP_SUBNET=net;;;reload;dhcp
+    - DHCP_SUBNET_ID=uint;1;4294967294;reload;dhcp
+    - DHCP_SUBNET_START=ip?;;;reload;dhcp
+    - DNS_EXTRA_LAN_DOMAINS=list?;;;reload;dns
+    - DNS_FILTER_AAAA=bool;;;reload;dns
+    - DNS_LAN_RECORD_TYPES=list;;;live;ui
+    - DNS_LOCAL_REVERSE_ZONES=bool;;;restart;dns
+    - DNS_QUERY_LOG=bool;;;restart;dns
+    - LOG_QUERIES=bool;;;restart;dns
+    - DNS_PRIVATE_REVERSE_ZONES=list;;;reload;dns
+    - DNS_QUERY_ALLOW_FROM=nets;;;reload;dns
+    - DNS_RECORD_TTL=uint;1;86400;live;ui
+    - DNS_RECORD_TTL_MAX=uint;1;604800;live;ui
+    - DNS_TXT_MAX_BYTES=uint;1;255;live;ui
+    - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+    - DNS_SECONDARIES=peers?;;;restart;dns
+    - DNS_FOLLOW_SECONDS=uint;2;3600;restart;dns
+    - DNS_SECONDARY_CHECK_SECONDS=uint;60;604800;live;services
+    - DNS_SECONDARY_NS=list?;;;live;ui
+    - DNS_SECONDARY_NS_AUTO_REMOVE=bool;;;live;services
+    - DNS_SECONDARY_NS_ENABLED=bool;;;live;services
+    - DNS_SECONDARY_NS_OFF=list?;;;live;ui
+    - DNS_SECONDARY_NS_REMOVE_AFTER_SECONDS=uint;60;2592000;live;services
+    - DNS_SECONDARY_NS_REMOVE_FAILS=uint;1;1000;live;services
+    - DNS_SECONDARY_RECHECK_SECONDS=uint;60;86400;live;services
+    - DNS_SECONDARY_ZONES=list?;;;restart;dns
+    - DNS_SNAPSHOT_DIR=path;;;fixed;ui
+    - DNS_SNAPSHOT_KEEP=uint;1;1000;live;ui
+    - STACK_SNAPSHOT_DIR=path;;;fixed;ui
+    - STACK_SNAPSHOT_FILE=text;;;fixed;ui
+    - STACK_SNAPSHOT_KEEP=uint;1;1000;live;ui
+    - DNS_UPSTREAM_SERVERS=addrs?;;;reload;dns
+    - DNS_UPSTREAM_UNSIGNED_ZONES=list?;;;reload;dns
+    - DNS_UPSTREAM_ZONES=list?;;;reload;dns
+    - DOCKER_ENDPOINT=text;;;container;services
+    - DOCKER_TIMEOUT=uint;1;600;live;services
+    - HTTPS_ENABLED=bool;;;reload;proxy
+    - CACHE_MAX_GB=uint;1;1048576;reload;proxy
+    - CACHE_FRESH_HOURS=uint;1;8760;reload;proxy
+    - CACHE_OFFLINE_MODE=choice;auto,online,offline;;reload;proxy
+    - CACHE_OFFLINE_PROBE_HOSTS=list;;;live;services
+    - CACHE_OFFLINE_PROBE_PORT=uint;1;65535;live;services
+    - CACHE_OFFLINE_PROBE_WAIT_MS=uint;100;30000;live;services
+    - CACHE_OFFLINE_AFTER=uint;1;100;live;services
+    - HTTP_CLIENT_TIMEOUT=uint;1;600;live;services
+    - HTTP_RESPONSE_MAX_BYTES=uint;1048576;4294967296;live;services
+    - HTTP_POOL_IDLE_TIMEOUT=uint;1;3600;live;services
+    - HTTP_TCP_KEEPALIVE=uint;1;3600;live;services
+    - IP_HTTP=ip;;;recreate;proxy services
+    - KEA_CTRL_ADDRESS=ip;;;reload;dhcp
+    - KEA_CTRL_PORT=uint;1;65535;reload;dhcp
+    - KEA_CTRL_TOKEN=secret?;;;reload;dhcp
+    - DHCP_API_HOST=text;;;container;ui
+    - KEA_DATA_DIR=path;;;container;dhcp
+    - KEA_DDNS_ADDRESS=ip;;;reload;dhcp
+    - KEA_DDNS_GENERATED_PREFIX=text;;;reload;dhcp
+    - KEA_DDNS_PORT=uint;1;65535;reload;dhcp
+    - KEA_DDNS_REPLACE_CLIENT_NAME=choice;never,always,when-present,when-not-present;;reload;dhcp
+    - KEA_DHCP4_CONF_FILE=path;;;fixed;dhcp
+    - KEA_DHCP4_SOCKET=path;;;fixed;dhcp
+    - KEA_LEASE_CMDS_HOOK=text;;;fixed;dhcp
+    - KEA_LEASE_FILE=path;;;fixed;dhcp
+    - KEA_LOG_DEBUGLEVEL=uint;0;99;reload;dhcp
+    - KEA_LOG_SEVERITY=choice;FATAL,ERROR,WARN,INFO,DEBUG;;reload;dhcp
+    - KEA_NCR_MAX_QUEUE=uint;1;65535;reload;dhcp
+    - KEA_CONFIG_SNAPSHOT_DIR=path;;;fixed;ui
+    - KEA_CONFIG_SNAPSHOT_FILE=text;;;fixed;ui
+    - KEA_SNAPSHOT_KEEP=uint;1;1000;live;ui
+    - LANCACHE_IMAGE_CHANNEL=choice;nightly,latest;;live;ui
+    - LANCACHE_LOG_PORT=uint;1;65535;container;services
+    - LOG_READER_GROUP=text;;;container;services
+    - LOOPBACK_BIND_IP=text;;;container;services
+    - NGINX_CACHE_DIR=path;;;container;proxy
+    - NGINX_CLIENT_ACL_FILE=path;;;fixed;proxy
+    - NGINX_DEFAULT_CERT=text;;;reload;proxy
+    - NGINX_DIR=path;;;container;proxy
+    - NGINX_LINK_PARTS=list;;;container;proxy
+    - NGINX_HTTPS_LISTEN_FILE=text;;;fixed;proxy
+    - NGINX_PSL_FILE=text;;;fixed;proxy
+    - NGINX_DISCARD_PORT=uint;1;65535;reload;proxy
+    - NGINX_REFUSE_RELAY_PORT=uint;1;65535;reload;proxy
+    - NGINX_STREAM_TARGETS_FILE=text;;;fixed;proxy
+    - NGINX_HTTPS_MAP_FILE=text;;;fixed;proxy
+    - NGINX_ORIGIN_FILE=text;;;fixed;proxy
+    - NGINX_HTTPS_DISPATCH_FILE=text;;;fixed;proxy
+    - NGINX_TEMPLATES=list;;;fixed;proxy
+    - NGINX_TEMPLATE_DIR=path;;;fixed;proxy
+    - NTP_ALLOWED_CLIENT_CIDRS=nets;;;restart;services
+    - NTP_DRIFT_FILE=path;;;fixed;services
+    - NTP_MAKESTEP=text;;;restart;services
+    - NTP_ENABLED=bool;;;restart;services
+    - NTP_PORT=uint;1;65535;container;services
+    - NTP_PROBE_WAIT_MS=uint;100;60000;live;ui
+    - NTP_UPSTREAM_SERVERS=list;;;restart;services
+    - PDNS_API_ALLOW_FROM=nets;;;restart;dns
+    - PDNS_API_KEY=secret?;;;restart;dns
+    - PDNS_API_LISTEN=ip;;;restart;dns
+    - PDNS_AUTH_ADDRESS=ip;;;restart;dns
+    - PDNS_AUTH_API_PORT=uint;1;65535;fixed;dns
+    - DNS_REST_PORT=uint;1;65535;fixed;dns
+    - PDNS_AUTH_LOGLEVEL=uint;0;9;restart;dns
+    - PDNS_AUTH_PORT=uint;1;65535;container;dns
+    - PDNS_AXFR_FROM=nets?;;;restart;dns
+    - PDNS_DATABASE=path;;;fixed;dns
+    - PDNS_LAUNCH=text;;;restart;dns
+    - PDNS_DEFAULT_SOA=text;;;restart;dns
+    - DNS_NS_HTTPS_NAME=text;;;live;ui
+    - PDNS_DNSUPDATE_FROM=nets?;;;restart;dns
+    - PDNS_LISTEN=addrs;;;restart;dns
+    - PDNS_PRIMARY_API_URL=text?;;;fixed;services
+    - PDNS_SOA_EDIT=text;;;live;ui
+    - PDNS_SOA_COLD_RETRY=uint;1;3600;live;ui
+    - PDNS_XFR_CYCLE=uint;1;86400;restart;dns
+    - PROXY_ALLOWED_CLIENT_CIDRS=nets;;;reload;proxy
+    - PROXY_HTTP_PORT=uint;1;65535;container;proxy
+    - PROXY_LOG_PROGRAM=text;;;fixed;ui
+    - PROXY_SECURITY_MODE=choice;lazy,strict;;reload;proxy
+    - RECURSOR_DNS_SCRIPT_FILE=path;;;fixed;dns
+    - RECURSOR_API_KEY=secret?;;;restart;dns
+    - RECURSOR_RUN_DIR=path;;;fixed;dns
+    - CHRONY_CONF_FILE=path;;;container;services
+    - CONFIG_DIR=path;;;container;ui
+    - UI_CONTENT_TYPE_OPTIONS=text;;;live;ui
+    - UI_CSP=text;;;live;ui
+    - UI_FRAME_OPTIONS=text;;;live;ui
+    - UI_HSTS=text;;;live;ui
+    - UI_REFERRER_POLICY=text;;;live;ui
+    - UI_CSRF_HEADER=text;;;live;ui
+    - UI_LANG_COOKIE=text;;;live;ui
+    - UI_SESSION_COOKIE=text;;;live;ui
+    - DHCP_MODE_FILE=path;;;container;dhcp
+    - RELOAD_EXEC=list;;;fixed;ui
+    - SNMPD_RELOAD_EXEC=list;;;fixed;ui
+    - PDNS_RESTART_EXEC=list;;;fixed;ui
+    - DNSDIST_RESTART_EXEC=list;;;fixed;ui
+    - DNSMASQ_RESTART_EXEC=list;;;fixed;ui
+    - CHRONY_TRACKING_COMMAND=list;;;fixed;services
+    - NGINX_CONF_DIR=path;;;container;proxy
+    - DNSMASQ_CONF_FILE=path;;;container;dhcp
+    - KEA_CTRL_USER_FILE=path;;;container;dhcp
+    - KEA_CTRL_TOKEN_FILE=path;;;container;dhcp
+    - KEA_DDNS_TSIG_FILE=path;;;container;dhcp
+    - KEA_DDNS_CONF_FILE=path;;;container;dhcp
+    - PDNS_CONF_FILE=path;;;container;dns
+    - DNSDIST_CONF_FILE=path;;;container;dns
+    - DNSDIST_LISTEN=addrs;;;restart;dns
+    - DNSDIST_SOURCE_ADDRESS=ip;;;restart;dns
+    - RECURSOR_CONF_FILE=path;;;container;dns
+    - RECURSOR_LUA_FILE=path;;;container;dns
+    - RECURSOR_HTTP_RPZ_FILE=path;;;container;dns
+    - RECURSOR_HTTPS_RPZ_FILE=path;;;container;dns
+    - SNMPD_CONF_FILE=path;;;container;services
+    - SYSLOG_CONF_FILE=path;;;container;services
+    - RPZ_TTL=uint;1;86400;reload;dns
+    - RPZ_SOA_MNAME=text;;;reload;dns
+    - RPZ_SOA_RNAME=text;;;reload;dns
+    - RPZ_SOA_REFRESH=uint;1;;reload;dns
+    - RPZ_SOA_RETRY=uint;1;;reload;dns
+    - RPZ_SOA_EXPIRE=uint;1;;reload;dns
+    - RPZ_SOA_MINIMUM=uint;0;;reload;dns
+    - RPZ_POLICY_NAME=text;;;reload;dns
+    - ROOT_ZONE_MIRROR=bool;;;reload;dns
+    - ROOT_ZONE_MIRROR_URL=text;;;fixed;dns
+    - ROOT_ZONE_MIRROR_REFRESH=uint;1;;reload;dns
+    - ROOT_ZONE_MIRROR_RETRY=uint;1;;reload;dns
+    - RECURSOR_API_URLS=list;;;fixed;services
+    - REPO_URL=text;;;fixed;ui
+    - SECRETS_DIR=path;;;container;services
+    - SETUP_CHANNEL_NIGHTLY=text;;;live;ui
+    - SETUP_SCRIPT_URL=text;;;fixed;ui
+    - SETUP_SCRIPT_URL_NIGHTLY=text;;;fixed;ui
+    - SETUP_GIT_REF=text;;;fixed;ui
+    - SETUP_DNS_PROBE_NAME=text;;;container;dns
+    - SETUP_GIT_REF_NIGHTLY=text;;;fixed;ui
+    - SNMP_AGENTX=bool;;;restart;services
+    - SNMP_AGENTX_SOCKET=path;;;fixed;services
+    - SNMP_ALLOW_FROM=text;;;restart;services
+    - SNMP_COMMUNITY=secret?;;;restart;services
+    - SNMP_DISK_MIN_FREE_PERCENT=uint;1;99;restart;services
+    - SNMP_LISTEN=text;;;restart;services
+    - SNMP_LOAD_1=uint;1;1000;restart;services
+    - SNMP_LOAD_15=uint;1;1000;restart;services
+    - SNMP_LOAD_5=uint;1;1000;restart;services
+    - SNMP_LOGMATCH_INTERVAL=uint;1;3600;restart;services
+    - SNMP_TRAPS=bool;;;restart;services
+    - SNMP_TRAP_SINK=text?;;;restart;services
+    - STATS_CONTAINER_GRAPHS=list;;;live;ui
+    - STATS_CONTAINERS=list;;;live;ui
+    - STATS_DARK_COLOURS=list;;;live;ui
+    - STATS_DIR=path;;;fixed;ui
+    - STATS_FONTS=list;;;fixed;ui
+    - STATS_GRAPHS=list;;;live;ui
+    - STATS_HEARTBEAT_STEPS=uint;1;100;live;ui
+    - STATS_HEIGHT=text;;;live;ui
+    - HOST_NET_DEV_FILE=path;;;container;ui
+    - HOST_NET_DEV_SOURCE=path;;;container;ui
+    - STATS_HOST_IF_SKIP=list;;;live;ui
+    - STATS_LINE_COLOURS=list;;;live;ui
+    - STATS_RANGES=list;;;live;ui
+    - STATS_RRAS=list;;;live;ui
+    - STATS_SERVICE_GRAPHS=list;;;live;ui
+    - STATS_SNMP_TARGET=text;;;fixed;ui
+    - STATS_SNMP_TIMEOUT=uint;1;60;live;ui
+    - STATS_GRAPH_FILE_MODE=text;;;fixed;ui
+    - STATS_STEP=uint;10;3600;live;ui
+    - CACHE_USAGE_SCAN_SECONDS=uint;30;86400;live;ui
+    - STATS_WIDTH=text;;;live;ui
+    - STEAM_API_URL=text;;;fixed;services
+    - STEAM_BRANCH=text;;;live;services
+    - STEAM_CDN_HOST=text;;;live;services
+    - STEAM_CELL_ID=uint;0;10000;live;services
+    - STEAM_CHAT_MODE=uint;0;10;live;services
+    - STEAM_CLIENT_OS_TYPE=uint;0;1000;live;services
+    - STEAM_CLIENT_PACKAGE_VERSION=uint;0;100000;live;services
+    - STEAM_DEVICE_NAME=text;;;live;services
+    - STEAM_AUTH_PLATFORM_TYPE=uint;0;10;live;services
+    - STEAM_HEARTBEAT_DEFAULT=uint;1;600;live;services
+    - STEAM_TOKEN_MARGIN_SECONDS=uint;0;3600;live;services
+    - STEAM_MANIFEST_API_VERSION=uint;1;100;live;services
+    - STEAM_OS=choice;windows,macos,linux;;live;services
+    - STEAM_PROTOCOL_VERSION=uint;1;1000000;live;services
+    - STEAM_QR_SIZE=uint;100;1000;live;services
+    - SYSLOG_BUFFER_BYTES=uint;1048576;1099511627776;restart;services
+    - SYSLOG_BUFFER_DIR=path;;;fixed;services
+    - SYSLOG_CTL_SOCKET=path;;;fixed;services
+    - SYSLOG_CTL_TIMEOUT=uint;1;60;live;services
+    - SYSLOG_FORWARD=list?;;;restart;services
+    - SYSLOG_LINE_TEMPLATE=text;;;restart;services
+    - SYSLOG_LOG_ROOT=path;;;container;services
+    - SYSLOG_MUTED=list?;;;restart;services
+    - SYSLOG_PROGRAMS=list;;;live;ui
+    - SYSLOG_TIME_REAP=uint;1;3600;restart;services
+    - SYSLOG_DIR_PERM=text;;;fixed;services
+    - SYSLOG_FILE_PERM=text;;;fixed;services
+    - SYSLOG_IN_TRANSPORT=choice;udp,tcp;;restart;services
+    - SYSLOG_FWD_TRANSPORT=choice;udp,tcp;;restart;services
+    - UI_CONTROLLABLE_SERVICES=list;;;fixed;ui
+    - DHCP_MODES=list;;;live;ui
+    - UI_LANG_DEFAULT=text;;;live;ui
+    - UI_LISTEN=ip;;;restart;ui
+    - UI_LOG_LINES=uint;10;100000;live;ui
+    - UI_LOG_TAIL_CHUNK=uint;1024;10485760;live;ui
+    - UI_AUTH_PASSWORD_HASH=secret?;;;live;ui
+    - UI_PASSWORD_MIN_LENGTH=uint;8;128;live;ui
+    - UI_SESSION_TTL_SECONDS=uint;1;;live;ui
+    - UI_SESSION_TTL_MAX_SECONDS=uint;1;;live;ui
+    - UI_PORT=uint;1;65535;recreate;ui
+    - UI_PUBLIC_URL=text?;;;fixed;ui
+    - UI_RECENT_REQUESTS=uint;1;1000;live;ui
+    - UI_REQUEST_BODY_MAX_BYTES=uint;1024;104857600;restart;ui
+    - UI_STATUS_REFRESH=uint;1;3600;live;ui
+    - UI_NOTICE_DONE_SECONDS=uint;1;3600;live;ui
+    - UI_NOTICE_FAILED_SECONDS=uint;1;3600;live;ui
+    - UI_AUTH_USER=text;;;live;ui
+    - UPSTREAM_DHCP_IP=ip?;;;reload;dhcp
+    - WATCHDOG_ALARM_FILE=path;;;fixed;services
+    - WATCHDOG_ALARM_FILE_MODE=text;;;fixed;services
+    - WATCHDOG_RESTART_LIMIT=uint;1;100;live;services
+    - WATCHDOG_RESTART_WINDOW=uint;60;86400;live;services
+    - WATCHDOG_STOP_GRACE=uint;1;600;live;services
+    - WATCHDOG_TIDY_LIST_MAX=uint;0;100000;live;services
+    - WATCHDOG_CERT_FILES=list?;;;fixed;services
+    - WATCHDOG_CERT_WARN_SECS=uint;3600;31536000;live;services
+    - WATCHDOG_DISK_MIN_FREE_PERCENT=uint;1;99;live;services
+    - HOST_NET_STAT_SOURCE=path;;;container;services
+    - HOST_NET_STAT_DIR=path;;;container;services
+    - HOST_MACHINE_ID_SOURCES=list;;;container;services
+    - HOST_MACHINE_ID_FILE=path;;;container;services
+    - CACHEHAMSTER_BIND_FILES=list;;;fixed;services
+    - CONNTRACK_MAX_FILE=path;;;fixed;services
+    - CONNTRACK_STAT_FILE=text;;;fixed;services
+    - WATCHDOG_CONNTRACK_WARN_PCT=uint;1;100;live;services
+    - CHECK_INTERVAL=uint;5;3600;live;services
+    - SERVICES_STOPPED=list?;;;live;services
+    - CACHE_DIR=path;;;container;services
+    - RESTART_AFTER=uint;1;100;live;services
+    - DISK_WARN_PCT=uint;1;100;live;services
+    - DISK_ALARM_PCT=uint;1;100;live;services
+    - CACHE_VALID_DAYS=uint;1;36500;live;services
+    - CACHE_DIR_ALLOWED_PREFIX=path;;;fixed;services
+    - CACHE_OWNER_STAMP=path;;;fixed;services
+    - CACHE_CHECK_STAMP=path;;;fixed;services
+    - CACHE_OFFLINE_FILE=path;;;fixed;ui
+    - SYSLOG_RETENTION_DAYS=uint;0;36500;live;services
+    - SYSLOG_MAX_GB=uint;1;100000;live;services
+    - SYSLOG_PRUNE_RETRY_COOLDOWN=uint;0;86400;live;services
+    - SYSLOG_PRUNE_STAMP=path;;;fixed;services
+    - SYSLOG_LOG_ROOT_ALLOWED_PREFIX=path;;;fixed;services
+    - SYSLOG_XZ_PRESET=uint;0;9;live;services
+    - WATCHDOG_DISK_PATHS=list;;;live;services
+    - UI_CONFIG_FILE_MODE=text;;;fixed;ui
+    - APPLY_HEALTH_WAIT_SECONDS=uint;0;3600;live;ui
+    - APPLY_HEALTH_POLL_SECONDS=uint;1;60;live;ui
+    - UI_SERVICE=text;;;fixed;ui
+    - UI_FLUSH_CHECK_SECONDS=uint;1;3600;live;ui
+    - UI_FLUSH_GRACE_SECONDS=uint;0;3600;live;ui
+    - DNS_SECONDARY_NAME_MAX=uint;1;63;live;ui
+    # What: keys the Rust code reads that had no row.
+    # Why: mod config drops a default without a row.
+    # From: Issue #1683 | PR #1980
+    - CA_CERT_FILE=text;;;fixed;ui
+    - CA_DAYS=uint;1;36500;live;ui
+    - CA_KEY_FILE=text;;;fixed;ui
+    - CA_KEY_MODE=text;;;fixed;ui
+    - CA_KEY_TYPE=text;;;live;ui
+    - CA_SERIAL_FILE=text;;;fixed;ui
+    - CA_STAMP_FILE=text;;;fixed;ui
+    - CA_SUBJECT=text;;;live;ui
+    - CERT_DIR_MODE=text;;;fixed;ui
+    - CERT_FILE_MODE=text;;;fixed;ui
+    - CERT_KEY_MODE=text;;;fixed;ui
+    - DDNS_TSIG_ALGORITHM=text;;;live;ui
+    - DEFAULT_CERT_DNS=text;;;live;ui
+    - LEAF_DAYS=uint;1;36500;live;ui
+    - LEAF_KEY_TYPE=text;;;live;ui
+    - LEAF_SUBJECT=text;;;live;ui
+    - NGINX_HEALTHZ_BODY=text;;;fixed;proxy
+    - NGINX_HEALTHZ_FILE=text;;;fixed;proxy
+    - NGINX_HEALTH_HTTPS_PORT=uint;1;65535;reload;proxy
+    - NGINX_MITM_PORT=uint;1;65535;reload;proxy
+    - NGINX_ORIGIN_HTTPS_PORT=uint;1;65535;reload;proxy
+    - NGINX_PASSTHROUGH_PORT=uint;1;65535;container;proxy
+    - NGINX_SUBDIR_CA=text;;;container;proxy
+    - NGINX_SUBDIR_CERTS=text;;;container;proxy
+    - NGINX_UPSTREAM_CONNECT_TIMEOUT=uint;1;86400;reload;proxy
+    - NGINX_UPSTREAM_IDLE_TIMEOUT=uint;1;86400;reload;proxy
+    - PROXY_HTTPS_PORT=uint;1;65535;container;proxy
+    - PROXY_STATUS_URL=text;;;fixed;ui
+  # What: defaults compose interpolates as SOT_<KEY>.
+  # Why: setup.sh and ci.sh export them; no clash with .env.
+  # From: Issue #1683 | PR #1912
+  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+  # What: managed secrets as "KEY generator owner".
+  # Why: setup.sh and ci.sh filter one list.
+  # From: Issue #1683 | PR #1912
+  managed_secrets:
+    - KEA_CTRL_TOKEN hex32 stack
+    - PDNS_API_KEY hex32 stack
+    - SNMP_COMMUNITY hex32 stack
+    - SECONDARY_REGISTRATION_TOKEN hex32 stack
+    - DDNS_TSIG_KEY base64_32 stack
+    - UI_AUTH_PASSWORD alnum20 ui
+    - UI_AUTH_PASSWORD_HASH argon2id ui
+  # What: "kind command" that makes one secret kind.
+  # Why: setup.sh and ci.sh run it; no generator copy.
+  # From: Issue #1683 | PR #1858
+  secret_generators:
+    - hex32 openssl rand -hex 32
+    - base64_32 openssl rand -base64 32
+  # What: .env keys of a current_dev quickstart install.
+  # Why: update turns their relative paths absolute.
+  # From: Issue #1683 | PR #1912
+  quickstart_path_keys:
+    - CACHE_DIR
+    - KEA_DATA_DIR
+    - NTP_DATA_DIR
+    - CACHEHAMSTER_DATA_DIR
+  # What: helper files a quickstart install copied in.
+  # Why: the migration removes them last.
+  # From: Issue #1683 | PR #1912
+  quickstart_bundle_copies:
+    - scripts/shared-secret-bootstrap.sh
+    - scripts/untracked/docker-socket-proxy.sh
+  # What: quickstart volume and its prod state-dir key.
+  # Why: prod binds these as dirs, not as named volumes.
+  # From: Issue #1683 | PR #1912
+  quickstart_volume_keys:
+    - pdns-data-standard PDNS_DIR
+    - pdns-filter-state PDNS_FILTER_STATE_DIR
+    - logs-syslog-ng SYSLOG_NG_LOG_DIR
+  # What: v0.3.2 quickstart volumes left as they are.
+  # Why: logs, snapshots, DNS db, NATS, Netdata; no home.
+  # From: Issue #1683 | PR #1858
+  quickstart_volumes_kept:
+    - logs
+    - dns-logs-standard
+    - dns-logs-ssl
+    - proxy-logs
+    - syslog-data
+    - ui-logs
+    - watchdog-logs
+    - pdns-config-snapshots-standard
+    - pdns-config-snapshots-ssl
+    - proxy-config-snapshots
+    - pdns-data-ssl
+    - nats-conf
+    - nats-data
+    - nats-logs
+    - netdatacache
+    - netdataconfig
+    - netdatalib
+    - netdata-logs
+  # What: prod state dir keys as "KEY STATE_SUBDIR_NAME".
+  # Why: shell reads this list, not the compose text.
+  # From: Issue #1683 | PR #1912
+  state_dir_keys:
+    - SYSLOG_NG_LOG_DIR STATE_SUBDIR_SYSLOG_NG
+    - NTP_DATA_DIR STATE_SUBDIR_NTP
+    - CACHEHAMSTER_DATA_DIR STATE_SUBDIR_CACHEHAMSTER
+    - CA_DIR STATE_SUBDIR_CA
+    - PDNS_DIR STATE_SUBDIR_PDNS
+    - PDNS_FILTER_STATE_DIR STATE_SUBDIR_PDNS_FILTER
+    - KEA_DATA_DIR STATE_SUBDIR_KEA
+    - CACHE_DIR STATE_SUBDIR_CACHE
+  # What: archive compressors, best first: ext command args.
+  # Why: logbundle takes the first present; tar writes it.
+  # From: Issue #1683 | PR #1912
+  archive_compressors:
+    - zst zstd -T0 -q -c
+    - bz2 bzip2 -c
+    - gz gzip -c
+
+# What: external tools: repository, asset; latest release.
+# Why: no third-party pin; ci.sh resolves tag and sha256.
+# From: Issue #1683
+external_versions:
+  # What: CodeQL CLI bundle the codeql job downloads.
+  # Why: the only owner; codeql.yml names no version.
+  # From: Issue #1683 | PR #1858
+  codeql:
+    repository: github/codeql-action
+    asset: codeql-bundle-linux64.tar.gz
+  # What: Actions runner a new self-hosted host installs.
+  # Why: runner-fetch takes the latest release, verified.
+  # From: Issue #1622 | PR #1624
+  runner:
+    repository: actions/runner
+    asset: actions-runner-linux-x64-@VERSION@.tar.gz
+
+# What: The one authoritative platform list for all targets.
+# Why: Platform is a parameter, not a twin/list.
+# From: Issue #1683
+build_matrix:
+  platforms: [linux/amd64, linux/arm64]
+
+# What: per-arch apk arch, rust target, both runner labels.
+# Why: one SOT owner; no platform case dup in ci.sh.
+# From: Issue #1683 | PR #1912
+platform_arch:
+  # What: runner = GitHub-hosted; runner_self_hosted = fleet
+  # Why: the fleet builds on lancache-heavy; no arm64 host.
+  # From: Issue #1683 | PR #1912
+  amd64:
+    apk: x86_64
+    # What: true = host job, build-tools by docker run.
+    # Why: JS actions run in Alpine on x64 only.
+    # From: Issue #1683 | PR #1984
+    native: false
+    runner: ubuntu-latest
+    runner_self_hosted: lancache-heavy
+    rust_target: x86_64-alpine-linux-musl
+  arm64:
+    apk: aarch64
+    native: true
+    runner: ubuntu-24.04-arm
+    runner_self_hosted: ubuntu-24.04-arm
+    rust_target: aarch64-alpine-linux-musl
+
+# What: timeout minutes per workflow job id; one owner
+# Why: a job before job-settings repeats it as literal
+# From: Issue #1683 | PR #1858
+ci_job_timeouts:
+  aggregate: 30
+  analyze: 120
+  assemble: 30
+  build: 90
+  cargo-audit: 30
+  channel-check: 60
+  checks: 30
+  cut-release-tag: 15
+  gc: 60
+  nightly: 30
+  orphaned-branches: 15
+  plan: 30
+  promote: 30
+  promote-build-tools: 15
+  publish-draft: 15
+  release: 30
+  release-draft: 15
+  release-provenance: 30
+  release-sbom: 60
+  scan: 60
+  test: 45
+  validate: 60
+
+# What: CI phases that must run and succeed on every run.
+# Why: §62: plan always runs; others green or skipped.
+# From: Issue #1683 | PR #1858
+ci_result_gate:
+  required: [plan]
+
+# What: input globs per check; @shell = shell sources.
+# Why: §98: plan runs a check only if an input changed.
+# From: Issue #1683 | PR #1858
+ci_check_inputs:
+  action-node-versions: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+  actionlint: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+  bats-and-chain: [".github/scripts/*.bats"]
+  changelog-direct-edit: ["@{ci_variables.CI_CHANGELOG}"]
+  ci-bats:
+    - ".github/scripts/*.bats"
+    - "deploy/**"
+    - "@{ci_variables.CI_README}"
+    - "@{ci_variables.CI_INSTALLER}"
+    - "**/*.rs"
+  codeql-coverage: ["**/*.rs", "**/Cargo.toml"]
+  comments: ["**"]
+  deny-short-sha:
+    - "@shell"
+    - "**/Dockerfile"
+    - "@{ci_variables.CI_WORKFLOW_DIR}/*.yml"
+    - "**/*.rs"
+  executable-bits: []
+  exit-evidence: []
+  governance-guards: ["**"]
+  language-policy: ["**"]
+  line-endings: ["**"]
+  mutable-refs:
+    - "@{ci_variables.CI_WORKFLOW_DIR}/*.yml"
+    - "**/Dockerfile"
+  shell-guards: ["@shell", "**/Dockerfile"]
+  shellcheck: ["@shell"]
+  sot-identity-inputs: []
+  workflow-ci-variables: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+  workflow-job-settings: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+  workflow-line-limit: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+
+# What: standing tracking issues the CI files and closes.
+# Why: one owner for label, scope and the jobs a kind reads.
+# From: Issue #1683 | PR #1912
+status_reports:
+  # What: the trivy kinds get -<service>-<arch> appended.
+  # Why: one issue per service, architecture and cause.
+  # From: Issue #1683 | PR #1912
+  trivy-finding:
+    label: trivy-finding
+    scope: "Trivy @SEVERITY@ finding in @SERVICE@ (@ARCH@) not covered by @IGNORE@"
+  trivy-db-unavailable:
+    label: trivy-db-unavailable
+    scope: "Trivy vulnerability DB missing or stale for @SERVICE@ (@ARCH@) after every retry"
+  trivy-scan-error:
+    label: trivy-scan-error
+    scope: "Trivy scan of @SERVICE@ (@ARCH@) gave no report while its DB was present (pull, auth, config or scanner error)"
+  # What: one repository issue, no service or arch suffix.
+  # Why: every image shares the one ignore file.
+  # From: Issue #1683 | PR #1858
+  trivy-ignore-stale:
+    label: trivy-ignore-stale
+    scope: "@IGNORE@ holds ids no full scan matched; remove them"
+  # What: the nightly kinds name the jobs they judge.
+  # Why: the report job reads the needs; no job id in code.
+  # From: Issue #1683 | PR #1912
+  nightly-cargo-audit:
+    label: nightly-cargo-audit
+    scope: "nightly cargo-audit of @{ci_variables.CI_CARGO_LOCK}"
+    jobs: [cargo-audit]
+  nightly-promote:
+    label: nightly-promote
+    scope: "nightly validate and promote of the accepted stack"
+    jobs: [platform, plan, validate, nightly]
+  # What: one issue per channel; -<channel> is appended.
+  # Why: nightly (current_dev) and latest (master) differ.
+  # From: Issue #1683 | PR #1858
+  channel-check:
+    label: channel-check
+    scope: "daily pull by tag and start of one mutable channel"
+  # What: a platform left out of a service index.
+  # Why: platforms ship alone; a gap opens an issue.
+  # From: Issue #1683 | PR #1858
+  platform-mismatch:
+    label: platform-mismatch
+    scope: "@SERVICE@ (@ARCH@) not accepted in this run; its channels keep the earlier @ARCH@ image"
+
+# What: Build-identity inputs per build type (§7).
+# Why: Impact is content-identity, never path-touched alone.
+# From: Issue #1683
+build_identity:
+  rust:
+    # What: Build one binary per target and input set.
+    # Why: All Rust roles package the same workspace.
+    # From: Issue #1683
+    context: services/dns
+    crates: [lancache-ng]
+    runtime_target: runtime
+    installed_binary: /usr/local/bin/lancache-ng
+    # What: Include files embedded from outside the crate.
+    # Why: Rust reads these at compile time, not startup.
+    # From: Issue #1683
+    embedded: [services/ui/src/lang/en.json]
+    inputs: [source_sha, rust_binary, installed_binary, build_variables, toolchain_packages, base_digest, package_refresh]
+    # What: build-tools apk packages a rust build runs.
+    # Why: only they and their deps key the id (§39).
+    # From: Issue #1683 | PR #1858
+    toolchain_packages: [rust, cargo, build-base]
+  toolchain:
+    inputs: [toolchain_source_sha, base_digest, package_refresh]
+  # What: apk-only images: no Rust, no toolchain.
+  # Why: source, base and package refresh key the id.
+  # From: Issue #1683 | PR #1980
+  apk:
+    inputs: [source_sha, base_digest, package_refresh]
+
+# What: the events §17 names as a controlled refresh.
+# Why: such a run has no base; missing then proves BUILD.
+# From: Issue #1683 | PR #1912
+build_admission:
+  refresh_events: [workflow_dispatch, schedule]
+
+# What: apk packages every image of a build type needs.
+# Why: musl rust binaries link libgcc_s.so.1 dynamically.
+# From: Issue #1683 | PR #1858
+build_runtime:
+  rust:
+    packages: [libgcc]
+    # What: ldd the crate binary; the binary never runs.
+    # Why: a missing .so must fail verify, not validate.
+    # From: Issue #1683 | PR #1858
+    smoke:
+      - ldd /usr/local/bin/@CRATE@
+
+# What: build-only secret mounts and their bake guard.
+# Why: set-runtime, mounts and the guard share one list.
+# From: Issue #1683 | PR #1858
+build_secrets:
+  mount_ids: [project_selfhosted_proxy_ca, sccache_policy, sccache_redis_url, ccache_redis_url, sccache_gha, sccache_dist_config, distcc_potential_hosts]
+  bake_env_prefixes: [HTTP_PROXY, HTTPS_PROXY, http_proxy, https_proxy, GOPROXY, SCCACHE_, CCACHE_, DISTCC_, ACTIONS_]
+  runtime_dir_name: ci-runtime-secrets
+
+# What: git identity of CI's own commits and tags.
+# Why: runners set no git user; one value owner.
+# From: Issue #1683 | PR #1858
+git_bot:
+  name: "github-actions[bot]"
+  email: "41898282+github-actions[bot]@users.noreply.github.com"
+
+# What: CodeQL query suites and ignored paths.
+# Why: One SOT owner; codeql.yml/ci.sh derive, no dup.
+# From: Issue #1683
+codeql:
+  queries: [security-extended, security-and-quality]
+  paths_ignore: ["**/target/**"]
+
+# What: Analyzed paths per CodeQL language (entry=language).
+# Why: read like services; generic block reader, no dup.
+# From: Issue #1683
+codeql_languages:
+  actions:
+    paths: ["@{ci_variables.CI_WORKFLOW_DIR}"]
+  rust:
+    files: ["*.rs"]
+    # What: @rust_workspace = the Cargo.toml member dirs.
+    # Why: the member list has one owner, Cargo.toml.
+    # From: Issue #1683 | PR #1912
+    paths: ["@rust_workspace"]
+
+# What: release channels, validation and GC inputs
+# Why: AG-REL-010; the version is PROJECT_RELEASE_VERSION
+# From: Issue #1683 | PR #1858
+release:
+  registry: ghcr.io
+  # What: release tag grammar, final and prerelease.
+  # Why: setup.sh and ci.sh read it; no regex copies.
+  # From: Issue #1683 | PR #1912
+  tag_final: ^v[0-9]+\.[0-9]+\.[0-9]+$
+  tag_prerelease: ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$
+  # What: grammar of a commit image tag: sha-<40 hex>.
+  # Why: AG-REL-015 full SHA; setup.sh pins only these.
+  # From: Issue #1683 | PR #1912
+  tag_commit: ^sha-[0-9a-f]{40}$
+  # What: prefix of the per-identity, per-arch image tag.
+  # Why: sha- names a commit only (AG-REL-015).
+  # From: Issue #1683 | PR #1912
+  tag_identity_prefix: identity-
+  # What: SPDX license of the whole project.
+  # Why: crates and image labels read it; no literal copies.
+  # From: Issue #1683 | PR #1858
+  license: AGPL-3.0-or-later
+  # What: path of the §59 provenance predicate type URI.
+  # Why: ci.sh prefixes the repo URL; no YAML literal.
+  # From: Issue #1683 | PR #1858
+  provenance_predicate: ci-2.0/provenance/v1
+  # What: Rust edition of every first-party crate.
+  # Why: Cargo.toml is synced from it; no literal copy.
+  # From: Issue #1683 | PR #1858
+  rust_edition: 2024
+  channels:
+    nightly:
+      mutable: true
+      # What: the ref a nightly run checks out and builds
+      # Why: AG-REL-009: nightly comes from current_dev only
+      # From: Issue #1683 | PR #1858
+      source_ref: refs/heads/current_dev
+    latest:
+      mutable: true
+      # What: pushes to this ref move the channel.
+      # Why: one ref->channel owner; ci.sh has no literal.
+      # From: Issue #1683
+      ref: refs/heads/master
+      # What: the tree the channel check starts latest from.
+      # Why: its compose must match the images latest holds.
+      # From: Issue #1683 | PR #1858
+      source_ref: refs/heads/master
+      # What: final vX.Y.Z tags also move this channel.
+      # Why: AG-REL-009 release channel; read by ci.sh.
+      # From: Issue #1683
+      release_tags: true
+      # What: old names of this channel in an install .env.
+      # Why: setup.sh update rewrites them; never offered.
+      # From: Issue #1683 | PR #1858
+      former_names: [stable, pinned]
+  # What: refused channel names and why they went.
+  # Why: release doc: a clear error, no fallback.
+  # From: Issue #1683 | PR #1858
+  retired_channels:
+    edge: "renamed to nightly in v0.3.0"
+    dev: "retired in v0.3.0"
+  # What: channel a ref without its own channel uses.
+  # Why: AG-REL-009 pre-release default; no ci.sh literal.
+  # From: Issue #1683
+  default_channel: nightly
+  # What: channel setup.sh install offers as its default.
+  # Why: latest is the default; nightly only with warning.
+  # From: Issue #1683 | PR #1858
+  install_channel: latest
+  # What: ref prefix of the per-channel promote lock.
+  # Why: setup.sh waits while promote moves channel tags.
+  # From: Issue #1683 | PR #1858
+  promote_lock_ref: refs/ci/promote-lock
+  # What: prefix of the branch a stable release keeps.
+  # Why: release doc 2.3; AG-REL-014 protects release/*.
+  # From: Issue #1683
+  release_branch_prefix: release/
+  # What: setup.sh lock checks and seconds between them.
+  # Why: an install must not mix tags of a running promote.
+  # From: Issue #1683 | PR #1858
+  install_lock_tries: 30
+  install_lock_poll_seconds: 10
+  # What: GC grace window and the delete policy gate
+  # Why: §76: unreachable versions go only after the grace
+  # From: Issue #1683 | PR #1858
+  retention:
+    deletion_policy: manual-or-approved-automation-only
+    unaggregated_grace_minutes: 1440
+    # What: newest vX.Y release lines whose tags GC keeps.
+    # Why: newest release line and the one below stay.
+    # From: Issue #1683 | PR #1858
+    keep_release_lines: 2
+    # What: release tags GC never deletes (migration steps).
+    # Why: an upgrade path from an old line must stay.
+    # From: Issue #1683 | PR #1858
+    migration_releases: []
+
+# What: path classes for PR labels and validation layers
+# Why: service/toolchain labels apply under their context.
+# From: Issue #1683 | PR #1858
+pr_labels:
+  setup: [setup.sh, "deploy/**"]
+  docker: ["deploy/**", "**/Dockerfile"]
+  rust: ["**/*.rs"]
+  ci: ["@{ci_variables.CI_WORKFLOW_DIR}/**", ".github/scripts/**", ".github/yaml/**"]
+  github_actions: ["@{ci_variables.CI_WORKFLOW_DIR}/**"]
+  documentation: ["docs/**", "**/*.md"]
+
+# What: release notes in the release-drafter v7 layout.
+# Why: the maintainer keeps the known draft and its format.
+# From: Issue #1683 | PR #2004
+release_notes:
+  header: "## Changes"
+  category_template: "## $TITLE"
+  change_template: "- #$NUMBER | $TITLE"
+  title_escapes: '\<*_&'
+  no_changes: "* No changes"
+  name_template: "v$RESOLVED_VERSION"
+  skip_label: skip-changelog
+  fallback_increment: patch
+  # What: PRs read per commit; recent merged PRs rechecked.
+  # Why: release-drafter limits 5 and 5; same PR set.
+  # From: Issue #1683 | PR #2004
+  pull_request_limit: 5
+  recent_merged_lookback: 5
+  # What: pushes to these refs refresh the one draft.
+  # Why: release-drafter ran on both; last push wins.
+  # From: Issue #1683 | PR #2004
+  draft_refs: [refs/heads/current_dev, refs/heads/master]
+  # What: discussion category a published release opens.
+  # Why: maintainer: every release gets its discussion.
+  # From: Issue #1683 | PR #2004
+  discussion_category: Announcements
+  # What: PR label that marks a deliberate CHANGELOG.md edit
+  # Why: the release flow owns the file; a label opts in
+  # From: Issue #1683 | PR #1858
+  changelog_edit_label: release
+
+# What: notes groups in order: icon title, labels, bump.
+# Why: a PR shows in every group whose label it carries.
+# From: Issue #1683 | PR #2004
+release_notes_categories:
+  fixed:
+    title: "🐛 Fixed"
+    labels: [bug]
+    increment: patch
+  added:
+    title: "🚀 Added"
+    labels: [enhancement]
+    increment: minor
+  documentation:
+    title: "📚 Documentation"
+    labels: [documentation]
+    increment: patch
+  dependencies:
+    title: "🔧 Dependencies"
+    labels: [dependencies]
+    increment: patch
+  chore:
+    title: "🧰 Chore / CI"
+    labels: [chore, ci]
+    increment: patch
+
+# What: CI runtime variables with their fallback defaults.
+# Why: No hardcode, like CARGO_BUILD_JOBS (AG-CI-006).
+# From: Issue #1683
+ci_variables:
+  # What: cargo fmt/clippy/test in CI; off unless "true".
+  # Why: AG-VAL-008: a variable, disabled by default.
+  # From: Issue #1683
+  CI_RUST_VALIDATION: "false"
+  # What: lowest Node major an action may run on.
+  # Why: nothing below Node 24; a name list misses names.
+  # From: Issue #1683 | PR #1858
+  CI_ACTION_NODE_MIN: "24"
+  # What: GitHub REST API base for release lookups.
+  # Why: one owner; host and job use the same base.
+  # From: Issue #1683 | PR #1858
+  CI_GITHUB_API_URL: https://api.github.com
+  # What: backtrace switch of the CI cargo test run.
+  # Why: a panicking test shows where (AG-INT-002).
+  # From: Issue #1683 | PR #1912
+  RUST_BACKTRACE: "1"
+  # What: sccache cache mode: required, optional or off.
+  # Why: AG-CI-004 mode; required fails closed (AG-CI-011).
+  # From: Issue #1683 | PR #1858
+  SCCACHE_REDIS_MODE: required
+  # What: sccache Redis key prefix; ci.sh adds -<service>.
+  # Why: one owner for the project's shared cache namespace.
+  # From: Issue #1683 | PR #1912
+  CI_CACHE_PREFIX: lancache-ng
+  # What: CARGO_HOME of rust-build; cache mount root.
+  # Why: §39 Cargo registry and git caches as mounts.
+  # From: Issue #1683 | PR #1912
+  CI_CARGO_HOME: /root/.cargo
+  # What: mount point of the build context in rust-build.
+  # Why: the tree is mounted, not copied.
+  # From: Issue #1683 | PR #1858
+  CI_RUST_SOURCE_DIR: /src
+  # What: sccache dist toolchain cache size in bytes.
+  # Why: AG-CI-006: no size literal in the dist config.
+  # From: Issue #1683 | PR #1858
+  CI_SCCACHE_DIST_TOOLCHAIN_CACHE_SIZE: 5368709120
+  # What: compiler VAR=driver pairs; the first is default.
+  # Why: distcc, ccache and smoke read one compiler list.
+  # From: Issue #1683 | PR #1858
+  CI_TOOLCHAIN_COMPILERS: CC=cc GCC=gcc CXX=c++ GXX=g++
+  # What: kill timeout (s) of the GHA runtime export step.
+  # Why: AG-CI-016: every container command is bounded.
+  # From: Issue #1683 | PR #1858
+  CI_GHA_RUNTIME_EXPORT_TIMEOUT: 30
+  # What: kill timeout (s) of a docker run/exec CI command.
+  # Why: AG-CI-016 needs an unignorable kill timeout.
+  # From: Issue #1683 | PR #1858
+  CI_CONTAINER_CMD_TIMEOUT: 120
+  # What: workspace toml and the lock ci.sh generates.
+  # Why: no lock in git; cargo resolves the latest.
+  # From: Issue #1683 | PR #1858
+  CI_CARGO_MANIFEST: Cargo.toml
+  CI_CARGO_LOCK: Cargo.lock
+  # What: the installer script the stack checks read.
+  # Why: one path owner; ci.sh holds no installer literal.
+  # From: Issue #1683 | PR #1858
+  CI_INSTALLER: setup.sh
+  # What: the trivy ignore list scans and VEX read.
+  # Why: one path owner for scan, release VEX, vex-drift.
+  # From: Issue #1683 | PR #1858
+  CI_TRIVY_IGNORE: .trivyignore.yaml
+  # What: file name of the OpenVEX release asset.
+  # Why: one name owner for the asset and the notes.
+  # From: Issue #1683 | PR #1858
+  CI_RELEASE_VEX_ASSET: vex.openvex.json
+  # What: color of a created status label.
+  # Why: one owner for the tracking labels' look.
+  # From: Issue #1683 | PR #1912
+  CI_STATUS_LABEL_COLOR: b60205
+  # What: raw evidence bytes one status issue carries.
+  # Why: GitHub caps a body; the run log holds the rest.
+  # From: Issue #1683 | PR #1912
+  CI_STATUS_EVIDENCE_BYTES: 20000
+  # What: log lines a failed validation run container ships.
+  # Why: the cause sits at the log end; the rest is run log.
+  # From: Issue #1683 | PR #1912
+  CI_VALIDATE_RUN_LOG_TAIL: 80
+  # What: PR actors whose token cannot write issues.
+  # Why: a status write would fail; the report says NOT-RUN.
+  # From: Issue #1683 | PR #1912
+  CI_READONLY_TOKEN_ACTORS: dependabot[bot]
+  # What: repo paths the checks read; one owner each.
+  # Why: ci.sh joins them via _ci_repo_path, no literals.
+  # From: Issue #1683 | PR #1858
+  CI_WORKFLOW_DIR: .github/workflows
+  CI_PR_TEMPLATE: .github/pull_request_template.md
+  CI_CHANGELOG: CHANGELOG.md
+  CI_README: README.md
+  CI_ARCH_DOC: docs/architecture-ng.md
+  CI_BACKUP_RESTORE_DOC: docs/README.md
+  CI_DOCS_DIR: docs
+  # What: attempts and backoff base of the retry owner.
+  # Why: AG-CI-006: a retry/timeout value has one owner.
+  # From: Issue #1683 | PR #1858
+  CI_RETRY_MAX_ATTEMPTS: 4
+  CI_RETRY_BACKOFF_BASE_SECONDS: 1
+  # What: connect and total seconds of one raw content read.
+  # Why: AG-CI-006: a timeout value has one owner.
+  # From: Issue #1683 | PR #1912
+  CI_RAW_GET_CONNECT_TIMEOUT: 10
+  CI_RAW_GET_MAX_TIME: 30
+  # What: connect seconds and stall seconds of one download.
+  # Why: a stalled transfer ends; _ci_retry tries again.
+  # From: Issue #1683 | PR #1858
+  CI_DOWNLOAD_CONNECT_TIMEOUT: 10
+  CI_DOWNLOAD_STALL_SECONDS: 30
+  # What: exactly true moves CI jobs to runner_self_hosted.
+  # Why: GitHub-hosted is the default; a repo var switches.
+  # From: Issue #1683 | PR #1912
+  PROJECT_SELFHOSTED_RUNNER_USAGE_CI: "false"
+  # What: the trivy scanners every image scan runs.
+  # Why: AG-CI-006: scan policy values have one owner.
+  # From: Issue #1683 | PR #1858
+  CI_TRIVY_SCANNERS: vuln,secret
+  # What: severities a scan fails on and its run timeout.
+  # Why: AG-CI-006: scan policy values have one owner.
+  # From: Issue #1683 | PR #1858
+  CI_TRIVY_SEVERITY: HIGH,CRITICAL
+  CI_TRIVY_TIMEOUT: 5m0s
+  # What: the validate slot count.
+  # Why: AG-CI-006: the slot limit has one owner.
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_MAX_SLOTS: 10
+  # What: validation address pool and slot prefix length
+  # Why: AG-CI-006 one owner for the slot every run takes
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_SUBNET_POOL: 172.16.0.0/12
+  CI_VALIDATE_SLOT_PREFIX: 27
+  # What: host dir shared with the validate job container
+  # Why: same path both sides; the daemon binds host paths
+  # From: Issue #1683 | PR #1912
+  CI_VALIDATE_SHARED_DIR: /var/tmp/ci-validate
+  # What: validate probe groups, ; apart; one job each.
+  # Why: groups run at once; probes in a group in order.
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_PROBE_GROUPS: dns proxy
+  # What: DNS probe label, TEST-NET net, TTL, waits, polls
+  # Why: AG-CI-006: probe values and waits have one owner.
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_PROBE_LABEL: ci-probe
+  CI_VALIDATE_PROBE_NET: 203.0.113.0/24
+  CI_VALIDATE_PROBE_TTL: 60
+  CI_VALIDATE_DNS_WAIT: 15
+  # What: dig timeout seconds and tries of the DNS probe.
+  # Why: AG-CI-006: probe timing values have one owner.
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_DIG_TIMEOUT: 2
+  CI_VALIDATE_DIG_TRIES: 1
+  # What: connect/total seconds of one HTTP or TLS probe.
+  # Why: a hung service fails its probe, not the whole job.
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_HTTP_CONNECT_TIMEOUT: 10
+  CI_VALIDATE_HTTP_MAX_TIME: 60
+  CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS: 15
+  CI_VALIDATE_POLL_PAUSE: 1
+  CI_VALIDATE_PROBE_MAC: "02:00:00:00:07:00"
+  # What: decoy host PDNS_API_KEY for the setup.sh rollback
+  # Why: setup.sh must read the key in the container
+  # From: Issue #1683 | PR #1858
+  CI_VALIDATE_DECOY_API_KEY: CHANGE_ME_host_side_key_never_used
+  # What: in-container limit of one image smoke and grace.
+  # Why: AG-CI-016 kill timeout; AG-CI-006 one owner.
+  # From: Issue #1683 | PR #1858
+  CI_SMOKE_TIMEOUT: 14m
+  CI_SMOKE_KILL_AFTER: 30s
+  # What: workflow file and run-block size ceilings.
+  # Why: AG-CI-006: the YAML-stays-thin limits, one owner.
+  # From: Issue #1683 | PR #1858
+  MAX_WORKFLOW_LINES: 8999
+  MAX_WORKFLOW_BYTES: 512000
+  MAX_RUN_BLOCK_BYTES: 74000
+  # What: ledger ref + file; the remote git ops use.
+  # Why: AG-CI-006: one owner for ledger ref, file, remote.
+  # From: Issue #1683 | PR #1858
+  CI_LEDGER_REF: refs/ci/acceptance/ledger
+  CI_LEDGER_FILE: records
+  CI_GIT_REMOTE: origin
+  # What: ref + file of §17 apk refresh, toolchain records.
+  # Why: a refresh run writes them; every id reads them.
+  # From: Issue #1683 | PR #1858
+  CI_REFRESH_REF: refs/ci/refresh/packages
+  CI_REFRESH_FILE: records
+  # What: the refresh records of the last promoted stack.
+  # Why: a failed refresh run must not move PR run ids.
+  # From: Issue #1683 | PR #1984
+  CI_REFRESH_ACCEPTED_REF: refs/ci/refresh/accepted
+  # What: layer cache tag stem; ci.sh appends -<arch>.
+  # Why: §35: one registry cache per service and arch.
+  # From: Issue #1683 | PR #1912
+  CI_BUILD_CACHE_TAG: buildcache
+  # What: BuildKit builder name; hosted runs add the pid.
+  # Why: §34: self-hosted keeps this one builder per host.
+  # From: Issue #1683 | PR #1912
+  CI_BUILDX_BUILDER: lancache-ci
+  # What: layer compression of every built image.
+  # Why: zstd unpacks faster than gzip in a job.
+  # From: Issue #1683 | PR #1858
+  CI_IMAGE_COMPRESSION: zstd
+  # What: poll seconds of every CI lock wait.
+  # Why: AG-CI-006: lock timing has one owner.
+  # From: Issue #1683 | PR #1858
+  CI_LOCK_POLL_SECONDS: 10
+  # What: min seconds between two reads of a run's state.
+  # Why: AG-CI-020: GitHub Actions polls >= 300 s apart.
+  # From: Issue #1683 | PR #1912
+  CI_RUN_STATE_POLL_SECONDS: 300
+  # What: runner daemon.json path, GC reserve, log policy.
+  # Why: AG-CI-016: one owner for the runner Docker limits.
+  # From: Issue #1255 | PR #1349
+  CI_DAEMON_JSON: /etc/docker/daemon.json
+  CI_BUILDER_GC_RESERVED_SPACE: 20GB
+  CI_DAEMON_LOG_MAX_SIZE: 10m
+  CI_DAEMON_LOG_MAX_FILE: 3
+  CI_DAEMON_LOG_DRIVER: json-file
+  # What: daemon-config stage and backup file suffixes.
+  # Why: AG-CI-006: file names have one owner.
+  # From: Issue #1683 | PR #1912
+  CI_DAEMON_STAGED_SUFFIX: .staged
+  CI_DAEMON_BACKUP_SUFFIX: .bak.
+  # What: ref prefix of the per-identity build lock.
+  # Why: one build per identity (§20); frees on run end.
+  # From: Issue #1683 | PR #1912
+  CI_BUILD_LOCK_REF: refs/ci/build-lock
+  # What: ref prefix of the verified-digest marks.
+  # Why: only a digest a build verified may be accepted.
+  # From: Issue #1683 | PR #1912
+  CI_VERIFIED_REF: refs/ci/verified
+  # What: ref prefix of the clean-scan marks per pair.
+  # Why: §30: same scan identity, same result; no rescan.
+  # From: Issue #1683 | PR #1858
+  CI_SCANNED_REF: refs/ci/scanned
+  # What: ref prefix of the last green run mark per PR.
+  # Why: the same tree and digests need no second run.
+  # From: Issue #1683 | PR #1858
+  CI_GREEN_REF: refs/ci/green
+  # What: ref prefix of the analyzed CodeQL content marks.
+  # Why: §73: analyzed content is NOOP on a later PR run.
+  # From: Issue #1683 | PR #1858
+  CI_CODEQL_REF: refs/ci/codeql
+  # What: page size of GitHub REST and GraphQL lists.
+  # Why: AG-CI-006; 100 is the API maximum; no cut list.
+  # From: Issue #1683 | PR #1984
+  CI_GH_PAGE_SIZE: 100
+  # What: PR title lint mode (warn|block).
+  # Why: AG-GH-018: the mode is a value, default warn.
+  # From: Issue #1683 | PR #1858
+  PR_TITLE_LINT_MODE: warn
+  # What: debug mode (true|false): log all raw output.
+  # Why: raw output of every command must show.
+  # From: Issue #1683 | PR #1984
+  PROJECT_DEBUG_MODE: "true"
+  # What: seconds gc waits between two deletes.
+  # Why: an empty repo variable takes this value.
+  # From: Issue #1683 | PR #1858
+  PROJECT_GC_DELETE_PAUSE_SECONDS: 2
+  # What: minutes gc may delete before it ends green.
+  # Why: the gc job timeout keeps time for the checks.
+  # From: Issue #1683 | PR #1858
+  CI_GC_DELETE_MINUTES: 40
+
+# What: runner host values: paths, ages, units, packages.
+# Why: AG-CI-016: ci.sh runner-host reads them; no copy.
+# From: Issue #1622 | PR #1624
+runner_host:
+  # What: runner install root, hooks dir, runner account.
+  # Why: every runner host uses the same layout.
+  # From: Issue #1622 | PR #1624
+  opt_root: /opt
+  hooks_dir: "@{runner_host.opt_root}/lancache-ci-hooks"
+  user: codex
+  # What: archives from this size up are clone leftovers.
+  # Why: clone leftover archives are GB-sized.
+  # From: Issue #1622 | PR #1912
+  stray_archive_min_bytes: 1073741824
+  # What: cleanup log, its size cap, reap ages in hours.
+  # Why: AG-CI-016: a timer run has no terminal; bound all.
+  # From: Issue #1255 | PR #1349
+  cleanup_log: /var/log/lancache-ci-cleanup.log
+  cleanup_log_max_bytes: 5242880
+  # What: filesystem the cleanup measures before and after.
+  # Why: AG-CI-006: the measured path has one owner.
+  # From: Issue #1683 | PR #1912
+  disk_path: /
+  reap_build_tools_hours: 2
+  reap_validation_hours: 2
+  reap_buildx_hours: 3
+  build_tools_match: build-tools
+  buildx_match: buildx_buildkit_builder-
+  # What: CI 1.x validate project prefix on shared hosts.
+  # Why: AG-CI-016; 1.x runs until cutover (Arch Phase 15).
+  # From: Issue #1683 | PR #1912
+  legacy_validation_prefix: lancache-ng-validation-
+  # What: CI 1.x Trivy cache root and its max age.
+  # Why: dirs of dead branches are never reused.
+  # From: Issue #1255 | PR #1334
+  trivy_leftover_root: /var/tmp/lancache-ng-trivy-cache
+  trivy_leftover_days: 1
+  # What: grace seconds before an empty validate net goes.
+  # Why: a sibling job may not have attached a container.
+  # From: Issue #1095 | PR #1426
+  hook_network_min_age: 120
+  # What: cleanup timer schedule and systemd unit location.
+  # Why: units are generated from ci.sh with these values.
+  # From: Issue #1255 | PR #1349
+  timer_calendar: "*-*-* 04:00:00"
+  timer_delay: 900
+  unit_dir: /etc/systemd/system
+  unit_name: lancache-ci-cleanup
+  # What: runner restart delay in seconds.
+  # Why: a crashed runner recovers without a hand.
+  # From: Issue #1622 | PR #1624
+  restart_sec: 10
+  # What: the Debian suite host-prep writes backports for.
+  # Why: a wrong suite would mix distribution archives.
+  # From: Issue #1622 | PR #1624
+  debian_suite: trixie
+  # What: ERE per naming scheme; group 1 = host number.
+  # Why: a loose match could take the instance suffix.
+  # From: Issue #1622 | PR #1624
+  fleet_name_patterns:
+    - "gh-lancache-[a-z]+-[A-Za-z0-9]+-([0-9]+)"
+    - "[a-z]-lancache-runner-([0-9]+)"
+  # What: /root template scripts that full-reset removes.
+  # Why: an allowlist; a glob would delete other scripts.
+  # From: Issue #1622 | PR #1624
+  template_scripts: [prepare-proxmox-template.sh]
+  # What: nested Proxmox VE packages purge-pve removes.
+  # Why: the kernel and firmware packages are never listed.
+  # From: Issue #1622 | PR #1624
+  pve_packages:
+    - corosync
+    - libcorosync-common4
+    - libproxmox-acme-perl
+    - libproxmox-acme-plugins
+    - libproxmox-backup-qemu0
+    - libproxmox-rs-perl
+    - libpve-access-control
+    - libpve-apiclient-perl
+    - libpve-cluster-api-perl
+    - libpve-cluster-perl
+    - libpve-common-perl
+    - libpve-guest-common-perl
+    - libpve-http-server-perl
+    - libpve-network-api-perl
+    - libpve-network-perl
+    - libpve-notify-perl
+    - libpve-rs-perl
+    - libpve-storage-perl
+    - proxmox-backup-client
+    - proxmox-backup-file-restore
+    - proxmox-backup-restore-image
+    - proxmox-firewall
+    - proxmox-mail-forward
+    - proxmox-mini-journalreader
+    - proxmox-offline-mirror-docs
+    - proxmox-offline-mirror-helper
+    - proxmox-termproxy
+    - proxmox-ve
+    - proxmox-websocket-tunnel
+    - proxmox-widget-toolkit
+    - pve-cluster
+    - pve-container
+    - pve-docs
+    - pve-esxi-import-tools
+    - pve-firewall
+    - pve-ha-manager
+    - pve-i18n
+    - pve-lxc-syscalld
+    - pve-manager
+    - pve-nvidia-vgpu-helper
+    - pve-qemu-kvm
+    - pve-xtermjs
+    - pve-yew-mobile-gui
+    - pve-yew-mobile-i18n
+    - proxmox-enterprise-support-keyring
+  # What: units purge-pve stops before the purge.
+  # Why: stop first so dpkg prerm does not race the daemons.
+  # From: Issue #1622 | PR #1624
+  pve_services: [pveproxy, pvedaemon, pvestatd, pvescheduler, spiceproxy, pve-ha-crm, pve-ha-lrm, pve-firewall, proxmox-firewall, pve-lxc-syscalld, qmeventd, pve-cluster, corosync, pvefw-logger, proxmox-firewall.timer, watchdog-mux]
+  # What: package name parts that must never be purged.
+  # Why: purging the only kernel leaves the host unbootable.
+  # From: Issue #1622 | PR #1624
+  pve_keep: [proxmox-kernel, proxmox-default-kernel, proxmox-kernel-helper, pve-firmware, pve-edk2-firmware]
+  # What: package name families the PVE inventory matches.
+  # Why: dpkg greps and the purge check share one list.
+  # From: Issue #1683 | PR #1912
+  pve_package_families: [pve-, proxmox-, pmxcfs, corosync]
+  # What: unit and mount name families of the PVE stack.
+  # Why: the inventory greps units, mounts and fstab by it.
+  # From: Issue #1683 | PR #1912
+  pve_unit_families: [pve, corosync, proxmox, pmxcfs]
+  # What: PVE config and cron dirs the purge check scans.
+  # Why: open files or cron jobs on the stack block a purge.
+  # From: Issue #1622 | PR #1912
+  pve_config_dir: /etc/pve
+  pve_cron_dirs: [/etc/cron.d, /etc/cron.daily, /etc/cron.hourly]
+  # What: process name families gone after the purge.
+  # Why: a running daemon means the purge did not finish.
+  # From: Issue #1683 | PR #1912
+  pve_process_families: [pve, pmxcfs, corosync, spiceproxy, qmeventd]
+  # What: package families autoremove may take after purge.
+  # Why: autoremove must stay inside the PVE set.
+  # From: Issue #1683 | PR #1912
+  pve_autoremove_families: [pve-, proxmox-, libpve-, libproxmox-, pmxcfs, corosync, spice]
+  # What: the file that lets apt remove proxmox-ve.
+  # Why: pve-apt-hook refuses the removal without it.
+  # From: Issue #1683 | PR #1912
+  pve_apt_override: /please-remove-proxmox-ve
+  # What: sccache client files required on heavy hosts.
+  # Why: Rust CI on heavy hosts fails without the client.
+  # From: Issue #1622 | PR #1624
+  sccache_bins: [sccache, sccache-dist]
+  # What: the directory the sccache client binaries live in.
+  # Why: ci.sh joins it with each name; no path copy.
+  # From: Issue #1683 | PR #1912
+  sccache_bin_dir: /usr/local/bin
+  # What: file mode of the installed sccache binaries.
+  # Why: AG-CI-006: no mode literal in ci.sh.
+  # From: Issue #1683 | PR #1912
+  sccache_bin_mode: "0755"
+  # What: staged name beside the live binary; @FILE@ = name.
+  # Why: mv in one dir is atomic; no name literal in ci.sh.
+  # From: Issue #1683 | PR #1912
+  sccache_staged_name: ".@FILE@.new"
+  sccache_dist_dir: "@{runner_host.opt_root}/sccache/dist-client"
+  # What: unit file texts of the cleanup run, one line each.
+  # Why: AG-CI-006: unit text is data; ci.sh fills keys.
+  # From: Issue #1683 | PR #1912
+  service_unit:
+    - "[Unit]"
+    - Description=lancache-ng CI runner host docker cleanup
+    - After=docker.service
+    - Requires=docker.service
+    - "[Service]"
+    - Type=oneshot
+    - Environment=GITHUB_REPOSITORY=@REPO@
+    - ExecStart=/usr/bin/env bash @SCRIPT_DIR@/ci.sh runner-host cleanup
+  timer_unit:
+    - "[Unit]"
+    - Description=Daily lancache-ng CI runner host docker cleanup
+    - "[Timer]"
+    - OnCalendar=@CALENDAR@
+    - RandomizedDelaySec=@DELAY@
+    - Persistent=true
+    - "[Install]"
+    - WantedBy=timers.target
+  # What: runner file, dir and unit names.
+  # Why: AG-CI-006: host names and globs have one owner.
+  # From: Issue #1683 | PR #1912
+  runner_dir_glob: "actions-runner*"
+  runner_unit_glob: "actions.runner.*.service"
+  stray_archive_globs: ["*.tgz", "*.tar.gz"]
+  runner_file: .runner
+  runner_credential_files: [.credentials, .credentials_rsaparams]
+  runner_agent_field: agentName
+  runner_env_file: .env
+  runner_env_lang: LANG=C
+  # What: sudoers file, rule, mode, docker group, hooks.
+  # Why: AG-CI-006: the access contract has one owner.
+  # From: Issue #1683 | PR #1912
+  sudoers_dir: /etc/sudoers.d
+  sudoers_suffix: -nopasswd
+  sudoers_rule: "@USER@ ALL=(ALL) NOPASSWD:ALL"
+  sudoers_mode: "0440"
+  docker_group: docker
+  hook_pre_name: pre-job-cleanup.sh
+  hook_post_name: post-job-cleanup.sh
+  hook_env_started: ACTIONS_RUNNER_HOOK_JOB_STARTED
+  hook_env_completed: ACTIONS_RUNNER_HOOK_JOB_COMPLETED
+  opt_root_mode: g+s
+  # What: clone identity files, journals, hosts, ssh, logs.
+  # Why: AG-CI-006: every host path has one owner.
+  # From: Issue #1683 | PR #1912
+  root_home: /root
+  home_root: /home
+  history_file: .bash_history
+  lesshst_file: /root/.lesshst
+  known_hosts_file: .ssh/known_hosts
+  ssh_dir: .ssh
+  authorized_keys_file: .ssh/authorized_keys
+  ssh_private_key_glob: "id_*"
+  ssh_public_key_glob: "*.pub"
+  ssh_host_key_glob: /etc/ssh/ssh_host_*
+  ssh_units: [ssh, sshd]
+  machine_id_file: /etc/machine-id
+  dbus_machine_id_file: /var/lib/dbus/machine-id
+  hostid_file: /etc/hostid
+  zgenhostid_bin: /usr/sbin/zgenhostid
+  journal_dir: /var/log/journal
+  journald_unit: systemd-journald
+  hosts_file: /etc/hosts
+  hosts_self_ip: 127.0.1.1
+  fstab_file: /etc/fstab
+  apt_log_globs: [/var/log/apt/history.log*, /var/log/dpkg.log*]
+  # What: Debian backports files and apt-listchanges.
+  # Why: AG-CI-006: the apt layout has one owner.
+  # From: Issue #1683 | PR #1912
+  os_release_file: /etc/os-release
+  backports_list: /etc/apt/sources.list.d/backports.list
+  backports_pref: /etc/apt/preferences.d/backports
+  backports_repo: "deb http://deb.debian.org/debian @SUITE@-backports main"
+  backports_pin: ["Package: *", "Pin: release a=stable-backports", "Pin-Priority: 500"]
+  apt_listchanges_pkg: apt-listchanges
+  # What: env every unattended apt-get call runs with.
+  # Why: no prompt may block a host run (AG-CI-006).
+  # From: Issue #1683 | PR #1912
+  apt_env: DEBIAN_FRONTEND=noninteractive
+  heavy_host_pattern: heavy
+  # What: restart drop-in, sccache dist mode and leftovers.
+  # Why: AG-CI-006: unit and dir contracts have one owner.
+  # From: Issue #1683 | PR #1912
+  restart_policy: on-failure
+  restart_dropin: override.conf
+  sccache_dist_mode: "2775"
+  sccache_stale_files: [.config/sccache/config, sccache-dist/client.conf]
+  sccache_stale_dirs: [.config/sccache, sccache-dist]
+
+# What: header text and the globs the comment check skips.
+# Why: vendored, binary or prose files carry no header.
+# From: Issue #1683 | PR #1912
+file_headers:
+  project: "LanCache-NG (https://github.com/wiki-mod/lancache-ng)"
+  spdx: "SPDX-License-Identifier: AGPL-3.0-or-later"
+  exempt:
+    - "*.md"
+    - "*.png"
+    - "*.ico"
+    - LICENSE
+    - Cargo.lock
+    - services/ui/src/static/admin.css
+    - "services/ui/src/lang/*.json"
+    - services/ui/nginx/public_suffix_list.dat
+  # What: verbatim maintainer notice after a Rust header.
+  # Why: the comment check passes this text only, line 5 on.
+  # From: Issue #1683 | PR #2020
+  rust_notice:
+    - "BINDING MAINTAINER DECISION [AG-WF-029]"
+    - ""
+    - "This is the single Rust source file of lancache-ng."
+    - "Every capability MUST live in exactly one module, its"
+    - "owner. A module MUST NOT implement the responsibility of"
+    - "another module. Shared functionality MUST live in mod"
+    - "shared, which MUST NOT collect unrelated domain logic."
+    - ""
+    - "This notice is mandatory and MUST be retained verbatim."
+    - ""
+    - "Any modification, rewording, shortening, relocation, or removal"
+    - "of this notice is explicitly DISACK."
+
+# What: CI variables each build type passes as build-args.
+# Why: builders read repo/org vars; no YAML or literal copy.
+# From: Issue #1683 | PR #1858
+build_variables:
+  rust: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, CI_TOOLCHAIN_COMPILERS, CI_CACHE_PREFIX, CI_CARGO_HOME, CI_RUST_SOURCE_DIR, CI_CARGO_LOCK]
+
+# What: repo variables each ci.sh workflow passes by name.
+# Why: toJSON(vars) would show LAN IPs in public logs.
+# From: Issue #1683 | PR #1858
+repo_variables:
+  # What: the switch that gates the self_hosted values.
+  # Why: GitHub-hosted runners have no LAN route.
+  # From: Issue #1683 | PR #1858
+  switch: PROJECT_SELFHOSTED_RUNNER_USAGE_CI
+  plain: [CARGO_BUILD_JOBS, PROJECT_CARGO_LTO, PROJECT_CARGO_CODEGENUNIT, PROJECT_NIGHTLY_REF, PROJECT_SELFHOSTED_RUNNER_USAGE_CI, SCCACHE_REDIS_MODE, CI_RUST_VALIDATION, PR_TITLE_LINT_MODE, PROJECT_DEBUG_MODE, PROJECT_GC_DELETE_PAUSE_SECONDS]
+  # What: values with LAN addresses; set only self-hosted.
+  # Why: a GitHub-hosted log must show no LAN address.
+  # From: Issue #1683 | PR #1858
+  self_hosted: [PROJECT_SELFHOSTED_PROXY_HTTP, PROJECT_SELFHOSTED_PROXY_HTTPS, PROJECT_SELFHOSTED_PROXY_EXCLUSION, SCCACHE_DIST_SCHEDULER_URL, DISTCC_POTENTIAL_HOSTS]
+
+# What: CI variables every ci.sh build stage reads
+# Why: a stage has no SOT; these never key an identity
+# From: Issue #1683 | PR #1858
+stage_variables:
+  ci_sh: [CI_RETRY_MAX_ATTEMPTS, CI_RETRY_BACKOFF_BASE_SECONDS, CI_DOWNLOAD_CONNECT_TIMEOUT, CI_DOWNLOAD_STALL_SECONDS]
+
+# What: PR title taxonomy and project board for PR checks.
+# Why: AG-GH-018/008 name one CI policy owner for them.
+# From: Issue #1683 | PR #1858
+pr_policy:
+  title_types: [feat, fix, docs, refactor, perf, test, build, ci, chore, style, revert, security]
+  # What: PR-title scopes beyond the build targets.
+  # Why: cross-cutting areas own no image of their own.
+  # From: Issue #1683 | PR #1858
+  title_scopes_extra: [setup, ci, governance, docs, scripts, tests]
+  project_number: 7
+  # What: PR milestone unless one closed issue has one.
+  # Why: AG-GH-008 wants a milestone when the PR opens.
+  # From: Issue #1683 | PR #1984
+  milestone_number: 11
+  # What: PR-template heading of the closing refs.
+  # Why: the template heading is a contract, not a literal.
+  # From: Issue #1683 | PR #1858
+  linked_section: Linked Issues
+  # What: PR-template heading that needs a marked checkbox
+  # Why: the template heading is a contract, not a literal
+  # From: Issue #1683 | PR #1858
+  checkbox_section: Type of change
+  # What: PR authors the title and template checks skip
+  # Why: bot PRs carry generated titles and bodies
+  # From: Issue #1683 | PR #1858
+  check_exempt_authors:
+    - dependabot[bot]
+
+# What: Orphan-branch sweep inputs (AG-GH-017).
+# Why: age gate and long-lived refs are data, not code.
+# From: Issue #1683 | PR #1858
+branch_policy:
+  orphan_min_age_seconds: 3600
+  # What: long-lived refs besides the channel refs.
+  # Why: release.channels owns master and current_dev.
+  # From: Issue #1683 | PR #1858
+  long_lived: [history/current_dev_old_ci_1.x]
+  # What: POSIX ERE for long-lived ref families.
+  # Why: tags-as-branches and release branches.
+  # From: Issue #1683 | PR #1858
+  long_lived_regex:
+    - "^v[0-9]"
+    - "^release/v[0-9]"
+
+# What: Stack-validation check parameters (data, not logic).
+# Why: One SOT for check inputs; logic stays in ci.sh.
+# From: Issue #1683 | PR #1858
+validation:
+  # What: tools validate needs inside the build-tools job.
+  # Why: AG-CI-001: verified fail-closed, never assumed.
+  # From: Issue #1683
+  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+  # What: CDN domains that resolve from validation hosts.
+  # Why: Real dig targets; some Steam domains fail.
+  # From: Issue #1683 | PR #1858
+  dns_test_domains: [deb.debian.org, download.epicgames.com]
+  # What: compose service of each validation role.
+  # Why: AG-CI-006: service names have one owner.
+  # From: Issue #1683 | PR #1858
+  dns_service: dns
+  proxy_service: proxy
+  ui_service: ui
+  dhcp_service: dhcp
+  # What: Cacheable HTTP URL for the proxy MISS/HIT probe.
+  # Why: Only HTTP is cached; a real HIT proves the path.
+  # From: Issue #1683 | PR #1858
+  proxy_cache_probe_url: http://deb.debian.org/debian/dists/stable/InRelease
+  # What: compose env rows; a bare KEY takes its default.
+  # Why: operator keys are :?-required; one owner.
+  # From: Issue #1683 | PR #1858
+  compose_validation_env:
+    - IP_HTTPS=127.0.0.2
+    - IP_HTTP=@LOOPBACK_BIND_IP@
+    - ALLOW_INSECURE_UI=true
+    - NGINX_UPSTREAM_RESOLVER
+    - CACHE_MAX_GB
+    - CACHE_MEM_MB
+    - DHCP_SUBNET
+    - LANCACHE_STATE_DIR
+    - DDNS_TSIG_NAME
+    - DNS_SECONDARY_ZONES=@DHCP_DOMAIN@
+  # What: required keys setup.sh repairs
+  # Why: empty required key breaks the stack
+  # From: Issue #1683 | PR #1858
+  setup_required_repairs: DDNS_TSIG_KEY KEA_CTRL_TOKEN LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_TAG PDNS_API_KEY SECONDARY_REGISTRATION_TOKEN
