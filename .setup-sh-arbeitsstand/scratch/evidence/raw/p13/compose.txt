@@ -1,0 +1,19 @@
+--- /opt/lancache_ng/tmp/p10/cc/alt.yml
++++ /opt/lancache_ng/tmp/p10/cc/neu.yml
+@@ -46,7 +46,7 @@
+         target: /srv/SOT_LANCACHE_SHARED_SECRET_DIR
+         volume: {}
+       - type: bind
+-        source: /t/alt/services/dns/cdn-domains.txt
++        source: /t/neu/services/dns/cdn-domains.txt
+         target: "1"
+         bind: {}
+       - type: bind
+@@ -95,7 +95,6 @@
+     DHCP_NTP_SERVERS: "1"
+     DHCP_PROXY_BOOT_FILENAME: wert-1
+     DHCP_PROXY_BOOT_SERVER: "1"
+-    DHCP_PROXY_CUSTOM_OPTIONS: ""
+     DHCP_PROXY_DOMAIN: "1"
+     DHCP_PROXY_INTERFACE: "1"
+     DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: wert-1

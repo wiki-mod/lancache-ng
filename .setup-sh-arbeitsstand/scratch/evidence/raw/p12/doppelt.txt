@@ -1,0 +1,84 @@
+== Folgen: 22
+4 if install_dir_is prod "V"; then ¦ X=$(deploy_prod_repo_root "V") || exit V 
+      update_code_plan:9492 update_pending_reasons:9671 perform_stack_update_flow:9763 perform_stack_update_flow:9778
+3 for item in "V"; do ¦ X=$(dns_name_normalized "V") || exit V 
+      dns_upstream_zone_problem:1068 dns_names_joined:1089 dns_forward_zones_form:1103
+3 X=$(env_raw_assignments "V" "V" nonempty only) || exit V ¦ if [[ -n "V" ]]; then 
+      env_key_fill:3325 env_key_fill:3335 set_optional_env_path_override_if_needed:3454
+3 X=$(realpath -m "V") || exit V ¦ X=$(realpath -m "V") || exit V 
+      path_is_inside:7328 is_channel_root_dir:9138 is_channel_layout_repo:9149
+2 if ! is_valid_dns_name "V"; then ¦ printf "'%s' is no valid domain name\n" "V" 
+      dns_upstream_zone_problem:1075 lan_domain_problem:1164
+2 foreign_binds_into foreign "V" "V" "V" ¦ port_holders_into held "V" 
+      free_bind_ip_into:1592 choose_bind_ip:1616
+2 for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do ¦ drop[V]=1 
+      rewrite_env_key_locked:3179 logbundle_redact_env_file:10579
+2 if ! is_secondary_name "V"; then ¦ X=$(secondary_name_rule) || exit V 
+      secondary_name_of:4039 cmd_secondary:12041
+2 X=$(unit_setup_sh "V") || exit V ¦ X=$(runtime_defaults_list) || exit V 
+      write_lancache_openrc_services:4544 write_lancache_systemd_units:4612
+2 X=$(psl_backup_list "V") || die "Failed to list the PSL backups in V (exit V)." ¦ while IFS= read -r f; do 
+      psl_backup:4941 psl_restore_backup:4956
+2 X=$(openrc_service_for_unit "V") || return V ¦ [[ -n "V" ]] || return 1 
+      openrc_unit_status:5641 host_unit_enabled:5673
+2 X=$(lancache_tag_kind "V") || exit V ¦ if [[ "V" = fixed ]]; then 
+      lancache_channel_code_ref:6223 resolve_lancache_image_tag:6747
+2 while read -r var slug; do ¦ X=$(lancache_image_name "V" "V" "V" "V") || exit V 
+      lancache_channel_ref_pass:6372 lancache_image_refs_for_tag:6633
+2 X=$(resolve_lancache_image_registry "V") || exit V ¦ X=$(resolve_lancache_image_prefix "V") || exit V 
+      channel_pins_head:6492 lancache_image_refs_for_tag:6630
+2 X=$(shell_or_env_value LANCACHE_IMAGE_TAG "V") || exit V ¦ X=$(lancache_tag_kind "V") || exit V 
+      resolve_lancache_image_tag:6746 cmd_auto_update:10116
+2 X=$(runtime_env_file_for_install_dir "V") || exit V ¦ X=$(stack_container_ids "V" "V") || exit V 
+      stop_stack_noting_state:7403 restore_run_state_after_migration:7936
+2 X=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit V ¦ X=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit V 
+      wait_for_whole_stack:8824 apply_stack_update_ordered:8967
+2 X=$(lancache_channel_code_ref "V" "") || exit V ¦ if is_channel_branch "V" "V"; then 
+      require_one_code_choice:9213 require_local_source_fits:9269
+2 if [[ "V" = "V" ]]; then ¦ print_ok "Repository already at V" 
+      update_code_plan:9523 update_repo_and_resume:9582
+2 X=$(resolve_lancache_image_channel "V") || exit V ¦ X=$(shell_or_env_value LANCACHE_IMAGE_TAG "V") || exit V 
+      cmd_update:9835 cmd_auto_update:10115
+2 X=$(require_stack_env_file "V") || exit V ¦ install_missing_tools jq 
+      reset_stack_to_last_known_good_config:11186 reset_dns_to_last_known_good_config:11215
+2 X=$(get_env_var IP_HTTP "V") || exit V ¦ X=$(get_env_var IP_HTTPS "V") || exit V 
+      cmd_update_ip:11426 cmd_configure_upstream_dns:11595
+== Fehlertexte: 19
+12 V 
+      read_secondary_kit:11946 read_secondary_kit:11947 read_secondary_kit:11951 read_secondary_kit:11953 read_secondary_kit:11954 read_secondary_kit:11958 cmd_secondary:12151 cmd_secondary:12152 cmd_secondary:12153
+11 Failed to create V (exit V). 
+      try_operation_lock:698 install_docker_apt_repo:2176 copy_volume_to_dir:3917 restore_quickstart_mounts:4185 copy_with_attributes:7470 copy_with_attributes:7474 backup_compose_volumes:7485 check_unpacked_backup:7915 ensure_channel_checkout:9163
+7 Failed to write V (exit V). 
+      note_operation_lock:718 install_docker_apt_repo:2183 replace_literal_in_file:5400 record_image_revisions:7633 daily_run_mark:9990 logbundle_capture:10552 cmd_secondary:12418
+6 Failed to read V (exit V). 
+      let_units_start:761 volume_copy_recorded:3876 rollback_quickstart_migration:4419 stack_unit_install_dir:4506 daily_run_delay:10000 lancache_repo_file_text:11662
+6 Failed to write V. 
+      write_lancache_openrc_services:4555 write_lancache_systemd_units:4627 write_lancache_systemd_units:4648 write_lancache_systemd_units:4658 write_lancache_systemd_units:4673 write_lancache_systemd_units:4687
+5 Failed to install V (exit V). 
+      rpm_install:2010 ensure_apt_docker_client:2121 install_docker_apt:2214 install_docker_apt:2228 install_docker_apt:2242
+4 Cannot resolve the state root of V (exit V). 
+      stack_env_context:3540 stack_compose:3766 prod_state_dir_for_key:3992 reset_kea_to_last_known_good_config:11104
+4 Cannot read V from V (exit V). 
+      prod_state_dir_for_key:3987 adopt_moved_config_prod_keys:5262 adopt_moved_config_prod_keys:5268 adopt_config_prod_edits:5332
+3 Failed to remove V/V (exit V). 
+      remove_empty_dirs_up:4401 remove_stack_settings:9390 remove_root_checkout:9419
+2 Failed to remove V (exit V). 
+      ask_checked:466 rollback_stack_update:8883
+2 Cannot read the apt candidate of V (exit V). 
+      apt_package_available:2053 apt_has_compose_v2:2087
+2 Cannot resolve the directory of V (exit V). 
+      quickstart_volume_dirs:3977 backup_manifest:7305
+2 Cannot read the default directory of V (exit V). 
+      prod_state_dir_for_key:3996 backup_manifest:7308
+2 Failed to move V aside (exit V). 
+      rollback_quickstart_migration:4423 restore_move_unarchived_files_aside:7852
+2 Failed to list the PSL backups in V (exit V). 
+      psl_backup:4941 psl_restore_backup:4956
+2 Failed to encode the Admin UI password hash (exit V). 
+      set_ui_password_hash:5030 merge_retired_ui_settings:10211
+2 Failed to list the services in V (exit V). 
+      verify_stack_functional_health:8627 wait_for_whole_stack:8826
+2 Cannot list the services of V (exit V); nothing was started. 
+      apply_stack_update_ordered:8969 stack_up:9926
+2 Failed to copy V/V to V (exit V). 
+      copy_stack_settings:9448 cmd_secondary:12414

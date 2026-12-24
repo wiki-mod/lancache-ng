@@ -1,0 +1,7 @@
+mit rc=0 tag=[v9.8.7]
+ohne rc=0 tag=[v9.8.7]
+    Paketinstallation: missing tool(s) git git
+ohne-paket rc=1 tag=[]
+    Paketinstallation: missing tool(s) git git
+    FEHLER Failed to install required tool(s): git
+    FEHLER Cannot derive a valid release image tag from this checkout/archive.

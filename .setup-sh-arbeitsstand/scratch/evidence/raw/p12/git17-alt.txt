@@ -1,0 +1,9 @@
+mit rc=0 tag=[v9.8.7]
+ohne rc=1 tag=[]
+    /f.sh: line 4198: git: command not found
+    FEHLER Failed to list the tags at HEAD of /r (exit 127).
+    FEHLER Cannot derive a valid release image tag from this checkout/archive.
+ohne-paket rc=1 tag=[]
+    /f.sh: line 4198: git: command not found
+    FEHLER Failed to list the tags at HEAD of /r (exit 127).
+    FEHLER Cannot derive a valid release image tag from this checkout/archive.

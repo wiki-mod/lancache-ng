@@ -1,0 +1,7 @@
+rc=0 Fragen=18
+PROMPT	Allow Admin-UI without authentication? [Y/n]	Y
+PROMPT	Start now? [Y/n]	Y
+RTNETLINK answers: Network unreachable
+Paket- und Docker-Aufrufe: 0
+git im PATH: /b/bash: line 1: type: git: not found
+neue Dateien:

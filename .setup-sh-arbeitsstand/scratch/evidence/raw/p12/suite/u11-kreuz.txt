@@ -1,0 +1,69 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== Archiv alt, Restore alt: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-n
+006c0f68f7c98f2907fac9f582f4af69  -
+CACHE_MAX_GB=77
+DHCP_MODE=off
+KEA_CTRL_TOKEN=<gesetzt>
+NOTIZ=behalten
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+UI_BIND_IP=192.0.2.20
+LOG_QUERIES=1
+Override: 
+PowerDNS: daten
+2770 0:0 .
+644 100:101 f
+inhalt alt
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+KEA_DATA_DIR=/opt/lancache-ng/kea
+CACHE_DIR=/opt/lancache-ng/cache
+=== Archiv alt, Restore neu: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-n
+977c5303a7763edcf3c8c8ce979e1376  -
+CACHE_MAX_GB=77
+DHCP_MODE=off
+KEA_CTRL_TOKEN=<gesetzt>
+NOTIZ=behalten
+LOG_QUERIES=1
+Override: 
+PowerDNS: daten
+2770 0:0 .
+644 100:101 f
+inhalt alt
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+KEA_DATA_DIR=/opt/lancache-ng/kea
+CACHE_DIR=/opt/lancache-ng/cache
+=== Archiv neu, Restore alt: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-n
+006c0f68f7c98f2907fac9f582f4af69  -
+CACHE_MAX_GB=77
+DHCP_MODE=off
+KEA_CTRL_TOKEN=<gesetzt>
+NOTIZ=behalten
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+UI_BIND_IP=192.0.2.20
+LOG_QUERIES=1
+Override: docker-compose.override.yml
+PowerDNS: daten
+2770 0:0 .
+644 100:101 f
+inhalt neu
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+KEA_DATA_DIR=/opt/lancache-ng/kea
+CACHE_DIR=/opt/lancache-ng/cache
+=== Archiv neu, Restore neu: rc=1
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/nightly/setup.sh debug /opt/lancache-n
+977c5303a7763edcf3c8c8ce979e1376  -
+CACHE_MAX_GB=77
+DHCP_MODE=off
+KEA_CTRL_TOKEN=<gesetzt>
+NOTIZ=behalten
+LOG_QUERIES=1
+Override: docker-compose.override.yml
+PowerDNS: daten
+2770 0:0 .
+644 100:101 f
+inhalt neu
+PDNS_DIR=/opt/lancache-ng/pdns/primary
+KEA_DATA_DIR=/opt/lancache-ng/kea
+CACHE_DIR=/opt/lancache-ng/cache

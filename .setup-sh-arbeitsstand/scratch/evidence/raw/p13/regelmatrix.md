@@ -1,0 +1,232 @@
+# Regelmatrix P13
+
+Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
+
+224 Regeln: OK 96, N/A 82, ENTFALLEN 22, OFFEN 19, VERSTOSS 5.
+
+| Regel | Ergebnis | Begründung und Prüfung | Nachweis |
+| --- | --- | --- | --- |
+| AG-LAW-001 | OFFEN | ganze Änderung gegen alle Regeln geprüft; bleibt offen, solange VERSTOSS- oder OFFEN-Zeilen bestehen | diese Matrix |
+| AG-LAW-002 | OK | Zeiten gegenüber dem Maintainer in CET | Arbeitsstatus |
+| AG-LAW-003 | N/A | gilt für das Regelwerk selbst; AGENTS.md ist unverändert | git diff --name-only |
+| AG-LAW-004 | OK | Regelverweise nur mit Kennung | Lesen, setup-sh-audit.md §2 |
+| AG-CC-001 | ENTFALLEN | RETIRED -> [AG-WF-015] |  |
+| AG-CC-002 | OK | Chat, Berichte und Agent-Aufträge deutsch | Transkript, gp.js, ni.js |
+| AG-CC-003 | OK | Chat, Berichte und Agent-Aufträge deutsch | Transkript, gp.js, ni.js |
+| AG-CC-004 | N/A | kein Drittwerkzeug schreibt nach GitHub |  |
+| AG-CDN-001 | OK | Domainliste und PSL unverändert als Quelle; Neustart über den Stack | E-0158, Suite |
+| AG-CI-001 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-002 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-003 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-004 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-005 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-006 | OK | Vorgaben kommen aus dem SOT; Bootstrap-Kopien prüft sot-identity-inputs | ci.sh check sot-identity-inputs 0 |
+| AG-CI-007 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-008 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-009 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-010 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-014 | OFFEN | noch kein CI-Lauf, der PR ist nicht geöffnet |  |
+| AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-018 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-019 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-020 | OK | keine Abfrage von Actions |  |
+| AG-CI-021 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-022 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-023 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CODE-001 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
+| AG-CODE-002 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
+| AG-CODE-003 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
+| AG-CODE-004 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] and [AG-WF-026] |  |
+| AG-CODE-005 | OK | keine TODO-/FIXME-Marken | git grep am PR-Stand |
+| AG-CODE-006 | ENTFALLEN | SUPERSEDED BY [AG-CODE-001] |  |
+| AG-CODE-007 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
+| AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
+| AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
+| AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
+| AG-CODE-011 | VERSTOSS | für die in 438fc2bc genannten Punkte ist keine vollständige Suche vor dem ersten Entwurf belegt; nachgeholte Suche fand keinen zweiten Besitzer, heilt die Reihenfolge nicht; e4a4e34b und die vier Commits danach halten die Reihenfolge ein; bei H14/H15 lag vorher ein verworfener Entwurf, bei H18 eine zu frühe, wiederholte Suche (E-0161 §2, §3, §9, §10) | E-0160, Commit 438fc2bc; schriftliche Entscheidung des Maintainers nötig |
+| AG-CODE-012 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
+| AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
+| AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |
+| AG-DOC-001 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-002 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-003 | N/A | kein Regelwerk geändert, kein ungelöster Quellenkonflikt, keine Ausnahme beansprucht |  |
+| AG-DOC-004 | N/A | kein Regelwerk geändert, kein ungelöster Quellenkonflikt, keine Ausnahme beansprucht |  |
+| AG-DOC-005 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-006 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-007 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-008 | N/A | kein Regelwerk geändert, kein ungelöster Quellenkonflikt, keine Ausnahme beansprucht |  |
+| AG-DOC-009 | N/A | kein Regelwerk geändert, kein ungelöster Quellenkonflikt, keine Ausnahme beansprucht |  |
+| AG-DOC-010 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
+| AG-DOC-011 | N/A | kein Regelwerk geändert, kein ungelöster Quellenkonflikt, keine Ausnahme beansprucht |  |
+| AG-FEAT-001 | N/A | Admin UI und Rust unverändert |  |
+| AG-FEAT-002 | N/A | Admin UI und Rust unverändert |  |
+| AG-FEAT-003 | OK | keine unfertige Funktion entfernt; entfallene Funktionen zugeordnet | E-0161 |
+| AG-FEAT-004 | N/A | Admin UI und Rust unverändert |  |
+| AG-GH-001 | OK | Commits, Code und PR-Text englisch | ci.sh check language-policy 0 |
+| AG-GH-002 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-003 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
+| AG-GH-004 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
+| AG-GH-005 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
+| AG-GH-006 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
+| AG-GH-007 | ENTFALLEN | SUPERSEDED BY [AG-GH-001] |  |
+| AG-GH-008 | OFFEN | Label, Milestone und Projekt beim Öffnen des PR setzen |  |
+| AG-GH-009 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-010 | OK | Inhalt und Titel des PR-Texts | ci.sh check pr-template ok, pr-title ok |
+| AG-GH-011 | N/A | kein Teil-PR |  |
+| AG-GH-012 | OFFEN | erst nach dem Merge prüfbar |  |
+| AG-GH-013 | VERSTOSS | der 15-Minuten-Takt für WIP-Commits wurde nicht durchgehend eingehalten | git log |
+| AG-GH-014 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-015 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-016 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-017 | OFFEN | Zweck des Zweigs wird mit dem PR verknüpft |  |
+| AG-GH-018 | OK | Inhalt und Titel des PR-Texts | ci.sh check pr-template ok, pr-title ok |
+| AG-GH-019 | OK | #1683 und zugehörige PRs gelesen | E-0001 ff. |
+| AG-GH-020 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-021 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-022 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-GH-023 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
+| AG-HDR-001 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
+| AG-HDR-002 | N/A | keine betroffene Dateiart |  |
+| AG-HDR-003 | N/A | keine betroffene Dateiart |  |
+| AG-HDR-004 | N/A | keine betroffene Dateiart |  |
+| AG-HDR-005 | N/A | keine betroffene Dateiart |  |
+| AG-HDR-006 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
+| AG-HDR-007 | N/A | keine betroffene Dateiart |  |
+| AG-HDR-008 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
+| AG-HDR-009 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
+| AG-INT-001 | OK | Aussagen auf Belege begrenzt; gefundene Überbehauptungen berichtigt (zuletzt „ohne git gleich“) | E-0158 §5, E-0159, E-0161 §9 |
+| AG-INT-002 | OK | keine Unterdrückung; ungültige Probenläufe benannt | E-0158 §7 |
+| AG-IPV6-001 | N/A | keine Änderung an der IPv6-Einrichtung von Docker |  |
+| AG-KD-001 | ENTFALLEN | RETIRED -> [AG-OP-002] |  |
+| AG-KD-002 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-003 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-004 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-005 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-006 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-007 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-008 | OK | ein Profil deploy/prod, kein zweiter Baum | git diff --name-only |
+| AG-KD-009 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
+| AG-KD-010 | ENTFALLEN | RETIRED for the removed shared utilities image |  |
+| AG-OP-001 | N/A | nginx-Konfiguration unverändert |  |
+| AG-OP-002 | N/A | nginx-Konfiguration unverändert |  |
+| AG-OP-003 | N/A | nginx-Konfiguration unverändert |  |
+| AG-OP-004 | ENTFALLEN | SUPERSEDED BY [AG-OP-003] |  |
+| AG-OP-005 | ENTFALLEN | SUPERSEDED BY [AG-OP-003] |  |
+| AG-OP-006 | OK | Wiederholter Lauf ändert nichts; Geheimnisse und eigene Werte bleiben | Suite u06, u07, u12; E-0145 bis E-0158 |
+| AG-OP-007 | OK | Wiederholter Lauf ändert nichts; Geheimnisse und eigene Werte bleiben | Suite u06, u07, u12; E-0145 bis E-0158 |
+| AG-OP-008 | OK | Prüfung vor Eingriff; Abbruch lässt den alten Stand | Suite u11-j40, j33, u07-signal |
+| AG-OP-009 | OK | Wiederholter Lauf ändert nichts; Geheimnisse und eigene Werte bleiben | Suite u06, u07, u12; E-0145 bis E-0158 |
+| AG-OP-010 | OK | Prüfung vor Eingriff; Abbruch lässt den alten Stand | Suite u11-j40, j33, u07-signal |
+| AG-OP-011 | OK | Wiederholter Lauf ändert nichts; Geheimnisse und eigene Werte bleiben | Suite u06, u07, u12; E-0145 bis E-0158 |
+| AG-OP-012 | ENTFALLEN | SUPERSEDED BY [AG-OP-001] |  |
+| AG-OP-013 | OK | Zustand, Ziel, Wiederholung, Fehler und Nachweis im PR-Text | pr-text.md |
+| AG-OP-014 | OK | NTP-Regel unverändert; nur Prüfung der Eingabe | list-prompts-Vergleich |
+| AG-OP-015 | OK | führender Punkt bleibt erhalten | Domainliste unverändert |
+| AG-REL-001 | OK | nur Bash; Python nur zur Auswertung, nicht im Repository | git diff --name-only |
+| AG-REL-002 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-003 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-004 | ENTFALLEN | SUPERSEDED BY [AG-REL-001] |  |
+| AG-REL-005 | ENTFALLEN | RETIRED -> [AG-REL-001] |  |
+| AG-REL-006 | ENTFALLEN | SUPERSEDED BY [AG-REL-001] |  |
+| AG-REL-007 | ENTFALLEN | RETIRED -> [AG-REL-001] |  |
+| AG-REL-008 | ENTFALLEN | SUPERSEDED BY [AG-REL-002] |  |
+| AG-REL-009 | OK | Kanäle und sha-<40 hex> aus dem SOT | ci.sh check mutable-refs 0, deny_short_sha in governance-guards |
+| AG-REL-010 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-011 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-012 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-013 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-014 | N/A | kein Release, kein Dockerfile, kein Rust geändert |  |
+| AG-REL-015 | OK | Kanäle und sha-<40 hex> aus dem SOT | ci.sh check mutable-refs 0, deny_short_sha in governance-guards |
+| AG-SEC-001 | OK | Platzhalter abgelehnt; UI-Anmeldung fail-closed | Suite u12, E-0156 |
+| AG-SEC-002 | OK | Platzhalter abgelehnt; UI-Anmeldung fail-closed | Suite u12, E-0156 |
+| AG-SEC-003 | OK | keine Geheimnisse, keine festen LAN-Adressen | governance-guards 0, git grep |
+| AG-SEC-004 | N/A | keine GitHub-Secrets oder -Variablen |  |
+| AG-SEC-005 | OK | keine Geheimnisse, keine festen LAN-Adressen | governance-guards 0, git grep |
+| AG-SEC-006 | OK | keine Geheimnisse, keine festen LAN-Adressen | governance-guards 0, git grep |
+| AG-SEC-007 | OK | keine Geheimnisse, keine festen LAN-Adressen | governance-guards 0, git grep |
+| AG-SETUP-001 | OK | IP_HTTP Pflicht, IP_HTTPS nur bei HTTPS; keine config/prod/*.env | Suite u11-j40 Fall 4, u12 |
+| AG-VAL-001 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
+| AG-VAL-002 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
+| AG-VAL-003 | OK | Suchmuster gequotet, lokale Befehle |  |
+| AG-VAL-004 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
+| AG-VAL-005 | OK | Suchmuster gequotet, lokale Befehle |  |
+| AG-VAL-006 | OFFEN | CI und reale Hosts stehen aus, im PR-Text genannt | pr-text.md |
+| AG-VAL-007 | OK | bash -n 0, ShellCheck streng 0, git diff --check 0, keine Unterdrückung | E-0160 §3, E-0161 |
+| AG-VAL-008 | N/A | kein Rust geändert |  |
+| AG-VAL-009 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
+| AG-VAL-010 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
+| AG-VAL-011 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-012 | OFFEN | geändertes Verhalten in Containerproben belegt; keine neuen Tests (AG-CODE-010); Neuinstallation auf echtem Host steht aus | Suite, F-017 |
+| AG-VAL-013 | OFFEN | echte DNS-Antwort wird mit dig geprüft; Lauf mit echtem Dienst steht aus | F-017 |
+| AG-VAL-014 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-015 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
+| AG-VAL-016 | OK | Prüfungen im build-tools-Image | k.sh, bats.sh |
+| AG-VAL-017 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-018 | ENTFALLEN | SUPERSEDED BY [AG-VAL-013] |  |
+| AG-VAL-019 | ENTFALLEN | SUPERSEDED BY [AG-VAL-013] |  |
+| AG-VAL-020 | ENTFALLEN | SUPERSEDED BY [AG-VAL-013] |  |
+| AG-VAL-021 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-022 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-023 | OK | F-018 bis F-022 waren aus den Regeln beantwortbar und sind zurückgezogen | Fragenliste |
+| AG-VAL-024 | OK | setup.sh 100755 | git ls-files -s; executable-bits 0 |
+| AG-VAL-025 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-026 | N/A | kein CI-Gate geändert |  |
+| AG-VAL-027 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-028 | OK | Bewertung im PR-Text | pr-text.md |
+| AG-VAL-029 | OFFEN | Fehlerklassen ohne automatische Abdeckung brauchen neue Tests; die sind ohne ACK gesperrt (AG-CODE-010) | pr-text.md |
+| AG-VAL-030 | OK | Fehlerpfade mit echten Fehlern unter set -uo pipefail ausgeführt | E-0155, E-0158 §7, Suite |
+| AG-VAL-031 | OK | unbenutzte Werte einzeln gelesen | E-0161 |
+| AG-VAL-032 | OK | keine offene Leitung in einen früh endenden Verbraucher | shell-guards 0 |
+| AG-VAL-033 | OK | combined-release-and-checklist.md nachgeführt | git diff |
+| AG-VAL-034 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-VAL-035 | OK | bash 5.3.9 im build-tools-Image; Untergrenze prüft setup.sh selbst | Bash-Wächter Zeile 1 bis 237 |
+| AG-VAL-036 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
+| AG-WF-001 | OK | origin/current_dev = 65a77979, Basis des PR-Zweigs | git ls-remote |
+| AG-WF-002 | VERSTOSS | Worktree-Namen ohne Issue-Nummer (setup_sh_pr, setup_sh_konsolidierung); PR-Zweig ohne leeren Marker-Commit | git log 65a77979.. |
+| AG-WF-003 | OK | Massenlesen an Sonnet, mit Freigabe | ni.js |
+| AG-WF-004 | OK | kein Merge, kein Schließen, kein Bypass |  |
+| AG-WF-005 | OK | kein Merge, kein Schließen, kein Bypass |  |
+| AG-WF-006 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
+| AG-WF-007 | N/A | kein Review-Thread, kein Runner-Checkout |  |
+| AG-WF-008 | N/A | kein Review-Thread, kein Runner-Checkout |  |
+| AG-WF-009 | N/A | kein Review-Thread, kein Runner-Checkout |  |
+| AG-WF-010 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
+| AG-WF-011 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
+| AG-WF-012 | OFFEN | gilt beim Öffnen des PR |  |
+| AG-WF-013 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
+| AG-WF-014 | ENTFALLEN | SUPERSEDED BY [AG-WF-004] |  |
+| AG-WF-015 | OK | keine offene Frage | Fragenliste 0 offen |
+| AG-WF-016 | OK | AGENTS.md unverändert; keine neue Regel nötig, AG-CODE-011 deckt die wiederholte Ursache |  |
+| AG-WF-017 | OK | CLD-Zeitstempel an Commits; PR-Text beginnt beim Öffnen damit | git log |
+| AG-WF-018 | OK | kein Issue angelegt | F-001 |
+| AG-WF-019 | OK | cd und pwd je Befehl |  |
+| AG-WF-020 | ENTFALLEN | RETIRED -> [AG-WF-001] |  |
+| AG-WF-021 | OK | Agents nur lesend auf Kopien, Ergebnisse gegengeprüft | E-0158 §7, E-0161 |
+| AG-WF-022 | OK | Agents nur lesend auf Kopien, Ergebnisse gegengeprüft | E-0158 §7, E-0161 |
+| AG-WF-023 | OK | keine offene Frage | Fragenliste 0 offen |
+| AG-WF-024 | OK | Agents nur lesend auf Kopien, Ergebnisse gegengeprüft | E-0158 §7, E-0161 |
+| AG-WF-025 | OK | AGENTS.md unverändert; keine neue Regel nötig, AG-CODE-011 deckt die wiederholte Ursache |  |
+| AG-WF-026 | OK | Scratch, Review-Zweig, Sicherung mit Rücklesen | sicherung.sh pruefen |
+| AG-WF-027 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
+| AG-WF-028 | N/A | kein Artefakt verworfen, keine Pause |  |
+| AG-WF-029 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
+| AG-WF-030 | OK | Doku am Code geprüft |  |
+| AG-WF-031 | OFFEN | gilt beim Öffnen des PR |  |
+| AG-WF-032 | OFFEN | gilt beim Öffnen des PR |  |
+| AG-WF-033 | OFFEN | advisor am Endstand |  |
+| AG-WF-034 | N/A | ein PR |  |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät oder gar nicht gesendet, auch nach der 39.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
+| AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
+| AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
+| AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
+| AG-WF-040 | OFFEN | advisor am Endstand |  |
+| AG-WF-041 | OFFEN | Abschlussbericht | P14 |
+| AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust | 01-work-status.md |
+| AG-WF-043 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
+| AG-WF-044 | OK | Lesen in Teilen |  |

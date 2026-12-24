@@ -1,0 +1,79 @@
+##### teil1 soll 101 ist 101 fehlt [] fremd [] | nicht gelesen: keine
+yn_default [verloren] Abbruch bei leerem oder anderem als 0/1/true/false-Default in dieser Strenge (leer, yes/no/on/off werden jetzt angenommen).
+require_root [verloren] Der Hinweis '[install-dir]' in der Meldung für reset-sign-in, update-ip und configure-upstream-dns (jetzt nur der Befehlsname).
+exit_frame [verdacht] Statisch abgeleitet, nicht ausgeführt: Zeile 641 entfernt den EXIT-Trap vor dem Handler. Kommt während des Handlers INT/TERM/HUP, ruft der Signal-Trap danach exit auf, und remove_work_paths (Zeile 643) wird übersprungen.
+try_operation_lock [verdacht] Statisch abgeleitet, nicht ausgeführt: zwischen flock (Zeile 692) und note_operation_lock (694) steht noch der Text des vorigen Halters in der Datei. Ein gleichzeitiger Befehl kann dann in hold_operation_lock (717-718) mit falschem Halter abbrechen statt auf converge-tick/compose zu warten.
+is_dns_forward_scope [verdacht] Statisch: der Kommentar (neu.sh 'all or domains, any case', vor Zeile 1144) stimmt nicht mehr, die Funktion akzeptiert nur Kleinschreibung.
+prompt_dns_local_reverse_zones [verdacht] Statisch: DNS_LOCAL_REVERSE_ZONES=0 direkt vor confirm_flag ist überflüssig, weil confirm_flag (neu.sh 1806-1810) jetzt selbst 0 setzt.
+require_complete_pxe_boot_pointer [verloren] Im Install-Wizard (alt.sh 10838-10847): bei Server ohne Dateinamen nur Warnung, Server geleert, Installation lief weiter. Jetzt Abbruch, die Antworten gehen verloren.
+choose_bind_ip [verloren] Die Zusatzdiagnose per fuser -v und lsof bei belegtem Port (in neu.sh nirgends mehr).
+choose_bind_ip [verdacht] Statisch abgeleiteter Randfall, nicht ausgeführt: wählt der Nutzer für HTTP die IP, die schon IP_HTTPS ist, und ist danach für HTTPS ein Konflikt, schreibt die Schleife (Zeile 1624-1626) alle Binds dieser IP um, auch die HTTP-Binds; IP_HTTP bleibt aber unverändert, und require_free_binds prüft die falsche Liste.
+##### teil2 soll 65 ist 65 fehlt [] fremd [] | nicht gelesen: 
+env_raw_assignments [verloren] Modus all (in alt ohne gefundenen Aufrufer).
+set_env_key_unless_default [verdacht] Aufruf 7056 (DHCP_MODE) leitet den Wert nur aus .env ab. Setzt .env.local DHCP_MODE, .env nicht, und ergibt die Ableitung einen Nicht-Default (z. B. COMPOSE_PROFILES=...,dhcp-kea in .env), bricht das Update über die_if_env_local_sets (3271) ab. Die Schleife bei 7132 schützt sich davor, 7056 nicht.
+env_key_fill [verdacht] Modus empty: enthält .env.local den Schlüssel leer (z. B. LANCACHE_IMAGE_PREFIX=) und .env nicht, passiert die Prüfung bei 3292 und set_env_key bricht in die_if_env_local_sets ab.
+env_key_or_old_name [verloren] Umbenennen alter Schlüsselnamen innerhalb von .env.local.
+note_strict_proxy_networks [verloren] Zurücksetzen von strict ohne Netzliste auf den Default-Modus.
+legacy_state_root_has_known_children [verloren] Ein leeres Alt-Verzeichnis gilt nicht mehr als Altbestand.
+set_optional_env_path_override_if_needed [verdacht] Setzt nur .env.local den Pfadschlüssel (z. B. CACHE_DIR) und hält ein Altverzeichnis Daten, ist Wunsch ungleich Ableitung; set_env_key (3453) bricht dann in die_if_env_local_sets ab. Gleiche Klasse: set_env_key PDNS_DIR in 6962.
+remove_env_key [verloren] Warnung beim Entfernen, dass .env.local den Schlüssel weiterhin setzt (warn_env_key_overridden; note_env_overrides nennt nur allgemein die Schlüssel).
+remove_env_key [verdacht] Entfernen wirkt still nicht, wenn .env.local den Schlüssel setzt (z. B. UI_BIND_IP 7022 oder die Entfernungen in ensure_ui_password_hash).
+drop_non_positive_env_key [verloren] Ein ungültiger Wert, der nur in .env.local steht, wird nicht mehr gemeldet.
+migrate_quickstart_install [verloren] Die Nachbedingung berücksichtigt .env.local nicht mehr: alt verglich den wirksamen Wert aus old_dir/.env plus .env.local (und entsprechend bei der neuen Datei) und brach bei Abweichung ab.
+migrate_quickstart_install [verdacht] old_dir/.env.local wird weder kopiert noch gemeldet (kopiert wird nur .env, 4214; Vergleich mit only, 4241-4247). Ein dort überschriebenes Passwort, eine IP oder LANCACHE_STATE_DIR geht im neuen Stack still verloren, obwohl der alte Stack damit lief (stack_compose 3749). Alt brach hier ab. Aus dem Code abgeleitet, nicht ausgeführt.
+##### teil3 soll 57 ist 57 fehlt [] fremd [] | nicht gelesen: keine (alle 57 Funktionen aus teil3.txt)
+write_lancache_host_services [verdacht] Statisch: Der Hinweis ohne Init-System nennt ${SCRIPT_DIR}/setup.sh, während die Units jetzt den Pfad aus unit_setup_sh (4487) verwenden; beide können nach einem Kanalwechsel abweichen.
+write_lancache_systemd_units [verdacht] Nur Kommentar: Er nennt vier Units (um 4576), der Code schreibt fünf.
+require_usable_checkout [verloren] Das Weiterarbeiten trotz 'detected dubious ownership' per -c safe.directory für den Lauf; in neu.sh kommt safe.directory nicht mehr vor.
+yes_no_or_die [verdacht] Statisch, Zeile 3629: Der Aufruf ist Pipeline-Element (git show | yes_no_or_die ... cmp). Bei cmp-Status 2 beendet die nur die Subshell, das elif wertet das als Nein, und es folgt ein zweites die mit falscher Ursache ('backup has its own .env and .env.local'). Der Lauf bricht trotzdem ab.
+config_prod_moved_keys [verloren] Die Übernahme von DHCP_PROXY_CUSTOM_OPTIONS aus dhcp-proxy.local.env in die .env; der Schlüssel kommt in neu.sh nirgends mehr vor (auch nicht in der initialen .env).
+config_prod_moved_keys [verdacht] Zu prüfen: In 5f4af2bc findet git grep den Namen nur in services/lancache-ng/src/lancache-ng.rs:19774 (in einem replace nach DHCP_CUSTOM_OPTIONS). Ob ein alter Wert eines Betreibers damit noch wirkt, ist nicht verifiziert.
+host_unit_action [verloren] Die eigenen Abbrüche 'No OpenRC service stands for <unit>' und 'Unknown service action'; unbekannte Namen oder Aktionen gehen jetzt an rc-service und scheitern erst dort mit allgemeiner Meldung.
+pause_convergence [verloren] Das Merken, dass der Converge-Service lief (CONVERGENCE_SERVICE_WAS_ACTIVE), und die Meldung 'Stopping active convergence service'.
+resume_convergence [verloren] Den Converge-Service nach einem fehlgeschlagenen Update wieder zu starten (alt: Aufruf mit 'true'); neu.sh startet CONVERGE_SERVICE_UNIT nirgends.
+resume_convergence_at_exit [verloren] Die Warnung 'Update failed after pausing convergence; restoring convergence state.'
+put_settings_back [verdacht] Statisch: Gelingt der mv der SETTINGS_COPY und scheitert danach der mv der Override-Datei, fordert die Meldung in settings_exit (um 5823) auf, SETTINGS_COPY von Hand zu kopieren, obwohl diese Datei nicht mehr existiert.
+settings_exit [verdacht] Siehe put_settings_back: Die Handkopie-Meldung kann eine schon verschobene Datei nennen.
+##### teil4 soll 36 ist 36 fehlt [] fremd [] | nicht gelesen: keine
+env_change_exit [verdacht] Schwacher Fall, statisch gelesen: _env_keys_set_locked liest ENV_CHANGE_ROWS zeilenweise. Ein von Hand mehrzeilig gequoteter Altwert würde zerrissen; migrate_env_restore (Zeile 6758) prüft das, hier gibt es keine solche Prüfung.
+derive_release_archive_image_tag [verloren] safe.directory-Vertrauen für diesen Lauf bei 'detected dubious ownership' und der Rückfall auf den Archiv-Tag, wenn git das .git ablehnt.
+derive_release_archive_image_tag [verdacht] Statisch abgeleitet, Erreichbarkeit ungeprüft: Ohne installiertes git gibt require_usable_checkout 0 zurück (Zeile 4688), dann scheitert checkout_head_tags und es folgt rc 2 samt die. alt.sh warnte hier und nahm den Archiv-Tag.
+migrate_env_for_update [verloren] Zurücksetzen von PROXY_SECURITY_MODE=strict ohne CIDRs auf den Default (jetzt nur Warnung, Zeile 3365); Füllen von UI_BIND_IP mit IP_HTTP (jetzt wird die Kopie entfernt, Zeile 7022); Umbenennen alter Schlüsselnamen innerhalb von .env.local (jetzt nur Warnung, Zeile 3348).
+##### teil5 soll 27 ist 27 fehlt [] fremd [] | nicht gelesen: Keine der 27 Funktionen; alle wurden in neu.sh gelesen, die geänderten auch in alt.sh. Alle Aussagen sind statisch aus dem Code abgeleitet, nichts wurde ausgeführt.
+restore_cleanup [verloren] Konvergenz blieb pausiert (mit Resume-Hinweis), wenn nach vollständigem Restore der neu gestartete Stack nicht gesund wurde; jetzt wird sie dann wieder aufgenommen.
+restore_cleanup [verdacht] Zeile 7701: die Bedingung prüft complete != 1 statt des Status. Bei ungesundem Neustart (status=1, Zeile 7688) läuft resume_convergence; statisch abgeleitet, nicht reproduziert.
+restore_run_state_after_migration [verdacht] Zeilen 7897-7899 und 7905-7906 wiederholen die Folge compose ps -q und compose stop mit gleichen die-Texten aus stop_stack_noting_state (ab 7362); Kandidat für Doppelung, die Zustandsbehandlung unterscheidet sich.
+cmd_restore [verloren] Das Umschreiben des alten Installationspfads auch in einer überlagernden .env.local; jetzt nur noch eine Warnung (.env.local wird nur umgeschrieben, wenn sie selbst die aktive Env-Datei ist).
+print_command_help [verdacht] Zeile 12567: print_command_help ... && exit 0. Scheitert die Werteermittlung (z. B. ungültiger release-Block der SOT bei install --help), läuft der Dispatcher mit root-Prüfung in den Befehl weiter, als wäre keine Hilfe verlangt worden. Statisch abgeleitet, nicht reproduziert; ob dabei etwas verändert wird, ist nicht geprüft.
+##### teil6 soll 46 ist 46 fehlt [] fremd [] | nicht gelesen: Keine der 46 Funktionen aus teil6.txt. Alle wurden in neu.sh gelesen, bei geänderten auch in alt.sh.
+_proxy_container_publishes_port [verloren] Die Anerkennung einer alleinigen [::]:Port-Bindung als Treffer für jede IP.
+_verify_healthz_endpoint [verloren] Der Fehlschlag, wenn curl auf dem Host fehlt (require_functional_check_tool curl).
+rollback_stack_update [verloren] Das Setzen von LANCACHE_IMAGE_CHANNEL in .env UND .env.local; neu nur in der Laufzeitdatei.
+rollback_stack_update [verdacht] Zeile 8892: Ist .env die Laufzeitdatei und setzt .env.local LANCACHE_IMAGE_CHANNEL, ruft set_env_key über die_if_env_local_sets (3208) die auf, sofern .env nicht schon genau den alten Kanal enthält. Das || greift dann nicht: Der Rollback bricht nach dem Restore vor dem Health-Gate ab und meldet 'nothing was changed'. Statisch hergeleitet, nicht ausgeführt.
+apply_stack_update_ordered [verdacht] perform_stack_update_flow stellt vor dem Aufruf auf on_exit resume_convergence_at_exit um. die in turn_current_when_ready, die Abbrüche 'Cannot list the services' und 'Only the Admin UI' sowie die exit nach prod_env_default enden vor run_rollback: neuer Code und neue .env bleiben ohne Rollback und der Timer läuft wieder an. Im alten Ablauf ähnlich; statisch hergeleitet.
+channel_code_checkout [verloren] Die Installation direkt aus einem eigenen Branch außerhalb des Kanal-Layouts samt Hinweisen, dass Updates den Checkout nicht bewegen und auf welche Branches man wechseln kann.
+channel_code_checkout [verdacht] Toter Code: lancache_channel_branch_words (6177) hat in neu.sh keinen Aufrufer mehr; der alte stand in dieser Funktion.
+perform_stack_update_flow [verloren] Der Neustart des vorher aktiven Konvergenz-Service nach Backup- oder Update-Fehler; neu.sh hat für CONVERGE_SERVICE_UNIT nur noch stop (5750), resume_convergence behandelt nur den Timer.
+cmd_compose [verdacht] Bei 'up -d --timeout 30' gilt der Optionswert 30 als Service-Name (Zeilen 9824-9826): Der Aufruf umgeht stack_up und die Sperre. Das Muster stand schon in alt.
+##### teil7 soll 43 ist 43 fehlt [] fremd [] | nicht gelesen: 
+daily_run_delay [verdacht] neu.sh 9953 und 9961: In Zeitzonen, deren Zeitumstellung Mitternacht überspringt, scheitert GNU date (TZ=America/Santiago date -d '2026-09-06 00:00' ergibt 'invalid date', rc 1). Am Umstellungstag bzw. nach dem Lauf am Vortag endet die Funktion mit die, und die openrc-Schleife bricht ab. BusyBox-date wurde nicht geprüft.
+cmd_openrc_loop [verloren] Der sofortige erste auto-update-Lauf bei jedem Schleifenstart: ohne Stempel wartet die Schleife jetzt bis Mitternacht.
+merge_retired_ui_settings [verloren] Die Warnung 'is also set in .env.local' mit Weiterlaufen beim Schreiben (alt warn_env_key_overridden); in neu.sh gibt es sie nirgends, stattdessen Abbruch.
+logbundle_collect_secret_values [verloren] Abbruch des Bündels ('no log bundle was written'), wenn eine .env nicht gelesen werden kann.
+logbundle_collect_secret_values [verdacht] neu.sh 10412-10415: Bei einer nicht parsbaren Datei fehlen deren Secrets in der Schwärzungsliste, das Bündel wird trotzdem gebaut (siehe logbundle_redact_env_file).
+logbundle_redact_env_file [verdacht] neu.sh 10503 mit 2804: _ENV_P_ERROR enthält bei ungültigem Variablennamen die ganze Zeile samt Wert. Beispiel 'UI_AUTH/PASSWORD=geheim' in .env: die 'withheld'-Zeile im Bündel (env/.env) enthält 'geheim', und da die Datei nicht in die Secrets-Liste eingeht, wird es nicht geschwärzt. Statisch hergeleitet.
+kea_ctrl_send [verloren] Der Antworttext in der Meldung 'Unrecognized response' für den Fall eines unbrauchbaren HTTP-Codes (Status 2).
+require_env_changes_apply [verdacht] neu.sh 11246 mit 3211: .env IP_HTTP=A, .env.local IP_HTTP=B (wirksam B), Eingabe A in update-ip. Die Prüfung läuft durch, weil .env bereits A enthält, set_env_assignment_locked schreibt nichts, B gilt weiter, trotzdem wird Erfolg gemeldet. Statisch hergeleitet.
+##### teil8 soll 60 ist 60 fehlt [] fremd [] | nicht gelesen: Keine: alle 23 Funktionen der Teildatei und alle 37 entfallenen sind gelesen. Von den Nachfolgern und Hilfsfunktionen in neu.sh sind nur die für die Aussage nötigen Abschnitte gelesen, nicht die ganze
+cmd_update_ip [verloren] Alt wies eine Secondary hier nicht ab; neu bricht require_primary_dir ab und verweist auf secondary --rotate. Ob der alte Weg auf einer Secondary zur Laufzeit funktionierte, ist nicht geprüft.
+cmd_configure_upstream_dns [verloren] Alt wies eine Secondary hier nicht ab; neu bricht require_primary_dir ab. cmd_secondary fragt die DNS_UPSTREAM_*-Werte nie ab, sondern übernimmt sie nur aus der alten .env. Ob der alte Weg auf einer Secondary zur Laufzeit funktionierte, ist nicht geprüft.
+cmd_secondary [verdacht] Zeile 12194: die Bedingung WIZARD_INTROSPECT_MODE = 1 ist hier toter Code, nur list-prompts setzt den Wert (12592) und führt in den Installationsablauf. Zeile 11903: local cmd wird nirgends benutzt.
+old_secondary_ran [verdacht] Siehe old_secondary_act: nach einem Abbruch zwischen docker stop und rename liefert ein neuer Lauf hier falsch, die alte Secondary gilt als nicht gelaufen.
+old_secondary_act [verloren] Start nach Restart-Policy.
+old_secondary_act [verdacht] Zeilen 12442-12447: gelingt docker stop, scheitert aber rename auf -old (z. B. Name belegt), trifft der Rückweg den Zweig start:*), startet nichts und liefert 0; bei move_ran=1 meldet 12499 trotzdem 'runs again'. Ein Signal zwischen beiden Befehlen lässt den Container ebenso ohne -old, ein neuer Lauf markiert ihn als -off.
+secondary_start_failed [verdacht] Zeile 12499: die Meldung 'runs again' kann im Fall aus old_secondary_act unzutreffend sein.
+_compose_parse_env_value [verloren] Ein Tabulator vor # beendet einen unzitierten Wert nicht mehr; nur Leerzeichen gefolgt von # zählt als Kommentar.
+warn_env_key_overridden [verloren] Beim Entfernen eines Schlüssels wird .env.local nicht mehr geprüft oder gemeldet (remove_env_key, 3459).
+migrate_proxy_security_mode_for_update [verloren] Die Umstellung von strict auf den Standardmodus beim Update.
+resume_lancache_convergence_after_update [verloren] Neustart des zuvor aktiven Konvergenzdienstes nach gescheitertem Update; in neu.sh gibt es für CONVERGE_SERVICE_UNIT nur noch stop.
+resume_lancache_convergence_after_failed_update [verloren] Dienstneustart, siehe resume_lancache_convergence_after_update.

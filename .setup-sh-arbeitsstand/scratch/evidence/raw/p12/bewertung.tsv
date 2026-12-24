@@ -1,0 +1,39 @@
+yn_default	J-37: ein Leser für ja/nein, Schreibweisen des Schemas
+require_root	nur Wortlaut; die Hilfe nennt [install-dir]
+choose_bind_ip	EG-153: `ss` nennt Port, Adresse und Prozess
+_compose_parse_env_value	wie Compose, das nur " #" als Kommentar liest
+env_raw_assignments	Modus ohne Aufrufer
+warn_env_key_overridden	Warnung ist seit H1 wieder im Schreiber; beim Entfernen bleibt der Wert aus .env.local gewollt gültig
+env_key_or_old_name	.env.local gehört dem Betreiber (README); Warnung mit neuem Namen
+migrate_proxy_security_mode_for_update	J-18: strict bleibt
+legacy_state_root_has_known_children	leerer Ordner enthält keinen Zustand
+remove_env_key	wie warn_env_key_overridden
+drop_non_positive_env_key	.env.local gehört dem Betreiber; der Dienst prüft den Wert
+migrate_quickstart_install	Fehler H3, behoben: Abbruch vor der ersten Änderung
+config_prod_moved_keys	V-61: kein Leser für den Schlüssel
+host_unit_action	Aufrufer übergeben nur Konstanten
+resume_lancache_convergence_after_update	der Timer startet den Dienst wieder
+resume_lancache_convergence_after_failed_update	der Timer startet den Dienst wieder
+derive_release_archive_image_tag	klare Absage statt Vertrauen in fremde Ordner
+migrate_env_for_update	J-18; UI_BIND_IP leitet Compose ab; .env.local gehört dem Betreiber
+cmd_restore	.env.local gehört dem Betreiber; Warnung nennt den Pfad
+_proxy_container_publishes_port	[::] allein nimmt IPv4 nicht sicher an
+_verify_healthz_endpoint	die Abfrage läuft im Container, curl auf dem Host ist unnötig
+rollback_stack_update	.env.local gehört dem Betreiber; Warnung seit H1
+channel_code_checkout	A-4/J-54: die lokale Quelle wird in den Kanalordner kopiert
+perform_stack_update_flow	der Timer startet den Dienst wieder
+cmd_openrc_loop	wie der systemd-Timer (daily, Persistent)
+merge_retired_ui_settings	Warnung mit Weiterlaufen seit H1 wieder da
+logbundle_collect_secret_values	Bündel entsteht weiter, seit H4 mit allen Geheimnissen der Datei
+kea_ctrl_send	gemeinsamer HTTP-Weg; Meldung nennt Status und Ursache
+cmd_update_ip	Primary-Befehl; Secondary mit eigenem Weg --rotate
+cmd_configure_upstream_dns	Primary-Befehl
+old_secondary_act	startet, was vorher lief
+lancache_channel_branch_words	toter Code (H13)
+note_strict_proxy_networks	J-18: strict bleibt, Warnung nennt die Netze
+require_usable_checkout	klare Absage statt Vertrauen in fremde Ordner
+pause_convergence	der Timer startet den Dienst wieder, der Zustand des Dienstes wird nicht gebraucht
+resume_convergence	der Timer startet den Dienst wieder
+resume_convergence_at_exit	nur Wortlaut; der Abbruch nennt seine Ursache selbst
+require_complete_pxe_boot_pointer	J-47: eine Regel für Install und Update
+restore_cleanup	Entscheidung in E-0161 §8: vollständiger Restore, Konvergenz läuft weiter

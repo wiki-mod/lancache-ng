@@ -1,0 +1,5 @@
+stack_container_ids	Gibt die Container-IDs des Stacks $1 mit env $2 aus, mit --all auch die angehaltenen; Lesefehler beendet.	C013	Backup, Restore und purge fragen gleich (H15).
+stop_stack	Hält den Stack $1 mit env $2 an; Fehler beendet, $3 ergänzt den Text.	C013	ein Anhalten für Backup, Restore und Umzug (H15).
+stop_stack_noting_state	Hält den Stack an und merkt in stack_was_running und stack_stopped, ob er lief.	C013	Backup und Restore starten nur, was lief.
+compose_volume_names	Listet die Volumes der Container des Stacks und die mit dem Projektlabel.	C011;C025	purge zeigt, was bleibt; die Containerliste kommt von stack_container_ids.
+resolve_lancache_image_tag	Liefert das Tag: festes Tag, sonst Zeigerwort des Kanals, sonst Tag des Archivs; ungültige Werte beenden.	C032	Kanal prüfen und abbilden gehört resolve_lancache_image_channel (H18).

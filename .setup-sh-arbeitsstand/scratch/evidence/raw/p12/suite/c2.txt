@@ -1,0 +1,237 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+  current=nightly; secondary/: ; nightly: .env docker-compose.override.yml docker-compose.yml ; latest: 
+=== s1 alter Aufbau, --rotate
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     systemctl stop lancache-converge.timer
+      1     pull secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: .env docker-compose.override.yml docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s2 noch einmal --rotate
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+  ✓ Old settings in /opt/lancache-ng/current/deploy/prod removed
+      1     systemctl stop lancache-converge.timer
+      1     pull secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s3 Tick
+  rc=0
+      1     up secondary/docker-compose.override.yml current=nightly timer=an
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+=== s4 compose ueber den Ordner secondary
+  rc=0
+      1     up secondary/docker-compose.override.yml current=nightly timer=an
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+=== s5 Backup
+  rc=0
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/secondary/.env
+  ✓ Included: /opt/lancache-ng/secondary/docker-compose.override.yml
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261224T230026Z.tar.zst
+      1     systemctl stop lancache-converge.timer
+      1     stop secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+=== s6 Restore dieses Archivs
+  rc=0
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261224T230026Z.tar.zst
+      1     systemctl stop lancache-converge.timer
+      1     stop secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+DNS_SECONDARY_ZONES=lan
+DNS_LOCAL_REVERSE_ZONES=1
+=== s7 Kanalwechsel, Pull scheitert
+  rc=1
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ Failed to pull the images (exit 1); nothing was started or stopped.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  ⚠ The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+      1     systemctl stop lancache-converge.timer
+      1     pull secondary/docker-compose.override.yml current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s8 Kanalwechsel, Start scheitert
+  rc=1
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ The new secondary: start failed (exit 1). The old one in /opt/lancache-ng/nightly/deploy/prod is back and stopped, as before this run.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      1     systemctl stop lancache-converge.timer
+      1     pull secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=latest timer=aus
+      1     down secondary/docker-compose.override.yml current=latest timer=aus
+  current=nightly; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s9 Kanalwechsel
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     systemctl stop lancache-converge.timer
+      1     pull secondary/docker-compose.override.yml current=nightly timer=aus
+      1     up secondary/docker-compose.override.yml current=latest timer=aus
+  current=latest; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s10 Primary-Install daneben
+  rc=1
+  ✗ This host runs a secondary DNS node (settings in /opt/lancache-ng/secondary). A primary needs its own host; nothing was changed.
+  current=latest; secondary/: .env .env.lock docker-compose.override.yml ; nightly: docker-compose.yml ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+=== s11 fremder Name, ohne Code
+  rc=1
+  ✗ This host holds a LanCache-NG install (settings in /opt/lancache-ng/secondary). A secondary needs its own host; nothing was changed.
+  current=; secondary/: .env .env.lock docker-compose.override.yml ; nightly: ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+=== s12 frische Secondary
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     pull latest current= timer=aus
+      2     up latest current=latest timer=aus
+  current=latest; secondary/: .env .env.lock ; nightly: ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+  Timer: aktiv=ja eingeschaltet=ja
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+  ✓ lancache.service enabled for boot
+  ✓ lancache-converge.timer enabled for boot
+=== s13 Umzug
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     systemctl stop lancache-converge.timer
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock ; nightly: .env docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s14 altes Archiv ueber den neuen Aufbau
+  rc=0
+  ⚠ The backup keeps its settings in /opt/lancache-ng/nightly/deploy/prod; those of /opt/lancache-ng/secondary are now in /opt/lancache-ng/secondary.pre-restore-20261224T230214Z.
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261224T230151Z.tar.zst
+      1     systemctl stop lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+  current=nightly; secondary/: ; nightly: .env docker-compose.yml ; latest: 
+=== s15 danach wieder --rotate
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     systemctl stop lancache-converge.timer
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+  current=nightly; secondary/: .env .env.lock ; nightly: .env docker-compose.yml ; latest: 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=nightly 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s16 frische Secondary, Pull scheitert
+  rc=1
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ Failed to pull the images (exit 1); nothing was started or stopped.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  ⚠ The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+      1     pull latest current= timer=aus
+  current=; secondary/: .env.lock ; nightly: ; latest: docker-compose.yml 
+  Timer: aktiv=nein eingeschaltet=nein
+=== s17 danach noch einmal ohne --rotate
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     pull latest current= timer=aus
+      2     up latest current=latest timer=aus
+  current=latest; secondary/: .env .env.lock ; nightly: ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s18 Umzug, Pull scheitert
+  rc=1
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ Failed to pull the images (exit 1); nothing was started or stopped.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  ⚠ The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+      1     systemctl stop lancache-converge.timer
+      1     pull nightly current=nightly timer=aus
+  current=nightly; secondary/: .env.lock ; nightly: .env docker-compose.yml ; latest: 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s19 Altaufbau ./zwei
+  rc=0
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     pull latest current= timer=aus
+      2     up latest current=latest timer=aus
+  current=latest; secondary/: .env .env.lock ; nightly: ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+  Timer: aktiv=ja eingeschaltet=ja
+.env
+docker-compose.yml
+=== s20 Umzug mit .env.local, Pull scheitert
+  rc=1
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ Failed to pull the images (exit 1); nothing was started or stopped.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  ⚠ The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+      1     systemctl stop lancache-converge.timer
+      1     pull nightly current=nightly timer=aus
+  current=nightly; secondary/: .env.lock ; nightly: .env .env.local docker-compose.yml ; latest: 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s20b Tick danach
+  rc=0
+      1     up nightly current=nightly timer=an
+  current=nightly; secondary/: .env.lock ; nightly: .env .env.local docker-compose.yml ; latest: 
+=== s21 Umzug mit Kanalwechsel, neuer Start scheitert einmal
+  rc=1
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ The new secondary: start failed (exit 1). The old one in /opt/lancache-ng/nightly/deploy/prod is back and stopped, as before this run.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      1     systemctl stop lancache-converge.timer
+      1     pull latest current=nightly timer=aus
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+  current=nightly; secondary/: .env.lock ; nightly: .env .env.local docker-compose.yml ; latest: docker-compose.yml 
+  Timer: aktiv=ja eingeschaltet=ja
+=== s21b Tick danach
+  rc=0
+      1     up nightly current=nightly timer=an
+  current=nightly; secondary/: .env.lock ; nightly: .env .env.local docker-compose.yml ; latest: docker-compose.yml 
+=== s22 danach gelingt der Wechsel
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/latest/deploy/prod. Configure this host's IP as DNS on your clients.
+      1     systemctl stop lancache-converge.timer
+      1     pull latest current=nightly timer=aus
+      1     up latest current=latest timer=aus
+  current=latest; secondary/: .env .env.local .env.lock ; nightly: .env .env.local docker-compose.yml ; latest: docker-compose.yml 
+  Rechte 600; DNS_SECONDARY_NAME=zwei DNS_REPLICATION_ROLE=secondary LANCACHE_IMAGE_CHANNEL=latest 
+  Timer: aktiv=ja eingeschaltet=ja
+CACHE_MAX_GB=9
+=== s23 Altaufbau ./zwei, neuer Start scheitert
+  rc=1
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ The new secondary: start failed (exit 1). The old one in /w/leer/zwei is back and stopped, as before this run.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      1     pull latest current= timer=aus
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+  current=latest; secondary/: .env.lock ; nightly: ; latest: docker-compose.yml 
+  Timer: aktiv=nein eingeschaltet=nein
+.env
+docker-compose.yml

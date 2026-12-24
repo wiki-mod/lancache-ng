@@ -1,0 +1,88 @@
+-- gruppe INT
+  ✗ Stopped by signal INT before the end.
+rc 130
+   .env=neu Kopien: /t/x/.env.before.GHpwf3 
+-- gruppe TERM
+Terminated                 ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" )
+  ✗ Stopped by signal TERM before the end.
+rc 143
+   .env=neu Kopien: /t/x/.env.before.1sUOJt 
+-- gruppe HUP
+Hangup                     ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" )
+  ✗ Stopped by signal HUP before the end.
+rc 129
+   .env=neu Kopien: /t/x/.env.before.ACWU7j 
+-- eltern TERM
+  ⚠ The run did not finish; /t/x/.env is as it was before.
+  ✗ Stopped by signal TERM before the end.
+rc 143
+   .env=alt Kopien: /t/x/.env 
+-- eltern INT
+  ⚠ The run did not finish; /t/x/.env is as it was before.
+  ✗ Stopped by signal INT before the end.
+rc 130
+   .env=alt Kopien: /t/x/.env 
+-- ohne INT
+  ⚠ The run did not finish; /t/x/.env is as it was before.
+rc 4
+   .env=alt Kopien: /t/x/.env 
+== H15
+   
+   ▶ Stopping stack for consistent backup/restore
+   STOP
+   ja lief=1 gestoppt=1
+   noting ja rc 0
+     ⚠ The stack did not run before the restore, so it is stopped again.
+   STOP
+   gestoppt=1
+   nach Umzug ja lief=0 rc 0
+   gestoppt=1
+   nach Umzug ja lief=1 rc 0
+   
+   ▶ Stopping stack for consistent backup/restore
+   STOP
+   nein lief=0 gestoppt=1
+   noting nein rc 0
+   gestoppt=1
+   nach Umzug nein lief=0 rc 0
+   gestoppt=1
+   nach Umzug nein lief=1 rc 0
+     ✗ Failed to list the containers of /d (exit 3).
+   noting fehler rc 1
+     ✗ Failed to list the containers of /d (exit 3).
+   nach Umzug fehler lief=0 rc 1
+     ✗ Failed to list the containers of /d (exit 3).
+   nach Umzug fehler lief=1 rc 1
+   
+   ▶ Stopping stack for consistent backup/restore
+   STOP
+     ✗ Failed to stop the stack in /d (exit 5); nothing was copied.
+   noting stopfehler rc 1
+     ⚠ The stack did not run before the restore, so it is stopped again.
+   STOP
+     ✗ Failed to stop the stack in /d (exit 5).
+   nach Umzug stopfehler lief=0 rc 1
+   gestoppt=1
+   nach Umzug stopfehler lief=1 rc 0
+   rc=0
+== H15b Volumes, Quickstart
+   ARGS ps --all -q
+   v1-c1
+   v2
+   volumes gut rc 0
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+   STOP /neu
+   SONST config --services
+     ✗ Cannot list the services of /old (exit 7); nothing was started.
+     ✗ Failed to restart the quickstart stack in /old.
+   Rueckweg gut Status 1
+   rollback gut rc 0
+   ARGS ps --all -q
+     ✗ Failed to list the containers of /d (exit 3).
+   volumes fehler rc 1
+     ⚠ Rolling back the migration; restarting the quickstart stack in /old
+   STOP /neu
+     ✗ Failed to stop the migrated stack (exit 5).
+   Rueckweg fehler Status 1
+   rollback fehler rc 0
+   rc=0

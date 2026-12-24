@@ -1,0 +1,17 @@
+=== alt
+    stack_compose "${old_dir}" "${old_env}" stop \
+        || die "Failed to stop the quickstart stack in ${old_dir} (exit $?); the quickstart stack was not touched."
+AUFRUF /old /old/.env stop
+geht weiter
+Stopp-Status 0 -> rc 0
+AUFRUF /old /old/.env stop
+  ✗ Failed to stop the quickstart stack in /old (exit 5); the quickstart stack was not touched.
+Stopp-Status 5 -> rc 1
+=== n3
+    stop_stack "${old_dir}" "${old_env}" "; no file of the quickstart stack was touched"
+AUFRUF /old /old/.env stop
+geht weiter
+Stopp-Status 0 -> rc 0
+AUFRUF /old /old/.env stop
+  ✗ Failed to stop the stack in /old (exit 5); no file of the quickstart stack was touched.
+Stopp-Status 5 -> rc 1

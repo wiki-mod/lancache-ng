@@ -1,0 +1,119 @@
+== H1 Automatik mit .env.local
+     ✗ /t/a/.env.local sets DHCP_MODE, which wins over /t/a/.env. Remove that line, then run setup.sh again; nothing was changed.
+   rc 1
+   DHCP_MODE=kea
+     ✗ /t/a/.env.local sets PDNS_API_KEY, which wins over /t/a/.env. Remove that line, then run setup.sh again; nothing was changed.
+   Geheimnis rc 1
+   rc=0
+== H2 update-ip
+   Eingabe 192.168.1.1 rc 0
+     ✗ /t/b/.env.local sets IP_HTTP, which wins over /t/b/.env. Remove that line, then run setup.sh again; nothing was changed.
+   Eingabe 192.168.1.2 rc 1
+     ✗ /t/b/.env.local sets IP_HTTP, which wins over /t/b/.env. Remove that line, then run setup.sh again; nothing was changed.
+   Eingabe 192.168.1.3 rc 1
+   rc=0
+== H3 Quickstart
+   
+   ▶ Migrating the quickstart install at /t/q to /t/ziel
+   WEITER ohne Meldung
+   rc 9
+   rc=0
+== H4 Bündel
+   -- Datei
+   # .env withheld: compose cannot read it (line 2: unexpected character "/" in variable name "UI_AUTH/PASSWORD=geheim1")
+   -- Liste
+     ⚠ /t/l/.env is withheld from the bundle: compose cannot read it (line 2: unexpected character "/" in variable name "UI_AUTH/PASSWORD=geheim1").
+   rc=0
+== H5 Rückweg
+     ✗ Cannot list the services of /d (exit 1); nothing was started.
+   nur Timer
+   rc 1
+   Rollback einmal
+   RUECKWEG
+   rc 1
+   rc=0
+== H6 Signal im Rückweg
+   Rueckweg fertig
+     ✗ Stopped by signal TERM before the end.
+   TERM rc 143
+   arbeit.EedA
+   Rueckweg fertig
+   INT rc 4
+   Rueckweg fertig
+   ohne Signal rc 4
+   rc=1
+== H7 Secondary
+   stop c1
+   rename dns-old
+   rc 0 dns-old laeuft=false
+   stop c1
+   Abbruch rc 137 dns laeuft=true
+   stop c1
+   rename dns-old
+   2. Lauf rc 0 dns-old laeuft=false
+   rename dns
+   start
+   zurueck rc 0 dns laeuft=true
+   rc=0
+== H8 Hilfe
+install --help > /t/o rc 0; Zeilen 19
+install --help > /dev/full rc 1; Zeilen 19
+cat: write error: No space left on device
+  ✗ Not a channel: '--help' is not offered; use one of: nightly/latest
+openrc-loop --help > /t/o rc 1; Zeilen 0
+  ✗ Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>
+openrc-loop --help > /dev/full rc 1; Zeilen 0
+  ✗ Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>
+frei --help > /t/o rc 1; Zeilen 0
+  ✗ Unknown command: frei. Run './setup.sh --help' for available commands.
+frei --help > /dev/full rc 1; Zeilen 0
+  ✗ Unknown command: frei. Run './setup.sh --help' for available commands.
+== H9 Tageslauf
+   date: invalid date '2026-09-06 00:00'
+     ✗ Cannot compute midnight (exit 1).
+   America/Santiago rc 1
+   date: invalid date '2026-09-06 00:00'
+     ✗ Cannot compute midnight (exit 1).
+   America/Santiago rc 1
+   date: invalid date '2026-09-06 00:00'
+     ✗ Cannot compute midnight (exit 1).
+   America/Santiago rc 1
+   Europe/Berlin jetzt 2026-12-24 23:06:40 letzter 2026-12-24 23:06:40 -> 3200 s = 2026-12-25 00:00:00
+   Europe/Berlin jetzt 2026-03-29 03:00:00 letzter 2026-03-29 03:00:00 -> 75600 s = 2026-03-30 00:00:00
+   Europe/Berlin jetzt 2026-10-25 02:00:00 letzter 2026-10-25 02:00:00 -> 82800 s = 2026-10-26 00:00:00
+   Asia/Kathmandu jetzt 2026-12-25 03:51:40 letzter 2026-12-25 03:51:40 -> 72500 s = 2026-12-26 00:00:00
+   UTC jetzt 2026-12-24 22:06:40 letzter 2026-12-23 04:26:40 -> 0 s = 2026-12-24 22:06:40
+   rc=0
+== H10 compose up
+   up -d                      SPERRE stack_up /d /d/.env -d
+   up -d --timeout 30         compose /d /d/.env up -d --timeout 30
+   up -dt 30                  compose /d /d/.env up -dt 30
+   up --pull always -d        compose /d /d/.env up --pull always -d
+   up -d dns                  compose /d /d/.env up -d dns
+   up -d --timeout 30 dns     compose /d /d/.env up -d --timeout 30 dns
+   up --timeout               SPERRE stack_up /d /d/.env --timeout
+   up --timeout=5             SPERRE stack_up /d /d/.env --timeout=5
+   ps -a                      compose /d /d/.env ps -a
+   up                         SPERRE stack_up /d /d/.env
+   rc=0
+== H11 IPs
+   gefragt A
+   gefragt B
+     ✗ IP_HTTP and IP_HTTPS must be different.
+   rc 1
+   rc=0
+== H12 Meldung und Vorlage
+   mkdir: cannot create directory '/t/e': File exists
+   touch: cannot touch '/t/e/over': Not a directory
+   mkdir: cannot create directory '/t/e': Not a directory
+   /t/run.sh: line 1: /t/e/kopie: Not a directory
+   /t/repo/lib.sh: line 3109: /t/e/.env.lock: Not a directory
+     ✗ Cannot open /t/e/.env.lock (exit 1).
+     ✗ The run did not finish, and the previous settings could not be put back. Copy by hand: /t/e/kopie to /t/e/.env, /t/e/over to /t/e/.env.local.
+   rc 1
+   A=1 rc 0 .env.local 
+     ✗ Git tracks /t/g/deploy/prod/.env, and the backup has its own .env and .env.local. Run setup.sh update /t/g/deploy/prod first, then restore. Nothing was restored.
+   A=2 rc 1 .env .env.local 
+     ✗ Git tracks /t/g/deploy/prod/.env, and the backup has its own .env and .env.local. Run setup.sh update /t/g/deploy/prod first, then restore. Nothing was restored.
+   git kaputt rc 1
+   rc=0

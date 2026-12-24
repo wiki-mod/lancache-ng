@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 5f4af2bc. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 2b681cd4. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -21,9 +21,13 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - A host that already runs the other role is refused before any change.
 - All published ports and addresses are checked before a change.
 - A backup includes a repo path that compose names through `${SOT_<KEY>}`.
+- `update-ip` and `configure-upstream-dns` stop when `.env.local` sets the key they change; an update warns and goes on.
+- The bundle of `create-logs-for-issue` holds no secret of an `.env` that compose cannot read.
+- A signal during the cleanup keeps the last copy of the settings and names it.
+- git is installed when a checkout has to be read on a host without it.
 
 ## What Changed In Code
-- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message. The single steps are on `cld/setup-sh-konsolidierung`.
+- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the last four come from the checks after it: two fixes and two consolidations. The single steps are on `cld/setup-sh-konsolidierung`.
 - `deploy/prod/docker-compose.yml`: one line removed, `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read.
 - `docs/policy/setup-sh-audit.md`: new, how to audit setup.sh.
 - README and docs: follow the new behaviour.
@@ -40,10 +44,20 @@ A failed update or restore used to be able to leave the network without DNS or w
 - Rollback: revert the PR. An older setup.sh does not know `<state root>/secondary`: copy the settings of a moved secondary back to `deploy/prod` of its channel first. Not tested on a real host.
 - Follow-up: runs on one systemd and one OpenRC machine are still open. The probes used containers with a stand-in for docker.
 
+### Stateful behavior (AG-OP-013)
+- Owned state: `.env`, `.env.local` (read, renamed only when it stands alone), compose override files, the channel checkouts, the `current` link, `<state root>/secondary`, backups, host services for updates and DHCP convergence, one lock.
+- Target state: one checkout per channel, `current` names the running one, settings complete for the compose template, host services installed and running.
+- Same command again: settings, secrets and own values stay; nothing is written when nothing differs.
+- Failure in the middle: checks run before the first change. After that a failure or a signal restores the settings, the link and the old code, or prints the command that finishes the job.
+- Proof: container probes for update, rollback, signals, restore, secondary and repeated runs.
+
+### Automation (AG-VAL-028, AG-VAL-029)
+Comments, shell guards, ShellCheck, SOT identity and naming are already checked by `ci.sh`. A check for "one owner per capability" is not added: equal behavior under another name cannot be found by a cheap pattern. New Bats tests for update, restore and secondary would need a maintainer ACK first (AG-CODE-010), so these paths have no automatic regression test yet.
+
 ## Local Scope Evidence
 ```text
  .gitignore                                    |     1 +
- README.md                                     |    70 +-
+ README.md                                     |    75 +-
  deploy/prod/docker-compose.yml                |     1 -
  docs/README.md                                |    34 +-
  docs/architecture-ng.md                       |     7 +-
@@ -51,8 +65,8 @@ A failed update or restore used to be able to leave the network without DNS or w
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     5 +-
- setup.sh                                      | 11277 ++++++++++++++----------
- 10 files changed, 7096 insertions(+), 4539 deletions(-)
+ setup.sh                                      | 11391 ++++++++++++++----------
+ 10 files changed, 7195 insertions(+), 4559 deletions(-)
 ```
 
 ## Validation

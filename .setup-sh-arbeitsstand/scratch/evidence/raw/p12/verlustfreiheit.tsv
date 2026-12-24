@@ -1,0 +1,422 @@
+id	baseline	faehigkeit	stand	unterschied	entfallenes_verhalten	urteil
+I-0010	print_step	C023	geaendert	Farbe richtet sich nach dem tatsächlichen Ziel-fd beim Aufruf (auch bei >&2 oder Erfassung), nicht mehr nach stdout beim Skriptstart. $* wird weiterhin als %s ausgegeben.		
+I-0011	print_ok	C023	geaendert	Delegiert an print_marked; Farbe hängt am Ziel-fd statt am Skriptstart.		
+I-0012	print_warn	C023	geaendert	Delegiert an print_marked; Farbe hängt am Ziel-fd.		
+I-0013	print_error	C023	geaendert	Farbe hängt jetzt am TTY-Zustand von stderr (alt: stdout).		
+I-0014	print_skip	C023	geaendert	Delegiert an print_marked; Farbe hängt am TTY-Zustand von stderr.		
+I-0015	die	C029;C023	gleich			
+I-0016	rule_line	C023	geaendert	Neuer optionaler Parameter $2 für das Linienzeichen.		
+I-0017	print_title_box	C023	geaendert	Nur Schreibweise (zusätzlich || exit $?).		
+I-0018	print_result_banner	C023	geaendert	$1 ist jetzt der ANSI-Code (z. B. '0;32') statt der fertigen Escape-Zeichenkette; Farben werden je Aufruf nach fd 1 bestimmt; || exit bei rule_line.		
+I-0019	list_items_into	C036	geaendert	Alle [[:space:]]-Zeichen trennen (alt nur Komma, LF und Standard-IFS); || exit ergänzt.		
+I-0020	lines_joined	C036	gleich			
+I-0021	list_has	C036	geaendert	Nur Schreibweise (Fehler von mapfile wird zurückgegeben).		
+I-0022	utc_stamp	C036	gleich			
+I-0024	wizard_introspect_record_prompt	C022	gleich			
+I-0025	terminal_available	C022	gleich			
+I-0026	ask	C022	geaendert	Nur Schreibweise: die Terminalprüfung liegt in require_terminal.		
+I-0027	ask_checked	C022	geaendert	Temporärdatei über work_path, wird damit auch bei die oder Signal entfernt; || exit beim Lesen des Grunds.		
+I-0028	_list_answer_ok	C022	geaendert	Nutzt list_answer_into; Fehler von dns_name_normalized wird zurückgegeben. Verhalten sonst gleich.		
+I-0029	ask_list	C022	geaendert	Füllt das Zielarray jetzt über list_answer_into; sonst nur Schreibweise.		
+I-0030	yn_default	C022;C007	geaendert	Geht über sot_flag/bool_word: auch yes/on/no/off in beliebiger Schreibweise gelten, ein leerer Default ergibt N.	Abbruch bei leerem oder anderem als 0/1/true/false-Default in dieser Strenge (leer, yes/no/on/off werden jetzt angenommen).	J-37: ein Leser für ja/nein, Schreibweisen des Schemas
+I-0031	require_root	C002;C035	geaendert	EUID statt id -u.	Der Hinweis '[install-dir]' in der Meldung für reset-sign-in, update-ip und configure-upstream-dns (jetzt nur der Befehlsname).	nur Wortlaut; die Hilfe nennt [install-dir]
+I-0032	require_value	C022	gleich			
+I-0033	is_valid_ipv4	C017	gleich			
+I-0034	uint_in_range	C036	gleich			
+I-0035	is_positive_integer	C036	gleich			
+I-0036	is_absolute_path	C036	gleich			
+I-0037	is_dnsmasq_subnet_start	C019	gleich			
+I-0038	is_valid_dhcp_proxy_interface	C019	gleich			
+I-0039	is_valid_dns_name	C018	geaendert	Nur Schreibweise (|| return bei read).		
+I-0040	dns_name_normalized	C018	geaendert	Entfernt jetzt alle abschließenden Punkte statt nur einen; '.' wird leer.		
+I-0041	is_valid_dhcp_ntp_server	C019	gleich			
+I-0042	is_valid_dhcp_ntp_list	C019	geaendert	Nur Schreibweise: das Entfernen von Leerraum je Eintrag entfällt, weil list_items_into an jedem Leerraum trennt.		
+I-0043	is_valid_ipv6	C017	entfallen	Kein Ersatz nötig; IPv6-Formen prüft ip_value_form (888).		
+I-0044	ipv4_cidr_split	C017	gleich			
+I-0045	ip_value_form	C017	geaendert	Nur Schreibweise (|| return bei read und Substitutionen).		
+I-0046	ipv4_in_cidr	C017	geaendert	Nur Schreibweise (|| return bei read).		
+I-0047	dns_upstream_split	C018	gleich			
+I-0048	dns_upstream_server_problem	C018	geaendert	Die Loopback-Prüfung ist nach is_loopback_ip ausgelagert; sonst gleich.		
+I-0049	dns_upstream_zone_problem	C018	geaendert	Nutzt name_is_in_zone; LAN-Zonen werden vor dem Vergleich normalisiert (abschließende Punkte entfernt).		
+I-0050	dns_names_joined	C018	geaendert	Nur Schreibweise (|| exit).		
+I-0051	dns_short_answer	C018	gleich			
+I-0052	dns_upstream_answers	C018	gleich			
+I-0053	is_dns_forward_scope	C018	geaendert	Jetzt schreibungsabhängig; die Kleinschreibung übernimmt lower_case als Normalisierer in ask_checked.		
+I-0054	lan_domain_problem	C018	geaendert	Nur Schreibweise (|| exit).		
+I-0055	is_lan_domain	C018	geaendert	Gibt jetzt den Grund aus (ask_checked zeigt ihn), alt nur Status.		
+I-0056	prompt_dns_upstream	C018;C022	geaendert	Neuer 6. Parameter für lokale Reverse-Zonen (nicht weiterleitbar); '.' bedeutet alle; Scope wird per lower_case normalisiert.		
+I-0057	prompt_dns_local_reverse_zones	C018;C019;C022	geaendert	Default kommt aus flag_yn; sonst gleich.		
+I-0058	is_valid_dhcp_proxy_boot_filename	C019	gleich			
+I-0059	pxe_boot_pointer_answers_are_complete	C019	entfallen	require_complete_pxe_boot_pointer (1253), Aufrufer 7108 und 13037; bricht bei Server ohne Datei und bei Datei ohne Server ab, beides leer ist zulässig.		
+I-0060	host_ipv4_addresses	C017	geaendert	Skip-Liste wird über list_items_into gelesen (auch Komma trennt); sonst gleich.		
+I-0061	print_host_addresses_failed	C017	gleich			
+I-0062	next_ipv4	C017	gleich			
+I-0063	ensure_host_ipv4	C017;C020	geaendert	Neue Signatur (Referenzliste, mehrere IPs); ARP-Prüfung aller IPs vor der ersten Änderung; Loopback gilt als vorhanden; ohne Terminal Abbruch; bei unbekanntem ARP-Ergebnis nur Handlungshinweis.		
+I-0064	detect_lan_ip	C017	geaendert	Nur Schreibweise (|| exit bei awk).		
+I-0065	port_holders	C017	entfallen	port_holders_into (1520): mehrere Binds 'IP Port/Proto' in einem ss-Lauf, Adressen über bind_address_form normalisiert, Ergebnis per Nameref.		
+I-0066	free_bind_ip_suggestion	C017	entfallen	free_bind_ip_into (1556): prüft alle wandernden Binds und schließt Kollisionen mit eigenen Binds aus; leeres Ergebnis statt Status 1, Listenfehler beendet mit 2.		
+I-0067	choose_bind_ip	C017	geaendert	Alle veröffentlichten Ports statt nur des DNS-Ports; eigene Binds statt keep-IP; die mit Hinweis statt return 1.	Die Zusatzdiagnose per fuser -v und lsof bei belegtem Port (in neu.sh nirgends mehr).	EG-153: `ss` nennt Port, Adresse und Prozess
+I-0068	is_valid_cidr	C017	gleich			
+I-0069	is_valid_dhcp_mode	C019	geaendert	Die gültigen Modi kommen aus der SOT statt aus einer festen case-Liste.		
+I-0070	dhcp_mode_normalized	C019	gleich			
+I-0071	validate_ui_session_ttl_seconds	C009	gleich			
+I-0072	set_compose_profiles	C011;C009	geaendert	Gibt bei Fehler des ersten Schreibens zurück; get_env_var mit 'last only' liest weiterhin nur die Datei.		
+I-0073	compose_profiles_for	C011;C016	geaendert	Rolle über stack_role_name; das Trimmen übernimmt list_items_into.		
+I-0074	confirm	C022	geaendert	Nur Schreibweise (is_yes).		
+I-0075	is_yes_no	C022	geaendert	Nur Schreibweise (nutzt is_yes).		
+I-0076	lower_case	C036	gleich			
+I-0077	confirm_flag	C022	geaendert	Setzt bei Nein jetzt 0; alt ließ die Variable unverändert.		
+I-0078	warn_experimental_channel	C032;C022	gleich			
+I-0079	confirm_experimental_channel	C032;C022	entfallen	confirm_install_channel (1833) übernimmt und prüft zusätzlich selbst Rolle install, noch nicht bestätigt und experimenteller Kanal.		
+I-0080	choose_lancache_channel	C032;C022	geaendert	Experimentell wird per Pointer bestimmt; eine Vorgabe wird auch bestätigt, wenn sie nicht in der Auswahlliste steht; ein getippter Kanal fragt nicht erneut, wenn schon bestätigt ist.		
+I-0081	is_offered_channel	C032;C022	geaendert	Neuer Meldungstext ('x' is <Grund|not offered>; use one of: ...).		
+I-0082	retired_channel_reason	C032;C022	geaendert	Die Ausgabe enthält jetzt den Rahmentext; die Aufrufer setzen ihn nicht mehr selbst.		
+I-0083	run_kea_dhcp_activation_preflight	C019;C013	geaendert	Nur Schreibweise: beide Bestätigungen zu einer zusammengeführt.		
+I-0084	command_available	C003	geaendert	Nur Schreibweise (keine Prüfung auf nicht leere Ausgabe mehr).		
+I-0085	host_package_manager	C003	gleich			
+I-0086	apt_install	C003	gleich			
+I-0087	announce_install	C003	gleich			
+I-0088	install_packages	C003	geaendert	Fehler von apt-get update und von dnf/yum beenden jetzt in der Funktion statt als Status zurückzugehen.		
+I-0089	apk_install	C003	gleich			
+I-0090	apt_package_available	C003	gleich			
+I-0091	apt_package_candidate_version	C003	gleich			
+I-0092	apt_docker_compose_is_v2	C003	entfallen	Teil von apt_has_compose_v2 (2070) mit identischer Regel.		
+I-0093	apt_compose_package	C003	entfallen	first_apt_package apt_has_compose_v2 (2057, Aufruf 2188/2192).		
+I-0094	apt_buildx_package	C003	entfallen	first_apt_package apt_package_available (Aufruf 2208).		
+I-0095	verify_docker_installation	C003	gleich			
+I-0096	compose_v2_version	C003;C011	gleich			
+I-0097	ensure_apt_docker_client	C003	gleich			
+I-0098	os_release_field	C003	geaendert	Fallback auf /usr/lib/os-release.		
+I-0099	install_docker_apt_repo	C003	geaendert	Schlüssel als docker.asc ohne gnupg/dearmor, atomar mit Modus 0644 geschrieben; Quellendatei ebenfalls atomar.		
+I-0100	resolve_apt_compose_package	C003	entfallen	Inline in install_docker_apt (etwa 2186-2197), gleicher Ablauf.		
+I-0101	install_docker_apt	C003	geaendert	Neuer Teil buildx; die Logik aus resolve_apt_compose_package ist eingebaut.		
+I-0102	rpm_installed_package_list	C003	gleich			
+I-0103	rpm_legacy_docker_package_list	C003	gleich			
+I-0104	rpm_conflicting_docker_packages	C003	geaendert	Nur Schreibweise: die frühere _for-Funktion ist eingebaut.		
+I-0105	rpm_conflicting_docker_packages_for	C003	entfallen	rpm_conflicting_docker_packages (2273) liest die OS-ID selbst; gleiche Listen.		
+I-0106	guard_rpm_docker_conflicts	C003	gleich			
+I-0107	docker_rpm_repo_url	C003	gleich			
+I-0108	install_docker_rpm	C003	geaendert	Nur Schreibweise (rpm_install, || exit bei der Repo-URL).		
+I-0109	install_docker_parts	C003	geaendert	Neuer Teil buildx mit require_docker_buildx-Prüfung; || exit bei host_package_manager.		
+I-0110	poll_until	C029	gleich			
+I-0111	_docker_info_round	C012	gleich			
+I-0112	wait_for_docker_daemon	C012	gleich			
+I-0113	ensure_docker_userland_proxy	C003	geaendert	Eine vor dem Neustart aktive Stack-Unit wird danach wieder gestartet (bei Fehler Warnung). host_service_manager-Fehler beendet jetzt; die Meldung bei ausbleibender Antwort nennt .bak nur, wenn es eine alte Datei gab; Backup über copy_with_attributes --content.		
+I-0114	ensure_stack_requirements_installed	C003	geaendert	Buildx wird zusätzlich geprüft und nachinstalliert; Daemonprüfung über _docker_info_round (setzt das lokale info). require_root steht jetzt in require_root_for_command (582-594), jq kommt über install_health_gate_tools.		
+I-0115	install_health_gate_tools	C003	gleich			
+I-0116	install_secret_generator_tools	C003	geaendert	nur Schreibweise (mapfile mit || exit).		
+I-0118	cmd_install_requirements	C003	geaendert	Ein Fehler von lines_joined beendet jetzt, sonst nur Schreibweise.		
+I-0119	_compose_parse_env_value	C008	entfallen	env_file_parse (2772) parst ganze Dateien mit Escapes, Interpolation und mehrzeiligen Werten; offene Anführung ist jetzt ein Fehler.	Ein Tabulator vor # beendet einen unzitierten Wert nicht mehr; nur Leerzeichen gefolgt von # zählt als Kommentar.	wie Compose, das nur " #" als Kommentar liest
+I-0120	env_raw_assignments	C008	geaendert	Liest über den Parser: Rohwert ohne Zeilenkommentar, auch export-, KEY:- und mehrzeilige Formen; ein bloßer KEY zählt, wenn der Prozess ihn hat. nonempty gibt jetzt ein abschließendes LF aus (in Kommandosubstitution ohne Wirkung).	Modus all (in alt ohne gefundenen Aufrufer).	Modus ohne Aufrufer
+I-0121	env_file_keys	C008	geaendert	Parser statt Regex: erkennt auch export KEY=, 'KEY =' und KEY:; Zeilen innerhalb gequoteter Werte zählen nicht mehr.		
+I-0122	get_env_var	C008	geaendert	Ohne only gewinnt jetzt die Prozessumgebung (außer stack_compose-Namen); Werte werden mit Interpolation und Escapes geparst; neuer Parameter scope.		
+I-0123	secret_value_is_placeholder	C021	geaendert	Umgebende Leerzeichen zählen nicht mehr; Normalisierung in reiner Bash statt tr.		
+I-0124	env_key_has_usable_secret	C021	gleich			
+I-0125	secret_generator_output	C021	geaendert	nur Schreibweise (read mit || exit).		
+I-0126	generate_secret_value	C021	geaendert	Die Prüfung, ob der Schlüssel verwaltet ist, liegt jetzt beim einzigen Aufrufer generate_managed_secret (10375-10377).		
+I-0127	get_or_generate_secret	C021	gleich			
+I-0128	validate_env_value	C009;C035	gleich			
+I-0130	has_line_break	C009	gleich			
+I-0131	env_value_is_safe	C009	geaendert	nur Schreibweise (Zeichenliste als Konstante, Zeile 195).		
+I-0132	with_env_lock	C034	gleich			
+I-0133	append_env_line	C009	entfallen	set_env_assignment (3258) sperrt und ruft in set_env_assignment_locked append_env_line_locked.		
+I-0134	append_env_line_locked	C009	geaendert	Atomarer Ersatz statt >>: eine neue Datei bekommt 0600, ein Symlink als .env wird durch eine reguläre Datei ersetzt. Die Änderung wird vorgemerkt.		
+I-0135	rewrite_env_key	C009	entfallen	set_env_assignment (set) und remove_env_key (3459, remove) sperren selbst.		
+I-0136	rewrite_env_key_locked	C009	geaendert	Zeilenbereiche aus dem Parser statt Feld 1 = Schlüssel; erfasst export- und mehrzeilige Formen; neuer Abbruch bei geteilter Zeile; Vormerkung der Änderung.		
+I-0137	warn_env_key_overridden	C009	entfallen	die_if_env_local_sets (3208): beim Setzen bricht es jetzt ab statt zu warnen, außer die .env hat schon den Wert.	Beim Entfernen eines Schlüssels wird .env.local nicht mehr geprüft oder gemeldet (remove_env_key, 3459).	Warnung ist seit H1 wieder im Schreiber; beim Entfernen bleibt der Wert aus .env.local gewollt gültig
+I-0138	set_env_key	C009	gleich			
+I-0139	validate_env_assignment	C009	geaendert	Gequotete mehrzeilige Rohwerte sind erlaubt; zusätzliche Rücklese-Prüfung mit dem Parser.		
+I-0140	set_env_assignment	C009	geaendert	Prüfen und Schreiben liegen gemeinsam unter einer Sperre; bei gleichem Wert kein Schreiben; .env.local-Überschreibung beendet statt zu warnen.		
+I-0141	env_key_fill	C009;C027	geaendert	Ein in .env.local gesetzter Schlüssel wird nicht gefüllt; Quelle und Altwert werden nur noch aus der Datei selbst gelesen; Schreibfehlerstatus wird weitergereicht.		
+I-0142	env_key_or_old_name	C027	geaendert	Schreibt nur noch die übergebene Datei; bei move wird ein alter Name in .env.local nur gemeldet; neuer Modus move-quietly.	Umbenennen alter Schlüsselnamen innerhalb von .env.local.	.env.local gehört dem Betreiber (README); Warnung mit neuem Namen
+I-0143	migrate_proxy_security_mode_for_update	C027	entfallen	note_strict_proxy_networks (3358, Aufruf 7016) behält strict und warnt mit den Standardnetzen.	Die Umstellung von strict auf den Standardmodus beim Update.	J-18: strict bleibt
+I-0144	migrate_dhcp_mode_for_update	C027	entfallen	Inline in migrate_env_for_update (7031-7056): normalisiert, meldet und schreibt über set_env_key_unless_default.		
+I-0146	legacy_state_path	C027;C006	gleich			
+I-0147	legacy_state_root_has_known_children	C027;C006	geaendert	Leere Verzeichnisse zählen nicht mehr; unlesbare beenden.	Ein leeres Alt-Verzeichnis gilt nicht mehr als Altbestand.	leerer Ordner enthält keinen Zustand
+I-0148	legacy_dir_or_default	C027;C006	geaendert	Auch ein einzelnes Verzeichnis zählt nur mit Inhalt.		
+I-0149	set_optional_env_path_override_if_needed	C009;C006	geaendert	Liest nur noch die Datei selbst; Fehlerstatus wird weitergereicht.		
+I-0150	remove_env_key	C009	geaendert	Keine Warnung mehr, wenn .env.local den Schlüssel ebenfalls setzt.	Warnung beim Entfernen, dass .env.local den Schlüssel weiterhin setzt (warn_env_key_overridden; note_env_overrides nennt nur allgemein die Schlüssel).	wie warn_env_key_overridden
+I-0151	drop_non_positive_env_key	C009	geaendert	Prüft nur noch die Datei selbst (only); Entfernfehler beendet.	Ein ungültiger Wert, der nur in .env.local steht, wird nicht mehr gemeldet.	.env.local gehört dem Betreiber; der Dienst prüft den Wert
+I-0152	install_state_root	C006	geaendert	nur Schreibweise (is_prod_stack_path, legacy_root als Variable); die Unterschiede kommen aus den Aufgerufenen.		
+I-0153	stack_env_context	C008;C006	gleich			
+I-0154	resolve_stack_dir_checked	C011;C005	gleich			
+I-0155	install_dir_is	C005	geaendert	Liest .env aus dem Einstellungsverzeichnis; gespeicherte Rolle über get_env_var (Lesefehler beendet).		
+I-0156	runtime_env_file_for_install_dir	C008;C027	geaendert	Benennt nichts mehr um (jetzt rename_lone_env_local); nutzt das Einstellungsverzeichnis.		
+I-0157	note_env_overrides	C008;C023	geaendert	nur Schreibweise (lines_joined mit || exit); Schlüsselliste kommt aus dem neuen Parser.		
+I-0158	docker_volume_exists	C011	gleich			
+I-0159	stack_compose	C011	geaendert	Pfad wird physisch aufgelöst; Override aus dem Einstellungsverzeichnis; COMPOSE_PROFILES über get_env_var nonempty; STACK_SETUP_SH wird beim Weiterreichen entfernt; Unset-Liste als Konstante.		
+I-0160	role_env_into	C011;C016	gleich			
+I-0161	stack_services_into	C011	gleich			
+I-0162	path_manifest	C027	gleich			
+I-0163	manifest_mismatch_die	C027	geaendert	nur Schreibweise (mapfile mit || exit).		
+I-0164	volume_copy_recorded	C027	gleich			
+I-0165	dir_first_entry	C036	gleich			
+I-0166	copy_volume_to_dir	C027	geaendert	nur Schreibweise (dirname und mapfile mit || exit).		
+I-0167	prod_state_subdir	C006;C007	gleich			
+I-0168	prod_state_keys	C006;C007	geaendert	nur Schreibweise (über sot_list_keys).		
+I-0169	quickstart_volume_dirs	C027;C006	gleich			
+I-0170	prod_state_dir_for_key	C006	geaendert	Stackverzeichnis über stack_dir_of_settings; get_env_var mit neuer Vorrangregel; Altordnerprüfung über legacy_dir_holds_data (gleiches Ergebnis).		
+I-0171	prod_state_role_sub	C006;C016	geaendert	Rolle über stack_role_name, Name aus dem Stackverzeichnis zu den Einstellungen; Ergebnis sonst gleich.		
+I-0172	secondary_name_of	C016	geaendert	Liest aus dem Einstellungsverzeichnis; Fehler von secondary_name_rule beendet.		
+I-0173	migrate_legacy_ca	C027;C020	geaendert	nur Schreibweise (realpath mit || exit, copy_with_attributes --content).		
+I-0174	resolve_stack_dir	C005	geaendert	Zusätzlich wird ein ausgelagertes Einstellungsverzeichnis auf den Stack abgebildet.		
+I-0175	restore_quickstart_mounts	C027	geaendert	Mount-Quellen über compose_config_value; Dateien werden atomar mit Zielmodus geschrieben statt Umleitung plus chmod.		
+I-0176	migrate_quickstart_install	C027	geaendert	Ziel ist PROD_STACK_DIR; lone .env.local wird vorab umbenannt; HTTPS_ENABLED über bool_word (true/yes/on zählen, Unbekanntes beendet); neue .env atomar mit 0600; Pause, Abschluss und Gate über begin_stack_change, finish_gated_change, resume_convergence; Abgleich und Pfadumrechnung lesen mit only.	Die Nachbedingung berücksichtigt .env.local nicht mehr: alt verglich den wirksamen Wert aus old_dir/.env plus .env.local (und entsprechend bei der neuen Datei) und brach bei Abweichung ab.	Fehler H3, behoben: Abbruch vor der ersten Änderung
+I-0177	remove_empty_dirs_up	C036	gleich			
+I-0178	rollback_quickstart_migration	C027	geaendert	Der Neustart samt Meldungen läuft jetzt über restart_stack_healthy; ein Fehler von utc_stamp führt jetzt zu 1.		
+I-0179	write_lancache_host_services	C014	geaendert	Zusätzliche Warnung (nichts wird zeitgesteuert angewendet); ein Fehler von host_service_manager beendet den Lauf.		
+I-0180	enable_stack_units	C014	geaendert	Schleife über STACK_UNITS; Meldung jetzt direkt nach jeder Aktivierung.		
+I-0181	start_stack_units	C014	geaendert	Hebt zusätzlich die Konvergenzpause als erledigt auf.		
+I-0182	stack_unit_install_dir	C014;C005	geaendert	Der OpenRC-Pfad kommt aus openrc_init_file, und Backslash-Escapes (von %q) werden entfernt.		
+I-0183	write_lancache_openrc_services	C014	geaendert	Atomares Schreiben statt cat plus chmod; setup.sh aus unit_setup_sh; neu start_post/stop mit Marker STACK_STOPPED_BY_DOCKER; die Job-Skripte verwenden 'after' statt 'need' für Docker.		
+I-0184	write_lancache_systemd_units	C014	geaendert	Atomar mit Modus 0644; Pfade gequotet; setup.sh aus unit_setup_sh; WantedBy der Stack-Unit nennt zusätzlich die Docker-Unit.		
+I-0185	git_tracked_changes	C004	gleich			
+I-0186	require_clean_repo	C004	gleich			
+I-0187	sync_repo_to_code_ref	C004;C032	geaendert	Neue Parameter für Kanal und bereits geprüften Commit; Abbruch, wenn der lokale Branch ungepushte Commits hat, die das Ziel nicht enthält.		
+I-0188	channel_ref_commit	C004;C032	geaendert	Prüfungen über git_ref_exists; andere git-Fehler brechen jetzt ab statt zur nächsten Quelle zu fallen.		
+I-0189	resolve_setup_bootstrap_ref	C001;C004	entfallen	Direkte Expansion an den Verwendungsstellen (6448, 9270, 11595, 11619).		
+I-0190	deploy_prod_repo_root	C005	gleich			
+I-0191	legacy_repo_root	C005;C024	geaendert	Ein Fehler von realpath für LANCACHE_UPDATE_REPO beendet jetzt den Lauf; sonst nur Schreibweise.		
+I-0192	deploy_prod_repo_input_paths	C005;C011	geaendert	${SOT_<KEY>} im Pfad wird durch den SOT-Wert ersetzt; Fehler von sort beenden den Lauf.		
+I-0193	psl_file_is_valid	C020	geaendert	Nur Schreibweise (zusätzlich || return nach read).		
+I-0194	psl_backup_dir	C020	gleich			
+I-0195	psl_backup_list	C020	geaendert	Ein Fehler von ls wird jetzt per exit weitergegeben.		
+I-0196	psl_backup	C020	gleich			
+I-0197	psl_restore_backup	C020	gleich			
+I-0198	ensure_public_suffix_list	C020	geaendert	Die temporäre Datei kommt von work_path und wird erst beim Ende der Shell entfernt statt auf jedem Rückkehrweg.		
+I-0199	phc_env_form	C021	gleich			
+I-0200	set_ui_password_hash	C021	geaendert	Nur Schreibweise (zusätzlich || return nach read).		
+I-0201	ensure_ui_password_hash	C021	geaendert	Ein Platzhalter-Hash gilt jetzt als fehlend; ALLOW_INSECURE_UI wird bei leerem Hash respektiert; Fehler der Set/Remove-Aufrufe brechen ab.		
+I-0202	prod_env_default	C007	gleich			
+I-0203	env_or_sot_default	C008;C007	gleich			
+I-0204	shell_or_env_value	C008	gleich			
+I-0205	ensure_default_install_dir	C005;C007	gleich			
+I-0206	runtime_defaults_list	C007	gleich			
+I-0207	runtime_defaults_expand	C007	gleich			
+I-0208	runtime_default_in	C007	gleich			
+I-0209	sot_compose_env	C007;C011	geaendert	HOST_MACHINE_ID_SOURCES wird über list_items_into zerlegt, also auch an Kommas.		
+I-0210	config_prod_moved_keys	C027	geaendert	Die Zeile 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' ist entfallen.	Die Übernahme von DHCP_PROXY_CUSTOM_OPTIONS aus dhcp-proxy.local.env in die .env; der Schlüssel kommt in neu.sh nirgends mehr vor (auch nicht in der initialen .env).	V-61: kein Leser für den Schlüssel
+I-0211	adopt_moved_config_prod_keys	C027	geaendert	Alle Dateien werden vorab geprüft und fehlerhafte mit Warnung übersprungen; Fehler der Schreibaufrufe brechen ab.		
+I-0212	config_prod_edited_files	C027;C004	gleich			
+I-0213	adopt_config_prod_edits	C027	geaendert	Ein Schreibfehler von set_env_assignment bricht jetzt vor dem git checkout ab, sodass die Änderung nicht verworfen wird.		
+I-0214	write_file_atomically	C036	geaendert	Temporäre Datei und Aufräumen über work_path statt eigenem mktemp und trap; ein Fehler von dirname beendet.		
+I-0215	replace_literal_in_file	C036	gleich			
+I-0216	require_env_value_for_update	C008;C024	gleich			
+I-0217	require_separate_lan_ips	C017	geaendert	Nur Schreibweise (IPv4-Prüfung jetzt über require_lan_ip, gleiche Meldung).		
+I-0218	secondary_https_bind	C016;C017;C020	geaendert	Prüft die Stack-Bindungen statt nur des DNS-Ports; eigene laufende Bindungen ersetzen den bei --rotate ungeprüften gespeicherten Wert; die Trennung wird auch vor der Wahl geprüft.		
+I-0219	ensure_secret_env_key	C021;C009	geaendert	Nur Schreibweise (Fehler von set_env_key bricht jetzt ab).		
+I-0220	cache_size_gb_from_env	C028	geaendert	Akzeptiert zusätzlich die Suffixe m und k, sofern das Ergebnis ganze GiB ergibt.		
+I-0221	assert_prebuilt_image_platform_supported	C002;C032	geaendert	Prüft jetzt gegen die gebauten SOT-Plattformen; vorher reichte irgendein OCI-Plattformname.		
+I-0222	require_docker_buildx	C003;C032	geaendert	Der Meldungstext nennt die zum Paketmanager passenden Pakete statt fest docker-buildx-plugin.		
+I-0223	host_arch_and_platform	C002	gleich			
+I-0224	host_image_platform	C002;C032	gleich			
+I-0225	assert_resolved_image_tag_platform_supported	C032;C002	geaendert	Image-Name über lancache_image_name; die Formatantwort zählt nur noch, wenn sie wie os/arch aussieht; Fehler der Pipeline brechen ab.		
+I-0226	host_service_manager	C014;C002	gleich			
+I-0227	openrc_service_for_unit	C014	geaendert	Nur Schreibweise.		
+I-0228	host_unit_exists	C014	geaendert	Nur Schreibweise (Pfad über openrc_init_file; Fehler von host_service_manager wird zurückgegeben).		
+I-0229	host_unit_active	C014	geaendert	Unter OpenRC wird der rohe rc-service-Status zurückgegeben statt 1.		
+I-0230	host_unit_enabled	C014	geaendert	Nur Schreibweise.		
+I-0231	host_unit_action	C014	geaendert	Befehlswörter aus host_unit_words_into; auch enable/disable unter OpenRC laufen mit Zeitlimit; Lock-Behandlung neu.	Die eigenen Abbrüche 'No OpenRC service stands for <unit>' und 'Unknown service action'; unbekannte Namen oder Aktionen gehen jetzt an rc-service und scheitern erst dort mit allgemeiner Meldung.	Aufrufer übergeben nur Konstanten
+I-0232	host_unit_name	C014	geaendert	Ein Fehler von host_service_manager beendet; sonst nur Schreibweise.		
+I-0233	host_unit_command	C014	geaendert	Baut auf host_unit_words_into auf; Ausgabe für die vorhandenen Fälle gleich.		
+I-0235	pause_lancache_convergence_for_update	C030	entfallen	pause_convergence (5726): idempotent über CONVERGENCE_PAUSED_BY, Timer wird vor dem Dienststopp deaktiviert, der Dienstzustand wird nicht mehr gemerkt.		
+I-0236	start_update_convergence_pause	C030	entfallen	begin_stack_change (5717): Operations-Lock, on_exit resume_convergence_at_exit, pause_convergence.		
+I-0237	resume_lancache_convergence_after_update	C030	entfallen	resume_convergence (5769): stellt nur den Timer wieder her und nur im pausierenden Prozess.	Neustart des zuvor aktiven Konvergenzdienstes nach gescheitertem Update; in neu.sh gibt es für CONVERGE_SERVICE_UNIT nur noch stop.	der Timer startet den Dienst wieder
+I-0238	resume_lancache_convergence_after_failed_update	C030;C029	entfallen	resume_convergence_at_exit (5780) über on_exit/exit_frame; bleibt bei laufendem Rollback pausiert; die Warnung 'Update failed after pausing' entfällt.	Dienstneustart, siehe resume_lancache_convergence_after_update.	der Timer startet den Dienst wieder
+I-0239	pause_convergence_for_command	C030	entfallen	pause_convergence kehrt selbst zurück, wenn schon pausiert ist.		
+I-0240	resume_convergence_for_command	C030	entfallen	resume_convergence prüft den Besitzer-PID.		
+I-0241	pause_convergence_until_exit	C030	entfallen	begin_stack_change (apply_env_change_gated 11265, reset-sign-in 11309).		
+I-0242	rollback_update_after_env_failure	C024;C029	entfallen	rollback_unstarted_update (5868), registriert per on_exit (9734, 9741); Exit 0 wird zu 1, Meldung allgemein 'stopped before the new start'.		
+I-0243	die_convergence_kept_paused	C029;C030	geaendert	Nutzt keep_convergence_paused, gibt die Pausenmarke frei und setzt ROLLBACK_RUNS zurück. Ein Fehler beim Ermitteln des Befehls bricht nicht mehr gesondert ab.		
+I-0244	print_recovery_help	C029;C033	gleich			
+I-0245	die_with_recovery_help	C029	gleich			
+I-0246	convergence_resume_command	C030;C014	geaendert	Neu ist nur '|| exit $?' nach host_unit_command.		
+I-0247	is_release_tag	C032	gleich			
+I-0248	is_commit_image_tag	C032	gleich			
+I-0249	validate_lancache_image_tag	C032	geaendert	Nur Schreibweise: gleiche Annahme und gleiche Meldungen, jetzt über is_fixed_image_tag.		
+I-0250	lancache_release_rows	C007;C032	geaendert	Parser umgestellt: sot_values_at plus awk über Pfade statt eigener Einrückungsauswertung. Ein Kanal ohne jeden skalaren Unterschlüssel würde nicht mehr gelistet (im aktuellen SOT kommt das nicht vor).		
+I-0251	lancache_channel_words	C032	gleich			
+I-0252	validate_lancache_image_channel	C032	geaendert	Nur Schreibweise: der Teil 'no longer supported (...)' kommt jetzt aus retired_channel_reason; lines_joined bricht bei Fehler ab.		
+I-0253	derive_release_archive_image_tag	C032	geaendert	Lehnt git den Checkout ab (auch bei 'dubious ownership'), liefert require_usable_checkout jetzt rc 2, woraus der Aufrufer ein die macht.	safe.directory-Vertrauen für diesen Lauf bei 'detected dubious ownership' und der Rückfall auf den Archiv-Tag, wenn git das .git ablehnt.	klare Absage statt Vertrauen in fremde Ordner
+I-0254	validate_lancache_image_registry	C032	entfallen	Inline in resolve_lancache_image_registry (6078), gleiches Muster und gleiche Meldung.		
+I-0255	validate_lancache_image_prefix	C032	entfallen	Inline in resolve_lancache_image_prefix (6093), gleiches Muster.		
+I-0256	resolve_lancache_image_registry	C032	geaendert	Nur Schreibweise: validate_lancache_image_registry ist eingebettet.		
+I-0257	resolve_lancache_image_prefix	C032	geaendert	Nur Schreibweise: Prüfung eingebettet, Slug aus der Konstante in Zeile 88.		
+I-0258	resolve_lancache_image_channel	C032	gleich			
+I-0259	lancache_channel_of	C032	gleich			
+I-0260	lancache_tag_kind	C032	gleich			
+I-0261	lancache_stack_pointer_channel_for	C032	geaendert	Nur Schreibweise: ein awk-Fehler beendet jetzt die Subshell.		
+I-0262	lancache_channel_source_branches	C032;C004	gleich			
+I-0263	lancache_channel_branches	C032;C004	entfallen	is_channel_branch (6167) sucht direkt in den Zeilen von lancache_channel_source_branches und kann zusätzlich einen Branch ausschließen.		
+I-0264	is_channel_branch	C032;C004	geaendert	Neues optionales Ausschlussargument $2; liest die Paare direkt aus lancache_channel_source_branches, lancache_channel_branches entfällt.		
+I-0265	lancache_channel_branch_words	C032;C004	entfallen			toter Code (H13)
+I-0266	lancache_channel_code_ref	C032;C004	geaendert	Feste Tags werden jetzt mit validate_lancache_image_tag geprüft; ein fehlerhafter Tag führt hier schon zu die.		
+I-0267	lancache_image_ref_vars	C032;C011	gleich			
+I-0268	lancache_sot_read	C007	geaendert	Parsen an sot_values_at abgegeben. 'value' auf einen Schlüssel mit Unterschlüsseln liefert jetzt Kindzeilen statt die.		
+I-0269	lancache_sot_value	C007	gleich			
+I-0270	lancache_sot_list	C007	gleich			
+I-0271	volume_dir	C011	gleich			
+I-0272	volume_file	C011	gleich			
+I-0273	lancache_promote_lock_held	C032;C034	gleich			
+I-0274	plain_digest	C032	entfallen	Inline in image_digest_into (6305); ohne erkennbaren Digest jetzt Status 2 statt Durchreichen.		
+I-0275	lancache_channel_ref_pass	C032	geaendert	Nutzt image_digest_into und lancache_image_name. Eine Antwort ohne gültigen Digest läuft jetzt in den allgemeinen Fehlerzweig (beim Release-Kanal mit Hilfe) statt in 'returned an invalid digest'.		
+I-0276	lancache_channel_image_refs	C032	geaendert	Nur Schreibweise: print_step statt printf, is_experimental_channel statt Inline-Vergleich; ein sleep-Fehler bricht jetzt ab.		
+I-0277	lancache_image_refs_fingerprint	C032	gleich			
+I-0278	channel_follows_images	C032	geaendert	Vorher bei jedem gesetzten LANCACHE_SETUP_GIT_REF falsch; jetzt nur, wenn der Wert gleich $1 ist.		
+I-0279	channel_pins_head	C032	gleich			
+I-0280	pin_channel_stack	C032;C004	geaendert	Nur Schreibweise (channel_pins_match, '|| exit'); das Verhalten von channel_follows_images ist dort geändert.		
+I-0281	channel_stack_commit	C032;C004	geaendert	Label-Auswertung liegt in channel_images_commit. Beim sha-Tag führt eine Antwort ohne Digest jetzt zu die (vorher 'passt nicht').		
+I-0282	lancache_image_refs_for_tag	C032	geaendert	Nur Schreibweise (channel_pins_match, channel_pin_rows, lancache_image_name, '|| exit').		
+I-0283	lancache_expected_image_pins	C032	gleich			
+I-0284	image_pin_fingerprints	C032	gleich			
+I-0285	lancache_image_refs_in_env	C032;C008	geaendert	Compose-Parser statt awk-Zeilenfilter: eingerückte oder export-Zeilen zählen mit, Inline-Kommentare entfallen, eine syntaktisch kaputte .env bricht jetzt ab.		
+I-0286	write_lancache_image_refs	C032;C009	geaendert	Kein eigener Vergleich mit dem aktuellen Inhalt mehr; unnötiges Schreiben verhindert jetzt set_env_assignment_locked (Zeile 3269).		
+I-0287	lancache_direct_image_tag	C032	gleich			
+I-0288	lancache_release_archive_tag_or_empty	C032	gleich			
+I-0289	resolve_lancache_image_tag	C032	geaendert	Kanal prüfen und abbilden gehört resolve_lancache_image_channel (H18).		
+I-0290	migrate_env_restore	C027;C029	geaendert	Rückbau nur der geänderten Schlüssel unter Env-Lock statt immer der ganzen Datei; die ganze Datei nur noch als Rückfall, etwa bei mehrzeiligen Werten. Der Zustand kommt aus $2 statt aus migrate_done.		
+I-0291	migrate_env_for_update	C027;C024	geaendert	IP_HTTP muss nun eine LAN-IP sein, HTTPS_ENABLED läuft über bool_word. CACHE_DIR, Standard-DHCP_MODE und leere DHCP-Schlüssel werden nicht mehr immer geschrieben, in .env.local gesetzte DHCP-Schlüssel bleiben unberührt, alte Namen dort werden nur gemeldet. PDNS_DIR zieht das Legacy-Verzeichnis nur noch, wenn es Daten hält.	Zurücksetzen von PROXY_SECURITY_MODE=strict ohne CIDRs auf den Default (jetzt nur Warnung, Zeile 3365); Füllen von UI_BIND_IP mit IP_HTTP (jetzt wird die Kopie entfernt, Zeile 7022); Umbenennen alter Schlüsselnamen innerhalb von .env.local (jetzt nur Warnung, Zeile 3348).	J-18; UI_BIND_IP leitet Compose ab; .env.local gehört dem Betreiber
+I-0292	package_name_for_tool	C003	geaendert	Neu sind die Zuordnungen für arping (apt-get/apk: iputils-arping, sonst iputils). Ein Fehler von host_package_manager beendet jetzt mit exit. Der apt-Fall für dig läuft über first_apt_package mit Ersatzwert dnsutils.		
+I-0293	install_missing_tools	C003	geaendert	Die Ausgabe von install_packages geht jetzt nach stderr und verschmutzt damit kein stdout in Befehlssubstitutionen; sonst nur Schreibweise.		
+I-0294	tool_usable	C003	geaendert	Scheitert command -v oder readlink, gilt das Tool jetzt als nicht nutzbar; vorher ergab eine leere readlink-Ausgabe 'nutzbar'.		
+I-0295	backup_manifest	C025	geaendert	Statt .env und vorhandener .env.local werden alle CHANNEL_STACK_FILES (auch fehlende, auch Compose-Overrides) unter stack_settings_dir gelistet; .env entfällt, wenn die aktive Env-Datei eine andere ist. Fehler von legacy_state_path führen jetzt zu exit.		
+I-0296	path_is_inside	C036	geaendert	Ein Fehler von realpath beendet jetzt; vorher wurde mit leerem Wert weiterverglichen.		
+I-0297	die_no_stack_found	C029;C005	gleich			
+I-0298	require_stack_env_file	C005;C008	geaendert	Neu ist der Parameter $2=write mit rename_lone_env_local (Aufrufe 11297, 11352, 11518).		
+I-0299	compose_stack_available	C012	gleich			
+I-0300	compose_stack_start	C013	gleich			
+I-0301	stop_stack_noting_state	C013	geaendert	Backup und Restore starten nur, was lief.		
+I-0302	validate_compose_config	C011	gleich			
+I-0303	compose_project_volumes	C011	gleich			
+I-0304	compose_volume_names	C011;C025	geaendert	purge zeigt, was bleibt; die Containerliste kommt von stack_container_ids.		
+I-0305	copy_with_attributes	C036	geaendert	Neuer Modus --content. Eine Datei wird jetzt genau nach $2 kopiert statt unter ihrem Quellnamen in dirname($2).		
+I-0306	backup_compose_volumes	C025	geaendert	Bei einem Secondary wird kein Cache-Volume mehr aufgelöst. Das ausgelassene Cache-Volume wird als SKIP statt als Warnung gemeldet.		
+I-0307	restore_compose_volumes	C026	geaendert	Die Prüfung tar -tf vor dem Leeren steht jetzt in check_unpacked_backup (vor dem Stoppen des Stacks); Entpacken über unpack_tar; Fehler von sort und basename führen zu exit.		
+I-0308	is_same_channel_install	C005;C032	geaendert	Die Pfadprüfung läuft über is_prod_stack_path, das auch einen abschließenden Schrägstrich und relative Pfade akzeptiert.		
+I-0309	container_compose_dirs	C012	gleich			
+I-0310	remove_containers_of_dir	C013;C012	geaendert	Ein Fehler von mapfile wird jetzt zurückgegeben; sonst nur Schreibweise.		
+I-0311	guard_project_is_own	C035;C012	geaendert	Ein Fehler von realpath führt jetzt zu exit; sonst nur Schreibweise.		
+I-0312	guard_restore_shared_project_volumes	C026;C035	gleich			
+I-0313	record_image_revisions	C025;C032	gleich			
+I-0314	archive_compressor	C025;C007	geaendert	Nur Schreibweise (zusätzliche leere case-Zweige).		
+I-0315	write_compressed_tar	C025	geaendert	Die Signatur hat keinen Endungsparameter mehr, die Endung kommt aus dem Archivnamen; ein Fehler von read führt zu exit.		
+I-0316	_tar_through	C025	gleich			
+I-0317	cmd_backup	C025;C031	geaendert	Neu: Operationssperre; begin_stack_change statt eigener Trap und Pause; 'im Update' über convergence_paused_outside; Fehler von realpath, utc_stamp, Kompressorwahl und Leseschleifen beenden; kein umask-Rücksetzen und kein direkter Cleanup-Aufruf mehr.		
+I-0319	restore_clear_stale_env_local_if_unarchived	C026	entfallen	restore_move_unarchived_files_aside (7805, Aufruf 8004): gleiches für alle CHANNEL_STACK_FILES außer .env, mit Beachtung des Einstellungsordners.		
+I-0320	cmd_restore	C026;C031	geaendert	Neu: Sperre, Hilfe bei fehlendem Archiv, Installation des Entpackers, Vorabprüfung, rename_lone_env_local, keep_tracked_env, Pfadersetzung nur in der aktiven Env-Datei unter Env-Sperre, Laufzustand nach Migration, keine .env-Migration bei Secondary, work_path und Exit-Handler statt mktemp und Trap.	Das Umschreiben des alten Installationspfads auch in einer überlagernden .env.local; jetzt nur noch eine Warnung (.env.local wird nur umgeschrieben, wenn sie selbst die aktive Env-Datei ist).	.env.local gehört dem Betreiber; Warnung nennt den Pfad
+I-0322	print_usage	C031;C023	geaendert	Neuer optionaler Parameter $1 (für den Aufruf ohne SOT, Zeile 12549) und exit bei Ausgabefehler; der Text ist sonst gleich.		
+I-0323	print_command_help	C031;C023	geaendert	Werte werden vor dem Heredoc ermittelt und Fehler zurückgegeben (vorher ignoriert). Geänderte Texte bei install, reset-sign-in und secondary.		
+I-0325	service_container_id	C012	gleich			
+I-0326	service_container_state	C012	geaendert	Nur ein docker inspect liefert alle vier Werte statt bis zu vier Aufrufen; es gibt nur noch eine gemeinsame Fehlermeldung. Die Entscheidungsregeln sind gleich.		
+I-0327	service_container_is_healthy	C012	geaendert	Der Rückgabecode der Zustandsabfrage wird durchgereicht, statt in den Zeichenkettenvergleich zu fallen.		
+I-0328	require_functional_check_tool	C033;C003	entfallen	dig-Prüfung inline (8628). Die Host-Prüfung auf curl entfiel; curl läuft per docker exec im Proxy-Container, auch schon alt.		
+I-0329	_tcp_port_reachable	C033;C017	geaendert	Meldet über print_error mit dem Präfix Functional check failed; die zweite Meldung des Aufrufers entfällt.		
+I-0330	_proxy_container_publishes_port	C033;C012	geaendert	Adressen werden über bind_address_form normalisiert (Klammern, %Gerät, ::ffff:, *) und mit bind_covers_ip verglichen statt mit drei Literalen. Eine Bindung [::]:Port deckt eine IPv4 nicht mehr ab.	Die Anerkennung einer alleinigen [::]:Port-Bindung als Treffer für jede IP.	[::] allein nimmt IPv4 nicht sicher an
+I-0331	_verify_healthz_endpoint	C033	geaendert	Ein Fehler beim Container-Lookup führt zu return 1 statt exit. Die Prüfung, ob curl auf dem Host vorhanden ist, entfällt (curl läuft im Container).	Der Fehlschlag, wenn curl auf dem Host fehlt (require_functional_check_tool curl).	die Abfrage läuft im Container, curl auf dem Host ist unnötig
+I-0332	service_published_ips	C011;C017	gleich			
+I-0333	verify_stack_functional_health	C033;C012	geaendert	Fehler beim Auflisten der Services oder der IPs geben 1 zurück statt die oder exit, der Health-Poll kann also weiterlaufen. dig wird einmal vor der IP-Schleife geprüft.		
+I-0334	capture_stack_health_baseline	C012;C024	geaendert	Nutzt set_health_context; ein Fehler von sleep beendet ausdrücklich mit exit. Verhalten sonst gleich.		
+I-0335	wanted_stack_services	C012;C019	gleich			
+I-0336	wait_for_stack_health	C012	gleich			
+I-0337	_stack_health_round	C012	geaendert	Scheitert die Zustandsabfrage, gilt der Service als starting statt exit.		
+I-0338	wait_for_whole_stack	C012	geaendert	Nur Schreibweise (set_health_context statt zweier Zuweisungen).		
+I-0339	started_stack_health_gate	C012;C013	gleich			
+I-0340	rollback_stack_update	C024;C026	geaendert	Link zurück über set_active_channel_dir (legt auch den oberen setup.sh-Link an) und Dateien über remove_stack_settings (auch .env.lock). Der alte Kanal wird nur noch in die Laufzeit-Env-Datei geschrieben, Fehler dabei werden geprüft. Entfernt wird die ganze Liste STACK_COMPOSE_UNSET_NAMES aus der Umgebung.	Das Setzen von LANCACHE_IMAGE_CHANNEL in .env UND .env.local; neu nur in der Laufzeitdatei.	.env.local gehört dem Betreiber; Warnung seit H1
+I-0341	apply_stack_update_ordered	C024;C013	geaendert	Der Rollback läuft über run_rollback; sonst nur Schreibweise.		
+I-0342	stack_update_step	C024;C023	gleich			
+I-0343	checkout_branch_name	C004	gleich			
+I-0344	clone_code	C004	geaendert	Neuer optionaler Parameter für eine lokale Quelle.		
+I-0345	checkout_own_branch	C004;C032	gleich			
+I-0346	checkout_head	C004	gleich			
+I-0347	channel_checkout_target	C004;C032	geaendert	Der Zweig für eine leere Code-Ref ist entfernt; er war unerreichbar, weil lancache_channel_code_ref leer selbst mit die abbricht.		
+I-0348	channel_code_dir	C005;C032	gleich			
+I-0350	channel_active_link	C005	geaendert	Linkname kommt aus der Konstante CHANNEL_LINK_NAME statt aus dem Literal current.		
+I-0351	is_channel_root_dir	C005	geaendert	realpath-Fehler werden geprüft.		
+I-0352	is_channel_layout_repo	C005;C032	geaendert	Nutzt is_channel_root_dir für den Wurzelfall und prüft realpath-Fehler.		
+I-0353	ensure_channel_checkout	C004	geaendert	Optionaler Kanal-Parameter, über den sync_repo_to_code_ref require_images_fit ausführt.		
+I-0354	set_active_channel_dir	C005	geaendert	Ruft zusätzlich link_top_setup_sh auf.		
+I-0355	channel_code_checkout	C004;C032	geaendert	Neu sind Konsistenzprüfung, Übernahme der lokalen Quelle ins Kanal-Verzeichnis und der secondary-Sonderfall. An Ort bleibt nur eine Installation im Kanal-Layout oder mit vorhandenen Einstellungen; LANCACHE_SETUP_GIT_REF geht der lokalen Quelle vor.	Die Installation direkt aus einem eigenen Branch außerhalb des Kanal-Layouts samt Hinweisen, dass Updates den Checkout nicht bewegen und auf welche Branches man wechseln kann.	A-4/J-54: die lokale Quelle wird in den Kanalordner kopiert
+I-0356	install_repo_follow_channel	C004;C032	geaendert	Reicht den Modus an channel_code_checkout weiter, nimmt bei secondary das Kanal-Verzeichnis statt current und vergleicht code_version statt HEAD.		
+I-0357	remove_root_checkout	C004;C027	geaendert	Zweiter Parameter ist der aktive Stack: Auch gleich vorhandene Override-Dateien werden gelöscht. Danach wird der obere setup.sh-Link angelegt; die Temp-Datei kommt aus work_path.		
+I-0358	switch_channel_dir_and_resume	C024;C032	geaendert	current wird hier nur gedreht, wenn das neue setup.sh turn_current_when_ready nicht kennt; exec läuft über das Kanal-Verzeichnis statt über den Link. Löschen und Kopieren laufen über gemeinsame Funktionen, set_env_key wird geprüft.		
+I-0359	update_code_plan	C024;C032	geaendert	Zusätzliche Prüfungen require_one_code_choice und require_usable_checkout; Pfadvergleich per -ef. Der unerreichbare Leer-Ref-Abbruch entfällt.		
+I-0360	update_repo_and_resume	C024;C004	geaendert	Synchronisiert auf den zuvor getesteten Commit (_UPDATE_TESTED_COMMIT), falls gesetzt.		
+I-0361	export_update_resume_state	C024	geaendert	CONVERGENCE_SERVICE_WAS_ACTIVE wird fest mit 0 exportiert; neu.sh liest es nicht, das alte update_resume_handoff verlangt aber einen nicht leeren Wert. Zum entfallenen Service-Neustart siehe perform_stack_update_flow.		
+I-0362	exec_setup_sh	C024;C001	geaendert	Räumt vor exec die Arbeitspfade auf; set +e und set -e entfallen, weil neu.sh ohne errexit läuft.		
+I-0363	update_resume_handoff	C024;C030	geaendert	CONVERGENCE_SERVICE_WAS_ACTIVE wird nicht mehr verlangt (siehe perform_stack_update_flow); ein Fehler von read führt zu exit.		
+I-0364	stack_container_drift	C024;C012	gleich			
+I-0365	update_pending_reasons	C024	geaendert	Nur Schreibweise: die Repo-Wurzel wird in eigener Variable geprüft ermittelt.		
+I-0366	perform_stack_update_flow	C024	geaendert	Probelauf des neuen Codes vor dem Backup, verwaiste .env.local wird umbenannt, Exit-Behandlung über on_exit statt trap. Ab erfolgter Env-Migration rollt jeder Abbruch bis zum Start auch ohne Codewechsel zurück (Pull, Passwort-Hash, zweite Compose-Prüfung); refresh_host_services kommt am Ende hinzu.	Der Neustart des vorher aktiven Konvergenz-Service nach Backup- oder Update-Fehler; neu.sh hat für CONVERGE_SERVICE_UNIT nur noch stop (5750), resume_convergence behandelt nur den Timer.	der Timer startet den Dienst wieder
+I-0367	cmd_update	C024;C031	geaendert	Secondary-Abweisung über require_primary_dir, neue Sperre hold_operation_lock, fehlende .env meldet require_stack_env_file statt die_no_stack_found, Tag-Test über is_fixed_image_tag.		
+I-0368	cmd_compose	C013;C031	geaendert	Vor stack_up wird bei up die Operationssperre genommen (hold_operation_lock_for_start); der Fehlerstatus wird ausdrücklich weitergereicht.		
+I-0369	stack_up	C013	gleich			
+I-0370	timespan_seconds	C036	geaendert	Nur Schreibweise (leerer *)-Zweig ergänzt).		
+I-0371	openrc_loop_sleep	C014	geaendert	Der Status von 'jobs -pr' wird jetzt geprüft (exit bei Fehler), sonst gleich.		
+I-0372	cmd_openrc_loop	C014;C030	geaendert	auto-update läuft jetzt zur Mitternacht (bzw. sofort nach verpasstem Lauf) statt sofort und dann alle 24 h; die Wartezeit wird nach jedem Lauf neu berechnet. Fehler aus timespan_seconds brechen jetzt ab (|| exit), vorher lief die Schleife mit leerem Wert weiter.	Der sofortige erste auto-update-Lauf bei jedem Schleifenstart: ohne Stempel wartet die Schleife jetzt bis Mitternacht.	wie der systemd-Timer (daily, Persistent)
+I-0373	lancache_auto_update_should_proceed	C024	gleich			
+I-0374	cmd_auto_update	C024;C031	geaendert	Neu: require_primary_dir, Operationssperre vor dem Update, AUTO_UPDATE_ENABLED über env_flag (true/yes/on gelten als 1, ungültige Wörter führen zu die).		
+I-0375	lancache_other_channels	C032	gleich			
+I-0376	lancache_testing_channel	C032	gleich			
+I-0377	lancache_selectable_channels	C032	gleich			
+I-0378	merge_retired_ui_settings	C027	geaendert	set_env_key mit || exit; Kopie über copy_with_attributes. Ein .env.local-Override eines Schlüssels führt jetzt beim Schreiben zum die (im Update-Pfad stellt migrate_env_restore die geschriebenen Schlüssel zurück).	Die Warnung 'is also set in .env.local' mit Weiterlaufen beim Schreiben (alt warn_env_key_overridden); in neu.sh gibt es sie nirgends, stattdessen Abbruch.	Warnung mit Weiterlaufen seit H1 wieder da
+I-0379	reconcile_auto_update_timer_state	C014;C024	geaendert	Wert über env_flag (Bool-Wörter, ungültig: die). Die eigene Meldung 'Cannot read AUTO_UPDATE_ENABLED' ist durch || exit ersetzt; host_unit_name wird geprüft.		
+I-0380	cmd_converge_tick	C030;C031	geaendert	Neu: Sperre, Docker-Stopp-Marke, Erkennung des manuellen Stopps. Ein fehlgeschlagener Reconcile bestimmt jetzt den Exit-Status; vorher zählte nur compose.		
+I-0381	cmd_converge_reconcile	C030	gleich			
+I-0382	cmd_debug	C033;C031	geaendert	CACHE_DIR über prod_state_dir_for_key (Default aus der Zustandswurzel statt Überspringen bei leerem Wert); Kontext über set_health_context; awk-Status geprüft.		
+I-0383	managed_secret_env_keys	C021	geaendert	Nur Schreibweise (Inline-awk durch sot_list_keys ersetzt).		
+I-0384	managed_secret_rows	C021	gleich			
+I-0385	generate_managed_secret	C021	gleich			
+I-0386	env_key_is_secret	C021	gleich			
+I-0387	logbundle_collect_secret_values	C033;C021	geaendert	Nutzt env_file_parse; zusätzliche Formen (Rohtext, $$, Prozesswert). Unlesbare Datei: Überspringen statt Abbruch.	Abbruch des Bündels ('no log bundle was written'), wenn eine .env nicht gelesen werden kann.	Bündel entsteht weiter, seit H4 mit allen Geheimnissen der Datei
+I-0388	logbundle_redact_stream	C033;C021	geaendert	Zusätzlich || exit, wenn die Leseschleife über die Secrets-Datei scheitert.		
+I-0389	logbundle_capture	C033	geaendert	Erfassung an output_with_exit ausgelagert; Ausgabe über Pipe statt Here-String.		
+I-0390	logbundle_redact_env_file	C033;C021	geaendert	Anweisungsbasiert statt Zeilenregex: auch export, Leerzeichen und mehrzeilige Quotes werden geschwärzt; nicht parsbare Dateien werden zurückgehalten.		
+I-0391	logbundle_named_volume_listing	C033	geaendert	Zusätzliches Argument secrets_file (an das Listing weitergereicht); Schreibfehler der Texte führen zu exit.		
+I-0392	logbundle_host_path_listing	C033	geaendert	Ausgabe läuft über logbundle_capture und wird geschwärzt; Fehlertext '(exit N)' statt '(listing failed, exit N)'.		
+I-0393	cmd_create_logs_for_issue	C033;C031	geaendert	logbundle_cleanup durch on_exit/work_path ersetzt (auch bei Signalen); Archiv über archive_path und atomares write_compressed_tar; Fehlermarken einheitlich '(exit N)'; realpath, utc_stamp und Umleitungen werden geprüft.		
+I-0395	cmd_reset_to_last_known_good_config	C026;C031	geaendert	Argumente über split_yes_option, Dienstnamen vorab normalisiert, Hilfe über print_command_help statt Usage in der die-Meldung; Verhalten sonst gleich.		
+I-0396	list_kea_snapshot_ids	C019;C026	geaendert	basename-Fehler führt jetzt zu exit, sonst nur Schreibweise.		
+I-0397	http_post_json	C031	geaendert	Ein Fehler von curl_user_config wird jetzt erkannt (Status 1), vorher in der Prozesssubstitution ignoriert.		
+I-0398	curl_user_config	C031;C021	geaendert	Der Status der Maskierung wird jetzt geprüft, sonst gleich.		
+I-0399	json_value	C036	gleich			
+I-0400	compose_config_value	C011	geaendert	Der Modus liegt in eigener Variable; im jq-Modus verweisen die Fehlermeldungen jetzt auf den Filter statt auf das verschobene $1 (alt: unter set -u ungesetzt, wenn ohne Zusatzargumente).		
+I-0401	kea_ctrl_send	C019;C031	geaendert	Fehlerbehandlung nach http_post_or_die verlegt; die Meldungen nennen die URL.	Der Antworttext in der Meldung 'Unrecognized response' für den Fall eines unbrauchbaren HTTP-Codes (Status 2).	gemeinsamer HTTP-Weg; Meldung nennt Status und Ursache
+I-0402	kea_ctrl_post	C019;C031	gleich			
+I-0403	kea_reply_check	C019;C031	gleich			
+I-0404	kea_dhcp4_command	C019;C031	gleich			
+I-0405	kea_snapshot_host_dir	C019;C026	gleich			
+I-0406	reset_kea_to_last_known_good_config	C019;C026	geaendert	Auswahl über choose_snapshot: die ID muss in der Liste stehen (vorher genügte eine vorhandene dhcp4.json); IPv6-Adresse wird geklammert; mapfile und cat werden geprüft.		
+I-0407	canonical_dns_zone	C018	geaendert	Der Status von dns_name_normalized wird jetzt geprüft, sonst gleich.		
+I-0408	print_snapshot_line	C023;C026	entfallen	Inline in choose_snapshot (10978); Kea übergibt die Zeit als ID/1000000000 (um 11044).		
+I-0409	warn_newest_snapshot	C023;C026	entfallen	Inline in choose_snapshot, gleicher Text.		
+I-0410	confirm_snapshot_rollback	C022;C026	geaendert	Nutzt confirm_unless_yes; Abbruchtext jetzt 'Cancelled; nothing was changed.'		
+I-0411	list_dns_zones_with_snapshots	C018;C026	entfallen	Inline in reset_dns_to_last_known_good_config (11151), gleicher jq-Filter.		
+I-0412	dns_zone_snapshot_entries	C018;C026	entfallen	Inline in reset_dns_to_last_known_good_config (11168), gleicher Filter.		
+I-0413	ui_container_exec	C012;C031	gleich			
+I-0414	reset_stack_to_last_known_good_config	C026	geaendert	Auswahl über choose_snapshot; Fehler von ui_container_exec und des Berichts beenden jetzt den Lauf (vorher ging es mit leerem Text weiter).		
+I-0415	reset_dns_to_last_known_good_config	C018;C026	geaendert	Die beiden jq-Helfer sind inline, Auswahl über choose_snapshot, ui_container_exec und canonical_dns_zone werden geprüft; die Meldung verweist auf --help statt Usage.		
+I-0416	env_keys_snapshot	C008;C026	gleich			
+I-0417	_env_keys_restore_locked	C009;C026	entfallen	_env_keys_set_locked (11205), gleicher Rumpf; dient jetzt auch zum Schreiben neuer Werte.		
+I-0418	rollback_env_keys	C009;C026;C013	geaendert	Nutzt _env_keys_set_locked und restart_stack_healthy; Verhalten gleich.		
+I-0419	apply_env_change_gated	C009;C013;C030	geaendert	Neu: Vorprüfung der Overrides, Exit-Handler env_change_exit setzt bei Abbruch die alten Werte zurück, ein Lock für alle Schlüssel, bei gescheitertem Rollback bleibt die Konvergenz pausiert.		
+I-0420	cmd_reset_sign_in	C021;C031	geaendert	Entfernt und prüft auch UI_AUTH_PASSWORD; require_primary_dir; Warnung auch bei --yes; Sperre über begin_stack_change; Schreibfehler geprüft; die Root-Prüfung sitzt jetzt zentral (require_root_for_command, 589).		
+I-0421	cmd_update_ip	C017;C031	geaendert	require_root liegt jetzt im Dispatcher; neu require_primary_dir und require_stack_env_file mit write; HTTPS über env_flag. Statt nur DNS_PORT werden alle Stack-Binds geprüft (stack_binds_into, choose_lan_binds, darin auch die Prüfung auf getrennte IPs). Verweigerungen (require_env_changes_apply) und Operations-Lock kommen vor dem Hinzufügen der Host-IP. UI_BIND_IP wird bei Gleichheit mit der alten HTTP-IP geleert statt auf die neue gesetzt.	Alt wies eine Secondary hier nicht ab; neu bricht require_primary_dir ab und verweist auf secondary --rotate. Ob der alte Weg auf einer Secondary zur Laufzeit funktionierte, ist nicht geprüft.	Primary-Befehl; Secondary mit eigenem Weg --rotate
+I-0422	dns_upstream_is_live	C018;C033	gleich			
+I-0423	_dns_upstream_conf_round	C018	gleich			
+I-0424	cmd_configure_upstream_dns	C018;C031	geaendert	Root-Prüfung im Dispatcher; neu require_primary_dir. Reverse-Zonen werden zuerst gefragt und deren Zonenliste an prompt_dns_upstream gegeben. old_zones wird mit dns_forward_zones_form normalisiert, old_reverse über env_flag gelesen. Fehlerausgang über finish_gated_change; bei Code 1 jetzt zusätzlich mit Recovery-Hilfe.	Alt wies eine Secondary hier nicht ab; neu bricht require_primary_dir ab. cmd_secondary fragt die DNS_UPSTREAM_*-Werte nie ab, sondern übernimmt sie nur aus der alten .env. Ob der alte Weg auf einer Secondary zur Laufzeit funktionierte, ist nicht geprüft.	Primary-Befehl
+I-0425	check_dns_upstream_or_restore	C018;C026	gleich			
+I-0426	lancache_repo_file_text	C001;C004	geaendert	Der Download liegt jetzt in lancache_ref_file_download (dort ggf. curl-Installation und eigene Meldung ohne curl); die Ref wird direkt aus der Variablen gelesen.		
+I-0427	die_if_any_empty	C029	gleich			
+I-0429	secondary_name_max	C016;C007	entfallen	prod_env_default direkt in secondary_name_rule und is_secondary_name.		
+I-0430	secondary_name_rule	C016;C022	geaendert	Nur Schreibweise: die Höchstlänge wird direkt per prod_env_default gelesen statt über secondary_name_max.		
+I-0431	is_http_url	C036	gleich			
+I-0432	is_nonempty_value	C036	gleich			
+I-0433	is_secondary_name	C016;C018	geaendert	Nur Schreibweise (secondary_name_max inline).		
+I-0434	same_secondary	C016	geaendert	Scheitert secondary_name_of, ergibt das jetzt 1. Alt verglich die Ausgaben zweier Kommandosubstitutionen; bei zwei ungültigen Namen waren beide leer und galten als gleich.		
+I-0435	assert_secondary_host_free	C016;C035	geaendert	Verzeichnisliste über host_stack_dirs; Einstellungen werden über stack_settings_dir und has_settings_file gesucht (auch <root>/secondary); physischer Pfad über physical_dir; Containerabfrage in dns_container_into.		
+I-0436	secondary_register_post	C016;C031	geaendert	Fehlerbehandlung über http_post_or_die; die HTTP-Ablehnung zeigt jetzt zusätzlich den Antworttext.		
+I-0437	own_secondary_dir	C016;C005	geaendert	Zuerst wird current mit Einstellungen in <root>/secondary geprüft und sofort zurückgegeben. Antwortet Docker nicht und zeigen die Treffer auf verschiedene Verzeichnisse, wird abgebrochen statt den ersten zu nehmen.		
+I-0438	cmd_secondary	C016;C031	geaendert	Root-Prüfung und --help im Dispatcher. Token auch aus LANCACHE_SECONDARY_TOKEN und nicht mehr im argv des Neustarts. Vorschau samt voller Kit-Prüfung vor jeder Änderung. Ohne Terminal bleiben gespeicherte LISTEN_IP und HTTPS-IP erhalten; eine nicht zugewiesene Bind-IP bricht dort jetzt ab (alt übersprungen). Alle Stack-Ports werden geprüft. Einstellungen liegen in <root>/secondary; Lock, Konvergenzpause und Settings-Rollback. Alle übrigen Zeilen der alten .env bleiben (DNS_UPSTREAM_* ohne erneute Validierung). DNS_HTTPS_HOST_PORT und Loopback-LISTEN_IP_HTTPS werden nicht mehr geschrieben; role_env_into (3782) liest den ersten Schlüssel noch. Die ausdrücklichen Pin-Vollständigkeitsprüfungen entfielen, fehlende Kanal-Images brechen in lancache_channel_ref_pass ab. Ungesund ohne alte Secondary endet mit Fehler statt Warnung.		
+I-0439	old_secondary_act	C016;C013	geaendert	Alt stoppte alle, benannte nur den DNS-Container um und startete nach Restart-Policy always/unless-stopped. Neu zählt, was lief, und alle Container werden markiert. rm läuft weiter über remove_containers_of_dir. Der prod-Start läuft über stack_compose mit STACK_SETUP_SH.	Start nach Restart-Policy.	startet, was vorher lief
+I-0440	secondary_start_failed	C016;C029	geaendert	Env-Datei über runtime_env_file_for_install_dir; neu put_settings_back und Zurückstellen des current-Links; Exit-Code des gescheiterten Starts wird gemerkt; bei move_ran=0 eigene Meldung 'back and stopped'.		
+I-0442	load_script_dir_sot	C007;C001	geaendert	Setzt zusätzlich PROD_STACK_DIR und verwirft den gemerkten Env-Lock-Wartewert.		

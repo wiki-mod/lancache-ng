@@ -1,0 +1,93 @@
+diff --git a/setup.sh b/setup.sh
+index 486abd69..42c478a0 100755
+--- a/setup.sh
++++ b/setup.sh
+@@ -637,16 +637,20 @@ exit_on_signal() {
+ # Why: the handler is a subshell; its exit skips no cleanup
+ # From: Issue #1683 | PR #2017
+ exit_frame() {
+-    local rc=$? signal_rc=""
++    local rc=$? signal_rc="" path left=""
+     trap - EXIT
+-    # What: a signal from here on only sets the exit code
+-    # Why: the handler ends first, then the work files go
++    # What: a signal from here on keeps the work files
++    # Why: it may end the handler; one may be the last copy
+     # From: Issue #1683
+     trap 'signal_rc=129' HUP
+     trap 'signal_rc=130' INT
+     trap 'signal_rc=143' TERM
+     [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
+-    remove_work_paths
++    [[ -n "${signal_rc}" ]] || remove_work_paths
++    for path in "${WORK_PATHS[@]}"; do
++        [[ ! -e "${path}" ]] || left+=" ${path}"
++    done
++    [[ -z "${left}" ]] || print_error "Stopped by a signal during the cleanup; these work files stay:${left}"
+     exit "${signal_rc:-${rc}}"
+ }
+ 
+@@ -7384,20 +7388,35 @@ compose_stack_start() {
+     return "${rc}"
+ }
+ 
++# What: the ids of the running containers of stack dir $1
++# Why: backup and restore ask it the same way
++# From: Issue #1683
++running_stack_ids() {
++    local env_file
++    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
++    stack_compose "$1" "${env_file}" ps -q || die "Failed to list the containers of $1 (exit $?)."
++}
++
++# What: stops the stack in dir $1; $2 ends the error text
++# Why: one stop for backup and restore
++# From: Issue #1683
++stop_stack() {
++    local env_file
++    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
++    stack_compose "$1" "${env_file}" stop || die "Failed to stop the stack in $1 (exit $?)${2:-}."
++}
++
+ # What: notes whether the stack ran, then stops it
+ # Why: files of a running stack can be torn mid-copy
+ # From: Issue #1683 | PR #1858
+ stop_stack_noting_state() {
+-    local install_dir="$1" env_file running
++    local install_dir="$1" running
+     compose_stack_available "${install_dir}" "Stopping the stack" || return 0
+-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+-    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
+-        || die "Failed to list the containers of ${install_dir} (exit $?)."
++    running=$(running_stack_ids "${install_dir}") || exit $?
+     [[ -z "${running}" ]] || stack_was_running=1
+     stack_stopped=1
+     print_step "Stopping stack for consistent backup/restore"
+-    stack_compose "${install_dir}" "${env_file}" stop \
+-        || die "Failed to stop the stack in ${install_dir} (exit $?); nothing was copied."
++    stop_stack "${install_dir}" "; nothing was copied"
+ }
+ 
+ # What: runs docker compose config as a dry-run check
+@@ -7925,18 +7944,15 @@ check_unpacked_backup() {
+ # Why: the migration starts it; $2 is the migration's exit
+ # From: Issue #1683 | PR #2017
+ restore_run_state_after_migration() {
+-    local install_dir="$1" migrated="$2" was_running="$3" env_file running
+-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+-    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
+-        || die "Failed to list the containers of ${install_dir} (exit $?)."
++    local install_dir="$1" migrated="$2" was_running="$3" running
++    running=$(running_stack_ids "${install_dir}") || exit $?
+     [[ -n "${running}" ]] || return 0
+     if [[ "${was_running}" = 1 ]]; then
+         [[ "${migrated}" -eq 0 ]] || stack_stopped=0
+         return 0
+     fi
+     print_warn "The stack did not run before the restore, so it is stopped again."
+-    stack_compose "${install_dir}" "${env_file}" stop \
+-        || die "Failed to stop the stack in ${install_dir} (exit $?)."
++    stop_stack "${install_dir}"
+ }
+ 
+ # What: restores a backup archive; the body is a subshell

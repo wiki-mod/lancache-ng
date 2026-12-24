@@ -1,0 +1,20 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== H6 Signal im Rückweg
+   Rueckweg fertig
+     ✗ Stopped by a signal during the cleanup; these work files stay: /t/arbeit.30Tz
+   TERM rc 143
+   arbeit.30Tz
+   Rueckweg fertig
+   INT rc 4
+   Rueckweg fertig
+   ohne Signal rc 4
+   rc=1
+== H12 Meldung und Vorlage
+     ✗ The run did not finish, and the previous settings could not be put back. Copy by hand: /t/ee/over to /t/ee/.env.local.
+   rc 1
+   A=1 rc 0 .env.local 
+     ✗ Git tracks /t/g/deploy/prod/.env, and the backup has its own .env and .env.local. Run setup.sh update /t/g/deploy/prod first, then restore. Nothing was restored.
+   A=2 rc 1 .env .env.local 
+     ✗ Failed to read /t/g/deploy/prod/.env from git (exit 128); nothing was restored.
+   git kaputt rc 1
+   rc=0
