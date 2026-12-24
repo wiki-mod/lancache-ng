@@ -1,0 +1,2 @@
+cd /tmp; git init -q r; g(){ git -C r -c user.name=a -c user.email=a@b "$@"; }; g commit -q --allow-empty -m 1; A=$(g rev-parse HEAD); g commit -q --allow-empty -m 2; B=$(g rev-parse HEAD)
+for v in n8 n9; do for o in "$A $B" "$B $A" "$A $A"; do ( eval "$(sed -n '/^channel_images_commit() {/,/^}/p' /w/$v.sh)"; die(){ echo "DIE $*"; exit 1; }; channel_pin_rows(){ echo x=img; }; docker(){ echo '{}'; }; jq(){ [[ $1 = -e ]] || tr ' ' '\n' <<< "$o"; }; r=$(channel_images_commit r "$B" n); echo "$v $([[ $r = "$A" ]] && echo A; [[ $r = "$B" ]] && echo B)" ); done; done

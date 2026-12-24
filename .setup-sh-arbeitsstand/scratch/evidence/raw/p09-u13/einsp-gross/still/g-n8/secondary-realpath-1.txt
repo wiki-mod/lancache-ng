@@ -1,0 +1,5 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+secondary realpath 1 rc=97
+TREFFER realpath 1: /einsp/bin/realpath -m /opt/lancache-ng/current | von: bash /opt/lancache-ng/current/setup.sh secondary --primary
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+realpath: eingespeister Fehler

@@ -1,0 +1,10 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+secondary git 11 rc=1
+TREFFER git 11: /einsp/bin/git -C /opt/lancache-ng/nightly rev-parse --verify --quiet refs/heads/current_dev | von: bash /opt/lancache-ng/current/setup.sh secondary --primary
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+git: eingespeister Fehler
+  ✗ Cannot look up refs/heads/current_dev in /opt/lancache-ng/nightly (git exit 97); nothing was changed there.

@@ -1,0 +1,44 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+update jq 3 rc=0
+Script started on 2026-12-24 17:36:20+00:00 [COMMAND="sh -c 'bash /opt/lancache-ng/current/setup.sh update /opt/lancache-ng/current/deploy/prod'" <not executed on terminal>]
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Repository already at 3820a0deb7c6905ec0f270e2055768ffd4b7acb6
+  ✓ Update needed: the image pins change (nightly)
+▶ Capturing pre-update health baseline
+▶ Pausing convergence timer
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+  ✓ Included: /opt/lancache-ng/nightly/services/ui/nginx
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261224T173636Z.tar.zst
+▶ Starting stack
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+▶ Checking runtime .env
+  ✓ Generated missing or placeholder secret: KEA_CTRL_TOKEN
+  ✓ Generated missing or placeholder secret: PDNS_API_KEY
+  ✓ Generated missing or placeholder secret: SNMP_COMMUNITY
+  ✓ Generated missing or placeholder secret: SECONDARY_REGISTRATION_TOKEN
+  ✓ Generated missing or placeholder secret: DDNS_TSIG_KEY
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Pulling selected images
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ✓ Whole stack verified healthy
+  ✓ Stack updated
+Script done on 2026-12-24 17:36:54+00:00 [COMMAND_EXIT_CODE="0"]

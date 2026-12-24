@@ -1,0 +1,13 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+secondary realpath 3 rc=97
+TREFFER realpath 3: /einsp/bin/realpath -m /opt/lancache-ng/nightly | von: /bin/bash /opt/lancache-ng/nightly/setup.sh secondary --primary
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Continuing with /opt/lancache-ng/nightly/setup.sh (cf5da5d6038214228e8d8c6f2a273af76526101f)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+realpath: eingespeister Fehler

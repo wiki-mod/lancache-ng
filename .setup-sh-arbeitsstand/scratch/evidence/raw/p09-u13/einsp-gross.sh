@@ -14,7 +14,7 @@ for t in $T; do p=$(PATH=$REAL command -v "$t") || continue; cat > $I/bin/$t <<X
 #!/bin/bash
 if [[ -e $I/an ]]; then
   exec {f}>>$I/sperre; /usr/bin/flock \$f; n=\$(( \$(<$I/n/$t) + 1 )); echo \$n > $I/n/$t; exec {f}>&-
-  if [[ "\$(<$I/ziel)" = "$t \$n" ]]; then echo "$t \$n" >> $I/treffer; echo "$t: eingespeister Fehler" >&2; exit 97; fi
+  if [[ "\$(<$I/ziel)" = "$t \$n" ]]; then mapfile -d '' -t c < /proc/\$PPID/cmdline; echo "$t \$n: \${*:0:9} | von: \${c[*]:0:4}" >> $I/treffer; echo "$t: eingespeister Fehler" >&2; exit 97; fi
 fi
 PATH=$REAL exec $p "\$@"
 X
@@ -33,7 +33,7 @@ lauf1() { local t C; grund; for t in $T; do echo 0 > $I/n/$t; done; echo "$1" > 
     grep -q 'COMMAND_EXIT_CODE=' /w/ts && RC=$(sed -n 's/.*COMMAND_EXIT_CODE="\([0-9]*\)".*/\1/p' /w/ts | tail -1); fi
   rm -f $I/an; }
 if [[ -n "${ZIEL:-}" ]]; then # eine Stelle, ganze Ausgabe
-  lauf1 "$ZIEL"; echo "$FALL $ZIEL rc=$RC"; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/ts | grep -v '^\s*$'; exit; fi
+  lauf1 "$ZIEL"; echo "$FALL $ZIEL rc=$RC"; [[ ! -e $I/treffer ]] || sed 's/^/TREFFER /' $I/treffer; sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/ts | grep -v '^\s*$'; exit; fi
 lauf1 x; echo "# $FALL ohne Fehler rc=$RC"; [[ $RC = 0 ]] || sed 's/\x1b\[[0-9;]*[a-zA-Z]//g; s/\r//g' /w/ts | grep -v '^\s*$' | tail -12
 declare -A M; for t in $T; do M[$t]=$(<$I/n/$t); done
 [[ $MAX = 0 ]] && { for t in $T; do echo "$t ${M[$t]}"; done; exit; }

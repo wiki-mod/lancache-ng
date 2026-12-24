@@ -909,22 +909,22 @@ table.sub td { max-width: 320px; }
       <li><b>C16.</b> <code>list_dns_zones_with_snapshots</code> und <code>dns_zone_snapshot_entries</code>: in den einzigen Aufrufer übernehmen.</li>
     </ul>
     <b>D. Geplante Zusammenlegungen, die im Umbau liegen geblieben sind</b> (Nachtrag 2026-12-24, 18 Uhr; Verhalten bleibt gleich)<br>
-    Mein Umbauplan (E-0114, Anhang A) nannte 162 Gruppen von doppeltem Code. Ich habe den Umbau nach den J-Nummern verfolgt und die Gruppen nie einzeln abgehakt. Der Abgleich zeigt: In 134 Gruppen ist noch mindestens eine Stelle offen. Doppelungen aus unserem eigenen Umbau baue ich ohne Frage ab. Die folgenden standen schon vorher so da und kamen in der F-016-Liste nicht vor:
+    Mein Umbauplan (E-0114, Anhang A) nannte 162 Gruppen von doppeltem Code. Ich habe den Umbau nach den J-Nummern verfolgt und die Gruppen nie einzeln abgehakt. Der Abgleich zeigt: In 100 Gruppen (262 Stellen) steht dieselbe Regel noch mehrfach da. Stellen aus unserem eigenen Umbau und Reste freigegebener Punkte habe ich schon abgebaut. Für die folgenden habe ich keine Freigabe gefunden, die sie deckt; EG-049 hattest du in F-016 schon zur Kenntnis genannt:
     <ul>
-      <li><b>D1.</b> Ausgabe und Eingabe: Listen zerlegen, Meldungsform, Ja/Nein-Antworten, Zahlenprüfung, Rahmen, Erklärtext vor Fragen (EG-028, 030, 066, 076, 077, 105, 164, 165, 166, 169).</li>
-      <li><b>D2.</b> <code>.env</code> und feste Vorgaben: Zeilen erkennen, erlaubte Zeichen, Schreiben unter Sperre, Vorgabewerte lesen (EG-001, 002, 005, 008, 029, 070, 124, 131, 187).</li>
-      <li><b>D3.</b> Pakete und Werkzeuge: Paketnamen, Paketquellen, Downloads, Prüfung auf Docker und Compose, Liste der benötigten Werkzeuge (EG-019, 020, 058, 060, 062, 069, 082, 112, 115 bis 118, 181).</li>
-      <li><b>D4.</b> Kanäle, Images und Code: Form der Image-Tags, Kanalnamen, Rangfolge, Warntexte, Registry-Abfragen, Wechsel des Codes (EG-027, 037, 041, 043, 071, 072, 083, 086 bis 091, 093, 119 bis 123, 182, 192).</li>
+      <li><b>D1.</b> Ausgabe und Eingabe: Listen zerlegen, Meldungsform, Ja/Nein-Antworten, Rahmen (EG-028, 030, 076, 164, 165, 166).</li>
+      <li><b>D2.</b> <code>.env</code> und feste Vorgaben: erlaubte Zeichen, Schreiben unter Sperre, Vorgabewerte lesen (EG-002, 008, 029, 070, 124, 131, 187).</li>
+      <li><b>D3.</b> Pakete und Werkzeuge: Paketnamen, Paketquellen, Downloads, Prüfung auf Docker und Compose, Liste der benötigten Werkzeuge (EG-019, 020, 058, 062, 112, 115, 116, 181).</li>
+      <li><b>D4.</b> Kanäle, Images und Code: Form der Image-Tags, Kanalnamen, Rangfolge, Warntexte, Registry-Abfragen, Wechsel des Codes (EG-027, 037, 041, 043, 071, 072, 083, 086, 088 bis 091, 093, 119 bis 122, 192).</li>
       <li><b>D5.</b> Ordner und Rollen: Stackordner erkennen, Pfade vergleichen, Rolle bestimmen, Stack starten und auf ihn warten (EG-011, 013, 014, 039, 040, 042, 049, 051, 061, 113, 114, 125, 135, 140 bis 142).</li>
-      <li><b>D6.</b> Dienste des Hosts: systemd und OpenRC (EG-015, 018, 081, 144, 145).</li>
-      <li><b>D7.</b> IP-Adressen und Installation: Adressabfrage, Namensregel des Secondary, gemeinsame Schritte von Install und Secondary, Anzeige der Werte (EG-026, 053, 055, 079, 151, 157, 167).</li>
-      <li><b>D8.</b> DNS und DHCP: Schlüsselmenge, DHCP-Modi, Prüfer für Antworten, Zonenregel, Befehle im Container, Bestätigen mit --yes (EG-007, 010, 023, 024, 052, 078, 080, 136, 163).</li>
+      <li><b>D6.</b> Dienste des Hosts: systemd und OpenRC (EG-015, 018, 081, 145).</li>
+      <li><b>D7.</b> IP-Adressen und Installation: Adressabfrage, Namensregel des Secondary, gemeinsame Schritte von Install und Secondary, Anzeige der Werte (EG-026, 053, 055, 151, 157, 167).</li>
+      <li><b>D8.</b> DNS und DHCP: Schlüsselmenge, DHCP-Modi, Prüfer für Antworten, Zonenregel, Bestätigen mit --yes (EG-007, 010, 023, 024, 078, 080, 136, 163).</li>
       <li><b>D9.</b> Geheimnisse und Anmeldung der Admin-UI (EG-009, 146).</li>
-      <li><b>D10.</b> Sicherung und Update: Befehlshinweise, Archivname und -inhalt, Zustand über die Codegrenze (EG-016, 044, 046, 047, 063, 065, 095, 172, 173).</li>
-      <li><b>D11.</b> Migration: gültige env-Datei, Werte aus Compose, Dateien sicher schreiben, alte Schlüssel, Stack anhalten und zurückstarten (EG-004, 012, 033, 034, 068, 102, 109, 128, 130, 133, 139, 171, 175, 176).</li>
-      <li><b>D12.</b> Diagnose und Hilfe: Befehlsliste, Wiederholen mit Wartezeit, Fehler von HTTP-Aufrufen, Protokollausgabe (EG-017, 031, 036, 057, 059, 168, 170, 180).</li>
+      <li><b>D10.</b> Sicherung und Update: Befehlshinweise, Archivname und -inhalt, Zustand über die Codegrenze (EG-016, 044, 046, 047, 063, 065, 095, 172).</li>
+      <li><b>D11.</b> Migration: gültige env-Datei, Werte aus Compose, Dateien sicher schreiben, alte Schlüssel, Stack anhalten und zurückstarten (EG-004, 012, 033, 034, 102, 109, 128, 130, 133, 139, 171, 175).</li>
+      <li><b>D12.</b> Diagnose und Hilfe: Befehlsliste, Fehler von HTTP-Aufrufen, Protokollausgabe (EG-017, 031, 036, 059, 180).</li>
     </ul>
-    Wo sich eine Meldung sichtbar ändern würde, bleibt ihr Wortlaut oder ich nenne sie dir vorher einzeln. Die Liste stammt von vier Lesern und ist nur zum Teil von mir nachgeprüft; vor jedem Einbau lese ich die Stelle selbst. Ist Code dort in Wahrheit eigenständig, bleibt er getrennt, und der Grund steht im Beleg. Ohne D gilt das Ziel „jede Fähigkeit hat genau einen zuständigen Code“ nicht.<br><br>
+    Das ACK gilt nur für Zusammenlegungen ohne Verhaltensänderung. Bei etwa 80 Stellen könnte sich beim Zusammenlegen etwas ändern, meist der Wortlaut einer Meldung. Dort behalte ich das heutige Verhalten bei. Geht das nicht, bleibt die Stelle, wie sie ist, und ich frage dich einzeln. Die Liste ist zweimal gelesen (Claude Sonnet) und zum Teil von mir nachgeprüft; vor jedem Einbau lese ich die Stelle selbst. Ist Code dort in Wahrheit eigenständig, bleibt er getrennt, und der Grund steht im Beleg. Ohne D gilt das Ziel „jede Fähigkeit hat genau einen zuständigen Code“ nicht.<br><br>
     B und C zusammen sparen höchstens rund 200 Zeilen, vermutlich weniger; genau weiß ich es erst nach dem Einbau. Doppelungen aus unserem eigenen Umbau baue ich ohne diese Frage ab.<br><br>
     <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B1 bis B7, C1 bis C16, D1 bis D12“.</td>
   <td>Nur diese Punkte. Der übrige Umbau läuft weiter.</td>
@@ -953,6 +953,49 @@ table.sub td { max-width: 320px; }
   <td>§12.1 Satz 3; AG-CODE-011; AG-WF-027.</td>
   <td></td>
   <td>Nach der Antwort: je Punkt ein Commit mit Probe alt gegen neu.</td>
+</tr>
+<tr>
+  <td class="id">F-022</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-24</td>
+  <td><b>Bei vielen Änderungen fehlt mir der vollständige Nachweis der Suche vor dem Umbau. Wie soll ich damit umgehen?</b><br><br>
+    [AG-CODE-011] verlangt je Änderung: erst überlegen, dann das ganze Repository durchsuchen, erst danach ändern, und das alles im Commit bestätigen. Beim Zusammenstellen der PR-Commits habe ich gesehen, dass ich das nicht überall belegen kann. Das ist mein Fehler. Eine heutige Suche darf laut Regel den fehlenden Nachweis nicht ersetzen, und ohne Bestätigung darf die Änderung nicht übernommen werden. Diese Entscheidung kann ich nicht selbst treffen.<br><br>
+    <b>Wo etwas fehlt:</b>
+    <ul>
+      <li><b>Nur in setup.sh gesucht, nicht im ganzen Repository:</b> J-10, J-16, J-20, J-31a, J-33, J-35, J-38, C-6, C-7; bei J-09 fehlte ein Teil des Repositorys.</li>
+      <li><b>Kein Beleg für die Suche vor dem Bau neuer Funktionen:</b> J-05, J-06, J-25, J-27, J-31b, J-39, J-40, J-42, J-48, J-49, J-50, J-54, A-1, A-2, A-3, A-8, A-9, C-1, C-2, C-3, BF-035 und die Fehlerbehandlung ohne <code>set -e</code> (J-44).</li>
+      <li><b>Überlegung und Suche stehen im selben Commit, die Reihenfolge ist nicht belegt:</b> J-01, J-02, J-07, J-12, J-21, J-45, J-52.</li>
+    </ul>
+    Der Code selbst ist davon nicht betroffen: Er ist geprobt und geprüft. Es geht um den Nachweis, dass es für die neue Funktion nicht schon einen zuständigen Code gab.<br><br>
+    <b>a)</b> Ich hole Überlegung und Suche im ganzen Repository für jeden dieser Punkte nach, bevor ein PR-Commit entsteht. Finde ich vorhandenen Code, der zuständig ist, lege ich zusammen oder frage. Du erkennst diesen nachgeholten Nachweis einmalig schriftlich an. Im Commit steht offen, dass er nachgeholt ist.<br>
+    <b>b)</b> Du lässt die Lücken einmalig schriftlich zu. Sie stehen im jeweiligen Commit.<br>
+    <b>c)</b> Die betroffenen Änderungen kommen nicht in diesen PR. Dann fehlt der größte Teil des Umbaus.<br><br>
+    <b>So antwortest du:</b> „F-022 ACK a“, „F-022 ACK b“ oder „F-022 ACK c“.</td>
+  <td>Die Commits des PR.</td>
+  <td><ul>
+    <li>evidence/raw/p09-pr/nachweise.json (je Abschnitt: Überlegung, Suche davor und danach, Lücken).</li>
+    <li>[AG-CODE-011]: „retrospective searches MUST NOT substitute for the required evidence“ und „work remains stopped until a written decision is recorded in the applicable commit“.</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: bestanden. Die Regel verbietet, dass ich es selbst löse.</li>
+    <li>Entscheidungen: bestanden. Keine Antwort von dir behandelt fehlende Nachweise.</li>
+    <li>Bestand: bestanden. Belege je Abschnitt durchgesehen; die vorhandenen sind zugeordnet.</li>
+    <li>AG-CODE-011: Gegenstand der Frage.</li>
+    <li>Native: entfällt, es geht um einen Nachweis.</li>
+    <li>Recherche: bestanden. E-0052 bis E-0155 und die Commits durchgesehen.</li>
+    <li>Alternativen: bestanden. a, b und c sind die Wege, die ich sehe.</li>
+    <li>Verifikation: bestanden. Zuordnung je Punkt mit Fundstelle.</li>
+    <li>Zuständigkeit: bestanden. Die Regel nennt die schriftliche Entscheidung des Repository-Eigentümers.</li>
+    <li>Unvermeidbarkeit: bestanden. Ohne Antwort ist der PR nicht übernehmbar.</li>
+    <li>Keine FAQ: bestanden.</li>
+  </ol></td>
+  <td><ul>
+    <li>Ohne Antwort entstehen keine PR-Commits.</li>
+  </ul></td>
+  <td>a. Es ist mehr Arbeit, aber nur so ist geprüft, dass keine Doppelung übersehen wurde.</td>
+  <td>AG-CODE-011; AG-LAW-001.</td>
+  <td></td>
+  <td>Nach der Antwort: bei a zuerst die Suchen, dann die Commits.</td>
 </tr>
 </tbody>
 </table></div>
