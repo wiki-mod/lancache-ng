@@ -4714,7 +4714,7 @@ git_tracked_changes() {
 require_usable_checkout() {
     local out
     [[ -e "$1/.git" ]] || return 0
-    command_available git || return 0
+    install_missing_tools git
     out=$(git -C "$1" rev-parse --git-dir 2>&1) \
         || die "git refuses the checkout $1: ${out}"$'\n'"Run setup.sh as the owner of that directory (with sudo), or give the directory to root. Nothing was changed."
 }
