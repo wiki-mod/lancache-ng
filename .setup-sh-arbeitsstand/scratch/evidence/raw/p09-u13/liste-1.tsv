@@ -1,0 +1,95 @@
+Zeile	Art	Endung	Was	Funktion	Text der Zeile
+26	A	|| exit $?	command:umask	<top>	umask 022
+33	A	|| exit $?	assign_cmdsubst	<top>	setup_link=$(readlink -- "${SETUP_FILE}")
+34	A	|| exit $?	assign_cmdsubst	<top>	[[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}"
+43	A	|| exit $?	assign_cmdsubst	<top>	[[ -z "${SETUP_FILE}" ]] || SCRIPT_DIR="$(cd "$(dirname -- "${SETUP_FILE}")" && pwd)"
+75	A	|| exit $?	command:read	<top>	read -r LANCACHE_ARCHIVE_REF <<'EOF'
+158	A	|| exit $?	assign_cmdsubst	print_title_box	rule=$(rule_line "${inner}")
+171	A	|| exit $?	assign_cmdsubst	print_result_banner	rule=$(rule_line 50)
+183	A	|| return $?	command:read	list_items_into	read -ra _items_ref <<< "${_items_text//$'\n'/ }"
+321	A	|| return $?	assign_cmdsubst	ask_checked	reason=$(<"${reason_file}")
+343	A	|| exit $?	assign_cmdsubst	_list_answer_ok	key=$(dns_name_normalized "${entry}")
+411	B	|| return $?	SC2312 Spalte 11	require_root	[[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+440	B	|| exit $?	SC2312 Spalte 143	require_primary_dir	|| die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name $(secondary_name_of "${dir}") --rotate (asks for a new token). Nothing was changed."
+539	B	|| exit $?	SC2312 Spalte 59	try_operation_lock	note_operation_lock "${what} (pid $$, since $(utc_stamp iso))"
+567	A	|| return $?	command:sleep	hold_operation_lock	sleep 1
+585	A	|| exit $?	command:sleep	hold_operation_lock_for_start	sleep 1
+597	A	|| exit $?	command:None	let_units_start	"$@"
+613	A	|| exit $?	command:env	run_without_operation_lock	env -u LANCACHE_OPERATION_LOCK_FD "$@" {fd}>&-
+615	A	|| exit $?	command:None	run_without_operation_lock	"$@"
+653	A	|| return $?	aufruf:uint_in_range	is_positive_integer	uint_in_range "${1:-}" 1
+687	A	|| return $?	command:read	is_valid_dns_name	IFS='.' read -r -a labels <<< "${domain}"
+890	A	|| exit $?	assign_cmdsubst	dns_forward_zone_problem	zone=$(dns_name_normalized "$1")
+900	A	|| exit $?	assign_cmdsubst	dns_upstream_zone_problem	zone=$(dns_name_normalized "${raw}")
+910	A	|| exit $?	assign_cmdsubst	dns_upstream_zone_problem	item=$(dns_name_normalized "${item}")
+1004	A	|| return $?	assign_cmdsubst	lan_domain_problem	entry=$(dns_name_normalized "$1")
+1051	A	|| exit $?	assign_cmdsubst	prompt_dns_upstream	DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+1059	A	|| exit $?	assign_cmdsubst	prompt_dns_upstream	DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}")
+1067	A	|| exit $?	assign_cmdsubst	prompt_dns_upstream	DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+1098	A	|| return $?	aufruf:env_value_is_safe	is_valid_dhcp_proxy_boot_filename	env_value_is_safe "${filename}"
+1205	A	|| exit $?	assign_cmdsubst	ensure_host_ipv4	assigned=$(cut -d" " -f1 <<< "${addrs}")
+1209	A	|| exit $?	assign_cmdsubst	ensure_host_ipv4	found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
+1212	A	|| exit $?	command:read	ensure_host_ipv4	[[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}"
+1221	A	|| exit $?	assign_cmdsubst	ensure_host_ipv4	rc=$(list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; printf '%s' "$?")
+1304	A	|| exit $?	assign_cmdsubst	stack_binds_into	text=$(stack_bind_rows "$@")
+1306	A	|| exit $?	command:mapfile	stack_binds_into	mapfile -t _sb_ref <<< "${text}"
+1422	A	|| exit $?	assign_cmdsubst	free_bind_ip_into	addrs=$(prod_env_default LOOPBACK_BIND_IP)
+1423	A	|| exit $?	assign_cmdsubst	free_bind_ip_into	count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES)
+1553	A	|| return $?	aufruf:set_env_key	set_compose_profiles	set_env_key COMPOSE_PROFILES "${result}" "${env_file}"
+1557	A	|| return $?	aufruf:set_env_key	set_compose_profiles	set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "${env_file}"
+1578	C	|| exit $?	SC2249 Spalte 9	compose_profiles_for	case "${trimmed}" in
+1610	C	|| exit $?	SC2249 Spalte 5	is_yes_no	case "$1" in
+1686	A	|| exit $?	assign_cmdsubst	choose_lancache_channel	channel_hint=$(lines_joined / "${selectable}")
+2239	A	|| exit $?	assign_cmdsubst	install_docker_parts	manager=$(host_package_manager)
+2319	B	|| exit $?	SC2312 Spalte 17	ensure_docker_userland_proxy	if [[ -z "$(host_service_manager)" ]]; then
+2441	A	|| exit $?	command:mapfile	install_secret_generator_tools	mapfile -t generator_tools <<< "${tools_text}"
+2456	B	|| exit $?	SC2312 Spalte 41	cmd_install_requirements	print_ok "Requirements installed ($(lines_joined ' ' "${REQUIREMENTS_TEXT}")). Next: ./setup.sh install (primary) or ./setup.sh secondary."
+2826	C	|| exit $?	SC2249 Spalte 5	secret_value_is_placeholder	case "${normalized}" in
+2831	C	|| exit $?	SC2249 Spalte 13	secret_value_is_placeholder	case "${normalized}" in
+2836	C	|| exit $?	SC2249 Spalte 5	secret_value_is_placeholder	case "${value}" in
+2950	C	|| return $?	SC2249 Spalte 5	env_value_is_safe	case "$1" in
+2966	A	|| return $?	command:None	with_env_lock	"$@"
+3023	A	|| return $?	aufruf:with_env_lock	rewrite_env_key	with_env_lock "$1" rewrite_env_key_locked "$@"
+3089	A	|| return $?	aufruf:set_env_assignment	set_env_key	set_env_assignment "${key}" "${value}" "${env_file}"
+3100	A	|| return $?	aufruf:set_env_key	set_env_key_unless_default	set_env_key "${key}" "${value}" "${env_file}"
+3108	C	|| return $?	SC2249 Spalte 5	validate_env_assignment	case "${key}" in
+3133	A	|| return $?	aufruf:with_env_lock	set_env_assignment	with_env_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
+3180	A	|| return $?	aufruf:set_env_assignment	env_key_fill	set_env_assignment "${key}" "${existing}" "${env_file}"
+3190	A	|| return $?	aufruf:set_env_assignment	env_key_fill	set_env_assignment "${key}" "${existing}" "${env_file}"
+3192	A	|| return $?	aufruf:set_env_key	env_key_fill	set_env_key "${key}" "${value}" "${env_file}"
+3196	A	|| return $?	aufruf:set_env_assignment	env_key_fill	set_env_assignment "${key}" "${value}" "${env_file}"
+3223	A	|| return $?	aufruf:env_key_fill	env_key_or_old_name	env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}"
+3224	A	|| return $?	aufruf:remove_env_key	env_key_or_old_name	[[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}"
+3237	A	|| return $?	assign_cmdsubst	note_strict_proxy_networks	default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS)
+3249	A	|| return $?	aufruf:set_env_key	migrate_dhcp_mode_for_update	set_env_key DHCP_MODE "${normalized}" "${env_file}"
+3310	B	|| exit $?	SC2312 Spalte 32	legacy_dir_or_default	if [[ "${legacy_dir}" = "$(legacy_state_path)" ]]; then
+3332	A	|| return $?	aufruf:remove_env_key	set_optional_env_path_override_if_needed	remove_env_key "${key}" "${env_file}"
+3335	A	|| return $?	aufruf:set_env_assignment	set_optional_env_path_override_if_needed	set_env_assignment "${key}" "${existing_assignment}" "${env_file}"
+3341	A	|| return $?	aufruf:remove_env_key	set_optional_env_path_override_if_needed	remove_env_key "${key}" "${env_file}"
+3348	A	|| return $?	aufruf:set_env_key	set_optional_env_path_override_if_needed	set_env_key "${key}" "${desired_path}" "${env_file}"
+3358	A	|| return $?	aufruf:rewrite_env_key	remove_env_key	rewrite_env_key "${env_file}" "${key}" "" remove
+3368	A	|| return $?	aufruf:remove_env_key	drop_non_positive_env_key	remove_env_key "${key}" "${env_file}"
+3397	B	|| exit $?	SC2312 Spalte 30	install_state_root	legacy_dir_or_default "$(legacy_state_path)" "${state}"
+3460	B	|| exit $?	SC2312 Spalte 61	stack_dir_of_settings	if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" && "$(stack_settings_dir "${stack}")" = "${dir}" ]]; then
+3536	A	|| return $?	assign_cmdsubst	note_env_overrides	keys=$(lines_joined ' ' "${keys}")
+3570	A	|| return $?	command:bash	stack_compose	bash "${STACK_SETUP_SH}" compose "${install_dir}" "$@"
+3585	A	|| return $?	command:mapfile	stack_compose	mapfile -t sot_env <<< "${rows}"
+3609	A	|| return $?	command:env	stack_compose	env "${unset_args[@]}" \
+3801	B	|| exit $?	SC2312 Spalte 82	prod_state_dir_for_key	[[ -n "${state}" || -z "${env_file}" ]] || state=$(install_state_root "$(stack_dir_of_settings "${env_file%/*}")" "${env_file}") \
+3832	B	|| exit $?	SC2312 Spalte 33	prod_state_role_sub	name=$(secondary_name_of "$(stack_dir_of_settings "${env_file%/*}")") || exit $?
+3847	B	|| exit $?	SC2312 Spalte 79	secondary_name_of	|| die "No valid secondary name for ${dir}: set DNS_SECONDARY_NAME ($(secondary_name_rule)) or run setup.sh secondary --rotate."
+3856	A	|| return $?	assign_cmdsubst	migrate_legacy_ca	src=$(realpath -m "$1")
+4046	B	|| exit $?	SC2312 Spalte 35	migrate_quickstart_install	printf 'envlocal|%s\n' "$(utc_stamp iso)" >> "${record}" \
+4061	B	|| exit $?	SC2312 Spalte 33	migrate_quickstart_install	set_env_key "${key}" "$(realpath -m "${old_dir}/${value}")" "${new_env}"
+4103	B	|| exit $?	SC2312 Spalte 33	migrate_quickstart_install	list_has "${volume}" "$(cut -d' ' -f1 <<< "${rows}")" && continue
+4117	B	|| exit $?	SC2312 Spalte 34	migrate_quickstart_install	ensure_public_suffix_list "$(deploy_prod_repo_root "${stack_dir}")"
+4157	B	|| exit $?	SC2312 Spalte 32	migrate_quickstart_install	printf 'completed|%s\n' "$(utc_stamp iso)" >> "${record}" \
+4247	A	|| return $?	assign_cmdsubst	write_lancache_host_services	manager=$(host_service_manager)
+4281	B	|| exit $?	SC2312 Spalte 17	enable_stack_units	print_ok "$(host_unit_name "${STACK_UNIT}") enabled for boot"
+4282	B	|| exit $?	SC2312 Spalte 17	enable_stack_units	print_ok "$(host_unit_name "${CONVERGE_TIMER_UNIT}") enabled for boot"
+4303	C	|| exit $?	SC2249 Spalte 5	stack_unit_install_dir	case "$(host_service_manager)" in
+4310	B	|| exit $?	SC2312 Spalte 26	stack_unit_install_dir	init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "${STACK_UNIT}")" || exit $?
+4351	A	|| return $?	assign_cmdsubst	write_lancache_openrc_services	setup_sh=$(unit_setup_sh "${stack_dir}")
+4421	A	|| return $?	assign_cmdsubst	write_lancache_systemd_units	setup_sh=$(unit_setup_sh "${stack_dir}")
+4437	A	|| return $?	assign_cmdsubst	write_lancache_systemd_units	setup_sh=$(systemd_word "${setup_sh}" 1)
+4438	A	|| return $?	assign_cmdsubst	write_lancache_systemd_units	stack_dir=$(systemd_word "${stack_dir}")

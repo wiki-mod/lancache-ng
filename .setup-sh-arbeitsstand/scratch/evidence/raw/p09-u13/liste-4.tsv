@@ -1,0 +1,91 @@
+Zeile	Art	Endung	Was	Funktion	Text der Zeile
+10748	B	|| exit $?	SC2312 Spalte 23	canonical_dns_zone	printf '%s.\n' "$(dns_name_normalized "$1")"
+10815	A	|| exit $?	assign_cmdsubst	reset_stack_to_last_known_good_config	body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
+10818	A	|| exit $?	command:mapfile	reset_stack_to_last_known_good_config	[[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
+10840	A	|| exit $?	assign_cmdsubst	reset_stack_to_last_known_good_config	resp=$(ui_container_exec "${install_dir}" "${env_file}" \
+10842	A	|| exit $?	aufruf:json_value	reset_stack_to_last_known_good_config	json_value '.answer.report[]?' "${resp}" | sed 's/^/  /'
+10842	A	|| exit $?	command:sed	reset_stack_to_last_known_good_config	json_value '.answer.report[]?' "${resp}" | sed 's/^/  /'
+10843	B	|| exit $?	SC2312 Spalte 11	reset_stack_to_last_known_good_config	[[ "$(json_value .answer.ok "${resp}")" == "true" ]] \
+10861	A	|| exit $?	assign_cmdsubst	reset_dns_to_last_known_good_config	snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots)
+10867	A	|| exit $?	command:mapfile	reset_dns_to_last_known_good_config	[[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}"
+10879	A	|| exit $?	assign_cmdsubst	reset_dns_to_last_known_good_config	zone_canon=$(canonical_dns_zone "${zone}")
+10884	A	|| exit $?	command:mapfile	reset_dns_to_last_known_good_config	[[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}"
+10915	A	|| exit $?	assign_cmdsubst	reset_dns_to_last_known_good_config	resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}")
+10916	B	|| exit $?	SC2312 Spalte 14	reset_dns_to_last_known_good_config	[[ -n "$(json_value .restored "${resp}")" ]] \
+11003	A	|| exit $?	aufruf:set_env_key	apply_env_change_gated	set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
+11053	A	|| exit $?	aufruf:remove_env_key	cmd_reset_sign_in	remove_env_key UI_AUTH_PASSWORD "${env_file}"
+11054	A	|| exit $?	aufruf:set_env_key	cmd_reset_sign_in	set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}"
+11055	A	|| exit $?	aufruf:set_env_key	cmd_reset_sign_in	set_env_key ALLOW_INSECURE_UI true "${env_file}"
+11126	A	|| exit $?	aufruf:stack_binds_into	cmd_update_ip	stack_binds_into binds "${install_dir}" "${deploy_env}"
+11130	A	|| exit $?	aufruf:stack_binds_into	cmd_update_ip	stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ip_http}" \
+11245	A	|| exit $?	assign_cmdsubst	cmd_configure_upstream_dns	old_zones=$(dns_forward_zones_form "${old_zones}")
+11262	B	|| exit $?	SC2312 Spalte 48	cmd_configure_upstream_dns	printf "    Local PTR zones:    %s\n\n" "$([[ "${old_reverse}" = 1 ]] && echo on || echo off)"
+11270	A	|| exit $?	assign_cmdsubst	cmd_configure_upstream_dns	[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}")
+11271	A	|| exit $?	aufruf:prompt_dns_upstream	cmd_configure_upstream_dns	prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}"
+11283	B	|| exit $?	SC2312 Spalte 48	cmd_configure_upstream_dns	printf "    Local PTR zones:    %s\n\n" "$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off)"
+11399	A	|| return $?	aufruf:is_valid_dns_name	is_secondary_name	[[ "$1" != *.* && "${#1}" -le "${max}" ]] && is_valid_dns_name "$1"
+11408	B	|| exit $?	SC2312 Spalte 11	same_secondary	[[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+11408	B	|| exit $?	SC2312 Spalte 41	same_secondary	[[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
+11444	B	|| exit $?	SC2312 Spalte 69	assert_primary_host_free	die "This host runs a secondary DNS node (settings in $(stack_settings_dir "${dir}")). A primary needs its own host; nothing was changed."
+11460	A	|| exit $?	assign_cmdsubst	assert_secondary_host_free	own="$(pwd -P)/$1"
+11483	B	|| exit $?	SC2312 Spalte 71	assert_secondary_host_free	|| die "This host holds a LanCache-NG install (host service $(host_unit_name "${STACK_UNIT}")). A secondary needs its own host; nothing was changed."
+11541	B	|| exit $?	SC2312 Spalte 29	own_secondary_dir	if [[ -d "${dir}" && "$(stack_settings_dir "${dir}")" != "${dir}" && "$(secondary_name_of "${dir}")" = "${name}" ]]; then
+11541	B	|| exit $?	SC2312 Spalte 77	own_secondary_dir	if [[ -d "${dir}" && "$(stack_settings_dir "${dir}")" != "${dir}" && "$(secondary_name_of "${dir}")" = "${name}" ]]; then
+11548	B	|| exit $?	SC2312 Spalte 15	own_secondary_dir	[[ "$(secondary_name_of "${dir}")" = "${name}" ]] && found+=("${dir}")
+11557	B	|| exit $?	SC2312 Spalte 15	own_secondary_dir	[[ "$(get_env_var DNS_SECONDARY_NAME "${dir}/.env")" = "${name}" || "${dir##*/}" = "${name}" ]] && found+=("${dir}")
+11619	A	|| exit $?	aufruf:print_command_help	cmd_secondary	print_command_help secondary >&2
+11633	A	|| exit $?	assign_cmdsubst	cmd_secondary	[[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+11633	B	|| exit $?	SC2312 Spalte 102	cmd_secondary	[[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+11634	B	|| exit $?	SC2312 Spalte 122	cmd_secondary	ask_checked name "Name of this secondary (a-z, 0-9, -)" "${name_default}" is_secondary_name "Not a valid name ($(secondary_name_rule))"
+11638	B	|| exit $?	SC2312 Spalte 33	cmd_secondary	|| die "--name allows $(secondary_name_rule)"
+11776	A	|| exit $?	assign_cmdsubst	cmd_secondary	bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+11778	A	|| exit $?	aufruf:stack_binds_into	cmd_secondary	stack_binds_into binds "${install_dir}" "${existing_env_file}" \
+11782	A	|| exit $?	aufruf:stack_binds_into	cmd_secondary	stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+11805	A	|| exit $?	assign_cmdsubst	cmd_secondary	https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}"
+11878	B	|| exit $?	SC2312 Spalte 14	cmd_secondary	done < <(lancache_image_ref_vars)
+11926	B	|| exit $?	SC2312 Spalte 37	cmd_secondary	if list_has "${ip_http}" "$(cut -d" " -f1 <<< "${host_addrs}")"; then
+12010	A	|| exit $?	aufruf:set_compose_profiles	cmd_secondary	set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}"
+12088	C	|| exit $?	SC2249 Spalte 9	old_secondary_act	case "${action}" in
+12101	C	|| exit $?	SC2249 Spalte 17	old_secondary_act	case "${policy}" in
+12142	B	|| exit $?	SC2312 Spalte 137	secondary_start_failed	|| die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
+12167	C	|| exit $?	SC2249 Spalte 1	<top>	case "${setup_command}" in
+12192	A	|| exit $?	aufruf:print_usage	<top>	[[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}"; exit 0; }
+12195	A	|| exit $?	aufruf:print_usage	<top>	print_usage
+12265	A	|| exit $?	aufruf:cmd_converge_tick	<top>	cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}"; exit $? ;;
+12275	A	|| exit $?	aufruf:cmd_compose	<top>	shift; cmd_compose "$@"; exit 0 ;;
+12400	A	|| exit $?	command:awk	<top>	awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}"
+12427	A	|| exit $?	assign_cmdsubst	<top>	suggested_https=$(next_ipv4 "${IP_HTTP}")
+12440	A	|| exit $?	aufruf:stack_binds_into	<top>	stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}"
+12443	A	|| exit $?	aufruf:stack_binds_into	<top>	stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}"
+12451	B	|| exit $?	SC2312 Spalte 24	<top>	print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
+12463	A	|| exit $?	assign_cmdsubst	<top>	LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")"
+12481	B	|| exit $?	SC2312 Spalte 46	<top>	default_cache_gb=$(cache_size_gb_from_env "$(prod_env_default CACHE_MAX_GB)") \
+12510	B	|| exit $?	SC2312 Spalte 8	<top>	"$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled)"
+12539	A	|| exit $?	assign_cmdsubst	<top>	DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+12719	A	|| exit $?	assign_cmdsubst	<top>	[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES)
+12720	A	|| exit $?	aufruf:prompt_dns_upstream	<top>	prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}"
+12737	B	|| exit $?	SC2312 Spalte 32	<top>	printf "  Default: %s.\n\n" "$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled)"
+12853	A	|| exit $?	assign_cmdsubst	<top>	env_copy="${ENV_FILE}.pre-install-$(utc_stamp)"
+12860	A	|| exit $?	assign_cmdsubst	<top>	install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)"
+12870	A	|| exit $?	assign_cmdsubst	<top>	LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}")
+12871	A	|| exit $?	assign_cmdsubst	<top>	LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}")
+12872	A	|| exit $?	assign_cmdsubst	<top>	LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}")
+12895	A	|| exit $?	assign_cmdsubst	<top>	UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
+12904	A	|| exit $?	assign_cmdsubst	<top>	CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}")
+12906	A	|| exit $?	assign_cmdsubst	<top>	[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}")
+12907	A	|| exit $?	assign_cmdsubst	<top>	CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}")
+12908	A	|| exit $?	assign_cmdsubst	<top>	CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}")
+12909	A	|| exit $?	assign_cmdsubst	<top>	DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}")
+12910	A	|| exit $?	assign_cmdsubst	<top>	DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}")
+12911	A	|| exit $?	assign_cmdsubst	<top>	DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}")
+12914	A	|| exit $?	assign_cmdsubst	<top>	NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}")
+13086	A	|| exit $?	aufruf:set_compose_profiles	<top>	set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" ""
+13217	B	|| exit $?	SC2312 Spalte 34	<top>	ensure_public_suffix_list "$(deploy_prod_repo_root "${INSTALL_DIR}")"
+13220	A	|| exit $?	command:cd	<top>	cd "${INSTALL_DIR}"
+13228	A	|| exit $?	aufruf:set_ui_password_hash	<top>	set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}"
+13251	B	|| exit $?	SC2312 Spalte 30	<top>	printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
+13251	B	|| exit $?	SC2312 Spalte 75	<top>	printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
+13252	B	|| exit $?	SC2312 Spalte 69	<top>	[[ "${AUTO_UPDATE_ENABLED}" != 1 ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
+13297	B	|| exit $?	SC2312 Spalte 21	<top>	print_ok "$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") enabled (scheduled automatic updates)"
+13326	B	|| exit $?	SC2312 Spalte 29	<top>	printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "${ENV_FILE}")" "$(prod_env_default CA_CERT_FILE)"
+13326	B	|| exit $?	SC2312 Spalte 78	<top>	printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "${ENV_FILE}")" "$(prod_env_default CA_CERT_FILE)"

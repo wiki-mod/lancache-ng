@@ -1,0 +1,95 @@
+Zeile	Art	Endung	Was	Funktion	Text der Zeile
+4640	B	|| exit $?	SC2312 Spalte 69	legacy_repo_root	if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${root}" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+4763	A	|| return $?	command:rm	ensure_public_suffix_list	rm -f -- "${tmp}"
+4772	A	|| return $?	command:rm	ensure_public_suffix_list	rm -f -- "${tmp}"
+4777	A	|| return $?	command:rm	ensure_public_suffix_list	rm -f -- "${tmp}"
+4782	A	|| return $?	command:rm	ensure_public_suffix_list	rm -f -- "${tmp}"
+4785	A	|| return $?	command:rm	ensure_public_suffix_list	rm -f -- "${tmp}"
+4810	A	|| return $?	command:read	set_ui_password_hash	read -ra argon_args <<< "${args}"
+4815	A	|| return $?	aufruf:set_env_key	set_ui_password_hash	set_env_key UI_AUTH_PASSWORD_HASH "${hash}" "${env_file}"
+4825	A	|| return $?	aufruf:set_ui_password_hash	ensure_ui_password_hash	set_ui_password_hash "${env_file}" "${password}"
+4826	A	|| return $?	aufruf:remove_env_key	ensure_ui_password_hash	remove_env_key UI_AUTH_PASSWORD "${env_file}"
+4833	A	|| return $?	aufruf:remove_env_key	ensure_ui_password_hash	remove_env_key UI_AUTH_PASSWORD "${env_file}"
+4839	A	|| return $?	assign_cmdsubst	ensure_ui_password_hash	placeholder=$(secret_value_is_placeholder "${hash}"; printf '%s' "$?")
+4846	A	|| return $?	assign_cmdsubst	ensure_ui_password_hash	open=$(get_env_var ALLOW_INSECURE_UI "${env_file}")
+4847	A	|| return $?	assign_cmdsubst	ensure_ui_password_hash	open=$(bool_word ALLOW_INSECURE_UI "${open}")
+4854	A	|| return $?	aufruf:set_ui_password_hash	ensure_ui_password_hash	set_ui_password_hash "${env_file}" "${password}"
+5027	A	|| return $?	assign_cmdsubst	adopt_moved_config_prod_keys	rows=$(config_prod_moved_keys)
+5046	A	|| return $?	aufruf:remove_env_key	adopt_moved_config_prod_keys	remove_env_key "${key}" "${local_env}"
+5053	A	|| return $?	aufruf:set_env_assignment	adopt_moved_config_prod_keys	set_env_assignment "${key}" "${raw}" "${env_file}"
+5071	B	|| return $?	SC2312 Spalte 59	adopt_moved_config_prod_keys	print_warn "Kept ${file##*/}: it still sets $(lines_joined ', ' "${left}"), which no container reads. Move them into ${env_file##*/} or delete the file."
+5100	A	|| exit $?	command:mapfile	adopt_config_prod_edits	mapfile -t changed <<< "${list}"
+5124	A	|| exit $?	aufruf:set_env_assignment	adopt_config_prod_edits	set_env_assignment "${key}" "${raw}" "${local_env}"
+5206	A	|| return $?	assign_cmdsubst	require_lan_ip	rc=$(is_valid_ipv4 "$1"; printf '%s' "$?")
+5228	A	|| exit $?	assign_cmdsubst	secondary_https_bind	role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY)
+5229	A	|| exit $?	aufruf:stack_binds_into	secondary_https_bind	stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+5244	A	|| return $?	aufruf:set_env_key	ensure_secret_env_key	set_env_key "${key}" "${value}" "${env_file}"
+5286	A	|| return $?	assign_cmdsubst	require_docker_buildx	packages=$(docker_buildx_packages)
+5351	A	|| return $?	assign_cmdsubst	assert_resolved_image_tag_platform_supported	discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u)
+5364	B	|| return $?	SC2312 Spalte 149	assert_resolved_image_tag_platform_supported	|| die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+5364	B	|| return $?	SC2312 Spalte 163	assert_resolved_image_tag_platform_supported	|| die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+5382	C	|| exit $?	SC2249 Spalte 5	openrc_service_for_unit	case "$1" in
+5455	A	|| return $?	assign_cmdsubst	host_unit_action	manager=$(host_service_manager)
+5471	A	|| return $?	assign_cmdsubst	host_unit_action	name=$(openrc_service_for_unit "${unit}")
+5491	B	|| exit $?	SC2312 Spalte 11	host_unit_name	[[ "$(host_service_manager)" != openrc ]] || name=$(openrc_service_for_unit "$1")
+5534	A	|| return $?	aufruf:hold_operation_lock	begin_stack_change	hold_operation_lock "$1"
+5568	B	|| return $?	SC2312 Spalte 23	pause_convergence	|| die "$(host_unit_name "${CONVERGE_SERVICE_UNIT}") is still active after stop; refusing to change the stack concurrently."
+5643	A	|| exit $?	aufruf:resume_convergence_at_exit	settings_exit	resume_convergence_at_exit "$1"
+5741	C	|| return $?	SC2249 Spalte 5	validate_lancache_image_tag	case "${tag}" in
+5803	A	|| return $?	assign_cmdsubst	validate_lancache_image_channel	valid=$(lines_joined ' ' "${valid}")
+5831	B	|| exit $?	SC2312 Spalte 69	derive_release_archive_image_tag	printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "${tags}")" >&2
+5835	B	|| exit $?	SC2312 Spalte 66	derive_release_archive_image_tag	printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "${tag}")" >&2
+6253	A	|| exit $?	assign_cmdsubst	pin_channel_stack	channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}")
+6359	B	|| exit $?	SC2312 Spalte 22	lancache_image_refs_for_tag	if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+6359	B	|| exit $?	SC2312 Spalte 52	lancache_image_refs_for_tag	if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+6359	B	|| exit $?	SC2312 Spalte 64	lancache_image_refs_for_tag	if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+6359	B	|| exit $?	SC2312 Spalte 94	lancache_image_refs_for_tag	if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+6587	A	|| return $?	aufruf:env_key_or_old_name	migrate_env_for_update	env_key_or_old_name "${env_file}" move
+6613	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
+6650	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}"
+6651	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}"
+6652	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}"
+6660	A	|| return $?	aufruf:set_env_key	migrate_env_for_update	set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}"
+6663	A	|| return $?	aufruf:set_env_key	migrate_env_for_update	set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}"
+6674	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key "${retired}" "${env_file}"
+6679	A	|| return $?	aufruf:env_key_or_old_name	migrate_env_for_update	env_key_or_old_name "${env_file}" move-quietly
+6694	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0"
+6698	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}"
+6721	A	|| return $?	aufruf:set_optional_env_path_override_if_needed	migrate_env_for_update	set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
+6722	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key CACHE_DIR_STANDARD "${env_file}"
+6723	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key CACHE_DIR_SSL "${env_file}"
+6732	A	|| return $?	aufruf:set_env_key	migrate_env_for_update	set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}"
+6756	A	|| return $?	aufruf:set_optional_env_path_override_if_needed	migrate_env_for_update	set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
+6770	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}"
+6792	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	[[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}"
+6797	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key LOGGING_ENABLED "${env_file}"
+6822	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${default_dhcp_mode}" "${env_file}"
+6826	A	|| return $?	aufruf:remove_env_key	migrate_env_for_update	remove_env_key DHCP_ENABLED "${env_file}"
+6900	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_SUBNET_START "${dhcp_subnet_start}" "" "${env_file}"
+6901	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "" "${env_file}"
+6902	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "" "${env_file}"
+6903	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "" "${env_file}"
+6904	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "" "${env_file}"
+6905	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "" "${env_file}"
+6906	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "" "${env_file}"
+6907	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "" "${env_file}"
+6908	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "" "${env_file}"
+6909	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "" "${env_file}"
+6910	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "" "${env_file}"
+6911	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "" "${env_file}"
+6912	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "" "${env_file}"
+6913	A	|| return $?	aufruf:set_env_key_unless_default	migrate_env_for_update	set_env_key_unless_default DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "" "${env_file}"
+6926	A	|| return $?	aufruf:set_compose_profiles	migrate_env_for_update	set_compose_profiles "${install_dir}" "${env_file}"
+6931	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill UI_AUTH_USER "${env_file}" absent ""
+6932	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent ""
+6941	A	|| return $?	aufruf:env_key_fill	migrate_env_for_update	env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true
+7017	B	|| exit $?	SC2312 Spalte 11	tool_usable	[[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+7017	B	|| exit $?	SC2312 Spalte 26	tool_usable	[[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+7052	C	|| exit $?	SC2249 Spalte 9	backup_manifest	case "${key}" in CACHE_DIR|SYSLOG_NG_LOG_DIR) continue ;; esac
+7057	B	|| exit $?	SC2312 Spalte 18	backup_manifest	[[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
+7057	B	|| exit $?	SC2312 Spalte 70	backup_manifest	[[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
+7061	B	|| exit $?	SC2312 Spalte 18	backup_manifest	[[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+7061	B	|| exit $?	SC2312 Spalte 67	backup_manifest	[[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+7265	A	|| exit $?	assign_cmdsubst	restore_compose_volumes	archives=$(sort <<< "${archives}")
+7268	A	|| exit $?	assign_cmdsubst	restore_compose_volumes	volume="$(basename "${archive}" .tar)"
+7326	A	|| return $?	assign_cmdsubst	guard_project_is_own	working_dir=$(realpath -m "${working_dir}")

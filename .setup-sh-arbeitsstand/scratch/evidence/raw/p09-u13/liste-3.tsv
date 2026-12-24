@@ -1,0 +1,96 @@
+Zeile	Art	Endung	Was	Funktion	Text der Zeile
+7380	C	|| exit $?	SC2249 Spalte 9	archive_compressor	case "${mode}" in
+7386	C	|| exit $?	SC2249 Spalte 5	archive_compressor	case "${mode}" in
+7493	A	|| return $?	aufruf:hold_operation_lock	cmd_backup	hold_operation_lock backup
+7495	A	|| return $?	assign_cmdsubst	cmd_backup	backup_root=$(realpath -m "${backup_root}")
+7504	A	|| return $?	assign_cmdsubst	cmd_backup	stamp=$(utc_stamp)
+7509	A	|| return $?	assign_cmdsubst	cmd_backup	archive_ext=$(archive_compressor best)
+7512	A	|| return $?	command:umask	cmd_backup	umask 077
+7582	A	|| exit $?	assign_cmdsubst	restore_move_unarchived_files_aside	stale_target="${settings}.pre-restore-$(utc_stamp)"
+7595	A	|| exit $?	assign_cmdsubst	restore_move_unarchived_files_aside	stale_target="${install_dir}/${f}.pre-restore-$(utc_stamp)"
+7683	B	|| exit $?	SC2312 Spalte 72	cmd_restore	[[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+7683	B	|| exit $?	SC2312 Spalte 92	cmd_restore	[[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+7685	A	|| exit $?	aufruf:hold_operation_lock	cmd_restore	hold_operation_lock restore
+7712	A	|| exit $?	assign_cmdsubst	cmd_restore	backup_dir=$(dirname "${root}")
+7842	A	|| exit $?	command:cat	print_usage	cat <<EOF
+7915	A	|| return $?	command:cat	print_command_help	cat <<EOF
+7919	B	|| return $?	SC2312 Spalte 12	print_command_help	(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+7919	B	|| return $?	SC2312 Spalte 32	print_command_help	(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+7938	A	|| return $?	command:cat	print_command_help	cat <<EOF
+7956	A	|| return $?	command:cat	print_command_help	cat <<EOF
+7976	A	|| return $?	command:cat	print_command_help	cat <<EOF
+7990	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8003	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8016	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8028	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8043	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8052	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8069	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8094	B	|| return $?	SC2312 Spalte 45	print_command_help	--name <name>      Secondary node name: $(secondary_name_rule)
+8103	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8113	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8114	B	|| return $?	SC2312 Spalte 46	print_command_help	Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+8114	B	|| return $?	SC2312 Spalte 66	print_command_help	Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+8134	A	|| return $?	command:cat	print_command_help	cat <<EOF
+8216	C	|| exit $?	SC2249 Spalte 5	service_container_state	case "${health}" in
+8231	C	|| exit $?	SC2249 Spalte 5	service_container_state	case "${status}" in
+8253	B	|| exit $?	SC2312 Spalte 11	service_container_is_healthy	[[ "$(service_container_state "$1")" = healthy ]]
+8440	A	|| return $?	command:sleep	capture_stack_health_baseline	(( sample < samples - 1 )) && sleep "${interval}"
+8847	B	|| exit $?	SC2312 Spalte 11	is_channel_root_dir	[[ "$(realpath -m "$1")" = "$(realpath -m "${DEFAULT_INSTALL_DIR}")" ]]
+8847	B	|| exit $?	SC2312 Spalte 35	is_channel_root_dir	[[ "$(realpath -m "$1")" = "$(realpath -m "${DEFAULT_INSTALL_DIR}")" ]]
+9165	A	|| exit $?	aufruf:set_env_key	switch_channel_dir_and_resume	set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
+9189	A	|| exit $?	assign_cmdsubst	update_code_plan	install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
+9200	B	|| exit $?	SC2312 Spalte 36	update_code_plan	if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
+9200	B	|| exit $?	SC2312 Spalte 72	update_code_plan	if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
+9274	C	|| exit $?	SC2249 Spalte 5	update_repo_and_resume	case "${action}" in
+9332	A	|| exit $?	command:read	update_resume_handoff	read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}"
+9372	B	|| exit $?	SC2312 Spalte 46	update_pending_reasons	edited=$(config_prod_edited_files "$(deploy_prod_repo_root "${install_dir}")") || exit $?
+9404	A	|| exit $?	command:cd	perform_stack_update_flow	cd "${install_dir}"
+9411	A	|| exit $?	aufruf:env_key_or_old_name	perform_stack_update_flow	env_key_or_old_name "${_UPDATE_ENV_FILE}" add
+9435	A	|| exit $?	aufruf:env_key_or_old_name	perform_stack_update_flow	env_key_or_old_name "${_UPDATE_ENV_FILE}" move
+9439	B	|| exit $?	SC2312 Spalte 40	perform_stack_update_flow	print_ok "Update needed: $(lines_joined '; ' "${pending}")"
+9462	B	|| exit $?	SC2312 Spalte 36	perform_stack_update_flow	adopt_config_prod_edits "$(deploy_prod_repo_root "${install_dir}")"
+9478	B	|| exit $?	SC2312 Spalte 38	perform_stack_update_flow	ensure_public_suffix_list "$(deploy_prod_repo_root "${install_dir}")"
+9510	B	|| exit $?	SC2312 Spalte 50	perform_stack_update_flow	if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
+9510	B	|| exit $?	SC2312 Spalte 87	perform_stack_update_flow	if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
+9512	B	|| exit $?	SC2312 Spalte 41	perform_stack_update_flow	write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
+9530	A	|| exit $?	aufruf:hold_operation_lock	cmd_update	hold_operation_lock update
+9565	A	|| exit $?	aufruf:stack_compose	cmd_compose	[[ "${arg}" = -* ]] || { stack_compose "${install_dir}" "${env_file}" "$@"; return; }
+9568	A	|| exit $?	aufruf:hold_operation_lock_for_start	cmd_compose	hold_operation_lock_for_start
+9569	A	|| exit $?	aufruf:stack_up	cmd_compose	stack_up "${install_dir}" "${env_file}" "$@"
+9572	A	|| exit $?	aufruf:stack_compose	cmd_compose	stack_compose "${install_dir}" "${env_file}" "$@"
+9616	A	|| return $?	aufruf:stack_compose	stack_up	stack_compose "${install_dir}" "${env_file}" up "${flags[@]}" "${wanted[@]}"
+9624	C	|| exit $?	SC2249 Spalte 5	timespan_seconds	case "${span}" in
+9638	A	|| exit $?	command:sleep	openrc_loop_sleep	sleep "${seconds}" &
+9641	B	|| exit $?	SC2312 Spalte 36	openrc_loop_sleep	if [[ "${rc}" -gt 128 && -n "$(jobs -pr)" ]]; then
+9674	B	|| exit $?	SC2312 Spalte 27	daily_run_delay	midnight=$(date -d "$(date +%Y-%m-%d) 00:00" +%s) || die "Cannot compute midnight (exit $?)."
+9699	A	|| exit $?	assign_cmdsubst	cmd_openrc_loop	first=$(timespan_seconds "${first}min")
+9700	A	|| exit $?	assign_cmdsubst	cmd_openrc_loop	interval=$(timespan_seconds "${interval}min")
+9707	A	|| exit $?	assign_cmdsubst	cmd_openrc_loop	spread=$(timespan_seconds "${spread}")
+9794	A	|| exit $?	aufruf:hold_operation_lock	cmd_auto_update	hold_operation_lock auto-update
+9873	C	|| return $?	SC2249 Spalte 13	merge_retired_ui_settings	case "${key}" in
+9893	A	|| return $?	aufruf:set_env_key	merge_retired_ui_settings	set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}"
+9913	B	|| return $?	SC2312 Spalte 54	reconcile_auto_update_timer_state	print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
+9982	B	|| exit $?	SC2312 Spalte 100	cmd_converge_tick	print_skip "Converge tick: $(host_unit_name "${STACK_UNIT}") was stopped; start it with: $(host_unit_command "${STACK_UNIT}" start)"
+9982	B	|| exit $?	SC2312 Spalte 38	cmd_converge_tick	print_skip "Converge tick: $(host_unit_name "${STACK_UNIT}") was stopped; start it with: $(host_unit_command "${STACK_UNIT}" start)"
+9987	A	|| exit $?	aufruf:cmd_compose	cmd_converge_tick	cmd_compose "${stack_dir}" up -d --remove-orphans
+10058	A	|| exit $?	command:awk	cmd_debug	awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}"
+10305	A	|| exit $?	assign_cmdsubst	cmd_create_logs_for_issue	dest_root=$(realpath -m "${dest_root}")
+10315	A	|| exit $?	assign_cmdsubst	cmd_create_logs_for_issue	stamp=$(utc_stamp)
+10317	A	|| exit $?	command:umask	cmd_create_logs_for_issue	umask 077
+10340	B	|| exit $?	SC2312 Spalte 34	cmd_create_logs_for_issue	printf 'Docker: %s\n' "$(docker --version 2>&1 || printf ' (exit %s)' "$?")"
+10341	B	|| exit $?	SC2312 Spalte 42	cmd_create_logs_for_issue	printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
+10342	B	|| exit $?	SC2312 Spalte 34	cmd_create_logs_for_issue	printf 'Kernel: %s\n' "$(uname -srm 2>&1 || printf ' (exit %s)' "$?")"
+10343	B	|| exit $?	SC2312 Spalte 34	cmd_create_logs_for_issue	printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "${n}" ]] \
+10343	B	|| exit $?	SC2312 Spalte 65	cmd_create_logs_for_issue	printf 'OS: %s\n' "$(n=$(os_release_field PRETTY_NAME); [[ -n "${n}" ]] \
+10344	B	|| exit $?	SC2312 Spalte 21	cmd_create_logs_for_issue	|| n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
+10344	B	|| exit $?	SC2312 Spalte 44	cmd_create_logs_for_issue	|| n="$(os_release_field ID) $(os_release_field VERSION_ID)"; n="${n# }"; n="${n% }"; printf '%s' "${n:-unknown}")"
+10350	B	|| exit $?	SC2312 Spalte 36	cmd_create_logs_for_issue	printf '\nUptime: %s\n' "$(uptime 2>&1 || printf ' (exit %s)' "$?")"
+10372	A	|| exit $?	command:cat	cmd_create_logs_for_issue	{ printf 'service list failed (exit %s): ' "${slrc}"; cat "${list_err}"; } \
+10439	A	|| exit $?	assign_cmdsubst	cmd_create_logs_for_issue	ext=$(archive_compressor best)
+10537	B	|| exit $?	SC2312 Spalte 14	http_post_json	-K <(curl_user_config "${user}" "${token}") "${url}") || return 1
+10549	B	|| exit $?	SC2312 Spalte 58	curl_user_config	printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+10558	A	|| return $?	command:jq	json_value	jq -r "$@" "(${filter}) | if . == null then \"\" elif type == \"string\" then . else tojson end" <<< "${json}"
+10692	A	|| exit $?	assign_cmdsubst	reset_kea_to_last_known_good_config	kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/"
+10703	A	|| exit $?	command:mapfile	reset_kea_to_last_known_good_config	[[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
+10726	A	|| exit $?	assign_cmdsubst	reset_kea_to_last_known_good_config	config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json")
