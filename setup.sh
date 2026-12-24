@@ -141,6 +141,10 @@ SETTINGS_COMPLETE=1
 # Why: they go with the new settings
 # From: Issue #1683 | PR #2017
 SETTINGS_ADDED=()
+# What: name and primary once the registration was sent
+# Why: a failed run then says what the primary may list
+# From: Issue #1683
+SECONDARY_ENTRY=""
 # What: the commit prepare_code_move has tried
 # Why: a push during the backup must not slip in untested
 # From: Issue #1683 | PR #2017
@@ -5731,6 +5735,11 @@ put_settings_back() {
 # Why: the next tick or boot would start a half-done run
 # From: Issue #1683 | PR #2017
 settings_exit() {
+    # What: names the entry the primary may hold by now
+    # Why: the primary has no way to take it back from here
+    # From: Issue #1683
+    [[ "$1" = 0 || -z "${SECONDARY_ENTRY}" ]] \
+        || print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
     if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
         if ! ( put_settings_back ); then
             keep_convergence_paused
@@ -8228,14 +8237,18 @@ DNS IP. Then, as on the primary, the channel's code is cloned and its
 setup.sh goes on with these answers: it asks whether the primary has HTTPS
 (then the primary's HTTPS IP and a second DNS IP), offers a bind IP not yet
 on this host for "ip addr add", and the secondary registers and starts.
---rotate offers the values stored in the secondary's .env; only the token
-is asked again. A primary on another channel than the chosen
-one stops the run before any file is written.
+--rotate offers the values stored in the secondary's .env, and without a
+terminal it uses them; only the token is needed again. Other values in that
+.env stay. A primary on another channel than the chosen one stops the run
+before this host changes.
 LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
 
 Required arguments:
   --primary <url>    Primary LanCache UI/API URL, for example ${PRIMARY_URL_EXAMPLE}
-  --token <token>    Secondary registration token from the primary server
+  --token <token>    Secondary registration token from the primary server.
+                     Other users of this host can read it in the process
+                     list; without a terminal better set it in the
+                     environment as LANCACHE_SECONDARY_TOKEN
   --name <name>      Secondary node name: ${sec_rule}
 
 Optional arguments:
@@ -11792,6 +11805,32 @@ own_secondary_dir() {
     printf '%s\n' "${found[0]}"
 }
 
+# What: the values of kit $1 into cmd_secondary's variables
+# Why: preview and answer are read and checked by one code
+# From: Issue #1683
+read_secondary_kit() {
+    pdns_api_key=$(json_value .pdns_api_key "$1") || die "${bad_response}"
+    tsig_name=$(json_value .tsig_name "$1") || die "${bad_response}"
+    # What: zones the secondary pulls from the primary
+    # Why: without a zone list no AXFR runs
+    # From: Issue #1683
+    secondary_zones=$(json_value '.zones | join(" ")' "$1") || die "${bad_response}"
+    validate_env_value DNS_SECONDARY_ZONES "${secondary_zones}"
+    ddns_tsig_key=$(json_value .tsig_secret "$1") || die "${bad_response}"
+    ip_http=$(json_value .primary "$1") || die "${bad_response}"
+    # What: the secondary takes the primary's PTR switch
+    # Why: both must serve the same private reverse zones
+    # From: Issue #1918 | PR #1858
+    local_reverse=$(json_value .dns_local_reverse_zones "$1") || die "${bad_response}"
+    validate_env_value DNS_LOCAL_REVERSE_ZONES "${local_reverse}"
+
+    die_if_any_empty "Invalid response from primary server; missing field(s)" \
+        "pdns_api_key=${pdns_api_key}" "tsig_name=${tsig_name}" \
+        "secondary_zones=${secondary_zones}" \
+        "ddns_tsig_key=${ddns_tsig_key}" "primary=${ip_http}"
+    require_lan_ip "${ip_http}" "IP_HTTP of the primary"
+}
+
 # What: secondary setup consumes primary credentials
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
@@ -11803,7 +11842,8 @@ cmd_secondary() {
     local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     local explicit_lancache_image_tag
     local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
-    local response_tag_kind primary_channel primary_tag_hint
+    local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
+    local secondary_zones local_reverse
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -11843,6 +11883,12 @@ cmd_secondary() {
         esac
     done
 
+    # What: the token from the environment, then unset
+    # Why: argv shows it to every user; no child needs it
+    # From: Issue #1683
+    [[ -n "${token}" ]] || token="${LANCACHE_SECONDARY_TOKEN:-}"
+    unset LANCACHE_SECONDARY_TOKEN
+
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
     # From: Issue #1683
@@ -11874,16 +11920,11 @@ cmd_secondary() {
     elif [[ -n "${found}" ]]; then
         die "Secondary '${name}' already exists in ${found}; rerun with --rotate to update it. Nothing was changed."
     fi
-    # What: host check, requirements, then the check again
+    # What: host check, then what asking the primary needs
     # Why: no install, no Docker restart on a host in use
     # From: Issue #1683 | PR #2017
     assert_secondary_host_free "${found}"
-    ensure_stack_requirements_installed
-    assert_secondary_host_free "${found}"
-    # What: git for the channel clone, as on the primary
-    # Why: the secondary runs from its channel's checkout
-    # From: Issue #1683
-    install_missing_tools git
+    install_missing_tools curl jq ip
     # What: the .env of the secondary dir; empty if none
     # Why: one file answers the wizard and keeps its values
     # From: Issue #1683 | PR #2017
@@ -11947,8 +11988,13 @@ cmd_secondary() {
             printf '\n  %sDNS IP of this secondary%s: clients enter it as their DNS server.\n\n' "${BOLD}" "${RESET}"
             ask_checked listen_ip "DNS IP of this secondary" "${listen_default}" is_valid_ipv4 "Invalid IPv4 address"
         fi
-    elif [[ -z "${primary}" ]]; then
-        primary="${stored_primary}"
+    else
+        # What: stored values hold without a terminal too
+        # Why: a rotate must not move the IP or drop HTTPS
+        # From: Issue #1683
+        primary="${primary:-${stored_primary}}"
+        listen_ip="${listen_ip:-${stored_listen}}"
+        https_kept="${listen_ip_https:-${stored_listen_https}}"
     fi
     # What: no terminal: env, stored, else release channel
     # Why: the clone needs one channel before any change
@@ -11956,18 +12002,60 @@ cmd_secondary() {
     [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-${release_channel}}"
     validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" \
-        "--primary=${primary}" "--token=${token}"
+        "--primary=${primary}" "--token (or LANCACHE_SECONDARY_TOKEN)=${token}"
 
     is_http_url "${primary}" \
         || die "--primary must be an http(s) URL: ${PRIMARY_URL_EXAMPLE}"
+    # What: the primary answers before this host changes
+    # Why: a wrong token costs no restart and no new code
+    # From: Issue #1683
+    local kit
+    secondary_register_post kit "${primary}" "${token}" "${name}" "" true
+    bad_response="Unrecognized response from primary server at ${primary}."
+    # What: image values come from the preview answer
+    # Why: wrong images must stop before registering
+    # From: Issue #1683 | PR #2020
+    response_image_registry=$(json_value .image_registry "${kit}") || die "${bad_response}"
+    response_image_prefix=$(json_value .image_prefix "${kit}") || die "${bad_response}"
+    response_image_channel=$(json_value .image_channel "${kit}") || die "${bad_response}"
+    response_image_tag=$(json_value .image_tag "${kit}") || die "${bad_response}"
+    # What: every field of the kit, checked on the preview
+    # Why: later only write, pull and start may fail
+    # From: Issue #1683
+    read_secondary_kit "${kit}"
+    # What: the chosen channel, checked against the primary
+    # Why: the primary names its channel after the clone
+    # From: Issue #1683 | PR #2017
+    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+    primary_channel=$(lancache_channel_of "${response_image_channel}" "${response_image_tag}") || exit $?
+    if [[ -n "${primary_channel}" ]]; then
+        primary_channel=$(lancache_stack_pointer_channel_for "${primary_channel}") || exit $?
+        primary_tag_hint=""
+        response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
+        [[ "${response_tag_kind}" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+        [[ "${primary_channel}" = "${lancache_image_channel}" ]] \
+            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
+    fi
+
+    ensure_stack_requirements_installed
+    assert_secondary_host_free "${found}"
+    # What: git for the channel clone, as on the primary
+    # Why: the secondary runs from its channel's checkout
+    # From: Issue #1683
+    install_missing_tools git
     # What: the channel's code runs from here, as on install
     # Why: compose, SOT and this script come from one ref
     # From: Issue #1683 | PR #2017
-    local -a again=(secondary --primary "${primary}" --token "${token}" --name "${name}")
+    local -a again=(secondary --primary "${primary}" --name "${name}")
     [[ -z "${listen_ip}" ]] || again+=(--listen-ip "${listen_ip}")
     [[ -z "${listen_ip_https}" ]] || again+=(--listen-ip-https "${listen_ip_https}")
     [[ "${rotate}" -ne 1 ]] || again+=(--rotate)
+    # What: the token goes to that setup.sh by environment
+    # Why: argv shows it to every user of the host
+    # From: Issue #1683
+    export LANCACHE_SECONDARY_TOKEN="${token}"
     install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
+    unset LANCACHE_SECONDARY_TOKEN
     SCRIPT_DIR="${CHANNEL_CODE_DIR}"
     load_script_dir_sot
     # What: the secondary runs from deploy/prod of the clone
@@ -12009,16 +12097,12 @@ cmd_secondary() {
         "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
     choose_bind_ip listen_ip binds "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1
     print_ok "Secondary DNS bind IP: ${listen_ip}"
-    # What: the kit, read before any question about HTTPS
-    # Why: the primary knows its HTTPS IP; nothing changes
-    # From: Issue #1683 | PR #2020
-    local kit
-    secondary_register_post kit "${primary}" "${token}" "${name}" "" true
-    ip_https=$(json_value .primary_https "${kit}") || die "Unrecognized response from primary server at ${primary}."
+    ip_https=$(json_value .primary_https "${kit}") || die "${bad_response}"
     if [[ -z "${ip_https}" ]]; then
+        [[ -z "${https_kept}" ]] || print_warn "The primary has no HTTPS any more; the second DNS IP ${https_kept} is not used."
         [[ -z "${listen_ip_https}" ]] \
             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
-    elif [[ -n "${listen_ip_https}" ]]; then
+    elif listen_ip_https="${listen_ip_https:-${https_kept}}"; [[ -n "${listen_ip_https}" ]]; then
         require_lan_ip "${listen_ip_https}" --listen-ip-https
         secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
     elif [[ "${tty}" = 1 ]]; then
@@ -12049,14 +12133,6 @@ cmd_secondary() {
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
     assert_prebuilt_image_platform_supported
 
-    bad_response="Unrecognized response from primary server at ${primary}."
-    # What: image values come from the preview answer
-    # Why: wrong images must stop before registering
-    # From: Issue #1683 | PR #2020
-    response_image_registry=$(json_value .image_registry "${kit}") || die "${bad_response}"
-    response_image_prefix=$(json_value .image_prefix "${kit}") || die "${bad_response}"
-    response_image_channel=$(json_value .image_channel "${kit}") || die "${bad_response}"
-    response_image_tag=$(json_value .image_tag "${kit}") || die "${bad_response}"
     lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${existing_env_file}") || exit $?
     lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-${response_image_registry}}" \
         resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
@@ -12064,20 +12140,6 @@ cmd_secondary() {
     lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${existing_env_file}") || exit $?
     lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-${response_image_prefix}}" \
         resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
-
-    # What: the chosen channel, checked against the primary
-    # Why: the primary names its channel after the clone
-    # From: Issue #1683 | PR #2017
-    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
-    primary_channel=$(lancache_channel_of "${response_image_channel}" "${response_image_tag}") || exit $?
-    if [[ -n "${primary_channel}" ]]; then
-        primary_channel=$(lancache_stack_pointer_channel_for "${primary_channel}") || exit $?
-        primary_tag_hint=""
-        response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
-        [[ "${response_tag_kind}" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
-        [[ "${primary_channel}" = "${lancache_image_channel}" ]] \
-            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
-    fi
 
     # What: a set tag wins, else the primary's fixed tag
     # Why: the secondary runs the images of its primary
@@ -12112,43 +12174,9 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2020
     assert_resolved_image_tag_platform_supported "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
 
-    print_step "Registering secondary"
-
-    secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
-
-    # What: the HTTPS IP must match the one read before
-    # Why: the answers were given for that HTTPS state
-    # From: Issue #1683 | PR #2020
-    local kit_https
-    kit_https=$(json_value .primary_https "${response}") || die "${bad_response}"
-    [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
-        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
-    pdns_api_key=$(json_value .pdns_api_key "${response}") || die "${bad_response}"
-    tsig_name=$(json_value .tsig_name "${response}") || die "${bad_response}"
-    # What: zones the secondary pulls from the primary
-    # Why: without a zone list no AXFR runs
-    # From: Issue #1683
-    local secondary_zones
-    secondary_zones=$(json_value '.zones | join(" ")' "${response}") || die "${bad_response}"
-    validate_env_value DNS_SECONDARY_ZONES "${secondary_zones}"
-    ddns_tsig_key=$(json_value .tsig_secret "${response}") || die "${bad_response}"
-    ip_http=$(json_value .primary "${response}") || die "${bad_response}"
-    # What: the secondary takes the primary's PTR switch
-    # Why: both must serve the same private reverse zones
-    # From: Issue #1918 | PR #1858
-    local local_reverse
-    local_reverse=$(json_value .dns_local_reverse_zones "${response}") || die "${bad_response}"
-    validate_env_value DNS_LOCAL_REVERSE_ZONES "${local_reverse}"
-
-    die_if_any_empty "Invalid response from primary server; missing field(s)" \
-        "pdns_api_key=${pdns_api_key}" "tsig_name=${tsig_name}" \
-        "secondary_zones=${secondary_zones}" \
-        "ddns_tsig_key=${ddns_tsig_key}" "primary=${ip_http}"
-
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
     # From: Issue #1683 | PR #2020
-    require_lan_ip "${ip_http}" "IP_HTTP of the primary"
     if [[ -n "${stored_ip_http}" && "${stored_ip_http}" != "${ip_http}" ]]; then
         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
@@ -12161,18 +12189,6 @@ cmd_secondary() {
         print_host_addresses_failed "$?" warn
     fi
     validate_env_value PRIMARY_URL "${primary}"
-
-    # What: the upstream DNS keys survive --rotate
-    # Why: rotate rewrites .env; the operator value stays
-    # From: Issue #1918 | PR #1858
-    local upstream_key upstream_value upstream_rows=""
-    if [[ -n "${existing_env_file}" ]]; then
-        for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
-            upstream_value=$(get_env_var "${upstream_key}" "${existing_env_file}") || exit $?
-            validate_env_value "${upstream_key}" "${upstream_value}"
-            upstream_rows+="${upstream_key}=${upstream_value}"$'\n'
-        done
-    fi
 
     # What: own snmp community; kept on --rotate
     # Why: the secondary render needs an SNMP community
@@ -12195,6 +12211,26 @@ cmd_secondary() {
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     validate_env_value LISTEN_IP "${listen_ip}"
     validate_env_value IP_HTTP "${ip_http}"
+    if [[ -n "${move_from}" ]] && old_secondary_ran "${move_from}"; then
+        move_ran=1
+    fi
+    print_step "Registering secondary"
+
+    # What: lock and pause first, then the primary's entry
+    # Why: a busy lock must not leave an entry behind
+    # From: Issue #1683
+    begin_stack_change secondary settings_exit
+    SECONDARY_ENTRY="${name} at ${primary}"
+    secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
+
+    # What: the HTTPS IP must match the one read before
+    # Why: the answers were given for that HTTPS state
+    # From: Issue #1683 | PR #2020
+    local kit_https
+    kit_https=$(json_value .primary_https "${response}") || die "${bad_response}"
+    [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
+        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
+    read_secondary_kit "${response}"
     # What: no own https IP leaves LISTEN_IP_HTTPS empty
     # Why: compose owns the off bind and both ports
     # From: Issue #1683 | PR #2020
@@ -12211,11 +12247,31 @@ DDNS_TSIG_KEY=${ddns_tsig_key}
 DDNS_TSIG_NAME=${tsig_name}
 DNS_SECONDARY_ZONES=${secondary_zones}
 DNS_LOCAL_REVERSE_ZONES=${local_reverse}
-${upstream_rows}LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
+LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
 LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
 LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
 LANCACHE_IMAGE_TAG=${lancache_image_tag}"
-    begin_stack_change secondary settings_exit
+    # What: every other line of the old .env stays as it is
+    # Why: rotate renews keys; it drops no operator value
+    # From: Issue #1683
+    local kept_key kept_keys kept_raw kept_file
+    local -a kept_files=()
+    if [[ -n "${existing_env_file}" ]]; then
+        # What: .env.local of an old dir first; it wins
+        # Why: that dir is left behind; prod copies the file
+        # From: Issue #1683
+        [[ "${found}" = */"${PROD_STACK_REL}" || ! -f "${existing_env_file}.local" ]] \
+            || kept_files+=("${existing_env_file}.local")
+        kept_files+=("${existing_env_file}")
+    fi
+    for kept_file in "${kept_files[@]}"; do
+        kept_keys=$(env_file_keys "${kept_file}") || exit $?
+        while IFS= read -r kept_key; do
+            [[ -n "${kept_key}" && $'\n'"${env_text}" != *$'\n'"${kept_key}="* ]] || continue
+            kept_raw=$(env_raw_assignments "${kept_key}" "${kept_file}" last only) || exit $?
+            env_text+=$'\n'"${kept_key}=${kept_raw}"
+        done <<< "${kept_keys}"
+    done
     mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
     if [[ -f "${secondary_env_file}" ]]; then
         work_path SETTINGS_COPY "${settings_dir}/.env.before.XXXXXX"
@@ -12292,16 +12348,26 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     fi
 }
 
+# What: true when old dir $1 ran, or a killed run stopped it
+# Why: only what ran is started again on the way back
+# From: Issue #1683
+old_secondary_ran() {
+    local label="label=com.docker.compose.project.working_dir=$1" rows
+    rows=$(container_compose_dirs "${label}" status=running) || exit $?
+    [[ -n "${rows}" ]] || rows=$(container_compose_dirs "${label}" 'name=-old$') || exit $?
+    [[ -n "${rows}" ]]
+}
+
 # What: stop, start or rm of the containers of an old dir
 # Why: by label; its compose file needs an SOT long gone
 # From: Issue #1683 | PR #2020
 old_secondary_act() {
-    local action="$1" dir="$2" cname rows id info policy
+    local action="$1" dir="$2" rows id info name
     # What: a prod dir shares the compose project
     # Why: compose replaces its container by itself
     # From: Issue #1683 | PR #2020
     if [[ "${dir}" = */"${PROD_STACK_REL}" ]]; then
-        [[ "${action}" = start ]] || return 0
+        [[ "${action}" = start && "${move_ran}" = 1 ]] || return 0
         bash "${dir%/"${PROD_STACK_REL}"}/setup.sh" compose "${dir}" up -d
         return
     fi
@@ -12309,30 +12375,26 @@ old_secondary_act() {
         remove_containers_of_dir "${dir}"
         return
     fi
-    cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
     rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}") || return $?
     while IFS='|' read -r id _; do
         [[ -n "${id}" ]] || continue
-        info=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}} {{.Name}}' "${id}") || return $?
-        policy="${info%% *}"
-        case "${action}" in
-            stop)
+        info=$(docker inspect --format '{{.State.Running}} {{.Name}}' "${id}") || return $?
+        name="${info#* /}"
+        # What: <name>-old ran before, <name>-off did not
+        # Why: the way back starts only what ran, reruns too
+        # From: Issue #1683
+        case "${action}:${info}" in
+            stop:*-old|stop:*-off) ;;
+            stop:true*)
                 docker stop "${id}" >/dev/null || return $?
-                # What: the dns container becomes <name>-old
-                # Why: the new one needs the fixed name
-                # From: Issue #1683 | PR #2020
-                [[ "${info}" != *" /${cname}" ]] || docker rename "${id}" "${cname}-old" || return $?
+                docker rename "${id}" "${name}-old" || return $?
                 ;;
-            start)
-                [[ "${info}" != *" /${cname}-old" ]] || docker rename "${id}" "${cname}" || return $?
-                # What: those that always run start again
-                # Why: one-shots have no policy; reruns too
-                # From: Issue #1683 | PR #2020
-                case "${policy}" in
-                    always|unless-stopped) docker start "${id}" >/dev/null || return $? ;;
-                    *) ;;
-                esac
+            stop:*) docker rename "${id}" "${name}-off" || return $? ;;
+            start:*-old)
+                docker rename "${id}" "${name%-old}" || return $?
+                docker start "${id}" >/dev/null || return $?
                 ;;
+            start:*-off) docker rename "${id}" "${name%-off}" || return $? ;;
             *) ;;
         esac
     done <<< "${rows}"
@@ -12380,6 +12442,8 @@ secondary_start_failed() {
             dns_container=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
             die "The new secondary: ${why}; the old one in ${old} did not start again either (exit ${start_rc}). Start it by hand: docker start ${dns_container}."
         }
+    [[ "${move_ran}" = 1 ]] \
+        || die "The new secondary: ${why}. The old one in ${old} is back and stopped, as before this run."
     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
 }
 
