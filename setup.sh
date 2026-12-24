@@ -9139,31 +9139,38 @@ remove_root_checkout() {
     print_ok "Old code in ${root} removed; its data stays"
 }
 
+# What: copies the settings files of stack $1 to stack $2
+# Why: a channel move and the try-out take the same files
+# From: Issue #1683 | PR #2017
+copy_stack_settings() {
+    local from="$1" to="$2" f
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        # What: a .env that is a template stays behind
+        # Why: beside it, .env.local would win forever
+        # From: Issue #1683 | PR #2020
+        [[ "${f}" != .env || "${_UPDATE_ENV_FILE}" = "${from}/.env" ]] || continue
+        [[ -f "${from}/${f}" ]] || continue
+        with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}" \
+            || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
+    done
+}
+
 # What: update moves the stack to another channel's dir
 # Why: a channel change runs the code of the new channel
 # From: Issue #1683 | PR #1858
 switch_channel_dir_and_resume() {
     local install_dir="$1" repo_dir="$2" channel="$3" target="$4" dir old="" f
-    local -a files=("${CHANNEL_STACK_FILES[@]}")
     dir=$(channel_code_dir "${channel}") || exit $?
     [[ ! -e "${dir}/.git" ]] || old=$(checkout_head "${dir}") || exit $?
     print_step "Moving the stack to ${dir} (channel ${channel})"
     # What: old copies of the stack files leave first
     # Why: the running stack owns them; a copy is redone
     # From: Issue #1683 | PR #1858
-    for f in "${files[@]}"; do
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
         rm -f -- "${dir}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${dir}/${PROD_STACK_REL}/${f} (exit $?)."
     done
     ensure_channel_checkout "${dir}" "${target}"
-    for f in "${files[@]}"; do
-        # What: a .env that is a template stays behind
-        # Why: beside it, .env.local would win forever
-        # From: Issue #1683 | PR #2020
-        [[ "${f}" != .env || "${_UPDATE_ENV_FILE}" = "${install_dir}/.env" ]] || continue
-        [[ -f "${install_dir}/${f}" ]] || continue
-        with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
-            || die "Failed to copy ${install_dir}/${f} to ${dir}/${PROD_STACK_REL} (exit $?)."
-    done
+    copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}"
     # What: the copied .env names the new channel
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
@@ -9251,7 +9258,7 @@ _UPDATE_TESTED_COMMIT=""
 # Why: the running ui reads its templates from the checkout
 # From: Issue #1683 | PR #2017
 prepare_code_move() {
-    local install_dir="$1" repo_dir="$2" target="$3" new="$2.new" commit f
+    local install_dir="$1" repo_dir="$2" target="$3" new="$2.new" commit
     commit=$(channel_ref_commit "${repo_dir}" "${target}") || exit $?
     _UPDATE_TESTED_COMMIT="${commit}"
     # What: a dir an aborted run left goes first
@@ -9264,11 +9271,7 @@ prepare_code_move() {
     git -C "${repo_dir}" worktree add --quiet --detach "${new}" "${commit}" \
         || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
     if grep -q '^cmd_prepare_update()' "${new}/setup.sh"; then
-        for f in "${CHANNEL_STACK_FILES[@]}"; do
-            [[ -f "${install_dir}/${f}" ]] || continue
-            with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${install_dir}/${f}" "${new}/${PROD_STACK_REL}/${f}" \
-                || die "Failed to copy ${install_dir}/${f} to ${new}/${PROD_STACK_REL} (exit $?)."
-        done
+        copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
         bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
             || die "The new code does not fit the settings of ${install_dir}, or its images did not load; the errors above name a test copy in ${new}. The stack was not changed."
     fi
@@ -11468,23 +11471,32 @@ host_stack_dirs() {
     done
 }
 
+# What: fills $1 with "id|compose dir" of the dns container
+# Why: before the requirements Docker may not answer yet
+# From: Issue #1683 | PR #2017
+dns_container_into() {
+    local -n _dc_ref="$1"
+    local info="" name
+    _dc_ref=""
+    if ! command_available docker || ! info=$(docker info 2>&1); then
+        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
+        return 1
+    fi
+    name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+    _dc_ref=$(container_compose_dirs "name=^/${name}\$") || exit $?
+}
+
 # What: dies when a secondary lives on this host
 # Why: both roles share one compose project
 # From: Issue #1683 | PR #2017
 assert_primary_host_free() {
-    local dirs dir cname rows info blocking_settings
+    local dirs dir rows blocking_settings
     dirs=$(host_stack_dirs) || exit $?
     if host_unit_exists "${STACK_UNIT}"; then
         dir=$(stack_unit_install_dir) || exit $?
         dirs+=$'\n'"${dir}"
     fi
-    if command_available docker && info=$(docker info 2>&1); then
-        cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
-        rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
-        dirs+=$'\n'"${rows#*|}"
-    else
-        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
-    fi
+    ! dns_container_into rows || dirs+=$'\n'"${rows#*|}"
     while IFS= read -r dir; do
         if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
             blocking_settings=$(stack_settings_dir "${dir}") || exit $?
@@ -11497,7 +11509,7 @@ assert_primary_host_free() {
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own dir dirs info cname rows owner unit_dir blocking_unit_name
+    local own dir dirs cname rows owner unit_dir blocking_unit_name
     # What: the physical path of the secondary dir, by cd
     # Why: BusyBox lacks realpath -m before the requirements
     # From: Issue #1683 | PR #2017
@@ -11530,15 +11542,7 @@ assert_secondary_host_free() {
         blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
         die "This host holds a LanCache-NG install (host service ${blocking_unit_name}). A secondary needs its own host; nothing was changed."
     fi
-    # What: the container check needs a Docker that answers
-    # Why: before the requirements Docker may be absent
-    # From: Issue #1683 | PR #2017
-    if ! command_available docker || ! info=$(docker info 2>&1); then
-        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
-        return 0
-    fi
-    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
-    rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+    dns_container_into rows || return 0
     [[ -n "${rows}" ]] || return 0
     owner=${rows#*|}
     same_secondary "${owner}" "$1" && return 0
@@ -11546,6 +11550,7 @@ assert_secondary_host_free() {
     # Why: same compose dir = this secondary, not another
     # From: Issue #1683
     [[ "${owner}" = "${own}" ]] && return 0
+    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
     die "This host already runs a lancache system: container ${cname} (compose dir: ${owner:-unknown}). Install the secondary on another host, or remove that container first."
 }
 
