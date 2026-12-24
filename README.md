@@ -845,8 +845,9 @@ changing `.env`, as a `.local` file does in fail2ban:
   them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
   change; the convergence timer does it within 5 minutes.
 - `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
-  its keys; a `setup.sh` change of such a key warns, `setup.sh reset-sign-in`
-  stops when it sets a sign-in key, and the Admin UI refuses to save it.
+  its keys and warns when it changes such a key in `.env`. A command that sets
+  such a key for you (`update-ip`, `configure-upstream-dns`, `reset-sign-in`)
+  stops before any change, and the Admin UI refuses to save it.
 - Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
   with `.env` alone again.
 - `setup.sh install` moves an existing `.env.local` aside to
