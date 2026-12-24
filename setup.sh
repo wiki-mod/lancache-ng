@@ -6753,19 +6753,13 @@ resolve_lancache_image_tag() {
 
     channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
 
-    if [[ -n "${channel}" ]]; then
-        validate_lancache_image_channel "${channel}"
-        lancache_stack_pointer_channel_for "${channel}"
-        return 0
+    if [[ -z "${channel}" ]]; then
+        lancache_direct_image_tag "${tag}" && return 0
+        [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
     fi
-
-    lancache_direct_image_tag "${tag}" && return 0
-
-    [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
-    if [[ -z "${tag}" ]]; then
-        channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-        lancache_stack_pointer_channel_for "${channel}"
-        return 0
+    if [[ -n "${channel}" || -z "${tag}" ]]; then
+        resolve_lancache_image_channel "${env_file}"
+        return
     fi
 
     validate_lancache_image_tag "${tag}"
