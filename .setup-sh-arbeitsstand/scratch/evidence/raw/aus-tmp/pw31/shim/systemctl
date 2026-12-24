@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "SHIM systemctl $*" >> /w/docker.log
+exit 0

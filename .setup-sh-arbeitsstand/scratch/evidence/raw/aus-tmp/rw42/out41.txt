@@ -1,0 +1,27 @@
+daemon.json laut SOT: /etc/docker/daemon.json (existiert: nein)
+
+▶ Docker userland-proxy: unset -> false
+  Docker restarts once; every container on this host restarts with it.
+EREIGNIS 1: Rueckfrage: Change it and restart Docker now? -> ja
+EREIGNIS 2: host_unit_action docker.service restart (alle Container des Hosts starten neu, auch der laufende Secondary)
+  ✓ Docker userland-proxy is false
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (41a70affdcab3a0ed6530bd30c360bf2d9d426db)
+EREIGNIS 3: exec_setup_sh /opt/lancache-ng/current/setup.sh
+rc=42
+--- Lauf nach exec (neuer Code aus current, daemon.json jetzt gesetzt)
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Code of channel nightly is at 41a70affdcab3a0ed6530bd30c360bf2d9d426db
+  ✓ Secondary DNS bind IP: 192.0.2.10
+EREIGNIS 4: ERSTER PRIMARY-KONTAKT http://198.51.100.1:8080/api/secondary/register
+  ✗ Failed to connect to primary server at http://198.51.100.1:8080. Check the URL, network connectivity, and that the primary service is running.
+rc=1
+{
+  "userland-proxy": false
+}

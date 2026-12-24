@@ -1,0 +1,127 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== a1 Token als Argument
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert
+ARGV timeout 100 bash /opt/lancache-ng/current/setup.sh secondary --primary http://192.0.2.9:8080 --name zwei --rot
+=== a2 Token aus der Umgebung
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert
+=== b1 --rotate ohne Terminal: gespeicherte Adressen und eigene Werte
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.21
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert
+LISTEN_IP=192.0.2.21 IP_HTTPS=192.0.2.8 LISTEN_IP_HTTPS=192.0.2.22 DNS_UPSTREAM_SERVERS=9.9.9.9 MEIN_WERT=bleibt 
+=== b2 danach hat der Primary kein HTTPS mehr
+  rc=0
+  ⚠ The primary has no HTTPS any more; the second DNS IP 192.0.2.22 is not used.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.21
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert
+LISTEN_IP=192.0.2.21 IP_HTTPS= LISTEN_IP_HTTPS= MEIN_WERT=bleibt 
+=== c1 falscher Token, Docker steht, neuer Code verfuegbar
+  rc=1
+  ✗ Primary server rejected the registration request with HTTP 401. Verify the registration token, secondary name, and primary server logs.
+      1 PRIMARY abgelehnt
+    Code unveraendert
+=== c2 Antwort des Primary unvollstaendig
+  rc=1
+  ✗ Invalid response from primary server; missing field(s): secondary_zones
+      1 PRIMARY Vorschau
+    Code unveraendert
+=== c3 Pull scheitert nach der Registrierung
+  rc=1
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✗ Failed to pull the images (exit 1); nothing was started or stopped.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  ⚠ The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull nightly current=nightly timer=aus
+    Code 1730bfa -> 55f161e
+=== c4 Primary faehrt anderen Kanal
+  rc=1
+  ✗ The primary runs the latest channel, this secondary chose nightly; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=latest ./setup.sh secondary ...
+      1 PRIMARY Vorschau
+    Code unveraendert
+=== d1 Altaufbau: dns lief, Hilfscontainer war gestoppt; neuer Start scheitert
+  rc=1
+  ✗ The new secondary: start failed (exit 1). The old one in /w/leer/zwei runs again; nothing else was changed.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull latest current= timer=aus
+      1 CT stop LanCache-NG-dns
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+      1 CT start LanCache-NG-dns
+    Container c1|/w/leer/zwei|true|LanCache-NG-dns
+    Container c2|/w/leer/zwei|false|zwei-hilfe
+    Code unveraendert
+=== d2 Altaufbau: vom Betreiber gestoppt; neuer Start scheitert
+  rc=1
+  ✗ The new secondary: start failed (exit 1). The old one in /w/leer/zwei is back and stopped, as before this run.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull latest current= timer=aus
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+    Container c1|/w/leer/zwei|false|LanCache-NG-dns
+    Container c2|/w/leer/zwei|false|zwei-hilfe
+    Code unveraendert
+=== d3 frueherer Lauf wurde nach dem Stopp getoetet (dns heisst -old)
+  rc=1
+  ✗ The new secondary: start failed (exit 1). The old one in /w/leer/zwei runs again; nothing else was changed.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull latest current= timer=aus
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+      1 CT start LanCache-NG-dns
+    Container c1|/w/leer/zwei|true|LanCache-NG-dns
+    Container c2|/w/leer/zwei|false|zwei-hilfe
+    Code unveraendert
+=== d4 Altaufbau, neuer Start gelingt
+  rc=0
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull latest current= timer=aus
+      1 CT stop LanCache-NG-dns
+      1     up latest current=latest timer=aus
+      1 CT stop LanCache-NG-dns-old
+      1     up latest current=latest timer=aus
+    Container c1|/w/leer/zwei|false|LanCache-NG-dns-old
+    Container c2|/w/leer/zwei|false|zwei-hilfe-off
+    Code unveraendert
+=== e1 erneut ausfuehren (1)
+  rc=0
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert
+=== e2 erneut ausfuehren (2)
+  rc=0
+      2 PRIMARY Vorschau
+      1 PRIMARY REGISTRIERUNG zwei 192.0.2.20
+      1     pull nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+    Code unveraendert

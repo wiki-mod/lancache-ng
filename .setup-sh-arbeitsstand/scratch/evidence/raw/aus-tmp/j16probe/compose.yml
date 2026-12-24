@@ -1,0 +1,6 @@
+services:
+  a:
+    image: busybox
+    ports:
+      - "${IP_HTTP}:80:80"
+      - "${IP_HTTP}:123:123/udp"

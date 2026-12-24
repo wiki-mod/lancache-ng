@@ -1,0 +1,1 @@
+cd /opt/lancache_ng/worktree/setup_sh_u11_u12 && bash -n setup.sh && timeout 120 git -c user.name=claude-scratch -c user.email=scratch@localhost commit -qam "CLD-$(date +%s) setup.sh: $1" && git log --oneline -1

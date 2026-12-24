@@ -1,0 +1,42 @@
+Image ghcr.io/wiki-mod/lancache-ng/ui@sha256:c4d7dfd7404ddd6e4562186ddb440caa050e8022d0919fd6f40c4abc17f52c89 revision 65a77979ab56a56e8689450d8a84ea230d6a4e82
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      
+tcp        0      0 :::8081                 :::*                    LISTEN      
+--- Vorschau
+{"dns_local_reverse_zones":"true","image_channel":"nightly","image_prefix":"wiki-mod/lancache-ng","image_registry":"ghcr.io","image_tag":"nightly","pdns_api_key":"0123456789abcdef0123456789abcdef01234
+
+  nach 0 s
+  .env: kein DNS_SECONDARIES
+--- Registrierung zwei 192.0.2.20
+wget: server returned error: HTTP/1.1 500 Internal Server Error
+
+  nach 0 s
+  .env: DNS_SECONDARIES=zwei@192.0.2.20
+--- zweite Secondary drei 192.0.2.30
+wget: server returned error: HTTP/1.1 500 Internal Server Error
+
+  nach 0 s
+  .env: DNS_SECONDARIES=drei@192.0.2.30
+--- zwei erneut, gleiche Adresse
+wget: server returned error: HTTP/1.1 500 Internal Server Error
+
+  nach 0 s
+  .env: DNS_SECONDARIES=zwei@192.0.2.20
+--- zwei erneut, neue Adresse
+wget: server returned error: HTTP/1.1 500 Internal Server Error
+
+  nach 0 s
+  .env: DNS_SECONDARIES=zwei@192.0.2.21
+--- falscher Token
+wget: server returned error: HTTP/1.1 401 Unauthorized
+
+  nach 1 s
+  .env: DNS_SECONDARIES=zwei@192.0.2.21
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)
+lancache-ng: no DS for lan.: 127.0.0.1:53: Connection refused (os error 111)

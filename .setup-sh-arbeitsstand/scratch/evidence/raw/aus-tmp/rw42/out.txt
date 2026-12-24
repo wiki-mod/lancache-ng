@@ -1,0 +1,58 @@
+[Start Fall nightly] current=nightly nightly=c1 latest=- cdn=v1
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+STUB ensure_stack_requirements_installed (P-W4-1: Docker-Neustart moeglich)
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+STUB pin_channel_stack current_dev (Registry, kein Primary)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (b97c7db712bd6595d5a9e15c784dd32832480767)
+[vor exec (noch kein Primary-Kontakt)] current=nightly nightly=c2 latest=- cdn=v2
+STUB exec_setup_sh /opt/lancache-ng/current/setup.sh
+rc=42
+[Ende Fall nightly] current=nightly nightly=c2 latest=- cdn=v2
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+STUB ensure_stack_requirements_installed (P-W4-1: Docker-Neustart moeglich)
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+STUB pin_channel_stack current_dev (Registry, kein Primary)
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Code of channel nightly is at b97c7db712bd6595d5a9e15c784dd32832480767
+  ✓ Secondary DNS bind IP: 192.0.2.10
+ERSTER PRIMARY-KONTAKT: http://198.51.100.1:8080/api/secondary/register
+[beim ersten Kontakt] current=nightly nightly=c2 latest=- cdn=v2
+  ✗ Failed to connect to primary server at http://198.51.100.1:8080. Check the URL, network connectivity, and that the primary service is running.
+rc nach exec-Lauf=1
+[nach exec-Lauf nightly] current=nightly nightly=c2 latest=- cdn=v2
+[Start Fall latest] current=nightly nightly=c2 latest=- cdn=v2
+STUB ensure_stack_requirements_installed (P-W4-1: Docker-Neustart moeglich)
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+STUB pin_channel_stack master (Registry, kein Primary)
+Switched to a new branch 'master'
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (4e0faaf7d9a8803cb6e7dbb753ab5d835596c618)
+[vor exec (noch kein Primary-Kontakt)] current=latest nightly=c2 latest=c1 cdn=v2
+STUB exec_setup_sh /opt/lancache-ng/current/setup.sh
+rc=42
+[Ende Fall latest] current=latest nightly=c2 latest=c1 cdn=v2
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+STUB ensure_stack_requirements_installed (P-W4-1: Docker-Neustart moeglich)
+  ↷ SKIP: Container check: Docker does not answer yet (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory); it runs again after the requirements
+
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+STUB pin_channel_stack master (Registry, kein Primary)
+Reset branch 'master'
+  ✓ Code of channel latest is at 4e0faaf7d9a8803cb6e7dbb753ab5d835596c618
+  ✓ Secondary DNS bind IP: 192.0.2.10
+ERSTER PRIMARY-KONTAKT: http://198.51.100.1:8080/api/secondary/register
+[beim ersten Kontakt] current=latest nightly=c2 latest=c1 cdn=v2
+  ✗ Failed to connect to primary server at http://198.51.100.1:8080. Check the URL, network connectivity, and that the primary service is running.
+rc nach exec-Lauf=1
+[nach exec-Lauf latest] current=latest nightly=c2 latest=c1 cdn=v2
