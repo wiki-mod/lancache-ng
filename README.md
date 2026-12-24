@@ -717,11 +717,10 @@ syslog; there each secondary has its own log, `LanCache-NG-dns-<name>`.
 
 Setup example:
 
-Run it as root, in a terminal (`bash <(curl …)` keeps the terminal for the
-questions; `curl … | bash` would not):
+Run it in a terminal; it asks for each required value that no option gives:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- secondary
 ```
 
 The registration token is generated during primary setup and stored in the primary's `.env`;
