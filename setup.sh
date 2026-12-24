@@ -176,6 +176,40 @@ declare -A _ENV_CHANGED_KEYS=()
 # Why: such work must not be lost by a move or a cleanup
 # From: Issue #1683
 UNPUSHED_COMMIT=""
+# What: what the requirements step installs, as one text
+# Why: result line and help name one list; wrapped for help
+# From: Issue #1683 | PR #2017
+REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses"
+# What: the characters env_value_is_safe rejects, as text
+# Why: messages name the same set the check uses
+# From: Issue #1683 | PR #2017
+ENV_UNSAFE_CHARS_TEXT="line break, \$, \`, \", ', \\ or #"
+# What: fixed pre-v0.1 state paths, used for migration
+# Why: backup, update and restore must find legacy data
+# From: Issue #1683 | PR #1858
+readonly LEGACY_STATE_ROOT="/srv/lancache"
+readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+# What: the PowerDNS data folder name of 1.x installs
+# Why: legacy move and PDNS_DIR rename read one name
+# From: Issue #1683 | PR #2020
+readonly LEGACY_PDNS_SUBDIR=pdns-standard
+# What: per-service health baseline, filled before update
+# Why: gate fails only on healthy-to-unhealthy regressions
+# From: Issue #1683 | PR #1858
+declare -A _UPDATE_HEALTH_BASELINE=()
+# What: stack files a channel switch carries along
+# Why: switch and rollback must name the same files
+# From: Issue #1683 | PR #1858
+CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+# What: the form of a primary URL, as texts show it
+# Why: help, question and error name the same example
+# From: Issue #1683 | PR #2017
+PRIMARY_URL_EXAMPLE='http://<primary-ip>:<ui-port>'
+# What: the path of the SOT inside the repository
+# Why: one name for the local read and the download
+# From: Issue #1683 | PR #1912
+LANCACHE_SOT=.github/yaml/build-manifest.yml
 
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes
@@ -505,9 +539,7 @@ env_flag() {
 # Why: one owner of the root check of every command
 # From: Issue #1683 | PR #2017
 require_root() {
-    local uid
-    uid=$(id -u) || exit $?
-    [[ "${uid}" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+    (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh $1)."
 }
 
 # What: root check of command $1 before its first step
@@ -797,14 +829,6 @@ is_valid_dhcp_ntp_list() {
         entry="${entry//[[:space:]]/}"
         [[ -z "${entry}" ]] || is_valid_dhcp_ntp_server "${entry}" || return 1
     done
-}
-
-# What: true for an IPv6 address
-# Why: dns parses it strictly; ip_value_form is the parser
-# From: Issue #1918 | PR #1858
-is_valid_ipv6() {
-    local _v6_form
-    [[ "${1:-}" == *:* ]] && ip_value_form "$1" _v6_form
 }
 
 # What: splits an IPv4 CIDR into address and prefix 0-32
@@ -1877,9 +1901,7 @@ run_kea_dhcp_activation_preflight() {
 # Why: command -v prints the path; callers need only the rc
 # From: Issue #1683 | PR #1912
 command_available() {
-    local resolved
-    resolved=$(command -v "$1") || return 1
-    [[ -n "${resolved}" ]]
+    command -v "$1" > /dev/null
 }
 
 # What: the host package manager; empty when none is known
@@ -1962,29 +1984,20 @@ apt_package_candidate_version() {
     awk '/^[[:space:]]*Candidate:/ {print $2; exit}' <<< "${policy}"
 }
 
-# What: true if the apt docker-compose candidate is v2
-# Why: legacy name can ship Compose v2 (Trixie)
-# From: Issue #1683 | PR #1858
-apt_docker_compose_is_v2() {
-    local version=""
-
-    version=$(apt_package_candidate_version "${APT_LEGACY_COMPOSE}") \
-        || die "Cannot read the apt candidate of ${APT_LEGACY_COMPOSE} (exit $?)."
-    [[ "${version}" =~ ^2[.:-] ]]
-}
-
 # What: the Compose v2 apt package; empty when none exists
 # Why: rc != 0 is a lookup error, never "not found"
 # From: Issue #1683 | PR #1858
 apt_compose_package() {
-    local package
+    local package version
     for package in "${APT_COMPOSE_PACKAGES[@]}"; do
         apt_package_available "${package}" || continue
         # What: the legacy name counts only as Compose v2
         # Why: Trixie ships Compose v2 under that name
         # From: Issue #1683 | PR #1858
-        if [[ "${package}" = "${APT_LEGACY_COMPOSE}" ]] && ! apt_docker_compose_is_v2; then
-            continue
+        if [[ "${package}" = "${APT_LEGACY_COMPOSE}" ]]; then
+            version=$(apt_package_candidate_version "${package}") \
+                || die "Cannot read the apt candidate of ${package} (exit $?)."
+            [[ "${version}" =~ ^2[.:-] ]] || continue
         fi
         printf '%s\n' "${package}"
         return 0
@@ -2103,22 +2116,6 @@ install_docker_apt_repo() {
     apt-get update -y || die "apt-get update failed after adding Docker's repository (exit $?)."
 }
 
-# What: sets the Compose v2 apt package; adds Docker's repo
-# Why: engine and Compose-only installs share one lookup
-# From: Issue #1683 | PR #1858
-resolve_apt_compose_package() {
-    local -n _compose_package_ref="$1"
-    local manual="$2"
-
-    _compose_package_ref=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
-    [[ -z "${_compose_package_ref}" ]] || return 0
-    print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
-    install_docker_apt_repo
-    _compose_package_ref=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
-    [[ -n "${_compose_package_ref}" ]] \
-        || die "No Docker Compose v2 package found. Please install ${manual} manually, then rerun setup.sh."
-}
-
 # What: installs Docker and Compose v2 on Debian/Ubuntu
 # Why: distro packages are preferred over Docker's own repo
 # From: Issue #1683 | PR #1858
@@ -2129,7 +2126,16 @@ install_docker_apt() {
     [[ "${part}" != compose ]] || what="the Docker Compose plugin"
     [[ "${part}" != buildx ]] || what="Docker Buildx"
     apt-get update -y || die "apt-get update failed (exit $?); ${what} was not installed."
-    [[ "${part}" = buildx ]] || resolve_apt_compose_package compose_package "${what}"
+    if [[ "${part}" != buildx ]]; then
+        compose_package=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
+        if [[ -z "${compose_package}" ]]; then
+            print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
+            install_docker_apt_repo
+            compose_package=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
+            [[ -n "${compose_package}" ]] \
+                || die "No Docker Compose v2 package found. Please install ${what} manually, then rerun setup.sh."
+        fi
+    fi
     # What: a Compose-only install stops after the plugin
     # Why: Docker itself is already on the host
     # From: Issue #1683 | PR #1858
@@ -2204,19 +2210,11 @@ rpm_legacy_docker_package_list() {
 }
 
 # What: lists installed packages that block Docker CE
-# Why: the host's os-release ID picks the conflict rules
+# Why: podman and runc rules differ on Fedora and RHEL
 # From: Issue #1683 | PR #1858
 rpm_conflicting_docker_packages() {
     local os_id
     os_id=$(os_release_field ID) || exit $?
-    rpm_conflicting_docker_packages_for "${os_id}"
-}
-
-# What: blocking packages for one os-release ID
-# Why: podman and runc rules differ on Fedora and RHEL
-# From: PR #429
-rpm_conflicting_docker_packages_for() {
-    local os_id="$1"
     if [[ "${os_id}" = fedora ]]; then
         # What: Fedora: only Docker-family packages must go
         # Why: stock podman and runc stay allowed
@@ -2493,10 +2491,6 @@ ensure_stack_requirements_installed() {
     # From: Issue #1683 | PR #1858
     install_missing_tools curl realpath grep tar ss
 
-    # What: jq reads every JSON answer this script gets
-    # Why: primary, Kea and DNS replies need a real parser
-    # From: Issue #1683 | PR #1858
-    install_missing_tools jq
     # What: the health gate's tools, as update installs them
     # Why: install runs the same gate after its first start
     # From: Issue #1683 | PR #1980
@@ -2552,12 +2546,6 @@ install_secret_generator_tools() {
     mapfile -t generator_tools <<< "${tools_text}" || exit $?
     install_missing_tools "${generator_tools[@]}"
 }
-
-# What: what the requirements step installs, as one text
-# Why: result line and help name one list; wrapped for help
-# From: Issue #1683 | PR #2017
-REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
-the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses"
 
 # What: runs the requirements step; prints the next step
 # Why: one set for both; old names stay as aliases
@@ -3036,11 +3024,6 @@ validate_env_value() {
     die "${key} contains unsafe characters for .env. Cannot proceed.${shown}"
 }
 
-# What: the characters env_value_is_safe rejects, as text
-# Why: messages name the same set the check uses
-# From: Issue #1683 | PR #2017
-ENV_UNSAFE_CHARS_TEXT="line break, \$, \`, \", ', \\ or #"
-
 # What: true when $1 holds a line feed or carriage return
 # Why: either one breaks a KEY=VALUE line of the .env
 # From: Issue #1683 | PR #2017
@@ -3337,29 +3320,6 @@ note_strict_proxy_networks() {
     print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
-# What: a stored DHCP_MODE gets the answer spelling
-# Why: the ui accepts only the SOT words
-# From: Issue #1683 | PR #1980
-migrate_dhcp_mode_for_update() {
-    local env_file="$1" mode normalized
-    mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
-    normalized=$(dhcp_mode_normalized "${mode}") || exit $?
-    if [[ "${normalized}" != "${mode}" ]] && is_valid_dhcp_mode "${normalized}"; then
-        set_env_key DHCP_MODE "${normalized}" "${env_file}" || exit $?
-        print_ok "Migrated legacy DHCP_MODE=${mode} to ${normalized}"
-    fi
-}
-
-# What: fixed pre-v0.1 state paths, used for migration
-# Why: backup, update and restore must find legacy data
-# From: Issue #1683 | PR #1858
-readonly LEGACY_STATE_ROOT="/srv/lancache"
-readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
-# What: the PowerDNS data folder name of 1.x installs
-# Why: legacy move and PDNS_DIR rename read one name
-# From: Issue #1683 | PR #2020
-readonly LEGACY_PDNS_SUBDIR=pdns-standard
-
 # What: the legacy path of state child $1, or the root
 # Why: one place joins root and child; pdns differs
 # From: Issue #1683 | PR #2017
@@ -3469,6 +3429,13 @@ drop_non_positive_env_key() {
     print_warn "${key} '${value}' is no positive number; removed, the build-manifest.yml default applies"
 }
 
+# What: true when path $1 ends in the prod stack dir
+# Why: role, name and state root follow from this one rule
+# From: Issue #1683
+is_prod_stack_path() {
+    [[ "/${1%/}" = */"${PROD_STACK_REL}" ]]
+}
+
 # What: an install's state root: env, own dir, legacy, SOT
 # Why: one answer for install, update, backup, logs, DHCP
 # From: Issue #1683 | PR #1858
@@ -3480,7 +3447,7 @@ install_state_root() {
     # What: deploy/prod keeps state outside the checkout
     # Why: state must not live in the Git checkout, any role
     # From: Issue #1683 | PR #2020
-    if [[ "${install_dir%/}" = "${PROD_STACK_REL}" || "${install_dir%/}" = */"${PROD_STACK_REL}" ]]; then
+    if is_prod_stack_path "${install_dir}"; then
         state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
         [[ "${state}" =~ ^/[^[:space:]]*$ ]] \
             || die "The SOT runtime default LANCACHE_STATE_DIR is no absolute path: ${state}"
@@ -3577,7 +3544,7 @@ install_dir_is() {
     # What: deploy/prod is the primary unless stored else
     # Why: a hand-set LISTEN_IP must not change its role
     # From: Issue #1683 | PR #2017
-    if [[ "${dir}" = "${PROD_STACK_REL}" || "${dir}" = */"${PROD_STACK_REL}" ]]; then
+    if is_prod_stack_path "${dir}"; then
         found=prod
         [[ "${stored}" != "${secondary}" ]] || found=secondary
     elif [[ "${stored}" = "${secondary}" ]] || env_raw_assignments LISTEN_IP "${settings}/.env" exists only; then
@@ -3975,7 +3942,7 @@ secondary_name_of() {
     local dir="${1%/}" name settings rule
     settings=$(stack_settings_dir "${dir}") || exit $?
     name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $?
-    if [[ -z "${name}" && "${dir}" != "${PROD_STACK_REL}" && "${dir}" != */"${PROD_STACK_REL}" ]]; then
+    if [[ -z "${name}" ]] && ! is_prod_stack_path "${dir}"; then
         name="${dir##*/}"
     fi
     if ! is_secondary_name "${name}"; then
@@ -4779,13 +4746,6 @@ channel_ref_commit() {
     die "Branch, tag or commit '${ref}' is not on origin of ${repo_dir}; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
 }
 
-# What: returns LANCACHE_SETUP_GIT_REF, empty if unset
-# Why: unset keeps the default branch behavior
-# From: Issue #1683 | PR #1858
-resolve_setup_bootstrap_ref() {
-    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
-}
-
 # What: the real path of dir $1, links resolved
 # Why: BusyBox lacks realpath -m before the requirements
 # From: Issue #1683 | PR #2017
@@ -4958,7 +4918,6 @@ ensure_public_suffix_list() {
     ! psl_restore_backup "${dest}" "${tmp}" || return 0
     die "No valid Public Suffix List: the download from ${url} failed and no backup exists. Check network access and run setup.sh again."
 }
-
 
 # What: a PHC hash in its .env form, base64url
 # Why: the .env bars "$", which every PHC has
@@ -6036,24 +5995,6 @@ derive_release_archive_image_tag() {
     printf '%s\n' "${tag}"
 }
 
-# What: rejects a value that is not a registry host[:port]
-# Why: a bad host would break every image pull
-# From: Issue #1683 | PR #1858
-validate_lancache_image_registry() {
-    local registry="$1"
-    [[ "${registry}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]] \
-        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
-}
-
-# What: rejects a non-namespace prefix value
-# Why: a bad prefix would break every image pull
-# From: Issue #1683 | PR #1858
-validate_lancache_image_prefix() {
-    local prefix="$1"
-    [[ "${prefix}" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
-        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
-}
-
 # What: resolves the registry: shell env, .env, then the SOT
 # Why: an override is validated and fails fast
 # From: Issue #1683 | PR #1858
@@ -6064,7 +6005,8 @@ resolve_lancache_image_registry() {
     if [[ -z "${registry}" ]]; then
         registry=$(lancache_sot_value registry release) || exit $?
     fi
-    validate_lancache_image_registry "${registry}"
+    [[ "${registry}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]] \
+        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
     printf '%s\n' "${registry}"
 }
 
@@ -6076,7 +6018,8 @@ resolve_lancache_image_prefix() {
 
     prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $?
     prefix="${prefix:-${LANCACHE_REPO_URL#https://github.com/}}"
-    validate_lancache_image_prefix "${prefix}"
+    [[ "${prefix}" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
     printf '%s\n' "${prefix}"
 }
 
@@ -6141,23 +6084,14 @@ lancache_channel_source_branches() {
     awk '{ sub(/^refs\/heads\//, "", $2); print $1, $2 }' <<< "${sources}"
 }
 
-# What: the source branches of the SOT channels
-# Why: only these branches does an update move
-# From: Issue #1683 | PR #1858
-lancache_channel_branches() {
-    local pairs
-    pairs=$(lancache_channel_source_branches) || exit $?
-    awk '{ print $2 }' <<< "${pairs}"
-}
-
 # What: true if $1 is the branch of a channel, but not $2
 # Why: one owner of the question; an update moves only these
 # From: Issue #1683 | PR #2017
 is_channel_branch() {
-    local branches
+    local rows
     [[ "$1" != "${2:-}" ]] || return 1
-    branches=$(lancache_channel_branches) || exit $?
-    list_has "$1" "${branches}"
+    rows=$(lancache_channel_source_branches) || exit $?
+    [[ -n "$1" && $'\n'"${rows}"$'\n' == *" $1"$'\n'* ]]
 }
 
 # What: "<branch> (<channel>)" of each channel, with "or"
@@ -6278,32 +6212,41 @@ lancache_promote_lock_held() {
     [[ -n "${out}" ]]
 }
 
-# What: the digest in an imagetools answer, as it is else
-# Why: Debian buildx 0.13 ignores --format: a Digest: row
+# What: digest of image $2 into $1; rc 1 not found, 2 fault
+# Why: a fault puts its text into $1 for the message
 # From: Issue #1683 | PR #1980
-plain_digest() {
-    local text="$1"
-    if [[ ! "${text}" =~ ^sha256:[0-9a-f]{64}$ && "${text}" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
-        text="${BASH_REMATCH[2]}"
+image_digest_into() {
+    local -n _digest_ref="$1"
+    local _digest_rc=0
+    _digest_ref=$(docker buildx imagetools inspect "$2" --format '{{.Manifest.Digest}}' 2>&1) || _digest_rc=2
+    [[ "${_digest_rc}" = 0 || "${_digest_ref}" != *"not found"* ]] || _digest_rc=1
+    # What: older Buildx prints a text with a Digest line
+    # Why: it ignores the format for a single manifest
+    # From: Issue #1683
+    if [[ "${_digest_rc}" = 0 && ! "${_digest_ref}" =~ ^sha256:[0-9a-f]{64}$ \
+        && "${_digest_ref}" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
+        _digest_ref="${BASH_REMATCH[2]}"
     fi
-    printf '%s\n' "${text}"
+    return "${_digest_rc}"
 }
 
 # What: VAR=<image>@<digest> per image, one registry pass
 # Why: each image of the channel pinned to its digest
 # From: Issue #1683 | PR #1858
 lancache_channel_ref_pass() {
-    local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest
+    local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
     local release testing
     release=$(lancache_release_rows release) || exit $?
     testing=$(lancache_testing_channel) || exit $?
     while read -r var slug; do
         ref="${registry}/${prefix}/${slug}:${pointer_channel}"
-        if ! digest=$(docker buildx imagetools inspect "${ref}" --format '{{.Manifest.Digest}}' 2>&1); then
+        digest_rc=0
+        image_digest_into digest "${ref}" || digest_rc=$?
+        if [[ "${digest_rc}" != 0 ]]; then
             # What: a missing image is no network fault.
             # Why: not found: the channel lacks this image.
             # From: Issue #1683 | PR #1980
-            [[ "${digest}" != *"not found"* ]] \
+            [[ "${digest_rc}" != 1 ]] \
                 || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
             if [[ "${pointer_channel}" = "${release}" ]]; then
                 local on off
@@ -6332,7 +6275,6 @@ EOF
             fi
             die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
         fi
-        digest=$(plain_digest "${digest}") || exit $?
         [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] \
             || die "${ref} returned an invalid digest: ${digest:-<empty>}."
         printf '%s=%s/%s/%s@%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${digest}"
@@ -6416,7 +6358,7 @@ lancache_image_refs_fingerprint() {
 # From: Issue #1683 | PR #2017
 channel_follows_images() {
     local ref
-    ref=$(resolve_setup_bootstrap_ref) || exit $?
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
     is_channel_branch "$1" "${ref}"
 }
 
@@ -6495,7 +6437,7 @@ channel_images_commit() {
 # Why: labels name build commits, sha tags name later ones
 # From: Issue #1683 | PR #2020
 channel_stack_commit() {
-    local repo="$1" tip newest rows ref commit commits fits digest max
+    local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
     tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
         || die "Failed to read origin/$2 of ${repo} (exit $?)."
     newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
@@ -6515,14 +6457,10 @@ channel_stack_commit() {
             # What: only "not found" means: not this commit
             # Why: a registry fault must not pick older code
             # From: Issue #1683 | PR #2020
-            if ! digest=$(docker buildx imagetools inspect "${ref%@*}:sha-${commit}" --format '{{.Manifest.Digest}}' 2>&1); then
-                [[ "${digest}" == *"not found"* ]] \
-                    || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
-                fits=0
-                break
-            fi
-            digest=$(plain_digest "${digest}") || exit $?
-            if [[ "${digest}" != "${ref#*@}" ]]; then
+            digest_rc=0
+            image_digest_into digest "${ref%@*}:sha-${commit}" || digest_rc=$?
+            [[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
+            if [[ "${digest_rc}" = 1 || "${digest}" != "${ref#*@}" ]]; then
                 fits=0
                 break
             fi
@@ -6694,7 +6632,6 @@ resolve_lancache_image_tag() {
         validate_lancache_image_channel "${channel}"
     fi
 
-    [[ -n "${tag}" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
     lancache_direct_image_tag "${tag}" && return 0
 
     [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
@@ -6752,11 +6689,13 @@ migrate_env_for_update() (
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
     local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on default_dhcp_mode
-    local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
-    local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
-    local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
+    local -A dhcp=()
+    local -a dhcp_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP
+        DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS
+        DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER
+        DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
     local cache_dir cache_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip ui_bind_ip stored_ip_http
+    local compose_profiles stored_dhcp_mode ip_http ui_bind_ip stored_ip_http
     local state_keys state_key state_sub state_sub_dir legacy_path role_sub state_default in_effect existing_path
     local state_dir ui_session_ttl legacy_ca_root pdns_set
     local legacy_cache_http legacy_cache_https existing_image_tag
@@ -6983,7 +6922,6 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}"
     note_strict_proxy_networks "${env_file}"
-    migrate_dhcp_mode_for_update "${env_file}"
     # What: a copy of IP_HTTP in UI_BIND_IP is removed
     # Why: compose derives it; another address stays set
     # From: Issue #1683 | PR #2017
@@ -6998,7 +6936,11 @@ migrate_env_for_update() (
 
     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
-    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+    stored_dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+    dhcp_mode=$(dhcp_mode_normalized "${stored_dhcp_mode}") || exit $?
+    if [[ "${dhcp_mode}" != "${stored_dhcp_mode}" ]] && is_valid_dhcp_mode "${dhcp_mode}"; then
+        print_ok "Migrated legacy DHCP_MODE=${stored_dhcp_mode} to ${dhcp_mode}"
+    fi
     dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
     # Why: an empty or unknown value must still converge
@@ -7029,69 +6971,58 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #2020
     effective_dhcp_mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
     dhcp_mode="${effective_dhcp_mode:-${dhcp_mode}}"
-    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}") || exit $?
-    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}") || exit $?
-    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}") || exit $?
-    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "${env_file}") || exit $?
-    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "${env_file}") || exit $?
-    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}") || exit $?
-    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "${env_file}") || exit $?
-    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "${env_file}") || exit $?
-    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "${env_file}") || exit $?
-    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "${env_file}") || exit $?
-    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${env_file}") || exit $?
+    for dhcp_key in "${dhcp_keys[@]}"; do
+        dhcp[${dhcp_key}]=$(get_env_var "${dhcp_key}" "${env_file}") || exit $?
+    done
 
     case "${dhcp_mode}" in
         dnsmasq-proxy)
             # What: an empty subnet start stays empty
             # Why: dnsmasq_conf::proxy_range owns blank
             # From: Issue #1683 | PR #2017
-            [[ -z "${dhcp_subnet_start}" ]] || is_dnsmasq_subnet_start "${dhcp_subnet_start}" \
+            [[ -z "${dhcp[DHCP_SUBNET_START]}" ]] || is_dnsmasq_subnet_start "${dhcp[DHCP_SUBNET_START]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in ${env_file}. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
             # What: an empty primary/secondary stays empty
             # Why: dhcp::dns_addrs owns the rule for empty
             # From: Issue #1683 | PR #1912
-            [[ -z "${dhcp_dns_primary}" ]] || is_valid_ipv4 "${dhcp_dns_primary}" \
+            [[ -z "${dhcp[DHCP_DNS_PRIMARY]}" ]] || is_valid_ipv4 "${dhcp[DHCP_DNS_PRIMARY]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in ${env_file}. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
-            [[ -z "${dhcp_dns_secondary}" ]] || is_valid_ipv4 "${dhcp_dns_secondary}" \
+            [[ -z "${dhcp[DHCP_DNS_SECONDARY]}" ]] || is_valid_ipv4 "${dhcp[DHCP_DNS_SECONDARY]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in ${env_file}. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
             # What: optional fields are checked when set
             # Why: empty means the option is not used
             # From: Issue #1683 | PR #1858
-            [[ -z "${dhcp_proxy_interface}" ]] || is_valid_dhcp_proxy_interface "${dhcp_proxy_interface}" \
+            [[ -z "${dhcp[DHCP_PROXY_INTERFACE]}" ]] || is_valid_dhcp_proxy_interface "${dhcp[DHCP_PROXY_INTERFACE]}" \
                 || die "DHCP_PROXY_INTERFACE in ${env_file} must be a valid interface name (letters, digits, '.', '-', '_') or empty."
-            [[ -z "${dhcp_proxy_router}" ]] || is_valid_ipv4 "${dhcp_proxy_router}" \
+            [[ -z "${dhcp[DHCP_PROXY_ROUTER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_ROUTER]}" \
                 || die "DHCP_PROXY_ROUTER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_ntp_servers}" ]] || is_valid_dhcp_ntp_list "${dhcp_ntp_servers}" \
+            [[ -z "${dhcp[DHCP_NTP_SERVERS]}" ]] || is_valid_dhcp_ntp_list "${dhcp[DHCP_NTP_SERVERS]}" \
                 || die "DHCP_NTP_SERVERS in ${env_file} must be a comma-separated list of IPv4 addresses or host names."
-            [[ -z "${dhcp_proxy_domain}" ]] || is_valid_dns_name "${dhcp_proxy_domain}" \
+            [[ -z "${dhcp[DHCP_PROXY_DOMAIN]}" ]] || is_valid_dns_name "${dhcp[DHCP_PROXY_DOMAIN]}" \
                 || die "DHCP_PROXY_DOMAIN in ${env_file} must be a valid DNS domain name or empty."
-            [[ -z "${dhcp_proxy_boot_filename}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_boot_filename}" \
+            [[ -z "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" \
                 || die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp_proxy_boot_server}" ]] || is_valid_ipv4 "${dhcp_proxy_boot_server}" \
+            [[ -z "${dhcp[DHCP_PROXY_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_BOOT_SERVER]}" \
                 || die "DHCP_PROXY_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_proxy_pxe_boot_server}" ]] || is_valid_ipv4 "${dhcp_proxy_pxe_boot_server}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" \
                 || die "DHCP_PROXY_PXE_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_proxy_pxe_boot_filename_bios}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_pxe_boot_filename_bios}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp_proxy_pxe_boot_filename_uefi}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_pxe_boot_filename_uefi}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" \
                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
-            require_complete_pxe_boot_pointer "${dhcp_proxy_pxe_boot_server}" "${dhcp_proxy_pxe_boot_filename_bios}" \
-                "${dhcp_proxy_pxe_boot_filename_uefi}" "in ${env_file}" "then rerun setup.sh update."
+            require_complete_pxe_boot_pointer "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
+                "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" "in ${env_file}" "then rerun setup.sh update."
             ;;
         dnsmasq-relay)
             # What: needs upstream IP; empty local IP kept
             # Why: dnsmasq_conf::render owns the blank case
             # From: Issue #1683 | PR #2017
-            [[ -z "${dhcp_relay_local_addr}" ]] || is_valid_ipv4 "${dhcp_relay_local_addr}" \
+            [[ -z "${dhcp[DHCP_RELAY_LOCAL_ADDR]}" ]] || is_valid_ipv4 "${dhcp[DHCP_RELAY_LOCAL_ADDR]}" \
                 || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in ${env_file}. Set this relay's own IPv4 on the client network, or leave it empty for IP_HTTP, then rerun setup.sh update."
-            is_valid_ipv4 "${upstream_dhcp_ip}" \
+            is_valid_ipv4 "${dhcp[UPSTREAM_DHCP_IP]}" \
                 || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in ${env_file}. Set it, then rerun setup.sh update."
             ;;
         *)
@@ -7105,10 +7036,7 @@ migrate_env_for_update() (
     # What: each key keeps one line with its own value
     # Why: a key set in .env.local stays as it is in .env
     # From: Issue #1683 | PR #2020
-    for dhcp_key in DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP \
-        DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS \
-        DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER \
-        DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI; do
+    for dhcp_key in "${dhcp_keys[@]}"; do
         ! env_raw_assignments "${dhcp_key}" "${env_file}.local" exists only || continue
         dhcp_value=$(get_env_var "${dhcp_key}" "${env_file}" last only) || exit $?
         ! list_has "${dhcp_key}" "${unused_ip_keys[@]}" || is_valid_ipv4 "${dhcp_value}" || dhcp_value=""
@@ -7492,7 +7420,7 @@ restore_compose_volumes() {
 # From: Issue #1683 | PR #1858
 is_same_channel_install() {
     local a="$1" b="$2"
-    [[ "${a}" = */"${PROD_STACK_REL}" && "${b}" = */"${PROD_STACK_REL}" ]] || return 1
+    { is_prod_stack_path "${a}" && is_prod_stack_path "${b}"; } || return 1
     is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
 }
 
@@ -7891,14 +7819,12 @@ restore_run_state_after_migration() {
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
 cmd_restore() (
-    local arch_raw arch_exts
     archive="${1:-}"
     install_dir="${2:-${DEFAULT_INSTALL_DIR}}"
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
     if [[ -z "${archive}" ]]; then
-        arch_raw=$(archive_compressor exts) || exit $?
-        arch_exts=$(lines_joined ' ' "${arch_raw}") || exit $?
-        die "Usage: $0 restore <backup archive (${arch_exts})> [install-dir]"
+        print_command_help restore >&2 || exit $?
+        die "Required argument missing: the backup archive"
     fi
     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
     hold_operation_lock restore || exit $?
@@ -8410,11 +8336,6 @@ EOF
 # From: Issue #1683 | PR #1858
 _UPDATE_ENV_FILE=""
 _UPDATE_STACK_DIR=""
-# What: per-service health baseline, filled before update
-# Why: gate fails only on healthy-to-unhealthy regressions
-# From: Issue #1683 | PR #1858
-declare -gA _UPDATE_HEALTH_BASELINE=()
-
 # What: container-id lookup for the update project
 # Why: one shared lookup keeps the -a semantics
 # From: Issue #1683 | PR #1858
@@ -8431,7 +8352,7 @@ service_container_id() {
 # From: Issue #1683 | PR #1858
 service_container_state() {
     local service="$1"
-    local container_id health status restart_policy exit_code
+    local container_id row health status restart_policy exit_code
 
     # What: lookup includes stopped containers
     # Why: an exited one-shot service must still be found
@@ -8442,19 +8363,16 @@ service_container_state() {
     # What: Docker's own verdict wins when a check exists
     # Why: unhealthy comes after start_period and retries
     # From: Issue #1683
-    health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "${container_id}") \
-        || { print_error "Failed to read the health of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
+    row=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.State.Status}} {{.State.ExitCode}} {{.HostConfig.RestartPolicy.Name}}' "${container_id}") \
+        || { print_error "Failed to read the state of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
+    read -r health status exit_code restart_policy <<< "${row}" || exit $?
     case "${health}" in
         healthy) printf 'healthy\n'; return 0 ;;
         unhealthy) printf 'failed\n'; return 0 ;;
-        ?*) printf 'starting\n'; return 0 ;;
-        *) ;;
+        -) ;;
+        *) printf 'starting\n'; return 0 ;;
     esac
 
-    status=$(docker inspect --format '{{.State.Status}}' "${container_id}") \
-        || { print_error "Failed to read the state of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
-    restart_policy=$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' "${container_id}") \
-        || { print_error "Failed to read the restart policy of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
     # What: an on-failure one-shot may restart; not failed
     # Why: it retries until its peer is up, then exits 0
     # From: Issue #1683 | PR #2017
@@ -8470,8 +8388,6 @@ service_container_state() {
     # What: a one-shot service passes on exit 0
     # Why: running state never holds for one-shot services
     # From: Issue #1683 | PR #1858
-    exit_code=$(docker inspect --format '{{.State.ExitCode}}' "${container_id}") \
-        || { print_error "Failed to read the exit code of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
     if [[ "${status}" = "exited" && "${restart_policy}" =~ ^(no|on-failure)$ && "${exit_code}" = "0" ]]; then
         printf 'healthy\n'
     else
@@ -8487,22 +8403,6 @@ service_container_is_healthy() {
     state=$(service_container_state "$1") || return $?
     [[ "${state}" = healthy ]]
 }
-
-# What: fails when a required probe tool is missing
-# Why: a skipped check must not look like a pass
-# From: Issue #1683 | PR #1858
-require_functional_check_tool() {
-    local tool="$1" probe_description="$2"
-    if ! command_available "${tool}"; then
-        print_error "Functional check failed: ${probe_description} requires '${tool}', which is not installed"
-        return 1
-    fi
-    return 0
-}
-
-# What: three-step check: TCP, port binding, loopback
-# Why: one curl call conflates ports and ACL source IPs
-# From: Issue #1683 | PR #1858
 
 # What: bare TCP connect to ip:port, no HTTP request sent
 # Why: reachability alone, apart from the /healthz answer
@@ -8553,7 +8453,6 @@ _verify_healthz_endpoint() {
         return 1
     fi
 
-    require_functional_check_tool curl "the proxy-container-loopback /healthz probe" || return 1
     local health_url health_answer
     health_url=$(prod_env_default PROXY_HEALTH_URL) || exit $?
     if ! health_answer=$(docker exec "${proxy_container_id}" curl -sSf "${health_url}" 2>&1); then
@@ -8629,8 +8528,11 @@ verify_stack_functional_health() {
             print_error "Functional check failed: ${dns_svc} publishes port ${port} on no host IP"
             return 1
         fi
+        if ! command_available dig; then
+            print_error "Functional check failed: the DNS resolution probe requires 'dig', which is not installed"
+            return 1
+        fi
         for ip in ${ips}; do
-            require_functional_check_tool dig "the DNS resolution probe" || return 1
             if ! resolved=$(dns_short_answer "${ip}" "" A "${test_fqdn}"); then
                 print_error "Functional check failed: DNS did not resolve ${test_fqdn} via ${ip}: ${resolved}"
                 return 1
@@ -9068,11 +8970,6 @@ channel_code_dir() {
     printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${pointer}"
 }
 
-# What: stack files a channel switch carries along
-# Why: switch and rollback must name the same files
-# From: Issue #1683 | PR #1858
-CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
-
 # What: $1 = settings files of dir $2; $3 = its env file
 # Why: a .env that is a template is no setting of the stack
 # From: Issue #1683 | PR #2020
@@ -9278,7 +9175,7 @@ channel_code_checkout() {
     local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
     CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
     require_usable_checkout "${SCRIPT_DIR}"
-    ref=$(resolve_setup_bootstrap_ref) || exit $?
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
     require_one_code_choice "${channel}" "${ref}"
     dir=$(channel_code_dir "${channel}") || exit $?
     if [[ -z "${ref}" ]] && has_local_source "${dir}"; then
@@ -9375,7 +9272,7 @@ remove_root_checkout() {
         rm -f -- "${root}/${f}" || die "Failed to remove ${root}/${f} (exit $?)."
         [[ "${f}" != */* ]] || dirs+=("${f%/*}")
     done < "${list}" || exit $?
-    for f in .env .env.local .env.lock; do
+    for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
         rm -f -- "${root}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${root}/${PROD_STACK_REL}/${f} (exit $?)."
     done
     # What: drops emptied code dirs, deepest first
@@ -10305,12 +10202,10 @@ cmd_debug() {
     fi
 
     print_step "Cache usage"
-    if [[ -n "${cache_dir}" ]]; then
-        if [[ -d "${cache_dir}" ]]; then
-            du -sh "${cache_dir}" || print_error "Failed to measure ${cache_dir} (exit $?)."
-        else
-            print_warn "Directory not found: ${cache_dir}"
-        fi
+    if [[ -d "${cache_dir}" ]]; then
+        du -sh "${cache_dir}" || print_error "Failed to measure ${cache_dir} (exit $?)."
+    else
+        print_warn "Directory not found: ${cache_dir}"
     fi
 
     print_step "Network (LAN IPs)"
@@ -10600,7 +10495,7 @@ cmd_create_logs_for_issue() (
         printf 'Install directory: %s\n' "${install_dir}"
         dock_ver=$(docker --version 2>&1 || printf ' (exit %s)' "$?") || exit $?
         printf 'Docker: %s\n' "${dock_ver}"
-        comp_ver=$(docker compose version 2>&1 || printf ' (exit %s)' "$?") || exit $?
+        comp_ver=$(compose_v2_version || printf ' (exit %s)' "$?") || exit $?
         printf 'Docker Compose: %s\n' "${comp_ver}"
         kern_ver=$(uname -srm 2>&1 || printf ' (exit %s)' "$?") || exit $?
         printf 'Kernel: %s\n' "${kern_ver}"
@@ -10933,6 +10828,33 @@ kea_snapshot_host_dir() {
     esac
 }
 
+# What: lists snapshots "id seconds" of $2, newest first
+# Why: sets $1 when empty; $3 title, $4 none, $5 unknown id
+# From: Issue #1683
+choose_snapshot() {
+    local -n _snapshot_ref="$1"
+    local heading="$3" none="$4" unknown="$5" idx id when rc
+    local -a entries=()
+    [[ -n "$2" ]] || die "${none}"
+    mapfile -t entries <<< "$2" || exit $?
+    print_step "${heading}"
+    for (( idx = ${#entries[@]} - 1; idx >= 0; idx-- )); do
+        id="${entries[${idx}]%% *}" rc=0
+        when=$(date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
+        [[ "${rc}" -eq 0 ]] || when+=" (exit ${rc})"
+        printf '  %s  (%s UTC)\n' "${id}" "${when}"
+    done
+    if [[ -z "${_snapshot_ref}" ]]; then
+        _snapshot_ref="${entries[0]%% *}"
+        print_warn "No snapshot id given; defaulting to the newest: ${_snapshot_ref}"
+        return 0
+    fi
+    for id in "${entries[@]}"; do
+        [[ "${id%% *}" != "${_snapshot_ref}" ]] || return 0
+    done
+    die "${unknown}"
+}
+
 # What: rolls Kea back to a snapshot over HTTP control
 # Why: config-test, config-set and config-write run in order
 # From: Issue #1683 | PR #1858
@@ -10941,7 +10863,7 @@ reset_kea_to_last_known_good_config() {
     local env_file state_dir kea_dir snapshot_root
     local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
     local -a snapshot_ids=()
-    local sid config_json
+    local sid config_json entry_list=""
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools curl jq
@@ -10975,26 +10897,15 @@ reset_kea_to_last_known_good_config() {
 
     sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
     [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
-    [[ ${#snapshot_ids[@]} -gt 0 ]] \
-        || die "No valid known-good Kea config snapshots found under ${snapshot_root}."
-
-    print_step "Known-good Kea config snapshots (oldest first)"
     for sid in "${snapshot_ids[@]}"; do
-        # What: forces base-10 for the snapshot id
-        # Why: zero-padded ids would parse as octal
+        # What: the newest entry goes to the top of the list
+        # Why: 10#, as zero-padded ids would parse as octal
         # From: Issue #1683 | PR #1858
-        print_snapshot_line "${sid}" "$(( 10#${sid} / 1000000000 ))"
+        entry_list="${sid} $(( 10#${sid} / 1000000000 ))${entry_list:+$'\n'}${entry_list}"
     done
-
-    # What: without an id the newest snapshot is taken
-    # Why: the warning names it before anything is restored
-    # From: Issue #1683 | PR #2017
-    if [[ -z "${snapshot_id}" ]]; then
-        snapshot_id="${snapshot_ids[${#snapshot_ids[@]}-1]}"
-        warn_newest_snapshot "${snapshot_id}"
-    fi
-    [[ -f "${snapshot_root}/${snapshot_id}/dhcp4.json" ]] \
-        || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+    choose_snapshot snapshot_id "${entry_list}" "Known-good Kea config snapshots (oldest first)" \
+        "No valid known-good Kea config snapshots found under ${snapshot_root}." \
+        "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
     confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
 
     config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json") || exit $?
@@ -11024,23 +10935,6 @@ canonical_dns_zone() {
     printf '%s.\n' "${normalized_zone}"
 }
 
-# What: one snapshot line: id $1, UTC time of seconds $2
-# Why: the Kea and the DNS list show snapshots alike
-# From: Issue #1683 | PR #2017
-print_snapshot_line() {
-    local id="$1" seconds="$2" when rc=0
-    when=$(date -u -d "@${seconds}" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
-    [[ "${rc}" -eq 0 ]] || when+=" (exit ${rc})"
-    printf '  %s  (%s UTC)\n' "${id}" "${when}"
-}
-
-# What: warns that the newest snapshot id $1 is used
-# Why: the Kea and the DNS rollback share the one text
-# From: Issue #1683 | PR #1858
-warn_newest_snapshot() {
-    print_warn "No snapshot id given; defaulting to the newest: $1"
-}
-
 # What: asks before rolling $1 back to snapshot $2
 # Why: the Kea and the DNS rollback share one question
 # From: Issue #1683 | PR #1858
@@ -11049,20 +10943,6 @@ confirm_snapshot_rollback() {
     [[ "${assume_yes}" != "1" ]] || return 0
     confirm "Roll ${target} back to snapshot ${snapshot_id} now? This applies immediately." "N" \
         || die "Cancelled."
-}
-
-# What: zones with a snapshot in the zone-snapshots JSON
-# Why: every managed zone is listed, most of them empty
-# From: Issue #1683 | PR #1858
-list_dns_zones_with_snapshots() {
-    json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "$1"
-}
-
-# What: "<id> <created_unix>" per snapshot, newest first
-# Why: lancache-ui lists newest first; one line per entry
-# From: Issue #1683 | PR #1858
-dns_zone_snapshot_entries() {
-    json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "$1" --arg zone "$2"
 }
 
 # What: runs one lancache-ng command in the ui container
@@ -11082,8 +10962,7 @@ ui_container_exec() (
 # From: Issue #1683 | PR #2020
 reset_stack_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file body entry_list resp entry eid found=0 idx n json_ok
-    local -a entries=()
+    local env_file body entry_list resp json_ok
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools jq
@@ -11091,25 +10970,8 @@ reset_stack_to_last_known_good_config() {
     body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
     entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
         || die "Unrecognized snapshot list from the ui: ${body}"
-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
-    [[ ${#entries[@]} -gt 0 ]] || die "No saved stack state found."
-
-    print_step "Saved stack states (oldest first)"
-    n=${#entries[@]}
-    for (( idx = n - 1; idx >= 0; idx-- )); do
-        print_snapshot_line "${entries[${idx}]%% *}" "${entries[${idx}]#* }"
-    done
-
-    if [[ -z "${snapshot_id}" ]]; then
-        snapshot_id="${entries[0]%% *}"
-        warn_newest_snapshot "${snapshot_id}"
-    fi
-    for entry in "${entries[@]}"; do
-        eid="${entry%% *}"
-        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
-    done
-    [[ "${found}" -eq 1 ]] || die "Stack state '${snapshot_id}' not found."
-
+    choose_snapshot snapshot_id "${entry_list}" "Saved stack states (oldest first)" \
+        "No saved stack state found." "Stack state '${snapshot_id}' not found."
     confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
 
     print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
@@ -11129,8 +10991,7 @@ reset_dns_to_last_known_good_config() {
     local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
     local env_file snapshots_body zone_canon resp zone_list entry_list json_restored
     local -a zone_names=()
-    local -a entries=()
-    local idx n entry eid ecreated found zn
+    local zn
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools jq
@@ -11138,7 +10999,7 @@ reset_dns_to_last_known_good_config() {
     snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
 
     if [[ -z "${zone}" ]]; then
-        zone_list=$(list_dns_zones_with_snapshots "${snapshots_body}") \
+        zone_list=$(json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "${snapshots_body}") \
             || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
         zone_names=()
         [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}" || exit $?
@@ -11155,36 +11016,11 @@ reset_dns_to_last_known_good_config() {
 
     zone_canon=$(canonical_dns_zone "${zone}") || exit $?
 
-    entry_list=$(dns_zone_snapshot_entries "${snapshots_body}" "${zone_canon}") \
+    entry_list=$(json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "${snapshots_body}" --arg zone "${zone_canon}") \
         || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
-    entries=()
-    [[ -z "${entry_list}" ]] || mapfile -t entries <<< "${entry_list}" || exit $?
-    [[ ${#entries[@]} -gt 0 ]] \
-        || die "No known-good snapshots found for zone ${zone_canon} on ${container}."
-
-    print_step "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)"
-    n=${#entries[@]}
-    for (( idx = n - 1; idx >= 0; idx-- )); do
-        eid="${entries[${idx}]%% *}"
-        ecreated="${entries[${idx}]#* }"
-        print_snapshot_line "${eid}" "${ecreated}"
-    done
-
-    # What: without an id the newest snapshot is taken
-    # Why: the warning names it before anything is restored
-    # From: Issue #1683 | PR #2017
-    if [[ -z "${snapshot_id}" ]]; then
-        snapshot_id="${entries[0]%% *}"
-        warn_newest_snapshot "${snapshot_id}"
-    fi
-
-    found=0
-    for entry in "${entries[@]}"; do
-        eid="${entry%% *}"
-        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
-    done
-    [[ "${found}" -eq 1 ]] \
-        || die "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
+    choose_snapshot snapshot_id "${entry_list}" "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)" \
+        "No known-good snapshots found for zone ${zone_canon} on ${container}." \
+        "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
 
     confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
 
@@ -11609,7 +11445,7 @@ lancache_repo_file_text() {
         cat -- "${local_file}" || die "Failed to read ${local_file} (exit $?)."
         return 0
     fi
-    ref=$(resolve_setup_bootstrap_ref) || exit $?
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
     lancache_ref_file_download "${path}" "${ref}"
 }
 
@@ -11633,7 +11469,7 @@ lancache_ref_file_download() {
 run_setup_of_ref() {
     local ref text
     [[ ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || return 0
-    ref=$(resolve_setup_bootstrap_ref) || exit $?
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
     [[ -n "${ref}" && "${LANCACHE_SETUP_REF_RUNS:-}" != "${ref}" ]] || return 0
     text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
     [[ "${text}" = '#!'*bash* ]] || die "setup.sh of ${ref} is no bash script. Nothing was changed."
@@ -11659,24 +11495,12 @@ die_if_any_empty() {
     [[ ${#missing[@]} -eq 0 ]] || die "${message}: ${missing[*]}"
 }
 
-# What: the form of a primary URL, as texts show it
-# Why: help, question and error name the same example
-# From: Issue #1683 | PR #2017
-PRIMARY_URL_EXAMPLE='http://<primary-ip>:<ui-port>'
-
-# What: the longest name of a secondary, from the SOT
-# Why: the primary checks the same key at registration
-# From: Issue #1683 | PR #2019
-secondary_name_max() {
-    prod_env_default DNS_SECONDARY_NAME_MAX
-}
-
 # What: the rule for the name of a secondary, as one text
 # Why: help, question and --name check say it alike
 # From: Issue #1683 | PR #2017
 secondary_name_rule() {
     local max
-    max=$(secondary_name_max) || exit $?
+    max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $?
     printf 'letters, digits and inner dashes, at most %s characters\n' "${max}"
 }
 
@@ -11699,7 +11523,7 @@ is_nonempty_value() {
 # From: Issue #1683 | PR #2017
 is_secondary_name() {
     local max
-    max=$(secondary_name_max) || exit $?
+    max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $?
     [[ "$1" != *.* && "${#1}" -le "${max}" ]] && is_valid_dns_name "$1"
 }
 
@@ -11931,11 +11755,10 @@ read_secondary_kit() {
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local response cmd ddns_tsig_key tag_input secondary_rule_text image_ref_vars host_ips
+    local response cmd ddns_tsig_key tag_input secondary_rule_text host_ips
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
-    local explicit_lancache_image_tag
     local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
     local secondary_zones local_reverse
@@ -12167,7 +11990,7 @@ cmd_secondary() {
         # What: the real dir behind the link current
         # Why: current is elsewhere on the way back
         # From: Issue #1683 | PR #2017
-        if [[ "${found}" = */"${PROD_STACK_REL}" ]]; then
+        if is_prod_stack_path "${found}"; then
             move_from=$(physical_dir "${found}") || exit $?
         fi
     fi
@@ -12239,8 +12062,7 @@ cmd_secondary() {
     # What: a set tag wins, else the primary's fixed tag
     # Why: the secondary runs the images of its primary
     # From: Issue #1683 | PR #2020
-    explicit_lancache_image_tag="${LANCACHE_IMAGE_TAG:-}"
-    tag_input="${explicit_lancache_image_tag}"
+    tag_input="${LANCACHE_IMAGE_TAG:-}"
     response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
     if [[ -z "${tag_input}" && "${response_tag_kind}" = fixed ]]; then
         tag_input="${response_image_tag}"
@@ -12248,21 +12070,13 @@ cmd_secondary() {
     # What: every image pin, by the owner the install uses
     # Why: one resolver; the inputs come from the primary
     # From: Issue #1683 | PR #2020
-    local secondary_refs="" pin_var resolved_tag=""
+    local secondary_refs="" resolved_tag=""
     LANCACHE_IMAGE_REGISTRY="${lancache_image_registry}" \
         LANCACHE_IMAGE_PREFIX="${lancache_image_prefix}" \
         LANCACHE_IMAGE_CHANNEL="${lancache_image_channel}" \
         LANCACHE_IMAGE_TAG="${tag_input}" \
         lancache_expected_image_pins resolved_tag secondary_refs ""
     lancache_image_tag="${resolved_tag}"
-    [[ -n "${lancache_image_tag}" ]] || die "No image tag resolved for the ${lancache_image_channel} channel; nothing was written."
-    image_ref_vars=$(lancache_image_ref_vars) || exit $?
-    if [[ -n "${image_ref_vars}" ]]; then
-        while read -r pin_var _; do
-            [[ $'\n'"${secondary_refs}" == *$'\n'"${pin_var}="?* ]] \
-                || die "${lancache_image_tag} resolved no ${pin_var} pin for the secondary."
-        done <<< "${image_ref_vars}"
-    fi
 
     # What: verifies tag platform before secondary writes
     # Why: a platform failure must stop before registering
@@ -12355,7 +12169,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # What: .env.local of an old dir first; it wins
         # Why: that dir is left behind; prod copies the file
         # From: Issue #1683
-        [[ "${found}" = */"${PROD_STACK_REL}" || ! -f "${existing_env_file}.local" ]] \
+        { is_prod_stack_path "${found}" || [[ ! -f "${existing_env_file}.local" ]]; } \
             || kept_files+=("${existing_env_file}.local")
         kept_files+=("${existing_env_file}")
     fi
@@ -12377,7 +12191,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     # What: the operator's override files move along
     # Why: from here on only the settings dir is read
     # From: Issue #1683 | PR #2017
-    if [[ "${found}" = */"${PROD_STACK_REL}" && "${found_settings}" != "${settings_dir}" ]]; then
+    if is_prod_stack_path "${found}" && [[ "${found_settings}" != "${settings_dir}" ]]; then
         local f
         for f in "${CHANNEL_STACK_FILES[@]}"; do
             [[ "${f}" != .env && -f "${found_settings}/${f}" ]] || continue
@@ -12461,7 +12275,7 @@ old_secondary_act() {
     # What: a prod dir shares the compose project
     # Why: compose replaces its container by itself
     # From: Issue #1683 | PR #2020
-    if [[ "${dir}" = */"${PROD_STACK_REL}" ]]; then
+    if is_prod_stack_path "${dir}"; then
         [[ "${action}" = start && "${move_ran}" = 1 ]] || return 0
         bash "${dir%/"${PROD_STACK_REL}"}/setup.sh" compose "${dir}" up -d
         return
@@ -12541,11 +12355,6 @@ secondary_start_failed() {
         || die "The new secondary: ${why}. The old one in ${old} is back and stopped, as before this run."
     die "The new secondary: ${why}. The old one in ${old} runs again; nothing else was changed."
 }
-
-# What: the path of the SOT inside the repository
-# Why: one name for the local read and the download
-# From: Issue #1683 | PR #1912
-LANCACHE_SOT=.github/yaml/build-manifest.yml
 
 # What: loads the SOT of SCRIPT_DIR and the prod paths
 # Why: one read per code dir; the SOT owns compose_file
@@ -13592,11 +13401,7 @@ fi
 if [[ -n "${UI_AUTH_USER}" ]]; then
     printf "  %-26s %s\n" "Admin-UI auth:"           "enabled (user: ${UI_AUTH_USER})"
 else
-    if [[ "${ALLOW_INSECURE_UI}" = "true" ]]; then
-        printf "  %-26s %s\n" "Admin-UI auth:"           "disabled (explicitly allowed)"
-    else
-        printf "  %-26s %s\n" "Admin-UI auth:"           "disabled"
-    fi
+    printf "  %-26s %s\n" "Admin-UI auth:"           "disabled (explicitly allowed)"
 fi
 printf '%s└──────────────────────────────────────────────┘%s\n\n' "${BOLD}" "${RESET}"
 
@@ -13697,9 +13502,8 @@ fi
 if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
     enable_stack_units
     start_stack_units
+    reconcile_auto_update_timer_state "${ENV_FILE}"
     if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
-        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
-        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
         auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
         print_ok "${auto_unit_name} enabled (scheduled automatic updates)"
     fi

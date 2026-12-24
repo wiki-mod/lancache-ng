@@ -106,7 +106,6 @@ x-environment:
     DHCP_PROXY_DOMAIN: ${DHCP_PROXY_DOMAIN:-}
     DHCP_PROXY_BOOT_FILENAME: ${DHCP_PROXY_BOOT_FILENAME:-}
     DHCP_PROXY_BOOT_SERVER: ${DHCP_PROXY_BOOT_SERVER:-}
-    DHCP_PROXY_CUSTOM_OPTIONS: ${DHCP_PROXY_CUSTOM_OPTIONS:-}
     # What: PXE values for the dnsmasq.conf render.
     # Why: the ui renders it; unset: no pxe-service.
     # From: Issue #1683
