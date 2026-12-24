@@ -1,0 +1,167 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+install rm 1 rc=0
+Script started on 2026-12-24 16:56:48+00:00 [COMMAND="sh -c 'cd /w/leer && cat /v/setup.sh | bash -s -- install latest'" <not executed on terminal>]
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+Reset branch 'master'
+Your branch is up to date with 'origin/master'.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (65e8c6331cd929d601ccf24c7984511651e2e08b)
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+Reset branch 'master'
+Your branch is up to date with 'origin/master'.
+  ✓ Code of channel latest is at 65e8c6331cd929d601ccf24c7984511651e2e08b
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+▶ Network configuration
+  Found LAN addresses:
+    192.0.2.20/24 dev dummy0
+  Server IP (HTTP mode) [192.0.2.20]: rm: eingespeister Fehler
+  ✗ Failed to remove /tmp/tmp.Yfx3FUzDcc (exit 97).
+  HTTPS mode: also caches HTTPS downloads (Epic, EA, Blizzard…)
+  Needs a second LAN IP and a CA certificate on clients.
+  Enable HTTPS mode? [Y/n] [Y]:   Second LAN IP (HTTPS mode) [192.0.2.21]: 
+  ✓ HTTPS mode enabled (second IP 192.0.2.21)
+▶ Data directory
+  LanCache-NG itself stays in /opt/lancache-ng/current/deploy/prod.
+  Here you choose where its data goes: cache, DNS, DHCP, NTP.
+  Data folder (not the install folder) [/opt/lancache-ng]: 
+▶ Cache configuration
+  Cache directory (absolute path) [/opt/lancache-ng/cache]:   Cache size in GiB [50]:   RAM for the list of cached files (nginx keys_zone). It is no
+  file cache: 1 MB holds about 8000 entries. Linux keeps hot
+  files in free RAM by itself.
+  RAM for the cache index in MB [512]: 
+▶ Scheduled automatic updates
+  A host service can periodically run this project's own update logic:
+  it only proceeds if the release channel actually moved to a new
+  immutable image set, updates the Admin UI first and verifies it is
+  healthy, then the other services, and rolls back to the pre-update
+  backup automatically if a health check fails.
+  Default: disabled. Update manually any time with: ./setup.sh update
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+▶ LAN domain
+  Every local name ends in this domain. With lancache-ng.lan
+  a printer is printer.lancache-ng.lan; with lan printer.lan.
+  LAN domain [lancache-ng.lan]:   ✓ LAN domain: lancache-ng.lan
+  More LAN domains are optional, for example lab.lan for a
+  second subnet. Each one gets its own zone. Empty = none.
+  Additional LAN domains (space or comma separated) []:   ✓ No additional LAN domains
+▶ DHCP mode
+  Kea (full mode): route and DNS options via Admin-UI
+  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server
+  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)
+  off: keep router DHCP and do nothing in LanCache
+  DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay) [off]: 
+  ✓ DHCP skipped — existing router DHCP remains active
+▶ Reverse lookups (PTR)
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+  Answer private reverse lookups locally? [Y/n] [Y]: 
+▶ External DNS server (optional)
+  Names LanCache-NG does not know (for example your NAS) are
+  resolved from the internet. A router or firewall that knows
+  them can answer instead. Game CDN names stay with LanCache-NG.
+  Use an external DNS server? [y/N] [N]:   ✓ No external DNS server; LanCache-NG resolves names itself
+▶ LanCache-NG-NTP
+  A small, self-contained NTP server, disciplined against public NTP
+  servers, that serves time to LAN clients on UDP/123. Enable/disable and
+  upstream server list are then configured from the Admin UI.
+  Default: enabled.
+  Enable LanCache-NG-NTP? [Y/n] [Y]:   ✓ LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page
+▶ Admin-UI access control
+  Admin-UI runs on 192.0.2.20 — reachable from your LAN by default.
+  Password protection is optional, but recommended on shared or untrusted networks.
+  To restrict the UI to this host later, set UI_BIND_IP=127.0.0.1 in .env.
+  Protect Admin-UI with password? [y/N] [N]:   Allow Admin-UI without authentication? [Y/n] [Y]:   ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  ⚠ This is explicitly allowed by ALLOW_INSECURE_UI=true
+  ✓ 192.0.2.20 already assigned
+  ⚠ 192.0.2.21 not yet assigned to an interface
+  Add now? (ip addr add 192.0.2.21/24 dev dummy0) [Y/n] [Y]:   ✓ 192.0.2.21 added (not persistent)
+  ⚠ For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+▶ Writing .env
+  ✓ .env written: /opt/lancache-ng/current/deploy/prod/.env
+▶ Creating directories
+  ✓ Cache:          /opt/lancache-ng/cache
+  ✓ NTP data:       /opt/lancache-ng/ntp
+  ✓ Syslog-ng log root: /opt/lancache-ng/syslog-ng (owned by uid 10001)
+▶ Installing host services
+  ✓ Host services installed; they are enabled after a healthy start
+┌──────────────────────────────────────────────┐
+│              Configuration                   │
+├──────────────────────────────────────────────┤
+  HTTP IP:                   192.0.2.20
+  HTTPS IP:                  192.0.2.21
+  Stack directory:           /opt/lancache-ng/current/deploy/prod
+  Data directory:            /opt/lancache-ng
+  Cache:                     /opt/lancache-ng/cache
+  Cache size:                50 GiB
+  Cache RAM:                 512 MB
+  DHCP mode:                 off
+  DHCP server:               disabled
+  LanCache-NG-NTP:           enabled (configure upstream servers from the Admin UI)
+  Central logging:           on for every service; switch each in the Admin UI (Logs)
+  Scheduled updates:         disabled — manual: ./setup.sh update
+  External DNS:              none — LanCache-NG resolves names itself
+  Admin-UI auth:             disabled (explicitly allowed)
+└──────────────────────────────────────────────┘
+  Start now? [Y/n] [Y]: 
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+▶ Pulling images
+  ↷ SKIP: DHCP activation preflight: DHCP_MODE is 'off', not kea
+▶ Starting stack
+  ✓ Stack started
+▶ Waiting for healthy containers
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ✓ All containers are healthy
+  ✓ lancache.service enabled for boot
+  ✓ lancache-converge.timer enabled for boot
+  ⚠ Cannot derive the Admin-UI URL (exit 0); the stack runs, see the ui ports in /opt/lancache-ng/current/deploy/prod/docker-compose.yml.
+══════════════════════════════════════════════════
+  LanCache-NG is running!
+══════════════════════════════════════════════════
+  Admin-UI:    (see the ui ports in /opt/lancache-ng/current/deploy/prod/docker-compose.yml)
+  CA certificate (available after first start):
+    /opt/lancache-ng/ca/ca.crt
+    → install on clients for HTTPS mode
+    → guide: /w/o/wiki
+  Configure DNS on clients:
+    HTTP mode (no certificate): 192.0.2.20
+    HTTPS mode (with certificate):   192.0.2.21
+  Commands:
+    Status:  /opt/lancache-ng/current/setup.sh debug
+    Update:  /opt/lancache-ng/current/setup.sh update
+  Secondary DNS token: 6e7b512e361a5e53d4118a102e07d4574321977ebdad5818b3771abd328b493a
+    Also in the Admin-UI: DNS, Secondary DNS.
+Script done on 2026-12-24 16:57:14+00:00 [COMMAND_EXIT_CODE="0"]

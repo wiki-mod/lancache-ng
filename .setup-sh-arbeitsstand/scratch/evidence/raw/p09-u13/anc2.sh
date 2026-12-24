@@ -1,0 +1,1 @@
+for v in n8 n10; do ( eval "$(sed -n '/^channel_images_commit() {/,/^}/p' /w/$v.sh)"; die(){ echo "DIE $*" >&2; exit 1; }; channel_pin_rows(){ echo x=img; }; docker(){ echo '{}'; }; jq(){ [[ $1 = -e ]] || printf 'neu\nalt\n'; }; git(){ [[ $6 != neu || $5 != alt ]] || return 128; }; r=$(channel_images_commit r code n); echo "$v rc=$? gewählt=[$r]" ); done

@@ -1,0 +1,29 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+secondary realpath 3 rc=0
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+Reset branch 'current_dev'
+Your branch is up to date with 'origin/current_dev'.
+  ✓ Continuing with /opt/lancache-ng/nightly/setup.sh (492e40a702a2da47cf3ad2f9d0fcb07b78f345d3)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+realpath: eingespeister Fehler
+  ✓ Code of channel nightly is at 492e40a702a2da47cf3ad2f9d0fcb07b78f345d3
+  ✓ Secondary DNS bind IP: 192.0.2.20
+  ✓ 192.0.2.20 already assigned
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Registering secondary
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+▶ Pausing convergence timer
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+▶ Pulling images
+▶ Starting secondary DNS container
+▶ Waiting for healthy containers
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ✓ All containers are healthy
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+▶ Installing host services
+  ✓ lancache.service enabled for boot
+  ✓ lancache-converge.timer enabled for boot
