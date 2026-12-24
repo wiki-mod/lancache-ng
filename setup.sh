@@ -366,14 +366,29 @@ ask_list() {
     [[ -n "${none_word}" && "${answer,,}" = "${none_word}" ]] || list_items_into _ask_list_ref "${answer}"
 }
 
+# What: the SOT default of yes/no key $1 as 1 or 0
+# Why: prompts and .env lines compare the same form
+# From: Issue #1683
+sot_flag() {
+    local value
+    value=$(prod_env_default "$1") || exit $?
+    bool_word "$1" "${value}"
+}
+
 # What: a SOT 0/1 or true/false default as Y or N
 # Why: the SOT owns each default; a prompt only shows it
 # From: Issue #1683 | PR #1912
 yn_default() {
     local value
-    value=$(prod_env_default "$1") || exit $?
-    value=$(bool_word "$1" "${value}") || exit $?
+    value=$(sot_flag "$1") || exit $?
     if [[ "${value}" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
+}
+
+# What: Y or N as the word a prompt text shows
+# Why: one wording for every default a text names
+# From: Issue #1683
+yn_word() {
+    if [[ "$1" = Y ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
 }
 
 # What: 1 or 0 for yes/no text $2 of key $1, else dies
@@ -509,6 +524,14 @@ remove_work_paths() {
 readonly OPERATION_LOCK_DIR=/run/lancache-ng
 readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
 
+# What: true while this run or its caller holds the lock
+# Why: an exec or a nested setup.sh inherits the open fd
+# From: Issue #1683
+holds_operation_lock() {
+    local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
+    [[ "${fd}" =~ ^[0-9]+$ && "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]
+}
+
 # What: takes the operation lock for $1; 1 when it is held
 # Why: the fd passes through exec; a nested call reuses it
 # From: Issue #1683 | PR #2017
@@ -518,11 +541,9 @@ try_operation_lock() {
     # What: a nested call or the next setup.sh keeps it
     # Why: flock on its own held fd succeeds again
     # From: Issue #1683
-    fd="${LANCACHE_OPERATION_LOCK_FD:-}"
-    if [[ "${fd}" =~ ^[0-9]+$ && "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]; then
-        flock -n "${fd}" && return 0
+    if holds_operation_lock; then
+        flock -n "${LANCACHE_OPERATION_LOCK_FD}" && return 0
     else
-        require_root "${what}"
         install_missing_tools flock </dev/null
         [[ -e "${OPERATION_LOCK_DIR}" ]] || mkdir -m 0755 -- "${OPERATION_LOCK_DIR}" || die "Failed to create ${OPERATION_LOCK_DIR} (exit $?)."
         [[ -d "${OPERATION_LOCK_DIR}" && ! -L "${OPERATION_LOCK_DIR}" && -O "${OPERATION_LOCK_DIR}" ]] \
@@ -583,8 +604,8 @@ hold_operation_lock_for_start() {
 # From: Issue #1683 | PR #2017
 readonly OPERATION_LOCK_STARTS="; starts the stack unit"
 let_units_start() {
-    local fd="${LANCACHE_OPERATION_LOCK_FD:-}" note rc=0
-    if [[ ! "${fd}" =~ ^[0-9]+$ || ! "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]; then
+    local note rc=0
+    if ! holds_operation_lock; then
         "$@"
         return
     fi
@@ -599,8 +620,8 @@ let_units_start() {
 # Why: a started service would hold the lock for good
 # From: Issue #1683
 run_without_operation_lock() {
-    local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
-    if [[ "${fd}" =~ ^[0-9]+$ ]]; then
+    if holds_operation_lock; then
+        local fd="${LANCACHE_OPERATION_LOCK_FD}"
         env -u LANCACHE_OPERATION_LOCK_FD "$@" {fd}>&-
     else
         "$@"
@@ -1349,6 +1370,13 @@ bind_address_form() {
     _bf_ref="${addr}"
 }
 
+# What: true if plain bound address $1 covers IP $2
+# Why: one owner; 0.0.0.0 holds the port of every IP
+# From: Issue #1683 | PR #2020
+bind_covers_ip() {
+    [[ "$1" = "$2" || "$1" = 0.0.0.0 ]]
+}
+
 # What: $1 = lines on who holds one of the binds $2..
 # Why: a busy port would fail only at container start
 # From: Issue #1683 | PR #2020
@@ -1364,7 +1392,7 @@ port_holders_into() {
         while read -r proto _ _ _ addr rest; do
             [[ "${addr##*:}/${proto}" = "${bind#* }" ]] || continue
             bind_address_form form "${addr%:*}"
-            if [[ "${ip}" = 0.0.0.0 || "${form}" = 0.0.0.0 || "${form}" = "${ip}" ]]; then
+            if [[ "${ip}" = 0.0.0.0 ]] || bind_covers_ip "${form}" "${ip}"; then
                 _ph_ref+="    ${bind#* } on ${ip}: ${addr} ${rest}"$'\n'
             fi
         done <<< "${sockets}"
@@ -1477,6 +1505,30 @@ require_free_binds() {
     print_warn "Ports of the stack are already in use:"
     printf '%s' "${held}" >&2
     die "Free these ports or choose another IP; nothing was changed."
+}
+
+# What: $1 = the binds a stack holds now, one per line
+# Why: its running containers may keep these ports
+# From: Issue #1683 | PR #2017
+own_binds_into() {
+    local -n _ob_ref="$1"
+    local -a _ob_rows=()
+    shift
+    stack_binds_into _ob_rows "$@" || exit $?
+    printf -v _ob_ref '%s\n' "${_ob_rows[@]}"
+}
+
+# What: free ports for the LAN IPs $1 (http) and $2 (https)
+# Why: install and update-ip check binds $3 the same way
+# From: Issue #1683 | PR #2017
+choose_lan_binds() {
+    local -n _lb_binds="$3"
+    choose_bind_ip "$1" "$3" "$4" "nothing was changed."
+    if [[ -n "${!2}" ]]; then
+        choose_bind_ip "$2" "$3" "$4" "nothing was changed."
+        require_separate_lan_ips "${!1}" "${!2}"
+    fi
+    require_free_binds "$4" "${_lb_binds[@]}"
 }
 
 # What: validates IPv4 CIDR with prefix 1-32
@@ -2011,17 +2063,7 @@ install_docker_apt() {
     [[ "${part}" != compose ]] || what="the Docker Compose plugin"
     [[ "${part}" != buildx ]] || what="Docker Buildx"
     apt-get update -y || die "apt-get update failed (exit $?); ${what} was not installed."
-    # What: a Buildx-only install takes the index's package
-    # Why: Docker itself is already on the host
-    # From: Issue #1683
-    if [[ "${part}" = buildx ]]; then
-        buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
-        [[ -n "${buildx_package}" ]] \
-            || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
-        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
-        return 0
-    fi
-    resolve_apt_compose_package compose_package "${what}"
+    [[ "${part}" = buildx ]] || resolve_apt_compose_package compose_package "${what}"
     # What: a Compose-only install stops after the plugin
     # Why: Docker itself is already on the host
     # From: Issue #1683 | PR #1858
@@ -2034,6 +2076,15 @@ install_docker_apt() {
     # Why: docker buildx is needed before the first pull
     # From: Issue #1683 | PR #1858
     buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
+    # What: a Buildx-only install takes the index's package
+    # Why: Docker itself is already on the host
+    # From: Issue #1683
+    if [[ "${part}" = buildx ]]; then
+        [[ -n "${buildx_package}" ]] \
+            || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
+        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+        return 0
+    fi
 
     # What: Docker's plugin picks Docker CE, else the distro
     # Why: engine and plugin come from one package source
@@ -2196,24 +2247,39 @@ install_docker_rpm() {
     fi
 }
 
+# What: $1 = the Buildx packages of package manager $2
+# Why: the install and its hint name the same packages
+# From: Issue #1683
+docker_buildx_packages_into() {
+    local -n _bp_ref="$1"
+    case "$2" in
+        apt-get) _bp_ref=("${APT_BUILDX_PACKAGES[@]}") ;;
+        dnf|yum) _bp_ref=("${DOCKER_BUILDX_PLUGIN}") ;;
+        pacman) _bp_ref=("${PACMAN_BUILDX}") ;;
+        apk) _bp_ref=("${APK_BUILDX}") ;;
+        *) _bp_ref=() ;;
+    esac
+}
+
 # What: installs Docker ($1 all), compose or buildx only
 # Why: one dispatch per package manager, then one check
 # From: Issue #1683 | PR #1858
 install_docker_parts() {
     local part="$1" manager reason="Docker is missing" what="Docker" manual="Docker and the Docker Compose plugin"
-    local -a rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
+    local -a buildx=() rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
     local apt_list="${APT_DOCKER_ENGINE}, one of ${APT_COMPOSE_PACKAGES[*]}, Buildx when the index has one"
     local rpm_list="${DOCKER_RPM_PACKAGES[*]}"
+    manager=$(host_package_manager) || exit $?
     if [[ "${part}" = compose ]]; then
         reason="Docker Compose plugin missing" what="Docker Compose" manual="the Docker Compose plugin"
         rpm_packages=("${DOCKER_COMPOSE_PLUGIN}") pacman_packages=("${PACMAN_COMPOSE}") apk_packages=("${APK_COMPOSE}")
         apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="${DOCKER_COMPOSE_PLUGIN}"
     elif [[ "${part}" = buildx ]]; then
         reason="Docker Buildx missing" what="Docker Buildx" manual="Docker Buildx"
-        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
-        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
+        docker_buildx_packages_into buildx "${manager}"
+        rpm_packages=("${buildx[@]}") pacman_packages=("${buildx[@]}") apk_packages=("${buildx[@]}")
+        apt_list="one of ${buildx[*]}" rpm_list="${buildx[*]}"
     fi
-    manager=$(host_package_manager) || exit $?
     case "${manager}" in
         apt-get)
             announce_install "${reason}" "${apt_list}"
@@ -3023,16 +3089,21 @@ rewrite_env_key_locked() {
         || die "Failed to write ${key} into ${env_file} (exit $?)."
 }
 
+# What: true if file $2 sets key $1 once, to raw value $3
+# Why: then a write would change nothing
+# From: Issue #1683
+env_key_is_stored() {
+    env_key_statements "$1" "$2" only
+    (( ${#_ENV_S_RAW[@]} == 1 )) && [[ "${_ENV_S_RAW[0]}" = "$3" ]]
+}
+
 # What: dies when <file>.local sets key $1 (and $3 differs)
 # Why: its value wins; a write would change nothing
 # From: Issue #1683 | PR #2020
 die_if_env_local_sets() {
     local key="$1" env_file="$2"
     env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
-    if (( $# > 2 )); then
-        env_key_statements "${key}" "${env_file}" only
-        (( ${#_ENV_S_RAW[@]} != 1 )) || [[ "${_ENV_S_RAW[0]}" != "$3" ]] || return 0
-    fi
+    (( $# < 3 )) || ! env_key_is_stored "${key}" "${env_file}" "$3" || return 0
     die "${env_file}.local sets ${key}, which wins over ${env_file}. Remove that line, then run setup.sh${setup_command:+ ${setup_command}} again; nothing was changed."
 }
 
@@ -3095,9 +3166,8 @@ set_env_assignment() {
 # From: Issue #1683
 set_env_assignment_locked() {
     local key="$1" assignment_value="$2" env_file="$3" count
-    env_key_statements "${key}" "${env_file}" only
+    ! env_key_is_stored "${key}" "${env_file}" "${assignment_value}" || return 0
     count=${#_ENV_S_RAW[@]}
-    (( count != 1 )) || [[ "${_ENV_S_RAW[0]}" != "${assignment_value}" ]] || return 0
     die_if_env_local_sets "${key}" "${env_file}"
     if (( count > 0 )); then
         rewrite_env_key_locked "${env_file}" "${key}" "${assignment_value}" set
@@ -3508,6 +3578,13 @@ docker_volume_exists() {
     list_has "$1" "${names}"
 }
 
+# What: true if setup.sh $1 defines function $2
+# Why: other code may be older; its own way is then taken
+# From: Issue #1683 | PR #2020
+setup_sh_defines() {
+    grep -q "^$2()" "$1"
+}
+
 # What: docker compose with one install's env and files
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
@@ -3518,14 +3595,14 @@ stack_compose() {
     # What: compose gets the real path, not the link
     # Why: labels and bind sources name one dir per stack
     # From: Issue #1683 | PR #2017
-    real=$(cd -- "${install_dir}" && pwd -P) || die "Cannot resolve the directory ${install_dir} (exit $?)."
+    real=$(physical_dir "${install_dir}") || exit $?
     [[ ! "${env_file%/*}" -ef "${real}" ]] || env_file="${real}/${env_file##*/}"
     install_dir="${real}"
     files=(-f "${install_dir}/docker-compose.yml")
     # What: the setup.sh of other code runs its compose
     # Why: rolled-back compose files need their own SOT
     # From: Issue #1683 | PR #2020
-    if [[ -n "${STACK_SETUP_SH:-}" ]] && grep -q '^cmd_compose()' "${STACK_SETUP_SH}"; then
+    if [[ -n "${STACK_SETUP_SH:-}" ]] && setup_sh_defines "${STACK_SETUP_SH}" cmd_compose; then
         bash "${STACK_SETUP_SH}" compose "${install_dir}" "$@"
         return
     fi
@@ -4589,6 +4666,13 @@ resolve_setup_bootstrap_ref() {
     printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
 }
 
+# What: the real path of dir $1, links resolved
+# Why: BusyBox lacks realpath -m before the requirements
+# From: Issue #1683 | PR #2017
+physical_dir() {
+    { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
+}
+
 # What: repo root two levels above a deploy/prod dir
 # Why: locates certs and cdn-domains.txt
 # From: Issue #1683 | PR #1858
@@ -5242,27 +5326,14 @@ assert_prebuilt_image_platform_supported() {
 # Why: registry reads need buildx; $1 says what needs it
 # From: Issue #1683 | PR #2017
 require_docker_buildx() {
-    local purpose="$1" out packages rc=0
+    local purpose="$1" out manager rc=0
+    local -a packages=()
     command_available docker || die "docker is required to ${purpose}."
     out=$(docker buildx version 2>&1) || rc=$?
     (( rc != 0 )) || return 0
-    packages=$(docker_buildx_packages) || exit $?
-    die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install ${packages:-Docker Buildx}, then rerun setup.sh."
-}
-
-# What: this host's Buildx package names, as one text
-# Why: the hint names a package this distro has
-# From: Issue #1683
-docker_buildx_packages() {
-    local manager
     manager=$(host_package_manager) || exit $?
-    case "${manager}" in
-        apt-get) printf 'one of the packages %s\n' "${APT_BUILDX_PACKAGES[*]}" ;;
-        dnf|yum) printf 'the package %s\n' "${DOCKER_BUILDX_PLUGIN}" ;;
-        pacman) printf 'the package %s\n' "${PACMAN_BUILDX}" ;;
-        apk) printf 'the package %s\n' "${APK_BUILDX}" ;;
-        *) ;;
-    esac
+    docker_buildx_packages_into packages "${manager}"
+    die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install Docker Buildx${packages[*]:+ (one of these packages: ${packages[*]})}, then rerun setup.sh."
 }
 
 # What: this host's arch and OCI platform; else dies
@@ -5784,6 +5855,13 @@ validate_lancache_image_channel() {
     die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
 }
 
+# What: the tags at HEAD of checkout $1
+# Why: the release tag and the local source ask the same
+# From: Issue #1683 | PR #2017
+checkout_head_tags() {
+    git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
+}
+
 # What: vX.Y.Z[-rc.N] from the git tag or the archive tag
 # Why: rc 1 means no tag; rc 2 means found but malformed
 # From: Issue #1683 | PR #1912
@@ -5795,10 +5873,7 @@ derive_release_archive_image_tag() {
     # From: Issue #1683 | PR #2017
     if [[ -e "${SCRIPT_DIR}/.git" ]]; then
         ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
-        if ! tags=$(git -C "${SCRIPT_DIR}" tag --points-at HEAD); then
-            printf 'Failed to list the tags at HEAD of %s.\n' "${SCRIPT_DIR}" >&2
-            return 2
-        fi
+        tags=$(checkout_head_tags "${SCRIPT_DIR}") || return 2
         [[ -n "${tags}" ]] || return 1
         tag=""
         while IFS= read -r line; do
@@ -5941,11 +6016,12 @@ lancache_channel_branches() {
     awk '{ print $2 }' <<< "${pairs}"
 }
 
-# What: true if $1 is the branch of a channel
+# What: true if $1 is the branch of a channel, but not $2
 # Why: one owner of the question; an update moves only these
 # From: Issue #1683 | PR #2017
 is_channel_branch() {
     local branches
+    [[ "$1" != "${2:-}" ]] || return 1
     branches=$(lancache_channel_branches) || exit $?
     list_has "$1" "${branches}"
 }
@@ -6207,7 +6283,7 @@ lancache_image_refs_fingerprint() {
 channel_follows_images() {
     local ref
     ref=$(resolve_setup_bootstrap_ref) || exit $?
-    [[ "${ref}" != "$1" ]] && is_channel_branch "$1"
+    is_channel_branch "$1" "${ref}"
 }
 
 # What: first line of LANCACHE_CHANNEL_PINS for $1
@@ -6219,6 +6295,13 @@ channel_pins_head() {
     registry=$(resolve_lancache_image_registry "${2:-}") || exit $?
     prefix=$(resolve_lancache_image_prefix "${2:-}") || exit $?
     printf '%s %s %s\n' "${channel}" "${registry}" "${prefix}"
+}
+
+# What: the image pins of LANCACHE_CHANNEL_PINS, no head
+# Why: channel_pins_head writes line one; this skips it
+# From: Issue #1683 | PR #2020
+channel_pin_rows() {
+    printf '%s\n' "${LANCACHE_CHANNEL_PINS#*$'\n'}"
 }
 
 # What: reads the pins of branch $2 once for this run
@@ -6244,7 +6327,7 @@ pin_channel_stack() {
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
     local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
-    rows="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+    rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
         json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
@@ -6282,7 +6365,7 @@ channel_stack_commit() {
         || die "Failed to read origin/$2 of ${repo} (exit $?)."
     newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
     [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
-    rows="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+    rows=$(channel_pin_rows) || exit $?
     # What: later commits count when their tags are the pins
     # Why: such a commit changed no image, only other files
     # From: Issue #1683 | PR #2020
@@ -6331,7 +6414,7 @@ lancache_image_refs_for_tag() {
         # From: Issue #1683 | PR #2020
         head=$(channel_pins_head "${tag}" "${env_file}") || exit $?
         if [[ "${LANCACHE_CHANNEL_PINS:-}" = "${head}"$'\n'* ]]; then
-            pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+            pinned=$(channel_pin_rows) || exit $?
             vars=$(lancache_image_ref_vars) || exit $?
             pinned_keys=$(cut -d= -f1 <<< "${pinned}" | sort) || exit $?
             var_keys=$(cut -d' ' -f1 <<< "${vars}" | sort) || exit $?
@@ -6390,7 +6473,7 @@ lancache_image_refs_in_env() {
 # Why: a stale channel pin must never shadow a chosen tag
 # From: Issue #1683 | PR #1858
 write_lancache_image_refs() {
-    local env_file="$1" refs="$2" vars var line want current
+    local env_file="$1" refs="$2" vars var line want
     vars=$(lancache_image_ref_vars) \
         || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
     while IFS= read -r line; do
@@ -6400,7 +6483,6 @@ write_lancache_image_refs() {
         validate_env_value "${line%%=*}" "${line#*=}"
     done <<< "${refs}"
     while read -r var _; do
-        current=$(<"${env_file}") || die "Failed to read ${env_file} (exit $?)."
         want=""
         while IFS= read -r line; do
             [[ "${line%%=*}" != "${var}" ]] || want="${line#*=}"
@@ -6408,7 +6490,7 @@ write_lancache_image_refs() {
         if [[ -z "${want}" ]]; then
             remove_env_key "${var}" "${env_file}" \
                 || die "Failed to remove ${var} from ${env_file} (exit $?)."
-        elif [[ $'\n'"${current}"$'\n' != *$'\n'"${var}=${want}"$'\n'* ]]; then
+        else
             set_env_key "${var}" "${want}" "${env_file}" \
                 || die "Failed to write ${var} to ${env_file} (exit $?)."
         fi
@@ -6725,7 +6807,7 @@ migrate_env_for_update() (
         # From: Issue #1683 | PR #2017
         in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
         existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
-        [[ "${in_effect}" = "${state_default}" || "${existing_path}" != /* ]] || continue
+        [[ "${in_effect}" = "${state_default}" ]] || ! is_absolute_path "${existing_path}" || continue
         state_sub_dir="${state_default}"
         if list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
@@ -7009,6 +7091,7 @@ backup_manifest() {
     local install_dir="$1" mode="$2"
     local env_file="" state_dir=""
     local cache_dir keys key dir sub bundle copy settings legacy_dir
+    local -a files=()
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     stack_env_context "${install_dir}" env_file state_dir
     cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
@@ -7016,8 +7099,8 @@ backup_manifest() {
     # What: lists the operator files, also the absent ones
     # Why: restore then knows which files the stack had
     # From: Issue #1683 | PR #2017
-    for copy in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ "${copy}" != .env || "${env_file}" = "${settings}/.env" ]] || continue
+    settings_files_into files "${settings}" "${env_file}"
+    for copy in "${files[@]}"; do
         printf '%s\n' "${settings}/${copy}"
     done
     printf '%s\n' "${install_dir}/docker-compose.yml"
@@ -7690,7 +7773,7 @@ cmd_restore() (
     if list_has ".tar.${archive##*.}" "${unpackers}"; then
         unpacker=$(archive_compressor command "${archive##*.}") || exit $?
         unpacker="${unpacker%% *}"
-        command_available "${unpacker}" || install_missing_tools "${unpacker}"
+        install_missing_tools "${unpacker}"
     fi
     install_secret_generator_tools
 
@@ -8294,7 +8377,7 @@ _proxy_container_publishes_port() {
     while IFS= read -r binding; do
         [[ "${binding##*:}" = "${port}" ]] || continue
         bind_address_form form "${binding%:*}"
-        [[ "${form}" != "${ip}" && "${form}" != 0.0.0.0 ]] || return 0
+        ! bind_covers_ip "${form}" "${ip}" || return 0
     done <<< "${bindings}"
     return 1
 }
@@ -8650,7 +8733,7 @@ rollback_stack_update() {
     # What: the restored .env alone names the images
     # Why: values given for the update outrank it in a child
     # From: Issue #1683 | PR #2020
-    unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+    unset "${STACK_COMPOSE_UNSET_NAMES[@]}" LANCACHE_CHANNEL_PINS
     # What: the old code restores its stack and waits for it
     # Why: its compose needs its own SOT, not this script's
     # From: Issue #1683 | PR #2020
@@ -8840,11 +8923,33 @@ channel_code_dir() {
 # From: Issue #1683 | PR #1858
 CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
 
+# What: $1 = settings files of dir $2; $3 = its env file
+# Why: a .env that is a template is no setting of the stack
+# From: Issue #1683 | PR #2020
+settings_files_into() {
+    local -n _sf_ref="$1"
+    local _sf_name
+    _sf_ref=()
+    for _sf_name in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "${_sf_name}" != .env || "$3" = "$2/.env" ]] || continue
+        _sf_ref+=("${_sf_name}")
+    done
+}
+
 # What: <state root>/current links the running channel dir
 # Why: units and default commands follow it on a switch
 # From: Issue #1683 | PR #1858
 channel_active_link() {
     printf '%s/current\n' "${DEFAULT_INSTALL_DIR}"
+}
+
+# What: the stack dir of the active channel
+# Why: units name it, so a channel switch needs no rewrite
+# From: Issue #1683 | PR #2017
+channel_active_stack() {
+    local link
+    link=$(channel_active_link) || exit $?
+    printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
 }
 
 # What: true when a dir is the state root itself
@@ -8928,7 +9033,7 @@ require_one_code_choice() {
         return 0
     fi
     branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
-    if [[ "${ref}" != "${branch}" ]] && is_channel_branch "${ref}"; then
+    if is_channel_branch "${ref}" "${branch}"; then
         die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. Nothing was changed."
     fi
 }
@@ -8977,15 +9082,14 @@ require_local_source_fits() {
         || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
     head=$(checkout_head "${SCRIPT_DIR}") || exit $?
     if [[ "${kind}" = fixed ]]; then
-        names=$(git -C "${SCRIPT_DIR}" tag --points-at HEAD) \
-            || die "Failed to list the tags at HEAD of ${SCRIPT_DIR} (exit $?)."
+        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
         list_has "${tag}" "sha-${head}"$'\n'"${names}" \
             || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
         return 0
     fi
     branch=$(checkout_branch_name "${SCRIPT_DIR}") || exit $?
     wanted=$(lancache_channel_code_ref "${channel}" "") || exit $?
-    if [[ -n "${branch}" && "${branch}" != "${wanted}" ]] && is_channel_branch "${branch}"; then
+    if is_channel_branch "${branch}" "${wanted}"; then
         die "The checkout ${SCRIPT_DIR} is on ${branch}, but channel ${channel} is built from ${wanted}. ${hint}"
     fi
     require_images_fit "${SCRIPT_DIR}" "${head}" "${SCRIPT_DIR}" "${channel}"
@@ -9142,11 +9246,12 @@ remove_root_checkout() {
 # From: Issue #1683 | PR #2017
 copy_stack_settings() {
     local from="$1" to="$2" f
-    for f in "${CHANNEL_STACK_FILES[@]}"; do
-        # What: a .env that is a template stays behind
-        # Why: beside it, .env.local would win forever
-        # From: Issue #1683 | PR #2020
-        [[ "${f}" != .env || "${_UPDATE_ENV_FILE}" = "${from}/.env" ]] || continue
+    local -a files=()
+    # What: a .env that is a template stays behind
+    # Why: beside it, .env.local would win forever
+    # From: Issue #1683 | PR #2020
+    settings_files_into files "${from}" "${_UPDATE_ENV_FILE}"
+    for f in "${files[@]}"; do
         [[ -f "${from}/${f}" ]] || continue
         with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}" \
             || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
@@ -9183,7 +9288,7 @@ switch_channel_dir_and_resume() {
     # What: turns current for code that cannot do it itself
     # Why: v0.4.0 expects its caller to turn the link
     # From: Issue #1683 | PR #2017
-    grep -q '^turn_current_when_ready()' "${dir}/setup.sh" || set_active_channel_dir "${dir}"
+    setup_sh_defines "${dir}/setup.sh" turn_current_when_ready || set_active_channel_dir "${dir}"
     exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
 }
 
@@ -9264,7 +9369,7 @@ prepare_code_move() {
     WORK_PATHS+=("${new}")
     git -C "${repo_dir}" worktree add --quiet --detach "${new}" "${commit}" \
         || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
-    if grep -q '^cmd_prepare_update()' "${new}/setup.sh"; then
+    if setup_sh_defines "${new}/setup.sh" cmd_prepare_update; then
         copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
         bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
             || die "The new code does not fit the settings of ${install_dir}, or its images did not load; the errors above name a test copy in ${new}. The stack was not changed."
@@ -9389,7 +9494,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" migrated=0 joined repo_root link_dir
+    local install_dir="$1" migrated=0 joined repo_root unit_dir
     # What: refuses an unsupported arch before any change
     # Why: the quickstart migration below already mutates
     # From: Issue #1683 | PR #1858
@@ -9518,8 +9623,8 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #2002
     if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
-        link_dir=$(channel_active_link) || exit $?
-        write_lancache_host_services "${link_dir}/${PROD_STACK_REL}"
+        unit_dir=$(channel_active_stack) || exit $?
+        write_lancache_host_services "${unit_dir}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}"
     fi
     refresh_host_services "${install_dir}"
@@ -11155,18 +11260,12 @@ cmd_update_ip() {
     local own_binds="" new_ui_bind_ip="${current_ui_bind_ip}"
     local -a binds=()
     if [[ -n "${current_ip_http}" ]]; then
-        stack_binds_into binds "${install_dir}" "${deploy_env}" || exit $?
-        printf -v own_binds '%s\n' "${binds[@]}"
+        own_binds_into own_binds "${install_dir}" "${deploy_env}"
     fi
     [[ "${current_ui_bind_ip}" != "${current_ip_http}" ]] || new_ui_bind_ip="${new_ip_http}"
     stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ip_http}" \
         "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
-    choose_bind_ip new_ip_http binds "${own_binds}" "nothing was changed."
-    if [[ "${https_on}" = 1 ]]; then
-        choose_bind_ip new_ip_https binds "${own_binds}" "nothing was changed."
-        require_separate_lan_ips "${new_ip_http}" "${new_ip_https}"
-    fi
-    require_free_binds "${own_binds}" "${binds[@]}"
+    choose_lan_binds new_ip_http new_ip_https binds "${own_binds}"
 
     printf "\n"
     printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
@@ -11501,7 +11600,7 @@ assert_secondary_host_free() {
     # Why: BusyBox lacks realpath -m before the requirements
     # From: Issue #1683 | PR #2017
     if [[ -d "$1" ]]; then
-        own=$(cd -- "$1" && pwd -P) || die "Cannot resolve the directory $1 (exit $?)."
+        own=$(physical_dir "$1") || exit $?
     else
         own="$(pwd -P)/$1" || exit $?
     fi
@@ -11577,14 +11676,14 @@ own_secondary_dir() {
     # What: <state root>/secondary names one stack
     # Why: every channel dir reads them; current runs
     # From: Issue #1683 | PR #2017
-    dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?
+    dir=$(channel_active_stack) || exit $?
     dir_name=""
     if [[ -d "${dir}" ]]; then
         dir_settings=$(stack_settings_dir "${dir}") || exit $?
         [[ "${dir_settings}" = "${dir}" ]] || dir_name=$(secondary_name_of "${dir}") || dir_name=""
     fi
     if [[ "${dir_name}" = "${name}" ]]; then
-        dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+        dir=$(physical_dir "${dir}") || exit $?
         printf '%s\n' "${dir}"
         return 0
     fi
@@ -11599,7 +11698,7 @@ own_secondary_dir() {
     for dir in "${name}" .; do
         [[ -f "${dir}/docker-compose.yml" ]] || continue
         install_dir_is secondary "${dir}" || continue
-        dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+        dir=$(physical_dir "${dir}") || exit $?
         env_name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
         if [[ "${env_name}" = "${name}" || "${dir##*/}" = "${name}" ]]; then
             found+=("${dir}")
@@ -11813,7 +11912,7 @@ cmd_secondary() {
         # Why: current is elsewhere on the way back
         # From: Issue #1683 | PR #2017
         if [[ "${found}" = */"${PROD_STACK_REL}" ]]; then
-            move_from=$(cd -- "${found}" && pwd -P) || die "Cannot resolve the directory ${found} (exit $?)."
+            move_from=$(physical_dir "${found}") || exit $?
         fi
     fi
     local host_addrs=""
@@ -11830,9 +11929,8 @@ cmd_secondary() {
     local -a binds=()
     bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
-        stack_binds_into binds "${install_dir}" "${existing_env_file}" \
-            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}" || exit $?
-        printf -v own_binds '%s\n' "${binds[@]}"
+        own_binds_into own_binds "${install_dir}" "${existing_env_file}" \
+            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
     fi
     stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
         "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
@@ -12104,7 +12202,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         print_step "Installing host services"
         unit_dir="${install_dir}"
         if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
-            unit_dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?
+            unit_dir=$(channel_active_stack) || exit $?
         fi
         write_lancache_host_services "${unit_dir}"
         if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
@@ -12256,11 +12354,10 @@ fi
 # What: no command or help prints the help, changes nothing
 # Why: only the explicit install command installs
 # From: Issue #1683 | PR #1858
-if [[ "${setup_command}" =~ ^(|help|--help|-h)$ ]]; then
-    [[ -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || { print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?; exit 0; }
-    load_script_dir_sot
-    ensure_default_install_dir
-    print_usage || exit $?
+usage_asked=0
+[[ ! "${setup_command}" =~ ^(|help|--help|-h)$ ]] || usage_asked=1
+if [[ "${usage_asked}" = 1 && ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]]; then
+    print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?
     exit 0
 fi
 [[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
@@ -12269,6 +12366,10 @@ load_script_dir_sot
 # Why: the help and every command read it
 # From: Issue #1683 | PR #1912
 ensure_default_install_dir
+if [[ "${usage_asked}" = 1 ]]; then
+    print_usage || exit $?
+    exit 0
+fi
 # What: a command without help text runs as without --help
 # Why: its root check comes from here
 # From: Issue #1683
@@ -12497,21 +12598,15 @@ fi
 # Why: a busy one fails only at container start
 # From: Issue #1683 | PR #2017
 if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-    own_binds="" keep_ip_http="" stack_binds=()
+    own_binds="" keep_ip_http=""
     if [[ -f "${ENV_FILE}" ]]; then
         keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
     fi
     if [[ -n "${keep_ip_http}" ]]; then
-        stack_binds_into stack_binds "${INSTALL_DIR}" "${ENV_FILE}" || exit $?
-        printf -v own_binds '%s\n' "${stack_binds[@]}"
+        own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}"
     fi
     stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
-    choose_bind_ip IP_HTTP stack_binds "${own_binds}" "nothing was changed."
-    if [[ "${HTTPS_ENABLED}" = 1 ]]; then
-        choose_bind_ip IP_HTTPS stack_binds "${own_binds}" "nothing was changed."
-        require_separate_lan_ips "${IP_HTTP}" "${IP_HTTPS}"
-    fi
-    require_free_binds "${own_binds}" "${stack_binds[@]}"
+    choose_lan_binds IP_HTTP IP_HTTPS stack_binds "${own_binds}"
 fi
 https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
 print_ok "HTTPS mode ${https_mode_word}"
@@ -12573,7 +12668,7 @@ printf "  immutable image set, updates the Admin UI first and verifies it is\n"
 printf "  healthy, then the other services, and rolls back to the pre-update\n"
 printf "  backup automatically if a health check fails.\n"
 auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
-auto_update_word=$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
+auto_update_word=$(yn_word "${auto_update_yn}") || exit $?
 printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
     "${auto_update_word}"
 
@@ -12771,8 +12866,7 @@ fi
 # Why: kea DDNS writes PTR records into these zones
 # From: Issue #1918 | PR #1858
 print_step "Reverse lookups (PTR)"
-install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
-install_reverse_zones=$(bool_word DNS_LOCAL_REVERSE_ZONES "${install_reverse_zones}") || exit $?
+install_reverse_zones=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
 prompt_dns_local_reverse_zones "${install_reverse_zones}" "${DHCP_MODE}"
 
 # What: optional external DNS server for unknown names
@@ -12802,7 +12896,7 @@ ntp_yn=$(yn_default NTP_ENABLED) || exit $?
 ntp_port=$(prod_env_default NTP_PORT) || exit $?
 printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "${ntp_port}"
 printf "  upstream server list are then configured from the Admin UI.\n"
-ntp_default_word=$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled) || exit $?
+ntp_default_word=$(yn_word "${ntp_yn}") || exit $?
 printf "  Default: %s.\n\n" "${ntp_default_word}"
 
 NTP_ENABLED=0
@@ -12978,8 +13072,7 @@ CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cac
 DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
 DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
 DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
-default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
-default_ntp=$(bool_word NTP_ENABLED "${default_ntp}") || exit $?
+default_ntp=$(sot_flag NTP_ENABLED) || exit $?
 NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
 
 # What: the first .env text; values are unquoted
@@ -13380,7 +13473,10 @@ ui_url_rc=0
 ui_svc=$(prod_env_default UI_SERVICE) || exit $?
 ui_port=$(prod_env_default UI_LISTEN_PORT) || exit $?
 ui_url=$(service_published_ips "${INSTALL_DIR}" "${ENV_FILE}" "${ui_svc}" tcp "${ui_port}") || ui_url_rc=$?
-[[ -z "${ui_url}" ]] || ui_url="http://${ui_url%%$'\n'*}:${ui_port}"
+if [[ -n "${ui_url}" ]]; then
+    ui_url=$(host_port "${ui_url%%$'\n'*}" "${ui_port}") || exit $?
+    ui_url="http://${ui_url}"
+fi
 if [[ "${ui_url_rc}" -ne 0 || -z "${ui_url}" ]]; then
     print_warn "Cannot derive the Admin-UI URL (exit ${ui_url_rc}); the stack runs, see the ui ports in ${INSTALL_DIR}/docker-compose.yml."
     ui_url="(see the ui ports in ${INSTALL_DIR}/docker-compose.yml)"
