@@ -15,31 +15,31 @@ Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
 --- 192.0.2.31 53 udp belegt
 rc=1
   ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
-    53/udp on 192.0.2.31: 192.0.2.31:53 0.0.0.0:* users:(("python3",pid=1712,fd=3))
+    53/udp on 192.0.2.31: 192.0.2.31:53 0.0.0.0:* users:(("python3",pid=1710,fd=3))
   ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
 Protokoll:   .env: keine
 --- 192.0.2.31 5300 tcp belegt
 rc=1
   ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
-    5300/tcp on 192.0.2.31: 192.0.2.31:5300 0.0.0.0:* users:(("python3",pid=2142,fd=3))
+    5300/tcp on 192.0.2.31: 192.0.2.31:5300 0.0.0.0:* users:(("python3",pid=2144,fd=3))
   ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
 Protokoll:   .env: keine
 --- 192.0.2.31 8081 tcp belegt
 rc=1
   ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
-    8081/tcp on 192.0.2.31: 192.0.2.31:8081 0.0.0.0:* users:(("python3",pid=2576,fd=3))
+    8081/tcp on 192.0.2.31: 192.0.2.31:8081 0.0.0.0:* users:(("python3",pid=2580,fd=3))
   ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
 Protokoll:   .env: keine
 --- 192.0.2.31 8083 tcp belegt
 rc=1
   ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
-    8083/tcp on 192.0.2.31: 192.0.2.31:8083 0.0.0.0:* users:(("python3",pid=3010,fd=3))
+    8083/tcp on 192.0.2.31: 192.0.2.31:8083 0.0.0.0:* users:(("python3",pid=3014,fd=3))
   ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
 Protokoll:   .env: keine
 --- 127.0.0.2:53/udp belegt (HTTPS aus)
 rc=1
   ⚠ Ports of the stack are already in use:
-    53/udp on 127.0.0.2: 127.0.0.2:53 0.0.0.0:* users:(("python3",pid=3444,fd=3))
+    53/udp on 127.0.0.2: 127.0.0.2:53 0.0.0.0:* users:(("python3",pid=3449,fd=3))
   ✗ Free these ports or choose another IP; nothing was changed.
 Protokoll:   .env: keine
 --- --listen-ip 127.0.0.2 (Adresse des HTTPS-aus-Binds)
@@ -56,7 +56,7 @@ Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
 --- HTTPS-IP 53/tcp belegt
 rc=1
   ⚠ Ports of the stack are already in use for bind IP 192.0.2.41.
-    53/tcp on 192.0.2.41: 192.0.2.41:53 0.0.0.0:* users:(("python3",pid=5349,fd=3))
+    53/tcp on 192.0.2.41: 192.0.2.41:53 0.0.0.0:* users:(("python3",pid=5353,fd=3))
   ✗ No usable bind IP: re-run with --listen-ip-https <ip> or free the ports.
 Protokoll:   .env: keine
 ##### Install-Block

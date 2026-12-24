@@ -19,14 +19,14 @@ lauf() { # Fassung Ziel -> RC
   local t v=$1; rm -rf /opt/lancache-ng /srv/lancache /w /var/backups/lancache-ng /run/lancache-ng /tmp/*; cp -a /lab-$v/opt /opt/lancache-ng; cp -a /lab-$v/w /w
   for t in $T; do echo 0 > $I/n/$t; done; echo "$2" > $I/ziel; rm -f $I/treffer; : > $I/an
   case $FALL in
-    backup) C=(backup $D);; hilfe) C=(help);; hilfe2) C=(restore --help);; logs) C=(create-logs-for-issue $D /w/l);; debug) C=(debug $D);;
-    tick) C=(converge-tick $D);; umzug) C=(install-requirements);; compose) C=(compose $D config);;
+    backup) C=(backup $D);; hilfe) C=(help);; hilfe2) C=(restore --help);; logs) C=(create-logs-for-issue $D);; debug) C=(debug $D);;
+    tick) C=(converge-tick $D);; umzug) C=(install-requirements);; compose) C=(compose $D config);; restore) C=(restore "$(ls /w/arch/*.tar.*)" $D);;
   esac
   cd /opt/lancache-ng/nightly || exit
   if [[ $FALL = umzug ]]; then sed 's/^        cmd_install_requirements; exit 0 ;;/        migrate_env_for_update '"${D//\//\\/}"' 1; exit $? ;;/' setup.sh > probe.sh; S=probe.sh; else S=setup.sh; fi
   PATH=$I/bin:$PATH timeout -k 5 60 bash $S "${C[@]}" </dev/null > /w/aus.txt 2>&1; RC=$?; rm -f $I/an
 }
-for v in alt neu; do lab_new $v; env_std > $D/.env; touch /w/running; mkdir /lab-$v; cp -a /opt/lancache-ng /lab-$v/opt; cp -a /w /lab-$v/w; done
+for v in alt neu; do lab_new $v; env_std > $D/.env; touch /w/running; mkdir /lab-$v; if [[ $1 = restore ]]; then bash /opt/lancache-ng/nightly/setup.sh backup $D </dev/null > /w/b.txt 2>&1 || tail -3 /w/b.txt; mkdir /w/arch; mv /var/backups/lancache-ng/*.tar.* /w/arch/; echo X=1 >> $D/.env; rm -f /w/running; fi; cp -a /opt/lancache-ng /lab-$v/opt; cp -a /w /lab-$v/w; done
 FALL=$1
 lauf alt x; echo "# $FALL ohne Fehler: alt rc=$RC"; lauf neu x; echo "# $FALL ohne Fehler: neu rc=$RC"
 [[ $RC = 0 ]] || tail -5 /w/aus.txt

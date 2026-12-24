@@ -881,14 +881,14 @@ table.sub td { max-width: 320px; }
     </ul>
     <b>B. Doppelter Code nach AG-CODE-011 (Verhalten bleibt gleich)</b>
     <ul>
-      <li>Auswahl eines Snapshots (zweimal), Prüfung „Rechner frei“ für Primary und Secondary, Kopieren der Einstellungen beim Kanalwechsel und beim Probelauf, Abfrage eines Image-Digests, Lesen von <code>DHCP_MODE</code> beim Update, Zustand der OpenRC-Dienste, Frage „ist das ein Stack-Ordner“ (ohne die gesperrte Stelle aus F-018).</li>
+      <li>Auswahl eines Snapshots (zweimal), Abfrage eines Image-Digests, Lesen von <code>DHCP_MODE</code> beim Update, Frage „ist das ein Stack-Ordner“ (ohne die gesperrte Stelle aus F-018).</li>
     </ul>
     <b>C. Überflüssiger Code (Verhalten bleibt gleich)</b>
     <ul>
       <li>Toter Code: <code>is_valid_ipv6</code>, nie erreichbare Zweige in der Secondary-Einrichtung, der Install-Zusammenfassung und im Debug-Bericht.</li>
       <li>Rund 15 Hüllfunktionen mit nur einem Aufrufer oder nur einer Zeile Inhalt, dazu mehrfaches Lesen desselben Werts und doppelte Aufräumzeilen.</li>
     </ul>
-    B und C zusammen sparen geschätzt 150 bis 200 Zeilen; genau weiß ich es erst nach dem Einbau.<br><br>
+    B und C zusammen sparen höchstens rund 200 Zeilen, vermutlich weniger; genau weiß ich es erst nach dem Einbau. Doppelungen aus unserem eigenen Umbau baue ich ohne diese Frage ab.<br><br>
     <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B, C“.</td>
   <td>Nur diese Punkte. Der übrige Umbau läuft weiter.</td>
   <td><ul>
@@ -898,10 +898,10 @@ table.sub td { max-width: 320px; }
   <td><ol>
     <li>Spezifikation: bestanden. §12.1 verlangt für Korrekturen eine Freigabe je Punkt.</li>
     <li>Entscheidungen: bestanden. Keine der freigegebenen Listen nennt diese Punkte.</li>
-    <li>Bestand: bestanden. Jeder Fund steht auch in der Fassung von current_dev oder ist dort angelegt.</li>
+    <li>Bestand: bestanden. Die Punkte unter A stehen auch in der Fassung von current_dev; bei B und C prüfe ich das vor dem Einbau je Punkt.</li>
     <li>AG-CODE-011: bestanden. Je Doppelung ist der verbleibende Owner benannt.</li>
     <li>Native: bestanden. Die Vorschläge nutzen vorhandene Funktionen und bash-Bordmittel.</li>
-    <li>Recherche: bestanden. Zwei unabhängige Leser je Abschnitt; Aufrufer im ganzen Repository gesucht.</li>
+    <li>Recherche: bestanden. Zwei Leser je Abschnitt; Aufrufer in setup.sh gesucht, bei einem Teil auch im Repository. Die volle Suche folgt vor jedem Einbau.</li>
     <li>Alternativen: bestanden. Nicht beheben hieße, bekannte Fehler auszuliefern; das entscheide ich nicht selbst.</li>
     <li>Verifikation: am Code bestätigt, noch nicht durch Ausführung. Die Probe alt gegen neu gehört zum Einbau.</li>
     <li>Zuständigkeit: bestanden. A ändert Verhalten für Kunden.</li>

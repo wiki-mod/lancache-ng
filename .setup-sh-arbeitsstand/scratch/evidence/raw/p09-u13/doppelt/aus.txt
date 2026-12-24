@@ -1,0 +1,45 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+######## alt
+-- Docker antwortet nicht, Primary
+  ↷ SKIP: Container check: Docker does not answer yet (weg); it runs again after the requirements
+rc=0
+-- Docker antwortet nicht, Secondary
+  ↷ SKIP: Container check: Docker does not answer yet (weg); it runs again after the requirements
+rc=0
+-- kein Container
+rc=0
+-- fremder Container, Secondary
+  ✗ This host already runs a lancache system: container LanCache-NG-dns (compose dir: /srv/x). Install the secondary on another host, or remove that container first.
+rc=1
+-- eigener Container
+rc=0
+-- Secondary-Container, Primary
+  ✗ This host runs a secondary DNS node (settings in /srv/x). A primary needs its own host; nothing was changed.
+rc=1
+-- Abfrage scheitert
+rc=7
+-- Kanalwechsel, Kopie
+rc=0 .env: .env .env.local docker-compose.override.yml 
+rc=0 .env.local: .env.local docker-compose.override.yml 
+######## neu
+-- Docker antwortet nicht, Primary
+  ↷ SKIP: Container check: Docker does not answer yet (weg); it runs again after the requirements
+rc=0
+-- Docker antwortet nicht, Secondary
+  ↷ SKIP: Container check: Docker does not answer yet (weg); it runs again after the requirements
+rc=0
+-- kein Container
+rc=0
+-- fremder Container, Secondary
+  ✗ This host already runs a lancache system: container LanCache-NG-dns (compose dir: /srv/x). Install the secondary on another host, or remove that container first.
+rc=1
+-- eigener Container
+rc=0
+-- Secondary-Container, Primary
+  ✗ This host runs a secondary DNS node (settings in /srv/x). A primary needs its own host; nothing was changed.
+rc=1
+-- Abfrage scheitert
+rc=7
+-- Kanalwechsel, Kopie
+rc=0 .env: .env .env.local docker-compose.override.yml 
+rc=0 .env.local: .env.local docker-compose.override.yml 

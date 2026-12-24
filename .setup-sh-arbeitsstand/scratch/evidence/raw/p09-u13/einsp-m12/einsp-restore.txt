@@ -1,0 +1,51 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+# restore ohne Fehler: alt rc=0
+# restore ohne Fehler: neu rc=0
+restore awk 1 alt=1 neu=1 ja |   ✗ Failed to read runtime.defaults from .github/yaml/build-manifest.yml.
+restore awk 2 alt=1 neu=1 ja |   ✗ The SOT runtime.defaults holds an unresolved @KEY@ reference.
+restore awk 3 alt=1 neu=1 ja |   ✗ Failed to read runtime.compose_file from .github/yaml/build-manifest.yml.
+restore sort 1 alt=1 neu=1 ja |   ✗ Failed to read the secret generator tools (exit 97).
+restore sort 2 alt=97 neu=97 ja |   ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+restore date 1 alt=0 neu=1 ja |   ✗ date failed (exit 97).
+restore realpath 1 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+restore realpath 2 alt=1 neu=1 ja |   ✗ Cannot resolve the path /opt/lancache-ng/nightly/deploy/prod (exit 97).
+restore realpath 3 alt=1 neu=1 ja |   ✗ Cannot resolve the archived path  (exit 97).
+restore readlink 1 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+restore readlink 2 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+restore readlink 3 alt=0 neu=1 ja |   ✗ apk update failed (exit 2); nothing was installed.
+restore dirname 1 alt=1 neu=1 ja | setup.sh: line 42: cd: null directory
+restore dirname 2 alt=97 neu=97 ja | dirname: eingespeister Fehler
+restore dirname 3 alt=0 neu=0 ja |   ✓ Docker Compose configuration is valid
+restore basename 1 alt=0 neu=0 ja |   ✓ Docker Compose configuration is valid
+restore basename 2 alt=0 neu=0 ja |   ✓ Docker Compose configuration is valid
+restore cat 1 alt=1 neu=1 ja |   ✗ Failed to read /opt/lancache-ng/nightly/.github/yaml/build-manifest.yml (exit 97).
+restore mktemp 1 alt=1 neu=1 ja |   ✗ Failed to create a temporary file (exit 97): mktemp -d
+restore mktemp 2 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore mktemp 3 alt=1 neu=1 ja |   ✗ Restore could not converge or validate the restored .env. The stack was left stopped i
+restore find 1 alt=1 neu=1 ja |   ✗ Failed to search /tmp/tmp.mkFMxl3ts0 for the archived rootfs (exit 97).
+restore find 2 alt=1 neu=1 ja |   ✗ Failed to list the volume archives of the backup (exit 97). Nothing was stopped or cha
+restore find 3 alt=1 neu=1 ja |   ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+restore tail 1 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore tail 2 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore tail 3 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore cp 1 alt=1 neu=1 ja |   ✗ Failed to copy .env of the backup (exit 97). Nothing was stopped or changed.
+restore cp 2 alt=1 neu=1 ja |   ✗ Failed to copy /tmp/tmp.pMlDcGm00n/20261224T135238Z/rootfs/opt/lancache-ng/nightly/dep
+restore cp 3 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore rm 1 alt=0 neu=0 ja |   ✓ Docker Compose configuration is valid
+restore rm 2 alt=0 neu=0 ja |   ✓ Docker Compose configuration is valid
+restore rm 3 alt=0 neu=0 ja |   ✗ Failed to remove temporary files (exit 97): /tmp/tmp.yFSt4NwCF1
+restore mkdir 1 alt=1 neu=1 ja |   ✗ Failed to create /run/lancache-ng (exit 97).
+restore mkdir 2 alt=1 neu=1 ja |   ✗ Failed to create /tmp/tmp.BnTOz3ZTVu/check/deploy/prod (exit 97).
+restore mkdir 3 alt=1 neu=1 ja |   ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+restore id 1 alt=1 neu=97 ja | id: eingespeister Fehler
+restore id 2 alt=1 neu=97 ja | id: eingespeister Fehler
+restore docker 1 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore docker 2 alt=1 neu=1 ja |   ✗ Cannot render the compose config of /tmp/tmp.nCKXAmLu0T/20261224T135238Z/rootfs/opt/la
+restore docker 3 alt=1 neu=1 ja |   ✗ Failed to list the containers with label=com.docker.compose.project=lancache-ng (exit 
+restore tar 1 alt=1 neu=1 ja |   ✗ Failed to unpack /w/arch/lancache-ng-config-20261224T135238Z.tar.zst (exit 97).
+restore jq 1 alt=1 neu=1 ja |   ✗ Cannot read --project from the compose config of /tmp/tmp.j1bfHaxm5s/20261224T135238Z/
+restore jq 2 alt=1 neu=1 ja |   ✗ Restore could not converge or validate the restored .env. The stack was left stopped i
+restore flock 1 alt=1 neu=1 ja |   ✗ Another setup.sh run is in progress: unknown. Wait for it to end, then run setup.sh re
+restore flock 2 alt=1 neu=1 ja | Nothing was stopped or changed.
+restore flock 3 alt=1 neu=1 ja | Nothing was stopped or changed.
+# FERTIG restore
