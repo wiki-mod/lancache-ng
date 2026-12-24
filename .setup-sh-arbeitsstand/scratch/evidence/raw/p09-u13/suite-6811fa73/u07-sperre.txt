@@ -39,7 +39,7 @@ WARNING: Your kernel does not support swap limit capabilities or the cgroup is n
   ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
   ✗ Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh update.
   ⚠ Code of the stack is /opt/lancache-ng/nightly again
-  ⚠ Rolling back to pre-update backup: /var/backups/lancache-ng/lancache-ng-config-20261224T175055Z.tar.zst
+  ⚠ Rolling back to pre-update backup: /var/backups/lancache-ng/lancache-ng-config-20261224T181035Z.tar.zst
   ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
   ⚠ LANCACHE_IMAGE_CHANNEL is nightly again; set it anew and run update to retry the switch
   ✗ The update stopped before the new start (exit 1) and was rolled back.
@@ -95,15 +95,15 @@ WARNING: Your kernel does not support swap limit capabilities or the cgroup is n
   EXIT_CODE="0"
       1     up nightly current=nightly timer=an
   Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[compose]
-  Dauer 5 s
+  Dauer 6 s
 === k8 compose down, waehrend update die Sperre haelt
   rc=141
   EXIT_CODE="0"
       1     down nightly current=nightly timer=an
   Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]
-  Dauer 0 s
+  Dauer 1 s
 === k9 Backup, waehrend ein Tick laeuft
-  rc=141
+  rc=0
   ✓ Waiting for a running stack start: converge-tick (pid 1, since x)
   EXIT_CODE="0"
       1     systemctl stop lancache-converge.timer

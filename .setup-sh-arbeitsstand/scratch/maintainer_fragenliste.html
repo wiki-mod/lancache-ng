@@ -907,6 +907,8 @@ table.sub td { max-width: 320px; }
       <li><b>C14.</b> <code>service_container_state</code>: eine Docker-Abfrage statt vier.</li>
       <li><b>C15.</b> <code>_verify_healthz_endpoint</code>: Prüfung auf curl am Host streichen; benutzt wird das curl im Container.</li>
       <li><b>C16.</b> <code>list_dns_zones_with_snapshots</code> und <code>dns_zone_snapshot_entries</code>: in den einzigen Aufrufer übernehmen.</li>
+      <li><b>C17.</b> <code>remove_root_checkout</code>: beim Aufräumen des alten Codes auch die alte <code>docker-compose.override.yml</code> (oder <code>.yaml</code>) löschen. Eine Kopie liegt dann schon im neuen Ordner, bisher bleibt die alte liegen.</li>
+      <li><b>C18.</b> <code>deploy/prod/docker-compose.yml</code>, Zeile 109: <code>DHCP_PROXY_CUSTOM_OPTIONS</code> streichen. Im ganzen Repo liest kein Code diese Variable aus der Umgebung.</li>
     </ul>
     <b>D. Geplante Zusammenlegungen, die im Umbau liegen geblieben sind</b> (Nachtrag 2026-12-24, 18 Uhr; Verhalten bleibt gleich)<br>
     Mein Umbauplan (E-0114, Anhang A) nannte 162 Gruppen von doppeltem Code. Ich habe den Umbau nach den J-Nummern verfolgt und die Gruppen nie einzeln abgehakt. Der Abgleich zeigt: In 100 Gruppen (262 Stellen) steht dieselbe Regel noch mehrfach da. Stellen aus unserem eigenen Umbau und Reste freigegebener Punkte habe ich schon abgebaut. Für die folgenden habe ich keine Freigabe gefunden, die sie deckt; EG-049 hattest du in F-016 schon zur Kenntnis genannt:
@@ -926,7 +928,7 @@ table.sub td { max-width: 320px; }
     </ul>
     Das ACK gilt nur für Zusammenlegungen ohne Verhaltensänderung. Bei etwa 80 Stellen könnte sich beim Zusammenlegen etwas ändern, meist der Wortlaut einer Meldung. Dort behalte ich das heutige Verhalten bei. Geht das nicht, bleibt die Stelle, wie sie ist, und ich frage dich einzeln. Die Liste ist zweimal gelesen (Claude Sonnet) und zum Teil von mir nachgeprüft; vor jedem Einbau lese ich die Stelle selbst. Ist Code dort in Wahrheit eigenständig, bleibt er getrennt, und der Grund steht im Beleg. Ohne D gilt das Ziel „jede Fähigkeit hat genau einen zuständigen Code“ nicht.<br><br>
     B und C zusammen sparen höchstens rund 200 Zeilen, vermutlich weniger; genau weiß ich es erst nach dem Einbau. Doppelungen aus unserem eigenen Umbau baue ich ohne diese Frage ab.<br><br>
-    <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B1 bis B7, C1 bis C16, D1 bis D12“.</td>
+    <b>So antwortest du:</b> „F-021 ACK“ für alles, oder z. B. „F-021 ACK A1, A3, B1 bis B7, C1 bis C18, D1 bis D12“.</td>
   <td>Nur diese Punkte. Der übrige Umbau läuft weiter.</td>
   <td><ul>
     <li>E-0154; evidence/raw/p10-ultracode/urteile.txt (alle Funde mit Zeile und Gegenprüfung) und journal.jsonl.</li>

@@ -103,7 +103,7 @@ Neue Datei, freigegeben als C-9 a (AG-CODE-013). Bestätigung und Suche stehen i
 
 ## J-44
 setup.sh: explicit error handling without set -e, one owner per helper
-Umfasst 038e31dd, c35fe41a, 78b15187, ff181652, ec4150e6 und die Dokumentation. Nicht sauber trennbar, deshalb Punkte einzeln nennen:
+Umfasst 038e31dd, c35fe41a, 78b15187, ff181652, ec4150e6, 6811fa73 und die Dokumentation. Nicht sauber trennbar, deshalb Punkte einzeln nennen:
 - set -e is gone; each failure is handled where it happens (J-44)
 - a backup includes a repo path that compose names through ${SOT_<KEY>} (BF-035)
 - the settings copy of the update try-out leaves out the template .env (kleine sichtbare Änderung, nicht „unchanged“)
@@ -111,7 +111,7 @@ Umfasst 038e31dd, c35fe41a, 78b15187, ff181652, ec4150e6 und die Dokumentation. 
 - one owner per helper: Liste aus E-0155 §3
 - several keys of one change are written under one lock; image pins are read by the env parser (J-32, J-01)
 - the syslog directory of an install follows .env.local as compose does (J-41)
-- a git, realpath, dirname or basename error is no longer read as "no" or as an empty path (J-44, E-0155 §6): git_ref_exists, is_channel_layout_repo, channel_images_commit
+- a git, realpath, dirname or basename error is no longer read as "no" or as an empty path (J-44, E-0155 §6): yes_no_or_die, git_ref_exists, channel_ref_commit, is_channel_layout_repo, channel_images_commit, own_secondary_dir
 
 ## F-021
 Je freigegebenem Punkt ein eigener Commit mit Überlegung, Suche davor, Probe und Suche danach.

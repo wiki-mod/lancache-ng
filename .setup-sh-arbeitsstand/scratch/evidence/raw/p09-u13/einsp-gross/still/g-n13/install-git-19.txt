@@ -1,0 +1,42 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+install git 19 rc=1
+TREFFER git 19: /einsp/bin/git -C /opt/lancache-ng/latest rev-parse --verify --quiet refs/remotes/origin/master | von: /bin/bash /opt/lancache-ng/current/setup.sh install latest
+Script started on 2026-12-24 18:06:27+00:00 [COMMAND="sh -c 'cd /w/leer && cat /v/setup.sh | bash -s -- install latest'" <not executed on terminal>]
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+Cloning into '/opt/lancache-ng/latest'...
+done.
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+Reset branch 'master'
+Your branch is up to date with 'origin/master'.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (e2f2249f8df3b5753b23b301cd7885162de5a1a6)
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Docker 27.3.1
+  ✓ Docker Compose 2.30.0
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=latest.
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+git: eingespeister Fehler
+  ✗ Cannot check refs/remotes/origin/master in /opt/lancache-ng/latest (exit 97).
+Script done on 2026-12-24 18:06:39+00:00 [COMMAND_EXIT_CODE="1"]

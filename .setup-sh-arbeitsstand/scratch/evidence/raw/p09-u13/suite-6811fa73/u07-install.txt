@@ -1,7 +1,7 @@
 WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
 === i1 ganze Installation mit Host-Diensten
   rc=141
-Script started on 2026-12-24 17:52:53+00:00 [COMMAND="sh -c 'cd /w/leer && cat /v/setup.sh | bash -s -- install latest'" <not executed on terminal>]
+Script started on 2026-12-24 18:12:32+00:00 [COMMAND="sh -c 'cd /w/leer && cat /v/setup.sh | bash -s -- install latest'" <not executed on terminal>]
 ▶ Checking prerequisites
   ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
 ▶ Release channel
