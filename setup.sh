@@ -4334,8 +4334,7 @@ migrate_quickstart_install() (
     # From: Issue #1683
     ( cmd_backup --config "${old_dir}" ) \
         || die "Pre-migration backup of ${old_dir} failed; the quickstart stack was not touched."
-    stack_compose "${old_dir}" "${old_env}" stop \
-        || die "Failed to stop the quickstart stack in ${old_dir} (exit $?); the quickstart stack was not touched."
+    stop_stack "${old_dir}" "${old_env}" "; no file of the quickstart stack was touched"
     local i
     for i in "${!copy_lines[@]}"; do
         copy_volume_to_dir "${copy_names[${i}]}" "${copy_lines[${i}]#* }" "${record}"
@@ -4415,8 +4414,7 @@ remove_empty_dirs_up() {
 rollback_quickstart_migration() {
     local old_dir="$1" record="$2" stack_dir="$3" env_file="$4" stamp copies dir
     print_warn "Rolling back the migration; restarting the quickstart stack in ${old_dir}"
-    stack_compose "${stack_dir}" "${env_file}" stop \
-        || { print_error "Failed to stop the migrated stack (exit $?)."; return 1; }
+    ( stop_stack "${stack_dir}" "${env_file}" ) || return 1
     stamp=$(utc_stamp) || { print_error "Failed to read the time (exit $?)."; return 1; }
     copies=$(awk -F'|' '$1 == "rolledback" { delete c } $1 == "copied" { c[$3] = 1 } END { for (d in c) print d }' "${record}") \
         || { print_error "Failed to read ${record} (exit $?)."; return 1; }
@@ -7388,6 +7386,20 @@ compose_stack_start() {
     return "${rc}"
 }
 
+# What: container ids of stack $1 with env $2; $3 = --all
+# Why: backup, restore and purge ask it the same way
+# From: Issue #1683
+stack_container_ids() {
+    stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1 (exit $?)."
+}
+
+# What: stops stack $1 with env $2; $3 ends the error text
+# Why: one stop for backup, restore and migration
+# From: Issue #1683
+stop_stack() {
+    stack_compose "$1" "$2" stop || die "Failed to stop the stack in $1 (exit $?)${3:-}."
+}
+
 # What: notes whether the stack ran, then stops it
 # Why: files of a running stack can be torn mid-copy
 # From: Issue #1683 | PR #1858
@@ -7395,13 +7407,11 @@ stop_stack_noting_state() {
     local install_dir="$1" env_file running
     compose_stack_available "${install_dir}" "Stopping the stack" || return 0
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
-        || die "Failed to list the containers of ${install_dir} (exit $?)."
+    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
     [[ -z "${running}" ]] || stack_was_running=1
     stack_stopped=1
     print_step "Stopping stack for consistent backup/restore"
-    stack_compose "${install_dir}" "${env_file}" stop \
-        || die "Failed to stop the stack in ${install_dir} (exit $?); nothing was copied."
+    stop_stack "${install_dir}" "${env_file}" "; nothing was copied"
 }
 
 # What: runs docker compose config as a dry-run check
@@ -7438,8 +7448,7 @@ compose_volume_names() {
     compose_stack_available "${install_dir}" "Listing the Docker volumes" || return 0
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
-    containers=$(stack_compose "${install_dir}" "${env_file}" ps --all -q) \
-        || die "Failed to list the containers of ${install_dir} (exit $?)."
+    containers=$(stack_container_ids "${install_dir}" "${env_file}" --all) || exit $?
     while IFS= read -r container; do
         [[ -n "${container}" ]] || continue
         mounts=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "${container}") \
@@ -7931,16 +7940,14 @@ check_unpacked_backup() {
 restore_run_state_after_migration() {
     local install_dir="$1" migrated="$2" was_running="$3" env_file running
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    running=$(stack_compose "${install_dir}" "${env_file}" ps -q) \
-        || die "Failed to list the containers of ${install_dir} (exit $?)."
+    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
     [[ -n "${running}" ]] || return 0
     if [[ "${was_running}" = 1 ]]; then
         [[ "${migrated}" -eq 0 ]] || stack_stopped=0
         return 0
     fi
     print_warn "The stack did not run before the restore, so it is stopped again."
-    stack_compose "${install_dir}" "${env_file}" stop \
-        || die "Failed to stop the stack in ${install_dir} (exit $?)."
+    stop_stack "${install_dir}" "${env_file}"
 }
 
 # What: restores a backup archive; the body is a subshell
