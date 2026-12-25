@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 14744450. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 87bab101. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -25,13 +25,14 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - `update-ip` and `configure-upstream-dns` stop when `.env.local` sets the key they change; an update warns and goes on.
 - The bundle of `create-logs-for-issue` holds no secret of an `.env` that compose cannot read.
 - A signal during the cleanup keeps the last copy of the settings and names it.
-- The migration from 0.3 pulls the new images before it stops the old stack; a missing image used to cost the network its DNS until the rollback was done. The message also names a pinned v0.3 tag as a cause.
+- The migration from 0.3 pulls the new images before it stops the old stack; a missing image used to cost the network its DNS until the rollback was done. The message also names a pinned v0.3 tag as a cause, with a command that leaves the old `.env` as it is.
 - The migration from 0.3 takes over the domains added in the old Admin UI.
+- A 0.3 migration that fails after it stopped the old stack starts that stack again, and the next attempt works.
 - On OpenRC an update from 0.4.0 no longer waits for the converge loop that waits for the update.
 - git is installed when a checkout has to be read on a host without it.
 
 ## What Changed In Code
-- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the later ones come from runs on virtual machines and are named below. The single steps are on `cld/setup-sh-konsolidierung`.
+- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the later ones come from test runs and are named below. The single steps are on `cld/setup-sh-konsolidierung`.
 - `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
 - `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
 - `.github/scripts/ci.sh`: the telemetry mount workaround is removed.
@@ -74,8 +75,8 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 11453 ++++++++++++++----------
- 12 files changed, 7285 insertions(+), 4662 deletions(-)
+ setup.sh                                      | 11479 ++++++++++++++----------
+ 12 files changed, 7312 insertions(+), 4661 deletions(-)
 ```
 
 ## Validation
@@ -87,7 +88,9 @@ bash .github/scripts/ci.sh check <name> <files>
 #   executable-bits bats-and-chain sot-identity-inputs mutable-refs
 bats   # the 27 setup.sh tests, all ok
 ```
-Container probes at commit e2f77610, compared with the version before the last review pass; the last commit has its own container probe (9 cases): update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, an earlier refusal on a host of the other role, and the order compose lists services in.
+Container probes at the last commit, compared with e2f77610: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, times, random values and the order compose lists services in.
+
+The whole 0.3.2 migration ran in containers at the last commit with the real compose file of v0.3.2; registry and services are stand-ins. 12 cases: pinned tag, the command from the message (`latest` and `nightly`), short pin, unhealthy new stack, a failed copy, Ctrl-C during the copy, the rest of a killed run, and a second attempt after each failure. Zone data, a cache file and an own domain are kept.
 
 Runs on virtual machines with real Docker and real images, started with `curl | bash` from this branch. "Seen on both" means Debian 13 with systemd and Alpine 3.24 with OpenRC:
 - both: fresh install, repeated install, reboot, DNS answers, cache MISS then HIT, backup and restore, rollback of an update whose health check fails, no start without a terminal or without root
@@ -98,7 +101,7 @@ Runs on virtual machines with real Docker and real images, started with `curl | 
 
 These runs used several commits between ebb0dbf2 and e2f77610, not all of them the last one.
 
-Not run: the whole 0.3 migration with the last commit, cached files kept by that migration, the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
+Not run: the 0.3 migration with real images at the last commit, the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
 
 ## Type of change
 - [x] Bug fix

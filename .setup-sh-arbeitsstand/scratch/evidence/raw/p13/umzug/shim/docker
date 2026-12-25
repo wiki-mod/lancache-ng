@@ -1,0 +1,26 @@
+#!/bin/bash
+# Nachbau: Compose-Auswertung echt, Dienste und Registry nicht. Protokoll in /w/docker.log
+V=/w/vol; mkdir -p $V; echo "docker $*" >> /w/alles.log
+case "$1" in
+  info) echo "Server Version: 27";;
+  --version) echo "Docker version 27.3.1, build x";;
+  inspect) k=healthy; { [[ -e /w/krank ]] && grep '^up ' /w/docker.log | tail -1 | grep -q digest; } && k=unhealthy
+    case "$*" in *RestartPolicy*Health*|*Health*RestartPolicy*) echo "$k running 0 unless-stopped";; *Health*) echo "$k";; *State.Status*) echo running;; *ExitCode*) echo 0;; *) ;; esac;;
+  volume) case "$2" in ls) ls $V;; create) mkdir -p "$V/${*: -1}/_data"; echo "${*: -1}";; inspect) printf '%s|\n' "$V/${*: -1}/_data";; esac;;
+  compose)
+    [[ " $* " != *" config "* && "$2" != version ]] || exec /usr/bin/docker "$@"
+    a=("$@"); for i in "${!a[@]}"; do case "${a[i]}" in pull|up|stop|down|ps|images|logs|exec|rm|create|start) n=$i; break;; esac; done
+    v="${a[n]}"; f=$(sed -n 's/.* -f \([^ ]*\)\/docker-compose.yml.*/\1/p' <<< " $* ")
+    case "$v" in
+      ps) echo c1;; images) echo '[]';;
+      exec) echo ok;;
+      pull|up|stop|down)
+        b=$(/usr/bin/docker "${a[@]:0:n}" config --images 2>/dev/null | grep lancache-ng/ | sed -E 's/.*lancache-ng\///; s/@sha256.*/@digest/' | sort -u | tr '\n' ' ')
+        echo "$v ${f#/opt/} [$b]" >> /w/docker.log
+        if [[ $v = pull && "$b" == *services:v0.3.2* ]]; then echo "services:v0.3.2: not found" >&2; exit 18; fi;;
+    esac;;
+  buildx) case "$*" in *Manifest.Digest*) echo "sha256:$(printf '%064d' 1)";; *'json .Image'*) echo '{}';; *) echo linux/amd64;; esac;;
+  exec) echo ok;;
+  port) echo "0.0.0.0:${3%/*}";;
+esac
+exit 0

@@ -1,0 +1,141 @@
+== A: fester Pin v0.3.2
+   rc=1
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+   ▶ Pulling images
+     ✗ Failed to pull the images (exit 18). Check network access and GHCR authentication; the quickstart stack in /opt/lancache-ng was not stopped. If /opt/lancache-ng/.env pins LANCACHE_IMAGE_TAG to a v0.3 release, leave that file as it is and run: sudo LANCACHE_IMAGE_TAG=latest /opt/lancache-ng/setup.sh update /opt/lancache-ng
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp:v0.3.2 dns:v0.3.2 proxy:v0.3.2 services:v0.3.2 ui:v0.3.2 ]
+   alte .env unverändert
+   neue .env: LANCACHE_IMAGE_TAG=v0.3.2 CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: cat: /opt/lancache-ng/pdns/primary/pdns.sqlite3: No such file or directory
+== B: Befehl aus dem Hinweis
+   rc=0
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+   ▶ Pulling images
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ⚠ Neither systemd nor OpenRC found — host services were not written.
+     ⚠ Start the stack after a reboot with: /opt/lancache-ng/setup.sh compose /opt/lancache-ng/deploy/prod up -d
+     ⚠ Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule.
+     ✓ Quickstart install migrated to /opt/lancache-ng/deploy/prod; its old Docker volumes were kept
+     ⚠ Old logs and snapshots without a place in the new stack stay in: lancache-ng_pdns-config-snapshots-standard lancache-ng_dns-logs-standard lancache-ng_netdatalib lancache-ng_netdata-logs lancache-ng_nats-logs lancache-ng_proxy-config-snapshots lancache-ng_netdatacache lancache-ng_watchdog-logs lancache-ng_nats-conf lancache-ng_logs lancache-ng_proxy-logs lancache-ng_nats-data lancache-ng_netdataconfig lancache-ng_
+     ⚠ Checkout /opt/lancache-ng is on probe, no channel branch; repository not updated.
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Pulling images
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ✓ Stack updated
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   alte .env entfernt (Umzug fertig)
+   neue .env: LANCACHE_IMAGE_TAG=latest CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: zone
+shell-init: error retrieving current directory: getcwd: cannot access parent directories: No such file or directory
+== F: Pin v0.3.2, Kanal nightly
+   rc=1
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+   ▶ Pulling images
+     ✗ Failed to pull the images (exit 18). Check network access and GHCR authentication; the quickstart stack in /opt/lancache-ng was not stopped. If /opt/lancache-ng/.env pins LANCACHE_IMAGE_TAG to a v0.3 release, leave that file as it is and run: sudo LANCACHE_IMAGE_TAG=nightly /opt/lancache-ng/setup.sh update /opt/lancache-ng
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp:v0.3.2 dns:v0.3.2 proxy:v0.3.2 services:v0.3.2 ui:v0.3.2 ]
+   alte .env unverändert
+   neue .env: LANCACHE_IMAGE_TAG=v0.3.2 CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: cat: /opt/lancache-ng/pdns/primary/pdns.sqlite3: No such file or directory
+== G: Befehl aus dem Hinweis von F (LANCACHE_IMAGE_TAG=nightly)
+   rc=0
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+     ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+   ▶ Pulling images
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ⚠ Neither systemd nor OpenRC found — host services were not written.
+     ⚠ Start the stack after a reboot with: /opt/lancache-ng/setup.sh compose /opt/lancache-ng/deploy/prod up -d
+     ⚠ Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule.
+     ✓ Quickstart install migrated to /opt/lancache-ng/deploy/prod; its old Docker volumes were kept
+     ⚠ Old logs and snapshots without a place in the new stack stay in: lancache-ng_netdatalib lancache-ng_netdata-logs lancache-ng_nats-data lancache-ng_proxy-config-snapshots lancache-ng_ui-logs lancache-ng_syslog-data lancache-ng_pdns-config-snapshots-standard lancache-ng_proxy-logs lancache-ng_logs lancache-ng_nats-logs lancache-ng_netdataconfig lancache-ng_netdatacache lancache-ng_nats-conf lancache-ng_dns-logs-sta
+     ⚠ Checkout /opt/lancache-ng is on probe, no channel branch; repository not updated.
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+     ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+   ▶ Pulling images
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ✓ Stack updated
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   alte .env entfernt (Umzug fertig)
+   neue .env: LANCACHE_IMAGE_TAG=nightly CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: zone
+shell-init: error retrieving current directory: getcwd: cannot access parent directories: No such file or directory
+== C: üblicher kurzer Pin
+   rc=0
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+     ⚠ Dropped the short image pin LANCACHE_IMAGE_TAG=sha-abc1234; the channel picks the images.
+   ▶ Pulling images
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ⚠ Neither systemd nor OpenRC found — host services were not written.
+     ⚠ Start the stack after a reboot with: /opt/lancache-ng/setup.sh compose /opt/lancache-ng/deploy/prod up -d
+     ⚠ Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule.
+     ✓ Quickstart install migrated to /opt/lancache-ng/deploy/prod; its old Docker volumes were kept
+     ⚠ Old logs and snapshots without a place in the new stack stay in: lancache-ng_nats-conf lancache-ng_netdatalib lancache-ng_nats-data lancache-ng_proxy-config-snapshots lancache-ng_dns-logs-standard lancache-ng_ui-logs lancache-ng_nats-logs lancache-ng_proxy-logs lancache-ng_netdata-logs lancache-ng_syslog-data lancache-ng_watchdog-logs lancache-ng_netdataconfig lancache-ng_pdns-config-snapshots-standard lancache-n
+     ⚠ Checkout /opt/lancache-ng is on probe, no channel branch; repository not updated.
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Pulling images
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+   ▶ Starting the other services
+   ▶ Verifying the whole stack is healthy
+     ✓ Stack updated
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng [dns:sha-abc1234 proxy:sha-abc1234 ui:sha-abc1234 watchdog:sha-abc1234 ]
+   up lancache-ng [dns:sha-abc1234 proxy:sha-abc1234 ui:sha-abc1234 watchdog:sha-abc1234 ]
+   stop lancache-ng [dns:sha-abc1234 proxy:sha-abc1234 ui:sha-abc1234 watchdog:sha-abc1234 ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   alte .env entfernt (Umzug fertig)
+   neue .env: CDN_CUSTOM_DOMAINS=.eigene.example LANCACHE_IMAGE_TAG=latest 
+   Cache: objekt  Zone: zone

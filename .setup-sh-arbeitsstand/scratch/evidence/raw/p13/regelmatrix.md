@@ -99,7 +99,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-HDR-007 | N/A | keine betroffene Dateiart |  |
 | AG-HDR-008 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
 | AG-HDR-009 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
-| AG-INT-001 | VERSTOSS | Fertigmeldungen vom 25.12. überzogen: „fertig“ und „ja“, ohne zu sagen, dass das Ziel nicht erreicht ist; „nichts mehr ohne dich“ war ohne Beleg und falsch (curl | bash, H19) | E-0158 §5, E-0159, E-0161 §9 |
+| AG-INT-001 | VERSTOSS | Fertigmeldungen vom 25.12. überzogen: „fertig“ und „ja“, ohne zu sagen, dass das Ziel nicht erreicht ist; „nichts mehr ohne dich“ war ohne Beleg und falsch (curl | bash, H19); Kritik des Maintainers am Warten als Freigabe für QEMU-VMs auf seinem Rechner gelesen, eine Freigabe gab es nicht | E-0158 §5, E-0159, E-0161 §9, E-0162 §16 |
 | AG-INT-002 | VERSTOSS | in der Antwort auf „wirklich alles fertig?“ die nicht erfüllten Gates A08, A12, A13 und die Verstöße nicht genannt | E-0158 §7 |
 | AG-IPV6-001 | N/A | keine Änderung an der IPv6-Einrichtung von Docker |  |
 | AG-KD-001 | ENTFALLEN | RETIRED -> [AG-OP-002] |  |
@@ -220,7 +220,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-WF-032 | OFFEN | gilt beim Öffnen des PR |  |
 | AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
