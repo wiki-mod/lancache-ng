@@ -4190,6 +4190,39 @@ restore_quickstart_mounts() {
     done
 }
 
+# What: own cache domains of a v0.3 ui go to .env $3
+# Why: they lay in ui-data, which no new service reads
+# From: Issue #1683
+adopt_quickstart_domains() {
+    local volume name raw line value rc=0
+    local -a domains=() added=()
+    volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $?
+    docker_volume_exists "${volume}" || rc=$?
+    [[ "${rc}" -ne 1 ]] || return 0
+    [[ "${rc}" -eq 0 ]] || die "Cannot check the Docker volume ${volume}; the quickstart stack was not touched."
+    name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
+    raw=$(volume_file "${volume}" "${name##*/}") \
+        || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the quickstart stack was not touched."
+    value=$(get_env_var CDN_CUSTOM_DOMAINS "$3" last only) || exit $?
+    list_items_into domains "${value}"
+    while IFS= read -r line; do
+        [[ -n "${line}" && "${line}" != \#* ]] || continue
+        ! list_has "${line}" "${domains[@]}" || continue
+        # What: same form the ui accepts: name or .name
+        # Why: the dns refuses a whole list with a bad entry
+        # From: Issue #1683
+        if [[ "${line#.}" != *.* ]] || ! is_valid_dns_name "${line#.}"; then
+            print_warn "Own domain '${line}' of the old Admin UI is no valid name; it was not taken over."
+            continue
+        fi
+        domains+=("${line}")
+        added+=("${line}")
+    done <<< "${raw}"
+    (( ${#added[@]} > 0 )) || return 0
+    set_env_key CDN_CUSTOM_DOMAINS "${domains[*]}" "$3" || exit $?
+    print_ok "Took over ${#added[@]} own cache domain(s) from the old Admin UI: ${added[*]}"
+}
+
 # What: converts a quickstart install into deploy/prod
 # Why: AG-KD-008 one profile; AG-OP-007 convergence
 # From: Issue #1683 | PR #1858
@@ -4279,6 +4312,7 @@ migrate_quickstart_install() (
         fi
         die "Postcondition failed: ${key} in ${new_env} differs from ${old_env}; nothing counts as migrated."
     done <<< "${keys}"
+    adopt_quickstart_domains "${old_dir}" "${old_env}" "${new_env}"
     # What: .env gets its image pins and keys now
     # Why: the prod compose has no default; render pre-stop
     # From: Issue #1683 | PR #1912
