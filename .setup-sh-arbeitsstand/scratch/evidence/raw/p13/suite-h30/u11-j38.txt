@@ -1,0 +1,44 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== alt: copy_with_attributes
+-- gleiche Groesse und Zeit, anderer Inhalt:
+-- Aufrufart Sicherung/Restore (Datei, Link, Ordner):
+cat: daemon.json.bak: No such file or directory
+   d 755 0:0 2026-12-25 
+   d/admin.env 644 0:0 2026-12-25 
+   d/daemon.json 640 12:34 2026-01-02 
+   d/link.json 777 0:0 2026-12-25 daemon.json
+   z 755 0:0 2026-12-25 
+   z/link.json 777 0:0 2026-12-25 daemon.json
+   z/neu 755 0:0 2026-12-25 
+   z/neu/daemon.json 640 12:34 2026-01-02 
+   z/ordner 755 0:0 2026-12-25 
+   z/ordner/admin.env 644 0:0 2026-12-25 
+   z/ordner/daemon.json 640 12:34 2026-01-02 
+   z/ordner/link.json 777 0:0 2026-12-25 daemon.json
+rsync: [sender] link_stat "/q/d/fehlt" failed: No such file or directory (2)
+rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1416) [sender=3.5.2]
+   fehlende Quelle rc=23
+== neu: copy_with_attributes --content
+-- gleiche Groesse und Zeit, anderer Inhalt:
+{"a":2}
+-- Aufrufart Sicherung/Restore (Datei, Link, Ordner):
+   d 755 0:0 2026-12-25 
+   d/admin.env 644 0:0 2026-12-25 
+   d/admin.env.merged 644 0:0 2026-12-25 
+   d/daemon.json 640 12:34 2026-01-02 
+   d/daemon.json.bak 640 12:34 2026-01-02 
+   d/link.json 777 0:0 2026-12-25 daemon.json
+   d/link.json.bak 640 12:34 2026-01-02 
+   z 755 0:0 2026-12-25 
+   z/link.json 777 0:0 2026-12-25 daemon.json
+   z/neu 755 0:0 2026-12-25 
+   z/neu/daemon.json 640 12:34 2026-01-02 
+   z/ordner 755 0:0 2026-12-25 
+   z/ordner/admin.env 644 0:0 2026-12-25 
+   z/ordner/admin.env.merged 644 0:0 2026-12-25 
+   z/ordner/daemon.json 640 12:34 2026-01-02 
+   z/ordner/daemon.json.bak 640 12:34 2026-01-02 
+   z/ordner/link.json 777 0:0 2026-12-25 daemon.json
+   z/ordner/link.json.bak 640 12:34 2026-01-02 
+   fehlende Quelle rc=1
+cp: cannot stat 'fehlt': No such file or directory

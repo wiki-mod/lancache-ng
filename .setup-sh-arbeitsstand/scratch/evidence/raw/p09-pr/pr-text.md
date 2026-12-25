@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 87bab101. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 62bfbf46. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -27,7 +27,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - A signal during the cleanup keeps the last copy of the settings and names it.
 - The migration from 0.3 pulls the new images before it stops the old stack; a missing image used to cost the network its DNS until the rollback was done. The message also names a pinned v0.3 tag as a cause, with a command that leaves the old `.env` as it is.
 - The migration from 0.3 takes over the domains added in the old Admin UI.
-- A 0.3 migration that fails after it stopped the old stack starts that stack again, and the next attempt works.
+- A 0.3 migration that fails or gets a signal after it stopped the old stack starts that stack again, and the next attempt works, also after a killed run.
 - On OpenRC an update from 0.4.0 no longer waits for the converge loop that waits for the update.
 - git is installed when a checkout has to be read on a host without it.
 
@@ -75,8 +75,8 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 11479 ++++++++++++++----------
- 12 files changed, 7312 insertions(+), 4661 deletions(-)
+ setup.sh                                      | 11541 ++++++++++++++----------
+ 12 files changed, 7358 insertions(+), 4677 deletions(-)
 ```
 
 ## Validation
@@ -90,7 +90,7 @@ bats   # the 27 setup.sh tests, all ok
 ```
 Container probes at the last commit, compared with e2f77610: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, times, random values and the order compose lists services in.
 
-The whole 0.3.2 migration ran in containers at the last commit with the real compose file of v0.3.2; registry and services are stand-ins. 12 cases: pinned tag, the command from the message (`latest` and `nightly`), short pin, unhealthy new stack, a failed copy, Ctrl-C during the copy, the rest of a killed run, and a second attempt after each failure. Zone data, a cache file and an own domain are kept.
+The whole 0.3.2 migration ran in containers at the last commit with the real compose file of v0.3.2; registry and services are stand-ins. 20 runs: pinned tag, the command from the message (`latest` and `nightly`), short pin, unhealthy new stack, a failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, a cleanup that was cut off, an old record, and second attempts. Zone data, a cache file and an own domain are kept.
 
 Runs on virtual machines with real Docker and real images, started with `curl | bash` from this branch. "Seen on both" means Debian 13 with systemd and Alpine 3.24 with OpenRC:
 - both: fresh install, repeated install, reboot, DNS answers, cache MISS then HIT, backup and restore, rollback of an update whose health check fails, no start without a terminal or without root

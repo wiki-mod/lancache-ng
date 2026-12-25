@@ -4,7 +4,9 @@ V=/w/vol; mkdir -p $V; echo "docker $*" >> /w/alles.log
 case "$1" in
   info) echo "Server Version: 27";;
   --version) echo "Docker version 27.3.1, build x";;
-  inspect) k=healthy; { [[ -e /w/krank ]] && grep '^up ' /w/docker.log | tail -1 | grep -q digest; } && k=unhealthy
+  inspect) if [[ -e /w/killgate ]] && grep '^up ' /w/docker.log | tail -1 | grep -q digest; then rm /w/killgate; pkill -KILL -f "setup.sh update"; sleep 1; fi
+    if [[ -e /w/intgate ]] && grep '^up ' /w/docker.log | tail -1 | grep -q digest; then rm /w/intgate; kill -INT 0; sleep 3; fi
+    k=healthy; { [[ -e /w/krank ]] && grep '^up ' /w/docker.log | tail -1 | grep -q digest; } && k=unhealthy
     case "$*" in *RestartPolicy*Health*|*Health*RestartPolicy*) echo "$k running 0 unless-stopped";; *Health*) echo "$k";; *State.Status*) echo running;; *ExitCode*) echo 0;; *) ;; esac;;
   volume) case "$2" in ls) ls $V;; create) mkdir -p "$V/${*: -1}/_data"; echo "${*: -1}";; inspect) printf '%s|\n' "$V/${*: -1}/_data";; esac;;
   compose)
@@ -17,6 +19,7 @@ case "$1" in
       pull|up|stop|down)
         b=$(/usr/bin/docker "${a[@]:0:n}" config --images 2>/dev/null | grep lancache-ng/ | sed -E 's/.*lancache-ng\///; s/@sha256.*/@digest/' | sort -u | tr '\n' ' ')
         echo "$v ${f#/opt/} [$b]" >> /w/docker.log
+        if [[ -e /w/intback && $v = stop && "$b" == *digest* ]]; then rm /w/intback; kill -INT 0; sleep 3; fi
         if [[ $v = pull && "$b" == *services:v0.3.2* ]]; then echo "services:v0.3.2: not found" >&2; exit 18; fi;;
     esac;;
   buildx) case "$*" in *Manifest.Digest*) echo "sha256:$(printf '%064d' 1)";; *'json .Image'*) echo '{}';; *) echo linux/amd64;; esac;;

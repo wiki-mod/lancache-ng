@@ -21,6 +21,20 @@ u() { : > /w/docker.log; echo "== $1"; shift; timeout 1500 "$@" bash $L/setup.sh
   if [ -e $L/.env ]; then sha256sum -c --quiet /w/env.sum >/dev/null 2>&1 && echo "   alte .env unverändert" || echo "   ALTE .env GEÄNDERT"; else echo "   alte .env entfernt (Umzug fertig)"; fi
   echo "   neue .env: $(grep -hE '^(CDN_CUSTOM_DOMAINS|LANCACHE_IMAGE_TAG)=' $L/deploy/prod/.env 2>/dev/null | tr '\n' ' ')"; echo "   Cache: $(cat $L/cache/e/be/* 2>&1)  Zone: $(cat $L/pdns/primary/pdns.sqlite3 2>&1)"; }
 if [ "${1:-}" = eins ]; then neu v0.3.2; u "Pin v0.3.2" env; tail -30 /w/out; tail -3 /w/alles.log; exit; fi
+if [ "${1:-}" = teil3 ]; then
+neu v0.3.2; touch /w/intgate; u "M: Strg-C bei der Prüfung des neuen Stacks" env LANCACHE_IMAGE_TAG=latest
+echo zone2 > /w/vol/lancache-ng_pdns-data-standard/_data/pdns.sqlite3; u "N: neuer Versuch, Zone inzwischen geändert" env LANCACHE_IMAGE_TAG=latest
+neu v0.3.2; touch /w/krank /w/intback; u "O: Strg-C während des Rückwegs" env LANCACHE_IMAGE_TAG=latest
+exit; fi
+if [ "${1:-}" = teil4 ]; then
+neu v0.3.2; touch /w/killgate; u "P: harter Abbruch (kill -9) bei der Prüfung" env LANCACHE_IMAGE_TAG=latest
+sleep 8; echo zone2 > /w/vol/lancache-ng_pdns-data-standard/_data/pdns.sqlite3; u "Q: neuer Versuch danach, Zone geändert" env LANCACHE_IMAGE_TAG=latest
+neu v0.3.2; cp $L/docker-compose.yml /w/alt.yml; cp $L/.env /w/alt.env; u "R1: Umzug" env LANCACHE_IMAGE_TAG=latest
+cp /w/alt.yml $L/docker-compose.yml; cp /w/alt.env $L/.env; mv $L/.quickstart-migration.done $L/.quickstart-migration; u "R2: Abbruch beim Aufräumen, neuer Lauf" env LANCACHE_IMAGE_TAG=latest
+ls -A $L | grep quickstart
+cp /w/alt.yml $L/docker-compose.yml; cp /w/alt.env $L/.env; cp -r /alt/scripts/. $L/scripts/; printf 'envlocal|x\ncopied|v|/d|0|1\ncompleted|x\n' > $L/.quickstart-migration; h=$(sha256sum < $L/deploy/prod/.env); u "S: altes Protokoll ohne Prüfsumme, neue .env in Betrieb" env LANCACHE_IMAGE_TAG=latest
+[[ $(sha256sum < $L/deploy/prod/.env) = "$h" ]] && echo "   neue .env unverändert" || echo "   NEUE .env GEÄNDERT"
+exit; fi
 if [ "${1:-}" = teil1 ]; then
 neu v0.3.2; u "A: fester Pin v0.3.2" env
 u "B: Befehl aus dem Hinweis" env LANCACHE_IMAGE_TAG=latest

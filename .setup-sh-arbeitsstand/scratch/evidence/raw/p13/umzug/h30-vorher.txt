@@ -1,0 +1,54 @@
+== M: Strg-C bei der Prüfung des neuen Stacks
+   rc=130
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+   ▶ Pulling images
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+     ✗ Stopped by signal INT before the end.
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   alte .env unverändert
+   neue .env: LANCACHE_IMAGE_TAG=latest CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: zone
+== N: neuer Versuch, Zone inzwischen geändert
+   rc=1
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✗ Postcondition failed: IP_STANDARD in /opt/lancache-ng/deploy/prod/.env differs from /opt/lancache-ng/.env; nothing counts as migrated.
+   -- Compose-Aufrufe
+   alte .env unverändert
+   neue .env: LANCACHE_IMAGE_TAG=latest CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: zone
+shell-init: error retrieving current directory: getcwd: cannot access parent directories: No such file or directory
+== O: Strg-C während des Rückwegs
+   rc=130
+   ▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+     ✓ Took over 1 own cache domain(s) from the old Admin UI: .eigene.example
+   ▶ Pulling images
+   ▶ Stopping stack for consistent backup/restore
+   ▶ Starting stack
+   ▶ Starting Admin UI (first)
+   ▶ Verifying the Admin UI is healthy
+     ✗ Docker reports ui as unhealthy or stopped after 1 s; the gate ends now.
+     ✗ Service(s) not healthy after this start: ui
+     ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+     ✗ Admin UI did not become healthy in time. (exit 1)
+     ⚠ Rolling back the migration; restarting the quickstart stack in /opt/lancache-ng
+     ✗ The rollback did not finish. Manual recovery required.
+     ✗ Stopped by signal INT before the end.
+   -- Compose-Aufrufe
+   pull lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   stop lancache-ng [dns:v0.3.2 proxy:v0.3.2 ui:v0.3.2 watchdog:v0.3.2 ]
+   up lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   stop lancache-ng/deploy/prod [dhcp@digest dns@digest proxy@digest services@digest ui@digest ]
+   alte .env unverändert
+   neue .env: LANCACHE_IMAGE_TAG=latest CDN_CUSTOM_DOMAINS=.eigene.example 
+   Cache: objekt  Zone: zone
