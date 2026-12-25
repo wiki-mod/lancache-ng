@@ -700,6 +700,9 @@ configuration, and the watchdog then restarts `dns` and `proxy`:
 sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
 ```
 
+A secondary DNS node follows the domains of the Admin UI, not this file. With
+a secondary, use the Admin UI.
+
 Only add domains you understand.  
 Wrong domains can break downloads or route traffic that should not be cached.
 
