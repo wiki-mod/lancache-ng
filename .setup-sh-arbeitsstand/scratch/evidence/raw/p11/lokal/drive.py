@@ -4,7 +4,7 @@ log=open(sys.argv[1],'wb'); rules=[a.split('=',1) for a in sys.argv[3:]]
 pid,fd=pty.fork()
 if pid==0:
     os.environ['TERM']='dumb'; os.execvp('bash',['bash','-c',sys.argv[2]])
-tail=b''; t0=time.time(); frist=int(os.environ.get('FRIST','3000'))
+tail=b''; t0=time.time(); frist=int(os.environ.get('FRIST','14000'))
 while time.time()-t0<frist:
     r,_,_=select.select([fd],[],[],2)
     if r:

@@ -1,0 +1,11 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+▶ Pausing convergence timer
+▶ Checking runtime .env
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✗ Failed to resolve ghcr.io/wiki-mod/lancache-ng/dhcp:nightly to a digest (ERROR: failed to do request: Head "https://ghcr.io/v2/wiki-mod/lancache-ng/dhcp/manifests/nightly": net/http: TLS handshake timeout). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag.
+  ✗ First read of channel nightly failed (exit 1).
+  ✗ Cannot pin the images of nightly for /opt/lancache-ng/deploy/prod/.env; it stays unchanged (exit 1).
+  ⚠ Put the 5 changed key(s) of /opt/lancache-ng/deploy/prod/.env back to their state before the update
+  ✗ Cannot prepare /opt/lancache-ng/deploy/prod/.env for the prod stack (exit 1); the quickstart stack in /opt/lancache-ng was not stopped.

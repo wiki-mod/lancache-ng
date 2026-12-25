@@ -1,0 +1,28 @@
+1..27
+ok 1 base: uptime
+ok 2 base: ps auxwww
+ok 3 base: df -h
+ok 4 base: free -m
+ok 5 proxy_nginx_policy # skip proxy_nginx_policy_is_enabled=false
+ok 6 proxy_cert_volume # skip proxy_cert_volume_is_enabled=false
+ok 7 proxy_stream_map # skip proxy_stream_map_is_enabled=false
+ok 8 https_mitm # skip https_mitm_is_enabled=false
+ok 9 https_dispatch_map # skip https_dispatch_map_is_enabled=false
+ok 10 ui_dns # skip ui_dns_is_enabled=false
+ok 11 dns_rollback # skip dns_rollback_is_enabled=false
+ok 12 kea_rollback # skip kea_rollback_is_enabled=false
+ok 13 secondary_identity # skip secondary_identity_is_enabled=false
+ok 14 compose_config
+ok 15 prebuilt_prod
+ok 16 image_channel_resolution
+ok 17 compose_healthchecks
+ok 18 dockerfiles # skip dockerfiles_is_enabled=false
+ok 19 logging_matrix # skip logging_matrix_is_enabled=false
+ok 20 prod_state_wiring # skip prod_state_wiring_is_enabled=false
+ok 21 sot_external_images # skip sot_external_images_is_enabled=false
+ok 22 setup_update_safety # skip setup_update_safety_is_enabled=false
+ok 23 cargo_profile_tuning # skip cargo_profile_tuning_is_enabled=false
+ok 24 vex_drift # skip vex_drift_is_enabled=false
+ok 25 proxy_cache_env_doc_drift # skip proxy_cache_env_doc_drift_is_enabled=false
+ok 26 naming_consistency # skip naming_consistency_is_enabled=false
+ok 27 version_drift # skip version_drift_is_enabled=false

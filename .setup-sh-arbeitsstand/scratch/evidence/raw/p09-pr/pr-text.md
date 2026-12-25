@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 33e3bc29. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 14744450. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -25,6 +25,8 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - `update-ip` and `configure-upstream-dns` stop when `.env.local` sets the key they change; an update warns and goes on.
 - The bundle of `create-logs-for-issue` holds no secret of an `.env` that compose cannot read.
 - A signal during the cleanup keeps the last copy of the settings and names it.
+- The migration from 0.3 pulls the new images before it stops the old stack; a missing image used to cost the network its DNS until the rollback was done. The message also names a pinned v0.3 tag as a cause.
+- The migration from 0.3 takes over the domains added in the old Admin UI.
 - On OpenRC an update from 0.4.0 no longer waits for the converge loop that waits for the update.
 - git is installed when a checkout has to be read on a host without it.
 
@@ -68,12 +70,12 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  deploy/prod/docker-compose.yml                |    11 +-
  docs/README.md                                |    34 +-
  docs/architecture-ng.md                       |     7 +-
- docs/combined-release-and-checklist.md        |     2 +-
+ docs/combined-release-and-checklist.md        |     4 +-
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 11396 ++++++++++++++----------
- 12 files changed, 7235 insertions(+), 4653 deletions(-)
+ setup.sh                                      | 11453 ++++++++++++++----------
+ 12 files changed, 7285 insertions(+), 4662 deletions(-)
 ```
 
 ## Validation
@@ -85,15 +87,18 @@ bash .github/scripts/ci.sh check <name> <files>
 #   executable-bits bats-and-chain sot-identity-inputs mutable-refs
 bats   # the 27 setup.sh tests, all ok
 ```
-Container probes on this code, compared with the version before the last review pass: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, an earlier refusal on a host of the other role, and the order compose lists services in.
+Container probes at commit e2f77610, compared with the version before the last review pass; the last commit has its own container probe (9 cases): update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, an earlier refusal on a host of the other role, and the order compose lists services in.
 
 Runs on virtual machines with real Docker and real images, started with `curl | bash` from this branch. "Seen on both" means Debian 13 with systemd and Alpine 3.24 with OpenRC:
 - both: fresh install, repeated install, reboot, DNS answers, cache MISS then HIT, backup and restore, rollback of an update whose health check fails, no start without a terminal or without root
 - Debian: update to other images, signal during the start, a second command beside a running one, no network, full disk, `update-ip`, `configure-upstream-dns` with a live and a dead server, `reset-sign-in`, `debug`, log bundle without secrets
 - secondary on Alpine with a primary on Debian: wrong token, guided setup, DNS answers, new domain from the Admin UI, `--rotate` after `update-ip`, reboot, answers while the primary's DNS is down, role refusal
 - update from release 0.4.0 with data on Alpine: settings, cache, own domain, LAN record and CA are kept
+- migration from release 0.3.2 on Debian: LAN record, DNS, cache MISS then HIT, reboot; a missing image leaves the old stack running
 
-Not run: the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
+These runs used several commits between ebb0dbf2 and e2f77610, not all of them the last one.
+
+Not run: the whole 0.3 migration with the last commit, cached files kept by that migration, the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
 
 ## Type of change
 - [x] Bug fix

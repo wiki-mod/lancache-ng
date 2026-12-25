@@ -1,0 +1,140 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== k1 Update mit Kanalwechsel, Stack gesund
+  rc=0
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+  ✓ Stack updated
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     pull latest current=nightly timer=aus
+      2     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[update]
+=== k2 derselbe, Stack wird nicht gesund, Rueckbau auch nicht
+  rc=0
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ui
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): ui dns
+  ✓ Stack updated
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     pull latest current=nightly timer=aus
+      2     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[update]
+=== k3 derselbe, Pull scheitert, Rueckbau gelingt
+  rc=1
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+  ✗ Failed to pull the images (exit 1). Check network access and GHCR authentication; then rerun setup.sh update.
+  ⚠ Code of the stack is /opt/lancache-ng/nightly again
+  ⚠ Rolling back to pre-update backup: /var/backups/lancache-ng/lancache-ng-config-20261225T191000Z.tar.zst
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ LANCACHE_IMAGE_CHANNEL is nightly again; set it anew and run update to retry the switch
+  ✗ The update stopped before the new start (exit 1) and was rolled back.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/latest/setup.sh create-logs-for-issue /opt/lancache-ng/latest/deploy/prod
+  EXIT_CODE="1"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     pull latest current=nightly timer=aus
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]
+=== k4 Backup allein
+  rc=141
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[backup]
+=== k5 Tick allein
+  rc=141
+  EXIT_CODE="0"
+      1     up nightly current=nightly timer=an
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[converge-tick]
+=== v1 Tick nach Stopp von Hand
+  rc=141
+  ↷ SKIP: Converge tick: lancache.service was stopped; start it with: systemctl start lancache.service
+  EXIT_CODE="0"
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[converge-tick]
+=== v2 Tick, Stack laeuft ohne aktive Unit
+  rc=0
+  EXIT_CODE="0"
+      1     up nightly current=nightly timer=an
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[converge-tick]
+=== v3 Tick, Unit failed
+  rc=141
+  EXIT_CODE="0"
+      1     up nightly current=nightly timer=an
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[converge-tick]
+=== k6 Tick, waehrend update die Sperre haelt
+  rc=141
+  EXIT_CODE="0"
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]
+=== k7 Unit-Start, waehrend update die Sperre haelt
+  rc=141
+  ✓ Waiting for: update (pid 1, since x)
+  EXIT_CODE="0"
+      1     up nightly current=nightly timer=an
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[compose]
+  Dauer 5 s
+=== k8 compose down, waehrend update die Sperre haelt
+  rc=141
+  EXIT_CODE="0"
+      1     down nightly current=nightly timer=an
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]
+  Dauer 1 s
+=== k9 Backup, waehrend ein Tick laeuft
+  rc=141
+  ✓ Waiting for a running stack start: converge-tick (pid 1, since x)
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[backup]
+=== k10 Backup, waehrend update laeuft
+  rc=1
+  ✗ Another setup.sh run is in progress: update (pid 1, since x). Wait for it to end, then run setup.sh backup again; the stack was not changed.
+  EXIT_CODE="1"
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]
+=== k11 Update mit Docker-Neustart
+  rc=0
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+  ✓ Stack updated
+  EXIT_CODE="0"
+      1     systemctl restart docker.service
+      1     systemctl start lancache.service
+      1     up nightly current=nightly timer=an
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     stop nightly current=nightly timer=aus
+      1     up nightly current=nightly timer=aus
+      1     pull nightly current=nightly timer=aus
+      2     up nightly current=nightly timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=nightly Sperre=[update]

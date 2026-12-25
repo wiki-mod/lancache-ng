@@ -1,0 +1,50 @@
+== wie auf der Testmaschine
+  ✓ Took over 1 own cache domain(s) from the old Admin UI: .example-m1.com
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+   .env: IP_HTTP=192.0.2.1
+   .env: CDN_CUSTOM_DOMAINS=.example-m1.com
+== mehrere, doppelt, ohne Zeilenende
+  ✓ Took over 3 own cache domain(s) from the old Admin UI: .a.example b.example c.d.example
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+   .env: CDN_CUSTOM_DOMAINS=.a.example b.example c.d.example
+== vorhandener Wert bleibt
+  ✓ Took over 1 own cache domain(s) from the old Admin UI: .a.example
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+   .env: CDN_CUSTOM_DOMAINS=x.example b.example .a.example
+== ungültige Einträge
+  ⚠ Own domain 'ohnepunkt' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '.böse.example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain 'a b.example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '$(id).example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '*.w.example' of the old Admin UI is no valid name; it was not taken over.
+  ✓ Took over 1 own cache domain(s) from the old Admin UI: gut.example
+   Lauf 1 rc=0
+  ⚠ Own domain 'ohnepunkt' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '.böse.example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain 'a b.example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '$(id).example' of the old Admin UI is no valid name; it was not taken over.
+  ⚠ Own domain '*.w.example' of the old Admin UI is no valid name; it was not taken over.
+   Lauf 2 rc=0
+   .env: CDN_CUSTOM_DOMAINS=gut.example
+== nur Trennzeile
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+== leere Datei
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+== keine Datei
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+== Volume fehlt
+   Lauf 1 rc=0
+   Lauf 2 rc=0
+== docker scheitert
+  ✗ Failed to list Docker volumes (exit 1).
+  ✗ Cannot check the Docker volume q_ui-data; the quickstart stack was not touched.
+   Lauf 1 rc=1
+  ✗ Failed to list Docker volumes (exit 1).
+  ✗ Cannot check the Docker volume q_ui-data; the quickstart stack was not touched.
+   Lauf 2 rc=1
