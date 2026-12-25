@@ -3408,7 +3408,11 @@ legacy_state_path() {
 legacy_dir_holds_data() {
     local entry
     [[ -d "$1" ]] || return 1
-    entry=$(dir_first_entry "$1") || die "Cannot read $1 (exit $?)."
+    # What: leftovers of a stopped migration do not count
+    # Why: the retry would take their parent for old data
+    # From: Issue #1683
+    entry=$(dir_first_entry "$1" ! -name '*.quickstart-copy' ! -name '*.rolledback-*') \
+        || die "Cannot read $1 (exit $?)."
     [[ -n "${entry}" ]]
 }
 
@@ -3882,7 +3886,7 @@ volume_copy_recorded() {
 # Why: one owner of the "is this dir empty" question
 # From: Issue #1683 | PR #2017
 dir_first_entry() {
-    find -H "$1" -mindepth 1 -maxdepth 1 -print -quit
+    find -H "$1" -mindepth 1 -maxdepth 1 "${@:2}" -print -quit
 }
 
 # What: copies a volume into a dir, proven equal, recorded
@@ -4229,7 +4233,7 @@ adopt_quickstart_domains() {
 migrate_quickstart_install() (
     local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume copy f
     local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys bundle
-    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo channel
+    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo channel dir
     local -a copy_lines path_key_list=()
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "${path_keys}"
@@ -4377,6 +4381,11 @@ migrate_quickstart_install() (
     # From: Issue #1683
     ( cmd_backup --config "${old_dir}" ) \
         || die "Pre-migration backup of ${old_dir} failed; the quickstart stack was not touched."
+    # What: from the stop on a failure starts the old stack
+    # Why: its DNS serves the LAN; nothing else restarts it
+    # From: Issue #1683
+    local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
+    roll_back_until_start "${old_dir}" "${rollback[@]}"
     stop_stack "${old_dir}" "${old_env}" "; no file of the quickstart stack was touched"
     local i
     for i in "${!copy_lines[@]}"; do
@@ -4392,7 +4401,7 @@ migrate_quickstart_install() (
     # What: the migrated stack starts as any update does
     # Why: its ui fills the empty config volume first
     # From: Issue #1683 | PR #1858
-    apply_stack_update_ordered "${stack_dir}" rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}" || apply_rc=$?
+    apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
     finish_gated_change "${apply_rc}" \
         "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update." \
         "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
@@ -4429,8 +4438,15 @@ migrate_quickstart_install() (
     # What: names copies of earlier failed migration runs
     # Why: nothing is deleted; the operator decides
     # From: Issue #1683 | PR #1858
-    local -a aside=("${old_dir}"/*.rolledback-*)
-    [[ ! -e "${aside[0]}" ]] \
+    local aside_list
+    local -a aside=()
+    aside_list=$(awk -F'|' '$1 == "copied" { c[$3] = 1 }
+        $1 == "rolledback" { for (d in c) print d ".rolledback-" $2; delete c }' "${record}") \
+        || die "Failed to read ${record} (exit $?)."
+    while IFS= read -r dir; do
+        [[ -z "${dir}" || ! -e "${dir}" ]] || aside+=("${dir}")
+    done <<< "${aside_list}"
+    (( ${#aside[@]} == 0 )) \
         || print_warn "Copies of earlier failed migration runs stay in: ${aside[*]}. Remove them when no longer needed."
 )
 
@@ -5954,6 +5970,15 @@ resumed_update_stopped() {
     return "${exit_code}"
 }
 
+# What: a failure before the new start runs command $2...
+# Why: update and migration each go back their own way
+# From: Issue #1683
+roll_back_until_start() {
+    _UPDATE_ROLLBACK_DIR="$1"
+    _UPDATE_ROLLBACK=("${@:2}")
+    on_exit rollback_unstarted_update
+}
+
 # What: exit handler of an update up to its new start
 # Why: units must not mix new code with old settings
 # From: Issue #1683 | PR #2017
@@ -5963,8 +5988,8 @@ rollback_unstarted_update() {
     # From: Issue #1683 | PR #2017
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
-    run_rollback rollback_stack_update "${_UPDATE_ROLLBACK_DIR}" \
-        || die_convergence_kept_paused "The update stopped before the new start, and the rollback to the pre-update backup failed too." "${_UPDATE_ROLLBACK_DIR}"
+    run_rollback "${_UPDATE_ROLLBACK[@]}" \
+        || die_convergence_kept_paused "The update stopped before the new start, and its rollback failed too." "${_UPDATE_ROLLBACK_DIR}"
     resume_convergence
     print_error "The update stopped before the new start (exit ${exit_code}) and was rolled back."
     print_recovery_help "${_UPDATE_ROLLBACK_DIR}"
@@ -9818,16 +9843,15 @@ perform_stack_update_flow() {
     # What: until the new start a failure rolls back
     # Why: a tick would start new code, old stack
     # From: Issue #1683 | PR #2017
-    _UPDATE_ROLLBACK_DIR="${install_dir}"
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        on_exit rollback_unstarted_update
+        roll_back_until_start "${install_dir}" rollback_stack_update "${install_dir}"
     fi
     if install_dir_is prod "${install_dir}"; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
     fi
     migrate_env_for_update "${install_dir}" || exit $?
-    on_exit rollback_unstarted_update
+    roll_back_until_start "${install_dir}" rollback_stack_update "${install_dir}"
     validate_compose_config "${install_dir}"
 
     pull_stack_images "${install_dir}" "${_UPDATE_ENV_FILE}" "then rerun setup.sh update."
