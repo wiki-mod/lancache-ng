@@ -1,0 +1,76 @@
+##### R9 zwei Befehle zugleich
+=== zweiter Befehl: reset-sign-in
+rc 1
+  ⚠ This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI.
+  ✗ setup.sh needs a terminal to ask 'Turn the Admin UI sign-in off now? [y/N]'; run it in an interactive shell (for SSH: ssh -t).
+=== zweiter Befehl: auto-update
+rc 0
+  ✓ AUTO_UPDATE_ENABLED is not 1
+backup rc 0
+##### R10 Netz weg
+=== update ohne Netz
+rc 1
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+fatal: unable to access 'https://github.com/wiki-mod/lancache-ng.git/': Failed to connect to github.com port 443 after 141 ms: Could not connect to server
+  ✗ Failed to read the promote lock refs/ci/promote-lock/nightly from origin (exit 128). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise.
+  ✗ Cannot pin the images of nightly for /opt/lancache-ng/nightly/deploy/prod/.env; it stays unchanged (exit 1).
+Container und .env gleich
+gesund 4 DNS 192.168.77.10
+##### R11 Platte voll
+/dev/vda1        30G   29G  2.0M 100% /
+=== backup --full bei voller Platte
+rc 0
+ Container LanCache-NG-ui  Started
+ Container LanCache-NG-proxy  Started
+ Container LanCache-NG-services  Started
+ Container LanCache-NG-dns  Started
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+=== update bei voller Platte
+rc 0
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Checkout /opt/lancache-ng/nightly is on cld/setup-sh-pr, no channel branch; repository not updated.
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Nothing to update: code, image pins and containers are current; the stack keeps running.
+Container und .env gleich
+gesund 4
+-rw------- 1 root root 494715 Dec 25 09:59 lancache-ng-config-20261225T095823Z.tar.zst
+-rw------- 1 root root 503859 Dec 25 13:17 lancache-ng-config-20261225T131557Z.tar.zst
+-rw------- 1 root root 523870 Dec 25 13:25 lancache-ng-full-20261225T132317Z.tar.zst
+-rw------- 1 root root  16087 Dec 25 07:31 lancache-ng-issue-logs-20261225T072935Z.tar.zst
+##### R20 Anmeldung
+=== reset-sign-in
+rc 1
+  ⚠ This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI.
+  ✗ setup.sh needs a terminal to ask 'Turn the Admin UI sign-in off now? [y/N]'; run it in an interactive shell (for SSH: ssh -t).
+2
+UI 200
+##### R21
+=== stack ohne Bestätigung
+rc 1
+▶ Saved stack states (oldest first)
+  1798199168433572564  (2026-12-25 11:46:08 UTC)
+  1798202527669376633  (2026-12-25 12:42:07 UTC)
+  1798203454915185933  (2026-12-25 12:57:34 UTC)
+  ⚠ No snapshot id given; defaulting to the newest: 1798203454915185933
+  ✗ setup.sh needs a terminal to ask 'Roll the whole stack back to snapshot 1798203454915185933 now? This applies immediately. [y/N]'; run it in an interactive shell (for SSH: ssh -t).
+=== dns ohne Zone
+rc 1
+▶ Zones with known-good snapshots on dns
+  ⚠ No zone currently has any known-good snapshot on dns.
+  ✗ A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). See: ./setup.sh reset-to-last-known-good-config --help
+=== unbekannt
+rc 1
+                     argument is required -- omit it to list which zones
+                     currently have snapshots instead of guessing one.
+--yes, -y     Skip the interactive confirmation prompt (e.g. for scripted use).
+              Applying a snapshot always takes effect immediately either way.
+If [install-dir] is omitted, /opt/lancache-ng is used.
+  ✗ Unknown service 'quatsch' for reset-to-last-known-good-config.
+##### R18
+=== install-requirements-primary
+rc 0
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Requirements installed (curl, jq, dig, ip, flock, the tools that generate secrets, Docker with the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses). Next: ./setup.sh install (primary) or ./setup.sh secondary.
+FERTIG1

@@ -1,0 +1,72 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+▶ Installing requirements: missing tool(s) jq (jq)
+  ✓ Restored scripts/docker-socket-proxy.sh for the old stack from git f1526692855d07998f191f720450dd45aa20e490^
+  ✓ Restored certs/.gitkeep for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+  ✓ Restored certs/generate-ca.sh for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+▶ Pausing convergence timer
+▶ Checking runtime .env
+  ✓ LANCACHE_IMAGE_CHANNEL=stable is now latest in /opt/lancache-ng/deploy/prod/.env
+  ✓ Migrated legacy DHCP_MODE=disabled to off
+  ✓ Generated missing or placeholder secret: SNMP_COMMUNITY
+  ✓ .env is complete for the current deploy/prod template
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+▶ Installing requirements: missing tool(s) rsync (rsync)
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/.env
+  ✓ Included: /opt/lancache-ng/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/kea
+  ✓ Included: /opt/lancache-ng/scripts/shared-secret-bootstrap.sh
+  ✓ Including Docker volume: <64hex>
+  ✓ Including Docker volume: <64hex>
+  ✓ Including Docker volume: lancache-ng_dns-logs-standard
+  ✓ Including Docker volume: lancache-ng_logs
+  ✓ Including Docker volume: lancache-ng_logs-syslog-ng
+  ✓ Including Docker volume: lancache-ng_nats-conf
+  ✓ Including Docker volume: lancache-ng_nats-data
+  ✓ Including Docker volume: lancache-ng_nats-logs
+  ✓ Including Docker volume: lancache-ng_netdata-logs
+  ✓ Including Docker volume: lancache-ng_netdatacache
+  ✓ Including Docker volume: lancache-ng_netdataconfig
+  ✓ Including Docker volume: lancache-ng_netdatalib
+  ✓ Including Docker volume: lancache-ng_pdns-config-snapshots-standard
+  ✓ Including Docker volume: lancache-ng_pdns-data-standard
+  ✓ Including Docker volume: lancache-ng_pdns-filter-state
+  ✓ Including Docker volume: lancache-ng_proxy-config-snapshots
+  ✓ Including Docker volume: lancache-ng_proxy-logs
+  ✓ Including Docker volume: lancache-ng_retention-state
+  ✓ Including Docker volume: lancache-ng_shared-secrets
+  ✓ Including Docker volume: lancache-ng_syslog-data
+  ✓ Including Docker volume: lancache-ng_ui-data
+  ✓ Including Docker volume: lancache-ng_ui-logs
+  ✓ Including Docker volume: lancache-ng_watchdog-logs
+  ✓ Including Docker volume: lancache-ng_watchdog-status
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261225T172806Z.tar.zst
+▶ Starting stack
+  ✓ Copied lancache-ng_pdns-data-standard into /opt/lancache-ng/pdns/primary (3 entries, verified)
+  ✓ Copied lancache-ng_pdns-filter-state into /opt/lancache-ng/pdns-filter-state/primary (1 entries, verified)
+  ✓ Copied lancache-ng_logs-syslog-ng into /opt/lancache-ng/syslog-ng (1 entries, verified)
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+  ✗ Docker reports ui as unhealthy or stopped after 16 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: ui
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container <64hex>):
+    2026-12-25T17:33:21.155657Z ERROR lancache_ui: Invalid NATS UI credentials: NATS username cannot be empty
+    2026-12-25T17:33:27.200909Z ERROR lancache_ui: Invalid NATS UI credentials: NATS username cannot be empty
+    2026-12-25T17:33:35.804712Z ERROR lancache_ui: Invalid NATS UI credentials: NATS username cannot be empty
+    2026-12-25T17:33:43.538186Z ERROR lancache_ui: Invalid NATS UI credentials: NATS username cannot be empty
+    2026-12-25T17:33:53.022280Z ERROR lancache_ui: Invalid NATS UI credentials: NATS username cannot be empty
+  ✗ Admin UI did not become healthy in time. (exit 1)
+  ⚠ Rolling back the migration; restarting the quickstart stack in /opt/lancache-ng
+  ⚠ Moved the migrated copy /opt/lancache-ng/pdns/primary aside to /opt/lancache-ng/pdns/primary.rolledback-20261225T173409Z
+  ⚠ Moved the migrated copy /opt/lancache-ng/syslog-ng aside to /opt/lancache-ng/syslog-ng.rolledback-20261225T173409Z
+  ⚠ Moved the migrated copy /opt/lancache-ng/pdns-filter-state/primary aside to /opt/lancache-ng/pdns-filter-state/primary.rolledback-20261225T173409Z
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ The quickstart stack in /opt/lancache-ng runs again
+  ✗ The migrated stack failed its health gate; the quickstart stack in /opt/lancache-ng runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/setup.sh create-logs-for-issue /opt/lancache-ng
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues

@@ -1,0 +1,61 @@
+neu sha256:7046236e60fa595368037ed0b3691b4216512e5a124c1a686fb8b7f5a1d4cf0d
+alt sha256:6e0b381d3791aaf1fdc1fe546eef8e3e49eba5886c25b01c77eb689136cc8589
+=== R6 update auf anderes Image
+rc 0
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+ Container LanCache-NG-services  Recreate
+ Container LanCache-NG-services  Recreated
+ Container LanCache-NG-services  Started
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Whole stack verified healthy
+  ✓ Stack updated
+Pin: neu
+ghcr.io/wiki-mod/lancache-ng/services@sha256:7046236e60fa595368037ed0b3691b4216512e5a124c1a686fb8b7f5a1d4cf0d healthy
+gesund 4
+=== Stand mit altem Pin starten
+rc 0
+  ↷ SKIP: Converge tick: converge-tick (pid 36888, since 2026-12-25T08:11:02Z) is in progress
+ghcr.io/wiki-mod/lancache-ng/services@sha256:7046236e60fa595368037ed0b3691b4216512e5a124c1a686fb8b7f5a1d4cf0d healthy
+--- R7: ui wird während der Prüfung angehalten
+=== R7 update, services angehalten
+rc 0
+▶ Starting stack
+ Container LanCache-NG-proxy  Created
+ Container LanCache-NG-services  Created
+ Container LanCache-NG-dns  Created
+ Container LanCache-NG-ui  Created
+ Container LanCache-NG-services  Started
+ Container LanCache-NG-ui  Started
+ Container LanCache-NG-proxy  Started
+ Container LanCache-NG-dns  Started
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List is current
+▶ Checking runtime .env
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+ Container LanCache-NG-services  Recreate
+ Container LanCache-NG-services  Recreated
+ Container LanCache-NG-services  Started
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): services
+  ✓ Whole stack verified healthy
+  ✓ Stack updated
+cat: /root/pause: No such file or directory
+Pin: neu
+ghcr.io/wiki-mod/lancache-ng/services@sha256:7046236e60fa595368037ed0b3691b4216512e5a124c1a686fb8b7f5a1d4cf0d healthy
+gesund 4
+FERTIG

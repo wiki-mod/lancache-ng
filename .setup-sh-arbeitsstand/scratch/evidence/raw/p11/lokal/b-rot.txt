@@ -1,0 +1,27 @@
+  Primary Admin-UI URL (http://<primary-ip>:<ui-port>) [http://192.0.2.10:8080]: «http://192.168.77.10:8080»http://192.168.77.10:8080
+  Registration token (Admin-UI: DNS, Secondary DNS) []: «<token>»<token>
+  Release channel [nightly/latest] [nightly]: «nightly»nightly
+  ✓ Using the nightly channel.
+  DNS IP of this secondary [192.0.2.40]: «192.168.77.40»192.168.77.40
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Continuing with /opt/lancache-ng/nightly/setup.sh (d18ff226c6ab200cf5b00f6cda212f835e9dbc72)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Code of channel nightly is at d18ff226c6ab200cf5b00f6cda212f835e9dbc72
+  ✓ Secondary DNS bind IP: 192.168.77.40
+  ✓ 192.168.77.40 already assigned
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.10 to the primary's address 192.168.77.10.
+▶ Registering secondary
+▶ Pausing convergence timer
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+▶ Pulling images
+▶ Starting secondary DNS container
+▶ Waiting for healthy containers
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ✓ All containers are healthy
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+▶ Installing host services
+  ✓ lancache enabled for boot
+  ✓ lancache-converge enabled for boot

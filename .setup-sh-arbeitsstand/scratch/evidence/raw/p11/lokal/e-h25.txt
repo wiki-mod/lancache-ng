@@ -1,0 +1,14 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+▶ Installing requirements: missing tool(s) jq (jq)
+  ✓ Restored scripts/docker-socket-proxy.sh for the old stack from git f1526692855d07998f191f720450dd45aa20e490^
+  ✓ Restored certs/.gitkeep for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+  ✓ Restored certs/generate-ca.sh for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+▶ Pausing convergence timer
+▶ Checking runtime .env
+  ✓ LANCACHE_IMAGE_CHANNEL=stable is now latest in /opt/lancache-ng/deploy/prod/.env
+  ✓ Migrated legacy DHCP_MODE=disabled to off
+  ✓ Generated missing or placeholder secret: SNMP_COMMUNITY
+  ✓ .env is complete for the current deploy/prod template
+▶ Pulling images
+  ✗ Failed to pull the images (exit 18). Check network access and GHCR authentication; the quickstart stack in /opt/lancache-ng was not stopped.

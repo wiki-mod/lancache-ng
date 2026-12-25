@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 
-224 Regeln: OK 96, N/A 82, ENTFALLEN 22, OFFEN 16, VERSTOSS 8.
+224 Regeln: OK 97, N/A 82, ENTFALLEN 22, OFFEN 15, VERSTOSS 8.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -155,14 +155,14 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-VAL-003 | OK | Suchmuster gequotet, lokale Befehle |  |
 | AG-VAL-004 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
 | AG-VAL-005 | OK | Suchmuster gequotet, lokale Befehle |  |
-| AG-VAL-006 | OFFEN | CI und reale Hosts stehen aus, im PR-Text genannt | pr-text.md |
+| AG-VAL-006 | OFFEN | CI steht aus, im PR-Text genannt; VM-Läufe erledigt | pr-text.md, E-0162 |
 | AG-VAL-007 | OK | bash -n 0, ShellCheck streng 0, git diff --check 0, keine Unterdrückung | E-0160 §3, E-0161 |
 | AG-VAL-008 | N/A | kein Rust geändert |  |
 | AG-VAL-009 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
 | AG-VAL-010 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
 | AG-VAL-011 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
-| AG-VAL-012 | OFFEN | geändertes Verhalten in Containerproben belegt; keine neuen Tests (AG-CODE-010); Neuinstallation auf echtem Host steht aus | Suite, F-017 |
-| AG-VAL-013 | OFFEN | echte DNS-Antwort wird mit dig geprüft; Lauf mit echtem Dienst steht aus | F-017 |
+| AG-VAL-012 | OFFEN | Neuinstallation auf Debian und Alpine belegt; neue Tests brauchen ein ACK (AG-CODE-010) | Suite, E-0162 |
+| AG-VAL-013 | OK | echte DNS-Antwort des laufenden Dienstes, auch von einer zweiten VM | E-0162 |
 | AG-VAL-014 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
 | AG-VAL-015 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
 | AG-VAL-016 | OK | Prüfungen im build-tools-Image | k.sh, bats.sh |

@@ -1,0 +1,86 @@
+=== Ausgangsstand herstellen (update)
+rc 0
+▶ Starting the other services
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Whole stack verified healthy
+  ✓ Stack updated
+gesund 4
+inactive
+=== R7b update, services angehalten
+rc 124
+lancache-ng_proxy-certs
+  ✓ Restoring Docker volume: lancache-ng_retention-state
+lancache-ng_retention-state
+  ✓ Restoring Docker volume: lancache-ng_services-api
+lancache-ng_services-api
+  ✓ Restoring Docker volume: lancache-ng_shared-secrets
+lancache-ng_shared-secrets
+  ✓ Restoring Docker volume: lancache-ng_ui-data
+lancache-ng_ui-data
+  ✓ Restoring Docker volume: lancache-ng_watchdog-status
+lancache-ng_watchdog-status
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261225T091943Z.tar.zst
+▶ Checking runtime .env
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting stack
+ Container LanCache-NG-dhcp  Recreate
+ Container LanCache-NG-dhcp  Recreated
+ Container LanCache-NG-ui  Created
+ Container LanCache-NG-services  Created
+ Container LanCache-NG-proxy  Created
+ Container LanCache-NG-dns  Created
+ Container LanCache-NG-proxy  Started
+ Container LanCache-NG-services  Started
+ Container LanCache-NG-dns  Started
+ Container LanCache-NG-ui  Started
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✗ Stopped by signal TERM before the end.
+  ✗ The rollback did not finish. Manual recovery required.
+angehalten 09:26:37
+.env wie vor dem Update
+gesund 4
+192.0.2.10
+inactive
+=== R8 update mit TERM beim Start der Dienste
+rc 143
+▶ Starting stack
+ Container LanCache-NG-proxy  Created
+ Container LanCache-NG-ui  Created
+ Container LanCache-NG-services  Created
+ Container LanCache-NG-dns  Created
+ Container LanCache-NG-ui  Started
+ Container LanCache-NG-proxy  Started
+ Container LanCache-NG-services  Started
+ Container LanCache-NG-dns  Started
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List is current
+▶ Checking runtime .env
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+Terminated
+  ✗ Stopped by signal TERM before the end.
+TERM 09:50:18
+/opt/lancache-ng/current/deploy/prod/.env /root/env.r7 differ: byte 4227, line 134
+gesund 4
+inactive
+=== danach update
+rc 0
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Whole stack verified healthy
+  ✓ Stack updated
+gesund 4
+Pin neu
+FERTIG

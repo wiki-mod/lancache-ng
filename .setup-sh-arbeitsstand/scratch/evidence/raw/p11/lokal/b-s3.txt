@@ -1,0 +1,10 @@
+▶ Running setup.sh of cld/setup-sh-pr
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) []: «zwei»zwei
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+▶ Installing requirements: missing tool(s) jq (jq)
+  Primary Admin-UI URL (http://<primary-ip>:<ui-port>) []: «http://192.0.2.10:8080»http://192.0.2.10:8080
+  Registration token (Admin-UI: DNS, Secondary DNS) []: «<token>»<token>
+  Release channel [nightly/latest] [latest]: «nightly»nightly
+  ✓ Using the nightly channel.
+  DNS IP of this secondary [10.0.2.15]: «192.0.2.40»192.0.2.40
+  ✗ The primary server rejected the request with HTTP 401. Verify the registration token, secondary name, and primary server logs. Response: wrong token

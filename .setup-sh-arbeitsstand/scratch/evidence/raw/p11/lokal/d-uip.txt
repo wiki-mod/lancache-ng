@@ -1,0 +1,20 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Reading current configuration
+▶ Prompt for new IPs
+  New HTTP mode IP [192.0.2.10]: «192.168.77.10»192.168.77.10
+  Apply changes? [y/N] [N]: «y»y
+  ✓ Waiting for a running stack start: converge-tick (pid 29785, since 2026-12-25T12:23:11Z)
+  ✓ 192.168.77.10 already assigned
+▶ Pausing convergence timer
+▶ Capturing health baseline
+▶ Saving configuration
+  ✓ Updated: /opt/lancache-ng/nightly/deploy/prod/.env (IP_HTTP IP_HTTPS)
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Whole stack verified healthy
+  Reconfiguration complete!

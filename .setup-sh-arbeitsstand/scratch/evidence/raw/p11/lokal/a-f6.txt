@@ -1,0 +1,53 @@
+=== debug
+rc 0
+▶ Health checks
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ The functional probe of the health gate passes
+Stand unverändert
+=== backup --config
+rc 0
+ Container LanCache-NG-proxy Started 
+ Container LanCache-NG-dns Started 
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+ls: cannot access '/var/backups/lancache-ng/*config*.zst': No such file or directory
+=== restore
+rc 1
+stack elsewhere on this host is still using that project name, to avoid
+overwriting its live volumes.
+  ✗ Required argument missing: the backup archive
+.env wieder wie gesichert
+gesund 4
+=== R7b update, services angehalten
+rc 1
+  ✓ Restoring Docker volume: lancache-ng_services-api
+lancache-ng_services-api
+  ✓ Restoring Docker volume: lancache-ng_shared-secrets
+lancache-ng_shared-secrets
+  ✓ Restoring Docker volume: lancache-ng_ui-data
+lancache-ng_ui-data
+  ✓ Restoring Docker volume: lancache-ng_watchdog-status
+lancache-ng_watchdog-status
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261225T110303Z.tar.bz2
+▶ Checking runtime .env
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting stack
+ Container LanCache-NG-dhcp Recreate 
+ Container LanCache-NG-dhcp Recreated 
+ Container LanCache-NG-dns Started 
+ Container LanCache-NG-ui Started 
+ Container LanCache-NG-proxy Started 
+ Container LanCache-NG-services Started 
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Rollback completed; stack restored to its pre-update state.
+  ✗ Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+angehalten 11:13:10
+.env wie vor dem Update
+gesund 4
+192.0.2.20
+ lancache                                                          [  started  ]
+ lancache-converge                                     [  started 00:00:01 (0) ]
+FERTIG

@@ -1,0 +1,19 @@
+vorher: 0 Zeile(n) CACHE_MEM_MB
+=== backup --config
+rc 0
+ Container LanCache-NG-proxy Started 
+ Container LanCache-NG-dns Started 
+ Container LanCache-NG-services Started 
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+/var/backups/lancache-ng/lancache-ng-config-20261225T112304Z.tar.bz2
+CACHE_MEM_MB=77
+=== restore
+rc 0
+ Container LanCache-NG-proxy Started 
+ Container LanCache-NG-dns Started 
+ Container LanCache-NG-services Started 
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+.env zurück
+Volume: vor, DNS-Ordner: vor
+gesund 4
+FERTIG

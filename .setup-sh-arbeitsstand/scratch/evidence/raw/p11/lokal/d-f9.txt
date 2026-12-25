@@ -1,0 +1,75 @@
+##### R11 null Platz, auch für root
+12
+fallocate: fallocate failed: No space left on device
+frei 4096
+backup rc 1
+update rc 1
+mkdir: cannot create directory '/var/backups/lancache-ng/20261225T135828Z': No space left on device
+  ✗ Failed to create /var/backups/lancache-ng/20261225T135828Z/rootfs (exit 1).
+--
+  ⚠ Checkout /opt/lancache-ng/nightly is on cld/setup-sh-pr, no channel branch; repository not updated.
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+mkdir: cannot create directory '/var/backups/lancache-ng/20261225T140700Z/rootfs': No space left on device
+  ✗ Failed to create /var/backups/lancache-ng/20261225T140700Z/rootfs (exit 1).
+  ✗ Pre-update rollback backup failed; no update step ran. The convergence timer runs again as before.
+--
+Container und .env gleich
+gesund 3 DNS 192.168.77.10
+12
+##### R12
+DNS_UPSTREAM_SERVERS=
+rc 0 Dauer 626 s
+  ✓ Waiting for a running stack start: converge-tick (pid 30165, since 2026-12-25T14:07:10Z)
+▶ Pausing convergence timer
+▶ Capturing health baseline
+▶ Saving configuration
+  ✓ Updated: /opt/lancache-ng/nightly/deploy/prod/.env (DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES)
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): services
+  ✓ Whole stack verified healthy
+  ✓ 9.9.9.9 answers DNS queries
+  ✓ External DNS setting applied and active in the dns container
+DNS_UPSTREAM_SERVERS=9.9.9.9
+DNS 130.89.148.77 / 192.168.77.10 gesund 3
+-- toter Server, trotzdem übernehmen
+rc 1 Dauer 643 s
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): services
+  ✓ Whole stack verified healthy
+  ⚠ 192.168.77.99 did not answer a DNS query: ;; communications error to 192.168.77.99#53: timed out
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ⚠ Proceeding despite service(s) unhealthy before this update started too (not a regression this update caused, so not blocking it): services
+  ⚠ Back to the previous external DNS setting
+  ✗ The new external DNS setting did not work after the start; the previous setting is active again.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+.env zurückgenommen
+DNS 130.89.148.77 gesund 3
+##### R21 stack --yes
+=== stack --yes
+rc 1
+▶ Saved stack states (oldest first)
+  1798199168433572564  (2026-12-25 11:46:08 UTC)
+  1798202527669376633  (2026-12-25 12:42:07 UTC)
+  1798203454915185933  (2026-12-25 12:57:34 UTC)
+  ⚠ No snapshot id given; defaulting to the newest: 1798203454915185933
+▶ Restoring stack state 1798203454915185933 (settings, Kea, zones)
+  ✗ lancache-ng system snapshot restore 1798203454915185933 in the ui container failed (exit 1): ui 500: /var/run/services-api/watchdog.sock: is the watchdog running? error sending request for url (http://watchdog/api/watchdog/apply): client error (Connect): Connection refused (os error 111)
+DNS 192.168.77.10 gesund 3
+##### R20
+rc 0 Dauer 43 s
+  ⚠ This removes the Admin UI password. Until you set a new one, anyone in the LAN can open the Admin UI.
+  Turn the Admin UI sign-in off now? [y/N] [N]: «y»y
+  ✓ Waiting for a running stack start: converge-tick (pid 67858, since 2026-12-25T14:28:28Z)
+▶ Pausing convergence timer
+  ✓ Admin UI sign-in is off. Set a new user name and password under General, Sign-in.
+UI 200
+FERTIG1

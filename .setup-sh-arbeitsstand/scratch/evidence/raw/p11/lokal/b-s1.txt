@@ -1,0 +1,41 @@
+▶ Running setup.sh of cld/setup-sh-pr
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) []: «zwei»zwei
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+  Primary Admin-UI URL (http://<primary-ip>:<ui-port>) []: «http://192.0.2.10:8080»http://192.0.2.10:8080
+  Registration token (Admin-UI: DNS, Secondary DNS) []: «<token>»<token>
+  Release channel [nightly/latest] [latest]: «nightly»nightly
+  ✓ Using the nightly channel.
+  DNS IP of this secondary [10.0.2.15]: «192.0.2.40»192.0.2.40
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Installing requirements: missing tool(s) realpath grep tar ss (coreutils grep tar iproute2)
+▶ Installing requirements: missing tool(s) dig (bind-tools)
+▶ Installing requirements: missing tool(s) flock (flock)
+▶ Installing requirements: missing tool(s) openssl (openssl)
+▶ Installing requirements: Docker is missing. (docker docker-cli-compose docker-cli-buildx)
+  ✓ Docker installed
+  ⚠ Docker daemon not reachable (failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory) — starting now...
+▶ Docker userland-proxy: unset -> false
+  Change it and restart Docker now? [Y/n] [Y]: «»
+  ✓ Docker userland-proxy is false
+▶ Installing requirements: missing tool(s) git (git)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/setup-sh-pr)
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Continuing with /opt/lancache-ng/nightly/setup.sh (d18ff226c6ab200cf5b00f6cda212f835e9dbc72)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/setup-sh-pr)
+  ✓ Code of channel nightly is at d18ff226c6ab200cf5b00f6cda212f835e9dbc72
+  ✓ Secondary DNS bind IP: 192.0.2.40
+  ✓ 192.0.2.40 already assigned
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Registering secondary
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+▶ Pulling images
+▶ Starting secondary DNS container
+▶ Waiting for healthy containers
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ✓ All containers are healthy
+  ✓ Secondary DNS 'zwei' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+▶ Installing host services
+  ✓ lancache enabled for boot
+  ✓ lancache-converge enabled for boot

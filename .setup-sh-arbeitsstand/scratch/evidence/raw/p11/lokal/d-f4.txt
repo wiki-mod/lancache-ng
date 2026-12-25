@@ -1,0 +1,53 @@
+=== R7 update, neuer services-Container angehalten
+rc 1
+ Container LanCache-NG-ui  Created
+ Container LanCache-NG-proxy  Created
+ Container LanCache-NG-services  Recreate
+ Container LanCache-NG-services  Recreated
+ Container LanCache-NG-services  Started
+ Container LanCache-NG-ui  Started
+ Container LanCache-NG-proxy  Started
+ Container LanCache-NG-dns  Started
+  ✗ Docker reports services as unhealthy or stopped after 108 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: services
+  ⚠ Last 50 log lines for unhealthy service 'services' (container e848f4888a6f7dbfdc8da333cb403c6bd67ed937dcd799171cc2d268b9f01ca8):
+    OpenRC init version 0.63.2 starting
+     * /proc is already mounted
+     * /run/openrc: creating directory
+     * /run/lock: correcting mode
+     * /run/lock: correcting owner
+       OpenRC 0.63.2 is starting up Linux 6.12.122+deb13-cloud-amd64 (x86_64) [DOCKER]
+     * Caching service dependencies ... [ ok ]
+     * Starting chronyd ... [ ok ]
+    2026-12-25T08:51:10Z chronyd version 4.8 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 -DEBUG)
+    2026-12-25T08:51:10Z Frequency -0.437 +/- 2.791 ppm read from /var/lib/chrony/drift
+     * Starting lancache-cachehamster ... [ ok ]
+     * Starting lancache-watchdog ... [ ok ]
+    cachehamster: start: 2 jobs, 8 downloads each, 0 Mbit/s (0 = off), window 00:00-24:00
+     * Starting snmpd ... [ ok ]
+     * Starting syslog-ng ... [ ok ]
+    watchdog: Crit /etc/nginx/ssl/ca/ca.crt: file missing
+    2026-12-25T08:51:23Z Selected source 46.224.67.68 (2.debian.pool.ntp.org)
+    watchdog: Crit /etc/nginx/ssl/ca/ca.crt: file missing
+    2026-12-25T08:52:26Z Selected source 78.46.56.170 (0.debian.pool.ntp.org)
+    watchdog: Crit /etc/nginx/ssl/ca/ca.crt: file missing
+    watchdog: Warn services: unhealthy, check 1 of 3
+    2026-12-25T08:53:34Z Selected source 46.224.67.68 (2.debian.pool.ntp.org)
+    watchdog: Crit /etc/nginx/ssl/ca/ca.crt: file missing
+    watchdog: Warn services: unhealthy, check 2 of 3
+  ✗ Files restored, but the restarted stack is not healthy; see: /opt/lancache-ng/current/setup.sh debug /opt/lancache-ng/nightly/deploy/prod
+  ✗ Rollback itself failed; inspect /var/backups/lancache-ng/lancache-ng-config-20261225T083810Z.tar.zst and /opt/lancache-ng/nightly/deploy/prod directly.
+  ✗ The update failed its health gate, and the rollback to the pre-update backup failed too. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable lancache-converge.timer && systemctl start lancache-converge.timer
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+angehalten 08:46:37
+.env wie vor dem Update
+LanCache-NG-services Up 2 minutes (unhealthy)
+LanCache-NG-dns Up 2 minutes (healthy)
+LanCache-NG-ui Up 2 minutes (healthy)
+LanCache-NG-proxy Up 2 minutes (healthy)
+LanCache-NG-dhcp Created
+ghcr.io/wiki-mod/lancache-ng/services@sha256:6e0b381d3791aaf1fdc1fe546eef8e3e49eba5886c25b01c77eb689136cc8589
+erwartet alt: sha256:6e0b381d3791aaf1fdc1fe546eef8e3e49eba5886c25b01c77eb689136cc8589
+192.0.2.10
+FERTIG

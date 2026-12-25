@@ -1,0 +1,118 @@
+▶ Installing requirements: missing tool(s) flock (flock)
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Renamed /opt/lancache-ng/latest/deploy/prod/.env.local to /opt/lancache-ng/latest/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+  ⚠ Checkout /opt/lancache-ng/latest is on cld/setup-sh-pr, no channel branch; repository not updated.
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Update needed: the image pins change (nightly); dhcp has no container; dns runs an older config; proxy runs an older config; services runs an older config; ui runs an older config
+▶ Capturing pre-update health baseline
+▶ Pausing convergence timer
+▶ Creating pre-update rollback backup
+▶ Installing requirements: missing tool(s) rsync (rsync)
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/ca
+  ✓ Included: /opt/lancache-ng/cachehamster
+  ✓ Included: /opt/lancache-ng/kea
+  ✓ Included: /opt/lancache-ng/latest/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/latest/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/latest/services/dns/cdn-domains.txt
+  ✓ Included: /opt/lancache-ng/latest/services/ui/nginx
+  ✓ Included: /opt/lancache-ng/latest/services/ui/src/lang
+  ✓ Included: /opt/lancache-ng/latest/services/ui/src/static
+  ✓ Included: /opt/lancache-ng/latest/services/ui/src/templates
+  ✓ Included: /opt/lancache-ng/ntp
+  ✓ Included: /opt/lancache-ng/pdns
+  ✓ Included: /opt/lancache-ng/pdns-filter-state/primary
+  ✓ Including Docker volume: lancache-ng_dns-config-snapshots
+  ✓ Including Docker volume: lancache-ng_lancache-config
+  ✓ Including Docker volume: lancache-ng_proxy-certs
+  ✓ Including Docker volume: lancache-ng_proxy-config-snapshots
+  ✓ Including Docker volume: lancache-ng_retention-state
+  ✓ Including Docker volume: lancache-ng_services-api
+  ✓ Including Docker volume: lancache-ng_shared-secrets
+  ✓ Including Docker volume: lancache-ng_ui-data
+  ✓ Including Docker volume: lancache-ng_watchdog-status
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261225T160646Z.tar.bz2
+▶ Starting stack
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List is current
+▶ Checking runtime .env
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Merged 1 Admin UI setting(s) from lancache-ui-settings.env into /opt/lancache-ng/latest/deploy/prod/.env
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Pulling selected images
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Health check passed: no service got worse
+  ✓ Stack updated
+error while interpolating services.dhcp.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating services.dns.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating services.proxy.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating services.services.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating services.ui.environment.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+error while interpolating x-environment.stack.LANCACHE_SETTINGS_FILE: required variable SOT_STACK_ENV_FILE is missing a value: SOT_STACK_ENV_FILE is required
+  ✗ Cannot list the services of /opt/lancache-ng/latest/deploy/prod (exit 1).
+  ✗ openrc-loop converge failed (exit 1); next run in 300 s.
+  ✓ Waiting for: update (pid 18231, since 2026-12-25T15:56:39Z)
+ Container LanCache-NG-dhcp Creating 
+ Container LanCache-NG-dhcp Created 
+ Volume lancache-ng_services-api Creating 
+ Container LanCache-NG-proxy Recreate 
+ Container LanCache-NG-dns Recreate 
+ Volume lancache-ng_services-api Created 
+ Container LanCache-NG-services Recreate 
+ Container LanCache-NG-ui Recreate 
+ Container LanCache-NG-proxy Recreated 
+ Container LanCache-NG-dns Recreated 
+ Container LanCache-NG-services Recreated 
+ Container LanCache-NG-ui Recreated 
+ Container LanCache-NG-proxy Starting 
+ Container LanCache-NG-ui Starting 
+ Container LanCache-NG-dns Starting 
+ Container LanCache-NG-services Starting 
+ Container LanCache-NG-dns Started 
+ Container LanCache-NG-proxy Started 
+ Container LanCache-NG-ui Started 
+ Container LanCache-NG-services Started 
+  ✓ openrc-loop converge stopped
+current -> latest
+/opt/lancache-ng/current/deploy/prod: .env .env.lock /opt/lancache-ng/latest/deploy/prod: .env .env.lock 
+Schlüssel alt 55 neu 55
+-- geänderte oder entfallene Schlüssel (ohne Werte):
+entfallen: CACHE_DIR
+geändert: DDNS_TSIG_KEY
+geändert: LANCACHE_IMAGE_REF_DHCP
+geändert: LANCACHE_IMAGE_REF_DNS
+geändert: LANCACHE_IMAGE_REF_PROXY
+geändert: LANCACHE_IMAGE_REF_SERVICES
+geändert: LANCACHE_IMAGE_REF_UI
+geändert: LANCACHE_IMAGE_TAG
+entfallen: NTP_DATA_DIR
+entfallen: UI_BIND_IP
+x.example-m2.com -> 192.168.77.40
+nas.lancache-ng.lan -> 192.168.77.200
+lancache.steamcontent.com -> 192.168.77.40
+www.debian.org -> 130.89.148.77
+X-Cache-Status: HIT
+2ba305f7947b931a
+issuer=C=US, O=DigiCert Inc, CN=DigiCert Global G3 TLS ECC SHA384 2020 CA1
+Verify return code: 20 (unable to get local issuer certificate)
+UI 200
+LanCache-NG-services Up 5 minutes (healthy)
+LanCache-NG-dns Up 5 minutes (healthy)
+LanCache-NG-proxy Up 5 minutes (healthy)
+LanCache-NG-dhcp Created
+LanCache-NG-ui Up 6 minutes (healthy)
+ lancache                                                          [  started  ]
+ lancache-converge                                     [  started 00:00:59 (0) ]
+lancache-ng-config-20261225T160646Z.tar.bz2
+lancache-ng_dns-config-snapshots lancache-ng_lancache-config lancache-ng_proxy-cache lancache-ng_proxy-certs lancache-ng_proxy-config-snapshots lancache-ng_retention-state lancache-ng_services-api lancache-ng_shared-secrets lancache-ng_ui-data lancache-ng_watchdog-status 

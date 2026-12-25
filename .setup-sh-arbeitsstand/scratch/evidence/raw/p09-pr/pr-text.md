@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig ebb0dbf2. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 33e3bc29. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -13,6 +13,7 @@ Before, the same rule often stood in several places of setup.sh, and the copies 
 Before, `set -e` decided what a failure meant, and it does not apply inside conditions. Now each failure is handled where it happens.
 
 ## What This PR Fixes / Adds
+- The stack starts on Debian 13 and Ubuntu 26.04 again: their kernels refuse a bind mount of single files below `/proc/1/net`, so compose now mounts the directory. `ci.sh` had removed these mounts from its own copy, so CI stayed green while installs failed; that workaround is gone.
 - An update tries the new code beside the running one and rolls back on every failure or signal until the new start.
 - Restore checks the backup before it stops the stack.
 - A secondary keeps its settings outside the channel checkout.
@@ -24,25 +25,29 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - `update-ip` and `configure-upstream-dns` stop when `.env.local` sets the key they change; an update warns and goes on.
 - The bundle of `create-logs-for-issue` holds no secret of an `.env` that compose cannot read.
 - A signal during the cleanup keeps the last copy of the settings and names it.
+- On OpenRC an update from 0.4.0 no longer waits for the converge loop that waits for the update.
 - git is installed when a checkout has to be read on a host without it.
 
 ## What Changed In Code
-- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the last one corrects a README sentence about `curl | bash`. The single steps are on `cld/setup-sh-konsolidierung`.
-- `deploy/prod/docker-compose.yml`: one line removed, `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read.
+- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the later ones come from runs on virtual machines and are named below. The single steps are on `cld/setup-sh-konsolidierung`.
+- `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
+- `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
+- `.github/scripts/ci.sh`: the telemetry mount workaround is removed.
 - `docs/policy/setup-sh-audit.md`: new, how to audit setup.sh.
-- README and docs: follow the new behaviour.
+- README and docs: follow the new behaviour; also what the one-line install needs on a bare Alpine, and that a secondary follows only the domains of the Admin UI.
 
 ## Why This Matters For Users / Operators
 A failed update or restore used to be able to leave the network without DNS or with half-written settings. Both now stop before the first change or go back.
 
 ## Scope Boundaries
-- No change to the Rust services, the images or CI.
+- No change to the Rust services or the images. In CI only the workaround named above is removed.
 - AG-CODE-011: for the capabilities listed in the second commit, no search of the whole repository before the first draft is on record. The search was redone by behavior and found no second owner, but it does not repair the order. Needs a maintainer decision.
 
 ## Risk / Rollback / Follow-up
-- setup.sh is the entry point of every installation. Risk: a path that the container probes do not cover.
+- setup.sh is the entry point of every installation. Risk: a path that neither the container probes nor the machine runs below cover.
 - Rollback: revert the PR. An older setup.sh does not know `<state root>/secondary`: copy the settings of a moved secondary back to `deploy/prod` of its channel first. Not tested on a real host.
-- Follow-up: runs on one systemd and one OpenRC machine are still open. The probes used containers with a stand-in for docker.
+- The nightly images carry the old telemetry paths until CI builds new ones; until then the Admin UI shows no host network counters.
+- After a full disk Docker can report a stopped container as running; setup.sh then does not start it, as before. `docker start <name>` helps.
 
 ### Stateful behavior (AG-OP-013)
 - Owned state: `.env`, `.env.local` (read, renamed only when it stands alone), compose override files, the channel checkouts, the `current` link, `<state root>/secondary`, backups, host services for updates and DHCP convergence, one lock.
@@ -56,17 +61,19 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
 
 ## Local Scope Evidence
 ```text
+ .github/scripts/ci.sh                         |    71 -
+ .github/yaml/build-manifest.yml               |    31 +-
  .gitignore                                    |     1 +
- README.md                                     |    75 +-
- deploy/prod/docker-compose.yml                |     1 -
+ README.md                                     |    88 +-
+ deploy/prod/docker-compose.yml                |    11 +-
  docs/README.md                                |    34 +-
  docs/architecture-ng.md                       |     7 +-
  docs/combined-release-and-checklist.md        |     2 +-
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
- docs/threat-model.md                          |     5 +-
- setup.sh                                      | 11391 ++++++++++++++----------
- 10 files changed, 7195 insertions(+), 4559 deletions(-)
+ docs/threat-model.md                          |     9 +-
+ setup.sh                                      | 11396 ++++++++++++++----------
+ 12 files changed, 7235 insertions(+), 4653 deletions(-)
 ```
 
 ## Validation
@@ -80,7 +87,13 @@ bats   # the 27 setup.sh tests, all ok
 ```
 Container probes on this code, compared with the version before the last review pass: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, an earlier refusal on a host of the other role, and the order compose lists services in.
 
-Not run: the CI of this pull request, real hosts.
+Runs on virtual machines with real Docker and real images, started with `curl | bash` from this branch. "Seen on both" means Debian 13 with systemd and Alpine 3.24 with OpenRC:
+- both: fresh install, repeated install, reboot, DNS answers, cache MISS then HIT, backup and restore, rollback of an update whose health check fails, no start without a terminal or without root
+- Debian: update to other images, signal during the start, a second command beside a running one, no network, full disk, `update-ip`, `configure-upstream-dns` with a live and a dead server, `reset-sign-in`, `debug`, log bundle without secrets
+- secondary on Alpine with a primary on Debian: wrong token, guided setup, DNS answers, new domain from the Admin UI, `--rotate` after `update-ip`, reboot, answers while the primary's DNS is down, role refusal
+- update from release 0.4.0 with data on Alpine: settings, cache, own domain, LAN record and CA are kept
+
+Not run: the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
 
 ## Type of change
 - [x] Bug fix
