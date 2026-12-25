@@ -4229,7 +4229,7 @@ adopt_quickstart_domains() {
 migrate_quickstart_install() (
     local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume copy f
     local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys bundle
-    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo
+    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo channel
     local -a copy_lines path_key_list=()
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "${path_keys}"
@@ -4318,11 +4318,15 @@ migrate_quickstart_install() (
     # From: Issue #1683 | PR #1912
     migrate_env_for_update "${stack_dir}" \
         || die "Cannot prepare ${new_env} for the prod stack (exit $?); the quickstart stack in ${old_dir} was not stopped."
+    # What: the hint gives the tag to one run, not to .env
+    # Why: the old timer would start new images from there
+    # From: Issue #1683
+    channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
     # What: the new images are here before the old stop
     # Why: its DNS serves the LAN and maybe this pull
     # From: Issue #1683
     pull_stack_images "${stack_dir}" "${new_env}" \
-        "the quickstart stack in ${old_dir} was not stopped. If ${old_env} pins LANCACHE_IMAGE_TAG to a v0.3 release, remove that line and rerun setup.sh update."
+        "the quickstart stack in ${old_dir} was not stopped. If ${old_env} pins LANCACHE_IMAGE_TAG to a v0.3 release, leave that file as it is and run: sudo LANCACHE_IMAGE_TAG=${channel} ${SCRIPT_DIR}/setup.sh update ${old_dir}"
     # What: v0.3.2 plaintext UI password becomes a hash
     # Why: the ui needs user and hash; no plaintext stays
     # From: Issue #1683 | PR #1858
