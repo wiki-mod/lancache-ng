@@ -8994,7 +8994,7 @@ apply_stack_update_ordered() {
             stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
         && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
             wait_for_stack_health "${wait_services}" "${all_services[@]}"; then
-        print_ok "Whole stack verified healthy"
+        print_ok "Health check passed: no service got worse"
         return 0
     fi
     # What: 1 = rolled back, 2 = the rollback failed too
