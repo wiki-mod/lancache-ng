@@ -4284,6 +4284,10 @@ migrate_quickstart_install() (
     # From: Issue #1683 | PR #1912
     migrate_env_for_update "${stack_dir}" \
         || die "Cannot prepare ${new_env} for the prod stack (exit $?); the quickstart stack in ${old_dir} was not stopped."
+    # What: the new images are here before the old stop
+    # Why: its DNS serves the LAN and maybe this pull
+    # From: Issue #1683
+    pull_stack_images "${stack_dir}" "${new_env}" "the quickstart stack in ${old_dir} was not stopped."
     # What: v0.3.2 plaintext UI password becomes a hash
     # Why: the ui needs user and hash; no plaintext stays
     # From: Issue #1683 | PR #1858
@@ -9539,8 +9543,7 @@ cmd_prepare_update() {
     local env_file
     check_stack_copy "$1" 0
     env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
-    stack_compose "$1" "${env_file}" pull \
-        || die "Failed to pull required container images. Check network access and GHCR authentication."
+    pull_stack_images "$1" "${env_file}" "nothing was changed."
 }
 
 # What: tries the new code beside the running one
@@ -9788,9 +9791,7 @@ perform_stack_update_flow() {
     on_exit rollback_unstarted_update
     validate_compose_config "${install_dir}"
 
-    print_step "Pulling selected images"
-    stack_compose "${install_dir}" "${_UPDATE_ENV_FILE}" pull \
-        || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh update."
+    pull_stack_images "${install_dir}" "${_UPDATE_ENV_FILE}" "then rerun setup.sh update."
 
     ensure_ui_password_hash "${_UPDATE_ENV_FILE}"
     validate_compose_config "${install_dir}"
@@ -9900,6 +9901,15 @@ restart_stack_healthy() {
         *) print_error "The $3 did not become healthy." ;;
     esac
     return 1
+}
+
+# What: pulls the images of stack $1; $3 ends the message
+# Why: a missing image shows before a stack is touched
+# From: Issue #1683
+pull_stack_images() {
+    print_step "Pulling images"
+    stack_compose "$1" "$2" pull \
+        || die "Failed to pull the images (exit $?). Check network access and GHCR authentication; $3"
 }
 
 # What: compose up; unwanted services are only created
@@ -12426,9 +12436,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
     print_ok ".env written: ${secondary_env_file}"
 
-    print_step "Pulling images"
-    stack_compose "${install_dir}" "${secondary_env_file}" pull \
-        || die "Failed to pull the images (exit $?); nothing was started or stopped."
+    pull_stack_images "${install_dir}" "${secondary_env_file}" "nothing was started or stopped."
     SETTINGS_COMPLETE=1
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
@@ -13658,10 +13666,8 @@ if install_dir_is prod "${INSTALL_DIR}"; then
     suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $?
     ensure_public_suffix_list "${suffix_repo_root}" || exit $?
 fi
-print_step "Pulling images"
 cd "${INSTALL_DIR}" || exit $?
-stack_compose "${INSTALL_DIR}" "${ENV_FILE}" pull \
-    || die "Failed to pull required container images. Check network access and GHCR authentication, then rerun setup.sh."
+pull_stack_images "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh."
 
 # What: hashes the chosen Admin UI password
 # Why: the plaintext never reaches .env

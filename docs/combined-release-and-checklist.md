@@ -549,7 +549,7 @@ itself. `ping`, `ss` or an open port alone never prove DNS or proxy health
    command `setup.sh` only prints its usage. A real install needs root. Set
    `LANCACHE_IMAGE_CHANNEL` and `LANCACHE_IMAGE_TAG` only as a per-command
    environment prefix on this one invocation, never exported process-wide.
-4. Expect `Stack started`; `Failed to pull required container images` is the
+4. Expect `Stack started`; `Failed to pull the images` is the
    documented failure.
 5. Check that all five containers (`services`, `proxy`, `dns`, `dhcp`, `ui`)
    are healthy.
