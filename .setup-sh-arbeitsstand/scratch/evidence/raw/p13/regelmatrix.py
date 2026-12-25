@@ -46,8 +46,8 @@ j('AG-GH-019','OK','#1683 und zugehörige PRs gelesen','E-0001 ff.')
 # Kopf
 j('AG-HDR-001 AG-HDR-006 AG-HDR-008 AG-HDR-009','OK','Kopf von setup.sh; Markdown-Dateien nach der Wächterliste','ci.sh check governance-guards 0')
 j('AG-HDR-002 AG-HDR-003 AG-HDR-004 AG-HDR-005 AG-HDR-007','N/A','keine betroffene Dateiart','')
-j('AG-INT-001','OK','Aussagen auf Belege begrenzt; gefundene Überbehauptungen berichtigt (zuletzt „ohne git gleich“)','E-0158 §5, E-0159, E-0161 §9')
-j('AG-INT-002','OK','keine Unterdrückung; ungültige Probenläufe benannt','E-0158 §7')
+j('AG-INT-001','VERSTOSS','Fertigmeldungen vom 25.12. überzogen: „fertig“ und „ja“, ohne zu sagen, dass das Ziel nicht erreicht ist; „nichts mehr ohne dich“ war ohne Beleg und falsch (curl | bash, H19)','E-0158 §5, E-0159, E-0161 §9')
+j('AG-INT-002','VERSTOSS','in der Antwort auf „wirklich alles fertig?“ die nicht erfüllten Gates A08, A12, A13 und die Verstöße nicht genannt','E-0158 §7')
 j('AG-IPV6-001','N/A','keine Änderung an der IPv6-Einrichtung von Docker','')
 # KD
 j('AG-KD-002 AG-KD-003 AG-KD-004 AG-KD-005 AG-KD-006 AG-KD-007 AG-KD-009','N/A','Proxy, Zertifikate und build-tools unverändert','')

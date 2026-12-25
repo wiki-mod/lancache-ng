@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 
-224 Regeln: OK 98, N/A 82, ENTFALLEN 22, OFFEN 16, VERSTOSS 6.
+224 Regeln: OK 96, N/A 82, ENTFALLEN 22, OFFEN 16, VERSTOSS 8.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -99,8 +99,8 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-HDR-007 | N/A | keine betroffene Dateiart |  |
 | AG-HDR-008 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
 | AG-HDR-009 | OK | Kopf von setup.sh; Markdown-Dateien nach der Wächterliste | ci.sh check governance-guards 0 |
-| AG-INT-001 | OK | Aussagen auf Belege begrenzt; gefundene Überbehauptungen berichtigt (zuletzt „ohne git gleich“) | E-0158 §5, E-0159, E-0161 §9 |
-| AG-INT-002 | OK | keine Unterdrückung; ungültige Probenläufe benannt | E-0158 §7 |
+| AG-INT-001 | VERSTOSS | Fertigmeldungen vom 25.12. überzogen: „fertig“ und „ja“, ohne zu sagen, dass das Ziel nicht erreicht ist; „nichts mehr ohne dich“ war ohne Beleg und falsch (curl | bash, H19) | E-0158 §5, E-0159, E-0161 §9 |
+| AG-INT-002 | VERSTOSS | in der Antwort auf „wirklich alles fertig?“ die nicht erfüllten Gates A08, A12, A13 und die Verstöße nicht genannt | E-0158 §7 |
 | AG-IPV6-001 | N/A | keine Änderung an der IPv6-Einrichtung von Docker |  |
 | AG-KD-001 | ENTFALLEN | RETIRED -> [AG-OP-002] |  |
 | AG-KD-002 | N/A | Proxy, Zertifikate und build-tools unverändert |  |
