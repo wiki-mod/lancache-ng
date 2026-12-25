@@ -68,7 +68,7 @@ OPENRC_DOCKER_SERVICE="docker"
 # From: Issue #1683
 readonly OPERATION_LOCK_DIR=/run/lancache-ng
 readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
-readonly OPERATION_LOCK_STARTS="; starts the stack unit"
+readonly OPERATION_LOCK_STARTS="; units may start the stack"
 OPERATION_LOCK_HOLDER=""
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
@@ -5692,13 +5692,18 @@ host_unit_action() {
     # From: Issue #1683 | PR #1858
     limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
     limit=$(( limit + 60 ))
-    # What: only a start of the stack may pass the lock
+    # What: units whose stack start may pass the lock
     # Why: Docker starts its dependent stack unit, too
     # From: Issue #1683 | PR #2017
     local -a via=(run_without_operation_lock)
-    if [[ "${action}" = *start && ( "${unit}" = "${STACK_UNIT}" || "${unit}" = "${DOCKER_UNIT}" ) ]]; then
-        via=(let_units_start run_without_operation_lock)
-    fi
+    case "${action} ${unit}" in
+        *"start ${STACK_UNIT}" | *"start ${DOCKER_UNIT}") via=(let_units_start run_without_operation_lock) ;;
+        # What: the converge loop ends after its compose up
+        # Why: that start waits for our lock; we wait for it
+        # From: Issue #1683
+        "stop ${CONVERGE_TIMER_UNIT}") via=(let_units_start run_without_operation_lock) ;;
+        *) ;;
+    esac
     host_unit_words_into words "${unit}" "${action}"
     name=$(host_unit_name "${unit}") || exit $?
     out=$("${via[@]}" timeout "${limit}" "${words[@]}" 2>&1) || rc=$?
