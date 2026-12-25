@@ -56,6 +56,9 @@ Run this on a Linux machine inside your network:
 curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
 ```
 
+This command needs `curl`, `bash` and `sudo`. A minimal system may lack them;
+on Alpine run `apk add bash curl` as root first and leave out `sudo`.
+
 The setup script guides you through the installation. If required tools are missing, it installs them, such as Docker, curl and git, through the host package manager (apt, dnf, yum, pacman or apk) without a question and prints one "Installing requirements" line with the package names.
 It is a pull-only installer: it resolves and pulls prebuilt first-party images,
 so Redis-backed sccache, distcc and other build accelerators do not affect
@@ -71,7 +74,7 @@ It can:
 - ask for the cache server IP
 - ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
 - ask for cache directory and cache size
-- optionally enable scheduled automatic updates (a host systemd timer)
+- optionally enable scheduled automatic updates (a systemd timer or an OpenRC service of the host)
 - create pre-update rollback backups
 - create config-only or full backups
 - restore setup-script backups
