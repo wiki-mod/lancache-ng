@@ -3868,18 +3868,21 @@ manifest_mismatch_die() {
     die "${what}: the entry lists differ."
 }
 
-# What: true if a copy is recorded after the last rollback
-# Why: a rolled-back copy is stale and must be redone
-# From: Issue #1683 | PR #1858
-volume_copy_recorded() {
-    local record="$1" volume="$2" dir="$3" state
-    [[ -e "${record}" ]] || return 1
-    state=$(awk -F'|' -v v="${volume}" -v d="${dir}" '
-        $1 == "rolledback" { ok = 0 }
-        $1 == "copied" && $2 == v && $3 == d { ok = 1 }
-        END { print ok + 0 }' "${record}") \
-        || die "Failed to read ${record} (exit $?)."
-    [[ "${state}" = "1" ]]
+# What: prints none, copied or completed for a record
+# Why: copied: cut off midway; completed: only cleanup left
+# From: Issue #1683
+quickstart_migration_state() {
+    local record="$1" old_env="$2" sum
+    [[ -e "${record}" ]] || { printf 'none\n'; return 0; }
+    sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
+    # What: completed counts for this very .env only
+    # Why: an old record must not end a new install
+    # From: Issue #1683
+    awk -F'|' -v sum="${sum%% *}" 'BEGIN { s = "none" }
+        $1 == "rolledback" { s = "none" }
+        $1 == "copied" { s = "copied" }
+        $1 == "completed" { s = ($3 == sum) ? "completed" : "none" }
+        END { print s }' "${record}" || die "Failed to read ${record} (exit $?)."
 }
 
 # What: prints one entry of dir $1, nothing when empty
@@ -3901,10 +3904,6 @@ copy_volume_to_dir() {
         return 0
     fi
     [[ "${rc}" -eq 0 ]] || die "Cannot check the Docker volume ${volume}; nothing was copied."
-    if volume_copy_recorded "${record}" "${volume}" "${dir}"; then
-        print_ok "Kept ${dir}: its copy of ${volume} is already verified"
-        return 0
-    fi
     want=$(path_manifest "${volume}") \
         || die "Cannot list the Docker volume ${volume} (exit $?); nothing was copied."
     entries=""
@@ -4231,13 +4230,12 @@ adopt_quickstart_domains() {
 # Why: AG-KD-008 one profile; AG-OP-007 convergence
 # From: Issue #1683 | PR #1858
 migrate_quickstart_install() (
-    local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume copy f
-    local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys bundle
-    local https_ip https_on fresh kept kept_list restored stamp done_stamp dest row_names prod_repo channel dir
+    local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume f
+    local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys
+    local https_ip https_on fresh kept kept_list stamp done_stamp dest row_names prod_repo channel env_sum
     local -a copy_lines path_key_list=()
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "${path_keys}"
-    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
     # What: an .env.local of the old dir stops the move
     # Why: only .env moves; its values would get lost
     # From: Issue #1683
@@ -4248,6 +4246,14 @@ migrate_quickstart_install() (
     old_env="${old_dir}/.env"
     record="${old_dir}/.quickstart-migration"
     [[ -f "${old_env}" ]] || die "Cannot migrate ${old_dir}: ${old_env} is missing."
+    local state
+    state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
+    if [[ "${state}" = completed && -f "${new_env}" ]]; then
+        print_step "Finishing the migration of ${old_dir}"
+        begin_stack_change update
+        finish_quickstart_migration "${old_dir}" "${record}" "${stack_dir}"
+        return 0
+    fi
     # What: HTTPS mode without its second IP stops first
     # Why: HTTPS is optional; HTTP mode needs one IP only
     # From: Issue #1683 | PR #1858
@@ -4264,16 +4270,27 @@ migrate_quickstart_install() (
     # Why: the timer must not run compose mid-migration
     # From: Issue #1683 | PR #1858
     begin_stack_change update
+    local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
+    # What: a run that was cut off is rolled back first
+    # Why: its copies and its .env may be out of date
+    # From: Issue #1683
+    if [[ "${state}" = copied ]]; then
+        print_warn "An earlier migration run was cut off; its way back is finished first."
+        if ! "${rollback[@]}"; then
+            state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
+            [[ "${state}" = none ]] || die "The earlier migration run could not be rolled back; nothing else was changed."
+        fi
+    fi
     capture_stack_health_baseline "${old_dir}" "${old_env}"
-    # What: a retry without live copies starts afresh
-    # Why: a failed run's .env must not block a retry
+    # What: a retry writes the .env of a failed run anew
+    # Why: the .env of a completed migration is in use
     # From: Issue #1683 | PR #1858
     fresh=1
     if [[ -f "${new_env}" ]]; then
         fresh=0
         if [[ -f "${record}" ]]; then
-            fresh=$(awk -F'|' '$1 == "envlocal" { m = 1 } $1 == "rolledback" { c = 0 }
-                $1 == "copied" { c = 1 } END { print (m && !c) ? 1 : 0 }' "${record}") \
+            fresh=$(awk -F'|' '$1 == "envlocal" { m = 1 } $1 == "completed" { m = 0 }
+                END { print m + 0 }' "${record}") \
                 || die "Failed to read ${record} (exit $?)."
         fi
     fi
@@ -4384,8 +4401,7 @@ migrate_quickstart_install() (
     # What: from the stop on a failure starts the old stack
     # Why: its DNS serves the LAN; nothing else restarts it
     # From: Issue #1683
-    local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
-    roll_back_until_start "${old_dir}" "${rollback[@]}"
+    roll_back_if_stopped "${old_dir}" "${rollback[@]}"
     stop_stack "${old_dir}" "${old_env}" "; no file of the quickstart stack was touched"
     local i
     for i in "${!copy_lines[@]}"; do
@@ -4402,13 +4418,27 @@ migrate_quickstart_install() (
     # Why: its ui fills the empty config volume first
     # From: Issue #1683 | PR #1858
     apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
+    on_exit resume_convergence_at_exit
     finish_gated_change "${apply_rc}" \
         "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update." \
         "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
-    write_lancache_host_services "${stack_dir}"
     done_stamp=$(utc_stamp iso) || exit $?
-    printf 'completed|%s\n' "${done_stamp}" >> "${record}" \
+    env_sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
+    printf 'completed|%s|%s\n' "${done_stamp}" "${env_sum%% *}" >> "${record}" \
         || die "Failed to record the completed migration in ${record} (exit $?)."
+    finish_quickstart_migration "${old_dir}" "${record}" "${stack_dir}"
+    [[ -z "${kept}" ]] \
+        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
+)
+
+# What: host services, then old files go, then the record
+# Why: a run cut off in here repeats only this part
+# From: Issue #1683
+finish_quickstart_migration() {
+    local old_dir="$1" record="$2" stack_dir="$3" bundle copy restored dir aside_list
+    local -a aside=()
+    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+    write_lancache_host_services "${stack_dir}"
     # What: bundle removed last; its absence marks done
     # Why: an interrupted run resumes on the next update
     # From: Issue #1683 | PR #1858
@@ -4430,16 +4460,12 @@ migrate_quickstart_install() (
         [[ "${copy}" = */* ]] || continue
         remove_empty_dirs_up "${old_dir}" "${copy%/*}"
     done <<< "${bundle}"$'\n'"${restored}"
-    rm -f "${old_dir}/docker-compose.yml" "${old_env}" || die "Failed to remove the quickstart files in ${old_dir}."
+    rm -f "${old_dir}/docker-compose.yml" "${old_dir}/.env" || die "Failed to remove the quickstart files in ${old_dir}."
     resume_convergence
     print_ok "Quickstart install migrated to ${stack_dir}; its old Docker volumes were kept"
-    [[ -z "${kept}" ]] \
-        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
     # What: names copies of earlier failed migration runs
     # Why: nothing is deleted; the operator decides
     # From: Issue #1683 | PR #1858
-    local aside_list
-    local -a aside=()
     aside_list=$(awk -F'|' '$1 == "copied" { c[$3] = 1 }
         $1 == "rolledback" { for (d in c) print d ".rolledback-" $2; delete c }' "${record}") \
         || die "Failed to read ${record} (exit $?)."
@@ -4448,7 +4474,11 @@ migrate_quickstart_install() (
     done <<< "${aside_list}"
     (( ${#aside[@]} == 0 )) \
         || print_warn "Copies of earlier failed migration runs stay in: ${aside[*]}. Remove them when no longer needed."
-)
+    # What: the record of a done migration changes its name
+    # Why: a later quickstart install starts without it
+    # From: Issue #1683
+    mv -- "${record}" "${record}.done" || die "Failed to rename ${record} (exit $?)."
+}
 
 # What: removes dir $2 and its parents below $1 while empty
 # Why: a dir that still holds files stays with its content
@@ -5970,28 +6000,28 @@ resumed_update_stopped() {
     return "${exit_code}"
 }
 
-# What: a failure before the new start runs command $2...
+# What: a run that stops early runs command $2...
 # Why: update and migration each go back their own way
 # From: Issue #1683
-roll_back_until_start() {
+roll_back_if_stopped() {
     _UPDATE_ROLLBACK_DIR="$1"
     _UPDATE_ROLLBACK=("${@:2}")
-    on_exit rollback_unstarted_update
+    on_exit rollback_stopped_update
 }
 
 # What: exit handler of an update up to its new start
 # Why: units must not mix new code with old settings
 # From: Issue #1683 | PR #2017
-rollback_unstarted_update() {
+rollback_stopped_update() {
     # What: 0 reaches this only when a signal ended the run
     # Why: an update that was rolled back is no success
     # From: Issue #1683 | PR #2017
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
     run_rollback "${_UPDATE_ROLLBACK[@]}" \
-        || die_convergence_kept_paused "The update stopped before the new start, and its rollback failed too." "${_UPDATE_ROLLBACK_DIR}"
+        || die_convergence_kept_paused "The update stopped before its end, and its rollback failed too." "${_UPDATE_ROLLBACK_DIR}"
     resume_convergence
-    print_error "The update stopped before the new start (exit ${exit_code}) and was rolled back."
+    print_error "The update stopped before its end (exit ${exit_code}) and was rolled back."
     print_recovery_help "${_UPDATE_ROLLBACK_DIR}"
     return "${exit_code}"
 }
@@ -9051,10 +9081,10 @@ apply_stack_update_ordered() {
     # From: Issue #1683 | PR #2020
     (( ${#other_services[@]} > 0 )) \
         || die "Only the Admin UI is in this compose configuration; nothing was started."
-    # What: from here on the ordered start rolls back itself
-    # Why: one rollback per failure, none is left out before
+    # What: from here on a stop rolls back a migration only
+    # Why: its old services are down, those of an update run
     # From: Issue #1683 | PR #2017
-    [[ "${EXIT_HANDLER}" != rollback_unstarted_update ]] || on_exit resume_convergence_at_exit
+    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
 
     # What: old services stop with the second step
     # Why: DNS answers on until the new configs are written
@@ -9844,14 +9874,14 @@ perform_stack_update_flow() {
     # Why: a tick would start new code, old stack
     # From: Issue #1683 | PR #2017
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        roll_back_until_start "${install_dir}" rollback_stack_update "${install_dir}"
+        roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     fi
     if install_dir_is prod "${install_dir}"; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
     fi
     migrate_env_for_update "${install_dir}" || exit $?
-    roll_back_until_start "${install_dir}" rollback_stack_update "${install_dir}"
+    roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     validate_compose_config "${install_dir}"
 
     pull_stack_images "${install_dir}" "${_UPDATE_ENV_FILE}" "then rerun setup.sh update."
