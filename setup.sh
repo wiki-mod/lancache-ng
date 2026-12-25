@@ -4287,7 +4287,8 @@ migrate_quickstart_install() (
     # What: the new images are here before the old stop
     # Why: its DNS serves the LAN and maybe this pull
     # From: Issue #1683
-    pull_stack_images "${stack_dir}" "${new_env}" "the quickstart stack in ${old_dir} was not stopped."
+    pull_stack_images "${stack_dir}" "${new_env}" \
+        "the quickstart stack in ${old_dir} was not stopped. If ${old_env} pins LANCACHE_IMAGE_TAG to a v0.3 release, remove that line and rerun setup.sh update."
     # What: v0.3.2 plaintext UI password becomes a hash
     # Why: the ui needs user and hash; no plaintext stays
     # From: Issue #1683 | PR #1858
