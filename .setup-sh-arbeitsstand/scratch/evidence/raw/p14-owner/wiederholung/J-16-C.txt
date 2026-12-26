@@ -1,0 +1,22 @@
+alt '192.0.2.1' Regel=0 rc=0 
+alt '0.0.0.0' Regel=0 rc=0 
+alt '255.255.255.255' Regel=0 rc=0 
+alt '256.1.1.1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 256.1.1.1 
+alt '192.0.2.01' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 192.0.2.01 
+alt '192.0.2' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 192.0.2 
+alt 'fd00::1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: fd00::1 
+alt '' Regel=1 DIE: IP_HTTP is not a valid IPv4 address:  
+alt ' 192.0.2.1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address:  192.0.2.1 
+alt 'name' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: name 
+neu '192.0.2.1' Regel=0 rc=0 
+neu '0.0.0.0' Regel=0 rc=0 
+neu '255.255.255.255' Regel=0 rc=0 
+neu '256.1.1.1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 256.1.1.1 
+neu '192.0.2.01' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 192.0.2.01 
+neu '192.0.2' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: 192.0.2 
+neu 'fd00::1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: fd00::1 
+neu '' Regel=1 DIE: IP_HTTP is not a valid IPv4 address:  
+neu ' 192.0.2.1' Regel=1 DIE: IP_HTTP is not a valid IPv4 address:  192.0.2.1 
+neu 'name' Regel=1 DIE: IP_HTTP is not a valid IPv4 address: name 
+neu, ohne HTTPS: DIE: IP_HTTP is not a valid IPv4 address: fd00::1
+neu, Secondary: DIE: --listen-ip is not a valid IPv4 address: 1.2.3

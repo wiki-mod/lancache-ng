@@ -24,7 +24,7 @@ j('AG-CI-020','OK','keine Abfrage von Actions','')
 j('AG-CODE-001 AG-CODE-002 AG-CODE-009 AG-CODE-012','OK','Kommentare What/Why/From, Länge und Form','ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158)')
 j('AG-CODE-005','OK','keine TODO-/FIXME-Marken','git grep am PR-Stand')
 j('AG-CODE-010','OK','keine neue Testimplementierung im Produkt; Proben nur im Scratch','git diff --name-only')
-j('AG-CODE-011','VERSTOSS','Punkte auf cld/1683-setup-sh-owners neu erarbeitet: Überlegung, Suche im ganzen Baum, Entscheidung, Änderung, Gegensuche. Fünf Bestätigungen waren beim Schreiben falsch: 1389b5ff, f99279c6, b558a5c4, b987e0ad (schmalere Suche als bestätigt) und 62ac88fe (geändert, bevor die Funde gelesen waren). Alle Suchen im ganzen Baum nachgeholt und gelesen, dabei zwei Fehler behoben; berichtigt in b3951a95, dd0c73b0 und 148d5d7c','E-0163')
+j('AG-CODE-011','VERSTOSS','Punkte auf cld/1683-setup-sh-owners neu erarbeitet: Überlegung, Suche im ganzen Baum, Entscheidung, Änderung, Gegensuche. Fünf Bestätigungen waren beim Schreiben falsch: 1389b5ff, f99279c6, b558a5c4, b987e0ad (schmalere Suche als bestätigt) und 62ac88fe (geändert, bevor die Funde gelesen waren). Alle Suchen im ganzen Baum nachgeholt und gelesen, dabei zwei Fehler behoben; berichtigt in b3951a95, dd0c73b0 und 148d5d7c; in 148d5d7c lief die Gegensuche zum Rückweg der Secondary erst nach dem Commit, ohne Fund','E-0163')
 j('AG-CODE-013','OK','eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a)','Antwort F-016')
 j('AG-CODE-014','OK','Namen nach naming-conventions-policy.md','governance-guards 0, Audit S4')
 # Doku

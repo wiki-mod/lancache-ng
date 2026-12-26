@@ -1,0 +1,30 @@
+alt '50' -> 50
+alt '50g' -> 50
+alt '50G' -> 50
+alt '08g' -> 8
+alt '51200m' -> rc 1
+alt '51200M' -> rc 1
+alt '52428800k' -> rc 1
+alt '500m' -> rc 1
+alt '0' -> rc 1
+alt '0g' -> rc 1
+alt '1t' -> rc 1
+alt '50.5g' -> rc 1
+alt '' -> rc 1
+alt 'abc' -> rc 1
+alt '5gg' -> rc 1
+neu '50' -> 50
+neu '50g' -> 50
+neu '50G' -> 50
+neu '08g' -> 8
+neu '51200m' -> 50
+neu '51200M' -> 50
+neu '52428800k' -> 50
+neu '500m' -> rc 1
+neu '0' -> rc 1
+neu '0g' -> rc 1
+neu '1t' -> rc 1
+neu '50.5g' -> rc 1
+neu '' -> rc 1
+neu 'abc' -> rc 1
+neu '5gg' -> rc 1

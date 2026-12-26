@@ -47,7 +47,7 @@ A failed update or restore used to be able to leave the network without DNS or w
 ## Scope Boundaries
 - No change to the Rust services or the images. In CI only the workaround named above is removed.
 - No new Bats tests; the maintainer declined them.
-- AG-CODE-011: five commits carry a confirmation that was not true when it was written. 1389b5ff, f99279c6, b558a5c4 and b987e0ad confirm a wider search of the repository than the one done; 62ac88fe was changed before its search results were read. The searches were repeated over the whole repository; the corrections are in b3951a95, dd0c73b0 and 148d5d7c.
+- AG-CODE-011: five commits carry a confirmation that was not true when it was written. 1389b5ff, f99279c6, b558a5c4 and b987e0ad confirm a wider search of the repository than the one done; 62ac88fe was changed before its search results were read. The searches were repeated over the whole repository; the corrections are in b3951a95, dd0c73b0 and 148d5d7c. For the way back of a secondary in 148d5d7c the search after the change ran only after that commit; it found no second place.
 
 ## Risk / Rollback / Follow-up
 - setup.sh is the entry point of every installation. Risk: a path that the container probes below do not cover.
@@ -96,7 +96,7 @@ The real `setup.sh` ran in containers; Docker, the registry and the service mana
 - the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, run again at the last commit: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
 - channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device. An earlier draft ran on virtual machines; those runs do not count for this code.
+Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device, a `current` link that cannot be set back while a new secondary fails (read in the code only). An earlier draft ran on virtual machines; those runs do not count for this code.
 
 ## Type of change
 - [x] Bug fix

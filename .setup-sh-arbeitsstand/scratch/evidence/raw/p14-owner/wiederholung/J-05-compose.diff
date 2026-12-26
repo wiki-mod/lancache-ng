@@ -1,0 +1,96 @@
+--- /opt/lancache_ng/tmp/grp/ausA/anders-neu-update.yml
++++ /opt/lancache_ng/tmp/grp/ausB/anders-neu-update.yml
+@@ -329,8 +329,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/stat
+-        target: /host/net_stat
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+       - type: bind
+@@ -561,8 +561,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/dev
+-        target: /host/net_dev
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+     healthcheck:
+--- /opt/lancache_ng/tmp/grp/ausA/anders-neu.yml
++++ /opt/lancache_ng/tmp/grp/ausB/anders-neu.yml
+@@ -329,8 +329,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/stat
+-        target: /host/net_stat
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+       - type: bind
+@@ -561,8 +561,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/dev
+-        target: /host/net_dev
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+     healthcheck:
+--- /opt/lancache_ng/tmp/grp/ausA/standard-neu-update.yml
++++ /opt/lancache_ng/tmp/grp/ausB/standard-neu-update.yml
+@@ -329,8 +329,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/stat
+-        target: /host/net_stat
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+       - type: bind
+@@ -561,8 +561,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/dev
+-        target: /host/net_dev
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+     healthcheck:
+--- /opt/lancache_ng/tmp/grp/ausA/standard-neu.yml
++++ /opt/lancache_ng/tmp/grp/ausB/standard-neu.yml
+@@ -329,8 +329,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/stat
+-        target: /host/net_stat
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+       - type: bind
+@@ -561,8 +561,8 @@
+         read_only: true
+         bind: {}
+       - type: bind
+-        source: /proc/1/net/dev
+-        target: /host/net_dev
++        source: /proc/1/net
++        target: /host/net
+         read_only: true
+         bind: {}
+     healthcheck:
