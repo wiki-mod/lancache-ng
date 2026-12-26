@@ -6863,9 +6863,8 @@ lancache_release_archive_tag_or_empty() {
 # Why: channel pins live in LANCACHE_IMAGE_REF_*, tags stay
 # From: Issue #1683 | PR #1858
 resolve_lancache_image_tag() {
-    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" words kind
+    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" kind
 
-    words=$(lancache_channel_words) || exit $?
     lancache_direct_image_tag "${tag}" && return 0
 
     # What: a stored fixed tag wins over the channel word
@@ -6882,21 +6881,13 @@ resolve_lancache_image_tag() {
 
     channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
 
-    if [[ -n "${channel}" ]] && list_has "${channel}" "${words}"; then
-        lancache_stack_pointer_channel_for "${channel}"
-        return 0
-    elif [[ -n "${channel}" ]]; then
-        validate_lancache_image_channel "${channel}"
+    if [[ -z "${channel}" ]]; then
+        lancache_direct_image_tag "${tag}" && return 0
+        [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
     fi
-
-    [[ -n "${tag}" ]] || tag=$(stack_image_tag "${env_file}") || exit $?
-    lancache_direct_image_tag "${tag}" && return 0
-
-    [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
-    if [[ -z "${tag}" ]]; then
-        channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-        lancache_stack_pointer_channel_for "${channel}"
-        return 0
+    if [[ -n "${channel}" || -z "${tag}" ]]; then
+        resolve_lancache_image_channel "${env_file}"
+        return
     fi
 
     validate_lancache_image_tag "${tag}"
