@@ -3123,6 +3123,16 @@ note_strict_proxy_networks() {
     print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
+# What: reports old DHCP options no service reads any more
+# Why: 0.3 used them as CODE:VALUE; the form is now another
+# From: Issue #1683
+note_unread_dhcp_options() {
+    local options
+    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
+    [[ -z "${options}" ]] \
+        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
+}
+
 # What: a stored DHCP_MODE gets the answer spelling
 # Why: the ui accepts only the SOT words
 # From: Issue #1683 | PR #1980
@@ -3851,6 +3861,7 @@ migrate_quickstart_install() (
         || die "Cannot read IP_HTTPS from ${old_env} (exit $?)."
     https_on=$(env_key_or_old_name "${old_env}" read HTTPS_ENABLED) \
         || die "Cannot read HTTPS_ENABLED from ${old_env} (exit $?)."
+    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
     [[ "${https_on}" != 1 || -n "${https_ip}" ]] \
         || die "HTTPS mode is on in ${old_env}, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn HTTPS mode off, then rerun setup.sh update. Nothing was changed."
     print_step "Migrating the quickstart install at ${old_dir} to ${stack_dir}"
@@ -4766,7 +4777,7 @@ config_prod_moved_keys() {
         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
-        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' \
+        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
@@ -6472,6 +6483,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}"
     note_strict_proxy_networks "${env_file}"
+    note_unread_dhcp_options "${env_file}"
     # What: a copy of IP_HTTP in UI_BIND_IP is removed
     # Why: compose derives it; another address stays set
     # From: Issue #1683 | PR #2017
@@ -6487,6 +6499,7 @@ migrate_env_for_update() (
 
     compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+    dhcp_enabled=$(bool_word DHCP_ENABLED "${dhcp_enabled}") || exit $?
     dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
     # Why: an empty or unknown value must still converge
