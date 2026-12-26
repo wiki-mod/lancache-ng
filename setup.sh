@@ -2612,18 +2612,28 @@ install_dir_is() {
     [[ "${found}" = "${role}" ]]
 }
 
+# What: renames a lone .env.local of dir $1 to .env
+# Why: the ui writes .env only, and .env.local would win
+# From: Issue #1683
+rename_lone_env_local() {
+    local env_file="$1/.env"
+    [[ -f "${env_file}.local" && ! -e "${env_file}" ]] || return 0
+    mv -- "${env_file}.local" "${env_file}" \
+        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
+    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+}
+
 # What: the stack's settings file, <install dir>/.env
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
     local env_file="$1/.env" tracked
-    # What: a lone .env.local is renamed to .env
-    # Why: v0.4.0 kept all settings in .env.local
+    # What: a lone .env.local holds the settings
+    # Why: v0.4.0 kept them there; reading changes no file
     # From: Issue #1683 | PR #2017
     if [[ -f "${env_file}.local" && ! -e "${env_file}" ]]; then
-        mv -- "${env_file}.local" "${env_file}" \
-            || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
-        print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+        printf '%s\n' "${env_file}.local"
+        return 0
     fi
     # What: next to a .env git tracks, .env.local counts
     # Why: v0.3 kept .env as template; a write blocks git
@@ -3108,6 +3118,7 @@ migrate_quickstart_install() (
     path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
     list_items_into path_key_list "${path_keys}"
     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+    rename_lone_env_local "${stack_dir}"
     new_env=$(runtime_env_file_for_install_dir "${stack_dir}") || exit $?
     old_env="${old_dir}/.env"
     record="${old_dir}/.quickstart-migration"
@@ -5944,11 +5955,12 @@ die_no_stack_found() {
 }
 
 # What: prints the stack's env file; dies when it is absent
-# Why: one check and one text for every command needing it
+# Why: one check; "write" is for commands that change it
 # From: Issue #1683 | PR #1858
 require_stack_env_file() {
     local install_dir env_file
     install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+    [[ "${2:-}" != write ]] || rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     [[ -f "${env_file}" ]] || die "No .env found for ${install_dir} (expected ${env_file})."
     printf '%s\n' "${env_file}"
@@ -6493,6 +6505,7 @@ cmd_restore() (
     # What: a v0.4.0 archive's lone .env.local becomes .env
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
+    rename_lone_env_local "${root}/${rel_install}"
     archived_env=$(runtime_env_file_for_install_dir "${root}/${rel_install}") || exit $?
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
@@ -7958,6 +7971,7 @@ perform_stack_update_flow() {
     install_health_gate_tools
     ensure_docker_userland_proxy
     cd "${install_dir}"
+    rename_lone_env_local "${install_dir}"
     _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     _UPDATE_STACK_DIR="${install_dir}"
     # What: new key names join before the first compose call
@@ -9255,7 +9269,7 @@ reset_stack_to_last_known_good_config() {
     local env_file body entry_list resp entry eid found=0 idx n
     local -a entries=()
 
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     install_missing_tools jq
 
     body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
@@ -9467,7 +9481,7 @@ cmd_reset_sign_in() {
     done
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
     require_root "reset-sign-in [install-dir]"
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
@@ -9518,7 +9532,7 @@ cmd_update_ip() {
     # Why: dns gets its IPs from IP_HTTP and IP_HTTPS
     # From: Issue #1683 | PR #1858
     local deploy_env
-    deploy_env=$(require_stack_env_file "${install_dir}") || exit $?
+    deploy_env=$(require_stack_env_file "${install_dir}" write) || exit $?
 
     local current_ip_http current_ip_https
     local new_ip_http new_ip_https
@@ -9670,7 +9684,7 @@ cmd_configure_upstream_dns() {
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
     local old_servers old_zones old_unsigned old_reverse dhcp_mode
-    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
@@ -11113,6 +11127,7 @@ if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
 # From: Issue #1683 | PR #2017
+rename_lone_env_local "${INSTALL_DIR}"
 ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
 if [[ -f "${ENV_FILE}.local" ]]; then
     install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)"
