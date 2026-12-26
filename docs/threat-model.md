@@ -417,6 +417,10 @@ sensitive) · **Impact**: Critical (full host compromise)
   container on a stop instead of waiting for Docker's SIGKILL. No container
   shares the host PID namespace (no `pid: host`), so the halt call ends only
   that container's own PID namespace, never the host.
+- `ui` and `services` mount the host's `/proc/1/net` read-only
+  (`HOST_NET_SOURCE`) for the network and conntrack counters. The directory
+  also shows the host's sockets, ARP table and routes. That adds nothing to
+  what their Docker socket already reaches.
 - Reaching the `ui` through the network therefore reaches Docker; this makes
   the Admin UI authentication (T3) part of this threat; with the unauthenticated
   default, reaching the UI is enough.

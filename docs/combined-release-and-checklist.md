@@ -549,7 +549,7 @@ itself. `ping`, `ss` or an open port alone never prove DNS or proxy health
    command `setup.sh` only prints its usage. A real install needs root. Set
    `LANCACHE_IMAGE_CHANNEL` and `LANCACHE_IMAGE_TAG` only as a per-command
    environment prefix on this one invocation, never exported process-wide.
-4. Expect `Stack started`; `Failed to pull required container images` is the
+4. Expect `Stack started`; `Failed to pull the images` is the
    documented failure.
 5. Check that all five containers (`services`, `proxy`, `dns`, `dhcp`, `ui`)
    are healthy.
@@ -835,7 +835,7 @@ before (or has no baseline) and is unhealthy now.
 | What | How | Pass |
 | --- | --- | --- |
 | A service already unhealthy before the update does not roll the update back | bring a stack up with a `docker-compose.override.yml` that makes one service (not `proxy` or `dns`) fail its healthcheck before and after the update; run `setup.sh update` | the update completes with `Proceeding despite service(s) unhealthy before this update started too` |
-| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) regressed from healthy to unhealthy during this update: <service>` and `rollback_stack_update` restores the backup |
+| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) not healthy after this start: <service>` and `rollback_stack_update` restores the backup |
 
 ---
 

@@ -56,6 +56,9 @@ Run this on a Linux machine inside your network:
 curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
 ```
 
+This command needs `curl`, `bash` and `sudo`. A minimal system may lack them;
+on Alpine run `apk add bash curl` as root first and leave out `sudo`.
+
 The setup script guides you through the installation. If required tools are missing, it installs them, such as Docker, curl and git, through the host package manager (apt, dnf, yum, pacman or apk) without a question and prints one "Installing requirements" line with the package names.
 It is a pull-only installer: it resolves and pulls prebuilt first-party images,
 so Redis-backed sccache, distcc and other build accelerators do not affect
@@ -71,7 +74,7 @@ It can:
 - ask for the cache server IP
 - ask whether to enable HTTPS caching (default: on); only then ask for a second LAN IP
 - ask for cache directory and cache size
-- optionally enable scheduled automatic updates (a host systemd timer)
+- optionally enable scheduled automatic updates (a systemd timer or an OpenRC service of the host)
 - create pre-update rollback backups
 - create config-only or full backups
 - restore setup-script backups
@@ -333,13 +336,16 @@ sudo /opt/lancache-ng/current/setup.sh update
 
 The update command can:
 
+- check the new code with a copy of your settings and pull its images beside the
+  running stack first; if that fails, nothing is changed
 - create a config-only rollback backup before changing the stack
 - pull the current repository state
 - update the compose file
 - pull newer images
 - restart the Admin UI first and verify it is healthy (it writes the configs the
   other services wait for), then restart the others and verify the whole stack
-- automatically roll back to the pre-update backup if that health check fails
+- automatically roll back to the pre-update backup if a later step or that health
+  check fails, or if you stop the update before the new start
 - move the stack to the other code directory when the channel changed
   (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
   `/opt/lancache-ng/current/deploy/prod/.env`, or
@@ -699,6 +705,9 @@ configuration, and the watchdog then restarts `dns` and `proxy`:
 sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
 ```
 
+A secondary DNS node follows the domains of the Admin UI, not this file. With
+a secondary, use the Admin UI.
+
 Only add domains you understand.  
 Wrong domains can break downloads or route traffic that should not be cached.
 
@@ -719,11 +728,10 @@ syslog; there each secondary has its own log, `LanCache-NG-dns-<name>`.
 
 Setup example:
 
-Run it as root, in a terminal (`bash <(curl …)` keeps the terminal for the
-questions; `curl … | bash` would not):
+Run it in a terminal; it asks for each required value that no option gives:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- secondary
 ```
 
 The registration token is generated during primary setup and stored in the primary's `.env`;
@@ -737,10 +745,10 @@ The order is: check, ask, then act.
    (settings below the state root, the host service, or a dns container of
    the primary or another secondary, running or stopped), setup stops at
    once. Then missing requirements are installed (curl, jq, ip, flock, the
-   tools that generate secrets, git, Docker with the Compose v2 plugin, and
-   on Alpine the GNU tools setup.sh uses; the Docker daemon is started, and a
-   change of its userland-proxy setting is asked first) and the container
-   check runs once more.
+   tools that generate secrets, git, Docker with the Compose v2 and Buildx
+   plugins, and on Alpine the GNU tools setup.sh uses; the Docker daemon is
+   started, and a change of its userland-proxy setting is asked first) and
+   the container check runs once more.
 2. Ask: name, primary URL, token, the channel the primary runs and the DNS
    IP of this secondary. setup.sh then reads the primary's settings without
    registering; if the primary has HTTPS, it asks whether this secondary
@@ -748,10 +756,10 @@ The order is: check, ask, then act.
    checked at once.
 3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent;
    `arping`, installed if missing, first checks that no other device in the
-   LAN answers for it), clone the code of the channel as the primary install does, register at the
-   primary, write the `.env` in `deploy/prod` of that checkout (role
-   `secondary`, name, image pins), start only the `dns` service and, with
-   systemd or OpenRC, enable the host services for the start at boot and the
+   LAN answers for it), clone the code of the channel as the primary install
+   does, register at the primary, write the `.env` (role `secondary`, name,
+   image pins) in `/opt/lancache-ng/secondary/`, start only the
+   `dns` service and, with systemd or OpenRC, enable the host services for the start at boot and the
    regular check (`lancache.service`, `lancache-converge.timer`). If the
    primary runs another channel than the one chosen, setup stops before it
    writes a file and names the channel to rerun with; the rerun replaces the
@@ -771,6 +779,16 @@ To update a secondary or renew its keys, run `setup.sh secondary --name <name>
 primary's channel and image pins again and rewrites the secondary's `.env`
 without changing its name. In a terminal, `--rotate` offers the stored values
 (primary URL, bind IPs); only the token is asked again.
+
+The settings of a secondary (`.env`, and your own `.env.local` and
+`docker-compose.override.yml`) are in `/opt/lancache-ng/secondary/`; the code
+and the compose file are in `/opt/lancache-ng/current/deploy/prod`. A channel
+switch swaps only the code. A secondary that still keeps its settings in
+`deploy/prod` of its channel is moved by the next `--rotate`; the run after
+that removes the old copies. If a run fails before the new settings are
+complete, or the new code does not start, the previous settings are put back.
+If you run setup.sh from your own checkout outside `/opt/lancache-ng`, the
+settings stay in `deploy/prod` of that checkout.
 
 A secondary from an older version lives in its own directory `./<name>` with
 its own compose file (also one from 0.3.x). Run the same `--rotate` command
@@ -844,13 +862,17 @@ changing `.env`, as a `.local` file does in fail2ban:
   with `.env` alone again.
 - `setup.sh install` moves an existing `.env.local` aside to
   `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
-  `.env.local.pre-restore-<UTC time>` when the backup has none.
+  `.env.local.pre-restore-<UTC time>` when the backup has none. When it uses an
+  old key name or names a path that a restore changed, `setup.sh` prints a
+  warning; the change in the file is yours.
 - Backups and `setup.sh create-logs-for-issue` include it.
 
-Up to v0.4.0, `.env.local` held all settings. The first `setup.sh` run of a
-newer version renames a `.env.local` without a `.env` beside it to `.env`, also
-inside a restored v0.4.0 backup. The `setup.sh` of v0.4.0 reads `.env` when no
-`.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
+Up to v0.4.0, `.env.local` held all settings. The first command of a newer
+version that writes settings (`install`, `update`, `restore`, `update-ip`,
+`configure-upstream-dns`, `reset-sign-in`) renames a `.env.local` without a
+`.env` beside it to `.env`, also inside a restored v0.4.0 backup. Commands that
+only read, such as `debug` and `backup`, change no file. The `setup.sh` of
+v0.4.0 reads `.env` when no `.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
 since v0.4.0 takes it as the whole configuration.
 
 ## Manual setup
@@ -872,7 +894,8 @@ cd /opt/lancache-ng/latest
 No env file is tracked. `setup.sh install` writes the untracked settings file
 `deploy/prod/.env` with the values of your installation. Every default value
 lives in `.github/yaml/build-manifest.yml` (`runtime.defaults`) and is baked
-into the images, so `.env` never repeats a default. To set the installation
+into the images, so `.env` never repeats a default: `setup.sh install` leaves out
+every path, size, mode and domain that you accept unchanged. To set the installation
 values by hand, create `deploy/prod/.env` and set at least:
 
 ```env
@@ -887,11 +910,11 @@ LANCACHE_STATE_DIR=/opt/lancache-ng
 # the cache on a separate disk; setup.sh derives it from LANCACHE_STATE_DIR.
 # CACHE_DIR=/opt/lancache-ng/cache
 
-CACHE_MEM_MB=512
-PROXY_SECURITY_MODE=lazy
-PROXY_ALLOWED_CLIENT_CIDRS=
-
-CACHE_MAX_GB=50
+# Optional; set a key only to a value other than its default.
+# CACHE_MAX_GB=<cache size in whole GiB>
+# CACHE_MEM_MB=<RAM for the cache index in MB>
+# PROXY_SECURITY_MODE=strict
+# PROXY_ALLOWED_CLIENT_CIDRS=<client networks>
 
 # First-party service image selector.
 # latest is the channel from master, promoted after the full release

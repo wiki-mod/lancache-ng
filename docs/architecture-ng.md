@@ -233,8 +233,11 @@ UDP to `IP_HTTP:LANCACHE_LOG_PORT`, which the primary's `services` publishes
 for this. The tag carries the secondary name (`ROLE_LOG_SUFFIX`), so each
 secondary has its own log program and folder, for example
 `LanCache-NG-dns-dns2`. `setup.sh secondary` writes the secondary's `.env` in
-`deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
-name). An older secondary in its own `./<name>` directory with its own
+`<state root>/secondary` (`secondary_settings_dir`); `stack_settings_dir` maps
+a stack dir to its settings and `stack_dir_of_settings` maps back, so code and
+compose file stay in `deploy/prod` of the active channel checkout. A checkout
+outside the state root keeps its settings in `deploy/prod`.
+`own_secondary_dir` finds the secondary again by name. An older secondary in its own `./<name>` directory with its own
 `docker-compose.yml` is moved by `setup.sh secondary --rotate`:
 images are pulled, the old containers (found by their Compose working dir
 label) stop and keep their dns container as `<name>-old`, the new one starts;

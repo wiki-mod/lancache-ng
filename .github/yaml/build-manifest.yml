@@ -1671,11 +1671,15 @@ runtime:
     - STATS_HEARTBEAT_STEPS=2
     - "STATS_FONTS=DEFAULT:11: TITLE:13: AXIS:10: LEGEND:11:"
     - STATS_HEIGHT=200
-    # What: host network counter file and its source.
-    # Why: compose mounts it; the stats show host traffic.
+    # What: host network counters: source and mount dir.
+    # Why: some kernels refuse a bind of one entry in it.
+    # From: Issue #2037
+    - HOST_NET_SOURCE=/proc/1/net
+    - HOST_NET_DIR=/host/net
+    # What: host network counter file in that dir.
+    # Why: the stats show host traffic.
     # From: Issue #1683 | PR #2020
-    - HOST_NET_DEV_FILE=/host/net_dev
-    - HOST_NET_DEV_SOURCE=/proc/1/net/dev
+    - HOST_NET_DEV_FILE=@HOST_NET_DIR@/dev
     # What: more stats: skipped links, colours, RRAs, step.
     # Why: the stats collector and the charts read them.
     # From: Issue #1683 | PR #2020
@@ -1823,11 +1827,10 @@ runtime:
     - WATCHDOG_CERT_WARN_SECS=2592000
     - WATCHDOG_DISK_MIN_FREE_PERCENT=10
     - WATCHDOG_DISK_PATHS=@CACHE_DIR@ @SYSLOG_LOG_ROOT@
-    # What: host conntrack counter file and its source.
-    # Why: compose mounts it; the watchdog reads it.
+    # What: host conntrack counter dir.
+    # Why: the watchdog reads it.
     # From: Issue #1683 | PR #2020
-    - HOST_NET_STAT_SOURCE=/proc/1/net/stat
-    - HOST_NET_STAT_DIR=/host/net_stat
+    - HOST_NET_STAT_DIR=@HOST_NET_DIR@/stat
     # What: host machine-id sources; first found wins.
     # Why: the Steam login binds to the host.
     # From: Issue #871
@@ -2109,8 +2112,9 @@ runtime:
     - STATS_GRAPHS=list;;;live;ui
     - STATS_HEARTBEAT_STEPS=uint;1;100;live;ui
     - STATS_HEIGHT=text;;;live;ui
-    - HOST_NET_DEV_FILE=path;;;container;ui
-    - HOST_NET_DEV_SOURCE=path;;;container;ui
+    - HOST_NET_SOURCE=path;;;container;ui services
+    - HOST_NET_DIR=path;;;container;ui services
+    - HOST_NET_DEV_FILE=path;;;fixed;ui
     - STATS_HOST_IF_SKIP=list;;;live;ui
     - STATS_LINE_COLOURS=list;;;live;ui
     - STATS_RANGES=list;;;live;ui
@@ -2179,8 +2183,7 @@ runtime:
     - WATCHDOG_CERT_FILES=list?;;;fixed;services
     - WATCHDOG_CERT_WARN_SECS=uint;3600;31536000;live;services
     - WATCHDOG_DISK_MIN_FREE_PERCENT=uint;1;99;live;services
-    - HOST_NET_STAT_SOURCE=path;;;container;services
-    - HOST_NET_STAT_DIR=path;;;container;services
+    - HOST_NET_STAT_DIR=path;;;fixed;services
     - HOST_MACHINE_ID_SOURCES=list;;;container;services
     - HOST_MACHINE_ID_FILE=path;;;container;services
     - CACHEHAMSTER_BIND_FILES=list;;;fixed;services
@@ -2246,7 +2249,7 @@ runtime:
   # What: defaults compose interpolates as SOT_<KEY>.
   # Why: setup.sh and ci.sh export them; no clash with .env.
   # From: Issue #1683 | PR #1912
-  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_SOURCE HOST_NET_DIR HOST_MACHINE_ID_FILE
   # What: managed secrets as "KEY generator owner".
   # Why: setup.sh and ci.sh filter one list.
   # From: Issue #1683 | PR #1912

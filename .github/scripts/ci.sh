@@ -14543,73 +14543,6 @@ _ci_validate_probes() {
     done
 }
 
-# What: Probe one read-only CI telemetry bind.
-# Why: Readable procfs can still reject a bind mount.
-# From: Issue #2037
-_ci_validate_telemetry_bind() {
-    local image="$1" source="$2" target="$3" out
-    if out="$(docker run --rm --pull never --network none \
-        --mount "type=bind,src=${source},dst=${target},readonly" \
-        --entrypoint /bin/sh "${image}" -ec ':' 2>&1)"; then
-        return 0
-    fi
-    if [[ ( "${out}" == *"error mounting \"${source}\""* && "${out}" == *"no such file or directory"* ) ||
-          "${out}" == *"bind source path does not exist: ${source}"* ]]; then
-        ci_error "[CI-WARN-VALIDATE-0165]" "source=\"${source}\" target=\"${target}\" status=unavailable" "${out}"
-        return 1
-    fi
-    ci_error "[CI-ERROR-VALIDATE-0166]" "source=\"${source}\" target=\"${target}\" reason=\"unexpected bind probe failure\"" "${out}"
-    return 2
-}
-
-# What: Drop unavailable binds from the CI Compose copy.
-# Why: Missing telemetry must not block stack probes.
-# From: Issue #2037
-_ci_validate_telemetry_fixture() {
-    local compose="$1" candidate="$2" digest image src_dev dst_dev src_stat dst_stat tmp rc=0
-    local omit_dev=0 omit_stat=0 dev_mount stat_mount
-    digest="$(_ci_kv_line ui "${candidate}")"
-    digest="${digest#*=}"
-    if [[ ! "${digest}" =~ ^${CI_DIGEST_RE}$ ]]; then
-        ci_log "[CI-ERROR-VALIDATE-0167]" 'reason="no pinned UI image for telemetry bind probe"'
-        return 2
-    fi
-    image="$(_ci_image_ref ui "${digest}")" || return 2
-    _ci_run "[CI-ERROR-VALIDATE-0168]" "image=\"${image}\" reason=\"telemetry probe image not pullable\"" \
-        docker pull "${image}" || return 2
-    src_dev="$(_ci_runtime_default HOST_NET_DEV_SOURCE)" || return 2
-    dst_dev="$(_ci_runtime_default HOST_NET_DEV_FILE)" || return 2
-    src_stat="$(_ci_runtime_default HOST_NET_STAT_SOURCE)" || return 2
-    dst_stat="$(_ci_runtime_default HOST_NET_STAT_DIR)" || return 2
-    _ci_validate_telemetry_bind "${image}" "${src_dev}" "${dst_dev}" || rc=$?
-    [ "${rc}" -le 1 ] || return "${rc}"
-    omit_dev="${rc}"
-    rc=0
-    _ci_validate_telemetry_bind "${image}" "${src_stat}" "${dst_stat}" || rc=$?
-    [ "${rc}" -le 1 ] || return "${rc}"
-    omit_stat="${rc}"
-    [ "${omit_dev}${omit_stat}" != 00 ] || return 0
-    tmp="$(_ci_mktemp "${compose}.XXXXXX")" || return 2
-    dev_mount="\${SOT_HOST_NET_DEV_SOURCE}:\${SOT_HOST_NET_DEV_FILE}:ro"
-    stat_mount="\${SOT_HOST_NET_STAT_SOURCE}:\${SOT_HOST_NET_STAT_DIR}:ro"
-    if ! awk -v dev="${dev_mount}" -v stat="${stat_mount}" -v d="${omit_dev}" -v s="${omit_stat}" '
-        NF == 2 && $1 == "-" && $2 == dev { nd++; if (d == 1) next }
-        NF == 2 && $1 == "-" && $2 == stat { ns++; if (s == 1) next }
-        { print }
-        END { if (nd != 1 || ns != 1) exit 2 }
-    ' "${compose}" > "${tmp}"; then
-        rm -f -- "${tmp}"
-        ci_log "[CI-ERROR-VALIDATE-0169]" 'reason="expected each telemetry mount exactly once in CI Compose copy"'
-        return 2
-    fi
-    if ! cp -- "${tmp}" "${compose}"; then
-        rm -f -- "${tmp}"
-        ci_log "[CI-ERROR-VALIDATE-0170]" 'reason="could not update the CI Compose copy"'
-        return 2
-    fi
-    rm -f -- "${tmp}"
-}
-
 # What: Validate the candidate on one live prod stack.
 # Why: One up, all checks, one teardown (AG-VAL-027).
 # From: Issue #1683 | PR #1858
@@ -14660,10 +14593,6 @@ _ci_validate_stack() {
         return 2
     fi
     export CI_COMPOSE_COPY="${compose_copy}"
-    if ! _ci_validate_telemetry_fixture "${compose_copy}" "${candidate}"; then
-        _ci_validate_teardown "${holder}" "${project}"
-        return 2
-    fi
     if ! net_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-net.XXXXXX.yml")" \
         || ! pin_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-pin.XXXXXX.yml")"; then
         rm -f "${net_ovr:-}"
