@@ -10304,7 +10304,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     elif [[ -n "${move_from}" ]]; then
         secondary_start_failed "${move_from}" "${install_dir}" "not healthy"
     else
-        print_warn "Secondary DNS '${name}' started, but not all containers are healthy."
+        die "Secondary DNS '${name}' started, but not all containers are healthy."
     fi
 }
 
@@ -11478,3 +11478,8 @@ printf "\n"
 printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"
 printf "    Also in the Admin-UI: DNS, Secondary DNS.\n"
 printf "\n"
+
+# What: an unhealthy stack ends the install with exit 1
+# Why: a script or CI must not read it as a success
+# From: Issue #1683
+[[ "${install_healthy}" = 1 ]] || die "Not all containers are healthy. See: ${SCRIPT_DIR}/setup.sh debug"
