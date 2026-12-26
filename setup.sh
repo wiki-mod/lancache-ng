@@ -561,16 +561,31 @@ dns_upstream_split() {
     [[ -n "${_split_port_ref}" ]]
 }
 
+# What: true if IP $1 lies in the SOT loopback nets
+# Why: 127.0.0.2 is on every host but on no interface
+# From: Issue #1683
+is_loopback_ip() {
+    local nets net addr other=""
+    local -a loopback_nets
+    ip_value_form "$1" addr || return 1
+    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+    read -r -a loopback_nets <<< "${nets}"
+    for net in "${loopback_nets[@]}"; do
+        if { ip_value_form "${net}" other && [[ "${other}" = "${addr}" ]]; } || ipv4_in_cidr "${addr}" "${net}"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # What: why one upstream server is unusable, else nothing
 # Why: the prompt names the reason while the user types
 # From: Issue #1918 | PR #1858
 dns_upstream_server_problem() {
-    local entry="$1" own="$2" host port net nets addr="" other=""
-    local -a loopback_nets own_ips
+    local entry="$1" own="$2" host port net addr="" other=""
+    local -a own_ips
     local split_rc=0
     dns_upstream_split "${entry}" host port || split_rc=$?
-    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
-    read -r -a loopback_nets <<< "${nets}"
     list_items_into own_ips "${own}"
     if [[ "${split_rc}" != 0 ]] || { [[ -n "${port}" ]] && ! uint_in_range "${port}" 1 65535; }; then
         printf "'%s' has no port from 1 to 65535\n" "${entry}"
@@ -588,12 +603,9 @@ dns_upstream_server_problem() {
                 return 0
             fi
         done
-        for net in "${loopback_nets[@]}"; do
-            if { ip_value_form "${net}" other && [[ "${other}" = "${addr}" ]]; } || ipv4_in_cidr "${addr}" "${net}"; then
-                printf "'%s' is this host itself, not an external DNS server\n" "${entry}"
-                break
-            fi
-        done
+        if is_loopback_ip "${addr}"; then
+            printf "'%s' is this host itself, not an external DNS server\n" "${entry}"
+        fi
     fi
 }
 
@@ -847,6 +859,10 @@ next_ipv4() {
 # From: Issue #1683
 ensure_host_ipv4() {
     local ip="$1" ref="$2" assigned=0 link="" addrs prefix dev
+    if is_loopback_ip "${ip}"; then
+        print_ok "${ip} is a loopback address of this host"
+        return 0
+    fi
     # What: $1 goes on the device and prefix of $2
     # Why: same link and subnet; no guessed device or mask
     # From: Issue #1683 | PR #1858
@@ -859,6 +875,13 @@ ensure_host_ipv4() {
     if [[ "${assigned}" = 1 ]]; then
         print_ok "${ip} already assigned"
         return 0
+    fi
+    # What: without a terminal a missing IP ends the run
+    # Why: nobody can agree to ip addr add; no start binds it
+    # From: Issue #1683
+    if [[ "${WIZARD_INTROSPECT_MODE}" != 1 ]] && ! terminal_available; then
+        [[ -n "${addrs}" ]] || die "Cannot tell whether this host has ${ip}. Nothing was registered or started."
+        die "This host has no address ${ip}. Add it to an interface, then rerun this command. Nothing was registered or started."
     fi
     print_warn "${ip} not yet assigned to an interface"
     if [[ -n "${link}" ]]; then
@@ -10088,6 +10111,9 @@ cmd_secondary() {
             ensure_host_ipv4 "${listen_ip}" "${host_ref}"
             [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${host_ref}"
         fi
+    else
+        ensure_host_ipv4 "${listen_ip}" "${listen_ip}"
+        [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${listen_ip}"
     fi
     assert_prebuilt_image_platform_supported
 
