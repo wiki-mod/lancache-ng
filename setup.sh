@@ -25,6 +25,22 @@ export LANG=C LC_ALL=C
 # From: Issue #1683 | PR #2020
 umask 022
 
+# What: image names compose takes from .env, not the shell
+# Why: a shell value would start old code on new images
+# From: Issue #1683 | PR #2020
+readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
+    LANCACHE_IMAGE_TAG)
+# What: results of the last env file read; [i] is one line
+# Why: subshells per key would make an update slow
+# From: Issue #1683
+_ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=()
+_ENV_P_ERROR="" _ENV_P_LOOKUP="" _ENV_P_PROC="" _ENV_P_VALUE_OUT=""
+declare -A _ENV_P_MAP=()
+# What: the lines of one key, and the one that counts
+# Why: the last line wins, as in compose
+# From: Issue #1683
+_ENV_S_RAW=() _ENV_S_VALUE=() _ENV_S_PICK=-1
+
 # What: absolute directory of this setup.sh
 # Why: SOT, compose and state paths resolve from it
 # From: Issue #1683 | PR #1858
@@ -1083,7 +1099,7 @@ set_compose_profiles() {
     if (( $# > 2 )); then
         existing="$3"
     else
-        existing=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
+        existing=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
     fi
     result=$(compose_profiles_for "${stack_dir}" "${existing}") || exit $?
     set_env_key COMPOSE_PROFILES "${result}" "${env_file}"
@@ -1978,87 +1994,349 @@ cmd_install_requirements() {
     print_ok "Requirements installed ($(lines_joined ' ' "${REQUIREMENTS_TEXT}")). Next: ./setup.sh install (primary) or ./setup.sh secondary."
 }
 
-# What: strips quotes and unquoted inline comments
-# Why: Compose-valid values must pass validate_env_value
-# From: Issue #1683 | PR #1858
-_compose_parse_env_value() {
-    local value="$1" rest
-
-    # What: trims leading whitespace before the quote check
-    # Why: otherwise a leading space hides the quote
-    # From: Issue #1683 | PR #1858
-    value="${value#"${value%%[![:space:]]*}"}"
-
-    if [[ "${value}" == \"* ]]; then
-        # What: takes text up to the first closing quote
-        # Why: trailing comments after quotes are valid
-        # From: Issue #1683 | PR #1858
-        rest="${value#\"}"
-        value="${rest%%\"*}"
-    elif [[ "${value}" == \'* ]]; then
-        rest="${value#\'}"
-        value="${rest%%\'*}"
-    else
-        value="${value%%[[:space:]]\#*}"
-        value="${value%"${value##*[![:space:]]}"}"
-    fi
-
-    printf '%s' "${value}"
+# What: a name that stack_compose sets or drops itself
+# Why: a shell value of it never reaches the containers
+# From: Issue #1683
+stack_compose_owns_name() {
+    local name="$1" keys
+    case "${name}" in
+        COMPOSE_PROFILES | ROLE_* | SOT_*) return 0 ;;
+        *) ;;
+    esac
+    ! list_has "${name}" "${STACK_COMPOSE_UNSET_NAMES[@]}" || return 0
+    keys=$(prod_state_keys) || exit $?
+    list_has "${name}" "${keys}"
 }
 
-# What: KEY= lines raw: last, all, nonempty or exists (0/1)
-# Why: one reader of a key's lines; a read error must stop
-# From: Issue #1683 | PR #1858
-env_raw_assignments() {
-    local key="$1" env_file="$2" mode="$3" scope="${4:-}" out f raw found=""
-    local -a files=()
-    # What: <file>.local is read too, but not on "only"
-    # Why: its lines win, as in compose's second env file
-    # From: Issue #1683 | PR #2017
+# What: is $1 a name the shell and compose both take?
+# Why: .env keys and process variables share one rule
+# From: Issue #1683
+is_env_name() {
+    [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
+}
+
+# What: sets _ENV_P_PROC to the process value of $1, or 1
+# Why: compose lets the process env win over env files
+# From: Issue #1683
+_env_process_value() {
+    local name="$1" attrs
+    [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || return 1
+    is_env_name "${name}" && [[ -v "${name}" ]] || return 1
+    attrs="${!name@a}"
+    [[ "${attrs}" == *x* ]] || return 1
+    ! stack_compose_owns_name "${name}" || return 1
+    _ENV_P_PROC="${!name}"
+}
+
+# What: sets _ENV_P_LOOKUP to the value of $1; 1 if unset
+# Why: compose order in an env file: process, then file
+# From: Issue #1683
+_env_lookup() {
+    _ENV_P_LOOKUP=""
+    if _env_process_value "$1"; then
+        _ENV_P_LOOKUP="${_ENV_P_PROC}"
+        return 0
+    fi
+    [[ -v "_ENV_P_MAP[$1]" ]] || return 1
+    _ENV_P_LOOKUP="${_ENV_P_MAP[$1]}"
+}
+
+# What: expands $$, $NAME and ${NAME[op word]} like compose
+# Why: the result is in _ENV_P_VALUE_OUT; 1 if compose fails
+# From: Issue #1683
+_env_interpolate() {
+    local text="$1" out="" name op word value set depth i c
+    while [[ "${text}" == *'$'* ]]; do
+        out+="${text%%\$*}"
+        text="${text#*\$}"
+        case "${text}" in
+            '$'*)
+                out+='$'
+                text="${text:1}"
+                ;;
+            [A-Za-z_]*)
+                [[ "${text}" =~ ^[A-Za-z_][A-Za-z0-9_]* ]] || return 1
+                name="${BASH_REMATCH[0]}"
+                text="${text:${#name}}"
+                if _env_lookup "${name}"; then out+="${_ENV_P_LOOKUP}"; fi
+                ;;
+            '{'*)
+                # What: the closing brace, as compose does
+                # Why: a default may hold ${...} itself
+                # From: Issue #1683
+                depth=0 i=0
+                while (( i < ${#text} )); do
+                    c="${text:i:1}"
+                    if [[ "${c}" = '}' ]]; then
+                        depth=$((depth - 1))
+                        (( depth != 0 )) || break
+                    fi
+                    if [[ "${c}" = '{' ]]; then
+                        depth=$((depth + 1))
+                        i=$((i + 1))
+                    fi
+                    i=$((i + 1))
+                done
+                (( i < ${#text} )) || return 1
+                [[ "${text:1:i-1}" =~ ^([A-Za-z_][A-Za-z0-9_]*)((:?[-+?])(.*))?$ ]] || return 1
+                name="${BASH_REMATCH[1]}" op="${BASH_REMATCH[3]}" word="${BASH_REMATCH[4]}"
+                text="${text:i+1}"
+                set=1
+                _env_lookup "${name}" || set=0
+                value="${_ENV_P_LOOKUP}"
+                case "${op}" in
+                    :-|-)
+                        if [[ "${set}" = 0 || ( "${op}" = :- && -z "${value}" ) ]]; then
+                            _env_interpolate "${word}" || return 1
+                            value="${_ENV_P_VALUE_OUT}"
+                        fi
+                        ;;
+                    :+|+)
+                        if [[ "${set}" = 1 && ( "${op}" = + || -n "${value}" ) ]]; then
+                            _env_interpolate "${word}" || return 1
+                            value="${_ENV_P_VALUE_OUT}"
+                        fi
+                        ;;
+                    :\?|\?)
+                        # What: a file read enforces no "?"
+                        # Why: other files can set it too
+                        # From: Issue #1683
+                        [[ -n "${_ENV_P_FILE_ONLY:-}" ]] \
+                            || [[ "${set}" = 1 && ( "${op}" = \? || -n "${value}" ) ]] || return 1
+                        ;;
+                    *) ;;
+                esac
+                out+="${value}"
+                ;;
+            *)
+                out+='$'
+                ;;
+        esac
+    done
+    _ENV_P_VALUE_OUT="${out}${text}"
+}
+
+# What: \n, \t, \", \\, \$ and \0nnn in a "..." value
+# Why: compose expands these escapes before interpolation
+# From: Issue #1683
+_env_unescape() {
+    local text="$1" out="" c
+    while [[ "${text}" == *"\\"* ]]; do
+        out+="${text%%\\*}"
+        text="${text#*\\}"
+        c="${text:0:1}"
+        case "${c}" in
+            a) out+=$'\a' ;; b) out+=$'\b' ;; f) out+=$'\f' ;; n) out+=$'\n' ;;
+            r) out+=$'\r' ;; t) out+=$'\t' ;; v) out+=$'\v' ;; '"') out+='"' ;;
+            "\\") out+="\\" ;; '$') out+='$$' ;;
+            0)
+                if [[ "${text}" =~ ^0([0-3][0-7]{2}) ]]; then
+                    printf -v c '%b' "\\0${BASH_REMATCH[1]}"
+                    out+="${c}"
+                    text="${text:3}"
+                elif [[ "${text}" =~ ^0([0-9]{0,3}) ]]; then
+                    out+="\\${BASH_REMATCH[1]}"
+                    text="${text:${#BASH_REMATCH[1]}}"
+                fi
+                ;;
+            *) out+="\\${c}" ;;
+        esac
+        text="${text:1}"
+    done
+    _ENV_P_VALUE_OUT="${out}${text}"
+}
+
+# What: fills the _ENV_P_* arrays from env file $1
+# Why: one reader like compose; $2 keeps the earlier map
+# From: Issue #1683
+env_file_parse() {
+    local LC_ALL=C
+    local file="$1" keep_map="${2:-}" src n=0 total key c i quote raw chars value first esc bad
+    local -a lines=()
+    _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=() _ENV_P_ERROR=""
+    [[ -n "${keep_map}" ]] || { unset _ENV_P_MAP; declare -gA _ENV_P_MAP=(); }
+    mapfile -t lines < "${file}" || { _ENV_P_ERROR="cannot read the file"; return 1; }
+    total=${#lines[@]}
+    (( total == 0 )) || lines[0]="${lines[0]#$'\xef\xbb\xbf'}"
+    src=""
+    while :; do
+        # What: skips blanks and # comment lines
+        # Why: compose's getStatementStart
+        # From: Issue #1683
+        src="${src#"${src%%[![:space:]]*}"}"
+        if [[ -z "${src}" || "${src}" == '#'* ]]; then
+            (( n < total )) || return 0
+            src="${lines[n]}"
+            n=$((n + 1))
+            continue
+        fi
+        first="${n}"
+        if [[ "${src}" =~ ^export[[:space:]]+ ]]; then
+            src="${src:${#BASH_REMATCH[0]}}"
+        fi
+        # What: the key ends at =, : or the line end
+        # Why: compose accepts KEY: value and a bare KEY
+        # From: Issue #1683
+        key="${src%%[=:]*}"
+        bad="${key//[A-Za-z0-9_.\[\]$' \t\v\f\r-']/}"
+        bad="${bad%%[$'\x80'-$'\xff']*}"
+        if [[ -n "${bad}" ]]; then
+            _ENV_P_ERROR="line ${n}: unexpected character \"${bad:0:1}\" in a variable name"
+            return 1
+        fi
+        c="${src:${#key}:1}"
+        src="${src:${#key}+1}"
+        key="${key%"${key##*[![:space:]]}"}"
+        [[ -n "${key}" ]] || { _ENV_P_ERROR="line ${n}: key cannot be empty"; return 1; }
+        [[ "${key}" != *[[:space:]]* ]] || { _ENV_P_ERROR="line ${n}: key cannot contain a space"; return 1; }
+        if [[ -z "${c}" ]]; then
+            # What: a bare KEY takes the process value
+            # Why: compose inherits it; no value, no key
+            # From: Issue #1683
+            _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("") _ENV_P_FIRST+=("${first}") _ENV_P_LAST+=("${n}") _ENV_P_SET+=(0)
+            if _env_process_value "${key}"; then
+                _ENV_P_VALUE+=("${_ENV_P_PROC}")
+                _ENV_P_MAP[${key}]="${_ENV_P_PROC}"
+            else
+                _ENV_P_VALUE+=("")
+            fi
+            src=""
+            continue
+        fi
+        src="${src#"${src%%[!$' \t\v\f\r']*}"}"
+        quote="${src:0:1}"
+        if [[ "${quote}" != [\"\'] ]]; then
+            raw="${src%% \#*}"
+            raw="${raw%"${raw##*[![:space:]]}"}"
+            src=""
+            _env_interpolate "${raw}" || { _ENV_P_ERROR="line ${n}: invalid interpolation in ${key}"; return 1; }
+            _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("${raw}") _ENV_P_VALUE+=("${_ENV_P_VALUE_OUT}") _ENV_P_FIRST+=("${first}")
+            _ENV_P_LAST+=("${n}") _ENV_P_SET+=(1)
+            _ENV_P_MAP[${key}]="${_ENV_P_VALUE_OUT}"
+            continue
+        fi
+        # What: a quoted value ends at its unescaped quote
+        # Why: it may span lines; \<quote> keeps the quote
+        # From: Issue #1683
+        chars="" esc=0 i=1
+        while :; do
+            if (( i >= ${#src} )); then
+                if (( n >= total )); then
+                    _ENV_P_ERROR="line ${first}: unterminated quoted value of ${key}"
+                    return 1
+                fi
+                src+=$'\n'"${lines[n]}"
+                n=$((n + 1))
+            fi
+            c="${src:i:1}"
+            if [[ "${c}" != "${quote}" ]]; then
+                if [[ "${esc}" = 0 && "${c}" = "\\" ]]; then
+                    esc=1
+                else
+                    [[ "${esc}" = 0 ]] || chars+="\\"
+                    esc=0
+                    chars+="${c}"
+                fi
+            elif [[ "${esc}" = 1 ]]; then
+                esc=0
+                chars+="${c}"
+            else
+                break
+            fi
+            i=$((i + 1))
+        done
+        raw="${src:0:i+1}"
+        src="${src:i+1}"
+        value="${chars}"
+        if [[ "${quote}" = '"' ]]; then
+            _env_unescape "${value}"
+            _env_interpolate "${_ENV_P_VALUE_OUT}" || { _ENV_P_ERROR="line ${first}: invalid interpolation in ${key}"; return 1; }
+            value="${_ENV_P_VALUE_OUT}"
+        fi
+        _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("${raw}") _ENV_P_VALUE+=("${value}") _ENV_P_FIRST+=("${first}")
+        _ENV_P_LAST+=("${n}") _ENV_P_SET+=(1)
+        _ENV_P_MAP[${key}]="${value}"
+    done
+}
+
+# What: fills _ENV_S_* with key $1 of $2, then <file>.local
+# Why: one walk for all readers; "only" reads $2 alone
+# From: Issue #1683 | PR #2017
+env_key_statements() {
+    local key="$1" env_file="$2" scope="${3:-}" f keep="" i _ENV_P_FILE_ONLY=""
+    _ENV_S_RAW=() _ENV_S_VALUE=()
+    [[ "${scope}" != only ]] || _ENV_P_FILE_ONLY=1
     for f in "${env_file}" "${env_file}.local"; do
         [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
-        [[ ! -e "${f}" ]] || files+=("${f}")
+        [[ -e "${f}" ]] || continue
+        env_file_parse "${f}" "${keep}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
+        keep=1
+        for i in "${!_ENV_P_KEY[@]}"; do
+            [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
+            # What: a bare KEY counts if the process has it
+            # Why: compose drops it otherwise
+            # From: Issue #1683
+            [[ "${_ENV_P_SET[i]}" = 1 ]] || _env_process_value "${key}" || continue
+            _ENV_S_RAW+=("${_ENV_P_RAW[i]}")
+            _ENV_S_VALUE+=("${_ENV_P_VALUE[i]}")
+        done
     done
-    if [[ ${#files[@]} -eq 0 ]]; then
-        [[ "${mode}" != exists ]]
+}
+
+# What: index of the statement mode $1 picks, or -1
+# Why: "nonempty" repairs an empty later line; else last
+# From: Issue #1683 | PR #1858
+_env_statement_pick() {
+    local i=$(( ${#_ENV_S_VALUE[@]} - 1 ))
+    if [[ "$1" = nonempty ]]; then
+        while (( i >= 0 )) && [[ -z "${_ENV_S_VALUE[i]}" ]]; do
+            i=$((i - 1))
+        done
+    fi
+    _ENV_S_PICK="${i}"
+}
+
+# What: raw text of key $1: last, nonempty or exists (rc)
+# Why: copies keep quotes and ${VAR}
+# From: Issue #1683 | PR #1858
+env_raw_assignments() {
+    local key="$1" env_file="$2" mode="$3" scope="${4:-}"
+    env_key_statements "${key}" "${env_file}" "${scope}"
+    if [[ "${mode}" = exists ]]; then
+        (( ${#_ENV_S_RAW[@]} > 0 ))
         return
     fi
-    out=$(awk -F= -v key="${key}" -v mode="${mode}" '
-        $1 == key { sub(/^[^=]*=/, ""); last = $0; seen = 1; if (mode == "all" || mode == "nonempty") print }
-        END { if (mode == "last" && seen) print last; if (mode == "exists" && seen) print 1 }' "${files[@]}") \
-        || die "Failed to read ${key} from ${files[*]} (exit $?)."
-    case "${mode}" in
-        exists) [[ -n "${out}" ]]; return ;;
-        # What: the last line with a non-empty parsed value
-        # Why: repairs an empty later line; else the last
-        # From: Issue #1683 | PR #1858
-        nonempty)
-            while IFS= read -r raw; do
-                [[ -z "$(_compose_parse_env_value "${raw}")" ]] || found="${raw}"
-            done <<< "${out}"
-            printf '%s' "${found}"
-            return 0
-            ;;
-    esac
-    [[ -z "${out}" ]] || printf '%s\n' "${out}"
+    _env_statement_pick "${mode}"
+    (( _ENV_S_PICK < 0 )) || printf '%s\n' "${_ENV_S_RAW[_ENV_S_PICK]}"
 }
 
 # What: the keys one env file assigns, each once, in order
-# Why: one reader of KEY= lines for every walk over keys
+# Why: one reader of statements for every walk over keys
 # From: Issue #1683 | PR #2017
 env_file_keys() {
-    awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ && !seen[$1]++ { print $1 }' "$1" \
-        || die "Failed to list the keys of $1 (exit $?)."
+    local i _ENV_P_FILE_ONLY=1
+    local -A listed=()
+    env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+    for i in "${!_ENV_P_KEY[@]}"; do
+        [[ "${_ENV_P_SET[i]}" = 1 && -z "${listed["${_ENV_P_KEY[i]}"]:-}" ]] || continue
+        listed["${_ENV_P_KEY[i]}"]=1
+        printf '%s\n' "${_ENV_P_KEY[i]}"
+    done
 }
 
-# What: the parsed value compose uses for a key, or ""
-# Why: setup must decide on the value the stack runs with
+# What: the value compose uses for a key, or ""
+# Why: order: process, <file>.local, file; "only" = file
 # From: Issue #1683 | PR #1858
 get_env_var() {
-    local raw
-    raw=$(env_raw_assignments "$1" "$2" "${3:-last}") \
-        || die "Cannot read $1 from $2 (exit $?)."
-    _compose_parse_env_value "${raw}"
+    local key="$1" env_file="$2" mode="${3:-last}" scope="${4:-}"
+    if [[ "${scope}" != only ]] && _env_process_value "${key}" \
+        && [[ "${mode}" != nonempty || -n "${_ENV_P_PROC}" ]]; then
+        printf '%s' "${_ENV_P_PROC}"
+        return 0
+    fi
+    env_key_statements "${key}" "${env_file}" "${scope}"
+    _env_statement_pick "${mode}"
+    (( _ENV_S_PICK < 0 )) || printf '%s' "${_ENV_S_VALUE[_ENV_S_PICK]}"
 }
 
 # What: true for empty, CHANGE_ME_*, <...> and alike
@@ -2227,13 +2505,6 @@ with_env_lock() {
     return "${rc}"
 }
 
-# What: appends KEY=VALUE to an env file under the lock
-# Why: one owner of the append and its explicit die
-# From: Issue #1683 | PR #2017
-append_env_line() {
-    with_env_lock "$1" append_env_line_locked "$@"
-}
-
 # What: the append itself; with_env_lock holds the lock
 # Why: errexit is ignored in tested subshells
 # From: Issue #1683 | PR #2017
@@ -2250,20 +2521,35 @@ append_env_line_locked() {
         || die "Failed to append ${key} to ${env_file}."
 }
 
-# What: rewrites KEY= lines of an env file (set or remove)
-# Why: a failed awk must never truncate or mangle the file
-# From: Issue #1683 | PR #1858
-rewrite_env_key() {
-    with_env_lock "$1" rewrite_env_key_locked "$@"
-}
-
 # What: the rewrite itself; with_env_lock holds the lock
 # Why: read and replace must see no other writer between
 # From: Issue #1683 | PR #2017
 rewrite_env_key_locked() {
-    local env_file="$1" key="$2" value="$3" mode="$4" out
-    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" awk -F= '
-        $1 == ENVIRON["ENV_KEY"] {
+    local env_file="$1" key="$2" value="$3" mode="$4" out i j _ENV_P_FILE_ONLY=1
+    local -A drop=()
+    env_file_parse "${env_file}" || die "Cannot rewrite ${key} in ${env_file}: ${_ENV_P_ERROR}; it was not changed."
+    # What: every line of every statement of the key
+    # Why: export KEY=, KEY = and quoted lines go as well
+    # From: Issue #1683
+    for i in "${!_ENV_P_KEY[@]}"; do
+        [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
+        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
+            drop[${j}]=1
+        done
+    done
+    # What: a line shared with another key stops the rewrite
+    # Why: dropping that line would lose the other key
+    # From: Issue #1683
+    for i in "${!_ENV_P_KEY[@]}"; do
+        [[ "${_ENV_P_KEY[i]}" != "${key}" ]] || continue
+        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
+            [[ -z "${drop[${j}]:-}" ]] \
+                || die "Line ${j} of ${env_file} also holds ${_ENV_P_KEY[i]}; split that line, then rerun setup.sh. ${key} was not changed."
+        done
+    done
+    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" ENV_LINES="${!drop[*]}" awk '
+        BEGIN { n = split(ENVIRON["ENV_LINES"], lines, " "); for (l = 1; l <= n; l++) drop[lines[l]] = 1 }
+        FNR in drop {
             if (ENVIRON["ENV_MODE"] == "set" && !seen) print ENVIRON["ENV_KEY"] "=" ENVIRON["ENV_VALUE"]
             seen = 1
             next
@@ -2271,19 +2557,23 @@ rewrite_env_key_locked() {
         { print }' "${env_file}" && printf x) \
         || die "Failed to rewrite ${key} in ${env_file} (exit $?); it was not changed."
     # What: a failed write ends the run in any context
-    # Why: if/|| turn set -e off; a bare rc gets lost
+    # Why: a caller that ignores the rc must not go on
     # From: Issue #1683 | PR #1858
     printf '%s' "${out%x}" | write_file_atomically "${env_file}" \
         || die "Failed to write ${key} into ${env_file} (exit $?)."
 }
 
-# What: warns when <file>.local also sets the key
-# Why: its value wins; the write alone changes nothing
-# From: Issue #1683 | PR #2017
-warn_env_key_overridden() {
-    local key="$1" env_file="$2"
+# What: dies when <file>.local sets key $1, unless to $3
+# Why: its value wins; a write would change nothing
+# From: Issue #1683 | PR #2020
+die_if_env_local_sets() {
+    local key="$1" env_file="$2" value
     env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
-    print_warn "${key} is also set in ${env_file}.local, which wins over ${env_file}; remove it there to use the value of ${env_file}." >&2
+    if (( $# > 2 )); then
+        value=$(get_env_var "${key}" "${env_file}") || exit $?
+        [[ "${value}" != "$3" ]] || return 0
+    fi
+    die "${env_file}.local sets ${key}, which wins over ${env_file}. Remove that line, then run setup.sh${setup_command:+ ${setup_command}} again; nothing was changed."
 }
 
 # What: sets KEY=VALUE after validating its characters
@@ -2321,24 +2611,31 @@ set_env_key_unless_default() {
 # Why: one owner of the raw-assignment check
 # From: Issue #1683 | PR #1858
 validate_env_assignment() {
-    local key="$1" assignment_value="$2"
-    case "${key}" in
-        ""|*[!A-Za-z0-9_]*|[0-9]*)
-            die "Invalid .env key: ${key}"
-            ;;
-    esac
-    ! has_line_break "${assignment_value}" \
+    local key="$1" assignment_value="$2" _ENV_P_FILE_ONLY=1
+    is_env_name "${key}" || die "Invalid .env key: ${key}"
+    # What: only a quoted raw value may span lines
+    # Why: compose reads a quoted value up to its quote
+    # From: Issue #1683
+    [[ "${assignment_value}" == [\"\']* ]] || ! has_line_break "${assignment_value}" \
         || die "${key} contains a line break and cannot be copied into .env."
+    # What: the line must read back as this one key
+    # Why: a stray quote would swallow the lines below it
+    # From: Issue #1683
+    if ! env_file_parse /dev/stdin <<< "${key}=${assignment_value}" \
+        || [[ ${#_ENV_P_KEY[@]} -ne 1 || "${_ENV_P_KEY[0]}" != "${key}" || "${_ENV_P_SET[0]}" != 1 ]]; then
+        die "${key} does not read back as one .env value and cannot be copied into .env."
+    fi
 }
 
 # What: notes a key's old state before its first change
 # Why: a failed migration puts back these keys, no others
 # From: Issue #1683
 note_env_key_change() {
-    local env_file="$1" key="$2" row
+    local env_file="$1" key="$2"
+    local -a row=()
     [[ "${_ENV_CHANGES_NOTED:-0}" = 1 && -z "${_ENV_CHANGES[${env_file}|${key}]+x}" ]] || return 0
-    row=$(env_keys_snapshot "${env_file}" "${key}") || exit $?
-    _ENV_CHANGES["${env_file}|${key}"]="${row}"
+    env_keys_snapshot_into row "${env_file}" "${key}"
+    _ENV_CHANGES["${env_file}|${key}"]="${row[0]}"
 }
 
 # What: writes KEY=raw value: one line stays for the key
@@ -2347,14 +2644,28 @@ note_env_key_change() {
 set_env_assignment() {
     local key="$1" assignment_value="$2" env_file="$3"
     validate_env_assignment "${key}" "${assignment_value}"
-    note_env_key_change "${env_file}" "${key}"
+    with_env_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
+}
 
-    if env_raw_assignments "${key}" "${env_file}" exists only; then
-        rewrite_env_key "${env_file}" "${key}" "${assignment_value}" set
+# What: the check and the write in one locked step
+# Why: no other writer may come between read and write
+# From: Issue #1683
+set_env_assignment_locked() {
+    local key="$1" assignment_value="$2" env_file="$3" count
+    env_key_statements "${key}" "${env_file}" only
+    count=${#_ENV_S_RAW[@]}
+    [[ "${count}" -ne 1 || "${_ENV_S_RAW[0]}" != "${assignment_value}" ]] || return 0
+    note_env_key_change "${env_file}" "${key}"
+    # What: an automatic write goes on when .env.local wins
+    # Why: .env must be right once the operator deletes it
+    # From: Issue #1683
+    ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+        || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
+    if (( count > 0 )); then
+        rewrite_env_key_locked "${env_file}" "${key}" "${assignment_value}" set
     else
-        append_env_line "${env_file}" "${key}" "${assignment_value}"
+        append_env_line_locked "${env_file}" "${key}" "${assignment_value}"
     fi
-    warn_env_key_overridden "${key}" "${env_file}"
 }
 
 # What: fills an absent or empty key from $4 or key $5
@@ -2363,6 +2674,16 @@ set_env_assignment() {
 env_key_fill() {
     local key="$1" env_file="$2" when="$3" value="$4" source="${5:-}" existing
     validate_env_value "${key}" "${value}"
+    # What: a key the .local file sets is no gap to fill
+    # Why: it wins over .env; a fill there would do nothing
+    # From: Issue #1683
+    if [[ -e "${env_file}.local" ]]; then
+        if [[ "${when}" = absent ]] && env_raw_assignments "${key}" "${env_file}.local" exists only; then
+            return 0
+        fi
+        existing=$(env_raw_assignments "${key}" "${env_file}.local" nonempty only) || exit $?
+        [[ -z "${existing}" ]] || return 0
+    fi
     # What: "absent" keeps any line, even an empty one
     # Why: an empty value keeps Compose's fallback alive
     # From: Issue #1683 | PR #1858
@@ -2373,7 +2694,7 @@ env_key_fill() {
     # Why: Compose interpolation and duplicates converge
     # From: Issue #1683 | PR #1858
     if [[ "${when}" = empty ]]; then
-        existing=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+        existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
             set_env_assignment "${key}" "${existing}" "${env_file}"
             return 0
@@ -2383,7 +2704,7 @@ env_key_fill() {
         # What: a renamed key takes the old key's raw text
         # Why: quoting and ${VAR} survive; no empty key
         # From: Issue #1683 | PR #1858
-        existing=$(env_raw_assignments "${source}" "${env_file}" nonempty) || exit $?
+        existing=$(env_raw_assignments "${source}" "${env_file}" nonempty only) || exit $?
         if [[ -n "${existing}" ]]; then
             set_env_assignment "${key}" "${existing}" "${env_file}"
         elif [[ -n "${value}" ]] || env_raw_assignments "${key}" "${env_file}" exists only; then
@@ -2394,11 +2715,11 @@ env_key_fill() {
     set_env_assignment "${key}" "${value}" "${env_file}"
 }
 
-# What: renamed .env keys: add, move, or read (no write)
+# What: renamed .env keys: add, move, read, or warn
 # Why: add keeps a rollback's old compose working
 # From: Issue #1683 | PR #1912
 env_key_or_old_name() {
-    local env_file="$1" mode="$2" pair value file
+    local env_file="$1" mode="$2" pair value
     for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
         PDNS_DIR:PDNS_STANDARD_DIR; do
         # What: "read KEY": KEY, else its old name; no write
@@ -2411,14 +2732,16 @@ env_key_or_old_name() {
             printf '%s\n' "${value}"
             return 0
         fi
-        # What: <env>.local is renamed in place as well
-        # Why: compose lets the later file win
+        # What: an old name in <env>.local is only reported
+        # Why: that file belongs to the operator
         # From: Issue #1683 | PR #2017
-        for file in "${env_file}" "${env_file}.local"; do
-            [[ "${file}" = "${env_file}" || -f "${file}" ]] || continue
-            env_key_fill "${pair%%:*}" "${file}" absent "" "${pair#*:}"
-            [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${file}"
-        done
+        if [[ "${mode}" = warn ]]; then
+            ! env_raw_assignments "${pair#*:}" "${env_file}.local" exists only \
+                || print_warn "${env_file}.local sets the old name ${pair#*:}, which no container reads. Rename it to ${pair%%:*} there; setup.sh never writes that file."
+            continue
+        fi
+        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}"
+        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}"
     done
 }
 
@@ -2428,7 +2751,7 @@ env_key_or_old_name() {
 migrate_proxy_security_mode_for_update() {
     local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
 
-    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}" last only) || exit $?
     default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
     proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
 
@@ -2443,7 +2766,7 @@ migrate_proxy_security_mode_for_update() {
 # From: Issue #1683 | PR #1980
 migrate_dhcp_mode_for_update() {
     local env_file="$1" mode normalized
-    mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
+    mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
     normalized=$(dhcp_mode_normalized "${mode}") || exit $?
     if [[ "${normalized}" != "${mode}" ]] && is_valid_dhcp_mode "${normalized}"; then
         set_env_key DHCP_MODE "${normalized}" "${env_file}"
@@ -2530,7 +2853,7 @@ set_optional_env_path_override_if_needed() {
     local key="$1" desired_path="$2" derived_path="$3" env_file="$4"
     local existing_assignment
 
-    existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+    existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
     if [[ -n "${existing_assignment}" ]]; then
         if [[ "${existing_assignment}" = "${derived_path}" ]]; then
             remove_env_key "${key}" "${env_file}"
@@ -2552,15 +2875,20 @@ set_optional_env_path_override_if_needed() {
 }
 
 # What: deletes every assignment of the key
-# Why: a missing key is a no-op
+# Why: retired keys must not linger in .env
 # From: Issue #1683 | PR #1858
 remove_env_key() {
-    local key="$1" env_file="$2"
+    with_env_lock "$2" remove_env_key_locked "$@"
+}
 
+# What: the check and the removal in one locked step
+# Why: no other writer may come between read and write
+# From: Issue #1683
+remove_env_key_locked() {
+    local key="$1" env_file="$2"
     env_raw_assignments "${key}" "${env_file}" exists only || return 0
     note_env_key_change "${env_file}" "${key}"
-    rewrite_env_key "${env_file}" "${key}" "" remove
-    warn_env_key_overridden "${key}" "${env_file}"
+    rewrite_env_key_locked "${env_file}" "${key}" "" remove
 }
 
 # What: drops a set key that is no positive number
@@ -2568,7 +2896,7 @@ remove_env_key() {
 # From: Issue #1683 | PR #2020
 drop_non_positive_env_key() {
     local key="$1" env_file="$2" value
-    value=$(get_env_var "${key}" "${env_file}") || exit $?
+    value=$(get_env_var "${key}" "${env_file}" last only) || exit $?
     [[ -n "${value}" ]] && ! is_positive_integer "${value}" || return 0
     remove_env_key "${key}" "${env_file}"
     print_warn "${key} '${value}' is no positive number; removed, the build-manifest.yml default applies"
@@ -2631,7 +2959,7 @@ install_dir_is() {
     # What: the role setup.sh stored in this .env, if any
     # Why: one stored value; .env.local never sets it
     # From: Issue #1683 | PR #2020
-    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "${dir}/.env" last only)")
+    stored=$(get_env_var DNS_REPLICATION_ROLE "${dir}/.env" last only) || exit $?
     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     # What: deploy/prod is the primary unless stored else
     # Why: a hand-set LISTEN_IP must not change its role
@@ -2690,6 +3018,7 @@ note_env_overrides() {
     keys=$(env_file_keys "${env_file}.local") || exit $?
     keys=$(lines_joined ' ' "${keys}")
     print_warn "${env_file}.local overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
+    env_key_or_old_name "${env_file}" warn
 }
 
 # What: volume exists (0), absent (1), lookup error (2)
@@ -2708,8 +3037,8 @@ docker_volume_exists() {
 # Why: every call must see the stack with all its overrides
 # From: Issue #1683 | PR #1858
 stack_compose() {
-    local install_dir="$1" env_file="$2" rows state override existing local_profiles profiles
-    local -a files=(-f "${install_dir}/docker-compose.yml") sot_env=() env_args=() role_env=()
+    local install_dir="$1" env_file="$2" rows state override existing profiles name
+    local -a files=(-f "${install_dir}/docker-compose.yml") sot_env=() env_args=() role_env=() unset_args=()
     shift 2
     # What: the setup.sh of other code runs its compose
     # Why: rolled-back compose files need their own SOT
@@ -2738,11 +3067,7 @@ stack_compose() {
     # What: the role profile goes with every compose run
     # Why: an .env from before the profiles names no role
     # From: Issue #1683 | PR #2020
-    existing=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
-    if [[ -f "${env_file}.local" ]]; then
-        local_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}.local") || exit $?
-        [[ -z "${local_profiles}" ]] || existing="${local_profiles}"
-    fi
+    existing=$(get_env_var COMPOSE_PROFILES "${env_file}" nonempty) || exit $?
     profiles=$(compose_profiles_for "${install_dir}" "${existing}") || exit $?
     # What: ROLE_* values of a secondary for the prod file
     # Why: a primary keeps them empty, its own values hold
@@ -2750,11 +3075,10 @@ stack_compose() {
     if install_dir_is secondary "${install_dir}"; then
         role_env_into role_env "${env_file}"
     fi
-    # What: compose takes the image values from .env only
-    # Why: a shell value would start old code on new images
-    # From: Issue #1683 | PR #2020
-    env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
-        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="${profiles}" docker compose "${env_args[@]}" "${files[@]}" "$@"
+    for name in "${STACK_COMPOSE_UNSET_NAMES[@]}"; do
+        unset_args+=(-u "${name}")
+    done
+    env "${unset_args[@]}" "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="${profiles}" docker compose "${env_args[@]}" "${files[@]}" "$@"
 }
 
 # What: fills array $1 with the ROLE_* rows of a secondary
@@ -3201,7 +3525,7 @@ migrate_quickstart_install() (
     # Why: prod resolves them against deploy/prod instead
     # From: Issue #1683 | PR #1858
     for key in "${path_key_list[@]}"; do
-        value=$(get_env_var "${key}" "${new_env}") || die "Cannot read ${key} from ${new_env} (exit $?)."
+        value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
         [[ -n "${value}" && "${value}" != /* ]] || continue
         set_env_key "${key}" "$(realpath -m "${old_dir}/${value}")" "${new_env}"
     done
@@ -3212,13 +3536,13 @@ migrate_quickstart_install() (
     while IFS= read -r key; do
         [[ -n "${key}" ]] || continue
         if list_has "${key}" "${path_key_list[@]}"; then
-            old_value=$(get_env_var "${key}" "${old_env}") || die "Cannot read ${key} from ${old_env} (exit $?)."
-            new_raw=$(get_env_var "${key}" "${new_env}") || die "Cannot read ${key} from ${new_env} (exit $?)."
+            old_value=$(get_env_var "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
+            new_raw=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
             [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}")
             [[ "${new_raw}" == "${old_value}" ]] && continue
         else
-            old_raw=$(env_raw_assignments "${key}" "${old_env}" last) || die "Cannot read ${key} from ${old_env} (exit $?)."
-            new_raw=$(env_raw_assignments "${key}" "${new_env}" last) || die "Cannot read ${key} from ${new_env} (exit $?)."
+            old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
+            new_raw=$(env_raw_assignments "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
             [[ "${new_raw}" == "${old_raw}" ]] && continue
         fi
         die "Postcondition failed: ${key} in ${new_env} differs from ${old_env}; nothing counts as migrated."
@@ -3824,7 +4148,6 @@ ensure_public_suffix_list() {
     die "No valid Public Suffix List: the download from ${url} failed and no backup exists. Check network access and run setup.sh again."
 }
 
-
 # What: a PHC hash in its .env form, base64url
 # Why: the .env bars "$", which every PHC has
 # From: Issue #1683 | PR #2020
@@ -3843,6 +4166,10 @@ set_ui_password_hash() {
     # From: Issue #1683 | PR #2020
     [[ "${#password}" -le 127 ]] \
         || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+    # What: no new hash behind one that .env.local sets
+    # Why: the shown password would not be the valid one
+    # From: Issue #1683
+    die_if_env_local_sets UI_AUTH_PASSWORD_HASH "${env_file}"
     install_missing_tools argon2
     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
     read -ra argon_args <<< "${args}"
@@ -4059,7 +4386,7 @@ adopt_moved_config_prod_keys() {
             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
             continue
         fi
-        value=$(get_env_var "${key}" "${local_env}") \
+        value=$(get_env_var "${key}" "${local_env}" last only) \
             || die "Cannot read ${key} from ${local_env} (exit $?)."
         if [[ -z "${target}" ]]; then
             adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line"
@@ -4250,6 +4577,10 @@ ensure_secret_env_key() {
     current=$(get_env_var "${key}" "${env_file}") || exit $?
     value=$(get_or_generate_secret "${key}" "${env_file}" "${owner}") || exit $?
     [[ "${value}" != "${current}" ]] || return 0
+    # What: no new secret behind one that .env.local sets
+    # Why: the placeholder there would stay in force
+    # From: Issue #1683
+    die_if_env_local_sets "${key}" "${env_file}"
     set_env_key "${key}" "${value}" "${env_file}"
     print_ok "Generated missing or placeholder secret: ${key}"
 }
@@ -5376,15 +5707,19 @@ image_pin_fingerprints() {
 # Why: update and restore read the pins one way
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
-    awk '/^LANCACHE_IMAGE_REF_[A-Z_]+=/' "$1" \
-        || die "Failed to read the image pins from $1 (exit $?)."
+    local i _ENV_P_FILE_ONLY=1
+    env_file_parse "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
+    for i in "${!_ENV_P_KEY[@]}"; do
+        [[ "${_ENV_P_KEY[i]}" == LANCACHE_IMAGE_REF_* ]] || continue
+        printf '%s=%s\n' "${_ENV_P_KEY[i]}" "${_ENV_P_RAW[i]}"
+    done
 }
 
 # What: replaces all image pins in an env file
 # Why: a stale channel pin must never shadow a chosen tag
 # From: Issue #1683 | PR #1858
 write_lancache_image_refs() {
-    local env_file="$1" refs="$2" vars var line want current
+    local env_file="$1" refs="$2" vars var line want
     vars=$(lancache_image_ref_vars) \
         || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
     while IFS= read -r line; do
@@ -5394,7 +5729,6 @@ write_lancache_image_refs() {
         validate_env_value "${line%%=*}" "${line#*=}"
     done <<< "${refs}"
     while read -r var _; do
-        current=$(<"${env_file}") || die "Failed to read ${env_file} (exit $?)."
         want=""
         while IFS= read -r line; do
             [[ "${line%%=*}" != "${var}" ]] || want="${line#*=}"
@@ -5402,7 +5736,7 @@ write_lancache_image_refs() {
         if [[ -z "${want}" ]]; then
             remove_env_key "${var}" "${env_file}" \
                 || die "Failed to remove ${var} from ${env_file} (exit $?)."
-        elif [[ $'\n'"${current}"$'\n' != *$'\n'"${var}=${want}"$'\n'* ]]; then
+        else
             set_env_key "${var}" "${want}" "${env_file}" \
                 || die "Failed to write ${var} to ${env_file} (exit $?)."
         fi
@@ -5490,7 +5824,7 @@ migrate_env_restore() {
     [[ "${migrate_done}" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return 0
     for entry in "${!_ENV_CHANGES[@]}"; do
         file="${entry%|*}"
-        ( with_env_lock "${file}" _env_keys_restore_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+        ( with_env_lock "${file}" env_keys_write_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
             || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the update has its old value."
     done
     print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
@@ -5504,14 +5838,16 @@ migrate_env_for_update() (
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
     local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
-    local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
-    local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
-    local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
     local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
+    local compose_profiles ip_http dhcp_key dhcp_value
+    local -A dhcp=()
+    local -a dhcp_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP
+        DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS DHCP_PROXY_DOMAIN
+        DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER
+        DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
     local state_keys state_key state_sub state_sub_dir legacy_path
     local state_dir ui_session_ttl legacy_ca_root
-    local legacy_cache_http legacy_cache_https existing_image_tag
+    local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
     local required_keys required_key required_value
     local -a required_key_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
@@ -5548,7 +5884,7 @@ migrate_env_for_update() (
     lancache_image_registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
     lancache_image_prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
     lancache_image_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
     # What: a short v0.3 sha- pin leaves .env, not the run
     # Why: AG-REL-015 needs 40 hex; the channel picks images
     # From: Issue #1683
@@ -5597,8 +5933,9 @@ migrate_env_for_update() (
     # Why: a former name has no stack tag of its own
     # From: Issue #1683 | PR #1858
     local env_channel current_channel
-    env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
-    current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
+    env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}" last only) || exit $?
+    current_channel=""
+    [[ -z "${env_channel}" ]] || current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
     if [[ "${current_channel}" != "${env_channel}" ]]; then
         set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}"
         print_ok "LANCACHE_IMAGE_CHANNEL=${env_channel} is now ${current_channel} in ${env_file}"
@@ -5644,9 +5981,9 @@ migrate_env_for_update() (
     # Why: legacy split cache keys must collapse into it
     # From: Issue #1683 | PR #1858
     cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
-    cache_dir=$(get_env_var CACHE_DIR "${env_file}") || exit $?
-    legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}") || exit $?
-    legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}") || exit $?
+    cache_dir=$(get_env_var CACHE_DIR "${env_file}" last only) || exit $?
+    legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}" last only) || exit $?
+    legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}" last only) || exit $?
     if [[ -z "${cache_dir}" ]]; then
         if [[ -n "${legacy_cache_http}" && -n "${legacy_cache_https}" && "${legacy_cache_http}" != "${legacy_cache_https}" ]]; then
             die "CACHE_DIR_STANDARD and CACHE_DIR_SSL point to different paths in ${env_file}. Set CACHE_DIR to one shared cache directory before rerunning setup.sh update. The update will not keep two cache directories."
@@ -5666,7 +6003,8 @@ migrate_env_for_update() (
     # Why: moving the key must not move the zone data.
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
-    if [[ -z "$(get_env_var PDNS_DIR "${env_file}" nonempty)" && ! -d "${pdns_default}" ]] \
+    pdns_dir=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+    if [[ -z "${pdns_dir}" && ! -d "${pdns_default}" ]] \
         && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
         set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}"
     fi
@@ -5695,8 +6033,8 @@ migrate_env_for_update() (
     # What: a user cache size fills its missing partner key
     # Why: no size set means the SOT default; none is copied
     # From: Issue #1683 | PR #1912
-    cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty) || exit $?
-    cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty) || exit $?
+    cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty only) || exit $?
+    cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
     if cache_gb=$(cache_size_gb_from_env "${cache_max_size:-${cache_max_gb}}"); then
         env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}"
     elif [[ -n "${cache_max_size}" ]]; then
@@ -5722,10 +6060,9 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1912
     remove_env_key LOGGING_ENABLED "${env_file}"
 
-    compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
-    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}") || exit $?
-    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
-    dhcp_mode=${dhcp_mode:-${DHCP_MODE:-}}
+    compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
+    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
     # What: 1.x "1", profiles or DHCP_ENABLED give the mode
     # Why: an empty or unknown value must still converge
     # From: Issue #1683 | PR #1912
@@ -5747,63 +6084,56 @@ migrate_env_for_update() (
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
     remove_env_key DHCP_ENABLED "${env_file}"
-    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}") || exit $?
-    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}") || exit $?
-    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}") || exit $?
-    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "${env_file}") || exit $?
-    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "${env_file}") || exit $?
-    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}") || exit $?
-    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "${env_file}") || exit $?
-    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "${env_file}") || exit $?
-    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "${env_file}") || exit $?
-    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "${env_file}") || exit $?
-    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${env_file}") || exit $?
-    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${env_file}") || exit $?
+    # What: the checks see what compose sees
+    # Why: .env.local may hold the mode or an address
+    # From: Issue #1683
+    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+    for dhcp_key in "${dhcp_keys[@]}"; do
+        dhcp["${dhcp_key}"]=$(get_env_var "${dhcp_key}" "${env_file}") || exit $?
+    done
 
     case "${dhcp_mode}" in
         dnsmasq-proxy)
             # What: an empty subnet start stays empty
             # Why: dnsmasq_conf::proxy_range owns blank
             # From: Issue #1683 | PR #2017
-            [[ -z "${dhcp_subnet_start}" ]] || is_dnsmasq_subnet_start "${dhcp_subnet_start}" \
+            [[ -z "${dhcp[DHCP_SUBNET_START]}" ]] || is_dnsmasq_subnet_start "${dhcp[DHCP_SUBNET_START]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in ${env_file}. Set a network address ending in .0, or leave it empty for the LAN of IP_HTTP, then rerun setup.sh update."
             # What: an empty primary/secondary stays empty
             # Why: dhcp::dns_addrs owns the rule for empty
             # From: Issue #1683 | PR #1912
-            [[ -z "${dhcp_dns_primary}" ]] || is_valid_ipv4 "${dhcp_dns_primary}" \
+            [[ -z "${dhcp[DHCP_DNS_PRIMARY]}" ]] || is_valid_ipv4 "${dhcp[DHCP_DNS_PRIMARY]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in ${env_file}. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP)."
-            [[ -z "${dhcp_dns_secondary}" ]] || is_valid_ipv4 "${dhcp_dns_secondary}" \
+            [[ -z "${dhcp[DHCP_DNS_SECONDARY]}" ]] || is_valid_ipv4 "${dhcp[DHCP_DNS_SECONDARY]}" \
                 || die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in ${env_file}. Set a valid IPv4 address or leave it empty (then clients get only the primary DNS)."
             # What: optional fields are checked when set
             # Why: empty means the option is not used
             # From: Issue #1683 | PR #1858
-            [[ -z "${dhcp_proxy_interface}" ]] || is_valid_dhcp_proxy_interface "${dhcp_proxy_interface}" \
+            [[ -z "${dhcp[DHCP_PROXY_INTERFACE]}" ]] || is_valid_dhcp_proxy_interface "${dhcp[DHCP_PROXY_INTERFACE]}" \
                 || die "DHCP_PROXY_INTERFACE in ${env_file} must be a valid interface name (letters, digits, '.', '-', '_') or empty."
-            [[ -z "${dhcp_proxy_router}" ]] || is_valid_ipv4 "${dhcp_proxy_router}" \
+            [[ -z "${dhcp[DHCP_PROXY_ROUTER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_ROUTER]}" \
                 || die "DHCP_PROXY_ROUTER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_ntp_servers}" ]] || is_valid_dhcp_ntp_list "${dhcp_ntp_servers}" \
+            [[ -z "${dhcp[DHCP_NTP_SERVERS]}" ]] || is_valid_dhcp_ntp_list "${dhcp[DHCP_NTP_SERVERS]}" \
                 || die "DHCP_NTP_SERVERS in ${env_file} must be a comma-separated list of IPv4 addresses or host names."
-            [[ -z "${dhcp_proxy_domain}" ]] || is_valid_dns_name "${dhcp_proxy_domain}" \
+            [[ -z "${dhcp[DHCP_PROXY_DOMAIN]}" ]] || is_valid_dns_name "${dhcp[DHCP_PROXY_DOMAIN]}" \
                 || die "DHCP_PROXY_DOMAIN in ${env_file} must be a valid DNS domain name or empty."
-            [[ -z "${dhcp_proxy_boot_filename}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_boot_filename}" \
+            [[ -z "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" \
                 || die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp_proxy_boot_server}" ]] || is_valid_ipv4 "${dhcp_proxy_boot_server}" \
+            [[ -z "${dhcp[DHCP_PROXY_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_BOOT_SERVER]}" \
                 || die "DHCP_PROXY_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_proxy_pxe_boot_server}" ]] || is_valid_ipv4 "${dhcp_proxy_pxe_boot_server}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" \
                 || die "DHCP_PROXY_PXE_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp_proxy_pxe_boot_filename_bios}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_pxe_boot_filename_bios}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp_proxy_pxe_boot_filename_uefi}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp_proxy_pxe_boot_filename_uefi}" \
+            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" \
                 || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
-            if [[ -n "${dhcp_proxy_pxe_boot_server}" ]] \
-                && ! pxe_boot_pointer_answers_are_complete "${dhcp_proxy_pxe_boot_server}" "${dhcp_proxy_pxe_boot_filename_bios}" "${dhcp_proxy_pxe_boot_filename_uefi}"; then
+            if [[ -n "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] \
+                && ! pxe_boot_pointer_answers_are_complete "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}"; then
                 die "DHCP_PROXY_PXE_BOOT_SERVER is set in ${env_file} but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
-            elif [[ -z "${dhcp_proxy_pxe_boot_server}" && ( -n "${dhcp_proxy_pxe_boot_filename_bios}" || -n "${dhcp_proxy_pxe_boot_filename_uefi}" ) ]]; then
+            elif [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" && ( -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" || -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ) ]]; then
                 die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in ${env_file} but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
             fi
             ;;
@@ -5811,33 +6141,31 @@ migrate_env_for_update() (
             # What: needs upstream IP; empty local IP kept
             # Why: dnsmasq_conf::render owns the blank case
             # From: Issue #1683 | PR #2017
-            [[ -z "${dhcp_relay_local_addr}" ]] || is_valid_ipv4 "${dhcp_relay_local_addr}" \
+            [[ -z "${dhcp[DHCP_RELAY_LOCAL_ADDR]}" ]] || is_valid_ipv4 "${dhcp[DHCP_RELAY_LOCAL_ADDR]}" \
                 || die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in ${env_file}. Set this relay's own IPv4 on the client network, or leave it empty for IP_HTTP, then rerun setup.sh update."
-            is_valid_ipv4 "${upstream_dhcp_ip}" \
+            is_valid_ipv4 "${dhcp[UPSTREAM_DHCP_IP]}" \
                 || die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in ${env_file}. Set it, then rerun setup.sh update."
             ;;
-        *)
-            is_valid_ipv4 "${dhcp_subnet_start}" || dhcp_subnet_start=""
-            is_valid_ipv4 "${dhcp_dns_primary}" || dhcp_dns_primary=""
-            is_valid_ipv4 "${dhcp_dns_secondary}" || dhcp_dns_secondary=""
-            is_valid_ipv4 "${upstream_dhcp_ip}" || upstream_dhcp_ip=""
-            ;;
+        *) ;;
     esac
 
-    set_env_key DHCP_SUBNET_START "${dhcp_subnet_start}" "${env_file}"
-    set_env_key DHCP_DNS_PRIMARY "${dhcp_dns_primary}" "${env_file}"
-    set_env_key DHCP_DNS_SECONDARY "${dhcp_dns_secondary}" "${env_file}"
-    set_env_key UPSTREAM_DHCP_IP "${upstream_dhcp_ip}" "${env_file}"
-    set_env_key DHCP_RELAY_LOCAL_ADDR "${dhcp_relay_local_addr}" "${env_file}"
-    set_env_key DHCP_PROXY_INTERFACE "${dhcp_proxy_interface}" "${env_file}"
-    set_env_key DHCP_PROXY_ROUTER "${dhcp_proxy_router}" "${env_file}"
-    set_env_key DHCP_NTP_SERVERS "${dhcp_ntp_servers}" "${env_file}"
-    set_env_key DHCP_PROXY_DOMAIN "${dhcp_proxy_domain}" "${env_file}"
-    set_env_key DHCP_PROXY_BOOT_FILENAME "${dhcp_proxy_boot_filename}" "${env_file}"
-    set_env_key DHCP_PROXY_BOOT_SERVER "${dhcp_proxy_boot_server}" "${env_file}"
-    set_env_key DHCP_PROXY_PXE_BOOT_SERVER "${dhcp_proxy_pxe_boot_server}" "${env_file}"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${dhcp_proxy_pxe_boot_filename_bios}" "${env_file}"
-    set_env_key DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${dhcp_proxy_pxe_boot_filename_uefi}" "${env_file}"
+    # What: .env gets its own values back, one line per key
+    # Why: a value of .env.local must not move into .env
+    # From: Issue #1683
+    for dhcp_key in "${dhcp_keys[@]}"; do
+        dhcp_value=$(get_env_var "${dhcp_key}" "${env_file}" last only) || exit $?
+        # What: no dnsmasq mode: a broken address is emptied
+        # Why: Kea and "off" need none; a later switch would
+        # From: Issue #1683
+        case "${dhcp_mode}:${dhcp_key}" in
+            dnsmasq-*) ;;
+            *:DHCP_SUBNET_START | *:DHCP_DNS_PRIMARY | *:DHCP_DNS_SECONDARY | *:UPSTREAM_DHCP_IP)
+                is_valid_ipv4 "${dhcp_value}" || dhcp_value=""
+                ;;
+            *) ;;
+        esac
+        set_env_key "${dhcp_key}" "${dhcp_value}" "${env_file}"
+    done
 
     # What: generates empty or placeholder SOT secrets
     # Why: real operator values are preserved
@@ -8644,38 +8972,61 @@ env_key_is_secret() {
 # Why: values also leak in compose config and logs
 # From: Issue #782
 logbundle_collect_secret_values() {
-    local -a env_files=("$@")
+    local -a env_files=("$@") forms=()
     local -A key_set=()
-    local key env_file value
+    local key env_file value keys i line _ENV_P_FILE_ONLY=1
 
-    local keys
     keys=$(managed_secret_env_keys) || die "Cannot list the secret env keys (exit $?)."
     while IFS= read -r key; do
         [[ -n "${key}" ]] && key_set["${key}"]=1
     done <<< "${keys}"
-
+    # What: every form a secret can take in the bundle
+    # Why: value and raw text of each statement differ
+    # From: Issue #1683
     for env_file in "${env_files[@]}"; do
         [[ -f "${env_file}" ]] || continue
-        keys=$(env_file_keys "${env_file}") \
-            || die "Cannot list the keys of ${env_file} (exit $?); no log bundle was written."
-        while IFS= read -r key; do
-            [[ -n "${key}" ]] || continue
-            env_key_is_secret "${key}" && key_set["${key}"]=1
-        done <<< "${keys}"
+        if ! env_file_parse "${env_file}"; then
+            print_warn "${env_file} is withheld from the bundle: compose cannot read it (${_ENV_P_ERROR})." >&2
+            # What: its secrets are collected by line
+            # Why: container logs may hold them
+            # From: Issue #1683
+            while IFS= read -r line || [[ -n "${line}" ]]; do
+                key="${line%%[=:]*}"
+                [[ "${key}" != "${line}" ]] || continue
+                env_key_is_secret "${key}" || continue
+                value="${line:${#key}+1}"
+                value="${value#"${value%%[![:space:]]*}"}"
+                value="${value%"${value##*[![:space:]]}"}"
+                forms+=("${value}" "${value%% \#*}")
+                value="${value#[\"\']}"
+                forms+=("${value%%[\"\']*}")
+            done < "${env_file}" || die "Failed to read ${env_file} (exit $?); no log bundle was written."
+            continue
+        fi
+        for i in "${!_ENV_P_KEY[@]}"; do
+            key="${_ENV_P_KEY[i]}"
+            [[ -n "${key_set[${key}]:-}" ]] || env_key_is_secret "${key}" || continue
+            key_set["${key}"]=1
+            value="${_ENV_P_RAW[i]}"
+            [[ "${value}" != [\"\']* ]] || value="${value:1:${#value}-2}"
+            forms+=("${_ENV_P_VALUE[i]}" "${value}")
+        done
+    done
+    for key in "${!key_set[@]}"; do
+        _ENV_P_FILE_ONLY=""
+        ! _env_process_value "${key}" || forms+=("${_ENV_P_PROC}")
     done
 
-    for key in "${!key_set[@]}"; do
-        for env_file in "${env_files[@]}"; do
-            [[ -f "${env_file}" ]] || continue
-            value=$(get_env_var "${key}" "${env_file}" nonempty) \
-                || die "Cannot read ${key} from ${env_file} (exit $?); no log bundle was written."
-            [[ -n "${value}" ]] || continue
-            # What: skips default placeholder secrets
-            # Why: redacting placeholders clutters logs
-            # From: Issue #782
-            secret_value_is_placeholder "${value}" && continue
-            printf '%s\n' "${value}"
-        done
+    # What: a value also shows with $ written as $$
+    # Why: compose config escapes $ that way
+    # From: Issue #1683
+    for value in "${forms[@]}"; do
+        [[ -n "${value}" ]] || continue
+        # What: skips default placeholder secrets
+        # Why: redacting placeholders clutters logs
+        # From: Issue #782
+        secret_value_is_placeholder "${value}" && continue
+        printf '%s\n' "${value}" "${value//\$/\$\$}"
     # What: sorts secrets longest first
     # Why: a shorter value would corrupt a longer one
     # From: Issue #782
@@ -8718,18 +9069,34 @@ logbundle_capture() {
 # Why: placeholders are redacted too, defaults stay hidden
 # From: Issue #1683 | PR #1858
 logbundle_redact_env_file() {
-    local src="$1" line key
+    local src="$1" line i j n=0 _ENV_P_FILE_ONLY=1
+    local -A drop=() head=()
     if [[ ! -f "${src}" ]]; then
         print_skip "Redacting ${src}: the file does not exist; its copy stays empty"
         return 0
     fi
+    # What: an unreadable file is left out of the bundle
+    # Why: no line of it can be known to hold no secret
+    # From: Issue #1683
+    if ! env_file_parse "${src}"; then
+        printf '# %s withheld: compose cannot read it (%s)\n' "${src##*/}" "${_ENV_P_ERROR}"
+        return 0
+    fi
+    # What: all lines of a secret statement become one
+    # Why: export, spaces and quoted lines hide it too
+    # From: Issue #1683
+    for i in "${!_ENV_P_KEY[@]}"; do
+        env_key_is_secret "${_ENV_P_KEY[i]}" || continue
+        head[${_ENV_P_FIRST[i]}]+="${_ENV_P_KEY[i]}=[REDACTED]"$'\n'
+        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
+            drop[${j}]=1
+        done
+    done
     while IFS= read -r line || [[ -n "${line}" ]]; do
-        if [[ "${line}" =~ ^([A-Za-z_][A-Za-z0-9_]*)= ]]; then
-            key="${BASH_REMATCH[1]}"
-            if env_key_is_secret "${key}"; then
-                printf '%s=[REDACTED]\n' "${key}"
-                continue
-            fi
+        n=$((n + 1))
+        if [[ -n "${drop[${n}]:-}" ]]; then
+            printf '%s' "${head[${n}]:-}"
+            continue
         fi
         printf '%s\n' "${line}"
     done < "${src}"
@@ -9427,43 +9794,46 @@ reset_dns_to_last_known_good_config() {
     print_ok "PowerDNS sends NOTIFY; secondaries pull the zone by AXFR."
 }
 
-# What: "KEY=raw" per assigned key, "KEY" per absent one
+# What: fills array $1: "KEY=raw", or "KEY" if absent
 # Why: the way back needs the .env's own text, no .local
 # From: Issue #1683 | PR #2017
-env_keys_snapshot() {
-    local env_file="$1" key raw
-    shift
-    for key in "$@"; do
-        if env_raw_assignments "${key}" "${env_file}" exists only; then
-            raw=$(env_raw_assignments "${key}" "${env_file}" last only) || exit $?
-            printf '%s=%s\n' "${key}" "${raw}"
+env_keys_snapshot_into() {
+    local -n _snapshot_ref="$1"
+    local env_file="$2" snapshot_key
+    shift 2
+    _snapshot_ref=()
+    for snapshot_key in "$@"; do
+        env_key_statements "${snapshot_key}" "${env_file}" only
+        if (( ${#_ENV_S_RAW[@]} > 0 )); then
+            _snapshot_ref+=("${snapshot_key}=${_ENV_S_RAW[-1]}")
         else
-            printf '%s\n' "${key}"
+            _snapshot_ref+=("${snapshot_key}")
         fi
     done
 }
 
-# What: puts each snapshot key back: raw value or absent
-# Why: only these keys; what the ui wrote meanwhile stays
+# What: writes rows "KEY=raw" (set) or "KEY" (remove)
+# Why: one step for a change and for its way back
 # From: Issue #1683 | PR #2017
-_env_keys_restore_locked() {
-    local env_file="$1" line
-    while IFS= read -r line; do
-        [[ -n "${line}" ]] || continue
-        if [[ "${line}" == *=* ]]; then
-            set_env_assignment "${line%%=*}" "${line#*=}" "${env_file}"
+env_keys_write_locked() {
+    local env_file="$1" row
+    shift
+    for row in "$@"; do
+        if [[ "${row}" == *=* ]]; then
+            set_env_assignment "${row%%=*}" "${row#*=}" "${env_file}"
         else
-            remove_env_key "${line}" "${env_file}"
+            remove_env_key "${row}" "${env_file}"
         fi
-    done <<< "$2"
+    done
 }
 
 # What: snapshot keys back, then the stack up and healthy
 # Why: a change that fails a check must not stay active
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
-    local install_dir="$1" env_file="$2" what="$3" snapshot="$4" rc=0
-    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+    local install_dir="$1" env_file="$2" what="$3" rc=0
+    shift 3
+    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
     if [[ "${rc}" -ne 0 ]]; then
         print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
         return 1
@@ -9488,8 +9858,13 @@ apply_env_change_gated() {
     local install_dir="$2" env_file="$3" what="$4" hint="$5" pair rc=0
     local -a keys=()
     shift 5
+    # What: every value is checked before the first change
+    # Why: a refused key must leave .env and stack alone
+    # From: Issue #1683
     for pair in "$@"; do
         keys+=("${pair%%=*}")
+        validate_env_value "${pair%%=*}" "${pair#*=}"
+        die_if_env_local_sets "${pair%%=*}" "${env_file}" "${pair#*=}"
     done
     # What: no converge run while the change is applied
     # Why: both recreate the same containers and collide
@@ -9498,15 +9873,12 @@ apply_env_change_gated() {
     install_health_gate_tools
     print_step "Capturing health baseline"
     capture_stack_health_baseline "${install_dir}" "${env_file}"
-    _change_snapshot_ref=$(env_keys_snapshot "${env_file}" "${keys[@]}") \
-        || die "Cannot read ${env_file} (exit $?); nothing was changed."
+    env_keys_snapshot_into _change_snapshot_ref "${env_file}" "${keys[@]}"
     print_step "Saving configuration"
-    for pair in "$@"; do
-        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
-    done
+    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@"
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
-        "${_change_snapshot_ref}" || rc=$?
+        "${_change_snapshot_ref[@]}" || rc=$?
     case "${rc}" in
         0) ;;
         1) die_with_recovery_help "The new ${what} failed the health gate; the stack is back to the previous ${what}.${hint:+ ${hint}}" "${install_dir}" ;;
@@ -9533,8 +9905,7 @@ cmd_reset_sign_in() {
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
     for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
-        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
-            || die "${env_file}.local sets ${key}, which wins over ${env_file}. Remove that line, then run reset-sign-in again; nothing was changed."
+        die_if_env_local_sets "${key}" "${env_file}"
     done
     # What: nothing changes without an explicit yes
     # Why: a curious run must not open the Admin UI
@@ -9643,7 +10014,7 @@ cmd_update_ip() {
     ensure_host_ipv4 "${new_ip_http}" "${current_ip_http}"
     [[ "${https_on}" != 1 ]] || ensure_host_ipv4 "${new_ip_https}" "${current_ip_http}"
 
-    local snapshot
+    local -a snapshot=()
     local -a changes=("IP_HTTP=${new_ip_http}" "IP_HTTPS=${new_ip_https}")
     # What: rewrites UI_BIND_IP while it equals old IP
     # Why: an empty or explicit value stays untouched
@@ -9729,7 +10100,8 @@ cmd_configure_upstream_dns() {
 
     print_step "Reading current configuration"
 
-    local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+    local env_file ip_http ip_https lan extra_lan apply_rc=0
+    local -a snapshot=()
     local old_servers old_zones old_unsigned old_reverse dhcp_mode
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
@@ -9774,7 +10146,7 @@ cmd_configure_upstream_dns() {
         "DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}" "DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}" \
         "DNS_UPSTREAM_UNSIGNED_ZONES=${DNS_UPSTREAM_UNSIGNED_ZONES}" \
         "DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}"
-    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot}" || apply_rc=$?
+    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot[@]}" || apply_rc=$?
     case "${apply_rc}" in
         0) print_ok "External DNS setting applied and active in the dns container" ;;
         1) die "The new external DNS setting did not work after the start; the previous setting is active again." ;;
@@ -9786,7 +10158,8 @@ cmd_configure_upstream_dns() {
 # Why: install and configure-upstream-dns promise a rollback
 # From: Issue #1918 | PR #1858
 check_dns_upstream_or_restore() {
-    local install_dir="$1" env_file="$2" snapshot="$3"
+    local install_dir="$1" env_file="$2"
+    shift 2
     local -a new_entries
     # What: the dns container took the setting, then answers
     # Why: a dead resolver must not stay active
@@ -9796,7 +10169,7 @@ check_dns_upstream_or_restore() {
         && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
         return 0
     fi
-    rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "${snapshot}" || return 2
+    rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
     return 1
 }
 
@@ -11584,7 +11957,7 @@ if [[ "${install_healthy}" = 1 && -n "${DNS_UPSTREAM_SERVERS}" ]]; then
     # Why: install has no earlier setting to return to
     # From: Issue #1918 | PR #2017
     check_dns_upstream_or_restore "${INSTALL_DIR}" "${ENV_FILE}" \
-        $'DNS_UPSTREAM_SERVERS=\nDNS_UPSTREAM_ZONES=\nDNS_UPSTREAM_UNSIGNED_ZONES=' \
+        DNS_UPSTREAM_SERVERS= DNS_UPSTREAM_ZONES= DNS_UPSTREAM_UNSIGNED_ZONES= \
         || upstream_rc=$?
     case "${upstream_rc}" in
         0) print_ok "External DNS server ${DNS_UPSTREAM_SERVERS} is in use" ;;
