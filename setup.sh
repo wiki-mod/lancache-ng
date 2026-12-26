@@ -77,12 +77,14 @@ APT_LEGACY_COMPOSE="docker-compose"
 APT_COMPOSE_PACKAGES=("${DOCKER_COMPOSE_PLUGIN}" docker-compose-v2 "${APT_LEGACY_COMPOSE}")
 APT_BUILDX_PACKAGES=("${DOCKER_BUILDX_PLUGIN}" docker-buildx)
 PACMAN_COMPOSE="docker-compose"
-PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" docker-buildx)
+PACMAN_BUILDX="docker-buildx"
+PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}")
 # What: Alpine Docker packages
 # Why: lookups, install sets, hints and prompts share them
 # From: Issue #1683 | PR #1858
 APK_COMPOSE="docker-cli-compose"
-APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" docker-cli-buildx)
+APK_BUILDX="docker-cli-buildx"
+APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
 
 # What: ANSI colors only when stdout is a terminal
 # Why: logs and pipes must not get escape codes
@@ -1551,8 +1553,22 @@ install_docker_apt() {
     local part="$1" what="Docker and the Docker Compose plugin" compose_package="" buildx_package=""
     local -a docker_packages=()
 
-    [[ "${part}" = all ]] || what="the Docker Compose plugin"
+    case "${part}" in
+        compose) what="the Docker Compose plugin" ;;
+        buildx) what="the Docker Buildx plugin" ;;
+        *) ;;
+    esac
     apt-get update -y || die "apt-get update failed (exit $?); ${what} was not installed."
+    # What: a Buildx-only install needs just its package
+    # Why: Docker and Compose are already on the host
+    # From: Issue #1683
+    if [[ "${part}" = buildx ]]; then
+        buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
+        [[ -n "${buildx_package}" ]] \
+            || die "The apt repositories have none of: ${APT_BUILDX_PACKAGES[*]}. Add the repository Docker came from, then rerun setup.sh."
+        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+        return 0
+    fi
     resolve_apt_compose_package compose_package "${what}"
     # What: a Compose-only install stops after the plugin
     # Why: Docker itself is already on the host
@@ -1740,6 +1756,10 @@ install_docker_parts() {
         reason="Docker Compose plugin missing" what="Docker Compose" manual="the Docker Compose plugin"
         rpm_packages=("${DOCKER_COMPOSE_PLUGIN}") pacman_packages=("${PACMAN_COMPOSE}") apk_packages=("${APK_COMPOSE}")
         apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="${DOCKER_COMPOSE_PLUGIN}"
+    elif [[ "${part}" = buildx ]]; then
+        reason="Docker Buildx plugin missing" what="Docker Buildx" manual="the Docker Buildx plugin"
+        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
+        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
     fi
     manager=$(host_package_manager)
     case "${manager}" in
@@ -1908,6 +1928,14 @@ ensure_stack_requirements_installed() {
     if ! out=$(compose_v2_version); then
         print_warn "Docker Compose plugin not usable (${out##*$'\n'}) — installing..."
         install_docker_parts compose
+    fi
+    # What: Buildx is installed when only it is missing
+    # Why: the image checks read the registry through it
+    # From: Issue #1683
+    if ! out=$(docker buildx version 2>&1); then
+        print_warn "Docker Buildx plugin not usable (${out##*$'\n'}) — installing..."
+        install_docker_parts buildx
+        out=$(docker buildx version 2>&1) || die "Docker Buildx is missing after installation (exit $?): ${out}"
     fi
     ensure_docker_userland_proxy
 }
@@ -4177,7 +4205,7 @@ require_docker_buildx() {
     local purpose="$1" out
     command_available docker || die "docker is required to ${purpose}."
     out=$(docker buildx version 2>&1) \
-        || die "docker buildx is required to ${purpose} (exit $?: ${out}). Install the ${DOCKER_BUILDX_PLUGIN} package, then rerun setup.sh."
+        || die "docker buildx is required to ${purpose} (exit $?: ${out}). Install the Docker Buildx plugin, then rerun setup.sh."
 }
 
 # What: this host's arch and OCI platform; else dies
