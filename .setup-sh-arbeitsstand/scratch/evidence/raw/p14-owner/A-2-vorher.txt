@@ -1,0 +1,27 @@
+.github/scripts/ci.sh:18:CI_SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+.github/scripts/ci.sh:394:readlink() { _ci_timed readlink "$@"; }
+.github/scripts/ci.sh:1749:    if ! raw="$(readlink -f "${java}" 2>&1)" || [ "${raw%/bin/java}" = "${raw}" ]; then
+.github/scripts/ci.sh:1767:        if real="$(readlink -f -- "${src}" 2>&1)"; then
+.github/scripts/ci.sh:8152:            if ! out="$(ln -s "${prog##*/}" "${prog%/*}/${name}" 2>&1)"; then
+.github/scripts/ci.sh:8480:      if ! resolved_arg1="$(readlink -f "$1")"; then
+.github/scripts/ci.sh:8481:        echo "[CI-ERROR-RUSTBUILD-0015] arg=$1 reason=\"distcc wrapper: readlink -f failed\"" >&2
+.github/scripts/ci.sh:8832:        _ci_run "[CI-ERROR-RUSTBUILD-0062]" "link=\"${masq}/${p}\" reason=\"masquerade link not created\"" ln -sf "${_CI_RB_ACC}/distcc-wrapper" "${masq}/${p}" || return 2
+.github/scripts/ci.sh:16566:        if [ "$(readlink -f -- "${hooks}/${f}")" = "${CI_SCRIPT_PATH}" ]; then printf '  %s/%s: linked to %s\n' "${hooks}" "${f}" "${CI_SCRIPT_PATH}"
+.github/scripts/ci.sh:16856:    _ci_run "[CI-ERROR-RUNNER-0041]" "file=\"${dbus}\" reason=\"dbus machine-id not relinked\"" _ci_rh_root ln -sf "${mfile}" "${dbus}" || return 2
+.github/scripts/ci.sh:17186:        _ci_run "[CI-ERROR-RUNNER-0065]" "link=\"${link}\" reason=\"hook link not created\"" _ci_rh_root ln -sfn "${CI_SCRIPT_PATH}" "${link}" || return 2
+.github/scripts/ci.sh:17354:    dir="$(_ci_capture 0 readlink -m -- "${inst}")" || return 2
+services/proxy/Dockerfile:65:      rm -rf "${src:?}/${part}"; ln -s "${dst}/${part}" "${src}/${part}"; \
+setup.sh:2685:            t=$(readlink "${p}") || die "Cannot read the link ${dir}/${p} (exit $?)."
+setup.sh:5811:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+setup.sh:7266:        link=$(channel_active_link) || exit $?
+setup.sh:7270:            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "${link}" \
+setup.sh:7482:channel_active_link() {
+setup.sh:7522:set_active_channel_dir() {
+setup.sh:7524:    link=$(channel_active_link) || exit $?
+setup.sh:7525:    ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
+setup.sh:7581:    set_active_channel_dir "${dir}"
+setup.sh:7594:    link=$(channel_active_link) || exit $?
+setup.sh:7663:    link=$(channel_active_link) || exit $?
+setup.sh:7686:    set_active_channel_dir "${dir}"
+setup.sh:7989:        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
+setup.sh:10297:            unit_dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?

@@ -1,0 +1,13 @@
+setup.sh:531:# Why: LOOPBACK_NETS names loopback as nets, not as IPs
+setup.sh:567:is_loopback_ip() {
+setup.sh:571:    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+setup.sh:606:        if is_loopback_ip "${addr}"; then
+setup.sh:860:ensure_host_ipv4() {
+setup.sh:862:    if is_loopback_ip "${ip}"; then
+setup.sh:9520:    ensure_host_ipv4 "${new_ip_http}" "${current_ip_http}"
+setup.sh:9521:    [[ "${https_on}" != 1 ]] || ensure_host_ipv4 "${new_ip_https}" "${current_ip_http}"
+setup.sh:10111:            ensure_host_ipv4 "${listen_ip}" "${host_ref}"
+setup.sh:10112:            [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${host_ref}"
+setup.sh:10115:        ensure_host_ipv4 "${listen_ip}" "${listen_ip}"
+setup.sh:10116:        [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${listen_ip}"
+setup.sh:11039:[[ "${HTTPS_ENABLED}" != 1 ]] || ensure_host_ipv4 "${IP_HTTPS}" "${IP_HTTP}"

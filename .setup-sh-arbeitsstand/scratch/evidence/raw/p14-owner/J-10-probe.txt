@@ -1,0 +1,26 @@
+latest    tag=-          ref=-            -> ok
+nightly   tag=-          ref=-            -> ok
+latest    tag=latest     ref=-            -> ok
+nightly   tag=nightly    ref=-            -> ok
+latest    tag=nightly    ref=-            -> rc 1   ✗ LANCACHE_IMAGE_TAG names channel nightly, but the chosen channel is latest. Set only LANCACHE_IMAGE_CHANNEL. The stack was not changed. 
+
+nightly   tag=latest     ref=-            -> rc 1   ✗ LANCACHE_IMAGE_TAG names channel latest, but the chosen channel is nightly. Set only LANCACHE_IMAGE_CHANNEL. The stack was not changed. 
+
+latest    tag=v1.2.3     ref=-            -> ok
+nightly   tag=sha-aaaaaa ref=-            -> ok
+latest    tag=-          ref=master       -> ok
+nightly   tag=-          ref=current_dev  -> ok
+latest    tag=-          ref=current_dev  -> rc 1   ✗ LANCACHE_SETUP_GIT_REF=current_dev is the branch of another channel than latest (master). Choose the channel of that branch. The stack was no
+
+nightly   tag=-          ref=master       -> rc 1   ✗ LANCACHE_SETUP_GIT_REF=master is the branch of another channel than nightly (current_dev). Choose the channel of that branch. The stack was n
+
+latest    tag=-          ref=v0.4.0       -> ok
+nightly   tag=-          ref=feature/x    -> ok
+latest    tag=v1.2.3     ref=v1.2.3       -> ok
+latest    tag=v1.2.3     ref=v1.2.4       -> rc 1   ✗ LANCACHE_SETUP_GIT_REF=v1.2.4 and LANCACHE_IMAGE_TAG=v1.2.3 name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already pi
+
+nightly   tag=sha-aaaaaa ref=aaaaaaaaaaaa -> ok
+nightly   tag=sha-aaaaaa ref=bbbbbbbbbbbb -> rc 1   ✗ LANCACHE_SETUP_GIT_REF=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and LANCACHE_IMAGE_TAG=sha-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa name diff
+
+latest    tag=latest     ref=master       -> ok
+latest    tag=pinned     ref=-            -> ok

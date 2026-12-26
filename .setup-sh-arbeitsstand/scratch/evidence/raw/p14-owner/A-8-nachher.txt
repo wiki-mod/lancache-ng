@@ -1,0 +1,9 @@
+setup.sh:7219:started_stack_health_gate() {
+setup.sh:10284:    if started_stack_health_gate "${install_dir}" "${secondary_env_file}"; then
+setup.sh:10307:        die "Secondary DNS '${name}' started, but not all containers are healthy."
+setup.sh:11413:install_healthy=1
+setup.sh:11414:started_stack_health_gate "${INSTALL_DIR}" "${ENV_FILE}" || install_healthy=0
+setup.sh:11419:if [[ "${install_healthy}" = 1 && -n "${DNS_UPSTREAM_SERVERS}" ]]; then
+setup.sh:11447:if [[ "${install_healthy}" = 0 ]]; then
+setup.sh:11448:    print_result_banner "${YELLOW}" "LanCache-NG started, but not all containers are healthy"
+setup.sh:11485:[[ "${install_healthy}" = 1 ]] || die "Not all containers are healthy. See: ${SCRIPT_DIR}/setup.sh debug"

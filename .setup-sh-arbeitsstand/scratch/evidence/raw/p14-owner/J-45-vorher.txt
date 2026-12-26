@@ -1,0 +1,285 @@
+.github/agent-dispatch-checklist.md:46:12. **Never suppress, filter, downgrade, or hide a real warning/error/failure signal to make a check appear to pass** (`|| true`, redirecting stderr, excluding a failing target from scope, relabeling a failure as expected/skipped, retrying silently until green, etc.). A check that genuinely doesn't apply gets an explicit SKIP/NOT-RUN with a stated reason — never execute-and-discard. (AG-INT-002)
+.github/issue-checklist-response-template.md:51:- Rule checked: <AG-XX-NNN> -- outcome: <compliant / violation found and fixed / not applicable and why>
+.github/pull_request_template.md:1:<!-- Optional: keep and edit this notice if AI assistance was used; delete it when it is not applicable. Do not leave incorrect personal statements in place. -->
+.github/scripts/ci.bats:79:# Why: a bare return skips the ACL; ignored headers leak.
+.github/scripts/ci.bats:164:            [ "${al}" -eq 1 ] && [ "${r}" -eq 0 ] || viol+=("${f#"${repo_root}/"}: ${hp} must serve via alias, never return (return skips the ACL)")
+.github/scripts/ci.bats:1070:# Why: a skipped ACL or a leaked header breaks proxy policy.
+.github/scripts/ci.bats:1074:        skip "proxy_nginx_policy_is_enabled=false"
+.github/scripts/ci.bats:1087:        skip "proxy_cert_volume_is_enabled=false"
+.github/scripts/ci.bats:1100:        skip "proxy_stream_map_is_enabled=false"
+.github/scripts/ci.bats:1113:        skip "https_mitm_is_enabled=false"
+.github/scripts/ci.bats:1126:        skip "https_dispatch_map_is_enabled=false"
+.github/scripts/ci.bats:1139:        skip "ui_dns_is_enabled=false"
+.github/scripts/ci.bats:1152:        skip "dns_rollback_is_enabled=false"
+.github/scripts/ci.bats:1165:        skip "kea_rollback_is_enabled=false"
+.github/scripts/ci.bats:1178:        skip "secondary_identity_is_enabled=false"
+.github/scripts/ci.bats:1292:                # What: only ${LANCACHE_*} own images skip.
+.github/scripts/ci.bats:1590:# Why: profiles come from the file; none is skipped.
+.github/scripts/ci.bats:2070:        skip "compose_config_is_enabled=false"
+.github/scripts/ci.bats:2083:        skip "prebuilt_prod_is_enabled=false"
+.github/scripts/ci.bats:2096:        skip "image_channel_resolution_is_enabled=false"
+.github/scripts/ci.bats:2109:        skip "compose_healthchecks_is_enabled=false"
+.github/scripts/ci.bats:2122:        skip "dockerfiles_is_enabled=false"
+.github/scripts/ci.bats:2135:        skip "logging_matrix_is_enabled=false"
+.github/scripts/ci.bats:2148:        skip "prod_state_wiring_is_enabled=false"
+.github/scripts/ci.bats:2161:        skip "sot_external_images_is_enabled=false"
+.github/scripts/ci.bats:2174:        skip "setup_update_safety_is_enabled=false"
+.github/scripts/ci.bats:2187:        skip "cargo_profile_tuning_is_enabled=false"
+.github/scripts/ci.bats:2200:        skip "vex_drift_is_enabled=false"
+.github/scripts/ci.bats:2213:        skip "proxy_cache_env_doc_drift_is_enabled=false"
+.github/scripts/ci.bats:2226:        skip "naming_consistency_is_enabled=false"
+.github/scripts/ci.bats:2239:        skip "version_drift_is_enabled=false"
+.github/scripts/ci.sh:195:    # Why: grep rc 1 is a miss; big trees skip bash strings
+.github/scripts/ci.sh:1460:        # What: a PR skips a marked language content.
+.github/scripts/ci.sh:1998:    # What: a pair the plan skipped has no id; no value.
+.github/scripts/ci.sh:2204:        printf 'pr-meta=clean mark=NOT-RUN reason="fork PR: the token cannot write refs"\n'
+.github/scripts/ci.sh:2333:        # Why: §79: a skipped service names its reason
+.github/scripts/ci.sh:2336:            ci_log "[CI-INFO-PLAN-0006]" "service=\"${service}\" action=skip reason=\"no input path and no SOT or recipe change\""
+.github/scripts/ci.sh:2436:            ci_log "[CI-INFO-PLAN-0016]" "service=\"${service}\" platform=\"${platform}\" digest=\"${pdig}\" action=skip reason=\"digest already verified; a PR accepts nothing, so no scan and no validate\""
+.github/scripts/ci.sh:3297:        # What: skip to a char that can change state.
+.github/scripts/ci.sh:4470:        # What: absent-ok gives rc 1 for a skipped pair.
+.github/scripts/ci.sh:4471:        # Why: a plan that skips a service records no id.
+.github/scripts/ci.sh:5598:# What: print <name>=NOT-RUN outside a pull request.
+.github/scripts/ci.sh:5605:    printf '%s=NOT-RUN reason="not a pull request"\n' "$1"
+.github/scripts/ci.sh:5617:        printf 'pr-green-mark=NOT-RUN reason="fork PR: the token cannot write refs"\n'
+.github/scripts/ci.sh:5621:    # Why: a later run of this tree skips checks (§2.1).
+.github/scripts/ci.sh:5630:        printf 'pr-checks-mark=NOT-RUN reason="checks did not run green in this run" checks="%s"\n' "${CI_CHECKS_RESULT:-}"
+.github/scripts/ci.sh:5635:        printf 'pr-green-mark=NOT-RUN reason="a pair has no image; nothing recorded"\n'
+.github/scripts/ci.sh:5998:    # What: an unbuilt pair is skipped, never passed
+.github/scripts/ci.sh:6089:            ci_log "[CI-WARN-SCAN-0042]" "ignore-stale=NOT-RUN reason=\"a pair failed, so not every image was scanned\""
+.github/scripts/ci.sh:6116:        printf 'ignore-stale-report=NOT-RUN reason="%s"\n' "${why}"
+.github/scripts/ci.sh:6300:        printf 'pr-labels=NOT-RUN reason="fork PR: token cannot write labels; label by hand (AG-GH-008)"\n'
+.github/scripts/ci.sh:6351:        printf 'pr-milestone=NOT-RUN reason="no project token (fork or unset); set by hand (AG-GH-008)"\n'
+.github/scripts/ci.sh:6401:        printf 'board-add=NOT-RUN reason="not a pull request or issue"\n'
+.github/scripts/ci.sh:6405:        printf 'board-add=NOT-RUN reason="no project token (fork or unset); add by hand (AG-GH-008)"\n'
+.github/scripts/ci.sh:6601:# What: success, skipped or failed for one needs result.
+.github/scripts/ci.sh:6606:        success|skipped) printf '%s\n' "$1" ;;
+.github/scripts/ci.sh:6644:                skipped) [ "${verdict}" = failure ] || verdict=unknown ;;
+.github/scripts/ci.sh:6648:        # What: a skipped job proves neither green nor red.
+.github/scripts/ci.sh:6652:            printf 'status=NOT-RUN kind=%s reason="a judged job was skipped" jobs="%s"\n' "${kind}" "${states}"
+.github/scripts/ci.sh:6985:        # What: a dead or exiting server is skipped.
+.github/scripts/ci.sh:8337:        [ "${wr}" = 0 ] || ci_log "[CI-INFO-CACHE-0018]" "write_exists=${wex} write_temporary=${wtmp} reason=\"writes skipped; entries exist or a temporary fault\""
+.github/scripts/ci.sh:8514:    # What: an aws-lc-sys generated include skips pump.
+.github/scripts/ci.sh:9246:# Why: skip-db-update never re-validates staleness itself.
+.github/scripts/ci.sh:9386:        --scanners "${scanners}" --timeout "${scan_timeout}" --cache-dir "${cache_dir}" --skip-db-update
+.github/scripts/ci.sh:10159:        1) printf 'service=%s tested=SKIP reason="CI_RUST_VALIDATION is not true (AG-VAL-008)"\n' "${service}"; return 0 ;;
+.github/scripts/ci.sh:10225:        printf 'service=%s smoke=SKIP reason=no SOT smoke\n' "${service}"
+.github/scripts/ci.sh:10281:# Why: A failed test run is a failed run, never skipped.
+.github/scripts/ci.sh:10308:        --skip-db-update --output "${out}" "${ref}" >&2 || rc=$?
+.github/scripts/ci.sh:10348:        printf 'scan-report=NOT-RUN service=%s platform=%s reason="%s"\n' "${svc}" "${plat}" "${why}"
+.github/scripts/ci.sh:10717:        printf 'assemble-report=NOT-RUN service=%s reason="%s"\n' "${svc}" "${why}"
+.github/scripts/ci.sh:11699:    local base="$1" head="$2" pulls cats header cat_tpl line_tpl esc none skip fallback out
+.github/scripts/ci.sh:11701:        title_escapes esc no_changes none skip_label skip fallback_increment fallback || return 2
+.github/scripts/ci.sh:11709:        --arg line_tpl "${line_tpl}" --arg esc "${esc}" --arg none "${none}" --arg skip "${skip}" \
+.github/scripts/ci.sh:11721:        [.[] | select(($skip != "" and any(.labels[]; . == $skip)) | not)]
+.github/scripts/ci.sh:11822:        printf 'release-draft=skip ref=%s reason="not a SOT draft ref"\n' "${ref}"
+.github/scripts/ci.sh:11902:        printf 'release-changelog=skip tag=%s reason="not a vX.Y.Z release tag"\n' "${tag}"
+.github/scripts/ci.sh:11986:        printf 'release-branch=skip tag=%s reason="not a vX.Y.Z release tag"\n' "${tag}"
+.github/scripts/ci.sh:12031:        printf 'release-variable=skip tag=%s reason="not a vX.Y.Z release tag"\n' "${tag}"
+.github/scripts/ci.sh:12325:# Why: one SBOM walk; SOT-driven, skips third-party.
+.github/scripts/ci.sh:12408:# Why: ls-remote skips deep fetch; empty pre-1.0.
+.github/scripts/ci.sh:12805:    # Why: GC candidates include build-tools; skip = orphan.
+.github/scripts/ci.sh:12925:        # What: A 404 package is skipped, not a failure.
+.github/scripts/ci.sh:13259:                ci_log "[CI-INFO-GC-0011]" "candidate=\"${line}\" reason=\"referenced at delete time; skipped\""
+.github/scripts/ci.sh:13785:        # What: a net gone since ls is skipped; others fail.
+.github/scripts/ci.sh:14003:    # What: no compose file: skip down, sweep leftovers.
+.github/scripts/ci.sh:14104:# Why: Poll only what up started; skip host-mode.
+.github/scripts/ci.sh:14770:    # Why: a renamed or skipped plan would hide a red run.
+.github/scripts/ci.sh:14783:    # What: any other phase: success or skipped passes.
+.github/scripts/ci.sh:14784:    # Why: on a NOOP or a PR those phases skip by design.
+.github/scripts/ci.sh:14791:            skipped) not_run+="${not_run:+ }${phase}" ;;
+.github/scripts/ci.sh:14793:                ci_log "[CI-ERROR-CORE-0116]" "phase=\"${phase}\" result=\"${state}\" results=\"${results}\" reason=\"phase neither succeeded nor skipped\""
+.github/scripts/ci.sh:14798:    # What: a skipped phase is NOT-RUN, not a pass.
+.github/scripts/ci.sh:14804:        ci_log "[CI-INFO-CORE-0152]" "not-run=\"${not_run}\" event=\"${GITHUB_EVENT_NAME:-}\" plan=${facts} reason=\"skipped by the job condition; no phase failed\""
+.github/scripts/ci.sh:16144:    [ -d "${root}" ] || { printf '(no %s on this host, skipping)\n' "${root}"; return 0; }
+.github/scripts/ci.sh:16534:            printf '  UNRESOLVED IDENTITY: %s (agentName: %s); hostname and IP disagree, clean skips it\n' "${dir}" "${agent}"
+.github/scripts/ci.sh:16606:            printf 'SKIPPING %s: identity unresolved; fix the hostname first\n' "${dir}"
+.github/scripts/ci.sh:16614:                printf 'SKIPPING %s: an inherited runner service is not confirmed stopped\n' "${dir}"
+.github/scripts/ci.sh:16647:            printf 'SKIPPING %s: not a current stray archive (wrong path, gone, or below the threshold)\n' "${path}"
+.github/scripts/ci.sh:16706:        ci_log "[CI-ERROR-RUNNER-0031]" "file=\"${mfile}\" reason=\"machine-id unreadable; journal sweep skipped\""
+.github/scripts/ci.sh:16735:        printf '  (no primary IPv4 or no numeric hostname token; check skipped)\n'
+.github/scripts/ci.sh:16939:    # What: a retry repairs /etc/hosts, skips hostnamectl.
+.github/scripts/ci.sh:17136:        printf 'workspace owner=NOT-RUN reason="no workspace dir yet" dir="%s"\n' "${ws}"
+.github/scripts/ci.sh:17144:# Why: a cancelled job skips its own teardown step.
+.github/scripts/ci.sh:17497:        printf '  (skipped; sccache binary lack)\n'
+.github/scripts/ci.sh:17638:    # What: skip manifest for build-only commands
+.github/scripts/ci.sh:17709:    # What: keep files in tree, skip deleted ones
+.github/scripts/ci.sh:17721:    # What: name each skipped path, not only the count.
+.github/scripts/ci.sh:17725:        ci_log "[CI-NOTICE-CHECK-0070]" "skipped=${_ci_scan_gone} reason=\"path not in the tree (deleted)\""
+.github/scripts/ci.sh:17768:    # Why: overrides skip pathspecs; the basename decides.
+.github/scripts/ci.sh:17913:# Why: one owner for vendored, binary and prose skips.
+.github/scripts/ci.sh:18675:# Why: set -e skips a failing first && term; test passes.
+.github/scripts/ci.sh:18734:# What: print run or skip for the ci.bats suite.
+.github/scripts/ci.sh:18787:    printf 'skip\n'
+.github/scripts/ci.sh:18806:        printf 'ci-bats=NOT-RUN reason="already inside a bats run; no nested suite"\n'
+.github/scripts/ci.sh:18814:        printf 'ci-bats=NOT-RUN reason="suite holds no test"\n'
+.github/scripts/ci.sh:18850:        if [ "${gate}" = skip ]; then
+.github/scripts/ci.sh:18851:            printf 'ci-bats=NOT-RUN reason="no test-input change beyond comments" changed=%s\n' "$#"
+.github/scripts/ci.sh:18945:# What: 0 when the PR author skips the PR text checks
+.github/scripts/ci.sh:18962:        printf 'pr-title=skip author="%s"\n' "${PR_AUTHOR}"; return 0
+.github/scripts/ci.sh:19082:        printf 'pr-template=skip author="%s"\n' "${PR_AUTHOR}"; return 0
+.github/scripts/ci.sh:19184:    # What: skip the wc total row; file rows carry the dir
+.github/scripts/ci.sh:19523:# Why: local, docker, own and unpinned refs skip the fetch.
+.github/scripts/ci.sh:19751:        # What: an unread workflow skips the dead-pin pass.
+.github/scripts/ci.sh:19860:        # What: skip a match after not/never/cannot/n't.
+.github/scripts/ci.sh:19941:            printf 'close-linked-issues=skip reason="not a branch push" event="%s" ref="%s"\n' "${GITHUB_EVENT_NAME:-}" "${GITHUB_REF:-}"
+.github/scripts/ci.sh:19949:            printf 'close-linked-issues=skip reason="GitHub closes on the default branch" branch="%s"\n' "${branch}"
+.github/scripts/ci.sh:19985:    local ref n meta comment out closed=0 skipped=0 mode="done"
+.github/scripts/ci.sh:19992:            skipped=$((skipped + 1)); continue
+.github/scripts/ci.sh:19996:            pr$'\t'*) ci_log "[CI-NOTICE-LINK-0009]" "pr=${pr} ref=#${n} reason=\"is a pull request\""; skipped=$((skipped + 1)); continue ;;
+.github/scripts/ci.sh:19997:            *$'\t'closed) ci_log "[CI-NOTICE-LINK-0010]" "pr=${pr} ref=#${n} reason=\"already closed\""; skipped=$((skipped + 1)); continue ;;
+.github/scripts/ci.sh:20026:    printf 'close-linked-issues=%s pr=%s closed=%s skipped=%s\n' "${mode}" "${pr}" "${closed}" "${skipped}"
+.github/scripts/ci.sh:20616:# Why: one owner; a profiled service must not be skipped.
+.github/scripts/ci.sh:20861:# Why: an unlisted source dir would skip analysis silently.
+.github/scripts/ci.sh:20925:    [ "${#files[@]}" -eq 0 ] && { printf 'shellcheck=NOT-RUN reason="no shell file in the changed list"\n'; return 0; }
+.github/scripts/ci.sh:21030:    local -a changed=() names=() skipped=() failed=() stopped=()
+.github/scripts/ci.sh:21098:        # Why: AG-INT-002: a skip is stated with its reason.
+.github/scripts/ci.sh:21101:            printf '%s=NOT-RUN scope=%s reason="%s"\n' "${sub}" "${scope}" "${why}"
+.github/scripts/ci.sh:21102:            skipped+=("${sub}")
+.github/scripts/ci.sh:21123:    printf 'check-all=%s rc=%s invoked=%s not-run=%s diff-scope="%s" finding-checks="%s" stopped-checks="%s" not-run-checks="%s" parallel=%s ms=%s\n' "${state}" "${rc}" "${invoked}" "${#skipped[@]}" "${diff_seen}" "${failed[*]:-}" "${stopped[*]:-}" "${skipped[*]:-}" "${cpus}" "$(((${EPOCHREALTIME/./} - t0) / 1000))"
+.github/workflows/ci.yml:398:      needs.build.result == 'skipped')) ||
+.github/workflows/ci.yml:727:          CI_CHECKS_RESULT: ${{ needs.checks.outputs.ran == 'true' && needs.checks.result || 'skipped' }}
+.github/workflows/nightly.yml:149:    # What: a check-only dispatch skips the nightly chain.
+.github/workflows/nightly.yml:449:    # Why: a check-only dispatch has a skipped promote.
+.github/workflows/release.yml:98:      # What: promote-build-tools skips the image resolve.
+.github/yaml/build-manifest.yml:1679:    # What: more stats: skipped links, colours, RRAs, step.
+.github/yaml/build-manifest.yml:1837:    # Why: an unreadable or empty file is skipped.
+.github/yaml/build-manifest.yml:2404:# Why: §62: plan always runs; others green or skipped.
+.github/yaml/build-manifest.yml:2691:  skip_label: skip-changelog
+.github/yaml/build-manifest.yml:3257:# What: header text and the globs the comment check skips.
+.github/yaml/build-manifest.yml:3337:  # What: PR authors the title and template checks skip
+AGENTS.md:80:* [AG-GH-008] Every pull request MUST have at least one label, Project-board assignment, and a Milestone when applicable. A pull request closing exactly one issue through `Closes #N` or `Fixes #N` MUST mirror that issue's labels and Milestone and MUST NOT derive metadata from a non-closing `Refs #N` target. A pull request without a tracking issue MUST still receive its own required metadata. Required metadata MUST be applied when the pull request is opened and MUST NOT be deferred until CI detects the omission. The canonical CI pull-request metadata guard MUST remain the authoritative mechanical enforcement for the portions it supports and MUST run under `[AG-VAL-016]`; consumers MUST NOT independently own or duplicate that policy. Dependabot pull requests MUST NOT be exempt. Project-board automation requiring privileged Projects v2 access MUST use `PROJECT_AUTOMATION_PAT`. If that token is absent, only the Project-board sub-check MAY skip with a visible warning; label and Milestone enforcement MUST remain active. A configured token returning authentication, authorization, or GraphQL errors MUST fail the applicable check. Fork pull requests MUST skip only checks that genuinely require unavailable repository secrets. They MUST remain subject to all metadata enforcement possible without unavailable secrets, and required Project-board placement MUST be performed manually when automation cannot run. `pull_request_target` MUST NOT be introduced merely to expose repository secrets to fork-controlled code. Metadata-changing pull request events MUST rerun the applicable enforcement.
+AGENTS.md:85:* [AG-GH-013] Every agent working on an issue or pull request MUST maintain a durable work record throughout the task. A `/loop` or equivalent mechanism MUST run every 15 minutes and MUST reference the applicable issue or pull request. At every checkpoint, all real progress MUST be committed and pushed. GitHub progress comments MUST NOT substitute for checkpoint commits. If no diff exists at a checkpoint, its status MUST be recorded in the next commit message. If the task finishes without a diff, an empty marker commit MUST be created using `git commit --allow-empty` and MUST record the task status. Checkpoints MUST NOT be skipped, estimated, replaced by an undefined cadence, or deferred to the final report.
+AGENTS.md:108:* [AG-INT-002] Validation results MUST represent observed reality. Existing adverse evidence MUST NOT be hidden, suppressed, filtered, downgraded, masked, discarded, truncated, reclassified, excluded from scope, or converted into success while the underlying condition remains. Every wrapper, pipeline, helper, script, test runner, CI step, aggregator, and reporting layer MUST preserve the semantic result and relevant raw evidence of operations it invokes. A failure MUST propagate unless an independently justified semantic operation establishes that it is not a failure. Multiple independent findings MUST remain visible unless fail-fast behavior is explicitly part of intended semantics. Retries MUST preserve that retries occurred and MUST expose material failed-attempt evidence. Later success MUST NOT be reported as if the initial attempt succeeded. Flakiness MUST be treated as a defect and MUST NOT be hidden through retry-until-green behavior. A check MUST NOT be weakened because it is strict, noisy, inconvenient, preexisting, unrelated, environmental, difficult to fix, or currently failing. Validation scope, thresholds, severity, classification, applicability boundaries, exclusions, allowlists, suppression, or equivalent mechanisms MUST NOT be changed merely to obtain success. A legitimate skip MUST require an explicit testable inapplicability condition, MUST avoid executing the inapplicable target, MUST report `SKIP` or `NOT-RUN` rather than `PASS`, MUST state the reason, and MUST automatically reactivate when applicable. Before a validation mechanism is changed, the detected condition and signal cause MUST be established. The changed mechanism MUST be proven by a valid case that passes and an invalid case that still fails. After validation or reporting logic changes, the complete relevant result-propagation path MUST be verified. A detected adverse condition MAY only be resolved by fixing the underlying condition, fixing a demonstrably incorrect check, explicitly skipping a genuinely inapplicable check, or reporting the failure. A failing underlying condition MUST NOT produce `PASS`.
+AGENTS.md:191:* [AG-VAL-027] A new runtime service MUST NOT be complete until integrated into the full running-stack validation defined by `docs/combined-release-and-checklist.md` and its current implementation, or explicitly excluded with a documented reason. The introducing pull request MUST integrate the service into applicable stack startup, health, crash-loop, and derived service-list validation. A genuine exclusion MUST be documented in `Scope Boundaries` with its concrete reason and required follow-up. Silent omission MUST be a governance defect. Service-list synchronization alone MUST NOT prove participation in running-stack validation. Missing Admin UI exposure MUST be treated as UI debt and MUST NOT justify skipping stack validation.
+AGENTS.md:237:* [AG-WF-036] A self-hosted-runner job that narrows its checkout through sparse checkout MUST explicitly restore the full working tree before the job ends. Restoration MUST be verified against actual Git index state so that no path retains the `skip-worktree` bit. Successful sparse-checkout command exit status alone MUST NOT prove restoration. The verification itself MUST fail closed on both verification errors and incomplete restoration.
+CONTRIBUTING.md:90:The label `skip-changelog` excludes a pull request from the notes.
+CONTRIBUTING.md:123:`if [ "${<name>_is_enabled:-false}" != "true" ]; then skip ...; fi`.
+docs/README.md:480:  skips the prompt.
+docs/README.md:600:  the compose validation and the stack start are skipped with a warning. Docker
+docs/ci-2.0-architecture.md:451:skip-db-update: true -- nobody but the lock-holder above ever writes
+docs/ci-2.0-architecture.md:779:Heavy runners are requested only after plan/admission. Not: workflow starts -> 20 heavy matrix jobs -> each decides later that it has nothing to do. Instead: cheap planner -> the build matrix contains only real BUILD ACKs -> only those get heavy runners.
+docs/ci-2.0-architecture.md:1037:Completely separate retention for BuildKit, sccache, ccache, Cargo, Go, Trivy, package proxy. These have nothing to do with the lifetime of finished artifacts.
+docs/ci-2.0-architecture.md:1076:A check that re-scans/re-searches the entire repository on every run, when its actual purpose only concerns the files a PR touches, silently reintroduces the same "everything is a candidate by default" failure mode this whole document exists to remove — just at the level of a single check instead of the whole build. Every check migrated into `ci.sh`/`ci.bats` must be explicitly justified as either PR/diff-scoped (the default expectation) or genuinely repository-wide (an explicit, named exception, e.g. a full reachability GC pass or a cross-service dependency-graph check that cannot be answered from a diff alone). Two real examples already found in this repository's current CI, kept here as concrete evidence rather than a hypothetical: ```text .github/actions/shellcheck-and-standing-guards/action.yml -> find . \( -name "*.sh" -o -name "*.bats" \) | xargs shellcheck -> unconditional, repository-wide, no diff-scoping at all build-push.yml's former shellcheck-hosted twin (removed, issue #1095) -> had no `if:` condition whatsoever, not even the docs_only check the surviving shellcheck job has -> verified live against PR #1648 (a single-file AGENTS.md-only PR): the primary shellcheck correctly reported "skipping", the always-on hosted twin still ran a full 3m7s repo-wide scan -> the twin was deleted under issue #1095 (single-source runner selection); shellcheck now runs once, GitHub-hosted by default, and still honours the docs_only skip -- but the shared action's own scan above remains repo-wide with no diff-scoping ``` Migrating a check like this into CI 2.0 is not just "move the shell script into `ci.sh`" — it must also gain the same semantic-impact gate every build decision gets (§11): does this specific check's rationale actually require looking beyond the changed files, or is repo-wide scope just how it happened to be written the first time. Every check inherited from `build-push.yml` during migration (§81) should carry an explicit note recording which of the two it is, not silently keep whatever scope it already had.
+docs/combined-release-and-checklist.md:493:  in `ci.sh`. A guard that `check all` does not run prints `<name>=NOT-RUN`
+docs/combined-release-and-checklist.md:504:  channel; `only-channel-check` skips `plan` and `cargo-audit`.
+docs/combined-release-and-checklist.md:886:  prints `ignore-stale=NOT-RUN`).
+docs/combined-release-and-checklist.md:904:  job); a required-check gate that passes a skipped phase without a reason
+docs/design-plannings/capability-inventory.md:359:  code or manifest Steam refuses is skipped and recorded in the job (`skipped`);
+docs/design-plannings/capability-inventory.md:387:- `reset-sign-in` asks first (`--yes` skips the question), empties
+docs/design-plannings/design-wireguard-remote-access.md:220:than silently skipping the question or guessing at their contents.
+services/dns/cdn-domains.txt:5:# Why: a bare entry never wildcards; "#" lines are skipped.
+services/dns/cdn-domains.txt:9:# Why: watchdog skips "!" rows; UI reads the "====" marker.
+services/lancache-ng/src/lancache-ng.rs:197:        skipped: Vec<String>,
+services/lancache-ng/src/lancache-ng.rs:336:    // Why: use what the machine offers, skip the rest.
+services/lancache-ng/src/lancache-ng.rs:732:        for j in jobs.iter_mut().skip(known) {
+services/lancache-ng/src/lancache-ng.rs:801:                    skipped: Vec::new(),
+services/lancache-ng/src/lancache-ng.rs:1081:            _ => Err("skipped: no Steam login".into()),
+services/lancache-ng/src/lancache-ng.rs:1345:    // Why: shared depots of a base app must not be skipped.
+services/lancache-ng/src/lancache-ng.rs:1715:            // What: skip frames without the protobuf flag.
+services/lancache-ng/src/lancache-ng.rs:1757:        // Why: other frames (notices) are skipped.
+services/lancache-ng/src/lancache-ng.rs:1961:        let (mut urls, mut size, mut skipped) = (Vec::new(), 0, Vec::new());
+services/lancache-ng/src/lancache-ng.rs:1967:                    skipped.push(e);
+services/lancache-ng/src/lancache-ng.rs:1984:                skipped.push(format!("depot {depot}: {why}"));
+services/lancache-ng/src/lancache-ng.rs:1999:        Ok((urls, size, skipped))
+services/lancache-ng/src/lancache-ng.rs:2074:            // What: an unread file is named, not skipped.
+services/lancache-ng/src/lancache-ng.rs:2171:        let (urls, size, skipped) = match app_urls(&cfg, &dl, app).await {
+services/lancache-ng/src/lancache-ng.rs:2178:            j.skipped = skipped;
+services/lancache-ng/src/lancache-ng.rs:4342:    // Why: option 42 holds IPs; dead names are skipped.
+services/lancache-ng/src/lancache-ng.rs:6065:            let suffix = match zone.filter(|z| lans.iter().skip(1).any(|l| l == z)) {
+services/lancache-ng/src/lancache-ng.rs:7400:            .skip(1)
+services/lancache-ng/src/lancache-ng.rs:7407:        if want != old && lans.iter().skip(1).any(|z| *z == want) {
+services/lancache-ng/src/lancache-ng.rs:7591:                    for zone in lans.iter().skip(1) {
+services/lancache-ng/src/lancache-ng.rs:7754:                let mut extra: Vec<String> = lans.iter().skip(1).cloned().collect();
+services/lancache-ng/src/lancache-ng.rs:8308:            // Why: restore sets ours back; AXFR skips lower
+services/lancache-ng/src/lancache-ng.rs:8316:            // What: pull ahead/unknown/behind; skip missing
+services/lancache-ng/src/lancache-ng.rs:9006:    // Why: both zone setups skip a zone that exists.
+services/lancache-ng/src/lancache-ng.rs:11910:            let rest = args.iter().skip(1).map(String::as_str).collect();
+services/lancache-ng/src/lancache-ng.rs:12373:        // Why: a skipped folder must not look like done.
+services/lancache-ng/src/lancache-ng.rs:14532:        // Why: muted programs skip it; logs page reads it.
+services/lancache-ng/src/lancache-ng.rs:14568:            let skip = if muted.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:14577:filter f_named {{ program("^[A-Za-z0-9_-]+$" type(pcre)){skip}; }};
+services/lancache-ng/src/lancache-ng.rs:14914:                for id in self.list()?.into_iter().skip(self.keep.max(1)) {
+services/lancache-ng/src/lancache-ng.rs:15131:        // Why: a bad or rootless row is an error, no skip.
+services/lancache-ng/src/lancache-ng.rs:16726:                .skip(usize::from(cut))
+services/lancache-ng/src/lancache-ng.rs:16734:        // Why: dashboard list; other lines are skipped.
+services/lancache-ng/src/lancache-ng.rs:16894:                    // What: a vanished file is skipped.
+services/lancache-ng/src/lancache-ng.rs:17674:            Ok(v) if v["skipped"] == true => (None, line_fault(&lead, &v["line"])),
+services/lancache-ng/src/lancache-ng.rs:18040:        // Why: a missing key must not skip the prune.
+services/lancache-ng/src/lancache-ng.rs:18053:            // What: skip a dir this render did not fill.
+services/lancache-ng/src/lancache-ng.rs:18167:        // What: skip an owner that has no container yet.
+services/lancache-ng/src/lancache-ng.rs:20035:                Ok((text, skip)) => match crate::ui::rrd::host_net(&text, &skip) {
+services/lancache-ng/src/lancache-ng.rs:21962:        // Why: a bad row is an error, never skipped.
+services/lancache-ng/src/lancache-ng.rs:22196:        pub fn host_net(text: &str, skip: &[String]) -> Result<(u64, u64), String> {
+services/lancache-ng/src/lancache-ng.rs:22202:                if skip.iter().any(|p| name.trim().starts_with(p.as_str())) {
+services/lancache-ng/src/lancache-ng.rs:23944:                // What: skip containers stopped on purpose.
+services/lancache-ng/src/lancache-ng.rs:24170:            // Why: a silent skip leaves old files live.
+services/lancache-ng/src/lancache-ng.rs:24253:                Err(e) => report.push(line(&format!("{owner}: skipped, "), e)),
+services/lancache-ng/src/lancache-ng.rs:24355:                    Err(e) => serde_json::json!({"line": line("skipped, ", e), "skipped": true}),
+services/ui/nginx/proxy-params.conf:18:    # Why: return runs before allow/deny and skips them.
+services/ui/src/lang/en.json:167:  "hamster_skipped": "Depots skipped (no access)",
+services/ui/src/templates/cachehamster.html:68:        {% set sk = "hamster_st_" ~ j.state.state %}<td>{{ t[sk] }}{% if j.state.reason %}<br><span style="font-size:12px; color:var(--mist);">{{ j.state.reason }}</span>{% endif %}{% if j.skipped %}<br><span style="font-size:12px; color:var(--mist);" title="{{ j.skipped | join(sep="; ") }}">{{ t.hamster_skipped }}: {{ j.skipped | length }}</span>{% endif %}</td>
+setup.sh:104:print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+setup.sh:811:# What: host IPv4 rows "ip prefix dev"; lan: SOT-skipped out
+setup.sh:812:# Why: one parser; LANs may use 172.x, so skip by device
+setup.sh:815:    local scope="${1:-all}" addrs rows skip line dev prefix
+setup.sh:826:    skip=$(prod_env_default STATS_HOST_IF_SKIP) || exit $?
+setup.sh:827:    read -ra prefixes <<< "${skip}"
+setup.sh:891:                # What: introspection skips ip addr add
+setup.sh:894:                print_ok "${ip} would be added (skipped: introspection mode)"
+setup.sh:1131:    # Why: a typo must not count as no and skip the step.
+setup.sh:1261:        print_skip "DHCP activation preflight: DHCP_MODE is '${DHCP_MODE}', not kea"
+setup.sh:1836:        print_warn "Skipped; Docker unchanged."
+setup.sh:2769:        print_skip "Copying Docker volume ${volume}: the volume does not exist"
+setup.sh:5480:    # What: a restore skips the registry platform check
+setup.sh:5915:    # What: with an action text a SKIP line says why
+setup.sh:5916:    # Why: a skipped step must say that it was skipped
+setup.sh:5918:    [[ -z "${action}" ]] || print_skip "${action}: no docker-compose.yml or no docker for ${install_dir}"
+setup.sh:6017:# Why: cache payloads can be huge; config backups skip them
+setup.sh:6031:            print_warn "Skipping cache volume in ${mode}-mode backup: ${volume}"
+setup.sh:6042:# Why: skipping would restore an incomplete stack
+setup.sh:6047:        print_skip "Restoring Docker volumes: the backup holds no docker-volumes directory"
+setup.sh:6137:        print_skip "Shared-volume guard: docker is not available, so no containers can share the volumes"
+setup.sh:6436:    # Why: the guard checks it; without docker it is skipped
+setup.sh:6464:            # Why: regex or sed chars must not skip a line
+setup.sh:6502:    # Why: a die must not skip the stack_stopped reset
+setup.sh:6512:            print_warn "Docker/compose not available for ${install_dir} -- .env was converged, but compose validation and the stack start were skipped. Install Docker, then run: setup.sh update ${install_dir}"
+setup.sh:6603:(one of: $(lines_joined ' ' "$(lancache_release_rows channel)")) skips the channel prompt.
+setup.sh:6844:--yes, -y     Skip the interactive confirmation prompt (e.g. for scripted use).
+setup.sh:6936:# Why: a skipped check must not look like a pass
+setup.sh:7044:        print_skip "Proxy probe: ${proxy_svc} is not part of this check"
+setup.sh:7046:        print_skip "Proxy probe: ${proxy_svc} is in SERVICES_STOPPED"
+setup.sh:7064:        print_skip "DNS probe: ${dns_svc} is not part of this check"
+setup.sh:7066:        print_skip "DNS probe: ${dns_svc} is in SERVICES_STOPPED"
+setup.sh:7264:        # What: skips .partial files of older setup.sh
+setup.sh:7628:    # Why: its channel prompt is then skipped, not repeated
+setup.sh:7721:# Why: the "nothing to do" check and the move share it
+setup.sh:7799:# Why: errexit ends bash at a failed exec, skipping EXIT
+setup.sh:7894:    # Why: the functional health gate must not silently skip
+setup.sh:7930:                print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
+setup.sh:8197:# What: proceed/skip for one auto-update tick, no I/O
+setup.sh:8204:        printf 'skip: AUTO_UPDATE_ENABLED is not 1\n'
+setup.sh:8208:        printf 'skip: LANCACHE_IMAGE_TAG=%s is one fixed tag, not a moving channel; nothing to detect\n' "${fixed_tag}"
+setup.sh:8212:        printf 'skip: channel %s is already at %s\n' "${channel}" "${current_tag}"
+setup.sh:8249:        print_ok "${decision#skip: }"
+setup.sh:8287:        print_skip "Reading the old Admin UI settings: docker is not available"
+setup.sh:8364:        print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
+setup.sh:8399:        print_skip "Converge tick: ${install_dir}/docker-compose.yml does not exist yet"
+setup.sh:8404:        print_skip "Converge tick: ${env_file} does not exist yet"
+setup.sh:8550:            # What: skips default placeholder secrets
+setup.sh:8600:        print_skip "Redacting ${src}: the file does not exist; its copy stays empty"
+setup.sh:8621:        printf 'docker not available; skipped\n' > "${out}"
+setup.sh:8894:# Why: staging dirs are skipped; ids are fixed-width digits
+setup.sh:9801:        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
+setup.sh:10525:# What: list-prompts skips root, Docker, git checks
+setup.sh:10878:        ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "${DHCP_PROXY_ROUTER}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:10880:        ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "${DHCP_NTP_SERVERS}" is_valid_dhcp_ntp_list "Invalid NTP servers list (must be comma-separated IPv4 addresses or host names)" 1
+setup.sh:10882:        ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "${DHCP_PROXY_DOMAIN}" is_valid_dns_name "Invalid domain name" 1
+setup.sh:10884:        ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "${DHCP_PROXY_BOOT_FILENAME}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:10900:        ask_checked DHCP_PROXY_PXE_BOOT_SERVER "External PXE/TFTP boot server address (blank = skip PXE boot-pointer support)" "${DHCP_PROXY_PXE_BOOT_SERVER}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:10903:            ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "BIOS (legacy x86PC) boot filename (blank = skip BIOS clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:10905:            ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:10936:    print_ok "DHCP skipped — existing router DHCP remains active"
+setup.sh:10965:    print_ok "LanCache-NG-NTP skipped — can be enabled later from the Admin UI"
+setup.sh:11013:        print_ok "Admin-UI password would be generated (skipped: introspection mode)"
+setup.sh:11379:# What: skips the real start when introspection mode is on

@@ -1,0 +1,6 @@
+setup.sh:104:print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+setup.sh:1836:        print_warn "Skipped; Docker unchanged."
+setup.sh:6512:            print_warn "Docker/compose not available for ${install_dir} -- .env was converged, but compose validation and the stack star
+setup.sh:8249:        print_skip "Automatic update: ${decision#skip: }"
+setup.sh:10936:    print_ok "DHCP skipped — existing router DHCP remains active"
+setup.sh:10965:    print_ok "LanCache-NG-NTP skipped — can be enabled later from the Admin UI"

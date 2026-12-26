@@ -1,0 +1,91 @@
+.github/build-tools/Dockerfile:33:RUN apk add --no-cache ${APK_BOOTSTRAP}
+.github/scripts/ci.sh:456:_ci_command_available() {
+.github/scripts/ci.sh:8603:    if _ci_command_available readelf; then
+.github/scripts/ci.sh:10247:    lookup="$(declare -f _ci_command_path _ci_command_available)"
+.github/scripts/ci.sh:10255:        bash -c "${lookup}"$'\n''for t in "$@"; do _ci_command_available "$t" || { echo "missing $t"; exit 1; }; done
+.github/scripts/ci.sh:15869:    if ! _ci_command_available dockerd; then
+.github/scripts/ci.sh:16376:    if ! _ci_command_available jq; then
+.github/scripts/ci.sh:16479:    [ ! -f "$1/${rf}" ] || ! _ci_command_available jq || out="$(_ci_rh_agent_name "$1")" || return 2
+.github/scripts/ci.sh:16848:    _ci_command_available "${zgen}" || { ci_log "[CI-ERROR-RUNNER-0037]" "bin=\"${zgen}\" reason=\"hostid generator missing\""; return 2; }
+.github/scripts/ci.sh:17009:    dpkg_out="$(_ci_capture 0 dpkg -l)" || return 2
+.github/scripts/ci.sh:17027:    if ! _ci_command_available lsof; then
+.github/scripts/ci.sh:17089:    dpkg_out="$(_ci_run "[CI-ERROR-RUNNER-0112]" "reason=\"package list not read\"" dpkg -l)" || return 2
+.github/scripts/ci.sh:17282:    st="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0077]" "pkg=\"${pkg}\" reason=\"dpkg query failed\"" dpkg -l "${pkg}")" || return 2
+.github/scripts/ci.sh:17605:    _ci_command_available "$1"
+.github/scripts/ci.sh:20166:        [ -n "${t}" ] && ! _ci_command_available "${t}" && missing+=("${t}")
+.github/yaml/build-manifest.yml:311:      - docker-cli
+.github/yaml/build-manifest.yml:312:      - docker-cli-buildx
+.github/yaml/build-manifest.yml:313:      - docker-cli-compose
+services/dns/Dockerfile:80:RUN apk add --no-cache ${APK_BOOTSTRAP}
+services/proxy/Dockerfile:28:RUN apk add --no-cache ${APK_BOOTSTRAP}
+setup.sh:66:DOCKER_COMPOSE_PLUGIN="docker-compose-plugin"
+setup.sh:67:DOCKER_BUILDX_PLUGIN="docker-buildx-plugin"
+setup.sh:68:DOCKER_CE_CLI="docker-ce-cli"
+setup.sh:69:DOCKER_CE_PACKAGES=(docker-ce "${DOCKER_CE_CLI}" containerd.io)
+setup.sh:75:APT_DOCKER_CLI="docker-cli"
+setup.sh:84:APK_COMPOSE="docker-cli-compose"
+setup.sh:85:APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" docker-cli-buildx)
+setup.sh:680:    install_missing_tools dig
+setup.sh:1016:            if command_available fuser; then
+setup.sh:1019:            if command_available lsof; then
+setup.sh:1306:# Why: command -v prints the path; callers need only the rc
+setup.sh:1308:command_available() {
+setup.sh:1310:    resolved=$(command -v "$1") || return 1
+setup.sh:1320:        if command_available "${manager}"; then
+setup.sh:1346:install_packages() {
+setup.sh:1356:        pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+setup.sh:1368:    out=$(apk add "$@" 2>&1) || rc=$?
+setup.sh:1371:    print_error "apk add $* failed (exit ${rc}). Docker needs the community repository enabled in /etc/apk/repositories."
+setup.sh:1441:    command_available docker \
+setup.sh:1455:# What: installs docker-cli only if docker is still missing
+setup.sh:1459:    if command_available docker; then
+setup.sh:1468:    command_available docker \
+setup.sh:1501:    if [[ -z "${codename}" ]] && command_available lsb_release; then
+setup.sh:1524:    dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
+setup.sh:1581:    # What: falls back to docker-cli for the distro engine
+setup.sh:1582:    # Why: Trixie ships the client in docker-cli
+setup.sh:1595:    installed=$(rpm -qa --qf '%{NAME}\n') \
+setup.sh:1610:        docker-client \
+setup.sh:1611:        docker-client-latest \
+setup.sh:1679:    printf '%s/%s/docker-ce.repo\n' "${DOCKER_REPO_URL}" "${dir}"
+setup.sh:1755:            install_packages "${reason}." "${pacman_packages[@]}" || die "Failed to install ${what}."
+setup.sh:1758:            install_packages "${reason}." "${apk_packages[@]}" || die "Failed to install ${what}."
+setup.sh:1880:    install_missing_tools curl realpath grep tar ss
+setup.sh:1885:    install_missing_tools jq
+setup.sh:1893:    install_missing_tools ip flock
+setup.sh:1896:    if ! command_available docker; then
+setup.sh:1919:    install_missing_tools curl dig jq
+setup.sh:1932:    install_missing_tools "${generator_tools[@]}"
+setup.sh:2184:    install_missing_tools flock </dev/null
+setup.sh:2980:    install_missing_tools jq
+setup.sh:3705:    install_missing_tools curl
+setup.sh:3754:    install_missing_tools argon2
+setup.sh:4178:    command_available docker || die "docker is required to ${purpose}."
+setup.sh:4249:    if command_available systemctl && [[ -d /run/systemd/system ]]; then
+setup.sh:4251:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+setup.sh:5810:install_missing_tools() {
+setup.sh:5814:        tool_usable "${tool}" || missing+=("${tool}")
+setup.sh:5821:    install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" \
+setup.sh:5824:        tool_usable "${tool}" \
+setup.sh:5829:# What: command_available, and no BusyBox applet
+setup.sh:5832:tool_usable() {
+setup.sh:5833:    command_available "$1" || return 1
+setup.sh:5834:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+setup.sh:5914:    [[ -f "${install_dir}/docker-compose.yml" ]] && command_available docker && return 0
+setup.sh:6136:    if ! command_available docker; then
+setup.sh:6175:            best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
+setup.sh:6230:    install_missing_tools tar rsync
+setup.sh:6354:    install_missing_tools tar rsync
+setup.sh:6439:    if command_available docker; then
+setup.sh:6940:    if ! command_available "${tool}"; then
+setup.sh:8044:        install_missing_tools git
+setup.sh:8286:    if ! command_available docker; then
+setup.sh:8620:    if ! command_available docker; then
+setup.sh:8679:    install_missing_tools tar
+setup.sh:9057:    install_missing_tools curl jq
+setup.sh:9197:    install_missing_tools jq
+setup.sh:9243:    install_missing_tools jq
+setup.sh:9800:    if ! command_available docker || ! info=$(docker info 2>&1); then
+setup.sh:9869:    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+setup.sh:9971:    install_missing_tools git
+setup.sh:10546:        install_missing_tools git

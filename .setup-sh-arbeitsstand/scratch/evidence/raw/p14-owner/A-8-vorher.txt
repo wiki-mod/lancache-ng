@@ -1,0 +1,41 @@
+.github/scripts/ci.sh:14087:    _ci_validate_compose "${project}" "${net_override}" "${pin_override}" up -d "${svcs[@]}"
+CONTRIBUTING.md:220:`docker compose -f deploy/prod/docker-compose.yml up -d`. Compose pulls only a
+README.md:827:  them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
+README.md:832:- Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
+README.md:897:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+README.md:899:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+README.md:979:sudo ./setup.sh compose deploy/prod up -d
+docs/README.md:138:   sudo ./setup.sh compose deploy/prod up -d
+docs/README.md:697:docker compose -f deploy/prod/docker-compose.yml up -d
+docs/combined-release-and-checklist.md:541:   `docker inspect --format='{{.State.Health.Status}}' <container>` per
+docs/combined-release-and-checklist.md:832:`wait_for_stack_health` fails the gate only for a service that was healthy
+setup.sh:1252:        DHCP_RUNLEVEL=off stack_compose "${INSTALL_DIR}" "${env_file}" up -d --no-deps "${svc}" \
+setup.sh:3267:    stack_up "${old_dir}" "${old_dir}/.env" -d --wait-healthy || rc=$?
+setup.sh:3289:            print_warn "Start the stack after a reboot with: ${SCRIPT_DIR}/setup.sh compose ${stack_dir} up -d"
+setup.sh:3307:start_stack_units() {
+setup.sh:3326:            sed -n 's/^[[:space:]]*[^[:space:]]* compose \(.*\) up -d$/\1/p' "${init_file}" \
+setup.sh:3353:	${compose} up -d
+setup.sh:3416:ExecStart=${compose} up -d
+setup.sh:5902:compose_stack_start() {
+setup.sh:5908:    [[ "${wait}" != 1 ]] || flags+=(--wait-healthy)
+setup.sh:5911:        print_warn "docker compose up failed (exit ${rc}); start it with: ${SCRIPT_DIR}/setup.sh compose ${install_dir} up -d"
+setup.sh:6232:            compose_stack_start "${install_dir}" "${wait}" || start_rc=$?
+setup.sh:6351:                    if ! compose_stack_start "${install_dir}" 1; then
+setup.sh:6361:                print_warn "Investigate the error above, then run: ${SCRIPT_DIR}/setup.sh compose \"${install_dir}\" up -d"
+setup.sh:6870:    health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "${container_id}") \
+setup.sh:7127:wait_for_stack_health() {
+setup.sh:7165:# What: one round of wait_for_stack_health over its lists
+setup.sh:7213:    wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
+setup.sh:7327:            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
+setup.sh:7368:            wait_for_stack_health "${wait_ui}" "${ui_svc}" \
+setup.sh:7372:            wait_for_stack_health "${wait_services}" "${all_services[@]}"; then
+setup.sh:8060:        # What: --wait-healthy: 0 ok, 1/2 gate, 3 up failed
+setup.sh:8063:        if [[ "$1" = --wait-healthy ]]; then
+setup.sh:8362:    cmd_compose "${stack_dir}" up -d --remove-orphans
+setup.sh:9328:    stack_up "${install_dir}" "${env_file}" -d --wait-healthy || rc=$?
+setup.sh:9410:    # Why: the compose config is unchanged, up -d keeps it
+setup.sh:10302:            start_stack_units
+setup.sh:10321:        bash "${dir%/"${PROD_STACK_REL}"}/setup.sh" compose "${dir}" up -d
+setup.sh:11357:    || { printf "\n  Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"; exit 0; }
+setup.sh:11399:    start_stack_units
+setup.sh:11406:        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"

@@ -1,0 +1,39 @@
+setup.sh:18:set -euo pipefail
+setup.sh:255:    # Why: set -e would else end the run without a word
+setup.sh:661:    answer=$(dig "${args[@]}" @"${server}" "${type}" "${name}" 2>&1) || rc=$?
+setup.sh:1032:            || (( $? == 1 )) || exit 2
+setup.sh:1368:    out=$(apk add "$@" 2>&1) || rc=$?
+setup.sh:1511:    # Why: set -e is off under the caller's || die
+setup.sh:1713:    # Why: set -e is off under the caller's || die
+setup.sh:2192:    "$@" || rc=$?
+setup.sh:2242:    # Why: if/|| turn set -e off; a bare rc gets lost
+setup.sh:2767:    docker_volume_exists "${volume}" || rc=$?
+setup.sh:3290:    stack_up "${old_dir}" "${old_dir}/.env" -d --wait-healthy || rc=$?
+setup.sh:3343:            out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+setup.sh:4276:            out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
+setup.sh:4301:            out=$(rc-service "${name}" status 2>&1) || rc=$?
+setup.sh:4340:        systemd) out=$(timeout "${limit}" systemctl "${action}" "${unit}" 2>&1) || rc=$? ;;
+setup.sh:4345:                start|stop|restart) out=$(timeout "${limit}" rc-service "${name}" "${action}" 2>&1) || rc=$? ;;
+setup.sh:4346:                enable) out=$(rc-update add "${name}" default 2>&1) || rc=$? ;;
+setup.sh:4347:                disable) out=$(rc-update del "${name}" default 2>&1) || rc=$? ;;
+setup.sh:5326:    elif [[ "$?" = "2" ]]; then
+setup.sh:5932:    stack_up "${install_dir}" "${env_file}" "${flags[@]}" || rc=$?
+setup.sh:6956:    err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "${ip}" "${port}" 2>&1) || rc=$?
+setup.sh:7175:            # Why: set -e would abort the update
+setup.sh:7245:    wait_for_whole_stack "$1" "$2" || rc=$?
+setup.sh:7415:    ( "$@" ) || rc=$?
+setup.sh:7426:    branch=$(git -C "${repo_dir}" symbolic-ref --quiet --short HEAD) || rc=$?
+setup.sh:7809:    set -e
+setup.sh:8095:        wait_for_whole_stack "${install_dir}" "${env_file}" || rc=$?
+setup.sh:8140:    wait "${pid}" || rc=$?
+setup.sh:8186:            "${SCRIPT_DIR}/setup.sh" converge-tick "${stack_dir}" || rc=$?
+setup.sh:8188:            "${SCRIPT_DIR}/setup.sh" auto-update "${stack_dir}" || rc=$?
+setup.sh:8294:    docker_volume_exists "${volume}" || rc=$?
+setup.sh:8383:    ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
+setup.sh:8588:    text=$("$@" 2>&1) || rc=$?
+setup.sh:9140:    when=$(date -u -d "@${seconds}" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
+setup.sh:9183:    out=$(stack_compose "${install_dir}" "${env_file}" exec -T "${ui_svc}" "$@" 2>&1) || rc=$?
+setup.sh:9343:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+setup.sh:9351:    stack_up "${install_dir}" "${env_file}" -d --wait-healthy || rc=$?
+setup.sh:9386:        "${_change_snapshot_ref}" || rc=$?
+setup.sh:9584:    docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?

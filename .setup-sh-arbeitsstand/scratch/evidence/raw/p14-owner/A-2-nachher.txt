@@ -1,0 +1,5 @@
+setup.sh:7270:            set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" || return 1
+setup.sh:7521:set_active_channel_dir() {
+setup.sh:7524:    ln -sfn "${dir##*/}" "${link}" \
+setup.sh:7581:    set_active_channel_dir "${dir}" || exit $?
+setup.sh:7686:    set_active_channel_dir "${dir}" || exit $?

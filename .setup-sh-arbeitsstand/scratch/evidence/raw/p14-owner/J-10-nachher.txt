@@ -1,0 +1,10 @@
+README.md:435:name different code, or when the ref is the branch of another channel.
+setup.sh:3545:resolve_setup_bootstrap_ref() {
+setup.sh:7531:require_one_code_choice() {
+setup.sh:7538:            || die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. The s
+setup.sh:7543:            || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset:
+setup.sh:7548:        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branc
+setup.sh:7558:    target=$(resolve_setup_bootstrap_ref) || exit $?
+setup.sh:7559:    require_one_code_choice "${channel}" "${target}"
+setup.sh:7706:    require_one_code_choice "${_plan_channel}" ""
+setup.sh:9666:    ref=$(resolve_setup_bootstrap_ref) || exit $?

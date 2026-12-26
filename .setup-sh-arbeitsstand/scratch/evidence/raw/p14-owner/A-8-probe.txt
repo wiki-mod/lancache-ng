@@ -1,0 +1,10 @@
+[[ "${install_healthy}" = 1 ]] || die "Not all containers are healthy. See: ${SCRIPT_DIR}/setup.sh debug"
+
+▶ Waiting for healthy containers
+  ✓ All containers are healthy
+== Tor rc=0 -> Installation endet mit 0
+
+▶ Waiting for healthy containers
+  ⚠ See: /w/setup.sh debug, or docker logs <container>
+  ✗ Not all containers are healthy. See: /w/setup.sh debug
+== Tor rc=1 -> Installation endet mit 1

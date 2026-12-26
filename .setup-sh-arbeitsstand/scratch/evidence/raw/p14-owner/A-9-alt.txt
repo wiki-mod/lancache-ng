@@ -1,0 +1,31 @@
+== 192.0.2.10
+  ✓ 192.0.2.10 already assigned
+rc 0
+== 192.0.2.77
+  ⚠ 192.0.2.77 not yet assigned to an interface
+FRAGE Add now? (ip addr add 192.0.2.77/24 dev eth0)
+  ⚠ For persistent configuration after reboot:
+rc 0
+== 127.0.0.2
+  ⚠ 127.0.0.2 not yet assigned to an interface
+FRAGE Add now? (ip addr add 127.0.0.2/24 dev eth0)
+  ⚠ For persistent configuration after reboot:
+rc 0
+== Liste fehlt
+  ⚠ Failed to list the IPv4 addresses of this host (exit 1).
+  ⚠ 192.0.2.10 not yet assigned to an interface
+  ⚠ Add 192.0.2.10 to the interface that carries 192.0.2.10.
+  ⚠ For persistent configuration after reboot:
+rc 0
+== DNS-Server (Rückgabe = Grund)
+127.0.0.1: '127.0.0.1' is this host itself, not an external DNS server
+127.9.9.9: '127.9.9.9' is this host itself, not an external DNS server
+::1: '::1' is this host itself, not an external DNS server
+0::1: '0::1' is this host itself, not an external DNS server
+::ffff:127.0.0.1: '::ffff:127.0.0.1' is this host itself, not an external DNS server
+192.0.2.53: 
+192.0.2.10: '192.0.2.10' is a LanCache-NG address; forwarding to it would loop
+0.0.0.0: '0.0.0.0' is the unspecified address, not a DNS server
+1.1.1.1:0: '1.1.1.1:0' has no port from 1 to 65535
+2001:db8::1: 
+abc: 'abc' is no IPv4 or IPv6 address

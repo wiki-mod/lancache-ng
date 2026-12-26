@@ -1,0 +1,64 @@
+.github/scripts/ci.bats:124:    lb="\${LOOPBACK_BIND_IP}/32 \${DOCKER_BRIDGE_NET}"
+.github/yaml/build-manifest.yml:158:      - 'printf "include /etc/nginx/modules/*.conf;\nevents {}\nstream { server { listen 127.0.0.1:9; ssl_preread on; return 1; } }\nhttp { server { listen 127.0.0.1:8; slice 1m; } }\n" > /tmp/smoke.conf && nginx -e stderr -t -q -c /tmp/smoke.conf'
+.github/yaml/build-manifest.yml:508:    - LOOPBACK_NETS=127.0.0.0/8 ::1
+.github/yaml/build-manifest.yml:516:    - RPZ_SOA_MNAME=localhost.
+.github/yaml/build-manifest.yml:995:    - SECONDARY_LOOPBACK_CANDIDATES=10
+.github/yaml/build-manifest.yml:1159:    - PROXY_HEALTH_URL=http://@LOOPBACK_BIND_IP@:@PROXY_HTTP_PORT@@PROXY_HEALTH_PATH@
+.github/yaml/build-manifest.yml:1160:    - PROXY_HEALTH_HTTPS_URL=https://@LOOPBACK_BIND_IP@:@NGINX_HEALTH_HTTPS_PORT@@PROXY_HEALTH_PATH@
+.github/yaml/build-manifest.yml:1261:    - LOOPBACK_BIND_IP=127.0.0.1
+.github/yaml/build-manifest.yml:1263:    # Why: own loopback IP; 127.0.0.1:53 may be in use.
+.github/yaml/build-manifest.yml:1419:    - KEA_DDNS_ADDRESS=@LOOPBACK_BIND_IP@
+.github/yaml/build-manifest.yml:1448:    - PDNS_API_ALLOW_FROM=@LOOPBACK_BIND_IP@ @PRIVATE_NETS@
+.github/yaml/build-manifest.yml:1454:    - PDNS_AUTH_ADDRESS=@LOOPBACK_BIND_IP@
+.github/yaml/build-manifest.yml:1477:    - PDNS_API_PATH=/api/v1/servers/localhost
+.github/yaml/build-manifest.yml:1609:    # What: dnsdist sender; 127/8, not LOOPBACK_BIND_IP.
+.github/yaml/build-manifest.yml:1620:    - RECURSOR_LISTEN=@LOOPBACK_BIND_IP@
+.github/yaml/build-manifest.yml:1989:    - LOOPBACK_BIND_IP=text;;;container;services
+.github/yaml/build-manifest.yml:2249:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+.github/yaml/build-manifest.yml:3387:    - IP_HTTP=@LOOPBACK_BIND_IP@
+deploy/prod/docker-compose.yml:16:    syslog-address: "udp://${ROLE_LOG_HOST:-${SOT_LOOPBACK_BIND_IP:?SOT_LOOPBACK_BIND_IP is required}}:${SOT_LANCACHE_LOG_PORT:?SOT_LANCACHE_LOG_PORT is required}"
+deploy/prod/docker-compose.yml:159:      - "${SOT_LOOPBACK_BIND_IP}:${SOT_LANCACHE_LOG_PORT}:${SOT_LANCACHE_LOG_PORT}/udp"
+deploy/prod/docker-compose.yml:249:      test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+deploy/prod/docker-compose.yml:338:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_PDNS_AUTH_API_PORT}:${SOT_PDNS_AUTH_API_PORT}/tcp"
+deploy/prod/docker-compose.yml:339:      - "${ROLE_DNS_IP:-${SOT_LOOPBACK_BIND_IP}}:${SOT_DNS_REST_PORT}:${SOT_DNS_REST_PORT}/tcp"
+docs/architecture-ng.md:179:`syslog` driver, `udp://SOT_LOOPBACK_BIND_IP:SOT_LANCACHE_LOG_PORT`,
+docs/architecture-ng.md:185:  `LANCACHE_LOG_PORT`) is published only on `SOT_LOOPBACK_BIND_IP`, so no LAN
+docs/combined-release-and-checklist.md:613:  | loop | `127.0.0.1` or `IP_HTTP` | the entry is rejected, no upstream resolver is used and public names resolve as in none |
+docs/combined-release-and-checklist.md:635:  | add | add `lab.lan`, add record `pve1` A `192.0.2.11` in it | `dig @<address> pve1.lab.lan` answers `192.0.2.11`; the zone `lab.lan.` exists in PowerDNS (`GET /api/v1/servers/localhost/zones`) |
+docs/combined-release-and-checklist.md:648:  | special name | add `x.localhost` or `router.invalid` | the Admin UI refuses with a message; no zone is created |
+docs/threat-model.md:318:a trusted LAN. `UI_BIND_IP=127.0.0.1` restricts it
+docs/threat-model.md:658:- Admin UI with a password set, bound to `127.0.0.1`, or consciously left
+services/lancache-ng/src/lancache-ng.rs:6435:                            .find(|ip| !crate::shared::net::is_loopback(ip))
+services/lancache-ng/src/lancache-ng.rs:8431:            crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:9756:                &s.text("LOOPBACK_BIND_IP")?,
+services/lancache-ng/src/lancache-ng.rs:9769:            if !ip.is_loopback() {
+services/lancache-ng/src/lancache-ng.rs:9774:            // What: must differ from LOOPBACK_BIND_IP.
+services/lancache-ng/src/lancache-ng.rs:9779:                    "DNSDIST_SOURCE_ADDRESS={raw} equals LOOPBACK_BIND_IP"
+services/lancache-ng/src/lancache-ng.rs:9866:            let lo = s.text("LOOPBACK_BIND_IP")?;
+services/lancache-ng/src/lancache-ng.rs:10187:            if ip.is_loopback() || ip.is_unspecified() || own.contains(&host) {
+services/lancache-ng/src/lancache-ng.rs:10338:                let from = [s.text("LOOPBACK_BIND_IP")?];
+services/lancache-ng/src/lancache-ng.rs:11020:            && !crate::shared::net::is_loopback(&https);
+services/lancache-ng/src/lancache-ng.rs:11093:            // Why: localhost, invalid stay local
+services/lancache-ng/src/lancache-ng.rs:11097:                e @ ("localhost" | "invalid") => {
+services/lancache-ng/src/lancache-ng.rs:12732:        // Why: one reader; "::0:1" and "::1" are the same.
+services/lancache-ng/src/lancache-ng.rs:12785:        pub fn is_loopback(text: &str) -> bool {
+services/lancache-ng/src/lancache-ng.rs:12786:            parse_ip(text).is_ok_and(|ip| ip.is_loopback())
+services/lancache-ng/src/lancache-ng.rs:15268:            let lo = s.text("LOOPBACK_BIND_IP")?;
+services/lancache-ng/src/lancache-ng.rs:21389:        let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
+services/ui/nginx/conf.d/http.conf:19:        allow ${LOOPBACK_BIND_IP}/32;
+services/ui/nginx/conf.d/https.conf:16:    set_real_ip_from ${LOOPBACK_BIND_IP};
+services/ui/nginx/proxy-params.conf:13:    allow ${LOOPBACK_BIND_IP}/32;
+setup.sh:531:# Why: LOOPBACK_NETS names loopback as nets, not as IPs
+setup.sh:572:    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+setup.sh:583:        # Why: 0::1 is ::1; ::ffff:192.0.2.1 is 192.0.2.1
+setup.sh:702:    # What: localhost and invalid are special-use names
+setup.sh:705:    elif [[ "${entry##*.}" = localhost || "${entry##*.}" = invalid ]]; then
+setup.sh:958:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:959:    count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
+setup.sh:9046:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:9967:        loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:10236:        listen_ip_https=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:10720:ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+setup.sh:10949:UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:10950:printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "${UI_LOOPBACK_HINT}"
+setup.sh:11196:# Why: ${UI_LOOPBACK_HINT} limits access to this host

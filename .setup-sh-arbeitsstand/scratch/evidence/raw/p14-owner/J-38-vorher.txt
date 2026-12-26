@@ -1,0 +1,22 @@
+.github/scripts/ci.sh:3954:    _ci_run "[CI-ERROR-CACHE-0037]" "dir=\"${dest}\" reason=\"PSL not put in place\"" cp -f -- "${dir}/${name}" "${dest}/${name}"
+.github/scripts/ci.sh:7877:        cp -a --parents -- "${inputs[@]}" "${source}") || return 2
+.github/scripts/ci.sh:13640:            out="$(mkdir -p "${dest}/${rel}" && cp -a "${CI_REPO_ROOT}/${rel}/." "${dest}/${rel}/" 2>&1)" || {
+.github/scripts/ci.sh:13645:            out="$(mkdir -p "${dest}/$(dirname "${rel}")" && cp -a "${CI_REPO_ROOT}/${rel}" "${dest}/${rel}" 2>&1)" || {
+.github/scripts/ci.sh:14605:    if ! cp -- "${tmp}" "${compose}"; then
+setup.sh:1493:    install -m 0755 -d "${key_dir}" || die "Failed to create ${key_dir} (exit $?)."
+setup.sh:1820:        cp -p -- "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
+setup.sh:1833:            cp -p -- "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+setup.sh:2770:        cp -a -- "${src}" "${stage}" \
+setup.sh:2906:            cp -p -- "${f}" "${dest}/${to}" \
+setup.sh:3075:        install -m 0600 "${old_env}" "${new_env}" || die "Failed to create ${new_env} from ${old_env}."
+setup.sh:4039:        chown --reference="${target}" "${tmp}" || die "Failed to preserve the owner of ${target} (exit $?)."
+setup.sh:4040:        chmod --reference="${target}" "${tmp}" || die "Failed to preserve the mode of ${target} (exit $?)."
+setup.sh:5398:    cp -p -- "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+setup.sh:5982:copy_with_attributes() {
+setup.sh:5986:        rsync -aH --numeric-ids "${src}/" "${dst}/"
+setup.sh:5989:        rsync -aH --numeric-ids "${src}" "$(dirname "${dst}")/"
+setup.sh:6283:        copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+setup.sh:6433:        copy_with_attributes "${root}/${rel_install}" "${install_dir}" \
+setup.sh:6461:        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+setup.sh:7679:        cp -p -- "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+setup.sh:8331:    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || cp -p -- "${dir}/${name}" "${dir}/${name}.merged" \

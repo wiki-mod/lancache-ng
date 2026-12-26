@@ -1,0 +1,225 @@
+.github/agent-dispatch-checklist.md:3:This file is the fixed, mandatory **minimum standard** baseline for every `Agent()`/`SendMessage()`/`Workflow` `agent()` call in this repository — both an **initial dispatch** and every **later continuation message** to an already-running or paused agent, **always, regardless of reason**. A specific dispatch may always add more or stricter requirements on top of this list — it may never satisfy less than what is listed here. It exists because relying on the dispatcher to recall the relevant subset of AGENTS.md from memory, per task, has repeatedly failed in practice (see AG-WF-035's own incident note). This file turns that recall problem into a fixed list to paste and check off, not a thing to remember.
+.github/pull_request_template.md:63:"### Fixed"-style heading guarantees a merge conflict with every other one. CHANGELOG.md is
+.github/scripts/ci.bats:1694:            'channel: process_env("LANCACHE_IMAGE_CHANNEL")' \
+.github/scripts/ci.bats:1695:            'tag: process_env("LANCACHE_IMAGE_TAG")'; do
+.github/scripts/ci.bats:1728:                   ["LANCACHE_IMAGE_CHANNEL", $schan], ["LANCACHE_IMAGE_TAG", $stag]) as [$n, $sv]
+.github/scripts/ci.bats:1734:                "LANCACHE_IMAGE_PREFIX=${spre}" "LANCACHE_IMAGE_TAG=${stag}" "LANCACHE_IMAGE_CHANNEL=${schan}" "${refs[@]}"; then
+.github/workflows/nightly.yml:140:          CHECK_CHANNEL: ${{ inputs.channel }}
+.github/yaml/build-manifest.yml:1644:    - SETUP_GIT_REF=master
+.github/yaml/build-manifest.yml:1645:    - SETUP_GIT_REF_NIGHTLY=current_dev
+.github/yaml/build-manifest.yml:1646:    - SETUP_SCRIPT_URL=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF@/setup.sh
+.github/yaml/build-manifest.yml:1647:    - SETUP_SCRIPT_URL_NIGHTLY=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF_NIGHTLY@/setup.sh
+.github/yaml/build-manifest.yml:1986:    - LANCACHE_IMAGE_CHANNEL=choice;nightly,latest;;live;ui
+.github/yaml/build-manifest.yml:2089:    - SETUP_GIT_REF=text;;;fixed;ui
+.github/yaml/build-manifest.yml:2091:    - SETUP_GIT_REF_NIGHTLY=text;;;fixed;ui
+.github/yaml/build-manifest.yml:3399:  setup_required_repairs: DDNS_TSIG_KEY KEA_CTRL_TOKEN LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_TAG PDNS_API_KEY SECONDARY_REGISTRATION_TOKEN
+AGENTS.md:33:* [AG-CI-017] Concurrency against shared self-hosted-runner resources MUST be bounded at source. Jobs sharing Docker/BuildKit daemons, content stores, cache directories, or build state MUST serialize, isolate, or otherwise cap conflicts. Retries MUST remain secondary safeguards and MUST NOT mask structural contention.
+AGENTS.md:61:* [AG-DOC-006] Architecture, release, threat-model, and other explicitly authoritative technical documentation MUST govern its stated system-design or procedure scope unless a higher-precedence applicable source conflicts.
+AGENTS.md:63:* [AG-DOC-008] Conflicting applicable requirements or interpretations MUST NOT be resolved by silently choosing one. Affected work MUST stop until the conflict is resolved.
+AGENTS.md:64:* [AG-DOC-009] A conflict that cannot be resolved from verified source precedence and behavior MUST be escalated to the maintainer. The escalation MUST identify the conflicting sources and verified behavior. Recording the conflict without obtaining the required decision MUST NOT resolve it.
+AGENTS.md:65:* [AG-DOC-010] A confirmed conflict MUST be resolved by correcting the stale source or by changing implementation when the documented behavior is established as intended. Technically determinable decisions MUST follow `[AG-WF-023]`; ambiguous or operationally significant decisions involving hardware, cost, network topology, services, or availability MUST require maintainer resolution.
+AGENTS.md:95:* [AG-GH-023] `gh stack` MUST NOT be used to create, join, link, reorganize, rebase, synchronize, push, or merge pull requests unless the maintainer explicitly requests it for the specific pull request or stack. Every `gh stack init` and `gh stack link` targeting the development trunk MUST explicitly use `--base current_dev`. A legitimate `master` target MUST use `--base master`. A pull request entering a stack MUST first be opened against its applicable trunk and MUST NOT initially use another feature branch as its base. Conflict resolution for a stack-managed branch MUST remain inside the `gh stack` workflow. Manual `git rebase` or `git merge` MUST NOT replace stack-management operations. The normal conflict-resolution sequence MUST use `gh stack checkout <pr-number>`, `gh stack rebase`, ordinary conflict resolution and commit, then `gh stack push`. A failed `gh stack rebase` MUST be aborted with `gh stack rebase --abort` and the affected pull request MUST be re-imported through `gh stack checkout <pr-number>` before stack reconstruction continues. Obsolete already-merged local lower-stack branches MAY be removed when necessary for that re-import. `gh stack unstack` MUST NOT itself prove that affected pull-request bases were reset. Force-variant operations performed by `gh stack push` or `gh stack sync` MUST satisfy `[AG-WF-024]`. `gh stack` MUST NOT bypass branch protection, required checks, reviews, or merge requirements. Administrative bypass remains governed by `[AG-WF-039]`. Absence of an explicit maintainer request MUST mean `GH STACK = DISACK`.
+AGENTS.md:203:* [AG-WF-002] Every pull request, issue, and dispatched-agent task MUST use its own worktree under `<checkout-container>\worktree\<issue-nr>_<shorttext>`, where `<checkout-container>` is the non-repository directory containing the main working tree and a `worktree\` directory containing task worktrees. The main working tree MUST NOT be used for task work. A worktree MUST NOT use another naming or location scheme. The coordinator MUST create and bind the worktree before dispatch. The executing agent MUST verify before every command that it is operating in the correct assigned worktree. A dispatched agent MUST verify its assigned worktree and issue binding and MUST NOT create or substitute another worktree. Before substantive work, the worktree branch MUST be verified against its current base and MUST be rebased or updated when stale or unverified. The first action in a newly created worktree MUST be `git commit --allow-empty`, recording task, issue number, and the executing agent's reachable internal task or session ID. For dispatched work, both agent and coordinator MUST record that internal ID in a commit on the agent branch. Indirect IDs MUST NOT substitute, and the record MUST be updated if the internal ID changes. The worktree MUST be removed after completion using `git worktree remove`. Worktree cleanliness, ownership, reset, and force-push safety MUST follow `[AG-WF-024]`. Governance acceptance MUST follow `[AG-WF-035]`. Any unresolved uncertainty about this rule MUST be escalated through the dispatch hierarchy to the main coordinating thread, which MUST resolve it or obtain the required maintainer decision.
+AGENTS.md:222:* [AG-WF-021] Subagent results MUST be treated as stale until verified against the current remote base and pull request head. Before such results are used for readiness, conflict resolution, review comments, or merge guidance, reported commit and base MUST be compared with current GitHub state and applicable checks MUST be rerun against the current head.
+AGENTS.md:224:* [AG-WF-023] Agents and tools MUST make technically determinable decisions independently. Guidance MUST be requested only when a choice has real operational impact involving hardware, network topology, cost, services, availability, or time-to-value. Technically determinable consequences MUST NOT be delegated back to the maintainer as preference questions. Source conflicts MUST follow `[AG-DOC-008]` through `[AG-DOC-010]`.
+AGENTS.md:231:* [AG-WF-030] Documentation MUST NOT be treated as authoritative when it conflicts with verified code, architecture, or governance. Such conflicts MUST be handled under `[AG-DOC-002]` through `[AG-DOC-010]`.
+CONTRIBUTING.md:219:`LANCACHE_IMAGE_TAG` in `deploy/prod/.env`), then run
+README.md:343:  (Admin UI General page, `LANCACHE_IMAGE_CHANNEL` in
+README.md:345:  `sudo LANCACHE_IMAGE_CHANNEL=nightly /opt/lancache-ng/current/setup.sh update`);
+README.md:394:`LANCACHE_IMAGE_CHANNEL` selects the first-party image channel. `setup.sh`
+README.md:395:resolves mutable channels to the immutable `LANCACHE_IMAGE_TAG` used by Docker
+README.md:405:  `LANCACHE_IMAGE_TAG` to a release tag (`vX.Y.Z`, `vX.Y.Z-rc.N`) or
+README.md:408:  older `.env` with `LANCACHE_IMAGE_CHANNEL=pinned` is rewritten to `latest`
+README.md:414:- Use `LANCACHE_IMAGE_TAG` with a release tag (for example `v1.2.3`) for a fixed deployment.
+README.md:421:`current_dev` into `/opt/lancache-ng/nightly`. Set `LANCACHE_SETUP_GIT_REF`
+README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+README.md:523:The four modes are mutually exclusive — Kea and dnsmasq both bind DHCP port
+README.md:526:`dnsmasq-relay`) share one container and are also mutually exclusive.
+README.md:750:`LANCACHE_IMAGE_CHANNEL` sets the channel.
+README.md:885:# Set LANCACHE_IMAGE_TAG to a vX.Y.Z or sha-<40 hex> tag only for a fixed install.
+README.md:888:LANCACHE_IMAGE_CHANNEL=latest
+README.md:889:LANCACHE_IMAGE_TAG=<set-by-setup>
+README.md:892:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+README.md:905:`LANCACHE_IMAGE_CHANNEL` controls the mutable stack channel. `latest` (from
+README.md:915:checked-out `vX.Y.Z` / `vX.Y.Z-rc.N` tag, set `LANCACHE_IMAGE_TAG` to that
+README.md:918:`LANCACHE_IMAGE_REGISTRY` and `LANCACHE_IMAGE_PREFIX` select where first-party images are pulled from. Keep the defaults for GHCR, or point both values at a private mirror that provides the complete stack package set.
+deploy/prod/docker-compose.yml:407:      LANCACHE_IMAGE_CHANNEL: ${LANCACHE_IMAGE_CHANNEL:-}
+deploy/prod/docker-compose.yml:408:      LANCACHE_IMAGE_TAG: ${LANCACHE_IMAGE_TAG:?LANCACHE_IMAGE_TAG is required}
+docs/README.md:256:The modes are mutually exclusive: Kea and dnsmasq both bind UDP port 67. The
+docs/README.md:590:- An already valid `LANCACHE_IMAGE_TAG` (`sha-*` or `vX.Y.Z`) is kept as
+docs/README.md:591:  restored and not re-resolved against `LANCACHE_IMAGE_CHANNEL`. A restore after
+docs/README.md:638:`image-revisions.txt` inside the archive, set `LANCACHE_IMAGE_TAG` to the wanted
+docs/ci-2.0-architecture.md:293:The aggregator may update Policy Truth (the Acceptance Ledger) and a disposable SQLite snapshot. Reprocessing the same logical set of `result.json` inputs MUST converge to the same accepted policy state and an equivalent SQLite materialized view, independent of input order or retry count. Malformed or partial result records MUST fail before any acceptance write. Duplicate records for the same identity with identical content MAY collapse; conflicting records for the same identity MUST fail closed. The Acceptance Ledger write remains the atomic policy-truth update. SQLite is never authoritative: if snapshot creation or cache save fails after the ledger update, a retry MUST reconstruct the disposable view from the canonical truths and MUST NOT create a second or divergent acceptance state. If the ledger update did not complete, no SQLite/cache state may be interpreted as acceptance. This makes a retry after interruption between ledger and snapshot converge to the same end state as an uninterrupted aggregation.
+docs/ci-2.0-architecture.md:931:CI 2.0 is not done until at least the following cases work. **Test A — README only:** README changed. Expected: planner runs, final required check runs, builds = 0, scans = 0, registry writes = 0, heavy runners = 0. **Test B — Dockerfile comment:** comment in `services/dns/Dockerfile` changed. Expected: semantic identity unchanged, NOOP. **Test C — Bats comment:** comment in `ci.bats` changed. Expected: test identity unchanged, NOOP. **Test D — Test logic:** a real test in `ci.bats` changed. Expected: affected tests run, container builds = 0. **Test E — DNS source:** DNS build input changed. Expected: DNS considered, unrelated services NOOP. **Test F — Runtime-only file:** `services/dns/cdn-domains.txt` changed. Expected: DNS impact calculated, proxy impact calculated, both NOOP, because no Dockerfile copies this file; the stack mounts it at runtime (§13, AG-CDN-001). **Test G — Registry down:** desired-artifact lookup hits a registry timeout. Expected: UNKNOWN, retry, block/fail if exhausted, builds = 0. **Test H — Build already running:** runner A builds identity X, runner B requests identity X. Expected: runner B waits/resolves, duplicate builds = 0. **Test I — Publish failure:** build succeeds, push fails. Expected: retry push of the exact produced artifact, second build = 0. **Test J — Readback failure:** build succeeds, publish reports success, readback fails. Expected: `PRODUCED_UNVERIFIED`, retry readback/publish diagnosis, second build = 0. **Test K — Digest mismatch:** expected digest != registry digest. Expected: `MISMATCH`, FAIL, replacement build = 0. **Test L — One service fails:** services fails, other services accepted. Expected: promotion blocked, successful service artifacts remain reusable. **Test M — Nightly unchanged:** `current_dev` desired state unchanged. Expected: container builds = 0. **Test N — Release already accepted:** release points at a fully accepted candidate. Expected: container builds = 0, atomic promotion, release assets generated/reused. **Test O — Full SHA:** search the entire CI for abbreviated Git SHA (must be 0) and abbreviated OCI digest (must be 0).
+docs/combined-release-and-checklist.md:75:- `LANCACHE_IMAGE_CHANNEL=edge` and `=dev` are rejected with an error that
+docs/combined-release-and-checklist.md:77:- A fixed install is not a channel: `LANCACHE_IMAGE_TAG` set to an immutable
+docs/combined-release-and-checklist.md:79:  The former value `LANCACHE_IMAGE_CHANNEL=pinned` is a former name of `latest`
+docs/combined-release-and-checklist.md:88:  `LANCACHE_SETUP_GIT_REF` still names the code exactly.
+docs/combined-release-and-checklist.md:298:`LANCACHE_IMAGE_CHANNEL` selects a mutable channel. `LANCACHE_IMAGE_TAG` is the
+docs/combined-release-and-checklist.md:307:| `setup.sh update` | keeps the selected channel and refreshes the resolved `LANCACHE_IMAGE_TAG` |
+docs/combined-release-and-checklist.md:315:LANCACHE_IMAGE_CHANNEL=latest
+docs/combined-release-and-checklist.md:316:LANCACHE_IMAGE_TAG=sha-<full-sha>
+docs/combined-release-and-checklist.md:550:   `LANCACHE_IMAGE_CHANNEL` and `LANCACHE_IMAGE_TAG` only as a per-command
+docs/combined-release-and-checklist.md:565:  `sha-<full-sha>` through `LANCACHE_IMAGE_TAG`. The
+docs/combined-release-and-checklist.md:663:| Probe | the Admin UI DHCP page (`POST /dhcp/check`) shows `conflict` (other DHCP servers that offered) and `client` (whether the exchange completed); no answer within the wait time shows `unavailable` |
+docs/combined-release-and-checklist.md:693:| An HTTP-only origin works (nginx fetches with the client's scheme) | a file from a host without port 443, requested twice through port 80: both `200`, the second a HIT, bytes identical | any `502`, or `proxy_pass` fixed to `https://`; negative probe: set the scheme back to `https://` on a scratch stack and confirm the step fails |
+docs/combined-release-and-checklist.md:1112:| Admin UI DHCP page (`POST /dhcp/check`) | the DHCP conflict and client probe |
+docs/design-plannings/design-wireguard-remote-access.md:97:active at once, operator's choice, no conflict between them since they're
+docs/design-plannings/design-wireguard-remote-access.md:284:  avoiding route conflicts with the operator's existing LAN addressing.
+docs/policy/howto-audit-documentation.md:16:8. [Conflicts](#8-conflicts)
+docs/policy/howto-audit-documentation.md:123:A conflict between sources is handled under the rules below, read in full. The
+docs/policy/howto-audit-documentation.md:124:audit record names the conflicting sources, the verified behavior and the rule
+docs/policy/naming-conventions-policy.md:99:`LANCACHE_IMAGE_TAG`, and `LANCACHE_IMAGE_CHANNEL` are the fixed
+docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
+services/lancache-ng/src/lancache-ng.rs:4218:            channel: process_env("LANCACHE_IMAGE_CHANNEL").unwrap_or_default(),
+services/lancache-ng/src/lancache-ng.rs:4219:            tag: process_env("LANCACHE_IMAGE_TAG").unwrap_or_default(),
+services/lancache-ng/src/lancache-ng.rs:9006:    // Why: both zone setups skip a zone that exists.
+services/lancache-ng/src/lancache-ng.rs:19310:            ("SETUP_SCRIPT_URL_NIGHTLY", "SETUP_GIT_REF_NIGHTLY")
+services/lancache-ng/src/lancache-ng.rs:19312:            ("SETUP_SCRIPT_URL", "SETUP_GIT_REF")
+services/lancache-ng/src/lancache-ng.rs:24262:        let conflict = |r: &Outcome| {
+services/lancache-ng/src/lancache-ng.rs:24268:        if results.iter().any(|(_, r)| conflict(r)) {
+services/lancache-ng/src/lancache-ng.rs:24272:                .filter(|(o, _)| results.iter().any(|(x, r)| x == *o && conflict(r)))
+services/ui/src/lang/de.json:52:  "checking_conflict_probe_and_dhcp_client": "Prüfe Konfliktprobe und DHCP-Client-Dry-Run...",
+services/ui/src/lang/de.json:57:  "conflict_probe_is_not_running_yet": "Konfliktprobe läuft noch nicht.",
+services/ui/src/lang/de.json:58:  "conflicts_by_design": "— (schließt sich aus)",
+services/ui/src/lang/de.json:390:  "the_installer_shows_the_conflict_instead": "; das Installationsskript zeigt den Konflikt, statt mittendrin abzubrechen.",
+services/ui/src/lang/en.json:27:  "are_rejected_here_to_avoid_two": ") are rejected here to avoid two conflicting ways to set the same option.",
+services/ui/src/lang/en.json:52:  "checking_conflict_probe_and_dhcp_client": "Checking conflict probe and DHCP client dry run...",
+services/ui/src/lang/en.json:57:  "conflict_probe_is_not_running_yet": "Conflict probe is not running yet.",
+services/ui/src/lang/en.json:58:  "conflicts_by_design": "— (conflicts by design)",
+services/ui/src/lang/en.json:390:  "the_installer_shows_the_conflict_instead": "; the installer shows the conflict instead of failing partway through.",
+services/ui/src/templates/dhcp.html:5:{# What: DHCP page: mode, conflict check, subnets, leases #}
+services/ui/src/templates/dhcp.html:99:        <tr><td>{{ t.works_alongside_another_dhcp_server_on }}</td><td class="no">{{ t.conflicts_by_design }}</td><td class="yes">✓</td><td class="yes">{{ t.that_s_its_whole_purpose }}</td></tr>
+services/ui/src/templates/dhcp.html:220:  <!-- What: status card for the DHCP conflict probe -->
+services/ui/src/templates/dhcp.html:227:        <p id="check-status" class="text-sm text-slate-400">{{ t.checking_conflict_probe_and_dhcp_client }}</p>
+services/ui/src/templates/dhcp.html:228:        <p id="check-conflict-status" class="text-sm text-slate-400 mt-1">{{ t.conflict_probe_is_not_running_yet }}</p>
+services/ui/src/templates/dhcp.html:232:        <ul id="check-conflict-details" class="text-xs text-slate-400 mt-1 ml-4 list-disc hidden"></ul>
+services/ui/src/templates/dhcp.html:678:  const conflictEl = document.getElementById('check-conflict-status');
+services/ui/src/templates/dhcp.html:679:  const conflictDetailsEl = document.getElementById('check-conflict-details');
+services/ui/src/templates/dhcp.html:683:  conflictEl.textContent = '';
+services/ui/src/templates/dhcp.html:685:  conflictDetailsEl.textContent = '';
+services/ui/src/templates/dhcp.html:703:    conflictEl.textContent += LC_T.server_offers.replace('{s}', s.server || '?').replace('{a}', s.address || '?');
+services/ui/src/templates/dhcp.html:704:    showDetails(conflictDetailsEl, s.details || []);
+services/ui/src/templates/domains.html:628:          <code id="install-cmd" style="white-space:pre-wrap; overflow-x:visible;">LANCACHE_SETUP_GIT_REF={{ setup_git_ref }} bash &lt;(curl -fsSL {{ setup_script_url }}) secondary \
+services/ui/src/templates/domains.html:635:        <p class="field-hint">{{ t.if_port_53_on_that_box }} <code>--listen-ip</code>{{ t.the_installer_shows_the_conflict_instead }}</p>
+services/ui/src/templates/setup.html:28:          <label class="mode-btn {% if v.LANCACHE_IMAGE_CHANNEL == ch %}selected{% endif %}" style="position:relative;">
+services/ui/src/templates/setup.html:29:            <input type="radio" name="LANCACHE_IMAGE_CHANNEL" value="{{ ch }}"
+services/ui/src/templates/setup.html:30:                   {% if v.LANCACHE_IMAGE_CHANNEL == ch %}checked{% endif %}
+setup.sh:63:# Why: apt, rpm, conflict guard and prompts share them
+setup.sh:790:# What: true if a server and any filename are both set
+setup.sh:941:    local current="$1" port="$2" loopback="${3:-0}" candidate addrs conflicts loopback_ip n count
+setup.sh:948:        conflicts=$(port_holders "${candidate}" "${port}") || return 2
+setup.sh:949:        [[ -z "${conflicts}" ]] || continue
+setup.sh:963:        conflicts=$(port_holders "${candidate}" "${port}") || return 2
+setup.sh:964:        [[ -z "${conflicts}" ]] || continue
+setup.sh:977:    local port="$2" keep="${3:-}" loopback="${4:-0}" conflicts suggestion
+setup.sh:984:        conflicts="$(port_holders "${_bind_ref}" "${port}")" || exit $?
+setup.sh:985:        [[ -z "${conflicts}" ]] && return 0
+setup.sh:989:            printf '%s\n' "${conflicts}" | sed 's/^/    /'
+setup.sh:1001:        # What: without a terminal the conflict ends the run
+setup.sh:1156:# What: sets LANCACHE_IMAGE_CHANNEL: preset, else asked
+setup.sh:1163:    if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+setup.sh:1164:        validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+setup.sh:1168:        current=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:1169:        if [[ "${current}" != "${LANCACHE_IMAGE_CHANNEL}" ]]; then
+setup.sh:1170:            print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+setup.sh:1171:            LANCACHE_IMAGE_CHANNEL="${current}"
+setup.sh:1173:        print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
+setup.sh:1177:        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]] \
+setup.sh:1178:            && list_has "${LANCACHE_IMAGE_CHANNEL}" "${selectable}" \
+setup.sh:1180:            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" \
+setup.sh:1197:        ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [${channel_hint}]" "${default}" \
+setup.sh:1202:        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]]; then
+setup.sh:1203:            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" || continue
+setup.sh:1205:        print_ok "Using the ${LANCACHE_IMAGE_CHANNEL} channel."
+setup.sh:1567:# Why: generic building block for conflict checks
+setup.sh:1581:# What: lists legacy Docker packages that conflict
+setup.sh:1599:# Why: the host's os-release ID picks the conflict rules
+setup.sh:1601:rpm_conflicting_docker_packages() {
+setup.sh:1604:    rpm_conflicting_docker_packages_for "${os_id}"
+setup.sh:1610:rpm_conflicting_docker_packages_for() {
+setup.sh:1630:# Why: rpm conflicts mid-install would half-configure
+setup.sh:1632:guard_rpm_docker_conflicts() {
+setup.sh:1634:    local -a conflicts=()
+setup.sh:1636:    list=$(rpm_conflicting_docker_packages) \
+setup.sh:1637:        || die "Cannot list the installed rpm packages that conflict with Docker (exit $?)."
+setup.sh:1639:        [[ -n "${package}" ]] && conflicts+=("${package}")
+setup.sh:1642:    (( ${#conflicts[@]} == 0 )) && return 0
+setup.sh:1644:    die "Docker's RPM packages conflict with these installed packages: ${conflicts[*]}. Remove them first (for example: dnf remove ${conflicts[*]}), then rerun setup.sh."
+setup.sh:1660:# Why: engine conflict guard runs only for engine packages
+setup.sh:1675:    # What: only an engine package needs the conflict check
+setup.sh:1684:        guard_rpm_docker_conflicts
+setup.sh:2643:    env -u LANCACHE_IMAGE_REGISTRY -u LANCACHE_IMAGE_PREFIX -u LANCACHE_IMAGE_CHANNEL -u LANCACHE_IMAGE_TAG \
+setup.sh:3535:    # Why: LANCACHE_SETUP_GIT_REF may name such a commit
+setup.sh:3539:    die "Branch, tag or commit '${ref}' is not on origin of ${repo_dir}; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+setup.sh:3542:# What: returns LANCACHE_SETUP_GIT_REF, empty if unset
+setup.sh:3546:    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
+setup.sh:3939:            || die "${key}=${raw} in ${local_env} differs from ${target}=${current} in ${env_file}; both must be the same address. Set ${target}, remove ${key} from ${local_env}, then rerun setup.sh update."
+setup.sh:4460:# Why: a converge run during an apply hits name conflicts
+setup.sh:4577:                || die "LANCACHE_IMAGE_TAG '${tag}' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+setup.sh:4583:        || die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+setup.sh:4636:        || die "LANCACHE_IMAGE_CHANNEL=${channel} is no longer supported (${reason}). Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
+setup.sh:4637:    die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
+setup.sh:4670:                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "${SCRIPT_DIR}" "${git_stderr}" >&2
+setup.sh:4760:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:4761:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:4946:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+setup.sh:4976:                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
+setup.sh:4987:     LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+setup.sh:4988:     LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+setup.sh:4991:     LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
+setup.sh:4999:            die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
+setup.sh:5030:    require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+setup.sh:5081:# Why: LANCACHE_SETUP_GIT_REF names its code exactly
+setup.sh:5084:    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+setup.sh:5312:    local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" words kind
+setup.sh:5321:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:5329:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:5338:    [[ -n "${tag}" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:5422:    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:5427:        remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
+setup.sh:5428:        print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=${existing_image_tag}; the channel picks the images."
+setup.sh:5466:    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}"
+setup.sh:5471:    env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:5474:        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}"
+setup.sh:5475:        print_ok "LANCACHE_IMAGE_CHANNEL=${env_channel} is now ${current_channel} in ${env_file}"
+setup.sh:5477:    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}"
+setup.sh:6587:LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
+setup.sh:6588:LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
+setup.sh:6745:LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
+setup.sh:7302:    unset LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG LANCACHE_CHANNEL_PINS
+setup.sh:7316:                [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}"
+setup.sh:7318:            print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
+setup.sh:7451:        print_warn "Channel ${channel} has no LANCACHE_IMAGE_TAG; repository not updated." >&2
+setup.sh:7551:    [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${LANCACHE_IMAGE_TAG:-}") || exit $?
+setup.sh:7552:    [[ -n "${target}" ]] || die "Channel ${channel} needs LANCACHE_IMAGE_TAG to name its code."
+setup.sh:7582:    export LANCACHE_IMAGE_CHANNEL="${channel}"
+setup.sh:7660:    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
+setup.sh:7681:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${_UPDATE_ENV_FILE}") || exit $?
+setup.sh:7690:            [[ -n "${_plan_target}" ]] || die "Channel ${_plan_channel} needs LANCACHE_IMAGE_TAG to name its code."
+setup.sh:7991:        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:7993:            export LANCACHE_IMAGE_TAG="${tag}"
+setup.sh:8159:        printf 'skip: LANCACHE_IMAGE_TAG=%s is one fixed tag, not a moving channel; nothing to detect\n' "${fixed_tag}"
+setup.sh:8186:    fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:9939:        stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${existing_env_file}") \
+setup.sh:9940:            || die "Cannot read LANCACHE_IMAGE_CHANNEL from ${existing_env_file} (exit $?)."
+setup.sh:9959:        if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+setup.sh:9983:    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-${release_channel}}"
+setup.sh:9984:    validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+setup.sh:9997:    install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
+setup.sh:10087:    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:10093:        [[ "${response_tag_kind}" != fixed ]] || primary_tag_hint=" LANCACHE_IMAGE_TAG=${response_image_tag}"
+setup.sh:10095:            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
+setup.sh:10101:    explicit_lancache_image_tag="${LANCACHE_IMAGE_TAG:-}"
+setup.sh:10113:        LANCACHE_IMAGE_CHANNEL="${lancache_image_channel}" \
+setup.sh:10114:        LANCACHE_IMAGE_TAG="${tag_input}" \
+setup.sh:10236:LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
+setup.sh:10237:LANCACHE_IMAGE_TAG=${lancache_image_tag}"
+setup.sh:10399:            export LANCACHE_IMAGE_CHANNEL="$2"
+setup.sh:10528:    install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "$@"
+setup.sh:10755:# What: both DHCP DNS values are empty unless set.
+setup.sh:11015:LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}")
+setup.sh:11020:lancache_expected_image_pins LANCACHE_IMAGE_TAG LANCACHE_IMAGE_REFS "${ENV_FILE}"
+setup.sh:11025:assert_resolved_image_tag_platform_supported "${LANCACHE_IMAGE_REGISTRY}" "${LANCACHE_IMAGE_PREFIX}" "${LANCACHE_IMAGE_TAG}"
+setup.sh:11076:LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
+setup.sh:11077:LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
