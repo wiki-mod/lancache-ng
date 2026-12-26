@@ -1,0 +1,3 @@
+keine Datei: ID=[] CODENAME=[] rc 0
+nur /usr/lib: ID=[arch] CODENAME=[] rc 0
+/etc gewinnt: ID=[debian] CODENAME=[trixie] rc 0

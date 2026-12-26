@@ -1,0 +1,27 @@
+== config/prod gut
+CACHE_MEM_MB="256"
+CACHE_MIN_FREE=5g # Notiz
+IP_HTTP=192.0.2.5
+  ✓ Moved CACHE_MEM_MB from proxy.local.env into .env
+  ✓ Moved CACHE_MIN_FREE from proxy.local.env into .env
+  ✓ Deleted the emptied legacy file proxy.local.env
+ls: cannot access '/i/config/prod': No such file or directory
+== config/prod mit Dollar
+IP_HTTP=192.0.2.5
+CACHE_MIN_FREE=${X}5g
+== IP gleich, in Anführungszeichen
+  ✗ PROXY_IP="192.0.2.5" in /i/config/prod/dns-standard.local.env differs from IP_HTTP=192.0.2.5 in /i/deploy/prod/.env; both must be the same address. Set IP_HTTP, remove PROXY_IP from /i/config/prod/dns-stand
+rc-Meldung oben leer = gut
+== IP anders
+  ✗ PROXY_IP=192.0.2.6 in /i/config/prod/dns-standard.local.env differs from IP_HTTP=192.0.2.5 in /i/deploy/prod/.env; both must be the same address. Set IP_HTTP, remove PROXY_IP from /i/config/prod/dns-standar
+== alte UI gut
+  ✓ Merged 2 Admin UI setting(s) from lancache-ui-settings.env into /i/deploy/prod/.env
+   markiert: ja
+IP_HTTP=192.0.2.5
+UI_AUTH_USER=max
+UI_LANGUAGE=de
+   markiert: ja
+   markiert: ja
+== alte UI mit Zeichen
+  ✗ The Admin UI setting DHCP_DOMAIN holds a character the .env cannot keep (). Change it in the Admin UI of the running version, then rerun setup.sh update.
+   markiert: nein

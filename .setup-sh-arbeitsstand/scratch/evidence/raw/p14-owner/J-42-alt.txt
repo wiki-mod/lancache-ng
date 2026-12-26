@@ -1,0 +1,23 @@
+== apt-get docker-buildx
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ docker buildx is required to read images (exit 1: docker: 'buildx' is not a docker command.). Install the docker-buildx-plugin package, then rerun setup.sh.
+rc 1
+== apt-get nichts
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ docker buildx is required to read images (exit 1: docker: 'buildx' is not a docker command.). Install the docker-buildx-plugin package, then rerun setup.sh.
+rc 1
+== dnf -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ docker buildx is required to read images (exit 1: docker: 'buildx' is not a docker command.). Install the docker-buildx-plugin package, then rerun setup.sh.
+rc 1
+== pacman -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ docker buildx is required to read images (exit 1: docker: 'buildx' is not a docker command.). Install the docker-buildx-plugin package, then rerun setup.sh.
+rc 1
+== apk -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✗ docker buildx is required to read images (exit 1: docker: 'buildx' is not a docker command.). Install the docker-buildx-plugin package, then rerun setup.sh.
+rc 1
+== alles da
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+rc 0

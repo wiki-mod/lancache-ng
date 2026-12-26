@@ -1,0 +1,259 @@
+standard/alt: 27 Werte, Compose 688 Zeilen
+Update zweimal: gleich
+standard/neu: 18 Werte, Compose 688 Zeilen
+AUTO_UPDATE_ENABLED=0 
+Update zweimal: gleich
+anders/alt: 28 Werte, Compose 688 Zeilen
+Update zweimal: gleich
+anders/neu: 26 Werte, Compose 688 Zeilen
+Update zweimal: gleich
+Compose standard alt gegen neu (688 Zeilen):
+--- ../../tmp/aus/standard-alt.yml
++++ ../../tmp/aus/standard-neu.yml
+@@ -14,9 +14,9 @@
+       DHCP_DDNS_ENABLED: ""
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -34,7 +34,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       IP_HTTP: 192.0.2.5
+       IP_HTTPS: ""
+       KEA_CTRL_TOKEN: t
+@@ -86,9 +86,9 @@
+     environment:
+       DDNS_TSIG_KEY: t
+       DDNS_TSIG_NAME: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_REPLICATION_ROLE: ""
+       DNS_SECONDARY_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+@@ -196,8 +196,8 @@
+       - SYS_BOOT
+     environment:
+       CACHE_INACTIVE: ""
+-      CACHE_MAX_GB: "50"
+-      CACHE_MEM_MB: "512"
++      CACHE_MAX_GB: ""
++      CACHE_MEM_MB: ""
+       CACHE_MIN_FREE: ""
+       CACHE_SLICE_SIZE: ""
+       CACHE_VALID_ANY: ""
+@@ -299,7 +299,7 @@
+       LANCACHE_SETTINGS_FILE: /stack/.env
+       NGINX_UPSTREAM_RESOLVER: ""
+       NTP_ALLOWED_CLIENT_CIDRS: ""
+-      NTP_ENABLED: "1"
++      NTP_ENABLED: ""
+       NTP_UPSTREAM_SERVERS: ""
+       PDNS_API_KEY: t
+       SNMP_COMMUNITY: t
+@@ -426,13 +426,13 @@
+       - SYS_BOOT
+     environment:
+       ALLOW_INSECURE_UI: ""
+-      CACHE_MAX_GB: "50"
++      CACHE_MAX_GB: ""
+       COMPOSE_PROJECT: lancache-ng
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -449,7 +449,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+       DNS_UPSTREAM_UNSIGNED_ZONES: ""
+       DNS_UPSTREAM_ZONES: ""
+@@ -613,7 +613,7 @@
+     DHCP_DNS_PRIMARY: ""
+     DHCP_DNS_SECONDARY: ""
+     DHCP_GATEWAY: ""
+-    DHCP_MODE: "off"
++    DHCP_MODE: ""
+     DHCP_NTP_SERVERS: ""
+     DHCP_PROXY_BOOT_FILENAME: ""
+     DHCP_PROXY_BOOT_SERVER: ""
+@@ -633,16 +633,16 @@
+   dns-dhcp:
+     DDNS_TSIG_KEY: t
+   dns-dhcp-ui:
+-    DHCP_DOMAIN: lancache-ng.lan
++    DHCP_DOMAIN: ""
+     DNS_EXTRA_LAN_DOMAINS: ""
+-    DNS_LOCAL_REVERSE_ZONES: "1"
++    DNS_LOCAL_REVERSE_ZONES: ""
+   dns-ui:
+     DNS_UPSTREAM_SERVERS: ""
+     DNS_UPSTREAM_UNSIGNED_ZONES: ""
+     DNS_UPSTREAM_ZONES: ""
+     PDNS_API_KEY: t
+   proxy-ui:
+-    CACHE_MAX_GB: "50"
++    CACHE_MAX_GB: ""
+     HTTPS_ENABLED: "0"
+     NGINX_UPSTREAM_RESOLVER: ""
+   services-ui:
+Compose standard-update alt gegen neu (688 Zeilen):
+--- ../../tmp/aus/standard-alt-update.yml
++++ ../../tmp/aus/standard-neu-update.yml
+@@ -14,9 +14,9 @@
+       DHCP_DDNS_ENABLED: ""
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -34,7 +34,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       IP_HTTP: 192.0.2.5
+       IP_HTTPS: ""
+       KEA_CTRL_TOKEN: t
+@@ -86,9 +86,9 @@
+     environment:
+       DDNS_TSIG_KEY: t
+       DDNS_TSIG_NAME: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_REPLICATION_ROLE: primary
+       DNS_SECONDARY_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+@@ -196,8 +196,8 @@
+       - SYS_BOOT
+     environment:
+       CACHE_INACTIVE: ""
+-      CACHE_MAX_GB: "50"
+-      CACHE_MEM_MB: "512"
++      CACHE_MAX_GB: ""
++      CACHE_MEM_MB: ""
+       CACHE_MIN_FREE: ""
+       CACHE_SLICE_SIZE: ""
+       CACHE_VALID_ANY: ""
+@@ -299,7 +299,7 @@
+       LANCACHE_SETTINGS_FILE: /stack/.env
+       NGINX_UPSTREAM_RESOLVER: ""
+       NTP_ALLOWED_CLIENT_CIDRS: ""
+-      NTP_ENABLED: "1"
++      NTP_ENABLED: ""
+       NTP_UPSTREAM_SERVERS: ""
+       PDNS_API_KEY: t
+       SNMP_COMMUNITY: t
+@@ -426,13 +426,13 @@
+       - SYS_BOOT
+     environment:
+       ALLOW_INSECURE_UI: ""
+-      CACHE_MAX_GB: "50"
++      CACHE_MAX_GB: ""
+       COMPOSE_PROJECT: lancache-ng
+       DHCP_DNS_PRIMARY: ""
+       DHCP_DNS_SECONDARY: ""
+-      DHCP_DOMAIN: lancache-ng.lan
++      DHCP_DOMAIN: ""
+       DHCP_GATEWAY: ""
+-      DHCP_MODE: "off"
++      DHCP_MODE: ""
+       DHCP_NTP_SERVERS: ""
+       DHCP_PROXY_BOOT_FILENAME: ""
+       DHCP_PROXY_BOOT_SERVER: ""
+@@ -449,7 +449,7 @@
+       DHCP_SUBNET: ""
+       DHCP_SUBNET_START: ""
+       DNS_EXTRA_LAN_DOMAINS: ""
+-      DNS_LOCAL_REVERSE_ZONES: "1"
++      DNS_LOCAL_REVERSE_ZONES: ""
+       DNS_UPSTREAM_SERVERS: ""
+       DNS_UPSTREAM_UNSIGNED_ZONES: ""
+       DNS_UPSTREAM_ZONES: ""
+@@ -613,7 +613,7 @@
+     DHCP_DNS_PRIMARY: ""
+     DHCP_DNS_SECONDARY: ""
+     DHCP_GATEWAY: ""
+-    DHCP_MODE: "off"
++    DHCP_MODE: ""
+     DHCP_NTP_SERVERS: ""
+     DHCP_PROXY_BOOT_FILENAME: ""
+     DHCP_PROXY_BOOT_SERVER: ""
+@@ -633,16 +633,16 @@
+   dns-dhcp:
+     DDNS_TSIG_KEY: t
+   dns-dhcp-ui:
+-    DHCP_DOMAIN: lancache-ng.lan
++    DHCP_DOMAIN: ""
+     DNS_EXTRA_LAN_DOMAINS: ""
+-    DNS_LOCAL_REVERSE_ZONES: "1"
++    DNS_LOCAL_REVERSE_ZONES: ""
+   dns-ui:
+     DNS_UPSTREAM_SERVERS: ""
+     DNS_UPSTREAM_UNSIGNED_ZONES: ""
+     DNS_UPSTREAM_ZONES: ""
+     PDNS_API_KEY: t
+   proxy-ui:
+-    CACHE_MAX_GB: "50"
++    CACHE_MAX_GB: ""
+     HTTPS_ENABLED: "0"
+     NGINX_UPSTREAM_RESOLVER: ""
+   services-ui:
+standard:       3 +CACHE_MAX_GB: ""
+standard:       1 +CACHE_MEM_MB: ""
+standard:       4 +DHCP_DOMAIN: ""
+standard:       3 +DHCP_MODE: ""
+standard:       4 +DNS_LOCAL_REVERSE_ZONES: ""
+standard:       1 +NTP_ENABLED: ""
+standard:       3 -CACHE_MAX_GB: "50"
+standard:       1 -CACHE_MEM_MB: "512"
+standard:       4 -DHCP_DOMAIN: lancache-ng.lan
+standard:       3 -DHCP_MODE: "off"
+standard:       4 -DNS_LOCAL_REVERSE_ZONES: "1"
+standard:       1 -NTP_ENABLED: "1"
+standard: Ende
+standard-update:       3 +CACHE_MAX_GB: ""
+standard-update:       1 +CACHE_MEM_MB: ""
+standard-update:       4 +DHCP_DOMAIN: ""
+standard-update:       3 +DHCP_MODE: ""
+standard-update:       4 +DNS_LOCAL_REVERSE_ZONES: ""
+standard-update:       1 +NTP_ENABLED: ""
+standard-update:       3 -CACHE_MAX_GB: "50"
+standard-update:       1 -CACHE_MEM_MB: "512"
+standard-update:       4 -DHCP_DOMAIN: lancache-ng.lan
+standard-update:       3 -DHCP_MODE: "off"
+standard-update:       4 -DNS_LOCAL_REVERSE_ZONES: "1"
+standard-update:       1 -NTP_ENABLED: "1"
+standard-update: Ende
+anders: Ende
+anders-update: Ende

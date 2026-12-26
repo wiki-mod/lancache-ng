@@ -1,0 +1,12 @@
+setup.sh:1863:        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
+setup.sh:1876:            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak bac
+setup.sh:2821:        cp -a -- "${src}" "${stage}" \
+setup.sh:2957:            copy_with_attributes --content "${f}" "${dest}/${to}" \
+setup.sh:5449:    copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+setup.sh:6033:copy_with_attributes() {
+setup.sh:6038:        cp -p -- "$2" "$3"
+setup.sh:6348:        copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+setup.sh:6498:        copy_with_attributes "${root}/${rel_install}" "${install_dir}" \
+setup.sh:6526:        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+setup.sh:7744:        copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+setup.sh:8396:    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged"

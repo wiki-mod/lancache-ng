@@ -1,0 +1,11 @@
+setup.sh:2449:legacy_dir_holds_data() {
+setup.sh:2455:    entry=$(dir_first_entry "$1" ! -name '*.quickstart-copy' ! -name '*.rolledback-*') \
+setup.sh:2468:        ! legacy_dir_holds_data "${path}" || return 0
+setup.sh:2481:    elif legacy_dir_holds_data "${legacy_dir}"; then
+setup.sh:2802:dir_first_entry() {
+setup.sh:2828:        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
+setup.sh:2914:        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+setup.sh:3041:            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
+setup.sh:5610:        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
+setup.sh:5916:        [[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
+setup.sh:5920:        [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"

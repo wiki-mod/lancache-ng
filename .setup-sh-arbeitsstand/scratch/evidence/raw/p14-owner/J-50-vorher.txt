@@ -1,0 +1,28 @@
+setup.sh:803:    env_value_is_safe "${filename}"
+setup.sh:1982:# Why: Compose-valid values must pass validate_env_value
+setup.sh:2160:validate_env_value() {
+setup.sh:2168:    env_value_is_safe "${value}" && return 0
+setup.sh:2177:# What: the characters env_value_is_safe rejects, as text
+setup.sh:2192:env_value_is_safe() {
+setup.sh:2218:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+setup.sh:2249:    printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
+setup.sh:2294:    validate_env_value "${key}" "${value}"
+setup.sh:2332:    validate_env_value "${key}" "${value}"
+setup.sh:3995:adopt_moved_config_prod_keys() {
+setup.sh:4058:adopt_config_prod_edits() {
+setup.sh:5344:        validate_env_value "${line%%=*}" "${line#*=}"
+setup.sh:5560:    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy
+setup.sh:5578:    merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+setup.sh:5836:    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" drop
+setup.sh:8043:        adopt_config_prod_edits "$(deploy_prod_repo_root "${install_dir}")"
+setup.sh:8370:merge_retired_ui_settings() {
+setup.sh:8423:            env_value_is_safe "${value}" \
+setup.sh:8425:            validate_env_value "${key}" "${value}"
+setup.sh:10284:    validate_env_value DNS_SECONDARY_ZONES "${secondary_zones}"
+setup.sh:10292:    validate_env_value DNS_LOCAL_REVERSE_ZONES "${local_reverse}"
+setup.sh:10313:    validate_env_value PRIMARY_URL "${primary}"
+setup.sh:10322:            validate_env_value "${upstream_key}" "${upstream_value}"
+setup.sh:10356:    validate_env_value LISTEN_IP "${listen_ip}"
+setup.sh:10357:    validate_env_value IP_HTTP "${ip_http}"
+setup.sh:11330:            validate_env_value "${key:-${ref}}" "${!ref-}"
+setup.sh:11345:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire

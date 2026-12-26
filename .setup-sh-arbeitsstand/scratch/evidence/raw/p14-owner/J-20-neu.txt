@@ -1,0 +1,13 @@
+a b: Invalid LAN domain: 'a b' is no valid domain name | weitere Domain: 'a b' is no valid domain name
+10.in-addr.arpa: Invalid LAN domain: '10.in-addr.arpa' is a reverse zone | weitere Domain: '10.in-addr.arpa' is a reverse zone
+x.localhost: Invalid LAN domain: 'x.localhost' ends in the special name localhost | weitere Domain: 'x.localhost' ends in the special name localhost
+LAN: ok
+früherer Kanal: edge
+'edge' is no longer supported (renamed to nightly in v0.3.0); answer one of: nightly/latest
+answer one of: nightly/latest
+  ✗ LANCACHE_IMAGE_CHANNEL=edge is no longer supported (renamed to nightly in v0.3.0). Set LANCACHE_IMAGE_CHANNEL to one of: nightly latest; then re-run setup.sh.
+  ✗ LANCACHE_IMAGE_CHANNEL must be one of: nightly latest.
+  ✗ No .env found for /i/deploy/prod (expected /i/deploy/prod/.env).
+  ✗ No .env found for /i/deploy/prod (expected /i/deploy/prod/.env).
+  ✗ No .env found for /i/deploy/prod (expected /i/deploy/prod/.env).
+  ✗ No stack found in /leer. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node

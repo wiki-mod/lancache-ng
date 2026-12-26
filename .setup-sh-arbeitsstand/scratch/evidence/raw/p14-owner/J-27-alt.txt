@@ -1,0 +1,12 @@
+debug: rc 0, Dateien geändert: .env docker-compose.yml 
+  ⚠ Renamed /i/deploy/prod/.env.local to /i/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+compose mit .env: ps
+Sicherungsliste: rc 0, Dateien gleich
+  ⚠ Renamed /i/deploy/prod/.env.local to /i/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+Kontext: .env /st
+.env docker-compose.yml 
+lesen (Kea-Rückweg): rc 0, Dateien geändert: .env docker-compose.yml 
+  ⚠ Renamed /i/deploy/prod/.env.local to /i/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+  ⚠ Renamed /i/deploy/prod/.env.local to /i/deploy/prod/.env: .env holds the settings, a new .env.local only overrides single keys.
+Werte: 192.0.2.5 aus .env
+beide Dateien: .env, IP 192.0.2.7

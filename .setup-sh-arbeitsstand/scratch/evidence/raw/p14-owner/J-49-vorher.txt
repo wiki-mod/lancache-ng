@@ -1,0 +1,161 @@
+.github/scripts/ci.sh:397:rmdir() { _ci_timed rmdir "$@"; }
+.github/scripts/ci.sh:7604:    shopt -s nullglob dotglob
+.github/scripts/ci.sh:14057:                find /s -mindepth 1 -delete 2>&1 && rmdir "${LANCACHE_STATE_DIR}" 2>&1)"; then
+.github/scripts/ci.sh:16148:    dirs="$(_ci_capture 0 find "${root}" -mindepth 1 -maxdepth 1 -type d -mmin "+$(( days * 1440 ))")" || return 2
+.github/scripts/ci.sh:16709:    out="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0032]" "reason=\"journal search failed\"" _ci_rh_root find "${jdir}" -mindepth 1 -maxdepth 1 -type d ! -name "${mid}")" || return 2
+.github/scripts/ci.sh:16719:    out="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0033]" "dir=\"${home}\" reason=\"home search failed\"" _ci_rh_root find "${home}" -mindepth 1 -maxdepth 1 -type d)" || return 2
+.github/scripts/ci.sh:17359:    if [ -e "${dir}" ] && { [ ! -d "${dir}" ] || [ -n "$(_ci_capture 0 find "${dir}" -mindepth 1 -maxdepth 1)" ]; }; then
+.github/scripts/ci.sh:17554:        _ci_run "[CI-ERROR-RUNNER-0109]" "dir=\"${old}\" reason=\"old credential dir not removed\"" _ci_rh_root rmdir --ignore-fail-on-non-empty "${old}" || return 2
+services/lancache-ng/src/lancache-ng.rs:218:            if self.state != state || self.history.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:341:        (!text.is_empty()).then(|| text.into_bytes())
+services/lancache-ng/src/lancache-ng.rs:674:                    .filter(|u| !u.is_empty())
+services/lancache-ng/src/lancache-ng.rs:679:        if matches!(&target, Target::Urls(u) if u.is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:945:                if addrs.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:1314:            .is_none_or(|l| l.is_empty() || l.split(',').any(|o| o == cfg.os));
+services/lancache-ng/src/lancache-ng.rs:1454:        while !b.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:1996:        if urls.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:2118:        Ok(json!({"apps": apps, "apps_human": human, "ok": errors.is_empty(), "errors": errors}))
+services/lancache-ng/src/lancache-ng.rs:2154:            "ok": errors.is_empty(),
+services/lancache-ng/src/lancache-ng.rs:2626:                Rest::Url if !get("url").is_empty() => one(op, get("url")),
+services/lancache-ng/src/lancache-ng.rs:2627:                Rest::Id if !get("id").is_empty() => one(op, get("id")),
+services/lancache-ng/src/lancache-ng.rs:3118:            .filter(|item| !item.is_empty())
+services/lancache-ng/src/lancache-ng.rs:3183:                !v.is_empty()
+services/lancache-ng/src/lancache-ng.rs:3261:        if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+services/lancache-ng/src/lancache-ng.rs:3349:                if word.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:3508:            .filter(|r| !r.is_empty())
+services/lancache-ng/src/lancache-ng.rs:3515:        env(key).filter(|v| !v.is_empty())
+services/lancache-ng/src/lancache-ng.rs:3540:            Some(v) if !v.is_empty() => return Ok(Some((v.clone(), Origin::File))),
+services/lancache-ng/src/lancache-ng.rs:3548:        match defaults.get(key).filter(|v| !v.is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:3623:        (!key.is_empty() && !key.starts_with('#')).then_some((key, value.trim()))
+services/lancache-ng/src/lancache-ng.rs:3721:            if !raw.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:3939:                if !raw.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:3944:            if errors.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4010:                .filter(|v| !v.is_empty())
+services/lancache-ng/src/lancache-ng.rs:4044:                Some(k) if out.is_empty() => Err(format!("{k}: no such setting")),
+services/lancache-ng/src/lancache-ng.rs:4281:            (Some(op @ (Op::Set | Op::Validate)), pairs) if !pairs.is_empty() => {
+services/lancache-ng/src/lancache-ng.rs:4322:        if dns.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4328:        if dns.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4467:        if addrs.is_empty() && !hosts.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4486:        match all.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4702:            if line.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4710:            if data.is_empty()
+services/lancache-ng/src/lancache-ng.rs:4750:            if domain.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:4939:        let gateway = match input.gateway.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:5049:        if !input.domain.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:5052:        if !input.lease_time.trim().is_empty() {
+services/lancache-ng/src/lancache-ng.rs:5284:            && !input.domain.is_empty()
+services/lancache-ng/src/lancache-ng.rs:6036:                    Some(i) if rows[i]["data"] == own && back.is_empty() => {
+services/lancache-ng/src/lancache-ng.rs:6060:                .filter(|d| !d.is_empty())
+services/lancache-ng/src/lancache-ng.rs:6104:            if !domain.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6108:            if !ntp.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6355:                if value.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6384:            if server.is_empty() || (bios.is_empty() && uefi.is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:6387:            if bios.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6395:            if !uefi.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6411:            if !start.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6457:            if !file.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:6529:        Ok(!render::write_files(&s, &files)?.is_empty())
+services/lancache-ng/src/lancache-ng.rs:7291:                Ok(sets) => !own_rrsets(&sets, &stack).is_empty(),
+services/lancache-ng/src/lancache-ng.rs:7369:        if raw.trim().is_empty() {
+services/lancache-ng/src/lancache-ng.rs:7785:        if gone.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:7880:                .filter(|c| !c.is_empty())
+services/lancache-ng/src/lancache-ng.rs:8398:        let peers = !crate::dns::peer::secondaries(s)?.is_empty();
+services/lancache-ng/src/lancache-ng.rs:8530:        if tops.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:8537:            if !ds.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:8557:            if !have.is_empty() && have.iter().all(|r| want.contains(r)) {
+services/lancache-ng/src/lancache-ng.rs:8777:            if !gone.is_empty() && !tops.contains(parent) {
+services/lancache-ng/src/lancache-ng.rs:8822:        if !moved.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:8878:        if !https.is_empty() && crate::dns::is_below(&ns2, &lan) {
+services/lancache-ng/src/lancache-ng.rs:9095:            None => want.is_empty(),
+services/lancache-ng/src/lancache-ng.rs:9352:                let change = if contents.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:9732:                if !value.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:10036:                if ds.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:10090:                !upstream_servers(s)?.is_empty() && upstream_zones(s)?.iter().any(|z| z == ".");
+services/lancache-ng/src/lancache-ng.rs:10116:                if !z.is_empty() && !crate::shared::net::is_dns_name(&z, true, false) {
+services/lancache-ng/src/lancache-ng.rs:10119:                out.push(if z.is_empty() { ".".to_string() } else { z });
+services/lancache-ng/src/lancache-ng.rs:10130:            if out.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:10291:            let recurse = if upstream.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:11018:        let own = !https.is_empty()
+services/lancache-ng/src/lancache-ng.rs:11591:            for label in bare_zone(owner).split('.').filter(|l| !l.is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:11921:                .filter(|form| !form.is_empty())
+services/lancache-ng/src/lancache-ng.rs:12110:            if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:12291:            let found: io::Result<Vec<PathBuf>> = match fs::read_dir(dir) {
+services/lancache-ng/src/lancache-ng.rs:12355:                    match fs::read_dir(&path) {
+services/lancache-ng/src/lancache-ng.rs:12467:            v.is_empty()
+services/lancache-ng/src/lancache-ng.rs:12611:                    "private": mode == fs::PRIVATE_MODE, "empty": text.is_empty(),
+services/lancache-ng/src/lancache-ng.rs:12708:            !name.is_empty()
+services/lancache-ng/src/lancache-ng.rs:12815:            if host.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:13015:            if pairs.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:13108:            if text.trim().is_empty() {
+services/lancache-ng/src/lancache-ng.rs:13732:                    (Ok(i), Health::Unknown(why), _) if last_check(i).trim().is_empty() => {
+services/lancache-ng/src/lancache-ng.rs:14287:            if !san.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:14568:            let skip = if muted.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:14749:                        .filter(|p| !p.is_empty())
+services/lancache-ng/src/lancache-ng.rs:14781:            if !missing.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:14817:            !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit())
+services/lancache-ng/src/lancache-ng.rs:14953:            if upstream.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:15317:            if !p.cidrs.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:15384:            let open = if p.cidrs.is_empty() { "1" } else { "0" };
+services/lancache-ng/src/lancache-ng.rs:15585:                    Some((owner, cmd)) if !owner.is_empty() && !cmd.is_empty() => {
+services/lancache-ng/src/lancache-ng.rs:15695:                if self.errs.is_empty()
+services/lancache-ng/src/lancache-ng.rs:15702:                if self.errs.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:16201:            if name.is_empty() || up {
+services/lancache-ng/src/lancache-ng.rs:16546:            let mut quoted = nums.next()?.split('"').filter(|p| !p.trim().is_empty());
+services/lancache-ng/src/lancache-ng.rs:17130:                .filter(|(_, row)| !row.is_empty() && !row.starts_with('#'))
+services/lancache-ng/src/lancache-ng.rs:17773:            if secret && value.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:17819:        if !updates.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:17836:        if updates.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:17920:        if !updates.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:17960:        if stale.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:17991:            Some(p) if list.is_empty() => {
+services/lancache-ng/src/lancache-ng.rs:18043:        if parts.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18056:            if kept.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18160:        if was.is_dnsmasq() && now.is_dnsmasq() && plan.contains_key(&dhcp) && !ex.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18330:        if out.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18454:            .filter(|d| !d.is_empty())
+services/lancache-ng/src/lancache-ng.rs:18550:            let login = !password_hash(&s).is_empty();
+services/lancache-ng/src/lancache-ng.rs:18705:        Ok(!password_hash(s).is_empty() || s.flag("ALLOW_INSECURE_UI")?)
+services/lancache-ng/src/lancache-ng.rs:18713:        if hash.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18893:            if !old.is_empty() && !verify(&old, &current)? {
+services/lancache-ng/src/lancache-ng.rs:18905:        if !user.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:18917:            v if v.is_empty() => Ok("http".to_string()),
+services/lancache-ng/src/lancache-ng.rs:18993:            z if z.is_empty() => ".".to_string(),
+services/lancache-ng/src/lancache-ng.rs:19010:        let only = (!key.is_empty()).then_some(key.as_str());
+services/lancache-ng/src/lancache-ng.rs:19062:        let pick = (!pick.is_empty()).then_some(pick.as_str());
+services/lancache-ng/src/lancache-ng.rs:19187:        let program = Some(field(&q, "program")).filter(|p| !p.is_empty());
+services/lancache-ng/src/lancache-ng.rs:19250:            .filter(|(_, rows)| !rows.is_empty())
+services/lancache-ng/src/lancache-ng.rs:19328:        if url.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:19667:        if relay && s.text_or_empty("UPSTREAM_DHCP_IP").is_empty() {
+services/lancache-ng/src/lancache-ng.rs:19674:        if matches!(op, DhcpOp::Mode) && asked == Some(DhcpMode::Kea) && cards.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:20441:        if matches!(op, HamsterOp::Add) && what.trim().is_empty() {
+services/lancache-ng/src/lancache-ng.rs:20480:        let fields = match url.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:20906:        if pw.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:20967:        match errors.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:21033:        let ok = errors.is_empty() && unknown.is_empty();
+services/lancache-ng/src/lancache-ng.rs:21107:            if !gone.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:21112:        json!({"languages": langs, "keys": union.len(), "equal": missing.is_empty(), "missing": missing})
+services/lancache-ng/src/lancache-ng.rs:22086:                    if !crate::shared::array_of(&v, "errors", "stats sample")?.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:22184:                "net_rx" if !nets.is_empty() => sum(nets, "rx_bytes"),
+services/lancache-ng/src/lancache-ng.rs:22185:                "net_tx" if !nets.is_empty() => sum(nets, "tx_bytes"),
+services/lancache-ng/src/lancache-ng.rs:22347:            if colours.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:22412:        #[serde(skip_serializing_if = "Vec::is_empty")]
+services/lancache-ng/src/lancache-ng.rs:22545:        let busy = inspect["ExecIDs"].as_array().is_some_and(|a| !a.is_empty());
+services/lancache-ng/src/lancache-ng.rs:22927:            self.whole_host || rest.is_empty() || rest.starts_with("bytes=")
+services/lancache-ng/src/lancache-ng.rs:22946:        if host.is_empty() || !crate::config::safe(crate::config::Syntax::Nginx, &host) {
+services/lancache-ng/src/lancache-ng.rs:22978:        let slash = matches!(last, "" | "." | "..") && !parts.is_empty();
+services/lancache-ng/src/lancache-ng.rs:23076:        if let Some(u) = url.map(str::trim).filter(|u| !u.is_empty()) {
+services/lancache-ng/src/lancache-ng.rs:23104:        t.ok = t.errors.is_empty() && fits;
+services/lancache-ng/src/lancache-ng.rs:23130:        if !unread.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:23298:                Ok(_) if m.failing.is_empty() => "DNS_SECONDARY_CHECK_SECONDS",
+services/lancache-ng/src/lancache-ng.rs:23403:        if rows.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:23424:        if failed.is_empty() {
+services/lancache-ng/src/lancache-ng.rs:23890:            .filter(|n| !n.is_empty() && *n != own)
+services/lancache-ng/src/lancache-ng.rs:24064:                    .filter(|u| !u.trim().is_empty());
+services/lancache-ng/src/lancache-ng.rs:24173:                Ok(cmds) => !cmds.is_empty(),
+services/lancache-ng/src/lancache-ng.rs:24918:        _ if !argv.is_empty() => argv.remove(0),
+setup.sh:2788:    find -H "$1" -mindepth 1 -maxdepth 1 -print -quit
+setup.sh:2829:            rmdir -- "${dir}" || die "Failed to replace the empty ${dir} (exit $?)."
+setup.sh:3074:            rmdir -- "${src}" || die "Failed to remove the empty dir ${src} (exit $?)."
+setup.sh:3287:            rmdir --ignore-fail-on-non-empty -- "${root}/${dir}" || die "Failed to remove ${root}/${dir} (exit $?)."
+setup.sh:6112:        find "${dir}" -mindepth 1 -delete \
+setup.sh:6450:    root=$(find "${tmp}" -mindepth 2 -maxdepth 2 -type d -name rootfs -print -quit) \

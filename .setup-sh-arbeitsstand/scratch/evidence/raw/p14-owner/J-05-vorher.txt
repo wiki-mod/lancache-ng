@@ -1,0 +1,44 @@
+.github/scripts/ci.bats:506:    _ci_sr_env="LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}${_ci_sr_env:+$'\n'${_ci_sr_env}}"
+.github/scripts/ci.bats:924:    _ci_validate_setup_rollback resp rc "$(printf 'KEA_CTRL_TOKEN=%s\nKEA_CTRL_ADDRESS=%s\nKEA_DATA_DIR=%s\n' \
+.github/scripts/ci.sh:16240:    _ci_rh_unit_text service_unit "REPO=${repo}"$'\n'"SCRIPT_DIR=${CI_SCRIPT_DIR}"
+.github/scripts/ci.sh:20314:    v="$(_ci_sot_compose_env "${body}"$'\n'"LANCACHE_STATE_DIR=${state}")" || return 2
+.github/yaml/build-manifest.yml:711:    - UI_DATA_DIR=/data
+.github/yaml/build-manifest.yml:947:    - KEA_DATA_DIR=/var/lib/kea
+.github/yaml/build-manifest.yml:982:    - PDNS_DATA_DIR=/var/lib/powerdns
+.github/yaml/build-manifest.yml:1012:    - CACHEHAMSTER_DATA_DIR=/var/lib/lancache-cachehamster
+.github/yaml/build-manifest.yml:1875:    - CACHEHAMSTER_DATA_DIR=path;;;container;services
+.github/yaml/build-manifest.yml:1971:    - KEA_DATA_DIR=path;;;container;dhcp
+setup.sh:2330:env_key_fill() {
+setup.sh:2386:            env_key_fill "${pair%%:*}" "${file}" absent "" "${pair#*:}"
+setup.sh:2496:set_optional_env_path_override_if_needed() {
+setup.sh:2536:drop_non_positive_env_key() {
+setup.sh:3864:env_or_sot_default() {
+setup.sh:3887:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+setup.sh:5545:    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}"
+setup.sh:5546:    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}"
+setup.sh:5547:    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}"
+setup.sh:5589:    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0"
+setup.sh:5593:    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}"
+setup.sh:5639:        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_dir}/${state_sub}" "${env_file}"
+setup.sh:5653:        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}"
+setup.sh:5658:        cache_gb=$(env_or_sot_default CACHE_MAX_GB "${env_file}") || exit $?
+setup.sh:5664:    drop_non_positive_env_key CACHE_MEM_MB "${env_file}"
+setup.sh:5668:    drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}"
+setup.sh:5671:    env_key_fill UI_BIND_IP "${env_file}" absent "${ip_http}" IP_HTTP
+setup.sh:5810:    env_key_fill UI_AUTH_USER "${env_file}" absent ""
+setup.sh:5811:    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent ""
+setup.sh:5820:        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true
+setup.sh:7221:    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+setup.sh:8319:    auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:8453:    desired=$(env_or_sot_default AUTO_UPDATE_ENABLED "${env_file}") \
+setup.sh:9152:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
+setup.sh:9153:    kea_ctrl_port=$(env_or_sot_default KEA_CTRL_PORT "${env_file}") || exit $?
+setup.sh:9701:    old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:9702:    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+setup.sh:9705:    lan=$(env_or_sot_default DHCP_DOMAIN "${env_file}") || exit $?
+setup.sh:10887:KEA_DATA_DIR=""
+setup.sh:11047:NTP_DATA_DIR="${LANCACHE_STATE_DIR}/${ntp_subdir}"
+setup.sh:11198:LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
+setup.sh:11202:CACHE_DIR=${CACHE_DIR}
+setup.sh:11218:KEA_DATA_DIR=${KEA_DATA_DIR}
+setup.sh:11254:NTP_DATA_DIR=${NTP_DATA_DIR}

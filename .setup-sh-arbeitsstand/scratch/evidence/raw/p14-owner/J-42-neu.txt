@@ -1,0 +1,36 @@
+== apt-get docker-buildx
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Docker Buildx plugin not usable (docker: 'buildx' is not a docker command.) — installing...
+▶ Installing requirements: Docker Buildx plugin missing (one of docker-buildx-plugin docker-buildx)
+apt docker-buildx
+rc 0
+== apt-get nichts
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Docker Buildx plugin not usable (docker: 'buildx' is not a docker command.) — installing...
+▶ Installing requirements: Docker Buildx plugin missing (one of docker-buildx-plugin docker-buildx)
+  ✗ The apt repositories have none of: docker-buildx-plugin docker-buildx. Add the repository Docker came from, then rerun setup.sh.
+rc 1
+== dnf -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Docker Buildx plugin not usable (docker: 'buildx' is not a docker command.) — installing...
+▶ Installing requirements: Docker Buildx plugin missing, from Docker's RPM repository (docker-buildx-plugin)
+dnf install -y dnf-plugins-core
+dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+dnf install -y docker-buildx-plugin
+rc 0
+== pacman -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Docker Buildx plugin not usable (docker: 'buildx' is not a docker command.) — installing...
+▶ Installing requirements: Docker Buildx plugin missing. (docker-buildx)
+pacman -Syu --noconfirm docker-buildx
+rc 0
+== apk -
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Docker Buildx plugin not usable (docker: 'buildx' is not a docker command.) — installing...
+▶ Installing requirements: Docker Buildx plugin missing. (docker-cli-buildx)
+apk update
+apk add docker-cli-buildx
+rc 0
+== alles da
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+rc 0

@@ -1,0 +1,24 @@
+  ⚠ /i/deploy/prod/.env.local overrides IP_STANDARD of /i/deploy/prod/.env; delete it to run with /i/deploy/prod/.env alone.
+  ⚠ IP_STANDARD is also set in /i/deploy/prod/.env.local, which wins over /i/deploy/prod/.env; remove it there to use the value of /i/deploy/prod/.env.
+davor geschrieben: 3 von 3 neuen Schlüsseln
+  ✗ Probe: Abbruch der Migration
+  ⚠ IP_STANDARD is also set in /i/deploy/prod/.env.local, which wins over /i/deploy/prod/.env; remove it there to use the value of /i/deploy/prod/.env.
+  ⚠ Put 34 changed key(s) of /i/deploy/prod/.env back to their state before the update
+--- .env danach gegen vorher
+--- /dev/fd/63
++++ /dev/fd/62
+@@ -4,5 +4,6 @@
+ IP_STANDARD=192.0.2.5
+ LANCACHE_STATE_DIR=/st
+ LOGGING_ENABLED=1
+-UI_LANGUAGE=de
++UI_LANGUAGE=en
++UI_THEME=dark
+ 
+--- .env.local
+gleich
+.env
+.env.local
+.env.local.lock
+.env.lock
+docker-compose.yml

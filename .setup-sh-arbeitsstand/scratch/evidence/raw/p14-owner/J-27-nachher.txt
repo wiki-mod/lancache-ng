@@ -1,0 +1,49 @@
+setup.sh:2016:    for f in "${env_file}" "${env_file}.local"; do
+setup.sh:2017:        [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
+setup.sh:2283:    env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
+setup.sh:2284:    print_warn "${key} is also set in ${env_file}.local, which wins over ${env_file}; remove it there to use the value of ${env_file}." >&2
+setup.sh:2382:        for file in "${env_file}" "${env_file}.local"; do
+setup.sh:2597:    # Why: one stored value; .env.local never sets it
+setup.sh:2615:# What: renames a lone .env.local of dir $1 to .env
+setup.sh:2616:# Why: the ui writes .env only, and .env.local would win
+setup.sh:2620:    [[ -f "${env_file}.local" && ! -e "${env_file}" ]] || return 0
+setup.sh:2621:    mv -- "${env_file}.local" "${env_file}" \
+setup.sh:2622:        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
+setup.sh:2623:    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+setup.sh:2627:# Why: setup.sh and the ui write it; .env.local overrides
+setup.sh:2631:    # What: a lone .env.local holds the settings
+setup.sh:2634:    if [[ -f "${env_file}.local" && ! -e "${env_file}" ]]; then
+setup.sh:2635:        printf '%s\n' "${env_file}.local"
+setup.sh:2638:    # What: next to a .env git tracks, .env.local counts
+setup.sh:2641:    if [[ -f "${env_file}.local" && -e "${1%/"${PROD_STACK_REL}"}/.git" ]]; then
+setup.sh:2644:        [[ -z "${tracked}" ]] || env_file="${env_file}.local"
+setup.sh:2654:    [[ -f "${env_file}.local" ]] || return 0
+setup.sh:2655:    keys=$(env_file_keys "${env_file}.local") || exit $?
+setup.sh:2657:    print_warn "${env_file}.local overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
+setup.sh:2702:    [[ ! -f "${env_file}.local" ]] || env_args+=(--env-file "${env_file}.local")
+setup.sh:2707:    if [[ -f "${env_file}.local" ]]; then
+setup.sh:2708:        local_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}.local") || exit $?
+setup.sh:5907:    [[ ! -f "${env_file}.local" ]] || printf '%s\n' "${env_file}.local"
+setup.sh:6401:# What: moves stale .env.local aside when archive lacks one
+setup.sh:6407:    [[ -f "${archived_install_root}/.env.local" ]] && return 0
+setup.sh:6408:    [[ -f "${install_dir}/.env.local" ]] || return 0
+setup.sh:6410:    stale_target="${install_dir}/.env.local.pre-restore-$(utc_stamp)"
+setup.sh:6411:    mv "${install_dir}/.env.local" "${stale_target}" \
+setup.sh:6412:        || die "Failed to move the stale ${install_dir}/.env.local aside (exit $?)."
+setup.sh:6413:    print_warn "The backup has no .env.local, so the .env.local that was here is now ${stale_target}; only the restored settings count."
+setup.sh:6505:    # What: a v0.4.0 archive's lone .env.local becomes .env
+setup.sh:6533:        # What: moves a stale .env.local aside first
+setup.sh:6543:            for path in "${install_dir}/.env" "${install_dir}/.env.local"; do
+setup.sh:6763:set a new user name and password under General, Sign-in. If .env.local sets
+setup.sh:7410:            # Why: old .env.local wins over a new .env
+setup.sh:7412:            for f in "${install_dir}/.env" "${install_dir}/.env.local"; do
+setup.sh:7574:CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.override.yaml)
+setup.sh:7739:    for f in .env .env.local .env.lock; do
+setup.sh:7773:        # Why: beside it, .env.local would win forever
+setup.sh:8761:    [[ ! -f "${env_file}.local" ]] || env_files+=("${env_file}.local")
+setup.sh:8889:  env/.env, env/.env.local      configuration, with secrets redacted
+setup.sh:9485:    # What: stops when .env.local sets a sign-in key
+setup.sh:9489:        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+setup.sh:9490:            || die "${env_file}.local sets ${key}, which wins over ${env_file}. Remove that line, then run reset-sign-in again; nothing was changed."
+setup.sh:9862:        [[ ! -f "${dir}/.env" && ! -f "${dir}/.env.local" ]] \
+setup.sh:11127:# What: a lone old .env.local is renamed; an override goes

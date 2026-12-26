@@ -1,0 +1,146 @@
+.github/scripts/ci.sh:14490:    # What: no .env and no .env.local may exist yet
+.github/scripts/ci.sh:14637:    # Why: no .env exists; compose reads the process env.
+.github/yaml/build-manifest.yml:480:  # Why: images bake them; no .env template holds any.
+.github/yaml/build-manifest.yml:655:    - DNS_EXTRA_LAN_DOMAINS=
+.github/yaml/build-manifest.yml:720:    - UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
+.github/yaml/build-manifest.yml:825:    - UI_ROUTE_LAN_DOMAIN_ADD=/domains/lan-domain-add
+.github/yaml/build-manifest.yml:826:    - UI_ROUTE_LAN_DOMAIN_REMOVE=/domains/lan-domain-remove
+.github/yaml/build-manifest.yml:827:    - UI_ROUTE_LAN_DOMAIN_MAIN=/domains/lan-domain-main
+.github/yaml/build-manifest.yml:1921:    - DNS_EXTRA_LAN_DOMAINS=list?;;;reload;dns
+.github/yaml/build-manifest.yml:2631:  retired_channels:
+.github/yaml/build-manifest.yml:2633:    dev: "retired in v0.3.0"
+AGENTS.md:10:* [AG-CC-001] RETIRED -> `[AG-WF-015]`.
+AGENTS.md:112:* [AG-KD-001] RETIRED -> `[AG-OP-002]`.
+AGENTS.md:121:* [AG-KD-010] RETIRED for the removed shared `utilities` image. If such an image is reintroduced, its first-party consumption contract MUST be explicitly reestablished before use.
+AGENTS.md:143:* [AG-REL-005] RETIRED -> `[AG-REL-001]`.
+AGENTS.md:145:* [AG-REL-007] RETIRED -> `[AG-REL-001]`.
+AGENTS.md:166:* [AG-VAL-002] `command not found`, missing files, missing required environment variables, permission errors, malformed commands, empty required outputs, failed tool setup, and equivalent standard failures MUST be hard failures.
+AGENTS.md:221:* [AG-WF-020] RETIRED -> `[AG-WF-001]`.
+README.md:375:**Update validation:** The update command validates your configuration during the process. If required config values are missing or invalid, the update will abort immediately rather than continuing with a partial or degraded configuration. If this happens, check that `/opt/lancache-ng/current/deploy/prod/.env` exists and contains all required keys. See `docs/README.md` (section 7) for rollback options.
+README.md:628:optional additional LAN domains (`DNS_EXTRA_LAN_DOMAINS`, comma separated).
+README.md:913:retired name stops the update with its reason. `nightly` (formerly `edge`) is
+deploy/prod/docker-compose.yml:79:    DNS_EXTRA_LAN_DOMAINS: ${DNS_EXTRA_LAN_DOMAINS:-}
+docs/README.md:429:| Records of every LAN domain zone (`DHCP_DOMAIN`, `DNS_EXTRA_LAN_DOMAINS`) and the private reverse zones | `DNS_SNAPSHOT_DIR/<zone>` | `DNS_SNAPSHOT_KEEP` (SOT 20) | Admin UI domains page (`POST /domains/zone-rollback`); `setup.sh reset-to-last-known-good-config dns` |
+docs/combined-release-and-checklist.md:76:  names the valid channels (SOT `release.retired_channels`).
+docs/combined-release-and-checklist.md:630:- LAN domains (`DHCP_DOMAIN`, `DNS_EXTRA_LAN_DOMAINS`), Admin UI DNS page,
+docs/combined-release-and-checklist.md:637:  | remove locked | remove `lab.lan` while `pve1` exists, and once more with `config set DNS_EXTRA_LAN_DOMAINS=` without it | both are refused with the record count; the zone stays |
+docs/combined-release-and-checklist.md:639:  | remove in use | give a Kea subnet the domain `lab.lan`, then remove `lab.lan` on the DNS page, and once more with `config set DNS_EXTRA_LAN_DOMAINS=` without it | both are refused and name the subnet; the zone stays |
+docs/combined-release-and-checklist.md:640:  | swap | make `lab.lan` the main domain | `DHCP_DOMAIN=lab.lan`, the old main is in `DNS_EXTRA_LAN_DOMAINS`, both zones keep their records |
+docs/combined-release-and-checklist.md:1031:| `DHCP_PROXY_PXE_*` missing in the ui environment: no PXE offer | 10.3 | `3a6be729` |
+docs/design-plannings/capability-inventory.md:85:- **LAN domains.** `dns::lan_domains` owns the list: `DHCP_DOMAIN` first, then
+docs/design-plannings/capability-inventory.md:86:  `DNS_EXTRA_LAN_DOMAINS`; `dns::managed_zones` makes one zone per LAN domain.
+services/lancache-ng/src/lancache-ng.rs:5964:        fn lan_domain(s: &Settings) -> Result<String, String> {
+services/lancache-ng/src/lancache-ng.rs:6050:            Ok(crate::dns::pdns::zone_id(&lan_domain(s)?))
+services/lancache-ng/src/lancache-ng.rs:6057:            let lans = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:6197:            let domain = lan_domain(s)?;
+services/lancache-ng/src/lancache-ng.rs:6203:            let lans = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:6301:            let forward: Vec<Value> = crate::dns::lan_domains(s)?
+services/lancache-ng/src/lancache-ng.rs:7373:        in_lan_domains(&crate::dns::lan_domains(s)?, &zone, raw.trim())?;
+services/lancache-ng/src/lancache-ng.rs:7380:    fn in_lan_domains(lans: &[String], zone: &str, shown: &str) -> Result<(), Fault> {
+services/lancache-ng/src/lancache-ng.rs:7384:                "err_not_lan_domain",
+services/lancache-ng/src/lancache-ng.rs:7394:        let lans = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:7411:        // Why: one rule; else lan_domains fails everywhere.
+services/lancache-ng/src/lancache-ng.rs:7413:        crate::dns::validate_lan_domains(&plain(&want), &extra).map_err(Fault::input)?;
+services/lancache-ng/src/lancache-ng.rs:7417:                "DNS_EXTRA_LAN_DOMAINS".to_string(),
+services/lancache-ng/src/lancache-ng.rs:7458:        let mut zones = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:7579:        let lans = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:7742:    pub(crate) async fn lan_domain_action(
+services/lancache-ng/src/lancache-ng.rs:7750:        let lans = crate::dns::lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:7757:                crate::dns::validate_lan_domains(&main, &extra).map_err(Fault::input)?;
+services/lancache-ng/src/lancache-ng.rs:7758:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, true)?
+services/lancache-ng/src/lancache-ng.rs:7767:                in_lan_domains(&lans, &zone, &name)?;
+services/lancache-ng/src/lancache-ng.rs:7768:                list_change(s, "DNS_EXTRA_LAN_DOMAINS", &name, false)?
+services/lancache-ng/src/lancache-ng.rs:7771:                in_lan_domains(&lans, &zone, &name)?;
+services/lancache-ng/src/lancache-ng.rs:7782:        let before = crate::dns::lan_domains(old)?;
+services/lancache-ng/src/lancache-ng.rs:7783:        let after = crate::dns::lan_domains(new)?;
+services/lancache-ng/src/lancache-ng.rs:8605:        for lan in crate::dns::lan_domains(s)? {
+services/lancache-ng/src/lancache-ng.rs:8746:        let links = own_links(&crate::dns::lan_domains(s)?, tops);
+services/lancache-ng/src/lancache-ng.rs:8802:        if !have.contains(&id) || crate::dns::lan_domains(s)?.contains(&legacy) {
+services/lancache-ng/src/lancache-ng.rs:11081:    pub fn validate_lan_domains(main: &str, extra: &[String]) -> Result<Vec<String>, String> {
+services/lancache-ng/src/lancache-ng.rs:11110:    // What: DHCP_DOMAIN, then DNS_EXTRA_LAN_DOMAINS.
+services/lancache-ng/src/lancache-ng.rs:11113:    pub fn lan_domains(s: &Settings) -> Result<Vec<String>, String> {
+services/lancache-ng/src/lancache-ng.rs:11116:        validate_lan_domains(main, &s.list("DNS_EXTRA_LAN_DOMAINS")?)
+services/lancache-ng/src/lancache-ng.rs:11140:        let mut zones = lan_domains(s)?;
+services/lancache-ng/src/lancache-ng.rs:11152:        for zone in lan_domains(s)? {
+services/lancache-ng/src/lancache-ng.rs:18290:        flush_on_transfer, hosted_now, lan_domain_action, main_domain_fields, ns_change, peer_kit,
+services/lancache-ng/src/lancache-ng.rs:19246:        ctx.insert("lan_domains", &view["domains"]);
+services/lancache-ng/src/lancache-ng.rs:19393:            DnsOp::LanDomainAdd => lan_domain_action(&app, &s, LanDomainEdit::Add, &domain).await,
+services/lancache-ng/src/lancache-ng.rs:19395:                lan_domain_action(&app, &s, LanDomainEdit::Remove, &domain).await
+services/lancache-ng/src/lancache-ng.rs:19397:            DnsOp::LanDomainMain => lan_domain_action(&app, &s, LanDomainEdit::Main, &domain).await,
+services/lancache-ng/src/lancache-ng.rs:19596:        let lan_names: Vec<String> = crate::dns::lan_domains(&s)?
+services/lancache-ng/src/lancache-ng.rs:19600:        ctx.insert("lan_domain_names", &lan_names);
+services/lancache-ng/src/lancache-ng.rs:21194:        LanDomainAdd => "UI_ROUTE_LAN_DOMAIN_ADD",
+services/lancache-ng/src/lancache-ng.rs:21195:        LanDomainRemove => "UI_ROUTE_LAN_DOMAIN_REMOVE",
+services/lancache-ng/src/lancache-ng.rs:21196:        LanDomainMain => "UI_ROUTE_LAN_DOMAIN_MAIN",
+services/ui/src/lang/de.json:12:  "add_lan_domain": "LAN-Domain hinzufügen",
+services/ui/src/lang/de.json:117:  "err_not_lan_domain": "{x} ist keine LAN-Domain dieses Systems. Lege sie zuerst auf der DNS-Seite an.",
+services/ui/src/lang/de.json:201:  "lan_domain_public": "Internet-Endung",
+services/ui/src/lang/de.json:202:  "lan_domain_public_hint": "{x} liegt unter einer Endung, die es im Internet gibt. Im LAN verdeckt diese Zone die echten Internet-Namen von {x}.",
+services/ui/src/lang/de.json:203:  "lan_domains": "LAN-Domains",
+services/ui/src/lang/de.json:204:  "lan_domains_sub": "Jede LAN-Domain ist eine eigene Zone. Die Haupt-Domain gibt DHCP dem Hauptsubnetz mit; auch die Nameserver-Namen nutzen sie. Ein Subnetz kann jede LAN-Domain nutzen; seine Clients werden dort per DDNS eingetragen.",
+services/ui/src/lang/en.json:12:  "add_lan_domain": "Add LAN domain",
+services/ui/src/lang/en.json:117:  "err_not_lan_domain": "{x} is not a LAN domain of this stack. Add it on the DNS page first.",
+services/ui/src/lang/en.json:201:  "lan_domain_public": "Internet ending",
+services/ui/src/lang/en.json:202:  "lan_domain_public_hint": "{x} lies under an ending that exists on the Internet. In your LAN this zone hides the real Internet names of {x}.",
+services/ui/src/lang/en.json:203:  "lan_domains": "LAN domains",
+services/ui/src/lang/en.json:204:  "lan_domains_sub": "Each LAN domain is its own zone. The main domain is the one DHCP hands to the main subnet; the name server names use it too. A subnet can use any LAN domain; its clients are registered there by DDNS.",
+services/ui/src/templates/dhcp.html:306:        {{ <subnet_fields t={t} tone={raised_tone} ntp_auto={ntp_auto_dhcp_active} ntp_url={pages.setup} domains={lan_domain_names} dns_primary={dhcp_dns_primary} dns_secondary={dhcp_dns_secondary} lease_time={default_lease_time} domain={dhcp_domain} ntp_servers={dhcp_ntp_servers}/> }}
+services/ui/src/templates/dhcp.html:351:          {{ <subnet_fields t={t} tone="bg-slate-700 border-slate-600" ntp_auto={ntp_auto_dhcp_active} ntp_url={pages.setup} domains={lan_domain_names} main={subnet.id == main_subnet_id} subnet={subnet.subnet} gateway={subnet.gateway} dns_primary={subnet.dns_primary} dns_secondary={subnet.dns_secondary} pool_start={subnet.pool_start} pool_end={subnet.pool_end} lease_time={subnet.lease_time} domain={subnet.domain} ntp_servers={subnet.ntp_servers}/> }}
+services/ui/src/templates/domains.html:131:      <div class="section-title" style="margin-top:0;">{{ t.lan_domains }}</div>
+services/ui/src/templates/domains.html:132:      <p class="section-sub">{{ t.lan_domains_sub }}</p>
+services/ui/src/templates/domains.html:136:          {% for domain in lan_domains %}
+services/ui/src/templates/domains.html:141:            <td class="mono">{{ domain.name }}{% if domain.public %} <span class="tag miss" title="{{ t.lan_domain_public_hint | replace(from="{x}", to=domain.name) }}">{{ t.lan_domain_public }}</span>{% endif %}</td>
+services/ui/src/templates/domains.html:148:                <form action="{{ routes.lan_domain_main | safe }}" method="post">
+services/ui/src/templates/domains.html:157:                <form action="{{ routes.lan_domain_remove | safe }}" method="post" data-ask="{{ t.remove_x_q | replace(from="{x}", to=domain.name) }}">
+services/ui/src/templates/domains.html:172:      <form action="{{ routes.lan_domain_add | safe }}" method="post" class="field-row" style="margin-top:12px;">
+services/ui/src/templates/domains.html:175:          <label for="lan-domain-new">{{ t.add_lan_domain }}</label>
+services/ui/src/templates/domains.html:191:          {% for domain in lan_domains %}
+services/ui/src/templates/domains.html:233:        {% for domain in lan_domains %}
+services/ui/src/templates/domains.html:483:            {{ t.after_every_change_the_lan_zone }}{% for domain in lan_domains %}{{ domain.name }}{% if not loop.last %}, {% endif %}{% endfor %}{{ t.is_saved_a_rollback_puts_an }}
+setup.sh:586:dns_upstream_server_problem() {
+setup.sh:617:dns_upstream_zone_problem() {
+setup.sh:707:lan_domain_problem() {
+setup.sh:724:# What: true if lan_domain_problem names no problem
+setup.sh:727:is_lan_domain() {
+setup.sh:729:    problem=$(lan_domain_problem "$1") || exit $?
+setup.sh:750:        ask_list entries "DNS server IPs (space or comma separated)" "${servers}" "DNS server" dns_upstream_server_problem "${own}"
+setup.sh:761:        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_upstream_zone_problem "${lan}"
+setup.sh:769:        dns_upstream_zone_problem "${lan}" "${DNS_UPSTREAM_ZONES}"
+setup.sh:1077:# Why: compose picks a role's services; retired ones go
+setup.sh:1242:    reason=$(retired_channel_reason "$1") || exit $?
+setup.sh:1247:# What: why channel $1 was retired; empty if it never was
+setup.sh:1248:# Why: a retired name shows why it went (release doc)
+setup.sh:1250:retired_channel_reason() {
+setup.sh:1251:    local retired
+setup.sh:1252:    retired=$(lancache_release_rows retired) || exit $?
+setup.sh:1253:    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print; exit }' <<< "${retired}"
+setup.sh:3824:# Why: build-manifest.yml is the one owner; no .env copy
+setup.sh:4133:        || die "${key} is missing or empty in ${env_file}. Set it before running setup.sh update."
+setup.sh:4651:        depth == 4 && sec == "retired_channels" { gsub(/^"|"$/, "", val); print "retired", key, val; next }
+setup.sh:4679:# Why: retired names stop with their reason; no fallback
+setup.sh:4687:    reason=$(retired_channel_reason "${channel}") || exit $?
+setup.sh:5419:# What: adds missing keys and normalizes legacy .env state
+setup.sh:5441:        || die "Missing ${env_file}. Cannot update safely because local runtime configuration is not available."
+setup.sh:5536:    local retired
+setup.sh:5537:    for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
+setup.sh:5541:        remove_env_key "${retired}" "${env_file}"
+setup.sh:5550:    merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+setup.sh:5643:    # What: drops the retired global logging switch
+setup.sh:5772:    # What: role profile in, retired project profiles out
+setup.sh:5935:    [[ -f "${env_file}" ]] || die "No .env found for ${install_dir} (expected ${env_file})."
+setup.sh:6141:# Why: volumes stay; no .env is needed to name them
+setup.sh:6383:    print_warn "The backup has no .env.local, so the .env.local that was here is now ${stale_target}; only the restored settings count."
+setup.sh:8328:merge_retired_ui_settings() {
+setup.sh:8341:    name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
+setup.sh:9105:        || die "KEA_CTRL_TOKEN is empty or missing in ${env_file} -- cannot authenticate to Kea's control API."
+setup.sh:9667:    extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "${env_file}") || exit $?
+setup.sh:10790:ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+setup.sh:10797:DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+setup.sh:10799:ask_list --optional extra_entries "Additional LAN domains (space or comma separated)" "${DNS_EXTRA_LAN_DOMAINS}" \
+setup.sh:10800:    "LAN domain" lan_domain_problem "${DHCP_DOMAIN}"
+setup.sh:10801:DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")
+setup.sh:10802:if [[ -n "${DNS_EXTRA_LAN_DOMAINS}" ]]; then
+setup.sh:10803:    print_ok "Additional LAN domains: ${DNS_EXTRA_LAN_DOMAINS}"
+setup.sh:10812:install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+setup.sh:11246:DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
+setup.sh:11302:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire

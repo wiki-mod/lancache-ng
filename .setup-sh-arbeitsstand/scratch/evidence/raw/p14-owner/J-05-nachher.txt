@@ -1,0 +1,20 @@
+setup.sh:2507:set_optional_env_path_override_if_needed() {
+setup.sh:5632:    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
+setup.sh:5658:        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_dir}/${state_sub}" "${env_file}"
+setup.sh:11198:env_deviation_line() {
+setup.sh:11203:CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+setup.sh:11204:CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+setup.sh:11205:CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+setup.sh:11206:KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+setup.sh:11207:DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+setup.sh:11208:DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+setup.sh:11209:DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+setup.sh:11211:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+setup.sh:11238:${CACHE_DIR_LINE}
+setup.sh:11239:${CACHE_MEM_MB_LINE}
+setup.sh:11240:${CACHE_MAX_GB_LINE}
+setup.sh:11253:${KEA_DATA_DIR_LINE}
+setup.sh:11254:${DHCP_MODE_LINE}
+setup.sh:11288:${NTP_ENABLED_LINE}
+setup.sh:11318:${DHCP_DOMAIN_LINE}
+setup.sh:11328:${DNS_LOCAL_REVERSE_ZONES_LINE}

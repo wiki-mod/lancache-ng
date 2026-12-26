@@ -1,0 +1,12 @@
+setup.sh:803:    env_value_is_safe "${filename}"
+setup.sh:2168:    env_value_is_safe "${value}" && return 0
+setup.sh:2177:# What: the characters env_value_is_safe rejects, as text
+setup.sh:2192:env_value_is_safe() {
+setup.sh:3987:adopt_old_env_value() {
+setup.sh:3988:    env_value_is_safe "$2" \
+setup.sh:4036:            adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line"
+setup.sh:5597:    merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+setup.sh:5855:    merge_retired_ui_settings "${install_dir}" "${env_file}" retire
+setup.sh:8390:merge_retired_ui_settings() {
+setup.sh:8435:            adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
+setup.sh:11352:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire

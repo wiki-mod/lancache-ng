@@ -1,0 +1,316 @@
+.github/scripts/ci.bats:689:# What: zone snapshots as JSON, via the ui CLI.
+.github/scripts/ci.bats:692:_ci_validate_zone_snapshots() {
+.github/scripts/ci.bats:694:    out="$(_ci_validate_ui_cli "${cid}" zone-snapshots)" || return 2
+.github/scripts/ci.bats:698:# What: DNS known-good snapshot/rollback round-trip.
+.github/scripts/ci.bats:699:# Why: ui CLI snapshots + PATCH + cache flush.
+.github/scripts/ci.bats:721:    # What: capture the zone's newest snapshot (pre-change).
+.github/scripts/ci.bats:724:    resp="$(_ci_validate_zone_snapshots "${ucid}")" || { rm -f "${jar}"; return 2; }
+.github/scripts/ci.bats:727:        ci_log "[CI-ERROR-VALIDATE-0042]" "zone=\"${zone}\" reason=\"no known-good snapshot after first write\""
+.github/scripts/ci.bats:734:    resp="$(_ci_validate_zone_snapshots "${ucid}")" || return 2
+.github/scripts/ci.bats:743:        0:*"rolled back to known-good snapshot ${snap}."*) ;;
+.github/scripts/ci.bats:754:    tries="$(_ci_variable CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS)" || return 2
+.github/scripts/ci.bats:756:    if ! resp="$(_ci_validate_poll "${tries}" "${pause}" _ci_validate_new_snapshot "${ucid}" "${last}" "${zone}")"; then
+.github/scripts/ci.bats:757:        ci_error "[CI-ERROR-VALIDATE-0087]" "previous=\"${last}\" zone=\"${zone}\" reason=\"no new snapshot after the rollback\"" "${resp}"
+.github/scripts/ci.bats:762:# What: true if zone $3's newest snapshot id is not $2
+.github/scripts/ci.bats:765:_ci_validate_new_snapshot() {
+.github/scripts/ci.bats:766:    _ci_validate_zone_snapshots "$1" \
+.github/scripts/ci.bats:801:# What: Kea snapshot ids under <snapshot dir>, oldest first.
+.github/scripts/ci.bats:804:_ci_validate_kea_snapshots() {
+.github/scripts/ci.bats:806:    file="$(_ci_runtime_default KEA_CONFIG_SNAPSHOT_FILE)" || return 2
+.github/scripts/ci.bats:808:        ci_log "[CI-ERROR-CHECK-0197]" "key=\"KEA_CONFIG_SNAPSHOT_FILE\" value=\"${file}\" reason=\"SOT snapshot file name is no plain file name\""
+.github/scripts/ci.bats:811:    # What: no snapshot dir yet means no snapshots.
+.github/scripts/ci.bats:838:# What: Add one reservation via the ui, print new snapshot.
+.github/scripts/ci.bats:839:# Why: every ui write must record exactly one new snapshot.
+.github/scripts/ci.bats:844:    before="$(_ci_validate_kea_snapshots "${dir}")" || return 2
+.github/scripts/ci.bats:851:    after="$(_ci_validate_kea_snapshots "${dir}")" || return 2
+.github/scripts/ci.bats:854:        ci_log "[CI-ERROR-VALIDATE-0088]" "mac=\"${mac}\" before=\"${before//$'\n'/ }\" after=\"${after//$'\n'/ }\" reason=\"ui reservation write recorded no new Kea snapshot\""
+.github/scripts/ci.bats:872:    snapdir="$(_ci_runtime_default KEA_CONFIG_SNAPSHOT_DIR)" || return 2
+.github/scripts/ci.bats:873:    # What: the dhcp mount holding KEA_CONFIG_SNAPSHOT_DIR
+.github/scripts/ci.bats:883:        ci_error "[CI-ERROR-VALIDATE-0089]" "reason=\"dhcp compose config lacks KEA_CTRL_TOKEN, one mount holding KEA_CONFIG_SNAPSHOT_DIR, or DHCP_SUBNET\"" "${mount}"
+.github/scripts/ci.bats:891:    tries="$(_ci_variable CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS)" || return 2
+.github/scripts/ci.bats:927:        0:*"Kea rolled back to known-good snapshot ${snap} ("*) ;;
+.github/scripts/ci.bats:929:            ci_error "[CI-ERROR-VALIDATE-0094]" "snapshot=\"${snap}\" rc=\"${rc}\" reason=\"setup.sh kea rollback did not report the requested snapshot\"" "${resp}"
+.github/scripts/ci.bats:936:        ci_log "[CI-ERROR-VALIDATE-0095]" "snapshot=\"${snap}\" second=\"${snap_b}\" a=\"${n_a}\" b=\"${n_b}\" reason=\"live Kea config is not the snapshot state (want a=1 b=0)\""
+.github/scripts/ci.bats:1147:# What: live DNS snapshot and rollback round trip.
+.github/scripts/ci.bats:1148:# Why: a rollback must restore and snapshot the zone.
+services/lancache-ng/src/lancache-ng.rs:4312:    use crate::shared::{http, secret, snapshot};
+services/lancache-ng/src/lancache-ng.rs:4828:    async fn apply_kea(api: &kea::Api, store: &snapshot::Store, cfg: &Value) -> Result<(), Fault> {
+services/lancache-ng/src/lancache-ng.rs:4900:    // What: snapshot store of the Kea config.
+services/lancache-ng/src/lancache-ng.rs:4903:    pub(crate) fn kea_store(s: &Settings) -> Result<snapshot::Store, String> {
+services/lancache-ng/src/lancache-ng.rs:4904:        snapshot::Store::from_keys(
+services/lancache-ng/src/lancache-ng.rs:4906:            "KEA_CONFIG_SNAPSHOT_DIR",
+services/lancache-ng/src/lancache-ng.rs:4907:            "KEA_SNAPSHOT_KEEP",
+services/lancache-ng/src/lancache-ng.rs:4908:            Some("KEA_CONFIG_SNAPSHOT_FILE"),
+services/lancache-ng/src/lancache-ng.rs:5089:        KeaSnapshots,
+services/lancache-ng/src/lancache-ng.rs:5102:            "kea-snapshots",
+services/lancache-ng/src/lancache-ng.rs:5103:            crate::shared::cli::row(Op::KeaSnapshots, "kea-snapshots"),
+services/lancache-ng/src/lancache-ng.rs:5108:            crate::shared::cli::row(Op::KeaRollback, "kea-rollback <snapshot-id>"),
+services/lancache-ng/src/lancache-ng.rs:5126:            // Why: the ui holds the Kea API and snapshots.
+services/lancache-ng/src/lancache-ng.rs:5132:            Op::KeaSnapshots => {
+services/lancache-ng/src/lancache-ng.rs:5133:                let route = ui("UI_ROUTE_KEA_SNAPSHOTS")?;
+services/lancache-ng/src/lancache-ng.rs:5146:                    json!({"restored": "kea", "snapshot": id})
+services/lancache-ng/src/lancache-ng.rs:5178:    // What: {"snapshots":[{id,created_unix}]} of Kea.
+services/lancache-ng/src/lancache-ng.rs:5181:    pub(crate) fn kea_snapshots(s: &Settings) -> Result<Value, String> {
+services/lancache-ng/src/lancache-ng.rs:5185:    // What: put the Kea config back to a snapshot.
+services/lancache-ng/src/lancache-ng.rs:5192:        // What: the state before is kept as a snapshot.
+services/lancache-ng/src/lancache-ng.rs:5202:    // Why: snapshots and edits hold what config-set takes.
+services/lancache-ng/src/lancache-ng.rs:5212:    // What: store one Kea config as a snapshot.
+services/lancache-ng/src/lancache-ng.rs:5213:    // Why: edits and rollbacks write snapshots alike.
+services/lancache-ng/src/lancache-ng.rs:5215:    fn save_kea(store: &snapshot::Store, cfg: &Value) -> Result<(), String> {
+services/lancache-ng/src/lancache-ng.rs:5222:    // Why: get, edit, set, write, snapshot; one path.
+services/lancache-ng/src/lancache-ng.rs:7454:    // What: zones that keep snapshots.
+services/lancache-ng/src/lancache-ng.rs:7457:    pub(crate) fn snapshot_zones(s: &Settings) -> Result<Vec<String>, String> {
+services/lancache-ng/src/lancache-ng.rs:7463:    // What: snapshot store of one zone.
+services/lancache-ng/src/lancache-ng.rs:7469:    ) -> Result<crate::shared::snapshot::Store, String> {
+services/lancache-ng/src/lancache-ng.rs:7470:        let mut store = crate::shared::snapshot::Store::from_keys(
+services/lancache-ng/src/lancache-ng.rs:7472:            "DNS_SNAPSHOT_DIR",
+services/lancache-ng/src/lancache-ng.rs:7473:            "DNS_SNAPSHOT_KEEP",
+services/lancache-ng/src/lancache-ng.rs:7483:    pub(crate) async fn snapshot(s: &Settings, api: &pdns::Api, zone: &str) -> Result<(), String> {
+services/lancache-ng/src/lancache-ng.rs:7491:    // What: snapshots of all zones, newest first.
+services/lancache-ng/src/lancache-ng.rs:7494:    pub(crate) fn snapshot_list(s: &Settings) -> Result<Vec<(String, Vec<Value>)>, String> {
+services/lancache-ng/src/lancache-ng.rs:7496:        for zone in snapshot_zones(s)? {
+services/lancache-ng/src/lancache-ng.rs:7506:    pub(crate) fn zone_snapshots(s: &Settings) -> Result<Value, String> {
+services/lancache-ng/src/lancache-ng.rs:7507:        let zones: serde_json::Map<String, Value> = snapshot_list(s)?
+services/lancache-ng/src/lancache-ng.rs:7514:    // What: put one zone back to a snapshot.
+services/lancache-ng/src/lancache-ng.rs:7515:    // Why: PATCH restores; a new snapshot records it.
+services/lancache-ng/src/lancache-ng.rs:7518:        if !snapshot_zones(s)?.iter().any(|z| z == zone) {
+services/lancache-ng/src/lancache-ng.rs:7520:                "err_zone_no_snapshots",
+services/lancache-ng/src/lancache-ng.rs:7540:        snapshot(s, &api, zone).await?;
+services/lancache-ng/src/lancache-ng.rs:7949:    // What: write an rrset, snapshot it, flush caches.
+services/lancache-ng/src/lancache-ng.rs:7961:        snapshot(s, api, zone).await?;
+services/lancache-ng/src/lancache-ng.rs:8778:                snapshot(s, api, parent).await?;
+services/lancache-ng/src/lancache-ng.rs:8823:            snapshot(s, api, &legacy).await?;
+services/lancache-ng/src/lancache-ng.rs:8824:            snapshot(s, api, lan).await?;
+services/lancache-ng/src/lancache-ng.rs:8828:            snapshot(s, api, lan).await?;
+services/lancache-ng/src/lancache-ng.rs:9366:            // Why: snapshots and lists read them.
+services/lancache-ng/src/lancache-ng.rs:12036:        // Why: secrets, tokens, snapshots share one mode.
+services/lancache-ng/src/lancache-ng.rs:13794:            Snapshot,
+services/lancache-ng/src/lancache-ng.rs:13827:                "snapshot",
+services/lancache-ng/src/lancache-ng.rs:13828:                crate::shared::cli::row(Op::Snapshot, "snapshot list|save|restore <id>"),
+services/lancache-ng/src/lancache-ng.rs:13878:                (Some(Op::Snapshot), ["list"]) => (s.text("UI_ROUTE_STACK_SNAPSHOTS")?, Body::None),
+services/lancache-ng/src/lancache-ng.rs:13879:                (Some(Op::Snapshot), ["save"]) => {
+services/lancache-ng/src/lancache-ng.rs:13880:                    (s.text("UI_ROUTE_STACK_SNAPSHOT_SAVE")?, Body::Form(vec![]))
+services/lancache-ng/src/lancache-ng.rs:13882:                (Some(Op::Snapshot), ["restore", id]) => (
+services/lancache-ng/src/lancache-ng.rs:13883:                    s.text("UI_ROUTE_STACK_SNAPSHOT_RESTORE")?,
+services/lancache-ng/src/lancache-ng.rs:14795:    // What: numbered known-good snapshots in one dir.
+services/lancache-ng/src/lancache-ng.rs:14798:    pub mod snapshot {
+services/lancache-ng/src/lancache-ng.rs:14803:        // What: snapshot dir, keep count, owner, file name.
+services/lancache-ng/src/lancache-ng.rs:14820:        // What: methods of the snapshot Store.
+services/lancache-ng/src/lancache-ng.rs:14841:            // What: the file that holds snapshot id.
+services/lancache-ng/src/lancache-ng.rs:14858:                    .map_err(|e| format!("snapshot {id}: {e}"))?;
+services/lancache-ng/src/lancache-ng.rs:14877:            // What: the snapshots as id and time rows.
+services/lancache-ng/src/lancache-ng.rs:14892:            // What: {"snapshots":[{id,created_unix}]}.
+services/lancache-ng/src/lancache-ng.rs:14896:                Ok(serde_json::json!({"snapshots": self.rows()?}))
+services/lancache-ng/src/lancache-ng.rs:14899:            // What: one snapshot, parsed as JSON.
+services/lancache-ng/src/lancache-ng.rs:14904:                    return Err(Fault::input(format!("bad snapshot id {id:?}")));
+services/lancache-ng/src/lancache-ng.rs:14907:                    .ok_or_else(|| Fault::input(format!("snapshot {id}: not found")))
+services/lancache-ng/src/lancache-ng.rs:17511:    pub(crate) fn state_store(s: &Settings) -> Result<crate::shared::snapshot::Store, String> {
+services/lancache-ng/src/lancache-ng.rs:17512:        crate::shared::snapshot::Store::from_keys(
+services/lancache-ng/src/lancache-ng.rs:17514:            "STACK_SNAPSHOT_DIR",
+services/lancache-ng/src/lancache-ng.rs:17515:            "STACK_SNAPSHOT_KEEP",
+services/lancache-ng/src/lancache-ng.rs:17516:            Some("STACK_SNAPSHOT_FILE"),
+services/lancache-ng/src/lancache-ng.rs:17534:            for zone in crate::dns::snapshot_zones(s)? {
+services/lancache-ng/src/lancache-ng.rs:17571:        let from = format!("snapshot {id}");
+services/lancache-ng/src/lancache-ng.rs:17604:        let zones_before = crate::dns::snapshot_zones(&old)?;
+services/lancache-ng/src/lancache-ng.rs:17605:        edit_and_adopt(app, old.clone(), edits).await?;
+services/lancache-ng/src/lancache-ng.rs:17637:    // What: keep the state of now as a snapshot.
+services/lancache-ng/src/lancache-ng.rs:17824:        edit_and_adopt(app, old, edits).await
+services/lancache-ng/src/lancache-ng.rs:17830:    async fn edit_and_adopt(
+services/lancache-ng/src/lancache-ng.rs:18286:    use crate::dhcp::{kea_change, kea_snapshots, kea_state, kea_store, probe_cli};
+services/lancache-ng/src/lancache-ng.rs:18291:        ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, snapshot_list,
+services/lancache-ng/src/lancache-ng.rs:18292:        snapshot_zones, valid_peer_name, zone_snapshots,
+services/lancache-ng/src/lancache-ng.rs:19248:        let groups: Vec<Value> = snapshot_list(&s)?
+services/lancache-ng/src/lancache-ng.rs:19251:            .map(|(zone, rows)| json!({"zone": zone, "snapshots": rows}))
+services/lancache-ng/src/lancache-ng.rs:19253:        ctx.insert("zone_snapshot_groups", &groups);
+services/lancache-ng/src/lancache-ng.rs:19254:        ctx.insert("rollback_zones", &snapshot_zones(&s)?);
+services/lancache-ng/src/lancache-ng.rs:19255:        ctx.insert("zone_snapshot_retention", &s.uint("DNS_SNAPSHOT_KEEP")?);
+services/lancache-ng/src/lancache-ng.rs:19406:            DnsOp::ZoneRollback => rollback(&s, &get("zone"), &get("snapshot_id")).await,
+services/lancache-ng/src/lancache-ng.rs:19620:        ctx.insert("kea_snapshot_retention", &opt("KEA_SNAPSHOT_KEEP"));
+services/lancache-ng/src/lancache-ng.rs:19645:        ctx.insert("kea_snapshots", &kea_store(&s)?.rows()?);
+services/lancache-ng/src/lancache-ng.rs:19752:            DhcpOp::KeaRollback => KeaEdit::Rollback(get("snapshot_id")),
+services/lancache-ng/src/lancache-ng.rs:20538:    // What: GET UI_ROUTE_STACK_SNAPSHOTS: saved states.
+services/lancache-ng/src/lancache-ng.rs:20541:    pub(crate) async fn stack_snapshots_api(State(app): Shared) -> Response {
+services/lancache-ng/src/lancache-ng.rs:20546:    // What: POST UI_ROUTE_STACK_SNAPSHOT_RESTORE id=...
+services/lancache-ng/src/lancache-ng.rs:20547:    // Why: give back the whole state of one snapshot.
+services/lancache-ng/src/lancache-ng.rs:20549:    pub(crate) async fn stack_snapshot_restore_api(
+services/lancache-ng/src/lancache-ng.rs:20559:    // What: POST UI_ROUTE_STACK_SNAPSHOT_SAVE.
+services/lancache-ng/src/lancache-ng.rs:20562:    pub(crate) async fn stack_snapshot_save_api(
+services/lancache-ng/src/lancache-ng.rs:20688:    // What: zone snapshots as JSON, as setup.sh reads them.
+services/lancache-ng/src/lancache-ng.rs:20691:    pub(crate) async fn zone_snapshots_api(State(app): Shared) -> Response {
+services/lancache-ng/src/lancache-ng.rs:20692:        json_reply(zone_snapshots(&app.settings()).map(Some), "")
+services/lancache-ng/src/lancache-ng.rs:20750:    // What: Kea config snapshots as JSON.
+services/lancache-ng/src/lancache-ng.rs:20753:    pub(crate) async fn kea_snapshots_api(State(app): Shared) -> Response {
+services/lancache-ng/src/lancache-ng.rs:20754:        json_reply(kea_snapshots(&app.settings()).map(Some), "")
+services/lancache-ng/src/lancache-ng.rs:21252:            Some(Set::ZoneSnapshots) => Some(zone_snapshots(s).map(|v| println!("{v}"))),
+services/lancache-ng/src/lancache-ng.rs:21292:                    println!("{}", json!({"restored": zone, "snapshot": id}));
+services/lancache-ng/src/lancache-ng.rs:21323:        ZoneSnapshots,
+services/lancache-ng/src/lancache-ng.rs:21348:            "zone-snapshots",
+services/lancache-ng/src/lancache-ng.rs:21349:            crate::shared::cli::row(Cmd::Set(Set::ZoneSnapshots), "zone-snapshots"),
+services/lancache-ng/src/lancache-ng.rs:21372:                "zone-rollback <zone> <snapshot-id>",
+services/lancache-ng/src/lancache-ng.rs:21514:            route("UI_ROUTE_ZONE_SNAPSHOTS", Get, Api, zone_snapshots_api),
+services/lancache-ng/src/lancache-ng.rs:21515:            route("UI_ROUTE_KEA_SNAPSHOTS", Get, Api, kea_snapshots_api),
+services/lancache-ng/src/lancache-ng.rs:21540:            route("UI_ROUTE_STACK_SNAPSHOTS", Get, Api, stack_snapshots_api),
+services/lancache-ng/src/lancache-ng.rs:21542:                "UI_ROUTE_STACK_SNAPSHOT_SAVE",
+services/lancache-ng/src/lancache-ng.rs:21545:                stack_snapshot_save_api,
+services/lancache-ng/src/lancache-ng.rs:21548:                "UI_ROUTE_STACK_SNAPSHOT_RESTORE",
+services/lancache-ng/src/lancache-ng.rs:21551:                stack_snapshot_restore_api,
+setup.sh:3300:        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
+setup.sh:5434:# What: puts the .env snapshot back unless the run finished
+setup.sh:5437:migrate_env_restore() {
+setup.sh:5438:    if [[ "${migrate_done}" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
+setup.sh:5439:        write_file_atomically "${migrate_target}" < "${migrate_snapshot}" || {
+setup.sh:5440:            print_error "Could not restore ${migrate_target}; its snapshot stays at ${migrate_snapshot}."
+setup.sh:5445:    rm -f -- "${migrate_snapshot}" || print_error "Failed to remove the snapshot ${migrate_snapshot} (exit $?)."
+setup.sh:5475:    migrate_target="${env_file}" migrate_done=0 migrate_snapshot_ok=0
+setup.sh:5476:    migrate_snapshot=$(mktemp "$(dirname "${env_file}")/.$(basename "${env_file}").before.XXXXXX") \
+setup.sh:5477:        || die "Cannot snapshot ${env_file} before the update (exit $?)."
+setup.sh:5478:    trap migrate_env_restore EXIT
+setup.sh:5479:    copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+setup.sh:5480:    migrate_snapshot_ok=1
+setup.sh:6654:  reset-to-last-known-good-config <service> [install-dir] [snapshot-id]
+setup.sh:6820:facts (Docker/Compose versions, disk space), and known-good-snapshot
+setup.sh:6899:Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+setup.sh:6900:       ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+setup.sh:6905:documents: list this install's known-good config snapshots for <service> and
+setup.sh:6906:apply one -- the given [snapshot-id], or the newest after an explicit
+setup.sh:6914:                     lancache-ng system snapshot in the ui container.
+setup.sh:6919:                     snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
+setup.sh:6924:                     Unlike Kea, PowerDNS tracks snapshots per zone (each
+setup.sh:6927:                     currently have snapshots instead of guessing one.
+setup.sh:6930:              Applying a snapshot always takes effect immediately either way.
+setup.sh:8701:# What: lists known-good snapshot volumes with ls only
+setup.sh:8735:        printf '(no snapshots yet)\n' > "${out}"
+setup.sh:8739:# What: lists a known-good snapshot host path directly
+setup.sh:8740:# Why: Kea's snapshot path is a plain bind mount
+setup.sh:8793:    mkdir -p "${dest_root}" "${dest}/logs" "${dest}/env" "${dest}/known-good-snapshots" \
+setup.sh:8864:    print_step "Known-good-snapshot directory listings"
+setup.sh:8870:    for snap_key in DNS_SNAPSHOT_DIR STACK_SNAPSHOT_DIR; do
+setup.sh:8875:            "${dest}/known-good-snapshots/${snap_key,,}.txt"
+setup.sh:8877:    # What: Kea snapshots: host path, then named volume
+setup.sh:8884:        logbundle_host_path_listing "${kea_dir}/config-snapshots" "${dest}/known-good-snapshots/kea.txt"
+setup.sh:8886:        logbundle_named_volume_listing "${install_dir}" "${env_file}" kea-data config-snapshots \
+setup.sh:8887:            "${dest}/known-good-snapshots/kea.txt"
+setup.sh:8900:  known-good-snapshots/        directory listings only (no file content)
+setup.sh:8922:    local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
+setup.sh:8944:    # What: then zone and snapshot (DNS) or snapshot (Kea)
+setup.sh:8945:    # Why: DNS snapshots are per zone; Kea has one file
+setup.sh:8950:            snapshot_id="${rest[1]:-}"
+setup.sh:8953:            snapshot_id="${rest[0]:-}"
+setup.sh:8959:            reset_stack_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+setup.sh:8962:            reset_kea_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+setup.sh:8968:            reset_dns_to_last_known_good_config "dns" "${install_dir}" "${zone}" "${snapshot_id}" "${assume_yes}"
+setup.sh:8971:            die "Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack, kea, dns. Run './setup.sh reset-to-last-known-good-config --help' for details."
+setup.sh:8979:# What: lists finalized Kea snapshot ids, oldest first
+setup.sh:8982:list_kea_snapshot_ids() {
+setup.sh:8983:    local snapshot_root="$1" entry id
+setup.sh:8985:    for entry in "${snapshot_root}"/*/; do
+setup.sh:9115:# What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
+setup.sh:9118:kea_snapshot_host_dir() {
+setup.sh:9119:    local install_dir="$1" env_file="$2" kea_dir="$3" snapshot_dir target ui_svc
+setup.sh:9120:    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+setup.sh:9126:    case "${snapshot_dir}" in
+setup.sh:9127:        "${target}"/*) printf '%s/%s\n' "${kea_dir}" "${snapshot_dir#"${target}"/}" ;;
+setup.sh:9128:        *) die "KEA_CONFIG_SNAPSHOT_DIR (${snapshot_dir}) is not under the Kea data mount ${target}." ;;
+setup.sh:9132:# What: rolls Kea back to a snapshot over HTTP control
+setup.sh:9136:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:9137:    local env_file state_dir kea_dir snapshot_root
+setup.sh:9139:    local -a snapshot_ids=()
+setup.sh:9168:    snapshot_root=$(kea_snapshot_host_dir "${install_dir}" "${env_file}" "${kea_dir}") || exit $?
+setup.sh:9169:    [[ -d "${snapshot_root}" ]] \
+setup.sh:9170:        || die "No known-good Kea config snapshots found at ${snapshot_root}."
+setup.sh:9172:    sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+setup.sh:9173:    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
+setup.sh:9174:    [[ ${#snapshot_ids[@]} -gt 0 ]] \
+setup.sh:9175:        || die "No valid known-good Kea config snapshots found under ${snapshot_root}."
+setup.sh:9177:    print_step "Known-good Kea config snapshots (oldest first)"
+setup.sh:9178:    for sid in "${snapshot_ids[@]}"; do
+setup.sh:9179:        # What: forces base-10 for the snapshot id
+setup.sh:9182:        print_snapshot_line "${sid}" "$(( 10#${sid} / 1000000000 ))"
+setup.sh:9185:    # What: without an id the newest snapshot is taken
+setup.sh:9188:    if [[ -z "${snapshot_id}" ]]; then
+setup.sh:9189:        snapshot_id="${snapshot_ids[${#snapshot_ids[@]}-1]}"
+setup.sh:9190:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:9192:    [[ -f "${snapshot_root}/${snapshot_id}/dhcp4.json" ]] \
+setup.sh:9193:        || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+setup.sh:9194:    confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+setup.sh:9196:    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json")
+setup.sh:9198:    print_step "Validating snapshot ${snapshot_id} (config-test)"
+setup.sh:9200:    print_ok "Snapshot validated."
+setup.sh:9202:    print_step "Applying snapshot ${snapshot_id} (config-set)"
+setup.sh:9204:    print_ok "Snapshot applied to the running Kea server."
+setup.sh:9206:    print_step "Persisting snapshot ${snapshot_id} (config-write)"
+setup.sh:9208:    print_ok "Snapshot persisted to kea-dhcp4.conf."
+setup.sh:9210:    print_ok "Kea rolled back to known-good snapshot ${snapshot_id} (validated, applied, and persisted)."
+setup.sh:9211:    print_warn "This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP settings in the Admin UI records one."
+setup.sh:9221:# What: one snapshot line: id $1, UTC time of seconds $2
+setup.sh:9222:# Why: the Kea and the DNS list show snapshots alike
+setup.sh:9224:print_snapshot_line() {
+setup.sh:9231:# What: warns that the newest snapshot id $1 is used
+setup.sh:9234:warn_newest_snapshot() {
+setup.sh:9235:    print_warn "No snapshot id given; defaulting to the newest: $1"
+setup.sh:9238:# What: asks before rolling $1 back to snapshot $2
+setup.sh:9241:confirm_snapshot_rollback() {
+setup.sh:9242:    local target="$1" snapshot_id="$2" assume_yes="$3"
+setup.sh:9244:    confirm "Roll ${target} back to snapshot ${snapshot_id} now? This applies immediately." "N" \
+setup.sh:9248:# What: zones with a snapshot in the zone-snapshots JSON
+setup.sh:9251:list_dns_zones_with_snapshots() {
+setup.sh:9255:# What: "<id> <created_unix>" per snapshot, newest first
+setup.sh:9258:dns_zone_snapshot_entries() {
+setup.sh:9278:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:9285:    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
+setup.sh:9286:    entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
+setup.sh:9287:        || die "Unrecognized snapshot list from the ui: ${body}"
+setup.sh:9294:        print_snapshot_line "${entries[${idx}]%% *}" "${entries[${idx}]#* }"
+setup.sh:9297:    if [[ -z "${snapshot_id}" ]]; then
+setup.sh:9298:        snapshot_id="${entries[0]%% *}"
+setup.sh:9299:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:9303:        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
+setup.sh:9305:    [[ "${found}" -eq 1 ]] || die "Stack state '${snapshot_id}' not found."
+setup.sh:9307:    confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
+setup.sh:9309:    print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
+setup.sh:9311:        lancache-ng system snapshot restore "${snapshot_id}")
+setup.sh:9314:        || die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
+setup.sh:9315:    print_ok "Stack rolled back to saved state ${snapshot_id}."
+setup.sh:9318:# What: rolls a DNS zone back to a chosen snapshot
+setup.sh:9319:# Why: a zone is required; PDNS snapshots are per zone
+setup.sh:9322:    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+setup.sh:9323:    local env_file snapshots_body zone_canon resp zone_list entry_list
+setup.sh:9331:    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots)
+setup.sh:9334:        zone_list=$(list_dns_zones_with_snapshots "${snapshots_body}") \
+setup.sh:9335:            || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+setup.sh:9338:        print_step "Zones with known-good snapshots on ${container}"
+setup.sh:9340:            print_warn "No zone currently has any known-good snapshot on ${container}."
+setup.sh:9346:        die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]"
+setup.sh:9351:    entry_list=$(dns_zone_snapshot_entries "${snapshots_body}" "${zone_canon}") \
+setup.sh:9352:        || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+setup.sh:9356:        || die "No known-good snapshots found for zone ${zone_canon} on ${container}."
+setup.sh:9358:    print_step "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)"
+setup.sh:9363:        print_snapshot_line "${eid}" "${ecreated}"
+setup.sh:9366:    # What: without an id the newest snapshot is taken
+setup.sh:9369:    if [[ -z "${snapshot_id}" ]]; then
+setup.sh:9370:        snapshot_id="${entries[0]%% *}"
+setup.sh:9371:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:9377:        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
+setup.sh:9380:        || die "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
+setup.sh:9382:    confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+setup.sh:9384:    print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
+setup.sh:9385:    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}")
+setup.sh:9389:    print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
+setup.sh:9396:env_keys_snapshot() {
+setup.sh:9409:# What: puts each snapshot key back: raw value or absent
+setup.sh:9412:_env_keys_restore_locked() {
+setup.sh:9424:# What: snapshot keys back, then the stack up and healthy
+setup.sh:9427:rollback_env_keys() {
+setup.sh:9428:    local install_dir="$1" env_file="$2" what="$3" snapshot="$4" rc=0
+setup.sh:9429:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+setup.sh:9450:    local -n _change_snapshot_ref="$1"
+setup.sh:9464:    _change_snapshot_ref=$(env_keys_snapshot "${env_file}" "${keys[@]}") \
+setup.sh:9471:    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+setup.sh:9472:        "${_change_snapshot_ref}" || rc=$?
+setup.sh:9609:    local snapshot
+setup.sh:9628:    apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
+setup.sh:9695:    local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+setup.sh:9736:    apply_env_change_gated snapshot "${install_dir}" "${env_file}" "external DNS setting" "" \
+setup.sh:9740:    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot}" || apply_rc=$?
+setup.sh:9752:    local install_dir="$1" env_file="$2" snapshot="$3"
+setup.sh:9762:    rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "${snapshot}" || return 2

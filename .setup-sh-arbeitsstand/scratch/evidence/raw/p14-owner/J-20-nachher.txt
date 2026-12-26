@@ -1,0 +1,5 @@
+setup.sh:1255:    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print "no longer supported (" $0 ")"; exit }' <<< "${retired}"
+setup.sh:5469:    require_env_file "${install_dir}" "${env_file}"
+setup.sh:5961:require_env_file() {
+setup.sh:5975:    require_env_file "${install_dir}" "${env_file}"
+setup.sh:8124:        require_env_file "${install_dir}" "${env_file}"
