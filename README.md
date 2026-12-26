@@ -429,6 +429,11 @@ curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.s
 A checkout on a branch that is no channel branch installs from where it is,
 with a warning.
 
+Channel, image tag and ref must name the same code. `setup.sh` stops before it
+changes the stack when `LANCACHE_IMAGE_TAG` names another channel than
+`LANCACHE_IMAGE_CHANNEL`, when `LANCACHE_SETUP_GIT_REF` and a fixed image tag
+name different code, or when the ref is the branch of another channel.
+
 ## Debug information
 
 If something does not work, run:

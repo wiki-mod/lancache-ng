@@ -7525,12 +7525,38 @@ set_active_channel_dir() {
     ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
 }
 
+# What: stops when channel, image tag and ref disagree
+# Why: else code and images come from different commits
+# From: Issue #1683
+require_one_code_choice() {
+    local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted branch
+    kind=$(lancache_tag_kind "${tag}") || exit $?
+    wanted=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+    if [[ "${kind}" = channel ]]; then
+        tag=$(lancache_stack_pointer_channel_for "${tag}") || exit $?
+        [[ "${tag}" = "${wanted}" ]] \
+            || die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. The stack was not changed."
+    fi
+    [[ -n "${ref}" ]] || return 0
+    if [[ "${kind}" = fixed ]]; then
+        [[ "${ref}" = "${tag#sha-}" ]] \
+            || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. The stack was not changed."
+        return 0
+    fi
+    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    if [[ "${ref}" != "${branch}" ]] && is_channel_branch "${ref}"; then
+        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. The stack was not changed."
+    fi
+}
+
 # What: clones or syncs the channel's code; sets current
 # Why: install and secondary share one checkout step
 # From: Issue #1683 | PR #1858
 channel_code_checkout() {
     local channel="$1" target dir branch words
     CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+    target=$(resolve_setup_bootstrap_ref) || exit $?
+    require_one_code_choice "${channel}" "${target}"
     # What: a named non-channel branch installs in place
     # Why: the operator chose that revision (AG-OP-009)
     # From: Issue #1683 | PR #1858
@@ -7547,7 +7573,6 @@ channel_code_checkout() {
         fi
     fi
     dir=$(channel_code_dir "${channel}") || exit $?
-    target=$(resolve_setup_bootstrap_ref) || exit $?
     [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${LANCACHE_IMAGE_TAG:-}") || exit $?
     [[ -n "${target}" ]] || die "Channel ${channel} needs LANCACHE_IMAGE_TAG to name its code."
     [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
@@ -7678,6 +7703,7 @@ update_code_plan() {
     _plan_action=stay _plan_repo="${install_dir}" _plan_target=""
     install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
     _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
+    require_one_code_choice "${_plan_channel}" ""
     tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${_UPDATE_ENV_FILE}") || exit $?
     # What: another channel's dir or the old root moves
     # Why: each channel runs the code of its own dir
