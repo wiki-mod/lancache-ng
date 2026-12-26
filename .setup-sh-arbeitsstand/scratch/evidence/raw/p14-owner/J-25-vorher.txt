@@ -1,0 +1,55 @@
+.github/scripts/ci.bats:381:    if ! out="$(docker cp "${cid}:${ca}/${ca_file}" "${tmp}" 2>&1)"; then
+.github/scripts/ci.sh:407:tar() { _ci_timed tar "$@"; }
+.github/scripts/ci.sh:1725:    if ! raw="$(tar --no-same-owner -xzf "${work}/${asset}" -C "${work}" 2>&1)"; then
+.github/scripts/ci.sh:4032:        if ! printf '%s' "${encoded}" | base64 -d | gzip -dc > "${lock}"; then
+.github/scripts/ci.sh:4585:        blob="$(gzip -c < "${lock}" | base64 -w0)" || return 2
+.github/scripts/ci.sh:7785:# Why: one cache reader; busybox tar; rc 1 = not cached.
+.github/scripts/ci.sh:7806:    if ! out="$(mkdir -p "${dir}" 2>&1 && tar -xzf "${dir}.tgz" -C "${dir}" 2>&1 && rm -f "${dir}.tgz" 2>&1)"; then
+.github/scripts/ci.sh:7817:    _ci_run "[CI-ERROR-CACHE-0024]" "dir=\"${dir}\" reason=\"cache entry not packed\"" tar -czf "${dir}.tgz" -C "${dir}" . || return 2
+.github/scripts/ci.sh:8017:    # Why: A3: gzip unpack took 12 s per job container.
+.github/scripts/ci.sh:8185:    if ! out="$(tar -C "${rd}" -cpf "${rd}.tar" . 2>&1)"; then
+.github/scripts/ci.sh:8190:    printf '%s\n' '#!/bin/sh' "tar -C '${rd}' -xpf '${rd}.tar'" > "${init}"
+.github/scripts/ci.sh:9554:        if ! out="$(docker cp "${cid}:${f}" "${work}/${f##*/}" 2>&1)"; then
+.github/scripts/ci.sh:9764:        _ci_retry download _ci_http_download "${line##* }/${arch}/APKINDEX.tar.gz" "${work}/index-${n}.tar.gz" >&2 || return 2
+.github/scripts/ci.sh:9765:        if ! out="$(tar -xzf "${work}/index-${n}.tar.gz" -O APKINDEX 2>&1 >> "${work}/index")"; then
+.github/scripts/ci.sh:17339:    local inst="${1:-}" root user group rel ver tar url dir digest tmp envf lang
+.github/scripts/ci.sh:17348:    IFS=$'\t' read -r ver tar url digest <<< "${rel}"
+.github/scripts/ci.sh:17363:    tmp="$(_ci_mktemp "${CI_TMPDIR}/${tar}.XXXXXX")" || return 2
+.github/scripts/ci.sh:17368:    _ci_run "[CI-ERROR-RUNNER-0090]" "dir=\"${dir}\" reason=\"extract failed\"" _ci_rh_root tar xzf "${tmp}" -C "${dir}" || { rm -f "${tmp}"; return 2; }
+.github/scripts/ci.sh:18888:    xv_re[4]='^[[:space:]]*(local +)?[A-Za-z_][A-Za-z0-9_]*="\$\((git|docker|jq|curl|gh|awk|sed|tar|cat|date|base64|sha256sum|openssl|dig|find|ls|wc|tr|cut|sort) [^)]*\)" *\|\| *return'
+.github/yaml/build-manifest.yml:350:      - tar
+.github/yaml/build-manifest.yml:379:      - gzip
+.github/yaml/build-manifest.yml:399:      - tar
+.github/yaml/build-manifest.yml:2323:  # Why: logbundle takes the first present; tar writes it.
+.github/yaml/build-manifest.yml:2328:    - gz gzip -c
+.github/yaml/build-manifest.yml:2339:    asset: codeql-bundle-linux64.tar.gz
+.github/yaml/build-manifest.yml:2345:    asset: actions-runner-linux-x64-@VERSION@.tar.gz
+.github/yaml/build-manifest.yml:2935:  # Why: zstd unpacks faster than gzip in a job.
+.github/yaml/build-manifest.yml:3191:  stray_archive_globs: ["*.tgz", "*.tar.gz"]
+README.md:387:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+docs/README.md:531:  `apt-get` system a missing `tar` or `rsync` is installed first. `restore`
+docs/README.md:618:   sudo find /var/backups/lancache-ng -maxdepth 1 -name 'lancache-ng-config-*.tar.*' -print
+docs/README.md:624:   sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+services/lancache-ng/src/lancache-ng.rs:1710:        // Why: Multi frames bundle many, maybe gzipped.
+services/lancache-ng/src/lancache-ng.rs:1738:                    "Multi gzip",
+services/ui/nginx/proxy-params.conf:94:# What: HTTP/1.1 to origin with host, client IP, no gzip
+setup.sh:1857:    install_missing_tools curl realpath grep tar ss
+setup.sh:3628:# What: gzip copy of a PSL, named by its sha256; keep N.
+setup.sh:3640:        write_file_atomically "${gz}" 0644 -- gzip -c "${file}" \
+setup.sh:3662:        gzip -dc "${f}" > "${tmp}" || continue
+setup.sh:6013:        tar -C "${dir}" -cpf "${volume_root}/${volume}.tar" . \
+setup.sh:6029:    archives=$(find "${volume_root}" -maxdepth 1 -type f -name '*.tar') \
+setup.sh:6034:        volume="$(basename "${archive}" .tar)"
+setup.sh:6043:        tar -tf "${archive}" >/dev/null \
+setup.sh:6047:        tar -C "${dir}" -xpf "${archive}" \
+setup.sh:6154:            exts) printf '.tar.%s\n' "${row[0]}" ;;
+setup.sh:6177:# What: one entry as tar, piped through the given command
+setup.sh:6183:    tar -C "${parent}" -cf - "${entry}" | "$@"
+setup.sh:6207:    install_missing_tools tar rsync
+setup.sh:6214:    # Why: zstd -T0 uses all cores; gzip used only one
+setup.sh:6217:    archive="${backup_root}/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+setup.sh:6331:    install_missing_tools tar rsync
+setup.sh:6379:    tar -C "${tmp}" -xf "${archive}" || die "Failed to unpack ${archive} (exit $?)."
+setup.sh:7244:        if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+setup.sh:8630:    install_missing_tools tar
+setup.sh:8774:    archive="${dest_root}/lancache-ng-issue-logs-${stamp}.tar.${ext}"

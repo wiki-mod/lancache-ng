@@ -1,0 +1,3 @@
+    Updating crates.io index
+    Scanning /opt/lancache_ng/tmp/klon/Cargo.lock for vulnerabilities (240 crate dependencies)
+cargo-audit=clean

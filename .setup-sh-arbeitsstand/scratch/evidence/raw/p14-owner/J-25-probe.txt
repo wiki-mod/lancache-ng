@@ -1,0 +1,8 @@
+== GNU tar (build-tools)
+tar (GNU tar) 1.35
+-xf: a 666 1234:4321 d 2775 0:0 s 4755 0:0 
+-xpf: a 666 1234:4321 d 2775 0:0 s 4755 0:0 
+== busybox (alpine)
+tar (busybox) 1.38.0
+-xf: a 666 1234:4321 d 2775 0:0 s 4755 0:0 
+-xpf: a 666 1234:4321 d 2775 0:0 s 4755 0:0 

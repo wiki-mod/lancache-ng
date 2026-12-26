@@ -1,0 +1,56 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+62bfbf4646c732d14bff773f0420a54aec093170
+true
+65a77979ab56a56e8689450d8a84ea230d6a4e82
+From https://github.com/wiki-mod/lancache-ng
+ * branch              62bfbf4646c732d14bff773f0420a54aec093170 -> FETCH_HEAD
+62bfbf4646c732d14bff773f0420a54aec093170
+65a77979ab56a56e8689450d8a84ea230d6a4e82
+.github/scripts/ci.sh
+.github/yaml/build-manifest.yml
+.gitignore
+README.md
+deploy/prod/docker-compose.yml
+docs/README.md
+docs/architecture-ng.md
+docs/combined-release-and-checklist.md
+docs/design-plannings/capability-inventory.md
+docs/policy/setup-sh-audit.md
+docs/threat-model.md
+setup.sh
+0	71	.github/scripts/ci.sh
+17	14	.github/yaml/build-manifest.yml
+1	0	.gitignore
+61	27	README.md
+5	6	deploy/prod/docker-compose.yml
+25	9	docs/README.md
+5	2	docs/architecture-ng.md
+2	2	docs/combined-release-and-checklist.md
+7	5	docs/design-plannings/capability-inventory.md
+226	0	docs/policy/setup-sh-audit.md
+7	2	docs/threat-model.md
+7002	4539	setup.sh
+[CI-INFO-CORE-0124] base="65a77979ab56a56e8689450d8a84ea230d6a4e82" loaded=12
+[CI-INFO-CORE-0121] file="/tmp/changed-files.txt" paths=12 base="65a77979ab56a56e8689450d8a84ea230d6a4e82"
+/tmp/changed-files.txt
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+e722dc0e5c584ba7ff07661fbaeb0211b36acf21fdcb4c63fe737a4c5ffe8f67  -
+services/lancache-ng
+29c7ccba59dd78a1a642830f90fadcb72bba12eba772f54bbb2b1d4854fe9c76  -
+/opt/lancache_ng/tmp/klon/services/lancache-ng/Cargo.toml|src/lancache-ng.rs|lancache-ng
+services=false
+proxy=false
+e722dc0e5c584ba7ff07661fbaeb0211b36acf21fdcb4c63fe737a4c5ffe8f67  -
+29c7ccba59dd78a1a642830f90fadcb72bba12eba772f54bbb2b1d4854fe9c76  -
+dns=false
+e722dc0e5c584ba7ff07661fbaeb0211b36acf21fdcb4c63fe737a4c5ffe8f67  -
+29c7ccba59dd78a1a642830f90fadcb72bba12eba772f54bbb2b1d4854fe9c76  -
+dhcp=false
+e722dc0e5c584ba7ff07661fbaeb0211b36acf21fdcb4c63fe737a4c5ffe8f67  -
+29c7ccba59dd78a1a642830f90fadcb72bba12eba772f54bbb2b1d4854fe9c76  -
+ui=false
+[CI-INFO-PLAN-0001] phase=plan changed=0 note="candidates only; identity/CAS decides build"
+build-tools=false
+plan rc 0
+file=/tmp/changed-files.txt

@@ -1,0 +1,27 @@
+action-majors=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+[CI-INFO-CHECK-0206] check="action-node-versions" scope=repo rc=0
+[CI-INFO-CHECK-0206] check="actionlint" scope=repo rc=0
+cargo-audit=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+[CI-INFO-CHECK-0206] check="bats-and-chain" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="changelog-direct-edit" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="ci-bats" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="codeql-coverage" scope=repo rc=0
+[CI-INFO-CHECK-0206] check="comments" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="deny-short-sha" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="executable-bits" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="exit-evidence" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="governance-guards" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="language-policy" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="line-endings" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="mutable-refs" scope=diff rc=0
+orphaned-branches=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+pr-template=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+pr-title=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+pr-tracking-metadata=NOT-RUN scope=job reason="job scope: the workflow step of its own job runs it; run it by name, check all does not"
+[CI-INFO-CHECK-0206] check="shell-guards" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="shellcheck" scope=diff rc=0
+[CI-INFO-CHECK-0206] check="sot-identity-inputs" scope=repo rc=0
+[CI-INFO-CHECK-0206] check="workflow-ci-variables" scope=repo rc=0
+[CI-INFO-CHECK-0206] check="workflow-job-settings" scope=repo rc=0
+[CI-INFO-CHECK-0206] check="workflow-line-limit" scope=repo rc=0
+check-all=clean rc=0 invoked=20 not-run=6 diff-scope="all files" finding-checks="" stopped-checks="" not-run-checks="action-majors cargo-audit orphaned-branches pr-template pr-title pr-tracking-metadata" parallel=20 ms=35829
