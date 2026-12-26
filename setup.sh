@@ -133,24 +133,38 @@ APK_COMPOSE="docker-cli-compose"
 APK_BUILDX="docker-cli-buildx"
 APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
 
-# What: ANSI colors only when stdout is a terminal
+# What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes
 # From: Issue #1683 | PR #1858
-if [[ -t 1 ]]; then
-    BOLD=$'\033[1m'; GREEN=$'\033[0;32m'; YELLOW=$'\033[0;33m'
-    RED=$'\033[0;31m'; CYAN=$'\033[0;36m'; RESET=$'\033[0m'
-else
-    BOLD=""; GREEN=""; YELLOW=""; RED=""; CYAN=""; RESET=""
-fi
+ansi_for_fd() {
+    local -n _ansi_ref="$1"
+    _ansi_ref=""
+    [[ ! -t "$2" ]] || printf -v _ansi_ref '\033[%sm' "$3"
+}
+BOLD="" RESET=""
+ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
 # What: one output format for steps, results and errors
-# Why: every message of setup.sh looks the same
+# Why: the colors follow the fd that the message goes to
 # From: Issue #1683 | PR #1858
-print_step() { printf "\n${BOLD}${CYAN}▶ %s${RESET}\n" "$*"; }
-print_ok()   { printf "  ${GREEN}✓${RESET} %s\n" "$*"; }
-print_warn() { printf "  ${YELLOW}⚠${RESET} %s\n" "$*"; }
-print_error(){ printf "  ${RED}✗${RESET} %s\n" "$*" >&2; }
-print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+print_marked() {
+    local colour="$1" mark="$2" on off
+    shift 2
+    ansi_for_fd on 1 "${colour}"
+    ansi_for_fd off 1 0
+    printf '  %s%s%s %s\n' "${on}" "${mark}" "${off}" "$*"
+}
+print_step() {
+    local bold on off
+    ansi_for_fd bold 1 1
+    ansi_for_fd on 1 '0;36'
+    ansi_for_fd off 1 0
+    printf '\n%s%s▶ %s%s\n' "${bold}" "${on}" "$*" "${off}"
+}
+print_ok()   { print_marked '0;32' ✓ "$*"; }
+print_warn() { print_marked '0;33' ⚠ "$*"; }
+print_error(){ print_marked '0;31' ✗ "$*" >&2; }
+print_skip() { print_marked '0;33' ↷ "SKIP: $*" >&2; }
 die()        { print_error "$*"; exit 1; }
 
 # What: prints a rule of $1 frame characters
@@ -159,7 +173,7 @@ die()        { print_error "$*"; exit 1; }
 rule_line() {
     local rule
     printf -v rule '%*s' "$1" ''
-    printf '%s\n' "${rule// /═}"
+    printf '%s\n' "${rule// /${2:-═}}"
 }
 
 # What: prints "LanCache-NG — $1" in a frame; $1 is ASCII
@@ -169,21 +183,30 @@ print_title_box() {
     local title="$1" inner=39 rule pad
     (( ${#title} + 18 <= inner )) || inner=$(( ${#title} + 18 ))
     pad=$(( inner - 16 - ${#title} ))
-    rule=$(rule_line "${inner}")
+    rule=$(rule_line "${inner}") || exit $?
     printf '\n%s╔%s╗%s\n' "${BOLD}" "${rule}" "${RESET}"
     printf '%s║  LanCache-NG — %s%*s║%s\n' "${BOLD}" "${title}" "${pad}" '' "${RESET}"
     printf '%s╚%s╝%s\n\n' "${BOLD}" "${rule}" "${RESET}"
 }
 
+# What: prints a bold line "$1:" above a block
+# Why: every such line looks the same
+# From: Issue #1683
+print_heading() {
+    printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
+}
+
 # What: prints result text $2 between two green rules
-# Why: one look for the end of a flow; $1 is its colour
+# Why: one look for the end of a flow; $1 is its ANSI colour
 # From: Issue #1683 | PR #2017
 print_result_banner() {
-    local colour="$1" text="$2" rule
-    rule=$(rule_line 50)
-    printf '\n%s%s%s%s\n' "${BOLD}" "${GREEN}" "${rule}" "${RESET}"
+    local text="$2" rule colour green
+    ansi_for_fd colour 1 "$1"
+    ansi_for_fd green 1 '0;32'
+    rule=$(rule_line 50) || exit $?
+    printf '\n%s%s%s%s\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
     printf '%s%s  %s%s\n' "${BOLD}" "${colour}" "${text}" "${RESET}"
-    printf '%s%s%s%s\n\n' "${BOLD}" "${GREEN}" "${rule}" "${RESET}"
+    printf '%s%s%s%s\n\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
 }
 
 # What: array $1 = items of $2 split at commas, blanks, LF
@@ -191,8 +214,7 @@ print_result_banner() {
 # From: Issue #1683 | PR #2017
 list_items_into() {
     local -n _items_ref="$1"
-    local _items_text="${2//,/ }"
-    read -ra _items_ref <<< "${_items_text//$'\n'/ }"
+    read -ra _items_ref <<< "${2//[,[:space:]]/ }" || exit $?
 }
 
 # What: the lines of text $2 as one line, joined by $1
@@ -382,17 +404,59 @@ ask_list() {
     [[ -n "${none_word}" && "${answer,,}" = "${none_word}" ]] || list_items_into _ask_list_ref "${answer}"
 }
 
+# What: the SOT default of yes/no key $1 as 1 or 0
+# Why: prompts and .env lines compare the same form
+# From: Issue #1683
+sot_flag() {
+    local value
+    value=$(prod_env_default "$1") || exit $?
+    bool_word "$1" "${value}"
+}
+
 # What: a SOT 0/1 or true/false default as Y or N
 # Why: the SOT owns each default; a prompt only shows it
 # From: Issue #1683 | PR #1912
 yn_default() {
     local value
-    value=$(prod_env_default "$1") || exit $?
-    case "${value}" in
-        1|true) printf 'Y\n' ;;
-        0|false) printf 'N\n' ;;
-        *) die "The SOT default of $1 is '${value}', not 0/1 or true/false." ;;
+    value=$(sot_flag "$1") || exit $?
+    flag_yn "${value}"
+}
+
+# What: the prompt default Y or N of flag $1
+# Why: a SOT default and a stored flag ask the same way
+# From: Issue #1683
+flag_yn() {
+    if [[ "$1" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
+}
+
+# What: Y or N as the word a prompt text shows
+# Why: one wording for every default a text names
+# From: Issue #1683
+yn_word() {
+    if [[ "$1" = Y ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
+}
+
+# What: 1 or 0 for yes/no text $2 of key $1, else dies
+# Why: same words as Rust parse_bool; empty reads as off
+# From: Issue #1683
+bool_word() {
+    local key="$1" word="${2,,}"
+    word="${word#"${word%%[![:space:]]*}"}"
+    word="${word%"${word##*[![:space:]]}"}"
+    case "${word}" in
+        ""|false|0|no|off) printf '0\n' ;;
+        true|1|yes|on) printf '1\n' ;;
+        *) die "${key}: \"$2\" is no bool; use 1 or 0." ;;
     esac
+}
+
+# What: yes/no key $1 of env file $2 (or SOT default) as 1/0
+# Why: one bool reader with the schema's words
+# From: Issue #1683
+env_flag() {
+    local value
+    value=$(env_or_sot_default "$1" "$2") || exit $?
+    bool_word "$1" "${value}"
 }
 
 # What: dies unless setup.sh runs as root; $1 = command
@@ -501,12 +565,12 @@ is_valid_dns_name() {
     done
 }
 
-# What: a DNS name in lower case without its final dot
-# Why: one spelling, so names compare and store alike
+# What: a DNS name in lower case without its final dots
+# Why: one spelling, as Rust bare_zone; "." becomes empty
 # From: Issue #1683 | PR #2017
 dns_name_normalized() {
     local name="${1,,}"
-    printf '%s\n' "${name%.}"
+    printf '%s\n' "${name%"${name##*[!.]}"}"
 }
 
 # What: true for one DHCP NTP entry: an IPv4 or a DNS name
@@ -694,23 +758,31 @@ dns_upstream_server_problem() {
     fi
 }
 
+# What: true if name $1 is zone $2 or lies below it
+# Why: every zone test counts both cases
+# From: Issue #1683
+name_is_in_zone() {
+    [[ "$1" = "$2" || "$1" == *".$2" ]]
+}
+
 # What: why one upstream zone is unusable, else nothing
 # Why: LAN zones stay; unsigned ones must be forwarded
 # From: Issue #1918 | PR #1858
 dns_upstream_zone_problem() {
     local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
     local -a forwarded_zones lan_zones
-    zone=$(dns_name_normalized "${raw}")
+    zone=$(dns_name_normalized "${raw}") || exit $?
     list_items_into forwarded_zones "${forwarded}"
     for item in "${forwarded_zones[@]}"; do
-        [[ "${zone}" = "${item}" || "${zone}" == *".${item}" ]] && inside=1
+        ! name_is_in_zone "${zone}" "${item}" || inside=1
     done
     # What: every LAN domain is answered here
     # Why: multi-domain: each one is a local zone
     # From: Issue #1683
     list_items_into lan_zones "${lans}"
     for item in "${lan_zones[@]}"; do
-        [[ "${zone}" = "${item}" || "${zone}" == *".${item}" ]] && local_zone=1
+        item=$(dns_name_normalized "${item}") || exit $?
+        ! name_is_in_zone "${zone}" "${item}" || local_zone=1
     done
     # What: "_" counts as a letter in zone names
     # Why: zone names like _msdcs.home.lan hold underscores
@@ -722,6 +794,29 @@ dns_upstream_zone_problem() {
     elif [[ -n "${forwarded}" && "${inside}" = 0 ]]; then
         printf "'%s' is not inside a forwarded domain\n" "${raw}"
     fi
+}
+
+# What: why one zone to forward is unusable, else nothing
+# Why: the rule of Rust upstream_zones; "." is every name
+# From: Issue #1683 | PR #2020
+dns_forward_zone_problem() {
+    local zone
+    zone=$(dns_name_normalized "$1") || exit $?
+    [[ -z "${zone}" ]] || dns_upstream_zone_problem "$1" "$2"
+}
+
+# What: the zones of text $1 as .env holds them; empty = all
+# Why: "." names every zone, whatever else the list holds
+# From: Issue #1683 | PR #2020
+dns_forward_zones_form() {
+    local item name
+    local -a items=()
+    list_items_into items "$1"
+    for item in "${items[@]}"; do
+        name=$(dns_name_normalized "${item}") || exit $?
+        [[ -n "${name}" ]] || return 0
+    done
+    dns_names_joined "${items[@]}"
 }
 
 # What: entries lower case, without final dot, comma-joined
@@ -777,11 +872,11 @@ dns_upstream_answers() {
     [[ "${failed}" = 0 ]]
 }
 
-# What: true for the answer all or domains, any case
+# What: true for the answer all or domains
 # Why: the check of the forward question for ask_checked
 # From: Issue #1918 | PR #2017
 is_dns_forward_scope() {
-    [[ "${1,,}" = "all" || "${1,,}" = "domains" ]]
+    [[ "$1" = all || "$1" = domains ]]
 }
 
 # What: why a LAN domain is unusable; $2 = main for extras
@@ -819,7 +914,7 @@ is_lan_domain() {
 # Why: install and configure-upstream-dns ask the same
 # From: Issue #1918 | PR #1858
 prompt_dns_upstream() {
-    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5"
+    local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5" reverse="${6:-}"
     local use_yn="N" scope="all"
     local -a entries
     [[ -z "${servers}" ]] || use_yn="Y"
@@ -836,15 +931,15 @@ prompt_dns_upstream() {
         dns_upstream_answers "${entries[@]}" && break
         confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
     done
-    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}")
+    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
     printf "  all: every name LanCache-NG does not answer itself goes to\n"
     printf "  this server. domains: only the domains you list (for example\n"
     printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
     printf "  other names on the internet itself.\n"
-    ask_checked scope "Forward all names, or only some domains? [all/domains]" "${scope}" is_dns_forward_scope "Not 'all' or 'domains'"
-    if [[ "${scope,,}" = "domains" ]]; then
-        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_upstream_zone_problem "${lan}"
-        DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+    ask_checked scope "Forward all names, or only some domains? [all/domains]" "${scope}" is_dns_forward_scope "Not 'all' or 'domains'" 0 lower_case
+    if [[ "${scope}" = domains ]]; then
+        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem "${lan} ${reverse}"
+        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
     fi
     printf "  DNSSEC checks stay on. Private domains of your network have\n"
     printf "  no signature; name them here, or their lookups fail.\n"
@@ -852,24 +947,23 @@ prompt_dns_upstream() {
     printf "  resolving. Your own LAN zones (%s) always work.\n" "${lan}"
     ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private domain" \
         dns_upstream_zone_problem "${lan}" "${DNS_UPSTREAM_ZONES}"
-    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}")
+    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}") || exit $?
 }
 
 # What: asks for local private PTR zones; kea needs them on
 # Why: off sends PTR lookups on like every other name
 # From: Issue #1918 | PR #1858
 prompt_dns_local_reverse_zones() {
-    local current="$1" dhcp_mode="$2" yn="N"
+    local current="$1" dhcp_mode="$2" yn
     if [[ "${dhcp_mode}" = "kea" ]]; then
         DNS_LOCAL_REVERSE_ZONES=1
         print_ok "Local reverse zones on: Kea writes PTR records for its leases"
         return 0
     fi
-    [[ "${current}" != 1 ]] || yn="Y"
+    yn=$(flag_yn "${current}") || exit $?
     printf "  Reverse lookups (IP to name, PTR) of private networks go to\n"
     printf "  the external DNS server or the internet. LanCache-NG can\n"
     printf "  answer them itself instead, from its own reverse zones.\n\n"
-    DNS_LOCAL_REVERSE_ZONES=0
     confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "${yn}"
 }
 
@@ -886,13 +980,15 @@ is_valid_dhcp_proxy_boot_filename() {
     env_value_is_safe "${filename}"
 }
 
-# What: true if a server and any filename are both set
-# Why: dnsmasq emits no pxe-service with a half missing
+# What: dies on a PXE server or filename without the other
+# Why: dnsmasq answers no PXE client with a half missing
 # From: Issue #1683 | PR #1858
-pxe_boot_pointer_answers_are_complete() {
-    local server="$1" filename_bios="$2" filename_uefi="$3"
-    [[ -n "${server}" ]] || return 1
-    [[ -n "${filename_bios}" || -n "${filename_uefi}" ]]
+require_complete_pxe_boot_pointer() {
+    local server="$1" filenames="$2$3" where="$4" next="$5"
+    [[ -z "${server}" || -n "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has the server ${server} but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; ${next}"
+    [[ -n "${server}" || -z "${filenames}" ]] \
+        || die "PXE boot-pointer support ${where} has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; ${next}"
 }
 
 # What: host IPv4 rows "ip prefix dev"; lan: SOT-skipped out
@@ -1321,10 +1417,11 @@ is_valid_cidr() {
 # Why: unknown modes must be rejected, not defaulted
 # From: Issue #1683 | PR #1858
 is_valid_dhcp_mode() {
-    case "$1" in
-        off|kea|dnsmasq-proxy|dnsmasq-relay) return 0 ;;
-        *) return 1 ;;
-    esac
+    local modes
+    local -a known
+    modes=$(prod_env_default DHCP_MODES) || exit $?
+    list_items_into known "${modes}"
+    list_has "$1" "${known[@]}"
 }
 
 # What: a DHCP mode in lower case; old disabled is off
@@ -1407,17 +1504,21 @@ confirm() {
     # From: Issue #1683
     local answer
     ask_checked answer "${prompt} ${hint}" "${default}" is_yes_no "Answer y or n" 0 lower_case
-    [[ "${answer}" = y || "${answer}" = yes ]]
+    is_yes "${answer}"
+}
+
+# What: true if answer $1 means yes
+# Why: the check and the reading know the same words
+# From: Issue #1683
+is_yes() {
+    [[ "$1" = y || "$1" = yes ]]
 }
 
 # What: true for y, yes, n or no (lower case)
 # Why: the check of confirm, run by ask_checked
 # From: Issue #1683
 is_yes_no() {
-    case "$1" in
-        y|yes|n|no) return 0 ;;
-    esac
-    return 1
+    is_yes "$1" || [[ "$1" = n || "$1" = no ]]
 }
 
 # What: $1 in lower case
@@ -1432,6 +1533,7 @@ lower_case() {
 # From: Issue #1683 | PR #2017
 confirm_flag() {
     local -n _confirm_flag_ref="$1"
+    _confirm_flag_ref=0
     ! confirm "$2" "$3" || _confirm_flag_ref=1
 }
 
@@ -2598,7 +2700,13 @@ get_env_var() {
 # From: Issue #1683 | PR #1858
 secret_value_is_placeholder() {
     local value="$1" normalized
-    normalized=$(printf '%s' "${value}" | tr '[:upper:]-' '[:lower:]_')
+    # What: blanks around the value do not count
+    # Why: Rust is_placeholder trims them too
+    # From: Issue #1683 | PR #2020
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    normalized="${value,,}"
+    normalized="${normalized//-/_}"
     case "${normalized}" in
         ""|*change_me*|changeme*|your_*|*_here)
             return 0
@@ -2606,11 +2714,14 @@ secret_value_is_placeholder() {
         lancache_*)
             case "${normalized}" in
                 *_secret) return 0 ;;
+                *) ;;
             esac
             ;;
+        *) ;;
     esac
     case "${value}" in
         "<"*">") return 0 ;;
+        *) ;;
     esac
     return 1
 }
@@ -2999,20 +3110,17 @@ env_key_or_old_name() {
     done
 }
 
-# What: sets strict proxy mode to default if no allowlist
-# Why: no allowlist means no strict policy to preserve
-# From: Issue #563 | PR #572
-migrate_proxy_security_mode_for_update() {
-    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_mode
+# What: names the client networks of strict without a list
+# Why: strict is the operator's choice; empty = SOT networks
+# From: Issue #563 | PR #2020
+note_strict_proxy_networks() {
+    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
 
-    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}" last only) || exit $?
-    default_mode=$(prod_env_default PROXY_SECURITY_MODE) || exit $?
+    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
     proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
-
-    if [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]]; then
-        set_env_key PROXY_SECURITY_MODE "${default_mode}" "${env_file}"
-        print_ok "Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to ${default_mode}"
-    fi
+    [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
+    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
+    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
 }
 
 # What: a stored DHCP_MODE gets the answer spelling
@@ -4472,26 +4580,38 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user hash
+    local env_file="$1" password user hash open
     if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
-        set_ui_password_hash "${env_file}" "${password}"
-        remove_env_key UI_AUTH_PASSWORD "${env_file}"
+        set_ui_password_hash "${env_file}" "${password}" || exit $?
+        remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
         print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
         return 0
     fi
     # What: drops an empty or placeholder plaintext key
     # Why: only the hash is kept; the key must not linger
     # From: Issue #1683 | PR #1912
-    remove_env_key UI_AUTH_PASSWORD "${env_file}"
+    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
     user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
     hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
     # What: a user without a hash gets a new password
     # Why: the UI needs both; the plaintext is shown once
     # From: Issue #1683 | PR #1912
-    [[ -n "${user}" && -z "${hash}" ]] || return 0
+    [[ -n "${user}" ]] || return 0
+    secret_value_is_placeholder "${hash}" || return 0
+    # What: an Admin UI set to open access stays open
+    # Why: the .env holds that choice; a missing key is none
+    # From: Issue #1683 | PR #2020
+    if [[ -z "${hash}" ]]; then
+        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || exit $?
+        open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
+        if [[ "${open}" = 1 ]]; then
+            print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
+            return 0
+        fi
+    fi
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
-    set_ui_password_hash "${env_file}" "${password}"
+    set_ui_password_hash "${env_file}" "${password}" || exit $?
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
     print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
     print_warn "Note the password now; only its hash is stored."
@@ -4646,7 +4766,7 @@ config_prod_moved_keys() {
         'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
         'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
         'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
-        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
         'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
         'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
@@ -4891,12 +5011,17 @@ cache_size_gb_from_env() {
     printf '%s\n' "$(( 10#${number} / per_gb ))"
 }
 
-# What: dies unless this host's arch has an OCI platform
-# Why: published platforms are the registry's; checked later
+# What: dies unless the SOT builds images for this host
+# Why: before any change; the tag's own list is read later
 # From: Issue #1683 | PR #1858
 assert_prebuilt_image_platform_supported() {
-    local arch platform
+    local arch platform built
     host_arch_and_platform arch platform
+    built=$(lancache_sot_value platforms build_matrix) || exit $?
+    built="${built#[}"
+    built="${built%]}"
+    [[ ", ${built}," = *", ${platform},"* ]] \
+        || die "LanCache-NG builds no images for this host's architecture ${arch} (${platform}); images exist for ${built}. Nothing was changed."
     print_ok "Host architecture ${arch} maps to image platform ${platform}"
 }
 
@@ -5705,9 +5830,8 @@ lancache_channel_ref_pass() {
             [[ "${digest}" != *"not found"* ]] \
                 || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
             if [[ "${pointer_channel}" = "${release}" ]]; then
+                print_error "Cannot resolve the '${release}' release channel."
                 cat >&2 <<EOF
-
-${RED}✗${RESET} Cannot resolve the '${release}' release channel.
 
 To proceed, choose one of these options:
 
@@ -5759,7 +5883,7 @@ lancache_channel_image_refs() {
 
     require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
 
-    printf '\n%s%s▶ Resolving image channel %s%s\n' "${BOLD}" "${CYAN}" "${channel}" "${RESET}" >&2
+    print_step "Resolving image channel ${channel}" >&2
     # What: every non-default pointer warns on each run
     # Why: the other channels are untested daily builds
     # From: Issue #1683 | PR #1858
@@ -6121,9 +6245,10 @@ migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode
+    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on
     local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
-    local compose_profiles ip_http dhcp_key dhcp_value
+    local compose_profiles ip_http dhcp_key dhcp_value ui_bind_ip stored_ip_http
+    local role_sub state_default in_effect existing_path
     local -A dhcp=()
     local -a dhcp_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY UPSTREAM_DHCP_IP
         DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER DHCP_NTP_SERVERS DHCP_PROXY_DOMAIN
@@ -6156,7 +6281,9 @@ migrate_env_for_update() (
     # What: the second LAN IP only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
-    if [[ "$(get_env_var HTTPS_ENABLED "${env_file}")" = 1 ]]; then
+    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
+    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+    if [[ "${https_on}" = 1 ]]; then
         require_env_value_for_update IP_HTTPS "${env_file}"
         ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
         require_separate_lan_ips "${ip_http}" "${ip_https}"
@@ -6301,12 +6428,20 @@ migrate_env_for_update() (
         state_sub=$(prod_state_subdir "${state_key}") \
             || die "Cannot read the default directory of ${state_key} (exit $?)."
         [[ "${state_key}" != CACHE_DIR ]] || continue
-        state_sub_dir="${state_dir}/${state_sub}"
+        role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
+        state_default="${state_dir}/${state_sub}${role_sub}"
+        # What: a set path stays while flat data outranks it
+        # Why: else the other directory would count
+        # From: Issue #1683 | PR #2017
+        in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
+        existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
+        [[ "${in_effect}" = "${state_default}" ]] || ! is_absolute_path "${existing_path}" || continue
+        state_sub_dir="${state_default}"
         if list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
             state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
         fi
-        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_dir}/${state_sub}" "${env_file}"
+        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}"
     done <<< "${state_keys}"
     # What: the checkout CA becomes the CA state dir
     # Why: the old compose mounted ../../certs
@@ -6336,7 +6471,13 @@ migrate_env_for_update() (
     # Why: 0 empties the cache; the setting needs >= 1
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}"
-    migrate_proxy_security_mode_for_update "${env_file}"
+    note_strict_proxy_networks "${env_file}"
+    # What: a copy of IP_HTTP in UI_BIND_IP is removed
+    # Why: compose derives it; another address stays set
+    # From: Issue #1683 | PR #2017
+    ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
+    stored_ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
+    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${stored_ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
     migrate_dhcp_mode_for_update "${env_file}"
 
     # What: drops the retired global logging switch
@@ -6414,12 +6555,8 @@ migrate_env_for_update() (
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
-            if [[ -n "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] \
-                && ! pxe_boot_pointer_answers_are_complete "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}"; then
-                die "DHCP_PROXY_PXE_BOOT_SERVER is set in ${env_file} but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
-            elif [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" && ( -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" || -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ) ]]; then
-                die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in ${env_file} but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
-            fi
+            require_complete_pxe_boot_pointer "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
+                "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" "in ${env_file}" "then rerun setup.sh update."
             ;;
         dnsmasq-relay)
             # What: needs upstream IP; empty local IP kept
@@ -9105,7 +9242,7 @@ cmd_auto_update() {
     # What: re-checks AUTO_UPDATE_ENABLED before acting
     # Why: a timer may stay enabled after .env is edited
     # From: Issue #1683 | PR #1858
-    auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+    auto_update_enabled=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
     current_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
     fixed_tag=$(stack_image_tag "${env_file}") || exit $?
     kind=$(lancache_tag_kind "${fixed_tag}") || exit $?
@@ -9226,8 +9363,7 @@ reconcile_auto_update_timer_state() {
         print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
         return 0
     fi
-    desired=$(env_or_sot_default AUTO_UPDATE_ENABLED "${env_file}") \
-        || die "Cannot read AUTO_UPDATE_ENABLED from ${env_file} (exit $?)."
+    desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
     if [[ "${desired}" = "1" ]]; then
         host_unit_enabled "${unit}" || host_unit_action "${unit}" enable
         host_unit_active "${unit}" || host_unit_action "${unit}" start
@@ -10031,7 +10167,9 @@ reset_kea_to_last_known_good_config() {
 # Why: dns_name_normalized owns case; the dot is the ui's
 # From: Issue #1683 | PR #1858
 canonical_dns_zone() {
-    printf '%s.\n' "$(dns_name_normalized "$1")"
+    local normalized_zone
+    normalized_zone=$(dns_name_normalized "$1") || exit $?
+    printf '%s.\n' "${normalized_zone}"
 }
 
 # What: one snapshot line: id $1, UTC time of seconds $2
@@ -10316,7 +10454,7 @@ cmd_reset_sign_in() {
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
     # From: Issue #1683 | PR #2020
-    for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+    for key in UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
         die_if_env_local_sets "${key}" "${env_file}"
     done
     # What: nothing changes without an explicit yes
@@ -10330,11 +10468,12 @@ cmd_reset_sign_in() {
     # Why: both recreate the ui and collide on its name
     # From: Issue #1683 | PR #2017
     pause_convergence_until_exit
-    # What: hash out, open UI allowed, in the one .env
+    # What: hash and password out, open UI on in the .env
     # Why: no hash and no opt-out stop the ui (fail closed)
-    # From: Issue #1683 | PR #2017
-    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}"
-    set_env_key ALLOW_INSECURE_UI true "${env_file}"
+    # From: Issue #1683 | PR #2020
+    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
+    set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
     # What: a restart; the ui reads the .env only at start
     # Why: the compose config is unchanged, up -d keeps it
     # From: Issue #1683 | PR #2017
@@ -10392,7 +10531,7 @@ cmd_update_ip() {
     # Why: HTTPS is optional; HTTP mode keeps it empty
     # From: Issue #1683 | PR #1858
     local https_on
-    https_on=$(get_env_var HTTPS_ENABLED "${deploy_env}") || exit $?
+    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
     new_ip_https=""
     if [[ "${https_on}" = 1 ]]; then
         printf "\n"
@@ -10429,11 +10568,11 @@ cmd_update_ip() {
 
     local -a snapshot=()
     local -a changes=("IP_HTTP=${new_ip_http}" "IP_HTTPS=${new_ip_https}")
-    # What: rewrites UI_BIND_IP while it equals old IP
-    # Why: an empty or explicit value stays untouched
+    # What: empties UI_BIND_IP while it equals the old IP
+    # Why: compose then derives it; another address stays
     # From: Issue #666 | PR #745
     if [[ -n "${current_ui_bind_ip}" && "${current_ui_bind_ip}" = "${current_ip_http}" ]]; then
-        changes+=("UI_BIND_IP=${new_ip_http}")
+        changes+=("UI_BIND_IP=")
     fi
     # What: rewrites DHCP DNS while it equals old IP
     # Why: dnsmasq-proxy reads these; Kea derives its own
@@ -10449,7 +10588,7 @@ cmd_update_ip() {
     apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
 
-    print_result_banner "${GREEN}" "Reconfiguration complete!"
+    print_result_banner '0;32' "Reconfiguration complete!"
     printf "  Done. Update your clients to use the new DNS IP.\n\n"
 }
 
@@ -10515,12 +10654,13 @@ cmd_configure_upstream_dns() {
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0
     local -a snapshot=()
-    local old_servers old_zones old_unsigned old_reverse dhcp_mode
+    local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse=""
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
+    old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
     old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
-    old_reverse=$(env_or_sot_default DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+    old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
     dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
     ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
     ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
@@ -10539,8 +10679,12 @@ cmd_configure_upstream_dns() {
 
     print_step "Prompt for the new setting"
 
-    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}"
+    # What: reverse zones first; those here are local
+    # Why: a zone of this stack is never forwarded
+    # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "${old_reverse}" "${dhcp_mode}"
+    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}" || exit $?
     if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
         && "${DNS_UPSTREAM_UNSIGNED_ZONES}" = "${old_unsigned}" \
         && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
@@ -11086,7 +11230,6 @@ cmd_secondary() {
     local host_ref=""
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
-    assert_prebuilt_image_platform_supported
 
     bad_response="Unrecognized response from primary server at ${primary}."
     # What: image values come from the preview answer
@@ -11699,8 +11842,9 @@ printf "  immutable image set, updates the Admin UI first and verifies it is\n"
 printf "  healthy, then the other services, and rolls back to the pre-update\n"
 printf "  backup automatically if a health check fails.\n"
 auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+auto_update_word=$(yn_word "${auto_update_yn}") || exit $?
 printf "  Default: %s. Update manually any time with: ./setup.sh update\n\n" \
-    "$([[ "${auto_update_yn}" = "Y" ]] && echo enabled || echo disabled)"
+    "${auto_update_word}"
 
 AUTO_UPDATE_ENABLED=0
 confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "${auto_update_yn}"
@@ -11736,18 +11880,6 @@ else
     print_ok "No additional LAN domains"
 fi
 
-# What: optional external DNS server for unknown names
-# Why: a router may answer the names of LAN devices
-# From: Issue #1918 | PR #1858
-print_step "External DNS server (optional)"
-install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}"
-if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
-    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
-else
-    print_ok "No external DNS server; LanCache-NG resolves names itself"
-fi
-
 # What: DHCP mode and its addresses
 # Why: each mode needs its own set of keys
 # From: Issue #1683 | PR #1858
@@ -11763,7 +11895,8 @@ default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
 # Why: ask_checked fills it by name; the init shows it
 # From: Issue #1683 | PR #2017
 DHCP_MODE=""
-ask_checked DHCP_MODE "DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay)" "${default_dhcp_mode}" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
+dhcp_modes=$(prod_env_default DHCP_MODES) || exit $?
+ask_checked DHCP_MODE "DHCP mode (${dhcp_modes// /, })" "${default_dhcp_mode}" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
 
 # What: DHCP defaults come from the SOT runtime.defaults
 # Why: AG-SEC-007; the SOT owns these values
@@ -11798,7 +11931,6 @@ DHCP_NTP_SERVERS=""
 DHCP_PROXY_DOMAIN=""
 DHCP_PROXY_BOOT_FILENAME=""
 DHCP_PROXY_BOOT_SERVER=""
-DHCP_PROXY_CUSTOM_OPTIONS=""
 # What: PXE boot-pointer fields set by the wizard or default
 # Why: .env is the one place an operator sets them
 # From: Issue #1683 | PR #1858
@@ -11864,7 +11996,7 @@ elif [[ "${DHCP_MODE}" = "dnsmasq-proxy" ]]; then
             DHCP_PROXY_BOOT_SERVER=""
         fi
 
-        print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be added later from the Admin UI DHCP page."
+        print_ok "Additional dnsmasq relay/proxy options configured. More options can be added later on the Admin UI DHCP page."
     fi
 
     # What: PXE boot-pointer is its own opt-in gate
@@ -11879,15 +12011,9 @@ elif [[ "${DHCP_MODE}" = "dnsmasq-proxy" ]]; then
 
             ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
 
-            if pxe_boot_pointer_answers_are_complete "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}"; then
-                print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
-            else
-                # What: a server alone renders nothing
-                # Why: it only logs a startup warning
-                # From: Issue #1683 | PR #1858
-                print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
-                DHCP_PROXY_PXE_BOOT_SERVER=""
-            fi
+            require_complete_pxe_boot_pointer "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" \
+                "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" "in your answers" "no .env was written; run setup.sh install again."
+            print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
         fi
     fi
 
@@ -11915,8 +12041,25 @@ fi
 # Why: kea DDNS writes PTR records into these zones
 # From: Issue #1918 | PR #1858
 print_step "Reverse lookups (PTR)"
-install_reverse_zones=$(prod_env_default DNS_LOCAL_REVERSE_ZONES) || exit $?
+install_reverse_zones=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
 prompt_dns_local_reverse_zones "${install_reverse_zones}" "${DHCP_MODE}"
+
+# What: optional external DNS server for unknown names
+# Why: a router may answer the names of LAN devices
+# From: Issue #1918 | PR #1858
+print_step "External DNS server (optional)"
+install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+# What: the reverse zones answered here are local zones too
+# Why: a zone of this stack is never forwarded
+# From: Issue #1683 | PR #2020
+install_reverse_names=""
+[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
+prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}" || exit $?
+if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
+    print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
+else
+    print_ok "No external DNS server; LanCache-NG resolves names itself"
+fi
 
 # What: asks for the NTP start value
 # Why: the watchdog runs chronyd in the services container
@@ -11928,7 +12071,8 @@ ntp_yn=$(yn_default NTP_ENABLED) || exit $?
 ntp_port=$(prod_env_default NTP_PORT) || exit $?
 printf "  servers, that serves time to LAN clients on UDP/%s. Enable/disable and\n" "${ntp_port}"
 printf "  upstream server list are then configured from the Admin UI.\n"
-printf "  Default: %s.\n\n" "$([[ "${ntp_yn}" = "Y" ]] && echo enabled || echo disabled)"
+ntp_default_word=$(yn_word "${ntp_yn}") || exit $?
+printf "  Default: %s.\n\n" "${ntp_default_word}"
 
 NTP_ENABLED=0
 confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "${ntp_yn}"
@@ -12075,7 +12219,7 @@ KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_def
 DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
 DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
 DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
-default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
+default_ntp=$(sot_flag NTP_ENABLED) || exit $?
 NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
 
 # What: the first .env text; values are unquoted
@@ -12142,7 +12286,6 @@ DHCP_NTP_SERVERS=${DHCP_NTP_SERVERS}
 DHCP_PROXY_DOMAIN=${DHCP_PROXY_DOMAIN}
 DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
 DHCP_PROXY_BOOT_SERVER=${DHCP_PROXY_BOOT_SERVER}
-DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
 # What: PXE boot-pointer fields; empty means no PXE
 # Why: dnsmasq-proxy points PXE clients only when set
 # From: Issue #705
@@ -12462,9 +12605,9 @@ if [[ "${ui_url_rc}" -ne 0 || -z "${ui_url}" ]]; then
     ui_url="(see the ui ports in ${INSTALL_DIR}/docker-compose.yml)"
 fi
 if [[ "${install_healthy}" = 0 ]]; then
-    print_result_banner "${YELLOW}" "LanCache-NG started, but not all containers are healthy"
+    print_result_banner '0;33' "LanCache-NG started, but not all containers are healthy"
 else
-    print_result_banner "${GREEN}" "LanCache-NG is running!"
+    print_result_banner '0;32' "LanCache-NG is running!"
 fi
 if [[ -n "${UI_AUTH_USER}" ]]; then
     printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "${ui_url}" "${UI_AUTH_USER}"

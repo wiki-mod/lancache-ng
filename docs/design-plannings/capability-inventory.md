@@ -385,9 +385,10 @@ not in the usage text: `converge-reconcile` and `openrc-loop`.
   restarts Docker once after a confirmation; without a terminal it leaves Docker
   unchanged.
 - `reset-sign-in` asks first (`--yes` skips the question), empties
-  `UI_AUTH_PASSWORD_HASH`, sets `ALLOW_INSECURE_UI=true` in `.env` and
-  restarts the `ui` container. When `.env.local` sets one of the two keys, it
-  stops before the question and changes nothing, because that file wins.
+  `UI_AUTH_PASSWORD_HASH`, removes `UI_AUTH_PASSWORD`, sets
+  `ALLOW_INSECURE_UI=true` in `.env` and restarts the `ui` container. When
+  `.env.local` sets one of the three keys, it stops before the question and
+  changes nothing, because that file wins.
 - `backup` and `restore` cover the persistent state; `reset-to-last-known-good-config
   <service>` restores a DNS zone snapshot (`ui zone-rollback`) or a Kea
   snapshot.

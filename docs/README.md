@@ -330,7 +330,7 @@ Settings of the `dnsmasq-proxy` render (`dnsmasq_conf`,
 | `DHCP_NTP_SERVERS` | `dhcp-option-pxe=42,<addresses>` | optional; a host name is resolved once and its IPv4 address kept in `DHCP_NAME_CACHE_FILE`; every `DHCP_NAME_CHECK_SECONDS` (SOT 1 day) the name must still resolve and the kept server must still answer, else an answering address of the name replaces it |
 | `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
 | `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
-| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |
+| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; set it on the Admin UI DHCP page |
 
 An empty optional value renders no line. A value with a line break stops the
 render with an error.

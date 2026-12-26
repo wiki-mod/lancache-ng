@@ -283,8 +283,9 @@ only its Argon2id hash.
   No, "Allow Admin-UI without authentication?" (default from the SOT value);
   answering No to both repeats the question. An update appends
   `ALLOW_INSECURE_UI=true` to an install that has no login.
-  `setup.sh reset-sign-in` empties the saved hash after a lockout; when
-  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+  `setup.sh reset-sign-in` empties the saved hash after a lockout, and an update
+  keeps that state; when `.env.local` sets the password, the hash or
+  `ALLOW_INSECURE_UI`, it stops and changes nothing.
 - Every state-changing request needs a CSRF token bound to the session
   (`Csrf::check`, `Csrf::check_header`); the session cookie is `HttpOnly` and
   `SameSite=Strict`.
