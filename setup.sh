@@ -5478,7 +5478,7 @@ migrate_env_for_update() (
     local dhcp_proxy_interface dhcp_proxy_router dhcp_ntp_servers dhcp_proxy_domain
     local dhcp_proxy_boot_filename dhcp_proxy_boot_server dhcp_relay_local_addr
     local dhcp_proxy_pxe_boot_server dhcp_proxy_pxe_boot_filename_bios dhcp_proxy_pxe_boot_filename_uefi
-    local cache_dir cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
+    local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles dhcp_dns_primary dhcp_dns_secondary dhcp_subnet_start ip_http upstream_dhcp_ip
     local state_keys state_key state_sub state_sub_dir legacy_path
     local state_dir ui_session_ttl legacy_ca_root
@@ -5614,6 +5614,7 @@ migrate_env_for_update() (
     # What: CACHE_DIR is the canonical cache path
     # Why: legacy split cache keys must collapse into it
     # From: Issue #1683 | PR #1858
+    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
     cache_dir=$(get_env_var CACHE_DIR "${env_file}") || exit $?
     legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}") || exit $?
     legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}") || exit $?
@@ -5625,11 +5626,10 @@ migrate_env_for_update() (
         cache_dir="${legacy_cache_http:-${legacy_cache_https}}"
     fi
     if [[ -z "${cache_dir}" ]]; then
-        cache_dir=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
         legacy_path=$(legacy_state_path cache) || exit $?
-        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_dir}") || exit $?
+        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
     fi
-    set_env_key CACHE_DIR "${cache_dir}" "${env_file}"
+    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
     remove_env_key CACHE_DIR_STANDARD "${env_file}"
     remove_env_key CACHE_DIR_SSL "${env_file}"
 
@@ -5687,7 +5687,6 @@ migrate_env_for_update() (
     drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}"
     migrate_proxy_security_mode_for_update "${env_file}"
     migrate_dhcp_mode_for_update "${env_file}"
-    env_key_fill UI_BIND_IP "${env_file}" absent "${ip_http}" IP_HTTP
 
     # What: drops the retired global logging switch
     # Why: the Admin UI holds one switch per service
@@ -5713,7 +5712,15 @@ migrate_env_for_update() (
         fi
     fi
 
-    set_env_key DHCP_MODE "${dhcp_mode}" "${env_file}"
+    # What: only a mode other than the default is stored
+    # Why: .env never repeats a default
+    # From: Issue #1683
+    dhcp_mode_default=$(prod_env_default DHCP_MODE) || exit $?
+    if [[ "${dhcp_mode}" = "${dhcp_mode_default}" ]]; then
+        remove_env_key DHCP_MODE "${env_file}"
+    else
+        set_env_key DHCP_MODE "${dhcp_mode}" "${env_file}"
+    fi
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
@@ -8510,7 +8517,7 @@ cmd_debug() {
 
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     local cache_dir
-    cache_dir=$(get_env_var CACHE_DIR "${env_file}") || exit $?
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
 
     print_step "Container status"
     stack_compose "${install_dir}" "${env_file}" ps || print_error "docker compose ps failed (exit $?)."
@@ -10833,7 +10840,8 @@ fi
 # Why: own step; texts and offer show the SOT default
 # From: Issue #1683 | PR #1980
 print_step "LAN domain"
-DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
+default_dhcp_domain=$(prod_env_default DHCP_DOMAIN) || exit $?
+DHCP_DOMAIN="${default_dhcp_domain}"
 printf "  Every local name ends in this domain. With %s\n" "${DHCP_DOMAIN}"
 printf "  a printer is printer.%s; with lan printer.lan.\n\n" "${DHCP_DOMAIN}"
 ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
@@ -10891,7 +10899,7 @@ DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
 DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
 DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
 DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
-KEA_DATA_DIR=""
+KEA_DATA_DIR="" kea_default=""
 DHCP_SUBNET=""
 DHCP_GATEWAY="${DHCP_GATEWAY_DEFAULT}"
 DHCP_RANGE_START=""
@@ -11184,6 +11192,24 @@ done <<< "${secret_rows}"
 UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
 [[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
 
+# What: the line KEY=value, or nothing for the default $3
+# Why: .env never repeats a default; a missing key means it
+# From: Issue #1683
+env_deviation_line() {
+    [[ "$2" != "$3" ]] || return 0
+    validate_env_value "$1" "$2"
+    printf '%s=%s\n' "$1" "$2"
+}
+CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+default_ntp=$(prod_env_default NTP_ENABLED) || exit $?
+NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+
 # What: the first .env text; values are unquoted
 # Why: the one key list; the check below reads this body
 # From: Issue #1683 | PR #1912
@@ -11206,13 +11232,12 @@ LANCACHE_STATE_DIR=${LANCACHE_STATE_DIR}
 
 HTTPS_ENABLED=${HTTPS_ENABLED}
 
-CACHE_DIR=${CACHE_DIR}
-CACHE_MEM_MB=${CACHE_MEM_MB}
-
-# What: cache size in GiB, a whole number
-# Why: nginx max_size and the Admin UI read it
+# What: CACHE_DIR, CACHE_MEM_MB, CACHE_MAX_GB if not default
+# Why: a missing key means the default of the version
 # From: Issue #1683 | PR #1858
-CACHE_MAX_GB=${cache_gb}
+${CACHE_DIR_LINE}
+${CACHE_MEM_MB_LINE}
+${CACHE_MAX_GB_LINE}
 
 # What: image source; a channel pins each image digest
 # Why: pulls go by digest or by an immutable tag
@@ -11222,8 +11247,11 @@ LANCACHE_IMAGE_PREFIX=${LANCACHE_IMAGE_PREFIX}
 LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
 LANCACHE_IMAGE_TAG=${LANCACHE_IMAGE_TAG}
 
-KEA_DATA_DIR=${KEA_DATA_DIR}
-DHCP_MODE=${DHCP_MODE}
+# What: KEA_DATA_DIR and DHCP_MODE, if not the default
+# Why: a missing key means the default of the version
+# From: Issue #1683
+${KEA_DATA_DIR_LINE}
+${DHCP_MODE_LINE}
 DHCP_SUBNET=${DHCP_SUBNET}
 DHCP_GATEWAY=${DHCP_GATEWAY}
 DHCP_RANGE_START=${DHCP_RANGE_START}
@@ -11254,11 +11282,10 @@ DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
 
-# What: start value; the Admin UI setup page changes it
+# What: NTP_ENABLED, if not the default; the UI changes it
 # Why: the watchdog runs chronyd in services only when 1
 # From: Issue #1683 | PR #1912
-NTP_ENABLED=${NTP_ENABLED}
-NTP_DATA_DIR=${NTP_DATA_DIR}
+${NTP_ENABLED_LINE}
 
 # What: generated secrets; keep them unchanged
 # Why: DHCP, DNS and the Admin UI share these values
@@ -11285,10 +11312,10 @@ DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}
 DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
 DNS_UPSTREAM_UNSIGNED_ZONES=${DNS_UPSTREAM_UNSIGNED_ZONES}
 
-# What: LAN domain; printer.<domain> for local names
+# What: DHCP_DOMAIN, the LAN domain, if not the default
 # Why: the Admin UI DNS settings can change it later
 # From: Issue #1683 | PR #1980
-DHCP_DOMAIN=${DHCP_DOMAIN}
+${DHCP_DOMAIN_LINE}
 
 # What: more LAN domains, comma separated; may be empty
 # Why: each one is its own zone; the Admin UI edits them
@@ -11298,7 +11325,7 @@ DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
 # What: 1 = LanCache-NG answers private PTR lookups itself
 # Why: 0 sends them on like every other name; kea needs 1
 # From: Issue #1918 | PR #1858
-DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}
+${DNS_LOCAL_REVERSE_ZONES_LINE}
 
 # What: Admin UI login; empty only with ALLOW_INSECURE_UI
 # Why: an open Admin UI controls the whole stack
@@ -11312,10 +11339,9 @@ ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
 # From: Issue #1683 | PR #1858
 UI_SESSION_TTL_SECONDS=${UI_SESSION_TTL_SECONDS}
 
-# What: Admin UI bind address; default is the LAN IP
+# What: UI_BIND_IP binds the UI elsewhere than on IP_HTTP
 # Why: ${UI_LOOPBACK_HINT} limits access to this host
 # From: Issue #1683 | PR #1858
-UI_BIND_IP=${IP_HTTP}
 EOF
 }
 
