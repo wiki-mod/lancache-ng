@@ -7654,11 +7654,6 @@ restore_compose_volumes() {
         docker volume create "${volume}" \
             || die "Failed to create Docker volume ${volume} (exit $?)."
         dir=$(volume_dir "${volume}") || exit $?
-        # What: the archive is read before the wipe
-        # Why: a damaged archive must not cost the old data
-        # From: Issue #1683 | PR #2020
-        tar -tf "${archive}" >/dev/null \
-            || die "The archive ${archive} is damaged (exit $?); the volume ${volume} was not changed."
         find "${dir}" -mindepth 1 -delete \
             || die "Failed to empty Docker volume ${volume} (exit $?). Rerun the restore; the archive is unchanged."
         unpack_tar "${archive}" "${dir}" \
@@ -12689,7 +12684,13 @@ secondary_start_failed() {
         SETTINGS_COMPLETE=0
         die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
     fi
-    ! is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}" || set_active_channel_dir "${old%/"${PROD_STACK_REL}"}"
+    # What: a link that stays wrong only warns here
+    # Why: the old secondary must start again in any case
+    # From: Issue #1683
+    if is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}"; then
+        ( set_active_channel_dir "${old%/"${PROD_STACK_REL}"}" ) \
+            || print_warn "Fix the link named above by hand; the old secondary is started now."
+    fi
     old_secondary_act start "${old}" \
         || {
             start_rc=$?
