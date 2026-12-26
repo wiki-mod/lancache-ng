@@ -1471,14 +1471,16 @@ ensure_apt_docker_client() {
         || die "Docker client binary is missing after installation. Install ${APT_DOCKER_CLI} or ${DOCKER_CE_CLI} manually, then rerun setup.sh."
 }
 
-# What: one /etc/os-release field, empty if absent
-# Why: one reader; read as data, never run as shell
+# What: one os-release field, empty if there is no file
+# Why: /etc wins, then /usr/lib; read as data, never run
 # From: Issue #1683 | PR #1858
 os_release_field() {
-    [[ -r /etc/os-release ]] || return 0
+    local file=/etc/os-release
+    [[ -r "${file}" ]] || file=/usr/lib/os-release
+    [[ -r "${file}" ]] || return 0
     awk -F= -v k="$1" '$1 == k {
         v = substr($0, length(k) + 2); gsub(/^["\047]|["\047]$/, "", v); print v; exit
-    }' /etc/os-release || die "Failed to read $1 from /etc/os-release (exit $?)."
+    }' "${file}" || die "Failed to read $1 from ${file} (exit $?)."
 }
 
 # What: adds Docker's apt repo when no Compose v2 package
