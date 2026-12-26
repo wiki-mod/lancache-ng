@@ -41,10 +41,24 @@ declare -A _ENV_P_MAP=()
 # From: Issue #1683
 _ENV_S_RAW=() _ENV_S_VALUE=() _ENV_S_PICK=-1
 
-# What: absolute directory of this setup.sh
-# Why: SOT, compose and state paths resolve from it
-# From: Issue #1683 | PR #1858
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
+# What: the real file of this setup.sh; empty from a pipe
+# Why: <state root>/setup.sh is a link into current
+# From: Issue #1683 | PR #2017
+SETUP_FILE="${BASH_SOURCE[0]:-}"
+while [[ -L "${SETUP_FILE}" ]]; do
+    setup_link=$(readlink -- "${SETUP_FILE}") || exit $?
+    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}" || exit $?
+    SETUP_FILE="${setup_link}"
+done
+[[ -f "${SETUP_FILE}" ]] || SETUP_FILE=""
+# What: directory of this setup.sh; /dev/null from a pipe
+# Why: curl pipes have no source dir; paths resolve from it
+# From: Issue #1683 | PR #2017
+SCRIPT_DIR=/dev/null
+if [[ -n "${SETUP_FILE}" ]]; then
+    SCRIPT_DIR=$(dirname -- "${SETUP_FILE}") || exit $?
+    SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
+fi
 # What: the units this script manages
 # Why: one owner for every unit name
 # From: Issue #1683 | PR #1858
@@ -3958,6 +3972,17 @@ git_tracked_changes() {
         || die "Failed to read the git status of $1 (exit $?)."
 }
 
+# What: dies when git refuses to work in checkout $1
+# Why: one rule for every git call and for every owner
+# From: Issue #1683 | PR #2017
+require_usable_checkout() {
+    local out
+    [[ -e "$1/.git" ]] || return 0
+    [[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools git
+    out=$(git -C "$1" rev-parse --git-dir 2>&1) \
+        || die "git refuses the checkout $1: ${out}"$'\n'"Run setup.sh as the owner of that directory (with sudo), or give the directory to root. Nothing was changed."
+}
+
 # What: dies when a checkout has local changes
 # Why: moving it would lose them; one text for every move
 # From: Issue #1683 | PR #2017
@@ -3968,16 +3993,46 @@ require_clean_repo() {
         || die "Existing repository at ${repo_dir} has local changes. Clean it first or remove ${repo_dir}, then rerun setup.sh."
 }
 
+# What: UNPUSHED_COMMIT = first commit no remote holds
+# Why: only this .git holds it; a removal would lose it
+# From: Issue #1683 | PR #2017
+unpushed_commit() {
+    local repo="$1"
+    shift
+    UNPUSHED_COMMIT=$(git -C "${repo}" rev-list --max-count=1 "$@" --not --remotes) \
+        || die "Failed to list the local commits of ${repo} (exit $?)."
+}
+
+# What: dies when channel $4 has images commit $2 lacks
+# Why: code and images must fit before anything is changed
+# From: Issue #1683 | PR #2017
+require_images_fit() {
+    local repo="$1" commit="$2" name="$3" channel="$4" branch
+    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    pin_channel_stack "${repo}" "${branch}"
+    [[ -z "${LANCACHE_CHANNEL_PINS:-}" ]] \
+        || channel_images_commit "${repo}" "${commit}" "${name}" > /dev/null
+}
+
 # What: a clean checkout on a branch, a tag or a commit
 # Why: one move: a branch follows origin, the rest detaches
 # From: Issue #1683 | PR #1858
 sync_repo_to_code_ref() {
-    local repo_dir="$1" ref="$2" commit
+    local repo_dir="$1" ref="$2" channel="${3:-}" commit
 
     require_clean_repo "${repo_dir}"
     pin_channel_stack "${repo_dir}" "${ref}"
     commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
+    [[ -z "${channel}" ]] || require_images_fit "${repo_dir}" "${commit}" "${ref}" "${channel}"
     if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+        # What: a reset drops no commit only .git holds
+        # Why: after checkout -B only the reflog has them
+        # From: Issue #1683
+        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+            unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
+            [[ -z "${UNPUSHED_COMMIT}" ]] \
+                || die "Existing repository at ${repo_dir} has local commits on ${ref} that the target does not contain (first: ${UNPUSHED_COMMIT}). Push or move them first, then rerun setup.sh."
+        fi
         git -C "${repo_dir}" checkout -B "${ref}" "${commit}" \
             || die "Failed to set ${ref} of ${repo_dir} to ${commit}."
     else
@@ -5125,65 +5180,42 @@ validate_lancache_image_channel() {
     die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
 }
 
+# What: the tags at HEAD of checkout $1
+# Why: the release tag and the local source ask the same
+# From: Issue #1683 | PR #2017
+checkout_head_tags() {
+    git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
+}
+
 # What: vX.Y.Z[-rc.N] from the git tag or the archive tag
 # Why: rc 1 means no tag; rc 2 means found but malformed
 # From: Issue #1683 | PR #1912
 derive_release_archive_image_tag() {
-    local version tag tags line git_stderr git_status
-    local -a safe_dir_opt=()
+    local tag tags line joined
 
-    # What: a .git entry means a real git checkout
-    # Why: git errors must not read as no checkout
-    # From: Issue #1683 | PR #1858
-    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
-        if git_stderr=$(git -C "${SCRIPT_DIR}" rev-parse --is-inside-work-tree 2>&1); then
-            git_status=0
-        else
-            git_status=$?
+    # What: only a checkout that holds the stack counts
+    # Why: a lone setup.sh may lie in any git repository
+    # From: Issue #1683
+    if [[ -e "${SCRIPT_DIR}/.git" && -f "${PROD_COMPOSE}" ]]; then
+        ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
+        tags=$(checkout_head_tags "${SCRIPT_DIR}") || return 2
+        [[ -n "${tags}" ]] || return 1
+        tag=""
+        while IFS= read -r line; do
+            is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
+        done <<< "${tags}"
+        if [[ -z "${tag}" ]]; then
+            joined=$(lines_joined ' ' "${tags}") || exit $?
+            print_error "Invalid release tag from git checkout: ${joined}"
+            return 2
         fi
-
-        if [[ "${git_status}" -ne 0 ]]; then
-            if [[ "${git_stderr}" == *"detected dubious ownership"* ]]; then
-                # What: trusts the path git names on stderr
-                # Why: bind mounts trigger dubious ownership
-                # From: Issue #1683 | PR #1858
-                local dubious_path="${SCRIPT_DIR}"
-                local dubious_first_line="${git_stderr%%$'\n'*}"
-                if [[ "${dubious_first_line}" =~ dubious\ ownership\ in\ repository\ at\ \'(.+)\' ]]; then
-                    dubious_path="${BASH_REMATCH[1]}"
-                fi
-                safe_dir_opt=(-c "safe.directory=${dubious_path}")
-                printf 'Note: %s has different file ownership than the current user; trusting it for this run only (see: git help safe.directory).\n' "${dubious_path}" >&2
-            else
-                printf 'Warning: %s contains a .git directory but git rejected it:\n%s\nSet LANCACHE_IMAGE_TAG or LANCACHE_IMAGE_CHANNEL to override.\n' "${SCRIPT_DIR}" "${git_stderr}" >&2
-            fi
+        if [[ "${tag}" == *$'\n'* ]]; then
+            joined=$(lines_joined ' ' "${tag}") || exit $?
+            print_error "Several release tags point at HEAD: ${joined}"
+            return 2
         fi
-
-        if git_stderr=$(git "${safe_dir_opt[@]}" -C "${SCRIPT_DIR}" rev-parse --is-inside-work-tree 2>&1); then
-            if ! tags=$(git "${safe_dir_opt[@]}" -C "${SCRIPT_DIR}" tag --points-at HEAD); then
-                printf 'Failed to list the tags at HEAD of %s.\n' "${SCRIPT_DIR}" >&2
-                return 2
-            fi
-            [[ -n "${tags}" ]] || return 1
-            tag=""
-            while IFS= read -r line; do
-                is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
-            done <<< "${tags}"
-            if [[ -z "${tag}" ]]; then
-                printf 'Invalid release tag from git checkout: %s\n' "$(lines_joined ' ' "${tags}")" >&2
-                return 2
-            fi
-            if [[ "${tag}" == *$'\n'* ]]; then
-                printf 'Several release tags point at HEAD: %s\n' "$(lines_joined ' ' "${tag}")" >&2
-                return 2
-            fi
-            printf '%s\n' "${tag}"
-            return 0
-        fi
-        # What: falls through to the archive tag below
-        # Why: git still refuses the .git after the retry
-        # From: Issue #1683 | PR #1858
-        printf 'Warning: git still rejects %s:\n%s\nUsing the archive tag, if any.\n' "${SCRIPT_DIR}" "${git_stderr}" >&2
+        printf '%s\n' "${tag}"
+        return 0
     fi
 
     # What: the tag git wrote into this source archive
@@ -5239,6 +5271,23 @@ resolve_lancache_image_prefix() {
     printf '%s\n' "${prefix}"
 }
 
+# What: a sha- tag with less than 40 hex digits, as in v0.3
+# Why: AG-REL-015 needs 40 hex; the channel picks images
+# From: Issue #1683
+is_short_commit_tag() {
+    [[ "$1" == sha-* ]] && ! is_commit_image_tag "$1"
+}
+
+# What: the image tag of a stack: the shell's, else .env's
+# Why: a stored short pin counts as none; update drops it
+# From: Issue #1683
+stack_image_tag() {
+    local tag
+    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${1:-}") || exit $?
+    [[ -n "${LANCACHE_IMAGE_TAG:-}" ]] || ! is_short_commit_tag "${tag}" || return 0
+    printf '%s\n' "${tag}"
+}
+
 # What: picks the channel from env, tag, or derived release
 # Why: an untagged install gets the release-tag channel
 # From: Issue #1683 | PR #1858
@@ -5246,7 +5295,7 @@ resolve_lancache_image_channel() {
     local env_file="${1:-}" channel tag release
 
     channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
-    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+    tag=$(stack_image_tag "${env_file}") || exit $?
     channel=$(lancache_channel_of "${channel}" "${tag}") || exit $?
 
     release=$(lancache_release_rows release) || exit $?
@@ -5300,32 +5349,14 @@ lancache_channel_source_branches() {
     awk '{ sub(/^refs\/heads\//, "", $2); print $1, $2 }' <<< "${sources}"
 }
 
-# What: the source branches of the SOT channels
-# Why: only these branches does an update move
-# From: Issue #1683 | PR #1858
-lancache_channel_branches() {
-    local pairs
-    pairs=$(lancache_channel_source_branches) || exit $?
-    awk '{ print $2 }' <<< "${pairs}"
-}
-
-# What: true if $1 is the branch of a channel
+# What: true if $1 is the branch of a channel, but not $2
 # Why: one owner of the question; an update moves only these
 # From: Issue #1683 | PR #2017
 is_channel_branch() {
-    local branches
-    branches=$(lancache_channel_branches) || exit $?
-    list_has "$1" "${branches}"
-}
-
-# What: "<branch> (<channel>)" of each channel, with "or"
-# Why: a text shows the SOT pairs; it names no branch
-# From: Issue #1683 | PR #2017
-lancache_channel_branch_words() {
-    local pairs words
-    pairs=$(lancache_channel_source_branches) || exit $?
-    words=$(awk '{ print $2 " (" $1 ")" }' <<< "${pairs}") || die "Failed to format the channel branches (exit $?)."
-    lines_joined ' or ' "${words}"
+    local rows
+    [[ "$1" != "${2:-}" ]] || return 1
+    rows=$(lancache_channel_source_branches) || exit $?
+    [[ -n "$1" && $'\n'"${rows}"$'\n' == *" $1"$'\n'* ]]
 }
 
 # What: git branch, tag or commit of a channel's code
@@ -5336,8 +5367,9 @@ lancache_channel_code_ref() {
     kind=$(lancache_tag_kind "${tag}") || exit $?
     if [[ "${kind}" = fixed ]]; then
         # What: sha-<commit> is a commit, vX.Y.Z a tag
-        # Why: the image tag says which tree built it
+        # Why: a bad tag stops here, before git runs
         # From: Issue #1683 | PR #1858
+        validate_lancache_image_tag "${tag}"
         printf '%s\n' "${tag#sha-}"
         return 0
     fi
@@ -5569,7 +5601,7 @@ lancache_image_refs_fingerprint() {
 # Why: LANCACHE_SETUP_GIT_REF names its code exactly
 # From: Issue #1683 | PR #2020
 channel_follows_images() {
-    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+    is_channel_branch "$1" "${LANCACHE_SETUP_GIT_REF:-}"
 }
 
 # What: first line of LANCACHE_CHANNEL_PINS for $1
@@ -5601,40 +5633,57 @@ pin_channel_stack() {
     export LANCACHE_CHANNEL_PINS="${head}"$'\n'"${rows}"
 }
 
-# What: commit of branch $2 that fits the pinned images
-# Why: labels name build commits, sha tags name later ones
+# What: the image pins of LANCACHE_CHANNEL_PINS, no head
+# Why: channel_pins_head writes line one; this skips it
 # From: Issue #1683 | PR #2020
-channel_stack_commit() {
-    local repo="$1" tip newest="" rows ref json revs rev commit commits fits digest max
-    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
-        || die "Failed to read origin/$2 of ${repo} (exit $?)."
-    rows="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+channel_pin_rows() {
+    printf '%s\n' "${LANCACHE_CHANNEL_PINS#*$'\n'}"
+}
+
+# What: newest build commit of the channel images, or empty
+# Why: one rule says whether code (named $3) fits images
+# From: Issue #1683 | PR #2017
+channel_images_commit() {
+    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
+    rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
         json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
             || die "Failed to read the labels of ${ref} (exit $?)."
         # What: no JSON: a buildx that ignores --format
-        # Why: without labels the tip stays, with a warning
+        # Why: no labels: nothing to compare, with a warning
         # From: Issue #1683 | PR #2020
         revs=""
-        if jq -e . <<< "${json}" >/dev/null 2>&1; then
+        if [[ "${json}" == "{"* ]]; then
             revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "${json}") \
                 || die "Failed to read the revision label of ${ref} (exit $?)."
         fi
         # What: no label: an image not built by the CI
-        # Why: its commit is unknown; the tip stays
+        # Why: its commit is unknown; nothing to compare
         # From: Issue #1683 | PR #2020
         if [[ -z "${revs}" ]]; then
-            print_warn "${ref} names no build commit; the code follows the tip of $2." >&2
-            printf '%s\n' "${tip}"
+            print_warn "${ref} names no build commit; ${name} is taken as it is." >&2
             return 0
         fi
         while IFS= read -r rev; do
-            git -C "${repo}" merge-base --is-ancestor "${rev}" "${tip}" \
-                || die "${ref} was built from ${rev}, which is not on $2; the channel does not fit its branch."
+            git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
+                || die "${ref} was built from ${rev}, which is not in ${name}; the code does not fit its images. The stack was not changed."
             [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
         done <<< "${revs}"
     done <<< "${rows}"
+    printf '%s\n' "${newest}"
+}
+
+# What: commit of branch $2 that fits the pinned images
+# Why: labels name build commits, sha tags name later ones
+# From: Issue #1683 | PR #2020
+channel_stack_commit() {
+    local repo="$1" tip newest rows ref commit commits fits digest max
+    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+        || die "Failed to read origin/$2 of ${repo} (exit $?)."
+    newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
+    [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
+    rows=$(channel_pin_rows) || exit $?
     # What: later commits count when their tags are the pins
     # Why: such a commit changed no image, only other files
     # From: Issue #1683 | PR #2020
@@ -5809,7 +5858,7 @@ resolve_lancache_image_tag() {
     # Why: the fixed tag is the one sign of a fixed install
     # From: Issue #1683 | PR #2020
     if [[ -z "${tag}" ]]; then
-        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+        tag=$(stack_image_tag "${env_file}") || exit $?
         kind=$(lancache_tag_kind "${tag}") || exit $?
         if [[ "${kind}" = fixed ]]; then
             lancache_direct_image_tag "${tag}"
@@ -5826,7 +5875,7 @@ resolve_lancache_image_tag() {
         validate_lancache_image_channel "${channel}"
     fi
 
-    [[ -n "${tag}" ]] || tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+    [[ -n "${tag}" ]] || tag=$(stack_image_tag "${env_file}") || exit $?
     lancache_direct_image_tag "${tag}" && return 0
 
     [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
@@ -5911,9 +5960,9 @@ migrate_env_for_update() (
     lancache_image_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
     existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
     # What: a short v0.3 sha- pin leaves .env, not the run
-    # Why: AG-REL-015 needs 40 hex; the channel picks images
+    # Why: the channel picks the images from here on
     # From: Issue #1683
-    if [[ "${existing_image_tag}" == sha-* ]] && ! is_commit_image_tag "${existing_image_tag}"; then
+    if is_short_commit_tag "${existing_image_tag}"; then
         remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
         print_warn "Dropped the short image pin LANCACHE_IMAGE_TAG=${existing_image_tag}; the channel picks the images."
         existing_image_tag=""
@@ -7097,8 +7146,13 @@ ${DEFAULT_INSTALL_DIR}/<channel>, at the commit its images fit; the
 link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
 LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
 LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
-try a pre-release branch; the images still follow the channel. A checkout
-on a branch that is no channel branch installs from where it is.
+try a pre-release branch; the images still follow the channel, and that
+code must hold the commit they were built from.
+
+Run from a checkout or a release archive, install takes that code as it is:
+it is copied to the channel directory, nothing is downloaded instead. It has
+to fit the channel or LANCACHE_IMAGE_TAG; setup.sh stops before any change
+if it does not. An install that already runs from its checkout stays there.
 EOF
             ;;
         install-requirements)
@@ -7916,11 +7970,21 @@ checkout_branch_name() {
     printf '%s\n' "${branch}"
 }
 
-# What: clones the code into dir $1
+# What: clones the code into dir $1, from local repo $2
 # Why: one owner of the clone address and its call
 # From: Issue #1683 | PR #2017
 clone_code() {
-    git clone "${LANCACHE_REPO_URL}.git" "$1"
+    local dir="$1" source="${2:-}" url="${LANCACHE_REPO_URL}.git"
+    if [[ -z "${source}" ]]; then
+        git clone "${url}" "${dir}"
+        return
+    fi
+    # What: own objects; origin names the project again
+    # Why: an update follows origin, not the first source
+    # From: Issue #1683 | PR #2017
+    git clone --no-hardlinks "${source}" "${dir}" \
+        && git -C "${dir}" remote remove origin \
+        && git -C "${dir}" remote add origin "${url}"
 }
 
 # What: branch of checkout $1 if no channel branch
@@ -7957,10 +8021,6 @@ channel_checkout_target() {
         return 0
     fi
     target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
-    if [[ -z "${target}" ]]; then
-        print_warn "Channel ${channel} has no LANCACHE_IMAGE_TAG; repository not updated." >&2
-        return 0
-    fi
     # What: config/prod edits do not hold the code back
     # Why: the update moves them before it moves the code
     # From: Issue #1683 | PR #2020
@@ -7993,6 +8053,13 @@ channel_active_link() {
     printf '%s/current\n' "${DEFAULT_INSTALL_DIR}"
 }
 
+# What: true if dir $1 holds a settings file
+# Why: a lone .env.local is an install, too
+# From: Issue #1683
+has_settings_file() {
+    [[ -f "$1/.env" || -f "$1/.env.local" ]]
+}
+
 # What: true when a dir is the state root itself
 # Why: an old install cloned the code right into it
 # From: Issue #1683 | PR #1858
@@ -8017,13 +8084,13 @@ is_channel_layout_repo() {
 # Why: install and a channel switch share the git steps
 # From: Issue #1683 | PR #1858
 ensure_channel_checkout() {
-    local dir="$1" target="$2"
+    local dir="$1" target="$2" channel="${3:-}"
     if [[ ! -e "${dir}/.git" ]]; then
         [[ ! -e "${dir}" ]] || die "${dir} exists but is no git checkout; move it away, then rerun setup.sh."
         mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
         clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
     fi
-    sync_repo_to_code_ref "${dir}" "${target}"
+    sync_repo_to_code_ref "${dir}" "${target}" "${channel}"
 }
 
 # What: points <state root>/current at one channel dir
@@ -8036,9 +8103,9 @@ set_active_channel_dir() {
         || { print_error "Failed to point ${link} at ${dir} (exit $?)."; return 1; }
 }
 
-# What: stops when channel, image tag and ref disagree
-# Why: else code and images come from different commits
-# From: Issue #1683
+# What: dies when channel, image tag and code ref disagree
+# Why: code and images come from one choice, not from two
+# From: Issue #1683 | PR #2017
 require_one_code_choice() {
     local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted branch
     kind=$(lancache_tag_kind "${tag}") || exit $?
@@ -8046,49 +8113,145 @@ require_one_code_choice() {
     if [[ "${kind}" = channel ]]; then
         tag=$(lancache_stack_pointer_channel_for "${tag}") || exit $?
         [[ "${tag}" = "${wanted}" ]] \
-            || die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. The stack was not changed."
+            || die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. Nothing was changed."
     fi
     [[ -n "${ref}" ]] || return 0
     if [[ "${kind}" = fixed ]]; then
         [[ "${ref}" = "${tag#sha-}" ]] \
-            || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. The stack was not changed."
+            || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. Nothing was changed."
         return 0
     fi
     branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
-    if [[ "${ref}" != "${branch}" ]] && is_channel_branch "${ref}"; then
-        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. The stack was not changed."
+    if is_channel_branch "${ref}" "${branch}"; then
+        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. Nothing was changed."
     fi
 }
 
-# What: clones or syncs the channel's code; sets current
-# Why: install and secondary share one checkout step
-# From: Issue #1683 | PR #1858
-channel_code_checkout() {
-    local channel="$1" target dir branch words
-    CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
-    target="${LANCACHE_SETUP_GIT_REF:-}"
-    require_one_code_choice "${channel}" "${target}"
-    # What: a named non-channel branch installs in place
-    # Why: the operator chose that revision (AG-OP-009)
-    # From: Issue #1683 | PR #1858
+# What: true when install takes the code setup.sh lies in
+# Why: a source the operator picked is not replaced
+# From: Issue #1683 | PR #2017
+has_local_source() {
+    local dir="$1" own=""
+    [[ -f "${PROD_COMPOSE}" ]] || return 1
+    is_channel_layout_repo "${SCRIPT_DIR}" || return 0
     if [[ -e "${SCRIPT_DIR}/.git" ]]; then
-        branch=$(checkout_own_branch "${SCRIPT_DIR}") || exit $?
-        if [[ -n "${branch}" ]]; then
-            print_warn "Checkout ${SCRIPT_DIR} is on ${branch}, no channel branch; installing from it."
-            printf "  Compose files and this setup.sh come from that branch.\n"
-            words=$(lancache_channel_branch_words) || exit $?
-            printf "  Updates will not move the checkout; switch it to\n"
-            printf "  %s to follow a channel.\n" "${words}"
+        [[ "${LANCACHE_LOCAL_SOURCE:-}" -ef "${SCRIPT_DIR}" ]] && return 0
+        own=$(checkout_own_branch "${SCRIPT_DIR}") || exit $?
+        [[ -n "${own}" ]]
+        return
+    fi
+    [[ "${SCRIPT_DIR}" -ef "${dir}" ]]
+}
+
+# What: names the code of a dir: its commit or its setup.sh
+# Why: an archive has no commit; its setup.sh holds the tag
+# From: Issue #1683 | PR #2017
+code_version() {
+    local sum
+    [[ ! -e "$1/.git" ]] || { checkout_head "$1"; return; }
+    sum=$(sha256sum "$1/setup.sh") || die "Failed to read $1/setup.sh (exit $?)."
+    printf 'archive %s\n' "${sum%% *}"
+}
+
+# What: dies when the local source does not fit its images
+# Why: nothing is swapped for other code behind the operator
+# From: Issue #1683 | PR #2017
+require_local_source_fits() {
+    local channel="$1" tag="${LANCACHE_IMAGE_TAG:-}" kind names head branch wanted changes
+    local hint="Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed."
+    kind=$(lancache_tag_kind "${tag}") || exit $?
+    if [[ ! -e "${SCRIPT_DIR}/.git" ]]; then
+        names=$(lancache_release_archive_tag_or_empty) || exit $?
+        [[ "${kind}" = fixed && "${tag}" = "${names}" ]] \
+            || die "The source archive in ${SCRIPT_DIR} is ${names:-of no release}; it fits only LANCACHE_IMAGE_TAG=${names:-<its release tag>}. ${hint}"
+        return 0
+    fi
+    changes=$(git_tracked_changes "${SCRIPT_DIR}") || exit $?
+    [[ -z "${changes}" ]] \
+        || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
+    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+    if [[ "${kind}" = fixed ]]; then
+        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
+        list_has "${tag}" "sha-${head}"$'\n'"${names}" \
+            || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
+        return 0
+    fi
+    branch=$(checkout_branch_name "${SCRIPT_DIR}") || exit $?
+    wanted=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    if is_channel_branch "${branch}" "${wanted}"; then
+        die "The checkout ${SCRIPT_DIR} is on ${branch}, but channel ${channel} is built from ${wanted}. ${hint}"
+    fi
+    require_images_fit "${SCRIPT_DIR}" "${head}" "${SCRIPT_DIR}" "${channel}"
+}
+
+# What: puts the local source into dir $1 of its channel
+# Why: every install runs from one layout
+# From: Issue #1683 | PR #2017
+copy_local_source() {
+    local dir="$1" have want
+    if [[ -e "${dir}" ]]; then
+        [[ -f "${dir}/setup.sh" ]] || die "${dir} exists but holds no setup.sh; move it away, then rerun setup.sh."
+        have=$(code_version "${dir}") || exit $?
+        want=$(code_version "${SCRIPT_DIR}") || exit $?
+        [[ "${have}" = "${want}" ]] \
+            || die "${dir} already holds other code (${have}) than ${SCRIPT_DIR} (${want}). To set up that install again, run ${dir}/setup.sh install. Nothing was changed."
+        return 0
+    fi
+    mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+        return 0
+    fi
+    # What: the archive is copied beside, then renamed
+    # Why: a stopped copy must not look like a full install
+    # From: Issue #1683 | PR #2017
+    rm -rf -- "${dir}.part" || die "Failed to remove ${dir}.part (exit $?)."
+    cp -R -- "${SCRIPT_DIR}" "${dir}.part" || die "Failed to copy ${SCRIPT_DIR} to ${dir}.part (exit $?)."
+    mv -- "${dir}.part" "${dir}" || die "Failed to rename ${dir}.part to ${dir} (exit $?)."
+}
+
+# What: puts the channel's code in place; sets current
+# Why: install and secondary share one checkout step
+# From: Issue #1683 | PR #2017
+channel_code_checkout() {
+    local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
+    CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+    [[ ! -f "${PROD_COMPOSE}" ]] || require_usable_checkout "${SCRIPT_DIR}"
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
+    require_one_code_choice "${channel}" "${ref}"
+    dir=$(channel_code_dir "${channel}") || exit $?
+    if [[ -z "${ref}" ]] && has_local_source "${dir}"; then
+        # What: an install that is there stays where it is
+        # Why: a move is a migration, not a side effect
+        # From: Issue #1683 | PR #2017
+        if [[ ! "${SCRIPT_DIR}" -ef "${dir}" ]] \
+            && { is_channel_layout_repo "${SCRIPT_DIR}" || has_settings_file "${PROD_COMPOSE%/*}"; }; then
+            print_warn "This install already runs from ${SCRIPT_DIR} and stays there."
             CHANNEL_CODE_DIR="${SCRIPT_DIR}" CHANNEL_CODE_IN_PLACE=1
             return 0
         fi
+        if [[ "${SCRIPT_DIR}" -ef "${dir}" ]]; then
+            CHANNEL_CODE_OLD=$(code_version "${dir}") || exit $?
+        else
+            require_local_source_fits "${channel}"
+            print_step "Code of channel ${channel} in ${dir} (from ${SCRIPT_DIR})"
+            copy_local_source "${dir}"
+        fi
+        export LANCACHE_LOCAL_SOURCE="${dir}"
+    else
+        target="${ref}"
+        [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+        [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+        print_step "Code of channel ${channel} in ${dir} (${target})"
+        # What: only a ref the operator set is checked here
+        # Why: channel code follows its images by itself
+        # From: Issue #1683 | PR #2017
+        if [[ -n "${ref}" && -z "${tag}" ]]; then
+            ensure_channel_checkout "${dir}" "${target}" "${channel}"
+        else
+            ensure_channel_checkout "${dir}" "${target}"
+        fi
     fi
-    dir=$(channel_code_dir "${channel}") || exit $?
-    [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${LANCACHE_IMAGE_TAG:-}") || exit $?
-    [[ -n "${target}" ]] || die "Channel ${channel} needs LANCACHE_IMAGE_TAG to name its code."
-    [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
-    print_step "Code of channel ${channel} in ${dir} (${target})"
-    ensure_channel_checkout "${dir}" "${target}"
     set_active_channel_dir "${dir}" || exit $?
     CHANNEL_CODE_DIR="${dir}"
 }
@@ -8103,7 +8266,7 @@ install_repo_follow_channel() {
     [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]] || return 0
     dir="${CHANNEL_CODE_DIR}" old="${CHANNEL_CODE_OLD}"
     link=$(channel_active_link) || exit $?
-    new=$(checkout_head "${dir}") || exit $?
+    new=$(code_version "${dir}") || exit $?
     # What: running from current at its HEAD goes on here
     # Why: units then name current, the link, not a dir
     # From: Issue #1683 | PR #1858
@@ -8123,7 +8286,7 @@ install_repo_follow_channel() {
 # Why: its code moved to a channel dir; data stays
 # From: Issue #1683 | PR #1858
 remove_root_checkout() {
-    local root="$1" changes list f d sorted local_commit
+    local root="$1" changes list f d sorted
     local -a dirs=()
     changes=$(git_tracked_changes "${root}") || exit $?
     # What: changed tracked files keep the whole old code
@@ -8136,9 +8299,8 @@ remove_root_checkout() {
     # What: commits on no remote or a stash keep it too
     # Why: only .git holds them; no backup has them
     # From: Issue #1683 | PR #2017
-    local_commit=$(git -C "${root}" rev-list --max-count=1 HEAD --branches --not --remotes) \
-        || die "Failed to list the local commits of ${root} (exit $?)."
-    if [[ -n "${local_commit}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+    unpushed_commit "${root}" HEAD --branches
+    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
         print_warn "Old code in ${root} stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
         return 0
     fi
@@ -8215,7 +8377,8 @@ update_code_plan() {
     install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
     _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
     require_one_code_choice "${_plan_channel}" ""
-    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${_UPDATE_ENV_FILE}") || exit $?
+    require_usable_checkout "${_plan_repo}"
+    tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
     # What: another channel's dir or the old root moves
     # Why: each channel runs the code of its own dir
     # From: Issue #1683 | PR #1858
@@ -8224,7 +8387,6 @@ update_code_plan() {
         dir=$(channel_code_dir "${_plan_channel}") || exit $?
         if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
             _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
-            [[ -n "${_plan_target}" ]] || die "Channel ${_plan_channel} needs LANCACHE_IMAGE_TAG to name its code."
             _plan_action=switch
             return 0
         fi
@@ -8523,7 +8685,7 @@ cmd_update() {
         env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
         require_env_file "${install_dir}" "${env_file}"
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-        tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+        tag=$(stack_image_tag "${env_file}") || exit $?
         if is_commit_image_tag "${tag}" || is_release_tag "${tag}"; then
             export LANCACHE_IMAGE_TAG="${tag}"
         fi
@@ -8719,7 +8881,7 @@ cmd_auto_update() {
     # From: Issue #1683 | PR #1858
     auto_update_enabled=$(env_or_sot_default AUTO_UPDATE_ENABLED "${env_file}") || exit $?
     current_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
-    fixed_tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+    fixed_tag=$(stack_image_tag "${env_file}") || exit $?
     kind=$(lancache_tag_kind "${fixed_tag}") || exit $?
     [[ "${kind}" = fixed ]] || fixed_tag=""
     # What: pin fingerprints, only if enabled and not fixed
@@ -10334,7 +10496,7 @@ assert_secondary_host_free() {
         # From: Issue #1683 | PR #2020
         [[ -z "$1" || ! "${dir}" -ef "$1" ]] || continue
         same_secondary "${dir}" "$1" && continue
-        [[ ! -f "${dir}/.env" && ! -f "${dir}/.env.local" ]] \
+        ! has_settings_file "${dir}" \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
     done
     [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" || "${DEFAULT_INSTALL_DIR}" -ef "${own}" ]] \
