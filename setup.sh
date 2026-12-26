@@ -891,7 +891,7 @@ ensure_host_ipv4() {
                 # What: introspection skips ip addr add
                 # Why: list-prompts only walks the prompts
                 # From: Issue #1176
-                print_ok "${ip} would be added (skipped: introspection mode)"
+                print_skip "Adding ${ip} to ${dev}: list-prompts changes nothing"
             elif ip addr add "${ip}/${prefix}" dev "${dev}"; then
                 print_ok "${ip} added (not persistent)"
             else
@@ -6028,7 +6028,7 @@ backup_compose_volumes() {
     while IFS= read -r volume; do
         [[ -n "${volume}" ]] || continue
         if [[ "${mode}" != "full" && "${volume}" = "${cache_volume}" ]]; then
-            print_warn "Skipping cache volume in ${mode}-mode backup: ${volume}"
+            print_skip "Cache volume ${volume}: a ${mode} backup leaves it out"
             continue
         fi
         print_ok "Including Docker volume: ${volume}"
@@ -8246,7 +8246,7 @@ cmd_auto_update() {
         print_step "Scheduled automatic update: ${decision#proceed: }"
         perform_stack_update_flow "${install_dir}"
     else
-        print_ok "${decision#skip: }"
+        print_skip "Automatic update: ${decision#skip: }"
         return 0
     fi
 }
@@ -11010,7 +11010,7 @@ if confirm "Protect Admin-UI with password?" "N"; then
         # Why: repeat runs must stay deterministic
         # From: Issue #1683 | PR #1858
         UI_AUTH_PASSWORD=""
-        print_ok "Admin-UI password would be generated (skipped: introspection mode)"
+        print_skip "Generating the Admin-UI password: list-prompts changes nothing"
     else
         UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
         printf "\n"
