@@ -7263,12 +7263,11 @@ rollback_stack_update() {
         # Why: old code takes them for another install
         # From: Issue #1683 | PR #2020
         remove_containers_of_dir "${install_dir}" || return 1
-        link=$(channel_active_link) || exit $?
         if is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
+            link=$(channel_active_link) || exit $?
             rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
         else
-            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "${link}" \
-                || { print_error "Failed to point ${link} back (exit $?)."; return 1; }
+            set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" || return 1
         fi
         print_warn "Code of the stack is ${LANCACHE_UPDATE_SWITCHED_FROM} again"
         # What: the copied stack files leave the new dir
@@ -7517,12 +7516,13 @@ ensure_channel_checkout() {
 }
 
 # What: points <state root>/current at one channel dir
-# Why: one place says which channel's code runs
+# Why: rc 1 lets a rollback end in order; others exit
 # From: Issue #1683 | PR #1858
 set_active_channel_dir() {
     local dir="$1" link
     link=$(channel_active_link) || exit $?
-    ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
+    ln -sfn "${dir##*/}" "${link}" \
+        || { print_error "Failed to point ${link} at ${dir} (exit $?)."; return 1; }
 }
 
 # What: stops when channel, image tag and ref disagree
@@ -7578,7 +7578,7 @@ channel_code_checkout() {
     [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
     print_step "Code of channel ${channel} in ${dir} (${target})"
     ensure_channel_checkout "${dir}" "${target}"
-    set_active_channel_dir "${dir}"
+    set_active_channel_dir "${dir}" || exit $?
     CHANNEL_CODE_DIR="${dir}"
 }
 
@@ -7683,7 +7683,7 @@ switch_channel_dir_and_resume() {
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
     set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
-    set_active_channel_dir "${dir}"
+    set_active_channel_dir "${dir}" || exit $?
     print_ok "Stack settings copied to ${dir}; continuing with its setup.sh"
     # What: the switch is undone by the link, not by git
     # Why: the old dir keeps its code; rollback starts it
