@@ -217,6 +217,17 @@ list_items_into() {
     read -ra _items_ref <<< "${2//[,[:space:]]/ }" || exit $?
 }
 
+# What: splits list answer $2; the word $3 means none
+# Why: check and result read the answer one way
+# From: Issue #1683
+list_answer_into() {
+    if [[ -n "$3" && "${2,,}" = "$3" ]]; then
+        list_items_into "$1" ""
+    else
+        list_items_into "$1" "$2"
+    fi
+}
+
 # What: the lines of text $2 as one line, joined by $1
 # Why: one owner for every list shown in a message or hint
 # From: Issue #1683 | PR #2017
@@ -302,6 +313,14 @@ terminal_available() {
     { : < /dev/tty; } 2>/dev/null
 }
 
+# What: no terminal for question $1 stops with an error
+# Why: a failed tty read must not take the default
+# From: Issue #1683 | PR #1858
+require_terminal() {
+    terminal_available \
+        || die "setup.sh needs a terminal to ask '$1'; run it in an interactive shell (for SSH: ssh -t)."
+}
+
 # What: ask() reads from /dev/tty, not stdin
 # Why: curl ... | bash occupies stdin with the script body
 # From: Issue #1683 | PR #1858
@@ -312,18 +331,14 @@ ask() {
         return
     fi
     local tty_fd
-    # What: no terminal stops setup.sh with a clear error
-    # Why: a failed tty read must not take the default
-    # From: Issue #1683 | PR #1858
-    terminal_available \
-        || die "setup.sh needs a terminal to ask '${prompt}'; run it in an interactive shell (for SSH: ssh -t)."
+    require_terminal "${prompt}"
     exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '${prompt}' (exit $?)."
     printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
     local read_rc=0
     read -r REPLY <&"${tty_fd}" || read_rc=$?
     exec {tty_fd}<&-
     # What: input that ends without an answer stops setup
-    # Why: set -e would else end the run without a word
+    # Why: an empty answer would else pass for the default
     # From: Issue #1683
     [[ "${read_rc}" -eq 0 || -n "${REPLY}" ]] \
         || die "No answer to '${prompt}': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on."
@@ -366,7 +381,7 @@ _list_answer_ok() {
     local text="$1" label="$2" none_word="$3" optional="$4" check="$5" entry key problem=""
     local -a items=() seen=()
     shift 5
-    [[ -n "${none_word}" && "${text,,}" = "${none_word}" ]] || list_items_into items "${text}"
+    list_answer_into items "${text}" "${none_word}"
     (( ${#items[@]} > 0 || optional == 1 )) || problem="enter at least one ${label}"
     for entry in "${items[@]}"; do
         [[ -z "${problem}" ]] || break
@@ -374,7 +389,7 @@ _list_answer_ok() {
         # What: the same value twice is refused
         # Why: a list names each server or domain once
         # From: Issue #1683
-        key=$(dns_name_normalized "${entry}")
+        key=$(dns_name_normalized "${entry}") || return $?
         [[ -n "${problem}" ]] || ! list_has "${key}" "${seen[@]}" || problem="'${entry}' is listed twice"
         seen+=("${key}")
     done
@@ -400,8 +415,7 @@ ask_list() {
     shift 5
     ask_checked answer "${prompt}" "${default}" _list_answer_ok "Invalid ${label}" 0 "" \
         "${label}" "${none_word}" "${optional}" "${check}" "$@"
-    _ask_list_ref=()
-    [[ -n "${none_word}" && "${answer,,}" = "${none_word}" ]] || list_items_into _ask_list_ref "${answer}"
+    list_answer_into _ask_list_ref "${answer}" "${none_word}"
 }
 
 # What: the SOT default of yes/no key $1 as 1 or 0
@@ -1544,10 +1558,23 @@ warn_experimental_channel() {
     print_warn "The $1 channel is experimental: untested daily builds that may break the stack; not for production use."
 }
 
-# What: warns of channel $1, asks a second yes, marks it
-# Why: prompt and preset channel take the same steps
-# From: Issue #1683 | PR #2017
-confirm_experimental_channel() {
+# What: true if channel $1 is not the default channel
+# Why: every other channel holds untested daily builds
+# From: Issue #1683 | PR #1858
+is_experimental_channel() {
+    local default asked
+    default=$(lancache_sot_value install_channel release) || exit $?
+    default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+    asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
+    [[ "${asked}" != "${default}" ]]
+}
+
+# What: a new install from channel $1 asks once if untested
+# Why: a preset and a typed channel take the same path
+# From: Issue #1683
+confirm_install_channel() {
+    [[ "$2" = install && -z "${LANCACHE_CHANNEL_CONFIRMED:-}" ]] || return 0
+    is_experimental_channel "$1" || return 0
     warn_experimental_channel "$1"
     confirm "Install from $1 anyway?" "N" || return 1
     export LANCACHE_CHANNEL_CONFIRMED=1
@@ -1557,8 +1584,7 @@ confirm_experimental_channel() {
 # Why: one channel choice; role install adds the second yes
 # From: Issue #1683 | PR #2017
 choose_lancache_channel() {
-    local default="$1" role="$2" install_channel selectable channel_hint offered current
-    install_channel=$(lancache_sot_value install_channel release) || exit $?
+    local default="$1" role="$2" selectable channel_hint offered current
     selectable=$(lancache_selectable_channels) || exit $?
     if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
         validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
@@ -1571,37 +1597,25 @@ choose_lancache_channel() {
             LANCACHE_IMAGE_CHANNEL="${current}"
         fi
         print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
-        # What: a preset channel takes the nightly path
-        # Why: same warning and second yes as the prompt
-        # From: Issue #1683
-        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]] \
-            && list_has "${LANCACHE_IMAGE_CHANNEL}" "${selectable}" \
-            && [[ -z "${LANCACHE_CHANNEL_CONFIRMED:-}" ]]; then
-            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" \
-                || die "Install cancelled; nothing was changed."
-        fi
+        confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" \
+            || die "Install cancelled; nothing was changed."
         return 0
     fi
     list_has "${default}" "${selectable}" \
         || die "The default channel '${default}' is not a channel setup.sh offers."
     while IFS= read -r offered; do
-        if [[ "${offered}" = "${install_channel}" ]]; then
-            printf "  %s — tested releases; the recommended default.\n" "${offered}"
-        else
+        if is_experimental_channel "${offered}"; then
             printf "  %s — experimental daily builds; they may break; not for production.\n" "${offered}"
+        else
+            printf "  %s — tested releases; the recommended default.\n" "${offered}"
         fi
     done <<< "${selectable}"
     printf "\n"
-    channel_hint=$(lines_joined / "${selectable}")
+    channel_hint=$(lines_joined / "${selectable}") || exit $?
     while true; do
         ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [${channel_hint}]" "${default}" \
             is_offered_channel "Not a channel" 0 lower_case
-        # What: install: another channel, a second yes
-        # Why: untested builds never install unwarned
-        # From: Issue #1683 | PR #1858
-        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]]; then
-            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" || continue
-        fi
+        confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" || continue
         print_ok "Using the ${LANCACHE_IMAGE_CHANNEL} channel."
         return 0
     done
@@ -1660,23 +1674,18 @@ run_kea_dhcp_activation_preflight() {
         || ! error=$(json_value .error "${output}") || [[ -n "${error}" ]]; then
         print_warn "DHCP discovery preflight did not complete: ${error:-no probe answer}"
         print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."
-        confirm "Continue with Kea activation anyway?" "N" \
-            || die "Cancelled DHCP activation."
-        return 0
-    fi
-
     # What: the server address of the first DHCP offer
     # Why: names the existing server in the warning
     # From: Issue #1683 | PR #1912
-    if [[ "${count}" != 0 ]]; then
+    elif [[ "${count}" != 0 ]]; then
         server_identifier=$(json_value '.servers[0].server' "${output}") || die "Cannot read the probe answer (exit $?)."
         print_warn "An existing DHCP server answered before Kea activation: ${server_identifier:-unknown}"
         print_warn "Kea would become a second active DHCP server if you continue."
-        confirm "Continue with Kea activation anyway?" "N" \
-            || die "Cancelled DHCP activation."
     else
         print_ok "No DHCP server answer was detected before Kea activation."
+        return 0
     fi
+    confirm "Continue with Kea activation anyway?" "N" || die "Cancelled DHCP activation."
 }
 
 # What: true if the command resolves on PATH
@@ -1686,6 +1695,17 @@ command_available() {
     local resolved
     resolved=$(command -v "$1") || return 1
     [[ -n "${resolved}" ]]
+}
+
+# What: runs a test $2..: 0 yes, 1 no, anything else dies
+# Why: a tool error must not read as a plain "no"
+# From: Issue #1683
+yes_no_or_die() {
+    local _yn_what="$1" _yn_rc=0
+    shift
+    "$@" || _yn_rc=$?
+    [[ "${_yn_rc}" -le 1 ]] || die "Cannot check ${_yn_what} (exit ${_yn_rc})."
+    return "${_yn_rc}"
 }
 
 # What: the host package manager; empty when none is known
@@ -1708,6 +1728,20 @@ apt_install() {
     apt-get install -y --no-install-recommends "$@"
 }
 
+# What: refreshes the apt index; $1 says what it stops
+# Why: apt installs only what a fresh index names
+# From: Issue #1683
+apt_index_refresh() {
+    apt-get update -y || die "apt-get update failed (exit $?); $1"
+}
+
+# What: installs RPM packages with manager $1
+# Why: Docker and the tools take one command
+# From: Issue #1683
+rpm_install() {
+    "$1" install -y "${@:2}" || die "Failed to install ${*:2} (exit $?)."
+}
+
 # What: one info line before a package install
 # Why: requirements are installed without a question
 # From: Issue #1683
@@ -1726,10 +1760,13 @@ install_packages() {
     local packages=("$@")
 
     announce_install "${reason}" "${packages[@]}"
-    manager=$(host_package_manager)
+    manager=$(host_package_manager) || return $?
     case "${manager}" in
-        apt-get) apt-get update -y && apt_install "${packages[@]}" ;;
-        dnf|yum) "${manager}" install -y "${packages[@]}" ;;
+        apt-get)
+            apt_index_refresh "${packages[*]} not installed."
+            apt_install "${packages[@]}"
+            ;;
+        dnf|yum) rpm_install "${manager}" "${packages[@]}" ;;
         pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
         apk) apk_install "${packages[@]}" ;;
         *) die "No supported package manager found. Please install these packages manually, then rerun setup.sh: ${packages[*]}" ;;
@@ -1768,46 +1805,29 @@ apt_package_candidate_version() {
     awk '/^[[:space:]]*Candidate:/ {print $2; exit}' <<< "${policy}"
 }
 
-# What: true if the apt docker-compose candidate is v2
-# Why: legacy name can ship Compose v2 (Trixie)
-# From: Issue #1683 | PR #1858
-apt_docker_compose_is_v2() {
-    local version=""
-
-    version=$(apt_package_candidate_version "${APT_LEGACY_COMPOSE}") \
-        || die "Cannot read the apt candidate of ${APT_LEGACY_COMPOSE} (exit $?)."
-    [[ "${version}" =~ ^2[.:-] ]]
-}
-
-# What: the Compose v2 apt package; empty when none exists
-# Why: rc != 0 is a lookup error, never "not found"
-# From: Issue #1683 | PR #1858
-apt_compose_package() {
-    local package
-    for package in "${APT_COMPOSE_PACKAGES[@]}"; do
-        apt_package_available "${package}" || continue
-        # What: the legacy name counts only as Compose v2
-        # Why: Trixie ships Compose v2 under that name
-        # From: Issue #1683 | PR #1858
-        if [[ "${package}" = "${APT_LEGACY_COMPOSE}" ]] && ! apt_docker_compose_is_v2; then
-            continue
-        fi
+# What: the first apt package that passes check $1
+# Why: each list is in order of preference; none is empty
+# From: Issue #1683
+first_apt_package() {
+    local check="$1" package
+    shift
+    for package in "$@"; do
+        "${check}" "${package}" || continue
         printf '%s\n' "${package}"
         return 0
     done
 }
 
-# What: the Buildx apt package; empty when none exists
-# Why: Buildx is optional here; a lookup error still dies
+# What: true if apt package $1 is an available Compose v2
+# Why: Trixie ships Compose v2 under the legacy name
 # From: Issue #1683 | PR #1858
-apt_buildx_package() {
-    local package
-    for package in "${APT_BUILDX_PACKAGES[@]}"; do
-        if apt_package_available "${package}"; then
-            printf '%s\n' "${package}"
-            return 0
-        fi
-    done
+apt_has_compose_v2() {
+    local version
+    apt_package_available "$1" || return 1
+    [[ "$1" = "${APT_LEGACY_COMPOSE}" ]] || return 0
+    version=$(apt_package_candidate_version "$1") \
+        || die "Cannot read the apt candidate of $1 (exit $?)."
+    [[ "${version}" =~ ^2[.:-] ]]
 }
 
 # What: dies unless the docker client and Compose v2 run
@@ -1889,7 +1909,7 @@ install_docker_apt_repo() {
     # What: each repo setup step dies with its own cause
     # Why: set -e is off under the caller's || die
     # From: Issue #1683 | PR #1858
-    apt-get update -y || die "apt-get update failed (exit $?); Docker's repository was not added."
+    apt_index_refresh "Docker's repository was not added."
     apt_install ca-certificates curl gnupg \
         || die "Failed to install ca-certificates, curl and gnupg (exit $?)."
     install -m 0755 -d "${key_dir}" || die "Failed to create ${key_dir} (exit $?)."
@@ -1904,23 +1924,7 @@ install_docker_apt_repo() {
     printf 'deb [arch=%s signed-by=%s] %s/%s %s stable\n' \
         "${dpkg_arch}" "${key_file}" "${DOCKER_REPO_URL}" "${os_id}" "${codename}" > "${repo_file}" \
         || die "Failed to write ${repo_file} (exit $?)."
-    apt-get update -y || die "apt-get update failed after adding Docker's repository (exit $?)."
-}
-
-# What: sets the Compose v2 apt package; adds Docker's repo
-# Why: engine and Compose-only installs share one lookup
-# From: Issue #1683 | PR #1858
-resolve_apt_compose_package() {
-    local -n _compose_package_ref="$1"
-    local manual="$2"
-
-    _compose_package_ref=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
-    [[ -z "${_compose_package_ref}" ]] || return 0
-    print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
-    install_docker_apt_repo
-    _compose_package_ref=$(apt_compose_package) || die "Cannot look up the Compose v2 apt package (exit $?)."
-    [[ -n "${_compose_package_ref}" ]] \
-        || die "No Docker Compose v2 package found. Please install ${manual} manually, then rerun setup.sh."
+    apt_index_refresh "Docker's repository was just added."
 }
 
 # What: installs Docker and Compose v2 on Debian/Ubuntu
@@ -1930,23 +1934,19 @@ install_docker_apt() {
     local part="$1" what="Docker and the Docker Compose plugin" compose_package="" buildx_package=""
     local -a docker_packages=()
 
-    case "${part}" in
-        compose) what="the Docker Compose plugin" ;;
-        buildx) what="the Docker Buildx plugin" ;;
-        *) ;;
-    esac
-    apt-get update -y || die "apt-get update failed (exit $?); ${what} was not installed."
-    # What: a Buildx-only install needs just its package
-    # Why: Docker and Compose are already on the host
-    # From: Issue #1683
-    if [[ "${part}" = buildx ]]; then
-        buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
-        [[ -n "${buildx_package}" ]] \
-            || die "The apt repositories have none of: ${APT_BUILDX_PACKAGES[*]}. Add the repository Docker came from, then rerun setup.sh."
-        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
-        return 0
+    [[ "${part}" != compose ]] || what="the Docker Compose plugin"
+    [[ "${part}" != buildx ]] || what="Docker Buildx"
+    apt_index_refresh "${what} was not installed."
+    if [[ "${part}" != buildx ]]; then
+        compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+        if [[ -z "${compose_package}" ]]; then
+            print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
+            install_docker_apt_repo
+            compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+            [[ -n "${compose_package}" ]] \
+                || die "No Docker Compose v2 package found. Please install ${what} manually, then rerun setup.sh."
+        fi
     fi
-    resolve_apt_compose_package compose_package "${what}"
     # What: a Compose-only install stops after the plugin
     # Why: Docker itself is already on the host
     # From: Issue #1683 | PR #1858
@@ -1958,7 +1958,16 @@ install_docker_apt() {
     # What: installs buildx when the apt index has it
     # Why: docker buildx is needed before the first pull
     # From: Issue #1683 | PR #1858
-    buildx_package=$(apt_buildx_package) || die "Cannot look up the Buildx apt package (exit $?)."
+    buildx_package=$(first_apt_package apt_package_available "${APT_BUILDX_PACKAGES[@]}") || die "Cannot look up the Buildx apt package (exit $?)."
+    # What: a Buildx-only install takes the index's package
+    # Why: Docker itself is already on the host
+    # From: Issue #1683
+    if [[ "${part}" = buildx ]]; then
+        [[ -n "${buildx_package}" ]] \
+            || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
+        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+        return 0
+    fi
 
     # What: Docker's plugin picks Docker CE, else the distro
     # Why: engine and plugin come from one package source
@@ -2012,19 +2021,11 @@ rpm_legacy_docker_package_list() {
 }
 
 # What: lists installed packages that block Docker CE
-# Why: the host's os-release ID picks the conflict rules
+# Why: podman and runc rules differ on Fedora and RHEL
 # From: Issue #1683 | PR #1858
 rpm_conflicting_docker_packages() {
     local os_id
     os_id=$(os_release_field ID) || exit $?
-    rpm_conflicting_docker_packages_for "${os_id}"
-}
-
-# What: blocking packages for one os-release ID
-# Why: podman and runc rules differ on Fedora and RHEL
-# From: PR #429
-rpm_conflicting_docker_packages_for() {
-    local os_id="$1"
     if [[ "${os_id}" = fedora ]]; then
         # What: Fedora: only Docker-family packages must go
         # Why: stock podman and runc stay allowed
@@ -2101,44 +2102,44 @@ install_docker_rpm() {
     fi
 
     os_id=$(os_release_field ID) || exit $?
-    repo_url=$(docker_rpm_repo_url "${os_id}")
+    repo_url=$(docker_rpm_repo_url "${os_id}") || exit $?
     # What: each package step dies with its own cause
-    # Why: set -e is off under the caller's || die
+    # Why: the cause is lost if only the caller dies
     # From: Issue #1683 | PR #1858
     if [[ "${manager}" = dnf ]]; then
-        dnf install -y dnf-plugins-core || die "Failed to install dnf-plugins-core (exit $?)."
+        rpm_install dnf dnf-plugins-core
         # What: dnf5 replaces an existing Docker repo file
         # Why: a rerun would else fail on the file it wrote
         # From: Issue #1683
         dnf config-manager --add-repo "${repo_url}" \
             || dnf config-manager addrepo --overwrite --from-repofile="${repo_url}" \
             || die "Failed to add Docker's dnf repository ${repo_url} (exit $?)."
-        dnf install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
     else
-        yum install -y yum-utils || die "Failed to install yum-utils (exit $?)."
+        rpm_install yum yum-utils
         yum-config-manager --add-repo "${repo_url}" || die "Failed to add Docker's yum repository ${repo_url} (exit $?)."
-        yum install -y "${packages[@]}" || die "Failed to install ${packages[*]} (exit $?)."
     fi
+    rpm_install "${manager}" "${packages[@]}"
 }
 
-# What: installs Docker ($1 all) or only Compose (compose)
+# What: installs Docker ($1 all), compose or buildx only
 # Why: one dispatch per package manager, then one check
 # From: Issue #1683 | PR #1858
 install_docker_parts() {
     local part="$1" manager reason="Docker is missing" what="Docker" manual="Docker and the Docker Compose plugin"
-    local -a rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
+    local -a buildx=() rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
     local apt_list="${APT_DOCKER_ENGINE}, one of ${APT_COMPOSE_PACKAGES[*]}, Buildx when the index has one"
     local rpm_list="${DOCKER_RPM_PACKAGES[*]}"
+    manager=$(host_package_manager) || exit $?
     if [[ "${part}" = compose ]]; then
         reason="Docker Compose plugin missing" what="Docker Compose" manual="the Docker Compose plugin"
         rpm_packages=("${DOCKER_COMPOSE_PLUGIN}") pacman_packages=("${PACMAN_COMPOSE}") apk_packages=("${APK_COMPOSE}")
         apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="${DOCKER_COMPOSE_PLUGIN}"
     elif [[ "${part}" = buildx ]]; then
-        reason="Docker Buildx plugin missing" what="Docker Buildx" manual="the Docker Buildx plugin"
-        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
-        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
+        reason="Docker Buildx missing" what="Docker Buildx" manual="Docker Buildx"
+        docker_buildx_packages_into buildx "${manager}"
+        rpm_packages=("${buildx[@]}") pacman_packages=("${buildx[@]}") apk_packages=("${buildx[@]}")
+        apt_list="one of ${buildx[*]}" rpm_list="${buildx[*]}"
     fi
-    manager=$(host_package_manager)
     case "${manager}" in
         apt-get)
             announce_install "${reason}" "${apt_list}"
@@ -2159,6 +2160,21 @@ install_docker_parts() {
             ;;
     esac
     verify_docker_installation
+    [[ "${part}" != buildx ]] || require_docker_buildx "pull the LanCache-NG images"
+}
+
+# What: $1 = the Buildx packages of package manager $2
+# Why: the install and its hint name the same packages
+# From: Issue #1683
+docker_buildx_packages_into() {
+    local -n _bp_ref="$1"
+    case "$2" in
+        apt-get) _bp_ref=("${APT_BUILDX_PACKAGES[@]}") ;;
+        dnf|yum) _bp_ref=("${DOCKER_BUILDX_PLUGIN}") ;;
+        pacman) _bp_ref=("${PACMAN_BUILDX}") ;;
+        apk) _bp_ref=("${APK_BUILDX}") ;;
+        *) _bp_ref=() ;;
+    esac
 }
 
 # What: runs $3.. every $2 s until it passes or $1 s pass
@@ -2275,10 +2291,6 @@ ensure_stack_requirements_installed() {
     # From: Issue #1683 | PR #1858
     install_missing_tools curl realpath grep tar ss
 
-    # What: jq reads every JSON answer this script gets
-    # Why: primary, Kea and DNS replies need a real parser
-    # From: Issue #1683 | PR #1858
-    install_missing_tools jq
     # What: the health gate's tools, as update installs them
     # Why: install runs the same gate after its first start
     # From: Issue #1683 | PR #1980
@@ -2294,7 +2306,7 @@ ensure_stack_requirements_installed() {
         print_ok "Docker installed"
     fi
 
-    if ! info=$(docker info 2>&1); then
+    if ! _docker_info_round; then
         print_warn "Docker daemon not reachable (${info##*$'\n'}) — starting now..."
         host_unit_action "${DOCKER_UNIT}" enable
         host_unit_action "${DOCKER_UNIT}" start
@@ -2305,13 +2317,12 @@ ensure_stack_requirements_installed() {
         print_warn "Docker Compose plugin not usable (${out##*$'\n'}) — installing..."
         install_docker_parts compose
     fi
-    # What: Buildx is installed when only it is missing
-    # Why: the image checks read the registry through it
+    # What: Buildx is checked also when Docker was there
+    # Why: every image lookup needs it; fail here, not later
     # From: Issue #1683
-    if ! out=$(docker buildx version 2>&1); then
-        print_warn "Docker Buildx plugin not usable (${out##*$'\n'}) — installing..."
+    if ! out=$(docker_buildx_version); then
+        print_warn "Docker Buildx not usable (${out##*$'\n'}) — installing..."
         install_docker_parts buildx
-        out=$(docker buildx version 2>&1) || die "Docker Buildx is missing after installation (exit $?): ${out}"
     fi
     ensure_docker_userland_proxy
 }
@@ -2817,10 +2828,11 @@ validate_env_value() {
     die "${key} contains unsafe characters for .env. Cannot proceed.${shown}"
 }
 
-# What: the characters env_value_is_safe rejects, as text
-# Why: messages name the same set the check uses
+# What: the characters no value of a .env may hold
+# Why: the check and its messages read this one set
 # From: Issue #1683 | PR #2017
-ENV_UNSAFE_CHARS_TEXT="line break, \$, \`, \", ', \\ or #"
+readonly ENV_UNSAFE_CHARS="\$\`\"'\\#"
+readonly ENV_UNSAFE_CHARS_TEXT="a line break or one of ${ENV_UNSAFE_CHARS}"
 
 # What: true when $1 holds a line feed or carriage return
 # Why: either one breaks a KEY=VALUE line of the .env
@@ -2833,11 +2845,7 @@ has_line_break() {
 # Why: Compose .env parsing would change the value
 # From: Issue #1683 | PR #1858
 env_value_is_safe() {
-    ! has_line_break "$1" || return 1
-    case "$1" in
-        *'$'* | *'`'* | *'"'* | *"'"* | *\\* | *'#'* ) return 1 ;;
-    esac
-    return 0
+    ! has_line_break "$1" && [[ "$1" != *["${ENV_UNSAFE_CHARS}"]* ]]
 }
 
 # What: runs a command under flock of <env file>.lock
@@ -3612,15 +3620,11 @@ prod_state_subdir() {
     die "The SOT runtime.state_dir_keys names no directory for ${key}."
 }
 
-# What: every state key the prod stack mounts, from the SOT
-# Why: backup and update read the one list in the SOT
-# From: Issue #1683 | PR #1912
+# What: the .env keys of the state dirs, from the SOT
+# Why: a new state dir needs no second list here
+# From: Issue #1683
 prod_state_keys() {
-    local rows row_key name
-    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
-    while read -r row_key name; do
-        printf '%s\n' "${row_key}"
-    done <<< "${rows}"
+    sot_list_keys state_dir_keys
 }
 
 # What: "volume dir" per row of quickstart_volume_keys
@@ -4351,11 +4355,11 @@ sync_repo_to_code_ref() {
     pin_channel_stack "${repo_dir}" "${ref}"
     commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
     [[ -z "${channel}" ]] || require_images_fit "${repo_dir}" "${commit}" "${ref}" "${channel}"
-    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+    if git_ref_exists "${repo_dir}" "${ORIGIN_BRANCHES}/${ref}"; then
         # What: a reset drops no commit only .git holds
         # Why: after checkout -B only the reflog has them
         # From: Issue #1683
-        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+        if git_ref_exists "${repo_dir}" "refs/heads/${ref}"; then
             unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
             [[ -z "${UNPUSHED_COMMIT}" ]] \
                 || die "Existing repository at ${repo_dir} has local commits on ${ref} that the target does not contain (first: ${UNPUSHED_COMMIT}). Push or move them first, then rerun setup.sh."
@@ -4368,11 +4372,23 @@ sync_repo_to_code_ref() {
     fi
 }
 
+# What: where git keeps the branches of the origin
+# Why: every lookup of an origin branch names one place
+# From: Issue #1683
+readonly ORIGIN_BRANCHES=refs/remotes/origin
+
+# What: true if the repo $1 has the ref $2; stops on error
+# Why: git ends with 1 only for a missing ref
+# From: Issue #1683
+git_ref_exists() {
+    yes_no_or_die "$2 in $1" git -C "$1" rev-parse --verify --quiet "$2" > /dev/null
+}
+
 # What: fetches origin; prints the commit of a code ref
 # Why: a move and its "already there" check read one commit
 # From: Issue #1683
 channel_ref_commit() {
-    local repo_dir="$1" ref="$2"
+    local repo_dir="$1" ref="$2" name
     git -C "${repo_dir}" fetch --prune --tags origin \
         || die "Failed to refresh repository metadata for ${repo_dir}."
     # What: a channel branch: the commit of its images
@@ -4382,8 +4398,15 @@ channel_ref_commit() {
         channel_stack_commit "${repo_dir}" "${ref}"
         return
     fi
-    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
-    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+    # What: origin's branch first, then a tag or a commit id
+    # Why: a local branch of that name may be older
+    # From: Issue #1683
+    for name in "${ORIGIN_BRANCHES}/${ref}" "${ref}"; do
+        git_ref_exists "${repo_dir}" "${name}^{commit}" || continue
+        git -C "${repo_dir}" rev-parse --verify "${name}^{commit}" \
+            || die "Failed to read ${name} of ${repo_dir} (exit $?)."
+        return 0
+    done
     # What: a commit no branch or tag holds is fetched by id
     # Why: LANCACHE_SETUP_GIT_REF may name such a commit
     # From: Issue #1683
@@ -5036,14 +5059,25 @@ assert_prebuilt_image_platform_supported() {
     print_ok "Host architecture ${arch} maps to image platform ${platform}"
 }
 
+# What: prints the Buildx version, or why there is none
+# Why: every check asks the plugin the same way
+# From: Issue #1683
+docker_buildx_version() {
+    docker buildx version 2>&1
+}
+
 # What: dies unless docker and its buildx plugin answer
 # Why: registry reads need buildx; $1 says what needs it
 # From: Issue #1683 | PR #2017
 require_docker_buildx() {
-    local purpose="$1" out
+    local purpose="$1" out manager rc=0
+    local -a packages=()
     command_available docker || die "docker is required to ${purpose}."
-    out=$(docker buildx version 2>&1) \
-        || die "docker buildx is required to ${purpose} (exit $?: ${out}). Install the Docker Buildx plugin, then rerun setup.sh."
+    out=$(docker_buildx_version) || rc=$?
+    (( rc != 0 )) || return 0
+    manager=$(host_package_manager) || exit $?
+    docker_buildx_packages_into packages "${manager}"
+    die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install Docker Buildx${packages[*]:+ (one of these packages: ${packages[*]})}, then rerun setup.sh."
 }
 
 # What: this host's arch and OCI platform; else dies
@@ -5076,23 +5110,26 @@ host_image_platform() {
 # From: Issue #1683 | PR #1858
 assert_resolved_image_tag_platform_supported() {
     local registry="$1" prefix="$2" tag="$3"
-    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0
+    local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0 published_platforms
 
     host_arch_and_platform arch platform
 
     require_docker_buildx "verify that image tag '${tag}' publishes a ${platform} image before continuing"
 
-    image="${registry}/${prefix}/dns:${tag}"
+    image=$(lancache_image_name "${registry}" "${prefix}" dns "${tag}") || exit $?
 
     single_platform=$(docker buildx imagetools inspect "${image}" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}' 2>&1) \
         || die "Failed to inspect ${image} to verify it publishes a ${platform} image (${single_platform}). Check network access and registry reachability, then rerun setup.sh."
 
-    if [[ -n "${single_platform}" && "${single_platform}" != "<no value>/<no value>" && "${single_platform}" != "unknown/unknown" ]]; then
+    # What: only os/arch counts as the answer
+    # Why: older Buildx ignores the format and prints a text
+    # From: Issue #1683
+    if [[ "${single_platform}" =~ ^[a-z0-9]+/[a-z0-9]+$ && "${single_platform}" != "unknown/unknown" ]]; then
         discovered_platforms="${single_platform}"
     else
         inspect_text=$(docker buildx imagetools inspect "${image}" 2>&1) \
             || die "Failed to inspect ${image} manifest to verify it publishes a ${platform} image (${inspect_text}). Check network access and registry reachability, then rerun setup.sh."
-        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u)
+        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || exit $?
     fi
 
     [[ -n "${discovered_platforms}" ]] \
@@ -5105,7 +5142,10 @@ assert_resolved_image_tag_platform_supported() {
         if [[ "${plat_line}" == "${platform}" || "${plat_line}" == "${platform}"/* ]]; then plat_found=1; fi
     done <<<"${discovered_platforms}"
     [[ "${plat_found}" -eq 1 ]] \
-        || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+        || {
+            published_platforms=$(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//') || exit $?
+            die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: ${published_platforms}). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+        }
 }
 
 # What: the running init: systemd, openrc or empty
@@ -5451,50 +5491,49 @@ is_commit_image_tag() {
     [[ "${tag}" =~ ${commit} ]]
 }
 
+# What: true for a tag that names one build for good
+# Why: update, restore and check accept the same forms
+# From: Issue #1683
+is_fixed_image_tag() {
+    is_commit_image_tag "$1" || is_release_tag "$1"
+}
+
 # What: validates the image tag before any compose pull
 # Why: mutable channels must resolve to one immutable tag
 # From: Issue #1683 | PR #1858
 validate_lancache_image_tag() {
-    local tag="$1"
-
-    case "${tag}" in
-        sha-*)
-            # What: short or malformed sha- pin stops
-            # Why: AG-REL-015: full 40-hex SHA only
-            # From: Issue #1683 | PR #1912
-            is_commit_image_tag "${tag}" \
-                || die "LANCACHE_IMAGE_TAG '${tag}' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
-            return 0
-            ;;
-    esac
-
-    is_release_tag "${tag}" \
-        || die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+    ! is_fixed_image_tag "$1" || return 0
+    # What: a short or malformed sha- pin gets its own text
+    # Why: AG-REL-015: full 40-hex SHA only
+    # From: Issue #1683 | PR #1912
+    [[ "$1" != sha-* ]] \
+        || die "LANCACHE_IMAGE_TAG '$1' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+    die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
 }
 
 # What: SOT release rows of one kind, fields after it
 # Why: AG-REL-010; hosts lack yq; channels are nested
 # From: Issue #1683 | PR #1858
 lancache_release_rows() {
-    local kind="$1" sot="${LANCACHE_SOT}" text="${LANCACHE_SOT_TEXT}" rows counts n_channel n_release
-    rows=$(awk '
-        /^[^ #]/ { top = $0; sub(/:.*/, "", top); next }
-        top != "release" || /^ *#/ || /^ *$/ { next }
-        { depth = match($0, /[^ ]/) - 1; line = substr($0, depth + 1)
-          key = line; sub(/:.*/, "", key); val = line; sub(/^[^:]*: */, "", val) }
-        depth == 2 { sec = key; next }
-        depth == 4 && sec == "channels" { ch = key; print "channel", ch; next }
-        depth == 4 && sec == "retired_channels" { gsub(/^"|"$/, "", val); print "retired", key, val; next }
-        depth == 6 && sec == "channels" && key == "release_tags" && val == "true" { print "release", ch; next }
-        depth == 6 && sec == "channels" && key == "ref" { print "ref", ch, val; next }
-        depth == 6 && sec == "channels" && key == "source_ref" { print "source", ch, val; next }
-        depth == 6 && sec == "channels" && key == "former_names" {
-            gsub(/^\[|\] *$/, "", val); n = split(val, list, / *, */)
-            for (i = 1; i <= n; i++) if (list[i] != "") print "former", list[i], ch
-        }' <<< "${text}") || die "Failed to read the release block of ${sot}."
+    local kind="$1" sot="${LANCACHE_SOT}" rows counts n_channel n_release
+    rows=$(sot_values_at release) || exit $?
+    rows=$(awk -F'\t' '
+        { n = split($1, p, ".") }
+        n == 3 && p[1] == "channels" {
+            if (!(p[2] in seen)) { seen[p[2]] = 1; print "channel", p[2] }
+            if (p[3] == "release_tags" && $2 == "true") print "release", p[2]
+            if (p[3] == "ref") print "ref", p[2], $2
+            if (p[3] == "source_ref") print "source", p[2], $2
+            if (p[3] == "former_names") {
+                gsub(/^\[|\] *$/, "", $2); m = split($2, list, / *, */)
+                for (i = 1; i <= m; i++) if (list[i] != "") print "former", list[i], p[2]
+            }
+        }
+        n == 2 && p[1] == "retired_channels" { print "retired", p[2], $2 }' <<< "${rows}") \
+        || die "Failed to read the release block of ${sot}."
     counts=$(awk '$1 == "channel" { c++ } $1 == "release" { r++ }
         END { print c + 0, r + 0 }' <<< "${rows}") || die "Failed to count the release rows of ${sot}."
-    read -r n_channel n_release <<< "${counts}"
+    read -r n_channel n_release <<< "${counts}" || return $?
     [[ "${n_channel}" -ge 1 && "${n_release}" -eq 1 ]] \
         || die "${sot} needs release channels and one release_tags channel."
     awk -v k="${kind}" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "${rows}"
@@ -5573,24 +5612,6 @@ derive_release_archive_image_tag() {
     printf '%s\n' "${tag}"
 }
 
-# What: rejects a value that is not a registry host[:port]
-# Why: a bad host would break every image pull
-# From: Issue #1683 | PR #1858
-validate_lancache_image_registry() {
-    local registry="$1"
-    [[ "${registry}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]] \
-        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
-}
-
-# What: rejects a non-namespace prefix value
-# Why: a bad prefix would break every image pull
-# From: Issue #1683 | PR #1858
-validate_lancache_image_prefix() {
-    local prefix="$1"
-    [[ "${prefix}" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
-        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
-}
-
 # What: resolves the registry: shell env, .env, then the SOT
 # Why: an override is validated and fails fast
 # From: Issue #1683 | PR #1858
@@ -5601,7 +5622,8 @@ resolve_lancache_image_registry() {
     if [[ -z "${registry}" ]]; then
         registry=$(lancache_sot_value registry release) || exit $?
     fi
-    validate_lancache_image_registry "${registry}"
+    [[ "${registry}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]] \
+        || die "LANCACHE_IMAGE_REGISTRY must be a registry hostname with an optional port."
     printf '%s\n' "${registry}"
 }
 
@@ -5613,7 +5635,8 @@ resolve_lancache_image_prefix() {
 
     prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $?
     prefix="${prefix:-${LANCACHE_REPO_SLUG}}"
-    validate_lancache_image_prefix "${prefix}"
+    [[ "${prefix}" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+        || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
     printf '%s\n' "${prefix}"
 }
 
@@ -5742,24 +5765,37 @@ lancache_image_ref_vars() {
     printf '%s\n' "${vars}"
 }
 
-# What: one SOT key of a block: a scalar or its - items
-# Why: one reader for flat keys; yq is not on a host
-# From: Issue #1683 | PR #1912
+# What: SOT values at path $1, else "subpath<TAB>value"
+# Why: the one reader of the SOT YAML; list items end in []
+# From: Issue #1683
+sot_values_at() {
+    awk -v at="$1" '
+        function unq(v) { sub(/^"/, "", v); sub(/"$/, "", v); return v }
+        /^ *(#|$)/ { next }
+        { depth = match($0, /[^ ]/) - 1; line = substr($0, depth + 1); level = depth / 2
+          if (line ~ /^- /) { path = up[level - 1] "[]"; val = substr(line, 3) }
+          else {
+              key = val = line; sub(/:.*/, "", key); sub(/^[^:]*: */, "", val)
+              path = (level ? up[level - 1] "." : "") key; up[level] = path
+          }
+          hit = path == at; if (!hit && index(path, at ".") != 1) { if (seen) exit; next }
+          seen = 1; if (val == "" || val == line) next
+          print (hit ? "" : substr(path, length(at) + 2) "\t") unq(val) }' <<< "${LANCACHE_SOT_TEXT}" \
+        || die "Failed to read $1 from ${LANCACHE_SOT}."
+}
+
+# What: prints the scalar or the list items of a SOT key
+# Why: a missing key stops the run; no silent default
+# From: Issue #1683
 lancache_sot_read() {
-    local kind="$1" key="$2" block="$3" sot="${LANCACHE_SOT}" text="${LANCACHE_SOT_TEXT}" value
-    value=$(awk -v b="${block}:" -v k="  ${key}:" -v kind="${kind}" '
-        function unq(s) { sub(/^"/, "", s); sub(/"$/, "", s); return s }
-        $0 == b { f = 1; next }
-        f && /^[^ #]/ { exit }
-        f && !l && kind == "value" && index($0, k) == 1 {
-            v = substr($0, length(k) + 1); sub(/^ +/, "", v); print unq(v); exit
-        }
-        f && !l && kind == "list" && $0 == k { l = 1; next }
-        l && /^    - / { print unq(substr($0, 7)); next }
-        l && /^    #/ { next }
-        l { exit }' <<< "${text}") \
-        || die "Failed to read ${block}.${key} from ${sot}."
-    [[ -n "${value}" ]] || die "${sot} defines no ${block}.${key} ${kind}."
+    local kind="$1" key="$2" block="$3" at value
+    at="${block}.${key}"
+    [[ "${kind}" != list ]] || at+="[]"
+    value=$(sot_values_at "${at}") || exit $?
+    # What: a tab marks rows of a mapping, not one value
+    # Why: a caller must not take a subtree for its value
+    # From: Issue #1683
+    [[ -n "${value}" && "${value}" != *$'\t'* ]] || die "${LANCACHE_SOT} defines no ${block}.${key} ${kind}."
     printf '%s\n' "${value}"
 }
 
@@ -5775,6 +5811,15 @@ lancache_sot_value() {
 # From: Issue #1683 | PR #1912
 lancache_sot_list() {
     lancache_sot_read list "$1" "$2"
+}
+
+# What: first column of the rows of SOT list $1
+# Why: key lists of the SOT name the key first
+# From: Issue #1683
+sot_list_keys() {
+    local rows
+    rows=$(lancache_sot_list "$1" runtime) || exit $?
+    awk '{ print $1 }' <<< "${rows}"
 }
 
 # What: host directory of Docker volume $1
@@ -5813,36 +5858,62 @@ lancache_promote_lock_held() {
     [[ -n "${out}" ]]
 }
 
-# What: the digest in an imagetools answer, as it is else
-# Why: Debian buildx 0.13 ignores --format: a Digest: row
+# What: registry $1, prefix $2, image $3, tag $4 as a name
+# Why: one form for pins, digests and the platform check
+# From: Issue #1683
+lancache_image_name() {
+    printf '%s/%s/%s:%s\n' "$1" "$2" "$3" "$4"
+}
+
+# What: digest of image $2 into $1; rc 1 not found, 2 fault
+# Why: a fault puts its text into $1 for the message
 # From: Issue #1683 | PR #1980
-plain_digest() {
-    local text="$1"
-    if [[ ! "${text}" =~ ^sha256:[0-9a-f]{64}$ && "${text}" =~ (^|$'\n')Digest:[[:space:]]+(sha256:[0-9a-f]{64}) ]]; then
-        text="${BASH_REMATCH[2]}"
+image_digest_into() {
+    local -n _digest_ref="$1"
+    local _digest_rc=0
+    _digest_ref=$(docker buildx imagetools inspect "$2" --format '{{.Manifest.Digest}}' 2>&1) || _digest_rc=2
+    [[ "${_digest_rc}" = 0 || "${_digest_ref}" != *"not found"* ]] || _digest_rc=1
+    # What: older Buildx prints a text with a Digest line
+    # Why: it ignores the format for a single manifest
+    # From: Issue #1683
+    if [[ "${_digest_rc}" = 0 ]]; then
+        if [[ "${_digest_ref}" =~ (^|$'\n')(Digest:[[:space:]]+)?(sha256:[0-9a-f]{64})($|[[:space:]]) ]]; then
+            _digest_ref="${BASH_REMATCH[3]}"
+        else
+            _digest_ref="no digest in: ${_digest_ref:-<empty>}" _digest_rc=2
+        fi
     fi
-    printf '%s\n' "${text}"
+    return "${_digest_rc}"
+}
+
+# What: true if the kept pins were read for head line $1
+# Why: another registry or channel needs a new read
+# From: Issue #1683
+channel_pins_match() {
+    [[ "${LANCACHE_CHANNEL_PINS:-}" = "$1"$'\n'* ]]
 }
 
 # What: VAR=<image>@<digest> per image, one registry pass
 # Why: each image of the channel pinned to its digest
 # From: Issue #1683 | PR #1858
 lancache_channel_ref_pass() {
-    local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest
+    local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
     local release testing
     release=$(lancache_release_rows release) || exit $?
     testing=$(lancache_testing_channel) || exit $?
     while read -r var slug; do
-        ref="${registry}/${prefix}/${slug}:${pointer_channel}"
-        if ! digest=$(docker buildx imagetools inspect "${ref}" --format '{{.Manifest.Digest}}' 2>&1); then
+        ref=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${pointer_channel}") || exit $?
+        digest_rc=0
+        image_digest_into digest "${ref}" || digest_rc=$?
+        if [[ "${digest_rc}" != 0 ]]; then
             # What: a missing image is no network fault.
             # Why: not found: the channel lacks this image.
             # From: Issue #1683 | PR #1980
-            [[ "${digest}" != *"not found"* ]] \
+            [[ "${digest_rc}" != 1 ]] \
                 || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
             if [[ "${pointer_channel}" = "${release}" ]]; then
                 print_error "Cannot resolve the '${release}' release channel."
-                cat >&2 <<EOF
+                cat >&2 <<EOF || exit $?
 
 To proceed, choose one of these options:
 
@@ -5863,10 +5934,7 @@ EOF
             fi
             die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
         fi
-        digest=$(plain_digest "${digest}")
-        [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] \
-            || die "${ref} returned an invalid digest: ${digest:-<empty>}."
-        printf '%s=%s/%s/%s@%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${digest}"
+        printf '%s=%s@%s\n' "${var}" "${ref%:*}" "${digest}"
     done <<< "${vars}"
 }
 
@@ -5876,7 +5944,6 @@ EOF
 lancache_channel_image_refs() {
     local env_file="$1" channel="$2"
     local registry prefix pointer_channel vars max backoff lock_ref n=1 first second reason line changed
-    local install_channel
     pointer_channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
     registry=$(resolve_lancache_image_registry "${env_file}") \
         || die "Cannot resolve the image registry for channel ${channel} (exit $?)."
@@ -5898,10 +5965,7 @@ lancache_channel_image_refs() {
     # What: every non-default pointer warns on each run
     # Why: the other channels are untested daily builds
     # From: Issue #1683 | PR #1858
-    install_channel=$(lancache_sot_value install_channel release) \
-        || die "Cannot read release.install_channel (exit $?)."
-    install_channel=$(lancache_stack_pointer_channel_for "${install_channel}") || exit $?
-    if [[ "${pointer_channel}" != "${install_channel}" ]]; then
+    if is_experimental_channel "${channel}"; then
         warn_experimental_channel "${channel}" >&2
     fi
     while [[ "${n}" -le "${max}" ]]; do
@@ -5926,7 +5990,7 @@ lancache_channel_image_refs() {
             fi
         fi
         print_warn "Channel ${channel}: ${reason}; retry in ${backoff}s (${n}/${max})." >&2
-        sleep "${backoff}"
+        sleep "${backoff}" || exit $?
         n=$((n + 1))
     done
     die "Channel ${channel}: ${reason}; no consistent stack after ${max} attempts."
@@ -5967,13 +6031,13 @@ pin_channel_stack() {
     local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
     channel_follows_images "${branch}" || return 0
     pairs=$(lancache_channel_source_branches) || exit $?
-    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}")
+    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}") || exit $?
     # What: without an env file any pins of it count
     # Why: the plan read them with the stored registry
     # From: Issue #1683 | PR #2020
     [[ -n "${env_file}" || "${LANCACHE_CHANNEL_PINS:-}" != "${channel} "* ]] || return 0
     head=$(channel_pins_head "${channel}" "${env_file}") || exit $?
-    [[ "${LANCACHE_CHANNEL_PINS:-}" != "${head}"$'\n'* ]] || return 0
+    ! channel_pins_match "${head}" || return 0
     rows=$(lancache_channel_image_refs "${env_file}" "${channel}") || exit $?
     export LANCACHE_CHANNEL_PINS="${head}"$'\n'"${rows}"
 }
@@ -6013,7 +6077,8 @@ channel_images_commit() {
         while IFS= read -r rev; do
             git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
                 || die "${ref} was built from ${rev}, which is not in ${name}; the code does not fit its images. The stack was not changed."
-            [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+            [[ -n "${newest}" ]] && yes_no_or_die "whether ${newest} contains ${rev}" \
+                git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
         done <<< "${revs}"
     done <<< "${rows}"
     printf '%s\n' "${newest}"
@@ -6023,8 +6088,8 @@ channel_images_commit() {
 # Why: labels name build commits, sha tags name later ones
 # From: Issue #1683 | PR #2020
 channel_stack_commit() {
-    local repo="$1" tip newest rows ref commit commits fits digest max
-    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+    local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
+    tip=$(git -C "${repo}" rev-parse --verify "${ORIGIN_BRANCHES}/$2^{commit}") \
         || die "Failed to read origin/$2 of ${repo} (exit $?)."
     newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
     [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
@@ -6043,14 +6108,10 @@ channel_stack_commit() {
             # What: only "not found" means: not this commit
             # Why: a registry fault must not pick older code
             # From: Issue #1683 | PR #2020
-            if ! digest=$(docker buildx imagetools inspect "${ref%@*}:sha-${commit}" --format '{{.Manifest.Digest}}' 2>&1); then
-                [[ "${digest}" == *"not found"* ]] \
-                    || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
-                fits=0
-                break
-            fi
-            digest=$(plain_digest "${digest}")
-            if [[ "${digest}" != "${ref#*@}" ]]; then
+            digest_rc=0
+            image_digest_into digest "${ref%@*}:sha-${commit}" || digest_rc=$?
+            [[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
+            if [[ "${digest_rc}" = 1 || "${digest}" != "${ref#*@}" ]]; then
                 fits=0
                 break
             fi
@@ -6069,17 +6130,19 @@ channel_stack_commit() {
 # Why: the prod compose has no image default; resolve first
 # From: Issue #1683 | PR #1858
 lancache_image_refs_for_tag() {
-    local env_file="$1" tag="$2" channels registry prefix vars var slug head pinned
+    local env_file="$1" tag="$2" channels registry prefix vars var slug name head pinned pinned_keys var_keys
     channels=$(lancache_release_rows channel) || exit $?
     if list_has "${tag}" "${channels}"; then
         # What: the pins the code was chosen by, if complete
         # Why: a second read could meet a newer promotion
         # From: Issue #1683 | PR #2020
         head=$(channel_pins_head "${tag}" "${env_file}") || exit $?
-        if [[ "${LANCACHE_CHANNEL_PINS:-}" = "${head}"$'\n'* ]]; then
-            pinned="${LANCACHE_CHANNEL_PINS#*$'\n'}"
+        if channel_pins_match "${head}"; then
+            pinned=$(channel_pin_rows) || exit $?
             vars=$(lancache_image_ref_vars) || exit $?
-            if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+            pinned_keys=$(cut -d= -f1 <<< "${pinned}" | sort) || exit $?
+            var_keys=$(cut -d' ' -f1 <<< "${vars}" | sort) || exit $?
+            if [[ "${pinned_keys}" = "${var_keys}" ]]; then
                 printf '%s\n' "${pinned}"
                 return
             fi
@@ -6091,7 +6154,8 @@ lancache_image_refs_for_tag() {
     prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
     vars=$(lancache_image_ref_vars) || exit $?
     while read -r var slug; do
-        printf '%s=%s/%s/%s:%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${tag}"
+        name=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${tag}") || exit $?
+        printf '%s=%s\n' "${var}" "${name}"
     done <<< "${vars}"
 }
 
@@ -6320,7 +6384,7 @@ migrate_env_for_update() (
     local stack_channels
     stack_channels=$(lancache_release_rows channel) || exit $?
     if [[ "${preserve_image_tag}" = "1" ]] \
-        && { is_commit_image_tag "${existing_image_tag}" || is_release_tag "${existing_image_tag}"; }; then
+        && is_fixed_image_tag "${existing_image_tag}"; then
         # What: keeps the archived immutable tag as-is
         # Why: re-resolving would pull the bad channel image
         # From: Issue #1683 | PR #1858
@@ -6649,8 +6713,8 @@ migrate_env_for_update() (
 # Why: dig and ss ship in differently named packages
 # From: Issue #1683 | PR #1858
 package_name_for_tool() {
-    local manager
-    manager=$(host_package_manager)
+    local manager package
+    manager=$(host_package_manager) || exit $?
     case "${manager}:$1" in
         apk:dig) printf 'bind-tools\n' ;;
         dnf:dig|yum:dig) printf 'bind-utils\n' ;;
@@ -6663,11 +6727,8 @@ package_name_for_tool() {
         *:flock) printf 'util-linux\n' ;;
         *:realpath) printf 'coreutils\n' ;;
         apt-get:dig)
-            if apt_package_available bind9-dnsutils; then
-                printf '%s\n' bind9-dnsutils
-            else
-                printf '%s\n' dnsutils
-            fi
+            package=$(first_apt_package apt_package_available bind9-dnsutils) || exit $?
+            printf '%s\n' "${package:-dnsutils}"
             ;;
         *)
             printf '%s\n' "$1"
@@ -8674,7 +8735,7 @@ remove_root_checkout() {
     # Why: only .git holds them; no backup has them
     # From: Issue #1683 | PR #2017
     unpushed_commit "${root}" HEAD --branches
-    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+    if [[ -n "${UNPUSHED_COMMIT}" ]] || git_ref_exists "${root}" refs/stash; then
         print_warn "Old code in ${root} stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code."
         return 0
     fi
@@ -9062,7 +9123,7 @@ cmd_update() {
         require_env_file "${install_dir}" "${env_file}"
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
         tag=$(stack_image_tag "${env_file}") || exit $?
-        if is_commit_image_tag "${tag}" || is_release_tag "${tag}"; then
+        if is_fixed_image_tag "${tag}"; then
             export LANCACHE_IMAGE_TAG="${tag}"
         fi
         install_missing_tools git
@@ -9489,9 +9550,7 @@ cmd_debug() {
 # Why: one list; generation refuses a key not on it
 # From: Issue #762 | PR #1858
 managed_secret_env_keys() {
-    local rows
-    rows=$(lancache_sot_list managed_secrets runtime) || exit $?
-    awk '{ print $1 }' <<< "${rows}"
+    sot_list_keys managed_secrets
 }
 
 # What: "KEY generator" rows of one owner, or a key's kind
@@ -10980,7 +11039,7 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" dir rows below
+    local name="$1" info="" dir rows below
     local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
@@ -11005,7 +11064,7 @@ own_secondary_dir() {
     # What: of several, the one whose container runs
     # Why: an aborted move leaves settings in both dirs
     # From: Issue #1683 | PR #2020
-    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && _docker_info_round; then
         for dir in "${found[@]}"; do
             rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
             [[ -n "${rows}" ]] || continue
