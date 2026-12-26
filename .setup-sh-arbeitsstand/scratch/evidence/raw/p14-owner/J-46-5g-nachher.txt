@@ -1,0 +1,17 @@
+setup.sh:7785:archive_path() {
+setup.sh:7903:    archive=$(archive_path "${backup_root}/lancache-ng-${mode}-${stamp}") || exit $?
+setup.sh:9772:        || { printf 'compose config --hash failed (exit %s)\n' "$?"; return 0; }
+setup.sh:9774:        || { printf 'the service list failed (exit %s)\n' "$?"; return 0; }
+setup.sh:9784:            || { printf '%s: docker inspect failed (exit %s)\n' "${svc}" "$?"; continue; }
+setup.sh:10666:output_with_exit() {
+setup.sh:10679:    output_with_exit "$@" | logbundle_redact_stream "${secrets_file}" > "${out}" \
+setup.sh:10733:        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}" || exit $?
+setup.sh:10818:        dock_ver=$(output_with_exit docker --version) || exit $?
+setup.sh:10820:        comp_ver=$(output_with_exit compose_v2_version) || exit $?
+setup.sh:10822:        kern_ver=$(output_with_exit uname -srm) || exit $?
+setup.sh:10833:        output_with_exit df -h
+setup.sh:10837:        upt_ver=$(output_with_exit uptime) || exit $?
+setup.sh:10840:        output_with_exit free -m
+setup.sh:10842:        output_with_exit ps aux --sort=-rss
+setup.sh:10860:        { printf 'service list failed (exit %s): ' "${slrc}"; cat "${list_err}"; } \
+setup.sh:10927:    archive=$(archive_path "${dest_root}/lancache-ng-issue-logs-${stamp}") || exit $?

@@ -1,0 +1,157 @@
+.github/scripts/ci.bats:380:    tmp="$(_ci_mktemp "${CI_TMPDIR}/ci-proxy-ca.XXXXXX")" || return 2
+.github/scripts/ci.bats:393:    tls_err="$(_ci_mktemp "${CI_TMPDIR}/ci-tls-err.XXXXXX")" || { rm -f "${tmp}"; return 2; }
+.github/scripts/ci.bats:485:    _ci_ul_jar="$(_ci_mktemp "${CI_TMPDIR}/ci-ui-jar.XXXXXX")" || return 2
+.github/scripts/ci.bats:539:    body="$(_ci_mktemp "${CI_TMPDIR}/ci-ui-body.XXXXXX")" || return 2
+.github/scripts/ci.bats:1652:    env="$(_ci_mktemp "${CI_TMPDIR}/ci-image-env.XXXXXX")" || return 2
+.github/scripts/ci.bats:1732:        tdir="$(_ci_mktemp -d "${CI_TMPDIR}/ci-chanres.XXXXXX")" || return 2
+.github/scripts/ci.sh:213:    # Why: A3: mktemp and rm per command cost 10 ms each.
+.github/scripts/ci.sh:219:        err="$(_ci_mktemp "${CI_TMPDIR}/ci-run.XXXXXX")" || return 2
+.github/scripts/ci.sh:415:# What: mktemp with its args; coded error, dir and raw.
+.github/scripts/ci.sh:418:_ci_mktemp() {
+.github/scripts/ci.sh:420:    if ! out="$(_ci_timed mktemp "$@" 2>&1)"; then
+.github/scripts/ci.sh:428:# Why: one cleanup owner for temp work dirs; rc is kept.
+.github/scripts/ci.sh:434:    dir="$(_ci_mktemp -d -- "${prefix}.XXXXXX")" || return 2
+.github/scripts/ci.sh:436:    # What: Remove only the directory mktemp created.
+.github/scripts/ci.sh:437:    # Why: A cleanup error must not hide a prior error.
+.github/scripts/ci.sh:598:# Why: bare mktemp and tools then use disk, not tmpfs.
+.github/scripts/ci.sh:713:    bundle="$(umask 077 && _ci_mktemp "${CI_TMPDIR}/ci-ca-bundle.XXXXXX")" || return 2
+.github/scripts/ci.sh:1884:    work="$(_ci_mktemp -d "${CI_TMPDIR}/codeql.XXXXXX")" || return 2
+.github/scripts/ci.sh:4755:    base_manifest="$(_ci_mktemp -p "${CI_TMPDIR}")" || return 2
+.github/scripts/ci.sh:5090:    errf="$(_ci_mktemp "${CI_TMPDIR}/ci-lsremote.XXXXXX")" || return 2
+.github/scripts/ci.sh:5961:    dir="$(_ci_mktemp -d "${CI_TMPDIR}/ci-results.XXXXXX")" || return 2
+.github/scripts/ci.sh:6810:    sock_dir="$(_ci_mktemp -d "${CI_TMPDIR}/sccache-srv.XXXXXX")" || return 2
+.github/scripts/ci.sh:7441:    conf="$(_ci_mktemp "${CI_TMPDIR}/buildkitd.XXXXXX")" || return 2
+.github/scripts/ci.sh:8215:# Why: the EXIT trap and the _ci_rb_* steps share it.
+.github/scripts/ci.sh:8238:# What: EXIT trap: stop pump and sccache, drop CA, acc.
+.github/scripts/ci.sh:8241:_ci_rust_build_cleanup() {
+.github/scripts/ci.sh:8269:    # What: failed cleanup fails the step; keeps its rc.
+.github/scripts/ci.sh:8418:        cargo_log="$(_ci_mktemp -p "${CI_TMPDIR}")" || return 2
+.github/scripts/ci.sh:8438:        _ci_run "[CI-ERROR-RUSTBUILD-0076]" "path=\"${cargo_log}\" reason=\"log cleanup failed\"" rm -f "${cargo_log}" || return 2
+.github/scripts/ci.sh:8618:        distcc_probe_dir="$(_ci_mktemp -d -p "${_CI_RB_ACC}")" || return 2
+.github/scripts/ci.sh:8683:        ccache_probe_dir="$(_ci_mktemp -d -p "${_CI_RB_ACC}")" || return 2
+.github/scripts/ci.sh:8809:    trap _ci_rust_build_cleanup EXIT
+.github/scripts/ci.sh:8810:    _CI_RB_ACC="$(_ci_mktemp -d -p "${CI_TMPDIR}")" || return 2
+.github/scripts/ci.sh:8840:    # Why: cleanup trap removes it; never persisted.
+.github/scripts/ci.sh:9401:    json="$(_ci_mktemp "${CI_TMPDIR}/ci-trivy-sup.XXXXXX")" || return 2
+.github/scripts/ci.sh:9427:    report="$(_ci_mktemp "${CI_TMPDIR}/ci-trivy.XXXXXX")" || return 2
+.github/scripts/ci.sh:9824:    bm="$(_ci_mktemp -p "${CI_TMPDIR}")" || return 2
+.github/scripts/ci.sh:10029:    trap '_ci_ship_abort "${service}" "${platform}" 130' INT
+.github/scripts/ci.sh:10030:    trap '_ci_ship_abort "${service}" "${platform}" 143' TERM
+.github/scripts/ci.sh:10032:    trap - INT TERM
+.github/scripts/ci.sh:10180:        trap _ci_sccache_stop EXIT
+.github/scripts/ci.sh:11837:    file="$(_ci_mktemp "${CI_TMPDIR}/ci-release-draft.XXXXXX")" || return 2
+.github/scripts/ci.sh:12168:    dir="$(_ci_mktemp -d "${CI_TMPDIR}/ci-asset.XXXXXX")" || return 2
+.github/scripts/ci.sh:12219:        body_file="$(_ci_mktemp "${CI_TMPDIR}/ci-release-notes.XXXXXX")" || return 2
+.github/scripts/ci.sh:12365:    adir="$(_ci_mktemp -d "${dir}/attached.XXXXXX")" || return 2
+.github/scripts/ci.sh:13163:    CI_GC_ROOTS_FILE="$(_ci_mktemp "${CI_TMPDIR}/ci-gc-roots.XXXXXX")" || return 2
+.github/scripts/ci.sh:13997:# Why: One cleanup point; runs on the fail path.
+.github/scripts/ci.sh:14596:    if ! net_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-net.XXXXXX.yml")" \
+.github/scripts/ci.sh:14597:        || ! pin_ovr="$(_ci_mktemp "${CI_TMPDIR}/ci-validate-pin.XXXXXX.yml")"; then
+.github/scripts/ci.sh:15702:    tmp="$(_ci_mktemp "${CI_TMPDIR}/ci-vsync.XXXXXX")" || return 2
+.github/scripts/ci.sh:15823:    tmp="$(_ci_mktemp "${CI_TMPDIR}/ci-daemon.XXXXXX")" || return 2
+.github/scripts/ci.sh:15848:    tmp="$(_ci_mktemp "${file}.XXXXXX")" || return 2
+.github/scripts/ci.sh:15852:        backup="$(_ci_mktemp "${file}${bsuf}XXXXXX")" || { rm -f "${tmp}"; return 2; }
+.github/scripts/ci.sh:15865:    clog="$(_ci_rh_val cleanup_log)" || return 2
+.github/scripts/ci.sh:16087:# Why: one owner for both cleanup reads; bash only.
+.github/scripts/ci.sh:16095:# What: the cleanup run: reap, prune, measure before/after.
+.github/scripts/ci.sh:16098:_ci_rh_cleanup_run() {
+.github/scripts/ci.sh:16109:    printf '=== %s runner-host cleanup start ===\n--- disk usage before cleanup ---\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+.github/scripts/ci.sh:16126:    printf -- '--- disk usage after cleanup ---\n%s\n' "${after}"
+.github/scripts/ci.sh:16129:    printf 'reclaimed: %s KiB (%s MiB) on %s\n=== %s runner-host cleanup done rc=%s ===\n' "${kb}" "$(( kb / 1024 ))" "${disk}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${rc}"
+.github/scripts/ci.sh:16133:# What: cleanup mode: rotate the log, run into the log.
+.github/scripts/ci.sh:16136:_ci_rh_cleanup() {
+.github/scripts/ci.sh:16138:    log="$(_ci_rh_val cleanup_log)" || return 2
+.github/scripts/ci.sh:16139:    max="$(_ci_rh_val cleanup_log_max_bytes)" || return 2
+.github/scripts/ci.sh:16143:            tmp="$(_ci_mktemp "${log}.XXXXXX")" || return 2
+.github/scripts/ci.sh:16148:    _ci_rh_cleanup_run >> "${log}" 2>&1 || rc=$?
+.github/scripts/ci.sh:16149:    [ "${rc}" -eq 0 ] || ci_log "[CI-ERROR-RUNNER-0008]" "log=\"${log}\" rc=${rc} reason=\"cleanup run reported failures; see the log\""
+.github/scripts/ci.sh:16163:# What: the systemd service unit text of the cleanup run.
+.github/scripts/ci.sh:16172:# What: the systemd timer unit text of the cleanup run.
+.github/scripts/ci.sh:16182:# What: install the cleanup service and timer, enable it.
+.github/scripts/ci.sh:16183:# Why: all runner hosts run the same versioned cleanup.
+.github/scripts/ci.sh:17292:    tmp="$(_ci_mktemp "${CI_TMPDIR}/${tar}.XXXXXX")" || return 2
+.github/scripts/ci.sh:17497:        cleanup) _ci_rh_cleanup ;;
+.github/scripts/ci.sh:17516:            ci_log "[CI-ERROR-RUNNER-0110]" "mode=\"${mode}\" reason=\"unknown mode\" known=\"cleanup units hooks hook check clean clean-archive host-prep runner-fetch runner-hook-env runner-restart-policy full-reset-check full-reset-clean set-hostname purge-pve-check purge-pve sccache-check sccache-fetch\""
+.github/scripts/ci.sh:18573:    ast="$(_ci_mktemp "${CI_TMPDIR}/ci-ast.XXXXXX")" || return 2
+.github/scripts/ci.sh:18574:    probe="$(_ci_mktemp "${CI_TMPDIR}/ci-pipe.XXXXXX")" || { rm -f "${ast}"; return 2; }
+.github/scripts/ci.sh:18814:    xv_re[0]='(^|[^_a-z])mktemp([[:space:]]|$)'
+.github/scripts/ci.sh:18841:            if [[ "${xv_s}" == *mktemp* ]] && [ "${xv_fn}" != "_ci_mktemp" ] && [[ "${xv_s}" =~ ${xv_re[0]} ]]; then
+.github/scripts/ci.sh:18842:                xv_out+="${path}:${xv_nr}: raw-mktemp: ${xv_line}"$'\n'
+.github/scripts/ci.sh:19342:    corpus="$(_ci_mktemp "${CI_TMPDIR}/ci-orphan-corpus.XXXXXX")" || return 2
+.github/scripts/ci.sh:19932:        comment="$(_ci_mktemp "${CI_TMPDIR}/ci-link-comment.XXXXXX")" || return 2
+.github/scripts/ci.sh:20124:    err="$(_ci_mktemp "${CI_TMPDIR}/ci-setup-err.XXXXXX")" || return 2
+.github/scripts/ci.sh:20974:    dir="$(_ci_mktemp -d "${CI_TMPDIR}/ci-checks.XXXXXX")" || return 2
+.github/yaml/build-manifest.yml:385:      - mktemp
+.github/yaml/build-manifest.yml:3017:  # What: cleanup log, its size cap, reap ages in hours.
+.github/yaml/build-manifest.yml:3020:  cleanup_log: /var/log/lancache-ci-cleanup.log
+.github/yaml/build-manifest.yml:3021:  cleanup_log_max_bytes: 5242880
+.github/yaml/build-manifest.yml:3022:  # What: filesystem the cleanup measures before and after.
+.github/yaml/build-manifest.yml:3044:  # What: cleanup timer schedule and systemd unit location.
+.github/yaml/build-manifest.yml:3050:  unit_name: lancache-ci-cleanup
+.github/yaml/build-manifest.yml:3168:  # What: unit file texts of the cleanup run, one line each.
+.github/yaml/build-manifest.yml:3173:    - Description=lancache-ng CI runner host docker cleanup
+.github/yaml/build-manifest.yml:3179:    - ExecStart=/usr/bin/env bash @SCRIPT_DIR@/ci.sh runner-host cleanup
+.github/yaml/build-manifest.yml:3182:    - Description=Daily lancache-ng CI runner host docker cleanup
+.github/yaml/build-manifest.yml:3208:  hook_pre_name: pre-job-cleanup.sh
+.github/yaml/build-manifest.yml:3209:  hook_post_name: post-job-cleanup.sh
+AGENTS.md:28:* [AG-CI-012] This rule MUST be the canonical real-execution contract for branch and workflow routing changes. When a branch becomes an active merge target or branch-sensitive routing changes, the same change MUST audit applicable routing repository-wide, including triggers, conditions, callers, filters, dependency targets, release or promotion routing, cleanup workflows, and branch-classifying logic. Static validation, YAML parsing, linting, diff inspection, or reasoning MUST NOT constitute execution proof.  Affected routing MUST be exercised through the actual GitHub event, branch, ref, and conditions on a real runner. Expected execution MUST start, reach expected jobs, complete, and pass. Expected non-execution MUST have an appropriate negative control. Evidence MUST record the workflow, run or URL, event, ref, commit, runner context, and relevant conclusions. Verification-only resources MUST be cleaned up subject to applicable authorization.  Changed routing and its real-run evidence MUST receive the required independent second check. Until these requirements pass, status MUST remain `UNVERIFIED`.
+AGENTS.md:32:* [AG-CI-016] Every CI step executing an in-container command through `docker run` or equivalent MUST bound that command with an unignorable kill timeout. Job or step timeout alone MUST NOT substitute. Every CI job MUST also define explicit `timeout-minutes`.   Every self-hosted runner host MUST run scheduled versioned repository-maintained cleanup for stale containers, images, build cache, and comparable resources. Cleanup MUST measure resource use before and after and MUST verify reclamation. Docker/build caches MUST have explicit size limits. Temporary runner directories MUST have a documented owner, location, and cleanup policy. Required cleanup scripts MUST be versioned in the repository and MUST NOT exist only as host-local configuration.
+AGENTS.md:53:* [AG-CODE-013] `NEW FILE = DISACK` MUST be the default. Before creating any new implementation file, the relevant directory and implementation area MUST be searched for an existing owner of the same conceptual capability or lifecycle. The agent MUST determine whether existing files can own the behavior through functions, options, flags, subcommands, case dispatch, reusable helpers, additional tests, or equivalent native mechanisms. Existing sibling implementations MUST be checked for consolidation before another sibling is created. Duplicated or near-duplicated setup, validation, cleanup, parsing, resource discovery, logging, error handling, comments, or control flow MUST be treated as evidence for shared implementation or consolidation. Files SHOULD be treated as consolidation candidates when they operate on the same resource or lifecycle and differ primarily by execution mode, policy, safety level, filtering, environment, target, workflow phase, or small control-flow variations. The existing file whose established responsibility already covers or most closely owns the capability MUST be extended. Shared behavior MUST be implemented once. A fragmented family of near-identical files MUST NOT justify another sibling. A new file MUST NOT be created: because creation is easier than understanding an existing implementation; merely because behavior has a distinct name; by copying and modifying an existing file into another mode or phase; by moving file sprawl into another directory; by creating one file per helper unless the native format requires it; before approval and justified afterward. Consolidation MUST apply only to the same conceptual capability and MUST NOT force unrelated responsibilities into a god-file. Native composition models that structurally require separate units MAY retain those units. Open issues and pull requests MUST be checked for other consumers of the same capability, and the search and consolidation result MUST be recorded in the implementation record or pull request. If uncertainty remains about ownership, consolidation, or whether a new file is justified, DISACK MUST remain in force. A new file MAY be created only after the documented search establishes that no suitable existing home exists and explicit maintainer or coordinator ACK is obtained before creation.
+AGENTS.md:136:* [AG-OP-014] DHCP NTP settings MUST be treated as project-wide policy and MUST NOT be silently removed, narrowed, simplified, or changed as incidental cleanup. A policy change MUST require separate explicit maintainer authorization.
+AGENTS.md:227:* [AG-WF-026] This rule MUST be the canonical durable-persistence contract. `Substantive knowledge` MUST include material findings, verified facts, evidence, reproductions, decisions, rejected alternatives and rationale, assumptions, constraints, limitations, unresolved questions, acceptance criteria, dependencies, risks, rollback information, implementation state, and required follow-up. A `durable record` MUST be a surviving repository or GitHub record that remains independently understandable without access to the originating chat, session, temporary environment, or worktree. Before an issue, pull request, branch, review thread, investigation, agent task, worktree, or comparable source is closed, merged, resolved, superseded, abandoned, deleted, cleaned up, handed off, or otherwise ended, all substantive knowledge not already present in the surviving durable record MUST be consolidated there. A link to a transient source MUST NOT count as consolidation. Chats, agent reports, local notes, temporary files, CI output, unpushed commits, branches, worktrees, or review discussions MUST NOT remain the only copy of substantive knowledge. Consolidation MUST preserve provenance, accepted and rejected decisions, current implementation state, and unresolved remainder. Summaries MAY be used only when all material conclusions, constraints, rationale, risks, rejected alternatives, and follow-up remain preserved. Significant state MUST be persisted during work and MUST NOT be deferred until final cleanup. Before an agent ends, hands off, removes its worktree, or allows its environment to terminate, substantive local work MUST be committed where appropriate, pushed to a named remote branch, and linked or summarized in a durable tracking object. Durable persistence MUST be verified before the lifecycle action through successful readback, expected commit and remote-branch verification, or equivalent proof. If transfer cannot be completed and verified, the source MUST remain active and completion or handoff MUST NOT be declared.
+docs/README.md:218:( serve_dir="$(mktemp -d)" && trap 'rm -rf "$serve_dir"' EXIT \
+docs/README.md:226:- `mktemp -d` creates a directory that did not exist before, so the command
+docs/README.md:228:- The `trap` removes the directory when the subshell exits. If the shell is
+docs/architecture-ng.md:61:| ui | Saves settings, renders and writes every config, records user start/stop in `SERVICES_STOPPED`, tells the watchdog which owners need a restart or reload | Start, stop, restart or reload programs and containers; run check loops or cleanup |
+docs/architecture-ng.md:62:| Watchdog | Carries out every start, stop, restart and reload of programs and containers (after a save, on demand and when healing); decides *when*: health checks, restarts sick containers, keeps containers to their wish, daily cleanup, writes the alarm file | Write configs |
+docs/ci-2.0-architecture.md:777:`command returned 0 != desired state exists`. ```text publish returned 0 -> digest readback required ``` ```text cleanup returned 0 -> verify actual state of critical resources ```
+docs/ci-2.0-architecture.md:1031:Retention is not a cleanup script bolted on afterward — it is part of the Artifact Lifecycle (§25) from the start. Three separate classes:
+docs/combined-release-and-checklist.md:932:- A `setup.sh` run that fails, gets a signal or meets a second run (`on_exit`,
+services/lancache-ng/src/lancache-ng.rs:12381:        // Why: a wrong owner blocks the writer and cleanup.
+services/lancache-ng/src/lancache-ng.rs:22984:    // Why: cleanup must never delete outside the logs.
+setup.sh:130:EXIT_COMPLETE=0
+setup.sh:147:SETTINGS_COMPLETE=1
+setup.sh:179:# Why: such work must not be lost by a move or a cleanup
+setup.sh:610:on_exit() {
+setup.sh:614:        trap exit_frame EXIT
+setup.sh:615:        trap 'exit_on_signal HUP 129' HUP
+setup.sh:616:        trap 'exit_on_signal INT 130' INT
+setup.sh:617:        trap 'exit_on_signal TERM 143' TERM
+setup.sh:620:    EXIT_COMPLETE=0
+setup.sh:632:# Why: the handler is a subshell; its exit skips no cleanup
+setup.sh:636:    trap - EXIT
+setup.sh:640:    trap 'signal_rc=129' HUP
+setup.sh:641:    trap 'signal_rc=130' INT
+setup.sh:642:    trap 'signal_rc=143' TERM
+setup.sh:648:    [[ -z "${left}" ]] || print_error "Stopped by a signal during the cleanup; these work files stay:${left}"
+setup.sh:658:    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
+setup.sh:659:    _work_path_ref=$(mktemp "$@") || die "Failed to create a temporary file (exit $?): mktemp $*"
+setup.sh:664:# Why: exec runs no EXIT trap; it calls this first
+setup.sh:3906:# Why: copied: cut off midway; completed: only cleanup left
+setup.sh:4455:    on_exit resume_convergence_at_exit
+setup.sh:5865:    on_exit "${2:-resume_convergence_at_exit}"
+setup.sh:6024:    on_exit rollback_stopped_update
+setup.sh:6956:    on_exit migrate_env_restore
+setup.sh:7317:    EXIT_COMPLETE=1
+setup.sh:7825:backup_cleanup() {
+setup.sh:7844:restore_cleanup() {
+setup.sh:7873:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:7907:    begin_stack_change backup backup_cleanup
+setup.sh:7933:    # Why: cleanup restarts only a stack that was running
+setup.sh:7961:    EXIT_COMPLETE=1
+setup.sh:8071:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:8100:    on_exit restore_cleanup
+setup.sh:8236:    EXIT_COMPLETE=1
+setup.sh:9109:    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+setup.sh:9841:        on_exit resume_convergence_at_exit
+setup.sh:10184:    trap 'OPENRC_LOOP_STOP=1' TERM
+setup.sh:10771:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:10800:    on_exit ""
+setup.sh:12535:    SETTINGS_FILE="${secondary_env_file}" SETTINGS_COMPLETE=0
+setup.sh:12555:    SETTINGS_COMPLETE=1
+setup.sh:12689:        SETTINGS_COMPLETE=0
+setup.sh:12777:# Why: a signal waits for the cleanup of a running command
+setup.sh:12779:on_exit ""
+setup.sh:12811:        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
+setup.sh:13423:    SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
+setup.sh:13796:SETTINGS_COMPLETE=1

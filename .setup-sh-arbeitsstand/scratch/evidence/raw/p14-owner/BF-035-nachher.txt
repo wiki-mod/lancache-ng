@@ -1,0 +1,35 @@
+.github/scripts/ci.sh:3914:    dest="${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)" || return 2
+.github/scripts/ci.sh:14641:    if [ ! -s "${CI_REPO_ROOT:-.}/$(_ci_runtime_default NGINX_PSL_REPO_DIR)/$(_ci_runtime_default NGINX_PSL_FILE)" ]; then
+.github/yaml/build-manifest.yml:251:    runtime_default_sources: [NGINX_PSL_REPO_DIR]
+.github/yaml/build-manifest.yml:1232:    - NGINX_PSL_REPO_DIR=services/ui/nginx
+.github/yaml/build-manifest.yml:2252:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_SOURCE HOST_NET_DIR HOST_MACHINE_ID_FILE
+.gitignore:25:config/prod/*.local.env
+AGENTS.md:163:* [AG-SETUP-001] Production deployment MUST use an `IP_HTTP` LAN address. HTTPS mode is optional; when it is enabled, a separate `IP_HTTPS` LAN address MUST be used and first-time setup MUST configure it. Without HTTPS mode, `IP_HTTPS` MAY be empty and MUST NOT be required. A dedicated CA MAY be generated through the supported certificate-generation path before first start. The configured `LANCACHE_STATE_DIR` cache directory MUST exist before use. Rule-Ref: [AG-CODE-013] Per-service `.env` files, including `config/prod/*.env`, are LEGACY, MUST be deleted, and MUST NOT be reintroduced.
+deploy/prod/docker-compose.yml:202:      - &mount-nginx-templates ../../${SOT_NGINX_PSL_REPO_DIR}:${SOT_NGINX_TEMPLATE_DIR}:ro
+deploy/prod/docker-compose.yml:266:      - &mount-cdn-domains ../../services/dns/cdn-domains.txt:${SOT_CDN_DOMAINS_FILE}
+deploy/prod/docker-compose.yml:449:      - ../../services/ui/src/templates:${SOT_TEMPLATE_DIR}:ro
+deploy/prod/docker-compose.yml:450:      - ../../services/ui/src/lang:${SOT_LANG_DIR}:ro
+deploy/prod/docker-compose.yml:451:      - ../../services/ui/src/static:${SOT_STATIC_DIR}:ro
+docs/README.md:555:  reaches through `../../` (today `services/dns/cdn-domains.txt`);
+docs/policy/naming-conventions-policy.md:130:Compose service mounts through `../../` are found the same way:
+docs/policy/naming-conventions-policy.md:131:`deploy_prod_repo_input_paths()` in `setup.sh` reads every `../../` path from
+services/lancache-ng/src/lancache-ng.rs:21041:    const BUILT_IN_EN: &str = include_str!("../../ui/src/lang/en.json");
+setup.sh:4982:# What: existing repo paths compose reaches via ../../
+setup.sh:4985:deploy_prod_repo_input_paths() {
+setup.sh:5004:        [[ -n "${rel}" && -e "${repo_root}/${rel#../../}" ]] && printf '%s\n' "${repo_root}/${rel#../../}"
+setup.sh:5098:    rel=$(prod_env_default NGINX_PSL_REPO_DIR) || exit $?
+setup.sh:5318:# What: "svc KEY [TARGET]" rows moved out of config/prod
+setup.sh:5319:# Why: config/prod is gone; .env is the one value owner
+setup.sh:5351:        local_env="${repo_root}/config/prod/${svc}.local.env"
+setup.sh:5371:    # Why: AG-SETUP-001: config/prod files must be deleted
+setup.sh:5373:    local dir="${repo_root}/config/prod" file left joined
+setup.sh:5384:        # Why: only setup.sh writes config/prod; dir can go
+setup.sh:5400:# What: the config/prod templates with local edits
+setup.sh:5406:    git -C "${repo_root}" diff --name-only HEAD -- 'config/prod/*.env' \
+setup.sh:5407:        || die "Failed to list edited config/prod files in ${repo_root} (exit $?)."
+setup.sh:7050:    # What: config/prod may bring back SSL_ENABLED
+setup.sh:7130:    # Why: the old compose mounted ../../certs
+setup.sh:7407:    deploy_prod_repo_input_paths "${install_dir}"
+setup.sh:9209:    # What: config/prod edits do not hold the code back
+setup.sh:9212:    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+setup.sh:9800:        [[ -z "${edited}" ]] || printf 'config/prod has local edits\n'

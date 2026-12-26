@@ -1,0 +1,127 @@
+.github/scripts/ci.sh:1725:    if ! raw="$(tar --no-same-owner -xzf "${work}/${asset}" -C "${work}" 2>&1)"; then
+.github/scripts/ci.sh:7699:_ci_rust_bin_restore() {
+.github/scripts/ci.sh:7772:    _ci_rust_bin_restore receipt "${id}" "${dir}" "${platform}" "${role}" || rc=$?
+.github/scripts/ci.sh:7784:# What: unpack entry $1, else newest of prefix $2, to $4.
+.github/scripts/ci.sh:7790:    reply="$(_ci_gha_cache_call GetCacheEntryDownloadURL "{\"key\":\"${key}\",\"restore_keys\":${keys},\"version\":\"${ver}\"}")" || rc=$?
+.github/scripts/ci.sh:7806:    if ! out="$(mkdir -p "${dir}" 2>&1 && tar -xzf "${dir}.tgz" -C "${dir}" 2>&1 && rm -f "${dir}.tgz" 2>&1)"; then
+.github/scripts/ci.sh:7807:        ci_error "[CI-ERROR-CACHE-0023]" "key=\"${key}\" reason=\"cache entry not unpacked\"" "${out}"
+.github/scripts/ci.sh:7817:    _ci_run "[CI-ERROR-CACHE-0024]" "dir=\"${dir}\" reason=\"cache entry not packed\"" tar -czf "${dir}.tgz" -C "${dir}" . || return 2
+.github/scripts/ci.sh:8017:    # Why: A3: gzip unpack took 12 s per job container.
+.github/scripts/ci.sh:8185:    if ! out="$(tar -C "${rd}" -cpf "${rd}.tar" . 2>&1)"; then
+.github/scripts/ci.sh:8190:    printf '%s\n' '#!/bin/sh' "tar -C '${rd}' -xpf '${rd}.tar'" > "${init}"
+.github/scripts/ci.sh:9765:        if ! out="$(tar -xzf "${work}/index-${n}.tar.gz" -O APKINDEX 2>&1 >> "${work}/index")"; then
+.github/scripts/ci.sh:9766:            ci_error "[CI-ERROR-REFRESH-0003]" "image=\"${ref}\" repo=\"${line}\" reason=\"APKINDEX not unpacked\"" "${out}"
+.github/yaml/build-manifest.yml:2938:  # Why: zstd unpacks faster than gzip in a job.
+LICENSE:329:unpacking, reading or copying.
+docs/README.md:580:`restore` first unpacks the archive and checks it: the volume archives must be
+docs/policy/naming-conventions-policy.md:127:`restore_compose_volumes()` (see `docs/README.md`) discover Docker
+docs/threat-model.md:53:| Whole-stack state + rollback | `services/lancache-ng/src/lancache-ng.rs` (`stack::state_save`, `stack::state_restore`, routes `UI_ROUTE_STACK_SNAPSHOTS`, `UI_ROUTE_STACK_SNAPSHOT_SAVE`, `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot`), `setup.sh reset-to-last-known-good-config stack` | T3, T4 |
+docs/threat-model.md:347:  backup first and runs under the change lock (`stack::state_restore`,
+services/dns/cdn-domains.txt:86:# ---- Rockstar ----
+services/lancache-ng/src/lancache-ng.rs:1709:        // What: unpack one websocket message into frames.
+services/lancache-ng/src/lancache-ng.rs:1712:        fn unpack(&mut self, raw: &[u8]) -> Result<(), String> {
+services/lancache-ng/src/lancache-ng.rs:1735:                http::read_unpacked(
+services/lancache-ng/src/lancache-ng.rs:1750:                self.unpack(&inner)?;
+services/lancache-ng/src/lancache-ng.rs:1780:                    self.unpack(&raw)?;
+services/lancache-ng/src/lancache-ng.rs:1894:        let raw = http::read_unpacked(
+services/lancache-ng/src/lancache-ng.rs:7525:        restore_zone(s, zone, &rows).await?;
+services/lancache-ng/src/lancache-ng.rs:7533:    pub(crate) async fn restore_zone(
+services/lancache-ng/src/lancache-ng.rs:13182:        // What: unpacked bytes of a reader, at most max.
+services/lancache-ng/src/lancache-ng.rs:13185:        pub fn read_unpacked(
+services/lancache-ng/src/lancache-ng.rs:13197:                return Err(format!("{what}: unpacked over {max} bytes, limit {max}"));
+services/lancache-ng/src/lancache-ng.rs:17565:    pub(crate) async fn state_restore(app: &Stack, id: &str) -> Result<(bool, Vec<Fault>), Fault> {
+services/lancache-ng/src/lancache-ng.rs:17622:            match crate::dns::restore_zone(&s, &zone, &rows).await {
+services/lancache-ng/src/lancache-ng.rs:20549:    pub(crate) async fn stack_snapshot_restore_api(
+services/lancache-ng/src/lancache-ng.rs:20555:        let (ok, report) = crate::stack::state_restore(&app, &field(&form, "id")).await?;
+services/lancache-ng/src/lancache-ng.rs:21551:                stack_snapshot_restore_api,
+setup.sh:3587:    # What: the state root, also inside an unpacked backup
+setup.sh:3675:        mv -- "$1/.env" "$1/.env.local" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
+setup.sh:3681:    if yes_no_or_die "the unpacked .env" cmp -s -- "${template}" "$1/.env"; then
+setup.sh:3682:        rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
+setup.sh:4149:restore_quickstart_mounts() {
+setup.sh:4302:    restore_quickstart_mounts "${old_dir}" "${old_env}" "${record}"
+setup.sh:5076:psl_restore_backup() {
+setup.sh:5121:    ! psl_restore_backup "${dest}" "${tmp}" || return 0
+setup.sh:6910:migrate_env_restore() {
+setup.sh:6956:    on_exit migrate_env_restore
+setup.sh:6990:    local lancache_image_refs="" keep_image_refs=0 archived_refs
+setup.sh:6991:    archived_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
+setup.sh:7003:    elif [[ "${preserve_image_tag}" = "1" && -n "${existing_image_tag}" && -n "${archived_refs}" ]] \
+setup.sh:7623:        tar -C "${dir}" -cpf "${volume_root}/${volume}.tar" . \
+setup.sh:7628:# What: unpacks tar archive $1 into the directory $2
+setup.sh:7631:unpack_tar() {
+setup.sh:7632:    tar -C "$2" -xpf "$1"
+setup.sh:7638:restore_compose_volumes() {
+setup.sh:7660:        tar -tf "${archive}" >/dev/null \
+setup.sh:7664:        unpack_tar "${archive}" "${dir}" \
+setup.sh:7728:guard_restore_shared_project_volumes() {
+setup.sh:7729:    local install_dir="$1" archived_install_dir="$2" project="$3" project_volumes
+setup.sh:7736:    if [[ "${install_dir}" != "${archived_install_dir}" && -n "${project_volumes}" ]]; then
+setup.sh:7737:        die "Refusing to restore: compose project '${project}' still has named Docker volumes on this host, but the backup is being restored into a different install directory (${install_dir} instead of ${archived_install_dir}). After docker compose down, Docker keeps the project label on the volumes but no longer retains a reliable install-dir owner marker, so same-host cross-directory restore would be ownership-ambiguous. Restore into ${archived_install_dir} instead, or remove the existing '${project}' volumes first if they are no longer needed."
+setup.sh:7811:    tar -C "${parent}" -cf - "${entry}" | "$@"
+setup.sh:7844:restore_cleanup() {
+setup.sh:7914:    sort -u <<< "${manifest}" > "${dest}/manifest.txt" \
+setup.sh:7915:        || die "Failed to write ${dest}/manifest.txt (exit $?)."
+setup.sh:7921:    done < "${dest}/manifest.txt" || exit $?
+setup.sh:7945:    done < "${dest}/manifest.txt" || exit $?
+setup.sh:7967:restore_move_unarchived_files_aside() {
+setup.sh:7968:    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings dir="$2" from="$1" recorded="$3"
+setup.sh:7973:    if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
+setup.sh:7982:        from=$(stack_settings_dir "${archived_install_root}") || exit $?
+setup.sh:7983:        recorded="${from#"${archived_install_root%"${archived_install}"}"}"
+setup.sh:8009:# What: checks an unpacked backup; changes only $1
+setup.sh:8012:check_unpacked_backup() {
+setup.sh:8013:    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f messages keep_tag=1
+setup.sh:8014:    local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
+setup.sh:8016:    [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
+setup.sh:8023:            tar -tf "${archive}" > /dev/null \
+setup.sh:8030:    ! install_dir_is secondary "${archived_dir}" || return 0
+setup.sh:8031:    if install_dir_is quickstart "${archived_dir}"; then
+setup.sh:8040:        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
+setup.sh:8057:restore_run_state_after_migration() {
+setup.sh:8073:cmd_restore() (
+setup.sh:8088:    # Why: tar calls it by name to unpack
+setup.sh:8090:    unpackers=$(archive_compressor exts) || exit $?
+setup.sh:8091:    if list_has ".tar.${archive##*.}" "${unpackers}"; then
+setup.sh:8092:        unpacker=$(archive_compressor command "${archive##*.}") || exit $?
+setup.sh:8093:        unpacker="${unpacker%% *}"
+setup.sh:8094:        install_missing_tools "${unpacker}"
+setup.sh:8100:    on_exit restore_cleanup
+setup.sh:8102:    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
+setup.sh:8110:    archived_install=""
+setup.sh:8112:        archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "${backup_dir}/README.txt") \
+setup.sh:8115:    archived_install="${archived_install:-${DEFAULT_INSTALL_DIR}}"
+setup.sh:8117:    # Why: rootfs and manifest.txt hold it; current may move
+setup.sh:8119:    archived_install=$(realpath -m -s -- "${archived_install}") \
+setup.sh:8120:        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+setup.sh:8121:    archived_here=$(realpath -m -- "${archived_install}") \
+setup.sh:8122:        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+setup.sh:8123:    rel_install="${archived_install#/}"
+setup.sh:8124:    archived_repo_root=""
+setup.sh:8126:    if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
+setup.sh:8127:        archived_repo_root=$(deploy_prod_repo_root "${archived_install}") || exit $?
+setup.sh:8135:    archived_env=$(runtime_env_file_for_install_dir "${root}/${rel_install}") || exit $?
+setup.sh:8136:    check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
+setup.sh:8140:    archived_project=""
+setup.sh:8142:        archived_project=$(compose_config_value "${root}/${rel_install}" "${archived_env}" --project) || exit $?
+setup.sh:8144:    guard_restore_shared_project_volumes "${install_dir}" "${archived_here}" "${archived_project}"
+setup.sh:8164:        restore_move_unarchived_files_aside "${root}/${rel_install}" "${install_dir}" "${archived_install}" "${backup_dir}/manifest.txt"
+setup.sh:8165:        if [[ "${archived_install}" != "${install_dir}" ]]; then
+setup.sh:8169:            [[ "${archived_install}${install_dir}" != *$'\n'* ]] \
+setup.sh:8174:                || with_env_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
+setup.sh:8179:                && yes_no_or_die "${install_dir}/.env.local" grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
+setup.sh:8180:                print_warn "${install_dir}/.env.local still names the old path ${archived_install}; change it there, setup.sh never writes that file."
+setup.sh:8186:        if [[ "${path}" = "${archived_install}" || "${path}" = "${archived_install}"/* ]]; then
+setup.sh:8191:        if [[ -n "${archived_repo_root}" && -n "${new_repo_root}" && "${path}" = "${archived_repo_root}"/* ]]; then
+setup.sh:8192:            target="${new_repo_root}${path#"${archived_repo_root}"}"
+setup.sh:8195:    done < "${backup_dir}/manifest.txt" || exit $?
+setup.sh:8196:    restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
+setup.sh:8210:        restore_run_state_after_migration "${install_dir}" "${migrated}" "${stack_was_running}"
+setup.sh:8973:# Why: reuses cmd_restore instead of a second rollback path
+setup.sh:11339:    local env_file snapshots_body zone_canon resp zone_list entry_list json_restored
+setup.sh:11376:    json_restored=$(json_value .restored "${resp}") || die "Unrecognized rollback answer: ${resp}"
+setup.sh:11377:    [[ -n "${json_restored}" ]] \
+setup.sh:11760:    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot[@]}" || apply_rc=$?
+setup.sh:11770:check_dns_upstream_or_restore() {
+setup.sh:12847:        shift; cmd_restore "$@" || exit $?; exit 0 ;;
+setup.sh:13836:    check_dns_upstream_or_restore "${INSTALL_DIR}" "${ENV_FILE}" "${DNS_UPSTREAM_KEYS[@]/%/=}" || upstream_rc=$?

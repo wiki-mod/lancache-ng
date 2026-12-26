@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: PR-Zweig 62bfbf46. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: Zweig cld/1683-setup-sh-owners, 148d5d7c. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -16,13 +16,15 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - The stack starts on Debian 13 and Ubuntu 26.04 again: their kernels refuse a bind mount of single files below `/proc/1/net`, so compose now mounts the directory. `ci.sh` had removed these mounts from its own copy, so CI stayed green while installs failed; that workaround is gone.
 - An update tries the new code beside the running one and rolls back on every failure or signal until the new start.
 - Restore checks the backup before it stops the stack.
+- An old `config/prod/<service>.local.env` that cannot be read, or holds a value the `.env` cannot keep, stops the update with exit 1 and names the key and the file; before, the raw line was copied into `.env`.
+- When a new secondary does not start and the `current` link cannot be set back, setup.sh warns and still starts the old secondary.
 - A secondary keeps its settings outside the channel checkout.
 - One lock keeps update, restore, converge and other runs apart.
 - An unhealthy start is an error, and host services start only after a healthy one.
 - A host that already runs the other role is refused before any change.
 - All published ports and addresses are checked before a change.
 - A backup includes a repo path that compose names through `${SOT_<KEY>}`.
-- `update-ip` and `configure-upstream-dns` stop when `.env.local` sets the key they change; an update warns and goes on.
+- `update-ip`, `configure-upstream-dns` and `reset-sign-in` stop when `.env.local` sets the key they change. Install and update write the value and warn: README promises that this file may override single values, and a refusal would break every update on such a host. The approved list said "all writers refuse"; this is the one place that differs from it.
 - The bundle of `create-logs-for-issue` holds no secret of an `.env` that compose cannot read.
 - A signal during the cleanup keeps the last copy of the settings and names it.
 - The migration from 0.3 pulls the new images before it stops the old stack; a missing image used to cost the network its DNS until the rollback was done. The message also names a pinned v0.3 tag as a cause, with a command that leaves the old `.env` as it is.
@@ -32,7 +34,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - git is installed when a checkout has to be read on a host without it.
 
 ## What Changed In Code
-- `setup.sh`: the first commit only adds braces (syntax tree unchanged); the second holds the change, with the owner of each capability in its message; the fourth fixes what a last full reading of all new and changed functions found; the next four come from the checks after it: two fixes and two consolidations; the later ones come from test runs and are named below. The single steps are on `cld/setup-sh-konsolidierung`.
+- `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities and names in its message the owner, the search, what was merged and what stays apart.
 - `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
 - `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
 - `.github/scripts/ci.sh`: the telemetry mount workaround is removed.
@@ -44,10 +46,11 @@ A failed update or restore used to be able to leave the network without DNS or w
 
 ## Scope Boundaries
 - No change to the Rust services or the images. In CI only the workaround named above is removed.
-- AG-CODE-011: for the capabilities listed in the second commit, no search of the whole repository before the first draft is on record. The search was redone by behavior and found no second owner, but it does not repair the order. Needs a maintainer decision.
+- No new Bats tests; the maintainer declined them.
+- AG-CODE-011: five commits carry a confirmation that was not true when it was written. 1389b5ff, f99279c6, b558a5c4 and b987e0ad confirm a wider search of the repository than the one done; 62ac88fe was changed before its search results were read. The searches were repeated over the whole repository; the corrections are in b3951a95, dd0c73b0 and 148d5d7c.
 
 ## Risk / Rollback / Follow-up
-- setup.sh is the entry point of every installation. Risk: a path that neither the container probes nor the machine runs below cover.
+- setup.sh is the entry point of every installation. Risk: a path that the container probes below do not cover.
 - Rollback: revert the PR. An older setup.sh does not know `<state root>/secondary`: copy the settings of a moved secondary back to `deploy/prod` of its channel first. Not tested on a real host.
 - The nightly images carry the old telemetry paths until CI builds new ones; until then the Admin UI shows no host network counters.
 - After a full disk Docker can report a stopped container as running; setup.sh then does not start it, as before. `docker start <name>` helps.
@@ -60,48 +63,40 @@ A failed update or restore used to be able to leave the network without DNS or w
 - Proof: container probes for update, rollback, signals, restore, secondary and repeated runs.
 
 ### Automation (AG-VAL-028, AG-VAL-029)
-Comments, shell guards, ShellCheck, SOT identity and naming are already checked by `ci.sh`. A check for "one owner per capability" is not added: equal behavior under another name cannot be found by a cheap pattern. New Bats tests for update, restore and secondary would need a maintainer ACK first (AG-CODE-010), so these paths have no automatic regression test yet.
+Comments, shell guards, ShellCheck, SOT identity and naming are already checked by `ci.sh`. A check for "one owner per capability" is not added: equal behavior under another name cannot be found by a cheap pattern. How to audit by hand is in `docs/policy/setup-sh-audit.md`. Failure classes without a CI check are listed with a manual check in section 11.2 of `docs/combined-release-and-checklist.md`.
 
 ## Local Scope Evidence
 ```text
  .github/scripts/ci.sh                         |    71 -
  .github/yaml/build-manifest.yml               |    31 +-
- .gitignore                                    |     1 +
- README.md                                     |    88 +-
+ .gitignore                                    |     7 +-
+ README.md                                     |    97 +-
  deploy/prod/docker-compose.yml                |    11 +-
  docs/README.md                                |    34 +-
  docs/architecture-ng.md                       |     7 +-
- docs/combined-release-and-checklist.md        |     4 +-
+ docs/combined-release-and-checklist.md        |    12 +-
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 11541 ++++++++++++++----------
- 12 files changed, 7358 insertions(+), 4677 deletions(-)
+ setup.sh                                      | 11594 ++++++++++++++----------
+ 12 files changed, 7407 insertions(+), 4704 deletions(-)
 ```
 
 ## Validation
 ```bash
 shellcheck --norc -x --enable=all --severity=style setup.sh   # 0 findings, no disable directive
-# on every changed file, each exit 0:
-bash .github/scripts/ci.sh check <name> <files>
-#   comments shellcheck shell-guards language-policy line-endings governance-guards
-#   executable-bits bats-and-chain sot-identity-inputs mutable-refs
-bats   # the 27 setup.sh tests, all ok
+bash .github/scripts/ci.sh check all          # 20 of 20 clean, with the 27 default Bats tests
+bash .github/scripts/ci.sh check cargo-audit  # clean
+bash .github/scripts/ci.sh check action-majors # clean
 ```
-Container probes at the last commit, compared with e2f77610: update, rollback, signals, restore, backup (25 of 25 with an archive), locks, secondary, role checks. Differences are wording, times, random values and the order compose lists services in.
+`ci.sh validate` started the stack from the nightly images with the compose file of this branch: `STACK_ACCEPTED`, DNS and proxy probes pass. With `check ci-bats enable-all`, 18 tests pass and 9 fail, the same 9 as on `current_dev`; they need a running stack or a built image.
 
-The whole 0.3.2 migration ran in containers at the last commit with the real compose file of v0.3.2; registry and services are stand-ins. 20 runs: pinned tag, the command from the message (`latest` and `nightly`), short pin, unhealthy new stack, a failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, a cleanup that was cut off, an old record, and second attempts. Zone data, a cache file and an own domain are kept.
+The real `setup.sh` ran in containers; Docker, the registry and the service manager are stand-ins:
+- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, run again at the last commit that changes setup.sh
+- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, run again at the last commit: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
+- channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-Runs on virtual machines with real Docker and real images, started with `curl | bash` from this branch. "Seen on both" means Debian 13 with systemd and Alpine 3.24 with OpenRC:
-- both: fresh install, repeated install, reboot, DNS answers, cache MISS then HIT, backup and restore, rollback of an update whose health check fails, no start without a terminal or without root
-- Debian: update to other images, signal during the start, a second command beside a running one, no network, full disk, `update-ip`, `configure-upstream-dns` with a live and a dead server, `reset-sign-in`, `debug`, log bundle without secrets
-- secondary on Alpine with a primary on Debian: wrong token, guided setup, DNS answers, new domain from the Admin UI, `--rotate` after `update-ip`, reboot, answers while the primary's DNS is down, role refusal
-- update from release 0.4.0 with data on Alpine: settings, cache, own domain, LAN record and CA are kept
-- migration from release 0.3.2 on Debian: LAN record, DNS, cache MISS then HIT, reboot; a missing image leaves the old stack running
-
-These runs used several commits between ebb0dbf2 and e2f77610, not all of them the last one.
-
-Not run: the 0.3 migration with real images at the last commit, the CI of this pull request, real hardware, all DHCP modes, a second IP that belongs to another device, a channel switch, moving a secondary from its old directory.
+Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device. An earlier draft ran on virtual machines; those runs do not count for this code.
 
 ## Type of change
 - [x] Bug fix

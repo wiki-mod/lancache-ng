@@ -1,0 +1,1486 @@
+.github/build-tools/Dockerfile:29:# What: bootstrap apk list, supplied from the SOT.
+.github/workflows/ci.yml:466:    # What: plan's runner or the bootstrap pair.
+.github/workflows/ci.yml:693:    # What: plan's runner or the bootstrap pair.
+.github/yaml/build-manifest.yml:377:      - flock
+.github/yaml/build-manifest.yml:385:      - mktemp
+.github/yaml/build-manifest.yml:903:    # Why: rc-service returns before dockerd listens.
+.github/yaml/build-manifest.yml:941:    # Why: setup.sh bootstrap copy; ci.sh checks both.
+.github/yaml/build-manifest.yml:1552:    - SERVICE_CONTROL_PROGRAM=rc-service
+.github/yaml/build-manifest.yml:2795:  CI_CARGO_LOCK: Cargo.lock
+.github/yaml/build-manifest.yml:3271:    - Cargo.lock
+.github/yaml/build-manifest.yml:3369:  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+.gitignore:51:/Cargo.lock
+AGENTS.md:140:* [AG-REL-002] Production and runtime Dockerfiles MUST use multi-stage builds with pinned base images. Rust service builders MUST consume the central `build-tools` image through the project-selected immutable image contract and MUST NOT rebuild project toolchains independently or add ad hoc bootstrap layers. Local developer helpers and the `build-tools` image MAY use current toolchain images where explicitly governed and overrideable.
+AGENTS.md:194:* [AG-VAL-030] This rule MUST be the canonical shell-semantics execution-proof contract. Any shell construct whose behavior depends on `set -e`, `set -u`, `pipefail`, traps, subshells, pipelines, command substitution, `$?` propagation, or comparable shell semantics MUST be proven by real execution under the exact relevant option set used by its actual caller. Reasoning or tests that omit relevant options MUST NOT prove behavior. Proof MUST run in the pinned `build-tools` environment on applicable real runner infrastructure and MUST record command and observed output. A failure path MUST be exercised with actual failing input and MUST prove that intended handling is reached, the intended diagnostic is emitted, and intended non-zero status propagates. Regression tests MUST use the same relevant shell semantics as the caller. A fix introducing another construct governed by this rule MUST provide equivalent proof for that construct.
+CONTRIBUTING.md:227:  committed `Cargo.lock`. `reqwest` uses `rustls-tls`, never `openssl-sys`.
+README.md:747:   once. Then missing requirements are installed (curl, jq, ip, flock, the
+docs/README.md:218:( serve_dir="$(mktemp -d)" && trap 'rm -rf "$serve_dir"' EXIT \
+docs/README.md:226:- `mktemp -d` creates a directory that did not exist before, so the command
+docs/architecture-ng.md:121:   flock of `<file>.lock` while they write. An optional `<file>.local`
+docs/combined-release-and-checklist.md:750:- Hang check: run `docker top <container> -o pid`, then `kill -STOP` every
+docs/combined-release-and-checklist.md:752:  `docker kill --signal=STOP` signals only PID 1 and the programs keep
+docs/combined-release-and-checklist.md:850:| Live pipe into an early-exit consumer under `pipefail` (exit 141); `$?` read from an `if` | `check shell-guards` |
+docs/design-plannings/capability-inventory.md:235:  (`watchdog::api_program`), which runs `rc-service` in that container, only
+docs/threat-model.md:629:remove and rotate actions. The bootstrap authorization is one shared token, not
+Binary file gfx/logo-readme.png matches
+services/lancache-ng/src/lancache-ng.rs:854:                    .lock()
+services/lancache-ng/src/lancache-ng.rs:912:        let mut list = jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:1131:        let list = jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:2175:        if let Some(j) = jobs.lock().await.iter_mut().find(|j| j.id == id) {
+services/lancache-ng/src/lancache-ng.rs:2206:            let mut list = self.jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:3658:    // What: lock file of the stack .env: <file>.lock.
+services/lancache-ng/src/lancache-ng.rs:3659:    // Why: setup.sh flocks the same name before it writes.
+services/lancache-ng/src/lancache-ng.rs:3662:        crate::shared::fs::with_suffix(path, ".lock")
+services/lancache-ng/src/lancache-ng.rs:3788:        held.lock()
+services/lancache-ng/src/lancache-ng.rs:14092:            // Why: OpenRC rc-service and ui CLIs run so.
+services/lancache-ng/src/lancache-ng.rs:16847:                .lock()
+services/lancache-ng/src/lancache-ng.rs:16872:            SEEN.lock()
+services/lancache-ng/src/lancache-ng.rs:16888:            SEEN.lock()
+services/lancache-ng/src/lancache-ng.rs:17566:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17806:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17894:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17908:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:21759:        let _held = app.change.lock().await;
+Binary file services/ui/src/static/logo-icon.png matches
+setup.sh:26:umask 022 || exit $?
+setup.sh:33:    setup_link=$(readlink -- "${SETUP_FILE}") || exit $?
+setup.sh:34:    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}" || exit $?
+setup.sh:43:    SCRIPT_DIR=$(dirname -- "${SETUP_FILE}") || exit $?
+setup.sh:44:    SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
+setup.sh:70:readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
+setup.sh:81:# What: bootstrap copy of the SOT LANCACHE_REPO_URL
+setup.sh:92:read -r LANCACHE_ARCHIVE_REF <<'EOF' || exit $?
+setup.sh:126:# Why: after a signal $? may be 0; the flag proves the end
+setup.sh:185:REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+setup.sh:284:    rule=$(rule_line "${inner}") || exit $?
+setup.sh:304:    rule=$(rule_line 50) || exit $?
+setup.sh:315:    read -ra _items_ref <<< "${2//[,[:space:]]/ }" || exit $?
+setup.sh:340:        mapfile -t items <<< "${items[0]}" || return $?
+setup.sh:354:    date -u "${format}" || die "date failed (exit $?)."
+setup.sh:422:    exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '${prompt}' (exit $?)."
+setup.sh:425:    read -r REPLY <&"${tty_fd}" || read_rc=$?
+setup.sh:454:        [[ -z "${normalize}" ]] || _ask_checked_ref=$("${normalize}" "${REPLY}") || exit $?
+setup.sh:457:        reason=$(<"${reason_file}") || exit $?
+setup.sh:461:    rm -f -- "${reason_file}" || print_error "Failed to remove ${reason_file} (exit $?)."
+setup.sh:486:        problem=$("${check}" "${entry}" "$@") || exit $?
+setup.sh:490:        key=$(dns_name_normalized "${entry}") || return $?
+setup.sh:524:    value=$(prod_env_default "$1") || exit $?
+setup.sh:533:    value=$(sot_flag "$1") || exit $?
+setup.sh:570:    value=$(env_or_sot_default "$1" "$2") || exit $?
+setup.sh:610:on_exit() {
+setup.sh:614:        trap exit_frame EXIT
+setup.sh:615:        trap 'exit_on_signal HUP 129' HUP
+setup.sh:616:        trap 'exit_on_signal INT 130' INT
+setup.sh:617:        trap 'exit_on_signal TERM 143' TERM
+setup.sh:635:    local rc=$? signal_rc="" path left=""
+setup.sh:636:    trap - EXIT
+setup.sh:640:    trap 'signal_rc=129' HUP
+setup.sh:641:    trap 'signal_rc=130' INT
+setup.sh:642:    trap 'signal_rc=143' TERM
+setup.sh:643:    [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
+setup.sh:658:    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
+setup.sh:659:    _work_path_ref=$(mktemp "$@") || die "Failed to create a temporary file (exit $?): mktemp $*"
+setup.sh:669:    rm -rf -- "${WORK_PATHS[@]}" || print_error "Failed to remove temporary files (exit $?): ${WORK_PATHS[*]}"
+setup.sh:687:    # Why: flock on its own held fd succeeds again
+setup.sh:690:        flock -n "${LANCACHE_OPERATION_LOCK_FD}" && return 0
+setup.sh:692:        install_missing_tools flock </dev/null
+setup.sh:693:        [[ -e "${OPERATION_LOCK_DIR}" ]] || mkdir -m 0755 -- "${OPERATION_LOCK_DIR}" || die "Failed to create ${OPERATION_LOCK_DIR} (exit $?)."
+setup.sh:696:        exec {fd}>>"${OPERATION_LOCK_FILE}" || die "Cannot open ${OPERATION_LOCK_FILE} (exit $?)."
+setup.sh:697:        if flock -n "${fd}"; then
+setup.sh:698:            stamp=$(utc_stamp iso) || exit $?
+setup.sh:713:    printf '%s\n' "$1" > "${OPERATION_LOCK_FILE}" || die "Failed to write ${OPERATION_LOCK_FILE} (exit $?)."
+setup.sh:719:hold_operation_lock() {
+setup.sh:726:        sleep 1 || return $?
+setup.sh:733:hold_operation_lock_for_start() {
+setup.sh:743:        sleep 1 || exit $?
+setup.sh:756:    note=$(cat -- "${OPERATION_LOCK_FILE}") || die "Failed to read ${OPERATION_LOCK_FILE} (exit $?)."
+setup.sh:758:    "$@" || rc=$?
+setup.sh:843:    IFS='.' read -r -a labels <<< "${domain}" || return $?
+setup.sh:910:        IFS=. read -r -a _ipv_oct <<< "${_ipv_v4}" || return $?
+setup.sh:911:        _ipv_ip="${_ipv_ip%:*}:$(printf '%x:%x' $(( _ipv_oct[0] * 256 + _ipv_oct[1] )) $(( _ipv_oct[2] * 256 + _ipv_oct[3] )))" || return $?
+setup.sh:916:        [[ -z "${_ipv_head}" ]] || IFS=: read -r -a _ipv_hg <<< "${_ipv_head}" || return $?
+setup.sh:917:        [[ -z "${_ipv_tail}" ]] || IFS=: read -r -a _ipv_tg <<< "${_ipv_tail}" || return $?
+setup.sh:924:        IFS=: read -r -a _ipv_parts <<< "${_ipv_ip}" || return $?
+setup.sh:929:        _ipv_out+="${_ipv_out:+:}$(printf '%x' "$(( 16#${_ipv_g} ))")" || return $?
+setup.sh:958:    IFS=. read -r a b c d <<< "${ip}" || return $?
+setup.sh:960:    IFS=. read -r a b c d <<< "${net}" || return $?
+setup.sh:972:    nets=$(prod_env_default LOOPBACK_NETS) || exit $?
+setup.sh:1010:    dns_upstream_split "${entry}" host port || split_rc=$?
+setup.sh:1039:    zone=$(dns_name_normalized "$1") || exit $?
+setup.sh:1056:    zone=$(dns_name_normalized "${raw}") || exit $?
+setup.sh:1066:        item=$(dns_name_normalized "${item}") || exit $?
+setup.sh:1087:        item=$(dns_name_normalized "${item}") || exit $?
+setup.sh:1101:        name=$(dns_name_normalized "${item}") || exit $?
+setup.sh:1114:    answer=$(dig "${args[@]}" @"${server}" "${type}" "${name}" 2>&1) || rc=$?
+setup.sh:1160:    entry=$(dns_name_normalized "$1") || exit $?
+setup.sh:1180:    problem=$(lan_domain_problem "$1") || exit $?
+setup.sh:1207:    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
+setup.sh:1215:        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
+setup.sh:1223:    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}") || exit $?
+setup.sh:1236:    yn=$(flag_yn "${current}") || exit $?
+setup.sh:1273:    addrs=$(ip -4 addr show) || return $?
+setup.sh:1277:    ' <<< "${addrs}") || return $?
+setup.sh:1282:    skip=$(prod_env_default STATS_HOST_IF_SKIP) || exit $?
+setup.sh:1321:    version=$(arping -V 2>&1) || rc=$?
+setup.sh:1324:        out=$(arping -D -c 2 -w 3 -I "${dev}" "${ip}" 2>&1) || rc=$?
+setup.sh:1335:        out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
+setup.sh:1355:        assigned=$(cut -d" " -f1 <<< "${addrs}") || exit $?
+setup.sh:1357:        print_host_addresses_failed "$?" warn
+setup.sh:1360:        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}") || exit $?
+setup.sh:1362:    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}" || exit $?
+setup.sh:1407:                print_warn "Adding failed (exit $?) — please add manually"
+setup.sh:1426:    probe=$(prod_env_default ROUTE_PROBE_TARGET) || exit $?
+setup.sh:1428:        ip=$(awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}' <<< "${routes}") || exit $?
+setup.sh:1436:        || { print_host_addresses_failed "$?"; return 2; }
+setup.sh:1437:    ip=$(awk 'NR == 1 { print $1 }' <<< "${addrs}") || exit $?
+setup.sh:1453:    text=$(stack_bind_rows "$@") || exit $?
+setup.sh:1455:    mapfile -t _sb_ref <<< "${text}" || exit $?
+setup.sh:1468:    mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+setup.sh:1469:    settings=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:1472:            || die "Failed to link ${file} (exit $?)."
+setup.sh:1479:        || die "Failed to read the settings of ${dir}/docker-compose.yml (exit $?)."
+setup.sh:1482:            [[ ! -f "${file}" ]] || { cat -- "${file}" && printf '\n'; } || exit $?
+setup.sh:1485:    } > "${stack}/.env" || die "Failed to write ${stack}/.env (exit $?)."
+setup.sh:1488:            | \"\(\$svc) \(.host_ip // \$any) \(.published)/\(.protocol)\"" --arg any 0.0.0.0) || exit $?
+setup.sh:1493:    names=$(cut -d" " -f1 <<< "${rows}" | sort -u) || exit $?
+setup.sh:1494:    mapfile -t services <<< "${names}" || exit $?
+setup.sh:1532:        || die "Failed to list the port listeners of this host (exit $?)."
+setup.sh:1568:        || { print_host_addresses_failed "$?"; exit 2; }
+setup.sh:1576:        addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:1577:        count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
+setup.sh:1643:    twice=$(printf '%s\n' "$@" | sort | uniq -d) || die "Failed to compare the port binds (exit $?)."
+setup.sh:1660:    stack_binds_into _ob_rows "$@" || exit $?
+setup.sh:1695:    modes=$(prod_env_default DHCP_MODES) || exit $?
+setup.sh:1714:    mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+setup.sh:1715:    normalized=$(dhcp_mode_normalized "${mode}") || exit $?
+setup.sh:1717:        set_env_key DHCP_MODE "${normalized}" "${env_file}" || exit $?
+setup.sh:1727:    max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
+setup.sh:1740:        existing=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
+setup.sh:1742:    result=$(compose_profiles_for "${stack_dir}" "${existing}") || exit $?
+setup.sh:1743:    set_env_key COMPOSE_PROFILES "${result}" "${env_file}" || return $?
+setup.sh:1770:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+setup.sh:1771:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:1772:    result=$(stack_role_name "${stack_dir}") || exit $?
+setup.sh:1840:    default=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:1841:    default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+setup.sh:1842:    asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:1869:    selectable=$(lancache_selectable_channels) || exit $?
+setup.sh:1875:        current=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:1895:    channel_hint=$(lines_joined / "${selectable}") || exit $?
+setup.sh:1910:    selectable=$(lancache_selectable_channels) || exit $?
+setup.sh:1912:    reason=$(retired_channel_reason "$1") || exit $?
+setup.sh:1913:    selectable=$(lines_joined / "${selectable}") || exit $?
+setup.sh:1923:    retired=$(lancache_release_rows retired) || exit $?
+setup.sh:1944:    svc=$(prod_env_default DHCP_SERVICE) || exit $?
+setup.sh:1946:        || die "Failed to list the ${svc} container (exit $?)."
+setup.sh:1949:            || die "Failed to start ${svc} for the DHCP probe (exit $?)."
+setup.sh:1951:    output=$(stack_compose "${INSTALL_DIR}" "${env_file}" exec -T "${svc}" lancache-ng ui dhcp-probe) || probe_rc=$?
+setup.sh:1953:        stack_compose "${INSTALL_DIR}" "${env_file}" stop "${svc}" || die "Failed to stop ${svc} again (exit $?)."
+setup.sh:1963:        server_identifier=$(json_value '.servers[0].server' "${output}") || die "Cannot read the probe answer (exit $?)."
+setup.sh:2013:    apt-get update -y || die "apt-get update failed (exit $?); $1"
+setup.sh:2020:    "$1" install -y "${@:2}" || die "Failed to install ${*:2} (exit $?)."
+setup.sh:2032:    manager=$(host_package_manager) || return $?
+setup.sh:2050:    apk update || die "apk update failed (exit $?); nothing was installed."
+setup.sh:2051:    out=$(apk add "$@" 2>&1) || rc=$?
+setup.sh:2064:        || die "Cannot read the apt candidate of $1 (exit $?)."
+setup.sh:2073:    policy=$(apt-cache policy "$1") || die "apt-cache policy $1 failed (exit $?)."
+setup.sh:2098:        || die "Cannot read the apt candidate of $1 (exit $?)."
+setup.sh:2111:        || die "Docker Compose v2 is missing after installation (exit $?): ${out}"
+setup.sh:2131:        apt_install "${APT_DOCKER_CLI}" || die "Failed to install ${APT_DOCKER_CLI} (exit $?)."
+setup.sh:2147:        }' "${file}" || die "Failed to read $1 from ${file} (exit $?)."
+setup.sh:2158:    os_id=$(os_release_field ID) || exit $?
+setup.sh:2159:    codename=$(os_release_field VERSION_CODENAME) || exit $?
+setup.sh:2172:        codename=$(lsb_release -cs) || die "lsb_release -cs failed (exit $?)."
+setup.sh:2185:        || die "Failed to install ca-certificates, curl and gnupg (exit $?)."
+setup.sh:2186:    install -m 0755 -d "${key_dir}" || die "Failed to create ${key_dir} (exit $?)."
+setup.sh:2192:        || die "Failed to install Docker's apt signing key (exit $?)."
+setup.sh:2193:    chmod a+r "${key_file}" || die "Failed to make Docker's apt signing key readable (exit $?)."
+setup.sh:2194:    dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
+setup.sh:2197:        || die "Failed to write ${repo_file} (exit $?)."
+setup.sh:2212:        compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+setup.sh:2216:            compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+setup.sh:2225:        apt_install "${compose_package}" || die "Failed to install ${compose_package} (exit $?)."
+setup.sh:2232:    buildx_package=$(first_apt_package apt_package_available "${APT_BUILDX_PACKAGES[@]}") || die "Cannot look up the Buildx apt package (exit $?)."
+setup.sh:2239:        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+setup.sh:2253:    apt_install "${docker_packages[@]}" || die "Failed to install ${docker_packages[*]} (exit $?)."
+setup.sh:2269:        || die "Failed to read the rpm package database (exit $?)."
+setup.sh:2299:    os_id=$(os_release_field ID) || exit $?
+setup.sh:2325:        || die "Cannot list the installed rpm packages that conflict with Docker (exit $?)."
+setup.sh:2375:    os_id=$(os_release_field ID) || exit $?
+setup.sh:2376:    repo_url=$(docker_rpm_repo_url "${os_id}") || exit $?
+setup.sh:2387:            || die "Failed to add Docker's dnf repository ${repo_url} (exit $?)."
+setup.sh:2390:        yum-config-manager --add-repo "${repo_url}" || die "Failed to add Docker's yum repository ${repo_url} (exit $?)."
+setup.sh:2417:    manager=$(host_package_manager) || exit $?
+setup.sh:2464:            _poll_rc=$?
+setup.sh:2480:# Why: rc-service returns before dockerd listens
+setup.sh:2484:    wait=$(prod_env_default SETUP_DOCKER_WAIT_SECONDS) || exit $?
+setup.sh:2485:    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+setup.sh:2495:    file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
+setup.sh:2496:    want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
+setup.sh:2500:            || die "Cannot read ${file} as JSON (exit $?); Docker was not changed."
+setup.sh:2507:    service_manager=$(host_service_manager) || exit $?
+setup.sh:2525:    mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
+setup.sh:2528:        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
+setup.sh:2530:            || die "Cannot update ${file} (exit $?); Docker was not changed."
+setup.sh:2533:            || die "Cannot write ${file} (exit $?)."
+setup.sh:2535:    write_file_atomically "${file}" 0644 <<< "${new}" || die "Cannot replace ${file} (exit $?)."
+setup.sh:2543:            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+setup.sh:2545:            rm -f -- "${file}" || die "Docker did not restart, and removing the new ${file} failed (exit $?)."
+setup.sh:2579:    # What: ip, flock and the SOT secret generator tools
+setup.sh:2580:    # Why: minimal hosts lack them; flock guards the .env
+setup.sh:2582:    install_missing_tools ip flock
+setup.sh:2624:    generators=$(lancache_sot_list secret_generators runtime) || exit $?
+setup.sh:2626:        || die "Failed to read the secret generator tools (exit $?)."
+setup.sh:2627:    mapfile -t generator_tools <<< "${tools_text}" || exit $?
+setup.sh:2637:    requirements=$(lines_joined ' ' "${REQUIREMENTS_TEXT}") || exit $?
+setup.sh:2651:    keys=$(prod_state_keys) || exit $?
+setup.sh:3022:    value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:3032:    rows=$(lancache_sot_list secret_generators runtime) || exit $?
+setup.sh:3034:        || die "Failed to read the generator of ${kind} (exit $?)."
+setup.sh:3036:    read -ra cmd <<< "${row#"${kind} "}" || exit $?
+setup.sh:3037:    value=$("${cmd[@]}") || die "Failed to generate ${name} with ${cmd[0]} (exit $?)."
+setup.sh:3060:                chunk=$(secret_generator_output "${name}" base64_32) || exit $?
+setup.sh:3067:            value=$(secret_generator_output "${name}" "${kind}") || exit $?
+setup.sh:3122:# What: runs a command under flock of <env file>.lock
+setup.sh:3129:    # Why: a second flock of the same file would deadlock
+setup.sh:3138:    install_missing_tools flock </dev/null
+setup.sh:3139:    [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+setup.sh:3140:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+setup.sh:3141:    if ! flock -w "${_ENV_LOCK_WAIT}" "${fd}"; then
+setup.sh:3146:    "$@" || rc=$?
+setup.sh:3172:        last=$(tail -c 1 -- "${env_file}") || die "Failed to read the end of ${env_file} (exit $?)."
+setup.sh:3213:        || die "Failed to rewrite ${key} in ${env_file} (exit $?); it was not changed."
+setup.sh:3218:        || die "Failed to write ${key} into ${env_file} (exit $?)."
+setup.sh:3228:        value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:3257:    line=$(env_deviation_line "$1" "$2" "$3") || exit $?
+setup.sh:3259:        set_env_key "$1" "$2" "$4" || exit $?
+setup.sh:3261:        remove_env_key "$1" "$4" || exit $?
+setup.sh:3328:        existing=$(env_raw_assignments "${key}" "${env_file}.local" nonempty only) || exit $?
+setup.sh:3341:        existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
+setup.sh:3343:            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+setup.sh:3351:        existing=$(env_raw_assignments "${source}" "${env_file}" nonempty only) || exit $?
+setup.sh:3353:            set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+setup.sh:3355:            set_env_key "${key}" "${value}" "${env_file}" || return $?
+setup.sh:3374:            value=$(get_env_var "$3" "${env_file}") || exit $?
+setup.sh:3375:            [[ -n "${value}" ]] || value=$(get_env_var "${pair#*:}" "${env_file}") || exit $?
+setup.sh:3387:        env_key_fill "${pair%%:*}" "${env_file}" absent "" "${pair#*:}" || return $?
+setup.sh:3388:        [[ "${mode}" = add ]] || remove_env_key "${pair#*:}" "${env_file}" || return $?
+setup.sh:3398:    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+setup.sh:3399:    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
+setup.sh:3401:    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
+setup.sh:3432:        || die "Cannot read $1 (exit $?)."
+setup.sh:3443:        path=$(legacy_state_path "${child}") || exit $?
+setup.sh:3455:    legacy_root=$(legacy_state_path) || exit $?
+setup.sh:3475:    existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
+setup.sh:3478:            remove_env_key "${key}" "${env_file}" || return $?
+setup.sh:3481:            set_env_assignment "${key}" "${existing_assignment}" "${env_file}" || return $?
+setup.sh:3487:        remove_env_key "${key}" "${env_file}" || return $?
+setup.sh:3518:    value=$(get_env_var "${key}" "${env_file}" last only) || exit $?
+setup.sh:3520:    remove_env_key "${key}" "${env_file}" || exit $?
+setup.sh:3537:        || die "Cannot read LANCACHE_STATE_DIR from ${env_file} (exit $?)."
+setup.sh:3543:        state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+setup.sh:3556:    legacy_root=$(legacy_state_path) || exit $?
+setup.sh:3566:    _env_ref=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:3568:        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+setup.sh:3576:    dir=$(resolve_stack_dir "$1") || exit $?
+setup.sh:3602:    dir=$(secondary_settings_dir "$1") || exit $?
+setup.sh:3624:        settings=$(stack_settings_dir "${stack}") || exit $?
+setup.sh:3637:    settings=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:3641:    stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
+setup.sh:3642:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:3664:        || die "Failed to read the git index of $1 (exit $?)."
+setup.sh:3675:        mv -- "$1/.env" "$1/.env.local" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
+setup.sh:3680:    git -C "$2" show HEAD:./.env > "${template}" || die "Failed to read $2/.env from git (exit $?); nothing was restored."
+setup.sh:3682:        rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
+setup.sh:3693:    env_file=$(stack_settings_dir "$1") || exit $?
+setup.sh:3716:    env_file=$(stack_settings_dir "$1") || exit $?
+setup.sh:3719:    with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+setup.sh:3729:        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
+setup.sh:3739:    keys=$(env_file_keys "${env_file}.local") || exit $?
+setup.sh:3740:    keys=$(lines_joined ' ' "${keys}") || exit $?
+setup.sh:3750:    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
+setup.sh:3761:        print_error "Failed to list Docker volumes (exit $?)."
+setup.sh:3784:    real=$(physical_dir "${install_dir}") || exit $?
+setup.sh:3798:    settings=$(stack_settings_dir "${install_dir}") || exit $?
+setup.sh:3805:        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+setup.sh:3806:    rows=$(sot_compose_env "${env_file}" "${state}") || exit $?
+setup.sh:3807:    mapfile -t sot_env <<< "${rows}" || return $?
+setup.sh:3816:    existing=$(get_env_var COMPOSE_PROFILES "${env_file}" nonempty) || exit $?
+setup.sh:3817:    profiles=$(compose_profiles_for "${install_dir}" "${existing}") || exit $?
+setup.sh:3841:    primary=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:3842:    name=$(get_env_var DNS_SECONDARY_NAME "${env_file}") || exit $?
+setup.sh:3843:    listen=$(get_env_var LISTEN_IP "${env_file}") || exit $?
+setup.sh:3844:    listen_https=$(get_env_var LISTEN_IP_HTTPS "${env_file}") || exit $?
+setup.sh:3845:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
+setup.sh:3857:    list=$(stack_compose "$2" "$3" config --services) || return $?
+setup.sh:3866:    [[ "${dir}" = /* ]] || dir=$(volume_dir "${dir}") || exit $?
+setup.sh:3867:    cd -- "${dir}" || die "Cannot enter ${dir} (exit $?)."
+setup.sh:3868:    nl=$(find . -name $'*\n*') || die "Cannot list ${dir} (exit $?)."
+setup.sh:3870:    entries=$(find . | sort) || die "Cannot list ${dir} (exit $?)."
+setup.sh:3873:            t=$(readlink "${p}") || die "Cannot read the link ${dir}/${p} (exit $?)."
+setup.sh:3876:            m=$(stat -c '%a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+setup.sh:3879:            m=$(stat -c '%a %u %g %s' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+setup.sh:3880:            sum=$(sha256sum "${p}") || die "Cannot hash ${dir}/${p} (exit $?)."
+setup.sh:3883:            m=$(stat -c '%F %a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+setup.sh:3895:    mapfile -t w <<< "${want}" || exit $?
+setup.sh:3896:    mapfile -t h <<< "${have}" || exit $?
+setup.sh:3911:    sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
+setup.sh:3919:        END { print s }' "${record}" || die "Failed to read ${record} (exit $?)."
+setup.sh:3935:    docker_volume_exists "${volume}" || rc=$?
+setup.sh:3942:        || die "Cannot list the Docker volume ${volume} (exit $?); nothing was copied."
+setup.sh:3945:        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
+setup.sh:3948:        have=$(path_manifest "${dir}") || die "Cannot list ${dir} (exit $?); nothing was copied."
+setup.sh:3952:        parent=$(dirname -- "${dir}") || exit $?
+setup.sh:3954:        mkdir -p -- "${parent}" || die "Failed to create ${parent} (exit $?)."
+setup.sh:3955:        rm -rf -- "${stage}" || die "Failed to remove the unfinished copy ${stage} (exit $?)."
+setup.sh:3956:        src=$(volume_dir "${volume}") || exit $?
+setup.sh:3958:            || die "Failed to copy the Docker volume ${volume} to ${stage} (exit $?); ${dir} was not changed."
+setup.sh:3959:        have=$(path_manifest "${stage}") || die "Cannot list ${stage} (exit $?); ${dir} was not changed."
+setup.sh:3963:            rmdir -- "${dir}" || die "Failed to replace the empty ${dir} (exit $?)."
+setup.sh:3965:        mv -- "${stage}" "${dir}" || die "Failed to move ${stage} to ${dir} (exit $?)."
+setup.sh:3967:    digest=$(sha256sum <<< "${want}") || die "Failed to hash the entry list of ${volume} (exit $?)."
+setup.sh:3968:    mapfile -t lines <<< "${want}" || exit $?
+setup.sh:3970:        || die "Failed to record the copy of ${volume} in ${record} (exit $?)."
+setup.sh:3979:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+setup.sh:3982:        sub=$(prod_env_default "${name}") || exit $?
+setup.sh:3996:    rows=$(lancache_sot_list "$1" runtime) || exit $?
+setup.sh:4012:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+setup.sh:4014:        dir=$(prod_state_dir_for_key "${key}" "${env_file}") || die "Cannot resolve the directory of ${key} (exit $?)."
+setup.sh:4025:        || die "Cannot read ${key} from ${env_file} (exit $?)."
+setup.sh:4028:            stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
+setup.sh:4030:                || die "Cannot resolve the state root of ${env_file} (exit $?)."
+setup.sh:4033:        sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+setup.sh:4035:        role_sub=$(prod_state_role_sub "${key}" "${env_file}") || exit $?
+setup.sh:4052:    keys=$(prod_env_default STATE_ROLE_KEYS) || exit $?
+setup.sh:4055:    role=$(stack_role_name "${env_file%/*}") || exit $?
+setup.sh:4056:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:4061:    stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
+setup.sh:4062:    name=$(secondary_name_of "${stack_dir}") || exit $?
+setup.sh:4071:    settings=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:4072:    name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $?
+setup.sh:4077:        rule=$(secondary_name_rule) || exit $?
+setup.sh:4088:    src=$(realpath -m "$1") || exit $?
+setup.sh:4090:    dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
+setup.sh:4091:    ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
+setup.sh:4092:    mkdir -p "${dest}" || die "Failed to create the CA state dir ${dest} (exit $?)."
+setup.sh:4099:            ca.key) to=$(prod_env_default CA_KEY_FILE) || exit $? ;;
+setup.sh:4100:            ca.srl) to=$(prod_env_default CA_SERIAL_FILE) || exit $? ;;
+setup.sh:4105:                || die "Failed to copy ${f} to ${dest}/${to} (exit $?)."
+setup.sh:4120:    rm -f -- "${src}/ca."* || die "Failed to remove the legacy CA in ${src} (exit $?)."
+setup.sh:4130:    dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+setup.sh:4139:        out=$(stack_dir_of_settings "${dir}") || exit $?
+setup.sh:4143:    realpath -m -- "${out}" || die "Cannot resolve the path ${out} (exit $?)."
+setup.sh:4160:        || die "Cannot list the bind mounts of ${old_dir} (exit $?); nothing was changed."
+setup.sh:4171:            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
+setup.sh:4182:            || die "Failed to search the git history of ${old_dir} for ${rel} (exit $?)."
+setup.sh:4186:                || die "Failed to read ${rel} in ${commit}^ (exit $?)."
+setup.sh:4197:                    || die "Failed to read the tree ${rel} in ${commit}^ (exit $?)."
+setup.sh:4213:        IFS='|' read -r commit perms rel empty_dir <<< "${item}" || exit $?
+setup.sh:4220:            rmdir -- "${src}" || die "Failed to remove the empty dir ${src} (exit $?)."
+setup.sh:4222:        mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)."
+setup.sh:4224:            || die "Failed to restore ${src} from git (exit $?)."
+setup.sh:4225:        printf 'restored|%s\n' "${rel}" >> "${record}" || die "Failed to record ${rel} in ${record} (exit $?)."
+setup.sh:4236:    volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $?
+setup.sh:4237:    docker_volume_exists "${volume}" || rc=$?
+setup.sh:4240:    name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
+setup.sh:4242:        || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the quickstart stack was not touched."
+setup.sh:4243:    value=$(get_env_var CDN_CUSTOM_DOMAINS "$3" last only) || exit $?
+setup.sh:4259:    set_env_key CDN_CUSTOM_DOMAINS "${domains[*]}" "$3" || exit $?
+setup.sh:4271:    path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
+setup.sh:4279:    new_env=$(runtime_env_file_for_install_dir "${stack_dir}") || exit $?
+setup.sh:4284:    state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
+setup.sh:4287:        begin_stack_change update
+setup.sh:4295:        || die "Cannot read IP_HTTPS from ${old_env} (exit $?)."
+setup.sh:4297:        || die "Cannot read HTTPS_ENABLED from ${old_env} (exit $?)."
+setup.sh:4298:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:4306:    begin_stack_change update
+setup.sh:4314:            state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
+setup.sh:4328:                || die "Failed to read ${record} (exit $?)."
+setup.sh:4333:        stamp=$(utc_stamp iso) || exit $?
+setup.sh:4335:            || die "Failed to record the new ${new_env} in ${record} (exit $?)."
+setup.sh:4341:        set_env_key LANCACHE_STATE_DIR "${old_dir}" "${new_env}" || exit $?
+setup.sh:4347:        value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:4349:        dest=$(realpath -m "${old_dir}/${value}") || exit $?
+setup.sh:4350:        set_env_key "${key}" "${dest}" "${new_env}" || exit $?
+setup.sh:4355:    keys=$(env_file_keys "${old_env}") || exit $?
+setup.sh:4359:            old_value=$(get_env_var "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
+setup.sh:4360:            new_raw=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:4361:            [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}") || exit $?
+setup.sh:4364:            old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
+setup.sh:4365:            new_raw=$(env_raw_assignments "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:4375:        || die "Cannot prepare ${new_env} for the prod stack (exit $?); the quickstart stack in ${old_dir} was not stopped."
+setup.sh:4379:    channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
+setup.sh:4393:        || die "Cannot list the volumes of ${old_dir} (exit $?); the quickstart stack was not touched."
+setup.sh:4395:        || die "Cannot list the volumes of ${PROD_COMPOSE} (exit $?); the quickstart stack was not touched."
+setup.sh:4396:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+setup.sh:4397:    kept_list=$(lancache_sot_list quickstart_volumes_kept runtime) || exit $?
+setup.sh:4402:        row_names=$(cut -d' ' -f1 <<< "${rows}") || exit $?
+setup.sh:4408:            kept+=" $(compose_config_value "${old_dir}" "${old_env}" --volume "${volume}")" || exit $?
+setup.sh:4417:    prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $?
+setup.sh:4423:        || die "Cannot resolve the state directories of ${new_env} (exit $?); the quickstart stack was not touched."
+setup.sh:4424:    mapfile -t copy_lines <<< "${copies}" || exit $?
+setup.sh:4427:        volume=$(compose_config_value "${old_dir}" "${old_env}" --volume "${line%% *}") || exit $?
+setup.sh:4454:    apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
+setup.sh:4455:    on_exit resume_convergence_at_exit
+setup.sh:4459:    done_stamp=$(utc_stamp iso) || exit $?
+setup.sh:4460:    env_sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
+setup.sh:4462:        || die "Failed to record the completed migration in ${record} (exit $?)."
+setup.sh:4474:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+setup.sh:4485:    restored=$(awk -F'|' '$1 == "restored" { print $2 }' "${record}") || die "Failed to read ${record} (exit $?)."
+setup.sh:4498:    resume_convergence
+setup.sh:4505:        || die "Failed to read ${record} (exit $?)."
+setup.sh:4514:    mv -- "${record}" "${record}.done" || die "Failed to rename ${record} (exit $?)."
+setup.sh:4524:            rmdir --ignore-fail-on-non-empty -- "${root}/${dir}" || die "Failed to remove ${root}/${dir} (exit $?)."
+setup.sh:4541:    stamp=$(utc_stamp) || { print_error "Failed to read the time (exit $?)."; return 1; }
+setup.sh:4543:        || { print_error "Failed to read ${record} (exit $?)."; return 1; }
+setup.sh:4547:            || { print_error "Failed to move ${dir} aside (exit $?)."; return 1; }
+setup.sh:4551:        || { print_error "Failed to record the rollback in ${record} (exit $?)."; return 1; }
+setup.sh:4561:    manager=$(host_service_manager) || exit $?
+setup.sh:4562:    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
+setup.sh:4582:    owner=$(stack_unit_install_dir) || exit $?
+setup.sh:4596:        unit_name=$(host_unit_name "${unit}") || exit $?
+setup.sh:4623:            out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+setup.sh:4628:            init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+setup.sh:4630:                || die "Failed to read ${init_file} (exit $?)."
+setup.sh:4667:    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
+setup.sh:4668:    defaults=$(runtime_defaults_list) || exit $?
+setup.sh:4669:    log_dir=$(runtime_default_in "${defaults}" OPENRC_LOG_DIR) || exit $?
+setup.sh:4670:    stop_seconds=$(runtime_default_in "${defaults}" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+setup.sh:4677:    init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+setup.sh:4689:	eend \$?
+setup.sh:4702:	eend \$?
+setup.sh:4709:        init_file=$(openrc_init_file "${job#* }") || exit $?
+setup.sh:4735:    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
+setup.sh:4736:    defaults=$(runtime_defaults_list) || exit $?
+setup.sh:4737:    unit_dir=$(runtime_default_in "${defaults}" SYSTEMD_UNIT_DIR) || exit $?
+setup.sh:4738:    converge_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+setup.sh:4739:    boot_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+setup.sh:4740:    restart_seconds=$(runtime_default_in "${defaults}" STACK_UNIT_RESTART_SECONDS) || exit $?
+setup.sh:4741:    update_calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+setup.sh:4742:    update_spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+setup.sh:4747:    setup_sh=$(systemd_word "${setup_sh}" 1) || exit $?
+setup.sh:4748:    stack_dir=$(systemd_word "${stack_dir}") || exit $?
+setup.sh:4823:    systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+setup.sh:4831:        || die "Failed to read the git status of $1 (exit $?)."
+setup.sh:4850:    changes=$(git_tracked_changes "${repo_dir}") || exit $?
+setup.sh:4862:        || die "Failed to list the local commits of ${repo} (exit $?)."
+setup.sh:4870:    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+setup.sh:4882:    "$@" || _yn_rc=$?
+setup.sh:4902:    [[ -n "${commit}" ]] || commit=$(channel_ref_commit "${repo_dir}" "${ref}") || exit $?
+setup.sh:4941:            || die "Failed to read ${name} of ${repo_dir} (exit $?)."
+setup.sh:4956:    { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
+setup.sh:4972:    root=$(deploy_prod_repo_root "$1") || exit $?
+setup.sh:4974:        switched_root=$(realpath -m "${LANCACHE_UPDATE_REPO:-}") || exit $?
+setup.sh:4989:    repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:4994:        }' "${composes[@]}") || die "Failed to read the compose files of ${install_dir} (exit $?)."
+setup.sh:4995:    rels=$(sort -u <<< "${rels}") || exit $?
+setup.sh:5001:            value=$(prod_env_default "${BASH_REMATCH[1]}") || exit $?
+setup.sh:5019:    markers=$(prod_env_default NGINX_PSL_MARKERS) || exit $?
+setup.sh:5020:    IFS=, read -ra list <<< "${markers}" || return $?
+setup.sh:5031:    sub=$(prod_env_default NGINX_PSL_BACKUP_SUBDIR) || exit $?
+setup.sh:5042:            ls -1t -- "${dir}"/*.gz || exit $?
+setup.sh:5053:    name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+setup.sh:5054:    keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
+setup.sh:5055:    dir=$(psl_backup_dir) || exit $?
+setup.sh:5056:    mkdir -p "${dir}" || die "Failed to create the PSL backup dir ${dir} (exit $?)."
+setup.sh:5057:    sum=$(sha256sum "${file}") || die "Failed to hash ${file} (exit $?)."
+setup.sh:5061:            || die "Failed to back up ${file} to ${gz} (exit $?)."
+setup.sh:5063:    touch "${gz}" || die "Failed to mark ${gz} as newest backup (exit $?)."
+setup.sh:5064:    list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+setup.sh:5068:        [[ "${n}" -le "${keep}" ]] || rm -f -- "${f}" || die "Failed to remove the old PSL backup ${f} (exit $?)."
+setup.sh:5078:    dir=$(psl_backup_dir) || exit $?
+setup.sh:5079:    list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+setup.sh:5084:        write_file_atomically "${dest}" 0644 < "${tmp}" || die "Failed to restore ${f} to ${dest} (exit $?)."
+setup.sh:5096:    name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+setup.sh:5097:    url=$(prod_env_default NGINX_PSL_URL) || exit $?
+setup.sh:5098:    rel=$(prod_env_default NGINX_PSL_REPO_DIR) || exit $?
+setup.sh:5113:            || die "Failed to put the Public Suffix List in ${dest} (exit $?)."
+setup.sh:5148:    args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+setup.sh:5149:    read -ra argon_args <<< "${args}" || return $?
+setup.sh:5150:    salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+setup.sh:5152:        || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
+setup.sh:5153:    hash=$(phc_env_form "${phc}") || die "Failed to encode the Admin UI password hash (exit $?)."
+setup.sh:5163:        password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+setup.sh:5164:        set_ui_password_hash "${env_file}" "${password}" || exit $?
+setup.sh:5165:        remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+setup.sh:5172:    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+setup.sh:5173:    user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+setup.sh:5174:    hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+setup.sh:5184:        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || exit $?
+setup.sh:5185:        open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
+setup.sh:5191:    password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+setup.sh:5192:    set_ui_password_hash "${env_file}" "${password}" || exit $?
+setup.sh:5203:    list=$(runtime_defaults_list) || exit $?
+setup.sh:5212:    value=$(get_env_var "$1" "$2") || exit $?
+setup.sh:5213:    [[ -n "${value}" ]] || value=$(prod_env_default "$1") || exit $?
+setup.sh:5223:        value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:5233:    DEFAULT_INSTALL_DIR=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+setup.sh:5248:    rows=$(lancache_sot_list defaults runtime) || exit $?
+setup.sh:5290:    keys=$(lancache_sot_value compose_keys runtime) || exit $?
+setup.sh:5291:    list=$(runtime_defaults_list) || exit $?
+setup.sh:5297:        value=$(runtime_default_in "${list}" "${key}") || exit $?
+setup.sh:5303:    value=$(runtime_default_in "${list}" HOST_MACHINE_ID_SOURCES) || exit $?
+setup.sh:5310:    keys=$(prod_state_keys) || exit $?
+setup.sh:5313:        dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state}") || exit $?
+setup.sh:5345:        || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
+setup.sh:5346:    rows=$(config_prod_moved_keys) || exit $?
+setup.sh:5354:            remove_env_key "${key}" "${local_env}" || exit $?
+setup.sh:5359:            || die "Cannot read ${key} from ${local_env} (exit $?)."
+setup.sh:5361:            adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line" || exit $?
+setup.sh:5365:            || die "Cannot read ${target} from ${env_file} (exit $?)."
+setup.sh:5377:        left=$(env_file_keys "${file}") || exit $?
+setup.sh:5379:            joined=$(lines_joined ', ' "${left}") || exit $?
+setup.sh:5386:        rm -f -- "${file}" "${file}.lock" || die "Failed to delete ${file} (exit $?)."
+setup.sh:5396:    merge_retired_ui_settings "$1" "$2" retire || exit $?
+setup.sh:5407:        || die "Failed to list edited config/prod files in ${repo_root} (exit $?)."
+setup.sh:5416:    list=$(config_prod_edited_files "${repo_root}") || exit $?
+setup.sh:5417:    mapfile -t changed <<< "${list}" || exit $?
+setup.sh:5423:            || die "Failed to look up ${rel} in HEAD of ${repo_root} (exit $?)."
+setup.sh:5429:            || die "Failed to read HEAD:${rel} in ${repo_root} (exit $?)."
+setup.sh:5433:            keys=$(env_file_keys "${template}") || exit $?
+setup.sh:5437:                    || die "Cannot read ${key} from ${template} (exit $?)."
+setup.sh:5439:                    || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
+setup.sh:5441:                    set_env_assignment "${key}" "${raw}" "${local_env}" || exit $?
+setup.sh:5463:    dir=$(dirname "${target}") || exit $?
+setup.sh:5469:        chmod "${mode}" "${tmp}" || die "Failed to set mode ${mode} on ${tmp} (exit $?)."
+setup.sh:5474:        chown --reference="${target}" "${tmp}" || die "Failed to preserve the owner of ${target} (exit $?)."
+setup.sh:5475:        chmod --reference="${target}" "${tmp}" || die "Failed to preserve the mode of ${target} (exit $?)."
+setup.sh:5477:        chmod 0600 "${tmp}" || die "Failed to restrict ${tmp} (exit $?)."
+setup.sh:5483:        "$@" > "${tmp}" || die "Failed to produce the content of ${target} (exit $?); it was not changed."
+setup.sh:5485:        cat > "${tmp}" || die "Failed to write the temporary file for ${target} (exit $?)."
+setup.sh:5487:    mv -- "${tmp}" "${target}" || die "Failed to replace ${target} (exit $?)."
+setup.sh:5503:    }' "${file}" && printf x) || die "Failed to rewrite ${file} (exit $?); it was not changed."
+setup.sh:5505:        || die "Failed to write ${file} (exit $?)."
+setup.sh:5513:    value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:5542:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:5544:        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}" || exit $?
+setup.sh:5555:    current=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:5556:    value=$(get_or_generate_secret "${key}" "${env_file}" "${owner}") || exit $?
+setup.sh:5562:    set_env_key "${key}" "${value}" "${env_file}" || exit $?
+setup.sh:5588:    built=$(lancache_sot_value platforms build_matrix) || exit $?
+setup.sh:5610:    out=$(docker_buildx_version) || rc=$?
+setup.sh:5612:    manager=$(host_package_manager) || exit $?
+setup.sh:5622:    _arch_ref=$(uname -m) || die "uname -m failed (exit $?)."
+setup.sh:5653:    image=$(lancache_image_name "${registry}" "${prefix}" dns "${tag}") || exit $?
+setup.sh:5666:        discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || exit $?
+setup.sh:5680:            published_platforms=$(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//') || exit $?
+setup.sh:5691:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+setup.sh:5714:    name=$(openrc_service_for_unit "$1") || exit $?
+setup.sh:5716:    init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+setup.sh:5725:    manager=$(host_service_manager) || return $?
+setup.sh:5728:            out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
+setup.sh:5733:            init_file=$(openrc_init_file "${unit}") || exit $?
+setup.sh:5741:# Why: one reading of rc-service; other codes are named
+setup.sh:5745:    name=$(openrc_service_for_unit "$1") || return $?
+setup.sh:5747:    out=$(rc-service "${name}" status 2>&1) || rc=$?
+setup.sh:5749:        || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
+setup.sh:5758:    manager=$(host_service_manager) || return $?
+setup.sh:5773:    manager=$(host_service_manager) || return $?
+setup.sh:5777:            name=$(openrc_service_for_unit "${unit}") || return $?
+setup.sh:5779:            runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+setup.sh:5792:    manager=$(host_service_manager) || exit $?
+setup.sh:5797:    limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+setup.sh:5812:    name=$(host_unit_name "${unit}") || exit $?
+setup.sh:5813:    out=$("${via[@]}" timeout "${limit}" "${words[@]}" 2>&1) || rc=$?
+setup.sh:5823:    manager=$(host_service_manager) || exit $?
+setup.sh:5824:    [[ "${manager}" != openrc ]] || name=$(openrc_service_for_unit "$1") || exit $?
+setup.sh:5834:    manager=$(host_service_manager) || exit $?
+setup.sh:5835:    name=$(host_unit_name "$2") || exit $?
+setup.sh:5839:        openrc:*) _words_ref=(rc-service "${name}" "$3") ;;
+setup.sh:5863:begin_stack_change() {
+setup.sh:5864:    hold_operation_lock "$1" || exit $?
+setup.sh:5865:    on_exit "${2:-resume_convergence_at_exit}"
+setup.sh:5866:    pause_convergence
+setup.sh:5872:pause_convergence() {
+setup.sh:5899:                unit_name=$(host_unit_name "${CONVERGE_SERVICE_UNIT}") || exit $?
+setup.sh:5915:resume_convergence() {
+setup.sh:5926:resume_convergence_at_exit() {
+setup.sh:5931:        resume_convergence
+setup.sh:5979:    resume_convergence_at_exit "$1" || exit $?
+setup.sh:5994:    resume_convergence_at_exit "$1" || exit $?
+setup.sh:6024:    on_exit rollback_stopped_update
+setup.sh:6038:    resume_convergence
+setup.sh:6088:        resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable) || exit $?
+setup.sh:6091:        cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
+setup.sh:6102:    final=$(lancache_sot_value tag_final release) || exit $?
+setup.sh:6103:    pre=$(lancache_sot_value tag_prerelease release) || exit $?
+setup.sh:6112:    commit=$(lancache_sot_value tag_commit release) || exit $?
+setup.sh:6148:    rows=$(sot_values_at release) || exit $?
+setup.sh:6165:    read -r n_channel n_release <<< "${counts}" || return $?
+setup.sh:6176:    channels=$(lancache_release_rows channel) || exit $?
+setup.sh:6177:    formers=$(lancache_release_rows former) || exit $?
+setup.sh:6187:    accepted=$(lancache_channel_words) || exit $?
+setup.sh:6189:    valid=$(lancache_release_rows channel) || exit $?
+setup.sh:6190:    valid=$(lines_joined ' ' "${valid}") || exit $?
+setup.sh:6191:    reason=$(retired_channel_reason "${channel}") || exit $?
+setup.sh:6201:    git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
+setup.sh:6222:            joined=$(lines_joined ' ' "${tags}") || exit $?
+setup.sh:6227:            joined=$(lines_joined ' ' "${tag}") || exit $?
+setup.sh:6250:    registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${env_file}") || exit $?
+setup.sh:6252:        registry=$(lancache_sot_value registry release) || exit $?
+setup.sh:6265:    prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $?
+setup.sh:6278:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:6279:    tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:6280:    channel=$(lancache_channel_of "${channel}" "${tag}") || exit $?
+setup.sh:6282:    release=$(lancache_release_rows release) || exit $?
+setup.sh:6294:        kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:6306:    words=$(lancache_channel_words) || exit $?
+setup.sh:6319:    formers=$(lancache_release_rows former) || exit $?
+setup.sh:6320:    target=$(awk -v a="${channel}" '$1 == a { print $2; exit }' <<< "${formers}") || exit $?
+setup.sh:6329:    sources=$(lancache_release_rows source) || exit $?
+setup.sh:6339:    rows=$(lancache_channel_source_branches) || exit $?
+setup.sh:6348:    kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:6357:    channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:6358:    pairs=$(lancache_channel_source_branches) || exit $?
+setup.sh:6359:    ref=$(awk -v c="${channel}" '$1 == c { print $2; exit }' <<< "${pairs}") || exit $?
+setup.sh:6372:    text=$(lancache_repo_file_text "${PROD_COMPOSE_REL}") || exit $?
+setup.sh:6406:    value=$(sot_values_at "${at}") || exit $?
+setup.sh:6434:        || die "Cannot read the Docker volume $1 (exit $?)."
+setup.sh:6450:    dir=$(volume_dir "$1") || return $?
+setup.sh:6460:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+setup.sh:6498:    release=$(lancache_release_rows release) || exit $?
+setup.sh:6499:    testing=$(lancache_testing_channel) || exit $?
+setup.sh:6501:        ref=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${pointer_channel}") || exit $?
+setup.sh:6503:        image_digest_into digest "${ref}" || digest_rc=$?
+setup.sh:6512:                cat >&2 <<EOF || exit $?
+setup.sh:6543:    pointer_channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:6545:        || die "Cannot resolve the image registry for channel ${channel} (exit $?)."
+setup.sh:6547:        || die "Cannot resolve the image prefix for channel ${channel} (exit $?)."
+setup.sh:6549:        || die "Cannot list the first-party images for channel ${channel} (exit $?)."
+setup.sh:6551:        || die "Cannot read release.install_lock_tries (exit $?)."
+setup.sh:6553:        || die "Cannot read release.install_lock_poll_seconds (exit $?)."
+setup.sh:6555:        || die "Cannot read release.promote_lock_ref (exit $?)."
+setup.sh:6571:                || die "First read of channel ${channel} failed (exit $?)."
+setup.sh:6574:                    || die "Second read of channel ${channel} failed (exit $?)."
+setup.sh:6589:        sleep "${backoff}" || exit $?
+setup.sh:6601:    sum=$(LC_ALL=C sort <<< "${refs}" | sha256sum) || die "Failed to fingerprint the image pins (exit $?)."
+setup.sh:6619:    channel=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:6620:    registry=$(resolve_lancache_image_registry "${2:-}") || exit $?
+setup.sh:6621:    prefix=$(resolve_lancache_image_prefix "${2:-}") || exit $?
+setup.sh:6645:    pairs=$(lancache_channel_source_branches) || exit $?
+setup.sh:6646:    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}") || exit $?
+setup.sh:6651:    head=$(channel_pins_head "${channel}" "${env_file}") || exit $?
+setup.sh:6653:    rows=$(lancache_channel_image_refs "${env_file}" "${channel}") || exit $?
+setup.sh:6662:    rows=$(channel_pin_rows) || exit $?
+setup.sh:6666:            || die "Failed to read the labels of ${ref} (exit $?)."
+setup.sh:6673:                || die "Failed to read the revision label of ${ref} (exit $?)."
+setup.sh:6698:        || die "Failed to read origin/$2 of ${repo} (exit $?)."
+setup.sh:6699:    newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
+setup.sh:6701:    rows=$(channel_pin_rows) || exit $?
+setup.sh:6705:    max=$(prod_env_default SETUP_CHANNEL_COMMITS_MAX) || exit $?
+setup.sh:6707:        || die "Failed to list the commits of $2 (exit $?)."
+setup.sh:6717:            image_digest_into digest "${ref%@*}:sha-${commit}" || digest_rc=$?
+setup.sh:6739:    channels=$(lancache_release_rows channel) || exit $?
+setup.sh:6744:        head=$(channel_pins_head "${tag}" "${env_file}") || exit $?
+setup.sh:6746:            pinned=$(channel_pin_rows) || exit $?
+setup.sh:6747:            vars=$(lancache_image_ref_vars) || exit $?
+setup.sh:6748:            pinned_keys=$(cut -d= -f1 <<< "${pinned}" | sort) || exit $?
+setup.sh:6749:            var_keys=$(cut -d' ' -f1 <<< "${vars}" | sort) || exit $?
+setup.sh:6758:    registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
+setup.sh:6759:    prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
+setup.sh:6760:    vars=$(lancache_image_ref_vars) || exit $?
+setup.sh:6762:        name=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${tag}") || exit $?
+setup.sh:6773:    _pins_tag=$(resolve_lancache_image_tag "${env_file}") || exit $?
+setup.sh:6775:        || die "Cannot pin the images of ${_pins_tag} for ${env_file}; it stays unchanged (exit $?)."
+setup.sh:6789:    _want_fp=$(lancache_image_refs_fingerprint "${want_refs}") || exit $?
+setup.sh:6790:    have_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
+setup.sh:6791:    _have_fp=$(lancache_image_refs_fingerprint "${have_refs}") || exit $?
+setup.sh:6812:        || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
+setup.sh:6826:                || die "Failed to remove ${var} from ${env_file} (exit $?)."
+setup.sh:6829:                || die "Failed to write ${var} to ${env_file} (exit $?)."
+setup.sh:6839:    kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:6857:    elif [[ "$?" = "2" ]]; then
+setup.sh:6874:        tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:6875:        kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:6877:            lancache_direct_image_tag "${tag}" || exit $?
+setup.sh:6882:    channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:6886:        [[ -n "${tag}" ]] || tag=$(lancache_release_archive_tag_or_empty) || exit $?
+setup.sh:6902:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${1:-}") || exit $?
+setup.sh:6946:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:6956:    on_exit migrate_env_restore
+setup.sh:6960:    env_key_or_old_name "${env_file}" move || exit $?
+setup.sh:6962:    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:6967:    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
+setup.sh:6968:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:6971:        ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
+setup.sh:6978:    lancache_image_registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
+setup.sh:6979:    lancache_image_prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
+setup.sh:6980:    lancache_image_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:6981:    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
+setup.sh:6986:        remove_env_key LANCACHE_IMAGE_TAG "${env_file}" || exit $?
+setup.sh:6991:    archived_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
+setup.sh:6993:    stack_channels=$(lancache_release_rows channel) || exit $?
+setup.sh:7002:            || die "Cannot name the images of ${lancache_image_tag} for ${env_file}; it stays unchanged (exit $?)."
+setup.sh:7023:    env_key_fill LANCACHE_IMAGE_REGISTRY "${env_file}" empty "${lancache_image_registry}" || exit $?
+setup.sh:7024:    env_key_fill LANCACHE_IMAGE_PREFIX "${env_file}" empty "${lancache_image_prefix}" || exit $?
+setup.sh:7025:    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}" || exit $?
+setup.sh:7030:    env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}" last only) || exit $?
+setup.sh:7032:    [[ -z "${env_channel}" ]] || current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
+setup.sh:7034:        set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}" || exit $?
+setup.sh:7037:    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}" || exit $?
+setup.sh:7039:    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
+setup.sh:7048:        remove_env_key "${retired}" "${env_file}" || exit $?
+setup.sh:7053:    env_key_or_old_name "${env_file}" move || exit $?
+setup.sh:7062:    ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "${env_file}") || exit $?
+setup.sh:7068:    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0" || exit $?
+setup.sh:7071:        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+setup.sh:7072:    env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || exit $?
+setup.sh:7077:    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
+setup.sh:7078:    cache_dir=$(get_env_var CACHE_DIR "${env_file}" last only) || exit $?
+setup.sh:7079:    legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}" last only) || exit $?
+setup.sh:7080:    legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}" last only) || exit $?
+setup.sh:7089:        legacy_path=$(legacy_state_path cache) || exit $?
+setup.sh:7090:        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
+setup.sh:7092:    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || exit $?
+setup.sh:7093:    remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
+setup.sh:7094:    remove_env_key CACHE_DIR_SSL "${env_file}" || exit $?
+setup.sh:7099:    pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
+setup.sh:7100:    pdns_dir=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+setup.sh:7103:        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}" || exit $?
+setup.sh:7109:    state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+setup.sh:7112:            || die "Cannot read the default directory of ${state_key} (exit $?)."
+setup.sh:7114:        role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
+setup.sh:7119:        in_effect=$(prod_state_dir_for_key "${state_key}" "" "${state_dir}") || exit $?
+setup.sh:7120:        existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
+setup.sh:7124:            legacy_path=$(legacy_state_path "${state_sub}") || exit $?
+setup.sh:7125:            state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
+setup.sh:7127:        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}" || exit $?
+setup.sh:7132:    legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $?
+setup.sh:7138:    cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty only) || exit $?
+setup.sh:7139:    cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty only) || exit $?
+setup.sh:7141:        env_key_fill CACHE_MAX_GB "${env_file}" empty "${cache_gb}" || exit $?
+setup.sh:7146:        cache_gb=$(env_or_sot_default CACHE_MAX_GB "${env_file}") || exit $?
+setup.sh:7152:    drop_non_positive_env_key CACHE_MEM_MB "${env_file}" || exit $?
+setup.sh:7156:    drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}" || exit $?
+setup.sh:7162:    ui_bind_ip=$(get_env_var UI_BIND_IP "${env_file}" last only) || exit $?
+setup.sh:7163:    stored_ip_http=$(get_env_var IP_HTTP "${env_file}" last only) || exit $?
+setup.sh:7164:    [[ -n "${ui_bind_ip}" && "${ui_bind_ip}" != "${stored_ip_http}" ]] || remove_env_key UI_BIND_IP "${env_file}" || exit $?
+setup.sh:7165:    migrate_dhcp_mode_for_update "${env_file}" || exit $?
+setup.sh:7170:    remove_env_key LOGGING_ENABLED "${env_file}" || exit $?
+setup.sh:7172:    compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
+setup.sh:7173:    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+setup.sh:7174:    dhcp_enabled=$(bool_word DHCP_ENABLED "${dhcp_enabled}") || exit $?
+setup.sh:7175:    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+setup.sh:7191:    dhcp_mode_default=$(prod_env_default DHCP_MODE) || exit $?
+setup.sh:7192:    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}" || exit $?
+setup.sh:7196:    remove_env_key DHCP_ENABLED "${env_file}" || exit $?
+setup.sh:7200:    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+setup.sh:7202:        dhcp["${dhcp_key}"]=$(get_env_var "${dhcp_key}" "${env_file}") || exit $?
+setup.sh:7262:        dhcp_value=$(get_env_var "${dhcp_key}" "${env_file}" last only) || exit $?
+setup.sh:7273:        set_env_key "${dhcp_key}" "${dhcp_value}" "${env_file}" || exit $?
+setup.sh:7279:    secret_rows=$(managed_secret_rows stack) || exit $?
+setup.sh:7281:        ensure_secret_env_key "${secret_key}" "${env_file}" stack || exit $?
+setup.sh:7287:    set_compose_profiles "${install_dir}" "${env_file}" || exit $?
+setup.sh:7292:    env_key_fill UI_AUTH_USER "${env_file}" absent "" || exit $?
+setup.sh:7293:    env_key_fill UI_AUTH_PASSWORD_HASH "${env_file}" absent "" || exit $?
+setup.sh:7294:    ui_user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+setup.sh:7295:    ui_password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+setup.sh:7296:    ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+setup.sh:7302:        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true || exit $?
+setup.sh:7308:    required_keys=$(lancache_sot_value setup_required_repairs validation) || exit $?
+setup.sh:7311:        required_value=$(get_env_var "${required_key}" "${env_file}") || exit $?
+setup.sh:7325:    manager=$(host_package_manager) || exit $?
+setup.sh:7334:        apk:flock) printf 'flock\n' ;;
+setup.sh:7335:        *:flock) printf 'util-linux\n' ;;
+setup.sh:7338:            package=$(first_apt_package apt_package_available bind9-dnsutils) || exit $?
+setup.sh:7358:        package=$(package_name_for_tool "${tool}") || die "Cannot resolve the package of ${tool} (exit $?)."
+setup.sh:7370:# Why: applets lack options like flock -w or realpath -m
+setup.sh:7375:    cmd_path=$(command -v "$1") || return $?
+setup.sh:7376:    real_path=$(readlink -f "${cmd_path}") || return $?
+setup.sh:7388:    settings=$(stack_settings_dir "${install_dir}") || exit $?
+setup.sh:7390:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
+setup.sh:7403:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+setup.sh:7411:    keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+setup.sh:7415:            || die "Cannot resolve the directory of ${key} (exit $?)."
+setup.sh:7417:        sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+setup.sh:7418:        legacy_dir=$(legacy_state_path "${sub}") || exit $?
+setup.sh:7423:        legacy_dir=$(legacy_state_path cache) || exit $?
+setup.sh:7437:    child=$(realpath -m "${child}") || exit $?
+setup.sh:7438:    parent=$(realpath -m "${parent}") || exit $?
+setup.sh:7455:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+setup.sh:7457:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7492:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7494:    stack_up "${install_dir}" "${env_file}" "${flags[@]}" || rc=$?
+setup.sh:7505:    stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1 (exit $?)."
+setup.sh:7512:    stack_compose "$1" "$2" stop || die "Failed to stop the stack in $1 (exit $?)${3:-}."
+setup.sh:7521:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7522:    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
+setup.sh:7536:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7552:        || die "Failed to list the volumes of compose project $1 (exit $?)."
+setup.sh:7561:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7562:    project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
+setup.sh:7563:    containers=$(stack_container_ids "${install_dir}" "${env_file}" --all) || exit $?
+setup.sh:7567:            || die "Failed to read the volumes of container ${container} (exit $?)."
+setup.sh:7570:    volumes=$(compose_project_volumes "${project}") || exit $?
+setup.sh:7588:        mkdir -p "${dst}" || die "Failed to create ${dst} (exit $?)."
+setup.sh:7591:        parent=$(dirname "${dst}") || exit $?
+setup.sh:7592:        mkdir -p "${parent}" || die "Failed to create ${parent} (exit $?)."
+setup.sh:7603:    mkdir -p "${volume_root}" || die "Failed to create ${volume_root} (exit $?)."
+setup.sh:7604:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7611:            || die "Cannot resolve the cache volume of ${install_dir} (exit $?)."
+setup.sh:7614:        || die "Cannot list the Docker volumes of ${install_dir} (exit $?)."
+setup.sh:7622:        dir=$(volume_dir "${volume}") || exit $?
+setup.sh:7624:            || die "Failed to archive Docker volume ${volume} (exit $?)."
+setup.sh:7647:        || die "Failed to list the volume archives in ${volume_root} (exit $?)."
+setup.sh:7648:    archives=$(sort <<< "${archives}") || exit $?
+setup.sh:7651:        volume="$(basename "${archive}" .tar)" || exit $?
+setup.sh:7655:            || die "Failed to create Docker volume ${volume} (exit $?)."
+setup.sh:7656:        dir=$(volume_dir "${volume}") || exit $?
+setup.sh:7661:            || die "The archive ${archive} is damaged (exit $?); the volume ${volume} was not changed."
+setup.sh:7663:            || die "Failed to empty Docker volume ${volume} (exit $?). Rerun the restore; the archive is unchanged."
+setup.sh:7665:            || die "Failed to restore Docker volume ${volume} from ${archive} (exit $?). Rerun the restore; the archive is unchanged."
+setup.sh:7687:        || die "Failed to list the containers with $* (exit $?)."
+setup.sh:7696:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+setup.sh:7697:    ids=$(cut -d'|' -f1 <<< "${rows}") || { print_error "Failed to read the containers of $1 (exit $?)."; return 1; }
+setup.sh:7699:    mapfile -t list <<< "${ids}" || return $?
+setup.sh:7700:    docker stop "${list[@]}" > /dev/null || { print_error "Failed to stop the containers of $1 (exit $?)."; return 1; }
+setup.sh:7701:    docker rm "${list[@]}" > /dev/null || { print_error "Failed to remove the containers of $1 (exit $?)."; return 1; }
+setup.sh:7709:    containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+setup.sh:7714:        working_dir=$(realpath -m "${working_dir}") || exit $?
+setup.sh:7735:    project_volumes=$(compose_project_volumes "${project}") || exit $?
+setup.sh:7747:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7753:        print_warn "Could not record current image revisions (exit $?)"
+setup.sh:7756:    printf '%s\n' "${revisions}" > "${output}" || die "Failed to write ${output} (exit $?)."
+setup.sh:7765:    rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+setup.sh:7787:    ext=$(archive_compressor best) || exit $?
+setup.sh:7797:    command=$(archive_compressor command "${archive##*.}") || exit $?
+setup.sh:7798:    read -r -a compressor <<< "${command}" || exit $?
+setup.sh:7832:    restart_noted_stack "${install_dir}" "${wait}" || start_rc=$?
+setup.sh:7836:    resume_convergence
+setup.sh:7837:    rm -rf "${dest}" || print_error "Failed to remove the unfinished backup ${dest} (exit $?)."
+setup.sh:7868:    resume_convergence
+setup.sh:7873:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:7887:    hold_operation_lock backup || exit $?
+setup.sh:7888:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:7889:    backup_root=$(realpath -m "${backup_root}") || exit $?
+setup.sh:7898:    stamp=$(utc_stamp) || exit $?
+setup.sh:7903:    archive=$(archive_path "${backup_root}/lancache-ng-${mode}-${stamp}") || exit $?
+setup.sh:7904:    mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
+setup.sh:7905:    umask 077 || exit $?
+setup.sh:7907:    begin_stack_change backup backup_cleanup
+setup.sh:7909:    mkdir -p "${dest}/rootfs" || die "Failed to create ${dest}/rootfs (exit $?)."
+setup.sh:7913:        || die "Cannot list the paths to back up from ${install_dir} (exit $?)."
+setup.sh:7915:        || die "Failed to write ${dest}/manifest.txt (exit $?)."
+setup.sh:7921:    done < "${dest}/manifest.txt" || exit $?
+setup.sh:7928:        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:7929:        project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
+setup.sh:7943:        copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+setup.sh:7945:    done < "${dest}/manifest.txt" || exit $?
+setup.sh:7959:        || die "Failed to write ${archive} (exit $?)."
+setup.sh:7972:    settings=$(stack_settings_dir "${install_dir}") || exit $?
+setup.sh:7974:        stale_target="${settings}.pre-restore-$(utc_stamp)" || exit $?
+setup.sh:7975:        mv -- "${settings}" "${stale_target}" || die "Failed to move ${settings} aside (exit $?)."
+setup.sh:7982:        from=$(stack_settings_dir "${archived_install_root}") || exit $?
+setup.sh:7994:        stale_target="${dir}/${f}.pre-restore-$(utc_stamp)" || exit $?
+setup.sh:7996:            || die "Failed to move the stale ${dir}/${f} aside (exit $?)."
+setup.sh:8005:    migrate_env_for_update "$1" "$2" check || exit $?
+setup.sh:8019:        || die "Failed to list the volume archives of the backup (exit $?). ${unchanged}"
+setup.sh:8024:                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"
+setup.sh:8038:    mkdir -p "${rehearsal}" || die "Failed to create ${rehearsal} (exit $?)."
+setup.sh:8041:            || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
+setup.sh:8044:        || die "Failed to copy ${compose} (exit $?). ${unchanged}"
+setup.sh:8059:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:8060:    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
+setup.sh:8071:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:8076:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:8078:        print_command_help restore >&2 || exit $?
+setup.sh:8082:    hold_operation_lock restore || exit $?
+setup.sh:8090:    unpackers=$(archive_compressor exts) || exit $?
+setup.sh:8092:        unpacker=$(archive_compressor command "${archive##*.}") || exit $?
+setup.sh:8100:    on_exit restore_cleanup
+setup.sh:8102:    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
+setup.sh:8107:        || die "Failed to search ${tmp} for the archived rootfs (exit $?)."
+setup.sh:8109:    backup_dir=$(dirname "${root}") || exit $?
+setup.sh:8113:            || die "Failed to read ${backup_dir}/README.txt (exit $?)."
+setup.sh:8120:        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+setup.sh:8122:        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+setup.sh:8127:        archived_repo_root=$(deploy_prod_repo_root "${archived_install}") || exit $?
+setup.sh:8128:        new_repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:8135:    archived_env=$(runtime_env_file_for_install_dir "${root}/${rel_install}") || exit $?
+setup.sh:8142:        archived_project=$(compose_config_value "${root}/${rel_install}" "${archived_env}" --project) || exit $?
+setup.sh:8150:    pause_convergence
+setup.sh:8160:            || die "Failed to restore ${install_dir} (exit $?)."
+setup.sh:8171:            restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:8174:                || with_env_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
+setup.sh:8194:        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+setup.sh:8195:    done < "${backup_dir}/manifest.txt" || exit $?
+setup.sh:8208:        migrate_quickstart_install "${install_dir}" || migrated=$?
+setup.sh:8222:            migrate_env_for_update "${install_dir}" 1 || exit $?
+setup.sh:8223:            env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:8224:            retire_old_settings "${install_dir}" "${env_file}" || exit $?
+setup.sh:8244:    cat <<EOF || exit $?
+setup.sh:8317:            rel_rows=$(lancache_release_rows channel) || return $?
+setup.sh:8318:            rel_names=$(lines_joined ' ' "${rel_rows}") || return $?
+setup.sh:8473:            sec_rule=$(secondary_name_rule) || return $?
+setup.sh:8522:            arch_raw=$(archive_compressor exts) || return $?
+setup.sh:8523:            arch_exts=$(lines_joined ' ' "${arch_raw}") || return $?
+setup.sh:8605:        print_error "Failed to look up the container of service ${service} (exit $?)."
+setup.sh:8627:        || { print_error "Failed to read the state of ${service} (${container_id}, exit $?)."; printf 'starting\n'; return 0; }
+setup.sh:8628:    read -r health status exit_code restart_policy <<< "${row}" || exit $?
+setup.sh:8663:    state=$(service_container_state "$1") || return $?
+setup.sh:8672:    err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "${ip}" "${port}" 2>&1) || rc=$?
+setup.sh:8699:    port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+setup.sh:8714:    health_url=$(prod_env_default PROXY_HEALTH_URL) || exit $?
+setup.sh:8742:    proxy_svc=$(prod_env_default PROXY_SERVICE) || exit $?
+setup.sh:8743:    dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
+setup.sh:8752:            print_error "Failed to list the services in ${_UPDATE_STACK_DIR} (exit $?)."
+setup.sh:8762:        port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+setup.sh:8776:    test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
+setup.sh:8782:        port=$(prod_env_default DNS_PORT) || exit $?
+setup.sh:8811:        || die "Cannot list the services of $1 (exit $?); nothing was changed."
+setup.sh:8816:    samples=$(prod_env_default SETUP_HEALTH_BASELINE_SAMPLES) || exit $?
+setup.sh:8817:    interval=$(prod_env_default SETUP_HEALTH_BASELINE_INTERVAL_SECONDS) || exit $?
+setup.sh:8821:            || die "Cannot capture the health baseline of ${svc} (exit $?); nothing was changed."
+setup.sh:8836:                sleep "${interval}" || exit $?
+setup.sh:8853:    dhcp_svc=$(prod_env_default DHCP_SERVICE) || exit $?
+setup.sh:8854:    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+setup.sh:8855:    stopped=$(get_env_var SERVICES_STOPPED "${env_file}") || exit $?
+setup.sh:8875:    interval_seconds=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+setup.sh:8889:        log_lines=$(prod_env_default SETUP_REGRESSION_LOG_LINES) || exit $?
+setup.sh:8949:    wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+setup.sh:8950:    wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+setup.sh:8952:        || { print_error "Failed to list the services in ${stack_dir} (exit $?)."; return 2; }
+setup.sh:8962:    wait_for_whole_stack "$1" "$2" || rc=$?
+setup.sh:8989:            || die "Failed to sort the backups under ${backup_root} (exit $?)."
+setup.sh:9007:            link=$(channel_active_link) || exit $?
+setup.sh:9008:            rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
+setup.sh:9032:            || { print_error "Failed to return ${LANCACHE_UPDATE_REPO} to ${LANCACHE_UPDATE_OLD_SHA} (exit $?)."; return 1; }
+setup.sh:9051:                || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+setup.sh:9053:                || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
+setup.sh:9061:            || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+setup.sh:9078:    "$@" || return $?
+setup.sh:9091:    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+setup.sh:9092:    wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+setup.sh:9093:    wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+setup.sh:9095:        || die "Cannot list the services of ${install_dir} (exit $?); nothing was started."
+setup.sh:9109:    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+setup.sh:9142:    ( "$@" ) || rc=$?
+setup.sh:9153:    branch=$(git -C "${repo_dir}" symbolic-ref --quiet --short HEAD) || rc=$?
+setup.sh:9180:    branch=$(checkout_branch_name "$1") || exit $?
+setup.sh:9188:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+setup.sh:9200:    branch=$(checkout_own_branch "${repo_dir}") || exit $?
+setup.sh:9208:    target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+setup.sh:9212:    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+setup.sh:9225:    pointer=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:9254:    link=$(channel_active_link) || exit $?
+setup.sh:9263:    real_dir=$(realpath -m "$1") || exit $?
+setup.sh:9264:    real_root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
+setup.sh:9274:    repo=$(realpath -m "$1") || exit $?
+setup.sh:9275:    root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
+setup.sh:9277:    pointers=$(lancache_release_rows channel) || exit $?
+setup.sh:9288:        mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+setup.sh:9289:        clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
+setup.sh:9299:    link=$(channel_active_link) || exit $?
+setup.sh:9300:    ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
+setup.sh:9301:    link_top_setup_sh || exit $?
+setup.sh:9316:    link=$(channel_active_link) || exit $?
+setup.sh:9319:        || { print_error "Failed to link ${top} (exit $?)."; return 1; }
+setup.sh:9327:    kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:9328:    wanted=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:9330:        tag=$(lancache_stack_pointer_channel_for "${tag}") || exit $?
+setup.sh:9340:    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+setup.sh:9355:        own=$(checkout_own_branch "${SCRIPT_DIR}") || exit $?
+setup.sh:9368:    sum=$(sha256sum "$1/setup.sh") || die "Failed to read $1/setup.sh (exit $?)."
+setup.sh:9378:    kind=$(lancache_tag_kind "${tag}") || exit $?
+setup.sh:9380:        names=$(lancache_release_archive_tag_or_empty) || exit $?
+setup.sh:9385:    changes=$(git_tracked_changes "${SCRIPT_DIR}") || exit $?
+setup.sh:9388:    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+setup.sh:9390:        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
+setup.sh:9395:    branch=$(checkout_branch_name "${SCRIPT_DIR}") || exit $?
+setup.sh:9396:    wanted=$(lancache_channel_code_ref "${channel}" "") || exit $?
+setup.sh:9410:        have=$(code_version "${dir}") || exit $?
+setup.sh:9411:        want=$(code_version "${SCRIPT_DIR}") || exit $?
+setup.sh:9416:    mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+setup.sh:9418:        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+setup.sh:9424:    rm -rf -- "${dir}.part" || die "Failed to remove ${dir}.part (exit $?)."
+setup.sh:9425:    cp -R -- "${SCRIPT_DIR}" "${dir}.part" || die "Failed to copy ${SCRIPT_DIR} to ${dir}.part (exit $?)."
+setup.sh:9426:    mv -- "${dir}.part" "${dir}" || die "Failed to rename ${dir}.part to ${dir} (exit $?)."
+setup.sh:9438:    dir=$(channel_code_dir "${channel}") || exit $?
+setup.sh:9450:            CHANNEL_CODE_OLD=$(code_version "${dir}") || exit $?
+setup.sh:9459:        [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+setup.sh:9460:        [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+setup.sh:9487:    link=$(channel_active_link) || exit $?
+setup.sh:9489:    new=$(code_version "${dir}") || exit $?
+setup.sh:9510:    [[ -z "${active}" ]] || settings=$(stack_settings_dir "${active}") || return $?
+setup.sh:9511:    for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
+setup.sh:9517:        rm -f -- "${dir}/${f}" || { print_error "Failed to remove ${dir}/${f} (exit $?)."; return 1; }
+setup.sh:9527:    changes=$(git_tracked_changes "${root}") || exit $?
+setup.sh:9544:    git -C "${root}" ls-files -z > "${list}" || die "Failed to list the files of ${root} (exit $?)."
+setup.sh:9546:        rm -f -- "${root}/${f}" || die "Failed to remove ${root}/${f} (exit $?)."
+setup.sh:9548:    done < "${list}" || exit $?
+setup.sh:9549:    remove_stack_settings "${root}/${PROD_STACK_REL}" "$2" || exit $?
+setup.sh:9553:    sorted=$(printf '%s\n' "${dirs[@]}" | sort -ru) || die "Failed to sort the code dirs of ${root} (exit $?)."
+setup.sh:9558:    rm -rf -- "${root}/.git" || die "Failed to remove ${root}/.git (exit $?)."
+setup.sh:9559:    link_top_setup_sh || exit $?
+setup.sh:9576:            || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
+setup.sh:9585:    dir=$(channel_code_dir "${channel}") || exit $?
+setup.sh:9586:    [[ ! -e "${dir}/.git" ]] || old=$(checkout_head "${dir}") || exit $?
+setup.sh:9591:    remove_stack_settings "${dir}/${PROD_STACK_REL}" || exit $?
+setup.sh:9597:    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+setup.sh:9620:        _plan_repo=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:9622:    _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
+setup.sh:9625:    tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
+setup.sh:9630:        branch=$(checkout_own_branch "${_plan_repo}") || exit $?
+setup.sh:9631:        dir=$(channel_code_dir "${_plan_channel}") || exit $?
+setup.sh:9633:            _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
+setup.sh:9638:    _plan_target=$(channel_checkout_target "${_plan_repo}" "${_plan_channel}" "${tag}") || exit $?
+setup.sh:9648:    commit=$(channel_ref_commit "${_plan_repo}" "${_plan_target}") || exit $?
+setup.sh:9649:    head=$(checkout_head "${_plan_repo}") || exit $?
+setup.sh:9663:    env_file=$(runtime_env_file_for_install_dir "$1") || exit $?
+setup.sh:9672:    commit=$(channel_ref_commit "${repo_dir}" "${target}") || exit $?
+setup.sh:9678:        || die "Failed to remove the leftover ${new} (exit $?)."
+setup.sh:9682:        || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
+setup.sh:9689:        || die "Failed to remove ${new} (exit $?); the stack was not changed."
+setup.sh:9703:    branch=$(checkout_branch_name "${repo_dir}") || exit $?
+setup.sh:9704:    old=$(checkout_head "${repo_dir}") || exit $?
+setup.sh:9707:    new=$(checkout_head "${repo_dir}") || exit $?
+setup.sh:9737:    chmod +x "${script}" || die "Failed to make ${script} executable (exit $?)."
+setup.sh:9741:    rc=$?
+setup.sh:9758:    read -ra pairs <<< "${LANCACHE_UPDATE_BASELINE:-}" || exit $?
+setup.sh:9772:        || { printf 'compose config --hash failed (exit %s)\n' "$?"; return 0; }
+setup.sh:9774:        || { printf 'the service list failed (exit %s)\n' "$?"; return 0; }
+setup.sh:9784:            || { printf '%s: docker inspect failed (exit %s)\n' "${svc}" "$?"; continue; }
+setup.sh:9798:        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:9799:        edited=$(config_prod_edited_files "${repo_root}") || exit $?
+setup.sh:9821:        migrate_quickstart_install "${install_dir}" || exit $?
+setup.sh:9825:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:9831:    cd "${install_dir}" || exit $?
+setup.sh:9833:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:9838:    env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
+setup.sh:9841:        on_exit resume_convergence_at_exit
+setup.sh:9852:            project=$(compose_config_value "${install_dir}" "${_UPDATE_ENV_FILE}" --project) || exit $?
+setup.sh:9857:            pending=$(update_pending_reasons "${install_dir}" "${plan_action}") || exit $?
+setup.sh:9862:                env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
+setup.sh:9866:            joined=$(lines_joined '; ' "${pending}") || exit $?
+setup.sh:9874:        begin_stack_change update
+setup.sh:9890:        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:9904:        repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
+setup.sh:9907:    migrate_env_for_update "${install_dir}" || exit $?
+setup.sh:9918:    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
+setup.sh:9922:    retire_old_settings "${install_dir}" "${_UPDATE_ENV_FILE}" || exit $?
+setup.sh:9925:    legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $?
+setup.sh:9932:        unit_dir=$(channel_active_stack) || exit $?
+setup.sh:9938:    resume_convergence
+setup.sh:9947:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:9952:    hold_operation_lock update || exit $?
+setup.sh:9958:        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:9960:        channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:9961:        tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:9978:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+setup.sh:9980:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:10004:        hold_operation_lock_for_start || exit $?
+setup.sh:10008:    stack_compose "${install_dir}" "${env_file}" "$@" || exit $?
+setup.sh:10016:    stack_up "$1" "$2" -d --wait-healthy || rc=$?
+setup.sh:10031:        || die "Failed to pull the images (exit $?). Check network access and GHCR authentication; $3"
+setup.sh:10054:        wait_for_whole_stack "${install_dir}" "${env_file}" || rc=$?
+setup.sh:10060:            print_error "Cannot list the services of ${install_dir} (exit $?); nothing was started."
+setup.sh:10072:        stack_compose "${install_dir}" "${env_file}" up --no-start "${idle[@]}" || return $?
+setup.sh:10100:    wait "${pid}" || rc=$?
+setup.sh:10102:        jobs_left=$(jobs -pr) || exit $?
+setup.sh:10104:            kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
+setup.sh:10114:    log_dir=$(prod_env_default OPENRC_LOG_DIR) || exit $?
+setup.sh:10123:    file=$(daily_run_file) || exit $?
+setup.sh:10124:    : > "${file}" || die "Failed to write ${file} (exit $?)."
+setup.sh:10132:    file=$(daily_run_file) || exit $?
+setup.sh:10134:    last=$(stat -c %Y -- "${file}") || die "Failed to read ${file} (exit $?)."
+setup.sh:10135:    now=$(date +%s) || exit $?
+setup.sh:10136:    today=$(date -d "@${now}" +%Y%m%d) || die "Cannot compute the date (exit $?)."
+setup.sh:10137:    day=$(date -d "@${last}" +%Y%m%d) || die "Cannot compute the date of ${file} (exit $?)."
+setup.sh:10149:        day=$(date -d "@${next}" +%Y%m%d) || die "Cannot compute the next day (exit $?)."
+setup.sh:10161:    defaults=$(runtime_defaults_list) || exit $?
+setup.sh:10164:            first=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+setup.sh:10165:            interval=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+setup.sh:10166:            first=$(timespan_seconds "${first}min") || exit $?
+setup.sh:10167:            interval=$(timespan_seconds "${interval}min") || exit $?
+setup.sh:10170:            calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+setup.sh:10173:            spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+setup.sh:10174:            spread=$(timespan_seconds "${spread}") || exit $?
+setup.sh:10175:            first=$(daily_run_delay) || exit $?
+setup.sh:10184:    trap 'OPENRC_LOOP_STOP=1' TERM
+setup.sh:10198:            "${SCRIPT_DIR}/setup.sh" converge-tick "${stack_dir}" || rc=$?
+setup.sh:10200:            "${SCRIPT_DIR}/setup.sh" auto-update "${stack_dir}" || rc=$?
+setup.sh:10203:        [[ "${job}" != auto-update ]] || next=$(daily_run_delay) || exit $?
+setup.sh:10241:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:10243:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:10248:    auto_update_enabled=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:10249:    current_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:10250:    fixed_tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:10251:    kind=$(lancache_tag_kind "${fixed_tag}") || exit $?
+setup.sh:10261:        hold_operation_lock auto-update || exit $?
+setup.sh:10275:    channels=$(lancache_release_rows channel) || exit $?
+setup.sh:10276:    release=$(lancache_release_rows release) || exit $?
+setup.sh:10285:    others=$(lancache_other_channels) || exit $?
+setup.sh:10293:    lancache_other_channels || exit $?
+setup.sh:10294:    lancache_release_rows release || exit $?
+setup.sh:10306:    volume=$(compose_config_value "${install_dir}" "${env_file}" --volume ui-data) || exit $?
+setup.sh:10310:    docker_volume_exists "${volume}" || rc=$?
+setup.sh:10313:    name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
+setup.sh:10319:        || die "Failed to read the old Admin UI settings from Docker volume ${volume} (exit $?)."
+setup.sh:10322:        || die "Failed to read the last merged Admin UI settings from Docker volume ${volume} (exit $?)."
+setup.sh:10341:                            || die "Failed to encode the Admin UI password hash (exit $?)."
+setup.sh:10347:                "Change it in the Admin UI of the running version" || exit $?
+setup.sh:10357:    dir=$(volume_dir "${volume}") || exit $?
+setup.sh:10359:        || die "Failed to mark the old Admin UI settings as merged in ${volume} (exit $?)."
+setup.sh:10377:        unit_name=$(host_unit_name "${unit}") || exit $?
+setup.sh:10381:    desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:10400:                || die "Failed to read the state of ${STACK_UNIT} (exit $?)."
+setup.sh:10404:            openrc_unit_status "${STACK_UNIT}" || rc=$?
+setup.sh:10426:    install_dir=$(resolve_stack_dir "${stack_dir}") || exit $?
+setup.sh:10427:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:10439:        unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+setup.sh:10440:        unit_cmd=$(host_unit_command "${STACK_UNIT}" start) || exit $?
+setup.sh:10444:    ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
+setup.sh:10446:    cmd_compose "${stack_dir}" up -d --remove-orphans || exit $?
+setup.sh:10456:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:10464:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:10478:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:10480:    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+setup.sh:10482:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
+setup.sh:10485:    stack_compose "${install_dir}" "${env_file}" ps || print_error "docker compose ps failed (exit $?)."
+setup.sh:10488:    log_lines=$(prod_env_default SETUP_STATUS_LOG_LINES) || exit $?
+setup.sh:10500:                || print_error "Logs of ${svc} failed (exit $?)."
+setup.sh:10503:        print_error "Cannot list the compose services of ${install_dir} (exit $?)."
+setup.sh:10508:        du -sh "${cache_dir}" || print_error "Failed to measure ${cache_dir} (exit $?)."
+setup.sh:10516:        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}" || exit $?
+setup.sh:10518:        print_host_addresses_failed "$?"
+setup.sh:10549:    rows=$(lancache_sot_list managed_secrets runtime) || exit $?
+setup.sh:10558:    row=$(managed_secret_rows "${owner}" "${key}") || exit $?
+setup.sh:10569:    managed=$(managed_secret_env_keys) || exit $?
+setup.sh:10586:    keys=$(managed_secret_env_keys) || die "Cannot list the secret env keys (exit $?)."
+setup.sh:10610:            done < "${env_file}" || die "Failed to read ${env_file} (exit $?); no log bundle was written."
+setup.sh:10652:    content=$(cat && printf .) || die "Cannot read the log bundle input for redaction (exit $?)."
+setup.sh:10658:        done < "${secrets_file}" || exit $?
+setup.sh:10668:    text=$("$@" 2>&1) || rc=$?
+setup.sh:10680:        || die "Failed to write ${out} (exit $?)."
+setup.sh:10726:        printf 'docker not available; skipped\n' > "${out}" || exit $?
+setup.sh:10730:    project=$(compose_config_value "${install_dir}" "${env_file}" --project) || prc=$?
+setup.sh:10731:    [[ "${prc}" -ne 0 ]] || volume=$(compose_project_volumes "${project}" "${base_name}") || prc=$?
+setup.sh:10733:        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}" || exit $?
+setup.sh:10738:            "${base_name}" "${project}" > "${out}" || exit $?
+setup.sh:10743:            "${base_name}" "${project}" "${volume}" > "${out}" || exit $?
+setup.sh:10748:        printf '%s\n' "${dir}" > "${out}" || exit $?
+setup.sh:10771:# Why: its EXIT trap reads the state; nothing leaks out
+setup.sh:10782:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:10783:    dest_root=$(realpath -m "${dest_root}") || exit $?
+setup.sh:10793:    stamp=$(utc_stamp) || exit $?
+setup.sh:10795:    umask 077 || exit $?
+setup.sh:10800:    on_exit ""
+setup.sh:10803:        || die "Failed to create the bundle directories under ${dest_root} (exit $?)."
+setup.sh:10805:    chmod 600 "${secrets_file}" || die "Failed to restrict ${secrets_file} (exit $?)."
+setup.sh:10810:        || die "Cannot collect the secret values to redact (exit $?); no log bundle was written."
+setup.sh:10818:        dock_ver=$(output_with_exit docker --version) || exit $?
+setup.sh:10820:        comp_ver=$(output_with_exit compose_v2_version) || exit $?
+setup.sh:10822:        kern_ver=$(output_with_exit uname -srm) || exit $?
+setup.sh:10824:        os_name=$(os_release_field PRETTY_NAME) || exit $?
+setup.sh:10826:            os_ver_id=$(os_release_field ID) || exit $?
+setup.sh:10827:            os_ver_num=$(os_release_field VERSION_ID) || exit $?
+setup.sh:10837:        upt_ver=$(output_with_exit uptime) || exit $?
+setup.sh:10843:    } | logbundle_redact_stream "${secrets_file}" > "${dest}/host-facts.txt" || exit $?
+setup.sh:10858:    stack_services_into services "${install_dir}" "${env_file}" 2> "${list_err}" || slrc=$?
+setup.sh:10861:            | logbundle_redact_stream "${secrets_file}" > "${dest}/logs/_service-list-error.log" || exit $?
+setup.sh:10865:    rm -f -- "${list_err}" || die "Failed to remove ${list_err} (exit $?); no log bundle was written."
+setup.sh:10867:    log_lines=$(prod_env_default SETUP_LOGBUNDLE_LOG_LINES) || exit $?
+setup.sh:10880:            || die "Failed to finish ${env_copy} (exit $?)."
+setup.sh:10888:    ui_data=$(prod_env_default UI_DATA_DIR) || exit $?
+setup.sh:10890:        snap_dir=$(prod_env_default "${snap_key}") || exit $?
+setup.sh:10901:        || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
+setup.sh:10927:    archive=$(archive_path "${dest_root}/lancache-ng-issue-logs-${stamp}") || exit $?
+setup.sh:10929:        || die "Failed to write ${archive} (exit $?)."
+setup.sh:10977:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:10999:            print_command_help reset-to-last-known-good-config >&2 || exit $?
+setup.sh:11003:            print_command_help reset-to-last-known-good-config >&2 || exit $?
+setup.sh:11017:        id=$(basename "${entry}") || exit $?
+setup.sh:11051:    http_post_json _post_out code "${url}" "$4" "${7:-}" "${8:-}" || case $? in
+setup.sh:11064:    cred=$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g') || exit $?
+setup.sh:11091:            cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
+setup.sh:11104:        || die "Cannot render the compose config of ${install_dir} (exit $?)."
+setup.sh:11106:        || die "Cannot read ${mode} from the compose config of ${install_dir} (exit $?)."
+setup.sh:11126:    response=$(kea_ctrl_send "$@") || exit $?
+setup.sh:11160:    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+setup.sh:11161:    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+setup.sh:11164:        --arg src "${kea_dir}" --arg svc "${ui_svc}") || exit $?
+setup.sh:11180:    mapfile -t entries <<< "$2" || exit $?
+setup.sh:11184:        when=$(date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
+setup.sh:11209:    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+setup.sh:11212:    kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "${env_file}") || exit $?
+setup.sh:11219:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
+setup.sh:11220:    kea_ctrl_port=$(env_or_sot_default KEA_CTRL_PORT "${env_file}") || exit $?
+setup.sh:11222:    loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:11223:    any_ip=$(prod_env_default ANY_BIND_IP) || exit $?
+setup.sh:11228:    kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
+setup.sh:11229:    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
+setup.sh:11232:        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+setup.sh:11234:        || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
+setup.sh:11235:    snapshot_root=$(kea_snapshot_host_dir "${install_dir}" "${env_file}" "${kea_dir}") || exit $?
+setup.sh:11239:    sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+setup.sh:11240:    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
+setup.sh:11252:    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json") || exit $?
+setup.sh:11275:    normalized_zone=$(dns_name_normalized "$1") || exit $?
+setup.sh:11300:    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+setup.sh:11301:    out=$(stack_compose "${install_dir}" "${env_file}" exec -T "${ui_svc}" "$@" 2>&1) || rc=$?
+setup.sh:11313:    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+setup.sh:11316:    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
+setup.sh:11325:        lancache-ng system snapshot restore "${snapshot_id}") || exit $?
+setup.sh:11326:    json_value '.answer.report[]?' "${resp}" | sed 's/^/  /' || exit $?
+setup.sh:11342:    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+setup.sh:11345:    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
+setup.sh:11351:        [[ -z "${zone_list}" ]] || mapfile -t zone_names <<< "${zone_list}" || exit $?
+setup.sh:11363:    zone_canon=$(canonical_dns_zone "${zone}") || exit $?
+setup.sh:11374:    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
+setup.sh:11409:            set_env_assignment "${row%%=*}" "${row#*=}" "${env_file}" || return $?
+setup.sh:11411:            remove_env_key "${row}" "${env_file}" || return $?
+setup.sh:11422:    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
+setup.sh:11465:    begin_stack_change "${setup_command}" env_change_exit
+setup.sh:11475:    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || exit $?
+setup.sh:11478:        "${_change_snapshot_ref[@]}" || rc=$?
+setup.sh:11493:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:11495:    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+setup.sh:11507:    begin_stack_change reset-sign-in
+setup.sh:11511:    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+setup.sh:11512:    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
+setup.sh:11513:    set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
+setup.sh:11517:    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+setup.sh:11519:        || die "The ui container did not restart (exit $?); sign-in turns off on its next start."
+setup.sh:11540:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:11550:    deploy_env=$(require_stack_env_file "${install_dir}" write) || exit $?
+setup.sh:11554:    current_ip_http=$(get_env_var IP_HTTP "${deploy_env}") || exit $?
+setup.sh:11555:    current_ip_https=$(get_env_var IP_HTTPS "${deploy_env}") || exit $?
+setup.sh:11562:    current_ui_bind_ip=$(get_env_var UI_BIND_IP "${deploy_env}") || exit $?
+setup.sh:11563:    current_dhcp_mode=$(get_env_var DHCP_MODE "${deploy_env}") || exit $?
+setup.sh:11564:    current_dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${deploy_env}") || exit $?
+setup.sh:11565:    current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${deploy_env}") || exit $?
+setup.sh:11578:    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
+setup.sh:11595:        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
+setup.sh:11626:    hold_operation_lock "${setup_command}" || exit $?
+setup.sh:11650:    conf=$(prod_env_default RECURSOR_CONF_FILE) || exit $?
+setup.sh:11651:    wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+setup.sh:11652:    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+setup.sh:11654:    dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
+setup.sh:11656:        || die "Failed to look up the dns container of ${install_dir} (exit $?)."
+setup.sh:11675:    docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?
+setup.sh:11708:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:11716:    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+setup.sh:11717:    old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
+setup.sh:11718:    old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
+setup.sh:11719:    old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
+setup.sh:11720:    old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
+setup.sh:11721:    old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:11722:    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+setup.sh:11723:    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:11724:    ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
+setup.sh:11725:    lan=$(env_or_sot_default DHCP_DOMAIN "${env_file}") || exit $?
+setup.sh:11729:    extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "${env_file}") || exit $?
+setup.sh:11741:    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:11742:    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}" || exit $?
+setup.sh:11759:    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot[@]}" || apply_rc=$?
+setup.sh:11791:        cat -- "${local_file}" || die "Failed to read ${local_file} (exit $?)."
+setup.sh:11809:    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+setup.sh:11820:    text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
+setup.sh:11827:    [[ $- != *s* ]] || exec < /dev/null || exit $?
+setup.sh:11849:    max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $?
+setup.sh:11872:    max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $?
+setup.sh:11894:    channel_active_stack || exit $?
+setup.sh:11895:    channels=$(lancache_release_rows channel) || exit $?
+setup.sh:11897:        dir=$(channel_code_dir "${channel}") || exit $?
+setup.sh:11913:    name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+setup.sh:11914:    _dc_ref=$(container_compose_dirs "name=^/${name}\$") || exit $?
+setup.sh:11922:    dirs=$(host_stack_dirs) || exit $?
+setup.sh:11923:    dir=$(stack_unit_install_dir) || exit $?
+setup.sh:11928:            blocking_settings=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:11943:        own=$(physical_dir "$1") || exit $?
+setup.sh:11945:        own="$(pwd -P)/$1" || exit $?
+setup.sh:11950:    dirs=$(host_stack_dirs) || exit $?
+setup.sh:11957:        dir=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:11966:    unit_dir=$(stack_unit_install_dir) || exit $?
+setup.sh:11968:        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+setup.sh:11979:    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+setup.sh:11994:        || die "Failed to build the registration request (exit $?)."
+setup.sh:11995:    route=$(prod_env_default UI_ROUTE_SECONDARY_REGISTER) || exit $?
+setup.sh:12012:    known=$(host_stack_dirs) || exit $?
+setup.sh:12013:    mapfile -t -O 1 dirs <<< "${known}" || exit $?
+setup.sh:12017:    dir=$(channel_active_stack) || exit $?
+setup.sh:12020:        dir_settings=$(stack_settings_dir "${dir}") || exit $?
+setup.sh:12024:        dir=$(physical_dir "${dir}") || exit $?
+setup.sh:12039:        dir=$(physical_dir "${dir}") || exit $?
+setup.sh:12040:        env_name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
+setup.sh:12062:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
+setup.sh:12142:                print_command_help secondary >&2 || exit $?
+setup.sh:12163:            cwd_phys=$(pwd -P) || exit $?
+setup.sh:12164:            name_default=$(secondary_name_of "${cwd_phys}") || exit $?
+setup.sh:12166:        secondary_rule_text=$(secondary_name_rule) || exit $?
+setup.sh:12167:        ask_checked name "Name of this secondary (${secondary_rule_text})" "${name_default}" is_secondary_name "Not a valid name (${secondary_rule_text})" || exit $?
+setup.sh:12171:        secondary_rule_text=$(secondary_name_rule) || exit $?
+setup.sh:12178:    found=$(own_secondary_dir "${name}") || exit $?
+setup.sh:12194:        found_settings=$(stack_settings_dir "${found}") || exit $?
+setup.sh:12202:            || die "Cannot read PRIMARY_URL from ${existing_env_file} (exit $?)."
+setup.sh:12204:            || die "Cannot read LISTEN_IP from ${existing_env_file} (exit $?)."
+setup.sh:12206:            || die "Cannot read LISTEN_IP_HTTPS from ${existing_env_file} (exit $?)."
+setup.sh:12208:            || die "Cannot read IP_HTTP from ${existing_env_file} (exit $?)."
+setup.sh:12210:            || die "Cannot read LANCACHE_IMAGE_CHANNEL from ${existing_env_file} (exit $?)."
+setup.sh:12214:        loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:12221:    release_channel=$(lancache_release_rows release) || exit $?
+setup.sh:12235:                stored_channel=$(lancache_stack_pointer_channel_for "${stored_channel}") || exit $?
+setup.sh:12248:                    || print_warn "No LAN IP detected (exit $?); enter the DNS IP of this secondary."
+setup.sh:12291:    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:12292:    primary_channel=$(lancache_channel_of "${response_image_channel}" "${response_image_tag}") || exit $?
+setup.sh:12294:        primary_channel=$(lancache_stack_pointer_channel_for "${primary_channel}") || exit $?
+setup.sh:12296:        response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
+setup.sh:12330:    settings_dir=$(secondary_settings_dir "${install_dir}") || exit $?
+setup.sh:12338:            move_from=$(physical_dir "${found}") || exit $?
+setup.sh:12353:    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:12359:        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
+setup.sh:12377:            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}" || exit $?
+setup.sh:12393:    hold_operation_lock secondary || exit $?
+setup.sh:12394:    host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
+setup.sh:12398:    lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${existing_env_file}") || exit $?
+setup.sh:12400:        resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
+setup.sh:12402:    lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${existing_env_file}") || exit $?
+setup.sh:12404:        resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
+setup.sh:12410:    response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
+setup.sh:12437:        host_ips=$(cut -d" " -f1 <<< "${host_addrs}") || exit $?
+setup.sh:12442:        print_host_addresses_failed "$?" warn
+setup.sh:12450:    snmp_community=$(get_or_generate_secret SNMP_COMMUNITY "${existing_env_file}" stack) || exit $?
+setup.sh:12457:        own_profiles=$(get_env_var COMPOSE_PROFILES "${existing_env_file}") || exit $?
+setup.sh:12464:    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:12475:    begin_stack_change secondary settings_exit
+setup.sh:12521:        kept_keys=$(env_file_keys "${kept_file}") || exit $?
+setup.sh:12524:            kept_raw=$(env_raw_assignments "${kept_key}" "${kept_file}" last only) || exit $?
+setup.sh:12528:    mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
+setup.sh:12532:            || die "Failed to copy ${secondary_env_file} (exit $?); it was not changed."
+setup.sh:12544:                || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
+setup.sh:12548:        || die "Failed to write ${secondary_env_file} (exit $?)."
+setup.sh:12549:    write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}" || exit $?
+setup.sh:12550:    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
+setup.sh:12562:            || secondary_start_failed "${move_from}" "${install_dir}" "the old one did not stop (exit $?)"
+setup.sh:12566:        || secondary_start_failed "${move_from}" "${install_dir}" "start failed (exit $?)"
+setup.sh:12573:            || print_warn "Could not remove the old containers of ${move_from} (exit $?); remove them by hand."
+setup.sh:12585:            unit_dir=$(channel_active_stack) || exit $?
+setup.sh:12607:    rows=$(container_compose_dirs "${label}" status=running) || exit $?
+setup.sh:12608:    [[ -n "${rows}" ]] || rows=$(container_compose_dirs "${label}" 'name=-old$') || exit $?
+setup.sh:12629:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}") || return $?
+setup.sh:12632:        info=$(docker inspect --format '{{.State.Running}} {{.Name}}' "${id}") || return $?
+setup.sh:12639:            stop:*-old) docker stop "${id}" >/dev/null || return $? ;;
+setup.sh:12644:                docker rename "${id}" "${name}-old" || return $?
+setup.sh:12645:                docker stop "${id}" >/dev/null || return $?
+setup.sh:12647:            stop:*) docker rename "${id}" "${name}-off" || return $? ;;
+setup.sh:12649:                docker rename "${id}" "${name%-old}" || return $?
+setup.sh:12650:                docker start "${id}" >/dev/null || return $?
+setup.sh:12652:            start:*-off) docker rename "${id}" "${name%-off}" || return $? ;;
+setup.sh:12663:    dirs=$(host_stack_dirs) || exit $?
+setup.sh:12665:        stored=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env" last only) || exit $?
+setup.sh:12667:        remove_stack_settings "${dir}" || exit $?
+setup.sh:12679:    env_file=$(runtime_env_file_for_install_dir "${new}") || exit $?
+setup.sh:12680:    stack_compose "${new}" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+setup.sh:12694:            start_rc=$?
+setup.sh:12695:            dns_container=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+setup.sh:12707:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "${LANCACHE_SOT}") || exit $?
+setup.sh:12709:    RUNTIME_DEFAULTS_ROWS=$(runtime_defaults_list) || exit $?
+setup.sh:12710:    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+setup.sh:12750:    print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?
+setup.sh:12761:    print_usage || exit $?
+setup.sh:12768:    command_help=$(print_command_help "${setup_command}") || exit $?
+setup.sh:12770:        printf '%s\n' "${command_help}" || exit $?
+setup.sh:12778:on_exit ""
+setup.sh:12803:            exec 9<"$2" || exit $?
+setup.sh:12810:        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
+setup.sh:12828:        cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}"; exit $? ;;
+setup.sh:12838:        shift; cmd_compose "$@" || exit $?; exit 0 ;;
+setup.sh:12842:        shift; cmd_create_logs_for_issue "$@" || exit $?; exit 0 ;;
+setup.sh:12844:        shift; cmd_backup "$@" || exit $?; exit 0 ;;
+setup.sh:12846:        shift; cmd_restore "$@" || exit $?; exit 0 ;;
+setup.sh:12897:    docker_version_raw="$(docker --version)" || die "docker --version failed (exit $?)."
+setup.sh:12906:        print_warn "Docker Compose version unavailable (exit $?)"
+setup.sh:12918:install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:12947:host_unit_owner=$(stack_unit_install_dir) || exit $?
+setup.sh:12966:    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}" || exit $?
+setup.sh:12968:    detected_ip=$(detect_lan_ip) || detect_rc=$?
+setup.sh:12972:    print_host_addresses_failed "$?" warn "Enter them below."
+setup.sh:12986:https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+setup.sh:12993:    suggested_https=$(next_ipv4 "${IP_HTTP}") || exit $?
+setup.sh:13003:        keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
+setup.sh:13008:    stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
+setup.sh:13011:https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
+setup.sh:13020:    || die "Cannot read the default state root from ${INSTALL_DIR} (exit $?)."
+setup.sh:13024:LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")" || exit $?
+setup.sh:13030:    mkdir -p "${LANCACHE_STATE_DIR}" || die "Failed to create ${LANCACHE_STATE_DIR} (exit $?)."
+setup.sh:13039:cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
+setup.sh:13042:cache_max_gb_default=$(prod_env_default CACHE_MAX_GB) || exit $?
+setup.sh:13052:default_cache_mem_mb=$(prod_env_default CACHE_MEM_MB) || exit $?
+setup.sh:13070:auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+setup.sh:13071:auto_update_word=$(yn_word "${auto_update_yn}") || exit $?
+setup.sh:13075:auto_update_text=$(prod_env_default AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+setup.sh:13089:default_dhcp_domain=$(prod_env_default DHCP_DOMAIN) || exit $?
+setup.sh:13100:DNS_EXTRA_LAN_DOMAINS=$(prod_env_default DNS_EXTRA_LAN_DOMAINS) || exit $?
+setup.sh:13104:DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}") || exit $?
+setup.sh:13121:default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+setup.sh:13126:dhcp_modes=$(prod_env_default DHCP_MODES) || exit $?
+setup.sh:13132:DHCP_SUBNET_DEFAULT=$(prod_env_default DHCP_SUBNET) || exit $?
+setup.sh:13133:DHCP_GATEWAY_DEFAULT=$(prod_env_default DHCP_GATEWAY) || exit $?
+setup.sh:13134:DHCP_RANGE_START_DEFAULT=$(prod_env_default DHCP_RANGE_START) || exit $?
+setup.sh:13135:DHCP_RANGE_END_DEFAULT=$(prod_env_default DHCP_RANGE_END) || exit $?
+setup.sh:13136:DHCP_SUBNET_START_DEFAULT=$(prod_env_default DHCP_SUBNET_START) || exit $?
+setup.sh:13170:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
+setup.sh:13272:install_reverse_zones=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
+setup.sh:13284:[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
+setup.sh:13285:prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}" || exit $?
+setup.sh:13298:ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+setup.sh:13299:ntp_port=$(prod_env_default NTP_PORT) || exit $?
+setup.sh:13302:ntp_default_word=$(yn_word "${ntp_yn}") || exit $?
+setup.sh:13307:ntp_subdir=$(prod_env_default STATE_SUBDIR_NTP) || exit $?
+setup.sh:13322:UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+setup.sh:13338:    ui_user_default=$(prod_env_default SETUP_UI_USER_DEFAULT) || exit $?
+setup.sh:13347:        existing_ui_user=$(get_env_var UI_AUTH_USER "${ENV_FILE}") || exit $?
+setup.sh:13352:        UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $?
+setup.sh:13357:        UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
+setup.sh:13366:        UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+setup.sh:13376:    insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+setup.sh:13392:[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
+setup.sh:13408:begin_stack_change install settings_exit
+setup.sh:13414:ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
+setup.sh:13419:    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)" || exit $?
+setup.sh:13421:        || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
+setup.sh:13426:    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)" || exit $?
+setup.sh:13428:        || die "Failed to move ${ENV_FILE}.local aside (exit $?)."
+setup.sh:13436:LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
+setup.sh:13437:LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
+setup.sh:13438:LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?
+setup.sh:13453:secret_rows=$(managed_secret_rows stack) || exit $?
+setup.sh:13455:    secret_value=$(get_or_generate_secret "${secret_key}" "${ENV_FILE}" stack) || exit $?
+setup.sh:13456:    printf -v "${secret_key}" '%s' "${secret_value}" || exit $?
+setup.sh:13461:UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}") || exit $?
+setup.sh:13463:CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+setup.sh:13465:[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+setup.sh:13466:CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+setup.sh:13467:CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+setup.sh:13468:DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+setup.sh:13469:DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+setup.sh:13470:DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+setup.sh:13471:default_ntp=$(sot_flag NTP_ENABLED) || exit $?
+setup.sh:13472:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+setup.sh:13621:        || die "Cannot read render_initial_env (exit $?)."
+setup.sh:13641:    || die "Failed to write ${ENV_FILE} (exit $?)."
+setup.sh:13643:write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}" || exit $?
+setup.sh:13644:set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" "" || exit $?
+setup.sh:13650:mkdir -p "${CACHE_DIR}" || die "Failed to create ${CACHE_DIR} (exit $?)."
+setup.sh:13653:    mkdir -p "${KEA_DATA_DIR}" || die "Failed to create ${KEA_DATA_DIR} (exit $?)."
+setup.sh:13657:    mkdir -p "${NTP_DATA_DIR}" || die "Failed to create ${NTP_DATA_DIR} (exit $?)."
+setup.sh:13663:syslog_ng_subdir=$(prod_env_default STATE_SUBDIR_SYSLOG_NG) || exit $?
+setup.sh:13664:syslog_ng_log_dir=$(get_env_var SYSLOG_NG_LOG_DIR "${ENV_FILE}" nonempty) || exit $?
+setup.sh:13666:mkdir -p "${syslog_ng_log_dir}" || die "Failed to create ${syslog_ng_log_dir} (exit $?)."
+setup.sh:13667:runtime_id=$(lancache_sot_value gid runtime) || exit $?
+setup.sh:13698:frame_line=$(rule_line 46 ─) || exit $?
+setup.sh:13773:    suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $?
+setup.sh:13774:    ensure_public_suffix_list "${suffix_repo_root}" || exit $?
+setup.sh:13776:cd "${INSTALL_DIR}" || exit $?
+setup.sh:13783:    set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $?
+setup.sh:13794:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
+setup.sh:13811:            later_command=$(host_unit_command "${later_unit}" start) || exit $?
+setup.sh:13820:stack_up "${INSTALL_DIR}" "${ENV_FILE}" -d || die "Failed to start the stack in ${INSTALL_DIR} (exit $?)."
+setup.sh:13835:    check_dns_upstream_or_restore "${INSTALL_DIR}" "${ENV_FILE}" "${DNS_UPSTREAM_KEYS[@]/%/=}" || upstream_rc=$?
+setup.sh:13854:        auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
+setup.sh:13863:ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+setup.sh:13864:ui_port=$(prod_env_default UI_LISTEN_PORT) || exit $?
+setup.sh:13865:ui_url=$(service_published_ips "${INSTALL_DIR}" "${ENV_FILE}" "${ui_svc}" tcp "${ui_port}") || ui_url_rc=$?
+setup.sh:13867:    ui_url=$(host_port "${ui_url%%$'\n'*}" "${ui_port}") || exit $?
+setup.sh:13887:    ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $?
+setup.sh:13888:    ca_cert_name=$(prod_env_default CA_CERT_FILE) || exit $?

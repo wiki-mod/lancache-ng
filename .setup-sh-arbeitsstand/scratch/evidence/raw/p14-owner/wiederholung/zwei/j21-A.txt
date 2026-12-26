@@ -1,0 +1,9 @@
+127.0.0.1:8000
+[::1]:8000
+[fd00::5]:8000
+kea.lan:8000
+KEA_CTRL_ADDRESS='' rc=1 http://127.0.0.1:8000/    ✗ Unrecognized response from Kea's control API: [{"result":0,"text":"ok"}]
+KEA_CTRL_ADDRESS='0.0.0.0' rc=1 http://127.0.0.1:8000/    ✗ Unrecognized response from Kea's control API: [{"result":0,"text":"ok"}]
+KEA_CTRL_ADDRESS='127.0.0.1' rc=1 http://127.0.0.1:8000/    ✗ Unrecognized response from Kea's control API: [{"result":0,"text":"ok"}]
+KEA_CTRL_ADDRESS='::1' rc=1 http://[::1]:8000/    ✗ Unrecognized response from Kea's control API: [{"result":0,"text":"ok"}]
+KEA_CTRL_ADDRESS='fd00::5' rc=1 http://[fd00::5]:8000/    ✗ Unrecognized response from Kea's control API: [{"result":0,"text":"ok"}]

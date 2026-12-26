@@ -1,0 +1,9 @@
+rc 0 -> latest
+rc 0 -> nightly
+rc 0 -> nightly
+ln: failed to create symbolic link '/fehlt/current': No such file or directory
+  ✗ Failed to point /fehlt/current at /q/latest (exit 1).
+Ziel fehlt: rc 1, der Aufrufer läuft weiter
+ln: failed to create symbolic link '/fehlt/current': No such file or directory
+  ✗ Failed to point /fehlt/current at /q/latest (exit 1).
+Checkout-Weg: rc 1

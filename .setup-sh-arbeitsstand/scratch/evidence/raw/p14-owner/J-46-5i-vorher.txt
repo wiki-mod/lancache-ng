@@ -1,0 +1,6 @@
+setup.sh:10534:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10568:    printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10573:    confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+setup.sh:10687:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10708:    printf '\n  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10714:    confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }

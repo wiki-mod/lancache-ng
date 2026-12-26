@@ -1,8 +1,8 @@
 # Regelmatrix P13
 
-Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
+Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 97, N/A 82, ENTFALLEN 22, OFFEN 15, VERSTOSS 8.
+224 Regeln: OK 100, N/A 82, ENTFALLEN 22, OFFEN 13, VERSTOSS 7.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -15,29 +15,29 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-CC-003 | OK | Chat, Berichte und Agent-Aufträge deutsch | Transkript, gp.js, ni.js |
 | AG-CC-004 | N/A | kein Drittwerkzeug schreibt nach GitHub |  |
 | AG-CDN-001 | OK | Domainliste und PSL unverändert als Quelle; Neustart über den Stack | E-0158, Suite |
-| AG-CI-001 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-002 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-003 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-004 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-005 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-001 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-002 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-003 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-004 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-005 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-006 | OK | Vorgaben kommen aus dem SOT; Bootstrap-Kopien prüft sot-identity-inputs | ci.sh check sot-identity-inputs 0 |
-| AG-CI-007 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-008 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-009 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-010 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-007 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-008 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-009 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-010 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-014 | OFFEN | noch kein CI-Lauf, der PR ist nicht geöffnet |  |
-| AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-018 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-019 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-018 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-019 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-020 | OK | keine Abfrage von Actions |  |
-| AG-CI-021 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-022 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
-| AG-CI-023 | N/A | kein Workflow, kein Dockerfile, kein Runner, kein ci.sh geändert | git diff --name-only |
+| AG-CI-021 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-022 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
+| AG-CI-023 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CODE-001 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-002 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-003 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
@@ -48,7 +48,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
 | AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
-| AG-CODE-011 | VERSTOSS | für die in 438fc2bc genannten Punkte ist keine vollständige Suche vor dem ersten Entwurf belegt; nachgeholte Suche fand keinen zweiten Besitzer, heilt die Reihenfolge nicht; e4a4e34b und die vier Commits danach halten die Reihenfolge ein; bei H14/H15 lag vorher ein verworfener Entwurf, bei H18 eine zu frühe, wiederholte Suche (E-0161 §2, §3, §9, §10) | E-0160, Commit 438fc2bc; schriftliche Entscheidung des Maintainers nötig |
+| AG-CODE-011 | VERSTOSS | Punkte auf cld/1683-setup-sh-owners neu erarbeitet: Überlegung, Suche im ganzen Baum, Entscheidung, Änderung, Gegensuche. Fünf Bestätigungen waren beim Schreiben falsch: 1389b5ff, f99279c6, b558a5c4, b987e0ad (schmalere Suche als bestätigt) und 62ac88fe (geändert, bevor die Funde gelesen waren). Alle Suchen im ganzen Baum nachgeholt und gelesen, dabei zwei Fehler behoben; berichtigt in b3951a95, dd0c73b0 und im letzten setup.sh-Commit | E-0163 |
 | AG-CODE-012 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
 | AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |
@@ -155,13 +155,13 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-VAL-003 | OK | Suchmuster gequotet, lokale Befehle |  |
 | AG-VAL-004 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
 | AG-VAL-005 | OK | Suchmuster gequotet, lokale Befehle |  |
-| AG-VAL-006 | OFFEN | CI steht aus, im PR-Text genannt; VM-Läufe erledigt | pr-text.md, E-0162 |
+| AG-VAL-006 | OFFEN | CI steht aus, im PR-Text genannt | pr-text.md, E-0162 |
 | AG-VAL-007 | OK | bash -n 0, ShellCheck streng 0, git diff --check 0, keine Unterdrückung | E-0160 §3, E-0161 |
 | AG-VAL-008 | N/A | kein Rust geändert |  |
 | AG-VAL-009 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
 | AG-VAL-010 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
 | AG-VAL-011 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
-| AG-VAL-012 | OFFEN | Neuinstallation auf Debian und Alpine belegt; neue Tests brauchen ein ACK (AG-CODE-010) | Suite, E-0162 |
+| AG-VAL-012 | OK | Neuinstallation, wiederholtes Update, fehlende Schlüssel, eigene Werte, Platzhalter mit dem echten Skript in Containern geprobt; als dauerhafter Test abgelehnt | p14-owner/suite, p13/suite-owners |
 | AG-VAL-013 | OK | echte DNS-Antwort des laufenden Dienstes, auch von einer zweiten VM | E-0162 |
 | AG-VAL-014 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
 | AG-VAL-015 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
@@ -178,7 +178,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-VAL-026 | N/A | kein CI-Gate geändert |  |
 | AG-VAL-027 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
 | AG-VAL-028 | OK | Bewertung im PR-Text | pr-text.md |
-| AG-VAL-029 | OFFEN | Fehlerklassen ohne automatische Abdeckung brauchen neue Tests; die sind ohne ACK gesperrt (AG-CODE-010) | pr-text.md |
+| AG-VAL-029 | OK | keine neuen Tests (DISACK); Fehlerklassen mit Grund und Handprüfung in Abschnitt 11.2 der Checkliste | docs/combined-release-and-checklist.md |
 | AG-VAL-030 | OK | Fehlerpfade mit echten Fehlern unter set -uo pipefail ausgeführt | E-0155, E-0158 §7, Suite |
 | AG-VAL-031 | OK | unbenutzte Werte einzeln gelesen | E-0161 |
 | AG-VAL-032 | OK | keine offene Leitung in einen früh endenden Verbraucher | shell-guards 0 |
@@ -187,11 +187,11 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-VAL-035 | OK | bash 5.3.9 im build-tools-Image; Untergrenze prüft setup.sh selbst | Bash-Wächter Zeile 1 bis 237 |
 | AG-VAL-036 | N/A | kein Workflow, Proxy, build-tools, CodeQL, neuer Dienst, Dockerfile oder neuer Musterabgleich |  |
 | AG-WF-001 | OK | origin/current_dev = 65a77979, Basis des PR-Zweigs | git ls-remote |
-| AG-WF-002 | VERSTOSS | Worktree-Namen ohne Issue-Nummer (setup_sh_pr, setup_sh_konsolidierung); PR-Zweig ohne leeren Marker-Commit | git log 65a77979.. |
+| AG-WF-002 | OK | Worktree 1683_setup_sh_owners mit Issue-Nummer, leerer Marker-Commit 6e615ca6 | git log 65a77979.. |
 | AG-WF-003 | OK | Massenlesen an Sonnet, mit Freigabe | ni.js |
 | AG-WF-004 | OK | kein Merge, kein Schließen, kein Bypass |  |
 | AG-WF-005 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-006 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
+| AG-WF-006 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
 | AG-WF-007 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-008 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-009 | N/A | kein Review-Thread, kein Runner-Checkout |  |
@@ -220,13 +220,13 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/setup-sh-pr.
 | AG-WF-032 | OFFEN | gilt beim Öffnen des PR |  |
 | AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. und der 51.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
-| AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis CI und VMs durch sind |  |
+| AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
 | AG-WF-040 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
-| AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust | 01-work-status.md |
+| AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
 | AG-WF-043 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
 | AG-WF-044 | OK | Lesen in Teilen |  |

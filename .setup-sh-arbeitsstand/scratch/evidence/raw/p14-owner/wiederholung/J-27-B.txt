@@ -1,0 +1,17 @@
+/p.sh: line 7: /aus: Is a directory
+debug: rc 1, Dateien gleich
+grep: /aus: Is a directory
+/p.sh: line 7: /aus: Is a directory
+Sicherungsliste: rc 1, Dateien gleich
+grep: /aus: Is a directory
+Kontext: .env.local /st
+.env.local docker-compose.yml 
+/p.sh: line 7: /aus: Is a directory
+lesen (Kea-Rückweg): rc 1, Dateien gleich
+grep: /aus: Is a directory
+/p.sh: line 7: /aus: Is a directory
+ändern: rc 1, Dateien gleich
+grep: /aus: Is a directory
+Werte: 192.0.2.5 aus .env.local
+nach Änderung: .env .env.lock docker-compose.yml  IP_HTTP=192.0.2.9
+beide Dateien: .env, IP 192.0.2.7

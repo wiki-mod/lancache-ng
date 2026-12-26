@@ -1,0 +1,20 @@
+.github/scripts/ci.sh:3518:# What: v1 form of $2 in grammar $1; rc 1 = unsafe, use raw.
+.github/scripts/ci.sh:7092:    if ! err="$(printf '%s=%s\n' "${key}" "${value}" 2>&1 >> "${file}")"; then
+.github/yaml/build-manifest.yml:1509:    - "UI_CSP=default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self' data:"
+Cargo.toml:61:# Why: logs pack without the xz program; no unsafe tuning.
+setup.sh:980:    env_value_is_safe "${filename}"
+setup.sh:2811:    env_value_is_safe "${value}" && return 0
+setup.sh:2817:    die "${key} contains unsafe characters for .env. Cannot proceed.${shown}"
+setup.sh:2820:# What: the characters env_value_is_safe rejects, as text
+setup.sh:2828:has_line_break() {
+setup.sh:2835:env_value_is_safe() {
+setup.sh:2836:    ! has_line_break "$1" || return 1
+setup.sh:2876:append_env_line_locked() {
+setup.sh:2885:    printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
+setup.sh:2984:    [[ "${assignment_value}" == [\"\']* ]] || ! has_line_break "${assignment_value}" \
+setup.sh:3032:        append_env_line_locked "${env_file}" "${key}" "${assignment_value}"
+setup.sh:4755:    env_value_is_safe "$2" \
+setup.sh:6559:                || die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:6565:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:6567:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:11992:    boot_filename_error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})"

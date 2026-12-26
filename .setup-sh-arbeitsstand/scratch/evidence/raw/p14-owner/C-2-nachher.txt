@@ -1,0 +1,120 @@
+.github/scripts/ci.bats:922:    # Why: setup.sh reads a deploy/prod install's .env
+.github/scripts/ci.bats:1847:    # Why: primary and secondary both run deploy/prod.
+.github/scripts/ci.sh:14485:# What: writes a deploy/prod install's .env, mode 600.
+.github/scripts/ci.sh:20336:                --profile|-p|--project-name|--project-directory|--env-file) i=$(( i + 1 )) ;;
+.github/scripts/ci.sh:20342:            docker compose --env-file "${env_file}" "${files[@]}" config --variables --format json)" || return 2
+.github/scripts/ci.sh:20348:        pre=(--env-file "${env_file}")
+.github/yaml/build-manifest.yml:473:  compose_file: deploy/prod/docker-compose.yml
+.gitignore:23:deploy/prod/.env
+.gitignore:24:deploy/prod/.env.*
+AGENTS.md:119:* [AG-KD-008] The repository MUST maintain exactly one deployment profile under `deploy/prod/`. Parallel development deployment or configuration trees MUST NOT be introduced. Development, local iteration, and real deployment validation MUST use the production Compose profile. Environment distinction MUST derive from checked-out Git ref and MUST NOT require duplicated deployment trees or manually synchronized configuration.
+CONTRIBUTING.md:104:- a compose file of `deploy/prod` that `docker compose config` rejects
+CONTRIBUTING.md:216:`deploy/prod/docker-compose.yml` uses `image:` only and never builds. To run
+CONTRIBUTING.md:219:`LANCACHE_IMAGE_TAG` in `deploy/prod/.env`), then run
+CONTRIBUTING.md:220:`docker compose -f deploy/prod/docker-compose.yml up -d`. Compose pulls only a
+CONTRIBUTING.md:262:| Compose (no container needed) | `docker compose -f deploy/prod/docker-compose.yml config` |
+README.md:83:- write `deploy/prod/.env` in the channel's code directory
+README.md:351:  `/opt/lancache-ng/current/deploy/prod/.env`, or
+README.md:372:`/opt/lancache-ng/current/deploy/prod/.env`, or on the Admin UI's General
+README.md:382:**Update validation:** The update command validates your configuration during the process. If required config values are missing or invalid, the update will abort immediately rather than continuing with a partial or degraded configuration. If this happens, check that `/opt/lancache-ng/current/deploy/prod/.env` exists and contains all required keys. See `docs/README.md` (section 7) for rollback options.
+README.md:591:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker Compose reads. The ui changes only the lines of the changed keys; comments and other keys stay. The ui and services containers mount its directory (`STACK_ENV_DIR` in `.github/yaml/build-manifest.yml`); of the containers only the ui writes it. A value cannot contain `$`, a backquote, quotes, a backslash or `#`, as for every `.env` value. A key that `.env.local` overrides is not saved; the Admin UI names that file. Settings an older version kept in `lancache-ui-settings.env` (UI data folder) move into `.env` with the next `setup.sh update`; `setup.sh install` keeps its own answers. They win over the built-in defaults and survive an update. The nginx templates of the proxy are kept in `services/ui/nginx/` and are rendered into the proxy config folder (`NGINX_CONF_DIR`).
+README.md:785:and the compose file are in `/opt/lancache-ng/current/deploy/prod`. A channel
+README.md:787:`deploy/prod` of its channel is moved by the next `--rotate`; the run after
+README.md:791:settings stay in `deploy/prod` of that checkout.
+README.md:797:stay), starts the new one from `deploy/prod` and pulls the zones again from the
+README.md:846:`deploy/prod/.env` holds the settings; `setup.sh` and the Admin UI write it.
+README.md:847:An optional `deploy/prod/.env.local` beside it overrides single keys without
+README.md:855:  them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
+README.md:861:- Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
+README.md:895:`deploy/prod/.env` with the values of your installation. Every default value
+README.md:899:values by hand, create `deploy/prod/.env` and set at least:
+README.md:931:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+README.md:933:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+README.md:965:Manual production changes belong in `deploy/prod/.env`, which is ignored by
+README.md:1012:sudo ./setup.sh compose deploy/prod pull
+README.md:1013:sudo ./setup.sh compose deploy/prod up -d
+README.md:1017:`deploy/prod/.env`, create a rollback backup before pulling new repository
+README.md:1022:sudo ./setup.sh backup --config "$(pwd)/deploy/prod"
+README.md:1024:sudo ./setup.sh update "$(pwd)/deploy/prod"
+README.md:1035:sudo ./setup.sh compose deploy/prod ps
+README.md:1094:deploy/prod/             Production compose used by setup.sh
+ROADMAP.md:14:| Deployment profile | One profile, `deploy/prod/` |
+ROADMAP.md:25:| Close port `5300` of the authoritative server to the LAN once no secondary of an older version pulls from it; timing open | the `PDNS_AUTH_PORT` port mapping of `dns` in `deploy/prod/docker-compose.yml` |
+ROADMAP.md:40:| A second deployment profile besides `deploy/prod/` | Not intended |
+SECURITY.md:78:  (`DOCKER_SOCKET`, `deploy/prod/docker-compose.yml`). `services` lists,
+SECURITY.md:84:  `deploy/prod/docker-compose.yml`.
+docs/README.md:46:  `deploy/prod/.env`; `setup.sh` and the Admin UI write it. No env file is
+docs/README.md:47:  tracked. An optional `deploy/prod/.env.local` overrides single keys of it
+docs/README.md:125:2. Set the new addresses in `deploy/prod/.env`:
+docs/README.md:138:   sudo ./setup.sh compose deploy/prod up -d
+docs/README.md:139:   sudo ./setup.sh compose deploy/prod ps
+docs/README.md:159:| DNS does not answer on the new address | `ip -4 addr show`; `sudo ./setup.sh compose deploy/prod ps`; port 53 open on the new address in the host firewall |
+docs/README.md:160:| Containers do not start | `sudo ./setup.sh compose deploy/prod logs -f` |
+docs/README.md:529:  copies `deploy/prod/.env`, `.env.local` and a compose override along. A
+docs/README.md:554:  `deploy/prod` also include the repository runtime inputs the compose file
+docs/README.md:588:1. migrates an archived quickstart install into `deploy/prod` (the migration
+docs/README.md:713:docker compose -f deploy/prod/docker-compose.yml up -d
+docs/architecture-ng.md:23:`deploy/prod/docker-compose.yml`, `services`, `proxy`, `dhcp` and `ui` take
+docs/architecture-ng.md:28:it before the old signs (path `deploy/prod`, `LISTEN_IP`). Every compose run of
+docs/architecture-ng.md:119:   the stack `.env` (`STACK_ENV_FILE`: the install's `deploy/prod/.env`,
+docs/architecture-ng.md:177:**How a service is connected.** A service in `deploy/prod/docker-compose.yml`
+docs/architecture-ng.md:229:its own second DNS IP before any change. Under `deploy/prod/docker-compose.yml` with the
+docs/architecture-ng.md:238:compose file stay in `deploy/prod` of the active channel checkout. A checkout
+docs/architecture-ng.md:239:outside the state root keeps its settings in `deploy/prod`.
+docs/architecture-ng.md:240:`own_secondary_dir` finds the secondary again by name. An older secondary in its own `./<name>` directory with its own
+docs/architecture-ng.md:259:**Logging matrix** (one row per Compose service in `deploy/prod/docker-compose.yml`; the `ci.bats` test `logging_matrix` checks it, off by default):
+docs/combined-release-and-checklist.md:321:`LANCACHE_IMAGE_REF_*` image of `deploy/prod/docker-compose.yml`, `setup.sh`:
+docs/combined-release-and-checklist.md:455:| **Stack** | the running product. `ci.sh validate` starts the `deploy/prod` stack in an isolated /27 network on the runner host and runs the live probes named in section 9. Part B (section 10) covers the scenarios that need a real Linux host on a real LAN. |
+docs/combined-release-and-checklist.md:521:`ci.sh validate` starts every `deploy/prod` service that does not use host
+docs/combined-release-and-checklist.md:539:   installs the checkout's `deploy/prod` (AG-KD-008). `docker compose up` exits
+docs/combined-release-and-checklist.md:559:- `deploy/prod/docker-compose.yml` is the one deployment profile. It references
+docs/combined-release-and-checklist.md:569:  `docker compose -f deploy/prod/docker-compose.yml down -v`; section 10.9
+docs/combined-release-and-checklist.md:590:- Port 443 is what a client connects to. `deploy/prod` publishes the HTTP-mode
+docs/combined-release-and-checklist.md:593:  `deploy/prod` that is `$CA_DIR/ca.crt`. A wrong path fails with a misleading
+docs/combined-release-and-checklist.md:732:| Self-restart | `POST /api/restart-ui` (restart button) has the watchdog restart the ui container. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later, and the page reloads once the ui answers its health route again (checked every `APPLY_HEALTH_POLL_SECONDS`, at most `APPLY_HEALTH_WAIT_SECONDS`); a refused restart shows its error and frees the button |
+docs/combined-release-and-checklist.md:734:| Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
+docs/combined-release-and-checklist.md:789:| A recreated proxy (cache resize) leaves no second container | `docker compose -f deploy/prod/docker-compose.yml ps -a proxy` right after the recreate | more than one `proxy` container, or the old `StartedAt` is unchanged |
+docs/design-plannings/capability-inventory.md:377:- `install` runs the wizard and writes the environment file for `deploy/prod`;
+docs/design-plannings/capability-inventory.md:380:  in `deploy/prod` of its channel checkout (profile `secondary`).
+docs/policy/naming-conventions-policy.md:21:  in `x-logging` of `deploy/prod/docker-compose.yml`; the suffix names a
+docs/policy/naming-conventions-policy.md:52:Rule: `deploy/prod/docker-compose.yml`, the one deployment profile
+docs/policy/naming-conventions-policy.md:60:`dhcp`, `ui` in `deploy/prod`, for a primary and a secondary.
+docs/policy/naming-conventions-policy.md:81:`deploy/prod/docker-compose.yml` requires (`CACHE_DIR`, `CA_DIR`,
+docs/policy/naming-conventions-policy.md:141:| Compose project name | `deploy/prod/docker-compose.yml` `name:` | the compose project label the watchdog reads |
+docs/policy/naming-conventions-policy.md:142:| Compose service names | `deploy/prod/docker-compose.yml` service keys | the `status.json` keys the watchdog writes |
+docs/policy/naming-conventions-policy.md:144:| Docker volumes | `deploy/prod/docker-compose.yml` top-level `volumes:` block | the service `volumes:` lists in the same file |
+docs/policy/naming-conventions-policy.md:145:| Host bind-mount directories | the required variables of `deploy/prod/docker-compose.yml` | `docs/README.md`, `setup.sh` |
+docs/policy/naming-conventions-policy.md:146:| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` |
+docs/policy/naming-conventions-policy.md:151:`.github/scripts/ci.bats`) renders `deploy/prod/docker-compose.yml` and fails
+docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
+docs/threat-model.md:45:| Admin UI authentication | `services/lancache-ng/src/lancache-ng.rs` (`ui::login_ok`, `ui::auth`, `ui::Csrf`), `deploy/prod/docker-compose.yml`, `setup.sh` | T3 |
+docs/threat-model.md:46:| Docker access (socket in `services` and `ui`) | `deploy/prod/docker-compose.yml`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`) (`docker::Api`) | T6 |
+docs/threat-model.md:47:| DHCP: Kea mode | `services/lancache-ng/src/lancache-ng.rs` (`mod dhcp`) (`kea_conf`, `kea::Api`), `deploy/prod/docker-compose.yml` (`dhcp`), `docs/README.md` (section 5) | T12 |
+docs/threat-model.md:50:| Secondary-node registration | `services/lancache-ng/src/lancache-ng.rs` (`ui::register`, `ui::registration_token`, `ui::secondary_action`), `setup.sh` `cmd_secondary`, `deploy/prod/docker-compose.yml` (profile `secondary`) | T5, T14 |
+docs/threat-model.md:317:`UI_BIND_IP` selects (`IP_HTTP` by default, `deploy/prod/docker-compose.yml`)
+docs/threat-model.md:401:**Actual exposure** (verified in `deploy/prod/docker-compose.yml` and
+docs/threat-model.md:404:  `services` and `ui` (`${SOT_DOCKER_SOCKET}` in `deploy/prod/docker-compose.yml`).** The `ui`
+docs/threat-model.md:416:  `deploy/prod/docker-compose.yml`), so `openrc-init` can end its own
+setup.sh:3534:install_state_root() {
+setup.sh:3539:    # What: deploy/prod keeps state outside the checkout
+setup.sh:3567:    _state_ref=$(install_state_root "${install_dir}" "${_env_ref}") \
+setup.sh:3643:    # What: deploy/prod is the primary unless stored else
+setup.sh:3804:    state=$(install_state_root "${install_dir}" "${env_file}") \
+setup.sh:3811:    env_args=(--env-file "${env_file}")
+setup.sh:3812:    [[ ! -f "${env_file}.local" ]] || env_args+=(--env-file "${env_file}.local")
+setup.sh:4029:            state=$(install_state_root "${stack_dir}" "${env_file}") \
+setup.sh:4125:# What: install-dir argument as the real deploy/prod dir
+setup.sh:4263:# What: converts a quickstart install into deploy/prod
+setup.sh:4344:    # Why: prod resolves them against deploy/prod instead
+setup.sh:4959:# What: repo root two levels above a deploy/prod dir
+setup.sh:7070:    state_dir=$(install_state_root "${install_dir}" "${env_file}") \
+setup.sh:7316:    print_ok ".env is complete for the current deploy/prod template"
+setup.sh:7447:    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
+setup.sh:8199:    # What: restored quickstart archives move to deploy/prod
+setup.sh:11232:    state_dir=$(install_state_root "${install_dir}" "${env_file}") \
+setup.sh:12006:own_secondary_dir() {
+setup.sh:12179:    found=$(own_secondary_dir "${name}") || exit $?
+setup.sh:12324:    # What: the secondary runs from deploy/prod of the clone
+setup.sh:12929:# What: the stack runs from this checkout's deploy/prod
+setup.sh:12930:# Why: AG-KD-008: deploy/prod is the only deployment profile
+setup.sh:13020:STATE_ROOT_DEFAULT=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \

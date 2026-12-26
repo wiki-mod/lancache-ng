@@ -1,0 +1,8 @@
+config rc 0
+  stdout   ✓ Including Docker volume: ui
+  stderr   ↷ SKIP: Cache volume cache: a config backup leaves it out
+ui.tar 
+full rc 0
+  stdout   ✓ Including Docker volume: cache
+  stdout   ✓ Including Docker volume: ui
+cache.tar ui.tar 

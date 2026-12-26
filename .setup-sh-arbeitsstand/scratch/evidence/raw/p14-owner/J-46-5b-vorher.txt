@@ -1,0 +1,68 @@
+.github/scripts/ci.sh:5574:    _ci_retry git git fetch --no-tags "${remote}" "+${prefix}/*:${dest}/*" >&2 || return 2
+.github/scripts/ci.sh:5582:    out="marks ${prefix}"$'\n'"${out//"${dest}/"/${prefix}/}"
+.github/scripts/ci.sh:8910:        digest) how=(--format '{{.Manifest.Digest}}') ;;
+.github/scripts/ci.sh:8914:    out="$(_ci_retry registry-read docker buildx imagetools inspect "${ref}" "${how[@]}")" || rc=$?
+.github/scripts/ci.sh:13326:    refs="$(_ci_capture 0 git ls-remote --refs "${remote}" "${prefix}/*")" || return 2
+.github/scripts/ci.sh:13364:        refs="$(_ci_capture 0 git ls-remote --refs "${remote}" "${prefix}/*")" || return 2
+.github/scripts/ci.sh:13415:        refs="$(_ci_capture 0 git ls-remote --refs "${remote}" "${prefix}/*")" || return 2
+.github/scripts/ci.sh:13553:            *"/${prefix}/"*)
+.github/scripts/ci.sh:20233:    tag="$(_ci_release_value install_channel)" || return 2
+.github/yaml/build-manifest.yml:2641:  install_channel: latest
+CONTRIBUTING.md:285:- `nightly` is the experimental channel from `current_dev`, moved daily and on
+README.md:96:`nightly` is experimental: untested daily builds that may break the stack;
+README.md:348:  `/opt/lancache-ng/current` back. `nightly` is experimental and not for
+README.md:403:  (formerly `edge`). It is experimental, may break the stack and is not for
+README.md:898:# validation gate. nightly (formerly called edge) is experimental, may break
+README.md:922:`master`) is the install default (SOT `release.install_channel`). On update, a
+README.md:925:built daily from `current_dev`; it is experimental, may break the stack and is not for
+docs/combined-release-and-checklist.md:68:| `nightly` | `current_dev`, moved by `nightly.yml`; experimental, not for production | Mutable |
+docs/combined-release-and-checklist.md:71:| `latest` | `master`; release tags `vX.Y.Z` move it (SOT `release.install_channel`) | Mutable |
+docs/combined-release-and-checklist.md:125:  (checked with `docker buildx imagetools inspect`).
+docs/combined-release-and-checklist.md:305:| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with an experimental warning, shown again on every update |
+services/ui/src/lang/en.json:212:  "latest_is_the_tested_release_nightly": "latest is the tested release. Nightly is the experimental build from current_dev; it can be broken and is not for production.",
+setup.sh:1543:warn_experimental_channel() {
+setup.sh:1544:    print_warn "The $1 channel is experimental: untested daily builds that may break the stack; not for production use."
+setup.sh:1550:confirm_experimental_channel() {
+setup.sh:1551:    warn_experimental_channel "$1"
+setup.sh:1560:    local default="$1" role="$2" install_channel selectable channel_hint offered current
+setup.sh:1561:    install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:1577:        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]] \
+setup.sh:1580:            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" \
+setup.sh:1588:        if [[ "${offered}" = "${install_channel}" ]]; then
+setup.sh:1591:            printf "  %s — experimental daily builds; they may break; not for production.\n" "${offered}"
+setup.sh:1602:        if [[ "${role}" = install && "${LANCACHE_IMAGE_CHANNEL}" != "${install_channel}" ]]; then
+setup.sh:1603:            confirm_experimental_channel "${LANCACHE_IMAGE_CHANNEL}" || continue
+setup.sh:5085:    image="${registry}/${prefix}/dns:${tag}"
+setup.sh:5087:    single_platform=$(docker buildx imagetools inspect "${image}" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}' 2>&1) \
+setup.sh:5093:        inspect_text=$(docker buildx imagetools inspect "${image}" 2>&1) \
+setup.sh:5438:is_release_tag() {
+setup.sh:5448:is_commit_image_tag() {
+setup.sh:5465:            is_commit_image_tag "${tag}" \
+setup.sh:5471:    is_release_tag "${tag}" \
+setup.sh:5551:            is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
+setup.sh:5572:    is_release_tag "${tag}" || return 1
+setup.sh:5623:is_short_commit_tag() {
+setup.sh:5624:    [[ "$1" == sha-* ]] && ! is_commit_image_tag "$1"
+setup.sh:5633:    [[ -n "${LANCACHE_IMAGE_TAG:-}" ]] || ! is_short_commit_tag "${tag}" || return 0
+setup.sh:5819:plain_digest() {
+setup.sh:5836:        ref="${registry}/${prefix}/${slug}:${pointer_channel}"
+setup.sh:5837:        if ! digest=$(docker buildx imagetools inspect "${ref}" --format '{{.Manifest.Digest}}' 2>&1); then
+setup.sh:5855:  3. Use the '${testing}' channel (experimental, may break, not for production):
+setup.sh:5866:        digest=$(plain_digest "${digest}")
+setup.sh:5879:    local install_channel
+setup.sh:5901:    install_channel=$(lancache_sot_value install_channel release) \
+setup.sh:5902:        || die "Cannot read release.install_channel (exit $?)."
+setup.sh:5903:    install_channel=$(lancache_stack_pointer_channel_for "${install_channel}") || exit $?
+setup.sh:5904:    if [[ "${pointer_channel}" != "${install_channel}" ]]; then
+setup.sh:5905:        warn_experimental_channel "${channel}" >&2
+setup.sh:5996:        json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
+setup.sh:6046:            if ! digest=$(docker buildx imagetools inspect "${ref%@*}:sha-${commit}" --format '{{.Manifest.Digest}}' 2>&1); then
+setup.sh:6052:            digest=$(plain_digest "${digest}")
+setup.sh:6313:    if is_short_commit_tag "${existing_image_tag}"; then
+setup.sh:6323:        && { is_commit_image_tag "${existing_image_tag}" || is_release_tag "${existing_image_tag}"; }; then
+setup.sh:9065:        if is_commit_image_tag "${tag}" || is_release_tag "${tag}"; then
+setup.sh:11704:# What: the default is SOT release.install_channel
+setup.sh:11707:install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:11708:choose_lancache_channel "${install_channel}" install
+setup.sh:11902:printf "  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server\n"
+setup.sh:11977:    confirm "Continue with experimental dnsmasq-proxy mode?" "N" \

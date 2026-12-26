@@ -1,0 +1,31 @@
+setup.sh:142:ROLLBACK_RUNS=0
+setup.sh:658:    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
+setup.sh:4307:    local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
+setup.sh:4438:    roll_back_if_stopped "${old_dir}" "${rollback[@]}"
+setup.sh:4455:    on_exit resume_convergence_at_exit
+setup.sh:4456:    finish_gated_change "${apply_rc}" \
+setup.sh:4537:rollback_quickstart_migration() {
+setup.sh:4552:    restart_stack_healthy "${old_dir}" "${old_dir}/.env" "quickstart stack in ${old_dir}" || return 1
+setup.sh:5865:    on_exit "${2:-resume_convergence_at_exit}"
+setup.sh:5927:    if [[ "${ROLLBACK_RUNS}" = 1 ]]; then
+setup.sh:6021:roll_back_if_stopped() {
+setup.sh:6024:    on_exit rollback_stopped_update
+setup.sh:6030:rollback_stopped_update() {
+setup.sh:6047:finish_gated_change() {
+setup.sh:6060:    ROLLBACK_RUNS=0
+setup.sh:6956:    on_exit migrate_env_restore
+setup.sh:8100:    on_exit restore_cleanup
+setup.sh:9077:    ROLLBACK_RUNS=1
+setup.sh:9079:    ROLLBACK_RUNS=0
+setup.sh:9109:    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+setup.sh:9841:        on_exit resume_convergence_at_exit
+setup.sh:9901:        roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+setup.sh:9908:    roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+setup.sh:9919:    finish_gated_change "${apply_rc}" \
+setup.sh:10014:restart_stack_healthy() {
+setup.sh:10800:    on_exit ""
+setup.sh:11427:    restart_stack_healthy "${install_dir}" "${env_file}" "stack with the previous ${what}" || return 1
+setup.sh:11480:    finish_gated_change "${rc}" \
+setup.sh:11760:    finish_gated_change "${apply_rc}" \
+setup.sh:12778:on_exit ""
+setup.sh:12810:        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped

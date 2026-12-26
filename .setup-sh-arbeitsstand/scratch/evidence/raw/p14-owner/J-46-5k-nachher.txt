@@ -1,0 +1,29 @@
+.github/scripts/ci.sh:8176:        if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
+.github/scripts/ci.sh:8177:            ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
+.github/scripts/ci.sh:16193:    _ci_run "[CI-ERROR-RUNNER-0009]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:16194:    _ci_run "[CI-ERROR-RUNNER-0010]" "timer=\"${name}.timer\" reason=\"timer not enabled\"" _ci_rh_root systemctl enable --now "${name}.timer" || return 2
+.github/scripts/ci.sh:16394:    _ci_run "[CI-ERROR-RUNNER-0021]" "unit=\"$1\" reason=\"stop failed\"" _ci_rh_root systemctl stop "$1" || return 2
+.github/scripts/ci.sh:16395:    _ci_run "[CI-ERROR-RUNNER-0022]" "unit=\"$1\" reason=\"disable failed\"" _ci_rh_root systemctl disable "$1" || return 2
+.github/scripts/ci.sh:16396:    if systemctl is-active --quiet "$1"; then
+.github/scripts/ci.sh:16501:    if tstate="$(systemctl is-enabled "${utim}.timer" 2>&1)"; then
+.github/scripts/ci.sh:16502:        printf '  %s.timer: %s/%s\n' "${utim}" "${tstate}" "$(systemctl is-active "${utim}.timer")"
+.github/scripts/ci.sh:17011:    _ci_run -m 5 "[CI-ERROR-RUNNER-0057]" "reason=\"services not stopped\"" _ci_rh_root systemctl stop "${svcs[@]}" || return 2
+.github/scripts/ci.sh:17379:        _ci_run "[CI-ERROR-RUNNER-0097]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/yaml/build-manifest.yml:927:    - OPENRC_INIT_DIR=/etc/init.d
+.github/yaml/build-manifest.yml:1556:    - SERVICE_LIST_PROGRAM=rc-update
+docs/design-plannings/capability-inventory.md:236:  for a service OpenRC lists there (`rc-update show`, from the SOT
+setup.sh:4628:            init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+setup.sh:4677:    init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+setup.sh:4709:        init_file=$(openrc_init_file "${job#* }") || exit $?
+setup.sh:4823:    systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+setup.sh:5691:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+setup.sh:5712:openrc_init_file() {
+setup.sh:5733:            init_file=$(openrc_init_file "${unit}") || exit $?
+setup.sh:5760:        systemd) systemctl is-active --quiet "${unit}" ;;
+setup.sh:5775:        systemd) systemctl is-enabled --quiet "${unit}" ;;
+setup.sh:5779:            runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+setup.sh:5811:    host_unit_words_into words "${unit}" "${action}"
+setup.sh:5831:host_unit_words_into() {
+setup.sh:5837:        openrc:enable) _words_ref=(rc-update add "${name}" default) ;;
+setup.sh:5838:        openrc:disable) _words_ref=(rc-update del "${name}" default) ;;
+setup.sh:5849:    host_unit_words_into words "$1" "$2"

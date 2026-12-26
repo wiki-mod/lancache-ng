@@ -1,0 +1,35 @@
+.github/scripts/ci.sh:14549:_ci_validate_telemetry_bind() {
+.github/scripts/ci.sh:14568:_ci_validate_telemetry_fixture() {
+.github/scripts/ci.sh:14580:    src_dev="$(_ci_runtime_default HOST_NET_DEV_SOURCE)" || return 2
+.github/scripts/ci.sh:14581:    dst_dev="$(_ci_runtime_default HOST_NET_DEV_FILE)" || return 2
+.github/scripts/ci.sh:14582:    src_stat="$(_ci_runtime_default HOST_NET_STAT_SOURCE)" || return 2
+.github/scripts/ci.sh:14583:    dst_stat="$(_ci_runtime_default HOST_NET_STAT_DIR)" || return 2
+.github/scripts/ci.sh:14584:    _ci_validate_telemetry_bind "${image}" "${src_dev}" "${dst_dev}" || rc=$?
+.github/scripts/ci.sh:14588:    _ci_validate_telemetry_bind "${image}" "${src_stat}" "${dst_stat}" || rc=$?
+.github/scripts/ci.sh:14593:    dev_mount="\${SOT_HOST_NET_DEV_SOURCE}:\${SOT_HOST_NET_DEV_FILE}:ro"
+.github/scripts/ci.sh:14594:    stat_mount="\${SOT_HOST_NET_STAT_SOURCE}:\${SOT_HOST_NET_STAT_DIR}:ro"
+.github/scripts/ci.sh:14663:    if ! _ci_validate_telemetry_fixture "${compose_copy}" "${candidate}"; then
+.github/yaml/build-manifest.yml:1677:    - HOST_NET_DEV_FILE=/host/net_dev
+.github/yaml/build-manifest.yml:1678:    - HOST_NET_DEV_SOURCE=/proc/1/net/dev
+.github/yaml/build-manifest.yml:1829:    - HOST_NET_STAT_SOURCE=/proc/1/net/stat
+.github/yaml/build-manifest.yml:1830:    - HOST_NET_STAT_DIR=/host/net_stat
+.github/yaml/build-manifest.yml:1843:    - CONNTRACK_MAX_FILE=/proc/sys/net/netfilter/nf_conntrack_max
+.github/yaml/build-manifest.yml:1844:    - CONNTRACK_STAT_FILE=nf_conntrack
+.github/yaml/build-manifest.yml:2112:    - HOST_NET_DEV_FILE=path;;;container;ui
+.github/yaml/build-manifest.yml:2113:    - HOST_NET_DEV_SOURCE=path;;;container;ui
+.github/yaml/build-manifest.yml:2182:    - HOST_NET_STAT_SOURCE=path;;;container;services
+.github/yaml/build-manifest.yml:2183:    - HOST_NET_STAT_DIR=path;;;container;services
+.github/yaml/build-manifest.yml:2249:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+deploy/prod/docker-compose.yml:180:      - ${SOT_HOST_NET_STAT_SOURCE}:${SOT_HOST_NET_STAT_DIR}:ro
+deploy/prod/docker-compose.yml:455:      - ${SOT_HOST_NET_DEV_SOURCE}:${SOT_HOST_NET_DEV_FILE}:ro
+docs/README.md:720:ls /sys/class/net/<iface>/queues/
+docs/README.md:749:cat /proc/net/tls_stat    # TlsCurrTxSw and TlsCurrRxSw rise during HTTPS cache hits
+docs/README.md:770:for q in /sys/class/net/"$IFACE"/queues/rx-*; do
+docs/README.md:788:`WATCHDOG_CONNTRACK_WARN_PCT` (SOT 80) of `nf_conntrack_max`; a host without
+docs/README.md:792:cat /proc/sys/net/netfilter/nf_conntrack_count
+docs/README.md:793:cat /proc/sys/net/netfilter/nf_conntrack_max
+docs/design-plannings/capability-inventory.md:330:  `WATCHDOG_CONNTRACK_WARN_PCT` percent. It reads `nf_conntrack` under
+docs/design-plannings/capability-inventory.md:331:  `HOST_NET_STAT_DIR` and does nothing when that file is absent.
+services/lancache-ng/src/lancache-ng.rs:20030:            let read = s.text("HOST_NET_DEV_FILE").and_then(|file| {
+services/lancache-ng/src/lancache-ng.rs:22193:        // What: rx and tx bytes of /proc/net/dev text.
+services/lancache-ng/src/lancache-ng.rs:23204:        let path = Path::new(&s.text("HOST_NET_STAT_DIR")?).join(s.text("CONNTRACK_STAT_FILE")?);

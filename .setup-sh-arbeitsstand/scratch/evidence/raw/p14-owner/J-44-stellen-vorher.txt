@@ -1,0 +1,61 @@
+60
+253 list_has: mapfile -t items <<< "${items[0]}"
+488 require_root_for_command: install | install-requirements | update | auto-update | backup | restore | secondary \ | update-ip | configure-upstream-dns | reset-to-last-known-good
+2197 poll_until: sleep "${_poll_every}"
+2346 install_secret_generator_tools: mapfile -t generator_tools <<< "${tools_text}"
+2854 with_env_lock: with_env_lock() {
+3419 stack_compose: stack_compose() {
+3441 stack_compose: mapfile -t sot_env <<< "${rows}"
+3524 manifest_mismatch_die: mapfile -t w <<< "${want}"
+3525 manifest_mismatch_die: mapfile -t h <<< "${have}"
+3600 copy_volume_to_dir: mapfile -t lines <<< "${want}"
+3969 migrate_quickstart_install: mapfile -t copy_lines <<< "${copies}"
+4097 write_lancache_host_services: manager=$(host_service_manager) HOST_SERVICES_AVAILABLE=1 case "${manager}" in systemd) write_lancache_systemd_units "${stack_dir}" ;;
+4555 ensure_public_suffix_list: rm -f -- "${tmp}"
+4564 ensure_public_suffix_list: rm -f -- "${tmp}"
+4569 ensure_public_suffix_list: rm -f -- "${tmp}"
+4574 ensure_public_suffix_list: rm -f -- "${tmp}"
+4577 ensure_public_suffix_list: rm -f -- "${tmp}"
+4881 adopt_config_prod_edits: mapfile -t changed <<< "${list}"
+5179 host_unit_exists: manager=$(host_service_manager) case "${manager}" in systemd)
+5201 host_unit_active: manager=$(host_service_manager) case "${manager}" in systemd) systemctl is-active --quiet "${unit}" ;;
+5221 host_unit_enabled: manager=$(host_service_manager) case "${manager}" in systemd) systemctl is-enabled --quiet "${unit}" ;;
+5277 host_unit_command: manager=$(host_service_manager) if [[ "${manager}" = openrc ]]; then name=$(host_unit_name "${unit}") case "${action}" in enable) printf 'rc-update ad
+5279 host_unit_command: name=$(host_unit_name "${unit}") case "${action}" in enable) printf 'rc-update add %s default\n' "${name}" ;;
+6952 copy_with_attributes: cp -p -- "$2" "$3"
+6958 copy_with_attributes: rsync -aH --numeric-ids "${src}/" "${dst}/"
+7061 remove_containers_of_dir: mapfile -t list <<< "${ids}"
+7486 print_usage: cat <<EOF
+7558 print_command_help: install)
+7559 print_command_help: cat <<EOF
+7581 print_command_help: install-requirements)
+7582 print_command_help: cat <<EOF
+7600 print_command_help: cat <<EOF
+7620 print_command_help: cat <<EOF
+7634 print_command_help: cat <<EOF
+7647 print_command_help: cat <<EOF
+7660 print_command_help: cat <<EOF
+7672 print_command_help: cat <<EOF
+7687 print_command_help: cat <<EOF
+7696 print_command_help: cat <<EOF
+7713 print_command_help: cat <<EOF
+7747 print_command_help: cat <<EOF
+7757 print_command_help: cat <<EOF
+7778 print_command_help: cat <<EOF
+8402 clone_code: git clone "${url}" "${dir}"
+8984 perform_stack_update_flow: cd "${install_dir}"
+9154 cmd_compose: stack_up "${install_dir}" "${env_file}" "$@"
+9163 stack_up: stack_up() {
+9223 openrc_loop_sleep: sleep "${seconds}" &
+9244 cmd_openrc_loop: interval=$(timespan_seconds "${interval}min") ;; auto-update)
+9253 cmd_openrc_loop: interval=$(timespan_seconds 24h) ;; *) die "Unknown openrc-loop job '${job}'; use converge or auto-update." ;;
+9528 cmd_debug: awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}"
+9876 cmd_create_logs_for_issue: stack_compose "${install_dir}" "${env_file}" logs --no-color --timestamps --tail="${log_lines}" "${svc}"
+10500 apply_env_change_gated: with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@"
+11049 own_secondary_dir: mapfile -t -O 1 dirs <<< "${below}"
+11592 Haupt: install-requirements-primary|install-requirements-secondary)
+11641 Haupt: install)
+11665 Haupt: install-requirements)
+11814 Haupt: awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}"
+12301 render_initial_env: cat <<EOF
+12595 Haupt: cd "${INSTALL_DIR}"

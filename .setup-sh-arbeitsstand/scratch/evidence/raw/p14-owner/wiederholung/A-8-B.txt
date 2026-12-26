@@ -1,0 +1,13 @@
+    || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
+
+▶ Waiting for healthy containers
+  ✓ All containers are healthy
+/tmp/ende.sh: line 1: syntax error near unexpected token `||'
+/tmp/ende.sh: line 1: `    || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"'
+== Tor rc=0 -> Installation endet mit 2
+
+▶ Waiting for healthy containers
+/tmp/ende.sh: line 1: syntax error near unexpected token `||'
+/tmp/ende.sh: line 1: `    || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"'
+  ⚠ See: /w/setup.sh debug, or docker logs <container>
+== Tor rc=1 -> Installation endet mit 2

@@ -1,0 +1,14 @@
+== nichts da
+  wurzel=/neu kea=/x/kea pdns=/s/pdns/primary
+== leere Ordner
+  wurzel=/neu kea=/x/kea pdns=/s/pdns/primary
+== Daten
+  wurzel=/srv/lancache kea=/srv/lancache/kea pdns=/s/pdns
+== nur versteckte Datei
+  wurzel=/srv/lancache kea=/srv/lancache/kea pdns=/s/pdns
+== Link auf Daten
+  wurzel=/srv/lancache kea=/srv/lancache/kea pdns=/s/pdns/primary
+== nur Migrationsreste
+  wurzel=/neu kea=/x/kea pdns=/s/pdns/primary
+== neuer Ort da, alte Daten auch
+  wurzel=/neu kea=/x/kea pdns=/s/pdns/primary

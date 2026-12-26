@@ -1,0 +1,4 @@
+ 1251 /tmp/a
+ 1251 /tmp/n
+ 2502 total
+GLEICH

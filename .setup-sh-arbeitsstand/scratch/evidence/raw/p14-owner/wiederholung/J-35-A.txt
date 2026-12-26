@@ -1,0 +1,190 @@
+/p.sh: line 19: /shim/apk: Read-only file system
+/p.sh: line 25: /shim/docker: Read-only file system
+chmod: changing permissions of '/shim': Read-only file system
+chmod: changing permissions of '/shim/curl': Read-only file system
+chmod: changing permissions of '/shim/docker': Read-only file system
+chmod: changing permissions of '/shim/git': Read-only file system
+chmod: changing permissions of '/shim/systemctl': Read-only file system
+chmod: changing permissions of '/shim/curl': Read-only file system
+chmod: changing permissions of '/shim/docker': Read-only file system
+chmod: changing permissions of '/shim/git': Read-only file system
+chmod: changing permissions of '/shim/systemctl': Read-only file system
+rm: cannot remove '/shim/curl': Read-only file system
+== a1 Pipe, kein Befehl, ohne curl rc=0 unverändert
+   Usage:
+     update [install-dir] Update an existing stack. Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+     auto-update [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== a2 Pipe, help, curl da rc=0 unverändert
+   Usage:
+     update [install-dir] Update an existing stack. Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+     auto-update [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+== a3 Checkout, kein Befehl rc=0 unverändert
+   Usage:
+     update [install-dir] Update an existing stack. Default dir: /opt/lancache-ng
+     auto-update [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== b1 Ref vOLD, install-requirements rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download setup.sh from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vOLD/setup.sh (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== b2 Ref nicht abrufbar rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download setup.sh from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vMISSING/setup.sh (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== b3 Ref vOLD, Checkout rc=0 unverändert
+   Usage: ./setup.sh update [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== b4 Ref vNEW, keine Schleife rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download setup.sh from https://raw.githubusercontent.com/wiki-mod/lancache-ng/vNEW/setup.sh (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== b5 ohne Ref rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+== c1 ohne curl, root, install-requirements rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+== c2 ohne curl, nobody, update --help rc=1 unverändert
+   /shim/curl: line 5: /w/curl.log: Read-only file system
+     ✗ Failed to download .github/yaml/build-manifest.yml from https://raw.githubusercontent.com/wiki-mod/lancache-ng/HEAD/.github/yaml/build-manifest.yml (exit 22). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: install rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh install).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: install-requirements rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh install-requirements).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: update /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh update).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: auto-update /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh auto-update).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: backup --config /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh backup).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: restore /x/none.tar rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh restore).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: secondary --name s1 rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh secondary).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: update-ip /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh update-ip).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: configure-upstream-dns /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh configure-upstream-dns).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: reset-to-last-known-good-config kea /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh reset-to-last-known-good-config).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: reset-sign-in /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh reset-sign-in).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: converge-reconcile /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh converge-reconcile).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: converge-tick /x/pri rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh converge-tick).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== d nobody: openrc-loop --x rc=1 unverändert
+     ✗ This command must be run as root (sudo ./setup.sh openrc-loop).
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: update --help rc=0 unverändert
+   Usage: ./setup.sh update [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: install --help rc=0 unverändert
+   Usage: ./setup.sh install [<channel>]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: update-ip help rc=0 unverändert
+   Usage: ./setup.sh update-ip [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: secondary --help rc=0 unverändert
+   Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: secondary -h rc=0 unverändert
+   Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: secondary --name s1 --help rc=0 unverändert
+   Usage: ./setup.sh secondary --primary <url> --token <token> --name <name> [--listen-ip <ip>] [--listen-ip-https <ip>] [--rotate]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: backup --help rc=0 unverändert
+   Usage: ./setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: restore --help rc=0 unverändert
+   Usage: ./setup.sh restore <backup archive (.tar.zst .tar.bz2 .tar.gz)> [install-dir]
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: list-prompts rc=1 unverändert
+     ✗ Invalid IPv4 address: 
+     ✗ list-prompts: 'Server IP (HTTP mode)' rejected its answer; add a valid one to the answers file.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: debug /x/pri rc=0 unverändert
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: compose /x/pri ps rc=0 unverändert
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: gibtsnicht rc=1 unverändert
+     ✗ Unknown command: gibtsnicht. Run './setup.sh --help' for available commands.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== e nobody: gibtsnicht --help rc=1 unverändert
+     ✗ Unknown command: gibtsnicht. Run './setup.sh --help' for available commands.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: update rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh update runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: auto-update rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh auto-update runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: update-ip rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh update-ip runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was changed.
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: configure-upstream-dns rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh configure-upstream-dns runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing w
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: reset-sign-in rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh reset-sign-in runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). Nothing was change
+rm: cannot remove '/shim/curl': Read-only file system
+cp: cannot create regular file '/shim/curl': Read-only file system
+== f root, Secondary: reset-to-last-known-good-config kea rc=1 unverändert
+     ✗ /x/sec/deploy/prod is a secondary DNS node; setup.sh reset-to-last-known-good-config runs only on a primary. Change a secondary with: setup.sh secondary --name s1 --rotate (asks for a new token). 

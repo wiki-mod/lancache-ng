@@ -1,0 +1,118 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== m1 Update im Kanal, alles gut
+  rc=0
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 83d2c9296b5d8a367c94d325f894c3a647131cb1; continuing with its setup.sh
+  ✓ Stack updated
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      2 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code eddc1a7 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m1b danach noch einmal
+  rc=0
+  Code 83d2c92 -> 83d2c92 (current_dev); .env gleich; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m2 Pull scheitert
+  rc=1
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✗ Failed to pull the images (exit 1). Check network access and GHCR authentication; nothing was changed.
+  ✗ The new code does not fit the settings of /opt/lancache-ng/nightly/deploy/prod, or its images did not load; the errors above name a test copy in /opt/lancache-ng/nightly.new. The stack w
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+  Code eddc1a7 -> eddc1a7 (current_dev); .env gleich; UI_NEU=0; .new: weg; Worktrees: 2;   Timer: aktiv=ja eingeschaltet=ja
+=== m3 TERM beim Pull
+  rc=143
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✗ Stopped by signal TERM before the end.
+  ✗ Stopped by signal TERM before the end.
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+  Code eddc1a7 -> eddc1a7 (current_dev); .env gleich; UI_NEU=0; .new: weg; Worktrees: 2;   Timer: aktiv=ja eingeschaltet=ja
+=== m4 Rest eines abgebrochenen Laufs
+  rc=0
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 83d2c9296b5d8a367c94d325f894c3a647131cb1; continuing with its setup.sh
+  ✓ Stack updated
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      2 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code eddc1a7 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m5 UI schreibt waehrend des Pulls in die .env
+  rc=0
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 83d2c9296b5d8a367c94d325f894c3a647131cb1; continuing with its setup.sh
+  ✓ Stack updated
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      2 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code eddc1a7 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=1; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m6 Einstellungen passen nicht
+  rc=1
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✗ IP_HTTPS is missing or empty in /opt/lancache-ng/nightly.new/deploy/prod/.env. Set it before running setup.sh update.
+  ✗ The new code does not fit the settings of /opt/lancache-ng/nightly/deploy/prod, or its images did not load; the errors above name a test copy in /opt/lancache-ng/nightly.new. The stack w
+  Code eddc1a7 -> eddc1a7 (current_dev); .env gleich; UI_NEU=0; .new: weg; Worktrees: 2;   Timer: aktiv=ja eingeschaltet=ja
+=== m7 Zielcode ohne die neue Funktion
+  rc=0
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 9eccf6f6a6a03b2b5e03c4c621736de8f0c8a193; continuing with its setup.sh
+  ✓ Stack updated
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      2 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code eddc1a7 -> 9eccf6f (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m8 Start nicht gesund
+  rc=0
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 83d2c9296b5d8a367c94d325f894c3a647131cb1; continuing with its setup.sh
+  ✓ Stack updated
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      2 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code eddc1a7 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m9 TERM beim zweiten Pull, nach dem Tausch
+  rc=143
+▶ Preparing the new code in /opt/lancache-ng/nightly.new
+  ✓ Repository moved eddc1a70830511fd4182f2d6400473186d0b45c2 -> 83d2c9296b5d8a367c94d325f894c3a647131cb1; continuing with its setup.sh
+  ✗ Stopped by signal TERM before the end.
+  ⚠ Returned /opt/lancache-ng/nightly to eddc1a70830511fd4182f2d6400473186d0b45c2
+  ✗ The update stopped before its end (exit 143) and was rolled back.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/nightly/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+      1 pull aus nightly.new/deploy/prod: Vorlage im laufenden Ordner=x
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=x
+  Code eddc1a7 -> eddc1a7 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m10 Code bleibt, TERM beim Pull
+  rc=143
+  ✗ Stopped by signal TERM before the end.
+  ✗ The update stopped before its end (exit 143) and was rolled back.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code 83d2c92 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja
+=== m11 Code bleibt, Pull scheitert
+  rc=1
+  ✗ Failed to pull the images (exit 1). Check network access and GHCR authentication; then rerun setup.sh update.
+  ✗ The update stopped before its end (exit 1) and was rolled back.
+  ✗ Logs for a bug report: sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue /opt/lancache-ng/nightly/deploy/prod
+  ✗ Report the problem with that file at /w/o/issues
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 pull aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 stop aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+      1 up aus nightly/deploy/prod: Vorlage im laufenden Ordner=neu
+  Code 83d2c92 -> 83d2c92 (current_dev); .env geaendert; UI_NEU=0; .new: weg; Worktrees: 1;   Timer: aktiv=ja eingeschaltet=ja

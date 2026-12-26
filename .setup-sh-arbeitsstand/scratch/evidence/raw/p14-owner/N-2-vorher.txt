@@ -1,0 +1,10 @@
+.dockerignore:31:.env
+.dockerignore:32:.env.*
+.dockerignore:33:deploy/*/.env
+.dockerignore:34:deploy/*/.env.*
+.gitignore:22:/.env
+.gitignore:23:deploy/prod/.env
+.gitignore:24:deploy/prod/.env.local
+.gitignore:25:config/prod/*.local.env
+.gitignore:27:# What: flock file of the stack .env (setup.sh and ui)
+.gitignore:30:deploy/prod/.env.lock

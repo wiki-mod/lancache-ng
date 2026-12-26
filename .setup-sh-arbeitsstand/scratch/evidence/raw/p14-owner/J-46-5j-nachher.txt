@@ -1,0 +1,64 @@
+.github/yaml/build-manifest.yml:178:      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@'' ''@SNMPD_CONF_FILE@'''
+.github/yaml/build-manifest.yml:986:    - DNS_REPLICATION_ROLE=primary
+.github/yaml/build-manifest.yml:987:    - DNS_REPLICATION_ROLE_SECONDARY=secondary
+.github/yaml/build-manifest.yml:1935:    - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+.github/yaml/build-manifest.yml:2252:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_SOURCE HOST_NET_DIR HOST_MACHINE_ID_FILE
+deploy/prod/docker-compose.yml:307:      DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
+docs/architecture-ng.md:25:every role. The role is one stored value, `DNS_REPLICATION_ROLE` in the
+docs/design-plannings/capability-inventory.md:104:  secondary role (`DNS_REPLICATION_ROLE`), NOTIFY to registered secondaries
+services/lancache-ng/src/lancache-ng.rs:11001:        // What: role from DNS_REPLICATION_ROLE.
+services/lancache-ng/src/lancache-ng.rs:11005:            match s.text("DNS_REPLICATION_ROLE")?.as_str() {
+services/lancache-ng/src/lancache-ng.rs:11008:                other => Err(format!("DNS_REPLICATION_ROLE={other} is unknown")),
+setup.sh:1467:    stack="${tmp}/${PROD_STACK_REL}"
+setup.sh:1747:    set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "${env_file}"
+setup.sh:1753:stack_role_name() {
+setup.sh:1754:    local key=DNS_REPLICATION_ROLE
+setup.sh:1756:        key=DNS_REPLICATION_ROLE_SECONDARY
+setup.sh:1770:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+setup.sh:1771:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:1772:    result=$(stack_role_name "${stack_dir}") || exit $?
+setup.sh:3527:is_prod_stack_path() {
+setup.sh:3528:    [[ "/${1%/}" = */"${PROD_STACK_REL}" ]]
+setup.sh:3542:    if is_prod_stack_path "${install_dir}"; then
+setup.sh:3586:    root="${dir%/*/"${PROD_STACK_REL}"}"
+setup.sh:3622:    stack="${dir%/*}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+setup.sh:3641:    stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
+setup.sh:3642:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:3646:    if is_prod_stack_path "${dir}"; then
+setup.sh:3662:    [[ -e "${1%/"${PROD_STACK_REL}"}/.git" ]] || return 1
+setup.sh:4055:    role=$(stack_role_name "${env_file%/*}") || exit $?
+setup.sh:4056:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:4073:    if [[ -z "${name}" ]] && ! is_prod_stack_path "${dir}"; then
+setup.sh:4135:        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+setup.sh:4137:        out="${dir}/${PROD_STACK_REL}"
+setup.sh:4640:    local root="${1%/"${PROD_STACK_REL}"}"
+setup.sh:5542:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:5543:    stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+setup.sh:7674:    { is_prod_stack_path "${a}" && is_prod_stack_path "${b}"; } || return 1
+setup.sh:7675:    is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
+setup.sh:8014:    local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
+setup.sh:9019:        remove_stack_settings "${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}" || return 1
+setup.sh:9255:    printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
+setup.sh:9549:    remove_stack_settings "${root}/${PROD_STACK_REL}" "$2" || exit $?
+setup.sh:9591:    remove_stack_settings "${dir}/${PROD_STACK_REL}" || exit $?
+setup.sh:9593:    copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}"
+setup.sh:9597:    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+setup.sh:9609:    exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
+setup.sh:9684:        copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
+setup.sh:9685:        bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
+setup.sh:9930:    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
+setup.sh:11894:    printf '%s\n' "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}"
+setup.sh:11899:        printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+setup.sh:12338:        if is_prod_stack_path "${found}"; then
+setup.sh:12354:    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:12357:            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+setup.sh:12359:    stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+setup.sh:12465:    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:12493:DNS_REPLICATION_ROLE=${role_secondary}
+setup.sh:12517:        { is_prod_stack_path "${found}" || [[ ! -f "${existing_env_file}.local" ]]; } \
+setup.sh:12539:    if is_prod_stack_path "${found}" && [[ "${found_settings}" != "${settings_dir}" ]]; then
+setup.sh:12621:    if is_prod_stack_path "${dir}"; then
+setup.sh:12623:        ( STACK_SETUP_SH="${dir%/"${PROD_STACK_REL}"}/setup.sh" stack_compose "${dir}" "${dir}/.env" up -d )
+setup.sh:12692:    ! is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}" || set_active_channel_dir "${old%/"${PROD_STACK_REL}"}"
+setup.sh:12712:    PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
+setup.sh:12714:    PROD_STACK_DIR="${SCRIPT_DIR}/${PROD_STACK_REL}"

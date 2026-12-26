@@ -1,0 +1,86 @@
+=== r1 Primary-Install auf einem Secondary (Pipe, latest)
+  current=nightly oben=current/setup.sh env=f8d912d4470f ordner=current nightly setup.sh 
+  rc=1
+  ✗ This host runs a secondary DNS node (settings in /opt/lancache-ng/current/deploy/prod). A primary needs its own host; nothing was changed.
+  current=nightly oben=current/setup.sh env=f8d912d4470f ordner=current nightly setup.sh 
+  docker: 
+=== r2 Primary-Install auf einem Secondary (nightly/setup.sh)
+  current=nightly oben=current/setup.sh env=f8d912d4470f ordner=current nightly setup.sh 
+  rc=1
+  ✗ This host runs a secondary DNS node (settings in /opt/lancache-ng/current/deploy/prod). A primary needs its own host; nothing was changed.
+  current=nightly oben=current/setup.sh env=f8d912d4470f ordner=current nightly setup.sh 
+  docker: 
+=== r3 Secondary auf einem Primary
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  rc=1
+  ✗ This host holds a LanCache-NG install (settings in /opt/lancache-ng/current/deploy/prod). A secondary needs its own host; nothing was changed.
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  docker: 
+=== w1 Kanalwechsel latest, Pull gelingt
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  rc=1
+▶ Moving the stack to /opt/lancache-ng/latest (channel latest)
+▶ Pulling images
+▶ Verifying the Admin UI is healthy
+  ✗ Service(s) not healthy after this start: ui
+  ⚠ No container found for unhealthy service 'ui'; cannot dump its logs.
+  ✗ Admin UI did not become healthy in time. (exit 1)
+  current=nightly oben=current/setup.sh env=fb53f542f977 ordner=current latest nightly setup.sh 
+  docker:  1 stop /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml [current=nightly]; 1 pull /opt/lancache-ng/latest/deploy/prod/docker-compose.yml [current=nightly]; 1 up /opt/lancache-ng/latest/deploy/prod/docker-compose.yml [current=latest]; 1 stop /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml [current=nightly];
+=== w2 Kanalwechsel latest, Pull scheitert
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  rc=1
+▶ Moving the stack to /opt/lancache-ng/latest (channel latest)
+▶ Pulling images
+  ✗ Failed to pull the images (exit 1). Check network access and GHCR authentication; then rerun setup.sh update.
+  ⚠ Rolling back to pre-update backup: /var/backups/lancache-ng/lancache-ng-config-20261226T100923Z.tar.zst
+  ✗ Service(s) not healthy after this start: ui dns
+  ✗ Rollback restored the files, but the stack is not healthy; start it with: /opt/lancache-ng/nightly/setup.sh compose /opt/lancache-ng/nightly/deploy/prod up -d
+  current=nightly oben=current/setup.sh env=bdae6f8f6441 ordner=current latest nightly setup.sh 
+  docker:  1 stop /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml [current=nightly]; 1 pull /opt/lancache-ng/latest/deploy/prod/docker-compose.yml [current=nightly]; 1 stop /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml [current=nightly];
+=== e1 oberer Einstieg nach fehlgeschlagenem Wechsel
+  current=nightly oben=current/setup.sh env=bdae6f8f6441 ordner=current latest nightly setup.sh 
+  rc=141
+Usage: ./setup.sh update [install-dir]
+  current=nightly oben=current/setup.sh env=bdae6f8f6441 ordner=current latest nightly setup.sh 
+  docker: 
+=== e2 Bootstrap
+  current= oben= env=e3b0c44298fc ordner=
+  rc=1
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable HTTPS mode? [Y/n] [Y]:   Second LAN IP (HTTPS mode) [192.0.2.21]:   ✗ The compose config of /opt/lancache-ng/current/deploy/prod publishes no port.
+  current=latest oben=current/setup.sh env=e3b0c44298fc ordner=current latest setup.sh 
+  docker: 
+=== e3 oberer Einstieg nach Bootstrap
+  current=latest oben=current/setup.sh env=e3b0c44298fc ordner=current latest setup.sh 
+  rc=141
+Usage: ./setup.sh update [install-dir]
+  current=latest oben=current/setup.sh env=e3b0c44298fc ordner=current latest setup.sh 
+  docker: 
+=== e4 relativ aufgerufen
+  current=latest oben=current/setup.sh env=e3b0c44298fc ordner=current latest setup.sh 
+  rc=141
+Usage: ./setup.sh update [install-dir]
+  current=latest oben=current/setup.sh env=e3b0c44298fc ordner=current latest setup.sh 
+  docker: 
+=== r4 Primary-Install, Secondary läuft in altem Ordner
+  current= oben= env=e3b0c44298fc ordner=
+  rc=1
+  ✗ This host runs a secondary DNS node (settings in /w/alt/zwei). A primary needs its own host; nothing was changed.
+  current= oben= env=e3b0c44298fc ordner=
+  docker: 
+=== r5 Install auf bestehendem Primary fragt wie bisher
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  rc=1
+▶ Existing install
+  ⚠ Existing configuration found: /opt/lancache-ng/current/deploy/prod/.env
+  Overwrite? [y/N] [N]:   ✗ Cancelled; nothing was changed.
+  current=nightly oben=current/setup.sh env=e55227a3fe29 ordner=current nightly setup.sh 
+  docker: 
+=== e5 echte Datei bleibt
+  current= oben= env=e3b0c44298fc ordner=setup.sh 
+  rc=1
+  Enable HTTPS mode? [Y/n] [Y]:   Second LAN IP (HTTPS mode) [192.0.2.21]:   ✗ The compose config of /opt/lancache-ng/current/deploy/prod publishes no port.
+  current=latest oben= env=e3b0c44298fc ordner=current latest setup.sh 
+  docker: 
+eigen

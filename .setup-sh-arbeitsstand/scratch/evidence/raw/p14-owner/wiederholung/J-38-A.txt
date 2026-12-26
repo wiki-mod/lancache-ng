@@ -1,0 +1,13 @@
+rc 0
+/q/daemon.json 640 12:34 1700000000
+/q/daemon.json.bak 640 12:34 1700000000
+gleich
+Link: Inhalt kopiert
+/q/v/settings 600 0:0 1700000001
+/q/v/settings.merged 600 0:0 1700000001
+cp: cannot stat '/fehlt': No such file or directory
+Quelle fehlt: rc 1
+Ordner rc 0
+/q/t/u/b Links=2
+Datei rc 0
+/q/neu/daemon.json 640 12:34 1700000000

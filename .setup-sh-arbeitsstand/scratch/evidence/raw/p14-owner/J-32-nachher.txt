@@ -1,0 +1,88 @@
+.github/scripts/ci.sh:382:flock() { _ci_timed flock "$@"; }
+.github/scripts/ci.sh:3057:# What: one Cargo.lock value without 'key = "' and '"'.
+.github/scripts/ci.sh:3071:# What: Cargo.lock packages reached from root crates.
+.github/scripts/ci.sh:4002:# What: Match Cargo.lock before and after compilation.
+.github/scripts/ci.sh:5313:_ci_build_lock_ref() {
+.github/scripts/ci.sh:5337:    ref="$(_ci_build_lock_ref "${identity}" "${target}" "${platform}")" || return 2
+.github/scripts/ci.sh:5399:        ref="$(_ci_build_lock_ref "${key}" rust-bin "${platform}")" || return 2
+.github/scripts/ci.sh:5468:    ref="$(_ci_build_lock_ref "$1" "$2" "$3")" || return 2
+.github/scripts/ci.sh:9261:# What: flock around a Trivy DB cache-dir write.
+.github/scripts/ci.sh:9267:    local lock_file="${cache_dir}/.trivy-db-update.flock" fd err rc=0
+.github/scripts/ci.sh:9283:    if ! err="$(flock "${fd}" 2>&1)"; then
+.github/scripts/ci.sh:9285:        ci_error "[CI-ERROR-SCAN-0011]" "lock=\"${lock_file}\" reason=\"flock on the trivy DB lock failed\"" "${err}"
+.github/scripts/ci.sh:11094:_ci_promote_lock_ref() {
+.github/scripts/ci.sh:11096:    prefix="$(_ci_required_field release promote_lock_ref block)" || return 2
+.github/scripts/ci.sh:11107:    ref="$(_ci_promote_lock_ref "$1")" || return 2
+.github/scripts/ci.sh:11117:    ref="$(_ci_promote_lock_ref "$1")" || return 2
+.github/scripts/ci.sh:11314:    ref="$(_ci_promote_lock_ref "$1")" || return 2
+.github/scripts/ci.sh:11331:    ref="$(_ci_promote_lock_ref "$1")" || return 2
+.github/scripts/ci.sh:12616:    want="$(_ci_build_lock_ref "${id}" rust-bin "${platform}")" || return 2
+.github/scripts/ci.sh:12631:    locks="$(_ci_build_lock_ref '*' rust-bin '*')" || return 2
+.github/scripts/ci.sh:13362:    promote_lock="$(_ci_required_field release promote_lock_ref block)" || return 2
+.github/scripts/ci.sh:13683:# Why: Per-slot flock; runs never share a /27.
+.github/scripts/ci.sh:13695:    # What: holder says "held" after flock; stderr to file
+.github/scripts/ci.sh:13700:        exec 9>"${root}/${key}.lock"
+.github/scripts/ci.sh:13701:        flock -n 9 || exit 1
+.github/scripts/ci.sh:13725:        ci_error "[CI-ERROR-VALIDATE-0073]" "subnet=\"${subnet}\" lock=\"${root}/${key}.lock\" holder_rc=${hrc} reason=\"slot lock holder failed\"" "${hmsg}"
+.github/scripts/ci.sh:14365:    exec {_ci_su_fd}>"${CI_TMPDIR}/setup-run.lock"
+.github/scripts/ci.sh:14366:    if ! _ci_su_lk="$(flock -x "${_ci_su_fd}" 2>&1)"; then
+.github/scripts/ci.sh:14368:        ci_error "[CI-ERROR-CORE-0160]" "lock=\"${CI_TMPDIR}/setup-run.lock\" reason=\"lock for the setup.sh run failed\"" "${_ci_su_lk}"
+.github/yaml/build-manifest.yml:377:      - flock
+.github/yaml/build-manifest.yml:2648:  promote_lock_ref: refs/ci/promote-lock
+.github/yaml/build-manifest.yml:2795:  CI_CARGO_LOCK: Cargo.lock
+.github/yaml/build-manifest.yml:3271:    - Cargo.lock
+.github/yaml/build-manifest.yml:3369:  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+.gitignore:51:/Cargo.lock
+CONTRIBUTING.md:227:  committed `Cargo.lock`. `reqwest` uses `rustls-tls`, never `openssl-sys`.
+README.md:747:   once. Then missing requirements are installed (curl, jq, ip, flock, the
+docs/architecture-ng.md:121:   flock of `<file>.lock` while they write. An optional `<file>.local`
+docs/ci-2.0-architecture.md:12:Uncertainty is never a license to build. The following states must be handled separately: ```text PRESENT_ACCEPTED MISSING_CONFIRMED BUILD_IN_PROGRESS PRODUCED_UNVERIFIED MISMATCH UNKNOWN ``` Only `MISSING_CONFIRMED`, reached after a semantic `BUILD_ACK` has already been established, may trigger a build. Examples: ```text Registry unreachable -> UNKNOWN -> retry registry operation -> possibly BLOCK/FAIL -> NO BUILD Authentication failed -> UNKNOWN -> renew auth -> retry -> NO BUILD Digest lookup timeout -> UNKNOWN -> retry lookup -> NO BUILD Build already running on another runner -> BUILD_IN_PROGRESS -> wait / re-resolve -> NO second build Build succeeded, but registry readback does not find it yet -> PRODUCED_UNVERIFIED -> check publish/index/registry -> NO second build Digest does not match -> MISMATCH -> FAIL -> NO replacement build ```
+docs/ci-2.0-architecture.md:931:CI 2.0 is not done until at least the following cases work. **Test A — README only:** README changed. Expected: planner runs, final required check runs, builds = 0, scans = 0, registry writes = 0, heavy runners = 0. **Test B — Dockerfile comment:** comment in `services/dns/Dockerfile` changed. Expected: semantic identity unchanged, NOOP. **Test C — Bats comment:** comment in `ci.bats` changed. Expected: test identity unchanged, NOOP. **Test D — Test logic:** a real test in `ci.bats` changed. Expected: affected tests run, container builds = 0. **Test E — DNS source:** DNS build input changed. Expected: DNS considered, unrelated services NOOP. **Test F — Runtime-only file:** `services/dns/cdn-domains.txt` changed. Expected: DNS impact calculated, proxy impact calculated, both NOOP, because no Dockerfile copies this file; the stack mounts it at runtime (§13, AG-CDN-001). **Test G — Registry down:** desired-artifact lookup hits a registry timeout. Expected: UNKNOWN, retry, block/fail if exhausted, builds = 0. **Test H — Build already running:** runner A builds identity X, runner B requests identity X. Expected: runner B waits/resolves, duplicate builds = 0. **Test I — Publish failure:** build succeeds, push fails. Expected: retry push of the exact produced artifact, second build = 0. **Test J — Readback failure:** build succeeds, publish reports success, readback fails. Expected: `PRODUCED_UNVERIFIED`, retry readback/publish diagnosis, second build = 0. **Test K — Digest mismatch:** expected digest != registry digest. Expected: `MISMATCH`, FAIL, replacement build = 0. **Test L — One service fails:** services fails, other services accepted. Expected: promotion blocked, successful service artifacts remain reusable. **Test M — Nightly unchanged:** `current_dev` desired state unchanged. Expected: container builds = 0. **Test N — Release already accepted:** release points at a fully accepted candidate. Expected: container builds = 0, atomic promotion, release assets generated/reused. **Test O — Full SHA:** search the entire CI for abbreviated Git SHA (must be 0) and abbreviated OCI digest (must be 0).
+docs/combined-release-and-checklist.md:169:   `release.promote_lock_ref` (`refs/ci/promote-lock`), one per channel.
+services/lancache-ng/src/lancache-ng.rs:854:                    .lock()
+services/lancache-ng/src/lancache-ng.rs:912:        let mut list = jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:1131:        let list = jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:2175:        if let Some(j) = jobs.lock().await.iter_mut().find(|j| j.id == id) {
+services/lancache-ng/src/lancache-ng.rs:2206:            let mut list = self.jobs.lock().await;
+services/lancache-ng/src/lancache-ng.rs:3658:    // What: lock file of the stack .env: <file>.lock.
+services/lancache-ng/src/lancache-ng.rs:3659:    // Why: setup.sh flocks the same name before it writes.
+services/lancache-ng/src/lancache-ng.rs:3662:        crate::shared::fs::with_suffix(path, ".lock")
+services/lancache-ng/src/lancache-ng.rs:3788:        held.lock()
+services/lancache-ng/src/lancache-ng.rs:16847:                .lock()
+services/lancache-ng/src/lancache-ng.rs:16872:            SEEN.lock()
+services/lancache-ng/src/lancache-ng.rs:16888:            SEEN.lock()
+services/lancache-ng/src/lancache-ng.rs:17566:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17806:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17894:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:17908:        let _held = app.change.lock().await;
+services/lancache-ng/src/lancache-ng.rs:21759:        let _held = app.change.lock().await;
+setup.sh:70:readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
+setup.sh:185:REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+setup.sh:687:    # Why: flock on its own held fd succeeds again
+setup.sh:690:        flock -n "${LANCACHE_OPERATION_LOCK_FD}" && return 0
+setup.sh:692:        install_missing_tools flock </dev/null
+setup.sh:697:        if flock -n "${fd}"; then
+setup.sh:2579:    # What: ip, flock and the SOT secret generator tools
+setup.sh:2580:    # Why: minimal hosts lack them; flock guards the .env
+setup.sh:2582:    install_missing_tools ip flock
+setup.sh:3122:# What: runs a command under flock of <env file>.lock
+setup.sh:3129:    # Why: a second flock of the same file would deadlock
+setup.sh:3138:    install_missing_tools flock </dev/null
+setup.sh:3140:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+setup.sh:3141:    if ! flock -w "${_ENV_LOCK_WAIT}" "${fd}"; then
+setup.sh:5386:        rm -f -- "${file}" "${file}.lock" || die "Failed to delete ${file} (exit $?)."
+setup.sh:6458:    local lock_ref="$1" out
+setup.sh:6459:    out=$(git -C "${LOCK_REPO:-${SCRIPT_DIR}}" ls-remote origin "${lock_ref}") \
+setup.sh:6460:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+setup.sh:6542:    local registry prefix pointer_channel vars max backoff lock_ref n=1 first second reason line changed
+setup.sh:6554:    lock_ref=$(lancache_sot_value promote_lock_ref release) \
+setup.sh:6555:        || die "Cannot read release.promote_lock_ref (exit $?)."
+setup.sh:6556:    lock_ref="${lock_ref}/${pointer_channel}"
+setup.sh:6568:        reason="promote lock ${lock_ref} is held"
+setup.sh:6569:        if ! lancache_promote_lock_held "${lock_ref}"; then
+setup.sh:6572:            if ! lancache_promote_lock_held "${lock_ref}"; then
+setup.sh:6575:                if ! lancache_promote_lock_held "${lock_ref}"; then
+setup.sh:7334:        apk:flock) printf 'flock\n' ;;
+setup.sh:7335:        *:flock) printf 'util-linux\n' ;;
+setup.sh:7370:# Why: applets lack options like flock -w or realpath -m
+setup.sh:9511:    for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do

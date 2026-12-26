@@ -1,0 +1,50 @@
+## imagetools inspect.*Digest
+setup.sh:5874:    _digest_ref=$(docker buildx imagetools inspect "$2" --format '{{.Manifest.Digest}}' 2>&1) || _digest_rc=2
+## \$\{prefix\}/(\$|[a-z])|IMAGE_PREFIX\}/
+## install_channel
+.github/yaml/build-manifest.yml:2641:  install_channel: latest
+README.md:922:`master`) is the install default (SOT `release.install_channel`). On update, a
+docs/combined-release-and-checklist.md:71:| `latest` | `master`; release tags `vX.Y.Z` move it (SOT `release.install_channel`) | Mutable |
+docs/combined-release-and-checklist.md:305:| fresh install | `latest` (SOT `release.install_channel`); `nightly` is offered with an experimental warning, shown again on every update |
+setup.sh:1566:    default=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:1575:confirm_install_channel() {
+setup.sh:1600:        confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" \
+setup.sh:1618:        confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" || continue
+setup.sh:11763:# What: the default is SOT release.install_channel
+setup.sh:11766:install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:11767:choose_lancache_channel "${install_channel}" install
+## awk .*LANCACHE_SOT|LANCACHE_SOT_TEXT
+setup.sh:5783:          print (hit ? "" : substr(path, length(at) + 2) "\t") unq(val) }' <<< "${LANCACHE_SOT_TEXT}" \
+setup.sh:11577:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "${LANCACHE_SOT}") || exit $?
+## apt-get update|(dnf|yum|\$1"|manager\}") install
+setup.sh:1735:    apt-get update -y || die "apt-get update failed (exit $?); $1"
+setup.sh:1742:    "$1" install -y "${@:2}" || die "Failed to install ${*:2} (exit $?)."
+setup.sh:7070:    local action="$1" install_dir="$2" project="$3" container working_dir containers
+setup.sh:7287:    local archived_install_root="$1" install_dir="$2" stale_target
+setup.sh:10348:    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+## buildx version
+.github/yaml/build-manifest.yml:432:      - docker buildx version
+setup.sh:5066:    docker buildx version 2>&1
+## docker info
+setup.sh:2201:# What: one docker info try; the text goes to the caller
+setup.sh:2205:    info=$(docker info 2>&1)
+setup.sh:2208:# What: waits until docker info answers, up to the SOT time
+setup.sh:11067:    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+## rev-parse --verify --quiet|show-ref
+setup.sh:4384:    yes_no_or_die "$2 in $1" git -C "$1" rev-parse --verify --quiet "$2" > /dev/null
+setup.sh:4414:        && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+## none_word.*,,|,,\}" = "\$3"
+setup.sh:224:    if [[ -n "$3" && "${2,,}" = "$3" ]]; then
+## is_commit_image_tag|is_release_tag
+setup.sh:5478:is_release_tag() {
+setup.sh:5488:is_commit_image_tag() {
+setup.sh:5498:    is_commit_image_tag "$1" || is_release_tag "$1"
+setup.sh:5590:            is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
+setup.sh:5611:    is_release_tag "${tag}" || return 1
+setup.sh:5647:    [[ "$1" == sha-* ]] && ! is_commit_image_tag "$1"
+## \\\\ or #|\*'\$'\*
+setup.sh:2416:    while [[ "${text}" == *'$'* ]]; do
+setup.sh:3241:        elif [[ "${existing_assignment}" == *'$'* ]] || is_absolute_path "${existing_assignment}"; then
+## Continue with Kea
+docs/README.md:293:| another server answers | prints the first responding server and asks `Continue with Kea activation anyway? [y/N]` (default No); No cancels the activation |
+setup.sh:1688:    confirm "Continue with Kea activation anyway?" "N" || die "Cancelled DHCP activation."

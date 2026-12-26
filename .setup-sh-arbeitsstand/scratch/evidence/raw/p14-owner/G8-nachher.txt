@@ -1,0 +1,52 @@
+.github/scripts/ci.bats:1673:_ci_check_image_channel_resolution() {
+.github/scripts/ci.bats:2094:@test "image_channel_resolution" {
+.github/scripts/ci.bats:2095:    if [ "${image_channel_resolution_is_enabled:-true}" != "true" ]; then
+.github/scripts/ci.bats:2096:        skip "image_channel_resolution_is_enabled=false"
+.github/scripts/ci.bats:2099:    run _ci_check_image_channel_resolution
+docs/combined-release-and-checklist.md:515:| `setup.sh` | `ci.bats` tests `prebuilt_prod` and `image_channel_resolution` | a test reports a finding |
+services/lancache-ng/src/lancache-ng.rs:8061:            "image_channel": image.channel,
+services/lancache-ng/src/lancache-ng.rs:20932:            ("lancache_image_channel", image.channel),
+services/ui/src/templates/base.html:930:      <span class="dock-info" title="{{ lancache_image_registry() }}/{{ lancache_image_prefix() }}:{{ lancache_image_tag() }}">{% if lancache_image_tag() == lancache_image_channel() %}{{ lancache_image_channel() }}{% else %}{{ lancache_image_tag() }} · {{ lancache_image_channel() }}{% endif %}</span>
+setup.sh:1841:    default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+setup.sh:1842:    asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:1871:        validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+setup.sh:1875:        current=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:4379:    channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
+setup.sh:6174:lancache_channel_words() {
+setup.sh:6185:validate_lancache_image_channel() {
+setup.sh:6187:    accepted=$(lancache_channel_words) || exit $?
+setup.sh:6275:resolve_lancache_image_channel() {
+setup.sh:6280:    channel=$(lancache_channel_of "${channel}" "${tag}") || exit $?
+setup.sh:6284:    validate_lancache_image_channel "${channel}"
+setup.sh:6285:    lancache_stack_pointer_channel_for "${channel}"
+setup.sh:6291:lancache_channel_of() {
+setup.sh:6306:    words=$(lancache_channel_words) || exit $?
+setup.sh:6317:lancache_stack_pointer_channel_for() {
+setup.sh:6357:    channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:6543:    pointer_channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:6619:    channel=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:6841:        channel) lancache_stack_pointer_channel_for "${tag}" ;;
+setup.sh:6889:        resolve_lancache_image_channel "${env_file}"
+setup.sh:6944:    local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+setup.sh:6980:    lancache_image_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:7025:    env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}" || exit $?
+setup.sh:7032:    [[ -z "${env_channel}" ]] || current_channel=$(lancache_stack_pointer_channel_for "${env_channel}") || exit $?
+setup.sh:9225:    pointer=$(lancache_stack_pointer_channel_for "$1") || exit $?
+setup.sh:9328:    wanted=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
+setup.sh:9330:        tag=$(lancache_stack_pointer_channel_for "${tag}") || exit $?
+setup.sh:9622:    _plan_channel=$(resolve_lancache_image_channel "${_UPDATE_ENV_FILE}") || exit $?
+setup.sh:9960:        channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:10249:    current_channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
+setup.sh:12105:    local response_image_registry response_image_prefix response_image_channel response_image_tag
+setup.sh:12106:    local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+setup.sh:12236:                stored_channel=$(lancache_stack_pointer_channel_for "${stored_channel}") || exit $?
+setup.sh:12266:    validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+setup.sh:12283:    response_image_channel=$(json_value .image_channel "${kit}") || die "${bad_response}"
+setup.sh:12292:    lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:12293:    primary_channel=$(lancache_channel_of "${response_image_channel}" "${response_image_tag}") || exit $?
+setup.sh:12295:        primary_channel=$(lancache_stack_pointer_channel_for "${primary_channel}") || exit $?
+setup.sh:12299:        [[ "${primary_channel}" = "${lancache_image_channel}" ]] \
+setup.sh:12300:            || die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE_CHANNEL=${primary_channel}${primary_tag_hint} ./setup.sh secondary ..."
+setup.sh:12421:        LANCACHE_IMAGE_CHANNEL="${lancache_image_channel}" \
+setup.sh:12506:LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
+setup.sh:13439:LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?

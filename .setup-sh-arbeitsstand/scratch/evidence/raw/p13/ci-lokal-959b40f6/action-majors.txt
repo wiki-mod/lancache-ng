@@ -1,0 +1,2 @@
+[CI-INFO-CORE-0159] fn=_ci_check_action_majors cmd="git ls-remote" rc=0 ms=402
+action-majors=clean newer=0

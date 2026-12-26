@@ -1,0 +1,14 @@
+.github/yaml/build-manifest.yml:1677:    - HOST_NET_SOURCE=/proc/1/net
+.github/yaml/build-manifest.yml:1678:    - HOST_NET_DIR=/host/net
+.github/yaml/build-manifest.yml:1682:    - HOST_NET_DEV_FILE=@HOST_NET_DIR@/dev
+.github/yaml/build-manifest.yml:1833:    - HOST_NET_STAT_DIR=@HOST_NET_DIR@/stat
+.github/yaml/build-manifest.yml:2115:    - HOST_NET_SOURCE=path;;;container;ui services
+.github/yaml/build-manifest.yml:2116:    - HOST_NET_DIR=path;;;container;ui services
+.github/yaml/build-manifest.yml:2117:    - HOST_NET_DEV_FILE=path;;;fixed;ui
+.github/yaml/build-manifest.yml:2186:    - HOST_NET_STAT_DIR=path;;;fixed;services
+.github/yaml/build-manifest.yml:2252:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROO
+deploy/prod/docker-compose.yml:180:      - &mount-host-net ${SOT_HOST_NET_SOURCE}:${SOT_HOST_NET_DIR}:ro
+docs/design-plannings/capability-inventory.md:331:  `HOST_NET_STAT_DIR` and does nothing when that file is absent.
+docs/threat-model.md:421:  (`HOST_NET_SOURCE`) for the network and conntrack counters. The directory
+services/lancache-ng/src/lancache-ng.rs:20030:            let read = s.text("HOST_NET_DEV_FILE").and_then(|file| {
+services/lancache-ng/src/lancache-ng.rs:23204:        let path = Path::new(&s.text("HOST_NET_STAT_DIR")?).join(s.text("CONNTRACK_STAT_FILE")?);

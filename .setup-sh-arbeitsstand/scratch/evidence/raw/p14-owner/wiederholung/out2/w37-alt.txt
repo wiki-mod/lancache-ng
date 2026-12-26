@@ -1,0 +1,42 @@
+##### J-37 Schalterwörter: neue Leser
+[1] -> 1
+[true] -> 1
+[YES] -> 1
+[On] -> 1
+[] -> 0
+[0] -> 0
+[false] -> 0
+[no] -> 0
+[OFF] -> 0
+  ✗ K: "2" is no bool; use 1 or 0.
+[2] -> Abbruch
+  ✗ K: "maybe" is no bool; use 1 or 0.
+[maybe] -> Abbruch
+[ 1 ] -> 1
+##### J-37 HTTPS_ENABLED=true / AUTO_UPDATE_ENABLED=yes in der Migration
+[1] rc=0 HTTPS_ENABLED=1 IP_HTTPS=192.0.2.21  
+[true] rc=0 HTTPS_ENABLED=true IP_HTTPS=192.0.2.21  
+[yes] rc=0 HTTPS_ENABLED=yes IP_HTTPS=192.0.2.21  
+[0] rc=0 HTTPS_ENABLED=0 IP_HTTPS=192.0.2.21  
+[maybe] rc=1 HTTPS_ENABLED=maybe IP_HTTPS=192.0.2.21    ✗ HTTPS_ENABLED: "maybe" is no bool; use 1 or 0.
+##### J-30 UI_BIND_IP, DHCP_PROXY_CUSTOM_OPTIONS in der Migration
+[] rc=0 nachher:  
+[192.0.2.20] rc=0 nachher:  
+[127.0.0.1] rc=0 nachher: UI_BIND_IP=127.0.0.1  
+eigener Wert: rc=0 nachher: DHCP_PROXY_CUSTOM_OPTIONS=dhcp-option-pxe=6,1 
+##### J-28 PDNS_DIR
+gesetzt, fremd / Bestand leer: rc=0 nachher: PDNS_DIR=/srv/p  | wirksam vorher /srv/p nachher /srv/p 
+gesetzt, fremd / Bestand flach: rc=0 nachher: PDNS_DIR=/srv/p  | wirksam vorher /srv/p nachher /srv/p 
+flach / Bestand leer: rc=0 nachher: PDNS_DIR=/w/st/pdns  | wirksam vorher /w/st/pdns nachher /w/st/pdns 
+flach / Bestand flach: rc=0 nachher: PDNS_DIR=/w/st/pdns  | wirksam vorher /w/st/pdns nachher /w/st/pdns 
+Vorgabe mit Rolle / Bestand leer: rc=0 nachher:  | wirksam vorher /w/st/pdns/primary nachher /w/st/pdns/primary 
+Vorgabe mit Rolle / Bestand flach: rc=0 nachher: PDNS_DIR=/w/st/pdns/primary  | wirksam vorher /w/st/pdns/primary nachher /w/st/pdns/primary 
+##### J-09 Plattform
+x86_64 rc=0 
+aarch64 rc=0 
+armv7l rc=1   ✗ LanCache-NG builds no images for this host's architecture armv7l (linux/arm/v7); images exist for linux/amd64, linux/arm64. Nothing was changed.
+riscv64 rc=1   ✗ LanCache-NG builds no images for this host's architecture riscv64 (linux/riscv64); images exist for linux/amd64, linux/arm64. Nothing was changed.
+##### BF-017 Farbe je Ausgabekanal
+/w/repo/fns.sh: line 31: COMPOSE_OVERRIDE_FILES: readonly variable
+/w/repo/fns.sh: line 36: STACK_COMPOSE_UNSET_NAMES: readonly variable
+/w/repo/fns.sh: line 2834: ENV_UNSAFE_CHARS: readonly variable

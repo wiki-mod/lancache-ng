@@ -1,0 +1,114 @@
+.github/build-tools/Dockerfile:10:# Why: build-manifest.yml is the sole owner of the pin.
+.github/scripts/ci.bats:846:    # Why: the ui path has one owner, build-manifest.yml
+.github/scripts/ci.bats:1010:    # Why: the ui path has one owner, build-manifest.yml
+.github/scripts/ci.bats:1190:    _ci_capture 0 env K="$2" yq -p toml -oy '.workspace.package[strenv(K)]' "$1"
+.github/scripts/ci.bats:1287:            # Why: yq owns YAML quoting and comments.
+.github/scripts/ci.bats:1290:                yq --yaml-fix-merge-anchor-to-spec=true -r '.services[]?.image | select(tag == "!!str")' "${f}")" || return 2
+.github/scripts/ci.bats:1488:        # Why: yq owns YAML; grep read text inside strings.
+.github/scripts/ci.bats:1491:            yq --yaml-fix-merge-anchor-to-spec=true -r '(.services // {}) | to_entries[] | select((.value | tag) == "!!map" and (.value | has("build"))) | .key + " (build: at line " + (.value.build | line | tostring) + ")"' "${f}")" || return 2
+.github/scripts/ci.bats:1544:        yq --yaml-fix-merge-anchor-to-spec=true -r '(.services[].volumes[]?, .volumes[]?.driver_opts.device?) | select(tag == "!!str") | select(test("^\$\{[A-Z0-9_]+:[?-]"))' "${compose}")" || return 2
+.github/scripts/ci.sh:24:CI_MANIFEST_REL=".github/yaml/build-manifest.yml"
+.github/scripts/ci.sh:413:yq() { _ci_timed yq "$@"; }
+.github/scripts/ci.sh:751:# What: yq rows: bad value first, tag, text; T is a tab.
+.github/scripts/ci.sh:752:# Why: yq reads the YAML; a "\t" literal stays 2 chars.
+.github/scripts/ci.sh:796:# Why: one yq parse; bash fills the store, no eval.
+.github/scripts/ci.sh:803:    rows="$(_ci_run -s "[CI-ERROR-CORE-0139]" "file=\"${file}\" reason=\"yq cannot read the SOT\"" \
+.github/scripts/ci.sh:804:        env T=$'\t' yq -r "${_CI_YQ_SOT_ROWS}" "${file}")" || return 2
+.github/scripts/ci.sh:1082:    # What: one yq call reads every member manifest.
+.github/scripts/ci.sh:1086:        out="$(_ci_capture 0 yq -p toml -oy 'filename + "|" + (.bin[0].path // "") + "|" + .package.name' "${mfs[@]}")" || return 2
+.github/scripts/ci.sh:2212:# What: subject of a green run mark for fingerprint $1.
+.github/scripts/ci.sh:8559:    out="$(_ci_capture 0 yq -p toml -oy '.workspace.members[]' "$1")" || return 2
+.github/scripts/ci.sh:19135:# Why: yq reads the YAML; wc -c counts the bytes of the text
+.github/scripts/ci.sh:19140:        rows="$(yq --yaml-fix-merge-anchor-to-spec=true -r \
+.github/scripts/ci.sh:19470:    yq -r '.runs.using // ""' -
+.github/scripts/ci.sh:19564:# Why: yq owns anchors, quotes, comments; one uses: reader.
+.github/scripts/ci.sh:19573:    yq --yaml-fix-merge-anchor-to-spec=true -r "${expr}" "${file}"
+.github/scripts/ci.sh:20540:    # What: yq turns the YAML into JSON; jq shapes the rows.
+.github/scripts/ci.sh:20541:    # Why: yq owns the YAML; jq checks every key and type.
+.github/scripts/ci.sh:20543:    if ! out="$({ yq --yaml-fix-merge-anchor-to-spec=true -o=json '.vulnerabilities' "${file}" | jq -r "$(cat <<'PROG'
+.github/scripts/ci.sh:20665:        # Why: yq reads the workflow; text matched comments.
+.github/scripts/ci.sh:20668:            env A="toJSON(vars)" yq --yaml-fix-merge-anchor-to-spec=true -r '[([.. | select(tag == "!!map" and has("run")) | .run | select(tag == "!!str") | select(contains("scripts/ci.sh"))] | length > 0), ([.. | select(tag == "!!str") | select(contains(strenv(A)))] | length)] | @tsv' "${f}")" || return 2
+.github/scripts/ci.sh:20674:            yq --yaml-fix-merge-anchor-to-spec=true -r '(.env // {}) | to_entries | .[] | .key + "=" + (.value | tostring)' "${f}")" || return 2
+.github/scripts/ci.sh:20792:        # Why: yq reads the YAML; bash judges the rows.
+.github/scripts/ci.sh:20795:            yq --yaml-fix-merge-anchor-to-spec=true -r '(.jobs | tag) == "!!map"' "${f}")" || return 2
+.github/scripts/ci.sh:20801:            yq --yaml-fix-merge-anchor-to-spec=true -r '.jobs | to_entries[] | [.key, (.value | has("uses")), (.value | has("needs")), ((.value["runs-on"] // "") | tostring), ((.value["timeout-minutes"] // "") | tostring)] | @tsv' "${f}")" || return 2
+.github/workflows/ci.yml:108:    # Why: A3: it needs git, jq, yq only; init took 31 s.
+.github/workflows/ci.yml:699:    # Why: A3: it needs git, jq, yq only; init took 27 s.
+CONTRIBUTING.md:82:   `.github/yaml/build-manifest.yml` (`release_notes`,
+README.md:585:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker Compose reads. The ui changes only the lines of the changed keys; comments and other keys stay. The ui and services containers mount its directory (`STACK_ENV_DIR` in `.github/yaml/build-manifest.yml`); of the containers only the ui writes it. A value cannot contain `$`, a backquote, quotes, a backslash or `#`, as for every `.env` value. A key that `.env.local` overrides is not saved; the Admin UI names that file. Settings an older version kept in `lancache-ui-settings.env` (UI data folder) move into `.env` with the next `setup.sh update`; `setup.sh install` keeps its own answers. They win over the built-in defaults and survive an update. The nginx templates of the proxy are kept in `services/ui/nginx/` and are rendered into the proxy config folder (`NGINX_CONF_DIR`).
+README.md:874:lives in `.github/yaml/build-manifest.yml` (`runtime.defaults`) and is baked
+README.md:908:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+README.md:917:`PROXY_ALLOWED_CLIENT_CIDRS` restricts who may use the proxy, for example `192.0.2.0/24 172.16.0.0/12`. An empty value keeps the default from `runtime.defaults` in `.github/yaml/build-manifest.yml` (the private networks and `fc00::/7`); it does not open the proxy to every client (`config::Settings::load` in `services/lancache-ng/src/lancache-ng.rs` treats an empty file or environment value as unset). Firewalling and Docker port bindings still define the outer boundary for the normal LAN-only deployment model.
+ROADMAP.md:23:| Multi-domain support for DNS: more than one LAN domain; in work | `DHCP_DOMAIN` in `.github/yaml/build-manifest.yml`, `dns::managed_zones` in `services/lancache-ng/src/lancache-ng.rs` |
+docs/architecture-ng.md:4:single source of truth `.github/yaml/build-manifest.yml` (SOT). Code,
+docs/architecture-ng.md:18:`.github/yaml/build-manifest.yml` pass it. Without a word, `lancache-ng ui`,
+docs/architecture-ng.md:126:   `build-manifest.yml`. A file value with `$` is a Compose expression; the
+docs/ci-2.0-architecture.md:23:    └── build-manifest.yml
+docs/ci-2.0-architecture.md:25:Meaning: ```text ci.sh -> the single authoritative CI policy/execution implementation ci.bats -> the single authoritative CI regression suite build-manifest.yml -> the single authoritative CI data/SOT for product services, build-toolchain metadata, external versions, build matrix, release inventory, and other declarative CI inputs ``` File size is explicitly not a criterion for splitting. A large file with one coherent responsibility is allowed.
+docs/ci-2.0-architecture.md:27:`ci.sh` centrally contains the policy and execution logic for: service dependency evaluation, semantic impact detection, build identity, test identity, validation identity, build admission, artifact resolver, artifact acceptance, build locking, retry classification, registry operations, build operations, test selection, scan selection, multi-arch assembly, stack assembly, stack validation, promotion, nightly, release, GC decisions, cache configuration, runner/platform handling, and central error classification. Declarative inventories and version/build metadata are read from `build-manifest.yml`, not duplicated in `ci.sh`.
+docs/ci-2.0-architecture.md:43:There is exactly one authoritative product-service list, owned by `.github/yaml/build-manifest.yml`. Current members:
+docs/ci-2.0-architecture.md:51:`build-manifest.yml` has exactly one product-service definition and a separate `build_toolchain` definition. `ci.sh` consumes this metadata; it does not maintain a second inventory. Conceptually: ```text service: name build context external build contexts platforms runner class compiler class build dependencies runtime dependencies test domains validation domains artifact repository ``` Example: ```text proxy: context = services/proxy external-context = services/dns platforms = amd64,arm64 runner = light dns: context = services/dns platforms = amd64,arm64 runner = heavy rust = true build_toolchain/build-tools: context = .github/build-tools platforms = amd64,arm64 runner = toolchain ``` GitHub matrices are derived from the SOT. Not the other way around.
+docs/ci-2.0-architecture.md:901:Create `.github/scripts/ci.sh` and `.github/scripts/ci.bats`, with `.github/yaml/build-manifest.yml` as the declarative CI SOT. Initially: SOT consumption, shared utility functions, SHA/digest validation, retry classifier, semantic impact, identity engine.
+docs/combined-release-and-checklist.md:32:| Image inventory, channels, retention, platforms, base images | SOT `.github/yaml/build-manifest.yml` |
+docs/design-plannings/capability-inventory.md:30:`.github/yaml/build-manifest.yml`. All own programs are the one binary
+docs/policy/howto-audit-documentation.md:66:| 6 | Read each value in `.github/yaml/build-manifest.yml`: key, default, owner | SOT key |
+docs/policy/naming-conventions-policy.md:65:The SOT (`.github/yaml/build-manifest.yml`) owns the values:
+docs/policy/naming-conventions-policy.md:94:`.github/yaml/build-manifest.yml` (plus `build-tools`). This is already
+docs/policy/naming-conventions-policy.md:95:fully governed by `.github/yaml/build-manifest.yml` (the machine-readable
+docs/policy/naming-conventions-policy.md:110:`identity-` owned by `.github/yaml/build-manifest.yml` (`release:`) and
+docs/policy/naming-conventions-policy.md:143:| Container names | `.github/yaml/build-manifest.yml` (`CONTAINER_NAME_PREFIX`, `CONTAINER_NAME_*`) | `container_name:` of the Compose file |
+docs/policy/naming-conventions-policy.md:146:| GHCR image/package names | `.github/yaml/build-manifest.yml` (`services:`) | `docs/combined-release-and-checklist.md`, the `image:` lines of `deploy/prod` |
+docs/threat-model.md:133:  (`.github/yaml/build-manifest.yml`) and the saved settings (`shared::render::all` in
+docs/threat-model.md:247:  (`.github/yaml/build-manifest.yml`). For HTTP/HTTPS traffic
+setup.sh:1164:    ip=$(awk 'NR == 1 { print $1 }' <<< "${addrs}")
+setup.sh:1561:    install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:2208:    file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
+setup.sh:2209:    want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
+setup.sh:2332:    generators=$(lancache_sot_list secret_generators runtime) || exit $?
+setup.sh:2744:    rows=$(lancache_sot_list secret_generators runtime) || exit $?
+setup.sh:3267:# Why: the build-manifest.yml default then applies
+setup.sh:3274:    print_warn "${key} '${value}' is no positive number; removed, the build-manifest.yml default applies"
+setup.sh:3603:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+setup.sh:3620:    rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
+setup.sh:3631:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+setup.sh:3849:    path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
+setup.sh:3851:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+setup.sh:3939:    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+setup.sh:3940:    kept_list=$(lancache_sot_list quickstart_volumes_kept runtime) || exit $?
+setup.sh:4632:# Why: build-manifest.yml is the one owner; no .env copy
+setup.sh:4681:    rows=$(lancache_sot_list defaults runtime) || exit $?
+setup.sh:4723:    keys=$(lancache_sot_value compose_keys runtime) || exit $?
+setup.sh:5031:    built=$(lancache_sot_value platforms build_matrix) || exit $?
+setup.sh:5440:    final=$(lancache_sot_value tag_final release) || exit $?
+setup.sh:5441:    pre=$(lancache_sot_value tag_prerelease release) || exit $?
+setup.sh:5450:    commit=$(lancache_sot_value tag_commit release) || exit $?
+setup.sh:5479:    local kind="$1" sot="${LANCACHE_SOT}" text="${LANCACHE_SOT_TEXT}" rows counts n_channel n_release
+setup.sh:5511:    awk '{ print $1 }' <<< "${formers}"
+setup.sh:5602:        registry=$(lancache_sot_value registry release) || exit $?
+setup.sh:5695:    awk '{ sub(/^refs\/heads\//, "", $2); print $1, $2 }' <<< "${sources}"
+setup.sh:5739:        | awk '{ print $1, tolower($2) }' | sort -u) \
+setup.sh:5746:# Why: one reader for flat keys; yq is not on a host
+setup.sh:5748:lancache_sot_read() {
+setup.sh:5749:    local kind="$1" key="$2" block="$3" sot="${LANCACHE_SOT}" text="${LANCACHE_SOT_TEXT}" value
+setup.sh:5769:lancache_sot_value() {
+setup.sh:5770:    lancache_sot_read value "$1" "$2"
+setup.sh:5774:# Why: the installer reads lists too; yq is not on a host
+setup.sh:5776:lancache_sot_list() {
+setup.sh:5777:    lancache_sot_read list "$1" "$2"
+setup.sh:5887:    max=$(lancache_sot_value install_lock_tries release) \
+setup.sh:5889:    backoff=$(lancache_sot_value install_lock_poll_seconds release) \
+setup.sh:5891:    lock_ref=$(lancache_sot_value promote_lock_ref release) \
+setup.sh:5901:    install_channel=$(lancache_sot_value install_channel release) \
+setup.sh:5970:    channel=$(awk -v b="${branch}" '$2 == b { print $1; exit }' <<< "${pairs}")
+setup.sh:6636:    required_keys=$(lancache_sot_value setup_required_repairs validation) || exit $?
+setup.sh:6724:    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+setup.sh:7066:    rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+setup.sh:9493:    rows=$(lancache_sot_list managed_secrets runtime) || exit $?
+setup.sh:9494:    awk '{ print $1 }' <<< "${rows}"
+setup.sh:9502:    rows=$(lancache_sot_list managed_secrets runtime) || exit $?
+setup.sh:9503:    awk -v o="${owner}" -v k="${key}" '$3 == o && (k == "" || $1 == k) { print $1, $2 }' <<< "${rows}"
+setup.sh:11512:LANCACHE_SOT=.github/yaml/build-manifest.yml
+setup.sh:11518:    LANCACHE_SOT_TEXT=$(lancache_repo_file_text "${LANCACHE_SOT}") || exit $?
+setup.sh:11521:    PROD_COMPOSE_REL=$(lancache_sot_value compose_file runtime) || exit $?
+setup.sh:11707:install_channel=$(lancache_sot_value install_channel release) || exit $?
+setup.sh:12424:runtime_id=$(lancache_sot_value gid runtime) || exit $?

@@ -1,0 +1,86 @@
+.github/scripts/ci.bats:721:    # What: capture the zone's newest snapshot (pre-change).
+.github/scripts/ci.bats:762:# What: true if zone $3's newest snapshot id is not $2
+.github/scripts/ci.bats:801:# What: Kea snapshot ids under <snapshot dir>, oldest first.
+.github/scripts/ci.sh:7568:        | _ci_download_curl -sS -K - -X POST -H 'Content-Type: application/json' --write-out '\n%{response_code}' \
+.github/scripts/ci.sh:7784:# What: unpack entry $1, else newest of prefix $2, to $4.
+.github/scripts/ci.sh:7831:    _ci_retry gha-cache _ci_download_curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-version: 2020-04-08' \
+.github/scripts/ci.sh:9009:        tok="$(_ci_download_curl -fsS -G --data-urlencode "service=${service}" --data-urlencode "scope=${scope}" "${realm}" 2>&1)" || return 1
+.github/scripts/ci.sh:9774:# Why: the mirror index lists only the newest version.
+.github/scripts/ci.sh:11647:    # What: a branch head also reads its newest merged PRs.
+.github/scripts/ci.sh:11934:    # Why: versions run newest first; no section above it.
+.github/scripts/ci.sh:12541:# What: release tags GC keeps: newest lines + migrations.
+.github/scripts/ci.sh:12555:    # What: vX.Y lines in version order, newest last.
+.github/scripts/ci.sh:12575:    local pres newest="" top
+.github/scripts/ci.sh:12576:    [ "${#lines[@]}" -eq 0 ] || newest="${lines[-1]}"
+.github/scripts/ci.sh:12585:        [ -n "${newest}" ] || { printf '%s\n' "${t}"; continue; }
+.github/scripts/ci.sh:12586:        top="$(_ci_capture 0 sort -V <<< "${newest}"$'\n'"${line}")" || return 2
+.github/scripts/ci.sh:12587:        [ "${top##*$'\n'}" != "${line}" ] || [ "${line}" = "${newest}" ] || printf '%s\n' "${t}"
+.github/scripts/ci.sh:19743:            ci_log "[CI-WARN-CHECK-0198]" "action=\"${u}\" used=\"v${cur}\" newest=\"v${max}\" reason=\"newer major tag exists\""
+.github/yaml/build-manifest.yml:906:    # What: newest commits checked for the channel's images.
+.github/yaml/build-manifest.yml:2664:    # What: newest vX.Y release lines whose tags GC keeps.
+.github/yaml/build-manifest.yml:2665:    # Why: newest release line and the one below stay.
+docs/README.md:479:- Without a snapshot id the newest is offered after a confirmation; `--yes`
+docs/combined-release-and-checklist.md:82:  once, then checks out the newest commit of the channel's branch that fits
+docs/combined-release-and-checklist.md:83:  them: the newest `org.opencontainers.image.revision` of the five images, or
+docs/combined-release-and-checklist.md:84:  one of the up to `SETUP_CHANNEL_COMMITS_MAX` newest commits after it whose
+docs/combined-release-and-checklist.md:406:| the release tags of the newest `release.retention.keep_release_lines` release lines, plus `migration_releases` | released digests are not garbage |
+services/lancache-ng/src/lancache-ng.rs:4825:    // What: apply a Kea config and keep it as newest.
+services/lancache-ng/src/lancache-ng.rs:5062:    // What: Kea counters, newest value per name.
+services/lancache-ng/src/lancache-ng.rs:7491:    // What: snapshots of all zones, newest first.
+services/lancache-ng/src/lancache-ng.rs:13528:            // Why: newest check output DEGRADED: refines ok
+services/lancache-ng/src/lancache-ng.rs:13588:        // What: output of the newest health check.
+services/lancache-ng/src/lancache-ng.rs:14863:            // What: ids, newest first.
+services/lancache-ng/src/lancache-ng.rs:14910:            // What: drop all but the newest keep.
+services/lancache-ng/src/lancache-ng.rs:16559:        // What: proxy log files, oldest first.
+services/lancache-ng/src/lancache-ng.rs:16586:        // What: newest lines of the programs, merged.
+services/lancache-ng/src/lancache-ng.rs:16589:        fn newest_lines(
+services/lancache-ng/src/lancache-ng.rs:16630:        // What: programs, on/off switches, newest lines.
+services/lancache-ng/src/lancache-ng.rs:16668:                "lines": newest_lines(&root, &read, max, chunk)?,
+services/lancache-ng/src/lancache-ng.rs:16714:        // What: last `limit` lines of the newest file.
+services/lancache-ng/src/lancache-ng.rs:16785:        // What: totals and newest requests, human sizes.
+services/lancache-ng/src/lancache-ng.rs:19162:    // Why: newest lines plus on/off per program.
+services/lancache-ng/src/lancache-ng.rs:20719:    // What: proxy log totals and newest requests, JSON.
+services/lancache-ng/src/lancache-ng.rs:23129:        let (newest, unread) = retention::newest(Path::new(&s.text("SYSLOG_LOG_ROOT")?));
+services/lancache-ng/src/lancache-ng.rs:23137:        if let Some((was_count, was_newest)) = m.log_counter
+services/lancache-ng/src/lancache-ng.rs:23139:            && newest == was_newest
+services/lancache-ng/src/lancache-ng.rs:23143:        m.log_counter = Some((count, newest));
+services/lancache-ng/src/lancache-ng.rs:24833:        // What: newest change time below a folder.
+services/lancache-ng/src/lancache-ng.rs:24836:        pub fn newest(dir: &Path) -> (u64, Vec<String>) {
+services/ui/src/templates/dashboard.html:143:  <!-- What: newest proxy access lines from syslog-ng
+setup.sh:5035:# What: the PSL backups of dir $1, newest first
+setup.sh:5036:# Why: backup keeps the newest N; restore tries them
+setup.sh:5063:    touch "${gz}" || die "Failed to mark ${gz} as newest backup (exit $?)."
+setup.sh:5073:# What: put the newest valid PSL backup in place.
+setup.sh:5410:# What: template edits move into <x>.local.env, newest wins
+setup.sh:6657:# What: newest build commit of the channel images, or empty
+setup.sh:6661:    local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
+setup.sh:6685:            [[ -n "${newest}" ]] && yes_no_or_die "whether ${newest} contains ${rev}" \
+setup.sh:6686:                git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+setup.sh:6689:    printf '%s\n' "${newest}"
+setup.sh:6696:    local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
+setup.sh:6699:    newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
+setup.sh:6700:    [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
+setup.sh:6706:    commits=$(git -C "${repo}" rev-list --first-parent --max-count="${max}" "${tip}" "^${newest}") \
+setup.sh:6725:            newest="${commit}"
+setup.sh:6729:    [[ "${newest}" = "${tip}" ]] \
+setup.sh:6730:        || print_warn "The images are of ${newest}; the code follows them, not the newer tip of $2." >&2
+setup.sh:6731:    printf '%s\n' "${newest}"
+setup.sh:8553:apply one -- the given [snapshot-id], or the newest after an explicit
+setup.sh:8972:# What: restores the newest pre-update config backup
+setup.sh:10955:    local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
+setup.sh:10984:        zone="${rest[0]:-}" snapshot_id="${rest[1]:-}"
+setup.sh:10986:        snapshot_id="${rest[0]:-}"
+setup.sh:11010:# What: lists finalized Kea snapshot ids, oldest first
+setup.sh:11049:http_post_or_die() {
+setup.sh:11118:    http_post_or_die response "Kea's control API" "$1" "$4" "Is the dhcp container running?" "" "$2" "$3"
+setup.sh:11173:# What: lists snapshots "id seconds" of $2, newest first
+setup.sh:11176:choose_snapshot() {
+setup.sh:11191:        print_warn "No snapshot id given; defaulting to the newest: ${_snapshot_ref}"
+setup.sh:11204:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:11243:        # What: the newest entry goes to the top of the list
+setup.sh:11248:    choose_snapshot snapshot_id "${entry_list}" "Known-good Kea config snapshots (oldest first)" \
+setup.sh:11311:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:11320:    choose_snapshot snapshot_id "${entry_list}" "Saved stack states (oldest first)" \
+setup.sh:11338:    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+setup.sh:11368:    choose_snapshot snapshot_id "${entry_list}" "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)" \
+setup.sh:11997:    http_post_or_die _kit_out "the primary server" "${primary}${route}" "${request}" \

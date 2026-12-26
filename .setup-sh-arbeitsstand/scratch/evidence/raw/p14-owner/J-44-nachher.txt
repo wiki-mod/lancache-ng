@@ -1,0 +1,4 @@
+AGENTS.md:194:* [AG-VAL-030] This rule MUST be the canonical shell-semantics execution-proof contract. Any shell construct whose behavior depends on `set -e`, `
+services/proxy/Dockerfile:56:RUN set -e; \
+setup.sh:16:# Why: each command names its failure; set -e misses some
+setup.sh:3164:# Why: errexit is ignored in tested subshells

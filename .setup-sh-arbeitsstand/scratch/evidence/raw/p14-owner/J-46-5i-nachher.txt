@@ -1,0 +1,5 @@
+setup.sh:11436:    confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+setup.sh:11569:    print_ip_block "Current configuration" "${current_ip_http}" "${current_ip_https}"
+setup.sh:11600:    print_ip_block "New configuration" "${new_ip_http}" "${new_ip_https}"
+setup.sh:11734:    print_upstream_block "Current configuration" "${old_servers}" "${old_zones}" "${old_unsigned}" "${old_reverse}"
+setup.sh:11752:    print_upstream_block "New configuration" "${DNS_UPSTREAM_SERVERS}" "${DNS_UPSTREAM_ZONES}" \

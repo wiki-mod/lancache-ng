@@ -1,0 +1,17 @@
+.github/scripts/ci.sh:9:set -euo pipefail
+.github/scripts/ci.sh:9214:    # What: an && chain, not set -e, carries every failure.
+.github/scripts/ci.sh:9215:    # Why: callers run this in an if, where set -e is off.
+.github/scripts/ci.sh:17789:            rs_out+="set -o pipefail"$'\n'
+.github/scripts/ci.sh:18675:# Why: set -e skips a failing first && term; test passes.
+.github/scripts/ci.sh:21065:                # Why: the rc is in a file; set -e.
+AGENTS.md:194:* [AG-VAL-030] This rule MUST be the canonical shell-semantics execution-proof contract. Any shell construct whose behavior depends on `set -e`, `set -u`, `pipefail`, traps, subshells, pipelines, command substitution, `$?` propagation, or comparable shell semantics MUST be proven by real execution under the exact relevant option set used by its actual caller. Reasoning or tests that omit relevant options MUST NOT prove behavior. Proof MUST run in the pinned `build-tools` environment on applicable real runner infrastructure and MUST record command and observed output. A failure path MUST be exercised with actual failing input and MUST prove that intended handling is reached, the intended diagnostic is emitted, and intended non-zero status propagates. Regression tests MUST use the same relevant shell semantics as the caller. A fix introducing another construct governed by this rule MUST provide equivalent proof for that construct.
+AGENTS.md:196:* [AG-VAL-032] Under `set -o pipefail`, a live producer MUST NOT be piped directly into a consumer that may stop before EOF. Producer output MUST be captured completely before consumption through a mechanism that does not retain a live producer-to-early-exit-consumer pipe. Safe `sed -n` expressions without explicit `q` or `Q` MAY remain and MUST carry `# pipefail-safe:` where required by the canonical CI guard. The canonical guard MUST enforce this rule repository-wide; false positives MUST use the marker and MUST NOT justify weakening enforcement. Applicable behavior MUST also satisfy `[AG-VAL-030]`.
+services/proxy/Dockerfile:56:RUN set -e; \
+setup.sh:18:set -euo pipefail
+setup.sh:1910:    # Why: set -e is off under the caller's || die
+setup.sh:2882:# Why: errexit is ignored in tested subshells
+setup.sh:7463:        # Why: errexit is off inside "if !"
+setup.sh:8140:            # Why: set -e would abort the update
+setup.sh:8885:# Why: errexit ends bash at a failed exec, skipping EXIT
+setup.sh:8892:    set +e
+setup.sh:8895:    set -e

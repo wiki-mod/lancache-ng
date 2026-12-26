@@ -1,0 +1,66 @@
+.github/scripts/ci.bats:801:# What: Kea snapshot ids under <snapshot dir>, oldest first.
+.github/scripts/ci.bats:1344:            | [.services | to_entries[] | {s: .key, c: (.value.container_name // "")}] as $all
+.github/scripts/ci.bats:1401:        produced="$(_ci_capture 0 jq -r '.services | to_entries[]
+.github/scripts/ci.bats:1491:            yq --yaml-fix-merge-anchor-to-spec=true -r '(.services // {}) | to_entries[] | select((.value | tag) == "!!map" and (.value | has("build"))) | .key + " (build: at line " + (.value.build | line | tostring) + ")"' "${f}")" || return 2
+.github/scripts/ci.bats:1721:            | [$S | to_entries[] | select((.value.environment // {}) | type == "object" and has("LANCACHE_IMAGE_REGISTRY"))] as $ev
+.github/scripts/ci.sh:6598:        jq -r 'to_entries[] | "\(.key) \(.value.result)"' <<< "$1"
+.github/scripts/ci.sh:7606:    if (( ${#entries[@]} != count + 1 )); then
+.github/scripts/ci.sh:13514:    jq -r '.services | to_entries[] | [.key, .value.image] | @tsv' <<< "${raw}"
+.github/scripts/ci.sh:13874:    if ! jq -r ".services|to_entries[]|select(${filter})|.key" <<< "${raw}"; then
+.github/scripts/ci.sh:15334:        "(.services[\$s] // error(\"no compose service \(\$s)\")).environment // {} | to_entries[] | \"\(.key)=\(.value // \"\")\"" \
+.github/scripts/ci.sh:17833:        else to_entries[] | select(.key | IN("Then", "Else", "Do", "Items") | not) | .value | reads
+.github/scripts/ci.sh:19612:    printf -v pairs_text '%s\n' "${uses_entries[@]}"
+.github/scripts/ci.sh:19631:    for e in "${literal_entries[@]}"; do
+.github/scripts/ci.sh:19673:            viol+=("local action '${v}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")); CI 2.0 has no composite actions")
+.github/scripts/ci.sh:19686:            [ "${bhit}" -eq 1 ] || viol+=("docker step '${v}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")) is not a SOT base_images value")
+.github/scripts/ci.sh:19697:            viol+=("unsupported action reference '${v}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}"))")
+.github/scripts/ci.sh:19705:            viol+=("external action '${v}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")) must use a major tag vN")
+.github/scripts/ci.sh:19713:            viol+=("external action '${key}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")) has no SOT github_actions entry")
+.github/scripts/ci.sh:19729:                    viol+=("'${v}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")) declares runs.using: ${using}, below node${node_min}")
+.github/scripts/ci.sh:19732:                viol+=("no action.yml/action.yaml for '${v}' at ref '${ref}' (in: $(_ci_action_ref_files "${v}" "${uses_entries[@]}")); broken pin") ;;
+.github/scripts/ci.sh:20547:        | to_entries[]
+.github/scripts/ci.sh:20801:            yq --yaml-fix-merge-anchor-to-spec=true -r '.jobs | to_entries[] | [.key, (.value | has("uses")), (.value | has("needs")), ((.value["runs-on"] // "") | tostring), ((.value["timeout-minutes"] // "") | tostring)] | @tsv' "${f}")" || return 2
+services/lancache-ng/src/lancache-ng.rs:16559:        // What: proxy log files, oldest first.
+setup.sh:593:    for entry in "${entries[@]}"; do
+setup.sh:931:        dns_upstream_answers "${entries[@]}" && break
+setup.sh:934:    DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
+setup.sh:942:        DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
+setup.sh:950:    DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}") || exit $?
+setup.sh:1214:        ".services | to_entries[] | .key as \$svc | .value.ports[]?
+setup.sh:9944:# What: lists finalized Kea snapshot ids, oldest first
+setup.sh:9947:list_kea_snapshot_ids() {
+setup.sh:9964:http_post_json() {
+setup.sh:10037:    http_post_json response http_status "${kea_ctrl_url}" "${body}" \
+setup.sh:10104:    local -a snapshot_ids=()
+setup.sh:10137:    sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+setup.sh:10138:    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
+setup.sh:10139:    [[ ${#snapshot_ids[@]} -gt 0 ]] \
+setup.sh:10142:    print_step "Known-good Kea config snapshots (oldest first)"
+setup.sh:10143:    for sid in "${snapshot_ids[@]}"; do
+setup.sh:10147:        print_snapshot_line "${sid}" "$(( 10#${sid} / 1000000000 ))"
+setup.sh:10154:        snapshot_id="${snapshot_ids[${#snapshot_ids[@]}-1]}"
+setup.sh:10155:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:10158:        || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+setup.sh:10191:print_snapshot_line() {
+setup.sh:10201:warn_newest_snapshot() {
+setup.sh:10219:    json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "$1"
+setup.sh:10256:    [[ ${#entries[@]} -gt 0 ]] || die "No saved stack state found."
+setup.sh:10258:    print_step "Saved stack states (oldest first)"
+setup.sh:10259:    n=${#entries[@]}
+setup.sh:10261:        print_snapshot_line "${entries[${idx}]%% *}" "${entries[${idx}]#* }"
+setup.sh:10265:        snapshot_id="${entries[0]%% *}"
+setup.sh:10266:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:10268:    for entry in "${entries[@]}"; do
+setup.sh:10322:    [[ ${#entries[@]} -gt 0 ]] \
+setup.sh:10325:    print_step "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)"
+setup.sh:10326:    n=${#entries[@]}
+setup.sh:10328:        eid="${entries[${idx}]%% *}"
+setup.sh:10329:        ecreated="${entries[${idx}]#* }"
+setup.sh:10330:        print_snapshot_line "${eid}" "${ecreated}"
+setup.sh:10337:        snapshot_id="${entries[0]%% *}"
+setup.sh:10338:        warn_newest_snapshot "${snapshot_id}"
+setup.sh:10342:    for entry in "${entries[@]}"; do
+setup.sh:10347:        || die "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
+setup.sh:10739:        && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
+setup.sh:10971:    http_post_json _kit_out code "${primary}${route}" "${request}" || case $? in
+setup.sh:11889:DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}")

@@ -1,0 +1,27 @@
+##### Update
+--- Server '192.0.2.9' BIOS '' UEFI '': rc=1   ✗ PXE boot-pointer support in /w/repo/deploy/prod/.env has the server 192.0.2.9 but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; then rerun setup.sh update.
+    .env unverändert
+--- Server '' BIOS 'boot.0' UEFI '': rc=1   ✗ PXE boot-pointer support in /w/repo/deploy/prod/.env has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; then rerun setup.sh update.
+    .env unverändert
+--- Server '' BIOS '' UEFI 'boot.efi': rc=1   ✗ PXE boot-pointer support in /w/repo/deploy/prod/.env has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; then rerun setup.sh update.
+    .env unverändert
+--- Server '192.0.2.9' BIOS 'boot.0' UEFI '': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER=192.0.2.9 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=boot.0 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI= 
+--- Server '192.0.2.9' BIOS 'boot.0' UEFI 'boot.efi': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER=192.0.2.9 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=boot.0 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=boot.efi 
+--- Server '' BIOS '' UEFI '': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER= DHCP_PROXY_PXE_BOOT_FILENAME_BIOS= DHCP_PROXY_PXE_BOOT_FILENAME_UEFI= 
+##### Install (Fragenblock)
+--- Server ohne Dateiname
+  ✗ PXE boot-pointer support in your answers has the server 192.0.2.9 but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_FILENAME_UEFI, or leave DHCP_PROXY_PXE_BOOT_SERVER empty; no .env was written; run setup.sh install again.
+rc=1
+--- Server mit BIOS-Datei
+  ✓ PXE boot-pointer support configured (external boot server: 192.0.2.9).
+WEITER server=192.0.2.9 bios=boot.0 uefi=
+rc=0
+--- leerer Server (bewusst übersprungen)
+WEITER server= bios= uefi=
+rc=0
+--- Frage verneint
+WEITER server= bios= uefi=
+rc=0

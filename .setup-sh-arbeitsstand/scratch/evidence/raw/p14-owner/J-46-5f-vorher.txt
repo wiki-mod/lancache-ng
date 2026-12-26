@@ -1,0 +1,24 @@
+.github/scripts/ci.sh:3554:# Why: one reader for diff-tree, ls-files; no awk (136).
+.github/scripts/ci.sh:3590:        raw="$(_ci_identity_git "${root}" "" ls-files -s -- "${root}")" || return 2
+.github/scripts/ci.sh:5669:    _ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse --verify HEAD
+.github/scripts/ci.sh:6192:        list="$(_ci_run "[CI-ERROR-CORE-0119]" "repo=\"${CI_REPO_ROOT}\"" git -C "${CI_REPO_ROOT}" ls-files)" || return 2
+.github/scripts/ci.sh:15224:        tracked="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-files --cached -- "${specs[@]}")" || return 2
+.github/scripts/ci.sh:17664:# What: git ls-files in a root; coded error with site+raw.
+.github/scripts/ci.sh:17670:    _ci_run "[CI-ERROR-CHECK-0071]" "site=\"${site}\" root=\"${root}\" pathspec=\"$*\" reason=\"git ls-files failed; refusing an empty scan\"" \
+.github/scripts/ci.sh:17671:        git -C "${root}" ls-files -- "$@"
+.github/scripts/ci.sh:17674:# What: out[]=override if non-empty, else git ls-files spec.
+.github/scripts/ci.sh:17682:    # What: git ls-files only when needed; failure is fatal.
+.github/scripts/ci.sh:17889:    [ "${#files[@]}" -eq 0 ] || eol="$(_ci_capture 0 git ls-files --eol -- "${files[@]}")" || return 2
+.github/scripts/ci.sh:18625:        mode="$(_ci_capture 0 git ls-files -s -- "${path}")" || return 2
+AGENTS.md:188:* [AG-VAL-024] Creation of a new shell script MUST remain governed by `[AG-CODE-013]`. Committed executable state MUST NOT be inferred from local filesystem permissions, `chmod +x`, or local execution. A directly executed script MUST have committed mode verified with `git ls-files -s <path>` and MUST report `100755`.   New shell scripts SHOULD be invoked through an explicit interpreter wherever direct execution is unnecessary.  Shell failure-path semantics MUST follow `[AG-VAL-030]`. 
+setup.sh:3377:        tracked=$(git -C "$1" ls-files -- .env) \
+setup.sh:4354:    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+setup.sh:4358:        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+setup.sh:4385:    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+setup.sh:4386:    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+setup.sh:4391:        && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+setup.sh:6014:            git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
+setup.sh:6016:            [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+setup.sh:6027:    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+setup.sh:8677:    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+setup.sh:8682:    git -C "${root}" ls-files -z > "${list}" || die "Failed to list the files of ${root} (exit $?)."

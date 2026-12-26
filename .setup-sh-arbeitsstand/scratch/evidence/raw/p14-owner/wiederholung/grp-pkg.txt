@@ -1,0 +1,18 @@
+  700 /tmp/a
+  700 /tmp/n
+ 1400 total
+
+=== apt-get all voll ubuntu
+RUN apt-get update -y
+RUN apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin
+verify
+rc 0
+=== apt-get all voll fedora
+RUN apt-get update -y
+RUN apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin
+verify
+rc 0
+=== apt-get all voll rhel
+RUN apt-get update -y
+RUN apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin
+verify

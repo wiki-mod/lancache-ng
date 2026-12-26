@@ -1,0 +1,10 @@
+.github/yaml/build-manifest.yml:1317:    - DHCP_CUSTOM_OPTIONS=
+.github/yaml/build-manifest.yml:1890:    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+docs/README.md:333:| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; set it on the Admin UI DHCP page |
+docs/README.md:356:differ, use `DHCP_CUSTOM_OPTIONS` for a finer override. The pointer settings
+services/lancache-ng/src/lancache-ng.rs:6083:            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
+services/lancache-ng/src/lancache-ng.rs:6461:            let raw = get("DHCP_CUSTOM_OPTIONS");
+services/lancache-ng/src/lancache-ng.rs:19607:            &opt("DHCP_CUSTOM_OPTIONS"),
+services/lancache-ng/src/lancache-ng.rs:19774:                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+setup.sh:3741:    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
+setup.sh:3743:        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."

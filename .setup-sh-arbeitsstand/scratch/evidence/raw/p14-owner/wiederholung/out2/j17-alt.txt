@@ -1,0 +1,55 @@
+eigene Zonen | Reverse örtlich | Eingabe => Bash / Rust
+gleich  home.lan||home.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||home.lan.  =>  abgelehnt / abgelehnt
+gleich  home.lan||HOME.LAN..  =>  abgelehnt / abgelehnt
+gleich  home.lan||nas.home.lan.  =>  abgelehnt / abgelehnt
+gleich  home.lan||xhome.lan  =>  angenommen: xhome.lan / angenommen: xhome.lan
+gleich  home.lan.||home.lan  =>  abgelehnt / abgelehnt
+gleich  Home.Lan lab.lan.||pc.lab.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan|<private Reverse-Zonen>|10.in-addr.arpa  =>  abgelehnt / abgelehnt
+gleich  home.lan|<private Reverse-Zonen>|1.168.192.in-addr.arpa.  =>  abgelehnt / abgelehnt
+gleich  home.lan||10.in-addr.arpa  =>  angenommen: 10.in-addr.arpa / angenommen: 10.in-addr.arpa
+gleich  home.lan|<private Reverse-Zonen>|in-addr.arpa  =>  angenommen: in-addr.arpa / angenommen: in-addr.arpa
+gleich  home.lan|<private Reverse-Zonen>|d.f.ip6.arpa  =>  abgelehnt / abgelehnt
+gleich  home.lan||fritz.box  =>  angenommen: fritz.box / angenommen: fritz.box
+gleich  home.lan||Fritz.Box..  =>  angenommen: fritz.box / angenommen: fritz.box
+gleich  home.lan||fritz.box, firma.local.  =>  angenommen: fritz.box,firma.local / angenommen: fritz.box,firma.local
+gleich  home.lan||.  =>  angenommen: alle / angenommen: alle
+gleich  home.lan||...  =>  angenommen: alle / angenommen: alle
+gleich  home.lan||. fritz.box  =>  angenommen: alle / angenommen: alle
+gleich  home.lan||fritz.box .  =>  angenommen: alle / angenommen: alle
+gleich  home.lan||. home.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||_msdcs.firma.lan  =>  angenommen: _msdcs.firma.lan / angenommen: _msdcs.firma.lan
+gleich  home.lan||a..b  =>  abgelehnt / abgelehnt
+gleich  home.lan||.a  =>  abgelehnt / abgelehnt
+gleich  home.lan||-bad-  =>  abgelehnt / abgelehnt
+gleich  home.lan||-a.b  =>  abgelehnt / abgelehnt
+gleich  home.lan||<63+ a>.lan  =>  angenommen: <63+ a>.lan / angenommen: <63+ a>.lan
+gleich  home.lan||<63+ a>.lan  =>  abgelehnt / abgelehnt
+gleich  home.lan||ex*mple.org  =>  abgelehnt / abgelehnt
+gleich  home.lan||*.example.org  =>  abgelehnt / abgelehnt
+gleich  home.lan||lan  =>  angenommen: lan / angenommen: lan
+Abweichungen: 0
+##### Dialog configure-upstream-dns
+    Forwarded domains:  all
+  Answer private reverse lookups locally? [Y/n] [Y]: y
+  Use an external DNS server? [y/N] [N]: 192.0.2.1
+  ✗ Answer y or n: 192.0.2.1
+  Use an external DNS server? [y/N] [N]: domains
+  ✗ Answer y or n: domains
+  Use an external DNS server? [y/N] [N]: 10.in-addr.arpa
+  ✗ Answer y or n: 10.in-addr.arpa
+  Use an external DNS server? [y/N] [N]: none
+  ✗ Answer y or n: none
+  Use an external DNS server? [y/N] [N]: y
+  DNS server IPs (space or comma separated) []: y
+  ✗ Invalid DNS server: 'y' is no IPv4 or IPv6 address
+  DNS server IPs (space or comma separated) []:   ✗ No answer to 'DNS server IPs (space or comma separated)': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+--- neu: PTR örtlich, dann 10.in-addr.arpa weiterleiten ==> 
+    Forwarded domains:  all
+  Answer private reverse lookups locally? [y/N] [N]: 
+  Use an external DNS server? [Y/n] [Y]: 
+  DNS server IPs (space or comma separated) [192.0.2.1]: 
+  Forward all names, or only some domains? [all/domains] [all]: 
+  ✓ No change. Nothing was written and no container was restarted.
+--- gespeichert '.'; nur Enter ==> 

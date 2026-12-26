@@ -1,0 +1,21 @@
+README.md:865:  `.env.local.pre-restore-<UTC time>` when the backup has none. When it uses an
+docs/README.md:607:  renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
+setup.sh:3425:legacy_dir_holds_data() {
+setup.sh:3431:    entry=$(dir_first_entry "$1" ! -name '*.quickstart-copy' ! -name '*.rolledback-*') \
+setup.sh:3444:        ! legacy_dir_holds_data "${path}" || return 0
+setup.sh:3458:    elif legacy_dir_holds_data "${legacy_dir}"; then
+setup.sh:3916:        $1 == "rolledback" { s = "none" }
+setup.sh:3925:dir_first_entry() {
+setup.sh:3945:        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
+setup.sh:3953:        stage="${parent}/.${dir##*/}.quickstart-copy"
+setup.sh:4039:        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+setup.sh:4171:            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
+setup.sh:4504:        $1 == "rolledback" { for (d in c) print d ".rolledback-" $2; delete c }' "${record}") \
+setup.sh:4542:    copies=$(awk -F'|' '$1 == "rolledback" { delete c } $1 == "copied" { c[$3] = 1 } END { for (d in c) print d }' "${record}") \
+setup.sh:4546:        mv -- "${dir}" "${dir}.rolledback-${stamp}" \
+setup.sh:4548:        print_warn "Moved the migrated copy ${dir} aside to ${dir}.rolledback-${stamp}"
+setup.sh:4550:    printf 'rolledback|%s\n' "${stamp}" >> "${record}" \
+setup.sh:5966:                ! mv -- "${SETTINGS_COPY}" "${SETTINGS_COPY}.kept" || SETTINGS_COPY+=".kept"
+setup.sh:7102:        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
+setup.sh:7974:        stale_target="${settings}.pre-restore-$(utc_stamp)" || exit $?
+setup.sh:7994:        stale_target="${dir}/${f}.pre-restore-$(utc_stamp)" || exit $?

@@ -1,0 +1,2 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+25 Sicherungen: gut=25 ohne Archiv=0; Reste: lancache-ng-config-20261226T094454Z.tar.zst  

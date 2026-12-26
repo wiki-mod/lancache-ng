@@ -1,0 +1,4 @@
+nach Migration 1: CACHE_MIN_FREE=5g UI_LANGUAGE=de Altdatei=da markiert=nein
+nach Rückweg: CACHE_MIN_FREE= UI_LANGUAGE= Altdatei=da markiert=nein
+nach Migration 2: CACHE_MIN_FREE=5g UI_LANGUAGE=de Altdatei=da markiert=nein
+nach Abschluss: CACHE_MIN_FREE=5g UI_LANGUAGE=de Altdatei=weg markiert=ja

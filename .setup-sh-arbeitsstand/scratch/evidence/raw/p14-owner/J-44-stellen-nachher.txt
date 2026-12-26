@@ -1,0 +1,34 @@
+33
+586 require_root_for_command: install | install-requirements | update | auto-update | backup | restore | secondary \ | update-ip | configure-upstream-dns | reset-to-last-known-good
+2468 poll_until: sleep "${_poll_every}"
+3125 with_env_lock: with_env_lock() {
+3777 stack_compose: stack_compose() {
+7583 copy_with_attributes: cp -p -- "$2" "$3"
+7589 copy_with_attributes: rsync -aH --numeric-ids "${src}/" "${dst}/"
+7593 copy_with_attributes: rsync -aH --numeric-ids "${src}" "${dst}"
+8316 print_command_help: install)
+8319 print_command_help: cat <<EOF
+8341 print_command_help: install-requirements)
+8342 print_command_help: cat <<EOF
+8360 print_command_help: cat <<EOF
+8380 print_command_help: cat <<EOF
+8394 print_command_help: cat <<EOF
+8407 print_command_help: cat <<EOF
+8420 print_command_help: cat <<EOF
+8432 print_command_help: cat <<EOF
+8447 print_command_help: cat <<EOF
+8456 print_command_help: cat <<EOF
+8474 print_command_help: cat <<EOF
+8512 print_command_help: cat <<EOF
+8524 print_command_help: cat <<EOF
+8545 print_command_help: cat <<EOF
+9164 clone_code: git clone "${url}" "${dir}"
+9998 cmd_compose: stack_compose "${install_dir}" "${env_file}" up "${up_args[@]}" "$@"
+10005 cmd_compose: stack_up "${install_dir}" "${env_file}" "${up_args[@]}"
+10037 stack_up: stack_up() {
+10098 openrc_loop_sleep: sleep "${seconds}" &
+10872 cmd_create_logs_for_issue: stack_compose "${install_dir}" "${env_file}" logs --no-color --timestamps --tail="${log_lines}" "${svc}"
+12727 Haupt: install-requirements-primary|install-requirements-secondary)
+12783 Haupt: install)
+12807 Haupt: install-requirements)
+13478 render_initial_env: cat <<EOF

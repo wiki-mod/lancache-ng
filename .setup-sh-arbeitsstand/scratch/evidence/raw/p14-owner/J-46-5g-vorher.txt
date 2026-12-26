@@ -1,0 +1,39 @@
+.github/scripts/ci.sh:9764:        _ci_retry download _ci_http_download "${line##* }/${arch}/APKINDEX.tar.gz" "${work}/index-${n}.tar.gz" >&2 || return 2
+.github/scripts/ci.sh:9765:        if ! out="$(tar -xzf "${work}/index-${n}.tar.gz" -O APKINDEX 2>&1 >> "${work}/index")"; then
+.github/scripts/ci.sh:16219:    _ci_rh_cleanup_run >> "${log}" 2>&1 || rc=$?
+.github/yaml/build-manifest.yml:2325:  archive_compressors:
+.github/yaml/build-manifest.yml:2339:    asset: codeql-bundle-linux64.tar.gz
+.github/yaml/build-manifest.yml:2345:    asset: actions-runner-linux-x64-@VERSION@.tar.gz
+.github/yaml/build-manifest.yml:3191:  stray_archive_globs: ["*.tgz", "*.tar.gz"]
+README.md:388:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+docs/README.md:618:   sudo find /var/backups/lancache-ng -maxdepth 1 -name 'lancache-ng-config-*.tar.*' -print
+docs/README.md:624:   sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+setup.sh:7060:# What: archive_compressors: best ext, cmd of ext, or exts
+setup.sh:7063:archive_compressor() {
+setup.sh:7066:    rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+setup.sh:7072:            exts) printf '.tar.%s\n' "${row[0]}" ;;
+setup.sh:7076:        best) die "No compressor of runtime.archive_compressors is installed." ;;
+setup.sh:7077:        command) die "No compressor for .${ext} archives in runtime.archive_compressors." ;;
+setup.sh:7087:    command=$(archive_compressor command "${ext}") || exit $?
+setup.sh:7134:    archive_ext=$(archive_compressor best)
+setup.sh:7135:    archive="${backup_root}/lancache-ng-${mode}-${stamp}.tar.${archive_ext}"
+setup.sh:7216:    write_compressed_tar "${archive_ext}" "${archive}" "${backup_root}" "${stamp}" \
+setup.sh:7244:    [[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+setup.sh:7697:Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+setup.sh:7862:        printf 'TCP connect to %s:%s failed (exit %s): %s\n' "${ip}" "${port}" "${rc}" "${err}" >&2
+setup.sh:8171:        if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+setup.sh:8865:        || { printf 'compose config --hash failed (exit %s)\n' "$?"; return 0; }
+setup.sh:8867:        || { printf 'the service list failed (exit %s)\n' "$?"; return 0; }
+setup.sh:8877:            || { printf '%s: docker inspect failed (exit %s)\n' "${svc}" "$?"; continue; }
+setup.sh:9678:        printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}"
+setup.sh:9709:        ls -laR "${dir}" > "${out}" 2>&1 || printf '(listing failed, exit %s)\n' "$?" >> "${out}"
+setup.sh:9773:        printf 'Docker: %s\n' "$(docker --version 2>&1 || printf ' (exit %s)' "$?")"
+setup.sh:9774:        printf 'Docker Compose: %s\n' "$(docker compose version 2>&1 || printf ' (exit %s)' "$?")"
+setup.sh:9775:        printf 'Kernel: %s\n' "$(uname -srm 2>&1 || printf ' (exit %s)' "$?")"
+setup.sh:9779:        df -h 2>&1 || printf '(df failed, exit %s)\n' "$?"
+setup.sh:9783:        printf '\nUptime: %s\n' "$(uptime 2>&1 || printf ' (exit %s)' "$?")"
+setup.sh:9785:        free -m 2>&1 || printf '(free failed, exit %s)\n' "$?"
+setup.sh:9787:        ps aux --sort=-rss 2>&1 || printf '(ps failed, exit %s)\n' "$?"
+setup.sh:9805:        { printf 'service list failed (exit %s): ' "${slrc}"; cat "${list_err}"; } \
+setup.sh:9872:    ext=$(archive_compressor best)
+setup.sh:9873:    archive="${dest_root}/lancache-ng-issue-logs-${stamp}.tar.${ext}"

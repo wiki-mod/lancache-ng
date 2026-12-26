@@ -1,0 +1,12 @@
+== A Wert je Schlüssel gegen docker compose config --environment
+gleich 26, anders 0
+== B Schwärzung
+Zeilen: 7
+== C Schreiben
+  Füllen: A=1 
+  Umbenennen: .env A=1 | .local IP_STANDARD=192.0.2.7 
+  Ersetzen: K=neu M=x Z=3 N=y 
+  12 gleichzeitig: 1 Zeile(n)
+== D Betreiberbefehl gegen .env.local
+  ✗ /e/d.env.local sets IP_HTTP, which wins over /e/d.env. Remove that line, then run setup.sh again; nothing was changed.
+  .env unverändert

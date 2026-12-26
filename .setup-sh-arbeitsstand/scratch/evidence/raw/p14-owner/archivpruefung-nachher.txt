@@ -1,0 +1,3 @@
+services/lancache-ng/src/lancache-ng.rs:2862:            .map_err(|_| "sealed data is damaged or the key is wrong".to_string())
+setup.sh:8018:            tar -tf "${archive}" > /dev/null \
+setup.sh:8019:                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"

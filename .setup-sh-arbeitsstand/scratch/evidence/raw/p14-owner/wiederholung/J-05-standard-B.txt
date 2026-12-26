@@ -1,0 +1,4 @@
+standard/neu: 18 Werte, Compose 685 Zeilen
+AUTO_UPDATE_ENABLED=0 
+Update zweimal: gleich
+nach Update: AUTO_UPDATE_ENABLED=0 

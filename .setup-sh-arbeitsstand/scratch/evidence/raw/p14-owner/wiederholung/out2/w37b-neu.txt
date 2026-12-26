@@ -1,0 +1,14 @@
+## DHCP_ENABLED aus 0.3, ohne DHCP_MODE
+[1] rc=0 DHCP_MODE=kea  
+[true] rc=0 DHCP_MODE=kea  
+[yes] rc=0 DHCP_MODE=kea  
+[0] rc=0  
+[false] rc=0  
+[] rc=0  
+[maybe] rc=1    ✗ DHCP_ENABLED: "maybe" is no bool; use 1 or 0.
+## alte DHCP-Optionen
+[] rc=0 DHCP_PROXY_CUSTOM_OPTIONS=  
+[43:abc;60:x] rc=0 DHCP_PROXY_CUSTOM_OPTIONS=43:abc;60:x    ⚠ DHCP_PROXY_CUSTOM_OPTIONS=43:abc;60:x has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key.
+## config/prod/dhcp-proxy.local.env
+copy rc=0  
+Update rc=0 

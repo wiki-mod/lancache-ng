@@ -1,0 +1,57 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== i1 ganze Installation mit Host-Diensten
+  rc=141
+Script started on 2026-12-26 08:36:32+00:00 [COMMAND="sh -c 'cd /w/leer && cat /v/setup.sh | bash -s -- install latest'" <not executed on terminal>]
+▶ Checking prerequisites
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Release channel
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+▶ Resolving image channel latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+▶ Checking prerequisites
+▶ Release channel
+▶ Code of channel latest in /opt/lancache-ng/latest (master)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+▶ Existing install
+▶ Network configuration
+▶ Data directory
+▶ Cache configuration
+▶ Scheduled automatic updates
+  healthy, then the other services, and rolls back to the pre-update
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+▶ LAN domain
+▶ DHCP mode
+▶ Reverse lookups (PTR)
+▶ External DNS server (optional)
+▶ LanCache-NG-NTP
+▶ Admin-UI access control
+  Protect Admin-UI with password? [y/N] [N]:   Allow Admin-UI without authentication? [Y/n] [Y]:   ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  EXIT_CODE="0"
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     up latest current=latest timer=aus
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+=== i2 Installation, Stack wird nicht gesund
+  rc=1
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  healthy, then the other services, and rolls back to the pre-update
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   Allow Admin-UI without authentication? [Y/n] [Y]:   ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  ⚠ This is explicitly allowed by ALLOW_INSECURE_UI=true
+  ✓ Host services installed; they are enabled after a healthy start, or at the end if you do not start now
+▶ Starting stack
+▶ Waiting for healthy containers
+  ✗ Docker reports ui dns as unhealthy or stopped after 1 s; the gate ends now.
+  ✗ Service(s) not healthy after this start: ui dns
+  ⚠ Last 50 log lines for unhealthy service 'ui' (container c1):
+  ⚠ Last 50 log lines for unhealthy service 'dns' (container c1):
+  EXIT_CODE="1"
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+  Timer: aktiv=nein eingeschaltet=nein; current=latest Sperre=[install]

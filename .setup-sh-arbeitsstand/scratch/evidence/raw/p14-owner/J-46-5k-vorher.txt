@@ -1,0 +1,53 @@
+.github/scripts/ci.sh:84:CI_OPENRC_KEYS="OPENRC_RC_CONF OPENRC_RC_SETTINGS OPENRC_INIT_DIR OPENRC_RUNLEVEL_DIR OPENRC_DROP_RUNLEVELS OPENRC_DEFAULT_RUNLEVEL OPENRC_SUPERVISOR OPENRC_RESPAWN_DELAY OPENRC_STOP_RETRY OPENRC_OUTPUT_LOG OPENRC_ERROR_LOG RUN_DIR LANCACHE_INIT_FILE"
+.github/scripts/ci.sh:406:systemctl() { _ci_timed systemctl "$@"; }
+.github/scripts/ci.sh:8111:    idir="${oset[OPENRC_INIT_DIR]}"; rdir="${oset[OPENRC_RUNLEVEL_DIR]}"
+.github/scripts/ci.sh:8176:        if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
+.github/scripts/ci.sh:8177:            ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
+.github/scripts/ci.sh:15942:    _ci_capture 0 _ci_rh_root systemctl restart docker || return 2
+.github/scripts/ci.sh:16264:    _ci_run "[CI-ERROR-RUNNER-0009]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:16265:    _ci_run "[CI-ERROR-RUNNER-0010]" "timer=\"${name}.timer\" reason=\"timer not enabled\"" _ci_rh_root systemctl enable --now "${name}.timer" || return 2
+.github/scripts/ci.sh:16465:    _ci_run "[CI-ERROR-RUNNER-0021]" "unit=\"$1\" reason=\"stop failed\"" _ci_rh_root systemctl stop "$1" || return 2
+.github/scripts/ci.sh:16466:    _ci_run "[CI-ERROR-RUNNER-0022]" "unit=\"$1\" reason=\"disable failed\"" _ci_rh_root systemctl disable "$1" || return 2
+.github/scripts/ci.sh:16467:    if systemctl is-active --quiet "$1"; then
+.github/scripts/ci.sh:16572:    if tstate="$(systemctl is-enabled "${utim}.timer" 2>&1)"; then
+.github/scripts/ci.sh:16573:        printf '  %s.timer: %s/%s\n' "${utim}" "${tstate}" "$(systemctl is-active "${utim}.timer")"
+.github/scripts/ci.sh:16575:        printf '  %s.timer: not installed (systemctl: %s)\n' "${utim}" "${tstate}"
+.github/scripts/ci.sh:16857:    _ci_run "[CI-ERROR-RUNNER-0042]" "unit=\"${jd}\" reason=\"journald not restarted\"" _ci_rh_root systemctl restart "${jd}" || return 2
+.github/scripts/ci.sh:16871:        [ -z "${u}" ] || [ "${ok}" -eq 1 ] || ! _ci_rh_root systemctl restart "${u}" || ok=1
+.github/scripts/ci.sh:17014:    unit_out="$(_ci_capture 0 systemctl list-units --all --type=service,timer --no-pager)" || return 2
+.github/scripts/ci.sh:17082:    _ci_run -m 5 "[CI-ERROR-RUNNER-0057]" "reason=\"services not stopped\"" _ci_rh_root systemctl stop "${svcs[@]}" || return 2
+.github/scripts/ci.sh:17450:        _ci_run "[CI-ERROR-RUNNER-0097]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:17455:        restart_val="$(_ci_run "[CI-ERROR-RUNNER-0131]" "unit=\"${unit##*/}\" reason=\"Restart not read\"" systemctl show "${unit##*/}" -p Restart --value)" || return 2
+.github/scripts/ci.sh:17456:        restart_usec="$(_ci_run "[CI-ERROR-RUNNER-0130]" "unit=\"${unit##*/}\" reason=\"RestartUSec not read\"" systemctl show "${unit##*/}" -p RestartUSec --value)" || return 2
+.github/yaml/build-manifest.yml:903:    # Why: rc-service returns before dockerd listens.
+.github/yaml/build-manifest.yml:924:    # What: OpenRC init.d dir on the host and in images.
+.github/yaml/build-manifest.yml:927:    - OPENRC_INIT_DIR=/etc/init.d
+.github/yaml/build-manifest.yml:1552:    - SERVICE_CONTROL_PROGRAM=rc-service
+.github/yaml/build-manifest.yml:1556:    - SERVICE_LIST_PROGRAM=rc-update
+docs/README.md:696:sudo systemctl restart docker
+docs/design-plannings/capability-inventory.md:235:  (`watchdog::api_program`), which runs `rc-service` in that container, only
+docs/design-plannings/capability-inventory.md:236:  for a service OpenRC lists there (`rc-update show`, from the SOT
+services/lancache-ng/src/lancache-ng.rs:14092:            // Why: OpenRC rc-service and ui CLIs run so.
+setup.sh:2193:# Why: rc-service returns before dockerd listens
+setup.sh:4132:            out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+setup.sh:4137:            init_file="$(prod_env_default OPENRC_INIT_DIR)/$(openrc_service_for_unit "${STACK_UNIT}")" || exit $?
+setup.sh:4151:    init_dir=$(runtime_default_in "${defaults}" OPENRC_INIT_DIR) || exit $?
+setup.sh:4291:    systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+setup.sh:5112:# Why: a systemctl binary alone fails without an init
+setup.sh:5115:    if command_available systemctl && [[ -d /run/systemd/system ]]; then
+setup.sh:5117:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+setup.sh:5142:            out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
+setup.sh:5149:            init_dir=$(prod_env_default OPENRC_INIT_DIR) || exit $?
+setup.sh:5163:        systemd) systemctl is-active --quiet "${unit}" ;;
+setup.sh:5167:            out=$(rc-service "${name}" status 2>&1) || rc=$?
+setup.sh:5169:                || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
+setup.sh:5183:        systemd) systemctl is-enabled --quiet "${unit}" ;;
+setup.sh:5187:            runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+setup.sh:5206:        systemd) out=$(timeout "${limit}" systemctl "${action}" "${unit}" 2>&1) || rc=$? ;;
+setup.sh:5211:                start|stop|restart) out=$(timeout "${limit}" rc-service "${name}" "${action}" 2>&1) || rc=$? ;;
+setup.sh:5212:                enable) out=$(rc-update add "${name}" default 2>&1) || rc=$? ;;
+setup.sh:5213:                disable) out=$(rc-update del "${name}" default 2>&1) || rc=$? ;;
+setup.sh:5241:            enable) printf 'rc-update add %s default\n' "${name}" ;;
+setup.sh:5242:            disable) printf 'rc-update del %s default\n' "${name}" ;;
+setup.sh:5243:            *) printf 'rc-service %s %s\n' "${name}" "${action}" ;;
+setup.sh:5246:        printf 'systemctl %s %s\n' "${action}" "${unit}"

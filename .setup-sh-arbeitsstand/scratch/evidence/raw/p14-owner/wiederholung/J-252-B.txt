@@ -1,0 +1,5 @@
+root   rc 0 a=666 d=2775 s=640 
+nobody rc 0 a=666 d=2775 s=640 
+tar: This does not look like a tar archive
+tar: Exiting with failure status due to previous errors
+kaputt rc 2

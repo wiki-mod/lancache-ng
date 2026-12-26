@@ -1,0 +1,26 @@
+== 192.0.2.10
+  ✓ 192.0.2.10 already assigned
+rc 0
+== 192.0.2.77
+  ✓ 192.0.2.10 already assigned
+rc 0
+== 127.0.0.2
+  ✓ 192.0.2.10 already assigned
+rc 0
+== Liste fehlt
+  ⚠ Failed to list the IPv4 addresses of this host (exit 1).
+  ⚠ 192.0.2.10 not yet assigned to an interface
+  ✗ Not an address of this host: 192.0.2.10. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered.
+rc 1
+== DNS-Server (Rückgabe = Grund)
+127.0.0.1: '127.0.0.1' is this host itself, not an external DNS server
+127.9.9.9: '127.9.9.9' is this host itself, not an external DNS server
+::1: '::1' is this host itself, not an external DNS server
+0::1: '0::1' is this host itself, not an external DNS server
+::ffff:127.0.0.1: '::ffff:127.0.0.1' is this host itself, not an external DNS server
+192.0.2.53: 
+192.0.2.10: '192.0.2.10' is a LanCache-NG address; forwarding to it would loop
+0.0.0.0: '0.0.0.0' is the unspecified address, not a DNS server
+1.1.1.1:0: '1.1.1.1:0' has no port from 1 to 65535
+2001:db8::1: 
+abc: 'abc' is no IPv4 or IPv6 address

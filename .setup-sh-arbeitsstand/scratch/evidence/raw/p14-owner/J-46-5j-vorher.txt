@@ -1,0 +1,51 @@
+.github/yaml/build-manifest.yml:178:      - '[ "${DNS_REPLICATION_ROLE:-}" = "@DNS_REPLICATION_ROLE_SECONDARY@" ] && rm -f ''@RECURSOR_CONF_FILE@'' ''@PDNS_CONF_FILE@'' ''@DNSDIST_CONF_FILE@'' ''@SNMPD_CONF_FILE@'''
+.github/yaml/build-manifest.yml:986:    - DNS_REPLICATION_ROLE=primary
+.github/yaml/build-manifest.yml:987:    - DNS_REPLICATION_ROLE_SECONDARY=secondary
+.github/yaml/build-manifest.yml:1932:    - DNS_REPLICATION_ROLE=choice;primary,secondary;;container;dns
+.github/yaml/build-manifest.yml:2249:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+deploy/prod/docker-compose.yml:307:      DNS_REPLICATION_ROLE: ${DNS_REPLICATION_ROLE:-}
+docs/architecture-ng.md:25:every role. The role is one stored value, `DNS_REPLICATION_ROLE` in the
+docs/design-plannings/capability-inventory.md:104:  secondary role (`DNS_REPLICATION_ROLE`), NOTIFY to registered secondaries
+services/lancache-ng/src/lancache-ng.rs:11001:        // What: role from DNS_REPLICATION_ROLE.
+services/lancache-ng/src/lancache-ng.rs:11005:            match s.text("DNS_REPLICATION_ROLE")?.as_str() {
+services/lancache-ng/src/lancache-ng.rs:11008:                other => Err(format!("DNS_REPLICATION_ROLE={other} is unknown")),
+setup.sh:1195:    stack="${tmp}/${PROD_STACK_REL}"
+setup.sh:1461:    set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "${env_file}"
+setup.sh:1473:    primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+setup.sh:1474:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:3288:    if [[ "${install_dir%/}" = "${PROD_STACK_REL}" || "${install_dir%/}" = */"${PROD_STACK_REL}" ]]; then
+setup.sh:3334:    stored=$(get_env_var DNS_REPLICATION_ROLE "${dir}/.env" last only) || exit $?
+setup.sh:3335:    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:3339:    if [[ "${dir}" = "${PROD_STACK_REL}" || "${dir}" = */"${PROD_STACK_REL}" ]]; then
+setup.sh:3376:    if [[ -f "${env_file}.local" && -e "${1%/"${PROD_STACK_REL}"}/.git" ]]; then
+setup.sh:3672:        role=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+setup.sh:3676:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:3687:    if [[ -z "${name}" && "${dir}" != "${PROD_STACK_REL}" && "${dir}" != */"${PROD_STACK_REL}" ]]; then
+setup.sh:3747:        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+setup.sh:3749:        out="${dir}/${PROD_STACK_REL}"
+setup.sh:4985:    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:4986:    stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+setup.sh:6975:    [[ "${a}" = */"${PROD_STACK_REL}" && "${b}" = */"${PROD_STACK_REL}" ]] || return 1
+setup.sh:6976:    is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
+setup.sh:8205:            rm -f -- "${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}/${f}" \
+setup.sh:8206:                || { print_error "Failed to remove ${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}/${f} (exit $?)."; return 1; }
+setup.sh:8689:        rm -f -- "${root}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${root}/${PROD_STACK_REL}/${f} (exit $?)."
+setup.sh:8718:        rm -f -- "${dir}/${PROD_STACK_REL}/${f}" || die "Failed to remove ${dir}/${PROD_STACK_REL}/${f} (exit $?)."
+setup.sh:8727:        copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+setup.sh:8728:            || die "Failed to copy ${install_dir}/${f} to ${dir}/${PROD_STACK_REL} (exit $?)."
+setup.sh:8733:    set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}"
+setup.sh:8742:    exec_setup_sh "${link}/setup.sh" "the stack was not changed." update "${link}/${PROD_STACK_REL}"
+setup.sh:9037:    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
+setup.sh:9039:        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
+setup.sh:10869:    printf '%s\n' "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}"
+setup.sh:10871:    printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
+setup.sh:10875:        printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+setup.sh:11200:    bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:11203:            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+setup.sh:11205:    stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+setup.sh:11386:    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+setup.sh:11391:DNS_REPLICATION_ROLE=${role_secondary}
+setup.sh:11439:            unit_dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?
+setup.sh:11461:    if [[ "${dir}" = */"${PROD_STACK_REL}" ]]; then
+setup.sh:11463:        bash "${dir%/"${PROD_STACK_REL}"}/setup.sh" compose "${dir}" up -d
+setup.sh:11522:    PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"

@@ -1,0 +1,76 @@
+.github/scripts/ci.bats:508:        reset-to-last-known-good-config "${_ci_sr_svc}" @INST@ "$@" --yes
+docs/README.md:473:./setup.sh reset-to-last-known-good-config stack [install-dir] [snapshot-id] [--yes]
+docs/README.md:474:./setup.sh reset-to-last-known-good-config kea [install-dir] [snapshot-id] [--yes]
+docs/README.md:475:./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]
+docs/README.md:479:- Without a snapshot id the newest is offered after a confirmation; `--yes`
+docs/design-plannings/capability-inventory.md:387:- `reset-sign-in` asks first (`--yes` skips the question), empties
+services/lancache-ng/src/lancache-ng.rs:166:        Cancelled,
+services/lancache-ng/src/lancache-ng.rs:822:                    j.set(State::Cancelled);
+services/lancache-ng/src/lancache-ng.rs:924:        j.state != State::Cancelled
+services/lancache-ng/src/lancache-ng.rs:1125:                return State::Cancelled;
+setup.sh:298:# What: 0 when /dev/tty opens, so setup.sh can ask
+setup.sh:301:terminal_available() {
+setup.sh:302:    { : < /dev/tty; } 2>/dev/null
+setup.sh:305:# What: ask() reads from /dev/tty, not stdin
+setup.sh:318:    terminal_available \
+setup.sh:320:    exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '${prompt}' (exit $?)."
+setup.sh:366:    local text="$1" label="$2" none_word="$3" optional="$4" check="$5" entry key problem=""
+setup.sh:369:    [[ -n "${none_word}" && "${text,,}" = "${none_word}" ]] || list_items_into items "${text}"
+setup.sh:390:    local optional=0 none_word="" answer
+setup.sh:394:            --none) none_word="$2"; optional=1; shift 2 ;;
+setup.sh:402:        "${label}" "${none_word}" "${optional}" "${check}" "$@"
+setup.sh:404:    [[ -n "${none_word}" && "${answer,,}" = "${none_word}" ]] || list_items_into _ask_list_ref "${answer}"
+setup.sh:926:    if ! confirm "Use an external DNS server?" "${use_yn}"; then
+setup.sh:932:        confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+setup.sh:1090:    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
+setup.sh:1125:        if confirm "Add now? (ip addr add ${ip}/${prefix} dev ${dev})" "Y"; then
+setup.sh:1350:        if ! terminal_available; then
+setup.sh:1537:    ! confirm "$2" "$3" || _confirm_flag_ref=1
+setup.sh:1552:    confirm "Install from $1 anyway?" "N" || return 1
+setup.sh:1663:        confirm "Continue with Kea activation anyway?" "N" \
+setup.sh:1664:            || die "Cancelled DHCP activation."
+setup.sh:1675:        confirm "Continue with Kea activation anyway?" "N" \
+setup.sh:1676:            || die "Cancelled DHCP activation."
+setup.sh:1733:        pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+setup.sh:1900:        | gpg --batch --yes --dearmor -o "${key_file}" \
+setup.sh:2228:    if ! terminal_available; then
+setup.sh:2232:    confirm "Change it and restart Docker now?" "Y" || {
+setup.sh:7474:  reset-sign-in [install-dir] [--yes]
+setup.sh:7587:Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+setup.sh:7590:"y" (or --yes) changes anything. It removes the saved password hash and
+setup.sh:7718:Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+setup.sh:7719:       ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+setup.sh:7748:--yes, -y     Skip the interactive confirmation prompt (e.g. for scripted use).
+setup.sh:9886:    local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
+setup.sh:9890:            --yes|-y) assume_yes=1; shift ;;
+setup.sh:9924:            reset_stack_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+setup.sh:9927:            reset_kea_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+setup.sh:9933:            reset_dns_to_last_known_good_config "dns" "${install_dir}" "${zone}" "${snapshot_id}" "${assume_yes}"
+setup.sh:10101:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:10159:    confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+setup.sh:10209:    local target="$1" snapshot_id="$2" assume_yes="$3"
+setup.sh:10210:    [[ "${assume_yes}" != "1" ]] || return 0
+setup.sh:10211:    confirm "Roll ${target} back to snapshot ${snapshot_id} now? This applies immediately." "N" \
+setup.sh:10212:        || die "Cancelled."
+setup.sh:10245:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+setup.sh:10274:    confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
+setup.sh:10289:    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+setup.sh:10313:        die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]"
+setup.sh:10349:    confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+setup.sh:10456:    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file ui_svc key
+setup.sh:10459:            --yes|-y) assume_yes=1 ;;
+setup.sh:10476:    if [[ "${assume_yes}" != "1" ]]; then
+setup.sh:10478:        confirm "Turn the Admin UI sign-in off now?" "N" || die "Cancelled; nothing was changed."
+setup.sh:10573:    confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+setup.sh:10714:    confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+setup.sh:11075:    terminal_available && tty=1
+setup.sh:11227:        if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "${https_default}"; then
+setup.sh:11730:    confirm "Overwrite?" "N" || die "Cancelled; nothing was changed."
+setup.sh:11739:    confirm "Move them to ${INSTALL_DIR}?" "N" \
+setup.sh:11977:    confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+setup.sh:11978:        || die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
+setup.sh:11995:    if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+setup.sh:12019:    if confirm "Configure PXE boot-pointer support now?" "N"; then
+setup.sh:12118:if confirm "Protect Admin-UI with password?" "N"; then
+setup.sh:12158:    if confirm "Allow Admin-UI without authentication?" "${insecure_yn}"; then
+setup.sh:12522:confirm "Start now?" "Y" || start_now=0
