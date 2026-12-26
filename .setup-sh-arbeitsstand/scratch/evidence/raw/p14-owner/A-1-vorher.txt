@@ -1,0 +1,62 @@
+.github/ISSUE_TEMPLATE/bug_report.md:21:- Logs: run `sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue` and attach the resulting archive (bundles all service logs, Compose status/config, OS/Docker/Compose versions, and secret-redacted `.env` data in one step -- review it yourself before attaching, the command never uploads anything automatically):
+.github/scripts/ci.sh:18:CI_SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+.github/scripts/ci.sh:19:CI_SCRIPT_DIR="${CI_SCRIPT_PATH%/*}"
+.github/scripts/ci.sh:8152:            if ! out="$(ln -s "${prog##*/}" "${prog%/*}/${name}" 2>&1)"; then
+.github/scripts/ci.sh:8832:        _ci_run "[CI-ERROR-RUSTBUILD-0062]" "link=\"${masq}/${p}\" reason=\"masquerade link not created\"" ln -sf "${_CI_RB_ACC}/distcc-wrapper" "${masq}/${p}" || return 2
+.github/scripts/ci.sh:16240:    _ci_rh_unit_text service_unit "REPO=${repo}"$'\n'"SCRIPT_DIR=${CI_SCRIPT_DIR}"
+.github/scripts/ci.sh:16856:    _ci_run "[CI-ERROR-RUNNER-0041]" "file=\"${dbus}\" reason=\"dbus machine-id not relinked\"" _ci_rh_root ln -sf "${mfile}" "${dbus}" || return 2
+.github/scripts/ci.sh:17186:        _ci_run "[CI-ERROR-RUNNER-0065]" "link=\"${link}\" reason=\"hook link not created\"" _ci_rh_root ln -sfn "${CI_SCRIPT_PATH}" "${link}" || return 2
+.github/scripts/ci.sh:21148:if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
+README.md:91:/opt/lancache-ng/current    link to the channel that runs
+README.md:308:| code directory | `/opt/lancache-ng/current` |
+README.md:316:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng ps
+README.md:330:sudo /opt/lancache-ng/current/setup.sh update
+README.md:344:  `/opt/lancache-ng/current/deploy/prod/.env`, or
+README.md:345:  `sudo LANCACHE_IMAGE_CHANNEL=nightly /opt/lancache-ng/current/setup.sh update`);
+README.md:347:  `/opt/lancache-ng/current` back. `nightly` is experimental and not for
+README.md:353:  first, then `sudo /opt/lancache-ng/setup.sh update`
+README.md:365:`/opt/lancache-ng/current/deploy/prod/.env`, or on the Admin UI's General
+README.md:372:sudo /opt/lancache-ng/current/setup.sh auto-update
+README.md:375:**Update validation:** The update command validates your configuration during the process. If required config values are missing or invalid, the update will abort immediately rather than continuing with a partial or degraded configuration. If this happens, check that `/opt/lancache-ng/current/deploy/prod/.env` exists and contains all required keys. See `docs/README.md` (section 7) for rollback options.
+README.md:380:sudo /opt/lancache-ng/current/setup.sh backup --config
+README.md:381:sudo /opt/lancache-ng/current/setup.sh backup --full
+README.md:387:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+README.md:442:sudo /opt/lancache-ng/current/setup.sh debug
+README.md:456:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng logs -f
+README.md:464:sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue
+README.md:690:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
+README.md:1076:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng ps
+README.md:1121:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng ps
+README.md:1122:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng logs --tail=100 ui
+docs/README.md:84:sudo /opt/lancache-ng/current/setup.sh update-ip
+docs/README.md:510:sudo /opt/lancache-ng/current/setup.sh update [install-dir]
+docs/README.md:511:sudo /opt/lancache-ng/current/setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+docs/README.md:512:sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
+docs/README.md:525:  (from `current_dev`). `/opt/lancache-ng/current` points to the one in use.
+docs/README.md:624:   sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+docs/README.md:630:   sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng ps
+services/proxy/Dockerfile:65:      rm -rf "${src:?}/${part}"; ln -s "${dst}/${part}" "${src}/${part}"; \
+setup.sh:47:SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
+setup.sh:3371:    # What: <root>/current wins over an old root checkout
+setup.sh:3374:    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/current/${PROD_COMPOSE_REL}" ]]; then
+setup.sh:3375:        out="${dir}/current/${PROD_STACK_REL}"
+setup.sh:7071:link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
+setup.sh:7752:            link=$(channel_active_link) || exit $?
+setup.sh:7755:            set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" || return 1
+setup.sh:7963:# What: <state root>/current links the running channel dir
+setup.sh:7966:channel_active_link() {
+setup.sh:7967:    printf '%s/current\n' "${DEFAULT_INSTALL_DIR}"
+setup.sh:8003:# What: points <state root>/current at one channel dir
+setup.sh:8006:set_active_channel_dir() {
+setup.sh:8008:    link=$(channel_active_link) || exit $?
+setup.sh:8009:    ln -sfn "${dir##*/}" "${link}" \
+setup.sh:8066:    set_active_channel_dir "${dir}" || exit $?
+setup.sh:8079:    link=$(channel_active_link) || exit $?
+setup.sh:8148:    link=$(channel_active_link) || exit $?
+setup.sh:8171:    set_active_channel_dir "${dir}" || exit $?
+setup.sh:8476:        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
+setup.sh:10259:assert_secondary_host_free() {
+setup.sh:10461:    assert_secondary_host_free "${found}"
+setup.sh:10463:    assert_secondary_host_free "${found}"
+setup.sh:10543:    SCRIPT_DIR="${CHANNEL_CODE_DIR}"
+setup.sh:10819:            unit_dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?

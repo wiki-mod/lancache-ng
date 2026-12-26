@@ -1,0 +1,59 @@
+.github/scripts/ci.bats:465:    if ! last="$(_ci_validate_curl -fsS -c "${jar}" "${url}" 2>&1)"; then
+.github/scripts/ci.bats:469:    page="$(_ci_capture 0 _ci_validate_curl -fsS -b "${jar}" -c "${jar}" "${url}")" || return 2
+.github/scripts/ci.bats:540:    code="$(_ci_capture 0 _ci_validate_curl -sS -b "${jar}" -o "${body}" -w '%{http_code}' \
+.github/scripts/ci.bats:663:    printf '%s = "%s"\n' "${opt}" "${value}" | _ci_validate_curl -K - "$@"
+.github/scripts/ci.sh:1529:# What: Download one URL to a file (curl -f).
+.github/scripts/ci.sh:1533:    _ci_download_curl -fsSL -o "$2" "$1"
+.github/scripts/ci.sh:1543:    curl --connect-timeout "${conn}" --speed-limit 1 --speed-time "${stall}" "$@"
+.github/scripts/ci.sh:1583:    if out="$(_ci_download_curl --fail-with-body -sSL -H 'Accept: application/vnd.github+json' "$1" 2>&1)"; then
+.github/scripts/ci.sh:1599:        | _ci_download_curl --fail-with-body -sSL -H 'Accept: application/vnd.github+json' -H @- "$1" 2>&1
+.github/scripts/ci.sh:5041:    # What: curl -f HTTP 4xx, except 403/429, is permanent.
+.github/scripts/ci.sh:7568:        | _ci_download_curl -sS -K - -X POST -H 'Content-Type: application/json' --write-out '\n%{response_code}' \
+.github/scripts/ci.sh:7831:    _ci_retry gha-cache _ci_download_curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-version: 2020-04-08' \
+.github/scripts/ci.sh:8955:# What: last reply of a curl -I text: status, digest.
+.github/scripts/ci.sh:8998:    hdr="$(_ci_download_curl -sS -I -H "${acc}" "${url}" 2>&1)" || return 1
+.github/scripts/ci.sh:9009:        tok="$(_ci_download_curl -fsS -G --data-urlencode "service=${service}" --data-urlencode "scope=${scope}" "${realm}" 2>&1)" || return 1
+.github/scripts/ci.sh:9012:        hdr="$(printf 'Authorization: Bearer %s\n' "${tok}" | _ci_download_curl -sS -I -H "${acc}" -H @- "${url}" 2>&1)" || return 1
+.github/scripts/ci.sh:14327:    if ! h1="$(_ci_validate_curl -fsS --resolve "${host}:${port}:${ip_std}" -D - "${url}" 2>&1)"; then
+.github/scripts/ci.sh:14332:    if ! h2="$(_ci_validate_curl -fsS --resolve "${host}:${port}:${ip_std}" -D - "${url}" 2>&1)"; then
+.github/scripts/ci.sh:14398:    curl --connect-timeout "${conn}" --max-time "${max}" "$@"
+.github/scripts/ci.sh:19480:    if ! out="$(curl -sS --connect-timeout "${conn}" --max-time "${max}" --location -w '\n%{http_code}' "${url}")"; then
+.github/scripts/ci.sh:19497:    raw="$(_ci_runtime_default RAW_CONTENT_URL)" || return 2
+.github/yaml/build-manifest.yml:991:    - RAW_CONTENT_URL=https://raw.githubusercontent.com
+.github/yaml/build-manifest.yml:1646:    - SETUP_SCRIPT_URL=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF@/setup.sh
+.github/yaml/build-manifest.yml:1647:    - SETUP_SCRIPT_URL_NIGHTLY=@RAW_CONTENT_URL@/wiki-mod/lancache-ng/@SETUP_GIT_REF_NIGHTLY@/setup.sh
+README.md:56:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+README.md:296:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+README.md:421:`current_dev` into `/opt/lancache-ng/nightly`. Set `LANCACHE_SETUP_GIT_REF`
+README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+README.md:434:`LANCACHE_IMAGE_CHANNEL`, when `LANCACHE_SETUP_GIT_REF` and a fixed image tag
+README.md:717:bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+deploy/prod/docker-compose.yml:249:      test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+docs/README.md:692:curl -s http://<lancache-host>/some/cached/path -o /dev/null
+docs/README.md:700:curl -s http://<lancache-host>/some/cached/path -o /dev/null
+docs/combined-release-and-checklist.md:88:  `LANCACHE_SETUP_GIT_REF` still names the code exactly.
+docs/combined-release-and-checklist.md:729:| Reachability | `curl -u <user>:<pass> http://<ui host>:<port>/` succeeds. Without `UI_AUTH_USER` and `UI_AUTH_PASSWORD` and without `ALLOW_INSECURE_UI=true` the UI fails closed and restart-loops with `Admin-UI authentication is required` (AG-SEC-001); that is expected |
+services/ui/src/templates/domains.html:628:          <code id="install-cmd" style="white-space:pre-wrap; overflow-x:visible;">LANCACHE_SETUP_GIT_REF={{ setup_git_ref }} bash &lt;(curl -fsSL {{ setup_script_url }}) secondary \
+setup.sh:1542:    curl -fsSL "${DOCKER_REPO_URL}/${os_id}/gpg" \
+setup.sh:3974:    # Why: LANCACHE_SETUP_GIT_REF may name such a commit
+setup.sh:3978:    die "Branch, tag or commit '${ref}' is not on origin of ${repo_dir}; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+setup.sh:3981:# What: returns LANCACHE_SETUP_GIT_REF, empty if unset
+setup.sh:3984:resolve_setup_bootstrap_ref() {
+setup.sh:3985:    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
+setup.sh:4123:    if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
+setup.sh:5544:# Why: LANCACHE_SETUP_GIT_REF names its code exactly
+setup.sh:5547:    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_channel_branch "$1"
+setup.sh:6987:print_usage() {
+setup.sh:7072:LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
+setup.sh:7073:LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
+setup.sh:7418:    err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "${ip}" "${port}" 2>&1) || rc=$?
+setup.sh:7465:    if ! health_answer=$(docker exec "${proxy_container_id}" curl -sSf "${health_url}" 2>&1); then
+setup.sh:8028:            || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. The stack was not changed."
+setup.sh:8033:        die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. The stack was not changed."
+setup.sh:8043:    target=$(resolve_setup_bootstrap_ref) || exit $?
+setup.sh:9409:    out=$(printf '%s' "${body}" | curl -sS -w '\n%{http_code}' \
+setup.sh:10185:    ref=$(resolve_setup_bootstrap_ref) || exit $?
+setup.sh:10186:    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
+setup.sh:10187:    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+setup.sh:10916:    print_usage
+setup.sh:11008:    help|--help|-h) print_usage; exit 0 ;;

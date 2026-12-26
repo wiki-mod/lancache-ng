@@ -1,3 +1,4 @@
+.github/yaml/build-manifest.yml:312:      - docker-cli-buildx
 setup.sh:67:DOCKER_BUILDX_PLUGIN="docker-buildx-plugin"
 setup.sh:70:DOCKER_RPM_PACKAGES=("${DOCKER_CE_PACKAGES[@]}" "${DOCKER_BUILDX_PLUGIN}" "${DOCKER_COMPOSE_PLUGIN}")
 setup.sh:78:APT_BUILDX_PACKAGES=("${DOCKER_BUILDX_PLUGIN}" docker-buildx)
@@ -5,5 +6,5 @@ setup.sh:80:PACMAN_BUILDX="docker-buildx"
 setup.sh:81:PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}")
 setup.sh:86:APK_BUILDX="docker-cli-buildx"
 setup.sh:87:APK_DOCKER_PACKAGES=(docker "${APK_COMPOSE}" "${APK_BUILDX}")
-setup.sh:1761:        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
-setup.sh:1762:        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"
+setup.sh:1765:        rpm_packages=("${DOCKER_BUILDX_PLUGIN}") pacman_packages=("${PACMAN_BUILDX}") apk_packages=("${APK_BUILDX}")
+setup.sh:1766:        apt_list="one of ${APT_BUILDX_PACKAGES[*]}" rpm_list="${DOCKER_BUILDX_PLUGIN}"

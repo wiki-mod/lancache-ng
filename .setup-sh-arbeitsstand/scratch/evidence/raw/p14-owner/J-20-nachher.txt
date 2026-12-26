@@ -1,5 +1,10 @@
+setup.sh:707:lan_domain_problem() {
+setup.sh:729:    problem=$(lan_domain_problem "$1") || exit $?
 setup.sh:1255:    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print "no longer supported (" $0 ")"; exit }' <<< "${retired}"
-setup.sh:5469:    require_env_file "${install_dir}" "${env_file}"
-setup.sh:5961:require_env_file() {
-setup.sh:5975:    require_env_file "${install_dir}" "${env_file}"
-setup.sh:8124:        require_env_file "${install_dir}" "${env_file}"
+setup.sh:5512:    require_env_file "${install_dir}" "${env_file}"
+setup.sh:6001:require_env_file() {
+setup.sh:6004:    die "No .env found for $1 (expected $2)."
+setup.sh:6015:    require_env_file "${install_dir}" "${env_file}"
+setup.sh:8167:        require_env_file "${install_dir}" "${env_file}"
+setup.sh:10863:ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
+setup.sh:10873:    "LAN domain" lan_domain_problem "${DHCP_DOMAIN}"

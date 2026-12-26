@@ -1,0 +1,4 @@
+ohne current: fehlt
+mit current: current/setup.sh
+zweites Mal: current/setup.sh
+echte Datei: eigen

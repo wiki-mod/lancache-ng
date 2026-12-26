@@ -1,0 +1,71 @@
+.github/agent-dispatch-checklist.md:13:3. **Worktree binding, named and absolute**, verified before every commit via `git rev-parse --show-toplevel`/`git branch --show-current`. (AG-WF-002, AG-WF-024)
+.github/scripts/ci.sh:18:CI_SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+.github/scripts/ci.sh:659:    export "GIT_CONFIG_KEY_${n}=safe.directory" "GIT_CONFIG_VALUE_${n}=${dir}"
+.github/scripts/ci.sh:2058:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:2136:    blobs="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse "HEAD:${CI_MANIFEST_REL}" "HEAD:${tpl}")" || return 2
+.github/scripts/ci.sh:3879:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:5669:    _ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse --verify HEAD
+.github/scripts/ci.sh:6136:    shallow="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 0 git rev-parse --is-shallow-repository)" || return 2
+.github/scripts/ci.sh:6139:        have="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 1 git rev-parse -q --verify "${BASE_SHA}^{commit}")" || return 2
+.github/scripts/ci.sh:6159:        mb="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 0 git merge-base "${BASE_SHA:-}" "${head}")" || return 2
+.github/scripts/ci.sh:6169:    before="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 1 git rev-parse -q --verify "${BEFORE_SHA}^{commit}")" || return 2
+.github/scripts/ci.sh:7289:    printf 'org.opencontainers.image.revision=%s\n' "${head}"
+.github/scripts/ci.sh:8911:        revision) how=(--format '{{index .Image.Config.Labels "org.opencontainers.image.revision"}}') ;;
+.github/scripts/ci.sh:11925:    _ci_git_run checkout -B ci-release-changelog "${remote}/${branch}" >&2 || return 2
+.github/scripts/ci.sh:11951:    sha="$(_ci_capture 0 git rev-parse HEAD)" || return 2
+.github/scripts/ci.sh:11997:    sha="$(_ci_capture 0 git rev-parse "refs/tags/${tag}^{commit}")" || return 2
+.github/scripts/ci.sh:18480:    local git_pat='git[[:space:]][^|;&]*(rev-parse[^|;&]*--short|--abbrev|--(format|pretty)=[^[:space:]]*%h)'
+.github/scripts/ci.sh:21148:if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
+README.md:863:git clone https://github.com/wiki-mod/lancache-ng.git /opt/lancache-ng/latest
+docs/combined-release-and-checklist.md:83:  them: the newest `org.opencontainers.image.revision` of the five images, or
+docs/combined-release-and-checklist.md:566:  `org.opencontainers.image.revision` label names the commit whose CI run built
+setup.sh:47:SETUP_FILE="${BASH_SOURCE[0]:-}"
+setup.sh:3978:require_usable_checkout() {
+setup.sh:3982:    out=$(git -C "$1" rev-parse --git-dir 2>&1) \
+setup.sh:3999:unpushed_commit() {
+setup.sh:4002:    UNPUSHED_COMMIT=$(git -C "${repo}" rev-list --max-count=1 "$@" --not --remotes) \
+setup.sh:4014:        || channel_images_commit "${repo}" "${commit}" "${name}" > /dev/null
+setup.sh:4027:    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+setup.sh:4029:        # Why: after checkout -B only the reflog has them
+setup.sh:4031:        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+setup.sh:4032:            unpushed_commit "${repo_dir}" "refs/heads/${ref}" "^${commit}"
+setup.sh:4036:        git -C "${repo_dir}" checkout -B "${ref}" "${commit}" \
+setup.sh:4058:    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+setup.sh:4059:    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+setup.sh:4064:        && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+setup.sh:5200:        ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
+setup.sh:5277:is_short_commit_tag() {
+setup.sh:5284:stack_image_tag() {
+setup.sh:5286:    tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${1:-}") || exit $?
+setup.sh:5287:    [[ -n "${LANCACHE_IMAGE_TAG:-}" ]] || ! is_short_commit_tag "${tag}" || return 0
+setup.sh:5298:    tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:5646:channel_images_commit() {
+setup.sh:5658:            revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "${json}") \
+setup.sh:5669:            git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
+setup.sh:5671:            [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+setup.sh:5682:    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+setup.sh:5684:    newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
+setup.sh:5691:    commits=$(git -C "${repo}" rev-list --first-parent --max-count="${max}" "${tip}" "^${newest}") \
+setup.sh:5861:        tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:5878:    [[ -n "${tag}" ]] || tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:5961:    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}" last only) || exit $?
+setup.sh:5965:    if is_short_commit_tag "${existing_image_tag}"; then
+setup.sh:5966:        remove_env_key LANCACHE_IMAGE_TAG "${env_file}"
+setup.sh:6017:    set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}"
+setup.sh:7976:clone_code() {
+setup.sh:7979:        git clone "${url}" "${dir}"
+setup.sh:7985:    git clone --no-hardlinks "${source}" "${dir}" \
+setup.sh:8003:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+setup.sh:8059:has_settings_file() {
+setup.sh:8091:        clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
+setup.sh:8202:        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+setup.sh:8209:    cp -R -- "${SCRIPT_DIR}" "${dir}.part" || die "Failed to copy ${SCRIPT_DIR} to ${dir}.part (exit $?)."
+setup.sh:8219:    [[ ! -f "${PROD_COMPOSE}" ]] || require_usable_checkout "${SCRIPT_DIR}"
+setup.sh:8228:            && { is_channel_layout_repo "${SCRIPT_DIR}" || has_settings_file "${PROD_COMPOSE%/*}"; }; then
+setup.sh:8302:    unpushed_commit "${root}" HEAD --branches
+setup.sh:8303:    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+setup.sh:8380:    require_usable_checkout "${_plan_repo}"
+setup.sh:8381:    tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
+setup.sh:8688:        tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:8884:    fixed_tag=$(stack_image_tag "${env_file}") || exit $?
+setup.sh:10499:        ! has_settings_file "${dir}" \

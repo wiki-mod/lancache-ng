@@ -7,7 +7,7 @@ default_cache_mem_mb=$(prod_env_default CACHE_MEM_MB); default_cache_gb=$(prod_e
 CACHE_DIR=$cache_default CACHE_MEM_MB=$default_cache_mem_mb cache_gb=$default_cache_gb DHCP_MODE=$default_dhcp_mode DHCP_DOMAIN=$default_dhcp_domain DNS_LOCAL_REVERSE_ZONES=$install_reverse_zones KEA_DATA_DIR=""
 [ "$2" = standard ] || { CACHE_DIR=/gross/cache CACHE_MEM_MB=256 cache_gb=99 DHCP_MODE=kea KEA_DATA_DIR=/gross/kea kea_default=/st/kea DHCP_DOMAIN=lab.lan NTP_ENABLED=0; DNS_LOCAL_REVERSE_ZONES=$((1-install_reverse_zones)); }
 IP_HTTP=192.0.2.5 IP_HTTPS= HTTPS_ENABLED=0 LANCACHE_IMAGE_REGISTRY=r LANCACHE_IMAGE_PREFIX=p LANCACHE_IMAGE_CHANNEL=nightly LANCACHE_IMAGE_TAG=nightly KEA_CTRL_TOKEN=t DDNS_TSIG_KEY=t PDNS_API_KEY=t SNMP_COMMUNITY=t SECONDARY_REGISTRATION_TOKEN=t AUTO_UPDATE_ENABLED=0
-awk '/^# What: the line KEY=value, or nothing/{p=1} /^# What: the first .env text/{p=1} /^validate_initial_env$/{exit} p' /w/setup.sh > /teil.sh; . /teil.sh; validate_initial_env || exit 9
+awk '/^CACHE_DIR_LINE=/{p=1} /^# What: the first .env text/{p=1} /^validate_initial_env$/{exit} p' /w/setup.sh > /teil.sh; . /teil.sh; validate_initial_env || exit 9
 render_initial_env > $P/.env; grep -vE '^#|^$|=$' $P/.env > /werte
 for x in DHCP DNS PROXY SERVICES UI; do echo "LANCACHE_IMAGE_REF_$x=r/p/x:1" >> $P/.env; done
 cfg() { stack_compose $P $P/.env config 2>/tmp/f || { echo "PROBE UNGÜLTIG: $(tail -2 /tmp/f)" >&2; }; }

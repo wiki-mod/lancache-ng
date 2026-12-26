@@ -1,0 +1,35 @@
+.github/scripts/ci.sh:15986:    if [ "${EUID}" -eq 0 ]; then
+.github/scripts/ci.sh:16657:    [ "${EUID}" -eq 0 ] && return 0
+.github/scripts/ci.sh:17139:    _ci_run "[CI-ERROR-RUNNER-0132]" "dir=\"${ws}\" reason=\"workspace owner not reset\"" _ci_rh_root chown -R "$(id -u):$(id -g)" "${ws}" || return 2
+CONTRIBUTING.md:247:docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work:ro" -w /work "$BUILD_TOOLS_IMAGE" <check-command>
+setup.sh:370:require_root() {
+setup.sh:371:    [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+setup.sh:1107:    # Why: install_dir_is reads it before path or LISTEN_IP
+setup.sh:1119:    # Why: install_dir_is owns the role of a dir
+setup.sh:1124:    ! install_dir_is secondary "${stack_dir}" || result="${secondary}"
+setup.sh:1911:    require_root "install-requirements"
+setup.sh:2926:    if install_dir_is quickstart "${install_dir}" || install_dir_is secondary "${install_dir}"; then
+setup.sh:3075:    if install_dir_is secondary "${install_dir}"; then
+setup.sh:3299:    if [[ -z "${env_file}" ]] || ! install_dir_is secondary "${env_file%/*}"; then
+setup.sh:4014:    install_dir_is prod "${install_dir}" || return 0
+setup.sh:4374:    install_dir_is prod "${install_dir}" || return 0
+setup.sh:6330:    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
+setup.sh:6885:    if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
+setup.sh:6952:    if install_dir_is quickstart "${install_dir}"; then
+setup.sh:8189:    install_dir_is prod "${install_dir}" && _plan_repo=$(deploy_prod_repo_root "${install_dir}")
+setup.sh:8327:    if install_dir_is prod "${install_dir}"; then
+setup.sh:8349:    if install_dir_is quickstart "${install_dir}"; then
+setup.sh:8419:    if install_dir_is prod "${install_dir}"; then
+setup.sh:8433:    if install_dir_is prod "${install_dir}"; then
+setup.sh:8494:    ! install_dir_is secondary "${install_dir}" \
+setup.sh:8495:        || die "${install_dir} is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(secondary_name_of "${install_dir}") --rotate (asks for a new token). Nothing was changed."
+setup.sh:9902:    require_root "reset-sign-in [install-dir]"
+setup.sh:9943:    require_root "update-ip [install-dir]"
+setup.sh:10098:    require_root "configure-upstream-dns [install-dir]"
+setup.sh:10252:    install_dir_is secondary "$1" && install_dir_is secondary "$2" || return 1
+setup.sh:10349:        install_dir_is secondary "${dir}" || continue
+setup.sh:10357:        install_dir_is secondary "${dir}" || continue
+setup.sh:10431:    require_root "secondary"
+setup.sh:10441:        [[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+setup.sh:11030:    require_root "install"
+setup.sh:11896:if install_dir_is prod "${INSTALL_DIR}"; then

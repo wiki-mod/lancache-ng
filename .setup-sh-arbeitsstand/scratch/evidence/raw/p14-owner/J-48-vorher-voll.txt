@@ -1,0 +1,886 @@
+83403fa2:.github/issue-checklist-response-template.md:53:## Risk / Rollback / Follow-up
+83403fa2:.github/issue-checklist-response-template.md:54:<!-- Same discipline as the PR template: remaining risk, how to roll back if this landed a real
+83403fa2:.github/pull_request_template.md:31:## Risk / Rollback / Follow-up
+83403fa2:.github/pull_request_template.md:32:<!-- State the remaining risk, how to roll back if needed, and any follow-up work that should stay visible in the PR body. -->
+83403fa2:.github/scripts/ci.bats:491:# What: setup.sh rollback around a one-run .env.
+83403fa2:.github/scripts/ci.bats:492:# Why: one owner for the dns and Kea rollback legs.
+83403fa2:.github/scripts/ci.bats:494:_ci_validate_setup_rollback() {
+83403fa2:.github/scripts/ci.bats:689:# What: zone snapshots as JSON, via the ui CLI.
+83403fa2:.github/scripts/ci.bats:692:_ci_validate_zone_snapshots() {
+83403fa2:.github/scripts/ci.bats:694:    out="$(_ci_validate_ui_cli "${cid}" zone-snapshots)" || return 2
+83403fa2:.github/scripts/ci.bats:698:# What: DNS known-good snapshot/rollback round-trip.
+83403fa2:.github/scripts/ci.bats:699:# Why: ui CLI snapshots + PATCH + cache flush.
+83403fa2:.github/scripts/ci.bats:701:_ci_validate_dns_rollback() {
+83403fa2:.github/scripts/ci.bats:709:        ci_log "[CI-ERROR-VALIDATE-0037]" "reason=\"no dns container/IP for rollback check\""
+83403fa2:.github/scripts/ci.bats:721:    # What: capture the zone's newest snapshot (pre-change).
+83403fa2:.github/scripts/ci.bats:724:    resp="$(_ci_validate_zone_snapshots "${ucid}")" || { rm -f "${jar}"; return 2; }
+83403fa2:.github/scripts/ci.bats:727:        ci_log "[CI-ERROR-VALIDATE-0042]" "zone=\"${zone}\" reason=\"no known-good snapshot after first write\""
+83403fa2:.github/scripts/ci.bats:734:    resp="$(_ci_validate_zone_snapshots "${ucid}")" || return 2
+83403fa2:.github/scripts/ci.bats:736:    # What: setup.sh rollback, wrong host PDNS_API_KEY.
+83403fa2:.github/scripts/ci.bats:741:        _ci_validate_setup_rollback resp rc "" "${dsvc}" "${zone}" "${snap}" || return 2
+83403fa2:.github/scripts/ci.bats:743:        0:*"rolled back to known-good snapshot ${snap}."*) ;;
+83403fa2:.github/scripts/ci.bats:747:        ci_error "[CI-ERROR-VALIDATE-0043]" "reason=\"setup.sh rollback not applied, probe unchanged or flush failed\"" "${resp}"
+83403fa2:.github/scripts/ci.bats:750:    # What: post-rollback dig must return the OLD content.
+83403fa2:.github/scripts/ci.bats:754:    tries="$(_ci_variable CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS)" || return 2
+83403fa2:.github/scripts/ci.bats:756:    if ! resp="$(_ci_validate_poll "${tries}" "${pause}" _ci_validate_new_snapshot "${ucid}" "${last}" "${zone}")"; then
+83403fa2:.github/scripts/ci.bats:757:        ci_error "[CI-ERROR-VALIDATE-0087]" "previous=\"${last}\" zone=\"${zone}\" reason=\"no new snapshot after the rollback\"" "${resp}"
+83403fa2:.github/scripts/ci.bats:762:# What: true if zone $3's newest snapshot id is not $2
+83403fa2:.github/scripts/ci.bats:763:# Why: a restore must record the restored state too.
+83403fa2:.github/scripts/ci.bats:765:_ci_validate_new_snapshot() {
+83403fa2:.github/scripts/ci.bats:766:    _ci_validate_zone_snapshots "$1" \
+83403fa2:.github/scripts/ci.bats:801:# What: Kea snapshot ids under <snapshot dir>, oldest first.
+83403fa2:.github/scripts/ci.bats:802:# Why: the rollback target is the id a ui write added.
+83403fa2:.github/scripts/ci.bats:804:_ci_validate_kea_snapshots() {
+83403fa2:.github/scripts/ci.bats:806:    file="$(_ci_runtime_default KEA_CONFIG_SNAPSHOT_FILE)" || return 2
+83403fa2:.github/scripts/ci.bats:808:        ci_log "[CI-ERROR-CHECK-0197]" "key=\"KEA_CONFIG_SNAPSHOT_FILE\" value=\"${file}\" reason=\"SOT snapshot file name is no plain file name\""
+83403fa2:.github/scripts/ci.bats:811:    # What: no snapshot dir yet means no snapshots.
+83403fa2:.github/scripts/ci.bats:827:# Why: the rollback must change Kea's state, not a file.
+83403fa2:.github/scripts/ci.bats:838:# What: Add one reservation via the ui, print new snapshot.
+83403fa2:.github/scripts/ci.bats:839:# Why: every ui write must record exactly one new snapshot.
+83403fa2:.github/scripts/ci.bats:844:    before="$(_ci_validate_kea_snapshots "${dir}")" || return 2
+83403fa2:.github/scripts/ci.bats:851:    after="$(_ci_validate_kea_snapshots "${dir}")" || return 2
+83403fa2:.github/scripts/ci.bats:854:        ci_log "[CI-ERROR-VALIDATE-0088]" "mac=\"${mac}\" before=\"${before//$'\n'/ }\" after=\"${after//$'\n'/ }\" reason=\"ui reservation write recorded no new Kea snapshot\""
+83403fa2:.github/scripts/ci.bats:860:# What: Two ui writes, setup.sh rollback, live config-get.
+83403fa2:.github/scripts/ci.bats:872:    snapdir="$(_ci_runtime_default KEA_CONFIG_SNAPSHOT_DIR)" || return 2
+83403fa2:.github/scripts/ci.bats:873:    # What: the dhcp mount holding KEA_CONFIG_SNAPSHOT_DIR
+83403fa2:.github/scripts/ci.bats:883:        ci_error "[CI-ERROR-VALIDATE-0089]" "reason=\"dhcp compose config lacks KEA_CTRL_TOKEN, one mount holding KEA_CONFIG_SNAPSHOT_DIR, or DHCP_SUBNET\"" "${mount}"
+83403fa2:.github/scripts/ci.bats:891:    tries="$(_ci_variable CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS)" || return 2
+83403fa2:.github/scripts/ci.bats:924:    _ci_validate_setup_rollback resp rc "$(printf 'KEA_CTRL_TOKEN=%s\nKEA_CTRL_ADDRESS=%s\nKEA_DATA_DIR=%s\n' \
+83403fa2:.github/scripts/ci.bats:927:        0:*"Kea rolled back to known-good snapshot ${snap} ("*) ;;
+83403fa2:.github/scripts/ci.bats:929:            ci_error "[CI-ERROR-VALIDATE-0094]" "snapshot=\"${snap}\" rc=\"${rc}\" reason=\"setup.sh kea rollback did not report the requested snapshot\"" "${resp}"
+83403fa2:.github/scripts/ci.bats:936:        ci_log "[CI-ERROR-VALIDATE-0095]" "snapshot=\"${snap}\" second=\"${snap_b}\" a=\"${n_a}\" b=\"${n_b}\" reason=\"live Kea config is not the snapshot state (want a=1 b=0)\""
+83403fa2:.github/scripts/ci.bats:960:# What: Kea rollback leg on its own run containers.
+83403fa2:.github/scripts/ci.bats:963:_ci_validate_kea_rollback() {
+83403fa2:.github/scripts/ci.bats:1147:# What: live DNS snapshot and rollback round trip.
+83403fa2:.github/scripts/ci.bats:1148:# Why: a rollback must restore and snapshot the zone.
+83403fa2:.github/scripts/ci.bats:1150:@test "dns_rollback" {
+83403fa2:.github/scripts/ci.bats:1151:    if [ "${dns_rollback_is_enabled:-false}" != "true" ]; then
+83403fa2:.github/scripts/ci.bats:1152:        skip "dns_rollback_is_enabled=false"
+83403fa2:.github/scripts/ci.bats:1155:    run _ci_validate_dns_rollback "${CI_VALIDATE_PROJECT:-}"
+83403fa2:.github/scripts/ci.bats:1160:# What: live Kea rollback drops a later reservation.
+83403fa2:.github/scripts/ci.bats:1161:# Why: a rollback must leave the first config running.
+83403fa2:.github/scripts/ci.bats:1163:@test "kea_rollback" {
+83403fa2:.github/scripts/ci.bats:1164:    if [ "${kea_rollback_is_enabled:-false}" != "true" ]; then
+83403fa2:.github/scripts/ci.bats:1165:        skip "kea_rollback_is_enabled=false"
+83403fa2:.github/scripts/ci.bats:1168:    run _ci_validate_kea_rollback "${CI_VALIDATE_PROJECT:-}" "${CI_VALIDATE_NET_OVERRIDE:-}" "${CI_VALIDATE_PIN_OVERRIDE:-}"
+83403fa2:.github/scripts/ci.bats:1520:    doc_rel="$(_ci_variable CI_BACKUP_RESTORE_DOC)" || return 2
+83403fa2:.github/scripts/ci.bats:1563:        ci_error "[CI-ERROR-CHECK-0100]" "reason=\"prod state wiring differs from the SOT or undocumented\"" "$(printf '%s\n' "${viol[@]}")"
+83403fa2:.github/scripts/ci.sh:3871:# What: restore or save the Rust item rows; $1 the mode.
+83403fa2:.github/scripts/ci.sh:3882:        restore)
+83403fa2:.github/scripts/ci.sh:3885:                0) ci_log "[CI-INFO-CACHE-0029]" "key=\"${key}\" reason=\"Rust item rows restored\"" ;;
+83403fa2:.github/scripts/ci.sh:3896:            ci_log "[CI-ERROR-CACHE-0031]" "got=\"${mode}\" reason=\"rust-memo needs restore or save\""
+83403fa2:.github/scripts/ci.sh:3902:# What: put the PSL in place; $1 restore or refresh.
+83403fa2:.github/scripts/ci.sh:3918:        restore)
+83403fa2:.github/scripts/ci.sh:3928:                0) ci_log "[CI-INFO-CACHE-0033]" "file=\"${name}\" reason=\"PSL restored from the nightly cache\"" ;;
+83403fa2:.github/scripts/ci.sh:3946:            ci_log "[CI-ERROR-CACHE-0035]" "got=\"${mode}\" reason=\"psl needs restore or refresh\""
+83403fa2:.github/scripts/ci.sh:3974:    # Why: §26: a hosted job restores what a run parsed.
+83403fa2:.github/scripts/ci.sh:4021:    # What: Restore the planner's exact lock in consumers.
+83403fa2:.github/scripts/ci.sh:4033:            ci_log "[CI-ERROR-RESOLVE-0031]" "path=\"${lock}\" reason=\"run lock cannot be restored\""
+83403fa2:.github/scripts/ci.sh:4907:    # Why: A later cache error cannot undo a failure.
+83403fa2:.github/scripts/ci.sh:7699:_ci_rust_bin_restore() {
+83403fa2:.github/scripts/ci.sh:7772:    _ci_rust_bin_restore receipt "${id}" "${dir}" "${platform}" "${role}" || rc=$?
+83403fa2:.github/scripts/ci.sh:7790:    reply="$(_ci_gha_cache_call GetCacheEntryDownloadURL "{\"key\":\"${key}\",\"restore_keys\":${keys},\"version\":\"${ver}\"}")" || rc=$?
+83403fa2:.github/scripts/ci.sh:7850:    # Why: Its contents are restored after staging.
+83403fa2:.github/scripts/ci.sh:8182:    # Why: /run is tmpfs; the image dirs must be put back.
+83403fa2:.github/scripts/ci.sh:10703:        ci_log "[CI-ERROR-ASSEMBLE-0005]" "service=\"${service}\" inputs=\"${inputs}\" reason=\"assemble backend failed (raw above)\""
+83403fa2:.github/scripts/ci.sh:11247:            _ci_promote_rollback "${channel}" "${moved}" || return 4
+83403fa2:.github/scripts/ci.sh:11253:            _ci_promote_rollback "${channel}" "${moved}" || return 4
+83403fa2:.github/scripts/ci.sh:11259:            _ci_promote_rollback "${channel}" "${moved}" || return 4
+83403fa2:.github/scripts/ci.sh:11287:# What: Put moved services back; rc 1 = channel mixed.
+83403fa2:.github/scripts/ci.sh:11290:_ci_promote_rollback() {
+83403fa2:.github/scripts/ci.sh:11301:            ci_log "[CI-ERROR-PROMOTE-0023]" "service=\"${svc}\" channel=\"${channel}\" earlier=\"${prev}\" reason=\"rollback move failed; channel is mixed until a promote rerun\""
+83403fa2:.github/scripts/ci.sh:14713:        ci_cmd_update_psl restore || return 2
+83403fa2:.github/workflows/ci.yml:62:  BEFORE_SHA: ${{ github.event.before }}
+83403fa2:.github/workflows/ci.yml:166:      - name: Restore the Rust item rows
+83403fa2:.github/workflows/ci.yml:167:        run: bash .github/scripts/ci.sh rust-memo restore
+83403fa2:.github/workflows/codeql.yml:33:  BEFORE_SHA: ${{ github.event.before }}
+83403fa2:.github/yaml/build-manifest.yml:665:    # What: Kea config snapshot dir and file name.
+83403fa2:.github/yaml/build-manifest.yml:666:    # Why: the ui keeps rollback points of the Kea config.
+83403fa2:.github/yaml/build-manifest.yml:668:    - KEA_CONFIG_SNAPSHOT_DIR=@KEA_DATA_DIR@/config-snapshots
+83403fa2:.github/yaml/build-manifest.yml:669:    - KEA_CONFIG_SNAPSHOT_FILE=dhcp4.json
+83403fa2:.github/yaml/build-manifest.yml:760:    - UI_ROUTE_ZONE_SNAPSHOTS=/api/zone-snapshots
+83403fa2:.github/yaml/build-manifest.yml:761:    - UI_ROUTE_KEA_SNAPSHOTS=/api/kea-snapshots
+83403fa2:.github/yaml/build-manifest.yml:792:    - UI_ROUTE_STACK_SNAPSHOTS=/api/stack/snapshots
+83403fa2:.github/yaml/build-manifest.yml:793:    - UI_ROUTE_STACK_SNAPSHOT_SAVE=/api/stack/snapshots/save
+83403fa2:.github/yaml/build-manifest.yml:794:    - UI_ROUTE_STACK_SNAPSHOT_RESTORE=/api/stack/snapshots/restore
+83403fa2:.github/yaml/build-manifest.yml:833:    - UI_ROUTE_ZONE_ROLLBACK=/domains/zone-rollback
+83403fa2:.github/yaml/build-manifest.yml:865:    - UI_ROUTE_KEA_ROLLBACK=/dhcp/kea-rollback
+83403fa2:.github/yaml/build-manifest.yml:1391:    # What: DNS zone snapshot dir and how many stay.
+83403fa2:.github/yaml/build-manifest.yml:1392:    # Why: the ui keeps a rollback point per zone change.
+83403fa2:.github/yaml/build-manifest.yml:1394:    - DNS_SNAPSHOT_DIR=@UI_DATA_DIR@/dns-snapshots
+83403fa2:.github/yaml/build-manifest.yml:1395:    - DNS_SNAPSHOT_KEEP=20
+83403fa2:.github/yaml/build-manifest.yml:1396:    # What: whole-stack state snapshots: dir, count, file.
+83403fa2:.github/yaml/build-manifest.yml:1397:    # Why: a restore gives back the state of that time.
+83403fa2:.github/yaml/build-manifest.yml:1399:    - STACK_SNAPSHOT_DIR=@UI_DATA_DIR@/stack-snapshots
+83403fa2:.github/yaml/build-manifest.yml:1400:    - STACK_SNAPSHOT_KEEP=50
+83403fa2:.github/yaml/build-manifest.yml:1401:    - STACK_SNAPSHOT_FILE=stack.json
+83403fa2:.github/yaml/build-manifest.yml:1426:    # What: number of Kea config snapshots kept.
+83403fa2:.github/yaml/build-manifest.yml:1427:    # Why: the ui keeps a rollback point per change.
+83403fa2:.github/yaml/build-manifest.yml:1429:    - KEA_SNAPSHOT_KEEP=20
+83403fa2:.github/yaml/build-manifest.yml:1944:    - DNS_SNAPSHOT_DIR=path;;;fixed;ui
+83403fa2:.github/yaml/build-manifest.yml:1945:    - DNS_SNAPSHOT_KEEP=uint;1;1000;live;ui
+83403fa2:.github/yaml/build-manifest.yml:1946:    - STACK_SNAPSHOT_DIR=path;;;fixed;ui
+83403fa2:.github/yaml/build-manifest.yml:1947:    - STACK_SNAPSHOT_FILE=text;;;fixed;ui
+83403fa2:.github/yaml/build-manifest.yml:1948:    - STACK_SNAPSHOT_KEEP=uint;1;1000;live;ui
+83403fa2:.github/yaml/build-manifest.yml:1983:    - KEA_CONFIG_SNAPSHOT_DIR=path;;;fixed;ui
+83403fa2:.github/yaml/build-manifest.yml:1984:    - KEA_CONFIG_SNAPSHOT_FILE=text;;;fixed;ui
+83403fa2:.github/yaml/build-manifest.yml:1985:    - KEA_SNAPSHOT_KEEP=uint;1;1000;live;ui
+83403fa2:.github/yaml/build-manifest.yml:2289:  # Why: logs, snapshots, DNS db, NATS, Netdata; no home.
+83403fa2:.github/yaml/build-manifest.yml:2299:    - pdns-config-snapshots-standard
+83403fa2:.github/yaml/build-manifest.yml:2300:    - pdns-config-snapshots-ssl
+83403fa2:.github/yaml/build-manifest.yml:2301:    - proxy-config-snapshots
+83403fa2:.github/yaml/build-manifest.yml:2829:  CI_BACKUP_RESTORE_DOC: docs/README.md
+83403fa2:.github/yaml/build-manifest.yml:2893:  CI_VALIDATE_SNAPSHOT_POLL_ATTEMPTS: 15
+83403fa2:.github/yaml/build-manifest.yml:2896:  # What: decoy host PDNS_API_KEY for the setup.sh rollback
+83403fa2:.github/yaml/build-manifest.yml:3089:    - proxmox-backup-file-restore
+83403fa2:.github/yaml/build-manifest.yml:3090:    - proxmox-backup-restore-image
+83403fa2:AGENTS.md:21:* [AG-CI-005] Distributed compilation MUST be governed by one canonical CI acceleration policy. Host lists, compiler selection, pump eligibility, fallback behavior, and diagnostics MUST derive from that owner and MUST NOT be independently implemented by consumers. Pump MAY be bypassed only for inputs proven incompatible with its include-server semantics. Required acceleration MUST fail closed; optional acceleration MAY fall back to local compilation only with an explicit diagnostic. `[AG-CI-022]` MUST govern ccache-over-distcc semantics.
+83403fa2:AGENTS.md:135:* [AG-OP-013] A pull request changing stateful setup, migration, generated configuration, runtime writing, restart/reload behavior, backup/restore, or deployment wiring MUST document: 1. owned state; 2. target converged state; 3. behavior on identical repeated execution; 4. behavior on mid-operation validation failure;   5. the test or guard proving those properties.
+83403fa2:AGENTS.md:148:* [AG-REL-010] Exactly one canonical release and artifact inventory MUST own stack images, packages, platforms, channels, retention, rollback anchors, and release state. Release documentation, automation, and derived representations MUST consume or derive from and remain synchronized with that inventory. Consumers MUST NOT independently own, duplicate, or override release or artifact inventory state.
+83403fa2:AGENTS.md:187:* [AG-VAL-023] RTFM MUST be performed before any assumption, technical conclusion, limitation claim, escalation, maintainer question, or blocked-state claim that can be resolved from authoritative sources. Applicable repository governance, current maintainer directives, authoritative project or upstream documentation, tool help, API or schema documentation, and documentation for any tool, image, dependency, API, or integration MUST be checked for relevant behavior, configuration, limits, supported operations, and syntax before design, change, weakening, documentation, reporting, escalation, asking the maintainer, or declaring behavior unknown, unsupported, unavailable, or blocked. Memory, prior experience, observed defaults, inference, or undocumented behavior MUST NOT be treated as fact. Technical conclusions MUST use verifiable evidence. Missing or contradictory authoritative evidence MUST remain unverified. A maintainer question or escalation MUST occur only when authoritative evidence is absent, contradictory, or leaves a genuinely non-technical decision under `[AG-WF-023]`.
+83403fa2:AGENTS.md:227:* [AG-WF-026] This rule MUST be the canonical durable-persistence contract. `Substantive knowledge` MUST include material findings, verified facts, evidence, reproductions, decisions, rejected alternatives and rationale, assumptions, constraints, limitations, unresolved questions, acceptance criteria, dependencies, risks, rollback information, implementation state, and required follow-up. A `durable record` MUST be a surviving repository or GitHub record that remains independently understandable without access to the originating chat, session, temporary environment, or worktree. Before an issue, pull request, branch, review thread, investigation, agent task, worktree, or comparable source is closed, merged, resolved, superseded, abandoned, deleted, cleaned up, handed off, or otherwise ended, all substantive knowledge not already present in the surviving durable record MUST be consolidated there. A link to a transient source MUST NOT count as consolidation. Chats, agent reports, local notes, temporary files, CI output, unpushed commits, branches, worktrees, or review discussions MUST NOT remain the only copy of substantive knowledge. Consolidation MUST preserve provenance, accepted and rejected decisions, current implementation state, and unresolved remainder. Summaries MAY be used only when all material conclusions, constraints, rationale, risks, rejected alternatives, and follow-up remain preserved. Significant state MUST be persisted during work and MUST NOT be deferred until final cleanup. Before an agent ends, hands off, removes its worktree, or allows its environment to terminate, substantive local work MUST be committed where appropriate, pushed to a named remote branch, and linked or summarized in a durable tracking object. Durable persistence MUST be verified before the lifecycle action through successful readback, expected commit and remote-branch verification, or equivalent proof. If transfer cannot be completed and verified, the source MUST remain active and completion or handoff MUST NOT be declared.
+83403fa2:AGENTS.md:234:* [AG-WF-033] Automated reviewer findings MUST be treated with the same obligations as human findings under `[AG-WF-007]`, `[AG-WF-008]`, `[AG-WF-009]`, and `[AG-WF-011]`. Severity MUST NOT reduce those obligations. Automated rule citations MUST identify both Rule ID and Rule Name and MUST be independently checked against current rule text. Automated review and verification MUST explicitly apply `[AG-CODE-011]`, `[AG-CODE-012]`, and `[AG-CODE-013]`, including applicable duplicate searches. Before resolution, the strongest verification capability supported by the applicable orchestration tooling MUST be used. Claude-based agents MUST use `advisor`; GPT-based agents MUST use the largest current selectable model at its highest supported reasoning tier; other providers MUST use their strongest selectable capability. Tool support MUST be verified. If the current thread cannot perform that verification, it MUST dispatch an agent that can. The resolution response MUST identify applicable Rule IDs and Rule Names, the established root cause, completion of the `[AG-CODE-011]` through `[AG-CODE-013]` checks, and the stronger verification actually performed. Private or undocumented verification MUST NOT satisfy this rule.
+83403fa2:AGENTS.md:235:* [AG-WF-034] A cohesive unit of work MUST NOT be split across multiple pull requests using only copied snapshots or prose merge-order instructions. Related pull request dependencies MUST be mechanically enforced through actual branch or rebase relationships, Draft state, disabled auto-merge, or equivalent controls. If mechanical enforcement is genuinely unavailable, the dependency MUST also appear prominently in title and body. Downstream work MUST NOT merge before required upstream dependencies.
+83403fa2:AGENTS.md:237:* [AG-WF-036] A self-hosted-runner job that narrows its checkout through sparse checkout MUST explicitly restore the full working tree before the job ends. Restoration MUST be verified against actual Git index state so that no path retains the `skip-worktree` bit. Successful sparse-checkout command exit status alone MUST NOT prove restoration. The verification itself MUST fail closed on both verification errors and incomplete restoration.
+83403fa2:AGENTS.md:243:* [AG-WF-042] Before any command discards, rewinds, or overwrites work, including `git reset`, `git revert`, change-dropping `git checkout` or `git restore`, `git clean`, or a force-variant push, current state MUST first be committed even when broken, unfinished, or wrong. `git commit --allow-empty` MUST be used when nothing is staged. `git reset` MUST require the exact maintainer phrase `ACK for Reset`. `git revert` MUST require the exact maintainer phrase `ACK for Revert`. Both MUST satisfy `[AG-WF-029]`. The only reset exception MUST be the clean scratch-worktree provisioning path required by `[AG-WF-024]`, and it MAY proceed without `ACK for Reset` only after verification that no unique unpushed work exists. No exception to `ACK for Revert` exists; absence of that exact authorization MUST be treated as formal DISACK.
+83403fa2:README.md:75:- create pre-update rollback backups
+83403fa2:README.md:77:- restore setup-script backups
+83403fa2:README.md:335:- create a config-only rollback backup before changing the stack
+83403fa2:README.md:341:- automatically roll back to the pre-update backup if that health check fails
+83403fa2:README.md:375:**Update validation:** The update command validates your configuration during the process. If required config values are missing or invalid, the update will abort immediately rather than continuing with a partial or degraded configuration. If this happens, check that `/opt/lancache-ng/current/deploy/prod/.env` exists and contains all required keys. See `docs/README.md` (section 7) for rollback options.
+83403fa2:README.md:384:Use `--config` for small update rollback backups. Use `--full` only when you also need cache objects, because full backups can be very large. Restore a backup with:
+83403fa2:README.md:387:sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+83403fa2:README.md:390:See `docs/README.md` (section 7) for backup scope, restore testing, secret handling, CA lifecycle notes, and rollback details.
+83403fa2:README.md:474:- directory listings of the zone, stack and Kea snapshots (file names
+83403fa2:README.md:593:docs/README.md   (section 4: CA certificate, section 7: backup and restore)
+83403fa2:README.md:644:  `<domain>` (same names, snapshot of both zones first) and deletes it. If a
+83403fa2:README.md:791:serial, as after a restore of the primary, first gets a serial above it on
+83403fa2:README.md:792:the primary, so the secondary takes the restored zone. A secondary of an older version answers
+83403fa2:README.md:835:  `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
+83403fa2:README.md:836:  `.env.local.pre-restore-<UTC time>` when the backup has none.
+83403fa2:README.md:841:inside a restored v0.4.0 backup. The `setup.sh` of v0.4.0 reads `.env` when no
+83403fa2:README.md:897:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+83403fa2:README.md:899:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+83403fa2:README.md:908:The Admin UI keeps snapshots of the Kea DHCP configuration (`KEA_SNAPSHOT_KEEP`, default `20`), of the lan and private reverse zone records (`DNS_SNAPSHOT_KEEP`, default `20`) and of the whole stack state after every change (`STACK_SNAPSHOT_KEEP`, default `50`) for operator-selected rollback (`setup.sh reset-to-last-known-good-config stack|kea|dns`); see [docs/README.md](docs/README.md#6-known-good-snapshots-and-rollback).
+83403fa2:README.md:983:`deploy/prod/.env`, create a rollback backup before pulling new repository
+83403fa2:README.md:995:update command creates another rollback backup after the pull, applies
+83403fa2:deploy/prod/docker-compose.yml:155:    # What: the log input on loopback; NTP on IP_HTTP.
+83403fa2:docs/README.md:18:6. [Known-good snapshots and rollback](#6-known-good-snapshots-and-rollback)
+83403fa2:docs/README.md:19:7. [Backup, restore and rollback](#7-backup-restore-and-rollback)
+83403fa2:docs/README.md:57:  | `setup.sh update [install-dir]` | update the stack with health gates and rollback |
+83403fa2:docs/README.md:60:  | `setup.sh restore <archive> [install-dir]` | restore a backup archive |
+83403fa2:docs/README.md:63:  | `setup.sh reset-to-last-known-good-config <service> ...` | roll back the whole stack, a Kea configuration or a DNS zone (section 6) |
+83403fa2:docs/README.md:90:restored.
+83403fa2:docs/README.md:404:## 6. Known-good snapshots and rollback
+83403fa2:docs/README.md:406:A snapshot is a stored copy of a configuration that was applied successfully.
+83403fa2:docs/README.md:407:Snapshots are separate from the install backup (section 7): they keep a few
+83403fa2:docs/README.md:410:together; a Kea or zone snapshot holds one subject.
+83403fa2:docs/README.md:412:### 6.1 Snapshot store
+83403fa2:docs/README.md:414:One store (`snapshot::Store`, `services/lancache-ng/src/lancache-ng.rs` (`mod shared`)) owns the format:
+83403fa2:docs/README.md:416:- A snapshot id is a digit string, the nanoseconds since the Unix epoch; a
+83403fa2:docs/README.md:417:  longer or larger id is newer. A snapshot is one file named by the id, or a
+83403fa2:docs/README.md:420:  snapshots. Pruning keeps at least one snapshot, so a rollback target always
+83403fa2:docs/README.md:426:| Subject | Store | Retention | Rollback |
+83403fa2:docs/README.md:428:| Kea DHCP configuration | `KEA_CONFIG_SNAPSHOT_DIR` (`KEA_CONFIG_SNAPSHOT_FILE`) | `KEA_SNAPSHOT_KEEP` (SOT 20) | Admin UI DHCP page (`POST /dhcp/kea-rollback`); `setup.sh reset-to-last-known-good-config kea` |
+83403fa2:docs/README.md:429:| Records of every LAN domain zone (`DHCP_DOMAIN`, `DNS_EXTRA_LAN_DOMAINS`) and the private reverse zones | `DNS_SNAPSHOT_DIR/<zone>` | `DNS_SNAPSHOT_KEEP` (SOT 20) | Admin UI domains page (`POST /domains/zone-rollback`); `setup.sh reset-to-last-known-good-config dns` |
+83403fa2:docs/README.md:430:| Whole stack: storable settings, Kea configuration, own zones | `STACK_SNAPSHOT_DIR` (`STACK_SNAPSHOT_FILE`) | `STACK_SNAPSHOT_KEEP` (SOT 50) | REST `POST /api/stack/snapshots/restore`; CLI `lancache-ng system snapshot restore <id>`; `setup.sh reset-to-last-known-good-config stack` |
+83403fa2:docs/README.md:432:Other zones, such as the RPZ, are not snapshotted. TSIG keys and zone metadata
+83403fa2:docs/README.md:433:are not part of a zone snapshot.
+83403fa2:docs/README.md:439:applied configuration as a snapshot. A rollback applies a stored snapshot
+83403fa2:docs/README.md:440:through the same path. DHCP changes from the Admin UI can therefore be undone
+83403fa2:docs/README.md:445:A snapshot of the zone's record sets (as JSON) is taken after every record
+83403fa2:docs/README.md:447:create no snapshot.
+83403fa2:docs/README.md:449:A rollback sends one PATCH to PowerDNS: `REPLACE` for every snapshot record
+83403fa2:docs/README.md:450:set, `DELETE` for every current record set the snapshot lacks. PowerDNS raises
+83403fa2:docs/README.md:452:rollback is never automatic: an older zone can undo leases and host names
+83403fa2:docs/README.md:458:(`stack::state_after`). `lancache-ng system snapshot list|save|restore <id>`
+83403fa2:docs/README.md:459:and the REST routes `GET /api/stack/snapshots`, `POST
+83403fa2:docs/README.md:460:/api/stack/snapshots/save` and `POST /api/stack/snapshots/restore` list,
+83403fa2:docs/README.md:461:keep and give back one state. A restore first keeps the current state as a
+83403fa2:docs/README.md:473:./setup.sh reset-to-last-known-good-config stack [install-dir] [snapshot-id] [--yes]
+83403fa2:docs/README.md:474:./setup.sh reset-to-last-known-good-config kea [install-dir] [snapshot-id] [--yes]
+83403fa2:docs/README.md:475:./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]
+83403fa2:docs/README.md:479:- Without a snapshot id the newest is offered after a confirmation; `--yes`
+83403fa2:docs/README.md:481:- `stack` lists the stack states and restores one through `lancache-ng
+83403fa2:docs/README.md:482:  system snapshot` in the `ui` container. It needs the ui process; the
+83403fa2:docs/README.md:484:- `kea` lists the snapshots in `KEA_CONFIG_SNAPSHOT_DIR` on the host and
+83403fa2:docs/README.md:487:- `dns` runs the rollback through `lancache-ng ui` in the `ui` container.
+83403fa2:docs/README.md:488:  PowerDNS keeps snapshots per zone, so `<zone>` is required; without it the
+83403fa2:docs/README.md:489:  command lists the zones that have snapshots.
+83403fa2:docs/README.md:495:`dns-config-snapshots`, `proxy-config-snapshots` and `dhcp-config-snapshots`
+83403fa2:docs/README.md:502:## 7. Backup, restore and rollback
+83403fa2:docs/README.md:512:sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
+83403fa2:docs/README.md:517:  automatic pre-update backup that `update` and `auto-update` roll back from.
+83403fa2:docs/README.md:521:  revision together with the restored configuration. A checkout on another
+83403fa2:docs/README.md:528:  failed move points `current` back, restores the pre-update backup and removes
+83403fa2:docs/README.md:530:- `backup` and `restore` check that the required archive tools exist. On an
+83403fa2:docs/README.md:531:  `apt-get` system a missing `tar` or `rsync` is installed first. `restore`
+83403fa2:docs/README.md:539:| `--config` (default) | configuration, certificates, secrets and service runtime databases; not the cache payload | before updates, rollback |
+83403fa2:docs/README.md:567:the snapshot volumes of section 6. Back up the logs manually when they have to
+83403fa2:docs/README.md:575:### 7.4 Restore
+83403fa2:docs/README.md:577:`restore` restores what the archive captured, including the shape `.env` had at
+83403fa2:docs/README.md:591:  restored and not re-resolved against `LANCACHE_IMAGE_CHANNEL`. A restore after
+83403fa2:docs/README.md:596:  renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
+83403fa2:docs/README.md:598:  holds all settings in `.env.local`; restore renames it to `.env`.
+83403fa2:docs/README.md:599:- Without Docker or Compose for the target, a config-only restore still works;
+83403fa2:docs/README.md:602:- If convergence or validation fails, `restore` fails closed: it keeps the
+83403fa2:docs/README.md:603:  restored files and volumes as restored and leaves the stack **stopped**. Fix
+83403fa2:docs/README.md:605:- `restore` refuses when another install directory still has containers for the
+83403fa2:docs/README.md:607:  restore into a different install path while Docker still has volumes labeled
+83403fa2:docs/README.md:608:  for the archived project. Same-directory and cross-host restores are
+83403fa2:docs/README.md:611:  and matching absolute paths in the restored runtime env file are rewritten.
+83403fa2:docs/README.md:613:### 7.5 Roll back after a failed update
+83403fa2:docs/README.md:621:2. Restore it:
+83403fa2:docs/README.md:624:   sudo /opt/lancache-ng/current/setup.sh restore /var/backups/lancache-ng/lancache-ng-config-YYYYMMDDTHHMMSSZ.tar.zst /opt/lancache-ng
+83403fa2:docs/README.md:637:To roll back to a different revision than the one in the backup, read
+83403fa2:docs/README.md:642:### 7.6 Test restores
+83403fa2:docs/README.md:644:Restore periodically on a spare host or VM, then check:
+83403fa2:docs/README.md:646:1. the stack is running (`restore` starts it after a successful convergence);
+83403fa2:docs/README.md:650:5. in HTTPS mode, clients still trust the restored `ca.crt`;
+83403fa2:docs/README.md:651:6. with DHCP enabled, the Kea configuration and leases are restored before DHCP
+83403fa2:docs/README.md:815:  directories) and the restore guard conditions of section 7.4;
+83403fa2:docs/architecture-ng.md:56:One owner per decision. No component undoes the work of another.
+83403fa2:docs/architecture-ng.md:89:is down (`dhcp kea-rollback`, `dns flush`, `ui zone-snapshots`, `ui
+83403fa2:docs/architecture-ng.md:90:zone-rollback`). `ui dhcp-probe` is the probe itself, which the watchdog
+83403fa2:docs/architecture-ng.md:141:   `lancache-ng system snapshot restore <id>` (REST
+83403fa2:docs/architecture-ng.md:142:   `UI_ROUTE_STACK_SNAPSHOT_RESTORE`) and `setup.sh
+83403fa2:docs/architecture-ng.md:153:writable, because Kea `config-write` (ui edits, `setup.sh` rollback) saves it
+83403fa2:docs/architecture-ng.md:321:| DHCP-SNAPSHOT | `dhcp::kea_snapshots`, `snapshot::Store::rows`, `dhcp::kea_rollback` | `GET /api/kea-snapshots`: 200, answers<br>`POST /dhcp/kea-rollback`: 400, needs Kea mode | `dhcp kea-snapshots`: 0, answers<br>`dhcp kea-rollback <snapshot-id>`: in help, changes state, not called |
+83403fa2:docs/architecture-ng.md:332:| DNS-SNAPSHOT | `dns::zone_snapshots`, `snapshot::Store::rows`, `dns::rollback` | `GET /api/zone-snapshots`: 200, answers<br>`POST /domains/zone-rollback`: 400, checks input | `ui zone-snapshots`: 0, answers<br>`ui zone-rollback <zone> <snapshot-id>`: in help, changes state, not called |
+83403fa2:docs/architecture-ng.md:346:| STACK-STATE | `stack::state_capture` | `GET /api/stack/snapshots`: 200, answers<br>`POST /api/stack/snapshots/restore`: 400, checks input<br>`POST /api/stack/snapshots/save`: 500, needs PowerDNS | `system snapshot list`: 0, answers<br>`system snapshot save\|restore <id>`: in help, changes state, not called |
+83403fa2:docs/ci-2.0-architecture.md:269:**Self-hosted (persistent disk available, e.g. `codex-lxc`):** each host keeps its own **local** `ci-index.sqlite`. There is no global SQLite. ```text Self-hosted Host 1 -> local ci-index.sqlite Self-hosted Host 2 -> local ci-index.sqlite Self-hosted Host 3 -> local ci-index.sqlite ``` These three databases may be differently "warm" — that's fine, they are only a cache. A host that doesn't know an entry checks the Acceptance Ledger, then GHCR, and populates its own local SQLite. A host that already knows it gets a fast hit. If multiple runners on the same host share the local file: `WAL` mode, short transactions, and `busy_timeout`, so many readers can work concurrently and writes stay brief. This mirrors the already-decided persistent-`buildkitd`-per-host topology elsewhere in this document (§34) — same axis, same reasoning: persistent local disk removes a class of problems that a shared/networked store would otherwise have. **Hosted-fallback runners (no persistent disk):** GitHub Actions Cache is used, but **not** as a shared read/write file every matrix job touches. `actions/cache` entries are immutable per key — GitHub documents that an existing cache entry's content cannot be changed; a cache must be saved under a new key. This makes "every matrix job restores the same DB file, writes its own rows, and saves it back" architecturally impossible as a merge: whichever job's save lands under that key wins, and every other job's rows are silently dropped. That is not a race to watch for, it is a guaranteed silent data-loss pattern under exactly the workload the index exists for. The correct shape, reusing the same single-aggregator pattern as §26.1:
+83403fa2:docs/ci-2.0-architecture.md:286:                   SQLite snapshot
+83403fa2:docs/ci-2.0-architecture.md:291:Each matrix job only ever produces a small result, e.g.: ```json { "service": "dns", "platform": "linux/amd64", "build_identity": "...", "digest": "sha256:...", "state": "ACCEPTED" } ``` Only the aggregator merges them, writes one SQLite transaction, and saves the resulting snapshot under a fresh cache key. Hosted runners on a later run restore the latest snapshot for read acceleration only; they never write back directly. Cache retention and size are operational platform/repository settings, not CI 2.0 architectural constants. CI 2.0 MUST NOT hardcode platform-default retention or size values and, more importantly, **correctness must never depend on any cache retention window or quota**: ```text Actions Cache lost -> performance loss Acceptance Ledger lost/corrupted -> CI blocked / deliberately reconstructed GHCR digest missing -> artifact genuinely missing Compile fails -> no persistent artifact Scan fails -> no ACCEPTED artifact One matrix job fails -> other successful results remain valid ```
+83403fa2:docs/ci-2.0-architecture.md:293:The aggregator may update Policy Truth (the Acceptance Ledger) and a disposable SQLite snapshot. Reprocessing the same logical set of `result.json` inputs MUST converge to the same accepted policy state and an equivalent SQLite materialized view, independent of input order or retry count. Malformed or partial result records MUST fail before any acceptance write. Duplicate records for the same identity with identical content MAY collapse; conflicting records for the same identity MUST fail closed. The Acceptance Ledger write remains the atomic policy-truth update. SQLite is never authoritative: if snapshot creation or cache save fails after the ledger update, a retry MUST reconstruct the disposable view from the canonical truths and MUST NOT create a second or divergent acceptance state. If the ledger update did not complete, no SQLite/cache state may be interpreted as acceptance. This makes a retry after interruption between ledger and snapshot converge to the same end state as an uninterrupted aggregation.
+83403fa2:docs/ci-2.0-architecture.md:554:        +-> mismatch -> rollback/fail
+83403fa2:docs/ci-2.0-architecture.md:672:Runtime-mounted templates also enter candidate selection and the consumer's baked-default scan. They are not Rust compiler or image packaging inputs. The UI's NGINX templates, Compose mount, and PSL restore resolve the same repository directory from the build manifest.
+83403fa2:docs/ci-2.0-architecture.md:839:Protected roots can include: `master`/`latest`, `nightly`, active release candidates, active PR candidates, currently accepted desired states, rollback releases, retention policy.
+83403fa2:docs/ci-2.0-architecture.md:931:CI 2.0 is not done until at least the following cases work. **Test A — README only:** README changed. Expected: planner runs, final required check runs, builds = 0, scans = 0, registry writes = 0, heavy runners = 0. **Test B — Dockerfile comment:** comment in `services/dns/Dockerfile` changed. Expected: semantic identity unchanged, NOOP. **Test C — Bats comment:** comment in `ci.bats` changed. Expected: test identity unchanged, NOOP. **Test D — Test logic:** a real test in `ci.bats` changed. Expected: affected tests run, container builds = 0. **Test E — DNS source:** DNS build input changed. Expected: DNS considered, unrelated services NOOP. **Test F — Runtime-only file:** `services/dns/cdn-domains.txt` changed. Expected: DNS impact calculated, proxy impact calculated, both NOOP, because no Dockerfile copies this file; the stack mounts it at runtime (§13, AG-CDN-001). **Test G — Registry down:** desired-artifact lookup hits a registry timeout. Expected: UNKNOWN, retry, block/fail if exhausted, builds = 0. **Test H — Build already running:** runner A builds identity X, runner B requests identity X. Expected: runner B waits/resolves, duplicate builds = 0. **Test I — Publish failure:** build succeeds, push fails. Expected: retry push of the exact produced artifact, second build = 0. **Test J — Readback failure:** build succeeds, publish reports success, readback fails. Expected: `PRODUCED_UNVERIFIED`, retry readback/publish diagnosis, second build = 0. **Test K — Digest mismatch:** expected digest != registry digest. Expected: `MISMATCH`, FAIL, replacement build = 0. **Test L — One service fails:** services fails, other services accepted. Expected: promotion blocked, successful service artifacts remain reusable. **Test M — Nightly unchanged:** `current_dev` desired state unchanged. Expected: container builds = 0. **Test N — Release already accepted:** release points at a fully accepted candidate. Expected: container builds = 0, atomic promotion, release assets generated/reused. **Test O — Full SHA:** search the entire CI for abbreviated Git SHA (must be 0) and abbreviated OCI digest (must be 0).
+83403fa2:docs/ci-2.0-architecture.md:1035:These are kept as long as they are, for example: referenced by nightly, referenced by `latest`/`master`, part of a release, a rollback root, needed by an active candidate, within the desired history policy, or still needed as a valid reuse result.
+83403fa2:docs/combined-release-and-checklist.md:19:7. [Rollback and retention](#7-rollback-and-retention)
+83403fa2:docs/combined-release-and-checklist.md:386:## 7. Rollback and retention
+83403fa2:docs/combined-release-and-checklist.md:388:Roll back with an immutable `sha-<full-sha>` or `vX.Y.Z` tag. Backups record
+83403fa2:docs/combined-release-and-checklist.md:408:| every version with a commit tag (`release.tag_commit`, `sha-<full-sha>`) | commit tags are durable rollback points |
+83403fa2:docs/combined-release-and-checklist.md:616:  | dead resolver | `configure-upstream-dns` with an address that runs no DNS | `setup.sh` reports the failed check and restores the three earlier values |
+83403fa2:docs/combined-release-and-checklist.md:643:  | legacy zone | start the ui on a PowerDNS database that holds `local.<domain>` with one record | the record is in `<domain>` under the same name, `local.<domain>` is deleted, both snapshots exist; a second start changes nothing |
+83403fa2:docs/combined-release-and-checklist.md:664:| Kea | a LAN client completes DISCOVER, OFFER, REQUEST, ACK; the address lies in the pool; the client receives the configured DNS and NTP options (AG-OP-014); a static reservation added through the Admin UI applies to the next lease of that MAC; the Admin UI rollback (`/dhcp/kea-rollback`) restores the earlier snapshot |
+83403fa2:docs/combined-release-and-checklist.md:671:CI covers the Kea snapshot and rollback against Kea's running config; the
+83403fa2:docs/combined-release-and-checklist.md:696:| The proxy serves stored files when the Internet is down | on a scratch stack in mode `auto`, cache a file, wait past `CACHE_FRESH_HOURS` (or run `check-cache-header` with its URL), then cut the uplink: after `CACHE_OFFLINE_AFTER` watchdog rounds the dashboard shows the offline alarm, the file comes at once as `STALE` and a never cached file fails at once; restore the uplink: the alarm goes and the next request is `REVALIDATED`; modes `online` and `offline` on the Dashboard override the probe | a request that waits for a timeout while offline, no switch back, or a switch in mode `online` |
+83403fa2:docs/combined-release-and-checklist.md:733:| One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
+83403fa2:docs/combined-release-and-checklist.md:814:stack back (`rollback_stack_update`). The flow never runs
+83403fa2:docs/combined-release-and-checklist.md:825:   10.12) and confirm that `rollback_stack_update` restores the pre-update
+83403fa2:docs/combined-release-and-checklist.md:838:| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) regressed from healthy to unhealthy during this update: <service>` and `rollback_stack_update` restores the backup |
+83403fa2:docs/combined-release-and-checklist.md:870:  `dns_rollback`, `kea_rollback`, `secondary_identity`.
+83403fa2:docs/combined-release-and-checklist.md:881:  root (`_ci_validation_env`); a rollback leg handing `setup.sh` no per-run
+83403fa2:docs/combined-release-and-checklist.md:882:  state root (`_ci_validate_setup_rollback`).
+83403fa2:docs/combined-release-and-checklist.md:977:- the rollback of already moved channel tags and the double digest read of
+83403fa2:docs/design-plannings/capability-inventory.md:27:| setup.sh | Install, update, backup, restore, secondary setup | Bash (host) |
+83403fa2:docs/design-plannings/capability-inventory.md:80:`snapshot` (`mod shared`), in `services/lancache-ng/src/lancache-ng.rs`.
+83403fa2:docs/design-plannings/capability-inventory.md:116:  NS or DS go from a LAN zone, the zone gets a snapshot, and the log names each
+83403fa2:docs/design-plannings/capability-inventory.md:133:- **Snapshots.** `snapshot::Store` keeps numbered known-good copies per zone;
+83403fa2:docs/design-plannings/capability-inventory.md:134:  `dns::rollback`, route `/domains/zone-rollback` and the CLI `zone-snapshots` and
+83403fa2:docs/design-plannings/capability-inventory.md:135:  `zone-rollback` restore one.
+83403fa2:docs/design-plannings/capability-inventory.md:177:- **Snapshots.** `kea_store` keeps known-good Kea configs; route
+83403fa2:docs/design-plannings/capability-inventory.md:178:  `/dhcp/kea-rollback` restores one.
+83403fa2:docs/design-plannings/capability-inventory.md:218:  `/api/stack/snapshots[/save|/restore]` and CLI `lancache-ng system snapshot
+83403fa2:docs/design-plannings/capability-inventory.md:219:  list|save|restore <id>` list, keep and give back one state, with a backup
+83403fa2:docs/design-plannings/capability-inventory.md:265:  `zone-snapshots`, `zone-rollback`, `dhcp-probe`, `lang`, `routes`,
+83403fa2:docs/design-plannings/capability-inventory.md:372:`create-logs-for-issue`, `secondary`, `backup`, `restore`,
+83403fa2:docs/design-plannings/capability-inventory.md:391:- `backup` and `restore` cover the persistent state; `reset-to-last-known-good-config
+83403fa2:docs/design-plannings/capability-inventory.md:392:  <service>` restores a DNS zone snapshot (`ui zone-rollback`) or a Kea
+83403fa2:docs/design-plannings/capability-inventory.md:393:  snapshot.
+83403fa2:docs/policy/naming-conventions-policy.md:7:backup/restore paths. Code identifiers are covered in "Code Naming
+83403fa2:docs/policy/naming-conventions-policy.md:124:### Backup/restore paths that depend on these names
+83403fa2:docs/policy/naming-conventions-policy.md:127:`restore_compose_volumes()` (see `docs/README.md`) discover Docker
+83403fa2:docs/policy/naming-conventions-policy.md:202:| `load_` | load stored state or configuration | `load_snapshot()` |
+83403fa2:docs/policy/naming-conventions-policy.md:207:| `create_` | create a new resource | `create_snapshot()` |
+83403fa2:docs/policy/naming-conventions-policy.md:214:| `delete_` | remove a resource permanently | `delete_snapshot()` |
+83403fa2:docs/threat-model.md:52:| Zone/record known-good snapshot + rollback | `services/lancache-ng/src/lancache-ng.rs` (`dns::rollback`, `dns::zone_snapshots`, route `/domains/zone-rollback`), `docs/README.md` (section 6) | T4 |
+83403fa2:docs/threat-model.md:53:| Whole-stack state + rollback | `services/lancache-ng/src/lancache-ng.rs` (`stack::state_save`, `stack::state_restore`, routes `UI_ROUTE_STACK_SNAPSHOTS`, `UI_ROUTE_STACK_SNAPSHOT_SAVE`, `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot`), `setup.sh reset-to-last-known-good-config stack` | T3, T4 |
+83403fa2:docs/threat-model.md:339:- **Zone/record rollback**: known-good snapshots are listed and restored by the
+83403fa2:docs/threat-model.md:340:  `ui` (`rollback`; route `/domains/zone-rollback` behind the UI
+83403fa2:docs/threat-model.md:341:  authentication and CSRF check, and the CLI `lancache-ng ui zone-snapshots` /
+83403fa2:docs/threat-model.md:342:  `zone-rollback`). Rollback is always operator-selected, never automatic on
+83403fa2:docs/threat-model.md:344:- **Whole-stack rollback**: a saved stack state holds the storable settings,
+83403fa2:docs/threat-model.md:345:  the Kea config and the own zones (`stack::state_save`); a restore takes a
+83403fa2:docs/threat-model.md:346:  backup first and runs under the change lock (`stack::state_restore`,
+83403fa2:docs/threat-model.md:347:  REST `UI_ROUTE_STACK_SNAPSHOT_RESTORE`, CLI `lancache-ng system snapshot
+83403fa2:docs/threat-model.md:348:  restore`, `setup.sh reset-to-last-known-good-config stack`). It is behind
+83403fa2:services/lancache-ng/src/lancache-ng.rs:3679:    // Why: a save and a restore write through one path.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:3889:                // Why: a stored @KEY@ part undoes the fix.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4312:    use crate::shared::{http, secret, snapshot};
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4818:    // Why: a stack restore puts Kea back as it ran.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4826:    // Why: set, restore and edit end the same way.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4828:    async fn apply_kea(api: &kea::Api, store: &snapshot::Store, cfg: &Value) -> Result<(), Fault> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4844:    // Why: set, rollback, edit and action stop alike.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4900:    // What: snapshot store of the Kea config.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4901:    // Why: each subnet change can be undone.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4903:    pub(crate) fn kea_store(s: &Settings) -> Result<snapshot::Store, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4904:        snapshot::Store::from_keys(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4906:            "KEA_CONFIG_SNAPSHOT_DIR",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4907:            "KEA_SNAPSHOT_KEEP",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:4908:            Some("KEA_CONFIG_SNAPSHOT_FILE"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5012:        Rollback(String),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5089:        KeaSnapshots,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5091:        KeaRollback,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5102:            "kea-snapshots",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5103:            crate::shared::cli::row(Op::KeaSnapshots, "kea-snapshots"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5107:            "kea-rollback",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5108:            crate::shared::cli::row(Op::KeaRollback, "kea-rollback <snapshot-id>"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5126:            // Why: the ui holds the Kea API and snapshots.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5132:            Op::KeaSnapshots => {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5133:                let route = ui("UI_ROUTE_KEA_SNAPSHOTS")?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5140:            // What: rollback calls Kea itself, not the ui.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5143:            Op::KeaRollback => match &args[1..] {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5145:                    kea_rollback(&s, id).await.map_err(|e| crate::ui::say(&e))?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5146:                    json!({"restored": "kea", "snapshot": id})
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5148:                _ => return Err(cli::usage(&COMMANDS, |o| *o == Op::KeaRollback)),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5163:                // What: rollback has its own word.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5168:                    .filter(|o| !matches!(o, DhcpOp::KeaRollback))
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5178:    // What: {"snapshots":[{id,created_unix}]} of Kea.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5181:    pub(crate) fn kea_snapshots(s: &Settings) -> Result<Value, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5185:    // What: put the Kea config back to a snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5188:    pub(crate) async fn kea_rollback(s: &Settings, id: &str) -> Result<(), Fault> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5192:        // What: the state before is kept as a snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5193:        // Why: a rollback can itself be rolled back.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5202:    // Why: snapshots and edits hold what config-set takes.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5212:    // What: store one Kea config as a snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5213:    // Why: edits and rollbacks write snapshots alike.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5215:    fn save_kea(store: &snapshot::Store, cfg: &Value) -> Result<(), String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5222:    // Why: get, edit, set, write, snapshot; one path.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:5368:            KeaEdit::Rollback(id) => Ok(kea_rollback(s, id).await?),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:6615:                // Why: own lists would undo the primary's.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:6694:                // What: rollback and CDN rows: own words.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:6702:                            DnsOp::ZoneRollback
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7454:    // What: zones that keep snapshots.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7457:    pub(crate) fn snapshot_zones(s: &Settings) -> Result<Vec<String>, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7463:    // What: snapshot store of one zone.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7464:    // Why: undo a bad change; count from the SOT.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7469:    ) -> Result<crate::shared::snapshot::Store, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7470:        let mut store = crate::shared::snapshot::Store::from_keys(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7472:            "DNS_SNAPSHOT_DIR",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7473:            "DNS_SNAPSHOT_KEEP",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7481:    // Why: each change can be undone later.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7483:    pub(crate) async fn snapshot(s: &Settings, api: &pdns::Api, zone: &str) -> Result<(), String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7491:    // What: snapshots of all zones, newest first.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7494:    pub(crate) fn snapshot_list(s: &Settings) -> Result<Vec<(String, Vec<Value>)>, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7496:        for zone in snapshot_zones(s)? {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7506:    pub(crate) fn zone_snapshots(s: &Settings) -> Result<Value, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7507:        let zones: serde_json::Map<String, Value> = snapshot_list(s)?
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7514:    // What: put one zone back to a snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7515:    // Why: PATCH restores; a new snapshot records it.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7517:    pub(crate) async fn rollback(s: &Settings, zone: &str, id: &str) -> Result<(), Fault> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7518:        if !snapshot_zones(s)?.iter().any(|z| z == zone) {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7520:                "err_zone_no_snapshots",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7525:        restore_zone(s, zone, &rows).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7531:    // Why: zone and stack rollback restore one way.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7533:    pub(crate) async fn restore_zone(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7539:        api.restore(zone, rows).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7540:        snapshot(s, &api, zone).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7949:    // What: write an rrset, snapshot it, flush caches.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:7961:        snapshot(s, api, zone).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8308:            // Why: restore sets ours back; AXFR skips lower
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8357:    // Why: UI, DDNS, AXFR and rollback all bump it.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8778:                snapshot(s, api, parent).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8823:            snapshot(s, api, &legacy).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8824:            snapshot(s, api, lan).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8827:            api.restore(lan, &saved).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:8828:            snapshot(s, api, lan).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:9045:    // Why: a restore sets it back; AXFR wants a higher one.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:9366:            // Why: snapshots and lists read them.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:9374:            // Why: rollback; SOA stays so the serial rises.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:9376:            pub async fn restore(&self, zone: &str, saved: &[Value]) -> Result<(), String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:12036:        // Why: secrets, tokens, snapshots share one mode.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13794:            Snapshot,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13827:                "snapshot",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13828:                crate::shared::cli::row(Op::Snapshot, "snapshot list|save|restore <id>"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13878:                (Some(Op::Snapshot), ["list"]) => (s.text("UI_ROUTE_STACK_SNAPSHOTS")?, Body::None),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13879:                (Some(Op::Snapshot), ["save"]) => {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13880:                    (s.text("UI_ROUTE_STACK_SNAPSHOT_SAVE")?, Body::Form(vec![]))
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13882:                (Some(Op::Snapshot), ["restore", id]) => (
+83403fa2:services/lancache-ng/src/lancache-ng.rs:13883:                    s.text("UI_ROUTE_STACK_SNAPSHOT_RESTORE")?,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14795:    // What: numbered known-good snapshots in one dir.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14796:    // Why: zone and Kea rollbacks pick one by id.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14798:    pub mod snapshot {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14803:        // What: snapshot dir, keep count, owner, file name.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14820:        // What: methods of the snapshot Store.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14841:            // What: the file that holds snapshot id.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14858:                    .map_err(|e| format!("snapshot {id}: {e}"))?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14877:            // What: the snapshots as id and time rows.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14892:            // What: {"snapshots":[{id,created_unix}]}.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14896:                Ok(serde_json::json!({"snapshots": self.rows()?}))
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14899:            // What: one snapshot, parsed as JSON.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14900:            // Why: rollback restores exactly this.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14904:                    return Err(Fault::input(format!("bad snapshot id {id:?}")));
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14907:                    .ok_or_else(|| Fault::input(format!("snapshot {id}: not found")))
+83403fa2:services/lancache-ng/src/lancache-ng.rs:14911:            // Why: at least one stays to roll back to.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17511:    pub(crate) fn state_store(s: &Settings) -> Result<crate::shared::snapshot::Store, String> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17512:        crate::shared::snapshot::Store::from_keys(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17514:            "STACK_SNAPSHOT_DIR",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17515:            "STACK_SNAPSHOT_KEEP",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17516:            Some("STACK_SNAPSHOT_FILE"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17534:            for zone in crate::dns::snapshot_zones(s)? {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17554:    // What: a settings key a state holds and restores.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17562:    // What: put the stack back to one saved state.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17565:    pub(crate) async fn state_restore(app: &Stack, id: &str) -> Result<(bool, Vec<Fault>), Fault> {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17569:        // Why: a broken part must not restore as empty.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17571:        let from = format!("snapshot {id}");
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17604:        let zones_before = crate::dns::snapshot_zones(&old)?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17605:        edit_and_adopt(app, old.clone(), edits).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17614:                Ok(()) => report.push(Fault::Plain("kea: restored".into())),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17622:            match crate::dns::restore_zone(&s, &zone, &rows).await {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17623:                Ok(()) => report.push(Fault::Plain(format!("zone {zone}: restored"))),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17637:    // What: keep the state of now as a snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17824:        edit_and_adopt(app, old, edits).await
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17828:    // Why: a save and a restore end the same way.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17830:    async fn edit_and_adopt(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17847:            // What: only changed keys get their old values.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17848:            // Why: a whole-file write undoes setup.sh edits
+83403fa2:services/lancache-ng/src/lancache-ng.rs:17855:                .map_err(|w| format!("{e}; old values not restored: {w}"))?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:18286:    use crate::dhcp::{kea_change, kea_snapshots, kea_state, kea_store, probe_cli};
+83403fa2:services/lancache-ng/src/lancache-ng.rs:18291:        ptr, record, rollback, rotate_tsig, save_secondaries, secondary_health, snapshot_list,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:18292:        snapshot_zones, valid_peer_name, zone_snapshots,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19248:        let groups: Vec<Value> = snapshot_list(&s)?
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19251:            .map(|(zone, rows)| json!({"zone": zone, "snapshots": rows}))
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19253:        ctx.insert("zone_snapshot_groups", &groups);
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19254:        ctx.insert("rollback_zones", &snapshot_zones(&s)?);
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19255:        ctx.insert("zone_snapshot_retention", &s.uint("DNS_SNAPSHOT_KEEP")?);
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19406:            DnsOp::ZoneRollback => rollback(&s, &get("zone"), &get("snapshot_id")).await,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19620:        ctx.insert("kea_snapshot_retention", &opt("KEA_SNAPSHOT_KEEP"));
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19645:        ctx.insert("kea_snapshots", &kea_store(&s)?.rows()?);
+83403fa2:services/lancache-ng/src/lancache-ng.rs:19752:            DhcpOp::KeaRollback => KeaEdit::Rollback(get("snapshot_id")),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20538:    // What: GET UI_ROUTE_STACK_SNAPSHOTS: saved states.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20539:    // Why: a restore picks one of them by id.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20541:    pub(crate) async fn stack_snapshots_api(State(app): Shared) -> Response {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20546:    // What: POST UI_ROUTE_STACK_SNAPSHOT_RESTORE id=...
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20547:    // Why: give back the whole state of one snapshot.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20549:    pub(crate) async fn stack_snapshot_restore_api(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20555:        let (ok, report) = crate::stack::state_restore(&app, &field(&form, "id")).await?;
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20559:    // What: POST UI_ROUTE_STACK_SNAPSHOT_SAVE.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20562:    pub(crate) async fn stack_snapshot_save_api(
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20688:    // What: zone snapshots as JSON, as setup.sh reads them.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20691:    pub(crate) async fn zone_snapshots_api(State(app): Shared) -> Response {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20692:        json_reply(zone_snapshots(&app.settings()).map(Some), "")
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20750:    // What: Kea config snapshots as JSON.
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20753:    pub(crate) async fn kea_snapshots_api(State(app): Shared) -> Response {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:20754:        json_reply(kea_snapshots(&app.settings()).map(Some), "")
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21199:        ZoneRollback => "UI_ROUTE_ZONE_ROLLBACK",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21216:        KeaRollback => "UI_ROUTE_KEA_ROLLBACK",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21252:            Some(Set::ZoneSnapshots) => Some(zone_snapshots(s).map(|v| println!("{v}"))),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21290:            Some(Set::ZoneRollback) => Some(match &args[1..] {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21291:                [zone, id] => rollback(s, zone, id).await.map_err(|e| say(&e)).map(|()| {
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21292:                    println!("{}", json!({"restored": zone, "snapshot": id}));
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21295:                    *c == Cmd::Set(Set::ZoneRollback)
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21323:        ZoneSnapshots,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21329:        ZoneRollback,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21348:            "zone-snapshots",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21349:            crate::shared::cli::row(Cmd::Set(Set::ZoneSnapshots), "zone-snapshots"),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21369:            "zone-rollback",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21371:                Cmd::Set(Set::ZoneRollback),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21372:                "zone-rollback <zone> <snapshot-id>",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21514:            route("UI_ROUTE_ZONE_SNAPSHOTS", Get, Api, zone_snapshots_api),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21515:            route("UI_ROUTE_KEA_SNAPSHOTS", Get, Api, kea_snapshots_api),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21540:            route("UI_ROUTE_STACK_SNAPSHOTS", Get, Api, stack_snapshots_api),
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21542:                "UI_ROUTE_STACK_SNAPSHOT_SAVE",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21545:                stack_snapshot_save_api,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21548:                "UI_ROUTE_STACK_SNAPSHOT_RESTORE",
+83403fa2:services/lancache-ng/src/lancache-ng.rs:21551:                stack_snapshot_restore_api,
+83403fa2:services/lancache-ng/src/lancache-ng.rs:22956:    // Why: the key holds $uri: %XX, ., .. and // undone.
+83403fa2:services/ui/src/lang/de.json:19:  "after_each_dhcp_change_that_was": "Nach jeder erfolgreich übernommenen DHCP-Änderung wird die validierte Konfiguration hier als Snapshot gesichert. Bei Bedarf kann auf einen früheren Snapshot zurückgerollt werden; die ausgewählte Konfiguration wird vor der Übernahme erneut geprüft.",
+83403fa2:services/ui/src/lang/de.json:56:  "configuration_snapshots": "Konfigurations-Snapshots",
+83403fa2:services/ui/src/lang/de.json:83:  "dhcp_rollback_q": "Auf diesen Snapshot zurückrollen? Die aktuelle DHCP-Konfiguration wird ersetzt.",
+83403fa2:services/ui/src/lang/de.json:187:  "is_saved_a_rollback_puts_an": ") gesichert. Zurücksetzen stellt einen älteren Stand her; seither angelegte Einträge gehen verloren. Unten stehen nur Zonen mit Sicherungen.",
+83403fa2:services/ui/src/lang/de.json:255:  "no_snapshots_for_this_zone_yet": "Noch keine Snapshots für diese Zone",
+83403fa2:services/ui/src/lang/de.json:256:  "no_snapshots_yet": "Noch keine Snapshots vorhanden",
+83403fa2:services/ui/src/lang/de.json:260:  "no_zone_snapshots_available_powerdns_not": "Keine Zonen-Snapshots verfügbar (PowerDNS momentan nicht erreichbar, oder noch kein Snapshot erstellt).",
+83403fa2:services/ui/src/lang/de.json:314:  "roll_back": "Zurückrollen",
+83403fa2:services/ui/src/lang/de.json:438:  "zone_rollback_q": "Zone {x} auf diesen Snapshot zurückrollen? Seit dem Snapshot hinzugekommene Einträge können dabei verloren gehen.",
+83403fa2:services/ui/src/lang/de.json:439:  "zone_snapshots_rollback": "Zonen-Sicherungen & Zurücksetzen",
+83403fa2:services/ui/src/lang/de.json:444:  "err_zone_no_snapshots": "Für die Zone {zone} gibt es keine Sicherungen.",
+83403fa2:services/ui/src/lang/en.json:19:  "after_each_dhcp_change_that_was": "After each DHCP change that was applied, the checked configuration is saved here as a snapshot. You can roll back to an earlier snapshot; the chosen configuration is checked again before it is applied.",
+83403fa2:services/ui/src/lang/en.json:56:  "configuration_snapshots": "Configuration snapshots",
+83403fa2:services/ui/src/lang/en.json:83:  "dhcp_rollback_q": "Roll back to this snapshot? The current DHCP configuration will be replaced.",
+83403fa2:services/ui/src/lang/en.json:187:  "is_saved_a_rollback_puts_an": ") are saved. A rollback puts an older state back; records added since then are lost. Only zones that have snapshots are listed below.",
+83403fa2:services/ui/src/lang/en.json:255:  "no_snapshots_for_this_zone_yet": "No snapshots for this zone yet",
+83403fa2:services/ui/src/lang/en.json:256:  "no_snapshots_yet": "No snapshots yet",
+83403fa2:services/ui/src/lang/en.json:260:  "no_zone_snapshots_available_powerdns_not": "No zone snapshots available (PowerDNS not reachable right now, or no snapshot made yet).",
+83403fa2:services/ui/src/lang/en.json:314:  "roll_back": "Roll back",
+83403fa2:services/ui/src/lang/en.json:438:  "zone_rollback_q": "Roll zone {x} back to this snapshot? Records added since the snapshot may be lost.",
+83403fa2:services/ui/src/lang/en.json:439:  "zone_snapshots_rollback": "Zone snapshots & rollback",
+83403fa2:services/ui/src/lang/en.json:444:  "err_zone_no_snapshots": "Zone {zone} keeps no snapshots.",
+83403fa2:services/ui/src/static/admin.css:1:*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.right-2{right:.5rem}.top-2{top:.5rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.ml-1{margin-left:.25rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.block{display:block}.inline{display:inline}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-2{height:.5rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-96{max-height:24rem}.w-16{width:4rem}.w-20{width:5rem}.w-24{width:6rem}.w-36{width:9rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-full{width:100%}.min-w-0{min-width:0}.max-w-3xl{max-width:48rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.flex-shrink-0,.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.select-all{-webkit-user-select:all;-moz-user-select:all;user-select:all}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.space-x-2>:not([hidden])~:not([hidden]){--tw-space-x-reverse:0;margin-right:calc(.5rem*var(--tw-space-x-reverse));margin-left:calc(.5rem*(1 - var(--tw-space-x-reverse)))}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.space-y-8>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-700>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(51 65 85/var(--tw-divide-opacity,1))}.divide-slate-700\/50>:not([hidden])~:not([hidden]){border-color:rgba(51,65,85,.5)}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre{white-space:pre}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-amber-500\/30{border-color:rgba(245,158,11,.3)}.border-blue-500\/30{border-color:rgba(59,130,246,.3)}.border-slate-500{--tw-border-opacity:1;border-color:rgb(100 116 139/var(--tw-border-opacity,1))}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-yellow-500\/30{border-color:rgba(234,179,8,.3)}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-blue-500{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.bg-blue-500\/10{background-color:rgba(59,130,246,.1)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235/var(--tw-bg-opacity,1))}.bg-green-500\/20{background-color:rgba(34,197,94,.2)}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74/var(--tw-bg-opacity,1))}.bg-purple-500{--tw-bg-opacity:1;background-color:rgb(168 85 247/var(--tw-bg-opacity,1))}.bg-purple-600{--tw-bg-opacity:1;background-color:rgb(147 51 234/var(--tw-bg-opacity,1))}.bg-red-900{--tw-bg-opacity:1;background-color:rgb(127 29 29/var(--tw-bg-opacity,1))}.bg-slate-600{--tw-bg-opacity:1;background-color:rgb(71 85 105/var(--tw-bg-opacity,1))}.bg-slate-600\/50{background-color:rgba(71,85,105,.5)}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-700\/50{background-color:rgba(51,65,85,.5)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-yellow-500\/10{background-color:rgba(234,179,8,.1)}.p-0{padding:0}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:.5rem}.pr-4{padding-right:1rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-blue-300{--tw-text-opacity:1;color:rgb(147 197 253/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250/var(--tw-text-opacity,1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-green-400{--tw-text-opacity:1;color:rgb(74 222 128/var(--tw-text-opacity,1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60/var(--tw-text-opacity,1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202/var(--tw-text-opacity,1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-yellow-300{--tw-text-opacity:1;color:rgb(253 224 71/var(--tw-text-opacity,1))}.text-yellow-400{--tw-text-opacity:1;color:rgb(250 204 21/var(--tw-text-opacity,1))}.placeholder-slate-400::-moz-placeholder{--tw-placeholder-opacity:1;color:rgb(148 163 184/var(--tw-placeholder-opacity,1))}.placeholder-slate-400::placeholder{--tw-placeholder-opacity:1;color:rgb(148 163 184/var(--tw-placeholder-opacity,1))}.placeholder-slate-500::-moz-placeholder{--tw-placeholder-opacity:1;color:rgb(100 116 139/var(--tw-placeholder-opacity,1))}.placeholder-slate-500::placeholder{--tw-placeholder-opacity:1;color:rgb(100 116 139/var(--tw-placeholder-opacity,1))}.opacity-0{opacity:0}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:border-slate-400:hover{--tw-border-opacity:1;border-color:rgb(148 163 184/var(--tw-border-opacity,1))}.hover\:bg-amber-500\/10:hover{background-color:rgba(245,158,11,.1)}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.hover\:bg-green-500:hover{--tw-bg-opacity:1;background-color:rgb(34 197 94/var(--tw-bg-opacity,1))}.hover\:bg-purple-500:hover{--tw-bg-opacity:1;background-color:rgb(168 85 247/var(--tw-bg-opacity,1))}.hover\:bg-red-500\/10:hover{background-color:rgba(239,68,68,.1)}.hover\:bg-red-800:hover{--tw-bg-opacity:1;background-color:rgb(153 27 27/var(--tw-bg-opacity,1))}.hover\:bg-slate-500:hover{--tw-bg-opacity:1;background-color:rgb(100 116 139/var(--tw-bg-opacity,1))}.hover\:bg-slate-600:hover{--tw-bg-opacity:1;background-color:rgb(71 85 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-700\/20:hover{background-color:rgba(51,65,85,.2)}.hover\:bg-slate-700\/30:hover{background-color:rgba(51,65,85,.3)}.hover\:bg-slate-700\/50:hover{background-color:rgba(51,65,85,.5)}.hover\:text-amber-300:hover{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.hover\:text-red-300:hover{--tw-text-opacity:1;color:rgb(252 165 165/var(--tw-text-opacity,1))}.hover\:text-slate-300:hover{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.focus\:ring-green-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(34 197 94/var(--tw-ring-opacity,1))}.focus\:ring-purple-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(168 85 247/var(--tw-ring-opacity,1))}.group:hover .group-hover\:opacity-100{opacity:1}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+83403fa2:services/ui/src/templates/base.html:472:  .toggle input:checked ~ .track { background: var(--tide); }
+83403fa2:services/ui/src/templates/base.html:501:  /* What: snapshot rows, subtabs and tab panels
+83403fa2:services/ui/src/templates/base.html:504:  .snapshot-row {
+83403fa2:services/ui/src/templates/base.html:507:  .snapshot-row:first-of-type { border-top: none; }
+83403fa2:services/ui/src/templates/base.html:508:  .snapshot-row .s-meta { color: var(--mist); font-size: 12px; margin-top: 2px; }
+83403fa2:services/ui/src/templates/base.html:509:  .snapshot-actions { display: flex; gap: 14px; font-size: 12.5px; }
+83403fa2:services/ui/src/templates/base.html:510:  .snapshot-actions a { color: var(--beam); text-decoration: none; }
+83403fa2:services/ui/src/templates/base.html:511:  .snapshot-actions a:hover { text-decoration: underline; }
+83403fa2:services/ui/src/templates/cachehamster.html:97:      <input type="hidden" name="back" value="{{ pages.cachehamster }}">
+83403fa2:services/ui/src/templates/dashboard.html:89:        <input type="hidden" name="back" value="/">
+83403fa2:services/ui/src/templates/dashboard.html:106:        <input type="hidden" name="back" value="/">
+83403fa2:services/ui/src/templates/dashboard.html:125:        <input type="hidden" name="back" value="/">
+83403fa2:services/ui/src/templates/dhcp.html:518:  <!-- What: lists Kea config snapshots with rollback -->
+83403fa2:services/ui/src/templates/dhcp.html:523:      <h2 class="text-lg font-semibold text-white">{{ t.configuration_snapshots }}</h2>
+83403fa2:services/ui/src/templates/dhcp.html:524:      <span class="text-xs text-slate-400">{{ t.kept }} {{ kea_snapshot_retention }}</span>
+83403fa2:services/ui/src/templates/dhcp.html:538:          {% for snapshot in kea_snapshots %}
+83403fa2:services/ui/src/templates/dhcp.html:541:              <span data-epoch="{{ snapshot.created_unix }}">{{ snapshot.created_unix }}</span>
+83403fa2:services/ui/src/templates/dhcp.html:544:              <form method="POST" action="{{ routes.kea_rollback | safe }}" class="inline"
+83403fa2:services/ui/src/templates/dhcp.html:545:                data-ask="{{ t.dhcp_rollback_q }}">
+83403fa2:services/ui/src/templates/dhcp.html:547:                <input type="hidden" name="snapshot_id" value="{{ snapshot.id }}">
+83403fa2:services/ui/src/templates/dhcp.html:549:                  {{ t.roll_back }}
+83403fa2:services/ui/src/templates/dhcp.html:555:          {% if kea_snapshots | length == 0 %}
+83403fa2:services/ui/src/templates/dhcp.html:557:            <td colspan="2" class="py-4 text-slate-500 text-center">{{ t.no_snapshots_yet }}</td>
+83403fa2:services/ui/src/templates/domains.html:431:        <input type="hidden" name="back" value="{{ pages.domains }}">
+83403fa2:services/ui/src/templates/domains.html:475:    {# What: zone snapshot table; rows come from the ui
+83403fa2:services/ui/src/templates/domains.html:476:       Why: the ui keeps snapshots in DNS_SNAPSHOT_DIR
+83403fa2:services/ui/src/templates/domains.html:481:          <h2 class="font-semibold text-slate-200">{{ t.zone_snapshots_rollback }}</h2>
+83403fa2:services/ui/src/templates/domains.html:483:            {{ t.after_every_change_the_lan_zone }}{% for domain in lan_domains %}{{ domain.name }}{% if not loop.last %}, {% endif %}{% endfor %}{{ t.is_saved_a_rollback_puts_an }}
+83403fa2:services/ui/src/templates/domains.html:486:        <span class="text-xs text-slate-400 flex-shrink-0">{{ t.kept }} {{ zone_snapshot_retention }}</span>
+83403fa2:services/ui/src/templates/domains.html:489:      {% if zone_snapshot_groups %}
+83403fa2:services/ui/src/templates/domains.html:491:        {% for group in zone_snapshot_groups %}
+83403fa2:services/ui/src/templates/domains.html:503:                {% for snapshot in group.snapshots %}
+83403fa2:services/ui/src/templates/domains.html:506:                    <time data-epoch="{{ snapshot.created_unix }}">{{ snapshot.created_unix }}</time>
+83403fa2:services/ui/src/templates/domains.html:512:                    <form method="POST" action="{{ routes.zone_rollback | safe }}" class="inline"
+83403fa2:services/ui/src/templates/domains.html:513:                          data-ask="{{ t.zone_rollback_q | replace(from="{x}", to=group.zone) }}">
+83403fa2:services/ui/src/templates/domains.html:516:                      <input type="hidden" name="snapshot_id" value="{{ snapshot.id }}">
+83403fa2:services/ui/src/templates/domains.html:518:                        {{ t.roll_back }}
+83403fa2:services/ui/src/templates/domains.html:524:                {% if group.snapshots | length == 0 %}
+83403fa2:services/ui/src/templates/domains.html:526:                  <td colspan="2" class="py-3 text-slate-500 text-center">{{ t.no_snapshots_for_this_zone_yet }}</td>
+83403fa2:services/ui/src/templates/domains.html:537:        {{ t.no_zone_snapshots_available_powerdns_not }}
+83403fa2:services/ui/src/templates/domains.html:586:        <div class="snapshot-row">
+83403fa2:services/ui/src/templates/domains.html:591:          <div class="snapshot-actions">
+83403fa2:services/ui/src/templates/domains.html:957:  // Why: removal cannot be undone; the page then reloads
+83403fa2:setup.sh:49:# Why: one place; rollback must find the backups there
+83403fa2:setup.sh:1875:    # What: a failed restart puts the old file back
+83403fa2:setup.sh:1880:            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+83403fa2:setup.sh:1955:# Why: install, update and restore may make a secret
+83403fa2:setup.sh:2365:# Why: add keeps a rollback's old compose working
+83403fa2:setup.sh:2422:# Why: backup, update and restore must find legacy data
+83403fa2:setup.sh:2797:# What: true if a copy is recorded after the last rollback
+83403fa2:setup.sh:3000:    # Why: a rollback to the old checkout still mounts it
+83403fa2:setup.sh:3027:# What: puts back lost files and dirs the old stack mounts
+83403fa2:setup.sh:3030:restore_quickstart_mounts() {
+83403fa2:setup.sh:3093:        || die "These mount sources are missing and git has no older copy:${missing}. Restore them, then rerun setup.sh update. Nothing was changed."
+83403fa2:setup.sh:3097:        # What: the restored file gets the mode git recorded
+83403fa2:setup.sh:3105:        git -C "${old_dir}" show "${commit}^:${rel}" > "${src}" || die "Failed to restore ${src} from git (exit $?)."
+83403fa2:setup.sh:3107:        printf 'restored|%s\n' "${rel}" >> "${record}" || die "Failed to record ${rel} in ${record} (exit $?)."
+83403fa2:setup.sh:3108:        print_ok "Restored ${rel} for the old stack from git ${commit}^"
+83403fa2:setup.sh:3118:    local https_ip https_on fresh kept kept_list restored
+83403fa2:setup.sh:3138:    restore_quickstart_mounts "${old_dir}" "${old_env}" "${record}"
+83403fa2:setup.sh:3262:    apply_stack_update_ordered "${stack_dir}" rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}" || apply_rc=$?
+83403fa2:setup.sh:3279:    # What: files put back for the old stack go too
+83403fa2:setup.sh:3282:    restored=$(awk -F'|' '$1 == "restored" { print $2 }' "${record}") || die "Failed to read ${record} (exit $?)."
+83403fa2:setup.sh:3285:        rm -f "${old_dir}/${copy}" || die "Failed to remove the restored file ${old_dir}/${copy}."
+83403fa2:setup.sh:3286:    done <<< "${restored}"
+83403fa2:setup.sh:3293:    done <<< "${bundle}"$'\n'"${restored}"
+83403fa2:setup.sh:3300:        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
+83403fa2:setup.sh:3329:rollback_quickstart_migration() {
+83403fa2:setup.sh:3344:        || { print_error "Failed to record the rollback in ${record} (exit $?)."; return 1; }
+83403fa2:setup.sh:3652:# Why: rollback restores them; a hand list misses mounts
+83403fa2:setup.sh:3689:# Why: backup and restore name one place; SOT subdir
+83403fa2:setup.sh:3698:# Why: backup keeps the newest N; restore tries them
+83403fa2:setup.sh:3735:# What: put the newest valid PSL backup in place.
+83403fa2:setup.sh:3738:psl_restore_backup() {
+83403fa2:setup.sh:3746:        write_file_atomically "${dest}" 0644 < "${tmp}" || die "Failed to restore ${f} to ${dest} (exit $?)."
+83403fa2:setup.sh:3747:        print_warn "Public Suffix List restored from backup ${f}"
+83403fa2:setup.sh:3786:    if psl_restore_backup "${dest}" "${tmp}"; then
+83403fa2:setup.sh:4091:            || die "Failed to restore ${rel} after moving its edits to ${local_env##*/}."
+83403fa2:setup.sh:4444:# Why: the resume restores exactly the state before it
+83403fa2:setup.sh:4500:# What: restores units that were active or enabled
+83403fa2:setup.sh:4573:rollback_update_after_env_failure() {
+83403fa2:setup.sh:4578:    rollback_stack_update "${_UPDATE_ROLLBACK_DIR}" \
+83403fa2:setup.sh:4579:        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "${_UPDATE_ROLLBACK_DIR}"
+83403fa2:setup.sh:4582:    print_recovery_help "${_UPDATE_ROLLBACK_DIR}"
+83403fa2:setup.sh:4596:# Why: one text for every failed update, rollback or restore
+83403fa2:setup.sh:4613:# What: the commands that undo the convergence pause
+83403fa2:setup.sh:5326:# Why: update and restore read the pins one way
+83403fa2:setup.sh:5434:# What: puts the .env snapshot back unless the run finished
+83403fa2:setup.sh:5437:migrate_env_restore() {
+83403fa2:setup.sh:5438:    if [[ "${migrate_done}" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
+83403fa2:setup.sh:5439:        write_file_atomically "${migrate_target}" < "${migrate_snapshot}" || {
+83403fa2:setup.sh:5440:            print_error "Could not restore ${migrate_target}; its snapshot stays at ${migrate_snapshot}."
+83403fa2:setup.sh:5443:        print_warn "Restored ${migrate_target} to its state before the update"
+83403fa2:setup.sh:5445:    rm -f -- "${migrate_snapshot}" || print_error "Failed to remove the snapshot ${migrate_snapshot} (exit $?)."
+83403fa2:setup.sh:5453:    # Why: restore must not re-resolve a rolled-back tag
+83403fa2:setup.sh:5472:    # What: a failed run puts the original .env back
+83403fa2:setup.sh:5475:    migrate_target="${env_file}" migrate_done=0 migrate_snapshot_ok=0
+83403fa2:setup.sh:5476:    migrate_snapshot=$(mktemp "$(dirname "${env_file}")/.$(basename "${env_file}").before.XXXXXX") \
+83403fa2:setup.sh:5477:        || die "Cannot snapshot ${env_file} before the update (exit $?)."
+83403fa2:setup.sh:5478:    trap migrate_env_restore EXIT
+83403fa2:setup.sh:5479:    copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
+83403fa2:setup.sh:5480:    migrate_snapshot_ok=1
+83403fa2:setup.sh:5527:        # What: a restore keeps archived channel pins
+83403fa2:setup.sh:5538:    # What: a restore skips the registry platform check
+83403fa2:setup.sh:5539:    # Why: pins were checked once; a rollback needs no GHCR
+83403fa2:setup.sh:5868:# Why: keeps minimal hosts able to back up and restore
+83403fa2:setup.sh:5911:    # Why: restore brings back what a quickstart had
+83403fa2:setup.sh:5919:    # Why: cache: full mode only; logs are no rollback state
+83403fa2:setup.sh:5941:# Why: recursive backups can fill disks and corrupt restores
+83403fa2:setup.sh:5980:# Why: backup and restore must handle damaged installs
+83403fa2:setup.sh:5992:# What: restarts the stack after backup or restore
+83403fa2:setup.sh:6020:    print_step "Stopping stack for consistent backup/restore"
+83403fa2:setup.sh:6126:# Why: skipping would restore an incomplete stack
+83403fa2:setup.sh:6128:restore_compose_volumes() {
+83403fa2:setup.sh:6135:        || die "Backup contains Docker volume payloads, but ${install_dir} has no docker-compose.yml or Docker is not available. Check the restored files and Docker, then restore again."
+83403fa2:setup.sh:6153:            || die "Failed to empty Docker volume ${volume} (exit $?). Rerun the restore; the archive is unchanged."
+83403fa2:setup.sh:6155:            || die "Failed to restore Docker volume ${volume} from ${archive} (exit $?). Rerun the restore; the archive is unchanged."
+83403fa2:setup.sh:6169:# Why: restore guard and secondary check read one label
+83403fa2:setup.sh:6215:# What: blocks restore if other installs share the volumes
+83403fa2:setup.sh:6218:guard_restore_shared_project_volumes() {
+83403fa2:setup.sh:6224:    guard_project_is_own restore "${install_dir}" "${project}"
+83403fa2:setup.sh:6227:        die "Refusing to restore: compose project '${project}' still has named Docker volumes on this host, but the backup is being restored into a different install directory (${install_dir} instead of ${archived_install_dir}). After docker compose down, Docker keeps the project label on the volumes but no longer retains a reliable install-dir owner marker, so same-host cross-directory restore would be ownership-ambiguous. Restore into ${archived_install_dir} instead, or remove the existing '${project}' volumes first if they are no longer needed."
+83403fa2:setup.sh:6231:# What: records image digests as a rollback reference
+83403fa2:setup.sh:6232:# Why: informational only; failures warn, never restore
+83403fa2:setup.sh:6311:    # Why: a backup without settings restores no stack
+83403fa2:setup.sh:6400:Config backups include text/configuration, Docker named volumes, and runtime databases needed for update rollback.
+83403fa2:setup.sh:6403:Restore with: ./setup.sh restore ${archive} ${install_dir}
+83403fa2:setup.sh:6412:# Why: its keys would win over the restored .env
+83403fa2:setup.sh:6414:restore_clear_stale_env_local_if_unarchived() {
+83403fa2:setup.sh:6420:    stale_target="${install_dir}/.env.local.pre-restore-$(utc_stamp)"
+83403fa2:setup.sh:6423:    print_warn "The backup has no .env.local, so the .env.local that was here is now ${stale_target}; only the restored settings count."
+83403fa2:setup.sh:6426:# What: restores a backup archive; the body is a subshell
+83403fa2:setup.sh:6429:cmd_restore() (
+83403fa2:setup.sh:6433:    [[ -n "${archive}" ]] || die "Usage: $0 restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]"
+83403fa2:setup.sh:6435:    # What: tools of the restore and its convergence step
+83403fa2:setup.sh:6436:    # Why: fails before restore mutations on minimal hosts
+83403fa2:setup.sh:6443:    tmp=$(mktemp -d) || die "Failed to create a temporary directory for the restore (exit $?)."
+83403fa2:setup.sh:6445:    # Why: a failed restore must not start a partial stack
+83403fa2:setup.sh:6447:    restore_cleanup() {
+83403fa2:setup.sh:6459:                        print_error "Files restored, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
+83403fa2:setup.sh:6465:                # Why: no start on a partial restore
+83403fa2:setup.sh:6467:                print_warn "Restore failed; leaving the stack stopped at ${install_dir} for manual recovery."
+83403fa2:setup.sh:6472:        # What: a failed restore keeps convergence paused
+83403fa2:setup.sh:6481:        rm -rf "${tmp}" || print_error "Failed to remove the restore workspace ${tmp} (exit $?)."
+83403fa2:setup.sh:6485:    trap restore_cleanup EXIT
+83403fa2:setup.sh:6516:    # Why: restore then puts back .env, the settings file
+83403fa2:setup.sh:6527:    guard_restore_shared_project_volumes "${install_dir}" "${archived_here}" "${archived_project}"
+83403fa2:setup.sh:6530:    # Why: it would start the stack on a half restore
+83403fa2:setup.sh:6535:    # Why: restore restarts only a stack that was running
+83403fa2:setup.sh:6542:            || die "Failed to restore ${install_dir} (exit $?)."
+83403fa2:setup.sh:6546:        restore_clear_stale_env_local_if_unarchived "${root}/${rel_install}" "${install_dir}"
+83403fa2:setup.sh:6552:                || die "Cannot rewrite restored config: an install path contains a line break."
+83403fa2:setup.sh:6569:        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+83403fa2:setup.sh:6571:    restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
+83403fa2:setup.sh:6572:    print_ok "Files restored from ${archive}"
+83403fa2:setup.sh:6574:    # What: restored quickstart archives move to deploy/prod
+83403fa2:setup.sh:6580:            die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update ${install_dir}"
+83403fa2:setup.sh:6601:        die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update ${install_dir}"
+83403fa2:setup.sh:6604:    restore_cleanup
+83403fa2:setup.sh:6652:  backup [options]     Create a config-only or full rollback backup.
+83403fa2:setup.sh:6653:  restore <archive>    Restore a setup-script backup.
+83403fa2:setup.sh:6654:  reset-to-last-known-good-config <service> [install-dir] [snapshot-id]
+83403fa2:setup.sh:6786:are restored. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+83403fa2:setup.sh:6800:confirm it, and the setting is undone if it still does not answer once
+83403fa2:setup.sh:6803:restored. If [install-dir] is omitted, ${DEFAULT_INSTALL_DIR} is used.
+83403fa2:setup.sh:6820:facts (Docker/Compose versions, disk space), and known-good-snapshot
+83403fa2:setup.sh:6876:        restore)
+83403fa2:setup.sh:6878:Usage: ./setup.sh restore <backup archive ($(lines_joined ' ' "$(archive_compressor exts)"))> [install-dir]
+83403fa2:setup.sh:6880:Restores a setup-script backup. Files from the archived install directory are
+83403fa2:setup.sh:6884:until it is healthy; a stack that does not become healthy ends the restore
+83403fa2:setup.sh:6899:Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+83403fa2:setup.sh:6900:       ./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+83403fa2:setup.sh:6905:documents: list this install's known-good config snapshots for <service> and
+83403fa2:setup.sh:6906:apply one -- the given [snapshot-id], or the newest after an explicit
+83403fa2:setup.sh:6908:API, the same sequence the Admin UI's own per-service rollback pages already
+83403fa2:setup.sh:6914:                     lancache-ng system snapshot in the ui container.
+83403fa2:setup.sh:6919:                     snapshots from KEA_CONFIG_SNAPSHOT_DIR in the
+83403fa2:setup.sh:6922:                     container (PowerDNS API restore; NOTIFY and AXFR
+83403fa2:setup.sh:6924:                     Unlike Kea, PowerDNS tracks snapshots per zone (each
+83403fa2:setup.sh:6927:                     currently have snapshots instead of guessing one.
+83403fa2:setup.sh:6930:              Applying a snapshot always takes effect immediately either way.
+83403fa2:setup.sh:7340:# What: restores the newest pre-update config backup
+83403fa2:setup.sh:7341:# Why: reuses cmd_restore instead of a second rollback path
+83403fa2:setup.sh:7343:rollback_stack_update() {
+83403fa2:setup.sh:7353:            print_error "Failed to list the backups under ${backup_root}; cannot roll back automatically."
+83403fa2:setup.sh:7361:        print_error "No pre-update backup archive found under ${backup_root}; cannot roll back automatically."
+83403fa2:setup.sh:7366:    # Why: the old dir kept its code; its backup restores
+83403fa2:setup.sh:7370:        # What: the new containers go before the restore
+83403fa2:setup.sh:7396:        # Why: -B needs a name; --detach restores it
+83403fa2:setup.sh:7406:    # What: the restored .env alone names the images
+83403fa2:setup.sh:7410:    # What: the old code restores its stack and waits for it
+83403fa2:setup.sh:7413:    if env -u LANCACHE_UPDATE_RESUMED bash "${code}/setup.sh" restore "${latest_backup}" "${install_dir}"; then
+83403fa2:setup.sh:7414:        # What: the restored .env names the old channel
+83403fa2:setup.sh:7419:            # What: only the restored files get the channel
+83403fa2:setup.sh:7430:        local restored_env STACK_SETUP_SH="${code}/setup.sh"
+83403fa2:setup.sh:7431:        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") \
+83403fa2:setup.sh:7433:        if ! wait_for_whole_stack "${install_dir}" "${restored_env}"; then
+83403fa2:setup.sh:7434:            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
+83403fa2:setup.sh:7437:        print_ok "Rollback completed; stack restored to its pre-update state."
+83403fa2:setup.sh:7440:    print_error "Rollback itself failed; inspect ${latest_backup} and ${install_dir} directly."
+83403fa2:setup.sh:7444:# What: UI first, then the rest; gated; rollback on fail
+83403fa2:setup.sh:7449:    local -a all_services other_services rollback=("${@:2}")
+83403fa2:setup.sh:7450:    [[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "${install_dir}")
+83403fa2:setup.sh:7483:    # What: 1 = rolled back, 2 = the rollback failed too
+83403fa2:setup.sh:7484:    # Why: callers must not claim a rollback that failed
+83403fa2:setup.sh:7486:    "${rollback[@]}" || return 2
+83403fa2:setup.sh:7498:    # Why: a die inside a step must reach the rollback path
+83403fa2:setup.sh:7582:# Why: switch and rollback must name the same files
+83403fa2:setup.sh:7627:# Why: rc 1 lets a rollback end in order; others exit
+83403fa2:setup.sh:7796:    # What: the switch is undone by the link, not by git
+83403fa2:setup.sh:7797:    # Why: the old dir keeps its code; rollback starts it
+83403fa2:setup.sh:7959:# What: runs update steps in fixed order, with rollback
+83403fa2:setup.sh:8013:                # Why: no code move or rollback needs them
+83403fa2:setup.sh:8030:        print_step "Creating pre-update rollback backup"
+83403fa2:setup.sh:8035:            die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
+83403fa2:setup.sh:8040:    # Why: a rollback needs them where the old code reads
+83403fa2:setup.sh:8053:        _UPDATE_ROLLBACK_DIR="${install_dir}"
+83403fa2:setup.sh:8054:        trap rollback_update_after_env_failure EXIT
+83403fa2:setup.sh:8065:        # What: a failed pull restores code and .env
+83403fa2:setup.sh:8070:        rollback_stack_update "${install_dir}" \
+83403fa2:setup.sh:8071:            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "${install_dir}"
+83403fa2:setup.sh:8085:            || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
+83403fa2:setup.sh:8162:# Why: no start undoes a stop by the user or by DHCP off
+83403fa2:setup.sh:8368:# Why: one file; the old ui file stays for a rollback
+83403fa2:setup.sh:8701:# What: lists known-good snapshot volumes with ls only
+83403fa2:setup.sh:8735:        printf '(no snapshots yet)\n' > "${out}"
+83403fa2:setup.sh:8739:# What: lists a known-good snapshot host path directly
+83403fa2:setup.sh:8740:# Why: Kea's snapshot path is a plain bind mount
+83403fa2:setup.sh:8793:    mkdir -p "${dest_root}" "${dest}/logs" "${dest}/env" "${dest}/known-good-snapshots" \
+83403fa2:setup.sh:8864:    print_step "Known-good-snapshot directory listings"
+83403fa2:setup.sh:8870:    for snap_key in DNS_SNAPSHOT_DIR STACK_SNAPSHOT_DIR; do
+83403fa2:setup.sh:8875:            "${dest}/known-good-snapshots/${snap_key,,}.txt"
+83403fa2:setup.sh:8877:    # What: Kea snapshots: host path, then named volume
+83403fa2:setup.sh:8884:        logbundle_host_path_listing "${kea_dir}/config-snapshots" "${dest}/known-good-snapshots/kea.txt"
+83403fa2:setup.sh:8886:        logbundle_named_volume_listing "${install_dir}" "${env_file}" kea-data config-snapshots \
+83403fa2:setup.sh:8887:            "${dest}/known-good-snapshots/kea.txt"
+83403fa2:setup.sh:8900:  known-good-snapshots/        directory listings only (no file content)
+83403fa2:setup.sh:8922:    local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
+83403fa2:setup.sh:8944:    # What: then zone and snapshot (DNS) or snapshot (Kea)
+83403fa2:setup.sh:8945:    # Why: DNS snapshots are per zone; Kea has one file
+83403fa2:setup.sh:8950:            snapshot_id="${rest[1]:-}"
+83403fa2:setup.sh:8953:            snapshot_id="${rest[0]:-}"
+83403fa2:setup.sh:8959:            reset_stack_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:8962:            reset_kea_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:8968:            reset_dns_to_last_known_good_config "dns" "${install_dir}" "${zone}" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:8971:            die "Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id]. Supported services: stack, kea, dns. Run './setup.sh reset-to-last-known-good-config --help' for details."
+83403fa2:setup.sh:8979:# What: lists finalized Kea snapshot ids, oldest first
+83403fa2:setup.sh:8982:list_kea_snapshot_ids() {
+83403fa2:setup.sh:8983:    local snapshot_root="$1" entry id
+83403fa2:setup.sh:8985:    for entry in "${snapshot_root}"/*/; do
+83403fa2:setup.sh:9115:# What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
+83403fa2:setup.sh:9118:kea_snapshot_host_dir() {
+83403fa2:setup.sh:9119:    local install_dir="$1" env_file="$2" kea_dir="$3" snapshot_dir target ui_svc
+83403fa2:setup.sh:9120:    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
+83403fa2:setup.sh:9126:    case "${snapshot_dir}" in
+83403fa2:setup.sh:9127:        "${target}"/*) printf '%s/%s\n' "${kea_dir}" "${snapshot_dir#"${target}"/}" ;;
+83403fa2:setup.sh:9128:        *) die "KEA_CONFIG_SNAPSHOT_DIR (${snapshot_dir}) is not under the Kea data mount ${target}." ;;
+83403fa2:setup.sh:9132:# What: rolls Kea back to a snapshot over HTTP control
+83403fa2:setup.sh:9136:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+83403fa2:setup.sh:9137:    local env_file state_dir kea_dir snapshot_root
+83403fa2:setup.sh:9139:    local -a snapshot_ids=()
+83403fa2:setup.sh:9168:    snapshot_root=$(kea_snapshot_host_dir "${install_dir}" "${env_file}" "${kea_dir}") || exit $?
+83403fa2:setup.sh:9169:    [[ -d "${snapshot_root}" ]] \
+83403fa2:setup.sh:9170:        || die "No known-good Kea config snapshots found at ${snapshot_root}."
+83403fa2:setup.sh:9172:    sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+83403fa2:setup.sh:9173:    [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}"
+83403fa2:setup.sh:9174:    [[ ${#snapshot_ids[@]} -gt 0 ]] \
+83403fa2:setup.sh:9175:        || die "No valid known-good Kea config snapshots found under ${snapshot_root}."
+83403fa2:setup.sh:9177:    print_step "Known-good Kea config snapshots (oldest first)"
+83403fa2:setup.sh:9178:    for sid in "${snapshot_ids[@]}"; do
+83403fa2:setup.sh:9179:        # What: forces base-10 for the snapshot id
+83403fa2:setup.sh:9182:        print_snapshot_line "${sid}" "$(( 10#${sid} / 1000000000 ))"
+83403fa2:setup.sh:9185:    # What: without an id the newest snapshot is taken
+83403fa2:setup.sh:9186:    # Why: the warning names it before anything is restored
+83403fa2:setup.sh:9188:    if [[ -z "${snapshot_id}" ]]; then
+83403fa2:setup.sh:9189:        snapshot_id="${snapshot_ids[${#snapshot_ids[@]}-1]}"
+83403fa2:setup.sh:9190:        warn_newest_snapshot "${snapshot_id}"
+83403fa2:setup.sh:9192:    [[ -f "${snapshot_root}/${snapshot_id}/dhcp4.json" ]] \
+83403fa2:setup.sh:9193:        || die "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+83403fa2:setup.sh:9194:    confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:9196:    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json")
+83403fa2:setup.sh:9198:    print_step "Validating snapshot ${snapshot_id} (config-test)"
+83403fa2:setup.sh:9200:    print_ok "Snapshot validated."
+83403fa2:setup.sh:9202:    print_step "Applying snapshot ${snapshot_id} (config-set)"
+83403fa2:setup.sh:9204:    print_ok "Snapshot applied to the running Kea server."
+83403fa2:setup.sh:9206:    print_step "Persisting snapshot ${snapshot_id} (config-write)"
+83403fa2:setup.sh:9208:    print_ok "Snapshot persisted to kea-dhcp4.conf."
+83403fa2:setup.sh:9210:    print_ok "Kea rolled back to known-good snapshot ${snapshot_id} (validated, applied, and persisted)."
+83403fa2:setup.sh:9211:    print_warn "This CLI fallback records no new known-good snapshot of the restored state; the next change of the DHCP settings in the Admin UI records one."
+83403fa2:setup.sh:9221:# What: one snapshot line: id $1, UTC time of seconds $2
+83403fa2:setup.sh:9222:# Why: the Kea and the DNS list show snapshots alike
+83403fa2:setup.sh:9224:print_snapshot_line() {
+83403fa2:setup.sh:9231:# What: warns that the newest snapshot id $1 is used
+83403fa2:setup.sh:9232:# Why: the Kea and the DNS rollback share the one text
+83403fa2:setup.sh:9234:warn_newest_snapshot() {
+83403fa2:setup.sh:9235:    print_warn "No snapshot id given; defaulting to the newest: $1"
+83403fa2:setup.sh:9238:# What: asks before rolling $1 back to snapshot $2
+83403fa2:setup.sh:9239:# Why: the Kea and the DNS rollback share one question
+83403fa2:setup.sh:9241:confirm_snapshot_rollback() {
+83403fa2:setup.sh:9242:    local target="$1" snapshot_id="$2" assume_yes="$3"
+83403fa2:setup.sh:9244:    confirm "Roll ${target} back to snapshot ${snapshot_id} now? This applies immediately." "N" \
+83403fa2:setup.sh:9248:# What: zones with a snapshot in the zone-snapshots JSON
+83403fa2:setup.sh:9251:list_dns_zones_with_snapshots() {
+83403fa2:setup.sh:9255:# What: "<id> <created_unix>" per snapshot, newest first
+83403fa2:setup.sh:9258:dns_zone_snapshot_entries() {
+83403fa2:setup.sh:9263:# Why: zone and stack rollback are commands of the ui
+83403fa2:setup.sh:9278:    local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+83403fa2:setup.sh:9285:    body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list)
+83403fa2:setup.sh:9286:    entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
+83403fa2:setup.sh:9287:        || die "Unrecognized snapshot list from the ui: ${body}"
+83403fa2:setup.sh:9294:        print_snapshot_line "${entries[${idx}]%% *}" "${entries[${idx}]#* }"
+83403fa2:setup.sh:9297:    if [[ -z "${snapshot_id}" ]]; then
+83403fa2:setup.sh:9298:        snapshot_id="${entries[0]%% *}"
+83403fa2:setup.sh:9299:        warn_newest_snapshot "${snapshot_id}"
+83403fa2:setup.sh:9303:        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
+83403fa2:setup.sh:9305:    [[ "${found}" -eq 1 ]] || die "Stack state '${snapshot_id}' not found."
+83403fa2:setup.sh:9307:    confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:9309:    print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
+83403fa2:setup.sh:9311:        lancache-ng system snapshot restore "${snapshot_id}")
+83403fa2:setup.sh:9314:        || die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
+83403fa2:setup.sh:9315:    print_ok "Stack rolled back to saved state ${snapshot_id}."
+83403fa2:setup.sh:9318:# What: rolls a DNS zone back to a chosen snapshot
+83403fa2:setup.sh:9319:# Why: a zone is required; PDNS snapshots are per zone
+83403fa2:setup.sh:9322:    local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+83403fa2:setup.sh:9323:    local env_file snapshots_body zone_canon resp zone_list entry_list
+83403fa2:setup.sh:9331:    snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots)
+83403fa2:setup.sh:9334:        zone_list=$(list_dns_zones_with_snapshots "${snapshots_body}") \
+83403fa2:setup.sh:9335:            || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+83403fa2:setup.sh:9338:        print_step "Zones with known-good snapshots on ${container}"
+83403fa2:setup.sh:9340:            print_warn "No zone currently has any known-good snapshot on ${container}."
+83403fa2:setup.sh:9346:        die "A zone is required for the dns/pdns target (PowerDNS tracks snapshots per zone, unlike Kea's single config file). Usage: ./setup.sh reset-to-last-known-good-config dns [install-dir] <zone> [snapshot-id] [--yes]"
+83403fa2:setup.sh:9351:    entry_list=$(dns_zone_snapshot_entries "${snapshots_body}" "${zone_canon}") \
+83403fa2:setup.sh:9352:        || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+83403fa2:setup.sh:9356:        || die "No known-good snapshots found for zone ${zone_canon} on ${container}."
+83403fa2:setup.sh:9358:    print_step "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)"
+83403fa2:setup.sh:9363:        print_snapshot_line "${eid}" "${ecreated}"
+83403fa2:setup.sh:9366:    # What: without an id the newest snapshot is taken
+83403fa2:setup.sh:9367:    # Why: the warning names it before anything is restored
+83403fa2:setup.sh:9369:    if [[ -z "${snapshot_id}" ]]; then
+83403fa2:setup.sh:9370:        snapshot_id="${entries[0]%% *}"
+83403fa2:setup.sh:9371:        warn_newest_snapshot "${snapshot_id}"
+83403fa2:setup.sh:9377:        [[ "${eid}" = "${snapshot_id}" ]] && { found=1; break; }
+83403fa2:setup.sh:9380:        || die "Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
+83403fa2:setup.sh:9382:    confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+83403fa2:setup.sh:9384:    print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
+83403fa2:setup.sh:9385:    resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}")
+83403fa2:setup.sh:9386:    [[ -n "$(json_value .restored "${resp}")" ]] \
+83403fa2:setup.sh:9387:        || die "Unrecognized rollback answer: ${resp}"
+83403fa2:setup.sh:9389:    print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
+83403fa2:setup.sh:9396:env_keys_snapshot() {
+83403fa2:setup.sh:9409:# What: puts each snapshot key back: raw value or absent
+83403fa2:setup.sh:9412:_env_keys_restore_locked() {
+83403fa2:setup.sh:9424:# What: snapshot keys back, then the stack up and healthy
+83403fa2:setup.sh:9427:rollback_env_keys() {
+83403fa2:setup.sh:9428:    local install_dir="$1" env_file="$2" what="$3" snapshot="$4" rc=0
+83403fa2:setup.sh:9429:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+83403fa2:setup.sh:9450:    local -n _change_snapshot_ref="$1"
+83403fa2:setup.sh:9464:    _change_snapshot_ref=$(env_keys_snapshot "${env_file}" "${keys[@]}") \
+83403fa2:setup.sh:9471:    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+83403fa2:setup.sh:9472:        "${_change_snapshot_ref}" || rc=$?
+83403fa2:setup.sh:9609:    local snapshot
+83403fa2:setup.sh:9628:    apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
+83403fa2:setup.sh:9695:    local env_file ip_http ip_https lan extra_lan apply_rc=0 snapshot
+83403fa2:setup.sh:9736:    apply_env_change_gated snapshot "${install_dir}" "${env_file}" "external DNS setting" "" \
+83403fa2:setup.sh:9740:    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot}" || apply_rc=$?
+83403fa2:setup.sh:9748:# What: new upstream setting live and answering, else undo
+83403fa2:setup.sh:9749:# Why: install and configure-upstream-dns promise a rollback
+83403fa2:setup.sh:9751:check_dns_upstream_or_restore() {
+83403fa2:setup.sh:9752:    local install_dir="$1" env_file="$2" snapshot="$3"
+83403fa2:setup.sh:9762:    rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "${snapshot}" || return 2
+83403fa2:setup.sh:10386:    # Why: one dns container name; rollback starts it again
+83403fa2:setup.sh:10586:    restore)
+83403fa2:setup.sh:10587:        shift; cmd_restore "$@"; exit 0 ;;
+83403fa2:setup.sh:10804:# Why: Watchtower cannot verify health or roll back
+83403fa2:setup.sh:11538:    check_dns_upstream_or_restore "${INSTALL_DIR}" "${ENV_FILE}" \

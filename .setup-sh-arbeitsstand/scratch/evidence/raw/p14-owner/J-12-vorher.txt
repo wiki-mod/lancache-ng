@@ -1,0 +1,55 @@
+.github/agent-dispatch-checklist.md:13:3. **Worktree binding, named and absolute**, verified before every commit via `git rev-parse --show-toplevel`/`git branch --show-current`. (AG-WF-002, AG-WF-024)
+.github/scripts/ci.sh:659:    export "GIT_CONFIG_KEY_${n}=safe.directory" "GIT_CONFIG_VALUE_${n}=${dir}"
+.github/scripts/ci.sh:2058:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:2136:    blobs="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse "HEAD:${CI_MANIFEST_REL}" "HEAD:${tpl}")" || return 2
+.github/scripts/ci.sh:3879:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:5669:    _ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse --verify HEAD
+.github/scripts/ci.sh:6136:    shallow="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 0 git rev-parse --is-shallow-repository)" || return 2
+.github/scripts/ci.sh:6139:        have="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 1 git rev-parse -q --verify "${BASE_SHA}^{commit}")" || return 2
+.github/scripts/ci.sh:6169:    before="$(cd -- "${CI_REPO_ROOT}" && _ci_capture 1 git rev-parse -q --verify "${BEFORE_SHA}^{commit}")" || return 2
+.github/scripts/ci.sh:7877:        cp -a --parents -- "${inputs[@]}" "${source}") || return 2
+.github/scripts/ci.sh:11925:    _ci_git_run checkout -B ci-release-changelog "${remote}/${branch}" >&2 || return 2
+.github/scripts/ci.sh:11951:    sha="$(_ci_capture 0 git rev-parse HEAD)" || return 2
+.github/scripts/ci.sh:11997:    sha="$(_ci_capture 0 git rev-parse "refs/tags/${tag}^{commit}")" || return 2
+.github/scripts/ci.sh:13640:            out="$(mkdir -p "${dest}/${rel}" && cp -a "${CI_REPO_ROOT}/${rel}/." "${dest}/${rel}/" 2>&1)" || {
+.github/scripts/ci.sh:13645:            out="$(mkdir -p "${dest}/$(dirname "${rel}")" && cp -a "${CI_REPO_ROOT}/${rel}" "${dest}/${rel}" 2>&1)" || {
+.github/scripts/ci.sh:18480:    local git_pat='git[[:space:]][^|;&]*(rev-parse[^|;&]*--short|--abbrev|--(format|pretty)=[^[:space:]]*%h)'
+AGENTS.md:225:* [AG-WF-024] Every agent spawning subagents MUST assign each one an explicitly assigned and verified clean worktree.  Before substantive work, the subagent MUST fetch and verify current branch and `HEAD` against expected `origin/<base-branch>`. A mismatched worktree SHOULD be replaced with a fresh one. If reset in place is required for a verified scratch worktree, `git reset --hard origin/<base-branch>`, then `git clean -fd`, then an empty `git status --porcelain` MUST be used as the complete clean-state check. `git clean -fdx` MUST NOT be used. This exception remains subject to `[AG-WF-042]`.  A subagent MUST NOT overwrite, rebase onto, or push over another agent's branch or in-flight work. Before a force-variant push, current branch, `HEAD`, exact remote ref, overwrite reason, intended content, and exclusive ownership MUST be verified. A rejected non-fast-forward push MUST trigger re-verification and MUST NOT be reflexively bypassed with force. Before any action that could silently destroy data or overwrite another branch's history, the subagent MUST consult its dispatching agent and MUST NOT decide the action autonomously. Any uncertainty about worktree, branch, base, ownership, push target, destructive action, or applicability MUST stop work and MUST be escalated until conclusively resolved.
+README.md:854:git clone https://github.com/wiki-mod/lancache-ng.git /opt/lancache-ng/latest
+setup.sh:3004:    if [[ -f "${env_file}.local" && -e "${1%/"${PROD_STACK_REL}"}/.git" ]]; then
+setup.sh:3209:        cp -a -- "${src}" "${stage}" \
+setup.sh:3394:    [[ -e "${old_dir}/.git" ]] || return 0
+setup.sh:3924:git_tracked_changes() {
+setup.sh:3934:    changes=$(git_tracked_changes "${repo_dir}") || exit $?
+setup.sh:3948:    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+setup.sh:3949:        git -C "${repo_dir}" checkout -B "${ref}" "${commit}" \
+setup.sh:3971:    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+setup.sh:3972:    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+setup.sh:3977:        && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+setup.sh:4427:    [[ -e "${repo_root}/.git" ]] || return 0
+setup.sh:5113:    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+setup.sh:5114:        if git_stderr=$(git -C "${SCRIPT_DIR}" rev-parse --is-inside-work-tree 2>&1); then
+setup.sh:5130:                safe_dir_opt=(-c "safe.directory=${dubious_path}")
+setup.sh:5131:                printf 'Note: %s has different file ownership than the current user; trusting it for this run only (see: git help safe.directory).\n' "${dubious_path}" >&2
+setup.sh:5137:        if git_stderr=$(git "${safe_dir_opt[@]}" -C "${SCRIPT_DIR}" rev-parse --is-inside-work-tree 2>&1); then
+setup.sh:5584:    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+setup.sh:5617:    commits=$(git -C "${repo}" rev-list --first-parent --max-count="${max}" "${tip}" "^${newest}") \
+setup.sh:6540:    is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
+setup.sh:7777:        git -C "${LANCACHE_UPDATE_REPO}" checkout -q -f "${back[@]}" "${LANCACHE_UPDATE_OLD_SHA}" \
+setup.sh:7896:clone_code() {
+setup.sh:7897:    git clone "${LANCACHE_REPO_URL}.git" "$1"
+setup.sh:7913:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+setup.sh:7921:    if [[ ! -e "${repo_dir}/.git" ]]; then
+setup.sh:7941:    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+setup.sh:7980:is_channel_layout_repo() {
+setup.sh:7995:    if [[ ! -e "${dir}/.git" ]]; then
+setup.sh:7998:        clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
+setup.sh:8048:    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+setup.sh:8063:    [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+setup.sh:8102:    changes=$(git_tracked_changes "${root}") || exit $?
+setup.sh:8113:    local_commit=$(git -C "${root}" rev-list --max-count=1 HEAD --branches --not --remotes) \
+setup.sh:8115:    if [[ -n "${local_commit}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+setup.sh:8137:    rm -rf -- "${root}/.git" || die "Failed to remove ${root}/.git (exit $?)."
+setup.sh:8149:    [[ ! -e "${dir}/.git" ]] || old=$(checkout_head "${dir}") || exit $?
+setup.sh:8196:    if [[ -e "${_plan_repo}/.git" ]] && is_channel_layout_repo "${_plan_repo}"; then
+setup.sh:8474:    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then

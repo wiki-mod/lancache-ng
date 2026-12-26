@@ -1,11 +1,29 @@
-setup.sh:2449:legacy_dir_holds_data() {
-setup.sh:2455:    entry=$(dir_first_entry "$1" ! -name '*.quickstart-copy' ! -name '*.rolledback-*') \
-setup.sh:2468:        ! legacy_dir_holds_data "${path}" || return 0
-setup.sh:2481:    elif legacy_dir_holds_data "${legacy_dir}"; then
-setup.sh:2802:dir_first_entry() {
-setup.sh:2828:        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
-setup.sh:2914:        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
-setup.sh:3041:            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
-setup.sh:5610:        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
-setup.sh:5916:        [[ -d "$(legacy_state_path "${sub}")" ]] && printf '%s\n' "$(legacy_state_path "${sub}")"
-setup.sh:5920:        [[ -d "$(legacy_state_path cache)" ]] && printf '%s\n' "$(legacy_state_path cache)"
+.github/scripts/ci.sh:14057:                find /s -mindepth 1 -delete 2>&1 && rmdir "${LANCACHE_STATE_DIR}" 2>&1)"; then
+.github/scripts/ci.sh:16148:    dirs="$(_ci_capture 0 find "${root}" -mindepth 1 -maxdepth 1 -type d -mmin "+$(( days * 1440 ))")" || return 2
+.github/scripts/ci.sh:16709:    out="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0032]" "reason=\"journal search failed\"" _ci_rh_root find "${jdir}" -mindepth 1 -maxdepth 1 -type d ! -name "${mid}")" || return 2
+.github/scripts/ci.sh:16719:    out="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0033]" "dir=\"${home}\" reason=\"home search failed\"" _ci_rh_root find "${home}" -mindepth 1 -maxdepth 1 -type d)" || return 2
+.github/scripts/ci.sh:17359:    if [ -e "${dir}" ] && { [ ! -d "${dir}" ] || [ -n "$(_ci_capture 0 find "${dir}" -mindepth 1 -maxdepth 1)" ]; }; then
+docs/README.md:540:| `--full` | everything from `--config` plus the cache directory (`CACHE_DIR`, or `LANCACHE_STATE_DIR`), legacy split cache directories, `/srv/lancache/cache` and the volume `<project>_proxy-cache` | new hardware, or when losing cached objects is expensive; can be very large |
+docs/README.md:557:  `PDNS_FILTER_STATE_DIR`, legacy directories below `/srv/lancache`);
+docs/README.md:559:  `/srv/lancache/kea`);
+docs/README.md:562:  and `CACHEHAMSTER_DATA_DIR`, legacy `/srv/lancache/ntp` and
+docs/README.md:563:  `/srv/lancache/cachehamster`).
+docs/README.md:814:- the backup manifest paths of section 7.3 (`/srv/lancache/*`, the legacy
+setup.sh:2457:readonly LEGACY_STATE_ROOT="/srv/lancache"
+setup.sh:2458:readonly -a LEGACY_STATE_CHILDREN=(cache pdns pdns-ssl pdns-filter-state kea nats nats-conf)
+setup.sh:2475:        printf '%s/%s\n' "${LEGACY_STATE_ROOT}" "${child}"
+setup.sh:2477:        printf '%s\n' "${LEGACY_STATE_ROOT}"
+setup.sh:2484:legacy_dir_holds_data() {
+setup.sh:2490:    entry=$(dir_first_entry "$1" ! -name '*.quickstart-copy' ! -name '*.rolledback-*') \
+setup.sh:2496:# Why: an unrelated /srv/lancache dir is not legacy state
+setup.sh:2501:    for child in "${LEGACY_STATE_CHILDREN[@]}"; do
+setup.sh:2503:        ! legacy_dir_holds_data "${path}" || return 0
+setup.sh:2516:    elif legacy_dir_holds_data "${legacy_dir}"; then
+setup.sh:2847:dir_first_entry() {
+setup.sh:2850:    find -H "${dir}" -mindepth 1 -maxdepth 1 "$@" -print -quit
+setup.sh:2873:        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
+setup.sh:2959:        if [[ -z "${role_sub}" || -d "${dir}${role_sub}" ]] || ! legacy_dir_holds_data "${dir}"; then
+setup.sh:3086:            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
+setup.sh:5662:        && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
+setup.sh:5675:        if list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
+setup.sh:6192:        find "${dir}" -mindepth 1 -delete \

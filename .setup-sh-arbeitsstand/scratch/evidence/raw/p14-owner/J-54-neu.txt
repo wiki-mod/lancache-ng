@@ -1,0 +1,316 @@
+=== a1 Checkout current_dev mit eigenem Commit, nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (1e73d01ada503b265a94a814c173dd1d052b858b)
+  ✓ Code of channel nightly is at 1e73d01ada503b265a94a814c173dd1d052b858b
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=nightly stand=L origin=/w/o.git ordner=current nightly 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/nightly; 3 git ls-remote origin refs/ci/promote-lock/nightly; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+  Quelle unverändert
+=== a2 derselbe Aufruf noch einmal
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (1e73d01ada503b265a94a814c173dd1d052b858b)
+  ✓ Code of channel nightly is at 1e73d01ada503b265a94a814c173dd1d052b858b
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=nightly stand=L origin=/w/o.git ordner=current nightly 
+  git:  3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== a3 Quelle ist weiter als der Zielordner
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✗ /opt/lancache-ng/nightly already holds other code (1e73d01ada503b265a94a814c173dd1d052b858b) than /w/src (6a726f00dacaaee792cd096c0e4c64e967560063). To set up that install again, run /opt/lancache-ng/nightly/setup.sh install. Nothing was changed.
+  current=nightly stand=L origin=/w/o.git ordner=current nightly 
+  git:  3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== a4 Checkout master, latest
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel latest in /opt/lancache-ng/latest (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<m1>)
+  ✓ Code of channel latest is at <m1>
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=latest stand=m1 origin=/w/o.git ordner=current latest 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/latest; 3 git ls-remote origin refs/ci/promote-lock/latest; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+  Quelle unverändert
+=== a5 Zweig feature, nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<f1>)
+  ✓ Code of channel nightly is at <f1>
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=nightly stand=f1 origin=/w/o.git ordner=current nightly 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/nightly; 3 git ls-remote origin refs/ci/promote-lock/nightly; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+  Quelle unverändert
+=== a6 Checkout master, nightly
+  ✗ The checkout /w/src is on master, but channel nightly is built from current_dev. Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== a7 nicht committete Änderung
+  ✗ The checkout /w/src has changes that are not committed; commit them, so the install holds them too. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== a8 Archiv v9.9.9, Tag gleich
+▶ Code of channel latest in /opt/lancache-ng/latest (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (archive f236766cc935a88236a969197683a98d9901d298fda75c9a8c214e491c1d404f)
+  ✓ Code of channel latest is at archive f236766cc935a88236a969197683a98d9901d298fda75c9a8c214e491c1d404f
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=latest stand= origin= ordner=current latest 
+  git: 
+  Quelle unverändert
+=== a9 Archiv v9.9.9 ohne Tag
+  ✗ The source archive in /w/src is v9.9.9; it fits only LANCACHE_IMAGE_TAG=v9.9.9. Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== a10 Pipe, Arbeitsverzeichnis ist ein Checkout
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<d2>)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Code of channel nightly is at <d2>
+▶ Existing install
+  current=nightly stand=d2 origin=/w/o.git ordner=current nightly 
+  git:  2 git checkout -B current_dev <d2>; 1 git clone /w/o.git /opt/lancache-ng/nightly; 2 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== a11 bestehende Installation im Checkout feature
+  ⚠ This install already runs from /w/src and stays there.
+▶ Existing install
+  ⚠ Existing configuration found: /w/src/deploy/prod/.env
+  ✗ Cancelled; nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== a12 Tag passt zum Checkout
+▶ Code of channel latest in /opt/lancache-ng/latest (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<m1>)
+  ✓ Code of channel latest is at <m1>
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=latest stand=m1 origin=/w/o.git ordner=current latest 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/latest; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+  Quelle unverändert
+=== a13 Tag passt nicht zum Checkout
+  ✗ The checkout /w/src is at <m1>, but LANCACHE_IMAGE_TAG is sha-<f1>. Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== a14 Images aus Commit, den der Checkout nicht hat
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✗ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 was built from <f1>, which is not in /w/src; the code does not fit its images. The stack was not changed.
+  current= stand= origin= ordner=
+  git:  3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== a15 Images aus Vorfahren des Checkouts
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<f1>)
+  ✓ Code of channel nightly is at <f1>
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=nightly stand=f1 origin=/w/o.git ordner=current nightly 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/nightly; 3 git ls-remote origin refs/ci/promote-lock/nightly; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+  Quelle unverändert
+=== b1 Kanal latest, Tag nightly
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✗ LANCACHE_IMAGE_TAG names channel nightly, but the chosen channel is latest. Set only LANCACHE_IMAGE_CHANNEL. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== b2 Ref master, Kanal nightly
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✗ LANCACHE_SETUP_GIT_REF=master is the branch of another channel than nightly (current_dev). Choose the channel of that branch. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== b3 Ref feature, Tag sha
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✗ LANCACHE_SETUP_GIT_REF=feature and LANCACHE_IMAGE_TAG=sha-<m1> name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already picks its code. Nothing was changed.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== b4 Ref feature, Kanal nightly
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (feature)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; feature is taken as it is.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<f1>)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (feature)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; feature is taken as it is.
+  ✓ Code of channel nightly is at <f1>
+▶ Existing install
+  current=nightly stand=f1 origin=/w/o.git ordner=current nightly 
+  git:  2 git checkout -B feature <f1>; 1 git clone /w/o.git /opt/lancache-ng/nightly; 2 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== b5 Ref feature, Images neuer als feature
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (feature)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✗ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 was built from <d2>, which is not in feature; the code does not fit its images. The stack was not changed.
+  current= stand= origin= ordner=nightly 
+  git:  1 git clone /w/o.git /opt/lancache-ng/nightly; 1 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== b6 ohne Ref, Kanal nightly
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<d2>)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Code of channel nightly is at <d2>
+▶ Existing install
+  current=nightly stand=d2 origin=/w/o.git ordner=current nightly 
+  git:  2 git checkout -B current_dev <d2>; 1 git clone /w/o.git /opt/lancache-ng/nightly; 2 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== b7 Tag sha-abc bei install
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert
+=== b8 update, Tag latest gegen Kanal nightly
+  ✗ LANCACHE_IMAGE_TAG names channel latest, but the chosen channel is nightly. Set only LANCACHE_IMAGE_CHANNEL. Nothing was changed.
+  current=nightly stand=d2 origin=/w/o ordner=current nightly 
+  git: 
+  Quelle unverändert
+=== b9 update, Kanalwechsel latest mit Tag sha-abc
+  ✗ LANCACHE_IMAGE_TAG 'sha-abc' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+  current=nightly stand=d2 origin=/w/o ordner=current nightly 
+  git: 
+  Quelle unverändert
+=== c1 einzelne setup.sh in fremdem Repo
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<d2>)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Code of channel nightly is at <d2>
+▶ Existing install
+  current=nightly stand=d2 origin=/w/o.git ordner=current nightly 
+  git:  2 git checkout -B current_dev <d2>; 1 git clone /w/o.git /opt/lancache-ng/nightly; 2 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== c2 wie c1, Repo gehört einem anderen Benutzer
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<d2>)
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✓ Code of channel nightly is at <d2>
+▶ Existing install
+  current=nightly stand=d2 origin=/w/o.git ordner=current nightly 
+  git:  2 git checkout -B current_dev <d2>; 1 git clone /w/o.git /opt/lancache-ng/nightly; 2 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+=== c3 unser Checkout gehört einem anderen Benutzer
+  ✗ git refuses the checkout /w/src: fatal: detected dubious ownership in repository at '/w/src'
+  current= stand= origin= ordner=
+  git: 
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+  Quelle unverändert
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+=== c4 wie c3, mit sudo dieses Benutzers
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; /w/src is taken as it is.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (from /w/src)
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (<d2>)
+  ✓ Code of channel nightly is at <d2>
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   ✗ No answer to 'Protect Admin-UI with password? [y/N]': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.
+  current=nightly stand=d2 origin=/w/o.git ordner=current nightly 
+  git:  1 git clone --no-hardlinks /w/src /opt/lancache-ng/nightly; 3 git ls-remote origin refs/ci/promote-lock/nightly; 1 git remote add origin /w/o.git; 1 git remote remove origin;
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+fatal: detected dubious ownership in repository at '/w/src'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /w/src
+  Quelle unverändert
+=== d1 lokaler Commit im Kanalordner, install über die Pipe
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+▶ Code of channel nightly in /opt/lancache-ng/nightly (current_dev)
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✗ Existing repository at /opt/lancache-ng/nightly has local commits on current_dev that the target does not contain (first: 018b2146f3ea16099e2529ad4083f03066cfbb8c). Push or move them first, then rerun setup.sh.
+  current= stand= origin= ordner=nightly 
+  git:  1 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+=== d2 update mit kurzem sha-Pin aus v0.3 in der .env
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; current_dev is taken as it is.
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+  current=nightly stand=d2 origin=/w/o ordner=current nightly 
+  git:  1 git fetch --prune --tags origin; 3 git ls-remote origin refs/ci/promote-lock/nightly;
+  Quelle unverändert
+LANCACHE_IMAGE_TAG=sha-84fc1163
+=== d3 update mit vollem sha-Pin
+  ✗ Cannot read --cache from the compose config of /opt/lancache-ng/nightly/deploy/prod (exit 5).
+  ✗ Cannot resolve the cache volume of /opt/lancache-ng/nightly/deploy/prod (exit 1).
+  ✗ Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied.
+  current=nightly stand=d2 origin=/w/o ordner=current nightly 
+  git:  1 git fetch --prune --tags origin;
+  Quelle unverändert
+=== d4 kurzer sha-Tag aus der Shell
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ✗ LANCACHE_IMAGE_TAG 'sha-84fc1163' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel.
+  current= stand= origin= ordner=
+  git: 
+  Quelle unverändert

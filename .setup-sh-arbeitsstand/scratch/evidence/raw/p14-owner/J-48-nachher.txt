@@ -1,11 +1,14 @@
-setup.sh:2317:    [[ "${_ENV_CHANGES_NOTED:-0}" = 1 && -z "${_ENV_CHANGES[${env_file}|${key}]+x}" ]] || return 0
-setup.sh:2319:    _ENV_CHANGES["${env_file}|${key}"]="${row}"
-setup.sh:5451:    _ENV_CHANGES_NOTED=0
-setup.sh:5452:    [[ "${migrate_done}" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return 0
-setup.sh:5453:    for entry in "${!_ENV_CHANGES[@]}"; do
-setup.sh:5455:        ( with_env_lock "${file}" _env_keys_restore_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
-setup.sh:5458:    print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
-setup.sh:5488:    local -A _ENV_CHANGES=()
-setup.sh:5489:    migrate_target="${env_file}" migrate_done=0 _ENV_CHANGES_NOTED=1
-setup.sh:9422:_env_keys_restore_locked() {
-setup.sh:9439:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+services/lancache-ng/src/lancache-ng.rs:17605:        edit_and_adopt(app, old.clone(), edits).await?;
+services/lancache-ng/src/lancache-ng.rs:17824:        edit_and_adopt(app, old, edits).await
+services/lancache-ng/src/lancache-ng.rs:17830:    async fn edit_and_adopt(
+setup.sh:2339:    [[ "${_ENV_CHANGES_NOTED:-0}" = 1 && -z "${_ENV_CHANGES[${env_file}|${key}]+x}" ]] || return 0
+setup.sh:2341:    _ENV_CHANGES["${env_file}|${key}"]="${row}"
+setup.sh:5481:    _ENV_CHANGES_NOTED=0
+setup.sh:5482:    [[ "${migrate_done}" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return 0
+setup.sh:5483:    for entry in "${!_ENV_CHANGES[@]}"; do
+setup.sh:5485:        ( with_env_lock "${file}" _env_keys_restore_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+setup.sh:5488:    print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
+setup.sh:5518:    local -A _ENV_CHANGES=()
+setup.sh:5519:    migrate_target="${env_file}" migrate_done=0 _ENV_CHANGES_NOTED=1
+setup.sh:9442:_env_keys_restore_locked() {
+setup.sh:9459:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?

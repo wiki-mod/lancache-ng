@@ -1,0 +1,258 @@
+.github/scripts/ci.bats:562:    zone="${zone#*=}"
+.github/scripts/ci.bats:679:        IFS=, read -r -a cmd <<< "${row#*=}"
+.github/scripts/ci.bats:1449:    while IFS='=' read -r key value; do
+.github/scripts/ci.bats:1922:            for p in "${parts[@]}"; do kv["${p%%=*}"]="${p#*=}"; done
+.github/scripts/ci.bats:2032:            for sm_word in "${sm_fld[@]:1}"; do sm_decl[sm_st]+="${sm_word%%=*}|"; done
+.github/scripts/ci.sh:382:flock() { _ci_timed flock "$@"; }
+.github/scripts/ci.sh:546:        [ "${line%%=*}" != "$1" ] || { printf '%s\n' "${line}"; return 0; }
+.github/scripts/ci.sh:1363:        [ -z "${edge}" ] || printf '%s\n' "${edge#*=}"
+.github/scripts/ci.sh:3424:                    k="${k%%=*}"
+.github/scripts/ci.sh:6732:    while IFS='=' read -r k v || [ -n "${k}" ]; do
+.github/scripts/ci.sh:8008:        [ -n "${a}" ] && args+=(--build-context "${a%%=*}=${tree}/${a#*=}")
+.github/scripts/ci.sh:8077:        kind="${tok%%=*}"
+.github/scripts/ci.sh:8078:        IFS=: read -r a b c <<< "${tok#*=}"
+.github/scripts/ci.sh:8114:        n="${k%%=*}"
+.github/scripts/ci.sh:8115:        if ! out="$(sed -i "s|^#\?${n}=.*|${n}=\"${k#*=}\"|" "${oset[OPENRC_RC_CONF]}" 2>&1)"; then
+.github/scripts/ci.sh:8132:        oset_pre["${row%%=*}"]="${row#*=}"
+.github/scripts/ci.sh:8140:        if [[ "${row%%=*}" == *:* ]]; then level="${row%%:*}"; row="${row#*:}"; fi
+.github/scripts/ci.sh:8143:        name="${row%%=*}"
+.github/scripts/ci.sh:8144:        _ci_fill "${row#*=}" "${rows}" || return 2
+.github/scripts/ci.sh:8475:        printf '  %s) real_compiler="%s"; local_compiler="%s" ;;\n' "${d%%=*}" "${d%%=*}" "${d#*=}"
+.github/scripts/ci.sh:8712:        if ! ( cd "${ccache_probe_dir}" && CCACHE_DIR="${ccache_probe_cache_dir}" ccache "${_CI_RB_DRIVER_PATH[${_CI_RB_PAIRS%%=*}]}" -c ccache-probe.c -o ccache-probe.o ) >"${ccache_probe_dir}/ccache-probe.log" 2>&1; then
+.github/scripts/ci.sh:8818:        if ! _CI_RB_DRIVER_PATH["${p%%=*}"]="$(_ci_command_path "${p#*=}")"; then
+.github/scripts/ci.sh:8819:            ci_error "[CI-ERROR-RUSTBUILD-0046]" "driver=\"${p#*=}\" reason=\"compiler driver not on PATH\"" "PATH=${PATH}"
+.github/scripts/ci.sh:8822:        drivers+=("${p#*=}=${_CI_RB_DRIVER_PATH[${p%%=*}]}")
+.github/scripts/ci.sh:8831:    for p in "${drivers[@]%%=*}" distcc; do
+.github/scripts/ci.sh:9261:# What: flock around a Trivy DB cache-dir write.
+.github/scripts/ci.sh:9267:    local lock_file="${cache_dir}/.trivy-db-update.flock" fd err rc=0
+.github/scripts/ci.sh:9283:    if ! err="$(flock "${fd}" 2>&1)"; then
+.github/scripts/ci.sh:9285:        ci_error "[CI-ERROR-SCAN-0011]" "lock=\"${lock_file}\" reason=\"flock on the trivy DB lock failed\"" "${err}"
+.github/scripts/ci.sh:9540:        [ "${kid%%=*}" != "${platform}" ] || ref="${ref%@*}@${kid#*=}"
+.github/scripts/ci.sh:9625:            [[ ",${old#* }," == *",${p},"* ]] || diff+="${p%%=*},"
+.github/scripts/ci.sh:10469:        rev="$(_ci_registry_read "${name}@${kv#*=}" revision "[CI-ERROR-ASSEMBLE-0016]" fail)" || return 2
+.github/scripts/ci.sh:10524:        printf '%s@%s\n' "${name}" "${kv#*=}"
+.github/scripts/ci.sh:11085:        _ci_list_has "${line%%=*}" "${svcs}" || continue
+.github/scripts/ci.sh:11130:        srcs+=("${name}@${kv#*=}")
+.github/scripts/ci.sh:11153:        ci_log "[CI-INFO-PROMOTE-0034]" "service=\"${svc}\" channel=\"${channel}\" platform=\"${p}\" kept=\"${line#*=}\" reason=\"platform not in the candidate; channel keeps its image\""
+.github/scripts/ci.sh:11207:        child="${child#*=}"
+.github/scripts/ci.sh:11227:        svc="${line%%=*}"; digest="${line#*=}"
+.github/scripts/ci.sh:11294:        svc="${line%%=*}"; prev="${line#*=}"
+.github/scripts/ci.sh:11362:        svc="${line%%=*}"; digest="${line#*=}"
+.github/scripts/ci.sh:12103:        child="${plat#*=}"; plat="${plat%%=*}"
+.github/scripts/ci.sh:12740:                [ -z "${kid}" ] || add+="${kid#*=}"$'\n'
+.github/scripts/ci.sh:12862:            out="${out}${kid#*=}"$'\n'
+.github/scripts/ci.sh:13522:    while IFS='=' read -r slug _digest; do
+.github/scripts/ci.sh:13558:                digest="${digest#*=}"
+.github/scripts/ci.sh:13683:# Why: Per-slot flock; runs never share a /27.
+.github/scripts/ci.sh:13695:    # What: holder says "held" after flock; stderr to file
+.github/scripts/ci.sh:13701:        flock -n 9 || exit 1
+.github/scripts/ci.sh:14366:    if ! _ci_su_lk="$(flock -x "${_ci_su_fd}" 2>&1)"; then
+.github/scripts/ci.sh:14430:        [[ "${row}" != "$2="* ]] || { val="${row#*=}"; why="empty in"; break; }
+.github/scripts/ci.sh:14464:            [ -n "${_ci_fv[${row%%=*}]+x}" ] || _ci_fv["${row%%=*}"]="${row#*=}"
+.github/scripts/ci.sh:14572:    digest="${digest#*=}"
+.github/scripts/ci.sh:14909:                key="${rest%%=*}"
+.github/scripts/ci.sh:15188:            [ -z "${k}" ] || has_default["${k%%=*}"]=1
+.github/scripts/ci.sh:15257:        [ -n "${used["${row%%=*}"]+x}" ] || continue
+.github/scripts/ci.sh:15261:        if [ "${want}" = schema ] && [ -z "${has_default["${row%%=*}"]+x}" ]; then
+.github/scripts/ci.sh:15262:            k="${row#*=}"; k="${k%%;*}"
+.github/scripts/ci.sh:15263:            [[ "${k}" == *\? ]] || row="${row%%=*}=${k}?${row#*="${k}"}"
+.github/scripts/ci.sh:15274:            [ -z "${row}" ] || bake_all["${row%%=*}"]="${row}"
+.github/scripts/ci.sh:15277:            [ -z "${row}" ] || bake_seen["${row%%=*}"]=1
+.github/scripts/ci.sh:15283:                v="${row#*=}"
+.github/scripts/ci.sh:15495:        while IFS= read -r p; do items+=$'\n'"${p#*=}"; done <<< "${pairs}"
+.github/scripts/ci.sh:15542:        if ! obj="$(jq -c --arg k "${kv%%=*}" --arg v "${kv#*=}" '. + {($k):$v}' <<< "${obj}" 2>&1)"; then
+.github/scripts/ci.sh:15623:            if [ "${svc}" = "${target}" ] && [ "${plat}" = "${kv%%=*}" ] && [ "${st}" = ACCEPTED ] && [ "${dig}" = "${kv#*=}" ]; then
+.github/scripts/ci.sh:20208:        k="${line%%=*}"
+.github/scripts/ci.sh:20677:            [ -n "${line}" ] && env_of["${line%%=*}"]="${line#*=}"
+.github/yaml/build-manifest.yml:81:      - 'chronyd=x="${NTP_ENABLED:-1}"; f=@STACK_ENV_FILE@; v=""; for g in "$f" "$f.local"; do if [ -r "$g" ] && grep -q "^NTP_ENABLED=" "$g"; then v="$(sed -n "s/^NTP_ENABLED=//p" "$g")"; fi; done; if [ -n "$v" ]; then x="${v##*[[:space:]]}"; fi; if [ "$x" = 0 -o "$x" = false ]; then einfo "NTP_ENABLED=$x: chronyd off"; command=/bin/sleep; command_args=2147483647; return 0; fi; chown chrony:chrony @NTP_STATE_DIR@; until [ -s @CHRONY_CONF_FILE@ ]; do sleep @CONFIG_WAIT_SECONDS@; done'
+.github/yaml/build-manifest.yml:377:      - flock
+.github/yaml/build-manifest.yml:3366:  host_tools: [bash, docker, jq, curl, dig, git, awk, sed, find, flock, openssl, getent]
+.gitignore:27:# What: flock file of the stack .env (setup.sh and ui)
+.gitignore:30:deploy/prod/.env.lock
+AGENTS.md:103:* [AG-HDR-007] The canonical file-header guard MUST be the authoritative mechanical source for the exact exclusion set. Root .env, root .env.example, lockfiles, root VERSION, root LICENSE, vendored/generated artifacts, JSON, and other comment-free structured files MUST remain excluded. Other committed .env files MUST remain in scope. Root LICENSE MUST remain unmodified.
+README.md:730:   once. Then missing requirements are installed (curl, jq, ip, flock, the
+docs/architecture-ng.md:121:   flock of `<file>.lock` while they write. An optional `<file>.local`
+docs/combined-release-and-checklist.md:930:  writers under `with_env_lock`) and the merge of the old ui settings file:
+services/lancache-ng/src/lancache-ng.rs:3338:                .split_once('=')
+services/lancache-ng/src/lancache-ng.rs:3620:    fn line_entry(line: &str) -> Option<(&str, &str)> {
+services/lancache-ng/src/lancache-ng.rs:3621:        let (key, value) = line.split_once('=')?;
+services/lancache-ng/src/lancache-ng.rs:3629:    pub fn read_raw(path: &Path) -> Result<BTreeMap<String, String>, String> {
+services/lancache-ng/src/lancache-ng.rs:3633:            .filter_map(line_entry)
+services/lancache-ng/src/lancache-ng.rs:3642:        let mut all = read_raw(path)?;
+services/lancache-ng/src/lancache-ng.rs:3646:        all.extend(read_raw(&override_path(path))?);
+services/lancache-ng/src/lancache-ng.rs:3659:    // Why: setup.sh flocks the same name before it writes.
+services/lancache-ng/src/lancache-ng.rs:3703:        let overridden = read_raw(&over)?;
+services/lancache-ng/src/lancache-ng.rs:3794:            let key = line_entry(line).map(|(key, _)| key);
+services/lancache-ng/src/lancache-ng.rs:3862:                .filter_map(|r| r.split_once('='))
+services/lancache-ng/src/lancache-ng.rs:11841:            arg.split_once('=')
+services/lancache-ng/src/lancache-ng.rs:17525:        let settings: BTreeMap<String, String> = config::read_raw(&file)?
+services/lancache-ng/src/lancache-ng.rs:17591:        let now = config::read_raw(&path)?;
+services/lancache-ng/src/lancache-ng.rs:17839:        let before = config::read_raw(&path)?;
+services/lancache-ng/src/lancache-ng.rs:18671:                match part.trim().split_once('=') {
+services/proxy/Dockerfile:58:    for p in "${kv[@]}"; do v["${p%%=*}"]="${p#*=}"; done; \
+setup.sh:1086:        existing=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
+setup.sh:1483:    awk -F= -v k="$1" '$1 == k {
+setup.sh:1914:    # What: ip, flock and the SOT secret generator tools
+setup.sh:1915:    # Why: minimal hosts lack them; flock guards the .env
+setup.sh:1917:    install_missing_tools ip flock
+setup.sh:1970:REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+setup.sh:1984:_compose_parse_env_value() {
+setup.sh:2012:env_raw_assignments() {
+setup.sh:2026:    out=$(awk -F= -v key="${key}" -v mode="${mode}" '
+setup.sh:2037:                [[ -z "$(_compose_parse_env_value "${raw}")" ]] || found="${raw}"
+setup.sh:2049:env_file_keys() {
+setup.sh:2050:    awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ && !seen[$1]++ { print $1 }' "$1" \
+setup.sh:2057:get_env_var() {
+setup.sh:2059:    raw=$(env_raw_assignments "$1" "$2" "${3:-last}") \
+setup.sh:2061:    _compose_parse_env_value "${raw}"
+setup.sh:2091:    value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:2151:        get_env_var "${key}" "${env_file}"
+setup.sh:2200:# What: runs a command under flock of <env file>.lock
+setup.sh:2203:with_env_lock() {
+setup.sh:2207:    # Why: a second flock of the same file would deadlock
+setup.sh:2216:    install_missing_tools flock </dev/null
+setup.sh:2219:    if ! flock -w "${_ENV_LOCK_WAIT}" "${fd}"; then
+setup.sh:2234:    with_env_lock "$1" append_env_line_locked "$@"
+setup.sh:2237:# What: the append itself; with_env_lock holds the lock
+setup.sh:2257:    with_env_lock "$1" rewrite_env_key_locked "$@"
+setup.sh:2260:# What: the rewrite itself; with_env_lock holds the lock
+setup.sh:2265:    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" awk -F= '
+setup.sh:2285:    env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
+setup.sh:2352:    if env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2369:    if [[ "${when}" = absent ]] && env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2376:        existing=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+setup.sh:2386:        existing=$(env_raw_assignments "${source}" "${env_file}" nonempty) || exit $?
+setup.sh:2389:        elif [[ -n "${value}" ]] || env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2409:            value=$(get_env_var "$3" "${env_file}") || exit $?
+setup.sh:2410:            [[ -n "${value}" ]] || value=$(get_env_var "${pair#*:}" "${env_file}") || exit $?
+setup.sh:2431:    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+setup.sh:2433:    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
+setup.sh:2446:    mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
+setup.sh:2533:    existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+setup.sh:2560:    env_raw_assignments "${key}" "${env_file}" exists only || return 0
+setup.sh:2571:    value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:2582:    state=$(get_env_var LANCACHE_STATE_DIR "${env_file}") \
+setup.sh:2634:    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "${dir}/.env" last only)")
+setup.sh:2642:    elif [[ "${stored}" = "${secondary}" ]] || env_raw_assignments LISTEN_IP "${dir}/.env" exists only; then
+setup.sh:2690:    keys=$(env_file_keys "${env_file}.local") || exit $?
+setup.sh:2741:    existing=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
+setup.sh:2743:        local_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}.local") || exit $?
+setup.sh:2766:    primary=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:2767:    name=$(get_env_var DNS_SECONDARY_NAME "${env_file}") || exit $?
+setup.sh:2768:    listen=$(get_env_var LISTEN_IP "${env_file}") || exit $?
+setup.sh:2769:    listen_https=$(get_env_var LISTEN_IP_HTTPS "${env_file}") || exit $?
+setup.sh:2770:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
+setup.sh:2947:    [[ -z "${env_file}" ]] || dir=$(get_env_var "${key}" "${env_file}") \
+setup.sh:2990:    name=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env") || exit $?
+setup.sh:3197:    if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists only; then
+setup.sh:3204:        value=$(get_env_var "${key}" "${new_env}") || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:3211:    keys=$(env_file_keys "${old_env}") || exit $?
+setup.sh:3215:            old_value=$(get_env_var "${key}" "${old_env}") || die "Cannot read ${key} from ${old_env} (exit $?)."
+setup.sh:3216:            new_raw=$(get_env_var "${key}" "${new_env}") || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:3220:            old_raw=$(env_raw_assignments "${key}" "${old_env}" last) || die "Cannot read ${key} from ${old_env} (exit $?)."
+setup.sh:3221:            new_raw=$(env_raw_assignments "${key}" "${new_env}" last) || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:3862:        password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+setup.sh:3872:    user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+setup.sh:3873:    hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+setup.sh:3899:    value=$(get_env_var "$1" "$2") || exit $?
+setup.sh:3910:        value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:4056:        env_raw_assignments "${key}" "${local_env}" exists only || continue
+setup.sh:4062:        value=$(get_env_var "${key}" "${local_env}") \
+setup.sh:4068:        current=$(get_env_var "${target}" "${env_file}") \
+setup.sh:4081:        left=$(env_file_keys "${file}") || exit $?
+setup.sh:4128:            keys=$(env_file_keys "${template}") || exit $?
+setup.sh:4131:                raw=$(env_raw_assignments "${key}" "${template}" last) \
+setup.sh:4133:                head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
+setup.sh:4135:                if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
+setup.sh:4210:    value=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:4250:    current=$(get_env_var "${key}" "${env_file}") || exit $?
+setup.sh:5257:        ref="${ref#*=}"
+setup.sh:5292:            ref="${ref#*=}"
+setup.sh:5332:            if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+setup.sh:5392:        [[ $'\n'"${vars}"$'\n' == *$'\n'"${line%%=*} "* ]] \
+setup.sh:5393:            || die "${line%%=*} is no first-party image pin of ${PROD_COMPOSE}; ${env_file} was not changed."
+setup.sh:5394:        validate_env_value "${line%%=*}" "${line#*=}"
+setup.sh:5400:            [[ "${line%%=*}" != "${var}" ]] || want="${line#*=}"
+setup.sh:5493:        ( with_env_lock "${file}" _env_keys_restore_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+setup.sh:5534:    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:5539:    if [[ "$(get_env_var HTTPS_ENABLED "${env_file}")" = 1 ]]; then
+setup.sh:5541:        ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
+setup.sh:5551:    existing_image_tag=$(get_env_var LANCACHE_IMAGE_TAG "${env_file}") || exit $?
+setup.sh:5600:    env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+setup.sh:5631:    ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "${env_file}") || exit $?
+setup.sh:5647:    cache_dir=$(get_env_var CACHE_DIR "${env_file}") || exit $?
+setup.sh:5648:    legacy_cache_http=$(get_env_var CACHE_DIR_STANDARD "${env_file}") || exit $?
+setup.sh:5649:    legacy_cache_https=$(get_env_var CACHE_DIR_SSL "${env_file}") || exit $?
+setup.sh:5669:    if [[ -z "$(get_env_var PDNS_DIR "${env_file}" nonempty)" && ! -d "${pdns_default}" ]] \
+setup.sh:5698:    cache_max_size=$(get_env_var CACHE_MAX_SIZE "${env_file}" nonempty) || exit $?
+setup.sh:5699:    cache_max_gb=$(get_env_var CACHE_MAX_GB "${env_file}" nonempty) || exit $?
+setup.sh:5725:    compose_profiles=$(get_env_var COMPOSE_PROFILES "${env_file}") || exit $?
+setup.sh:5726:    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}") || exit $?
+setup.sh:5727:    dhcp_mode=$(get_env_var DHCP_MODE "${env_file}") || exit $?
+setup.sh:5750:    dhcp_subnet_start=$(get_env_var DHCP_SUBNET_START "${env_file}") || exit $?
+setup.sh:5751:    dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${env_file}") || exit $?
+setup.sh:5752:    dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${env_file}") || exit $?
+setup.sh:5753:    upstream_dhcp_ip=$(get_env_var UPSTREAM_DHCP_IP "${env_file}") || exit $?
+setup.sh:5754:    dhcp_relay_local_addr=$(get_env_var DHCP_RELAY_LOCAL_ADDR "${env_file}") || exit $?
+setup.sh:5755:    dhcp_proxy_interface=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}") || exit $?
+setup.sh:5756:    dhcp_proxy_router=$(get_env_var DHCP_PROXY_ROUTER "${env_file}") || exit $?
+setup.sh:5757:    dhcp_ntp_servers=$(get_env_var DHCP_NTP_SERVERS "${env_file}") || exit $?
+setup.sh:5758:    dhcp_proxy_domain=$(get_env_var DHCP_PROXY_DOMAIN "${env_file}") || exit $?
+setup.sh:5759:    dhcp_proxy_boot_filename=$(get_env_var DHCP_PROXY_BOOT_FILENAME "${env_file}") || exit $?
+setup.sh:5760:    dhcp_proxy_boot_server=$(get_env_var DHCP_PROXY_BOOT_SERVER "${env_file}") || exit $?
+setup.sh:5761:    dhcp_proxy_pxe_boot_server=$(get_env_var DHCP_PROXY_PXE_BOOT_SERVER "${env_file}") || exit $?
+setup.sh:5762:    dhcp_proxy_pxe_boot_filename_bios=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "${env_file}") || exit $?
+setup.sh:5763:    dhcp_proxy_pxe_boot_filename_uefi=$(get_env_var DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "${env_file}") || exit $?
+setup.sh:5860:    ui_user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
+setup.sh:5861:    ui_password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+setup.sh:5862:    ui_password_hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+setup.sh:5877:        required_value=$(get_env_var "${required_key}" "${env_file}") || exit $?
+setup.sh:5898:        apk:flock) printf 'flock\n' ;;
+setup.sh:5899:        *:flock) printf 'util-linux\n' ;;
+setup.sh:5937:# Why: applets lack options like flock -w or realpath -m
+setup.sh:7271:    stopped=$(get_env_var SERVICES_STOPPED "${env_file}") || exit $?
+setup.sh:7798:    for f in .env .env.local .env.lock; do
+setup.sh:7962:        _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
+setup.sh:8450:            key="${line%%=*}"
+setup.sh:8451:            value="${line#*=}"
+setup.sh:8659:        keys=$(env_file_keys "${env_file}") \
+setup.sh:8670:            value=$(get_env_var "${key}" "${env_file}" nonempty) \
+setup.sh:9182:    kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "${env_file}") || exit $?
+setup.sh:9437:        if env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:9438:            raw=$(env_raw_assignments "${key}" "${env_file}" last only) || exit $?
+setup.sh:9454:            set_env_assignment "${line%%=*}" "${line#*=}" "${env_file}"
+setup.sh:9466:    with_env_lock "${env_file}" _env_keys_restore_locked "${env_file}" "${snapshot}" || rc=$?
+setup.sh:9492:        keys+=("${pair%%=*}")
+setup.sh:9505:        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
+setup.sh:9536:        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+setup.sh:9586:    current_ip_http=$(get_env_var IP_HTTP "${deploy_env}") || exit $?
+setup.sh:9587:    current_ip_https=$(get_env_var IP_HTTPS "${deploy_env}") || exit $?
+setup.sh:9594:    current_ui_bind_ip=$(get_env_var UI_BIND_IP "${deploy_env}") || exit $?
+setup.sh:9595:    current_dhcp_mode=$(get_env_var DHCP_MODE "${deploy_env}") || exit $?
+setup.sh:9596:    current_dhcp_dns_primary=$(get_env_var DHCP_DNS_PRIMARY "${deploy_env}") || exit $?
+setup.sh:9597:    current_dhcp_dns_secondary=$(get_env_var DHCP_DNS_SECONDARY "${deploy_env}") || exit $?
+setup.sh:9612:    https_on=$(get_env_var HTTPS_ENABLED "${deploy_env}") || exit $?
+setup.sh:9735:    old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
+setup.sh:9736:    old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
+setup.sh:9737:    old_unsigned=$(get_env_var DNS_UPSTREAM_UNSIGNED_ZONES "${env_file}") || exit $?
+setup.sh:9740:    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
+setup.sh:9741:    ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
+setup.sh:9746:    extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "${env_file}") || exit $?
+setup.sh:9825:        [[ -n "${pair#*=}" ]] || missing+=("${pair%%=*}")
+setup.sh:9986:        [[ "$(get_env_var DNS_SECONDARY_NAME "${dir}/.env")" = "${name}" || "${dir##*/}" = "${name}" ]] && found+=("${dir}")
+setup.sh:10103:        stored_primary=$(get_env_var PRIMARY_URL "${existing_env_file}") \
+setup.sh:10105:        stored_listen=$(get_env_var LISTEN_IP "${existing_env_file}") \
+setup.sh:10107:        stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "${existing_env_file}") \
+setup.sh:10109:        stored_ip_http=$(get_env_var IP_HTTP "${existing_env_file}") \
+setup.sh:10111:        stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${existing_env_file}") \
+setup.sh:10358:            upstream_value=$(get_env_var "${upstream_key}" "${existing_env_file}") || exit $?
+setup.sh:10375:        own_profiles=$(get_env_var COMPOSE_PROFILES "${existing_env_file}") || exit $?
+setup.sh:10413:    with_env_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
+setup.sh:10781:        keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
+setup.sh:10782:        keep_ip_https=$(get_env_var IP_HTTPS "${ENV_FILE}") || exit $?
+setup.sh:11120:        existing_ui_user=$(get_env_var UI_AUTH_USER "${ENV_FILE}") || exit $?
+setup.sh:11125:        UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $?
+setup.sh:11130:        UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
+setup.sh:11215:UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
+setup.sh:11371:        key="${line%%=*}"
+setup.sh:11388:with_env_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env \

@@ -1,0 +1,37 @@
+.github/ISSUE_TEMPLATE/bug_report.md:21:- Logs: run `sudo /opt/lancache-ng/current/setup.sh create-logs-for-issue` and attach the resulting archive (bundles all service logs, Compose status/config, OS/Docker/Compose versions, and secret-redacted `.env` data in one step -- review it yourself before attaching, the command never uploads anything automatically):
+setup.sh:89:CHANNEL_LINK_NAME=current
+setup.sh:1879:# What: one docker info try; the text goes to the caller
+setup.sh:1883:    info=$(docker info 2>&1)
+setup.sh:1886:# What: waits until docker info answers, up to the SOT time
+setup.sh:1991:    if ! info=$(docker info 2>&1); then
+setup.sh:3421:    # What: <root>/current wins over an old root checkout
+setup.sh:3424:    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${CHANNEL_LINK_NAME}/${PROD_COMPOSE_REL}" ]]; then
+setup.sh:3425:        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+setup.sh:7150:link ${DEFAULT_INSTALL_DIR}/${CHANNEL_LINK_NAME} names the running one. Set
+setup.sh:8053:# What: <state root>/current links the running channel dir
+setup.sh:8057:    printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${CHANNEL_LINK_NAME}"
+setup.sh:8100:# What: points <state root>/current at one channel dir
+setup.sh:8106:    ln -sfn "${dir##*/}" "${link}" \
+setup.sh:8108:    link_top_setup_sh
+setup.sh:8114:link_top_setup_sh() {
+setup.sh:8118:    ln -sfn "${CHANNEL_LINK_NAME}/setup.sh" "${top}" \
+setup.sh:8342:    link_top_setup_sh || exit $?
+setup.sh:8684:    link_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
+setup.sh:10495:    { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
+setup.sh:10501:host_stack_dirs() {
+setup.sh:10524:    name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+setup.sh:10531:assert_primary_host_free() {
+setup.sh:10533:    dirs=$(host_stack_dirs) || exit $?
+setup.sh:10547:assert_secondary_host_free() {
+setup.sh:10555:        own="$(pwd -P)/$1" || exit $?
+setup.sh:10560:    dirs=$(host_stack_dirs) || exit $?
+setup.sh:10588:    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+setup.sh:10623:    below=$(host_stack_dirs) || exit $?
+setup.sh:10642:    if [[ "${#found[@]}" -gt 1 ]] && command_available docker && docker info >/dev/null 2>&1; then
+setup.sh:10712:        [[ "${rotate}" -eq 1 ]] && install_dir_is secondary . && name_default=$(secondary_name_of "$(pwd -P)")
+setup.sh:10732:    assert_secondary_host_free "${found}"
+setup.sh:10734:    assert_secondary_host_free "${found}"
+setup.sh:11121:    cname=$(prod_env_default CONTAINER_NAME_DNS) || return $?
+setup.sh:11156:        || die "The new secondary: ${why}; the old one in ${old} did not start again either (exit $?). Start it by hand: docker start $(prod_env_default CONTAINER_NAME_DNS)."
+setup.sh:11322:    assert_primary_host_free
+setup.sh:11324:    assert_primary_host_free

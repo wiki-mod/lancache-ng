@@ -1,20 +1,47 @@
-setup.sh:2507:set_optional_env_path_override_if_needed() {
-setup.sh:5632:    set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}"
-setup.sh:5658:        set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_dir}/${state_sub}" "${env_file}"
-setup.sh:11198:env_deviation_line() {
-setup.sh:11203:CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
-setup.sh:11204:CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
-setup.sh:11205:CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
-setup.sh:11206:KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
-setup.sh:11207:DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
-setup.sh:11208:DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
-setup.sh:11209:DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
-setup.sh:11211:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
-setup.sh:11238:${CACHE_DIR_LINE}
-setup.sh:11239:${CACHE_MEM_MB_LINE}
-setup.sh:11240:${CACHE_MAX_GB_LINE}
-setup.sh:11253:${KEA_DATA_DIR_LINE}
-setup.sh:11254:${DHCP_MODE_LINE}
-setup.sh:11288:${NTP_ENABLED_LINE}
-setup.sh:11318:${DHCP_DOMAIN_LINE}
-setup.sh:11328:${DNS_LOCAL_REVERSE_ZONES_LINE}
+.github/scripts/ci.sh:6780:    export RUSTC_WRAPPER="${wrapper}" SCCACHE_DIR="${SCCACHE_DIR:-${CI_TMPDIR}/sccache}"
+.github/scripts/ci.sh:8692:        export CCACHE_DIR="${_CI_RB_ACC}/ccache"
+.github/scripts/ci.sh:8712:        if ! ( cd "${ccache_probe_dir}" && CCACHE_DIR="${ccache_probe_cache_dir}" ccache "${_CI_RB_DRIVER_PATH[${_CI_RB_PAIRS%%=*}]}" -c ccache-probe.c -o ccache-probe.o ) >"${ccache_probe_dir}/ccache-probe.log" 2>&1; then
+.github/scripts/ci.sh:8718:        stats="$(CCACHE_DIR="${ccache_probe_cache_dir}" _ci_run "[CI-ERROR-RUSTBUILD-0057]" "reason=\"ccache probe stats not readable\"" ccache --print-stats)" || return 2
+.github/yaml/build-manifest.yml:689:    - CACHE_MAX_GB=50
+.github/yaml/build-manifest.yml:1016:    - CACHE_DIR=/var/cache/lancache
+.github/yaml/build-manifest.yml:1154:    - NGINX_CACHE_DIR=/var/cache/nginx/lancache
+.github/yaml/build-manifest.yml:1955:    - CACHE_MAX_GB=uint;1;1048576;reload;proxy
+.github/yaml/build-manifest.yml:1990:    - NGINX_CACHE_DIR=path;;;container;proxy
+.github/yaml/build-manifest.yml:2192:    - CACHE_DIR=path;;;container;services
+.github/yaml/build-manifest.yml:2273:    - NTP_DATA_DIR
+.github/yaml/build-manifest.yml:2315:    - NTP_DATA_DIR STATE_SUBDIR_NTP
+README.md:877:# CACHE_DIR=/opt/lancache-ng/cache
+README.md:883:CACHE_MAX_GB=50
+README.md:1131:- `UI_BIND_IP` binds the UI to another address than `IP_HTTP`
+deploy/prod/docker-compose.yml:211:      - ${NTP_DATA_DIR:?NTP_DATA_DIR is required}:${SOT_NTP_STATE_DIR}
+deploy/prod/docker-compose.yml:457:    # What: Admin UI on UI_BIND_IP, default IP_HTTP.
+deploy/prod/docker-compose.yml:458:    # Why: UI_BIND_IP narrows the LAN exposure of the UI.
+deploy/prod/docker-compose.yml:461:      - "${UI_BIND_IP:-${IP_HTTP}}:${SOT_UI_LISTEN_PORT}:${SOT_UI_LISTEN_PORT}"
+docs/README.md:561:- chrony and CacheHamster data (`LANCACHE_STATE_DIR`, optional `NTP_DATA_DIR`
+docs/policy/naming-conventions-policy.md:83:`KEA_DATA_DIR`, `NTP_DATA_DIR`, `CACHEHAMSTER_DATA_DIR`,
+docs/threat-model.md:316:`UI_BIND_IP` selects (`IP_HTTP` by default, `deploy/prod/docker-compose.yml`)
+docs/threat-model.md:318:a trusted LAN. `UI_BIND_IP=127.0.0.1` restricts it
+setup.sh:2301:env_deviation_line() {
+setup.sh:2310:set_env_key_unless_default() {
+setup.sh:2312:    line=$(env_deviation_line "$1" "$2" "$3") || exit $?
+setup.sh:2551:    set_env_key_unless_default "${key}" "${desired_path}" "${derived_path}" "${env_file}"
+setup.sh:5737:    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}"
+setup.sh:9582:    # What: defaults for UI_BIND_IP and DHCP DNS follow IP_*
+setup.sh:9587:    current_ui_bind_ip=$(get_env_var UI_BIND_IP "${deploy_env}") || exit $?
+setup.sh:9641:    # What: rewrites UI_BIND_IP while it equals old IP
+setup.sh:9645:        changes+=("UI_BIND_IP=${new_ip_http}")
+setup.sh:10812:CACHE_DIR=""
+setup.sh:11078:NTP_DATA_DIR="${LANCACHE_STATE_DIR}/${ntp_subdir}"
+setup.sh:11093:printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "${UI_LOOPBACK_HINT}"
+setup.sh:11211:CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+setup.sh:11212:CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+setup.sh:11213:CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+setup.sh:11214:KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+setup.sh:11215:DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+setup.sh:11216:DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+setup.sh:11217:DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+setup.sh:11219:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+setup.sh:11350:# What: UI_BIND_IP binds the UI elsewhere than on IP_HTTP
+setup.sh:11398:if [[ "${NTP_ENABLED}" = "1" && -n "${NTP_DATA_DIR}" ]]; then
+setup.sh:11399:    mkdir -p "${NTP_DATA_DIR}" || die "Failed to create ${NTP_DATA_DIR} (exit $?)."
+setup.sh:11400:    print_ok "NTP data:       ${NTP_DATA_DIR}"

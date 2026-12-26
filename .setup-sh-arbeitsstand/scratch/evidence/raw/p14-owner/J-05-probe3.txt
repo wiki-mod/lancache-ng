@@ -1,0 +1,12 @@
+standard/neu3: 18 Werte, Compose 688 Zeilen
+AUTO_UPDATE_ENABLED=0 
+Update zweimal: gleich
+nach Update: AUTO_UPDATE_ENABLED=0 
+standard: Compose gleich
+standard-update: Compose gleich
+anders/neu3: 26 Werte, Compose 688 Zeilen
+CACHE_DIR=/gross/cache CACHE_MEM_MB=256 CACHE_MAX_GB=99 KEA_DATA_DIR=/gross/kea DHCP_MODE=kea NTP_ENABLED=0 AUTO_UPDATE_ENABLED=0 DHCP_DOMAIN=lab.lan DNS_LOCAL_REVERSE_ZONES=0 
+Update zweimal: gleich
+nach Update: CACHE_DIR=/gross/cache CACHE_MEM_MB=256 CACHE_MAX_GB=99 KEA_DATA_DIR=/gross/kea DHCP_MODE=kea NTP_ENABLED=0 AUTO_UPDATE_ENABLED=0 DHCP_DOMAIN=lab.lan DNS_LOCAL_REVERSE_ZONES=0 
+anders: Compose gleich
+anders-update: Compose gleich

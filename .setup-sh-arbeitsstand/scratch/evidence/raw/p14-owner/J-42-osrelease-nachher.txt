@@ -1,0 +1,10 @@
+.github/yaml/build-manifest.yml:3237:  os_release_file: /etc/os-release
+setup.sh:1476:# What: one os-release field, empty if there is no file
+setup.sh:1480:    local file=/etc/os-release
+setup.sh:1481:    [[ -r "${file}" ]] || file=/usr/lib/os-release
+setup.sh:1504:    # What: lsb_release gives the codename if it is empty
+setup.sh:1507:    if [[ -z "${codename}" ]] && command_available lsb_release; then
+setup.sh:1508:        codename=$(lsb_release -cs) || die "lsb_release -cs failed (exit $?)."
+setup.sh:1642:# Why: the host's os-release ID picks the conflict rules
+setup.sh:1650:# What: blocking packages for one os-release ID
+setup.sh:1690:# What: Docker's rpm repo URL for one os-release ID

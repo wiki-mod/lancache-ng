@@ -1,0 +1,41 @@
+1389b5ff:.github/scripts/ci.sh:5178:# Why: create, or take over the lock of an ended holder.
+1389b5ff:.github/scripts/ci.sh:11667:        | select((.baseRepository.nameWithOwner | ascii_downcase) == $repo and .merged == true)
+1389b5ff:.github/scripts/ci.sh:11722:        | to_entries | sort_by([.value.mergedAt, -.key]) | reverse | map(.value)
+1389b5ff:.github/scripts/ci.sh:19956:        rows="$(jq -c --arg b "${branch}" --arg s "${GITHUB_SHA}" '[.data.repository.object.associatedPullRequests.nodes[] | select(.merged and .baseRefName == $b and .mergeCommit.oid == $s)]' <<< "${raw}" 2>&1)" || {
+1389b5ff:.github/yaml/build-manifest.yml:720:    - UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
+1389b5ff:.gitignore:25:config/prod/*.local.env
+1389b5ff:AGENTS.md:163:* [AG-SETUP-001] Production deployment MUST use an `IP_HTTP` LAN address. HTTPS mode is optional; when it is enabled, a separate `IP_HTTPS` LAN address MUST be used and first-time setup MUST configure it. Without HTTPS mode, `IP_HTTPS` MAY be empty and MUST NOT be required. A dedicated CA MAY be generated through the supported certificate-generation path before first start. The configured `LANCACHE_STATE_DIR` cache directory MUST exist before use. Rule-Ref: [AG-CODE-013] Per-service `.env` files, including `config/prod/*.env`, are LEGACY, MUST be deleted, and MUST NOT be reintroduced.
+1389b5ff:README.md:576:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker Compose reads. The ui changes only the lines of the changed keys; comments and other keys stay. The ui and services containers mount its directory (`STACK_ENV_DIR` in `.github/yaml/build-manifest.yml`); of the containers only the ui writes it. A value cannot contain `$`, a backquote, quotes, a backslash or `#`, as for every `.env` value. A key that `.env.local` overrides is not saved; the Admin UI names that file. Settings an older version kept in `lancache-ui-settings.env` (UI data folder) move into `.env` with the next `setup.sh update`; `setup.sh install` keeps its own answers. They win over the built-in defaults and survive an update. The nginx templates of the proxy are kept in `services/ui/nginx/` and are rendered into the proxy config folder (`NGINX_CONF_DIR`).
+1389b5ff:docs/combined-release-and-checklist.md:733:| One settings file | a change on the Setup page changes only its own line in `.env`; comments and other keys stay. After `setup.sh install` with "Overwrite? y" the wizard answers apply. `setup.sh update` of an install that still has `lancache-ui-settings.env` moves its values into `.env` (`UI_USER` and `UI_PASSWORD_HASH` as `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH`) and keeps a copy as `.merged`; the file stays for a rollback, and a later update merges only lines it changed since |
+1389b5ff:setup.sh:2218:    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+1389b5ff:setup.sh:2249:    printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
+1389b5ff:setup.sh:3984:# What: "svc KEY [TARGET]" rows moved out of config/prod
+1389b5ff:setup.sh:3985:# Why: config/prod is gone; .env is the one value owner
+1389b5ff:setup.sh:4004:# What: moves those keys from <svc>.local.env to the .env
+1389b5ff:setup.sh:4007:adopt_moved_config_prod_keys() {
+1389b5ff:setup.sh:4017:        local_env="${repo_root}/config/prod/${svc}.local.env"
+1389b5ff:setup.sh:4036:    # What: an emptied legacy <svc>.local.env is deleted
+1389b5ff:setup.sh:4037:    # Why: AG-SETUP-001: config/prod files must be deleted
+1389b5ff:setup.sh:4039:    local dir="${repo_root}/config/prod" file left
+1389b5ff:setup.sh:4041:    for file in "${dir}"/*.local.env; do
+1389b5ff:setup.sh:4049:        # Why: only setup.sh writes config/prod; dir can go
+1389b5ff:setup.sh:4057:# What: the config/prod templates with local edits
+1389b5ff:setup.sh:4063:    git -C "${repo_root}" diff --name-only HEAD -- 'config/prod/*.env' \
+1389b5ff:setup.sh:4064:        || die "Failed to list edited config/prod files in ${repo_root} (exit $?)."
+1389b5ff:setup.sh:4067:# What: template edits move into <x>.local.env, newest wins
+1389b5ff:setup.sh:4070:adopt_config_prod_edits() {
+1389b5ff:setup.sh:4076:        [[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
+1389b5ff:setup.sh:4078:        local_env="${template%.env}.local.env"
+1389b5ff:setup.sh:5570:    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy
+1389b5ff:setup.sh:5581:    # What: config/prod may bring back SSL_ENABLED
+1389b5ff:setup.sh:5588:    merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+1389b5ff:setup.sh:5846:    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" drop
+1389b5ff:setup.sh:7571:    # What: config/prod edits do not hold the code back
+1389b5ff:setup.sh:7574:    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+1389b5ff:setup.sh:7962:        [[ -z "${edited}" ]] || printf 'config/prod has local edits\n'
+1389b5ff:setup.sh:8053:        adopt_config_prod_edits "$(deploy_prod_repo_root "${install_dir}")"
+1389b5ff:setup.sh:8380:merge_retired_ui_settings() {
+1389b5ff:setup.sh:8393:    name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
+1389b5ff:setup.sh:8401:    seen=$(volume_file "${volume}" "${name}.merged") \
+1389b5ff:setup.sh:8450:    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged" \
+1389b5ff:setup.sh:11355:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire

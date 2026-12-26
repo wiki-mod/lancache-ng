@@ -1,0 +1,37 @@
+== A Wert je Schlüssel gegen docker compose config --environment
+  anders B01: setup.sh [''] Compose [bom]
+  anders B03: setup.sh [''] Compose [exp]
+  anders B04: setup.sh [''] Compose [eingerueckt]
+  anders B05: setup.sh [''] Compose [um\ gleich]
+  anders B06: setup.sh [''] Compose [doppelpunkt]
+  anders B10: setup.sh [wert#kein] Compose [prozess]
+  anders B11: setup.sh [zeile1] Compose [$'zeile1\nzeile2']
+  anders B12: setup.sh [a\\] Compose [a\"b]
+  anders B13: setup.sh [a\\tb] Compose [$'a\tb']
+  anders B14: setup.sh [\$\{B02\}/x] Compose [plain/x]
+  anders B15: setup.sh [\$\{LEER:-ersatz\}] Compose [ersatz]
+  anders B16: setup.sh [\$\$dollar] Compose [\$dollar]
+  anders B17: setup.sh [\$\{B02:+da\}] Compose [da]
+  anders B22: setup.sh [a\\\\b] Compose [a\\b]
+  anders B23: setup.sh [\$\{B24:-\$\{B02\}\}] Compose [plain]
+gleich 11, anders 15
+== B Schwärzung
+  LECK geheimB
+  LECK geheimD
+  LECK geheimF
+Zeilen: 8
+== C Schreiben
+  ⚠ NEW is also set in /e/c.env.local, which wins over /e/c.env; remove it there to use the value of /e/c.env.
+  Füllen: A=1 NEW=lokal 
+  Umbenennen: .env A=1 IP_HTTP=192.0.2.7 | .local IP_HTTP=192.0.2.7 
+  Ersetzen: export K=1  K = 2 M=x b" Z=3 K=neu N=y 
+  12 gleichzeitig: 12 Zeile(n)
+== D Betreiberbefehl gegen .env.local
+  Stack angefasst: Konvergenz angehalten
+
+▶ Capturing health baseline
+
+▶ Saving configuration
+  ⚠ IP_HTTP is also set in /e/d.env.local, which wins over /e/d.env; remove it there to use the value of /e/d.env.
+  ✓ Updated: /e/d.env (IP_HTTP)
+  .env geändert

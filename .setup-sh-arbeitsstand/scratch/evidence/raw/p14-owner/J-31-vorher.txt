@@ -1,0 +1,20 @@
+.github/scripts/ci.sh:7289:    printf 'org.opencontainers.image.revision=%s\n' "${head}"
+.github/scripts/ci.sh:8911:        revision) how=(--format '{{index .Image.Config.Labels "org.opencontainers.image.revision"}}') ;;
+docs/combined-release-and-checklist.md:83:  them: the newest `org.opencontainers.image.revision` of the five images, or
+docs/combined-release-and-checklist.md:566:  `org.opencontainers.image.revision` label names the commit whose CI run built
+setup.sh:3967:    if channel_follows_images "${ref}"; then
+setup.sh:3968:        channel_stack_commit "${repo_dir}" "${ref}"
+setup.sh:5309:lancache_channel_code_ref() {
+setup.sh:5546:channel_follows_images() {
+setup.sh:5566:    channel_follows_images "${branch}" || return 0
+setup.sh:5582:channel_stack_commit() {
+setup.sh:5596:            revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "${json}") \
+setup.sh:7919:channel_checkout_target() {
+setup.sh:7933:    target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+setup.sh:8016:require_one_code_choice() {
+setup.sh:8031:    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+setup.sh:8044:    require_one_code_choice "${channel}" "${target}"
+setup.sh:8061:    [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${LANCACHE_IMAGE_TAG:-}") || exit $?
+setup.sh:8191:    require_one_code_choice "${_plan_channel}" ""
+setup.sh:8200:            _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
+setup.sh:8206:    _plan_target=$(channel_checkout_target "${_plan_repo}" "${_plan_channel}" "${tag}") || exit $?

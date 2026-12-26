@@ -1,0 +1,70 @@
+setup.sh:415:    [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+setup.sh:428:        [[ "${label}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || return 1
+setup.sh:1483:    awk -F= -v k="$1" '$1 == k {
+setup.sh:1984:_compose_parse_env_value() {
+setup.sh:2012:env_raw_assignments() {
+setup.sh:2026:    out=$(awk -F= -v key="${key}" -v mode="${mode}" '
+setup.sh:2037:                [[ -z "$(_compose_parse_env_value "${raw}")" ]] || found="${raw}"
+setup.sh:2049:env_file_keys() {
+setup.sh:2050:    awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/ && !seen[$1]++ { print $1 }' "$1" \
+setup.sh:2059:    raw=$(env_raw_assignments "$1" "$2" "${3:-last}") \
+setup.sh:2061:    _compose_parse_env_value "${raw}"
+setup.sh:2265:    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" awk -F= '
+setup.sh:2285:    env_raw_assignments "${key}" "${env_file}.local" exists only || return 0
+setup.sh:2330:    if env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2347:    if [[ "${when}" = absent ]] && env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2354:        existing=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+setup.sh:2364:        existing=$(env_raw_assignments "${source}" "${env_file}" nonempty) || exit $?
+setup.sh:2367:        elif [[ -n "${value}" ]] || env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:2511:    existing_assignment=$(env_raw_assignments "${key}" "${env_file}" nonempty) || exit $?
+setup.sh:2539:    env_raw_assignments "${key}" "${env_file}" exists only || return 0
+setup.sh:2613:    stored=$(_compose_parse_env_value "$(env_raw_assignments DNS_REPLICATION_ROLE "${dir}/.env" last only)")
+setup.sh:2621:    elif [[ "${stored}" = "${secondary}" ]] || env_raw_assignments LISTEN_IP "${dir}/.env" exists only; then
+setup.sh:2669:    keys=$(env_file_keys "${env_file}.local") || exit $?
+setup.sh:3176:    if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists only; then
+setup.sh:3190:    keys=$(env_file_keys "${old_env}") || exit $?
+setup.sh:3199:            old_raw=$(env_raw_assignments "${key}" "${old_env}" last) || die "Cannot read ${key} from ${old_env} (exit $?)."
+setup.sh:3200:            new_raw=$(env_raw_assignments "${key}" "${new_env}" last) || die "Cannot read ${key} from ${new_env} (exit $?)."
+setup.sh:4027:        env_raw_assignments "${key}" "${local_env}" exists only || continue
+setup.sh:4052:        left=$(env_file_keys "${file}") || exit $?
+setup.sh:4099:            keys=$(env_file_keys "${template}") || exit $?
+setup.sh:4102:                raw=$(env_raw_assignments "${key}" "${template}" last) \
+setup.sh:4104:                head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
+setup.sh:4106:                if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
+setup.sh:4818:    [[ "${registry}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]] \
+setup.sh:4827:    [[ "${prefix}" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+setup.sh:5228:        ref="${ref#*=}"
+setup.sh:5263:            ref="${ref#*=}"
+setup.sh:5303:            if [[ "$(cut -d= -f1 <<< "${pinned}" | sort)" = "$(cut -d' ' -f1 <<< "${vars}" | sort)" ]]; then
+setup.sh:5363:        [[ $'\n'"${vars}"$'\n' == *$'\n'"${line%%=*} "* ]] \
+setup.sh:5364:            || die "${line%%=*} is no first-party image pin of ${PROD_COMPOSE}; ${env_file} was not changed."
+setup.sh:5365:        validate_env_value "${line%%=*}" "${line#*=}"
+setup.sh:5371:            [[ "${line%%=*}" != "${var}" ]] || want="${line#*=}"
+setup.sh:7940:        _UPDATE_HEALTH_BASELINE["${pair%%=*}"]="${pair#*=}"
+setup.sh:8427:            key="${line%%=*}"
+setup.sh:8428:            value="${line#*=}"
+setup.sh:8636:        keys=$(env_file_keys "${env_file}") \
+setup.sh:9414:        if env_raw_assignments "${key}" "${env_file}" exists only; then
+setup.sh:9415:            raw=$(env_raw_assignments "${key}" "${env_file}" last only) || exit $?
+setup.sh:9431:            set_env_assignment "${line%%=*}" "${line#*=}" "${env_file}"
+setup.sh:9469:        keys+=("${pair%%=*}")
+setup.sh:9482:        set_env_key "${pair%%=*}" "${pair#*=}" "${env_file}"
+setup.sh:9513:        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+setup.sh:9802:        [[ -n "${pair#*=}" ]] || missing+=("${pair%%=*}")
+setup.sh:11356:        key="${line%%=*}"
+setup.sh:11357:        [[ "${key}" =~ ^[A-Z][A-Z0-9_]*$ ]] || key=""
+.github/scripts/ci.bats:561:    zone="$(_ci_kv_line DHCP_DOMAIN "${env}")"
+.github/scripts/ci.sh:542:_ci_kv_line() {
+.github/scripts/ci.sh:11148:        line="$(_ci_kv_line "${p}" "${old}")"
+.github/scripts/ci.sh:13557:                digest="$(_ci_kv_line "${slug}" "${candidate}")"
+.github/scripts/ci.sh:14571:    digest="$(_ci_kv_line ui "${candidate}")"
+.github/scripts/ci.sh:17325:_ci_rh_hook_env_lines() {
+.github/scripts/ci.sh:17374:    { printf '%s\n' "${lang}"; _ci_rh_hook_env_lines; } | _ci_rh_put "${dir}/${envf}" || return 2
+.github/scripts/ci.sh:17392:    want="$(_ci_rh_hook_env_lines)" || return 2
+services/lancache-ng/src/lancache-ng.rs:3629:    pub fn read_raw(path: &Path) -> Result<BTreeMap<String, String>, String> {
+services/lancache-ng/src/lancache-ng.rs:3642:        let mut all = read_raw(path)?;
+services/lancache-ng/src/lancache-ng.rs:3646:        all.extend(read_raw(&override_path(path))?);
+services/lancache-ng/src/lancache-ng.rs:3703:        let overridden = read_raw(&over)?;
+services/lancache-ng/src/lancache-ng.rs:17525:        let settings: BTreeMap<String, String> = config::read_raw(&file)?
+services/lancache-ng/src/lancache-ng.rs:17591:        let now = config::read_raw(&path)?;
+services/lancache-ng/src/lancache-ng.rs:17839:        let before = config::read_raw(&path)?;

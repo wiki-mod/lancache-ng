@@ -1,0 +1,31 @@
+.github/scripts/ci.sh:15986:    if [ "${EUID}" -eq 0 ]; then
+.github/scripts/ci.sh:16657:    [ "${EUID}" -eq 0 ] && return 0
+.github/scripts/ci.sh:17139:    _ci_run "[CI-ERROR-RUNNER-0132]" "dir=\"${ws}\" reason=\"workspace owner not reset\"" _ci_rh_root chown -R "$(id -u):$(id -g)" "${ws}" || return 2
+.github/yaml/build-manifest.yml:991:    - RAW_CONTENT_URL=https://raw.githubusercontent.com
+CONTRIBUTING.md:247:docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work:ro" -w /work "$BUILD_TOOLS_IMAGE" <check-command>
+README.md:56:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+README.md:296:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo bash -s -- install
+README.md:426:curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=vX.Y.Z bash -s -- install
+README.md:717:bash <(curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh) secondary
+setup.sh:75:LANCACHE_REPO_SLUG="${LANCACHE_REPO_URL#https://github.com/}"
+setup.sh:378:require_root() {
+setup.sh:379:    (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh $1)."
+setup.sh:385:require_root_for_command() {
+setup.sh:390:            require_root "$1"
+setup.sh:400:require_primary_dir() {
+setup.sh:404:    die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
+setup.sh:5237:    prefix="${prefix:-${LANCACHE_REPO_SLUG}}"
+setup.sh:8517:    require_primary_dir update "${install_dir}"
+setup.sh:8714:    require_primary_dir auto-update "${install_dir}"
+setup.sh:9370:    require_primary_dir reset-to-last-known-good-config "${install_dir}"
+setup.sh:9926:    require_primary_dir reset-sign-in "${install_dir}"
+setup.sh:9968:    require_primary_dir update-ip "${install_dir}"
+setup.sh:10123:    require_primary_dir configure-upstream-dns "${install_dir}"
+setup.sh:10203:lancache_ref_file_download() {
+setup.sh:10205:    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/${2:-HEAD}/${path}"
+setup.sh:10224:    lancache_ref_file_download "${path}" "${LANCACHE_SETUP_GIT_REF:-}"
+setup.sh:10230:run_setup_of_ref() {
+setup.sh:10234:    text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
+setup.sh:10989:[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+setup.sh:10990:[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
+setup.sh:11005:    require_root_for_command "${setup_command}"

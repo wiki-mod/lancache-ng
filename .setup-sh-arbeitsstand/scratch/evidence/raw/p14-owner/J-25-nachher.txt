@@ -1,4 +1,8 @@
-setup.sh:6072:unpack_tar() {
-setup.sh:6073:    tar -C "$2" -xpf "$1"
-setup.sh:6105:        unpack_tar "${archive}" "${dir}" \
-setup.sh:6437:    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
+.github/scripts/ci.sh:1725:    if ! raw="$(tar --no-same-owner -xzf "${work}/${asset}" -C "${work}" 2>&1)"; then
+.github/scripts/ci.sh:7806:    if ! out="$(mkdir -p "${dir}" 2>&1 && tar -xzf "${dir}.tgz" -C "${dir}" 2>&1 && rm -f "${dir}.tgz" 2>&1)"; then
+.github/scripts/ci.sh:8190:    printf '%s\n' '#!/bin/sh' "tar -C '${rd}' -xpf '${rd}.tar'" > "${init}"
+.github/scripts/ci.sh:9765:        if ! out="$(tar -xzf "${work}/index-${n}.tar.gz" -O APKINDEX 2>&1 >> "${work}/index")"; then
+setup.sh:6161:unpack_tar() {
+setup.sh:6162:    tar -C "$2" -xpf "$1"
+setup.sh:6194:        unpack_tar "${archive}" "${dir}" \
+setup.sh:6526:    unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."

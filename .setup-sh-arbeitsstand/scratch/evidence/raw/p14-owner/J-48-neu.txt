@@ -3,7 +3,7 @@
 davor geschrieben: 3 von 3 neuen Schlüsseln
   ✗ Probe: Abbruch der Migration
   ⚠ IP_STANDARD is also set in /i/deploy/prod/.env.local, which wins over /i/deploy/prod/.env; remove it there to use the value of /i/deploy/prod/.env.
-  ⚠ Put 34 changed key(s) of /i/deploy/prod/.env back to their state before the update
+  ⚠ Put 33 changed key(s) of /i/deploy/prod/.env back to their state before the update
 --- .env danach gegen vorher
 --- /dev/fd/63
 +++ /dev/fd/62

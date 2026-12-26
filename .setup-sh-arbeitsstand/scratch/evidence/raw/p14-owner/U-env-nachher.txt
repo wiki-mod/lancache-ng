@@ -1,0 +1,15 @@
+setup.sh:1499:    awk -F= -v k="$1" '$1 == k {
+setup.sh:2081:                [[ "${text:1:i-1}" =~ ^([A-Za-z_][A-Za-z0-9_]*)((:?[-+?])(.*))?$ ]] || return 1
+setup.sh:2152:env_file_parse() {
+setup.sh:2265:env_key_statements() {
+setup.sh:2272:        env_file_parse "${f}" "${keep}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
+setup.sh:2304:    env_key_statements "${key}" "${env_file}" "${scope}"
+setup.sh:2319:    env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+setup.sh:2337:    env_key_statements "${key}" "${env_file}" "${scope}"
+setup.sh:2530:    env_file_parse "${env_file}" || die "Cannot rewrite ${key} in ${env_file}: ${_ENV_P_ERROR}; it was not changed."
+setup.sh:2624:    if ! env_file_parse /dev/stdin <<< "${key}=${assignment_value}" \
+setup.sh:2655:    env_key_statements "${key}" "${env_file}" only
+setup.sh:5711:    env_file_parse "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
+setup.sh:8988:        if ! env_file_parse "${env_file}"; then
+setup.sh:9081:    if ! env_file_parse "${src}"; then
+setup.sh:9806:        env_key_statements "${snapshot_key}" "${env_file}" only

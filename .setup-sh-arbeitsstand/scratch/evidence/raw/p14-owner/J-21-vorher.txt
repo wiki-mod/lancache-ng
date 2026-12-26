@@ -1,0 +1,29 @@
+setup.sh:31:SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
+setup.sh:252:    printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
+setup.sh:546:# Why: [v6]:port, v4:port and a bare IP name one server
+setup.sh:552:    if [[ "${entry}" == \[*\]:* ]]; then
+setup.sh:553:        _split_host_ref="${entry#\[}" _split_port_ref="${entry##*\]:}"
+setup.sh:2749:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
+setup.sh:2751:        "ROLE_DNS_HTTPS_HOST_PORT=${https_port}" "ROLE_CONFIG_MODE=rw"
+setup.sh:5315:        printf '%s=%s/%s/%s:%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${tag}"
+setup.sh:6287:            command) [[ "${row[0]}" = "${ext}" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
+setup.sh:7070:        printf 'TCP connect to %s:%s failed (exit %s): %s\n' "${ip}" "${port}" "${rc}" "${err}" >&2
+setup.sh:7083:            "0.0.0.0:${port}"|"${ip}:${port}"|"[::]:${port}") return 0 ;;
+setup.sh:7097:        print_error "Functional check failed: TCP connect to ${ip}:${port}"
+setup.sh:7108:        print_error "Functional check failed: the '${proxy_svc}' container's own Docker port binding does not include ${ip}:${port} -- the published port may be mapped to a different service"
+setup.sh:8944:    service="${positional[0]:-}"
+setup.sh:8945:    local -a rest=("${positional[@]:1}")
+setup.sh:8949:    if [[ "${rest[0]:-}" == */* || ( -n "${rest[0]:-}" && -d "${rest[0]}" ) ]]; then
+setup.sh:8951:        rest=("${rest[@]:1}")
+setup.sh:8963:            zone="${rest[0]:-}"
+setup.sh:8964:            snapshot_id="${rest[1]:-}"
+setup.sh:8967:            snapshot_id="${rest[0]:-}"
+setup.sh:9033:    printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+setup.sh:9152:    local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+setup.sh:9166:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
+setup.sh:9174:    [[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
+setup.sh:9176:    kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
+setup.sh:9990:    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+setup.sh:10358:    dns_https_host_port=""
+setup.sh:10360:        dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+setup.sh:10379:DNS_HTTPS_HOST_PORT=${dns_https_host_port}

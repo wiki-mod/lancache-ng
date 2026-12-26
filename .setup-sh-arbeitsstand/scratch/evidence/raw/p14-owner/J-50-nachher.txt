@@ -1,12 +1,26 @@
-setup.sh:803:    env_value_is_safe "${filename}"
-setup.sh:2168:    env_value_is_safe "${value}" && return 0
-setup.sh:2177:# What: the characters env_value_is_safe rejects, as text
-setup.sh:2192:env_value_is_safe() {
-setup.sh:3987:adopt_old_env_value() {
-setup.sh:3988:    env_value_is_safe "$2" \
-setup.sh:4036:            adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line"
-setup.sh:5597:    merge_retired_ui_settings "${install_dir}" "${env_file}" merge
-setup.sh:5855:    merge_retired_ui_settings "${install_dir}" "${env_file}" retire
-setup.sh:8390:merge_retired_ui_settings() {
-setup.sh:8435:            adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
-setup.sh:11352:merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire
+.github/yaml/build-manifest.yml:720:    - UI_SETTINGS_FILE_RETIRED=@UI_DATA_DIR@/lancache-ui-settings.env
+.gitignore:25:config/prod/*.local.env
+AGENTS.md:163:* [AG-SETUP-001] Production deployment MUST use an `IP_HTTP` LAN address. HTTPS mode is optional; when it is enabled, a separate `IP_HTTPS` LAN address MUST be used and first-time setup MUST configure it. Without HTTPS mode, `IP_HTTPS` MAY be empty and MUST NOT be required. A dedicated CA MAY be generated through the supported certificate-generation path before first start. The configured `LANCACHE_STATE_DIR` cache directory MUST exist before use. Rule-Ref: [AG-CODE-013] Per-service `.env` files, including `config/prod/*.env`, are LEGACY, MUST be deleted, and MUST NOT be reintroduced.
+setup.sh:4008:adopt_old_env_value() {
+setup.sh:4014:# What: "svc KEY [TARGET]" rows moved out of config/prod
+setup.sh:4015:# Why: config/prod is gone; .env is the one value owner
+setup.sh:4034:# What: moves those keys from <svc>.local.env to the .env
+setup.sh:4047:        local_env="${repo_root}/config/prod/${svc}.local.env"
+setup.sh:4057:            adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line"
+setup.sh:4066:    # What: an emptied legacy <svc>.local.env is deleted
+setup.sh:4067:    # Why: AG-SETUP-001: config/prod files must be deleted
+setup.sh:4069:    local dir="${repo_root}/config/prod" file left
+setup.sh:4071:    for file in "${dir}"/*.local.env; do
+setup.sh:4079:        # Why: only setup.sh writes config/prod; dir can go
+setup.sh:4087:# What: the config/prod templates with local edits
+setup.sh:4093:    git -C "${repo_root}" diff --name-only HEAD -- 'config/prod/*.env' \
+setup.sh:4094:        || die "Failed to list edited config/prod files in ${repo_root} (exit $?)."
+setup.sh:4097:# What: template edits move into <x>.local.env, newest wins
+setup.sh:4106:        [[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
+setup.sh:4108:        local_env="${template%.env}.local.env"
+setup.sh:5611:    # What: config/prod may bring back SSL_ENABLED
+setup.sh:7603:    # What: config/prod edits do not hold the code back
+setup.sh:7606:    changes=$(git_tracked_changes "${repo_dir}" ':!config/prod/*.env') || exit $?
+setup.sh:7994:        [[ -z "${edited}" ]] || printf 'config/prod has local edits\n'
+setup.sh:8426:    name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
+setup.sh:8458:            adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
