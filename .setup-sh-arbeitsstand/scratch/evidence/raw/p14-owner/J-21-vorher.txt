@@ -1,29 +1,112 @@
-setup.sh:31:SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
-setup.sh:252:    printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
-setup.sh:546:# Why: [v6]:port, v4:port and a bare IP name one server
-setup.sh:552:    if [[ "${entry}" == \[*\]:* ]]; then
-setup.sh:553:        _split_host_ref="${entry#\[}" _split_port_ref="${entry##*\]:}"
-setup.sh:2749:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
-setup.sh:2751:        "ROLE_DNS_HTTPS_HOST_PORT=${https_port}" "ROLE_CONFIG_MODE=rw"
-setup.sh:5315:        printf '%s=%s/%s/%s:%s\n' "${var}" "${registry}" "${prefix}" "${slug}" "${tag}"
-setup.sh:6287:            command) [[ "${row[0]}" = "${ext}" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
-setup.sh:7070:        printf 'TCP connect to %s:%s failed (exit %s): %s\n' "${ip}" "${port}" "${rc}" "${err}" >&2
-setup.sh:7083:            "0.0.0.0:${port}"|"${ip}:${port}"|"[::]:${port}") return 0 ;;
-setup.sh:7097:        print_error "Functional check failed: TCP connect to ${ip}:${port}"
-setup.sh:7108:        print_error "Functional check failed: the '${proxy_svc}' container's own Docker port binding does not include ${ip}:${port} -- the published port may be mapped to a different service"
-setup.sh:8944:    service="${positional[0]:-}"
-setup.sh:8945:    local -a rest=("${positional[@]:1}")
-setup.sh:8949:    if [[ "${rest[0]:-}" == */* || ( -n "${rest[0]:-}" && -d "${rest[0]}" ) ]]; then
-setup.sh:8951:        rest=("${rest[@]:1}")
-setup.sh:8963:            zone="${rest[0]:-}"
-setup.sh:8964:            snapshot_id="${rest[1]:-}"
-setup.sh:8967:            snapshot_id="${rest[0]:-}"
-setup.sh:9033:    printf 'user = "%s"\n' "$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"
-setup.sh:9152:    local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
-setup.sh:9166:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
-setup.sh:9174:    [[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
-setup.sh:9176:    kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
-setup.sh:9990:    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
-setup.sh:10358:    dns_https_host_port=""
-setup.sh:10360:        dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
-setup.sh:10379:DNS_HTTPS_HOST_PORT=${dns_https_host_port}
+.github/scripts/ci.bats:280:        [ -z "${seen[${cf}]:-}" ] || continue
+.github/scripts/ci.bats:866:    kbase="http://${kip}:${kport}"
+.github/scripts/ci.bats:924:    _ci_validate_setup_rollback resp rc "$(printf 'KEA_CTRL_TOKEN=%s\nKEA_CTRL_ADDRESS=%s\nKEA_DATA_DIR=%s\n' \
+.github/scripts/ci.bats:986:        -e DHCP_MODE=kea -e "DHCP_API_HOST=${kip}" "${usvc}"; then
+.github/scripts/ci.bats:1407:            [ -n "${excluded[${svc}]:-}" ] && continue
+.github/scripts/ci.bats:1855:        [ -z "${in_doc[${n}]:-}" ] || viol+=("${doc}: row '${n}' appears more than once")
+.github/scripts/ci.bats:1861:        [ -n "${in_doc[${n}]:-}" ] || viol+=("${cf}: service '${n}' has no logging-matrix row")
+.github/scripts/ci.bats:1864:        [ -z "${n}" ] || [ -n "${in_compose[${n}]:-}" ] || viol+=("${doc}: row '${n}' is not a real Compose service")
+.github/scripts/ci.bats:1965:                [ -z "${tok}" ] || [ -z "${is_pkg[${tok}]:-}" ] || e_src+=("${rel}: cargo install ${tok}; SOT ships it prebuilt in build-tools")
+.github/scripts/ci.sh:2098:        if [ -z "${has[${sub}]:-}" ]; then
+.github/scripts/ci.sh:3718:        [ -z "${fillkey[${fk}]:-}" ] || continue
+.github/scripts/ci.sh:3783:        id="${fillid[${f}]:-}"
+.github/scripts/ci.sh:8169:        if [ -n "${oset_pre[${name}]:-}" ]; then
+.github/scripts/ci.sh:13015:        [ -z "${active[${id}]:-}" ] && continue
+.github/scripts/ci.sh:17700:                if [ ! -f "${_ci_scan_p}" ] || [ -n "${_ci_scan_scope[${_ci_scan_p}]:-}" ]; then
+.github/scripts/ci.sh:18491:        [ -z "${seen[${path}]:-}" ] || continue
+.github/scripts/ci.sh:18533:        if [ -n "${is_sh[${path}]:-}" ] || [[ "${path}" == *.yml || "${path}" == *.yaml ]]; then
+.github/scripts/ci.sh:19640:        case " ${key_refs[${key}]:-} " in
+.github/scripts/ci.sh:19642:            *) key_refs["${key}"]="${key_refs[${key}]:-} ${ref}" ;;
+.github/scripts/ci.sh:20059:        [ -n "${st[${issue}]:-}" ] || st["${issue}"]="$(_ci_issue_meta "${issue}")" || return 2
+.github/scripts/ci.sh:20077:                [ -n "${st[${issue}]:-}" ] || st["${issue}"]="$(_ci_issue_meta "${issue}")" || return 2
+.github/scripts/ci.sh:20215:        [ -n "${seen[${k}]:-}" ] || miss+=" ${k}"
+.github/scripts/ci.sh:20688:            [ "${env_of[${n}]:-}" = "${want}" ] || out+="flag ${f}: top-level env ${n} must be ${want}"$'\n'
+.github/yaml/build-manifest.yml:1080:    - DHCP_API_HOST=host.docker.internal
+.github/yaml/build-manifest.yml:1415:    - KEA_CTRL_ADDRESS=@ANY_BIND_IP@
+.github/yaml/build-manifest.yml:1967:    - KEA_CTRL_ADDRESS=ip;;;reload;dhcp
+.github/yaml/build-manifest.yml:1970:    - DHCP_API_HOST=text;;;container;ui
+.github/yaml/build-manifest.yml:2249:  compose_keys: LANCACHE_LOG_PORT RUN_DIR LANCACHE_SHARED_SECRET_DIR UI_DATA_DIR STATUS_DIR SERVICES_API_DIR CACHE_DIR SYSLOG_LOG_ROOT RETENTION_STATE_DIR NTP_STATE_DIR CACHEHAMSTER_DATA_DIR DOCKER_SOCKET LOCALTIME_FILE CDN_DOMAINS_FILE PDNS_DATA_DIR DNS_STATE_DIR KEA_DATA_DIR UI_LISTEN_PORT DNS_PORT DNS_HTTPS_PORT PDNS_AUTH_PORT PDNS_AUTH_API_PORT DNS_REST_PORT NTP_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT NGINX_PASSTHROUGH_PORT NGINX_DIR NGINX_SUBDIR_CA NGINX_SUBDIR_CERTS NGINX_CACHE_DIR NGINX_PSL_FILE TEMPLATE_DIR STATIC_DIR LANG_DIR LOOPBACK_BIND_IP HTTPS_OFF_BIND_IP DHCP_API_HOST DNS_REPLICATION_ROLE_SECONDARY CONTAINER_NAME_SERVICES CONTAINER_NAME_PROXY CONTAINER_NAME_DNS CONTAINER_NAME_DHCP CONTAINER_NAME_UI HEALTHCHECK_INTERVAL HEALTHCHECK_TIMEOUT HEALTHCHECK_RETRIES HEALTHCHECK_START_PERIOD PROXY_HEALTH_PATH SETUP_DNS_PROBE_NAME CONFIG_DIR NGINX_CONF_DIR NGINX_TEMPLATE_DIR NGINX_PSL_REPO_DIR STACK_ENV_DIR STACK_ENV_FILE HOST_NET_DEV_FILE HOST_NET_DEV_SOURCE HOST_NET_STAT_SOURCE HOST_NET_STAT_DIR HOST_MACHINE_ID_FILE
+deploy/prod/docker-compose.yml:249:      test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+deploy/prod/docker-compose.yml:466:      - "${SOT_DHCP_API_HOST}:host-gateway"
+docs/threat-model.md:31:| G2 | Kea HTTP control API | `kea_conf::dhcp4` gives kea-dhcp4 an HTTP control socket with a basic `authentication` block; user `KEA_CTRL_USER` and password `KEA_CTRL_TOKEN` are read from `KEA_CTRL_USER_FILE` and `KEA_CTRL_TOKEN_FILE`, because Kea 3 refuses them as clear text. `kea::Api` sends them. The bind address is `KEA_CTRL_ADDRESS=@ANY_BIND_IP@` (`0.0.0.0`) on the host network. No code applies a firewall fence. | T12 |
+docs/threat-model.md:550:- **Reachability:** the HTTP control socket is bound to `KEA_CTRL_ADDRESS`, whose SOT
+services/lancache-ng/src/lancache-ng.rs:942:                let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((proxy.as_str(), 0))
+services/lancache-ng/src/lancache-ng.rs:4395:                    let addr = std::net::SocketAddr::new(ip.into(), DNS_STD_PORT);
+services/lancache-ng/src/lancache-ng.rs:4477:        use std::net::ToSocketAddrs as _;
+services/lancache-ng/src/lancache-ng.rs:4482:                std::net::SocketAddr::V4(v4) => Some(*v4.ip()),
+services/lancache-ng/src/lancache-ng.rs:4483:                std::net::SocketAddr::V6(_) => None,
+services/lancache-ng/src/lancache-ng.rs:4764:        let host = s.text("DHCP_API_HOST")?;
+services/lancache-ng/src/lancache-ng.rs:4767:            crate::shared::net::host_port(&host, s.uint("KEA_CTRL_PORT")?)
+services/lancache-ng/src/lancache-ng.rs:5413:        use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
+services/lancache-ng/src/lancache-ng.rs:5593:        fn send(sock: &UdpSocket, msg: &Message, to: SocketAddrV4) -> Result<(), String> {
+services/lancache-ng/src/lancache-ng.rs:5655:            let bcast = SocketAddrV4::new(Ipv4Addr::BROADCAST, SERVER_PORT);
+services/lancache-ng/src/lancache-ng.rs:5752:            if let Err(e) = send(&sock, &release, SocketAddrV4::new(server, SERVER_PORT)) {
+services/lancache-ng/src/lancache-ng.rs:5982:            "socket-address": s.text("KEA_CTRL_ADDRESS")?,
+services/lancache-ng/src/lancache-ng.rs:6484:    use std::net::{IpAddr, SocketAddr};
+services/lancache-ng/src/lancache-ng.rs:7132:            crate::shared::net::host_port(&s.text("ANY_BIND_IP")?, s.uint("DNS_REST_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:7138:            router.into_make_service_with_connect_info::<SocketAddr>(),
+services/lancache-ng/src/lancache-ng.rs:7148:        peer: SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:7181:        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+services/lancache-ng/src/lancache-ng.rs:7201:        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+services/lancache-ng/src/lancache-ng.rs:7223:        axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+services/lancache-ng/src/lancache-ng.rs:8431:            crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:8480:    fn target_addr(s: &Settings, target: &str) -> Result<(SocketAddr, bool, Duration), Fault> {
+services/lancache-ng/src/lancache-ng.rs:8658:    async fn own_dns(s: &Settings) -> Result<SocketAddr, String> {
+services/lancache-ng/src/lancache-ng.rs:8672:        at: SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:8693:        at: SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:9643:            Ok(crate::shared::net::host_port(
+services/lancache-ng/src/lancache-ng.rs:9676:                            .map(|ip| crate::shared::net::host_port(ip, port))
+services/lancache-ng/src/lancache-ng.rs:9687:                            .map(|ip| crate::shared::net::host_port(ip, port))
+services/lancache-ng/src/lancache-ng.rs:9819:                    if crate::shared::net::split_host_port(addr)?.1.is_some() {
+services/lancache-ng/src/lancache-ng.rs:9822:                    let local = crate::shared::net::host_port(addr, l.port);
+services/lancache-ng/src/lancache-ng.rs:9880:            let backend = crate::shared::net::host_port(&lo, s.uint("RECURSOR_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:10705:                crate::shared::net::host_port(host, port)
+services/lancache-ng/src/lancache-ng.rs:10728:            let addr = std::net::SocketAddr::new(ip, port);
+services/lancache-ng/src/lancache-ng.rs:10909:            let host = crate::shared::net::host_port(address, s.uint("DNS_REST_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:10936:            let host = crate::shared::net::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:11063:        if crate::shared::net::is_ipv6_text(address) {
+services/lancache-ng/src/lancache-ng.rs:11485:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11497:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11511:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11518:            let sock = udp_for(addr.is_ipv6()).map_err(err)?;
+services/lancache-ng/src/lancache-ng.rs:11531:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11545:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11608:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:11623:            addr: std::net::SocketAddr,
+services/lancache-ng/src/lancache-ng.rs:12792:        pub fn is_ipv6_text(host: &str) -> bool {
+services/lancache-ng/src/lancache-ng.rs:12799:        pub fn split_host_port(raw: &str) -> Result<(&str, Option<u16>), String> {
+services/lancache-ng/src/lancache-ng.rs:12839:            let (host, port) = split_host_port(text)?;
+services/lancache-ng/src/lancache-ng.rs:12853:                (host, Some(port)) => host_port(&host, port),
+services/lancache-ng/src/lancache-ng.rs:12861:        pub fn socket_addr(text: &str, port: u16) -> Result<std::net::SocketAddr, String> {
+services/lancache-ng/src/lancache-ng.rs:12863:            Ok(std::net::SocketAddr::new(parse_ip(&ip)?, p.unwrap_or(port)))
+services/lancache-ng/src/lancache-ng.rs:12869:        pub fn host_port(host: &str, port: impl std::fmt::Display) -> String {
+services/lancache-ng/src/lancache-ng.rs:12870:            if is_ipv6_text(host) {
+services/lancache-ng/src/lancache-ng.rs:14507:                let proto = if crate::shared::net::is_ipv6_text(&t.host) {
+services/lancache-ng/src/lancache-ng.rs:14696:                Some(port) => crate::shared::net::host_port(&t.host, port),
+services/lancache-ng/src/lancache-ng.rs:14697:                None if crate::shared::net::is_ipv6_text(&t.host) => format!("[{}]", t.host),
+services/lancache-ng/src/lancache-ng.rs:15282:                Ok(crate::shared::net::host_port(&lo, s.uint(k)?))
+services/lancache-ng/src/lancache-ng.rs:16350:            let sock = crate::shared::net::udp_for(crate::shared::net::is_ipv6_text(host))?;
+services/lancache-ng/src/lancache-ng.rs:16354:            sock.send_to(&req, crate::shared::net::host_port(host, port))?;
+services/lancache-ng/src/lancache-ng.rs:16367:            let at = crate::shared::net::host_port(host, port);
+services/lancache-ng/src/lancache-ng.rs:19329:            let at = crate::shared::net::host_port(&s.text("IP_HTTP")?, s.uint("UI_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:19447:        peer: Option<Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+services/lancache-ng/src/lancache-ng.rs:21389:        let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:21834:        let listen = crate::shared::net::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:21843:                router(app)?.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+services/lancache-ng/src/lancache-ng.rs:23541:                    let to = std::net::SocketAddr::from((ip, port));
+services/ui/nginx/conf.d/http.conf:31:            return 302 http://${IP_HTTP}:${UI_PORT}/;
+services/ui/src/lang/de.json:386:  "targets_host_port_separated_by_spaces": "Ziele (host:port, durch Leerzeichen oder Zeilen getrennt)",
+services/ui/src/lang/en.json:386:  "targets_host_port_separated_by_spaces": "Targets (host:port, separated by spaces or lines)",
+services/ui/src/templates/logs.html:72:        <label for="SYSLOG_FORWARD">{{ t.targets_host_port_separated_by_spaces }}</label>
+setup.sh:2596:            [[ -z "${drop[${j}]:-}" ]] \
+setup.sh:7502:    err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "${ip}" "${port}" 2>&1) || rc=$?
+setup.sh:9211:            [[ -n "${key_set[${key}]:-}" ]] || env_key_is_secret "${key}" || continue
+setup.sh:9300:        if [[ -n "${drop[${n}]:-}" ]]; then
+setup.sh:9301:            printf '%s' "${head[${n}]:-}"
+setup.sh:9760:    kea_ctrl_host=$(env_or_sot_default KEA_CTRL_ADDRESS "${env_file}") || exit $?
+setup.sh:9770:    kea_ctrl_url="http://${kea_ctrl_host}:${kea_ctrl_port}/"
+setup.sh:10663:    local secondary_env_file bad_response dns_https_host_port found install_dir move_from="" unit_dir
+setup.sh:11025:    dns_https_host_port=""
+setup.sh:11027:        dns_https_host_port=$(prod_env_default DNS_PORT) || exit $?
+setup.sh:11046:DNS_HTTPS_HOST_PORT=${dns_https_host_port}
+setup.sh:12265:[[ -z "${ui_url}" ]] || ui_url="http://${ui_url%%$'\n'*}:${ui_port}"

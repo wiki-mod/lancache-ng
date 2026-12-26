@@ -1,0 +1,55 @@
+.github/yaml/build-manifest.yml:646:    - DNS_UPSTREAM_ZONES=.
+.github/yaml/build-manifest.yml:1951:    - DNS_UPSTREAM_ZONES=list?;;;reload;dns
+README.md:910:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+ROADMAP.md:23:| Multi-domain support for DNS: more than one LAN domain; in work | `DHCP_DOMAIN` in `.github/yaml/build-manifest.yml`, `dns::managed_zones` in `services/lancache-ng/src/lancache-ng.rs` |
+deploy/prod/docker-compose.yml:87:    DNS_UPSTREAM_ZONES: ${DNS_UPSTREAM_ZONES:-}
+docs/combined-release-and-checklist.md:603:- Upstream DNS (`DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES`,
+docs/design-plannings/capability-inventory.md:86:  `DNS_EXTRA_LAN_DOMAINS`; `dns::managed_zones` makes one zone per LAN domain.
+docs/design-plannings/capability-inventory.md:96:- **Upstream forwarding.** `DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES` and
+docs/threat-model.md:144:  (`DNS_UPSTREAM_SERVERS`, `DNS_UPSTREAM_ZONES`) can take names outside the
+services/lancache-ng/src/lancache-ng.rs:7361:        let served = crate::dns::managed_zones(s)?.contains(&zone);
+services/lancache-ng/src/lancache-ng.rs:8631:        let mut zones = crate::dns::managed_zones(s)?;
+services/lancache-ng/src/lancache-ng.rs:8644:            Role::Secondary => managed_zones(s),
+services/lancache-ng/src/lancache-ng.rs:10027:            for z in crate::dns::managed_zones(s)? {
+services/lancache-ng/src/lancache-ng.rs:10090:                !upstream_servers(s)?.is_empty() && upstream_zones(s)?.iter().any(|z| z == ".");
+services/lancache-ng/src/lancache-ng.rs:10127:        fn upstream_zones(s: &Settings) -> Result<Vec<String>, String> {
+services/lancache-ng/src/lancache-ng.rs:10128:            let key = "DNS_UPSTREAM_ZONES";
+services/lancache-ng/src/lancache-ng.rs:10136:            for m in crate::dns::managed_zones(s)? {
+services/lancache-ng/src/lancache-ng.rs:10274:            let mut zones = crate::dns::managed_zones(s)?;
+services/lancache-ng/src/lancache-ng.rs:10300:                let entries: String = upstream_zones(s)?
+services/lancache-ng/src/lancache-ng.rs:10304:                format!("  forward_zones_recurse:\n{entries}")
+services/lancache-ng/src/lancache-ng.rs:10346:            y += &format!("  forward_zones:\n{local}{recurse}");
+services/lancache-ng/src/lancache-ng.rs:10531:            Ok(crate::dns::managed_zones(s)?
+services/lancache-ng/src/lancache-ng.rs:11129:    pub fn managed_zones(s: &Settings) -> Result<Vec<String>, String> {
+services/lancache-ng/src/lancache-ng.rs:12692:            zone.trim_end_matches('.')
+services/lancache-ng/src/lancache-ng.rs:18545:            let page = name.trim_end_matches(".html");
+services/lancache-ng/src/lancache-ng.rs:21089:            let code = name.trim_end_matches(".json").to_string();
+services/ui/src/lang/de.json:416:  "upstream_zones": "Nur diese Domains (leer oder . = alle Namen)",
+services/ui/src/lang/en.json:416:  "upstream_zones": "Only these domains (empty or . = all names)",
+services/ui/src/templates/domains.html:433:        <div class="field"><label for="up-zones">{{ t.upstream_zones }}</label><input id="up-zones" name="DNS_UPSTREAM_ZONES" placeholder="firma.local" value="{{ v.DNS_UPSTREAM_ZONES }}"></div>
+setup.sh:355:        key=$(dns_name_normalized "${entry}")
+setup.sh:507:dns_name_normalized() {
+setup.sh:700:dns_upstream_zone_problem() {
+setup.sh:703:    zone=$(dns_name_normalized "${raw}")
+setup.sh:733:        item=$(dns_name_normalized "${item}")
+setup.sh:783:is_dns_forward_scope() {
+setup.sh:792:    entry=$(dns_name_normalized "$1")
+setup.sh:830:    DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+setup.sh:844:    ask_checked scope "Forward all names, or only some domains? [all/domains]" "${scope}" is_dns_forward_scope "Not 'all' or 'domains'"
+setup.sh:846:        ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_upstream_zone_problem "${lan}"
+setup.sh:847:        DNS_UPSTREAM_ZONES=$(dns_names_joined "${entries[@]}")
+setup.sh:854:        dns_upstream_zone_problem "${lan}" "${DNS_UPSTREAM_ZONES}"
+setup.sh:10031:# Why: dns_name_normalized owns case; the dot is the ui's
+setup.sh:10033:canonical_dns_zone() {
+setup.sh:10034:    printf '%s.\n' "$(dns_name_normalized "$1")"
+setup.sh:10165:    zone_canon=$(canonical_dns_zone "${zone}")
+setup.sh:10491:    docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?
+setup.sh:10521:    old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
+setup.sh:10544:    if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
+setup.sh:10553:    printf "    Forwarded domains:  %s\n" "${DNS_UPSTREAM_ZONES:-all}"
+setup.sh:10559:        "DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}" "DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}" \
+setup.sh:11205:        for upstream_key in DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES; do
+setup.sh:11721:ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
+setup.sh:12180:DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
+setup.sh:12347:        "${DNS_UPSTREAM_SERVERS} (domains: ${DNS_UPSTREAM_ZONES:-all}; no DNSSEC: ${DNS_UPSTREAM_UNSIGNED_ZONES:-none})"
+setup.sh:12440:        DNS_UPSTREAM_SERVERS= DNS_UPSTREAM_ZONES= DNS_UPSTREAM_UNSIGNED_ZONES= \

@@ -1,0 +1,28 @@
+##### Update
+--- Server '192.0.2.9' BIOS '' UEFI '': rc=1   ✗ DHCP_PROXY_PXE_BOOT_SERVER is set in /w/repo/deploy/prod/.env but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update.
+    .env unverändert
+--- Server '' BIOS 'boot.0' UEFI '': rc=1   ✗ A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in /w/repo/deploy/prod/.env but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update.
+    .env unverändert
+--- Server '' BIOS '' UEFI 'boot.efi': rc=1   ✗ A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in /w/repo/deploy/prod/.env but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update.
+    .env unverändert
+--- Server '192.0.2.9' BIOS 'boot.0' UEFI '': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER=192.0.2.9 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=boot.0 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI= 
+--- Server '192.0.2.9' BIOS 'boot.0' UEFI 'boot.efi': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER=192.0.2.9 DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=boot.0 DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=boot.efi 
+--- Server '' BIOS '' UEFI '': rc=0 
+    .env migriert: DHCP_PROXY_PXE_BOOT_SERVER= DHCP_PROXY_PXE_BOOT_FILENAME_BIOS= DHCP_PROXY_PXE_BOOT_FILENAME_UEFI= 
+##### Install (Fragenblock)
+--- Server ohne Dateiname
+  ⚠ No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive.
+WEITER server= bios= uefi=
+rc=0
+--- Server mit BIOS-Datei
+  ✓ PXE boot-pointer support configured (external boot server: 192.0.2.9).
+WEITER server=192.0.2.9 bios=boot.0 uefi=
+rc=0
+--- leerer Server (bewusst übersprungen)
+WEITER server= bios= uefi=
+rc=0
+--- Frage verneint
+WEITER server= bios= uefi=
+rc=0

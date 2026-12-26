@@ -1,0 +1,31 @@
+.github/scripts/ci.bats:1533:    # Why: PDNS_DIR_OLD must not satisfy PDNS_DIR.
+.github/yaml/build-manifest.yml:1289:    - STATE_ROLE_KEYS=PDNS_DIR PDNS_FILTER_STATE_DIR
+.github/yaml/build-manifest.yml:2285:    - pdns-data-standard PDNS_DIR
+.github/yaml/build-manifest.yml:2318:    - PDNS_DIR STATE_SUBDIR_PDNS
+deploy/prod/docker-compose.yml:320:      - ${PDNS_DIR:?PDNS_DIR is required}:${SOT_PDNS_DATA_DIR}
+docs/README.md:556:- PowerDNS state (named volumes, `LANCACHE_STATE_DIR`, optional `PDNS_DIR` and
+docs/architecture-ng.md:34:`STATE_ROLE_KEYS` (`PDNS_DIR`, `PDNS_FILTER_STATE_DIR`) get their default
+docs/architecture-ng.md:36:`<subdir>/secondary/<name>` (`prod_state_dir_for_key`, the one owner of
+docs/policy/naming-conventions-policy.md:82:`PDNS_DIR`, `PDNS_FILTER_STATE_DIR`,
+setup.sh:2978:        PDNS_DIR:PDNS_STANDARD_DIR; do
+setup.sh:3037:# Why: legacy move and PDNS_DIR rename read one name
+setup.sh:3515:        dir=$(prod_state_dir_for_key "${key}" "${env_file}") || die "Cannot resolve the directory of ${key} (exit $?)."
+setup.sh:3523:prod_state_dir_for_key() {
+setup.sh:3533:        role_sub=$(prod_state_role_sub "${key}" "${env_file}") || exit $?
+setup.sh:3547:prod_state_role_sub() {
+setup.sh:3584:    dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
+setup.sh:4615:        dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state}") || exit $?
+setup.sh:6267:    cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
+setup.sh:6286:    # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
+setup.sh:6289:    pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
+setup.sh:6290:    pdns_dir=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
+setup.sh:6293:        set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}"
+setup.sh:6566:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}" "${state_dir}") || exit $?
+setup.sh:6585:        dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") \
+setup.sh:9282:    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
+setup.sh:9696:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
+setup.sh:9861:            cache_dir=$(prod_state_dir_for_key CACHE_DIR "${env_file}") || exit $?
+setup.sh:9982:    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
+setup.sh:11671:cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
+setup.sh:11810:    kea_default=$(prod_state_dir_for_key KEA_DATA_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
+setup.sh:12477:    printf "    %s/%s\n" "$(prod_state_dir_for_key CA_DIR "${ENV_FILE}")" "$(prod_env_default CA_CERT_FILE)"

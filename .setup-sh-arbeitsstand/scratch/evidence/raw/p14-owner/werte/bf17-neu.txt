@@ -1,0 +1,2 @@
+stderr Datei:   M-bM-^\M-^W E | stdout Terminal:   ^[[0;32mM-bM-^\M-^S^[[0m O
+stdout Datei:   M-bM-^\M-^S O | stderr Terminal:   ^[[0;31mM-bM-^\M-^W^[[0m E

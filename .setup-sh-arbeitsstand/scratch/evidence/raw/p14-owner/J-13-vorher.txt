@@ -1,0 +1,84 @@
+.github/scripts/ci.sh:18:CI_SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+.github/scripts/ci.sh:394:readlink() { _ci_timed readlink "$@"; }
+.github/scripts/ci.sh:395:realpath() { _ci_timed realpath "$@"; }
+.github/scripts/ci.sh:603:    # Why: busybox has no realpath -m; no .. or link to /tmp
+.github/scripts/ci.sh:616:    if ! real="$(realpath "${base}" 2>&1)"; then
+.github/scripts/ci.sh:1749:    if ! raw="$(readlink -f "${java}" 2>&1)" || [ "${raw%/bin/java}" = "${raw}" ]; then
+.github/scripts/ci.sh:1767:        if real="$(readlink -f -- "${src}" 2>&1)"; then
+.github/scripts/ci.sh:7868:        actual="$(_ci_capture 0 realpath -e -- "${context}/${rel}")" || return 2
+.github/scripts/ci.sh:8480:      if ! resolved_arg1="$(readlink -f "$1")"; then
+.github/scripts/ci.sh:8481:        echo "[CI-ERROR-RUSTBUILD-0015] arg=$1 reason=\"distcc wrapper: readlink -f failed\"" >&2
+.github/scripts/ci.sh:16451:            "${unit}" "^(WorkingDirectory|ExecStart)=${dir}(/|\$)" || rc=$?
+.github/scripts/ci.sh:16566:        if [ "$(readlink -f -- "${hooks}/${f}")" = "${CI_SCRIPT_PATH}" ]; then printf '  %s/%s: linked to %s\n' "${hooks}" "${f}" "${CI_SCRIPT_PATH}"
+.github/scripts/ci.sh:17354:    dir="$(_ci_capture 0 readlink -m -- "${inst}")" || return 2
+setup.sh:54:    setup_link=$(readlink -- "${SETUP_FILE}") || exit $?
+setup.sh:2273:    # What: curl and the GNU tools; realpath means coreutils
+setup.sh:2274:    # Why: BusyBox lacks realpath -m, grep -P and ss
+setup.sh:2276:    install_missing_tools curl realpath grep tar ss
+setup.sh:3309:resolve_stack_dir_checked() {
+setup.sh:3311:    dir=$(resolve_stack_dir "$1") || exit $?
+setup.sh:3484:            t=$(readlink "${p}") || die "Cannot read the link ${dir}/${p} (exit $?)."
+setup.sh:3690:    src=$(realpath -m "$1")
+setup.sh:3730:resolve_stack_dir() {
+setup.sh:3732:    dir=$(realpath -m -- "$1") || die "Cannot resolve the path $1 (exit $?)."
+setup.sh:3743:    realpath -m -- "${out}" || die "Cannot resolve the path ${out} (exit $?)."
+setup.sh:3892:        set_env_key "${key}" "$(realpath -m "${old_dir}/${value}")" "${new_env}"
+setup.sh:3903:            [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}")
+setup.sh:4121:            out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+setup.sh:4216:WorkingDirectory=${stack_dir}
+setup.sh:4235:WorkingDirectory=${stack_dir}
+setup.sh:4261:WorkingDirectory=${stack_dir}
+setup.sh:4389:    realpath -m "${install_dir}/../.."
+setup.sh:4398:    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" && "${root}" = "$(realpath -m "${LANCACHE_UPDATE_REPO:-}")" ]]; then
+setup.sh:6651:        *:realpath) printf 'coreutils\n' ;;
+setup.sh:6688:# Why: applets lack options like flock -w or realpath -m
+setup.sh:6692:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
+setup.sh:6743:    child=$(realpath -m "${child}")
+setup.sh:6744:    parent=$(realpath -m "${parent}")
+setup.sh:6770:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+setup.sh:6974:        --format '{{.ID}}|{{.Label "com.docker.compose.project.working_dir"}}' \
+setup.sh:6984:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+setup.sh:6996:    local action="$1" install_dir="$2" project="$3" container working_dir containers
+setup.sh:6998:    while IFS='|' read -r container working_dir; do
+setup.sh:7000:        [[ -n "${working_dir}" ]] \
+setup.sh:7002:        working_dir=$(realpath -m "${working_dir}")
+setup.sh:7006:        is_same_channel_install "${working_dir}" "${install_dir}" && continue
+setup.sh:7007:        if [[ "${working_dir}" != "${install_dir}" ]]; then
+setup.sh:7008:            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first (cd \"${working_dir}\" && docker compose down)."
+setup.sh:7106:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:7107:    backup_root=$(realpath -m "${backup_root}")
+setup.sh:7230:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:7301:    archived_install=$(realpath -m -s -- "${archived_install}") \
+setup.sh:7303:    archived_here=$(realpath -m -- "${archived_install}") \
+setup.sh:8416:    [[ "$(realpath -m "$1")" = "$(realpath -m "${DEFAULT_INSTALL_DIR}")" ]]
+setup.sh:8424:    repo=$(realpath -m "$1")
+setup.sh:8425:    root=$(realpath -m "${DEFAULT_INSTALL_DIR}")
+setup.sh:8499:        [[ "${LANCACHE_LOCAL_SOURCE:-}" -ef "${SCRIPT_DIR}" ]] && return 0
+setup.sh:8504:    [[ "${SCRIPT_DIR}" -ef "${dir}" ]]
+setup.sh:8588:        if [[ ! "${SCRIPT_DIR}" -ef "${dir}" ]] \
+setup.sh:8594:        if [[ "${SCRIPT_DIR}" -ef "${dir}" ]]; then
+setup.sh:8750:        if [[ -z "${branch}" && "$(realpath -m "${_plan_repo}")" != "$(realpath -m "${dir}")" ]]; then
+setup.sh:8904:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:9024:    if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && "$(realpath -m "${install_dir}")" != "$(realpath -m "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}")" ]]; then
+setup.sh:9041:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:9068:    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+setup.sh:9238:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:9392:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:9414:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:9714:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:9715:    dest_root=$(realpath -m "${dest_root}")
+setup.sh:9893:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:10451:    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+setup.sh:10494:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:10650:    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+setup.sh:10845:# Why: BusyBox lacks realpath -m before the requirements
+setup.sh:10847:physical_dir() {
+setup.sh:10903:    # Why: BusyBox lacks realpath -m before the requirements
+setup.sh:10906:        own=$(physical_dir "$1") || exit $?
+setup.sh:10918:        [[ -z "$1" || ! "${dir}" -ef "$1" ]] || continue
+setup.sh:10923:    [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" || "${DEFAULT_INSTALL_DIR}" -ef "${own}" ]] \
+setup.sh:10988:        dir=$(physical_dir "${dir}") || exit $?
+setup.sh:10997:            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
+setup.sh:11174:    [[ -z "${found}" || "${found}" -ef "${install_dir}" ]] || move_from="${found}"
+setup.sh:11458:    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}") || return $?
+setup.sh:11799:LANCACHE_STATE_DIR="$(realpath -m "${REPLY}")"

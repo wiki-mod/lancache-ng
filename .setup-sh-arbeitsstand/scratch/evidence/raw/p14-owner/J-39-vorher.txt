@@ -1,0 +1,337 @@
+.github/scripts/ci.bats:1851:        ci_log "[CI-ERROR-CHECK-0034]" "path=\"${cf}\" reason=\"compose service lookup failed (raw above)\""; return 2; }
+.github/scripts/ci.sh:406:systemctl() { _ci_timed systemctl "$@"; }
+.github/scripts/ci.sh:5822:    # Why: a rerun converges on the same ref (§26.4).
+.github/scripts/ci.sh:8176:        if ! out="$(rc-update add "${name}" "${level}" 2>&1)"; then
+.github/scripts/ci.sh:8177:            ci_error "[CI-ERROR-OPENRC-0002]" "process=\"${name}\" level=\"${level}\" reason=\"rc-update failed\"" "${out}"
+.github/scripts/ci.sh:9110:# Why: a mismatch is no accepted image (convergence L5).
+.github/scripts/ci.sh:13670:# Why: compose down cannot remove a network in use.
+.github/scripts/ci.sh:14003:    # What: no compose file: skip down, sweep leftovers.
+.github/scripts/ci.sh:14009:        _ci_run "[CI-ERROR-VALIDATE-0058]" "project=\"${project}\" reason=\"compose down failed\"" \
+.github/scripts/ci.sh:14087:    _ci_validate_compose "${project}" "${net_override}" "${pin_override}" up -d "${svcs[@]}"
+.github/scripts/ci.sh:15259:        # Why: compose or setup.sh sets it; load holds.
+.github/scripts/ci.sh:15942:    _ci_capture 0 _ci_rh_root systemctl restart docker || return 2
+.github/scripts/ci.sh:16264:    _ci_run "[CI-ERROR-RUNNER-0009]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:16265:    _ci_run "[CI-ERROR-RUNNER-0010]" "timer=\"${name}.timer\" reason=\"timer not enabled\"" _ci_rh_root systemctl enable --now "${name}.timer" || return 2
+.github/scripts/ci.sh:16465:    _ci_run "[CI-ERROR-RUNNER-0021]" "unit=\"$1\" reason=\"stop failed\"" _ci_rh_root systemctl stop "$1" || return 2
+.github/scripts/ci.sh:16466:    _ci_run "[CI-ERROR-RUNNER-0022]" "unit=\"$1\" reason=\"disable failed\"" _ci_rh_root systemctl disable "$1" || return 2
+.github/scripts/ci.sh:16467:    if systemctl is-active --quiet "$1"; then
+.github/scripts/ci.sh:16572:    if tstate="$(systemctl is-enabled "${utim}.timer" 2>&1)"; then
+.github/scripts/ci.sh:16573:        printf '  %s.timer: %s/%s\n' "${utim}" "${tstate}" "$(systemctl is-active "${utim}.timer")"
+.github/scripts/ci.sh:16575:        printf '  %s.timer: not installed (systemctl: %s)\n' "${utim}" "${tstate}"
+.github/scripts/ci.sh:16857:    _ci_run "[CI-ERROR-RUNNER-0042]" "unit=\"${jd}\" reason=\"journald not restarted\"" _ci_rh_root systemctl restart "${jd}" || return 2
+.github/scripts/ci.sh:16871:        [ -z "${u}" ] || [ "${ok}" -eq 1 ] || ! _ci_rh_root systemctl restart "${u}" || ok=1
+.github/scripts/ci.sh:17014:    unit_out="$(_ci_capture 0 systemctl list-units --all --type=service,timer --no-pager)" || return 2
+.github/scripts/ci.sh:17082:    _ci_run -m 5 "[CI-ERROR-RUNNER-0057]" "reason=\"services not stopped\"" _ci_rh_root systemctl stop "${svcs[@]}" || return 2
+.github/scripts/ci.sh:17306:    # What: converge the opt root to the runner, setgid.
+.github/scripts/ci.sh:17309:    _ci_run "[CI-ERROR-RUNNER-0080]" "root=\"${root}\" reason=\"owner not converged\"" _ci_rh_root chown -R "${user}:${group}" "${root}" || return 2
+.github/scripts/ci.sh:17450:        _ci_run "[CI-ERROR-RUNNER-0097]" "reason=\"systemctl daemon-reload failed\"" _ci_rh_root systemctl daemon-reload || return 2
+.github/scripts/ci.sh:17455:        restart_val="$(_ci_run "[CI-ERROR-RUNNER-0131]" "unit=\"${unit##*/}\" reason=\"Restart not read\"" systemctl show "${unit##*/}" -p Restart --value)" || return 2
+.github/scripts/ci.sh:17456:        restart_usec="$(_ci_run "[CI-ERROR-RUNNER-0130]" "unit=\"${unit##*/}\" reason=\"RestartUSec not read\"" systemctl show "${unit##*/}" -p RestartUSec --value)" || return 2
+.github/yaml/build-manifest.yml:802:    - UI_ROUTE_WATCHDOG_CONVERGE=/api/watchdog/converge/{service}
+.github/yaml/build-manifest.yml:875:    # What: minutes between host convergence runs.
+.github/yaml/build-manifest.yml:903:    # Why: rc-service returns before dockerd listens.
+.github/yaml/build-manifest.yml:1552:    - SERVICE_CONTROL_PROGRAM=rc-service
+.github/yaml/build-manifest.yml:1556:    - SERVICE_LIST_PROGRAM=rc-update
+AGENTS.md:129:* [AG-OP-007] Setup, update, and migration logic MUST converge old or incomplete installations toward current expected state. Already-converged state MUST be detected and MUST NOT be unnecessarily remutated.
+AGENTS.md:133:* [AG-OP-011] Re-running `setup.sh update` after successful convergence SHOULD report no destructive changes and SHOULD NOT unnecessarily rewrite stable local files.
+AGENTS.md:135:* [AG-OP-013] A pull request changing stateful setup, migration, generated configuration, runtime writing, restart/reload behavior, backup/restore, or deployment wiring MUST document: 1. owned state; 2. target converged state; 3. behavior on identical repeated execution; 4. behavior on mid-operation validation failure;   5. the test or guard proving those properties.
+CONTRIBUTING.md:220:`docker compose -f deploy/prod/docker-compose.yml up -d`. Compose pulls only a
+README.md:41:  - watchdog and convergence checks
+README.md:83:- install systemd startup and convergence checks
+README.md:367:page (release channel and scheduled-update toggle). The host's convergence
+README.md:699:sudo /opt/lancache-ng/current/setup.sh compose /opt/lancache-ng restart ui
+README.md:755:   regular check (`lancache.service`, `lancache-converge.timer`). If the
+README.md:837:  them in the same order. `sudo ./setup.sh compose deploy/prod up -d` applies a
+README.md:838:  change; the convergence timer does it within 5 minutes.
+README.md:843:- Delete the file and run `sudo ./setup.sh compose deploy/prod up -d` to run
+README.md:908:`NGINX_UPSTREAM_RESOLVER` is what nginx uses to resolve the *real* CDN hostnames it proxies to. Its default lives in `runtime.defaults` of `.github/yaml/build-manifest.yml`; put your own value in `deploy/prod/.env` (an empty value keeps the default), which `deploy/prod/docker-compose.yml` passes to the `ui` service (it renders `nginx.conf`), then recreate both from the repository root (`sudo ./setup.sh compose deploy/prod up -d ui proxy`). The default — `8.8.8.8 8.8.4.4` (Google Public DNS, IPv4 only; an IPv6 entry you add must be bracketed, as nginx's `resolver` directive requires) — is a convenience default, not a requirement. Set it to whatever real upstream DNS servers you prefer: your ISP's resolvers, a corporate DNS server, 1.1.1.1, or anything else. The actual requirement is that the chosen resolver returns the CDN's *real* origin address for these hostnames — not merely that its own server IP differs from the LanCache DNS/proxy IP. The Admin UI renderer rejects the obvious cases (a loopback address, `IP_HTTP` or `IP_HTTPS`), but it cannot detect an indirect loop: for example, a split-DNS or conditional-forwarding resolver that itself forwards the CDN's zone back to the LanCache DNS server would still hand nginx the LanCache proxy IP, at which point nginx loops even though the configured resolver's own IP isn't the cache's. If you use split-DNS or conditional forwarding upstream of this resolver, make sure CDN zones aren't among the forwarded ones.
+README.md:910:`DNS_UPSTREAM_SERVERS` is what the DNS recursor uses for every name outside the LAN zones, for example private host names that only your router or firewall knows. Empty (the default) keeps the previous behavior: the recursor resolves those names itself from the root servers, and a private name is answered with `NXDOMAIN`. The easiest way to set it is `sudo ./setup.sh configure-upstream-dns`, which asks for the servers, the forwarded zones, the zones without DNSSEC and the local PTR zones. By hand, put one or more resolver IPs in `deploy/prod/.env` (`192.0.2.1`, `192.0.2.1:5353`, `[fd00::53]:53`; space or comma separated, no host names) and recreate the DNS and UI containers (`sudo ./setup.sh compose deploy/prod up -d ui dns`; the `ui` renders the recursor files). `DNS_UPSTREAM_ZONES` limits the forwarding to the named zones (default `.`, every name; the CDN domains stay answered by LanCache either way). `DNS_UPSTREAM_UNSIGNED_ZONES` names private zones inside them that carry no DNSSEC, so their answers are not rejected; DNSSEC validation stays on for everything else that is forwarded. A resolver that is a loopback or unspecified address, `IP_HTTP`, `IP_HTTPS` or another address of LanCache itself is refused because the query would loop back; a zone served by the local authoritative server is refused too. A refused value stops the render of the Admin UI: no configuration file is written, and the `ui` log names the entry (`ui: start render: …: <value> is this LanCache-NG itself; that would loop`). The names `NGINX_UPSTREAM_DNS` and `UPSTREAM_DNS` do not exist and are ignored.
+README.md:990:sudo ./setup.sh compose deploy/prod up -d
+README.md:996:raw compose pull/up:
+README.md:1071:deploy/prod/             Production compose used by setup.sh
+docs/README.md:138:   sudo ./setup.sh compose deploy/prod up -d
+docs/README.md:582:2. converges `.env` through the path `update` uses (`migrate_env_for_update`,
+docs/README.md:588:- An already converged backup is a no-op for the convergence; existing matching
+docs/README.md:600:  the compose validation and the stack start are skipped with a warning. Docker
+docs/README.md:602:- If convergence or validation fails, `restore` fails closed: it keeps the
+docs/README.md:646:1. the stack is running (`restore` starts it after a successful convergence);
+docs/README.md:696:sudo systemctl restart docker
+docs/README.md:697:docker compose -f deploy/prod/docker-compose.yml up -d
+docs/architecture-ng.md:287:converge and exec, the dns REST health route, and the CLI commands that
+docs/architecture-ng.md:353:| WD-HEAL | `watchdog::containers`, `Memory::restart_allowed`, `watchdog::converge` | `GET /api/alarms`: 200, answers<br>`POST /api/watchdog/converge/{service}`: 502, needs Docker<br>`POST /api/watchdog/exec/{key}/{owner}`: 404, names an unknown exec row | `watchdog alarms`: 0, answers<br>`watchdog converge <service>`: in help, changes state, not called |
+docs/ci-2.0-architecture.md:293:The aggregator may update Policy Truth (the Acceptance Ledger) and a disposable SQLite snapshot. Reprocessing the same logical set of `result.json` inputs MUST converge to the same accepted policy state and an equivalent SQLite materialized view, independent of input order or retry count. Malformed or partial result records MUST fail before any acceptance write. Duplicate records for the same identity with identical content MAY collapse; conflicting records for the same identity MUST fail closed. The Acceptance Ledger write remains the atomic policy-truth update. SQLite is never authoritative: if snapshot creation or cache save fails after the ledger update, a retry MUST reconstruct the disposable view from the canonical truths and MUST NOT create a second or divergent acceptance state. If the ledger update did not complete, no SQLite/cache state may be interpreted as acceptance. This makes a retry after interruption between ledger and snapshot converge to the same end state as an uninterrupted aggregation.
+docs/combined-release-and-checklist.md:538:1. Use a real `setup.sh install`, not a direct `docker compose up`. `setup.sh`
+docs/combined-release-and-checklist.md:539:   installs the checkout's `deploy/prod` (AG-KD-008). `docker compose up` exits
+docs/combined-release-and-checklist.md:561:  the compose profile `primary`; `dns` takes none. `setup.sh` passes the role
+docs/combined-release-and-checklist.md:569:  `docker compose -f deploy/prod/docker-compose.yml down -v`; section 10.9
+docs/combined-release-and-checklist.md:731:| Cache resize | change `CACHE_MAX_GB` on the Setup page; the ui writes it into `.env`, and the next `lancache-converge.timer` run recreates the proxy, whose environment changed. Pass: `docker exec <proxy container> nginx -T` shows the new `max_size=` on `proxy_cache_path`; an HTTP `200` or `303` from the form is not the proof |
+docs/combined-release-and-checklist.md:732:| Self-restart | `POST /api/restart-ui` (restart button) has the watchdog restart the ui container. Pass: `docker inspect --format '{{.State.StartedAt}}' "$(docker compose -f deploy/prod/docker-compose.yml ps -q ui)"` is later, and the page reloads once the ui answers its health route again (checked every `APPLY_HEALTH_POLL_SECONDS`, at most `APPLY_HEALTH_WAIT_SECONDS`); a refused restart shows its error and frees the button |
+docs/combined-release-and-checklist.md:734:| Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
+docs/combined-release-and-checklist.md:788:| `docker compose down -v` removes every container and named volume | `docker ps -a --filter "label=com.docker.compose.project=lancache-ng"` and `docker volume ls --filter "label=com.docker.compose.project=lancache-ng"` right after teardown | either command lists anything |
+docs/combined-release-and-checklist.md:809:install is migrated. `setup.sh update` (`cmd_update`, `perform_stack_update_flow`) captures a health
+docs/combined-release-and-checklist.md:813:service with health gates (`apply_stack_update_ordered`); a failure rolls the
+docs/combined-release-and-checklist.md:814:stack back (`rollback_stack_update`). The flow never runs
+docs/combined-release-and-checklist.md:815:`docker compose down -v`, so named volumes and bind mounts stay.
+docs/combined-release-and-checklist.md:825:   10.12) and confirm that `rollback_stack_update` restores the pre-update
+docs/combined-release-and-checklist.md:838:| A real regression rolls the update back | on a stack with every non-UI service healthy, add an override that makes one healthy service (not `proxy` or `dns`) fail its healthcheck after recreation; run `setup.sh update` | `Service(s) regressed from healthy to unhealthy during this update: <service>` and `rollback_stack_update` restores the backup |
+docs/combined-release-and-checklist.md:849:| A service crash-looping after `docker compose up` exits 0 | the health and stability wait of `ci.sh validate` for every service it starts |
+docs/design-plannings/capability-inventory.md:235:  (`watchdog::api_program`), which runs `rc-service` in that container, only
+docs/design-plannings/capability-inventory.md:236:  for a service OpenRC lists there (`rc-update show`, from the SOT
+docs/design-plannings/capability-inventory.md:374:not in the usage text: `converge-reconcile` and `openrc-loop`.
+docs/design-plannings/capability-inventory.md:382:  `auto-update` and `converge-reconcile` run from host units for `systemd` or OpenRC.
+docs/threat-model.md:355:- RPZ SOA serials are kept monotonic so secondary nodes converge correctly
+services/lancache-ng/src/lancache-ng.rs:5373:    // Why: compose up may start it after the ui.
+services/lancache-ng/src/lancache-ng.rs:5379:        let v = crate::stack::converge(s, &service).await?;
+services/lancache-ng/src/lancache-ng.rs:14092:            // Why: OpenRC rc-service and ui CLIs run so.
+services/lancache-ng/src/lancache-ng.rs:18144:        // Why: compose up may have started it again.
+services/lancache-ng/src/lancache-ng.rs:18263:        converge(&app.settings(), service)
+services/lancache-ng/src/lancache-ng.rs:18272:    pub(crate) async fn converge(s: &Settings, service: &str) -> Result<Value, String> {
+services/lancache-ng/src/lancache-ng.rs:22535:    async fn converge(
+services/lancache-ng/src/lancache-ng.rs:22565:    async fn api_converge(
+services/lancache-ng/src/lancache-ng.rs:22579:                let done = converge(&api, &s, m).await.map_err(gateway)?;
+services/lancache-ng/src/lancache-ng.rs:22617:            // Why: the round converges like the REST call.
+services/lancache-ng/src/lancache-ng.rs:22620:                match converge(&api, s, &member).await {
+services/lancache-ng/src/lancache-ng.rs:24405:            let back = async { converge(&api, s, &member(docker::members(&api, s).await?)?).await };
+services/lancache-ng/src/lancache-ng.rs:24464:            .route(&s.text("UI_ROUTE_WATCHDOG_CONVERGE")?, post(api_converge))
+services/lancache-ng/src/lancache-ng.rs:24505:            "converge",
+services/lancache-ng/src/lancache-ng.rs:24506:            crate::shared::cli::row(Op::Converge, "converge <service>"),
+setup.sh:71:CONVERGE_SERVICE_UNIT="lancache-converge.service"
+setup.sh:72:CONVERGE_TIMER_UNIT="lancache-converge.timer"
+setup.sh:80:OPENRC_CONVERGE_SERVICE="lancache-converge"
+setup.sh:272:# Why: finds a validation loop that cannot converge
+setup.sh:476:            | converge-reconcile | converge-tick | openrc-loop)
+setup.sh:1652:        DHCP_RUNLEVEL=off stack_compose "${INSTALL_DIR}" "${env_file}" up -d --no-deps "${svc}" \
+setup.sh:1657:        stack_compose "${INSTALL_DIR}" "${env_file}" stop "${svc}" || die "Failed to stop ${svc} again (exit $?)."
+setup.sh:2193:# Why: rc-service returns before dockerd listens
+setup.sh:2251:    if ! ( host_unit_action "${DOCKER_UNIT}" restart ); then
+setup.sh:2299:        host_unit_action "${DOCKER_UNIT}" enable
+setup.sh:2300:        host_unit_action "${DOCKER_UNIT}" start
+setup.sh:2982:    # Why: compose reads a quoted value up to its quote
+setup.sh:3059:    # Why: Compose interpolation and duplicates converge
+setup.sh:3228:        # Why: one run converges; a rerun changes nothing
+setup.sh:3832:# Why: AG-KD-008 one profile; AG-OP-007 convergence
+setup.sh:3858:    # What: convergence paused for the whole migration
+setup.sh:3861:    start_update_convergence_pause
+setup.sh:3913:    # Why: the prod compose has no default; render pre-stop
+setup.sh:3965:    stack_compose "${old_dir}" "${old_env}" stop \
+setup.sh:3981:    apply_stack_update_ordered "${stack_dir}" rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}" || apply_rc=$?
+setup.sh:3985:        die_convergence_kept_paused "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
+setup.sh:4015:    resume_lancache_convergence_after_update
+setup.sh:4051:    stack_compose "${stack_dir}" "${env_file}" stop \
+setup.sh:4068:    stack_up "${old_dir}" "${old_dir}/.env" -d --wait-healthy || rc=$?
+setup.sh:4090:            print_warn "Start the stack after a reboot with: ${SCRIPT_DIR}/setup.sh compose ${stack_dir} up -d"
+setup.sh:4095:# What: the stack and converge units run and start at boot
+setup.sh:4099:    host_unit_action "${STACK_UNIT}" enable
+setup.sh:4100:    host_unit_action "${CONVERGE_TIMER_UNIT}" enable
+setup.sh:4101:    print_ok "$(host_unit_name "${STACK_UNIT}") enabled for boot"
+setup.sh:4102:    print_ok "$(host_unit_name "${CONVERGE_TIMER_UNIT}") enabled for boot"
+setup.sh:4105:# What: starts the stack unit and the converge timer
+setup.sh:4108:start_stack_units() {
+setup.sh:4109:    host_unit_action "${STACK_UNIT}" start
+setup.sh:4110:    host_unit_action "${CONVERGE_TIMER_UNIT}" start
+setup.sh:4114:# Why: asked of the running manager, as host_unit_exists
+setup.sh:4118:    host_unit_exists "${STACK_UNIT}" || return 0
+setup.sh:4121:            out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+setup.sh:4127:            sed -n 's/^[[:space:]]*[^[:space:]]* compose \(.*\) up -d$/\1/p' "${init_file}" \
+setup.sh:4168:    for job in converge auto-update; do
+setup.sh:4170:        [[ "${job}" = converge ]] || name="${OPENRC_AUTO_UPDATE_SERVICE}"
+setup.sh:4195:    local converge_minutes boot_minutes restart_seconds update_calendar update_spread
+setup.sh:4198:    converge_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+setup.sh:4203:    # What: units run compose through setup.sh at run time
+setup.sh:4225:    # What: one convergence run per start
+setup.sh:4226:    # Why: converge-tick owns the steps; OpenRC runs it too
+setup.sh:4236:ExecStart=${setup_sh} converge-tick ${stack_dir}
+setup.sh:4244:OnUnitActiveSec=${converge_minutes}min
+setup.sh:4280:    systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+setup.sh:5101:# Why: a systemctl binary alone fails without an init
+setup.sh:5104:    if command_available systemctl && [[ -d /run/systemd/system ]]; then
+setup.sh:5106:    elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+setup.sh:5126:host_unit_exists() {
+setup.sh:5131:            out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
+setup.sh:5148:host_unit_active() {
+setup.sh:5152:        systemd) systemctl is-active --quiet "${unit}" ;;
+setup.sh:5156:            out=$(rc-service "${name}" status 2>&1) || rc=$?
+setup.sh:5158:                || print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
+setup.sh:5168:host_unit_enabled() {
+setup.sh:5172:        systemd) systemctl is-enabled --quiet "${unit}" ;;
+setup.sh:5176:            runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+setup.sh:5186:host_unit_action() {
+setup.sh:5195:        systemd) out=$(timeout "${limit}" systemctl "${action}" "${unit}" 2>&1) || rc=$? ;;
+setup.sh:5200:                start|stop|restart) out=$(timeout "${limit}" rc-service "${name}" "${action}" 2>&1) || rc=$? ;;
+setup.sh:5201:                enable) out=$(rc-update add "${name}" default 2>&1) || rc=$? ;;
+setup.sh:5202:                disable) out=$(rc-update del "${name}" default 2>&1) || rc=$? ;;
+setup.sh:5215:host_unit_name() {
+setup.sh:5224:host_unit_command() {
+setup.sh:5228:        name=$(host_unit_name "${unit}")
+setup.sh:5230:            enable) printf 'rc-update add %s default\n' "${name}" ;;
+setup.sh:5231:            disable) printf 'rc-update del %s default\n' "${name}" ;;
+setup.sh:5232:            *) printf 'rc-service %s %s\n' "${name}" "${action}" ;;
+setup.sh:5235:        printf 'systemctl %s %s\n' "${action}" "${unit}"
+setup.sh:5249:# What: pauses the convergence timer and service for update
+setup.sh:5252:pause_lancache_convergence_for_update() {
+setup.sh:5258:    host_unit_exists "${CONVERGE_TIMER_UNIT}" && timer_exists=1
+setup.sh:5259:    host_unit_exists "${CONVERGE_SERVICE_UNIT}" && service_exists=1
+setup.sh:5264:    if [[ "${timer_exists}" = "1" ]] && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
+setup.sh:5266:        print_step "Pausing convergence timer"
+setup.sh:5267:        host_unit_action "${CONVERGE_TIMER_UNIT}" stop
+setup.sh:5270:    if [[ "${service_exists}" = "1" ]] && host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
+setup.sh:5272:        print_step "Stopping active convergence service"
+setup.sh:5273:        host_unit_action "${CONVERGE_SERVICE_UNIT}" stop
+setup.sh:5274:        if host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
+setup.sh:5275:            die "$(host_unit_name "${CONVERGE_SERVICE_UNIT}") is still active after stop; refusing to update concurrently."
+setup.sh:5279:    if [[ "${timer_exists}" = "1" ]] && host_unit_enabled "${CONVERGE_TIMER_UNIT}"; then
+setup.sh:5281:        host_unit_action "${CONVERGE_TIMER_UNIT}" disable
+setup.sh:5285:# What: pauses convergence for an update or a migration
+setup.sh:5288:start_update_convergence_pause() {
+setup.sh:5291:    trap resume_lancache_convergence_after_failed_update EXIT
+setup.sh:5293:    pause_lancache_convergence_for_update
+setup.sh:5299:resume_lancache_convergence_after_update() {
+setup.sh:5304:        && host_unit_exists "${CONVERGE_SERVICE_UNIT}"; then
+setup.sh:5305:        host_unit_action "${CONVERGE_SERVICE_UNIT}" start
+setup.sh:5308:    if ! host_unit_exists "${CONVERGE_TIMER_UNIT}"; then
+setup.sh:5313:        host_unit_action "${CONVERGE_TIMER_UNIT}" enable
+setup.sh:5317:        host_unit_action "${CONVERGE_TIMER_UNIT}" start
+setup.sh:5321:# What: EXIT trap resumes convergence after a failed update
+setup.sh:5324:resume_lancache_convergence_after_failed_update() {
+setup.sh:5330:        print_warn "Update failed after pausing convergence; restoring convergence state."
+setup.sh:5331:        resume_lancache_convergence_after_update true
+setup.sh:5337:# What: pauses convergence unless an outer update did
+setup.sh:5338:# Why: a converge run during an apply hits name conflicts
+setup.sh:5340:pause_convergence_for_command() {
+setup.sh:5346:    pause_lancache_convergence_for_update
+setup.sh:5349:# What: resumes what pause_convergence_for_command paused
+setup.sh:5352:resume_convergence_for_command() {
+setup.sh:5355:    resume_lancache_convergence_after_update
+setup.sh:5358:# What: pauses convergence; the EXIT trap resumes it
+setup.sh:5361:pause_convergence_until_exit() {
+setup.sh:5362:    trap resume_convergence_for_command EXIT
+setup.sh:5363:    pause_convergence_for_command
+setup.sh:5374:    rollback_stack_update "${_UPDATE_ROLLBACK_DIR}" \
+setup.sh:5375:        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "${_UPDATE_ROLLBACK_DIR}"
+setup.sh:5376:    resume_lancache_convergence_after_update
+setup.sh:5382:# What: dies; convergence stays paused, prints how to resume
+setup.sh:5383:# Why: a timer `compose up` must not race manual recovery
+setup.sh:5385:die_convergence_kept_paused() {
+setup.sh:5387:    resume=$(convergence_resume_command) || exit $?
+setup.sh:5409:# What: the commands that undo the convergence pause
+setup.sh:5412:convergence_resume_command() {
+setup.sh:5415:        resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable)
+setup.sh:5418:        cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)
+setup.sh:6492:    # Why: an empty or unknown value must still converge
+setup.sh:6800:    stack_up "${install_dir}" "${env_file}" "${flags[@]}" || rc=$?
+setup.sh:6802:        print_warn "docker compose up failed (exit ${rc}); start it with: ${SCRIPT_DIR}/setup.sh compose ${install_dir} up -d"
+setup.sh:6810:stop_stack_noting_state() {
+setup.sh:6819:    stack_compose "${install_dir}" "${env_file}" stop \
+setup.sh:6850:# Why: compose down removes containers but keeps volumes
+setup.sh:7008:            die "Refusing to ${action} ${install_dir}: compose project '${project}' has containers at ${working_dir}. Both installs share the same Docker-managed volumes because the compose project name is not per-install-dir. Use ${working_dir} instead, or remove its containers first (cd \"${working_dir}\" && docker compose down)."
+setup.sh:7025:        die "Refusing to restore: compose project '${project}' still has named Docker volumes on this host, but the backup is being restored into a different install directory (${install_dir} instead of ${archived_install_dir}). After docker compose down, Docker keeps the project label on the volumes but no longer retains a reliable install-dir owner marker, so same-host cross-directory restore would be ownership-ambiguous. Restore into ${archived_install_dir} instead, or remove the existing '${project}' volumes first if they are no longer needed."
+setup.sh:7142:        resume_convergence_for_command
+setup.sh:7151:    # What: pauses convergence unless cmd_update did
+setup.sh:7154:    pause_convergence_for_command
+setup.sh:7180:    stop_stack_noting_state "${install_dir}"
+setup.sh:7233:    # What: tools of the restore and its convergence step
+setup.sh:7266:                print_warn "Investigate the error above, then run: ${SCRIPT_DIR}/setup.sh compose \"${install_dir}\" up -d"
+setup.sh:7270:        # What: a failed restore keeps convergence paused
+setup.sh:7271:        # Why: a converge run would start the partial stack
+setup.sh:7275:            resume=$(convergence_resume_command)
+setup.sh:7278:        resume_convergence_for_command
+setup.sh:7327:    # What: no converge run while files and volumes return
+setup.sh:7330:    pause_convergence_for_command
+setup.sh:7335:    stop_stack_noting_state "${install_dir}"
+setup.sh:7397:            print_warn "Docker/compose not available for ${install_dir} -- .env was converged, but compose validation and the stack start were skipped. Install Docker, then run: setup.sh update ${install_dir}"
+setup.sh:7401:        die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update ${install_dir}"
+setup.sh:7688:restoring, runs the same .env convergence and Compose validation as
+setup.sh:7691:with an error. If convergence or validation fails, the stack is left
+setup.sh:7692:stopped instead of starting on an unconverged config; fix the reported
+setup.sh:8149:rollback_stack_update() {
+setup.sh:8240:            print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
+setup.sh:8253:apply_stack_update_ordered() {
+setup.sh:8256:    [[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "${install_dir}")
+setup.sh:8270:    # Why: empty args would make compose start every service
+setup.sh:8278:    if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
+setup.sh:8279:            stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d "${ui_svc}" \
+setup.sh:8280:        && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
+setup.sh:8282:        && stack_update_step "Starting the other services" "Failed to start the other services." \
+setup.sh:8283:            stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
+setup.sh:8284:        && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
+setup.sh:8299:stack_update_step() {
+setup.sh:8872:# Why: a converged stack must not stop for a backup
+setup.sh:8889:perform_stack_update_flow() {
+setup.sh:8922:        trap resume_lancache_convergence_after_failed_update EXIT
+setup.sh:8953:        start_update_convergence_pause
+setup.sh:8960:            resume_lancache_convergence_after_update true
+setup.sh:8962:            die "Pre-update rollback backup failed. The convergence timer was restored because no update mutations were applied."
+setup.sh:8988:    trap resume_lancache_convergence_after_failed_update EXIT
+setup.sh:8997:        rollback_stack_update "${install_dir}" \
+setup.sh:8998:            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "${install_dir}"
+setup.sh:8999:        resume_lancache_convergence_after_update
+setup.sh:9007:    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
+setup.sh:9012:            || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
+setup.sh:9013:        resume_lancache_convergence_after_update
+setup.sh:9031:    resume_lancache_convergence_after_update
+setup.sh:9059:    perform_stack_update_flow "${install_dir}"
+setup.sh:9072:    # What: a bare "up" goes through stack_up
+setup.sh:9080:        stack_up "${install_dir}" "${env_file}" "$@"
+setup.sh:9086:# What: compose up; unwanted services are only created
+setup.sh:9089:stack_up() {
+setup.sh:9105:        stack_up "${install_dir}" "${env_file}" "${flags[@]}" "$@" || return 3
+setup.sh:9124:        stack_compose "${install_dir}" "${env_file}" up --no-start "${idle[@]}" || return $?
+setup.sh:9127:    stack_compose "${install_dir}" "${env_file}" up "${flags[@]}" "${wanted[@]}"
+setup.sh:9157:# What: runs converge or auto-update forever, as a timer
+setup.sh:9163:        || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
+setup.sh:9166:        converge)
+setup.sh:9181:        *) die "Unknown openrc-loop job '${job}'; use converge or auto-update." ;;
+setup.sh:9196:        if [[ "${job}" = converge ]]; then
+setup.sh:9197:            "${SCRIPT_DIR}/setup.sh" converge-tick "${stack_dir}" || rc=$?
+setup.sh:9259:        perform_stack_update_flow "${install_dir}"
+setup.sh:9362:    if ! host_unit_exists "${unit}"; then
+setup.sh:9363:        print_skip "Syncing the auto-update timer: $(host_unit_name "${unit}") is not installed"
+setup.sh:9368:        host_unit_enabled "${unit}" || host_unit_action "${unit}" enable
+setup.sh:9369:        host_unit_active "${unit}" || host_unit_action "${unit}" start
+setup.sh:9371:        if host_unit_enabled "${unit}"; then host_unit_action "${unit}" disable; fi
+setup.sh:9372:        if host_unit_active "${unit}"; then host_unit_action "${unit}" stop; fi
+setup.sh:9376:# What: one convergence run: reconcile, then compose up
+setup.sh:9379:cmd_converge_tick() {
+setup.sh:9381:    ( cmd_converge_reconcile "${stack_dir}" ) || rc=$?
+setup.sh:9382:    [[ "${rc}" -eq 0 ]] || print_error "converge-reconcile failed (exit ${rc}); compose up runs anyway."
+setup.sh:9383:    cmd_compose "${stack_dir}" up -d --remove-orphans
+setup.sh:9387:# Why: the ui writes the .env; the next compose up reads it
+setup.sh:9389:cmd_converge_reconcile() {
+setup.sh:9394:    # Why: no compose file or .env exists to converge
+setup.sh:9984:# Why: compose owns ports and mounts; setup keeps no copy
+setup.sh:10394:    stack_up "${install_dir}" "${env_file}" -d --wait-healthy || rc=$?
+setup.sh:10419:    # What: no converge run while the change is applied
+setup.sh:10422:    pause_convergence_until_exit
+setup.sh:10430:    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+setup.sh:10467:    # What: no converge run while the ui is recreated
+setup.sh:10470:    pause_convergence_until_exit
+setup.sh:10478:    # Why: the compose config is unchanged, up -d keeps it
+setup.sh:10481:    stack_compose "${install_dir}" "${env_file}" restart "${ui_svc}" >/dev/null \
+setup.sh:10563:    # Why: compose binds it; a missing one fails the start
+setup.sh:10929:    if host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
+setup.sh:10930:        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+setup.sh:11411:    stack_up "${install_dir}" "${secondary_env_file}" -d \
+setup.sh:11431:            start_stack_units
+setup.sh:11450:        bash "${dir%/"${PROD_STACK_REL}"}/setup.sh" compose "${dir}" up -d
+setup.sh:11490:    stack_compose "${new}" "${new}/.env" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+setup.sh:11534:[[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop)$ ]] || help_asked=0
+setup.sh:11599:    converge-reconcile)
+setup.sh:11603:        cmd_converge_reconcile "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+setup.sh:11604:    converge-tick)
+setup.sh:11606:        # Why: the converge service and OpenRC loop call it
+setup.sh:11608:        cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}"; exit $? ;;
+setup.sh:11723:host_unit_owner=$(stack_unit_install_dir) || exit $?
+setup.sh:11724:if [[ -n "${host_unit_owner}" && "${host_unit_owner}" != "${INSTALL_DIR}" ]]; then
+setup.sh:11725:    print_warn "Host services now run the install in ${host_unit_owner}."
+setup.sh:11727:        || die "Stopped; host services stay with ${host_unit_owner}. Nothing was changed."
+setup.sh:12421:# What: boot start, convergence, daily update
+setup.sh:12514:    || { printf "\n  Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"; exit 0; }
+setup.sh:12545:    [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+setup.sh:12551:        printf '    %s\n' "$(host_unit_command "${STACK_UNIT}" start)" "$(host_unit_command "${CONVERGE_TIMER_UNIT}" start)"
+setup.sh:12552:        [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
+setup.sh:12556:    start_stack_units
+setup.sh:12558:        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" start
+setup.sh:12559:        print_ok "$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") enabled (scheduled automatic updates)"
+setup.sh:12563:        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"
+setup.sh:12566:    stack_up "${INSTALL_DIR}" "${ENV_FILE}" -d || die "Failed to start the stack in ${INSTALL_DIR} (exit $?)."
+setup.sh:12593:# Why: compose owns IP and port; a print never aborts setup

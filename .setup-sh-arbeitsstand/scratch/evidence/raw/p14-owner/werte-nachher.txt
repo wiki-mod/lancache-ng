@@ -1,0 +1,46 @@
+.github/yaml/build-manifest.yml:681:    - PROXY_SECURITY_MODE=lazy
+.github/yaml/build-manifest.yml:2034:    - PROXY_SECURITY_MODE=choice;lazy,strict;;reload;proxy
+README.md:891:PROXY_SECURITY_MODE=lazy
+README.md:912:`PROXY_SECURITY_MODE` controls how defensive the proxy is at request time:
+deploy/prod/docker-compose.yml:257:      PROXY_SECURITY_MODE: ${PROXY_SECURITY_MODE:-}
+docs/design-plannings/capability-inventory.md:64:- **Request policy.** `PROXY_SECURITY_MODE` selects `lazy` or `strict`
+docs/threat-model.md:168:- **Proxy request policy** — `PROXY_SECURITY_MODE` (`lazy` default, `strict`
+docs/threat-model.md:236:- `PROXY_SECURITY_MODE` is `lazy` by default (SOT) and `strict` when the operator
+docs/threat-model.md:319:a trusted LAN. `UI_BIND_IP=127.0.0.1` restricts it
+services/lancache-ng/src/lancache-ng.rs:15263:            let strict = match s.text("PROXY_SECURITY_MODE")?.as_str() {
+services/lancache-ng/src/lancache-ng.rs:15266:                other => return Err(format!("PROXY_SECURITY_MODE {other} is not lazy/strict")),
+services/lancache-ng/src/lancache-ng.rs:19774:                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+setup.sh:410:sot_flag() {
+setup.sh:413:    bool_word "$1" "${value}"
+setup.sh:421:    value=$(sot_flag "$1") || exit $?
+setup.sh:442:bool_word() {
+setup.sh:456:env_flag() {
+setup.sh:459:    bool_word "$1" "${value}"
+setup.sh:764:name_is_in_zone() {
+setup.sh:777:        ! name_is_in_zone "${zone}" "${item}" || inside=1
+setup.sh:785:        ! name_is_in_zone "${zone}" "${item}" || local_zone=1
+setup.sh:2271:    assert_prebuilt_image_platform_supported
+setup.sh:2701:secret_value_is_placeholder() {
+setup.sh:2735:    ! secret_value_is_placeholder "${value}"
+setup.sh:3119:    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+setup.sh:3123:    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
+setup.sh:4601:    secret_value_is_placeholder "${hash}" || return 0
+setup.sh:4606:        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || exit $?
+setup.sh:4607:        open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
+setup.sh:4764:        'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+setup.sh:5017:assert_prebuilt_image_platform_supported() {
+setup.sh:6284:    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
+setup.sh:6285:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:8894:    assert_prebuilt_image_platform_supported
+setup.sh:9245:    auto_update_enabled=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:9366:    desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:9575:        secret_value_is_placeholder "${value}" && continue
+setup.sh:10496:    assert_prebuilt_image_platform_supported
+setup.sh:10534:    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
+setup.sh:10551:        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
+setup.sh:10575:        changes+=("UI_BIND_IP=")
+setup.sh:10663:    old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:11233:    assert_prebuilt_image_platform_supported
+setup.sh:12045:install_reverse_zones=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
+setup.sh:12096:printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "${UI_LOOPBACK_HINT}"
+setup.sh:12223:default_ntp=$(sot_flag NTP_ENABLED) || exit $?

@@ -1,0 +1,36 @@
+.github/scripts/ci.sh:995:    # Why: build_matrix has no entry level; one reader.
+.github/scripts/ci.sh:1221:# What: Print the authoritative build_matrix platform list.
+.github/scripts/ci.sh:1224:_ci_build_matrix_platforms() {
+.github/scripts/ci.sh:1225:    _ci_block_entry_list build_matrix "" platforms
+.github/scripts/ci.sh:1229:# Why: build_matrix is authoritative; a target may override.
+.github/scripts/ci.sh:1234:    global="$(_ci_build_matrix_platforms)" || return 2
+.github/scripts/ci.sh:1241:            ci_log "[CI-ERROR-CORE-0126]" "service=\"${service}\" platform=\"${p}\" reason=\"override platform not in build_matrix\""
+.github/scripts/ci.sh:1245:            ci_log "[CI-ERROR-CORE-0127]" "service=\"${service}\" reason=\"override equals build_matrix; drop the override\""
+.github/scripts/ci.sh:1252:        ci_log "[CI-ERROR-IDENTITY-0003]" "service=\"${service}\" reason=\"no platforms in SOT (override or build_matrix)\""
+.github/scripts/ci.sh:1275:    val="$(_ci_block_entry_field platform_arch "${platform##*/}" "${field}")" || return 2
+.github/scripts/ci.sh:1298:    plat="$(_ci_build_matrix_platforms)" || return 2
+.github/scripts/ci.sh:1299:    _ci_platform_field "${plat%%$'\n'*}" runner "${id}" "reason=\"no GitHub-hosted runner for the first build_matrix platform\""
+.github/scripts/ci.sh:7104:    _ci_js_plat="$(_ci_build_matrix_platforms)" || return 2
+.github/scripts/ci.sh:7107:        ci_log "[CI-ERROR-JOBS-0001]" "reason=\"no SOT build_matrix platform to take the runner from\""
+.github/scripts/ci.sh:7110:    _ci_js_runner="$(_ci_runner_label "${_ci_js_plat}" "[CI-ERROR-JOBS-0002]" "reason=\"no runner label for the first build_matrix platform\"")" || return 2
+.github/scripts/ci.sh:9128:# What: platform_arch key of the machine this runs on.
+.github/scripts/ci.sh:9133:    machine="$(_ci_capture 0 uname -m)" || return 2
+.github/scripts/ci.sh:9134:    keys="$(_ci_block_keys platform_arch)" || return 2
+.github/scripts/ci.sh:9137:        apk="$(_ci_block_entry_field platform_arch "${key}" apk)" || return 2
+.github/scripts/ci.sh:9143:    ci_log "[CI-ERROR-SCAN-0036]" "machine=\"${machine}\" reason=\"no platform_arch apk value matches this host\""
+.github/scripts/ci.sh:9153:    plats="$(_ci_build_matrix_platforms)" || return 2
+.github/scripts/ci.sh:9154:    # What: the build_matrix platform of the host arch.
+.github/scripts/ci.sh:9161:        ci_log "[CI-ERROR-SCAN-0043]" "arch=\"${arch}\" reason=\"no build_matrix platform for this host\""
+.github/yaml/build-manifest.yml:2350:build_matrix:
+.github/yaml/build-manifest.yml:2356:platform_arch:
+docs/ci-2.0-architecture.md:781:Planner returns, for example: ```json { "build_matrix": [ { "service": "dns", "platform": "linux/amd64", "runner": "heavy" }, { "service": "dns", "platform": "linux/arm64", "runner": "arm64" } ] } ``` If no build is needed: `{"build_matrix": []}`. No build runner starts.
+docs/combined-release-and-checklist.md:119:The supported prebuilt platforms are the SOT `build_matrix.platforms`
+docs/combined-release-and-checklist.md:1059:  `sha-<full-sha>`, for every platform of `build_matrix.platforms`.
+setup.sh:1801:    dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
+setup.sh:2169:    assert_prebuilt_image_platform_supported
+setup.sh:4897:assert_prebuilt_image_platform_supported() {
+setup.sh:4918:    _arch_ref=$(uname -m) || die "uname -m failed (exit $?)."
+setup.sh:4923:# What: `uname -m` to its OCI platform name (Docker naming)
+setup.sh:8757:    assert_prebuilt_image_platform_supported
+setup.sh:10357:    assert_prebuilt_image_platform_supported
+setup.sh:11089:    assert_prebuilt_image_platform_supported

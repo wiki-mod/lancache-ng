@@ -1,0 +1,26 @@
+.github/yaml/build-manifest.yml:1317:    - DHCP_CUSTOM_OPTIONS=
+.github/yaml/build-manifest.yml:1890:    - DHCP_CUSTOM_OPTIONS=text?;;;reload;dhcp
+README.md:1142:- `UI_BIND_IP` binds the UI to another address than `IP_HTTP`
+deploy/prod/docker-compose.yml:109:    DHCP_PROXY_CUSTOM_OPTIONS: ${DHCP_PROXY_CUSTOM_OPTIONS:-}
+deploy/prod/docker-compose.yml:457:    # What: Admin UI on UI_BIND_IP, default IP_HTTP.
+deploy/prod/docker-compose.yml:458:    # Why: UI_BIND_IP narrows the LAN exposure of the UI.
+deploy/prod/docker-compose.yml:461:      - "${UI_BIND_IP:-${IP_HTTP}}:${SOT_UI_LISTEN_PORT}:${SOT_UI_LISTEN_PORT}"
+docs/README.md:333:| `DHCP_CUSTOM_OPTIONS` | one `dhcp-option-pxe=<code>,<data>` per line | optional; the compose key `DHCP_PROXY_CUSTOM_OPTIONS` feeds it |
+docs/README.md:356:differ, use `DHCP_CUSTOM_OPTIONS` for a finer override. The pointer settings
+docs/threat-model.md:316:`UI_BIND_IP` selects (`IP_HTTP` by default, `deploy/prod/docker-compose.yml`)
+docs/threat-model.md:318:a trusted LAN. `UI_BIND_IP=127.0.0.1` restricts it
+services/lancache-ng/src/lancache-ng.rs:6083:            let raw = s.text_or_empty("DHCP_CUSTOM_OPTIONS");
+services/lancache-ng/src/lancache-ng.rs:6461:            let raw = get("DHCP_CUSTOM_OPTIONS");
+services/lancache-ng/src/lancache-ng.rs:19607:            &opt("DHCP_CUSTOM_OPTIONS"),
+services/lancache-ng/src/lancache-ng.rs:19774:                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+setup.sh:4649:        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+setup.sh:10372:    # What: defaults for UI_BIND_IP and DHCP DNS follow IP_*
+setup.sh:10377:    current_ui_bind_ip=$(get_env_var UI_BIND_IP "${deploy_env}") || exit $?
+setup.sh:10412:        "IP_HTTPS=${new_ip_https}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
+setup.sh:10432:    # What: rewrites UI_BIND_IP while it equals old IP
+setup.sh:10436:        changes+=("UI_BIND_IP=${new_ip_http}")
+setup.sh:11801:DHCP_PROXY_CUSTOM_OPTIONS=""
+setup.sh:11867:        print_ok "Additional dnsmasq relay/proxy options configured. Custom safe options (DHCP_PROXY_CUSTOM_OPTIONS) can be added later from the Admin UI DHCP page."
+setup.sh:11951:printf "  To restrict the UI to this host later, set UI_BIND_IP=%s in .env.\n\n" "${UI_LOOPBACK_HINT}"
+setup.sh:12145:DHCP_PROXY_CUSTOM_OPTIONS=${DHCP_PROXY_CUSTOM_OPTIONS}
+setup.sh:12210:# What: UI_BIND_IP binds the UI elsewhere than on IP_HTTP

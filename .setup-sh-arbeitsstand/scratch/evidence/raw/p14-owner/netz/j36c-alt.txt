@@ -1,0 +1,75 @@
+##### Secondary ohne Terminal
+--- frei
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- --rotate, eigene Ports gehalten
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- 192.0.2.31 53 udp belegt
+rc=1
+    (fuser exit 1)
+    (lsof exit 1)
+  ✗ No usable secondary bind IP on port 53 (exit 1; see above). Re-run with --listen-ip <ip> after freeing the port.
+Protokoll:   .env: keine
+--- 192.0.2.31 5300 tcp belegt
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- 192.0.2.31 8081 tcp belegt
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- 192.0.2.31 8083 tcp belegt
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- 127.0.0.2:53/udp belegt (HTTPS aus)
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- --listen-ip 127.0.0.2 (Adresse des HTTPS-aus-Binds)
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=127.0.0.2;STACK_UP;  .env: geschrieben
+--- HTTPS-IP frei
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- HTTPS-IP 53/tcp belegt
+rc=1
+    python3 2016 root 3u  IPv4 47255282      0t0  TCP 192.0.2.41:53 (LISTEN)
+    (lsof exit 1)
+  ✗ No usable secondary https bind IP on port 53 (exit 1; see above). Re-run with --listen-ip-https <ip> after freeing the port.
+Protokoll:   .env: keine
+##### Install-Block
+--- frei: rc=0 
+--- 80/tcp belegt: rc=0 
+--- 127.0.0.1:8081 belegt: rc=0 
+--- 127.0.0.2:443 belegt: rc=0 
+--- Neuinstallation über laufenden eigenen Stack: rc=0 
+##### Bindung des Proxy-Containers (docker port)
+192.0.2.20:80 rc=0
+0.0.0.0:80 rc=0
+[::]:80 rc=0
+192.0.2.21:80 rc=1
+[::ffff:192.0.2.20]:80 rc=1
+192.0.2.20:8080 rc=1
+Reste im TMPDIR: 0

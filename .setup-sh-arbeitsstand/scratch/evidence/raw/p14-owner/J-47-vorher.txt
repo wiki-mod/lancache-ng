@@ -1,0 +1,127 @@
+README.md:528:  proxy/PXE clients; it does not reliably replace the DNS option handed out by
+deploy/prod/docker-compose.yml:107:    DHCP_PROXY_BOOT_FILENAME: ${DHCP_PROXY_BOOT_FILENAME:-}
+deploy/prod/docker-compose.yml:108:    DHCP_PROXY_BOOT_SERVER: ${DHCP_PROXY_BOOT_SERVER:-}
+deploy/prod/docker-compose.yml:110:    # What: PXE values for the dnsmasq.conf render.
+deploy/prod/docker-compose.yml:113:    DHCP_PROXY_PXE_BOOT_SERVER: ${DHCP_PROXY_PXE_BOOT_SERVER:-}
+deploy/prod/docker-compose.yml:114:    DHCP_PROXY_PXE_BOOT_FILENAME_BIOS: ${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS:-}
+deploy/prod/docker-compose.yml:115:    DHCP_PROXY_PXE_BOOT_FILENAME_UEFI: ${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI:-}
+docs/README.md:253:| `dnsmasq-proxy` | dnsmasq runs in ProxyDHCP mode next to an existing DHCP server and answers the supplementary PXE exchange only. | the existing DHCP server |
+docs/README.md:264:| Issues addresses | yes | no (supplementary PXE and options only) | no (forwards to a remote server) |
+docs/README.md:304:ProxyDHCP and PXE part of the exchange (RFC 4388).
+docs/README.md:309:- router, DNS, NTP, domain and custom options reach only PXE and
+docs/README.md:331:| `DHCP_PROXY_BOOT_FILENAME` | `dhcp-boot=<file>,,<server>` | optional |
+docs/README.md:332:| `DHCP_PROXY_BOOT_SERVER` | server part of `dhcp-boot` | optional |
+docs/README.md:343:**PXE boot pointer.** dnsmasq's ProxyDHCP replies only when a `pxe-service`
+docs/README.md:345:`DHCP_PROXY_PXE_BOOT_SERVER` and at least one of the filename settings are
+docs/README.md:351:| `DHCP_PROXY_PXE_BOOT_SERVER` | address of the operator's PXE or TFTP server; required for the pointer |
+docs/README.md:352:| `DHCP_PROXY_PXE_BOOT_FILENAME_BIOS` | boot file for legacy BIOS clients (client architecture 0) |
+docs/README.md:353:| `DHCP_PROXY_PXE_BOOT_FILENAME_UEFI` | one boot file for UEFI architectures 7 (`x86-64_EFI`) and 11 (`ARM64_EFI`) |
+docs/README.md:383:above, PXE and the relay are the intended surface.
+docs/combined-release-and-checklist.md:665:| dnsmasq ProxyDHCP | a PXE client receives the boot filename and next-server options; a non-PXE client receives none |
+docs/combined-release-and-checklist.md:1031:| `DHCP_PROXY_PXE_*` missing in the ui environment: no PXE offer | 10.3 | `3a6be729` |
+docs/design-plannings/capability-inventory.md:20:| DHCP | DHCPv4 server with DDNS, ProxyDHCP and PXE, DHCP relay | Kea or dnsmasq, by `DHCP_MODE` (`dhcp`) |
+docs/design-plannings/capability-inventory.md:194:- **PXE.** `dnsmasq_conf::pxe` renders `pxe-service` and `dhcp-boot` for BIOS
+docs/design-plannings/capability-inventory.md:195:  and UEFI clients when `DHCP_PROXY_PXE_BOOT_SERVER` and at least one boot file
+docs/design-plannings/capability-inventory.md:196:  (`DHCP_PROXY_PXE_BOOT_FILENAME_BIOS`, `_UEFI`) are set.
+docs/threat-model.md:584:- The optional-option surface (router/NTP/domain/PXE-boot/custom options via
+docs/threat-model.md:586:  limitation as the DNS option: all of it rides the supplemental ProxyDHCP/PXE
+docs/threat-model.md:590:  only when the operator sets `DHCP_PROXY_PXE_BOOT_SERVER` plus a boot filename
+docs/threat-model.md:594:**Residual risk**: Medium once the PXE boot-pointer opt-in is configured — by
+services/lancache-ng/src/lancache-ng.rs:6381:            let server = get("DHCP_PROXY_PXE_BOOT_SERVER");
+services/lancache-ng/src/lancache-ng.rs:6382:            let bios = get("DHCP_PROXY_PXE_BOOT_FILENAME_BIOS");
+services/lancache-ng/src/lancache-ng.rs:6383:            let uefi = get("DHCP_PROXY_PXE_BOOT_FILENAME_UEFI");
+services/lancache-ng/src/lancache-ng.rs:6388:                c.add("pxe-service=IA64_EFI,\"lancache-ng PXE proxy active\",0")?;
+services/lancache-ng/src/lancache-ng.rs:6390:                let label = "\"lancache-ng PXE boot (BIOS)\"";
+services/lancache-ng/src/lancache-ng.rs:6456:            let file = get("DHCP_PROXY_BOOT_FILENAME");
+services/lancache-ng/src/lancache-ng.rs:6458:                let server = get("DHCP_PROXY_BOOT_SERVER");
+services/ui/src/lang/de.json:16:  "additional_safe_custom_options_optional": "Zusätzliche sichere eigene Optionen (optional, nur PXE)",
+services/ui/src/lang/de.json:99:  "domain_option_optional_pxe_scoped": "Domain-Option (optional, nur PXE)",
+services/ui/src/lang/de.json:138:  "for_pxe_network_boot_devices_only": "✓ nur für PXE-/Netzwerk-Boot-Geräte",
+services/ui/src/lang/de.json:267:  "ntp_servers_optional_pxe_scoped": "NTP-Server (optional, nur PXE)",
+services/ui/src/lang/de.json:288:  "proxy_dhcp_pxe_helper_only_the": "Dein Router vergibt weiter die Adressen. Dieser Modus ergänzt nur Startdaten für Geräte, die per Netzwerk booten (PXE).",
+services/ui/src/lang/de.json:290:  "pxe_boot_filename_optional": "PXE-Bootdatei (optional)",
+services/ui/src/lang/de.json:291:  "pxe_boot_server_address_optional": "PXE-Bootserver (optional, leer = LanCache-NG)",
+services/ui/src/lang/de.json:292:  "pxe_network_boot_options": "PXE- / Netzwerk-Boot-Optionen",
+services/ui/src/lang/de.json:316:  "router_gateway_option_optional_pxe_scope": "Router/Gateway-Option (optional, nur PXE)",
+services/ui/src/lang/en.json:16:  "additional_safe_custom_options_optional": "Additional safe custom options (optional, PXE-scoped)",
+services/ui/src/lang/en.json:99:  "domain_option_optional_pxe_scoped": "Domain option (optional, PXE-scoped)",
+services/ui/src/lang/en.json:138:  "for_pxe_network_boot_devices_only": "✓ for PXE/network-boot devices only",
+services/ui/src/lang/en.json:267:  "ntp_servers_optional_pxe_scoped": "NTP servers (optional, PXE-scoped)",
+services/ui/src/lang/en.json:288:  "proxy_dhcp_pxe_helper_only_the": "Your router keeps handing out the addresses. This mode only adds boot data for devices that start over the network (PXE).",
+services/ui/src/lang/en.json:290:  "pxe_boot_filename_optional": "PXE boot filename (optional)",
+services/ui/src/lang/en.json:291:  "pxe_boot_server_address_optional": "PXE boot server (optional, empty = LanCache-NG)",
+services/ui/src/lang/en.json:292:  "pxe_network_boot_options": "PXE / network-boot options",
+services/ui/src/lang/en.json:316:  "router_gateway_option_optional_pxe_scope": "Router/gateway option (optional, PXE-scoped)",
+services/ui/src/templates/dhcp.html:167:      {# Why: options reach only PXE clients in this mode #}
+services/ui/src/templates/dhcp.html:181:            {{ <text_field label={t.pxe_boot_filename_optional} name="dhcp_proxy_boot_filename" value={dhcp_proxy_boot_filename} placeholder="pxelinux.0"/> }}
+services/ui/src/templates/dhcp.html:182:            {{ <text_field label={t.pxe_boot_server_address_optional} name="dhcp_proxy_boot_server" value={dhcp_proxy_boot_server} placeholder="192.0.2.5"/> }}
+services/ui/src/templates/dhcp.html:185:              <textarea name="dhcp_proxy_custom_options" rows="3" placeholder="60:PXEClient&#10;93:0"
+services/ui/src/templates/dhcp.html:187:              <p class="text-xs text-slate-500 mt-1">{{ t.one }} <code>CODE:VALUE</code> {{ t.pair_per_line_e_g }} <code>60:PXEClient</code>{{ t.codes_already_used_by_the_dedicated }}{{ dnsmasq_managed_codes | join(sep=", ") }}{{ t.are_rejected_here_to_avoid_two }}</p>
+setup.sh:892:pxe_boot_pointer_answers_are_complete() {
+setup.sh:4648:        'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+setup.sh:4649:        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+setup.sh:4650:        'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+setup.sh:4651:        'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+setup.sh:6130:        DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER
+setup.sh:6131:        DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
+setup.sh:6404:            [[ -z "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" \
+setup.sh:6405:                || die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:6406:            [[ -z "${dhcp[DHCP_PROXY_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_BOOT_SERVER]}" \
+setup.sh:6407:                || die "DHCP_PROXY_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
+setup.sh:6408:            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" \
+setup.sh:6409:                || die "DHCP_PROXY_PXE_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
+setup.sh:6410:            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
+setup.sh:6411:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:6412:            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" \
+setup.sh:6413:                || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+setup.sh:6414:            # What: PXE needs both server and filename
+setup.sh:6417:            if [[ -n "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] \
+setup.sh:6418:                && ! pxe_boot_pointer_answers_are_complete "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}"; then
+setup.sh:6419:                die "DHCP_PROXY_PXE_BOOT_SERVER is set in ${env_file} but neither DHCP_PROXY_PXE_BOOT_FILENAME_BIOS nor DHCP_PROXY_PXE_BOOT_FILENAME_UEFI is; PXE boot-pointer support needs at least one boot filename to activate. Set one of them, or clear DHCP_PROXY_PXE_BOOT_SERVER, then re-run update."
+setup.sh:6420:            elif [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" && ( -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" || -n "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ) ]]; then
+setup.sh:6421:                die "A DHCP_PROXY_PXE_BOOT_FILENAME_* value is set in ${env_file} but DHCP_PROXY_PXE_BOOT_SERVER is empty; PXE boot-pointer support needs a boot server to activate. Set DHCP_PROXY_PXE_BOOT_SERVER, or clear both boot filename values, then re-run update."
+setup.sh:11799:DHCP_PROXY_BOOT_FILENAME=""
+setup.sh:11800:DHCP_PROXY_BOOT_SERVER=""
+setup.sh:11802:# What: PXE boot-pointer fields set by the wizard or default
+setup.sh:11805:DHCP_PROXY_PXE_BOOT_SERVER=""
+setup.sh:11806:DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=""
+setup.sh:11807:DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=""
+setup.sh:11840:    ask_checked DHCP_DNS_PRIMARY "Primary DNS option for proxy-DHCP/PXE clients (blank = HTTP IP)" "${DHCP_DNS_PRIMARY}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:11842:    ask_checked DHCP_DNS_SECONDARY "Secondary DNS option for proxy-DHCP/PXE clients (blank = none)" "${DHCP_DNS_SECONDARY}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:11848:    print_warn "Optional: additional dnsmasq relay/proxy options (router, NTP, domain, PXE/TFTP boot, listen interface, custom options)."
+setup.sh:11849:    print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to ordinary DHCP clients -- see docs/README.md."
+setup.sh:11853:        ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "${DHCP_PROXY_ROUTER}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:11855:        ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "${DHCP_NTP_SERVERS}" is_valid_dhcp_ntp_list "Invalid NTP servers list (must be comma-separated IPv4 addresses or host names)" 1
+setup.sh:11857:        ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "${DHCP_PROXY_DOMAIN}" is_valid_dns_name "Invalid domain name" 1
+setup.sh:11859:        ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "${DHCP_PROXY_BOOT_FILENAME}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:11861:        if [[ -n "${DHCP_PROXY_BOOT_FILENAME}" ]]; then
+setup.sh:11862:            ask_checked DHCP_PROXY_BOOT_SERVER "PXE boot server address (blank = this host's own address)" "${DHCP_PROXY_BOOT_SERVER}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:11864:            DHCP_PROXY_BOOT_SERVER=""
+setup.sh:11870:    # What: PXE boot-pointer is its own opt-in gate
+setup.sh:11873:    print_warn "Optional: PXE boot-pointer support. This makes dnsmasq start REPLYING to every PXE-tagged client on this segment, pointing them at an EXISTING external PXE/TFTP boot server -- lancache-ng does not host boot files itself. See docs/README.md."
+setup.sh:11874:    if confirm "Configure PXE boot-pointer support now?" "N"; then
+setup.sh:11875:        ask_checked DHCP_PROXY_PXE_BOOT_SERVER "External PXE/TFTP boot server address (blank = skip PXE boot-pointer support)" "${DHCP_PROXY_PXE_BOOT_SERVER}" is_valid_ipv4 "Invalid IPv4 address" 1
+setup.sh:11877:        if [[ -n "${DHCP_PROXY_PXE_BOOT_SERVER}" ]]; then
+setup.sh:11878:            ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "BIOS (legacy x86PC) boot filename (blank = skip BIOS clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:11880:            ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" is_valid_dhcp_proxy_boot_filename "${boot_filename_error}" 1
+setup.sh:11882:            if pxe_boot_pointer_answers_are_complete "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}"; then
+setup.sh:11883:                print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
+setup.sh:11888:                print_warn "No BIOS or UEFI boot filename set; PXE boot-pointer support will remain inactive."
+setup.sh:11889:                DHCP_PROXY_PXE_BOOT_SERVER=""
+setup.sh:11897:    # Why: a relay injects no subnet, DNS or PXE options
+setup.sh:12137:# Why: only PXE clients get them via ProxyDHCP
+setup.sh:12143:DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
+setup.sh:12144:DHCP_PROXY_BOOT_SERVER=${DHCP_PROXY_BOOT_SERVER}
+setup.sh:12146:# What: PXE boot-pointer fields; empty means no PXE
+setup.sh:12147:# Why: dnsmasq-proxy points PXE clients only when set
+setup.sh:12149:DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
+setup.sh:12150:DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
+setup.sh:12151:DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
+setup.sh:12322:    [[ -n "${DHCP_PROXY_ROUTER}" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "${DHCP_PROXY_ROUTER}"
+setup.sh:12323:    [[ -n "${DHCP_NTP_SERVERS}" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "${DHCP_NTP_SERVERS}"
+setup.sh:12324:    [[ -n "${DHCP_PROXY_DOMAIN}" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "${DHCP_PROXY_DOMAIN}"
+setup.sh:12325:    [[ -n "${DHCP_PROXY_BOOT_FILENAME}" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "${DHCP_PROXY_BOOT_FILENAME}"
+setup.sh:12329:    [[ -n "${DHCP_PROXY_BOOT_SERVER}" ]] && printf "  %-26s %s\n" "  PXE boot server:" "${DHCP_PROXY_BOOT_SERVER}"
+setup.sh:12330:    [[ -n "${DHCP_PROXY_PXE_BOOT_SERVER}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "${DHCP_PROXY_PXE_BOOT_SERVER}"
+setup.sh:12331:    [[ -n "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}"
+setup.sh:12332:    [[ -n "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}"

@@ -1,0 +1,218 @@
+.github/agent-dispatch-checklist.md:37:3. **Never a mutating git command against the shared main checkout, under any circumstance.** Never lie, invent, or attempt to misrepresent what happened. If unsure, stop and ask the coordinator for verification/clarification — do not continue until that clarification is satisfied. (AG-INT-001)
+.github/scripts/ci.sh:96:    [validate]=ci_cmd_validate [result-gate]=ci_cmd_result_gate [promote]=ci_cmd_promote [promote-ref]=ci_cmd_promote_ref [channel-checkout]=ci_cmd_channel_checkout [channel-matrix]=ci_cmd_channel_matrix [channel-check]=ci_cmd_channel_check [channel-report]=ci_cmd_channel_report [release-ref]=_ci_release_ref
+.github/scripts/ci.sh:650:# What: trust the checkout; CI_GIT_TOKEN as push auth.
+.github/scripts/ci.sh:651:# Why: foreign checkout owner; arm64 clone has no token.
+.github/scripts/ci.sh:664:        # What: empty value drops checkout's token header
+.github/scripts/ci.sh:1955:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-tree -r HEAD)" || return 2
+.github/scripts/ci.sh:2058:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:2136:    blobs="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse "HEAD:${CI_MANIFEST_REL}" "HEAD:${tpl}")" || return 2
+.github/scripts/ci.sh:3735:        git -C "${CI_REPO_ROOT}" cat-file --batch < "${dir}/oids" || return 2
+.github/scripts/ci.sh:3879:    tree="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse 'HEAD^{tree}')" || return 2
+.github/scripts/ci.sh:4087:# What: Read common Rust inputs once per checkout.
+.github/scripts/ci.sh:5669:    _ci_capture 0 git -C "${CI_REPO_ROOT}" rev-parse --verify HEAD
+.github/scripts/ci.sh:6184:        list="$(_ci_run "[CI-ERROR-CORE-0117]" "base=\"${base}\" head=\"${head}\" repo=\"${CI_REPO_ROOT}\"" git -C "${CI_REPO_ROOT}" diff --name-only "${base}" "${head}")" || return 2
+.github/scripts/ci.sh:6188:        stat="$(_ci_run "[CI-ERROR-CORE-0122]" "base=\"${base}\" head=\"${head}\" reason=\"changed blobs not loaded\"" git -C "${CI_REPO_ROOT}" diff --numstat "${base}" "${head}")" || return 2
+.github/scripts/ci.sh:6192:        list="$(_ci_run "[CI-ERROR-CORE-0119]" "repo=\"${CI_REPO_ROOT}\"" git -C "${CI_REPO_ROOT}" ls-files)" || return 2
+.github/scripts/ci.sh:7274:# What: OCI labels from the SOT, the env and the checkout
+.github/scripts/ci.sh:7926:        _ci_git_run -C "${CI_REPO_ROOT}" checkout-index --all --prefix="${tree}.part/" || return 2
+.github/scripts/ci.sh:10798:ci_cmd_channel_checkout() {
+.github/scripts/ci.sh:10836:    _ci_run "[CI-ERROR-PROMOTE-0019]" "channel=\"${channel}\" ref=\"${want}\" reason=\"checkout of the fetched source failed\"" \
+.github/scripts/ci.sh:10837:        git -C "${CI_REPO_ROOT}" checkout FETCH_HEAD || return 2
+.github/scripts/ci.sh:11925:    _ci_git_run checkout -B ci-release-changelog "${remote}/${branch}" >&2 || return 2
+.github/scripts/ci.sh:12464:    # What: empty value drops the checkout's token header
+.github/scripts/ci.sh:15224:        tracked="$(_ci_capture 0 git -C "${CI_REPO_ROOT}" ls-files --cached -- "${specs[@]}")" || return 2
+.github/scripts/ci.sh:15232:            git -C "${CI_REPO_ROOT}" grep --cached -I -h -o -E '[A-Z][A-Z0-9_]*' -- "${files[@]}")" || return 2
+.github/scripts/ci.sh:15237:        if git -C "${CI_REPO_ROOT}" grep --cached -q -F openrc-setup -- "${files[@]}"; then
+.github/scripts/ci.sh:15566:    # What: checkout ref, else PR head, else event ref.
+.github/scripts/ci.sh:17130:# Why: a container leaves root files checkout cannot delete.
+.github/scripts/ci.sh:17671:        git -C "${root}" ls-files -- "$@"
+.github/scripts/ci.sh:20494:    [ -n "${ts}" ] || ts="$(_ci_capture 0 env TZ=UTC git -C "${CI_REPO_ROOT:-.}" log -1 \
+.github/workflows/ci.yml:133:      # What: shallow checkout of the event commit.
+.github/workflows/ci.yml:138:        uses: actions/checkout@v7
+.github/workflows/ci.yml:251:          # Why: the arm64 checkout leaves no git auth.
+.github/workflows/claude.yml:46:        uses: actions/checkout@v7
+.github/workflows/codeql.yml:85:      # What: shallow checkout of the event commit.
+.github/workflows/codeql.yml:90:        uses: actions/checkout@v7
+.github/workflows/gc.yml:87:      # What: shallow checkout of the event commit.
+.github/workflows/gc.yml:92:        uses: actions/checkout@v7
+.github/workflows/nightly.yml:99:      # What: shallow checkout of the nightly branch.
+.github/workflows/nightly.yml:104:        uses: &checkout actions/checkout@v7
+.github/workflows/nightly.yml:116:        run: bash .github/scripts/ci.sh channel-checkout nightly
+.github/workflows/nightly.yml:183:        run: bash .github/scripts/ci.sh channel-checkout nightly "${SOURCE_COMMIT}"
+.github/workflows/nightly.yml:237:      # What: shallow checkout of the resolved commit.
+.github/workflows/nightly.yml:241:        uses: *checkout
+.github/workflows/nightly.yml:267:          # Why: the arm64 checkout leaves no git auth.
+.github/workflows/nightly.yml:479:        run: bash .github/scripts/ci.sh channel-checkout "${CHANNEL}"
+.github/workflows/nightly.yml:492:        run: bash .github/scripts/ci.sh channel-checkout nightly "${SOURCE_COMMIT}"
+.github/workflows/release.yml:89:      # What: shallow checkout of the tag, else the event.
+.github/workflows/release.yml:94:        uses: actions/checkout@v7
+.github/workflows/release.yml:335:      # Why: least privilege; the checkout needs no PAT
+.github/workflows/release.yml:355:      # Why: least privilege; the checkout needs no PAT
+.github/yaml/build-manifest.yml:456:  checkout:
+.github/yaml/build-manifest.yml:457:    uses: actions/checkout
+.github/yaml/build-manifest.yml:470:  # What: the prod compose file, relative to the checkout.
+.github/yaml/build-manifest.yml:1095:    # Why: compose mounts them from the checkout.
+.github/yaml/build-manifest.yml:1229:    # What: PSL place in the checkout, checks, backups.
+.gitignore:6:# What: SOT state dirs of a checkout in its state root
+.gitignore:28:# Why: runtime state, never part of the checkout
+AGENTS.md:95:* [AG-GH-023] `gh stack` MUST NOT be used to create, join, link, reorganize, rebase, synchronize, push, or merge pull requests unless the maintainer explicitly requests it for the specific pull request or stack. Every `gh stack init` and `gh stack link` targeting the development trunk MUST explicitly use `--base current_dev`. A legitimate `master` target MUST use `--base master`. A pull request entering a stack MUST first be opened against its applicable trunk and MUST NOT initially use another feature branch as its base. Conflict resolution for a stack-managed branch MUST remain inside the `gh stack` workflow. Manual `git rebase` or `git merge` MUST NOT replace stack-management operations. The normal conflict-resolution sequence MUST use `gh stack checkout <pr-number>`, `gh stack rebase`, ordinary conflict resolution and commit, then `gh stack push`. A failed `gh stack rebase` MUST be aborted with `gh stack rebase --abort` and the affected pull request MUST be re-imported through `gh stack checkout <pr-number>` before stack reconstruction continues. Obsolete already-merged local lower-stack branches MAY be removed when necessary for that re-import. `gh stack unstack` MUST NOT itself prove that affected pull-request bases were reset. Force-variant operations performed by `gh stack push` or `gh stack sync` MUST satisfy `[AG-WF-024]`. `gh stack` MUST NOT bypass branch protection, required checks, reviews, or merge requirements. Administrative bypass remains governed by `[AG-WF-039]`. Absence of an explicit maintainer request MUST mean `GH STACK = DISACK`.
+AGENTS.md:203:* [AG-WF-002] Every pull request, issue, and dispatched-agent task MUST use its own worktree under `<checkout-container>\worktree\<issue-nr>_<shorttext>`, where `<checkout-container>` is the non-repository directory containing the main working tree and a `worktree\` directory containing task worktrees. The main working tree MUST NOT be used for task work. A worktree MUST NOT use another naming or location scheme. The coordinator MUST create and bind the worktree before dispatch. The executing agent MUST verify before every command that it is operating in the correct assigned worktree. A dispatched agent MUST verify its assigned worktree and issue binding and MUST NOT create or substitute another worktree. Before substantive work, the worktree branch MUST be verified against its current base and MUST be rebased or updated when stale or unverified. The first action in a newly created worktree MUST be `git commit --allow-empty`, recording task, issue number, and the executing agent's reachable internal task or session ID. For dispatched work, both agent and coordinator MUST record that internal ID in a commit on the agent branch. Indirect IDs MUST NOT substitute, and the record MUST be updated if the internal ID changes. The worktree MUST be removed after completion using `git worktree remove`. Worktree cleanliness, ownership, reset, and force-push safety MUST follow `[AG-WF-024]`. Governance acceptance MUST follow `[AG-WF-035]`. Any unresolved uncertainty about this rule MUST be escalated through the dispatch hierarchy to the main coordinating thread, which MUST resolve it or obtain the required maintainer decision.
+AGENTS.md:237:* [AG-WF-036] A self-hosted-runner job that narrows its checkout through sparse checkout MUST explicitly restore the full working tree before the job ends. Restoration MUST be verified against actual Git index state so that no path retains the `skip-worktree` bit. Successful sparse-checkout command exit status alone MUST NOT prove restoration. The verification itself MUST fail closed on both verification errors and incomplete restoration.
+AGENTS.md:243:* [AG-WF-042] Before any command discards, rewinds, or overwrites work, including `git reset`, `git revert`, change-dropping `git checkout` or `git restore`, `git clean`, or a force-variant push, current state MUST first be committed even when broken, unfinished, or wrong. `git commit --allow-empty` MUST be used when nothing is staged. `git reset` MUST require the exact maintainer phrase `ACK for Reset`. `git revert` MUST require the exact maintainer phrase `ACK for Revert`. Both MUST satisfy `[AG-WF-029]`. The only reset exception MUST be the clean scratch-worktree provisioning path required by `[AG-WF-024]`, and it MAY proceed without `ACK for Reset` only after verification that no unique unpushed work exists. No exception to `ACK for Revert` exists; absence of that exact authorization MUST be treated as formal DISACK.
+CONTRIBUTING.md:171:Use the CI planner and its `CI_RUN_IDENTITIES` output for the same checkout.
+CONTRIBUTING.md:191:use the repository checkout and the CI read credentials:
+README.md:352:  code files are removed afterwards, its data stays. If that old checkout
+README.md:353:  still has an older `setup.sh`, run `sudo git -C /opt/lancache-ng pull` once
+README.md:435:`setup.sh install` from a checkout or a release archive takes that code as it
+README.md:437:checkout has to fit the chosen channel or `LANCACHE_IMAGE_TAG`, and changes in
+README.md:439:its release. An install that already runs from its own checkout stays there.
+README.md:752:   primary, write the `.env` in `deploy/prod` of that checkout (role
+README.md:865:git clone https://github.com/wiki-mod/lancache-ng.git /opt/lancache-ng/latest
+README.md:993:For later upgrades from this manual checkout, keep local changes in
+SECURITY.md:124:  volume; `ca.key` in `CA_DIR`, outside the checkout. Details per secret:
+deploy/prod/docker-compose.yml:417:      # What: nginx templates and PSL from the checkout.
+deploy/prod/docker-compose.yml:446:      # What: pages, texts and css from the checkout.
+docs/README.md:518:- `update` takes the pre-update backup first, then updates the checkout when it
+docs/README.md:520:  the pulled `setup.sh`. A failed update returns the checkout to its previous
+docs/README.md:521:  revision together with the restored configuration. A checkout on another
+docs/architecture-ng.md:147:nginx templates come from `services/ui/nginx` in the checkout (mounted into
+docs/architecture-ng.md:236:`deploy/prod` of its channel checkout (`own_secondary_dir` finds it again by
+docs/combined-release-and-checklist.md:496:  `platform`; later jobs pin that commit (`channel-checkout nightly <commit>`).
+docs/combined-release-and-checklist.md:539:   installs the checkout's `deploy/prod` (AG-KD-008). `docker compose up` exits
+docs/combined-release-and-checklist.md:810:baseline, takes a config backup, pulls the checkout and continues on the pulled
+docs/combined-release-and-checklist.md:879:  instead of its source ref (`channel-checkout`).
+docs/design-plannings/capability-inventory.md:379:  in `deploy/prod` of its channel checkout (profile `secondary`).
+docs/policy/howto-audit-documentation.md:54:- The checkout is a worktree of the audit task; the base is fetched.
+docs/policy/naming-conventions-policy.md:55:up`, `down` and `restart`, whatever the checkout directory is called.
+docs/policy/naming-conventions-policy.md:132:the Compose files and keeps the ones that exist in the checkout (today
+docs/threat-model.md:167:  checkout; `ca.crt` is a public certificate distributed to clients.
+setup.sh:3275:    # What: deploy/prod keeps state outside the checkout
+setup.sh:3276:    # Why: state must not live in the Git checkout, any role
+setup.sh:3367:        tracked=$(git -C "$1" ls-files -- .env) \
+setup.sh:3719:    # Why: a rollback to the old checkout still mounts it
+setup.sh:3733:    # What: <root>/current wins over an old root checkout
+setup.sh:3753:    # What: only a git checkout can lose mount sources
+setup.sh:3763:        # What: only mount sources inside the old checkout
+setup.sh:3782:        commit=$(git -C "${old_dir}" log -1 --format=%H -m --first-parent --diff-filter=D -- "${rel}") \
+setup.sh:3786:            entry=$(git -C "${old_dir}" ls-tree "${commit}^" -- "${rel}") \
+setup.sh:3797:                tree=$(git -C "${old_dir}" ls-tree -r "${commit}^" -- "${rel}") \
+setup.sh:3824:        git -C "${old_dir}" show "${commit}^:${rel}" > "${src}" || die "Failed to restore ${src} from git (exit $?)."
+setup.sh:3881:    # Why: the old stack kept its data inside its checkout
+setup.sh:4283:# What: the tracked files of a checkout that differ
+setup.sh:4287:    git -C "$1" status --porcelain --untracked-files=no -- . "${@:2}" \
+setup.sh:4291:# What: dies when git refuses to work in checkout $1
+setup.sh:4294:require_usable_checkout() {
+setup.sh:4298:    out=$(git -C "$1" rev-parse --git-dir 2>&1) \
+setup.sh:4299:        || die "git refuses the checkout $1: ${out}"$'\n'"Run setup.sh as the owner of that directory (with sudo), or give the directory to root. Nothing was changed."
+setup.sh:4302:# What: dies when a checkout has local changes
+setup.sh:4318:    UNPUSHED_COMMIT=$(git -C "${repo}" rev-list --max-count=1 "$@" --not --remotes) \
+setup.sh:4333:# What: a clean checkout on a branch, a tag or a commit
+setup.sh:4343:    if git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}" > /dev/null; then
+setup.sh:4345:        # Why: after checkout -B only the reflog has them
+setup.sh:4347:        if git -C "${repo_dir}" rev-parse --verify --quiet "refs/heads/${ref}" > /dev/null; then
+setup.sh:4352:        git -C "${repo_dir}" checkout -B "${ref}" "${commit}" \
+setup.sh:4355:        git -C "${repo_dir}" checkout --detach "${commit}" \
+setup.sh:4365:    git -C "${repo_dir}" fetch --prune --tags origin \
+setup.sh:4374:    git -C "${repo_dir}" rev-parse --verify --quiet "refs/remotes/origin/${ref}^{commit}" && return 0
+setup.sh:4375:    git -C "${repo_dir}" rev-parse --verify --quiet "${ref}^{commit}" && return 0
+setup.sh:4379:    git -C "${repo_dir}" fetch --quiet origin "${ref}" \
+setup.sh:4380:        && git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+setup.sh:4392:# What: the checkout whose old files an update takes over
+setup.sh:4506:# What: load the PSL into the checkout; old list stays.
+setup.sh:4651:# Why: LANCACHE_STATE_DIR owns the checkout dir.
+setup.sh:4836:    git -C "${repo_root}" diff --name-only HEAD -- 'config/prod/*.env' \
+setup.sh:4841:# Why: edits survive (AG-OP-009); checkout stays syncable
+setup.sh:4852:        in_head=$(git -C "${repo_root}" ls-tree --name-only HEAD -- "${rel}") \
+setup.sh:4855:            print_warn "Leaving ${rel} unchanged: it is not part of the checkout"
+setup.sh:4858:        head=$(git -C "${repo_root}" show "HEAD:${rel}") \
+setup.sh:4875:        git -C "${repo_root}" checkout HEAD -- "${rel}" \
+setup.sh:5518:# What: the tags at HEAD of checkout $1
+setup.sh:5521:checkout_head_tags() {
+setup.sh:5522:    git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
+setup.sh:5531:    # What: only a checkout that holds the stack counts
+setup.sh:5535:        ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
+setup.sh:5536:        tags=$(checkout_head_tags "${SCRIPT_DIR}") || return 2
+setup.sh:5544:            print_error "Invalid release tag from git checkout: ${joined}"
+setup.sh:5723:    # What: the compose text from the checkout or the ref
+setup.sh:5800:    out=$(git -C "${LOCK_REPO:-${SCRIPT_DIR}}" ls-remote origin "${lock_ref}") \
+setup.sh:5801:        || die "Failed to read the promote lock ${lock_ref} from origin (exit $?). A channel install needs the git checkout's origin; set LANCACHE_IMAGE_TAG to a vX.Y.Z tag otherwise."
+setup.sh:5831:                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
+setup.sh:6003:            git -C "${repo}" merge-base --is-ancestor "${rev}" "${code}" \
+setup.sh:6005:            [[ -n "${newest}" ]] && git -C "${repo}" merge-base --is-ancestor "${rev}" "${newest}" || newest="${rev}"
+setup.sh:6016:    tip=$(git -C "${repo}" rev-parse --verify "refs/remotes/origin/$2^{commit}") \
+setup.sh:6025:    commits=$(git -C "${repo}" rev-list --first-parent --max-count="${max}" "${tip}" "^${newest}") \
+setup.sh:6170:# What: release tag of this checkout, empty if it has none
+setup.sh:6178:        die "Cannot derive a valid release image tag from this checkout/archive."
+setup.sh:6446:    # What: the checkout CA becomes the CA state dir
+setup.sh:6753:    die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
+setup.sh:7373:    # Why: the old bundle no longer matches this checkout
+setup.sh:7501:Run from a checkout or a release archive, install takes that code as it is:
+setup.sh:7504:if it does not. An install that already runs from its checkout stays there.
+setup.sh:8197:    # What: the checkout returns to its pre-update revision
+setup.sh:8201:        # What: no branch = a detached fixed-tag checkout
+setup.sh:8206:        git -C "${LANCACHE_UPDATE_REPO}" checkout -q -f "${back[@]}" "${LANCACHE_UPDATE_OLD_SHA}" \
+setup.sh:8219:    if env -u LANCACHE_UPDATE_RESUMED bash "${code}/setup.sh" restore "${latest_backup}" "${install_dir}"; then
+setup.sh:8312:# What: branch of a checkout; empty when detached
+setup.sh:8313:# Why: a detached checkout may move, a named one may not
+setup.sh:8315:checkout_branch_name() {
+setup.sh:8317:    branch=$(git -C "${repo_dir}" symbolic-ref --quiet --short HEAD) || rc=$?
+setup.sh:8325:clone_code() {
+setup.sh:8328:        git clone "${url}" "${dir}"
+setup.sh:8334:    git clone --no-hardlinks "${source}" "${dir}" \
+setup.sh:8335:        && git -C "${dir}" remote remove origin \
+setup.sh:8336:        && git -C "${dir}" remote add origin "${url}"
+setup.sh:8339:# What: branch of checkout $1 if no channel branch
+setup.sh:8342:checkout_own_branch() {
+setup.sh:8344:    branch=$(checkout_branch_name "$1") || exit $?
+setup.sh:8348:# What: the commit a checkout stands on
+setup.sh:8351:checkout_head() {
+setup.sh:8352:    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+setup.sh:8355:# What: the code ref a checkout moves to; empty = stays
+setup.sh:8358:channel_checkout_target() {
+setup.sh:8361:        print_ok "${repo_dir} is not a git checkout; its files stay as they are" >&2
+setup.sh:8364:    branch=$(checkout_own_branch "${repo_dir}") || exit $?
+setup.sh:8435:ensure_channel_checkout() {
+setup.sh:8438:        [[ ! -e "${dir}" ]] || die "${dir} exists but is no git checkout; move it away, then rerun setup.sh."
+setup.sh:8440:        clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
+setup.sh:8500:        own=$(checkout_own_branch "${SCRIPT_DIR}") || exit $?
+setup.sh:8512:    [[ ! -e "$1/.git" ]] || { checkout_head "$1"; return; }
+setup.sh:8532:        || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
+setup.sh:8533:    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+setup.sh:8535:        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
+setup.sh:8537:            || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
+setup.sh:8540:    branch=$(checkout_branch_name "${SCRIPT_DIR}") || exit $?
+setup.sh:8543:        die "The checkout ${SCRIPT_DIR} is on ${branch}, but channel ${channel} is built from ${wanted}. ${hint}"
+setup.sh:8563:        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+setup.sh:8575:# Why: install and secondary share one checkout step
+setup.sh:8577:channel_code_checkout() {
+setup.sh:8580:    [[ ! -f "${PROD_COMPOSE}" ]] || require_usable_checkout "${SCRIPT_DIR}"
+setup.sh:8605:        [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+setup.sh:8611:            ensure_channel_checkout "${dir}" "${target}" "${channel}"
+setup.sh:8613:            ensure_channel_checkout "${dir}" "${target}"
+setup.sh:8626:    channel_code_checkout "${channel}"
+setup.sh:8646:# What: drops the git files of an old root checkout
+setup.sh:8649:remove_root_checkout() {
+setup.sh:8664:    if [[ -n "${UNPUSHED_COMMIT}" ]] || git -C "${root}" rev-parse --verify --quiet refs/stash > /dev/null; then
+setup.sh:8669:    git -C "${root}" ls-files -z > "${list}" || die "Failed to list the files of ${root} (exit $?)."
+setup.sh:8699:    [[ ! -e "${dir}/.git" ]] || old=$(checkout_head "${dir}") || exit $?
+setup.sh:8707:    ensure_channel_checkout "${dir}" "${target}"
+setup.sh:8742:    require_usable_checkout "${_plan_repo}"
+setup.sh:8748:        branch=$(checkout_own_branch "${_plan_repo}") || exit $?
+setup.sh:8756:    _plan_target=$(channel_checkout_target "${_plan_repo}" "${_plan_channel}" "${tag}") || exit $?
+setup.sh:8767:    head=$(checkout_head "${_plan_repo}") || exit $?
+setup.sh:8785:    branch=$(checkout_branch_name "${repo_dir}") || exit $?
+setup.sh:8786:    old=$(checkout_head "${repo_dir}") || exit $?
+setup.sh:8789:    new=$(checkout_head "${repo_dir}") || exit $?
+setup.sh:8805:    export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="${repo}" LANCACHE_UPDATE_BRANCH="${branch}" \
+setup.sh:8833:        || die "LANCACHE_UPDATE_RESUMED is set without the state of the paused update; rerun setup.sh update without it."
+setup.sh:8919:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+setup.sh:8956:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+setup.sh:8972:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+setup.sh:9027:        remove_root_checkout "${DEFAULT_INSTALL_DIR}"
+setup.sh:10748:# What: a repo file's text: checkout or the same ref
+setup.sh:10749:# Why: one owner; a curl|bash secondary has no checkout
+setup.sh:10972:    # What: this script's own checkout is a place too
+setup.sh:11089:    # Why: the secondary runs from its channel's checkout
+setup.sh:11662:    # What: no checkout here: the channel step clones it
+setup.sh:11687:# Why: first, so the checkout can follow it before asking
+setup.sh:11704:# What: the stack runs from this checkout's deploy/prod

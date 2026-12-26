@@ -1,0 +1,67 @@
+.github/scripts/ci.sh:14490:    # What: no .env and no .env.local may exist yet
+.github/scripts/ci.sh:14491:    # Why: an .env.local would win over the run's values
+.github/scripts/ci.sh:14493:    for f in "${inst}/.env" "${inst}/.env.local"; do
+.github/yaml/build-manifest.yml:77:    # What: NTP_ENABLED of .env, .env.local wins; 0 = idle.
+.gitignore:24:deploy/prod/.env.local
+README.md:480:- a copy of `.env` and, if present, `.env.local` with every credential-shaped value (API keys,
+README.md:585:Settings changed in the Admin UI are saved in the stack `.env` (`deploy/prod/.env`), the same file `setup.sh` writes and Docker Compose reads. The ui changes only the lines of the changed keys; comments and other keys stay. The ui and services containers mount its directory (`STACK_ENV_DIR` in `.github/yaml/build-manifest.yml`); of the containers only the ui writes it. A value cannot contain `$`, a backquote, quotes, a backslash or `#`, as for every `.env` value. A key that `.env.local` overrides is not saved; the Admin UI names that file. Settings an older version kept in `lancache-ui-settings.env` (UI data folder) move into `.env` with the next `setup.sh update`; `setup.sh install` keeps its own answers. They win over the built-in defaults and survive an update. The nginx templates of the proxy are kept in `services/ui/nginx/` and are rendered into the proxy config folder (`NGINX_CONF_DIR`).
+README.md:826:## Settings files: `.env` and `.env.local`
+README.md:829:An optional `deploy/prod/.env.local` beside it overrides single keys without
+README.md:835:- `setup.sh compose` passes `.env` and then `.env.local` to Docker Compose;
+README.md:839:- `setup.sh` and the Admin UI never write `.env.local`. `setup.sh update` names
+README.md:845:- `setup.sh install` moves an existing `.env.local` aside to
+README.md:846:  `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
+README.md:847:  `.env.local.pre-restore-<UTC time>` when the backup has none.
+README.md:850:Up to v0.4.0, `.env.local` held all settings. The first `setup.sh` run of a
+README.md:851:newer version renames a `.env.local` without a `.env` beside it to `.env`, also
+README.md:853:`.env.local` exists; delete a test `.env.local` before going back to v0.4.0,
+README.md:943:git. To try a value without changing `.env`, use `.env.local` (section
+README.md:1005:`.env`, `.env.local`, certificates and runtime config before tracked files change. The
+docs/README.md:47:  tracked. An optional `deploy/prod/.env.local` overrides single keys of it
+docs/README.md:465:`.env.local` overrides, jobs and sessions.
+docs/README.md:527:  copies `deploy/prod/.env`, `.env.local` and a compose override along. A
+docs/README.md:550:- the stack `.env`, its `.env.local` and `docker-compose.yml`; backups of
+docs/README.md:595:- If the archive has no `.env.local`, an existing `.env.local` at the target is
+docs/README.md:596:  renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
+docs/README.md:598:  holds all settings in `.env.local`; restore renames it to `.env`.
+docs/architecture-ng.md:122:   (`.env.local`) beside it overrides single keys; nothing writes it, and the
+docs/architecture-ng.md:124:   Precedence per key: `.env.local`, then `.env` (an empty value means the SOT
+docs/combined-release-and-checklist.md:734:| Override file | `CACHE_MEM_MB=123` alone in `deploy/prod/.env.local`: `setup.sh compose deploy/prod config` differs from the run without the file in exactly that value; a Setup page save of `CACHE_MEM_MB` is refused and names `.env.local`; `setup.sh update` names the key. Deleting the file gives the first output again. An install of v0.4.0 (only `.env.local`) has `.env` and no `.env.local` after its first `setup.sh` run, with the same `compose config` apart from `LANCACHE_SETTINGS_FILE` |
+docs/design-plannings/capability-inventory.md:389:  restarts the `ui` container. When `.env.local` sets one of the two keys, it
+docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
+docs/threat-model.md:287:  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+docs/threat-model.md:299:  `services` read-only; the file and its `.env.local` hold every stack secret.
+docs/threat-model.md:300:  The UI never writes `.env.local`. Both containers already hold these secrets
+setup.sh:2913:    # What: an automatic write goes on when .env.local wins
+setup.sh:3214:    # Why: one stored value; .env.local never sets it
+setup.sh:3232:# What: renames a lone .env.local of dir $1 to .env
+setup.sh:3233:# Why: the ui writes .env only, and .env.local would win
+setup.sh:3240:    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+setup.sh:3244:# Why: setup.sh and the ui write it; .env.local overrides
+setup.sh:3248:    # What: a lone .env.local holds the settings
+setup.sh:3255:    # What: next to a .env git tracks, .env.local counts
+setup.sh:4457:    # What: no new hash behind one that .env.local sets
+setup.sh:4870:    # What: no new secret behind one that .env.local sets
+setup.sh:6372:    # Why: .env.local may hold the mode or an address
+setup.sh:6437:    # Why: a value of .env.local must not move into .env
+setup.sh:7072:# What: moves stale .env.local aside when archive lacks one
+setup.sh:7078:    [[ -f "${archived_install_root}/.env.local" ]] && return 0
+setup.sh:7079:    [[ -f "${install_dir}/.env.local" ]] || return 0
+setup.sh:7081:    stale_target="${install_dir}/.env.local.pre-restore-$(utc_stamp)"
+setup.sh:7082:    mv "${install_dir}/.env.local" "${stale_target}" \
+setup.sh:7083:        || die "Failed to move the stale ${install_dir}/.env.local aside (exit $?)."
+setup.sh:7084:    print_warn "The backup has no .env.local, so the .env.local that was here is now ${stale_target}; only the restored settings count."
+setup.sh:7176:    # What: a v0.4.0 archive's lone .env.local becomes .env
+setup.sh:7204:        # What: moves a stale .env.local aside first
+setup.sh:7214:            for path in "${install_dir}/.env" "${install_dir}/.env.local"; do
+setup.sh:7442:set a new user name and password under General, Sign-in. If .env.local sets
+setup.sh:8089:            # Why: old .env.local wins over a new .env
+setup.sh:8091:            for f in "${install_dir}/.env" "${install_dir}/.env.local"; do
+setup.sh:8259:CHANNEL_STACK_FILES=(.env .env.local "${COMPOSE_OVERRIDE_FILES[@]}")
+setup.sh:8269:# Why: a lone .env.local is an install, too
+setup.sh:8272:    [[ -f "$1/.env" || -f "$1/.env.local" ]]
+setup.sh:8538:    for f in .env .env.local .env.lock; do
+setup.sh:8573:        # Why: beside it, .env.local would win forever
+setup.sh:9714:  env/.env, env/.env.local      configuration, with secrets redacted
+setup.sh:10316:    # What: stops when .env.local sets a sign-in key
+setup.sh:12028:# What: a lone old .env.local is renamed; an override goes

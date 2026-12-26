@@ -1,0 +1,17 @@
+deploy/prod/docker-compose.yml:61:    IP_HTTPS: ${IP_HTTPS:-}
+deploy/prod/docker-compose.yml:280:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTP_PORT}:${SOT_PROXY_HTTP_PORT}"
+deploy/prod/docker-compose.yml:281:      - "${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}:${SOT_PROXY_HTTPS_PORT}:${SOT_PROXY_HTTPS_PORT}"
+deploy/prod/docker-compose.yml:312:      LISTEN_IP_HTTPS: ${ROLE_DNS_HTTPS_IP:-}
+deploy/prod/docker-compose.yml:328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+deploy/prod/docker-compose.yml:329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+services/lancache-ng/src/lancache-ng.rs:10160:            ["IP_HTTP", "IP_HTTPS", "LISTEN_IP", "LISTEN_IP_HTTPS"]
+setup.sh:3143:    listen_https=$(get_env_var LISTEN_IP_HTTPS "${env_file}") || exit $?
+setup.sh:3144:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
+setup.sh:3146:        "ROLE_DNS_HTTPS_HOST_PORT=${https_port}" "ROLE_CONFIG_MODE=rw"
+setup.sh:4646:secondary_https_bind() {
+setup.sh:10751:        stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "${existing_env_file}") \
+setup.sh:10752:            || die "Cannot read LISTEN_IP_HTTPS from ${existing_env_file} (exit $?)."
+setup.sh:10852:        secondary_https_bind listen_ip_https "${listen_ip}" "${keep_listen_https}"
+setup.sh:10864:            secondary_https_bind listen_ip_https "${listen_ip}" "${keep_listen_https}"
+setup.sh:11045:LISTEN_IP_HTTPS=${listen_ip_https}
+setup.sh:11046:DNS_HTTPS_HOST_PORT=${dns_https_host_port}

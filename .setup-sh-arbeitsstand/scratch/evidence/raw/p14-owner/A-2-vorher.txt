@@ -1,27 +1,35 @@
-.github/scripts/ci.sh:18:CI_SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
-.github/scripts/ci.sh:394:readlink() { _ci_timed readlink "$@"; }
-.github/scripts/ci.sh:1749:    if ! raw="$(readlink -f "${java}" 2>&1)" || [ "${raw%/bin/java}" = "${raw}" ]; then
-.github/scripts/ci.sh:1767:        if real="$(readlink -f -- "${src}" 2>&1)"; then
 .github/scripts/ci.sh:8152:            if ! out="$(ln -s "${prog##*/}" "${prog%/*}/${name}" 2>&1)"; then
-.github/scripts/ci.sh:8480:      if ! resolved_arg1="$(readlink -f "$1")"; then
-.github/scripts/ci.sh:8481:        echo "[CI-ERROR-RUSTBUILD-0015] arg=$1 reason=\"distcc wrapper: readlink -f failed\"" >&2
 .github/scripts/ci.sh:8832:        _ci_run "[CI-ERROR-RUSTBUILD-0062]" "link=\"${masq}/${p}\" reason=\"masquerade link not created\"" ln -sf "${_CI_RB_ACC}/distcc-wrapper" "${masq}/${p}" || return 2
-.github/scripts/ci.sh:16566:        if [ "$(readlink -f -- "${hooks}/${f}")" = "${CI_SCRIPT_PATH}" ]; then printf '  %s/%s: linked to %s\n' "${hooks}" "${f}" "${CI_SCRIPT_PATH}"
+.github/scripts/ci.sh:11437:    _ci_promote_all_current "${channel}" "${cand}" || arc=$?
 .github/scripts/ci.sh:16856:    _ci_run "[CI-ERROR-RUNNER-0041]" "file=\"${dbus}\" reason=\"dbus machine-id not relinked\"" _ci_rh_root ln -sf "${mfile}" "${dbus}" || return 2
 .github/scripts/ci.sh:17186:        _ci_run "[CI-ERROR-RUNNER-0065]" "link=\"${link}\" reason=\"hook link not created\"" _ci_rh_root ln -sfn "${CI_SCRIPT_PATH}" "${link}" || return 2
-.github/scripts/ci.sh:17354:    dir="$(_ci_capture 0 readlink -m -- "${inst}")" || return 2
+AGENTS.md:94:* [AG-GH-022] When issue or pull request history is no longer clear from title and body alone, the body MUST maintain a chronological atomized Live checklist. Each substantive comment MUST have its own entry with the originating `#issuecomment-<id>` permalink, MUST accurately paraphrase that comment, and MUST NOT combine multiple substantive comments. Checked state MUST be independently verified, and every `[x]` entry MUST identify supporting evidence. Every substantive new comment that changes current understanding MUST update the checklist in the same pass. A superseded entry MUST remain visible and MUST reference the governing later comment. Routine `[AG-GH-013]` checkpoints MUST NOT receive individual checklist entries and MUST instead be consolidated using `.github/issue-checklist-response-template.md`, which MUST be treated as the authoritative format for that consolidation. Comments MUST NOT be deleted, rewritten, or have original content removed merely because they are stale, superseded, or incorrect. A comment MAY be deleted only for a genuine posting mistake or content that should never have been posted and only with fresh maintainer authorization for that specific comment. General or standing authorization MUST NOT authorize deletion. A superseded comment MUST retain its original content and MUST receive a visible `SUPERSEDED` or `NO LONGER CURRENT` marker plus an appended `Updated <date/time>: <explanation>` note identifying, and where practical linking, the superseding information and explaining why the earlier comment is no longer current. Only these additive markings MAY modify the original comment.
+AGENTS.md:187:* [AG-VAL-023] RTFM MUST be performed before any assumption, technical conclusion, limitation claim, escalation, maintainer question, or blocked-state claim that can be resolved from authoritative sources. Applicable repository governance, current maintainer directives, authoritative project or upstream documentation, tool help, API or schema documentation, and documentation for any tool, image, dependency, API, or integration MUST be checked for relevant behavior, configuration, limits, supported operations, and syntax before design, change, weakening, documentation, reporting, escalation, asking the maintainer, or declaring behavior unknown, unsupported, unavailable, or blocked. Memory, prior experience, observed defaults, inference, or undocumented behavior MUST NOT be treated as fact. Technical conclusions MUST use verifiable evidence. Missing or contradictory authoritative evidence MUST remain unverified. A maintainer question or escalation MUST occur only when authoritative evidence is absent, contradictory, or leaves a genuinely non-technical decision under `[AG-WF-023]`.
+AGENTS.md:203:* [AG-WF-002] Every pull request, issue, and dispatched-agent task MUST use its own worktree under `<checkout-container>\worktree\<issue-nr>_<shorttext>`, where `<checkout-container>` is the non-repository directory containing the main working tree and a `worktree\` directory containing task worktrees. The main working tree MUST NOT be used for task work. A worktree MUST NOT use another naming or location scheme. The coordinator MUST create and bind the worktree before dispatch. The executing agent MUST verify before every command that it is operating in the correct assigned worktree. A dispatched agent MUST verify its assigned worktree and issue binding and MUST NOT create or substitute another worktree. Before substantive work, the worktree branch MUST be verified against its current base and MUST be rebased or updated when stale or unverified. The first action in a newly created worktree MUST be `git commit --allow-empty`, recording task, issue number, and the executing agent's reachable internal task or session ID. For dispatched work, both agent and coordinator MUST record that internal ID in a commit on the agent branch. Indirect IDs MUST NOT substitute, and the record MUST be updated if the internal ID changes. The worktree MUST be removed after completion using `git worktree remove`. Worktree cleanliness, ownership, reset, and force-push safety MUST follow `[AG-WF-024]`. Governance acceptance MUST follow `[AG-WF-035]`. Any unresolved uncertainty about this rule MUST be escalated through the dispatch hierarchy to the main coordinating thread, which MUST resolve it or obtain the required maintainer decision.
+AGENTS.md:227:* [AG-WF-026] This rule MUST be the canonical durable-persistence contract. `Substantive knowledge` MUST include material findings, verified facts, evidence, reproductions, decisions, rejected alternatives and rationale, assumptions, constraints, limitations, unresolved questions, acceptance criteria, dependencies, risks, rollback information, implementation state, and required follow-up. A `durable record` MUST be a surviving repository or GitHub record that remains independently understandable without access to the originating chat, session, temporary environment, or worktree. Before an issue, pull request, branch, review thread, investigation, agent task, worktree, or comparable source is closed, merged, resolved, superseded, abandoned, deleted, cleaned up, handed off, or otherwise ended, all substantive knowledge not already present in the surviving durable record MUST be consolidated there. A link to a transient source MUST NOT count as consolidation. Chats, agent reports, local notes, temporary files, CI output, unpushed commits, branches, worktrees, or review discussions MUST NOT remain the only copy of substantive knowledge. Consolidation MUST preserve provenance, accepted and rejected decisions, current implementation state, and unresolved remainder. Summaries MAY be used only when all material conclusions, constraints, rationale, risks, rejected alternatives, and follow-up remain preserved. Significant state MUST be persisted during work and MUST NOT be deferred until final cleanup. Before an agent ends, hands off, removes its worktree, or allows its environment to terminate, substantive local work MUST be committed where appropriate, pushed to a named remote branch, and linked or summarized in a durable tracking object. Durable persistence MUST be verified before the lifecycle action through successful readback, expected commit and remote-branch verification, or equivalent proof. If transfer cannot be completed and verified, the source MUST remain active and completion or handoff MUST NOT be declared.
+README.md:91:/opt/lancache-ng/current    link to the channel that runs
+README.md:923:former channel name in `.env` is rewritten to its current channel; a
+docs/README.md:50:  code of each channel lives in its own directory below it; `current` links
+docs/README.md:510:sudo /opt/lancache-ng/current/setup.sh update [install-dir]
+docs/README.md:511:sudo /opt/lancache-ng/current/setup.sh backup [--config|--full] [install-dir] [--dest /backup/path]
+docs/README.md:512:sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
 services/proxy/Dockerfile:65:      rm -rf "${src:?}/${part}"; ln -s "${dst}/${part}" "${src}/${part}"; \
-setup.sh:2685:            t=$(readlink "${p}") || die "Cannot read the link ${dir}/${p} (exit $?)."
-setup.sh:5811:    [[ "$(readlink -f "$(command -v "$1")")" != */busybox ]]
-setup.sh:7266:        link=$(channel_active_link) || exit $?
-setup.sh:7270:            ln -sfn "${LANCACHE_UPDATE_SWITCHED_FROM##*/}" "${link}" \
-setup.sh:7482:channel_active_link() {
-setup.sh:7522:set_active_channel_dir() {
-setup.sh:7524:    link=$(channel_active_link) || exit $?
-setup.sh:7525:    ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
-setup.sh:7581:    set_active_channel_dir "${dir}"
-setup.sh:7594:    link=$(channel_active_link) || exit $?
-setup.sh:7663:    link=$(channel_active_link) || exit $?
-setup.sh:7686:    set_active_channel_dir "${dir}"
-setup.sh:7989:        write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
-setup.sh:10297:            unit_dir="$(channel_active_link)/${PROD_STACK_REL}" || exit $?
+setup.sh:94:CHANNEL_LINK_NAME=current
+setup.sh:1198:        [[ ! -f "${file}" ]] || ln -s -- "${file}" "${stack}/" \
+setup.sh:1568:        current=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+setup.sh:3728:# Why: current is a link; compose labels need one path
+setup.sh:3736:    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${CHANNEL_LINK_NAME}/${PROD_COMPOSE_REL}" ]]; then
+setup.sh:3737:        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+setup.sh:7495:link ${DEFAULT_INSTALL_DIR}/${CHANNEL_LINK_NAME} names the running one. Set
+setup.sh:8171:    # What: a channel switch goes back by the current link
+setup.sh:8184:            set_active_channel_dir "${LANCACHE_UPDATE_SWITCHED_FROM}" || return 1
+setup.sh:8398:# What: <state root>/current links the running channel dir
+setup.sh:8402:    printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${CHANNEL_LINK_NAME}"
+setup.sh:8445:# What: points <state root>/current at one channel dir
+setup.sh:8448:set_active_channel_dir() {
+setup.sh:8451:    ln -sfn "${dir##*/}" "${link}" \
+setup.sh:8463:    ln -sfn "${CHANNEL_LINK_NAME}/setup.sh" "${top}" \
+setup.sh:8616:    set_active_channel_dir "${dir}" || exit $?
+setup.sh:8632:    # Why: units then name current, the link, not a dir
+setup.sh:8721:    set_active_channel_dir "${dir}" || exit $?
+setup.sh:10851:# What: the dirs of a stack: root, current, channels

@@ -1,0 +1,61 @@
+setup.sh:959:        DNS_LOCAL_REVERSE_ZONES=1
+setup.sh:967:    confirm_flag DNS_LOCAL_REVERSE_ZONES "Answer private reverse lookups locally?" "${yn}"
+setup.sh:3088:    for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
+setup.sh:3852:    https_on=$(env_key_or_old_name "${old_env}" read HTTPS_ENABLED) \
+setup.sh:3853:        || die "Cannot read HTTPS_ENABLED from ${old_env} (exit $?)."
+setup.sh:4761:    printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+setup.sh:4773:        'cachehamster CACHEHAMSTER_URLS' 'proxy CACHE_MIN_FREE' 'dns-standard LOG_QUERIES' \
+setup.sh:4774:        'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+setup.sh:6284:    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
+setup.sh:6285:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:6367:    # What: config/prod may bring back SSL_ENABLED
+setup.sh:6385:    env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0"
+setup.sh:6486:    remove_env_key LOGGING_ENABLED "${env_file}"
+setup.sh:6489:    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+setup.sh:6491:    # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+setup.sh:6511:    remove_env_key DHCP_ENABLED "${env_file}"
+setup.sh:7565:AUTO_UPDATE_ENABLED=1 in .env AND the resolved release channel has actually
+setup.sh:9215:        printf 'skip: AUTO_UPDATE_ENABLED is not 1\n'
+setup.sh:9242:    # What: re-checks AUTO_UPDATE_ENABLED before acting
+setup.sh:9245:    auto_update_enabled=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:9357:# What: syncs auto-update timer with AUTO_UPDATE_ENABLED
+setup.sh:9366:    desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+setup.sh:10534:    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
+setup.sh:10663:    old_reverse=$(env_flag DNS_LOCAL_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:10686:    [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
+setup.sh:10690:        && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
+setup.sh:10699:    printf "    Local PTR zones:    %s\n\n" "$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off)"
+setup.sh:10705:        "DNS_LOCAL_REVERSE_ZONES=${DNS_LOCAL_REVERSE_ZONES}"
+setup.sh:11320:    validate_env_value DNS_LOCAL_REVERSE_ZONES "${local_reverse}"
+setup.sh:11388:DNS_LOCAL_REVERSE_ZONES=${local_reverse}
+setup.sh:11762:https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+setup.sh:11763:HTTPS_ENABLED=0
+setup.sh:11764:confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "${https_yn}"
+setup.sh:11768:if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+setup.sh:11787:print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
+setup.sh:11844:auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+setup.sh:11849:AUTO_UPDATE_ENABLED=0
+setup.sh:11850:confirm_flag AUTO_UPDATE_ENABLED "Enable scheduled automatic updates?" "${auto_update_yn}"
+setup.sh:11851:if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+setup.sh:12044:install_reverse_zones=$(sot_flag DNS_LOCAL_REVERSE_ZONES) || exit $?
+setup.sh:12056:[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
+setup.sh:12070:ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+setup.sh:12077:NTP_ENABLED=0
+setup.sh:12078:confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "${ntp_yn}"
+setup.sh:12081:if [[ "${NTP_ENABLED}" = "1" ]]; then
+setup.sh:12159:[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+setup.sh:12221:DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+setup.sh:12222:default_ntp=$(sot_flag NTP_ENABLED) || exit $?
+setup.sh:12223:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+setup.sh:12245:HTTPS_ENABLED=${HTTPS_ENABLED}
+setup.sh:12296:# What: NTP_ENABLED, if not the default; the UI changes it
+setup.sh:12317:AUTO_UPDATE_ENABLED=${AUTO_UPDATE_ENABLED}
+setup.sh:12401:if [[ "${NTP_ENABLED}" = "1" && -n "${NTP_DATA_DIR}" ]]; then
+setup.sh:12446:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12477:if [[ "${NTP_ENABLED}" = "1" ]]; then
+setup.sh:12483:if [[ "${AUTO_UPDATE_ENABLED}" = "1" ]]; then
+setup.sh:12545:    [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+setup.sh:12552:        [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
+setup.sh:12557:    if [[ "${AUTO_UPDATE_ENABLED}" = "1" ]]; then
+setup.sh:12618:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12627:if [[ "${HTTPS_ENABLED}" = "1" ]]; then

@@ -1,0 +1,6 @@
+--- Modus 'strict', Liste '': rc=0 | nachher: PROXY_SECURITY_MODE=lazy PROXY_ALLOWED_CLIENT_CIDRS=  |   ✓ Migrated legacy PROXY_SECURITY_MODE=strict without PROXY_ALLOWED_CLIENT_CIDRS to lazy
+--- Modus 'strict', Liste '192.0.2.0/24': rc=0 | nachher: PROXY_SECURITY_MODE=strict PROXY_ALLOWED_CLIENT_CIDRS=192.0.2.0/24  | 
+--- Modus 'lazy', Liste '': rc=0 | nachher: PROXY_SECURITY_MODE=lazy PROXY_ALLOWED_CLIENT_CIDRS=  | 
+--- Modus 'lazy', Liste '192.0.2.0/24': rc=0 | nachher: PROXY_SECURITY_MODE=lazy PROXY_ALLOWED_CLIENT_CIDRS=192.0.2.0/24  | 
+--- Modus '', Liste '': rc=0 | nachher: PROXY_ALLOWED_CLIENT_CIDRS=  | 
+--- Modus 'Strict', Liste '': rc=0 | nachher: PROXY_SECURITY_MODE=Strict PROXY_ALLOWED_CLIENT_CIDRS=  | 

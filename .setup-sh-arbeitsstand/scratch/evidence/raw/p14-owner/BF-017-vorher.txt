@@ -1,0 +1,43 @@
+setup.sh:139:if [[ -t 1 ]]; then
+setup.sh:140:    BOLD=$'\033[1m'; GREEN=$'\033[0;32m'; YELLOW=$'\033[0;33m'
+setup.sh:141:    RED=$'\033[0;31m'; CYAN=$'\033[0;36m'; RESET=$'\033[0m'
+setup.sh:149:print_step() { printf "\n${BOLD}${CYAN}▶ %s${RESET}\n" "$*"; }
+setup.sh:150:print_ok()   { printf "  ${GREEN}✓${RESET} %s\n" "$*"; }
+setup.sh:151:print_warn() { printf "  ${YELLOW}⚠${RESET} %s\n" "$*"; }
+setup.sh:152:print_error(){ printf "  ${RED}✗${RESET} %s\n" "$*" >&2; }
+setup.sh:153:print_skip() { printf "  ${YELLOW}↷${RESET} SKIP: %s\n" "$*" >&2; }
+setup.sh:173:    printf '\n%s╔%s╗%s\n' "${BOLD}" "${rule}" "${RESET}"
+setup.sh:174:    printf '%s║  LanCache-NG — %s%*s║%s\n' "${BOLD}" "${title}" "${pad}" '' "${RESET}"
+setup.sh:175:    printf '%s╚%s╝%s\n\n' "${BOLD}" "${rule}" "${RESET}"
+setup.sh:184:    printf '\n%s%s%s%s\n' "${BOLD}" "${GREEN}" "${rule}" "${RESET}"
+setup.sh:185:    printf '%s%s  %s%s\n' "${BOLD}" "${colour}" "${text}" "${RESET}"
+setup.sh:186:    printf '%s%s%s%s\n\n' "${BOLD}" "${GREEN}" "${rule}" "${RESET}"
+setup.sh:299:    printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
+setup.sh:4496:    print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
+setup.sh:5710:${RED}✗${RESET} Cannot resolve the '${release}' release channel.
+setup.sh:5762:    printf '\n%s%s▶ Resolving image channel %s%s\n' "${BOLD}" "${CYAN}" "${channel}" "${RESET}" >&2
+setup.sh:9298:            printf '\n%s--- %s ---%s\n' "${BOLD}" "${svc}" "${RESET}"
+setup.sh:9730:    printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "${archive}"
+setup.sh:10382:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10416:    printf '  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10452:    print_result_banner "${GREEN}" "Reconfiguration complete!"
+setup.sh:10534:    printf '\n  %sCurrent configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10551:    printf '\n  %sNew configuration:%s\n' "${BOLD}" "${RESET}"
+setup.sh:10991:            printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
+setup.sh:10999:            printf '\n  %sDNS IP of this secondary%s: clients enter it as their DNS server.\n\n' "${BOLD}" "${RESET}"
+setup.sh:11072:            printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
+setup.sh:11617:printf '  %sHTTPS mode%s: also caches HTTPS downloads (Epic, EA, Blizzard…)\n' "${BOLD}" "${RESET}"
+setup.sh:11993:        printf '    User:     %s%s%s\n' "${BOLD}" "${UI_AUTH_USER}" "${RESET}"
+setup.sh:11994:        printf '    Password: %s%s%s\n' "${BOLD}" "${UI_AUTH_PASSWORD}" "${RESET}"
+setup.sh:12299:printf '%s┌──────────────────────────────────────────────┐%s\n' "${BOLD}" "${RESET}"
+setup.sh:12300:printf '%s│              Configuration                   │%s\n' "${BOLD}" "${RESET}"
+setup.sh:12301:printf '%s├──────────────────────────────────────────────┤%s\n' "${BOLD}" "${RESET}"
+setup.sh:12360:printf '%s└──────────────────────────────────────────────┘%s\n\n' "${BOLD}" "${RESET}"
+setup.sh:12465:    print_result_banner "${YELLOW}" "LanCache-NG started, but not all containers are healthy"
+setup.sh:12467:    print_result_banner "${GREEN}" "LanCache-NG is running!"
+setup.sh:12470:    printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "${ui_url}" "${UI_AUTH_USER}"
+setup.sh:12472:    printf '  %sAdmin-UI:%s    %s\n' "${BOLD}" "${RESET}" "${ui_url}"
+setup.sh:12476:    printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+setup.sh:12482:printf '  %sConfigure DNS on clients:%s\n' "${BOLD}" "${RESET}"
+setup.sh:12488:printf '  %sCommands:%s\n' "${BOLD}" "${RESET}"
+setup.sh:12495:printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"

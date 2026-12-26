@@ -1,0 +1,13 @@
+source /q/j36lib.sh; ZEIG=1
+uip "443/udp belegt (kein Port des Stacks)" "192.0.2.40 443 udp" "192.0.2.40|y" "" ""
+uip "0.0.0.0%dummy0:53/udp" "0.0.0.0 53 udp dummy0" "192.0.2.40|y" "" ""
+uip "192.0.2.40%dummy0:80/tcp" "192.0.2.40 80 tcp dummy0" "192.0.2.40|y" "" ""
+uip "::ffff:192.0.2.40:53/tcp" "::ffff:192.0.2.40 53 tcp" "192.0.2.40|y" "" ""
+uip "0.0.0.0:80/tcp" "0.0.0.0 80 tcp" "192.0.2.40|y" "" ""
+uip "*:80/tcp (Dual-Stack)" ":: 80 tcp" "192.0.2.40|y" "" ""
+uip "[::]:80/tcp nur IPv6" "::only 80 tcp" "192.0.2.40|y" "" ""
+uip "gleiche IP, eigener Port 80 belegt" "192.0.2.20 80 tcp" "192.0.2.20|y" "" ""
+uip "Port 80 belegt, andere IP gewählt" "192.0.2.40 80 tcp" "192.0.2.40|192.0.2.41|y" "" ""
+uip "HTTPS an, 443 auf zweiter IP belegt" "192.0.2.41 443 tcp" "192.0.2.40|192.0.2.41|y" "192.0.2.21" ""
+uip "HTTPS an, frei" "" "192.0.2.40|192.0.2.41|y" "192.0.2.21" ""
+uip "proxy in SERVICES_STOPPED, 80 belegt" "192.0.2.40 80 tcp" "192.0.2.40|y" "" "SERVICES_STOPPED=proxy\n"

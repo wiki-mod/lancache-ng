@@ -1,0 +1,41 @@
+.github/scripts/ci.bats:425:        "[CI-ERROR-VALIDATE-0028]" "could not read proxy https-dispatch map (HTTPS_ENABLED=0?)" \
+.github/yaml/build-manifest.yml:1084:    - HTTPS_ENABLED=1
+.github/yaml/build-manifest.yml:1954:    - HTTPS_ENABLED=bool;;;reload;proxy
+README.md:882:HTTPS_ENABLED=1
+deploy/prod/docker-compose.yml:69:    HTTPS_ENABLED: ${HTTPS_ENABLED:-}
+docs/architecture-ng.md:314:| CONFIG-READ | `config::Settings::view`, `config::Settings::describe`, `config::effective` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`GET /api/settings/schema`: 200, answers | `config show HTTPS_ENABLED`: 0, answers<br>`config schema HTTPS_ENABLED`: 0, answers |
+docs/architecture-ng.md:315:| CONFIG-WRITE | `ui::save_settings`, `ui::commit`, `ui::check_change` | `GET /api/settings`: 200, answers<br>`POST /api/settings`: 200, answers<br>`POST /setup/save`: 303, answers | `config validate HTTPS_ENABLED=true`: 0, answers |
+docs/design-plannings/capability-inventory.md:53:- **HTTPS mode.** With `HTTPS_ENABLED`, `conf.d/https.conf` terminates TLS with
+services/lancache-ng/src/lancache-ng.rs:11024:        Ok((own && s.flag("HTTPS_ENABLED")?).then_some(https))
+services/lancache-ng/src/lancache-ng.rs:15957:            let https = s.flag("HTTPS_ENABLED")?;
+services/lancache-ng/src/lancache-ng.rs:16032:            if !s.flag("HTTPS_ENABLED")? {
+services/lancache-ng/src/lancache-ng.rs:16124:            if !s.flag("HTTPS_ENABLED")? {
+services/lancache-ng/src/lancache-ng.rs:19774:                .replace("DHCP_PROXY_CUSTOM_OPTIONS", "DHCP_CUSTOM_OPTIONS");
+services/lancache-ng/src/lancache-ng.rs:23250:        if !s.flag("HTTPS_ENABLED")? {
+services/ui/src/templates/dashboard.html:38:      <div class="stat-num" style="font-size:20px;">{% if v.HTTPS_ENABLED == "true" %}HTTP + HTTPS{% else %}HTTP{% endif %}</div>
+setup.sh:3088:    for pair in IP_HTTP:IP_STANDARD IP_HTTPS:IP_SSL HTTPS_ENABLED:SSL_ENABLED \
+setup.sh:3131:    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
+setup.sh:3133:        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
+setup.sh:3862:    https_on=$(env_key_or_old_name "${old_env}" read HTTPS_ENABLED) \
+setup.sh:3863:        || die "Cannot read HTTPS_ENABLED from ${old_env} (exit $?)."
+setup.sh:3864:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:4772:    printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+setup.sh:4780:        'dhcp-proxy DHCP_PROXY_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_CUSTOM_OPTIONS' \
+setup.sh:6295:    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
+setup.sh:6296:    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
+setup.sh:6378:    # What: config/prod may bring back SSL_ENABLED
+setup.sh:6501:    dhcp_enabled=$(get_env_var DHCP_ENABLED "${env_file}" last only) || exit $?
+setup.sh:6502:    dhcp_enabled=$(bool_word DHCP_ENABLED "${dhcp_enabled}") || exit $?
+setup.sh:6504:    # What: 1.x "1", profiles or DHCP_ENABLED give the mode
+setup.sh:6524:    remove_env_key DHCP_ENABLED "${env_file}"
+setup.sh:10547:    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
+setup.sh:11775:https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+setup.sh:11776:HTTPS_ENABLED=0
+setup.sh:11777:confirm_flag HTTPS_ENABLED "Enable HTTPS mode?" "${https_yn}"
+setup.sh:11781:if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+setup.sh:11800:print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
+setup.sh:12172:[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+setup.sh:12258:HTTPS_ENABLED=${HTTPS_ENABLED}
+setup.sh:12459:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12631:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12640:if [[ "${HTTPS_ENABLED}" = "1" ]]; then

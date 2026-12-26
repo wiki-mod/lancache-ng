@@ -1,0 +1,11 @@
+##### update-ip auf 192.0.2.40
+--- alles frei ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 53 udp belegt :: Port 53 is already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+--- 192.0.2.40 53 tcp belegt :: Port 53 is already in use for bind IP 192.0.2.40.;Use another bind IP [192.0.2.20];✗ Invalid IPv4 address: y;Use another bind IP [192.0.2.20];✗ No answer to 'Use another bind IP': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on.; => 
+--- 192.0.2.40 5300 tcp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 5300 udp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 80 tcp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 443 tcp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 123 udp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 5514 udp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;
+--- 192.0.2.40 8080 tcp belegt ::  => HOSTIP 192.0.2.40;APPLY IP_HTTP=192.0.2.40 IP_HTTPS= UI_BIND_IP=192.0.2.40;

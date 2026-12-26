@@ -1,0 +1,131 @@
+.github/pull_request_template.md:66:release-changelog` adds the published notes to CHANGELOG.md for a vX.Y.Z release tag (see
+.github/scripts/ci.sh:1972:    # Why: only a published digest was checked (§2.3).
+.github/scripts/ci.sh:2428:            [ "${pdig}" != none ] || pdig="$(_ci_published_digest "${service}" "${platform}")" || return 2
+.github/scripts/ci.sh:4972:            *"pool overlaps"*|*"already in use"*) printf 'collision\n' ;;
+.github/scripts/ci.sh:5897:# What: published per-identity digest for service/platform.
+.github/scripts/ci.sh:5900:_ci_published_digest() {
+.github/scripts/ci.sh:5920:    digest="$(_ci_published_digest "${service}" "${platform}")" || {
+.github/scripts/ci.sh:5921:        ci_log "[CI-ERROR-RESULT-0003]" "service=\"${service}\" platform=\"${platform}\" reason=\"no published digest to accept\""
+.github/scripts/ci.sh:5997:    digest="$(_ci_published_digest "${svc}" "${plat}" ok)" || drc=$?
+.github/scripts/ci.sh:6002:        ci_log "[CI-WARN-SCAN-0025]" "service=\"${svc}\" platform=\"${plat}\" reason=\"no published image; its build failed, not accepted\""
+.github/scripts/ci.sh:6006:        ci_log "[CI-ERROR-SCAN-0017]" "service=\"${svc}\" platform=\"${plat}\" reason=\"no published digest readable\""
+.github/scripts/ci.sh:6024:# What: scan each built pair by published digest (§7).
+.github/scripts/ci.sh:7693:    ci_log "[CI-ERROR-BUILD-0075]" "identity=${key} platform=${platform} origin=${origin} published_candidate=${found} ref=${ref} lease=${lease} reason=\"compilation may already have run; reconcile the original run or recover its bytes, never auto-rearm\""
+.github/scripts/ci.sh:9944:# Why: push, then the registry digest is what was published.
+.github/scripts/ci.sh:9954:    printf 'service=%s platform=%s published=%s identity=%s\n' "${service}" "${platform}" "${digest}" "${identity}"
+.github/scripts/ci.sh:10067:        digest="$(_ci_published_digest "${service}" "${platform}")" || {
+.github/scripts/ci.sh:10090:    digest="$(_ci_record_field "${out}" published)" || return 2
+.github/scripts/ci.sh:10369:# What: Scan a published digest for vulnerabilities.
+.github/scripts/ci.sh:11040:    if ! _ci_published_digest "$2" "$1"; then
+.github/scripts/ci.sh:11615:# What: tag of the highest published non-pre release.
+.github/scripts/ci.sh:11618:_ci_release_last_published() {
+.github/scripts/ci.sh:11777:        base="$(_ci_release_last_published)" || return 2
+.github/scripts/ci.sh:11780:        ci_log "[CI-ERROR-RELEASE-0031]" "head=\"${head}\" reason=\"no published release as base\""
+.github/scripts/ci.sh:11826:    base="$(_ci_release_last_published)" || return 2
+.github/scripts/ci.sh:11828:        ci_log "[CI-ERROR-RELEASE-0076]" "reason=\"no published release as base for the draft\""
+.github/scripts/ci.sh:11879:    # What: read the published release back.
+.github/scripts/ci.sh:11886:        ci_log "[CI-ERROR-RELEASE-0084]" "id=\"${id}\" tag=\"${tag}\" found=\"${got}\" reason=\"release not read back as published with discussion\""
+.github/scripts/ci.sh:11889:    printf 'release-draft=published tag=%s id=%s discussion=%s\n' "${tag}" "${id}" "${u}"
+.github/scripts/ci.sh:11892:# What: add the published release notes to CHANGELOG.md.
+.github/scripts/ci.sh:11913:        ci_log "[CI-ERROR-RELEASE-0079]" "tag=\"${tag}\" reason=\"no published release for the tag; nothing to copy\""
+.github/scripts/ci.sh:12195:# What: accept a published release; create one if absent.
+.github/scripts/ci.sh:12196:# Why: AG-REL-014: CI never edits a published release
+.github/scripts/ci.sh:12209:    # Why: a tag cut without a published draft needs notes.
+.github/scripts/ci.sh:12212:        mode=published
+.github/scripts/ci.sh:12213:        base="$(_ci_release_last_published)" || return 2
+.github/scripts/ci.sh:12215:            ci_log "[CI-ERROR-RELEASE-0038]" "tag=\"${tag}\" reason=\"no published release as notes base\""
+.github/scripts/ci.sh:12363:    # Why: AG-REL-014: a published release is never changed
+.github/scripts/ci.sh:12926:        # Why: a target never published has no package yet.
+.github/scripts/ci.sh:14231:        "[.services.dns.ports[]? | select(\$ip != \"\" and .host_ip == \$ip
+.github/scripts/ci.sh:14232:            and .published == \$p and .protocol == \"udp\") | .target]
+.github/scripts/ci.sh:15561:# What: resolve published build-tools to immutable ref.
+.github/scripts/ci.sh:15590:        ci_log "[CI-ERROR-BUILDTOOLS-0018]" "channel=\"${channel}\" reason=\"no published build-tools digest; FAIL CLOSED\""
+.github/scripts/ci.sh:16103:    printf -- '--- reap empty networks named %s older than %ss ---\n' "${match}" "${secs}"
+.github/scripts/ci.sh:17027:    if ! _ci_command_available lsof; then
+.github/scripts/ci.sh:17028:        ci_error "[CI-ERROR-RUNNER-0119]" "dir=\"${pdir}\" reason=\"lsof not on PATH; open-file check not run\"" "${pdir}"
+.github/scripts/ci.sh:17031:        open="$(_ci_run -m 1 "[CI-ERROR-RUNNER-0120]" "dir=\"${pdir}\" reason=\"lsof failed\"" _ci_rh_root lsof +D "${pdir}")" || return 2
+.github/workflows/release.yml:319:      - name: Attach a CycloneDX SBOM per published image
+.github/yaml/build-manifest.yml:27:    - lsof
+.github/yaml/build-manifest.yml:47:    - lsof -v
+.github/yaml/build-manifest.yml:323:      - lsof
+.github/yaml/build-manifest.yml:422:      - lsof -v
+.github/yaml/build-manifest.yml:2702:  # What: discussion category a published release opens.
+AGENTS.md:26:* [AG-CI-010] Routine pull requests MUST NOT rebuild `build-tools` unless a positively verified content diff can change its image, build process, toolchain, dependencies, configuration, validation, or published artifact. Branch activity, unrelated workflow changes, timestamps, metadata, cache state, convenience, or assumption MUST NOT justify rebuild. Dedicated `build-tools` workflow runs MAY perform manual or scheduled refreshes. Publication MUST cover `linux/amd64` and `linux/arm64` only after required smoke tests and scans pass. Release tags MUST build and use the corresponding tag-scoped image and MUST NOT use mutable `latest`.
+AGENTS.md:147:* [AG-REL-009] `latest` MUST represent the stable channel published from `master`. `nightly` MUST represent the tested pre-stable channel built from `current_dev` only through the governed scheduled or on-demand nightly mechanism defined by `docs/combined-release-and-checklist.md`. Normal `current_dev` pushes MUST NOT republish `nightly` but MUST continue publishing durable per-service `sha-<commit>` tags. Archived release branches MUST remain frozen and MUST NOT publish live channels. `vX.Y.Z` tags MUST be immutable. Project content MUST NOT describe contradictory channel semantics.
+CONTRIBUTING.md:79:   pull requests merged since the last published release, grouped by label.
+CONTRIBUTING.md:188:collection preserves that reservation and any published candidate image
+CONTRIBUTING.md:323:unauthorized administration, weaker TLS interception, services published to
+LICENSE:51:published by Affero, was designed to accomplish similar goals.  This is
+LICENSE:572:version or of any later version published by the Free Software
+LICENSE:574:GNU Affero General Public License, you may choose any version ever published
+LICENSE:636:    it under the terms of the GNU Affero General Public License as published
+README.md:937:Prebuilt first-party images are published for `linux/amd64` and `linux/arm64`; arm64 is built natively on GitHub-hosted arm64 runners (`docs/ci-2.0-architecture.md`).
+README.md:1092:ss -tulpen | grep ':53'
+SECURITY.md:21:2. The fix is published in a release of every supported line.
+SECURITY.md:22:3. The vulnerability is then published as a GitHub Security Advisory on this
+SECURITY.md:36:Support means security and correctness fixes, published as new releases of a
+docs/README.md:681:unchanged. With `userland-proxy: true` (Docker's default) published ports go
+docs/architecture-ng.md:185:  `LANCACHE_LOG_PORT`) is published only on `SOT_LOOPBACK_BIND_IP`, so no LAN
+docs/architecture-ng.md:246:serves a small REST on `DNS_REST_PORT` (published on its `LISTEN_IP`;
+docs/ci-2.0-architecture.md:14:CI 2.0 always decides in this order: ```text 1. NOOP 2. cheap semantic content check 3. reuse an existing ACCEPTED result 4. only the tests/validations actually required 5. BUILD only on proven necessity 6. use maximum cache within the build 7. publish an immutable result 8. read the published result back 9. verify exactly this digest 10. ACCEPT or REJECT the artifact 11. ASSEMBLE the full candidate 12. VALIDATE the full candidate 13. PROMOTE atomically 14. CONSUME ```
+docs/ci-2.0-architecture.md:267:SQLite is explicitly **not** the source of truth for anything. It exists purely to avoid repeatedly re-querying GHCR/GitHub for cheap, frequent questions: ```text artifacts service platform build_identity artifact_digest source_full_sha state created_at published_at accepted_at last_seen_at last_used_at validation_identity validation_at parent_digest ``` Possible states: `BUILDING`, `PRODUCED`, `PUBLISHED`, `DISCOVERED`, `VERIFIED`, `ACCEPTED`, `REJECTED`, `ORPHAN_CANDIDATE`, `GC_CANDIDATE`, `DELETED`. Plus, for example: ```text builds service platform build_identity started_at finished_at result artifact_digest ``` A planner can then cheaply answer "have I seen build identity X before? Which digest? Was it ACCEPTED? When was it last used? Is its validation still current? Is it already a GC candidate?" from local SQLite first, and only fall back to the actual source of truth on a miss: ```text SQLite HIT -> verify result if required -> proceed quickly SQLite MISS -> check GHCR / OCI / Git -> populate index SQLite broken/lost -> rebuild index -> NO BUILD just because the DB is missing ```
+docs/ci-2.0-architecture.md:303:Newly published CVEs are not a reason to scan every unchanged image on every commit. Instead of every push scanning 10 product services across 2 platforms, security refresh is handled separately:
+docs/combined-release-and-checklist.md:244:  `- #NUMBER | TITLE`, merged since the last published release. The draft
+docs/combined-release-and-checklist.md:253:- `release-publish` keeps a published release as it is and checks its
+docs/combined-release-and-checklist.md:254:  prerelease state (AG-REL-014: CI never edits a published release). For a
+docs/combined-release-and-checklist.md:256:- `release-changelog` writes the published release text of a stable tag to
+docs/combined-release-and-checklist.md:516:| Images and supply chain | `scan-stack` scans the published digest; `check mutable-refs`; `check cargo-audit` | a reference is mutable, or a dependency is vulnerable or yanked |
+docs/combined-release-and-checklist.md:787:| A watchdog-restarted container leaves no orphaned connection of the pre-restart instance | after a restart (section 10.7) run `ss -tnp` (or `netstat -tnp`) for the service's port | a stale `ESTABLISHED` or `CLOSE-WAIT` connection to the pre-restart process persists |
+docs/combined-release-and-checklist.md:896:- A scan of another image than the published digest (`scan-stack` scans
+docs/combined-release-and-checklist.md:897:  `_ci_published_digest`); a case-sensitive repository-name comparison
+services/lancache-ng/src/lancache-ng.rs:9598:                let body = json!({"keytype": "csk", "active": true, "published": true});
+services/lancache-ng/src/lancache-ng.rs:10762:        // Why: an empty answer then means: never published.
+services/lancache-ng/src/lancache-ng.rs:10779:        // What: both lists of CDN_META; none: unpublished.
+services/lancache-ng/src/lancache-ng.rs:14490:            let transport = s.text("SYSLOG_FWD_TRANSPORT")?;
+setup.sh:549:# What: $2 = IPv4; ::ffff:IPv4 as IPv4; else IPv6 full
+setup.sh:563:    # Why: ::ffff:192.0.2.1 is an IPv6 address too
+setup.sh:667:        # Why: 0::1 is ::1; ::ffff:192.0.2.1 is 192.0.2.1
+setup.sh:885:host_ipv4_addresses() {
+setup.sh:931:ensure_host_ipv4() {
+setup.sh:940:    if addrs=$(host_ipv4_addresses); then
+setup.sh:999:    addrs=$(host_ipv4_addresses lan) \
+setup.sh:1013:port_holders() {
+setup.sh:1016:    sockets=$(ss -H -ltnup "( sport = :${port} )") \
+setup.sh:1034:free_bind_ip_suggestion() {
+setup.sh:1037:    addrs=$(host_ipv4_addresses lan) \
+setup.sh:1042:        conflicts=$(port_holders "${candidate}" "${port}") || return 2
+setup.sh:1057:        conflicts=$(port_holders "${candidate}" "${port}") || return 2
+setup.sh:1069:choose_bind_ip() {
+setup.sh:1078:        conflicts="$(port_holders "${_bind_ref}" "${port}")" || exit $?
+setup.sh:1081:        print_warn "Port ${port} is already in use for bind IP ${_bind_ref}."
+setup.sh:1087:            if command_available fuser; then
+setup.sh:1088:                fuser -v "${port}/tcp" "${port}/udp" 2>&1 | sed 's/^/    /' || printf '    (fuser exit %s)\n' "$?"
+setup.sh:1090:            if command_available lsof; then
+setup.sh:1091:                lsof -nP "-iTCP:${port}" "-iUDP:${port}" -sTCP:LISTEN 2>&1 | sed 's/^/    /' || printf '    (lsof exit %s)\n' "$?"
+setup.sh:1102:        suggestion=$(free_bind_ip_suggestion "${_bind_ref}" "${port}" "${loopback}") \
+setup.sh:4650:    choose_bind_ip "$1" "${dns_port}" "${keep}" 1 \
+setup.sh:4689:# Why: published platforms are the registry's; checked later
+setup.sh:4766:        || die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: $(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//')). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
+setup.sh:7509:# What: true if docker port lists the given host binding
+setup.sh:7514:    bindings=$(docker port "${container_id}" "${port}/tcp") || return 1
+setup.sh:7542:        print_error "Functional check failed: the '${proxy_svc}' container's own Docker port binding does not include ${ip}:${port} -- the published port may be mapped to a different service"
+setup.sh:7560:service_published_ips() {
+setup.sh:7562:        "[.services[\$svc].ports[]? | select(.protocol == \$proto and (.published | tostring) == \$port and (.host_ip // \"\") != \"\") | .host_ip] | unique | .[]" \
+setup.sh:7595:        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${proxy_svc}" tcp "${port}") || exit $?
+setup.sh:7615:        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${dns_svc}" udp "${port}") || exit $?
+setup.sh:9109:    if addrs=$(host_ipv4_addresses lan); then
+setup.sh:10199:    choose_bind_ip new_ip_http "${dns_port}" "${current_ip_http}" \
+setup.sh:10202:        choose_bind_ip new_ip_https "${dns_port}" "${current_ip_https}" \
+setup.sh:10218:    ensure_host_ipv4 "${new_ip_http}" "${current_ip_http}"
+setup.sh:10219:    [[ "${https_on}" != 1 ]] || ensure_host_ipv4 "${new_ip_https}" "${current_ip_http}"
+setup.sh:10838:    choose_bind_ip listen_ip "${dns_port}" "${keep_listen}" 1 \
+setup.sh:10878:            ensure_host_ipv4 "${listen_ip}" "${host_ref}"
+setup.sh:10879:            [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${host_ref}"
+setup.sh:10882:        ensure_host_ipv4 "${listen_ip}" "${listen_ip}"
+setup.sh:10883:        [[ -z "${listen_ip_https}" ]] || ensure_host_ipv4 "${listen_ip_https}" "${listen_ip}"
+setup.sh:10987:    if host_addrs=$(host_ipv4_addresses); then
+setup.sh:11404:if lan_addresses=$(host_ipv4_addresses lan); then
+setup.sh:11447:    choose_bind_ip IP_HTTP "${dns_port}" "${keep_ip_http}" \
+setup.sh:11450:        choose_bind_ip IP_HTTPS "${dns_port}" "${keep_ip_https}" \
+setup.sh:11825:[[ "${HTTPS_ENABLED}" != 1 ]] || ensure_host_ipv4 "${IP_HTTPS}" "${IP_HTTP}"
+setup.sh:12264:ui_url=$(service_published_ips "${INSTALL_DIR}" "${ENV_FILE}" "${ui_svc}" tcp "${ui_port}") || ui_url_rc=$?

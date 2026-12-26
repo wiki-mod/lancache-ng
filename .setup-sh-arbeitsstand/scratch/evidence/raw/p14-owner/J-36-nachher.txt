@@ -1,0 +1,68 @@
+.github/scripts/ci.bats:866:    kbase="http://${kip}:${kport}"
+README.md:749:3. Act: add a missing bind IP (`ip addr add`, default yes, not persistent;
+README.md:750:   `arping`, installed if missing, first checks that no other device in the
+deploy/prod/docker-compose.yml:249:      test: ["CMD-SHELL", "curl -fsS -o /dev/null --max-time 2 http://${SOT_LOOPBACK_BIND_IP}:${SOT_PROXY_HTTP_PORT}${SOT_PROXY_HEALTH_PATH}"]
+deploy/prod/docker-compose.yml:328:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/udp"
+deploy/prod/docker-compose.yml:329:      - "${ROLE_DNS_HTTPS_IP:-${IP_HTTPS:-${SOT_HTTPS_OFF_BIND_IP}}}:${ROLE_DNS_HTTPS_HOST_PORT:-${SOT_DNS_PORT}}:${SOT_DNS_HTTPS_PORT}/tcp"
+docs/README.md:100:   ip addr add 192.0.2.11/24 dev eth0
+docs/combined-release-and-checklist.md:837:| A service already unhealthy before the update does not roll the update back | bring a stack up with a `docker-compose.override.yml` that makes one service (not `proxy` or `dns`) fail its healthcheck before and after the update; run `setup.sh update` | the update completes with `Proceeding despite service(s) unhealthy before this update started too` |
+services/lancache-ng/src/lancache-ng.rs:4767:            crate::shared::net::host_port(&host, s.uint("KEA_CTRL_PORT")?)
+services/lancache-ng/src/lancache-ng.rs:7132:            crate::shared::net::host_port(&s.text("ANY_BIND_IP")?, s.uint("DNS_REST_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:8431:            crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("DNS_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:9643:            Ok(crate::shared::net::host_port(
+services/lancache-ng/src/lancache-ng.rs:9676:                            .map(|ip| crate::shared::net::host_port(ip, port))
+services/lancache-ng/src/lancache-ng.rs:9687:                            .map(|ip| crate::shared::net::host_port(ip, port))
+services/lancache-ng/src/lancache-ng.rs:9819:                    if crate::shared::net::split_host_port(addr)?.1.is_some() {
+services/lancache-ng/src/lancache-ng.rs:9822:                    let local = crate::shared::net::host_port(addr, l.port);
+services/lancache-ng/src/lancache-ng.rs:9880:            let backend = crate::shared::net::host_port(&lo, s.uint("RECURSOR_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:10705:                crate::shared::net::host_port(host, port)
+services/lancache-ng/src/lancache-ng.rs:10909:            let host = crate::shared::net::host_port(address, s.uint("DNS_REST_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:10936:            let host = crate::shared::net::host_port(address, s.uint("PDNS_AUTH_API_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:12799:        pub fn split_host_port(raw: &str) -> Result<(&str, Option<u16>), String> {
+services/lancache-ng/src/lancache-ng.rs:12839:            let (host, port) = split_host_port(text)?;
+services/lancache-ng/src/lancache-ng.rs:12853:                (host, Some(port)) => host_port(&host, port),
+services/lancache-ng/src/lancache-ng.rs:12869:        pub fn host_port(host: &str, port: impl std::fmt::Display) -> String {
+services/lancache-ng/src/lancache-ng.rs:14696:                Some(port) => crate::shared::net::host_port(&t.host, port),
+services/lancache-ng/src/lancache-ng.rs:15282:                Ok(crate::shared::net::host_port(&lo, s.uint(k)?))
+services/lancache-ng/src/lancache-ng.rs:16354:            sock.send_to(&req, crate::shared::net::host_port(host, port))?;
+services/lancache-ng/src/lancache-ng.rs:16367:            let at = crate::shared::net::host_port(host, port);
+services/lancache-ng/src/lancache-ng.rs:19329:            let at = crate::shared::net::host_port(&s.text("IP_HTTP")?, s.uint("UI_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:21389:        let at = crate::shared::net::host_port(&s.text("LOOPBACK_BIND_IP")?, s.uint("UI_PORT")?);
+services/lancache-ng/src/lancache-ng.rs:21834:        let listen = crate::shared::net::host_port(&s.text("UI_LISTEN")?, s.uint("UI_PORT")?);
+services/ui/nginx/conf.d/http.conf:31:            return 302 http://${IP_HTTP}:${UI_PORT}/;
+services/ui/src/lang/de.json:386:  "targets_host_port_separated_by_spaces": "Ziele (host:port, durch Leerzeichen oder Zeilen getrennt)",
+services/ui/src/lang/en.json:386:  "targets_host_port_separated_by_spaces": "Targets (host:port, separated by spaces or lines)",
+services/ui/src/templates/logs.html:72:        <label for="SYSLOG_FORWARD">{{ t.targets_host_port_separated_by_spaces }}</label>
+setup.sh:31:readonly -a COMPOSE_OVERRIDE_FILES=(docker-compose.override.yml docker-compose.override.yaml)
+setup.sh:618:# Why: the rule of Rust host_port; bare, the port is unclear
+setup.sh:620:host_port() {
+setup.sh:951:    install_missing_tools arping
+setup.sh:952:    version=$(arping -V 2>&1) || rc=$?
+setup.sh:955:        out=$(arping -D -c 2 -w 3 -I "${dev}" "${ip}" 2>&1) || rc=$?
+setup.sh:962:        # What: the arping of Thomas Habets; count decides
+setup.sh:966:        out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
+setup.sh:972:    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+setup.sh:975:# What: offers ip addr add for each IP this host lacks
+setup.sh:1029:        if confirm "Add now? (ip addr add ${ip}/${prefix} dev ${dev})" "Y"; then
+setup.sh:1031:                # What: introspection skips ip addr add
+setup.sh:1035:            elif ip addr add "${ip}/${prefix}" dev "${dev}"; then
+setup.sh:1136:bind_address_form() {
+setup.sh:1150:bind_covers_ip() {
+setup.sh:1157:port_holders_into() {
+setup.sh:1162:    sockets=$(ss -H -ltnup) \
+setup.sh:1168:            bind_address_form form "${addr%:*}"
+setup.sh:1169:            if [[ "${ip}" = 0.0.0.0 ]] || bind_covers_ip "${form}" "${ip}"; then
+setup.sh:1221:        port_holders_into held "${foreign[@]}"
+setup.sh:1245:        port_holders_into held "${foreign[@]}"
+setup.sh:1277:    port_holders_into held "${foreign[@]}"
+setup.sh:3348:    https_port=$(get_env_var DNS_HTTPS_HOST_PORT "${env_file}") || exit $?
+setup.sh:3350:        "ROLE_DNS_HTTPS_HOST_PORT=${https_port}" "ROLE_CONFIG_MODE=rw"
+setup.sh:6510:        apt-get:arping|apk:arping) printf 'iputils-arping\n' ;;
+setup.sh:6511:        *:arping) printf 'iputils\n' ;;
+setup.sh:7518:on this host for "ip addr add", and the secondary registers and starts.
+setup.sh:7717:# What: true if docker port lists the given host binding
+setup.sh:7722:    bindings=$(docker port "${container_id}" "${port}/tcp") || return 1
+setup.sh:7725:        bind_address_form form "${binding%:*}"
+setup.sh:7726:        ! bind_covers_ip "${form}" "${ip}" || return 0
+setup.sh:9978:    kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
+setup.sh:12457:    ui_url=$(host_port "${ui_url%%$'\n'*}" "${ui_port}") || exit $?

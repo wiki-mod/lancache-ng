@@ -1,0 +1,138 @@
+.github/yaml/build-manifest.yml:703:    - ALLOW_INSECURE_UI=true
+.github/yaml/build-manifest.yml:3388:    - ALLOW_INSECURE_UI=true
+AGENTS.md:155:* [AG-SEC-001] The `ui` service MUST fail closed and MAY restart-loop when neither `UI_AUTH_USER` and `UI_AUTH_PASSWORD` nor `ALLOW_INSECURE_UI=true` is configured. A restarting UI logging `Admin-UI authentication is required` MUST be treated as expected security behavior until logs are verified.  `ALLOW_INSECURE_UI=true` MUST remain a valid explicit operator choice for intentional unauthenticated UI, including trusted LAN deployments.
+SECURITY.md:91:  `ALLOW_INSECURE_UI=true`.
+SECURITY.md:96:  `ALLOW_INSECURE_UI=true`. Never expose the Admin UI to the internet.
+deploy/prod/docker-compose.yml:409:      ALLOW_INSECURE_UI: ${ALLOW_INSECURE_UI:-}
+docs/combined-release-and-checklist.md:729:| Reachability | `curl -u <user>:<pass> http://<ui host>:<port>/` succeeds. Without `UI_AUTH_USER` and `UI_AUTH_PASSWORD` and without `ALLOW_INSECURE_UI=true` the UI fails closed and restart-loops with `Admin-UI authentication is required` (AG-SEC-001); that is expected |
+docs/design-plannings/capability-inventory.md:388:  `UI_AUTH_PASSWORD_HASH`, sets `ALLOW_INSECURE_UI=true` in `.env` and
+docs/threat-model.md:30:| G1 | Admin UI login | The UI reads `UI_AUTH_USER` and `UI_AUTH_PASSWORD_HASH` from the stack `.env` (`STACK_ENV_FILE`, the mounted `deploy/prod/.env`; a key in `deploy/prod/.env.local` wins). `ui::run` in `services/lancache-ng/src/lancache-ng.rs` stops the `ui` process with "Admin-UI authentication is required" when `UI_AUTH_PASSWORD_HASH` is empty and `ALLOW_INSECURE_UI` is not true. The SOT runtime default is `ALLOW_INSECURE_UI=true`. `setup.sh` asks "Protect Admin-UI with password? [y/N]" (default No) and, on No, "Allow Admin-UI without authentication?" (default from the SOT value); answering No to both repeats the question. An update appends `ALLOW_INSECURE_UI=true` to an install that has no login, so the open state is an explicit entry in `.env`. `AG-SEC-001` governs this case. `setup.sh reset-sign-in` empties the password hash and sets `ALLOW_INSECURE_UI=true` in `.env` after a lockout; it stops without a change when `.env.local` sets one of these keys. | T3 |
+docs/threat-model.md:279:  is empty and `ALLOW_INSECURE_UI` is not true. With `ALLOW_INSECURE_UI=true`,
+docs/threat-model.md:281:  with a default of open (`ALLOW_INSECURE_UI=true` in the SOT runtime defaults):
+docs/threat-model.md:285:  `ALLOW_INSECURE_UI=true` to an install that has no login.
+docs/threat-model.md:287:  `.env.local` sets the hash or `ALLOW_INSECURE_UI`, it stops and changes nothing.
+docs/threat-model.md:676:  (`ALLOW_INSECURE_UI=true`).
+docs/threat-model.md:688:   `ALLOW_INSECURE_UI=true` (`AG-SEC-001`) is not for anything reachable from an
+services/lancache-ng/src/lancache-ng.rs:3237:    pub fn parse_bool(raw: &str) -> Option<bool> {
+services/lancache-ng/src/lancache-ng.rs:3403:                Kind::Bool => parse_bool(raw)
+services/lancache-ng/src/lancache-ng.rs:4095:                // Why: AG-SEC-001: ALLOW_INSECURE_UI=true.
+services/lancache-ng/src/lancache-ng.rs:18702:    // Why: AG-SEC-001: no login needs ALLOW_INSECURE_UI.
+services/lancache-ng/src/lancache-ng.rs:18705:        Ok(!password_hash(s).is_empty() || s.flag("ALLOW_INSECURE_UI")?)
+services/lancache-ng/src/lancache-ng.rs:18708:    // What: Basic auth; no hash needs ALLOW_INSECURE_UI.
+services/lancache-ng/src/lancache-ng.rs:19361:        let on = config::parse_bool(&get("enabled")).unwrap_or(false);
+services/lancache-ng/src/lancache-ng.rs:19661:        let on = config::parse_bool(&get("enabled")).unwrap_or(false);
+setup.sh:288:    if [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then
+setup.sh:319:    [[ "${optional}" != 1 ]] || retry_default=""
+setup.sh:388:yn_default() {
+setup.sh:720:    elif [[ "${local_zone}" = 1 ]]; then
+setup.sh:762:    if [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]]; then
+setup.sh:868:    [[ "${current}" != 1 ]] || yn="Y"
+setup.sh:994:    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
+setup.sh:1008:        [[ "${asks}" = 1 ]] || continue
+setup.sh:1012:        [[ -n "${dev}" && "${WIZARD_INTROSPECT_MODE}" != "1" ]] || continue
+setup.sh:1019:    [[ "${asks}" = 1 ]] \
+setup.sh:1025:        if [[ -z "${dev}" || "${by_hand}" = 1 ]]; then
+setup.sh:1030:            if [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then
+setup.sh:1206:    if [[ "${loopback}" = 1 ]]; then
+setup.sh:1409:    ask_checked answer "${prompt} ${hint}" "${default}" is_yes_no "Answer y or n" 0 lower_case
+setup.sh:1416:is_yes_no() {
+setup.sh:2150:        if [[ "${had_file}" = 1 ]]; then
+setup.sh:2494:            elif [[ "${esc}" = 1 ]]; then
+setup.sh:2533:            [[ "${_ENV_P_SET[i]}" = 1 ]] || _env_process_value "${key}" || continue
+setup.sh:2879:        || [[ ${#_ENV_P_KEY[@]} -ne 1 || "${_ENV_P_KEY[0]}" != "${key}" || "${_ENV_P_SET[0]}" != 1 ]]; then
+setup.sh:3096:    if [[ "${held}" = 1 ]]; then
+setup.sh:3419:    [[ "${state}" = "1" ]]
+setup.sh:3613:    [[ "${remove}" = 1 ]] || return 0
+setup.sh:3699:                [[ "${empty_dir}" = 1 ]] || missing+=" ${src}"
+setup.sh:3712:        if [[ "${empty_dir}" = 1 ]]; then
+setup.sh:3767:    if [[ "${fresh}" = 1 ]]; then
+setup.sh:4189:    [[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools git
+setup.sh:5139:    if [[ "${timer_exists}" = "1" ]] && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
+setup.sh:5145:    if [[ "${service_exists}" = "1" ]] && host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
+setup.sh:5154:    if [[ "${timer_exists}" = "1" ]] && host_unit_enabled "${CONVERGE_TIMER_UNIT}"; then
+setup.sh:5178:        && [[ "${CONVERGENCE_SERVICE_WAS_ACTIVE}" = "1" ]] \
+setup.sh:5187:    if [[ "${CONVERGENCE_TIMER_WAS_ENABLED}" = "1" ]]; then
+setup.sh:5191:    if [[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" = "1" ]]; then
+setup.sh:5203:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" = "1" ]] \
+setup.sh:5204:        && [[ "${UPDATE_CONVERGENCE_COMPLETED:-0}" != "1" ]]; then
+setup.sh:5216:    [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != "1" ]] || return 0
+setup.sh:5228:    [[ "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]] || return 0
+setup.sh:5289:    if [[ "${CONVERGENCE_TIMER_WAS_ENABLED}" = "1" ]]; then
+setup.sh:5292:    if [[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" = "1" ]]; then
+setup.sh:5923:        if [[ "${fits}" = 1 ]]; then
+setup.sh:6159:    if [[ "$(get_env_var HTTPS_ENABLED "${env_file}")" = 1 ]]; then
+setup.sh:6184:    if [[ "${preserve_image_tag}" = "1" ]] \
+setup.sh:6209:    if [[ "${preserve_image_tag}" != "1" ]]; then
+setup.sh:6228:    [[ "${keep_image_refs}" = "1" ]] || write_lancache_image_refs "${env_file}" "${lancache_image_refs}"
+setup.sh:6353:    if [[ "${dhcp_mode}" = "1" ]]; then
+setup.sh:6358:        elif [[ ",${compose_profiles}," = *,dhcp-kea,* || "${dhcp_enabled}" = "1" ]]; then
+setup.sh:6480:        env_key_fill ALLOW_INSECURE_UI "${env_file}" absent true
+setup.sh:6662:    [[ "${wait}" != 1 ]] || flags+=(--wait-healthy)
+setup.sh:6994:        if [[ "${stack_stopped}" = "1" && "${stack_was_running}" = "1" ]]; then
+setup.sh:6999:            [[ "${status}" -ne 0 || "${UPDATE_CONVERGENCE_PAUSED:-0}" = 1 ]] || wait=1
+setup.sh:7035:    if [[ "${UPDATE_CONVERGENCE_PAUSED:-0}" != 1 ]] && compose_stack_available "${install_dir}"; then
+setup.sh:7110:        if [[ "${stack_stopped}" = "1" ]]; then
+setup.sh:7115:                if [[ "${stack_was_running}" = "1" ]]; then
+setup.sh:7136:        if [[ "${status}" -ne 0 && "${COMMAND_PAUSED_CONVERGENCE:-0}" = "1" ]]; then
+setup.sh:7443:the password hash or ALLOW_INSECURE_UI, it stops and changes nothing, because
+setup.sh:7954:        if [[ "${baseline}" = "1" ]]; then
+setup.sh:7962:    if [[ "${all_healthy}" = "1" ]] && verify_stack_functional_health "${services[@]}"; then
+setup.sh:8782:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+setup.sh:8819:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+setup.sh:8835:    if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+setup.sh:8967:    if [[ "${wait}" = 1 ]]; then
+setup.sh:9077:    if [[ "${auto_update_enabled}" != "1" ]]; then
+setup.sh:9231:    if [[ "${desired}" = "1" ]]; then
+setup.sh:10059:    [[ "${assume_yes}" != "1" ]] || return 0
+setup.sh:10319:    for key in UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI; do
+setup.sh:10325:    if [[ "${assume_yes}" != "1" ]]; then
+setup.sh:10337:    set_env_key ALLOW_INSECURE_UI true "${env_file}"
+setup.sh:10397:    if [[ "${https_on}" = 1 ]]; then
+setup.sh:10427:    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
+setup.sh:10538:    printf "    Local PTR zones:    %s\n\n" "$([[ "${old_reverse}" = 1 ]] && echo on || echo off)"
+setup.sh:10555:    printf "    Local PTR zones:    %s\n\n" "$([[ "${DNS_LOCAL_REVERSE_ZONES}" = 1 ]] && echo on || echo off)"
+setup.sh:10598:    [[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools curl >&2
+setup.sh:10977:    if [[ "${tty}" = 1 ]]; then
+setup.sh:11064:    elif [[ "${tty}" = 1 ]]; then
+setup.sh:11286:        if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+setup.sh:11404:[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+setup.sh:11405:[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
+setup.sh:11411:if [[ "${usage_asked}" = 1 ]]; then
+setup.sh:11418:if [[ "${help_asked}" = 1 ]]; then
+setup.sh:11509:if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+setup.sh:11557:if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+setup.sh:11619:https_yn=$(yn_default HTTPS_ENABLED) || exit $?
+setup.sh:11625:if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+setup.sh:11633:if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+setup.sh:11644:print_ok "HTTPS mode $([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled)"
+setup.sh:11661:if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+setup.sh:11701:auto_update_yn=$(yn_default AUTO_UPDATE_ENABLED) || exit $?
+setup.sh:11707:if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+setup.sh:11927:ntp_yn=$(yn_default NTP_ENABLED) || exit $?
+setup.sh:11937:if [[ "${NTP_ENABLED}" = "1" ]]; then
+setup.sh:11956:ALLOW_INSECURE_UI=""
+setup.sh:11983:    elif [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then
+setup.sh:12000:    insecure_yn=$(yn_default ALLOW_INSECURE_UI) || exit $?
+setup.sh:12002:        ALLOW_INSECURE_UI=true
+setup.sh:12004:        print_warn "This is explicitly allowed by ALLOW_INSECURE_UI=true"
+setup.sh:12015:[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+setup.sh:12026:if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+setup.sh:12079:NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+setup.sh:12101:HTTPS_ENABLED=${HTTPS_ENABLED}
+setup.sh:12174:AUTO_UPDATE_ENABLED=${AUTO_UPDATE_ENABLED}
+setup.sh:12198:# What: Admin UI login; empty only with ALLOW_INSECURE_UI
+setup.sh:12203:ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
+setup.sh:12258:if [[ "${NTP_ENABLED}" = "1" && -n "${NTP_DATA_DIR}" ]]; then
+setup.sh:12287:[[ "${HOST_SERVICES_AVAILABLE}" != "1" ]] \
+setup.sh:12303:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12334:if [[ "${NTP_ENABLED}" = "1" ]]; then
+setup.sh:12340:if [[ "${AUTO_UPDATE_ENABLED}" = "1" ]]; then
+setup.sh:12354:    if [[ "${ALLOW_INSECURE_UI}" = "true" ]]; then
+setup.sh:12370:[[ "${WIZARD_INTROSPECT_MODE}" != "1" ]] \
+setup.sh:12400:if [[ "${HOST_SERVICES_AVAILABLE}" = "1" ]]; then
+setup.sh:12402:    [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+setup.sh:12409:        [[ "${AUTO_UPDATE_ENABLED}" != "1" ]] || printf '    %s\n' "$(host_unit_command "${AUTO_UPDATE_TIMER_UNIT}" start)"
+setup.sh:12414:    if [[ "${AUTO_UPDATE_ENABLED}" = "1" ]]; then
+setup.sh:12475:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12484:if [[ "${HTTPS_ENABLED}" = "1" ]]; then
+setup.sh:12502:[[ "${install_healthy}" = 1 ]] || die "Not all containers are healthy. See: ${SCRIPT_DIR}/setup.sh debug"

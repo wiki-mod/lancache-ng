@@ -1,0 +1,46 @@
+.github/scripts/ci.sh:7877:        cp -a --parents -- "${inputs[@]}" "${source}") || return 2
+.github/scripts/ci.sh:13640:            out="$(mkdir -p "${dest}/${rel}" && cp -a "${CI_REPO_ROOT}/${rel}/." "${dest}/${rel}/" 2>&1)" || {
+.github/scripts/ci.sh:13645:            out="$(mkdir -p "${dest}/$(dirname "${rel}")" && cp -a "${CI_REPO_ROOT}/${rel}" "${dest}/${rel}" 2>&1)" || {
+README.md:75:- create pre-update rollback backups
+README.md:342:- automatically roll back to the pre-update backup if that health check fails
+README.md:846:  `.env.local.pre-install-<UTC time>`. `setup.sh restore` moves it aside to
+README.md:847:  `.env.local.pre-restore-<UTC time>` when the backup has none.
+docs/README.md:517:  automatic pre-update backup that `update` and `auto-update` roll back from.
+docs/README.md:518:- `update` takes the pre-update backup first, then updates the checkout when it
+docs/README.md:528:  failed move points `current` back, restores the pre-update backup and removes
+docs/README.md:596:  renamed to `.env.local.pre-restore-<UTC-timestamp>` so the restored `.env`
+docs/README.md:615:1. Find the automatic pre-update backup:
+docs/combined-release-and-checklist.md:825:   10.12) and confirm that `rollback_stack_update` restores the pre-update
+setup.sh:253:utc_stamp() {
+setup.sh:2240:        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
+setup.sh:2253:            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+setup.sh:3571:        cp -a -- "${src}" "${stage}" \
+setup.sh:3706:            copy_with_attributes --content "${f}" "${dest}/${to}" \
+setup.sh:3877:        printf 'envlocal|%s\n' "$(utc_stamp iso)" >> "${record}" \
+setup.sh:3990:    printf 'completed|%s\n' "$(utc_stamp iso)" >> "${record}" \
+setup.sh:4053:    stamp=$(utc_stamp)
+setup.sh:5375:        || die_convergence_kept_paused "Preparing .env for the new code failed, and the rollback to the pre-update backup failed too." "${_UPDATE_ROLLBACK_DIR}"
+setup.sh:6873:copy_with_attributes() {
+setup.sh:6878:        cp -p -- "$2" "$3"
+setup.sh:7116:    stamp=$(utc_stamp)
+setup.sh:7188:        copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+setup.sh:7218:    stale_target="${install_dir}/.env.local.pre-restore-$(utc_stamp)"
+setup.sh:7339:        copy_with_attributes "${root}/${rel_install}" "${install_dir}" \
+setup.sh:7367:        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+setup.sh:7555:up and verified, and a failed health check rolls back to the pre-update
+setup.sh:8039:# Why: pre-update unhealthy services do not block the update
+setup.sh:8146:# What: restores the newest pre-update config backup
+setup.sh:8167:        print_error "No pre-update backup archive found under ${backup_root}; cannot roll back automatically."
+setup.sh:8197:    # What: the checkout returns to its pre-update revision
+setup.sh:8211:    print_warn "Rolling back to pre-update backup: ${latest_backup}"
+setup.sh:8243:        print_ok "Rollback completed; stack restored to its pre-update state."
+setup.sh:8714:        copy_with_attributes --content "${install_dir}/${f}" "${dir}/${PROD_STACK_REL}/${f}" \
+setup.sh:8951:        print_step "Capturing pre-update health baseline"
+setup.sh:8957:        print_step "Creating pre-update rollback backup"
+setup.sh:8998:            || die_convergence_kept_paused "Pulling the images failed, and the rollback to the pre-update backup failed too." "${install_dir}"
+setup.sh:9012:            || die_convergence_kept_paused "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
+setup.sh:9014:        die_with_recovery_help "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." "${install_dir}"
+setup.sh:9353:    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged" \
+setup.sh:9726:    stamp=$(utc_stamp)
+setup.sh:11842:printf "  healthy, then the other services, and rolls back to the pre-update\n"
+setup.sh:12178:    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)"

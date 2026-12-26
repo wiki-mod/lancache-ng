@@ -1,0 +1,74 @@
+##### Secondary ohne Terminal
+--- frei
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- --rotate, eigene Ports gehalten
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- 192.0.2.31 53 udp belegt
+rc=1
+  ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
+    53/udp on 192.0.2.31: 192.0.2.31:53 0.0.0.0:* users:(("python3",pid=1599,fd=3))
+  ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
+Protokoll:   .env: keine
+--- 192.0.2.31 5300 tcp belegt
+rc=1
+  ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
+    5300/tcp on 192.0.2.31: 192.0.2.31:5300 0.0.0.0:* users:(("python3",pid=2010,fd=3))
+  ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
+Protokoll:   .env: keine
+--- 192.0.2.31 8081 tcp belegt
+rc=1
+  ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
+    8081/tcp on 192.0.2.31: 192.0.2.31:8081 0.0.0.0:* users:(("python3",pid=2420,fd=3))
+  ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
+Protokoll:   .env: keine
+--- 192.0.2.31 8083 tcp belegt
+rc=1
+  ⚠ Ports of the stack are already in use for bind IP 192.0.2.31.
+    8083/tcp on 192.0.2.31: 192.0.2.31:8083 0.0.0.0:* users:(("python3",pid=2831,fd=3))
+  ✗ No usable bind IP: re-run with --listen-ip <ip> or free the ports.
+Protokoll:   .env: keine
+--- 127.0.0.2:53/udp belegt (HTTPS aus)
+rc=1
+  ⚠ Ports of the stack are already in use:
+    53/udp on 127.0.0.2: 127.0.0.2:53 0.0.0.0:* users:(("python3",pid=3242,fd=3))
+  ✗ Free these ports or choose another IP; nothing was changed.
+Protokoll:   .env: keine
+--- --listen-ip 127.0.0.2 (Adresse des HTTPS-aus-Binds)
+rc=1
+  ✓ Secondary DNS bind IP: 127.0.0.2
+  ✗ The stack would bind the same address twice: 127.0.0.2 53/tcp, 127.0.0.2 53/udp. Choose another IP; nothing was changed.
+Protokoll:   .env: keine
+--- HTTPS-IP frei
+rc=0
+  ✓ Secondary DNS 'sec1' is running from /w/repo/deploy/prod. Configure this host's IP as DNS on your clients.
+
+▶ Installing host services
+Protokoll: REGISTRIERT listen=192.0.2.31;STACK_UP;  .env: geschrieben
+--- HTTPS-IP 53/tcp belegt
+rc=1
+  ⚠ Ports of the stack are already in use for bind IP 192.0.2.41.
+    53/tcp on 192.0.2.41: 192.0.2.41:53 0.0.0.0:* users:(("python3",pid=5029,fd=3))
+  ✗ No usable bind IP: re-run with --listen-ip-https <ip> or free the ports.
+Protokoll:   .env: keine
+##### Install-Block
+--- frei: rc=0 
+--- 80/tcp belegt: rc=1   ✗ No usable bind IP: nothing was changed.
+--- 127.0.0.1:8081 belegt: rc=1   ✗ Free these ports or choose another IP; nothing was changed.
+--- 127.0.0.2:443 belegt: rc=1   ✗ Free these ports or choose another IP; nothing was changed.
+--- Neuinstallation über laufenden eigenen Stack: rc=0 
+##### Bindung des Proxy-Containers (docker port)
+192.0.2.20:80 rc=0
+0.0.0.0:80 rc=0
+[::]:80 rc=1
+192.0.2.21:80 rc=1
+[::ffff:192.0.2.20]:80 rc=0
+192.0.2.20:8080 rc=1
+Reste im TMPDIR: 0
