@@ -4080,13 +4080,20 @@ require_env_value_for_update() {
         || die "${key} is missing or empty in ${env_file}. Set it before running setup.sh update."
 }
 
+# What: stops unless $1 is an IPv4; $2 names the value
+# Why: install, update and secondary refuse it alike
+# From: Issue #1683
+require_lan_ip() {
+    is_valid_ipv4 "$1" || die "${2:-IP_HTTP} is not a valid IPv4 address: $1"
+}
+
 # What: two valid, distinct IPv4s; $3 $4 name them
 # Why: http and https DNS bind apart (AG-SETUP-001)
 # From: Issue #1683 | PR #2017
 require_separate_lan_ips() {
     local first="${3:-IP_HTTP}" second="${4:-IP_HTTPS}"
-    is_valid_ipv4 "$1" || die "${first} is not a valid IPv4 address: $1"
-    is_valid_ipv4 "$2" || die "${second} is not a valid IPv4 address: $2"
+    require_lan_ip "$1" "${first}"
+    require_lan_ip "$2" "${second}"
     [[ "$1" != "$2" ]] || die "${first} and ${second} must be different."
 }
 
@@ -5395,10 +5402,11 @@ migrate_env_for_update() (
 
     env_key_or_old_name "${env_file}" move
     require_env_value_for_update IP_HTTP "${env_file}"
+    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
+    require_lan_ip "${ip_http}"
     # What: the second LAN IP only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
-    ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
     if [[ "$(get_env_var HTTPS_ENABLED "${env_file}")" = 1 ]]; then
         require_env_value_for_update IP_HTTPS "${env_file}"
         ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
@@ -9997,8 +10005,7 @@ cmd_secondary() {
     [[ -z "${found}" || "${found}" -ef "${install_dir}" ]] || move_from="${found}"
     local host_addrs=""
     if [[ -n "${listen_ip}" ]]; then
-        is_valid_ipv4 "${listen_ip}" \
-            || die "--listen-ip must be a valid IPv4 address"
+        require_lan_ip "${listen_ip}" --listen-ip
     else
         listen_ip=$(detect_lan_ip) \
             || die "Could not auto-detect a secondary bind IP. Re-run with --listen-ip <ip>."
@@ -10025,8 +10032,7 @@ cmd_secondary() {
         [[ -z "${listen_ip_https}" ]] \
             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
     elif [[ -n "${listen_ip_https}" ]]; then
-        is_valid_ipv4 "${listen_ip_https}" \
-            || die "--listen-ip-https must be a valid IPv4 address"
+        require_lan_ip "${listen_ip_https}" --listen-ip-https
         secondary_https_bind listen_ip_https "${listen_ip}" "${keep_listen_https}"
     elif [[ "${tty}" = 1 ]]; then
         # What: https asked with the other questions
@@ -10155,8 +10161,7 @@ cmd_secondary() {
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
     # From: Issue #1683 | PR #2020
-    is_valid_ipv4 "${ip_http}" \
-        || die "The primary sent no valid address (${ip_http}); check IP_HTTP on the primary."
+    require_lan_ip "${ip_http}" "IP_HTTP of the primary"
     if [[ -n "${stored_ip_http}" && "${stored_ip_http}" != "${ip_http}" ]]; then
         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
