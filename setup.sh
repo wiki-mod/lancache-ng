@@ -83,6 +83,10 @@ BACKUP_ROOT="${LANCACHE_BACKUP_ROOT:-/var/backups/lancache-ng}"
 # Why: curl | bash clones before any SOT file exists
 # From: Issue #1683 | PR #1912
 LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
+# What: name of the link to the running channel's code
+# Why: every reader of the link takes it from here
+# From: Issue #1683
+CHANNEL_LINK_NAME=current
 # What: owner and name of the repository
 # Why: image prefix and raw file URL read one value
 # From: Issue #1683
@@ -3417,8 +3421,8 @@ resolve_stack_dir() {
     # What: <root>/current wins over an old root checkout
     # Why: after a move, the old code must not run again
     # From: Issue #1683 | PR #1858
-    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/current/${PROD_COMPOSE_REL}" ]]; then
-        out="${dir}/current/${PROD_STACK_REL}"
+    if [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${CHANNEL_LINK_NAME}/${PROD_COMPOSE_REL}" ]]; then
+        out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
     elif [[ ! -f "${dir}/docker-compose.yml" && -f "${dir}/${PROD_COMPOSE_REL}" ]]; then
         out="${dir}/${PROD_STACK_REL}"
     else
@@ -7143,7 +7147,7 @@ passes it: ... | sudo bash -s -- install [<channel>]
 
 The code of the chosen channel goes to its own directory,
 ${DEFAULT_INSTALL_DIR}/<channel>, at the commit its images fit; the
-link ${DEFAULT_INSTALL_DIR}/current names the running one. Set
+link ${DEFAULT_INSTALL_DIR}/${CHANNEL_LINK_NAME} names the running one. Set
 LANCACHE_SETUP_GIT_REF to a branch, tag or commit (e.g.
 LANCACHE_SETUP_GIT_REF=vX.Y.Z) to take that code instead, for example to
 try a pre-release branch; the images still follow the channel, and that
@@ -8050,7 +8054,7 @@ CHANNEL_STACK_FILES=(.env .env.local docker-compose.override.yml docker-compose.
 # Why: units and default commands follow it on a switch
 # From: Issue #1683 | PR #1858
 channel_active_link() {
-    printf '%s/current\n' "${DEFAULT_INSTALL_DIR}"
+    printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${CHANNEL_LINK_NAME}"
 }
 
 # What: true if dir $1 holds a settings file
@@ -8101,6 +8105,18 @@ set_active_channel_dir() {
     link=$(channel_active_link) || exit $?
     ln -sfn "${dir##*/}" "${link}" \
         || { print_error "Failed to point ${link} at ${dir} (exit $?)."; return 1; }
+    link_top_setup_sh
+}
+
+# What: <state root>/setup.sh links to current/setup.sh
+# Why: one entry for every channel; a real file stays
+# From: Issue #1683
+link_top_setup_sh() {
+    local top="${DEFAULT_INSTALL_DIR}/setup.sh" link
+    link=$(channel_active_link) || exit $?
+    [[ -L "${link}" && ( -L "${top}" || ! -e "${top}" ) ]] || return 0
+    ln -sfn "${CHANNEL_LINK_NAME}/setup.sh" "${top}" \
+        || { print_error "Failed to link ${top} (exit $?)."; return 1; }
 }
 
 # What: dies when channel, image tag and code ref disagree
@@ -8323,6 +8339,7 @@ remove_root_checkout() {
         remove_empty_dirs_up "${root}" "${d}"
     done <<< "${sorted}"
     rm -rf -- "${root}/.git" || die "Failed to remove ${root}/.git (exit $?)."
+    link_top_setup_sh || exit $?
     print_ok "Old code in ${root} removed; its data stays"
 }
 
@@ -8664,6 +8681,7 @@ perform_stack_update_flow() {
         write_lancache_host_services "$(channel_active_link)/${PROD_STACK_REL}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}"
     fi
+    link_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
     trap - EXIT
     resume_lancache_convergence_after_update
     UPDATE_CONVERGENCE_COMPLETED=1
@@ -10470,27 +10488,77 @@ same_secondary() {
     [[ "$(secondary_name_of "$1")" = "$(secondary_name_of "$2")" ]]
 }
 
+# What: the real path of dir $1, links resolved
+# Why: BusyBox lacks realpath -m before the requirements
+# From: Issue #1683 | PR #2017
+physical_dir() {
+    { cd -- "$1" && pwd -P; } || die "Cannot resolve the directory $1 (exit $?)."
+}
+
+# What: the dirs of a stack: root, current, channels
+# Why: one list for the role guard and the secondary search
+# From: Issue #1683 | PR #2017
+host_stack_dirs() {
+    local channels channel dir link
+    printf '%s\n' "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}"
+    link=$(channel_active_link) || exit $?
+    printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
+    channels=$(lancache_release_rows channel) || exit $?
+    while IFS= read -r channel; do
+        dir=$(channel_code_dir "${channel}") || exit $?
+        printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+    done <<< "${channels}"
+}
+
+# What: fills $1 with "id|compose dir" of the dns container
+# Why: before the requirements Docker may not answer yet
+# From: Issue #1683 | PR #2017
+dns_container_into() {
+    local -n _dc_ref="$1"
+    local info="" name
+    _dc_ref=""
+    if ! command_available docker || ! _docker_info_round; then
+        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
+        return 1
+    fi
+    name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+    _dc_ref=$(container_compose_dirs "name=^/${name}\$") || exit $?
+}
+
+# What: dies when a secondary lives on this host
+# Why: both roles share one compose project
+# From: Issue #1683 | PR #2017
+assert_primary_host_free() {
+    local dirs dir rows
+    dirs=$(host_stack_dirs) || exit $?
+    dir=$(stack_unit_install_dir) || exit $?
+    dirs+=$'\n'"${dir}"
+    ! dns_container_into rows || dirs+=$'\n'"${rows#*|}"
+    while IFS= read -r dir; do
+        if [[ -n "${dir}" ]] && install_dir_is secondary "${dir}"; then
+            die "This host runs a secondary DNS node (settings in ${dir}). A primary needs its own host; nothing was changed."
+        fi
+    done <<< "${dirs}"
+}
+
 # What: dies when this host holds another lancache system
 # Why: runs before any change; a secondary needs its host
 # From: Issue #1683 | PR #2017
 assert_secondary_host_free() {
-    local own sub dir channels info cname rows owner unit_dir
-    local -a subs=("" current)
+    local own dir dirs cname rows owner unit_dir blocking_unit_name
     # What: the physical path of the secondary dir, by cd
     # Why: BusyBox lacks realpath -m before the requirements
     # From: Issue #1683 | PR #2017
     if [[ -d "$1" ]]; then
-        own=$(cd -- "$1" && pwd -P) || die "Cannot resolve the directory $1 (exit $?)."
+        own=$(physical_dir "$1") || exit $?
     else
-        own="$(pwd -P)/$1"
+        own="$(pwd -P)/$1" || exit $?
     fi
     # What: settings of an install below the state root
     # Why: a stopped primary has no container to find
     # From: Issue #1683 | PR #2017
-    channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "${channels}"
-    for sub in "${subs[@]}"; do
-        dir="${DEFAULT_INSTALL_DIR}${sub:+/${sub}}/${PROD_STACK_REL}"
+    dirs=$(host_stack_dirs) || exit $?
+    while IFS= read -r dir; do
         # What: the own secondary is no other install
         # Why: rotate and update run where it already lives
         # From: Issue #1683 | PR #2020
@@ -10498,24 +10566,18 @@ assert_secondary_host_free() {
         same_secondary "${dir}" "$1" && continue
         ! has_settings_file "${dir}" \
             || die "This host holds a LanCache-NG install (settings in ${dir}). A secondary needs its own host; nothing was changed."
-    done
+    done <<< "${dirs}"
     [[ ! -f "${DEFAULT_INSTALL_DIR}/docker-compose.yml" || "${DEFAULT_INSTALL_DIR}" -ef "${own}" ]] \
         || die "This host holds a LanCache-NG install (${DEFAULT_INSTALL_DIR}/docker-compose.yml). A secondary needs its own host; nothing was changed."
     # What: the stack unit of an install in any directory
     # Why: an in-place install keeps no settings in the root
     # From: Issue #1683 | PR #2017
     unit_dir=$(stack_unit_install_dir) || exit $?
-    ! host_unit_exists "${STACK_UNIT}" || same_secondary "${unit_dir}" "$1" \
-        || die "This host holds a LanCache-NG install (host service $(host_unit_name "${STACK_UNIT}")). A secondary needs its own host; nothing was changed."
-    # What: the container check needs a Docker that answers
-    # Why: before the requirements Docker may be absent
-    # From: Issue #1683 | PR #2017
-    if ! command_available docker || ! info=$(docker info 2>&1); then
-        print_skip "Container check: Docker does not answer yet${info:+ (${info##*$'\n'})}; it runs again after the requirements"
-        return 0
+    if host_unit_exists "${STACK_UNIT}" && ! same_secondary "${unit_dir}" "$1"; then
+        blocking_unit_name=$(host_unit_name "${STACK_UNIT}") || exit $?
+        die "This host holds a LanCache-NG install (host service ${blocking_unit_name}). A secondary needs its own host; nothing was changed."
     fi
-    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
-    rows=$(container_compose_dirs "name=^/${cname}\$") || exit $?
+    dns_container_into rows || return 0
     [[ -n "${rows}" ]] || return 0
     owner=${rows#*|}
     same_secondary "${owner}" "$1" && return 0
@@ -10523,6 +10585,7 @@ assert_secondary_host_free() {
     # Why: same compose dir = this secondary, not another
     # From: Issue #1683
     [[ "${owner}" = "${own}" ]] && return 0
+    cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
     die "This host already runs a lancache system: container ${cname} (compose dir: ${owner:-unknown}). Install the secondary on another host, or remove that container first."
 }
 
@@ -10551,17 +10614,14 @@ secondary_register_post() {
 # Why: rotate and the move find it by its name alone
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
-    local name="$1" sub dir channels rows
-    local -a subs=("" current) found=()
+    local name="$1" dir rows below
+    local -a found=()
     # What: this script's own checkout is a place too
     # Why: an install from its own branch stays in it
     # From: Issue #1683 | PR #2020
     local -a dirs=("${PROD_COMPOSE%/*}")
-    channels=$(lancache_release_rows channel) || exit $?
-    mapfile -t -O 2 subs <<< "${channels}"
-    for sub in "${subs[@]}"; do
-        dirs+=("${DEFAULT_INSTALL_DIR}${sub:+/${sub}}/${PROD_STACK_REL}")
-    done
+    below=$(host_stack_dirs) || exit $?
+    mapfile -t -O 1 dirs <<< "${below}"
     for dir in "${dirs[@]}"; do
         install_dir_is secondary "${dir}" || continue
         [[ "$(secondary_name_of "${dir}")" = "${name}" ]] && found+=("${dir}")
@@ -10572,7 +10632,7 @@ own_secondary_dir() {
     for dir in "${name}" .; do
         [[ -f "${dir}/docker-compose.yml" ]] || continue
         install_dir_is secondary "${dir}" || continue
-        dir=$(cd -- "${dir}" && pwd -P) || die "Cannot resolve the directory ${dir} (exit $?)."
+        dir=$(physical_dir "${dir}") || exit $?
         [[ "$(get_env_var DNS_SECONDARY_NAME "${dir}/.env")" = "${name}" || "${dir##*/}" = "${name}" ]] && found+=("${dir}")
     done
     [[ "${#found[@]}" -gt 0 ]] || return 0
@@ -11256,10 +11316,12 @@ printf "  Help:  ./setup.sh --help (use './setup.sh <command> --help' for detail
 if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     print_step "Checking prerequisites"
 
-    # What: installs what the stack needs on this host
-    # Why: every later step uses Docker, jq or the tools
+    # What: host check, requirements, then the check again
+    # Why: no install, no Docker restart on a host in use
     # From: Issue #1683 | PR #2017
+    assert_primary_host_free
     ensure_stack_requirements_installed
+    assert_primary_host_free
 
     # What: no checkout here: the channel step clones it
     # Why: it goes straight into the chosen channel's dir
