@@ -2309,12 +2309,23 @@ validate_env_assignment() {
         || die "${key} contains a line break and cannot be copied into .env."
 }
 
+# What: notes a key's old state before its first change
+# Why: a failed migration puts back these keys, no others
+# From: Issue #1683
+note_env_key_change() {
+    local env_file="$1" key="$2" row
+    [[ "${_ENV_CHANGES_NOTED:-0}" = 1 && -z "${_ENV_CHANGES[${env_file}|${key}]+x}" ]] || return 0
+    row=$(env_keys_snapshot "${env_file}" "${key}") || exit $?
+    _ENV_CHANGES["${env_file}|${key}"]="${row}"
+}
+
 # What: writes KEY=raw value: one line stays for the key
 # Why: raw values may contain ${VAR} interpolation
 # From: Issue #1683 | PR #1858
 set_env_assignment() {
     local key="$1" assignment_value="$2" env_file="$3"
     validate_env_assignment "${key}" "${assignment_value}"
+    note_env_key_change "${env_file}" "${key}"
 
     if env_raw_assignments "${key}" "${env_file}" exists only; then
         rewrite_env_key "${env_file}" "${key}" "${assignment_value}" set
@@ -2526,6 +2537,7 @@ remove_env_key() {
     local key="$1" env_file="$2"
 
     env_raw_assignments "${key}" "${env_file}" exists only || return 0
+    note_env_key_change "${env_file}" "${key}"
     rewrite_env_key "${env_file}" "${key}" "" remove
     warn_env_key_overridden "${key}" "${env_file}"
 }
@@ -5431,18 +5443,19 @@ resolve_lancache_image_tag() {
     printf '%s\n' "${tag}"
 }
 
-# What: puts the .env snapshot back unless the run finished
-# Why: EXIT trap of migrate_env_for_update
+# What: puts the changed keys back unless the run finished
+# Why: what the Admin UI wrote meanwhile must stay
 # From: Issue #1683 | PR #1912
 migrate_env_restore() {
-    if [[ "${migrate_done}" != 1 && "${migrate_snapshot_ok}" = 1 ]]; then
-        write_file_atomically "${migrate_target}" < "${migrate_snapshot}" || {
-            print_error "Could not restore ${migrate_target}; its snapshot stays at ${migrate_snapshot}."
-            return
-        }
-        print_warn "Restored ${migrate_target} to its state before the update"
-    fi
-    rm -f -- "${migrate_snapshot}" || print_error "Failed to remove the snapshot ${migrate_snapshot} (exit $?)."
+    local entry file
+    _ENV_CHANGES_NOTED=0
+    [[ "${migrate_done}" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return 0
+    for entry in "${!_ENV_CHANGES[@]}"; do
+        file="${entry%|*}"
+        ( with_env_lock "${file}" _env_keys_restore_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+            || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the update has its old value."
+    done
+    print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
 }
 
 # What: adds missing keys and normalizes legacy .env state
@@ -5469,15 +5482,12 @@ migrate_env_for_update() (
     require_env_file "${install_dir}" "${env_file}"
     note_env_overrides "${env_file}"
 
-    # What: a failed run puts the original .env back
+    # What: a failed run puts each changed key back
     # Why: no failed check may leave .env half-written
     # From: Issue #1683 | PR #1858
-    migrate_target="${env_file}" migrate_done=0 migrate_snapshot_ok=0
-    migrate_snapshot=$(mktemp "$(dirname "${env_file}")/.$(basename "${env_file}").before.XXXXXX") \
-        || die "Cannot snapshot ${env_file} before the update (exit $?)."
+    local -A _ENV_CHANGES=()
+    migrate_target="${env_file}" migrate_done=0 _ENV_CHANGES_NOTED=1
     trap migrate_env_restore EXIT
-    copy_with_attributes --content "${env_file}" "${migrate_snapshot}" || die "Cannot snapshot ${env_file} (exit $?)."
-    migrate_snapshot_ok=1
 
     print_step "Checking runtime .env"
 
