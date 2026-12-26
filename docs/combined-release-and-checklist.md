@@ -929,6 +929,14 @@ before (or has no baseline) and is unhealthy now.
 - Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
   writers under `with_env_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
+- A `setup.sh` run that fails, gets a signal or meets a second run (`on_exit`,
+  `roll_back_if_stopped`, `hold_operation_lock`), and a restore from a damaged
+  archive have no CI check: a ci.bats test is new test code and needs
+  maintainer ACK (AG-CODE-010). Manual check: press Ctrl-C while `setup.sh
+  update` verifies the new stack; the old stack runs again, `.env` and
+  `current` are as before. Start `setup.sh backup` while an update runs; it
+  ends with `Another setup.sh run is in progress` and changes nothing. Run
+  `setup.sh restore` with a cut-off archive; the stack keeps running.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
   (`DHCP_SUBNET_START`, `DHCP_RELAY_LOCAL_ADDR` in `migrate_env_for_update`
   and the wizard): section 10.3, row "Empty anchor", is live only.
