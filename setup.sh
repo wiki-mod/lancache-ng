@@ -3981,6 +3981,15 @@ sot_compose_env() {
     done
 }
 
+# What: sets key $1 to $2 from old file $4 in env file $3
+# Why: old files allowed characters that the .env bars
+# From: Issue #1683 | PR #2017
+adopt_old_env_value() {
+    env_value_is_safe "$2" \
+        || die "$1 in $4 holds a character the .env cannot keep (${ENV_UNSAFE_CHARS_TEXT}). $5, then rerun setup.sh update."
+    set_env_key "$1" "$2" "$3"
+}
+
 # What: "svc KEY [TARGET]" rows moved out of config/prod
 # Why: config/prod is gone; .env is the one value owner
 # From: Issue #1683 | PR #1858
@@ -4005,7 +4014,7 @@ config_prod_moved_keys() {
 # Why: compose environment would shadow them silently
 # From: Issue #1683 | PR #1858
 adopt_moved_config_prod_keys() {
-    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env raw current
+    local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env value current
     install_dir_is prod "${install_dir}" || return 0
     repo_root=$(legacy_repo_root "${install_dir}") \
         || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
@@ -4021,16 +4030,16 @@ adopt_moved_config_prod_keys() {
             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
             continue
         fi
-        raw=$(env_raw_assignments "${key}" "${local_env}" last) \
+        value=$(get_env_var "${key}" "${local_env}") \
             || die "Cannot read ${key} from ${local_env} (exit $?)."
         if [[ -z "${target}" ]]; then
-            set_env_assignment "${key}" "${raw}" "${env_file}"
+            adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line"
             continue
         fi
-        current=$(env_raw_assignments "${target}" "${env_file}" last) \
+        current=$(get_env_var "${target}" "${env_file}") \
             || die "Cannot read ${target} from ${env_file} (exit $?)."
-        [[ "${raw}" == "${current}" ]] \
-            || die "${key}=${raw} in ${local_env} differs from ${target}=${current} in ${env_file}; both must be the same address. Set ${target}, remove ${key} from ${local_env}, then rerun setup.sh update."
+        [[ "${value}" == "${current}" ]] \
+            || die "${key}=${value} in ${local_env} differs from ${target}=${current} in ${env_file}; both must be the same address. Set ${target}, remove ${key} from ${local_env}, then rerun setup.sh update."
     done <<< "${rows}"
     [[ "${step}" = drop ]] || return 0
     # What: an emptied legacy <svc>.local.env is deleted
@@ -5843,6 +5852,7 @@ migrate_env_for_update() (
 
     print_ok ".env is complete for the current deploy/prod template"
     migrate_done=1
+    merge_retired_ui_settings "${install_dir}" "${env_file}" retire
     adopt_moved_config_prod_keys "${install_dir}" "${env_file}" drop
 )
 
@@ -8404,11 +8414,6 @@ merge_retired_ui_settings() {
     # Why: "Overwrite? y" means the wizard answers count
     # From: Issue #1683 | PR #2017
     if [[ "${mode}" = merge ]]; then
-        # What: every value is checked first, then written
-        # Why: a stop on a later line must not half-merge
-        # From: Issue #1683 | PR #2017
-        local -a merge_keys=() merge_values=()
-        local i
         while IFS= read -r line; do
             [[ "${line}" == *=* ]] || continue
             list_has "${line}" "${seen}" && continue
@@ -8427,23 +8432,15 @@ merge_retired_ui_settings() {
                     fi
                     ;;
             esac
-            # What: names the key, not its value, and a fix
-            # Why: the old ui file allowed what .env bars
-            # From: Issue #1683 | PR #2017
-            env_value_is_safe "${value}" \
-                || die "The Admin UI setting ${key} holds a character the .env cannot keep (${ENV_UNSAFE_CHARS_TEXT}). Change it in the Admin UI of the running version, then rerun setup.sh update."
-            validate_env_value "${key}" "${value}"
-            merge_keys+=("${key}")
-            merge_values+=("${value}")
-        done <<< "${raw}"
-        for i in "${!merge_keys[@]}"; do
-            set_env_key "${merge_keys[i]}" "${merge_values[i]}" "${env_file}"
+            adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
+                "Change it in the Admin UI of the running version"
             count=$((count + 1))
-        done
+        done <<< "${raw}"
         [[ "${count}" -eq 0 ]] || print_ok "Merged ${count} Admin UI setting(s) from ${name} into ${env_file}"
+        return 0
     fi
-    # What: the copy marks this state as merged
-    # Why: the next run merges only later changes
+    # What: "retire": the copy marks this state as merged
+    # Why: only a finished run may keep a later one from it
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "${volume}") || exit $?
