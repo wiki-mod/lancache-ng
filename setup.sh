@@ -69,6 +69,14 @@ BACKUP_ROOT="${LANCACHE_BACKUP_ROOT:-/var/backups/lancache-ng}"
 # Why: curl | bash clones before any SOT file exists
 # From: Issue #1683 | PR #1912
 LANCACHE_REPO_URL="https://github.com/wiki-mod/lancache-ng"
+# What: owner and name of the repository
+# Why: image prefix and raw file URL read one value
+# From: Issue #1683
+LANCACHE_REPO_SLUG="${LANCACHE_REPO_URL#https://github.com/}"
+# What: 1 once the root table named the command
+# Why: only such a command may install a missing tool
+# From: Issue #1683
+COMMAND_CHANGES_HOST=0
 # What: tag of a source archive; git fills it at export
 # Why: an archive has no .git; the tag is its version
 # From: Issue #1683 | PR #1858
@@ -368,7 +376,32 @@ yn_default() {
 # Why: one owner of the root check of every command
 # From: Issue #1683 | PR #2017
 require_root() {
-    [[ "$(id -u)" = "0" ]] || die "This command must be run as root (sudo ./setup.sh $1)."
+    (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh $1)."
+}
+
+# What: the commands that change the host need root
+# Why: one table, asked before any download or change
+# From: Issue #1683
+require_root_for_command() {
+    case "$1" in
+        install | install-requirements | update | auto-update | backup | restore | secondary \
+            | update-ip | configure-upstream-dns | reset-to-last-known-good-config | reset-sign-in \
+            | converge-reconcile | converge-tick | openrc-loop)
+            require_root "$1"
+            COMMAND_CHANGES_HOST=1
+            ;;
+        *) ;;
+    esac
+}
+
+# What: refuses command $1 on the secondary in $2
+# Why: ui, Kea and zone data exist only on a primary
+# From: Issue #1683
+require_primary_dir() {
+    local what="$1" dir="$2" name
+    install_dir_is secondary "${dir}" || return 0
+    name=$(secondary_name_of "${dir}") || name="<name>"
+    die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
 }
 
 # What: rejects a missing value or a flag as value
@@ -1908,7 +1941,6 @@ ensure_docker_userland_proxy() {
 # From: Issue #1683 | PR #1858
 ensure_stack_requirements_installed() {
     local info out
-    require_root "install-requirements"
     # What: refuses an unsupported arch before any install
     # Why: no host change on a host the stack cannot run on
     # From: Issue #1683 | PR #1858
@@ -3978,13 +4010,6 @@ channel_ref_commit() {
     die "Branch, tag or commit '${ref}' is not on origin of ${repo_dir}; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
 }
 
-# What: returns LANCACHE_SETUP_GIT_REF, empty if unset
-# Why: unset keeps the default branch behavior
-# From: Issue #1683 | PR #1858
-resolve_setup_bootstrap_ref() {
-    printf '%s\n' "${LANCACHE_SETUP_GIT_REF:-}"
-}
-
 # What: repo root two levels above a deploy/prod dir
 # Why: locates certs and cdn-domains.txt
 # From: Issue #1683 | PR #1858
@@ -5209,7 +5234,7 @@ resolve_lancache_image_prefix() {
     local env_file="${1:-}" prefix
 
     prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $?
-    prefix="${prefix:-${LANCACHE_REPO_URL#https://github.com/}}"
+    prefix="${prefix:-${LANCACHE_REPO_SLUG}}"
     validate_lancache_image_prefix "${prefix}"
     printf '%s\n' "${prefix}"
 }
@@ -6985,6 +7010,7 @@ cmd_restore() (
 # Why: per-command detail lives in its own help block
 # From: Issue #1683 | PR #1858
 print_usage() {
+    local default_dir="${1:-${DEFAULT_INSTALL_DIR:-}}"
     cat <<EOF
 LanCache-NG setup
 
@@ -7007,17 +7033,17 @@ Commands:
                        sequence the install wizard would ask for a given set
                        of answers, without touching the filesystem, network,
                        or Docker. See './setup.sh list-prompts --help'.
-  update [install-dir] Update an existing stack. Default dir: ${DEFAULT_INSTALL_DIR}
+  update [install-dir] Update an existing stack. Default dir: ${default_dir}
   auto-update [install-dir]
                        Run the scheduled update check now; the update timer
-                       calls it. Default dir: ${DEFAULT_INSTALL_DIR}
+                       calls it. Default dir: ${default_dir}
   update-ip [install-dir]
                        Change the configured HTTP and HTTPS listener IPs.
-                       Default dir: ${DEFAULT_INSTALL_DIR}
+                       Default dir: ${default_dir}
   configure-upstream-dns [install-dir]
                        Show, set, change or remove the external DNS server
                        for names LanCache-NG does not know.
-                       Default dir: ${DEFAULT_INSTALL_DIR}
+                       Default dir: ${default_dir}
   debug [install-dir]  Print diagnostic information for an existing stack.
   compose <install-dir> <compose args>
                        Run docker compose with the files and settings of the
@@ -8040,7 +8066,7 @@ require_one_code_choice() {
 channel_code_checkout() {
     local channel="$1" target dir branch words
     CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
-    target=$(resolve_setup_bootstrap_ref) || exit $?
+    target="${LANCACHE_SETUP_GIT_REF:-}"
     require_one_code_choice "${channel}" "${target}"
     # What: a named non-channel branch installs in place
     # Why: the operator chose that revision (AG-OP-009)
@@ -8488,11 +8514,7 @@ perform_stack_update_flow() {
 cmd_update() {
     local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
-    # What: update refuses a secondary dir
-    # Why: it would migrate the secondary into a primary
-    # From: Issue #1683 | PR #2017
-    ! install_dir_is secondary "${install_dir}" \
-        || die "${install_dir} is a secondary DNS node; update only runs a primary. Update it with: setup.sh secondary --name $(secondary_name_of "${install_dir}") --rotate (asks for a new token). Nothing was changed."
+    require_primary_dir update "${install_dir}"
     # What: a lone setup.sh first fetches its channel code
     # Why: without it a v0.3 quickstart is not migrated
     # From: Issue #1683
@@ -8689,6 +8711,7 @@ cmd_auto_update() {
     local fixed_tag kind
 
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+    require_primary_dir auto-update "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
 
     # What: re-checks AUTO_UPDATE_ENABLED before acting
@@ -9344,6 +9367,7 @@ cmd_reset_to_last_known_good_config() {
     # Why: a relative path would double env_file's path
     # From: Issue #1683 | PR #1858
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+    require_primary_dir reset-to-last-known-good-config "${install_dir}"
 
     # What: then zone and snapshot (DNS) or snapshot (Kea)
     # Why: DNS snapshots are per zone; Kea has one file
@@ -9899,7 +9923,7 @@ cmd_reset_sign_in() {
         shift
     done
     install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
-    require_root "reset-sign-in [install-dir]"
+    require_primary_dir reset-sign-in "${install_dir}"
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     # What: stops when .env.local sets a sign-in key
     # Why: its value wins, and setup.sh never writes it
@@ -9940,8 +9964,8 @@ cmd_update_ip() {
 
     print_title_box "Reconfigure IPs"
 
-    require_root "update-ip [install-dir]"
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+    require_primary_dir update-ip "${install_dir}"
     assert_prebuilt_image_platform_supported
 
     print_step "Reading current configuration"
@@ -10095,8 +10119,8 @@ cmd_configure_upstream_dns() {
 
     print_title_box "External DNS server"
 
-    require_root "configure-upstream-dns [install-dir]"
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
+    require_primary_dir configure-upstream-dns "${install_dir}"
 
     print_step "Reading current configuration"
 
@@ -10173,18 +10197,49 @@ check_dns_upstream_or_restore() {
     return 1
 }
 
+# What: prints file $1 of git ref $2 from the repository
+# Why: first download of a run; curl may be missing
+# From: Issue #1683
+lancache_ref_file_download() {
+    local path="$1" raw
+    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/${2:-HEAD}/${path}"
+    # What: only a command that changes the host installs
+    # Why: help and reading commands must not
+    # From: Issue #1683
+    [[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools curl >&2
+    command_available curl \
+        || die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
+    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?). Nothing was changed."
+}
+
 # What: a repo file's text: checkout or the same ref
 # Why: one owner; a curl|bash secondary has no checkout
 # From: Issue #1683 | PR #1858
 lancache_repo_file_text() {
-    local path="$1" local_file="${SCRIPT_DIR}/$1" ref raw
+    local path="$1" local_file="${SCRIPT_DIR}/$1"
     if [[ -f "${local_file}" ]]; then
         cat -- "${local_file}" || die "Failed to read ${local_file} (exit $?)."
         return 0
     fi
-    ref=$(resolve_setup_bootstrap_ref) || exit $?
-    raw="https://raw.githubusercontent.com/${LANCACHE_REPO_URL#https://github.com/}/${ref:-HEAD}/${path}"
-    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+    lancache_ref_file_download "${path}" "${LANCACHE_SETUP_GIT_REF:-}"
+}
+
+# What: hands the run to setup.sh of LANCACHE_SETUP_GIT_REF
+# Why: a piped script would read the SOT of other code
+# From: Issue #1683
+run_setup_of_ref() {
+    local ref="${LANCACHE_SETUP_GIT_REF:-}" text
+    [[ ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || return 0
+    [[ -n "${ref}" && "${LANCACHE_SETUP_REF_RUNS:-}" != "${ref}" ]] || return 0
+    text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
+    [[ "${text}" = '#!'*bash* ]] || die "setup.sh of ${ref} is no bash script. Nothing was changed."
+    print_step "Running setup.sh of ${ref}" >&2
+    export LANCACHE_SETUP_REF_RUNS="${ref}"
+    # What: the unread rest of a piped setup.sh is dropped
+    # Why: a program it starts must not read it as input
+    # From: Issue #1683
+    [[ $- != *s* ]] || exec < /dev/null || exit $?
+    exec bash <(printf '%s\n' "${text}") "$@"
 }
 
 # What: dies naming each NAME=VALUE pair with empty value
@@ -10417,18 +10472,12 @@ cmd_secondary() {
                 rotate=1
                 shift
                 ;;
-            -h|--help)
-                print_command_help secondary
-                exit 0
-                ;;
             *)
                 print_command_help secondary >&2
                 die "Unknown argument: $1"
                 ;;
         esac
     done
-
-    require_root "secondary"
 
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
@@ -10902,36 +10951,58 @@ load_script_dir_sot() {
     PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
     PROD_COMPOSE="${SCRIPT_DIR}/${PROD_COMPOSE_REL}"
 }
-load_script_dir_sot
 
-# What: DEFAULT_INSTALL_DIR is set before any command
-# Why: the help and every command read it
-# From: Issue #1683 | PR #1912
-ensure_default_install_dir
-
-# What: no command prints the help and changes nothing
-# Why: only the explicit install command installs
-# From: Issue #1683 | PR #1858
-if [[ -z "${1:-}" ]]; then
-    print_usage
-    exit 0
-fi
 # What: maps old command spellings to their names
 # Why: docs/README.md still names --reconfigure
 # From: Issue #1683 | PR #1912
-setup_command="$1"
+setup_command="${1:-}"
 case "${setup_command}" in
     --secondary) setup_command=secondary ;;
     --reconfigure|reconfigure) setup_command=update-ip ;;
     install-requirements-primary|install-requirements-secondary)
         setup_command=install-requirements ;;
+    *) ;;
 esac
 # What: "<command> --help" asks print_command_help
-# Why: one check; that function owns the help list
+# Why: known before the root check; help needs no root
 # From: Issue #1683 | PR #1912
-if [[ "${2:-}" = "--help" || "${2:-}" = "help" ]] \
-    && [[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop|help|--help|-h)$ ]]; then
+help_asked=0
+[[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
+if [[ "${setup_command}" = secondary ]]; then
+    for help_arg in "${@:2}"; do
+        [[ "${help_arg}" != "-h" && "${help_arg}" != "--help" ]] || help_asked=1
+    done
+fi
+[[ ! "${setup_command}" =~ ^(compose|converge-reconcile|converge-tick|openrc-loop)$ ]] || help_asked=0
+# What: no command or help prints the help, changes nothing
+# Why: only the explicit install command installs
+# From: Issue #1683 | PR #1858
+usage_asked=0
+[[ ! "${setup_command}" =~ ^(|help|--help|-h)$ ]] || usage_asked=1
+# What: without a local SOT the help downloads nothing
+# Why: the help needs one SOT value; it names its key
+# From: Issue #1683
+if [[ "${usage_asked}" = 1 && ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]]; then
+    print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}"
+    exit 0
+fi
+[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
+load_script_dir_sot
+# What: DEFAULT_INSTALL_DIR is set before any command
+# Why: the help and every command read it
+# From: Issue #1683 | PR #1912
+ensure_default_install_dir
+if [[ "${usage_asked}" = 1 ]]; then
+    print_usage
+    exit 0
+fi
+# What: a command without help text runs as without --help
+# Why: its root check comes from here
+# From: Issue #1683
+if [[ "${help_asked}" = 1 ]]; then
     print_command_help "${setup_command}" && exit 0
+    require_root_for_command "${setup_command}"
 fi
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
@@ -11005,7 +11076,6 @@ case "${setup_command}" in
         shift; cmd_reset_to_last_known_good_config "$@"; exit 0 ;;
     reset-sign-in)
         shift; cmd_reset_sign_in "$@"; exit 0 ;;
-    help|--help|-h) print_usage; exit 0 ;;
     *)           die "Unknown command: $1. Run './setup.sh --help' for available commands." ;;
 esac
 
@@ -11023,11 +11093,6 @@ printf "  Help:  ./setup.sh --help (use './setup.sh <command> --help' for detail
 # From: Issue #1683 | PR #1858
 if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     print_step "Checking prerequisites"
-
-    # What: install runs as root only
-    # Why: it writes host units, Docker settings and state
-    # From: Issue #1683 | PR #2017
-    require_root "install"
 
     # What: installs what the stack needs on this host
     # Why: every later step uses Docker, jq or the tools
