@@ -721,13 +721,15 @@ lan_domain_problem() {
     fi
 }
 
-# What: true if lan_domain_problem names no problem
-# Why: ask_checked takes a yes/no check with one argument
+# What: true for a usable LAN domain, else prints why not
+# Why: ask_checked takes a yes/no check and shows the text
 # From: Issue #1683
 is_lan_domain() {
     local problem
     problem=$(lan_domain_problem "$1") || exit $?
-    [[ -z "${problem}" ]]
+    [[ -n "${problem}" ]] || return 0
+    printf '%s\n' "${problem}"
+    return 1
 }
 
 # What: asks the optional upstream DNS questions
@@ -1240,7 +1242,7 @@ is_offered_channel() {
     selectable=$(lancache_selectable_channels) || exit $?
     list_has "$1" "${selectable}" && return 0
     reason=$(retired_channel_reason "$1") || exit $?
-    printf '%sanswer one of: %s\n' "${reason:+"'$1' is no longer supported (${reason}); "}" "$(lines_joined / "${selectable}")"
+    printf '%sanswer one of: %s\n' "${reason:+"'$1' is ${reason}; "}" "$(lines_joined / "${selectable}")"
     return 1
 }
 
@@ -1250,7 +1252,7 @@ is_offered_channel() {
 retired_channel_reason() {
     local retired
     retired=$(lancache_release_rows retired) || exit $?
-    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print; exit }' <<< "${retired}"
+    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print "no longer supported (" $0 ")"; exit }' <<< "${retired}"
 }
 
 # What: runs a broadcast DHCP probe before Kea activation
@@ -4713,7 +4715,7 @@ validate_lancache_image_channel() {
     valid=$(lines_joined ' ' "${valid}")
     reason=$(retired_channel_reason "${channel}") || exit $?
     [[ -z "${reason}" ]] \
-        || die "LANCACHE_IMAGE_CHANNEL=${channel} is no longer supported (${reason}). Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
+        || die "LANCACHE_IMAGE_CHANNEL=${channel} is ${reason}. Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
     die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
 }
 
@@ -5464,8 +5466,7 @@ migrate_env_for_update() (
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
 
-    [[ -f "${env_file}" ]] \
-        || die "Missing ${env_file}. Cannot update safely because local runtime configuration is not available."
+    require_env_file "${install_dir}" "${env_file}"
     note_env_overrides "${env_file}"
 
     # What: a failed run puts the original .env back
@@ -5954,6 +5955,15 @@ die_no_stack_found() {
     die "No stack found in ${install_dir}. If this is a fresh primary install, run ./setup.sh install. If this is a secondary DNS node, pass its directory: deploy/prod of its channel checkout, or for an old secondary the directory named after --name, e.g.: ./setup.sh <command> /path/to/that-directory"
 }
 
+# What: dies unless env file $2 of stack dir $1 exists
+# Why: update and every other command name the same cause
+# From: Issue #1683
+require_env_file() {
+    [[ ! -f "$2" ]] || return 0
+    [[ -f "$1/docker-compose.yml" ]] || die_no_stack_found "$1"
+    die "No .env found for $1 (expected $2)."
+}
+
 # What: prints the stack's env file; dies when it is absent
 # Why: one check; "write" is for commands that change it
 # From: Issue #1683 | PR #1858
@@ -5962,7 +5972,7 @@ require_stack_env_file() {
     install_dir=$(resolve_stack_dir_checked "$1") || exit $?
     [[ "${2:-}" != write ]] || rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    [[ -f "${env_file}" ]] || die "No .env found for ${install_dir} (expected ${env_file})."
+    require_env_file "${install_dir}" "${env_file}"
     printf '%s\n' "${env_file}"
 }
 
@@ -8111,7 +8121,7 @@ cmd_update() {
     if [[ ! -f "${PROD_COMPOSE}" ]]; then
         local env_file channel tag
         env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-        [[ -f "${env_file}" ]] || die_no_stack_found "${install_dir}"
+        require_env_file "${install_dir}" "${env_file}"
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
         tag=$(shell_or_env_value LANCACHE_IMAGE_TAG "${env_file}") || exit $?
         if is_commit_image_tag "${tag}" || is_release_tag "${tag}"; then
@@ -10819,7 +10829,7 @@ print_step "LAN domain"
 DHCP_DOMAIN=$(prod_env_default DHCP_DOMAIN) || exit $?
 printf "  Every local name ends in this domain. With %s\n" "${DHCP_DOMAIN}"
 printf "  a printer is printer.%s; with lan printer.lan.\n\n" "${DHCP_DOMAIN}"
-ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Not a usable LAN domain (like ${DHCP_DOMAIN} or lan; no .arpa, .localhost or .invalid)" 0 dns_name_normalized
+ask_checked DHCP_DOMAIN "LAN domain" "${DHCP_DOMAIN}" is_lan_domain "Invalid LAN domain" 0 dns_name_normalized
 print_ok "LAN domain: ${DHCP_DOMAIN}"
 # What: optional extra LAN domains, each its own zone
 # Why: DHCP subnets may hand out another LAN domain
