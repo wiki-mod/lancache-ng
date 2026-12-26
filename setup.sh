@@ -2295,6 +2295,28 @@ set_env_key() {
     set_env_assignment "${key}" "${value}" "${env_file}"
 }
 
+# What: the line KEY=value, or nothing for the default $3
+# Why: .env never repeats a default; a missing key means it
+# From: Issue #1683
+env_deviation_line() {
+    [[ "$2" != "$3" ]] || return 0
+    validate_env_value "$1" "$2"
+    printf '%s=%s\n' "$1" "$2"
+}
+
+# What: stores key $1=$2 in file $4, or drops it at default $3
+# Why: one rule for the first .env and for every update
+# From: Issue #1683
+set_env_key_unless_default() {
+    local line
+    line=$(env_deviation_line "$1" "$2" "$3") || exit $?
+    if [[ -n "${line}" ]]; then
+        set_env_key "$1" "$2" "$4"
+    else
+        remove_env_key "$1" "$4"
+    fi
+}
+
 # What: dies on a bad .env key or a line break in a value
 # Why: one owner of the raw-assignment check
 # From: Issue #1683 | PR #1858
@@ -2526,8 +2548,7 @@ set_optional_env_path_override_if_needed() {
     # What: leaves optional keys absent at the derived root
     # Why: a later LANCACHE_STATE_DIR change still applies
     # From: Issue #1683 | PR #1858
-    [[ "${desired_path}" = "${derived_path}" ]] && return 0
-    set_env_key "${key}" "${desired_path}" "${env_file}"
+    set_env_key_unless_default "${key}" "${desired_path}" "${derived_path}" "${env_file}"
 }
 
 # What: deletes every assignment of the key
@@ -3990,6 +4011,14 @@ adopt_old_env_value() {
     set_env_key "$1" "$2" "$3"
 }
 
+# What: ends the use of old settings that .env now holds
+# Why: a rollback restores .env alone and needs them again
+# From: Issue #1683
+retire_old_settings() {
+    merge_retired_ui_settings "$1" "$2" retire
+    adopt_moved_config_prod_keys "$1" "$2" drop
+}
+
 # What: "svc KEY [TARGET]" rows moved out of config/prod
 # Why: config/prod is gone; .env is the one value owner
 # From: Issue #1683 | PR #1858
@@ -4019,7 +4048,7 @@ adopt_moved_config_prod_keys() {
     repo_root=$(legacy_repo_root "${install_dir}") \
         || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
     rows=$(config_prod_moved_keys)
-    # What: copy runs in the update, drop after it succeeds
+    # What: copy runs in the update, drop after a healthy start
     # Why: a failed update must never lose an operator value
     # From: Issue #1683 | PR #1858
     while read -r svc key target; do
@@ -5712,15 +5741,8 @@ migrate_env_for_update() (
         fi
     fi
 
-    # What: only a mode other than the default is stored
-    # Why: .env never repeats a default
-    # From: Issue #1683
     dhcp_mode_default=$(prod_env_default DHCP_MODE) || exit $?
-    if [[ "${dhcp_mode}" = "${dhcp_mode_default}" ]]; then
-        remove_env_key DHCP_MODE "${env_file}"
-    else
-        set_env_key DHCP_MODE "${dhcp_mode}" "${env_file}"
-    fi
+    set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}"
     # What: drops the 1.x Kea switch after it was read
     # Why: DHCP_MODE owns the choice; nothing reads the key
     # From: Issue #1683 | PR #1912
@@ -5859,8 +5881,6 @@ migrate_env_for_update() (
 
     print_ok ".env is complete for the current deploy/prod template"
     migrate_done=1
-    merge_retired_ui_settings "${install_dir}" "${env_file}" retire
-    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" drop
 )
 
 # What: maps a tool to its package for the host manager
@@ -6618,6 +6638,8 @@ cmd_restore() (
         # Why: errexit is off inside "if !"
         # From: Issue #1683 | PR #1858
         migrate_env_for_update "${install_dir}" 1 || exit $?
+        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+        retire_old_settings "${install_dir}" "${env_file}"
         if compose_stack_available "${install_dir}"; then
             validate_compose_config "${install_dir}"
         else
@@ -8117,6 +8139,7 @@ perform_stack_update_flow() {
     local legacy_ca_root
     legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $?
     migrate_legacy_ca "${legacy_ca_root}/certs" "${_UPDATE_ENV_FILE}" 1
+    retire_old_settings "${install_dir}" "${_UPDATE_ENV_FILE}"
     # What: the root keeps no code once a channel dir runs
     # Why: switch and quickstart migration both leave it
     # From: Issue #1683 | PR #2002
@@ -8447,7 +8470,7 @@ merge_retired_ui_settings() {
         return 0
     fi
     # What: "retire": the copy marks this state as merged
-    # Why: only a finished run may keep a later one from it
+    # Why: a run that failed later must be able to repeat it
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "${volume}") || exit $?
@@ -11192,14 +11215,6 @@ done <<< "${secret_rows}"
 UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}")
 [[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
 
-# What: the line KEY=value, or nothing for the default $3
-# Why: .env never repeats a default; a missing key means it
-# From: Issue #1683
-env_deviation_line() {
-    [[ "$2" != "$3" ]] || return 0
-    validate_env_value "$1" "$2"
-    printf '%s=%s\n' "$1" "$2"
-}
 CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
 CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
 CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
