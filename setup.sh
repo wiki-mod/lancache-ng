@@ -36,7 +36,7 @@ while [[ -L "${SETUP_FILE}" ]]; do
 done
 [[ -f "${SETUP_FILE}" ]] || SETUP_FILE=""
 # What: directory of this setup.sh; /dev/null from a pipe
-# Why: curl pipes have no source dir; paths resolve from it
+# Why: no path built on it may exist when run from a pipe
 # From: Issue #1683 | PR #2017
 SCRIPT_DIR=/dev/null
 if [[ -n "${SETUP_FILE}" ]]; then
@@ -75,7 +75,7 @@ OPERATION_LOCK_HOLDER=""
 # From: Issue #1683 | PR #2017
 readonly STACK_STOPPED_BY_DOCKER="${OPERATION_LOCK_DIR}/stopped-by-docker"
 # What: the directory that holds the backups
-# Why: one place; rollback must find the backups there
+# Why: rollback must find what update and backup wrote
 # From: Issue #1683 | PR #1858
 BACKUP_ROOT="${LANCACHE_BACKUP_ROOT:-/var/backups/lancache-ng}"
 # What: bootstrap copy of the SOT LANCACHE_REPO_URL
@@ -146,7 +146,7 @@ ROLLBACK_RUNS=0
 SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
 SETTINGS_COMPLETE=1
 # What: files the run added next to them
-# Why: they go with the new settings
+# Why: a failed run must not leave them behind
 # From: Issue #1683 | PR #2017
 SETTINGS_ADDED=()
 # What: env file and old rows of a key change under way
@@ -243,7 +243,7 @@ BOLD="" RESET=""
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
 # What: one output format for steps, results and errors
-# Why: the colors follow the fd that the message goes to
+# Why: stdout and stderr can differ: terminal or file
 # From: Issue #1683 | PR #1858
 print_marked() {
     local colour="$1" mark="$2" on off
@@ -266,7 +266,7 @@ print_skip() { print_marked '0;33' ↷ "SKIP: $*" >&2; }
 die()        { print_error "$*"; exit 1; }
 
 # What: prints a rule of $1 frame characters
-# Why: both frames draw their lines one way; no locale
+# Why: tr works on bytes and cannot repeat such a character
 # From: Issue #1683 | PR #2017
 rule_line() {
     local rule
@@ -275,7 +275,7 @@ rule_line() {
 }
 
 # What: prints "LanCache-NG — $1" in a frame; $1 is ASCII
-# Why: one frame for every guided flow; no locale needed
+# Why: under LANG=C, ${#title} counts bytes, not characters
 # From: Issue #1683 | PR #2017
 print_title_box() {
     local title="$1" inner=39 rule pad
@@ -294,8 +294,8 @@ print_heading() {
     printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
 }
 
-# What: prints result text $2 between two green rules
-# Why: one look for the end of a flow; $1 is its ANSI colour
+# What: result text $2 in colour $1 between green rules
+# Why: every guided flow ends with the same look
 # From: Issue #1683 | PR #2017
 print_result_banner() {
     local text="$2" rule colour green
@@ -308,7 +308,7 @@ print_result_banner() {
 }
 
 # What: array $1 = items of $2 split at commas, blanks, LF
-# Why: one owner for every key, IP or name list; no glob
+# Why: an unquoted split would expand * to file names
 # From: Issue #1683 | PR #2017
 list_items_into() {
     local -n _items_ref="$1"
@@ -449,7 +449,7 @@ ask_checked() {
     while true; do
         _ask_checked_ref="${REPLY}"
         # What: function $7 reshapes the answer first
-        # Why: it is checked and stored in that one form
+        # Why: the check must see the value that is stored
         # From: Issue #1683 | PR #2017
         [[ -z "${normalize}" ]] || _ask_checked_ref=$("${normalize}" "${REPLY}") || exit $?
         [[ "${optional}" = 1 && -z "${_ask_checked_ref}" ]] && break
@@ -473,7 +473,7 @@ list_answer_into() {
 }
 
 # What: false and the first problem of a list answer
-# Why: the list check of ask_list, run by ask_checked
+# Why: ask_checked needs one check for the whole list
 # From: Issue #1683
 _list_answer_ok() {
     local text="$1" label="$2" none_word="$3" optional="$4" check="$5" entry key problem=""
@@ -496,8 +496,8 @@ _list_answer_ok() {
     return 1
 }
 
-# What: asks a list, checks each entry, asks again on fault
-# Why: the list form of ask_checked; items into array $1
+# What: asks for a list; its items go to array $1
+# Why: ask_checked knows one value, not a list
 # From: Issue #1683
 ask_list() {
     local optional=0 none_word="" answer
@@ -579,7 +579,7 @@ require_root() {
 }
 
 # What: root check of command $1 before its first step
-# Why: one table; help and reading commands need no root
+# Why: help and reading commands must work without root
 # From: Issue #1683
 require_root_for_command() {
     case "$1" in
@@ -661,7 +661,7 @@ work_path() {
 }
 
 # What: removes the work files of this shell
-# Why: exec runs no EXIT trap; it calls this first
+# Why: exec runs no EXIT trap, so the files would stay
 # From: Issue #1683 | PR #2017
 remove_work_paths() {
     (( ${#WORK_PATHS[@]} > 0 )) || return 0
@@ -679,7 +679,7 @@ holds_operation_lock() {
 }
 
 # What: takes the operation lock for $1; 1 when it is held
-# Why: the fd passes through exec; a nested call reuses it
+# Why: an exec or a nested setup.sh must not block itself
 # From: Issue #1683 | PR #2017
 try_operation_lock() {
     local what="$1" fd stamp
@@ -714,7 +714,7 @@ note_operation_lock() {
 }
 
 # What: takes the operation lock for command $1 or dies
-# Why: a second command stops; short unit starts are awaited
+# Why: two commands would change the same stack at once
 # From: Issue #1683 | PR #2017
 hold_operation_lock() {
     local what="$1" told=0
@@ -847,7 +847,7 @@ is_valid_dns_name() {
 }
 
 # What: a DNS name in lower case without its final dots
-# Why: one spelling, as Rust bare_zone; "." becomes empty
+# Why: DNS names are equal in any case and with a dot
 # From: Issue #1683 | PR #2017
 dns_name_normalized() {
     local name="${1,,}"
@@ -855,7 +855,7 @@ dns_name_normalized() {
 }
 
 # What: true for one DHCP NTP entry: an IPv4 or a DNS name
-# Why: watchdog and UI resolve names; digits stay IPv4
+# Why: a broken IPv4 like 1.2.3 must not pass as a name
 # From: Issue #1683 | PR #1912
 is_valid_dhcp_ntp_server() {
     local entry="${1:-}"
@@ -878,7 +878,7 @@ is_valid_dhcp_ntp_list() {
 }
 
 # What: splits an IPv4 CIDR into address and prefix 0-32
-# Why: one parser; the address check is is_valid_ipv4
+# Why: a prefix above 32 would shift by a negative count
 # From: Issue #1683 | PR #1858
 ipv4_cidr_split() {
     local -n _cidr_net_ref="$2" _cidr_bits_ref="$3"
@@ -939,7 +939,7 @@ ip_value_form() {
 }
 
 # What: host:port of $1 and $2; an IPv6 host gets brackets
-# Why: the rule of Rust host_port; bare, the port is unclear
+# Why: 2001:db8::1:53 does not show where the port begins
 # From: Issue #1683 | PR #2020
 host_port() {
     if [[ "$1" == *:* ]]; then
@@ -1146,14 +1146,14 @@ dns_upstream_answers() {
 }
 
 # What: true for the answer all or domains
-# Why: the check of the forward question for ask_checked
+# Why: ask_checked takes its check as a function name
 # From: Issue #1918 | PR #2017
 is_dns_forward_scope() {
     [[ "$1" = all || "$1" = domains ]]
 }
 
 # What: why a LAN domain is unusable; $2 = main for extras
-# Why: each domain is a zone; the ui refuses the same names
+# Why: the ui refuses these names, so install must, too
 # From: Issue #1683
 lan_domain_problem() {
     local entry main="${2:-}"
@@ -1173,7 +1173,7 @@ lan_domain_problem() {
 }
 
 # What: true for a usable LAN domain; else prints the reason
-# Why: the check of the LAN domain prompt, by ask_checked
+# Why: ask_checked needs an exit code and the reason
 # From: Issue #1683 | PR #2017
 is_lan_domain() {
     local problem
@@ -1224,7 +1224,7 @@ prompt_dns_upstream() {
 }
 
 # What: asks for local private PTR zones; kea needs them on
-# Why: off sends PTR lookups on like every other name
+# Why: Kea writes its PTR records into these zones
 # From: Issue #1918 | PR #1858
 prompt_dns_local_reverse_zones() {
     local current="$1" dhcp_mode="$2" yn
@@ -1291,8 +1291,8 @@ host_ipv4_addresses() {
     done <<< "${rows}"
 }
 
-# What: reports a failed host address listing, exit as $1
-# Why: one text; $2 = warn goes on, $3 is the next step
+# What: address listing failed with $1; $2 = warn goes on
+# Why: a caller that can ask for the IP may go on
 # From: Issue #1683 | PR #2017
 print_host_addresses_failed() {
     local text="Failed to list the IPv4 addresses of this host (exit $1)."
