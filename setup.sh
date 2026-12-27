@@ -13083,7 +13083,7 @@ print_step "Existing install"
 for found_env in "${ENV_FILE}" "${ENV_FILE}.local"; do
     [[ -f "${found_env}" ]] || continue
     print_warn "Existing configuration found: ${found_env}"
-    confirm "Overwrite?" "N" || die "Cancelled; nothing was changed."
+    confirm_unless_yes 0 "Overwrite?"
     break
 done
 # What: asks before taking units of another install
