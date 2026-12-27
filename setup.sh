@@ -7111,7 +7111,7 @@ migrate_env_for_update() (
     fi
 
     # What: derives state dirs from the legacy root
-    # Why: one state contract for update and upgrades
+    # Why: an old install keeps its data where it is
     # From: Issue #1683 | PR #1858
     state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
     while IFS= read -r state_key; do
@@ -7385,7 +7385,7 @@ tool_usable() {
 }
 
 # What: lists the paths a config or full backup includes
-# Why: existing state dirs; cache only in full mode
+# Why: the cache is huge and can be fetched again
 # From: Issue #1683 | PR #1858
 backup_manifest() {
     local install_dir="$1" mode="$2"
@@ -7455,7 +7455,7 @@ die_no_stack_found() {
 }
 
 # What: prints the stack's env file; dies when it is absent
-# Why: one check; "write" is for commands that change it
+# Why: a command without settings would act on defaults
 # From: Issue #1683 | PR #1858
 require_stack_env_file() {
     local install_dir env_file
@@ -7467,7 +7467,7 @@ require_stack_env_file() {
 }
 
 # What: dies unless env file $2 of stack dir $1 exists
-# Why: update and every other command name the same cause
+# Why: without it the stack has no settings to run with
 # From: Issue #1683
 require_env_file() {
     [[ ! -f "$2" ]] || return 0
@@ -7489,7 +7489,7 @@ compose_stack_available() {
 }
 
 # What: restarts the stack after backup or restore
-# Why: start failure warns; $2=1 also waits for health
+# Why: a failed start must not undo a finished backup
 # From: Issue #1683 | PR #1858
 compose_stack_start() {
     local install_dir="$1" wait="${2:-0}" env_file rc=0
@@ -7506,14 +7506,14 @@ compose_stack_start() {
 }
 
 # What: container ids of stack $1 with env $2; $3 = --all
-# Why: backup, restore and purge ask it the same way
+# Why: a failed list must not read as "no containers"
 # From: Issue #1683
 stack_container_ids() {
     stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1 (exit $?)."
 }
 
 # What: stops stack $1 with env $2; $3 ends the error text
-# Why: one stop for backup, restore and migration
+# Why: a stack that still runs must never count as stopped
 # From: Issue #1683
 stop_stack() {
     stack_compose "$1" "$2" stop || die "Failed to stop the stack in $1 (exit $?)${3:-}."
@@ -7547,7 +7547,7 @@ validate_compose_config() {
 }
 
 # What: the named volumes that carry project label $1
-# Why: one owner of the label filter and its error
+# Why: compose marks its volumes only with this label
 # From: Issue #1683 | PR #2017
 compose_project_volumes() {
     local -a filters=(--filter "label=com.docker.compose.project=$1")
@@ -7678,7 +7678,7 @@ is_same_channel_install() {
 }
 
 # What: "id|compose dir" of each container filters select
-# Why: restore guard and secondary check read one label
+# Why: compose records the install dir only in this label
 # From: Issue #1683 | PR #2017
 container_compose_dirs() {
     local filter
@@ -7759,7 +7759,7 @@ record_image_revisions() {
 }
 
 # What: archive_compressors: best ext, cmd of ext, or exts
-# Why: one reader of the SOT rows "ext command args"
+# Why: not every host has the best compressor installed
 # From: Issue #1683 | PR #1912
 archive_compressor() {
     local mode="$1" ext="${2:-}" rows
@@ -7799,13 +7799,13 @@ write_compressed_tar() {
     command=$(archive_compressor command "${archive##*.}") || exit $?
     read -r -a compressor <<< "${command}" || exit $?
     # What: the archive is written like any file, mode 600
-    # Why: write_file_atomically owns temp file and rename
+    # Why: the archive holds secrets that others must not read
     # From: Issue #1683 | PR #2017
     write_file_atomically "${archive}" 600 -- _tar_through "${parent}" "${entry}" "${compressor[@]}"
 }
 
 # What: one entry as tar, piped through the given command
-# Why: the producer that write_file_atomically runs
+# Why: write_file_atomically takes one command, not a pipe
 # From: Issue #1683 | PR #2017
 _tar_through() {
     local parent="$1" entry="$2"
@@ -8001,7 +8001,7 @@ restore_move_unarchived_files_aside() {
 }
 
 # What: migrates and checks a copy of a stack dir
-# Why: restore and update test the settings the same way
+# Why: bad settings must show before the stack is stopped
 # From: Issue #1683 | PR #2017
 check_stack_copy() {
     migrate_env_for_update "$1" "$2" check || exit $?
@@ -8599,7 +8599,7 @@ set_health_context() {
 }
 
 # What: container-id lookup for the update project
-# Why: one shared lookup keeps the -a semantics
+# Why: an exited one-shot service must still be found
 # From: Issue #1683 | PR #1858
 service_container_id() {
     local service="$1"
@@ -8658,7 +8658,7 @@ service_container_state() {
 }
 
 # What: true while service $1 is healthy
-# Why: callers that only wait share the state above
+# Why: a starting service must not count as healthy
 # From: Issue #1683
 service_container_is_healthy() {
     local state
@@ -8803,7 +8803,7 @@ verify_stack_functional_health() {
 }
 
 # What: records pre-change health of every stack service
-# Why: gate fails only on regressions; several stable reads
+# Why: a service broken before must not block the update
 # From: Issue #1683 | PR #1858
 capture_stack_health_baseline() {
     local -a services=()
@@ -8906,7 +8906,7 @@ wait_for_stack_health() {
 }
 
 # What: one round of wait_for_stack_health over its lists
-# Why: poll_until repeats it; rc 2 = Docker marked a failure
+# Why: the error must name every failed service, not one
 # From: Issue #1683 | PR #1858
 _stack_health_round() {
     local all_healthy=1 state baseline
@@ -8956,7 +8956,7 @@ wait_for_whole_stack() {
 }
 
 # What: the update's health gate after a first start
-# Why: install and secondary check a start the same way
+# Why: a started container does not answer yet
 # From: Issue #1683 | PR #1980
 started_stack_health_gate() {
     local rc=0
