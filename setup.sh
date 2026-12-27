@@ -3685,6 +3685,13 @@ keep_tracked_env() {
     fi
 }
 
+# What: true if only $1.local holds the settings of $1
+# Why: a v0.4.0 install can have no .env
+# From: Issue #1683 | PR #2044
+is_lone_env_local() {
+    [[ -f "$1.local" && ! -e "$1" ]]
+}
+
 # What: the stack's settings file, <install dir>/.env
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
@@ -3695,7 +3702,7 @@ runtime_env_file_for_install_dir() {
     # What: a lone .env.local holds the settings
     # Why: v0.4.0 kept them there; reading changes no file
     # From: Issue #1683 | PR #2017
-    if [[ -f "${env_file}.local" && ! -e "${env_file}" ]]; then
+    if is_lone_env_local "${env_file}"; then
         printf '%s\n' "${env_file}.local"
         return 0
     fi
@@ -3715,7 +3722,7 @@ rename_lone_env_local() {
     local env_file
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
-    [[ -f "${env_file}.local" && ! -e "${env_file}" ]] || return 0
+    is_lone_env_local "${env_file}" || return 0
     with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
 }
 
