@@ -3789,15 +3789,12 @@ note_unread_dhcp_options() {
         || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
 }
 
-# What: volume exists (0), absent (1), lookup error (2)
+# What: volume $1 exists (0) or not (1); else dies with $2
 # Why: a lookup error must never read as "no data"
 # From: Issue #1683 | PR #1858
 docker_volume_exists() {
     local names
-    names=$(docker volume ls -q) || {
-        print_error "Failed to list Docker volumes (exit $?)."
-        return 2
-    }
+    names=$(docker volume ls -q) || die "Cannot look up the Docker volume $1 (exit $?); $2"
     list_has "$1" "${names}"
 }
 
@@ -3967,14 +3964,12 @@ dir_first_entry() {
 # Why: a partial or unproven copy must never count as done
 # From: Issue #1683 | PR #1858
 copy_volume_to_dir() {
-    local volume="$1" dir="$2" record="$3" rc=0 want have stage parent entries digest src
+    local volume="$1" dir="$2" record="$3" want have stage parent entries digest src
     local -a lines
-    docker_volume_exists "${volume}" || rc=$?
-    if [[ "${rc}" -eq 1 ]]; then
+    if ! docker_volume_exists "${volume}" "nothing was copied."; then
         print_skip "Copying Docker volume ${volume}: the volume does not exist"
         return 0
     fi
-    [[ "${rc}" -eq 0 ]] || die "Cannot check the Docker volume ${volume}; nothing was copied."
     want=$(path_manifest "${volume}") \
         || die "Cannot list the Docker volume ${volume} (exit $?); nothing was copied."
     entries=""
@@ -4268,12 +4263,10 @@ restore_quickstart_mounts() {
 # Why: they are in ui-data, which no prod service reads
 # From: Issue #1683
 adopt_quickstart_domains() {
-    local volume name raw line value rc=0
+    local volume name raw line value
     local -a domains=() added=()
     volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $?
-    docker_volume_exists "${volume}" || rc=$?
-    [[ "${rc}" -ne 1 ]] || return 0
-    [[ "${rc}" -eq 0 ]] || die "Cannot check the Docker volume ${volume}; the quickstart stack was not touched."
+    docker_volume_exists "${volume}" "the quickstart stack was not touched." || return 0
     name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
     raw=$(volume_file "${volume}" "${name##*/}") \
         || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the quickstart stack was not touched."
@@ -10460,7 +10453,7 @@ lancache_selectable_channels() {
 # Why: one file; the old ui file stays for a rollback
 # From: Issue #1683 | PR #2017
 merge_retired_ui_settings() {
-    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen line key value count=0 rc=0
+    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen line key value count=0
     if ! command_available docker; then
         print_skip "Reading the old Admin UI settings: docker is not available"
         return 0
@@ -10469,9 +10462,7 @@ merge_retired_ui_settings() {
     # What: an absent ui-data volume has nothing to merge
     # Why: a missing volume is no error
     # From: Issue #1683 | PR #2017
-    docker_volume_exists "${volume}" || rc=$?
-    [[ "${rc}" -ne 1 ]] || return 0
-    [[ "${rc}" -eq 0 ]] || die "Cannot check the Docker volume ${volume}; the old Admin UI settings were not read."
+    docker_volume_exists "${volume}" "the old Admin UI settings were not read." || return 0
     name=$(prod_env_default UI_SETTINGS_FILE_RETIRED) || exit $?
     name="${name##*/}"
     # What: the file and its copy from the last merge
