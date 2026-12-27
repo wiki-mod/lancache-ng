@@ -1,0 +1,30 @@
+K01 Rückweg einzelner .env-Schlüssel | Treffer 15, im Owner 4, außerhalb 11 in 8 Funktionen
+K02 Alten Wert einer früheren Version übernehmen | Treffer 21, im Owner 1, außerhalb 20 in 10 Funktionen
+K03 Schlüssel nur bei Abweichung vom Default speichern | Treffer 14, im Owner 3, außerhalb 11 in 4 Funktionen
+K04 Ja/Nein-Wert lesen und zeigen | Treffer 99, im Owner 3, außerhalb 96 in 54 Funktionen
+K05 Ränder eines Textes abschneiden | Treffer 3, im Owner 2, außerhalb 1 in 1 Funktionen
+K06 Liste beantworten und verbinden | Treffer 1, im Owner 0, außerhalb 1 in 1 Funktionen
+K07 Zone enthält Namen; Zonen prüfen | Treffer 6, im Owner 2, außerhalb 4 in 3 Funktionen
+K08 PXE-Angaben vollständig | Treffer 46, im Owner 2, außerhalb 44 in 4 Funktionen
+K09 DHCP_MODE umschreiben, ungelesene Optionen | Treffer 45, im Owner 3, außerhalb 42 in 8 Funktionen
+K10 Ausgabeformat und Farbe | Treffer 49, im Owner 2, außerhalb 47 in 16 Funktionen
+K11 Ende eines Laufs | Treffer 9, im Owner 8, außerhalb 1 in 1 Funktionen
+K12 Temporäre Dateien | Treffer 6, im Owner 1, außerhalb 5 in 3 Funktionen
+K13 Ein Lauf zur selben Zeit | Treffer 17, im Owner 4, außerhalb 13 in 8 Funktionen
+K14 Konvergenz anhalten und fortsetzen | Treffer 33, im Owner 12, außerhalb 21 in 16 Funktionen
+K15 Update-Rückweg | Treffer 40, im Owner 4, außerhalb 36 in 19 Funktionen
+K16 Adresse und Host:Port | Treffer 21, im Owner 5, außerhalb 16 in 10 Funktionen
+K17 Rolle und Ort eines Stacks | Treffer 48, im Owner 8, außerhalb 40 in 24 Funktionen
+K18 Einstellungsdateien kopieren, entfernen, erkennen | Treffer 15, im Owner 3, außerhalb 12 in 9 Funktionen
+K19 Test mit drei Ausgängen | Treffer 15, im Owner 2, außerhalb 13 in 11 Funktionen
+K20 Hostdienst steuern | Treffer 15, im Owner 6, außerhalb 9 in 7 Funktionen
+K21 Image-Tag und Kanalwort | Treffer 75, im Owner 4, außerhalb 71 in 31 Funktionen
+K22 Container eines Stacks auflisten, stoppen, starten | Treffer 14, im Owner 2, außerhalb 12 in 6 Funktionen
+K23 Warten auf einen Zustand | Treffer 35, im Owner 3, außerhalb 32 in 20 Funktionen
+K24 Nachfrage und --yes | Treffer 26, im Owner 3, außerhalb 23 in 11 Funktionen
+K25 Datei oder API holen | Treffer 21, im Owner 5, außerhalb 16 in 12 Funktionen
+K26 Tägliche Ausführung und Zeitstempel | Treffer 11, im Owner 5, außerhalb 6 in 4 Funktionen
+K27 Archiv anlegen und prüfen | Treffer 19, im Owner 3, außerhalb 16 in 13 Funktionen
+K28 Snapshot wählen; Befehl mit Exitcode ausgeben | Treffer 53, im Owner 2, außerhalb 51 in 21 Funktionen
+K29 Restore auf Host ohne Installation, Startbefehle | Treffer 11, im Owner 2, außerhalb 9 in 7 Funktionen
+K30 Pakete ankündigen und installieren | Treffer 39, im Owner 5, außerhalb 34 in 9 Funktionen

@@ -48,7 +48,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
 | AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
-| AG-CODE-011 | VERSTOSS | 19 von 59 Commits ohne gültigen Nachweis: 5 falsch bestätigt, 13 ohne vollständigen Text, 1 mit Suche erst nach der Änderung; Liste und Zuordnung in E-0165 | E-0163, E-0165 |
+| AG-CODE-011 | VERSTOSS | 20 von 72 Commits beim Schreiben ohne gültigen Nachweis; für setup.sh auf Entscheidung des Maintainers nachgeholt; aea54f6d, d7ef4700, edaded23 weiter ohne; Suchangabe in 41bcba8c falsch, in e9e49325 berichtigt | E-0165, E-0168 |
 | AG-CODE-012 | OFFEN | alle Why-Zeilen von setup.sh neu gelesen und berichtigt (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nur vom Autor geprüft | E-0165 |
 | AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
 | AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |

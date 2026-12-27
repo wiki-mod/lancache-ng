@@ -1,0 +1,895 @@
+
+#### K01 Rückweg einzelner .env-Schlüssel
+3186	OWNER note_env_key_change	note_env_key_change() {
+3190	OWNER note_env_key_change	env_keys_snapshot_into row "${env_file}" "${key}"
+3333	set_env_assignment_locked	note_env_key_change "${env_file}" "${key}"
+3540	remove_env_key_locked	note_env_key_change "${env_file}" "${key}"
+6048	env_change_exit	if ! ( with_env_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
+6977	migrate_env_restore	( with_env_lock "${file}" env_keys_write_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+11532	OWNER env_keys_snapshot_into	env_keys_snapshot_into() {
+11550	OWNER env_keys_write_locked	env_keys_write_locked() {
+11565	rollback_env_keys	rollback_env_keys() {
+11568	rollback_env_keys	with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
+11614	apply_env_change_gated	env_keys_snapshot_into _change_snapshot_ref "${env_file}" "${keys[@]}"
+11620	apply_env_change_gated	with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || exit $?
+11622	apply_env_change_gated	apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+11923	check_dns_upstream_or_restore	rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
+12672	cmd_secondary	work_path SETTINGS_COPY "${settings_dir}/.env.before.XXXXXX"
+
+#### K02 Alten Wert einer früheren Version übernehmen
+4271	adopt_quickstart_domains	adopt_quickstart_domains() {
+4408	migrate_quickstart_install	adopt_quickstart_domains "${old_dir}" "${old_env}" "${new_env}"
+5402	adopt_moved_config_prod_keys	adopt_moved_config_prod_keys() {
+5412	adopt_moved_config_prod_keys	local_env="${repo_root}/config/prod/${svc}.local.env"
+5422	adopt_moved_config_prod_keys	adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line" || exit $?
+5436	adopt_moved_config_prod_keys	for file in "${dir}"/*.local.env; do
+5456	retire_old_settings	retire_old_settings() {
+5457	retire_old_settings	merge_retired_ui_settings "$1" "$2" retire || exit $?
+5458	retire_old_settings	adopt_moved_config_prod_keys "$1" "$2" drop
+5474	adopt_config_prod_edits	adopt_config_prod_edits() {
+5480	adopt_config_prod_edits	[[ -n "${rel}" && "${rel}" != *.local.env ]] || continue
+5482	adopt_config_prod_edits	local_env="${template%.env}.local.env"
+7100	migrate_env_for_update	adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
+7118	migrate_env_for_update	[[ "${3:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+8319	cmd_restore	retire_old_settings "${install_dir}" "${env_file}" || exit $?
+10047	perform_stack_update_flow	adopt_config_prod_edits "${repo_root}"
+10078	perform_stack_update_flow	retire_old_settings "${install_dir}" "${_UPDATE_ENV_FILE}" || exit $?
+10456	merge_retired_ui_settings	merge_retired_ui_settings() {
+10502	merge_retired_ui_settings	adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
+10521	OWNER adopt_old_env_value	adopt_old_env_value() {
+13940	Hauptteil	merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
+
+#### K03 Schlüssel nur bei Abweichung vom Default speichern
+1853	is_experimental_channel	[[ "${asked}" != "${default}" ]]
+3277	OWNER env_deviation_line	env_deviation_line() {
+3286	OWNER set_env_key_unless_default	set_env_key_unless_default() {
+3288	OWNER set_env_key_unless_default	line=$(env_deviation_line "$1" "$2" "$3") || exit $?
+3524	set_optional_env_path_override_if_needed	set_env_key_unless_default "${key}" "${desired_path}" "${derived_path}" "${env_file}"
+7253	migrate_env_for_update	set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}" || exit $?
+13611	Hauptteil	CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
+13613	Hauptteil	[[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
+13614	Hauptteil	CACHE_MEM_MB_LINE=$(env_deviation_line CACHE_MEM_MB "${CACHE_MEM_MB}" "${default_cache_mem_mb}") || exit $?
+13615	Hauptteil	CACHE_MAX_GB_LINE=$(env_deviation_line CACHE_MAX_GB "${cache_gb}" "${default_cache_gb}") || exit $?
+13616	Hauptteil	DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+13617	Hauptteil	DHCP_DOMAIN_LINE=$(env_deviation_line DHCP_DOMAIN "${DHCP_DOMAIN}" "${default_dhcp_domain}") || exit $?
+13618	Hauptteil	DNS_LOCAL_REVERSE_ZONES_LINE=$(env_deviation_line DNS_LOCAL_REVERSE_ZONES "${DNS_LOCAL_REVERSE_ZONES}" "${install_reverse_zones}") || exit $?
+13620	Hauptteil	NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
+
+#### K04 Ja/Nein-Wert lesen und zeigen
+439	ask_checked	[[ "${optional}" != 1 ]] || retry_default=""
+537	OWNER flag_yn	if [[ "$1" = 1 ]]; then printf 'Y\n'; else printf 'N\n'; fi
+564	OWNER bool_word	true|1|yes|on) printf '1\n' ;;
+1015	dns_upstream_server_problem	if [[ "${split_rc}" != 0 ]] || { [[ -n "${port}" ]] && ! uint_in_range "${port}" 1 65535; }; then
+1077	dns_upstream_zone_problem	elif [[ "${local_zone}" = 1 ]]; then
+1079	dns_upstream_zone_problem	elif [[ -n "${forwarded}" && "${inside}" = 0 ]]; then
+1133	dns_upstream_answers	if [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]]; then
+1148	dns_upstream_answers	[[ "${failed}" = 0 ]]
+1348	lan_ip_state_into	[[ "${BASH_REMATCH[1]}" != 0 ]] || _ls_ref=free
+1373	ensure_host_ipv4	[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
+1387	ensure_host_ipv4	[[ "${asks}" = 1 ]] || continue
+1398	ensure_host_ipv4	[[ "${asks}" = 1 ]] \
+1403	ensure_host_ipv4	[[ "${by_hand}" = 0 ]] || print_warn "Check that no other device uses ${ip} before you add it."
+1404	ensure_host_ipv4	if [[ -z "${dev}" || "${by_hand}" = 1 ]]; then
+1585	free_bind_ip_into	if [[ "${loopback}" = 1 ]]; then
+1598	free_bind_ip_into	[[ "${taken}" = 0 ]] || continue
+1819	OWNER is_yes	[[ "$1" = y || "$1" = yes ]]
+1826	is_yes_no	is_yes "$1" || [[ "$1" = n || "$1" = no ]]
+1972	run_kea_dhcp_activation_preflight	elif [[ "${count}" != 0 ]]; then
+2569	ensure_docker_userland_proxy	if [[ "${had_file}" = 1 ]]; then
+2577	ensure_docker_userland_proxy	[[ "${had_file}" = 0 ]] || old_file="the old file is ${file}.bak"
+2582	ensure_docker_userland_proxy	[[ "${stack_ran}" = 0 ]] || ( host_unit_action "${STACK_UNIT}" start ) \
+2913	env_file_parse	[[ "${esc}" = 0 ]] || chars+="\\"
+2917	env_file_parse	elif [[ "${esc}" = 1 ]]; then
+2955	env_key_statements	[[ "${_ENV_P_SET[i]}" = 1 ]] || _env_process_value "${key}" || continue
+3311	validate_env_assignment	|| [[ ${#_ENV_P_KEY[@]} -ne 1 || "${_ENV_P_KEY[0]}" != "${key}" || "${_ENV_P_SET[0]}" != 1 ]]; then
+3492	legacy_dir_or_default	if [[ "${held}" = 1 ]]; then
+4157	migrate_legacy_ca	[[ "${remove}" = 1 ]] || return 0
+4244	restore_quickstart_mounts	[[ "${empty_dir}" = 1 ]] || missing+=" ${src}"
+4257	restore_quickstart_mounts	if [[ "${empty_dir}" = 1 ]]; then
+4369	migrate_quickstart_install	if [[ "${fresh}" = 1 ]]; then
+4624	refresh_host_services	[[ "${enabled}" = 0 ]] || host_unit_action "${STACK_UNIT}" enable
+4645	start_stack_later	if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
+4650	start_stack_later	if [[ "${auto_update}" = 1 ]]; then
+4714	systemd_word	[[ "${2:-}" = 1 ]] || word="${word//\$/\$\$}"
+4901	require_usable_checkout	[[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools git
+5247	ensure_ui_password_hash	if [[ "${open}" = 1 ]]; then
+5917	Hauptteil	if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+5980	resume_convergence	[[ "${CONVERGENCE_TIMER_WAS_ENABLED}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" enable
+5981	resume_convergence	[[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" start
+5988	resume_convergence_at_exit	if [[ "${ROLLBACK_RUNS}" = 1 ]]; then
+6020	settings_exit	if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
+6073	resumed_update_stopped	[[ "${exit_code}" != 0 ]] || exit_code=1
+6096	rollback_stopped_update	[[ "${exit_code}" != 0 ]] || exit_code=1
+6536	image_digest_into	if [[ "${_digest_rc}" = 0 ]]; then
+6565	lancache_channel_ref_pass	if [[ "${digest_rc}" != 0 ]]; then
+6569	lancache_channel_ref_pass	[[ "${digest_rc}" != 1 ]] \
+6785	channel_stack_commit	if [[ "${fits}" = 1 ]]; then
+7030	migrate_env_for_update	if [[ "${https_on}" = 1 ]]; then
+7554	compose_stack_start	[[ "${wait}" != 1 ]] || flags+=(--wait-healthy)
+7884	restart_noted_stack	[[ "${stack_stopped}" = 1 && "${stack_was_running}" = 1 ]] || return 0
+7897	backup_cleanup	[[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
+7913	restore_cleanup	if [[ "${complete}" = 1 ]]; then
+7993	cmd_backup	if [[ "${backup_in_update}" != 1 ]] && compose_stack_available "${install_dir}"; then
+8128	restore_run_state_after_migration	if [[ "${was_running}" = 1 ]]; then
+8334	cmd_restore	if [[ "${had_units}" = 0 && "${stack_was_running}" = 0 ]] && compose_stack_available "${install_dir}"; then
+8781	service_container_settled	[[ "${running}" != true ]]
+9636	install_repo_follow_channel	[[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]] || return 0
+9995	perform_stack_update_flow	if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
+10007	perform_stack_update_flow	if [[ "${migrated}" = 0 ]]; then
+10012	perform_stack_update_flow	if [[ "${migrated}" = 0 ]]; then
+10033	perform_stack_update_flow	if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+10049	perform_stack_update_flow	if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+10208	stack_up	if [[ "${wait}" = 1 ]]; then
+10342	cmd_openrc_loop	while [[ "${OPENRC_LOOP_STOP}" = 0 ]]; do
+10347	cmd_openrc_loop	[[ "${OPENRC_LOOP_STOP}" = 0 ]] || break
+10361	cmd_openrc_loop	[[ "${OPENRC_LOOP_STOP}" = 0 ]] || break
+11105	split_yes_option	--yes|-y) _yes_ref=1 ;;
+11429	confirm_unless_yes	[[ "$1" != 1 ]] || return 0
+11721	cmd_update_ip	if [[ "${https_on}" = 1 ]]; then
+11772	cmd_update_ip	[[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
+11833	print_upstream_block	[[ "$5" != 1 ]] || reverse=on
+11883	cmd_configure_upstream_dns	[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
+11946	lancache_ref_file_download	if [[ "${COMMAND_CHANGES_HOST}" = 1 ]]; then
+12367	cmd_secondary	if [[ "${tty}" = 1 ]]; then
+12512	cmd_secondary	elif [[ "${tty}" = 1 ]]; then
+12697	cmd_secondary	[[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
+12726	cmd_secondary	if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
+12730	cmd_secondary	if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+12763	old_secondary_act	[[ "${action}" = start && "${move_ran}" = 1 ]] || return 0
+12846	secondary_start_failed	[[ "${move_ran}" = 1 ]] \
+12889	Hauptteil	[[ "${help_asked}" = 1 ]] \
+12901	Hauptteil	[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
+12902	Hauptteil	[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
+12908	Hauptteil	if [[ "${usage_asked}" = 1 ]]; then
+12915	Hauptteil	if [[ "${help_asked}" = 1 ]]; then
+12958	Hauptteil	[[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
+13140	Hauptteil	if [[ "${HTTPS_ENABLED}" = 1 ]]; then
+13159	Hauptteil	https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
+13227	Hauptteil	if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+13433	Hauptteil	[[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
+13539	Hauptteil	[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
+13540	Hauptteil	[[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
+13947	Hauptteil	if [[ "${start_now}" = 0 ]]; then
+13980	Hauptteil	if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+13984	Hauptteil	if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
+14005	Hauptteil	if [[ "${install_healthy}" = 0 ]]; then
+14044	Hauptteil	[[ "${install_healthy}" = 1 ]] \
+
+#### K05 Ränder eines Textes abschneiden
+552	OWNER trim_blanks	_trim_ref="${_trim_ref#"${_trim_ref%%[![:space:]]*}"}"
+553	OWNER trim_blanks	_trim_ref="${_trim_ref%"${_trim_ref##*[![:space:]]}"}"
+2845	env_file_parse	src="${src#"${src%%[![:space:]]*}"}"
+
+#### K06 Liste beantworten und verbinden
+5081	psl_file_is_valid	IFS=, read -ra list <<< "${markers}" || return $?
+
+#### K07 Zone enthält Namen; Zonen prüfen
+1040	OWNER dns_forward_zone_problem	dns_forward_zone_problem() {
+1099	OWNER dns_forward_zones_form	dns_forward_zones_form() {
+1217	prompt_dns_upstream	ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem "${lan} ${reverse}"
+1218	prompt_dns_upstream	DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
+11816	_dns_upstream_conf_round	docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?
+11861	cmd_configure_upstream_dns	old_zones=$(dns_forward_zones_form "${old_zones}") || exit $?
+
+#### K08 PXE-Angaben vollständig
+1265	OWNER require_complete_pxe_boot_pointer	|| die "PXE boot-pointer support ${where} has the server ${server} but no boot filename. Set DHCP_PROXY_PXE_BOOT_FILENAME_BIOS or DHCP_PROXY_PXE_BOOT_
+1267	OWNER require_complete_pxe_boot_pointer	|| die "PXE boot-pointer support ${where} has a boot filename but no server. Set DHCP_PROXY_PXE_BOOT_SERVER, or leave both boot filenames empty; ${nex
+5390	config_prod_moved_keys	'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+5392	config_prod_moved_keys	'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+5393	config_prod_moved_keys	'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+6998	migrate_env_for_update	DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER
+6999	migrate_env_for_update	DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
+7291	migrate_env_for_update	[[ -z "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" \
+7292	migrate_env_for_update	|| die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TE
+7295	migrate_env_for_update	[[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" \
+7296	migrate_env_for_update	|| die "DHCP_PROXY_PXE_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
+7297	migrate_env_for_update	[[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
+7298	migrate_env_for_update	|| die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE
+7299	migrate_env_for_update	[[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" \
+7300	migrate_env_for_update	|| die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE
+7304	migrate_env_for_update	require_complete_pxe_boot_pointer "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
+7305	migrate_env_for_update	"${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" "in ${env_file}" "then rerun setup.sh update."
+13308	Hauptteil	DHCP_PROXY_BOOT_FILENAME=""
+13313	Hauptteil	DHCP_PROXY_PXE_BOOT_SERVER=""
+13314	Hauptteil	DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=""
+13315	Hauptteil	DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=""
+13348	Hauptteil	ask_checked DHCP_DNS_PRIMARY "Primary DNS option for proxy-DHCP/PXE clients (blank = HTTP IP)" "${DHCP_DNS_PRIMARY}" is_valid_ipv4 "Invalid IPv4 addre
+13350	Hauptteil	ask_checked DHCP_DNS_SECONDARY "Secondary DNS option for proxy-DHCP/PXE clients (blank = none)" "${DHCP_DNS_SECONDARY}" is_valid_ipv4 "Invalid IPv4 ad
+13356	Hauptteil	print_warn "Optional: additional dnsmasq relay/proxy options (router, NTP, domain, PXE/TFTP boot, listen interface, custom options)."
+13357	Hauptteil	print_warn "These are delivered only to PXE/network-boot-aware clients via the supplemental ProxyDHCP exchange, never to ordinary DHCP clients -- see 
+13361	Hauptteil	ask_checked DHCP_PROXY_ROUTER "Router/gateway option, PXE-scoped (blank = skip)" "${DHCP_PROXY_ROUTER}" is_valid_ipv4 "Invalid IPv4 address" 1
+13363	Hauptteil	ask_checked DHCP_NTP_SERVERS "NTP servers, PXE-scoped, comma-separated (blank = skip)" "${DHCP_NTP_SERVERS}" is_valid_dhcp_ntp_list "Invalid NTP serve
+13365	Hauptteil	ask_checked DHCP_PROXY_DOMAIN "Domain option, PXE-scoped (blank = skip)" "${DHCP_PROXY_DOMAIN}" is_valid_dns_name "Invalid domain name" 1
+13367	Hauptteil	ask_checked DHCP_PROXY_BOOT_FILENAME "PXE boot filename (blank = skip PXE boot info)" "${DHCP_PROXY_BOOT_FILENAME}" is_valid_dhcp_proxy_boot_filename 
+13369	Hauptteil	if [[ -n "${DHCP_PROXY_BOOT_FILENAME}" ]]; then
+13370	Hauptteil	ask_checked DHCP_PROXY_BOOT_SERVER "PXE boot server address (blank = this host's own address)" "${DHCP_PROXY_BOOT_SERVER}" is_valid_ipv4 "Invalid IPv4
+13381	Hauptteil	print_warn "Optional: PXE boot-pointer support. This makes dnsmasq start REPLYING to every PXE-tagged client on this segment, pointing them at an EXIS
+13382	Hauptteil	if confirm "Configure PXE boot-pointer support now?" "N"; then
+13383	Hauptteil	ask_checked DHCP_PROXY_PXE_BOOT_SERVER "External PXE/TFTP boot server address (blank = skip PXE boot-pointer support)" "${DHCP_PROXY_PXE_BOOT_SERVER}"
+13385	Hauptteil	if [[ -n "${DHCP_PROXY_PXE_BOOT_SERVER}" ]]; then
+13386	Hauptteil	ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_BIOS "BIOS (legacy x86PC) boot filename (blank = skip BIOS clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" i
+13388	Hauptteil	ask_checked DHCP_PROXY_PXE_BOOT_FILENAME_UEFI "UEFI (x86-64/ARM64) boot filename (blank = skip UEFI clients)" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" i
+13390	Hauptteil	require_complete_pxe_boot_pointer "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" \
+13391	Hauptteil	"${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" "in your answers" "no .env was written; run setup.sh install again."
+13392	Hauptteil	print_ok "PXE boot-pointer support configured (external boot server: ${DHCP_PROXY_PXE_BOOT_SERVER})."
+13691	render_initial_env	DHCP_PROXY_BOOT_FILENAME=${DHCP_PROXY_BOOT_FILENAME}
+13696	render_initial_env	DHCP_PROXY_PXE_BOOT_SERVER=${DHCP_PROXY_PXE_BOOT_SERVER}
+13697	render_initial_env	DHCP_PROXY_PXE_BOOT_FILENAME_BIOS=${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}
+13698	render_initial_env	DHCP_PROXY_PXE_BOOT_FILENAME_UEFI=${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}
+13868	Hauptteil	[[ -n "${DHCP_PROXY_ROUTER}" ]] && printf "  %-26s %s\n" "  Router option (PXE-scoped):" "${DHCP_PROXY_ROUTER}"
+13869	Hauptteil	[[ -n "${DHCP_NTP_SERVERS}" ]] && printf "  %-26s %s\n" "  NTP option (PXE-scoped):" "${DHCP_NTP_SERVERS}"
+13870	Hauptteil	[[ -n "${DHCP_PROXY_DOMAIN}" ]] && printf "  %-26s %s\n" "  Domain option (PXE-scoped):" "${DHCP_PROXY_DOMAIN}"
+13871	Hauptteil	[[ -n "${DHCP_PROXY_BOOT_FILENAME}" ]] && printf "  %-26s %s\n" "  PXE boot filename:" "${DHCP_PROXY_BOOT_FILENAME}"
+13875	Hauptteil	[[ -n "${DHCP_PROXY_BOOT_SERVER}" ]] && printf "  %-26s %s\n" "  PXE boot server:" "${DHCP_PROXY_BOOT_SERVER}"
+13876	Hauptteil	[[ -n "${DHCP_PROXY_PXE_BOOT_SERVER}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer server:" "${DHCP_PROXY_PXE_BOOT_SERVER}"
+13877	Hauptteil	[[ -n "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (BIOS):" "${DHCP_PROXY_PXE_BOOT_FILENAME_BIOS}"
+13878	Hauptteil	[[ -n "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}" ]] && printf "  %-26s %s\n" "  PXE boot-pointer (UEFI):" "${DHCP_PROXY_PXE_BOOT_FILENAME_UEFI}"
+
+#### K09 DHCP_MODE umschreiben, ungelesene Optionen
+544	yn_word	if [[ "$1" = Y ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
+1715	dhcp_mode_normalized	[[ "${mode}" != "disabled" ]] || mode="off"
+1724	OWNER migrate_dhcp_mode_for_update	mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+1727	OWNER migrate_dhcp_mode_for_update	set_env_key DHCP_MODE "${normalized}" "${env_file}" || exit $?
+1728	OWNER migrate_dhcp_mode_for_update	print_ok "Migrated legacy DHCP_MODE=${mode} to ${normalized}"
+1943	run_kea_dhcp_activation_preflight	if [[ "${DHCP_MODE}" != "kea" ]]; then
+1944	run_kea_dhcp_activation_preflight	print_skip "DHCP activation preflight: DHCP_MODE is '${DHCP_MODE}', not kea"
+7236	migrate_env_for_update	dhcp_mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+7244	migrate_env_for_update	dhcp_mode="dnsmasq-proxy"
+7252	migrate_env_for_update	dhcp_mode_default=$(prod_env_default DHCP_MODE) || exit $?
+7253	migrate_env_for_update	set_env_key_unless_default DHCP_MODE "${dhcp_mode}" "${dhcp_mode_default}" "${env_file}" || exit $?
+7261	migrate_env_for_update	dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+7267	migrate_env_for_update	dnsmasq-proxy)
+7272	migrate_env_for_update	|| die "DHCP_MODE=dnsmasq-proxy has an invalid DHCP_SUBNET_START in ${env_file}. Set a network address ending in .0, or leave it empty for the LAN of 
+7277	migrate_env_for_update	|| die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_PRIMARY in ${env_file}. Set a valid IPv4 address or leave it empty (the services then use IP_HTTP
+7279	migrate_env_for_update	|| die "DHCP_MODE=dnsmasq-proxy has invalid DHCP_DNS_SECONDARY in ${env_file}. Set a valid IPv4 address or leave it empty (then clients get only the p
+7312	migrate_env_for_update	|| die "DHCP_MODE=dnsmasq-relay has an invalid DHCP_RELAY_LOCAL_ADDR in ${env_file}. Set this relay's own IPv4 on the client network, or leave it empt
+7314	migrate_env_for_update	|| die "DHCP_MODE=dnsmasq-relay requires the upstream DHCP server IPv4 in UPSTREAM_DHCP_IP in ${env_file}. Set it, then rerun setup.sh update."
+8994	wanted_stack_services	dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+11704	cmd_update_ip	current_dhcp_mode=$(get_env_var DHCP_MODE "${deploy_env}") || exit $?
+11755	cmd_update_ip	if [[ "${current_dhcp_mode}" = "dnsmasq-proxy" ]]; then
+11864	cmd_configure_upstream_dns	dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+13159	Hauptteil	https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
+13230	Hauptteil	print_warn "Scheduled automatic updates disabled — manual updates with: ./setup.sh update"
+13265	Hauptteil	printf "  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server\n"
+13269	Hauptteil	default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $?
+13273	Hauptteil	DHCP_MODE=""
+13275	Hauptteil	ask_checked DHCP_MODE "DHCP mode (${dhcp_modes// /, })" "${default_dhcp_mode}" is_valid_dhcp_mode "Invalid DHCP mode" 0 dhcp_mode_normalized
+13317	Hauptteil	if [[ "${DHCP_MODE}" = "kea" ]]; then
+13336	Hauptteil	elif [[ "${DHCP_MODE}" = "dnsmasq-proxy" ]]; then
+13337	Hauptteil	print_warn "dnsmasq-proxy uses dnsmasq proxy-DHCP."
+13340	Hauptteil	confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+13341	Hauptteil	|| die "Cancelled dnsmasq-proxy mode. Re-run setup and choose kea or off."
+13346	Hauptteil	ask_checked DHCP_SUBNET_START "DHCP subnet start for dnsmasq-proxy (blank = LAN of ${IP_HTTP})" "${DHCP_SUBNET_START_DEFAULT}" is_dnsmasq_subnet_start
+13397	Hauptteil	elif [[ "${DHCP_MODE}" = "dnsmasq-relay" ]]; then
+13421	Hauptteil	prompt_dns_local_reverse_zones "${install_reverse_zones}" "${DHCP_MODE}"
+13616	Hauptteil	DHCP_MODE_LINE=$(env_deviation_line DHCP_MODE "${DHCP_MODE}" "${default_dhcp_mode}") || exit $?
+13852	Hauptteil	printf "  %-26s %s\n" "HTTPS mode:"                "disabled"
+13859	Hauptteil	printf "  %-26s %s\n"    "DHCP mode:"               "${DHCP_MODE}"
+13860	Hauptteil	if [[ "${DHCP_MODE}" = "kea" ]]; then
+13863	Hauptteil	printf "  %-26s %s\n" "DHCP server:"             "disabled"
+13865	Hauptteil	if [[ "${DHCP_MODE}" = "dnsmasq-proxy" ]]; then
+13883	Hauptteil	printf "  %-26s %s\n" "LanCache-NG-NTP:" "disabled"
+13889	Hauptteil	printf "  %-26s %s\n" "Scheduled updates:"        "disabled — manual: ./setup.sh update"
+13900	Hauptteil	printf "  %-26s %s\n" "Admin-UI auth:"           "disabled (explicitly allowed)"
+
+#### K10 Ausgabeformat und Farbe
+236	OWNER ansi_for_fd	[[ ! -t "$2" ]] || printf -v _ansi_ref '\033[%sm' "$3"
+281	print_title_box	printf '\n%s╔%s╗%s\n' "${BOLD}" "${rule}" "${RESET}"
+282	print_title_box	printf '%s║  LanCache-NG — %s%*s║%s\n' "${BOLD}" "${title}" "${pad}" '' "${RESET}"
+283	print_title_box	printf '%s╚%s╝%s\n\n' "${BOLD}" "${rule}" "${RESET}"
+290	OWNER print_heading	printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
+301	print_result_banner	printf '\n%s%s%s%s\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
+302	print_result_banner	printf '%s%s  %s%s\n' "${BOLD}" "${colour}" "${text}" "${RESET}"
+303	print_result_banner	printf '%s%s%s%s\n\n' "${BOLD}" "${green}" "${rule}" "${RESET}"
+419	ask	printf '  %s%s%s [%s]: ' "${BOLD}" "${prompt}" "${RESET}" "${default}"
+1941	run_kea_dhcp_activation_preflight	local env_file="$1" output="" count="" error="" running svc server_identifier="" probe_rc=0
+1961	run_kea_dhcp_activation_preflight	output=$(stack_compose "${INSTALL_DIR}" "${env_file}" exec -T "${svc}" lancache-ng ui dhcp-probe) || probe_rc=$?
+1965	run_kea_dhcp_activation_preflight	if [[ "${probe_rc}" -ne 0 ]] || ! count=$(json_value '.servers | length' "${output}") \
+1966	run_kea_dhcp_activation_preflight	|| ! error=$(json_value .error "${output}") || [[ -n "${error}" ]]; then
+1973	run_kea_dhcp_activation_preflight	server_identifier=$(json_value '.servers[0].server' "${output}") || die "Cannot read the probe answer (exit $?)."
+3060	secret_generator_output	secret_generator_output() {
+3091	generate_secret_value	chunk=$(secret_generator_output "${name}" base64_32) || exit $?
+3098	generate_secret_value	value=$(secret_generator_output "${name}" "${kind}") || exit $?
+4778	Hauptteil	output_log="${log_dir}/${name}.log"
+5211	set_ui_password_hash	salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+7811	record_image_revisions	local install_dir="$1" output="$2" env_file revisions
+7822	record_image_revisions	printf '%s\n' "${revisions}" > "${output}" || die "Failed to write ${output} (exit $?)."
+8489	print_command_help	sequence from this output instead of hand-encoding it, so a new prompt
+8571	print_command_help	Usage: ./setup.sh create-logs-for-issue [install-dir] [--dest /output/path]
+10654	cmd_debug	printf '\n%s--- %s ---%s\n' "${BOLD}" "${svc}" "${RESET}"
+10828	output_with_exit	output_with_exit() {
+10841	logbundle_capture	output_with_exit "$@" | logbundle_redact_stream "${secrets_file}" > "${out}" \
+10895	logbundle_named_volume_listing	printf 'volume lookup failed (exit %s); see the setup.sh output\n' "${prc}" > "${out}" || exit $?
+10980	cmd_create_logs_for_issue	dock_ver=$(output_with_exit docker --version) || exit $?
+10982	cmd_create_logs_for_issue	comp_ver=$(output_with_exit compose_v2_version) || exit $?
+10984	cmd_create_logs_for_issue	kern_ver=$(output_with_exit uname -srm) || exit $?
+10995	cmd_create_logs_for_issue	output_with_exit df -h
+10999	cmd_create_logs_for_issue	upt_ver=$(output_with_exit uptime) || exit $?
+11002	cmd_create_logs_for_issue	output_with_exit free -m
+11004	cmd_create_logs_for_issue	output_with_exit ps aux --sort=-rss
+11092	cmd_create_logs_for_issue	printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "${archive}"
+12384	cmd_secondary	printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
+12392	cmd_secondary	printf '\n  %sDNS IP of this secondary%s: clients enter it as their DNS server.\n\n' "${BOLD}" "${RESET}"
+12520	cmd_secondary	printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
+13132	Hauptteil	printf '  %sHTTPS mode%s: also caches HTTPS downloads (Epic, EA, Blizzard…)\n' "${BOLD}" "${RESET}"
+13517	Hauptteil	printf '    User:     %s%s%s\n' "${BOLD}" "${UI_AUTH_USER}" "${RESET}"
+13518	Hauptteil	printf '    Password: %s%s%s\n' "${BOLD}" "${UI_AUTH_PASSWORD}" "${RESET}"
+13845	Hauptteil	printf '%s┌%s┐%s\n' "${BOLD}" "${frame_line}" "${RESET}"
+13846	Hauptteil	printf '%s│              Configuration                   │%s\n' "${BOLD}" "${RESET}"
+13847	Hauptteil	printf '%s├%s┤%s\n' "${BOLD}" "${frame_line}" "${RESET}"
+13902	Hauptteil	printf '%s└%s┘%s\n\n' "${BOLD}" "${frame_line}" "${RESET}"
+14011	Hauptteil	printf '  %sAdmin-UI:%s    %s  (User: %s)\n' "${BOLD}" "${RESET}" "${ui_url}" "${UI_AUTH_USER}"
+14013	Hauptteil	printf '  %sAdmin-UI:%s    %s\n' "${BOLD}" "${RESET}" "${ui_url}"
+14017	Hauptteil	printf '  %sCA certificate%s (available after first start):\n' "${BOLD}" "${RESET}"
+14038	Hauptteil	printf '  %sSecondary DNS token:%s %s\n' "${BOLD}" "${RESET}" "${SECONDARY_REGISTRATION_TOKEN:-}"
+
+#### K11 Ende eines Laufs
+618	OWNER on_exit	trap exit_frame EXIT
+619	OWNER on_exit	trap 'exit_on_signal HUP 129' HUP
+620	OWNER on_exit	trap 'exit_on_signal INT 130' INT
+621	OWNER on_exit	trap 'exit_on_signal TERM 143' TERM
+640	OWNER exit_frame	trap - EXIT
+644	OWNER exit_frame	trap 'signal_rc=129' HUP
+645	OWNER exit_frame	trap 'signal_rc=130' INT
+646	OWNER exit_frame	trap 'signal_rc=143' TERM
+10340	cmd_openrc_loop	trap 'OPENRC_LOOP_STOP=1' TERM
+
+#### K12 Temporäre Dateien
+663	OWNER work_path	_work_path_ref=$(mktemp "$@") || die "Failed to create a temporary file (exit $?): mktemp $*"
+5525	write_file_atomically	work_path tmp "${dir}/.${target##*/}.tmp.XXXXXX"
+9124	rollback_stack_update	if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+9575	copy_local_source	rm -rf -- "${dir}.part" || die "Failed to remove ${dir}.part (exit $?)."
+9576	copy_local_source	cp -R -- "${SCRIPT_DIR}" "${dir}.part" || die "Failed to copy ${SCRIPT_DIR} to ${dir}.part (exit $?)."
+9577	copy_local_source	mv -- "${dir}.part" "${dir}" || die "Failed to rename ${dir}.part to ${dir} (exit $?)."
+
+#### K13 Ein Lauf zur selben Zeit
+60	Hauptteil	readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
+181	Hauptteil	REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+681	holds_operation_lock	local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
+694	OWNER try_operation_lock	flock -n "${LANCACHE_OPERATION_LOCK_FD}" && return 0
+696	OWNER try_operation_lock	install_missing_tools flock </dev/null
+701	OWNER try_operation_lock	if flock -n "${fd}"; then
+704	OWNER try_operation_lock	export LANCACHE_OPERATION_LOCK_FD="${fd}"
+772	run_without_operation_lock	local fd="${LANCACHE_OPERATION_LOCK_FD}"
+773	run_without_operation_lock	env -u LANCACHE_OPERATION_LOCK_FD "$@" {fd}>&-
+2609	ensure_stack_requirements_installed	install_missing_tools ip flock
+3169	with_env_lock	install_missing_tools flock </dev/null
+3171	with_env_lock	exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
+3172	with_env_lock	if ! flock -w "${_ENV_LOCK_WAIT}" "${fd}"; then
+5447	adopt_moved_config_prod_keys	rm -f -- "${file}" "${file}.lock" || die "Failed to delete ${file} (exit $?)."
+7395	package_name_for_tool	apk:flock) printf 'flock\n' ;;
+7396	package_name_for_tool	*:flock) printf 'util-linux\n' ;;
+9662	remove_stack_settings	for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
+
+#### K14 Konvergenz anhalten und fortsetzen
+41	Hauptteil	CONVERGE_TIMER_UNIT="lancache-converge.timer"
+45	Hauptteil	STACK_UNITS=("${STACK_UNIT}" "${CONVERGE_TIMER_UNIT}")
+4493	migrate_quickstart_install	on_exit resume_convergence_at_exit
+4536	finish_quickstart_migration	resume_convergence
+4769	Hauptteil	for job in "converge ${CONVERGE_TIMER_UNIT}" "auto-update ${AUTO_UPDATE_TIMER_UNIT}"; do
+4842	write_lancache_systemd_units	write_file_atomically "${unit_dir}/${CONVERGE_TIMER_UNIT}" 0644 <<EOF || die "Failed to write ${CONVERGE_TIMER_UNIT}."
+5763	openrc_service_for_unit	"${CONVERGE_TIMER_UNIT}") printf '%s\n' "${OPENRC_CONVERGE_SERVICE}" ;;
+5869	host_unit_action	"stop ${CONVERGE_TIMER_UNIT}") via=(let_units_start run_without_operation_lock) ;;
+5926	OWNER begin_stack_change	on_exit "${2:-resume_convergence_at_exit}"
+5927	OWNER begin_stack_change	pause_convergence
+5933	OWNER pause_convergence	pause_convergence() {
+5942	OWNER pause_convergence	if host_unit_exists "${CONVERGE_TIMER_UNIT}"; then
+5943	OWNER pause_convergence	if host_unit_active "${CONVERGE_TIMER_UNIT}"; then
+5946	OWNER pause_convergence	host_unit_action "${CONVERGE_TIMER_UNIT}" stop
+5948	OWNER pause_convergence	if host_unit_enabled "${CONVERGE_TIMER_UNIT}"; then
+5950	OWNER pause_convergence	host_unit_action "${CONVERGE_TIMER_UNIT}" disable
+5976	OWNER resume_convergence	resume_convergence() {
+5979	OWNER resume_convergence	host_unit_exists "${CONVERGE_TIMER_UNIT}" || return 0
+5980	OWNER resume_convergence	[[ "${CONVERGENCE_TIMER_WAS_ENABLED}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" enable
+5981	OWNER resume_convergence	[[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" start
+5987	resume_convergence_at_exit	resume_convergence_at_exit() {
+5992	resume_convergence_at_exit	resume_convergence
+6040	settings_exit	resume_convergence_at_exit "$1" || exit $?
+6055	env_change_exit	resume_convergence_at_exit "$1" || exit $?
+6099	rollback_stopped_update	resume_convergence
+6149	convergence_resume_command	resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable) || exit $?
+6152	convergence_resume_command	cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
+7902	backup_cleanup	resume_convergence
+7934	restore_cleanup	resume_convergence
+8237	cmd_restore	pause_convergence
+9258	apply_stack_update_ordered	[[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+9997	perform_stack_update_flow	on_exit resume_convergence_at_exit
+10094	perform_stack_update_flow	resume_convergence
+
+#### K15 Update-Rückweg
+4345	migrate_quickstart_install	local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
+4351	migrate_quickstart_install	if ! "${rollback[@]}"; then
+4476	migrate_quickstart_install	roll_back_if_stopped "${old_dir}" "${rollback[@]}"
+4492	migrate_quickstart_install	apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
+4575	rollback_quickstart_migration	rollback_quickstart_migration() {
+4589	rollback_quickstart_migration	|| { print_error "Failed to record the rollback in ${record} (exit $?)."; return 1; }
+5990	resume_convergence_at_exit	print_error "The rollback did not finish. Manual recovery required.${CONVERGENCE_HINT}"
+6082	OWNER roll_back_if_stopped	roll_back_if_stopped() {
+6085	OWNER roll_back_if_stopped	on_exit rollback_stopped_update
+6091	rollback_stopped_update	rollback_stopped_update() {
+6097	rollback_stopped_update	run_rollback "${_UPDATE_ROLLBACK[@]}" \
+6098	rollback_stopped_update	|| die_convergence_kept_paused "The update stopped before its end, and its rollback failed too." "${_UPDATE_ROLLBACK_DIR}"
+8019	cmd_backup	Config backups include text/configuration, Docker named volumes, and runtime databases needed for update rollback.
+8399	print_usage	backup [options]     Create a config-only or full rollback backup.
+8669	print_command_help	API, the same sequence the Admin UI's own per-service rollback pages already
+9115	rollback_stack_update	rollback_stack_update() {
+9216	OWNER run_rollback	run_rollback() {
+9236	apply_stack_update_ordered	local -a all_services other_services rollback=("${@:2}")
+9237	apply_stack_update_ordered	[[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "${install_dir}")
+9258	apply_stack_update_ordered	[[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+9277	apply_stack_update_ordered	run_rollback "${rollback[@]}" || return 2
+10036	perform_stack_update_flow	print_step "Creating pre-update rollback backup"
+10038	perform_stack_update_flow	die "Pre-update rollback backup failed; no update step ran. The convergence timer runs again as before."
+10057	perform_stack_update_flow	roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+10064	perform_stack_update_flow	roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+10077	perform_stack_update_flow	"The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
+11396	reset_kea_to_last_known_good_config	confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+11436	confirm_snapshot_rollback	confirm_snapshot_rollback() {
+11467	reset_stack_to_last_known_good_config	confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
+11517	reset_dns_to_last_known_good_config	confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+11520	reset_dns_to_last_known_good_config	resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
+11521	reset_dns_to_last_known_good_config	json_restored=$(json_value .restored "${resp}") || die "Unrecognized rollback answer: ${resp}"
+11523	reset_dns_to_last_known_good_config	|| die "Unrecognized rollback answer: ${resp}"
+11565	rollback_env_keys	rollback_env_keys() {
+11622	apply_env_change_gated	apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
+11923	check_dns_upstream_or_restore	rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
+
+#### K16 Adresse und Host:Port
+290	print_heading	printf '  %s%s:%s\n' "${BOLD}" "$1" "${RESET}"
+951	OWNER host_port	printf '%s:%s\n' "$1" "$2"
+971	OWNER is_loopback_ip	is_loopback_ip() {
+973	OWNER is_loopback_ip	local -a loopback_nets
+976	OWNER is_loopback_ip	read -r -a loopback_nets <<< "${nets}"
+977	OWNER is_loopback_ip	for net in "${loopback_nets[@]}"; do
+1031	dns_upstream_server_problem	if is_loopback_ip "${addr}"; then
+1381	ensure_host_ipv4	if list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; then
+1574	free_bind_ip_into	local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind all taken held n count
+1585	free_bind_ip_into	if [[ "${loopback}" = 1 ]]; then
+1612	choose_bind_ip	local own="$3" hint="$4" loopback="${5:-0}" held suggestion asked i
+1638	choose_bind_ip	free_bind_ip_into suggestion "${asked}" "$2" moving "${own}" "${loopback}"
+6550	lancache_image_name	printf '%s/%s/%s:%s\n' "$1" "$2" "$3" "$4"
+11225	curl_user_config	cred=$(printf '%s:%s' "$1" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g') || exit $?
+11349	reset_kea_to_last_known_good_config	local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
+11366	reset_kea_to_last_known_good_config	loopback_ip=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+11371	reset_kea_to_last_known_good_config	[[ "${kea_ctrl_host}" != "${any_ip}" ]] || kea_ctrl_host="${loopback_ip}"
+12299	cmd_secondary	local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
+12356	cmd_secondary	loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+12357	cmd_secondary	[[ "${stored_listen_https}" != "${loopback}" ]] || stored_listen_https=""
+13334	Hauptteil	print_ok "The dhcp container limits the Kea control API to loopback and Docker networks."
+
+#### K17 Rolle und Ort eines Stacks
+163	Hauptteil	SECONDARY_SETTINGS_NAME=secondary
+1477	stack_bind_rows	stack="${tmp}/${PROD_STACK_REL}"
+1757	set_compose_profiles	set_env_key DNS_REPLICATION_ROLE "${result%%,*}" "${env_file}"
+1764	OWNER stack_role_name	local key=DNS_REPLICATION_ROLE
+1766	OWNER stack_role_name	key=DNS_REPLICATION_ROLE_SECONDARY
+1780	compose_profiles_for	primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+1781	compose_profiles_for	secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+3559	OWNER is_prod_stack_path	[[ "/${1%/}" = */"${PROD_STACK_REL}" ]]
+3617	OWNER secondary_settings_dir	root="${dir%/*/"${PROD_STACK_REL}"}"
+3621	OWNER secondary_settings_dir	if [[ "${root}" != "${dir}" && ! -e "${root}/${SECONDARY_SETTINGS_NAME}/docker-compose.yml" ]] \
+3623	OWNER secondary_settings_dir	dir="${root}/${SECONDARY_SETTINGS_NAME}"
+3653	OWNER stack_dir_of_settings	stack="${dir%/*}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+3654	OWNER stack_dir_of_settings	if [[ "${dir##*/}" = "${SECONDARY_SETTINGS_NAME}" ]]; then
+3672	install_dir_is	stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
+3673	install_dir_is	secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+3693	git_tracks_env	[[ -e "${1%/"${PROD_STACK_REL}"}/.git" ]] || return 1
+4094	prod_state_role_sub	secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+4173	resolve_stack_dir	out="${dir}/${CHANNEL_LINK_NAME}/${PROD_STACK_REL}"
+4175	resolve_stack_dir	out="${dir}/${PROD_STACK_REL}"
+4701	unit_setup_sh	local root="${1%/"${PROD_STACK_REL}"}"
+5603	secondary_https_bind	role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+5604	secondary_https_bind	stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
+7741	is_same_channel_install	is_channel_layout_repo "${a%/"${PROD_STACK_REL}"}" && is_channel_layout_repo "${b%/"${PROD_STACK_REL}"}"
+8080	check_unpacked_backup	local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
+8230	cmd_restore	|| die "The backup keeps its settings in ${archived_settings#"${root}"}, and a stack in ${install_dir} does not read them. Put the code in ${archived_
+8338	cmd_restore	repo_root="${install_dir%/"${PROD_STACK_REL}"}"
+9159	rollback_stack_update	remove_stack_settings "${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}" || return 1
+9404	channel_active_stack	printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
+9700	remove_root_checkout	remove_stack_settings "${root}/${PROD_STACK_REL}" "$2" || exit $?
+9742	switch_channel_dir_and_resume	remove_stack_settings "${dir}/${PROD_STACK_REL}" || exit $?
+9744	switch_channel_dir_and_resume	copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}"
+9748	switch_channel_dir_and_resume	set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+9760	switch_channel_dir_and_resume	exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
+9835	prepare_code_move	copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
+9836	prepare_code_move	bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
+10086	perform_stack_update_flow	if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
+12035	host_stack_dirs	printf '%s\n' "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}"
+12040	host_stack_dirs	printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+12495	cmd_secondary	bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+12498	cmd_secondary	"DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+12500	cmd_secondary	stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
+12606	cmd_secondary	role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+12634	cmd_secondary	DNS_REPLICATION_ROLE=${role_secondary}
+12764	old_secondary_act	( STACK_SETUP_SH="${dir%/"${PROD_STACK_REL}"}/setup.sh" stack_compose "${dir}" "${dir}/.env" up -d )
+12836	secondary_start_failed	if is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}"; then
+12837	secondary_start_failed	( set_active_channel_dir "${old%/"${PROD_STACK_REL}"}" ) \
+12859	load_script_dir_sot	PROD_STACK_REL="${PROD_COMPOSE_REL%/*}"
+12861	load_script_dir_sot	PROD_STACK_DIR="${SCRIPT_DIR}/${PROD_STACK_REL}"
+
+#### K18 Einstellungsdateien kopieren, entfernen, erkennen
+212	Hauptteil	readonly -a COMPOSE_OVERRIDE_FILES=(docker-compose.override.yml docker-compose.override.yaml)
+220	Hauptteil	CHANNEL_STACK_FILES=(.env .env.local "${COMPOSE_OVERRIDE_FILES[@]}")
+1480	stack_bind_rows	for file in "${dir}/docker-compose.yml" "${COMPOSE_OVERRIDE_FILES[@]/#/"${settings}/"}"; do
+3637	stack_settings_dir	[[ -f "${dir}/.env" ]] || dir="${1%/}"
+3645	OWNER has_settings_file	[[ -f "$1/.env" || -f "$1/.env.local" ]]
+3704	keep_tracked_env	[[ -f "$1/.env" ]] && git_tracks_env "$2" || return 0
+3713	keep_tracked_env	rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
+3837	stack_compose	for override in "${COMPOSE_OVERRIDE_FILES[@]/#/"${settings}/"}"; do
+4535	finish_quickstart_migration	rm -f "${old_dir}/docker-compose.yml" "${old_dir}/.env" || die "Failed to remove the quickstart files in ${old_dir}."
+8039	restore_move_unarchived_files_aside	if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
+8051	restore_move_unarchived_files_aside	for f in "${CHANNEL_STACK_FILES[@]}"; do
+8105	check_unpacked_backup	for f in "${CHANNEL_STACK_FILES[@]}"; do
+9385	OWNER settings_files_into	for _sf_name in "${CHANNEL_STACK_FILES[@]}"; do
+9662	OWNER remove_stack_settings	for f in "${CHANNEL_STACK_FILES[@]}" .env.lock; do
+12682	cmd_secondary	for f in "${CHANNEL_STACK_FILES[@]}"; do
+
+#### K19 Test mit drei Ausgängen
+3809	setup_sh_defines	yes_no_or_die "the functions of $1" grep -q "^$2()" "$1"
+4944	OWNER yes_no_or_die	[[ "${_yn_rc}" -le 1 ]] || die "Cannot check ${_yn_what} (exit ${_yn_rc})."
+4952	OWNER git_ref_exists	yes_no_or_die "$2 in $1" git -C "$1" rev-parse --verify --quiet "$2" > /dev/null
+5001	channel_ref_commit	git -C "${repo_dir}" rev-parse --verify "${name}^{commit}" \
+5009	channel_ref_commit	&& git -C "${repo_dir}" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+5083	psl_file_is_valid	grep -qF -- "${marker}" "${file}" || return 1
+6758	channel_stack_commit	tip=$(git -C "${repo}" rev-parse --verify "${ORIGIN_BRANCHES}/$2^{commit}") \
+8056	restore_move_unarchived_files_aside	if [[ "${f}" != .env.local ]] && ! yes_no_or_die "${manifest}" grep -qxF -- "${recorded}/${f}" "${manifest}"; then
+8266	cmd_restore	&& yes_no_or_die "${install_dir}/.env.local" grep -qF -- "${archived_install}" "${install_dir}/.env.local"; then
+9258	apply_stack_update_ordered	[[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+9303	checkout_branch_name	[[ "${rc}" -le 1 ]] || die "Failed to read the branch of ${repo_dir} (exit ${rc})."
+10257	openrc_loop_sleep	if [[ "${rc}" -gt 128 ]]; then
+11816	_dns_upstream_conf_round	docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?
+11823	_dns_upstream_conf_round	docker exec "${cid}" grep -q -F -e "\"${server}\"" "${conf}" || ok=0
+12191	own_secondary_dir	if [[ "${#found[@]}" -gt 1 ]] && command_available docker; then
+
+#### K20 Hostdienst steuern
+4684	stack_unit_install_dir	out=$(systemctl show -p WorkingDirectory --value "${STACK_UNIT}" 2>&1) || rc=$?
+4884	write_lancache_systemd_units	systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+5750	host_service_manager	if command_available systemctl && [[ -d /run/systemd/system ]]; then
+5752	host_service_manager	elif command_available rc-service && command_available rc-update && [[ -d /run/openrc ]]; then
+5789	host_unit_exists	out=$(systemctl list-unit-files --no-legend "${unit}" 2>&1) || rc=$?
+5808	OWNER openrc_unit_status	out=$(rc-service "${name}" status 2>&1) || rc=$?
+5810	OWNER openrc_unit_status	|| print_warn "rc-service ${name} status ended with exit ${rc}: ${out}"
+5821	host_unit_active	systemd) systemctl is-active --quiet "${unit}" ;;
+5836	host_unit_enabled	systemd) systemctl is-enabled --quiet "${unit}" ;;
+5840	host_unit_enabled	runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+5898	OWNER host_unit_words_into	openrc:enable) _words_ref=(rc-update add "${name}" default) ;;
+5899	OWNER host_unit_words_into	openrc:disable) _words_ref=(rc-update del "${name}" default) ;;
+5900	OWNER host_unit_words_into	openrc:*) _words_ref=(rc-service "${name}" "$3") ;;
+5901	OWNER host_unit_words_into	*) _words_ref=(systemctl "$3" "${name}") ;;
+10555	stack_stopped_by_hand	state=$(systemctl show -p ActiveState --value "${STACK_UNIT}") \
+
+#### K21 Image-Tag und Kanalwort
+131	Hauptteil	readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
+1880	choose_lancache_channel	if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+1881	choose_lancache_channel	validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+1885	choose_lancache_channel	current=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+1886	choose_lancache_channel	if [[ "${current}" != "${LANCACHE_IMAGE_CHANNEL}" ]]; then
+1887	choose_lancache_channel	print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; using ${current}."
+1888	choose_lancache_channel	LANCACHE_IMAGE_CHANNEL="${current}"
+1890	choose_lancache_channel	print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}."
+1891	choose_lancache_channel	confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" \
+1907	choose_lancache_channel	ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [${channel_hint}]" "${default}" \
+1909	choose_lancache_channel	confirm_install_channel "${LANCACHE_IMAGE_CHANNEL}" "${role}" || continue
+1910	choose_lancache_channel	print_ok "Using the ${LANCACHE_IMAGE_CHANNEL} channel."
+2205	install_docker_apt_repo	printf 'deb [arch=%s signed-by=%s] %s/%s %s stable\n' \
+2354	docker_rpm_repo_url	printf '%s/%s/docker-ce.repo\n' "${DOCKER_REPO_URL}" "${dir}"
+3447	legacy_state_path	printf '%s/%s\n' "${LEGACY_STATE_ROOT}" "${child}"
+4101	prod_state_role_sub	printf '/%s/%s\n' "${role}" "${name}"
+5093	psl_backup_dir	printf '%s/%s\n' "${BACKUP_ROOT}" "${sub}"
+5778	openrc_init_file	printf '%s/%s\n' "${init_dir}" "${name}"
+6188	OWNER is_short_commit_tag	[[ "$1" == sha-* ]] && ! is_commit_image_tag "$1"
+6199	validate_lancache_image_tag	[[ "$1" != sha-* ]] \
+6200	validate_lancache_image_tag	|| die "LANCACHE_IMAGE_TAG '$1' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+6201	validate_lancache_image_tag	die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+6254	validate_lancache_image_channel	|| die "LANCACHE_IMAGE_CHANNEL=${channel} is ${reason}. Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
+6255	validate_lancache_image_channel	die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
+6339	OWNER resolve_lancache_image_channel	channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+6370	lancache_tag_kind	elif [[ "${tag}" == sha-* || "${tag}" == v[0-9]* ]]; then
+6415	lancache_channel_code_ref	printf '%s\n' "${tag#sha-}"
+6550	OWNER lancache_image_name	printf '%s/%s/%s:%s\n' "$1" "$2" "$3" "$4"
+6570	lancache_channel_ref_pass	|| die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNE
+6581	lancache_channel_ref_pass	LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+6584	lancache_channel_ref_pass	LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install
+6592	lancache_channel_ref_pass	die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
+6619	lancache_channel_image_refs	require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
+6778	channel_stack_commit	image_digest_into digest "${ref%@*}:sha-${commit}" || digest_rc=$?
+6779	channel_stack_commit	[[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
+6927	resolve_lancache_image_tag	local env_file="${1:-}" tag="${LANCACHE_IMAGE_TAG:-}" channel="" kind
+6943	resolve_lancache_image_tag	channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+6964	OWNER stack_image_tag	[[ -n "${LANCACHE_IMAGE_TAG:-}" ]] || ! is_short_commit_tag "${tag}" || return 0
+7086	migrate_env_for_update	env_key_fill LANCACHE_IMAGE_CHANNEL "${env_file}" empty "${lancache_image_channel}" || exit $?
+7091	migrate_env_for_update	env_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${env_file}" last only) || exit $?
+7095	migrate_env_for_update	set_env_key LANCACHE_IMAGE_CHANNEL "${current_channel}" "${env_file}" || exit $?
+7096	migrate_env_for_update	print_ok "LANCACHE_IMAGE_CHANNEL=${env_channel} is now ${current_channel} in ${env_file}"
+8609	print_command_help	LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
+9192	rollback_stack_update	[[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
+9193	rollback_stack_update	|| { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
+9194	rollback_stack_update	print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
+9375	channel_code_dir	printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${pointer}"
+9395	channel_active_link	printf '%s/%s\n' "${DEFAULT_INSTALL_DIR}" "${CHANNEL_LINK_NAME}"
+9404	channel_active_stack	printf '%s/%s\n' "${link}" "${PROD_STACK_REL}"
+9477	require_one_code_choice	local channel="$1" ref="$2" tag="${LANCACHE_IMAGE_TAG:-}" kind wanted branch
+9483	require_one_code_choice	|| die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. Nothing was changed."
+9487	require_one_code_choice	[[ "${ref}" = "${tag#sha-}" ]] \
+9527	require_local_source_fits	local channel="$1" tag="${LANCACHE_IMAGE_TAG:-}" kind names head branch wanted changes
+9542	require_local_source_fits	list_has "${tag}" "sha-${head}"$'\n'"${names}" \
+9584	channel_code_checkout	local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
+9652	install_repo_follow_channel	export LANCACHE_IMAGE_CHANNEL="${channel}"
+9748	switch_channel_dir_and_resume	set_env_key LANCACHE_IMAGE_CHANNEL "${channel}" "${dir}/${PROD_STACK_REL}/${_UPDATE_ENV_FILE##*/}" || exit $?
+10271	daily_run_file	printf '%s/%s.stamp\n' "${log_dir}" "${OPENRC_AUTO_UPDATE_SERVICE}"
+12040	host_stack_dirs	printf '%s/%s\n' "${dir}" "${PROD_STACK_REL}"
+12351	cmd_secondary	stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${existing_env_file}") \
+12352	cmd_secondary	|| die "Cannot read LANCACHE_IMAGE_CHANNEL from ${existing_env_file} (exit $?)."
+12374	cmd_secondary	if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+12406	cmd_secondary	[[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-${release_channel}}"
+12407	cmd_secondary	validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+12433	cmd_secondary	lancache_image_channel=$(lancache_stack_pointer_channel_for "${LANCACHE_IMAGE_CHANNEL}") || exit $?
+12441	cmd_secondary	|| die "The primary runs the ${primary_channel} channel, this secondary chose ${lancache_image_channel}; nothing was registered. Rerun: LANCACHE_IMAGE
+12461	cmd_secondary	install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "${again[@]}"
+12551	cmd_secondary	tag_input="${LANCACHE_IMAGE_TAG:-}"
+12562	cmd_secondary	LANCACHE_IMAGE_CHANNEL="${lancache_image_channel}" \
+12647	cmd_secondary	LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
+12938	Hauptteil	export LANCACHE_IMAGE_CHANNEL="$2"
+13073	Hauptteil	install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "$@"
+13586	Hauptteil	LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?
+13660	render_initial_env	LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL}
+14020	Hauptteil	printf "    %s/%s\n" "${ca_state_dir}" "${ca_cert_name}"
+
+#### K22 Container eines Stacks auflisten, stoppen, starten
+1955	run_kea_dhcp_activation_preflight	running=$(stack_compose "${INSTALL_DIR}" "${env_file}" ps -q --status running "${svc}") \
+1958	run_kea_dhcp_activation_preflight	DHCP_RUNLEVEL=off stack_compose "${INSTALL_DIR}" "${env_file}" up -d --no-deps "${svc}" \
+1963	run_kea_dhcp_activation_preflight	stack_compose "${INSTALL_DIR}" "${env_file}" stop "${svc}" || die "Failed to stop ${svc} again (exit $?)."
+7573	OWNER stop_stack	stack_compose "$1" "$2" stop || die "Failed to stop the stack in $1 (exit $?)${3:-}."
+7766	remove_containers_of_dir	docker stop "${list[@]}" > /dev/null || { print_error "Failed to stop the containers of $1 (exit $?)."; return 1; }
+8718	service_container_id	stack_compose "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" ps -a -q "${service}" || {
+10154	cmd_compose	stack_compose "${install_dir}" "${env_file}" up "${up_args[@]}" "$@"
+10186	OWNER pull_stack_images	stack_compose "$1" "$2" pull \
+10228	stack_up	stack_compose "${install_dir}" "${env_file}" up --no-start "${idle[@]}" || return $?
+10231	stack_up	stack_compose "${install_dir}" "${env_file}" up "${flags[@]}" "${wanted[@]}"
+10565	stack_stopped_by_hand	ids=$(stack_compose "${install_dir}" "${env_file}" ps -a -q) || return 1
+11796	dns_upstream_is_live	cid=$(stack_compose "${install_dir}" "${env_file}" ps -q "${dns_svc}") \
+12764	old_secondary_act	( STACK_SETUP_SH="${dir%/"${PROD_STACK_REL}"}/setup.sh" stack_compose "${dir}" "${dir}/.env" up -d )
+12781	old_secondary_act	stop:*-old) docker stop "${id}" >/dev/null || return $? ;;
+12787	old_secondary_act	docker stop "${id}" >/dev/null || return $?
+12792	old_secondary_act	docker start "${id}" >/dev/null || return $?
+12822	secondary_start_failed	stack_compose "${new}" "${env_file}" down || print_warn "Could not stop the new secondary in ${new} (exit $?)."
+12844	secondary_start_failed	die "The new secondary: ${why}; the old one in ${old} did not start again either (exit ${start_rc}). Start it by hand: docker start ${dns_container}."
+
+#### K23 Warten auf einen Zustand
+725	hold_operation_lock	until try_operation_lock "${what}"; do
+730	hold_operation_lock	sleep 1 || return $?
+743	hold_operation_lock_for_start	until try_operation_lock compose; do
+747	hold_operation_lock_for_start	sleep 1 || exit $?
+1736	validate_ui_session_ttl_seconds	local value="$1" source="${2:-UI_SESSION_TTL_SECONDS}" max
+1737	validate_ui_session_ttl_seconds	max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
+1739	validate_ui_session_ttl_seconds	|| die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
+2485	OWNER poll_until	local _poll_limit="$1" _poll_every="$2" _poll_start=${SECONDS} _poll_rc
+2494	OWNER poll_until	(( SECONDS - _poll_start < _poll_limit )) || return 1
+2495	OWNER poll_until	sleep "${_poll_every}"
+2511	wait_for_docker_daemon	wait=$(prod_env_default SETUP_DOCKER_WAIT_SECONDS) || exit $?
+2512	wait_for_docker_daemon	poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+3170	with_env_lock	[[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
+4731	write_lancache_openrc_services	stop_seconds=$(runtime_default_in "${defaults}" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+4801	write_lancache_systemd_units	restart_seconds=$(runtime_default_in "${defaults}" STACK_UNIT_RESTART_SECONDS) || exit $?
+5858	host_unit_action	limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+6650	lancache_channel_image_refs	sleep "${backoff}" || exit $?
+7123	migrate_env_for_update	ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "${env_file}") || exit $?
+8645	print_command_help	until it is healthy; a stack that does not become healthy ends the restore
+8949	capture_stack_health_baseline	interval=$(prod_env_default SETUP_HEALTH_BASELINE_INTERVAL_SECONDS) || exit $?
+8950	capture_stack_health_baseline	wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+8976	capture_stack_health_baseline	sleep "${interval}" || exit $?
+9015	wait_for_stack_health	interval_seconds=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+9020	wait_for_stack_health	start=${SECONDS}
+9076	_stack_health_round	print_error "Docker reports ${failed_services[*]} as unhealthy or stopped after $((SECONDS - start)) s; the gate ends now."
+9089	wait_for_whole_stack	wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+9090	wait_for_whole_stack	wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+9241	apply_stack_update_ordered	wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+9242	apply_stack_update_ordered	wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+10254	openrc_loop_sleep	sleep "${seconds}" &
+10260	openrc_loop_sleep	kill "${pid}" || print_warn "Failed to end sleep ${pid} (exit $?)."
+10737	env_key_is_secret	[[ "${key}" =~ _(PERSISTENCE|MODE|POLICY|ENABLED|TTL|SECONDS)$ ]] && return 1
+11792	dns_upstream_is_live	wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+11793	dns_upstream_is_live	poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+13609	Hauptteil	UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}") || exit $?
+13610	Hauptteil	[[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
+13755	render_initial_env	UI_SESSION_TTL_SECONDS=${UI_SESSION_TTL_SECONDS}
+
+#### K24 Nachfrage und --yes
+1202	prompt_dns_upstream	if ! confirm "Use an external DNS server?" "${use_yn}"; then
+1208	prompt_dns_upstream	confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+1408	ensure_host_ipv4	if confirm "Add now? (ip addr add ${ip}/${prefix} dev ${dev})" "Y"; then
+1842	confirm_flag	! confirm "$2" "$3" || _confirm_flag_ref=1
+1870	confirm_install_channel	confirm "Install from $1 anyway?" "N" || return 1
+1980	run_kea_dhcp_activation_preflight	confirm "Continue with Kea activation anyway?" "N" || die "Cancelled DHCP activation."
+2201	install_docker_apt_repo	| gpg --batch --yes --dearmor -o "${key_file}" \
+2547	ensure_docker_userland_proxy	confirm "Change it and restart Docker now?" "Y" || {
+8407	print_usage	reset-sign-in [install-dir] [--yes]
+8522	print_command_help	Usage: sudo ./setup.sh reset-sign-in [install-dir] [--yes]
+8525	print_command_help	"y" (or --yes) changes anything. It removes the saved password (hash or
+8554	print_command_help	confirm it, and the setting is undone if it still does not answer once
+8660	print_command_help	Usage: ./setup.sh reset-to-last-known-good-config <service> [install-dir] [snapshot-id] [--yes]
+8661	print_command_help	./setup.sh reset-to-last-known-good-config dns|pdns [install-dir] <zone> [snapshot-id] [--yes]
+8690	print_command_help	--yes, -y     Skip the interactive confirmation prompt (e.g. for scripted use).
+11105	OWNER split_yes_option	--yes|-y) _yes_ref=1 ;;
+11430	OWNER confirm_unless_yes	confirm "$2" "N" || die "Cancelled; nothing was changed."
+11581	OWNER confirm_apply_changes	confirm "Apply changes?" "N" || { printf "\n  Cancelled.\n\n"; exit 0; }
+12518	cmd_secondary	if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "${https_default}"; then
+13089	Hauptteil	confirm "Overwrite?" "N" || die "Cancelled; nothing was changed."
+13098	Hauptteil	confirm "Move them to ${INSTALL_DIR}?" "N" \
+13340	Hauptteil	confirm "Continue with experimental dnsmasq-proxy mode?" "N" \
+13358	Hauptteil	if confirm "Configure additional dnsmasq relay/proxy options now?" "N"; then
+13382	Hauptteil	if confirm "Configure PXE boot-pointer support now?" "N"; then
+13481	Hauptteil	if confirm "Protect Admin-UI with password?" "N"; then
+13525	Hauptteil	if confirm "Allow Admin-UI without authentication?" "${insecure_yn}"; then
+13908	Hauptteil	confirm "Start now?" "Y" || start_now=0
+
+#### K25 Datei oder API holen
+181	Hauptteil	REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+2194	install_docker_apt_repo	apt_install ca-certificates curl gnupg \
+2195	install_docker_apt_repo	|| die "Failed to install ca-certificates, curl and gnupg (exit $?)."
+2200	install_docker_apt_repo	curl -fsSL "${DOCKER_REPO_URL}/${os_id}/gpg" \
+2600	ensure_stack_requirements_installed	install_missing_tools curl realpath grep tar ss
+2642	install_health_gate_tools	install_missing_tools curl dig jq
+5163	ensure_public_suffix_list	install_missing_tools curl
+5165	ensure_public_suffix_list	if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
+8366	print_usage	setup.sh only prints this help; curl | bash passes
+8419	print_usage	intentionally stays short so it does not flood curl | bash users.
+8438	print_command_help	setup.sh does nothing without a command, so the curl | bash one-liner
+8841	_verify_healthz_endpoint	if ! health_answer=$(docker exec "${proxy_container_id}" curl -sSf "${health_url}" 2>&1); then
+9528	require_local_source_fits	local hint="Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed."
+11197	http_post_json	out=$(printf '%s' "${body}" | curl -sS -w '\n%{http_code}' \
+11354	reset_kea_to_last_known_good_config	install_missing_tools curl jq
+11945	OWNER lancache_ref_file_download	raw="https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/${2:-HEAD}/${path}"
+11947	OWNER lancache_ref_file_download	install_missing_tools curl
+11949	OWNER lancache_ref_file_download	command_available curl \
+11950	OWNER lancache_ref_file_download	|| die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
+11951	OWNER lancache_ref_file_download	curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+12331	cmd_secondary	install_missing_tools curl jq ip
+
+#### K26 Tägliche Ausführung und Zeitstempel
+350	utc_stamp	date -u "${format}" || die "date failed (exit $?)."
+3914	path_manifest	m=$(stat -c '%a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+3917	path_manifest	m=$(stat -c '%a %u %g %s' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+3921	path_manifest	m=$(stat -c '%F %a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
+5124	psl_backup	touch "${gz}" || die "Failed to mark ${gz} as newest backup (exit $?)."
+10290	OWNER daily_run_delay	last=$(stat -c %Y -- "${file}") || die "Failed to read ${file} (exit $?)."
+10291	OWNER daily_run_delay	now=$(date +%s) || exit $?
+10292	OWNER daily_run_delay	today=$(date -d "@${now}" +%Y%m%d) || die "Cannot compute the date (exit $?)."
+10293	OWNER daily_run_delay	day=$(date -d "@${last}" +%Y%m%d) || die "Cannot compute the date of ${file} (exit $?)."
+10305	OWNER daily_run_delay	day=$(date -d "@${next}" +%Y%m%d) || die "Cannot compute the next day (exit $?)."
+11328	choose_snapshot	when=$(date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
+
+#### K27 Archiv anlegen und prüfen
+2600	ensure_stack_requirements_installed	install_missing_tools curl realpath grep tar ss
+4794	write_lancache_systemd_units	local docker_unit="${DOCKER_UNIT}" timer_target="timers.target" defaults
+4827	write_lancache_systemd_units	WantedBy=multi-user.target ${docker_unit}
+5121	psl_backup	write_file_atomically "${gz}" 0644 -- gzip -c "${file}" \
+5143	psl_restore_backup	gzip -dc "${f}" > "${tmp}" || continue
+7694	backup_compose_volumes	tar -C "${dir}" -cpf "${volume_root}/${volume}.tar" . \
+7703	unpack_tar	tar -C "$2" -xpf "$1"
+7717	restore_compose_volumes	archives=$(find "${volume_root}" -maxdepth 1 -type f -name '*.tar') \
+7722	restore_compose_volumes	volume="$(basename "${archive}" .tar)" || exit $?
+7837	archive_compressor	exts) printf '.tar.%s\n' "${row[0]}" ;;
+7854	OWNER archive_path	printf '%s.tar.%s\n' "$1" "${ext}"
+7877	_tar_through	tar -C "${parent}" -cf - "${entry}" | "$@"
+7960	cmd_backup	install_missing_tools tar rsync
+8084	OWNER check_unpacked_backup	archives=$(find "${backup_dir}" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
+8089	OWNER check_unpacked_backup	tar -tf "${archive}" > /dev/null \
+8152	cmd_restore	install_missing_tools tar rsync
+8157	cmd_restore	if list_has ".tar.${archive##*.}" "${unpackers}"; then
+9124	rollback_stack_update	if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+10946	cmd_create_logs_for_issue	install_missing_tools tar
+
+#### K28 Snapshot wählen; Befehl mit Exitcode ausgeben
+1119	dns_short_answer	printf '%s\n' "${answer:-empty answer (exit ${rc})}"
+1351	lan_ip_state_into	[[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+2064	apk_install	print_error "apk add $* failed (exit ${rc}). Docker needs the community repository enabled in /etc/apk/repositories."
+4685	stack_unit_install_dir	[[ "${rc}" -eq 0 ]] || die "Failed to read the directory of ${STACK_UNIT} (exit ${rc}): ${out}"
+5675	require_docker_buildx	die "docker buildx is required to ${purpose} (exit ${rc}: ${out}). Install Docker Buildx${packages[*]:+ (one of these packages: ${packages[*]})}, then
+5791	host_unit_exists	[[ "${rc}" -eq 0 ]] || die "Failed to look up the systemd unit ${unit} (exit ${rc}): ${out}"
+5876	host_unit_action	[[ "${rc}" -eq 0 ]] || die "Failed to ${action} ${name} (exit ${rc}): ${out}"
+7557	compose_stack_start	print_warn "docker compose up failed (exit ${rc}); start it with: ${SCRIPT_DIR}/setup.sh compose ${install_dir} up -d"
+8800	_tcp_port_reachable	print_error "Functional check failed: TCP connect to ${ip}:${port} (exit ${rc}): ${err}"
+9293	stack_update_step	print_error "${failure} (exit ${rc})"
+9303	checkout_branch_name	[[ "${rc}" -le 1 ]] || die "Failed to read the branch of ${repo_dir} (exit ${rc})."
+9893	exec_setup_sh	die "Failed to start ${script} (exit ${rc}); ${failed}"
+10360	cmd_openrc_loop	[[ "${rc}" -eq 0 ]] || print_error "openrc-loop ${job} failed (exit ${rc}); next run in ${next} s."
+10601	cmd_converge_tick	[[ "${rc}" -eq 0 ]] || print_error "converge-reconcile failed (exit ${rc}); compose up runs anyway."
+10831	OWNER output_with_exit	[[ "${rc}" -eq 0 ]] || text+="${text:+$'\n'}(exit ${rc})"
+11115	cmd_reset_to_last_known_good_config	local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
+11144	cmd_reset_to_last_known_good_config	zone="${rest[0]:-}" snapshot_id="${rest[1]:-}"
+11146	cmd_reset_to_last_known_good_config	snapshot_id="${rest[0]:-}"
+11151	cmd_reset_to_last_known_good_config	reset_stack_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+11154	cmd_reset_to_last_known_good_config	reset_kea_to_last_known_good_config "${install_dir}" "${snapshot_id}" "${assume_yes}"
+11157	cmd_reset_to_last_known_good_config	reset_dns_to_last_known_good_config "dns" "${install_dir}" "${zone}" "${snapshot_id}" "${assume_yes}"
+11173	list_kea_snapshot_ids	list_kea_snapshot_ids() {
+11329	OWNER choose_snapshot	[[ "${rc}" -eq 0 ]] || when+=" (exit ${rc})"
+11347	reset_kea_to_last_known_good_config	local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+11350	reset_kea_to_last_known_good_config	local -a snapshot_ids=()
+11385	reset_kea_to_last_known_good_config	sid=$(list_kea_snapshot_ids "${snapshot_root}" "${snapshot_file}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+11386	reset_kea_to_last_known_good_config	[[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
+11387	reset_kea_to_last_known_good_config	for sid in "${snapshot_ids[@]}"; do
+11393	reset_kea_to_last_known_good_config	choose_snapshot snapshot_id "${entry_list}" "Known-good Kea config snapshots (oldest first)" \
+11395	reset_kea_to_last_known_good_config	"Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+11396	reset_kea_to_last_known_good_config	confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
+11398	reset_kea_to_last_known_good_config	config_json=$(cat "${snapshot_root}/${snapshot_id}/${snapshot_file}") || exit $?
+11400	reset_kea_to_last_known_good_config	print_step "Validating snapshot ${snapshot_id} (config-test)"
+11404	reset_kea_to_last_known_good_config	print_step "Applying snapshot ${snapshot_id} (config-set)"
+11408	reset_kea_to_last_known_good_config	print_step "Persisting snapshot ${snapshot_id} (config-write)"
+11412	reset_kea_to_last_known_good_config	print_ok "Kea rolled back to known-good snapshot ${snapshot_id} (validated, applied, and persisted)."
+11448	ui_container_exec	[[ ${rc} -eq 0 ]] || die "$* in the ui container failed (exit ${rc}): ${out}"
+11456	reset_stack_to_last_known_good_config	local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+11465	reset_stack_to_last_known_good_config	choose_snapshot snapshot_id "${entry_list}" "Saved stack states (oldest first)" \
+11466	reset_stack_to_last_known_good_config	"No saved stack state found." "Stack state '${snapshot_id}' not found."
+11467	reset_stack_to_last_known_good_config	confirm_snapshot_rollback "the whole stack" "${snapshot_id}" "${assume_yes}"
+11469	reset_stack_to_last_known_good_config	print_step "Restoring stack state ${snapshot_id} (settings, Kea, zones)"
+11471	reset_stack_to_last_known_good_config	lancache-ng system snapshot restore "${snapshot_id}") || exit $?
+11475	reset_stack_to_last_known_good_config	|| die "Stack state ${snapshot_id} restored only in part; run it again: ${resp}"
+11476	reset_stack_to_last_known_good_config	print_ok "Stack rolled back to saved state ${snapshot_id}."
+11483	reset_dns_to_last_known_good_config	local container="$1" install_dir="$2" zone="$3" snapshot_id="$4" assume_yes="${5:-0}"
+11513	reset_dns_to_last_known_good_config	choose_snapshot snapshot_id "${entry_list}" "Known-good ${zone_canon} zone snapshots on ${container} (oldest first)" \
+11515	reset_dns_to_last_known_good_config	"Snapshot '${snapshot_id}' not found for zone ${zone_canon} on ${container}."
+11517	reset_dns_to_last_known_good_config	confirm_snapshot_rollback "${container}'s zone ${zone_canon}" "${snapshot_id}" "${assume_yes}"
+11519	reset_dns_to_last_known_good_config	print_step "Applying snapshot ${snapshot_id} for zone ${zone_canon} (PowerDNS API restore)"
+11520	reset_dns_to_last_known_good_config	resp=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-rollback "${zone_canon}" "${snapshot_id}") || exit $?
+11525	reset_dns_to_last_known_good_config	print_ok "Zone ${zone_canon} on ${container} rolled back to known-good snapshot ${snapshot_id}."
+11570	rollback_env_keys	print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
+
+#### K29 Restore auf Host ohne Installation, Startbefehle
+4642	OWNER start_stack_later	start_stack_later() {
+7579	OWNER stop_stack_noting_state	stop_stack_noting_state() {
+7587	OWNER stop_stack_noting_state	running=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${install_dir}") || exit $?
+7747	container_compose_dirs	container_compose_dirs() {
+7762	remove_containers_of_dir	rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+7775	guard_project_is_own	containers=$(container_compose_dirs "label=com.docker.compose.project=${project}") || exit $?
+8001	cmd_backup	stop_stack_noting_state "${install_dir}"
+8242	cmd_restore	stop_stack_noting_state "${install_dir}"
+8347	cmd_restore	start_stack_later "${install_dir}" "${auto_update}"
+12056	dns_container_into	_dc_ref=$(container_compose_dirs "name=^/${name}\$") || exit $?
+12204	own_secondary_dir	rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
+12749	old_secondary_ran	rows=$(container_compose_dirs "${label}" status=running) || exit $?
+12750	old_secondary_ran	[[ -n "${rows}" ]] || rows=$(container_compose_dirs "${label}" 'name=-old$') || exit $?
+12771	old_secondary_act	rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}") || return $?
+13913	Hauptteil	|| { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" 0; exit 0; }
+13948	Hauptteil	start_stack_later "${INSTALL_DIR}" "${AUTO_UPDATE_ENABLED}"
+
+#### K30 Pakete ankündigen und installieren
+1995	host_package_manager	for manager in apt-get dnf yum pacman apk; do
+2007	apt_install	apt-get install -y --no-install-recommends "$@"
+2013	OWNER announce_install	announce_install() {
+2023	apt_index_refresh	apt-get update -y || die "apt-get update failed (exit $?); $1"
+2041	install_packages	announce_install "${reason}" "${packages[@]}"
+2044	install_packages	apt-get)
+2048	install_packages	dnf|yum) rpm_install "${manager}" "${packages[@]}" ;;
+2049	install_packages	pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+2050	install_packages	apk) apk_install "${packages[@]}" ;;
+2060	apk_install	apk update || die "apk update failed (exit $?); nothing was installed."
+2061	apk_install	out=$(apk add "$@" 2>&1) || rc=$?
+2064	apk_install	print_error "apk add $* failed (exit ${rc}). Docker needs the community repository enabled in /etc/apk/repositories."
+2342	guard_rpm_docker_conflicts	die "Docker's RPM packages conflict with these installed packages: ${conflicts[*]}. Remove them first (for example: dnf remove ${conflicts[*]}), then 
+2390	install_docker_rpm	if [[ "${manager}" = dnf ]]; then
+2391	install_docker_rpm	rpm_install dnf dnf-plugins-core
+2395	install_docker_rpm	dnf config-manager --add-repo "${repo_url}" \
+2396	install_docker_rpm	|| dnf config-manager addrepo --overwrite --from-repofile="${repo_url}" \
+2397	install_docker_rpm	|| die "Failed to add Docker's dnf repository ${repo_url} (exit $?)."
+2420	OWNER docker_buildx_packages_into	apt-get) _bp_ref=("${APT_BUILDX_PACKAGES[@]}") ;;
+2421	OWNER docker_buildx_packages_into	dnf|yum)
+2425	OWNER docker_buildx_packages_into	pacman) _bp_ref=("${PACMAN_BUILDX}") ;;
+2426	OWNER docker_buildx_packages_into	apk) _bp_ref=("${APK_BUILDX}") ;;
+2436	install_docker_parts	local -a buildx=() rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
+2442	install_docker_parts	rpm_packages=("${DOCKER_COMPOSE_PLUGIN}") pacman_packages=("${PACMAN_COMPOSE}") apk_packages=("${APK_COMPOSE}")
+2447	install_docker_parts	rpm_packages=("${buildx[@]}") pacman_packages=("${buildx[@]}") apk_packages=("${buildx[@]}")
+2451	install_docker_parts	apt-get)
+2452	install_docker_parts	announce_install "${reason}" "${apt_list}"
+2455	install_docker_parts	dnf|yum)
+2460	install_docker_parts	announce_install "${reason}, from Docker's RPM repository" "${rpm_list}"
+2464	install_docker_parts	pacman)
+2465	install_docker_parts	install_packages "${reason}." "${pacman_packages[@]}" || die "Failed to install ${what}."
+2467	install_docker_parts	apk)
+7388	package_name_for_tool	apk:dig) printf 'bind-tools\n' ;;
+7389	package_name_for_tool	dnf:dig|yum:dig) printf 'bind-utils\n' ;;
+7390	package_name_for_tool	pacman:dig) printf 'bind\n' ;;
+7391	package_name_for_tool	dnf:ss|dnf:ip|yum:ss|yum:ip) printf 'iproute\n' ;;
+7393	package_name_for_tool	apt-get:arping|apk:arping) printf 'iputils-arping\n' ;;
+7395	package_name_for_tool	apk:flock) printf 'flock\n' ;;
+7398	package_name_for_tool	apt-get:dig)

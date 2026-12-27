@@ -1,0 +1,59 @@
+
+[1m[0;36m▶ Running setup.sh of cld/1683-setup-sh-owners[0m
+
+[1m╔═══════════════════════════════════════╗[0m
+[1m║  LanCache-NG — Initial Setup          ║[0m
+[1m╚═══════════════════════════════════════╝[0m
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+[1m[0;36m▶ Checking prerequisites[0m
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+  [0;33m⚠[0m No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  [0;32m✓[0m Docker 26.1.5
+  [0;32m✓[0m Docker Compose 2.26.1-4
+
+[1m[0;36m▶ Release channel[0m
+  [0;32m✓[0m Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  [1mInstall from nightly anyway? [y/N][0m [N]: 
+[FAHRER antwortet: y]
+y
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+
+[1m[0;36m▶ Resolving image channel nightly[0m
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Continuing with /opt/lancache-ng/current/setup.sh (e9e49325d34dc88730024a018c031d12023c5df8)
+
+[1m╔═══════════════════════════════════════╗[0m
+[1m║  LanCache-NG — Initial Setup          ║[0m
+[1m╚═══════════════════════════════════════╝[0m
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+[1m[0;36m▶ Checking prerequisites[0m
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+  [0;32m✓[0m Docker 26.1.5
+  [0;32m✓[0m Docker Compose 2.26.1-4
+
+[1m[0;36m▶ Release channel[0m
+  [0;32m✓[0m Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Code of channel nightly is at e9e49325d34dc88730024a018c031d12023c5df8
+
+[1m[0;36m▶ Existing install[0m
+  [0;33m⚠[0m Existing configuration found: /opt/lancache-ng/current/deploy/prod/.env
+  [1mOverwrite? [y/N][0m [N]: 
+[FAHRER antwortet: n]
+n
+  [0;31m✗[0m Cancelled; nothing was changed.
+
+[FAHRER: Exitcode 1]

@@ -1,0 +1,16 @@
+K31 Datei aus einem Docker-Volume lesen, wenn es das Volume gibt | Treffer 28, im Owner 6, außerhalb 22 in 11 Funktionen
+K32 Unterbrochener Rückweg wird erkannt | Treffer 14, im Owner 2, außerhalb 12 in 7 Funktionen
+K33 Echter Pfad eines Ordners | Treffer 42, im Owner 1, außerhalb 41 in 28 Funktionen
+K34 Zeilen oder Spalten einer SOT-Liste | Treffer 49, im Owner 3, außerhalb 46 in 34 Funktionen
+K35 Zeilen KEY=value aus Text in Variablen lesen | Treffer 18, im Owner 1, außerhalb 17 in 11 Funktionen
+K36 Vorher/Nachher-Werte als Block zeigen | Treffer 41, im Owner 5, außerhalb 36 in 3 Funktionen
+K37 Eingabe wirkt trotz .env.local und Shell | Treffer 22, im Owner 1, außerhalb 21 in 12 Funktionen
+K38 .env vorhanden, sonst Abbruch | Treffer 13, im Owner 1, außerhalb 12 in 11 Funktionen
+K39 Aktiven Kanalordner bestimmen und umstellen | Treffer 27, im Owner 6, außerhalb 21 in 16 Funktionen
+K40 Stand des 0.3-Umzugs lesen und schreiben | Treffer 38, im Owner 5, außerhalb 33 in 10 Funktionen
+K41 Warnung vor ungeprüften Builds | Treffer 12, im Owner 3, außerhalb 9 in 5 Funktionen
+K42 Erlaubte Clientnetze bei strict | Treffer 11, im Owner 6, außerhalb 5 in 5 Funktionen
+K43 Datei beiseitelegen oder umbenennen | Treffer 5, im Owner 3, außerhalb 2 in 2 Funktionen
+K44 Neuen Code neben dem laufenden prüfen | Treffer 14, im Owner 3, außerhalb 11 in 9 Funktionen
+K45 Alte Secondary erkennen, anhalten, aufräumen | Treffer 15, im Owner 10, außerhalb 5 in 2 Funktionen
+K46 Laufzustand des Stacks merken und wiederherstellen | Treffer 12, im Owner 5, außerhalb 7 in 5 Funktionen

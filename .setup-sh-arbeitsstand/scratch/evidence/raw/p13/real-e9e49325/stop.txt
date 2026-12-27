@@ -1,0 +1,1 @@
+TERM an 73891: /bin/bash /opt/lancache-ng/current/setup.sh configure-upstream-dns 

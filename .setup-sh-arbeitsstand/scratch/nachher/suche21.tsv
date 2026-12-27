@@ -1,0 +1,16 @@
+K31	Datei aus einem Docker-Volume lesen, wenn es das Volume gibt	volume inspect, mountpoint, cat, exists	volume_file docker_volume_exists volume_dir	docker_volume_exists|volume_file|volume_dir|docker volume|--volume 
+K32	Unterbrochener Rückweg wird erkannt	trap, state, flag, unfinished	run_rollback resume_convergence_at_exit	ROLLBACK_RUNS|"\$\{rollback\[@\]\}"|rollback_env_keys "|rollback_stack_update "|rollback_quickstart_migration "
+K33	Echter Pfad eines Ordners	realpath, readlink, pwd -P, cd	physical_dir	realpath|readlink|pwd -P|-ef 
+K34	Zeilen oder Spalten einer SOT-Liste	awk, cut, jq, list	sot_list_keys lancache_sot_value	sot_list|lancache_sot_value|awk -F|cut -d
+K35	Zeilen KEY=value aus Text in Variablen lesen	parse, kit, source, read	read_secondary_kit get_env_var env_file_parse	read_secondary_kit|IFS='?='?|%%=\*|#\*=
+K36	Vorher/Nachher-Werte als Block zeigen	summary, table, heading	print_ip_block print_upstream_block print_heading	print_ip_block|print_upstream_block|print_heading|%-[0-9]+s
+K37	Eingabe wirkt trotz .env.local und Shell	override, precedence, shadow	require_env_changes_apply	require_env_changes_apply|shadow|takes effect|in_effect|\.env\.local
+K38	.env vorhanden, sonst Abbruch	-f, exists, die	require_env_file	-f "\$\{env_file\}"|-e "\$\{env_file\}"|require_env_file|\.env is missing|no \.env
+K39	Aktiven Kanalordner bestimmen und umstellen	ln -s, current, readlink	channel_active_stack set_active_channel_dir turn_current_when_ready	CHANNEL_LINK_NAME|ln -s|set_active_channel_dir|channel_active_
+K40	Stand des 0.3-Umzugs lesen und schreiben	record, state file, marker	quickstart_migration_state	record\}"|quickstart_migration_state|completed|copied
+K41	Warnung vor ungeprüften Builds	experimental, untested, edge	warn_experimental_channel is_experimental_channel	experimental|untested|nightly
+K42	Erlaubte Clientnetze bei strict	CIDR, allow list, ACL	note_strict_proxy_networks	PROXY_ALLOWED_CLIENT_CIDRS|PROXY_SECURITY_MODE|strict
+K43	Datei beiseitelegen oder umbenennen	mv, backup, pre-restore, .local	rename_lone_env_local restore_move_unarchived_files_aside keep_tracked_env	\bmv \b|pre-restore|git_tracks_env
+K44	Neuen Code neben dem laufenden prüfen	dry run, prepare, clone, exec	prepare_code_move cmd_prepare_update setup_sh_defines	prepare-update|clone_code|setup_sh_defines|exec bash|bash "\$
+K45	Alte Secondary erkennen, anhalten, aufräumen	-old, -off, rename	old_secondary_ran old_secondary_act remove_moved_secondary_settings	docker rename|old_secondary_|remove_moved_secondary|-old\b
+K46	Laufzustand des Stacks merken und wiederherstellen	was running, stopped by hand	restore_run_state_after_migration stop_stack_noting_state stack_stopped_by_hand refresh_host_services	was_running|stopped_by_hand|stack_was|refresh_host_services

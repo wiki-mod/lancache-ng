@@ -13,7 +13,31 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 
 ---
 
-## Kurzfassung (ehrlicher Stand)
+## Stand heute (2026-12-27, 17:00 CET)
+
+Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2026 und überholt.** Der Bericht wurde dazwischen 22 Tage nicht fortgeschrieben.
+
+| Punkt | 05.12.2026 | heute |
+|---|---|---|
+| Produktcode | keine Änderung | 72 Commits, PR 2044 als Entwurf gegen current_dev, CI grün (e9e49325) |
+| ShellCheck mit --enable=all | 5.830 Befunde | 0, ohne Unterdrückung |
+| Verdachtsfälle zu Duplikaten | 38, keiner geprüft | geprüft und zusammengelegt oder mit Grund getrennt; keine Dublette bekannt |
+| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.041 Zeilen, 573 Funktionen |
+| Echte Installation | keine | Primary und Secondary per curl und bash auf nacktem Debian 13, Exit 0 und healthy |
+
+**Heute dazugekommen**
+- 46 Fähigkeiten in setup.sh neu durchsucht. Gefunden und behoben: sechs Dubletten und ein Fehler. Der Fehler: Brach der Rückweg der DNS-Einstellung oder eines 0.3-Umzugs ab, lief der Konvergenz-Timer trotzdem wieder an.
+- Danach erneut geprüft: Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
+
+**Noch nicht erfüllt**
+- AG-CODE-011: 20 Commits hatten beim Schreiben keinen gültigen Nachweis. Er wurde auf Entscheidung des Maintainers für setup.sh nachgeholt. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
+- Lesenachweis je Funktion am Endstand.
+- Nach einem Neustart des Rechners fehlt die zweite IP für HTTPS, wenn setup.sh sie angelegt hat. Dann starten DNS und Proxy nicht. Das war schon vorher so.
+- Unabhängige Prüfung, Freigabe des PR und Merge.
+
+---
+
+## Kurzfassung (Stand 2026-12-05)
 
 - **Produktcode:** unverändert. Vor P08 (Freigabe) ist jede Änderung verboten. Es gibt 0 Commits am Produktrepository.
 - **Inventur (P02 Pass 1):**
