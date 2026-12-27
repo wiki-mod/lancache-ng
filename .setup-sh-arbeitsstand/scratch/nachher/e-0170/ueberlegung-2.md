@@ -31,3 +31,7 @@ Getrennt, mit Grund:
 
 ## Nachweis
 probe4.sh, alt4.txt/neu4.txt: gleich. Erster Versuch wich bei "edge renamed" ab (Schlüssel mit Trennzeichen); row_value vergleicht seitdem den ganzen Schlüsselteil. ShellCheck 0. Gegensuche: nur die oben genannten getrennten Stellen.
+
+## R3 "Wo liegt die Public Suffix List in einem Checkout?" (Überlegung vor der Suche)
+Anlass: Nach dem 0.3-Umzug bleibt sie im alten Checkout liegen, weil remove_root_checkout nur versionierte Dateien entfernt.
+Synonyme: PSL, public_suffix_list.dat, NGINX_PSL_*, services/ui/nginx. Vermuteter Owner: ensure_public_suffix_list baut den Pfad selbst.

@@ -217,7 +217,7 @@ Zweiundsechzigste Wiederaufnahme (2026-12-27)
 
 Der Pflichtsatz kam wieder zu spät: erst nach mehreren Befehlsrunden, nach den Commits 376c3adf, b55c1bcb, 83ea4c73 und dem Push.
 
-Seitdem: 15 Funde aus dem vollständigen Lesen auf vorhandene Owner umgestellt (E-0170), gepusht. Echter Lauf auf nacktem Debian 13 gut (nightly). CI-Erstlauf rot durch GitHub 503, Wiederholung gestartet. Danach Gegenprüfung: Bestätigungstexte von 376c3adf, b55c1bcb und 83ea4c73 stimmten nicht; Suchen nachgeholt, 11 weitere Stellen behoben (d7e7c432, 5296f5ec). Endstand 5296f5ec: CI grün, Umzug 20/20 gleich, neun Proben, echter Lauf mit Backup und Restore. Offen: A08, A12 bis A15.
+Seitdem: 15 Funde aus dem vollständigen Lesen auf vorhandene Owner umgestellt (E-0170), gepusht. Echter Lauf auf nacktem Debian 13 gut (nightly). CI-Erstlauf rot durch GitHub 503, Wiederholung gestartet. Danach Gegenprüfung: Bestätigungstexte von 376c3adf, b55c1bcb und 83ea4c73 stimmten nicht; Suchen nachgeholt, 11 weitere Stellen behoben (d7e7c432, 5296f5ec). Endstand 5296f5ec: CI grün, Umzug 20/20 gleich, neun Proben, echter Lauf mit Backup und Restore. Danach 2db737b6 (Altdatei nach dem Umzug), CI grün, Umzug 20/20 gleich. Erledigt: A04, A11. Offen nur mit dem Maintainer: A08 (drei Commits außerhalb setup.sh), A12 (zweite HTTPS-IP; CI-Fehler auf master), A13, A14, A15. Offen: A08, A12 bis A15.
 
 Einundsechzigste Wiederaufnahme (2026-12-27): Pflichtsatz wieder nicht als erste Ausgabe, erst nach drei Befehlsrunden. Verstoß AG-WF-035.
 

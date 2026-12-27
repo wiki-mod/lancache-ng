@@ -1,0 +1,56 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== sauber
+  ✓ Old code in /r removed; its data stays
+rc 0
+/r/cache/d 
+== ohne PSL
+  ✓ Old code in /r removed; its data stays
+rc 0
+/r/cache/d 
+== eigene Datei daneben
+  ✓ Old code in /r removed; its data stays
+rc 0
+/r/cache/d /r/services/ui/nginx/mein.conf 
+== geaendert
+  ⚠ Old code in /r stays; these tracked files differ:
+ M setup.sh
+rc 0
+/r/.gitignore /r/cache/d /r/services/ui/nginx/public_suffix_list.dat /r/services/ui/nginx/x.conf /r/setup.sh 
+== nicht gepusht
+  ⚠ Old code in /r stays: it holds saved work (git commits or a git stash) that exists nowhere else. Push or drop that work; the next update then removes the old code.
+rc 0
+/r/.gitignore /r/cache/d /r/n /r/services/ui/nginx/public_suffix_list.dat /r/services/ui/nginx/x.conf /r/setup.sh 
+== PSL laden
+
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+rc 0
+// ===BEGIN ICANN DOMAINS===
+/
+== print_host_addresses_failed
+  ✗ Failed to list the IPv4 addresses of this host (exit 5).
+  ⚠ Failed to list the IPv4 addresses of this host (exit 5).
+  ⚠ Failed to list the IPv4 addresses of this host (exit 5). Enter them below.
+== manifest_mismatch_die
+  ✗ Kopie: entry 2 differs: source 'b', copy 'x'.
+rc 1
+  ✗ Kopie: entry 2 differs: source '<none>', copy 'b'.
+rc 1
+rc 1
+  ✗ Kopie: entry 2 differs: source 'b', copy '<none>'.
+  ✗ Kopie: the entry lists differ.
+rc 1
+== die_convergence_kept_paused
+  ✗ festgefahren. Manual recovery required.
+  ✗ Logs for a bug report: sudo /tmp/setup.sh create-logs-for-issue /opt/x
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+rc 1
+  ✗ zurueck
+  ✗ Logs for a bug report: sudo /tmp/setup.sh create-logs-for-issue /opt/x
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+rc 1
+rc 0
+  ✗ The update stopped before its end, and its rollback failed too. Manual recovery required.
+  ✗ Logs for a bug report: sudo /tmp/setup.sh create-logs-for-issue /opt/x
+  ✗ Report the problem with that file at https://github.com/wiki-mod/lancache-ng/issues
+rc 1

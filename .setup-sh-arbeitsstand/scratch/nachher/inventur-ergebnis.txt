@@ -1,5 +1,5 @@
-Zeilen 14049 abgedeckt 14049 lueckenlos True
-Funktionen 569 davon schon vorher 385 neu 184 TOP 121
+Zeilen 14062 abgedeckt 14062 lueckenlos True
+Funktionen 570 davon schon vorher 385 neu 185 TOP 121
 ohne Aufrufer: []
 ohne Kommentar: ['print_step', 'print_ok', 'print_warn', 'print_error', 'print_skip', 'die']
 ohne Faehigkeit: 0

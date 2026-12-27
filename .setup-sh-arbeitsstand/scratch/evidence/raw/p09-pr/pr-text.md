@@ -4,7 +4,7 @@ CLD-1798381806
 ## Summary
 setup.sh gets one owner per capability, explicit error handling without `set -e`, and fixes for the defects found on the way. `curl | bash` and all commands stay.
 
-This is not only a refactoring, and it does not make the file shorter: setup.sh grows by 2,611 lines (23 %). See "Size" below.
+This is not only a refactoring, and it does not make the file shorter: setup.sh grows by 2,624 lines (23 %). See "Size" below.
 
 ## Linked Issues
 Refs #1683. The maintainer decided that this work gets no tracking issue of its own.
@@ -46,9 +46,10 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - After the Docker restart of a 0.3 migration the health baseline waits until the health checks have a result.
 - On OpenRC an update from 0.4.0 no longer waits for the converge loop that waits for the update.
 - git is installed when a checkout has to be read on a host without it.
+- After the move out of an old root checkout, the Public Suffix List that setup.sh had loaded there is removed together with the old code. Before, it stayed behind.
 
 ## What Changed In Code
-- `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities. Its message should name the owner, the search, what was merged and what stays apart; 20 commits do not do that, or say it wrongly, see "AG-CODE-011: 20 of the 77 commits" below. Two places look alike and stay apart: `sot_dir_below` compares container paths from the SOT, while `path_is_inside` resolves paths of this host; `cmd_secondary` copies the override files without `.env`, which it has just written, and notes each file for its way back, while `copy_stack_settings` copies all settings of a stack under the lock of `.env`.
+- `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities. Its message should name the owner, the search, what was merged and what stays apart; 24 commits do not do that, or say it wrongly, see "AG-CODE-011: 24 of the 78 commits" below. Two places look alike and stay apart: `sot_dir_below` compares container paths from the SOT, while `path_is_inside` resolves paths of this host; `cmd_secondary` copies the override files without `.env`, which it has just written, and notes each file for its way back, while `copy_stack_settings` copies all settings of a stack under the lock of `.env`.
 - `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
 - `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
 - `.github/scripts/ci.sh`: the telemetry mount workaround is removed. The kept SOT default rows are now kept per SOT file: the impact check compared this branch with itself, so the images that take the changed defaults were not built and `validate` found none.
@@ -58,11 +59,11 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 ### Size
 | setup.sh | before | after | change |
 |---|---|---|---|
-| lines | 11,438 | 14,049 | +2,611 |
-| code | 7,741 | 9,441 | +1,700 |
-| comments | 2,834 | 3,654 | +820 |
-| empty | 863 | 954 | +91 |
-| functions | 427 | 574 | +147 |
+| lines | 11,438 | 14,062 | +2,624 |
+| code | 7,741 | 9,447 | +1,706 |
+| comments | 2,834 | 3,660 | +826 |
+| empty | 863 | 955 | +92 |
+| functions | 427 | 575 | +148 |
 
 Where the lines come from, by commit:
 
@@ -73,7 +74,7 @@ Where the lines come from, by commit:
 | f8be0d38 | +194 | ports and addresses are checked before a change |
 | 410274df | +162 | the code setup.sh lies in is checked once and installed |
 | b558a5c4 | +143 | one reader per stored value, same rules as the services |
-| all others | +532 | single fixes |
+| all others | +545 | single fixes |
 
 Merging removed copies, but the added checks and ways back need more lines than the copies had. Not measured: how many lines each single fix needs, and whether every added line is necessary. b987e0ad holds nearly half of the growth in one commit; review it first.
 
@@ -83,11 +84,12 @@ A failed update or restore used to be able to leave the network without DNS or w
 ## Scope Boundaries
 - No change to the Rust services. The images `services`, `dns`, `dhcp` and `ui` are built again, because the changed `HOST_NET_*` defaults are part of them. In CI only the two points named above change.
 - No new Bats tests; the maintainer declined them.
-- **AG-CODE-011: 20 of the 77 commits had no valid proof when they were written.** By decision of the maintainer of 2026-12-27 (word for word in e9e49325) the code stays, and reasoning, search, merge and second search were made up afterwards, in setup.sh only. This does not claim that the rule was kept at that time:
+- **AG-CODE-011: 24 of the 78 commits had no valid proof when they were written.** For 20 of them the maintainer decided on 2026-12-27 (word for word in e9e49325) that the code stays; reasoning, search, merge and second search were made up afterwards, in setup.sh only. This does not claim that the rule was kept at that time:
 
   - 5 confirmed a search that had not been done that way, so the text was untrue when written: 1389b5ff, f99279c6, b558a5c4, b987e0ad, 62ac88fe
   - 13 have no confirmation or a shortened one: 6e615ca6, 2fd209ed, b3951a95, d7ef4700, edaded23, 920f7ace, aea54f6d, 83d2558e, cd0f94c6, 8986ea71, 41181ceb, 53d336dd, 42dfce31
   - 2 searched the whole repository only after the change was drafted: 00439926, de0e692f
+  - 4 more came after that decision, so it does not cover them. Their text describes the search wrongly: 41bcba8c (corrected in e9e49325), 376c3adf, b55c1bcb, 83ea4c73 (corrected in 5296f5ec)
 
   The reasoning for 46 capabilities was written down first; two of them were added after both finds had already been seen while reading. The search found six more duplicates and one fault, fixed in 41bcba8c, ae707412, d29d8cf9, 9fe727c8, 3735d8a7, d191e281 and b8a2b06b.
 
@@ -114,12 +116,12 @@ A failed update or restore used to be able to leave the network without DNS or w
   | 5296f5ec | value of a key in rows: new `row_value` | 10 |
 
   The author missed them in earlier rounds, so more may be left; nobody else has checked this.
-  Two changes of behavior come with it. `COMPOSE_PROFILES="a, dhcp-kea"` with a blank after the comma now counts as `dhcp-kea` in every update of an `.env` without a valid `DHCP_MODE`: the mode becomes `kea`, before it became `off`. `compose_profiles_for` already read the list this way. A platform list in the SOT is read with any blanks around its commas.
+  Two changes of behavior come with it. `COMPOSE_PROFILES="a, dhcp-kea"` with a blank after the comma now counts as `dhcp-kea` whenever an update, a restore or the 0.3 migration reads an `.env` without a valid `DHCP_MODE`: the mode becomes `kea`, before it became `off`. The same holds for `dhcp-proxy`, which gives `dnsmasq-proxy`. `compose_profiles_for` already read the list this way. A platform list in the SOT is read with any blanks around its commas.
   Three of these commits describe their search wrongly: 376c3adf, b55c1bcb and 83ea4c73. 5296f5ec corrects them; the missing searches were made up before it.
 
   Correction: 41bcba8c names the wrong search for its find; e9e49325 says which one it was.
 - AG-CODE-012: length and structure of the comments are checked by `ci.sh`. All Why lines of setup.sh were read again (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nobody but the author has checked the result.
-- The inventory was made again at 5296f5ec: 14,049 of 14,049 lines, every function has a caller and one capability. All global and environment variables were listed again at de0e692f with the functions that write and read them, by a script; local variables were not. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
+- The inventory was made again at 2db737b6: 14,062 of 14,062 lines, every function has a caller and one capability. All global and environment variables were listed again at de0e692f with the functions that write and read them, by a script. The local variables of all functions were listed at 2db737b6; names that a function writes without declaring them were checked one by one. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
 - No independent review has taken place.
 - Found, also on `current_dev`, not changed here: after a restart of the host the second IP for HTTPS is missing if setup.sh added it, and then DNS does not start, on a primary the proxy neither. setup.sh warns "not persistent" but does not name this effect. Same behavior as on `current_dev`.
 
@@ -153,8 +155,8 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 12175 ++++++++++++++----------
- 12 files changed, 7782 insertions(+), 4932 deletions(-)
+ setup.sh                                      | 12188 ++++++++++++++----------
+ 12 files changed, 7795 insertions(+), 4932 deletions(-)
 ```
 
 ## Validation
@@ -167,12 +169,12 @@ bash .github/scripts/ci.sh check action-majors # clean
 `ci.sh validate` started the stack from the nightly images with the compose file of this branch: `STACK_ACCEPTED`, DNS and proxy probes pass. With `check ci-bats enable-all`, 18 tests pass and 9 fail, the same 9 as on `current_dev`; they need a running stack or a built image.
 
 The real `setup.sh` ran in containers; Docker, the registry and the service manager are stand-ins:
-- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, all 15 run at 148d5d7c; the nine for signals, parallel runs, install, update and restore ran again at 5296f5ec. Expected differences to 148d5d7c: two lock messages, the start script instead of a link, a cache directory that restore creates; and random secrets, times
-- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, also at 5296f5ec, with the same result as at 148d5d7c: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
+- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, all 15 run at 148d5d7c; the nine for signals, parallel runs, install, update and restore ran again at 5296f5ec, those for signals and channel switch also at 2db737b6. Expected differences to 148d5d7c: two lock messages, the start script instead of a link, a cache directory that restore creates; and random secrets, times
+- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, also at 2db737b6, with the same result as at 148d5d7c: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
 - a channel switch of a secondary whose start fails and whose `current` link cannot be set back
 - channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-The CI of this pull request is green at 5296f5ec (run 52139978359). At aea54f6d (run 52069895446) it built `services`, `dns`, `dhcp` and `ui` for both platforms, and `validate` started the stack with these images: `STACK_ACCEPTED`, DNS and proxy probes pass.
+The CI of this pull request is green at 2db737b6 (run 52144663851). At aea54f6d (run 52069895446) it built `services`, `dns`, `dhcp` and `ui` for both platforms, and `validate` started the stack with these images: `STACK_ACCEPTED`, DNS and proxy probes pass.
 
 Real runs on 2026-12-27, in privileged containers with their own init and Docker, with the nightly images; installs and secondaries from `curl | bash`, restores from a clone of this branch. They ran at 18ba9b3e and later commits; each fix found by them was tested again after the change:
 - primary with Kea and HTTPS, and secondary, on Debian 13: DNS over UDP and TCP, cache MISS then HIT with the same file, HTTPS, Admin UI, zone replication
@@ -180,14 +182,14 @@ Real runs on 2026-12-27, in privileged containers with their own init and Docker
 - `update`, `backup`, `restore`, `update-ip`, `configure-upstream-dns`, `auto-update`, `reset-sign-in`, `debug`, `create-logs-for-issue`, `list-prompts`, all rollback commands, and refused wrong values
 - update from an older `current_dev` install, also interrupted after the code change: it went back by itself, the second try worked
 - again at e9e49325 on a bare Debian 13, setup.sh only from `curl | bash`: primary with HTTPS, install again with "no" and with "yes" to the overwrite question, `update`, secondary; an external DNS server that does not answer is undone, and after a TERM in the middle of that way back the convergence timer stays off and the message names the command to go on
-- once more at 5296f5ec on a bare Debian 13 from `curl | bash`: primary with HTTPS, `update` without anything to do, secondary, then `backup` and `restore` of the primary; DNS and Admin UI answer
+- once more at 5296f5ec, the commit before the last one, on a bare Debian 13 from `curl | bash`: primary with HTTPS, `update` without anything to do, secondary, then `backup` and `restore` of the primary; DNS and Admin UI answer
 - update of a real 0.3.2 install with its original images: cache file, DNS and Admin UI password are kept
 - takeover of a 0.3.2 secondary, started from the compose file and image of v0.3.2, not by its setup.sh: when the new one does not get healthy the old one runs again; the next try works
 - restore on a new host, for a primary, a secondary and a 0.3.2 backup, started with exactly the printed commands; primary and secondary again after the change for the `current` link
 - password change on an open Admin UI: requests without, with a wrong and with the right password got 200 200 200 before the fix, 401 401 200 after it
 - the tool installation on Fedora 42 with `moby-engine`, once without Compose and Buildx, once without the docker command
 
-The runs up to 290f5608 reached all functions but three, which handle errors: `die_convergence_kept_paused`, `manifest_mismatch_die`, `print_host_addresses_failed`.
+The runs up to 290f5608 reached all functions but three, which handle errors: `die_convergence_kept_paused`, `manifest_mismatch_die`, `print_host_addresses_failed`. These three ran later in a container, called directly.
 
 Not run: a physical host or a VM, images built from this branch on a real install, a second IP that belongs to another device.
 
