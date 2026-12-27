@@ -2812,7 +2812,7 @@ _env_note_statement() {
     _ENV_P_FIRST+=("$4") _ENV_P_LAST+=("$5") _ENV_P_SET+=("$6")
 }
 
-# What: fills _ENV_P_* from file $1; $2 keeps the earlier map
+# What: fills _ENV_P_* from file $1; $2 keeps the old map
 # Why: any other grammar reads values compose does not see
 # From: Issue #1683
 env_file_parse() {
@@ -3427,7 +3427,7 @@ legacy_state_path() {
     local child="${1:-}"
 
     # What: the legacy dir of pdns is pdns-standard
-    # Why: else the move misses the zone data of a 1.x install
+    # Why: the move would miss the zones of a 1.x install
     # From: Issue #1683 | PR #1912
     [[ "${child}" != pdns ]] || child=${LEGACY_PDNS_SUBDIR}
     if [[ -n "${child}" ]]; then
@@ -3500,7 +3500,7 @@ set_optional_env_path_override_if_needed() {
             return 0
         fi
         # What: a broken value (e.g. 50) is dropped as unset
-        # Why: compose would read a bare word as a volume name
+        # Why: compose reads a bare word as a volume
         # From: Issue #1683 | PR #1858
         remove_env_key "${key}" "${env_file}" || return $?
     fi
@@ -3654,7 +3654,7 @@ install_dir_is() {
     local role="$1" dir="${2%/}" found=none stored secondary settings
     settings=$(stack_settings_dir "${dir}") || exit $?
     # What: the role setup.sh stored in this .env, if any
-    # Why: an override in .env.local must not change the role
+    # Why: .env.local must not change the role
     # From: Issue #1683 | PR #2020
     stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
@@ -4728,7 +4728,7 @@ stop() {
 }
 EOF
     # What: one init script per job, named by its unit
-    # Why: supervise-daemon supervises one process per service
+    # Why: supervise-daemon runs one process per service
     # From: Issue #1683 | PR #1858
     for job in "converge ${CONVERGE_TIMER_UNIT}" "auto-update ${AUTO_UPDATE_TIMER_UNIT}"; do
         init_file=$(openrc_init_file "${job#* }") || exit $?
@@ -5626,7 +5626,7 @@ docker_buildx_version() {
 }
 
 # What: dies unless docker and its buildx plugin answer
-# Why: without buildx no manifest in the registry is readable
+# Why: only buildx can read a manifest in the registry
 # From: Issue #1683 | PR #2017
 require_docker_buildx() {
     local purpose="$1" out manager rc=0
@@ -6690,7 +6690,7 @@ channel_images_commit() {
         json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
             || die "Failed to read the labels of ${ref} (exit $?)."
         # What: only JSON output is searched for labels
-        # Why: older Buildx ignores --format and prints a text
+        # Why: older Buildx prints text despite --format
         # From: Issue #1683 | PR #2020
         revs=""
         if [[ "${json}" == "{"* ]]; then
@@ -7817,7 +7817,7 @@ write_compressed_tar() {
     command=$(archive_compressor command "${archive##*.}") || exit $?
     read -r -a compressor <<< "${command}" || exit $?
     # What: the archive is written like any file, mode 600
-    # Why: the archive holds secrets that others must not read
+    # Why: others must not read secrets in the archive
     # From: Issue #1683 | PR #2017
     write_file_atomically "${archive}" 600 -- _tar_through "${parent}" "${entry}" "${compressor[@]}"
 }
@@ -10290,7 +10290,7 @@ cmd_auto_update() {
 }
 
 # What: the SOT channels besides the release channel
-# Why: the SOT order decides which one is the testing channel
+# Why: the SOT order decides which one is for testing
 # From: Issue #1683 | PR #2017
 lancache_other_channels() {
     local channels release
