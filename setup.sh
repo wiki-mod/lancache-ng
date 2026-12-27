@@ -5000,8 +5000,7 @@ channel_ref_commit() {
     # From: Issue #1683
     for name in "${ORIGIN_BRANCHES}/${ref}" "${ref}"; do
         git_ref_exists "${repo_dir}" "${name}^{commit}" || continue
-        git -C "${repo_dir}" rev-parse --verify "${name}^{commit}" \
-            || die "Failed to read ${name} of ${repo_dir} (exit $?)."
+        commit_of_ref "${repo_dir}" "${name}"
         return 0
     done
     # What: a commit no branch or tag holds is fetched by id
@@ -6768,8 +6767,7 @@ channel_images_commit() {
 # From: Issue #1683 | PR #2020
 channel_stack_commit() {
     local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
-    tip=$(git -C "${repo}" rev-parse --verify "${ORIGIN_BRANCHES}/$2^{commit}") \
-        || die "Failed to read origin/$2 of ${repo} (exit $?)."
+    tip=$(commit_of_ref "${repo}" "${ORIGIN_BRANCHES}/$2") || exit $?
     newest=$(channel_images_commit "${repo}" "${tip}" "$2") || exit $?
     [[ -n "${newest}" ]] || { printf '%s\n' "${tip}"; return 0; }
     rows=$(channel_pin_rows) || exit $?
@@ -9351,11 +9349,18 @@ checkout_own_branch() {
     [[ -z "${branch}" ]] || is_channel_branch "${branch}" || printf '%s\n' "${branch}"
 }
 
+# What: the commit that name $2 stands for in checkout $1
+# Why: a name that git cannot read ends the run
+# From: Issue #1683
+commit_of_ref() {
+    git -C "$1" rev-parse --verify "$2^{commit}" || die "Failed to read $2 of $1 (exit $?)."
+}
+
 # What: the commit a checkout stands on
 # Why: a move compares the commit before and after it
 # From: Issue #1683 | PR #2017
 checkout_head() {
-    git -C "$1" rev-parse HEAD || die "Failed to read HEAD of $1 (exit $?)."
+    commit_of_ref "$1" HEAD
 }
 
 # What: the code ref a checkout moves to; empty = stays
