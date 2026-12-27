@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 107, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 6.
+224 Regeln: OK 108, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 5.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-VAL-003 | OK | Suchmuster gequotet, lokale Befehle |  |
 | AG-VAL-004 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
 | AG-VAL-005 | OK | Suchmuster gequotet, lokale Befehle |  |
-| AG-VAL-006 | OFFEN | CI steht aus, im PR-Text genannt | pr-text.md, E-0162 |
+| AG-VAL-006 | OK | lokale Prüfungen und CI an b29d4c44 ohne Befund; nicht ausführbare im PR-Text genannt | pr-text.md, E-0162 |
 | AG-VAL-007 | OK | bash -n 0, ShellCheck streng 0, git diff --check 0, keine Unterdrückung | E-0160 §3, E-0161 |
 | AG-VAL-008 | N/A | kein Rust geändert |  |
 | AG-VAL-009 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
@@ -191,7 +191,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-003 | OK | Massenlesen an Sonnet, mit Freigabe | ni.js |
 | AG-WF-004 | OK | kein Merge, kein Schließen, kein Bypass |  |
 | AG-WF-005 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-006 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
+| AG-WF-006 | OK | PR ist Entwurf; „bereit“ bleibt gesperrt, bis der Maintainer die bekannten Verstöße hinnimmt |  |
 | AG-WF-007 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-008 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-009 | N/A | kein Review-Thread, kein Runner-Checkout |  |
@@ -218,14 +218,14 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-030 | OK | Doku am Code geprüft |  |
 | AG-WF-031 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
-| AG-WF-033 | OFFEN | advisor an 3523a887: nicht bestanden, Befunde behoben; Wiederholung am Endstand nötig | E-0171 §4 |
+| AG-WF-033 | OFFEN | advisor an 3523a887, 62f8e2a8 und b29d4c44 mit Befunden, zuletzt nur in Texten; behoben, abschließender Durchgang nötig | E-0171 §4 |
 | AG-WF-034 | N/A | ein PR |  |
 | AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 57.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
-| AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
+| AG-WF-037 | OK | PR ist während aller Änderungen Entwurf |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-040 | OFFEN | advisor an 3523a887: nicht bestanden, Befunde behoben; Wiederholung am Endstand nötig | E-0171 §4 |
+| AG-WF-040 | OFFEN | advisor an 3523a887, 62f8e2a8 und b29d4c44 mit Befunden, zuletzt nur in Texten; behoben, abschließender Durchgang nötig | E-0171 §4 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
 | AG-WF-043 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |
