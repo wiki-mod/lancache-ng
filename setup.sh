@@ -11361,7 +11361,7 @@ choose_snapshot() {
 # From: Issue #1683 | PR #1858
 reset_kea_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file state_dir kea_dir snapshot_root snapshot_file
+    local env_file kea_dir snapshot_root snapshot_file
     local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
     local -a snapshot_ids=()
     local sid config_json entry_list=""
@@ -11388,9 +11388,7 @@ reset_kea_to_last_known_good_config() {
     kea_ctrl_user=$(prod_env_default KEA_CTRL_USER) || exit $?
     kea_ctrl_url="http://$(host_port "${kea_ctrl_host}" "${kea_ctrl_port}")/" || exit $?
 
-    state_dir=$(install_state_root "${install_dir}" "${env_file}") \
-        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
-    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
+    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}") \
         || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
     snapshot_root=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     snapshot_root="${kea_dir}/${snapshot_root}"
