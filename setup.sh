@@ -10776,7 +10776,7 @@ logbundle_collect_secret_values() {
         fi
         for i in "${!_ENV_P_KEY[@]}"; do
             key="${_ENV_P_KEY[i]}"
-            [[ -n "${key_set[${key}]:-}" ]] || env_key_is_secret "${key}" || continue
+            env_key_is_secret "${key}" || continue
             key_set["${key}"]=1
             value="${_ENV_P_RAW[i]}"
             [[ "${value}" != [\"\']* ]] || value="${value:1:${#value}-2}"
