@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: Zweig cld/1683-setup-sh-owners, 920f7ace. -->
+CLD-1798350607
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -37,7 +37,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities and names in its message the owner, the search, what was merged and what stays apart.
 - `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
 - `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
-- `.github/scripts/ci.sh`: the telemetry mount workaround is removed.
+- `.github/scripts/ci.sh`: the telemetry mount workaround is removed. The kept SOT default rows are now kept per SOT file: the impact check compared this branch with itself, so the images that take the changed defaults were not built and `validate` found none.
 - `docs/policy/setup-sh-audit.md`: new, how to audit setup.sh.
 - README and docs: follow the new behaviour; also what the one-line install needs on a bare Alpine, and that a secondary follows only the domains of the Admin UI.
 
@@ -45,7 +45,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 A failed update or restore used to be able to leave the network without DNS or with half-written settings. Both now stop before the first change or go back.
 
 ## Scope Boundaries
-- No change to the Rust services or the images. In CI only the workaround named above is removed.
+- No change to the Rust services. The images `services`, `dns`, `dhcp` and `ui` are built again, because the changed `HOST_NET_*` defaults are part of them. In CI only the two points named above change.
 - No new Bats tests; the maintainer declined them.
 - AG-CODE-011: five commits carry a confirmation that was not true when it was written. 1389b5ff, f99279c6, b558a5c4 and b987e0ad confirm a wider search of the repository than the one done; 62ac88fe was changed before its search results were read. The searches were repeated over the whole repository; the corrections are in b3951a95, dd0c73b0 and 148d5d7c. For the way back of a secondary in 148d5d7c the search after the change ran only after that commit; it found no second place.
 
@@ -67,7 +67,7 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
 
 ## Local Scope Evidence
 ```text
- .github/scripts/ci.sh                         |    71 -
+ .github/scripts/ci.sh                         |    80 +-
  .github/yaml/build-manifest.yml               |    31 +-
  .gitignore                                    |     7 +-
  README.md                                     |    97 +-
@@ -79,7 +79,7 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
  setup.sh                                      | 11594 ++++++++++++++----------
- 12 files changed, 7407 insertions(+), 4704 deletions(-)
+ 12 files changed, 7412 insertions(+), 4708 deletions(-)
 ```
 
 ## Validation
