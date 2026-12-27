@@ -9139,7 +9139,7 @@ apply_stack_update_ordered() {
 }
 
 # What: one update step: banner, run, message on failure
-# Why: the ordered steps share one failure path
+# Why: the operator must see which step failed
 # From: Issue #1683 | PR #1858
 stack_update_step() {
     local banner="$1" failure="$2" rc=0
@@ -9165,7 +9165,7 @@ checkout_branch_name() {
 }
 
 # What: clones the code into dir $1, from local repo $2
-# Why: one owner of the clone address and its call
+# Why: a local source works without a second download
 # From: Issue #1683 | PR #2017
 clone_code() {
     local dir="$1" source="${2:-}" url="${LANCACHE_REPO_URL}.git"
@@ -9198,7 +9198,7 @@ checkout_head() {
 }
 
 # What: the code ref a checkout moves to; empty = stays
-# Why: install and update follow the channel the same way
+# Why: code the operator changed or chose must not move
 # From: Issue #1683 | PR #1858
 channel_checkout_target() {
     local repo_dir="$1" channel="$2" tag="$3" branch target changes
@@ -9227,7 +9227,7 @@ channel_checkout_target() {
 }
 
 # What: <state root>/<pointer>: one code dir per channel
-# Why: each channel keeps its own code side by side
+# Why: a rollback needs the old channel's code still there
 # From: Issue #1683 | PR #1858
 channel_code_dir() {
     local pointer
@@ -9288,7 +9288,7 @@ is_channel_layout_repo() {
 }
 
 # What: clones or moves a channel dir to its code ref
-# Why: install and a channel switch share the git steps
+# Why: a dir without git could hold someone else's files
 # From: Issue #1683 | PR #1858
 ensure_channel_checkout() {
     local dir="$1" target="$2" channel="${3:-}"
@@ -9318,7 +9318,7 @@ turn_current_when_ready() {
 }
 
 # What: <state root>/setup.sh links to current/setup.sh
-# Why: one entry for every channel; a real file stays
+# Why: the operator's path stays the same on a switch
 # From: Issue #1683
 link_top_setup_sh() {
     local top="${DEFAULT_INSTALL_DIR}/setup.sh" link
@@ -9436,7 +9436,7 @@ copy_local_source() {
 }
 
 # What: puts the channel's code in place; sets current
-# Why: install and secondary share one checkout step
+# Why: an install must run the code its images belong to
 # From: Issue #1683 | PR #2017
 channel_code_checkout() {
     local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
@@ -9570,7 +9570,7 @@ remove_root_checkout() {
 }
 
 # What: copies the settings files of stack $1 to stack $2
-# Why: a channel move and the try-out take the same files
+# Why: the new code must start with the running settings
 # From: Issue #1683 | PR #2017
 copy_stack_settings() {
     local from="$1" to="$2" f
@@ -10277,7 +10277,7 @@ cmd_auto_update() {
 }
 
 # What: the SOT channels besides the release channel
-# Why: one owner; the first is the testing channel
+# Why: the SOT order decides which one is the testing channel
 # From: Issue #1683 | PR #2017
 lancache_other_channels() {
     local channels release
@@ -10539,10 +10539,6 @@ cmd_debug() {
     fi
 }
 
-# What: bundles redacted diagnostics for a bug report
-# Why: secrets leak via compose config and logs too
-# From: Issue #1683 | PR #1858
-
 # What: every secret env key setup.sh makes and redacts
 # Why: one list; generation refuses a key not on it
 # From: Issue #762 | PR #1858
@@ -10551,7 +10547,7 @@ managed_secret_env_keys() {
 }
 
 # What: "KEY generator" rows of one owner, or a key's kind
-# Why: SOT runtime.managed_secrets; no kind list in code
+# Why: only the SOT says which generator a secret needs
 # From: Issue #1683 | PR #1912
 managed_secret_rows() {
     local owner="$1" key="${2:-}" rows
@@ -10571,7 +10567,7 @@ generate_managed_secret() {
 }
 
 # What: true for a managed secret or a secret-shaped key
-# Why: one rule for redaction and for error texts
+# Why: no secret may show in a bundle or an error text
 # From: Issue #762 | PR #2017
 env_key_is_secret() {
     local key="$1" managed
@@ -10649,7 +10645,7 @@ logbundle_collect_secret_values() {
 }
 
 # What: replaces every secret value with [REDACTED]
-# Why: plain substitution; base64 punctuation is safe
+# Why: a regex would misread + and / of base64 values
 # From: Issue #1683 | PR #1858
 logbundle_redact_stream() {
     local secrets_file="$1"
@@ -10669,7 +10665,7 @@ logbundle_redact_stream() {
 }
 
 # What: runs a command; a failed one adds "(exit N)"
-# Why: the bundle marks every failed command the same way
+# Why: an empty output would hide a failed command
 # From: Issue #1683
 output_with_exit() {
     local text rc=0
@@ -10689,7 +10685,7 @@ logbundle_capture() {
 }
 
 # What: prints env file $1; secret keys show [REDACTED]
-# Why: placeholders are redacted too, defaults stay hidden
+# Why: the bundle may be posted in a public issue
 # From: Issue #1683 | PR #1858
 logbundle_redact_env_file() {
     local src="$1" line i j n=0 _ENV_P_FILE_ONLY=1
@@ -10941,7 +10937,7 @@ EOF
 )
 
 # What: takes --yes or -y out of the arguments
-# Why: every command that asks reads it one way
+# Why: the option may stand at any place
 # From: Issue #1683
 split_yes_option() {
     local -n _yes_ref="$1" _rest_ref="$2"
@@ -11033,7 +11029,7 @@ list_kea_snapshot_ids() {
 }
 
 # What: POSTs JSON; sets the reply body and HTTP code
-# Why: the one sender; 1 no link, 2 garbled, 3 not 2xx
+# Why: a caller must tell no link from a refused request
 # From: Issue #1683 | PR #1858
 http_post_json() {
     local -n _post_body_ref="$1" _post_code_ref="$2"
@@ -11052,7 +11048,7 @@ http_post_json() {
 }
 
 # What: posts $4 to $2 at URL $3; every failure ends the run
-# Why: Kea and the primary read the result one way
+# Why: the text must say if the link or the request failed
 # From: Issue #1683
 http_post_or_die() {
     local -n _post_out="$1"
@@ -11119,7 +11115,7 @@ compose_config_value() {
 }
 
 # What: one Kea HTTP control command, as the UI sends it
-# Why: the one sender in setup.sh; the UI sends the same
+# Why: the ui may be unreachable when this is needed
 # From: Issue #1683 | PR #1858
 kea_ctrl_send() {
     local response
@@ -11138,7 +11134,7 @@ kea_ctrl_post() {
 }
 
 # What: stops unless a Kea reply carries result 0
-# Why: setup.sh and ci.sh judge Kea replies in one place
+# Why: Kea answers HTTP 200 even when a command failed
 # From: Issue #1683 | PR #1912
 kea_reply_check() {
     local response="$1" result_code result_text
@@ -11153,7 +11149,7 @@ kea_reply_check() {
 }
 
 # What: one dhcp4 command; the config is its arguments
-# Why: config-test, -set and -write share one body shape
+# Why: the control agent forwards only to a named service
 # From: Issue #1683 | PR #1858
 kea_dhcp4_command() {
     local body="{\"command\":\"$4\",\"service\":[\"dhcp4\"]"
@@ -11179,7 +11175,7 @@ kea_snapshot_host_dir() {
 }
 
 # What: lists snapshots "id seconds" of $2, newest first
-# Why: sets $1 when empty; $3 title, $4 none, $5 unknown id
+# Why: the operator must see what a rollback can go to
 # From: Issue #1683
 choose_snapshot() {
     local -n _snapshot_ref="$1"
@@ -11206,7 +11202,7 @@ choose_snapshot() {
 }
 
 # What: rolls Kea back to a snapshot over HTTP control
-# Why: config-test, config-set and config-write run in order
+# Why: a bad snapshot must fail before Kea takes it
 # From: Issue #1683 | PR #1858
 reset_kea_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
@@ -11294,7 +11290,7 @@ confirm_unless_yes() {
 }
 
 # What: asks before rolling $1 back to snapshot $2
-# Why: every rollback shares one question
+# Why: a rollback takes effect at once
 # From: Issue #1683 | PR #1858
 confirm_snapshot_rollback() {
     confirm_unless_yes "$3" "Roll $1 back to snapshot $2 now? This applies immediately."
@@ -11313,7 +11309,7 @@ ui_container_exec() (
 )
 
 # What: rolls the whole stack back to a saved state
-# Why: settings, Kea and zones come back together
+# Why: parts of different times would not fit together
 # From: Issue #1683 | PR #2020
 reset_stack_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
@@ -11408,7 +11404,7 @@ env_keys_snapshot_into() {
 }
 
 # What: writes rows "KEY=raw" (set) or "KEY" (remove)
-# Why: one step for a change and for its way back
+# Why: the way back must drop a key that the change added
 # From: Issue #1683 | PR #2017
 env_keys_write_locked() {
     local env_file="$1" row
@@ -11457,7 +11453,7 @@ require_env_changes_apply() {
 }
 
 # What: KEY=VALUE pairs written behind the update gate
-# Why: one frame for update-ip and the DNS setting
+# Why: a setting that breaks the stack must not stay active
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
     local -n _change_snapshot_ref="$1"
@@ -11530,7 +11526,7 @@ cmd_reset_sign_in() {
 }
 
 # What: the HTTP and HTTPS IP as a block, under title $1
-# Why: old and new values read the same
+# Why: the operator compares the old and the new values
 # From: Issue #1683
 print_ip_block() {
     print_heading "$1"
@@ -11539,7 +11535,7 @@ print_ip_block() {
 }
 
 # What: reconfigures IPs of an existing install
-# Why: uses the install's directory, not the repo
+# Why: a new LAN address must not need a new install
 # From: Issue #1683 | PR #1858
 cmd_update_ip() {
     local install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
@@ -11676,7 +11672,7 @@ dns_upstream_is_live() {
 }
 
 # What: one read of the recursor file, live check
-# Why: poll_until repeats it; rc is kept for the error text
+# Why: a failed read must not pass for a missing setting
 # From: Issue #1918
 _dns_upstream_conf_round() {
     local ok=1 server
@@ -11694,7 +11690,7 @@ _dns_upstream_conf_round() {
 }
 
 # What: the external DNS setting as a block, under title $1
-# Why: old and new values read the same
+# Why: the operator compares the old and the new values
 # From: Issue #1683
 print_upstream_block() {
     local reverse=off
@@ -11773,7 +11769,7 @@ cmd_configure_upstream_dns() {
 }
 
 # What: new upstream setting live and answering, else undo
-# Why: install and configure-upstream-dns promise a rollback
+# Why: a dead DNS server would leave the LAN without names
 # From: Issue #1918 | PR #1858
 check_dns_upstream_or_restore() {
     local install_dir="$1" env_file="$2"
@@ -11792,7 +11788,7 @@ check_dns_upstream_or_restore() {
 }
 
 # What: a repo file's text: checkout or the same ref
-# Why: one owner; a curl|bash secondary has no checkout
+# Why: a curl|bash secondary has no checkout
 # From: Issue #1683 | PR #1858
 lancache_repo_file_text() {
     local path="$1" local_file="${SCRIPT_DIR}/$1" ref
@@ -11838,7 +11834,7 @@ run_setup_of_ref() {
 }
 
 # What: dies naming each NAME=VALUE pair with empty value
-# Why: arguments and response fields share the check
+# Why: one message must name every missing value
 # From: Issue #1683 | PR #1858
 die_if_any_empty() {
     local message="$1" pair
@@ -11851,7 +11847,7 @@ die_if_any_empty() {
 }
 
 # What: the rule for the name of a secondary, as one text
-# Why: help, question and --name check say it alike
+# Why: the operator must know the form before typing a name
 # From: Issue #1683 | PR #2017
 secondary_name_rule() {
     local max
@@ -11860,14 +11856,14 @@ secondary_name_rule() {
 }
 
 # What: 0 for an http or https URL without spaces
-# Why: the secondary wizard checks the primary URL at once
+# Why: a typo would fail only at the register request
 # From: Issue #1683
 is_http_url() {
     [[ "$1" =~ ^https?://[^[:space:]]+$ ]]
 }
 
 # What: 0 for a non-empty answer
-# Why: the secondary wizard asks again on an empty token
+# Why: an empty token would fail only at the primary
 # From: Issue #1683
 is_nonempty_value() {
     [[ -n "$1" ]]
@@ -11895,7 +11891,7 @@ same_secondary() {
 }
 
 # What: the dirs of a stack: root, current, channels
-# Why: one list for the role guard and the secondary search
+# Why: a stack may lie in the dir of another channel
 # From: Issue #1683 | PR #2017
 host_stack_dirs() {
     local channels channel dir
@@ -11990,7 +11986,7 @@ assert_secondary_host_free() {
 }
 
 # What: POST to the register route; preview only reads
-# Why: one request owner; a preview adds no secondary entry
+# Why: a stopped install must not leave an entry behind
 # From: Issue #1683 | PR #2020
 secondary_register_post() {
     local -n _kit_out="$1"
@@ -12008,8 +12004,8 @@ secondary_register_post() {
     [[ -n "${_kit_out}" ]] || die "Empty response from primary server at ${primary}."
 }
 
-# What: this host's secondary of name \$1, new or old dir
-# Why: rotate and the move find it by its name alone
+# What: this host's secondary of name $1, new or old dir
+# Why: the operator gives only the name, not the dir
 # From: Issue #1683 | PR #2020
 own_secondary_dir() {
     local name="$1" info="" dir known rows dir_settings dir_name env_name
@@ -12078,7 +12074,7 @@ own_secondary_dir() {
 }
 
 # What: the values of kit $1 into cmd_secondary's variables
-# Why: preview and answer are read and checked by one code
+# Why: a missing field must stop before a file is written
 # From: Issue #1683
 read_secondary_kit() {
     pdns_api_key=$(json_value .pdns_api_key "$1") || die "${bad_response}"
@@ -12421,7 +12417,7 @@ cmd_secondary() {
         tag_input="${response_image_tag}"
     fi
     # What: every image pin, by the owner the install uses
-    # Why: one resolver; the inputs come from the primary
+    # Why: the images must match those of the primary
     # From: Issue #1683 | PR #2020
     local secondary_refs="" resolved_tag=""
     LANCACHE_IMAGE_REGISTRY="${lancache_image_registry}" \
@@ -12665,7 +12661,7 @@ old_secondary_act() {
 }
 
 # What: removes settings of secondary $1 from channel dirs
-# Why: one copy of the keys; other names are not touched
+# Why: the keys may lie in one place only
 # From: Issue #1683 | PR #2017
 remove_moved_secondary_settings() {
     local name="$1" dirs dir stored
@@ -12716,7 +12712,7 @@ secondary_start_failed() {
 }
 
 # What: loads the SOT of SCRIPT_DIR and the prod paths
-# Why: one read per code dir; the SOT owns compose_file
+# Why: after a code switch the old SOT values are wrong
 # From: Issue #1683 | PR #2017
 load_script_dir_sot() {
     LANCACHE_SOT_TEXT=$(lancache_repo_file_text "${LANCACHE_SOT}") || exit $?
@@ -12744,7 +12740,7 @@ case "${setup_command}" in
     *) ;;
 esac
 # What: "<command> --help" asks print_command_help
-# Why: one check before the root check; help needs no root
+# Why: help needs no root
 # From: Issue #1683 | PR #1912
 help_asked=0
 [[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
@@ -12873,7 +12869,7 @@ case "${setup_command}" in
 esac
 
 # What: first-user production flow, linear and readable
-# Why: prompt, write config once, then start containers
+# Why: containers may start only with a complete config
 # From: Issue #1683 | PR #1858
 
 print_title_box "Initial Setup"
@@ -13098,7 +13094,7 @@ else
 fi
 
 # What: the LAN domain of all local names
-# Why: own step; texts and offer show the SOT default
+# Why: clients reach each local name under this domain
 # From: Issue #1683 | PR #1980
 print_step "LAN domain"
 default_dhcp_domain=$(prod_env_default DHCP_DOMAIN) || exit $?
@@ -13487,7 +13483,7 @@ default_ntp=$(sot_flag NTP_ENABLED) || exit $?
 NTP_ENABLED_LINE=$(env_deviation_line NTP_ENABLED "${NTP_ENABLED}" "${default_ntp}") || exit $?
 
 # What: the first .env text; values are unquoted
-# Why: the one key list; the check below reads this body
+# Why: the check below reads the keys from this body
 # From: Issue #1683 | PR #1912
 render_initial_env() {
     cat <<EOF
@@ -13514,7 +13510,7 @@ HTTPS_ENABLED=${HTTPS_ENABLED}
 ${CACHE_DIR_LINE}
 
 # What: index RAM in MB and cache size in whole GiB
-# Why: each is set only when it is not the default
+# Why: .env never repeats a runtime.defaults value
 # From: Issue #1683 | PR #2017
 ${CACHE_MEM_MB_LINE}
 ${CACHE_MAX_GB_LINE}
@@ -13583,12 +13579,12 @@ SNMP_COMMUNITY=${SNMP_COMMUNITY?}
 SECONDARY_REGISTRATION_TOKEN=${SECONDARY_REGISTRATION_TOKEN?}
 
 # What: 1 = a host service runs ./setup.sh auto-update
-# Why: 0 = manual updates only, with ./setup.sh update
+# Why: an update restarts the containers of the stack
 # From: Issue #1683 | PR #1858
 AUTO_UPDATE_ENABLED=${AUTO_UPDATE_ENABLED}
 
 # What: external DNS; empty zones send all names there
-# Why: empty servers: LanCache-NG resolves on its own
+# Why: a router may answer the names of LAN devices
 # From: Issue #1918 | PR #1858
 DNS_UPSTREAM_SERVERS=${DNS_UPSTREAM_SERVERS}
 DNS_UPSTREAM_ZONES=${DNS_UPSTREAM_ZONES}
@@ -13605,7 +13601,7 @@ ${DHCP_DOMAIN_LINE}
 DNS_EXTRA_LAN_DOMAINS=${DNS_EXTRA_LAN_DOMAINS}
 
 # What: 1 = LanCache-NG answers private PTR lookups itself
-# Why: 0 sends them on like every other name; kea needs 1
+# Why: kea DDNS writes PTR records into these zones
 # From: Issue #1918 | PR #1858
 ${DNS_LOCAL_REVERSE_ZONES_LINE}
 
@@ -13617,7 +13613,7 @@ UI_AUTH_PASSWORD_HASH=${UI_AUTH_PASSWORD_HASH}
 ALLOW_INSECURE_UI=${ALLOW_INSECURE_UI}
 
 # What: session lifetime in seconds
-# Why: empty uses the built-in default
+# Why: a login must not stay valid forever
 # From: Issue #1683 | PR #1858
 UI_SESSION_TTL_SECONDS=${UI_SESSION_TTL_SECONDS}
 
@@ -13776,7 +13772,7 @@ printf '%s└%s┘%s\n\n' "${BOLD}" "${frame_line}" "${RESET}"
 start_now=1
 confirm "Start now?" "Y" || start_now=0
 # What: skips the real start when introspection mode is on
-# Why: the walk never reaches pull or a host service
+# Why: list-prompts must not change the host
 # From: Issue #1683 | PR #1858
 [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]] \
     || { printf "\n  Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"; exit 0; }
@@ -13810,7 +13806,7 @@ merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
 SETTINGS_COMPLETE=1
 
 # What: "Start now? n" stops here, units on for boot
-# Why: the hint names the starts the yes path runs
+# Why: the stack must still start at the next boot
 # From: Issue #1683 | PR #2017
 print_step "Starting stack"
 if [[ "${start_now}" = 0 ]]; then
