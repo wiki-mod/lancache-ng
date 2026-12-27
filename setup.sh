@@ -8744,6 +8744,26 @@ service_published_ips() {
         --arg svc "$3" --arg proto "$4" --arg port "$5"
 }
 
+# What: $1 = host IPs of port $5 to probe; empty: skipped
+# Why: a stopped or absent service must not fail the gate
+# From: Issue #1683
+_probe_ips_into() {
+    local -n _pi_ref="$1"
+    local label="$2" svc="$3"
+    _pi_ref=""
+    if ! list_has "${svc}" "${stack_svcs[@]}"; then
+        print_skip "${label} probe: ${svc} is not part of this check"
+        return 0
+    fi
+    if ! list_has "${svc}" "${probe[@]}"; then
+        print_skip "${label} probe: ${svc} is in SERVICES_STOPPED"
+        return 0
+    fi
+    _pi_ref=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${svc}" "$4" "$5") || return 1
+    [[ -n "${_pi_ref}" ]] \
+        || { print_error "Functional check failed: ${svc} publishes port $5 on no host IP"; return 1; }
+}
+
 # What: functional checks: proxy /healthz and DNS query
 # Why: healthy alone does not prove a real answer
 # From: Issue #1683 | PR #1858
@@ -8769,37 +8789,19 @@ verify_stack_functional_health() {
         }
     fi
 
-    if ! list_has "${proxy_svc}" "${stack_svcs[@]}"; then
-        print_skip "Proxy probe: ${proxy_svc} is not part of this check"
-    elif ! list_has "${proxy_svc}" "${probe[@]}"; then
-        print_skip "Proxy probe: ${proxy_svc} is in SERVICES_STOPPED"
-    else
-        port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
-        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${proxy_svc}" tcp "${port}") || return 1
-        if [[ -z "${ips}" ]]; then
-            print_error "Functional check failed: ${proxy_svc} publishes port ${port} on no host IP"
-            return 1
-        fi
-        for ip in ${ips}; do
-            _verify_healthz_endpoint "${proxy_svc}" "${ip}" || return 1
-        done
-    fi
+    port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+    _probe_ips_into ips Proxy "${proxy_svc}" tcp "${port}" || return 1
+    for ip in ${ips}; do
+        _verify_healthz_endpoint "${proxy_svc}" "${ip}" || return 1
+    done
 
     # What: dig an exact, non-wildcard cdn-domains.txt host
     # Why: wildcard-only RPZ entries never match their apex
     # From: Issue #1149 | PR #1150
     test_fqdn=$(prod_env_default SETUP_DNS_PROBE_NAME) || exit $?
-    if ! list_has "${dns_svc}" "${stack_svcs[@]}"; then
-        print_skip "DNS probe: ${dns_svc} is not part of this check"
-    elif ! list_has "${dns_svc}" "${probe[@]}"; then
-        print_skip "DNS probe: ${dns_svc} is in SERVICES_STOPPED"
-    else
-        port=$(prod_env_default DNS_PORT) || exit $?
-        ips=$(service_published_ips "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" "${dns_svc}" udp "${port}") || return 1
-        if [[ -z "${ips}" ]]; then
-            print_error "Functional check failed: ${dns_svc} publishes port ${port} on no host IP"
-            return 1
-        fi
+    port=$(prod_env_default DNS_PORT) || exit $?
+    _probe_ips_into ips DNS "${dns_svc}" udp "${port}" || return 1
+    if [[ -n "${ips}" ]]; then
         if ! command_available dig; then
             print_error "Functional check failed: the DNS resolution probe requires 'dig', which is not installed"
             return 1
