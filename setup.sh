@@ -7534,6 +7534,16 @@ stop_stack_noting_state() {
     local install_dir="$1" env_file running
     compose_stack_available "${install_dir}" "Stopping the stack" || return 0
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    # What: without .env and containers nothing is stopped
+    # Why: a new host gets its .env only from the restore
+    # From: Issue #1683
+    if [[ ! -e "${env_file}" ]]; then
+        running=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${install_dir}") || exit $?
+        [[ -z "${running}" ]] \
+            || die "${env_file} is missing, but ${install_dir} still has containers. Remove them with docker rm -f, then run this again."
+        print_skip "Stopping the stack: ${install_dir} has no .env and no containers"
+        return 0
+    fi
     running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
     [[ -z "${running}" ]] || stack_was_running=1
     stack_stopped=1
@@ -8082,8 +8092,8 @@ restore_run_state_after_migration() {
 # From: Issue #1683 | PR #1858
 cmd_restore() (
     archive="${1:-}"
-    install_dir="${2:-${DEFAULT_INSTALL_DIR}}"
-    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+    given_dir=$(realpath -m -- "${2:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    install_dir=$(resolve_stack_dir "${given_dir}") || exit $?
     if [[ -z "${archive}" ]]; then
         print_command_help restore >&2 || exit $?
         die "Required argument missing: the backup archive"
@@ -8131,6 +8141,13 @@ cmd_restore() (
     archived_here=$(realpath -m -- "${archived_install}") \
         || die "Cannot resolve the archived path ${archived_install} (exit $?)."
     rel_install="${archived_install#/}"
+    # What: a v0.3 backup on a new host keeps the given dir
+    # Why: its stack lay there; the migration moves it on
+    # From: Issue #1683
+    restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    if [[ ! -e "${restored_env}" ]] && install_dir_is quickstart "${root}/${rel_install}"; then
+        install_dir="${given_dir}"
+    fi
     archived_repo_root=""
     new_repo_root=""
     if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
@@ -8204,6 +8221,14 @@ cmd_restore() (
         copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
     done < "${backup_dir}/manifest.txt" || exit $?
     restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
+    # What: creates the cache dir when the host has none
+    # Why: a config backup leaves it out; a mount needs it
+    # From: Issue #1683
+    if ! install_dir_is secondary "${install_dir}"; then
+        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+        cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
+        mkdir -p "${cache_dir}" || die "Failed to create ${cache_dir} (exit $?)."
+    fi
     print_ok "Files restored from ${archive}"
 
     # What: restored quickstart archives move to deploy/prod
