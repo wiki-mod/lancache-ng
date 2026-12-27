@@ -4613,6 +4613,29 @@ enable_stack_units() {
     done
 }
 
+# What: units on for boot; names the commands to start now
+# Why: a stack set up but not started must run after a boot
+# From: Issue #1683
+start_stack_later() {
+    local install_dir="$1" auto_update="$2" unit command
+    local -a units=("${STACK_UNITS[@]}")
+    if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
+        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${install_dir}"
+        return 0
+    fi
+    enable_stack_units
+    if [[ "${auto_update}" = 1 ]]; then
+        host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
+        units+=("${AUTO_UPDATE_TIMER_UNIT}")
+    fi
+    printf "\n  Not started. Start later with:\n"
+    for unit in "${units[@]}"; do
+        command=$(host_unit_command "${unit}" start) || exit $?
+        printf '    %s\n' "${command}"
+    done
+    printf "\n"
+}
+
 # What: starts the stack unit and the converge timer
 # Why: the timer applies later Admin UI changes to the stack
 # From: Issue #1683 | PR #2020
@@ -8117,6 +8140,11 @@ cmd_restore() (
 
     stack_stopped=0
     stack_was_running=0
+    # What: notes if this host has the units already
+    # Why: the quickstart migration writes units in between
+    # From: Issue #1683
+    had_units=0
+    ! host_unit_exists "${STACK_UNIT}" || had_units=1
     on_exit restore_cleanup
     work_path tmp -d
     unpack_tar "${archive}" "${tmp}" || die "Failed to unpack ${archive} (exit $?)."
@@ -8266,6 +8294,16 @@ cmd_restore() (
     ); then
         stack_stopped=0
         die "Restore could not converge or validate the restored .env. The stack was left stopped instead of starting on an unconverged/invalid configuration. Fix the reported problem, then run: setup.sh update ${install_dir}"
+    fi
+
+    # What: a host without units gets them, as install does
+    # Why: a restored host must start its stack after a boot
+    # From: Issue #1683
+    if [[ "${had_units}" = 0 && "${stack_was_running}" = 0 ]] && compose_stack_available "${install_dir}"; then
+        write_lancache_host_services "${install_dir}"
+        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+        auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+        start_stack_later "${install_dir}" "${auto_update}"
     fi
 
     EXIT_COMPLETE=1
@@ -13801,7 +13839,7 @@ confirm "Start now?" "Y" || start_now=0
 # Why: list-prompts must not change the host
 # From: Issue #1683 | PR #1858
 [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]] \
-    || { printf "\n  Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"; exit 0; }
+    || { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" 0; exit 0; }
 
 # What: pulls images before enabling any unit
 # Why: failed first installs stay reversible
@@ -13836,22 +13874,7 @@ SETTINGS_COMPLETE=1
 # From: Issue #1683 | PR #2017
 print_step "Starting stack"
 if [[ "${start_now}" = 0 ]]; then
-    if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
-        enable_stack_units
-        later_units=("${STACK_UNITS[@]}")
-        if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
-            host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
-            later_units+=("${AUTO_UPDATE_TIMER_UNIT}")
-        fi
-        printf "\n  Not started. Start later with:\n"
-        for later_unit in "${later_units[@]}"; do
-            later_command=$(host_unit_command "${later_unit}" start) || exit $?
-            printf '    %s\n' "${later_command}"
-        done
-        printf "\n"
-    else
-        printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${INSTALL_DIR}"
-    fi
+    start_stack_later "${INSTALL_DIR}" "${AUTO_UPDATE_ENABLED}"
     exit 0
 fi
 stack_up "${INSTALL_DIR}" "${ENV_FILE}" -d || die "Failed to start the stack in ${INSTALL_DIR} (exit $?)."

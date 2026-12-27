@@ -625,6 +625,18 @@ Further behavior:
 - Install paths of the archive are remapped to the `[install-dir]` argument,
   and matching absolute paths in the restored runtime env file are rewritten.
 
+On a new host, put the code where it was on the old host, for example in
+`/opt/lancache-ng/nightly`, and add the IPs of the stack to the host. Then:
+
+```bash
+sudo /opt/lancache-ng/nightly/setup.sh install-requirements
+sudo /opt/lancache-ng/nightly/setup.sh restore <backup archive> /opt/lancache-ng/nightly/deploy/prod
+```
+
+The stack stays stopped. With systemd or OpenRC, `restore` writes the host
+services, enables them for the next boot and prints the commands that start the
+stack now. A v0.3 backup is restored into `/opt/lancache-ng`.
+
 ### 7.5 Roll back after a failed update
 
 1. Find the automatic pre-update backup:
