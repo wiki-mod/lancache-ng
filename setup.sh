@@ -4347,9 +4347,10 @@ migrate_quickstart_install() (
     # From: Issue #1683
     if [[ "${state}" = copied ]]; then
         print_warn "An earlier migration run was cut off; its way back is finished first."
-        if ! "${rollback[@]}"; then
+        if ! run_rollback "${rollback[@]}"; then
             state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
             [[ "${state}" = none ]] || die "The earlier migration run could not be rolled back; nothing else was changed."
+            rollback_is_over
         fi
     fi
     capture_stack_health_baseline "${old_dir}" "${old_env}"
@@ -6117,7 +6118,7 @@ finish_gated_change() {
 # From: Issue #1683 | PR #1858
 die_convergence_kept_paused() {
     keep_convergence_paused
-    ROLLBACK_RUNS=0
+    rollback_is_over
     die_with_recovery_help "$1 Manual recovery required.${CONVERGENCE_HINT}" "$2"
 }
 
@@ -9214,6 +9215,13 @@ rollback_stack_update() {
 run_rollback() {
     ROLLBACK_RUNS=1
     "$@" || return $?
+    rollback_is_over
+}
+
+# What: no way back runs any more
+# Why: the exit handler starts the timer only then
+# From: Issue #1683
+rollback_is_over() {
     ROLLBACK_RUNS=0
 }
 
@@ -11917,7 +11925,7 @@ check_dns_upstream_or_restore() {
         && { (( ${#new_entries[@]} == 0 )) || dns_upstream_answers "${new_entries[@]}"; }; then
         return 0
     fi
-    rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
+    run_rollback rollback_env_keys "${install_dir}" "${env_file}" "external DNS setting" "$@" || return 2
     return 1
 }
 
