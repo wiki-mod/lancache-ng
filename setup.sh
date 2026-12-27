@@ -8197,6 +8197,15 @@ cmd_restore() (
         archived_project=$(compose_config_value "${root}/${rel_install}" "${archived_env}" --project) || exit $?
     fi
     guard_restore_shared_project_volumes "${install_dir}" "${archived_here}" "${archived_project}"
+    # What: refuses a dir that would not find its settings
+    # Why: a secondary keeps them beside the channel dirs
+    # From: Issue #1683
+    archived_settings=$(stack_settings_dir "${root}/${rel_install}") || exit $?
+    if [[ "${archived_settings}" != "${root}/${rel_install}" ]]; then
+        new_settings=$(secondary_settings_dir "${install_dir}") || exit $?
+        [[ "${new_settings}" != "${install_dir}" ]] \
+            || die "The backup keeps its settings in ${archived_settings#"${root}"}, and a stack in ${install_dir} does not read them. Put the code in ${archived_install%/"${PROD_STACK_REL}"}, then restore into ${archived_install}. Nothing was changed."
+    fi
     keep_tracked_env "${root}/${rel_install}" "${install_dir}"
 
     # What: no converge run while files and volumes return
@@ -8300,6 +8309,15 @@ cmd_restore() (
     # Why: a restored host must start its stack after a boot
     # From: Issue #1683
     if [[ "${had_units}" = 0 && "${stack_was_running}" = 0 ]] && compose_stack_available "${install_dir}"; then
+        # What: current names the restored channel dir
+        # Why: the documented commands start through current
+        # From: Issue #1683
+        repo_root="${install_dir%/"${PROD_STACK_REL}"}"
+        link=$(channel_active_link) || exit $?
+        if [[ ! -e "${link}" && ! -L "${link}" ]] && is_channel_layout_repo "${repo_root}" \
+            && ! is_channel_root_dir "${repo_root}"; then
+            set_active_channel_dir "${repo_root}"
+        fi
         write_lancache_host_services "${install_dir}"
         env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
         auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?

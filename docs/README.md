@@ -635,7 +635,8 @@ sudo /opt/lancache-ng/nightly/setup.sh restore <backup archive> /opt/lancache-ng
 
 The stack stays stopped. With systemd or OpenRC, `restore` writes the host
 services, enables them for the next boot and prints the commands that start the
-stack now. A v0.3 backup is restored into `/opt/lancache-ng`.
+stack now. For a v0.3 backup, clone the code to `/opt/lancache-ng` and restore
+into `/opt/lancache-ng`.
 
 ### 7.5 Roll back after a failed update
 
