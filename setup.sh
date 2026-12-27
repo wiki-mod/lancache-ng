@@ -4694,7 +4694,7 @@ stack_unit_install_dir() {
     esac
 }
 
-# What: the setup.sh a unit of stack dir $1 runs
+# What: the setup.sh of the code that stack dir $1 is in
 # Why: current may leave the channel dir this run comes from
 # From: Issue #1683 | PR #2017
 unit_setup_sh() {
@@ -12772,13 +12772,14 @@ old_secondary_ran() {
 # Why: by label; its compose file needs an SOT long gone
 # From: Issue #1683 | PR #2020
 old_secondary_act() {
-    local action="$1" dir="$2" rows id info name
+    local action="$1" dir="$2" rows id info name setup_sh
     # What: a prod dir shares the compose project
     # Why: compose replaces its container by itself
     # From: Issue #1683 | PR #2020
     if is_prod_stack_path "${dir}"; then
         [[ "${action}" = start && "${move_ran}" = 1 ]] || return 0
-        ( STACK_SETUP_SH="${dir%/"${PROD_STACK_REL}"}/setup.sh" stack_compose "${dir}" "${dir}/.env" up -d )
+        setup_sh=$(unit_setup_sh "${dir}") || return $?
+        ( STACK_SETUP_SH="${setup_sh}" stack_compose "${dir}" "${dir}/.env" up -d )
         return
     fi
     if [[ "${action}" = rm ]]; then
