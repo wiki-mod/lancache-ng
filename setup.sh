@@ -717,7 +717,7 @@ note_operation_lock() {
     printf '%s\n' "$1" > "${OPERATION_LOCK_FILE}" || die "Failed to write ${OPERATION_LOCK_FILE} (exit $?)."
 }
 
-# What: takes the operation lock for command $1 or dies
+# What: the operation lock for $1, else dies; $2=1 waits
 # Why: two commands would change the same stack at once
 # From: Issue #1683 | PR #2017
 hold_operation_lock() {
