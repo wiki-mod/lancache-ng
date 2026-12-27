@@ -1952,8 +1952,7 @@ run_kea_dhcp_activation_preflight() {
     # Why: only it is on the host network
     # From: Issue #1683 | PR #1985
     svc=$(prod_env_default DHCP_SERVICE) || exit $?
-    running=$(stack_compose "${INSTALL_DIR}" "${env_file}" ps -q --status running "${svc}") \
-        || die "Failed to list the ${svc} container (exit $?)."
+    running=$(stack_container_ids "${INSTALL_DIR}" "${env_file}" --status running "${svc}") || exit $?
     if [[ -z "${running}" ]]; then
         DHCP_RUNLEVEL=off stack_compose "${INSTALL_DIR}" "${env_file}" up -d --no-deps "${svc}" \
             || die "Failed to start ${svc} for the DHCP probe (exit $?)."
@@ -7559,11 +7558,11 @@ compose_stack_start() {
     return "${rc}"
 }
 
-# What: container ids of stack $1 with env $2; $3 = --all
+# What: container ids of stack $1, env $2; $3.. go to ps
 # Why: a failed list must not read as "no containers"
 # From: Issue #1683
 stack_container_ids() {
-    stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1 (exit $?)."
+    stack_compose "$1" "$2" ps "${@:3}" -q || die "Failed to list the containers of $1${3:+ (${*:3})} (exit $?)."
 }
 
 # What: stops stack $1 with env $2; $3 ends the error text
@@ -8721,11 +8720,7 @@ set_health_context() {
 # Why: an exited one-shot service must still be found
 # From: Issue #1683 | PR #1858
 service_container_id() {
-    local service="$1"
-    stack_compose "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" ps -a -q "${service}" || {
-        print_error "Failed to look up the container of service ${service} (exit $?)."
-        return 1
-    }
+    stack_container_ids "${_UPDATE_STACK_DIR}" "${_UPDATE_ENV_FILE}" --all "$1"
 }
 
 # What: healthy, starting or failed for one service
@@ -10569,7 +10564,7 @@ stack_stopped_by_hand() {
             ;;
         *) return 1 ;;
     esac
-    ids=$(stack_compose "${install_dir}" "${env_file}" ps -a -q) || return 1
+    ids=$(stack_container_ids "${install_dir}" "${env_file}" --all) || return 1
     [[ -z "${ids}" ]]
 }
 
@@ -11800,8 +11795,7 @@ dns_upstream_is_live() {
     poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
     list_items_into wanted "${servers}"
     dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
-    cid=$(stack_compose "${install_dir}" "${env_file}" ps -q "${dns_svc}") \
-        || die "Failed to look up the dns container of ${install_dir} (exit $?)."
+    cid=$(stack_container_ids "${install_dir}" "${env_file}" "${dns_svc}") || exit $?
     if [[ -z "${cid}" ]]; then
         print_error "No dns container is running in ${install_dir}."
         return 1
