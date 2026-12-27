@@ -6005,7 +6005,7 @@ resume_convergence_at_exit() {
     return "$1"
 }
 
-# What: from here .env $1 may change; copy $2 is the way back
+# What: .env $1 may change from here; copy $2 is kept
 # Why: without a copy the exit handler deletes the new .env
 # From: Issue #1683
 begin_settings_change() {
