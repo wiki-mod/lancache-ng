@@ -9435,11 +9435,10 @@ is_channel_root_dir() {
 # Why: only that layout moves between channel dirs
 # From: Issue #1683 | PR #1858
 is_channel_layout_repo() {
-    local repo root pointers
+    local repo pointers
     ! is_channel_root_dir "$1" || return 0
     repo=$(realpath -m "$1") || exit $?
-    root=$(realpath -m "${DEFAULT_INSTALL_DIR}") || exit $?
-    [[ "${repo%/*}" = "${root}" ]] || return 1
+    is_channel_root_dir "${repo%/*}/" || return 1
     pointers=$(lancache_release_rows channel) || exit $?
     list_has "${repo##*/}" "${pointers}"
 }
