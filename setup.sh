@@ -5731,7 +5731,7 @@ assert_resolved_image_tag_platform_supported() {
     done <<<"${discovered_platforms}"
     [[ "${plat_found}" -eq 1 ]] \
         || {
-            published_platforms=$(printf '%s' "${discovered_platforms}" | tr '\n' ',' | sed 's/,$//') || exit $?
+            published_platforms=$(lines_joined ',' "${discovered_platforms}") || exit $?
             die "Image tag '${tag}' does not publish a ${platform} image for this ${arch} host (published: ${published_platforms}). Choose a tag or channel that publishes ${platform}, then rerun setup.sh."
         }
 }
