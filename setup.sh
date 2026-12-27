@@ -6005,6 +6005,15 @@ resume_convergence_at_exit() {
     return "$1"
 }
 
+# What: from here .env $1 may change; copy $2 is the way back
+# Why: without a copy the exit handler deletes the new .env
+# From: Issue #1683
+begin_settings_change() {
+    [[ -z "$2" ]] || with_env_lock "$1" copy_with_attributes --content "$1" "$2" \
+        || die "Failed to copy $1 to $2 (exit $?); it was not changed."
+    SETTINGS_FILE="$1" SETTINGS_COPY="$2" SETTINGS_COMPLETE=0
+}
+
 # What: puts the replaced settings back; new ones go
 # Why: what runs and what .env says must stay one state
 # From: Issue #1683 | PR #2017
@@ -12700,12 +12709,9 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         done <<< "${kept_keys}"
     done
     mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
-    if [[ -f "${secondary_env_file}" ]]; then
-        work_path SETTINGS_COPY "${settings_dir}/.env.before.XXXXXX"
-        with_env_lock "${secondary_env_file}" copy_with_attributes --content "${secondary_env_file}" "${SETTINGS_COPY}" \
-            || die "Failed to copy ${secondary_env_file} (exit $?); it was not changed."
-    fi
-    SETTINGS_FILE="${secondary_env_file}" SETTINGS_COMPLETE=0
+    local env_before=""
+    [[ ! -f "${secondary_env_file}" ]] || work_path env_before "${settings_dir}/.env.before.XXXXXX"
+    begin_settings_change "${secondary_env_file}" "${env_before}"
     # What: the operator's override files move along
     # Why: from here on only the settings dir is read
     # From: Issue #1683 | PR #2017
@@ -13597,9 +13603,7 @@ ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
 # From: Issue #1683 | PR #2017
 if [[ -f "${ENV_FILE}" ]]; then
     env_copy=$(kept_copy_name "${ENV_FILE}" install) || exit $?
-    with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
-        || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
-    SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
+    begin_settings_change "${ENV_FILE}" "${env_copy}"
     print_ok "Previous settings kept in ${env_copy}"
 fi
 if [[ -f "${ENV_FILE}.local" ]]; then
