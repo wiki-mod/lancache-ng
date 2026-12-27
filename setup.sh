@@ -13323,8 +13323,7 @@ printf "  Default: %s.\n\n" "${ntp_default_word}"
 
 NTP_ENABLED=0
 confirm_flag NTP_ENABLED "Enable LanCache-NG-NTP?" "${ntp_yn}"
-ntp_subdir=$(prod_env_default STATE_SUBDIR_NTP) || exit $?
-NTP_DATA_DIR="${LANCACHE_STATE_DIR}/${ntp_subdir}"
+NTP_DATA_DIR=$(prod_state_dir_for_key NTP_DATA_DIR "" "${LANCACHE_STATE_DIR}") || exit $?
 if [[ "${NTP_ENABLED}" = "1" ]]; then
     print_ok "LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page"
 else
@@ -13679,9 +13678,7 @@ fi
 # What: pre-creates syslog log root as the runtime uid
 # Why: Docker would create it root-owned, unwritable
 # From: Issue #1683 | PR #1912
-syslog_ng_subdir=$(prod_env_default STATE_SUBDIR_SYSLOG_NG) || exit $?
-syslog_ng_log_dir=$(get_env_var SYSLOG_NG_LOG_DIR "${ENV_FILE}" nonempty) || exit $?
-[[ -n "${syslog_ng_log_dir}" ]] || syslog_ng_log_dir="${LANCACHE_STATE_DIR}/${syslog_ng_subdir}"
+syslog_ng_log_dir=$(prod_state_dir_for_key SYSLOG_NG_LOG_DIR "${ENV_FILE}" "${LANCACHE_STATE_DIR}") || exit $?
 mkdir -p "${syslog_ng_log_dir}" || die "Failed to create ${syslog_ng_log_dir} (exit $?)."
 runtime_id=$(lancache_sot_value gid runtime) || exit $?
 if chown_err=$(chown "${runtime_id}:${runtime_id}" "${syslog_ng_log_dir}" 2>&1); then
