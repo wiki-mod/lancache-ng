@@ -2804,6 +2804,14 @@ _env_unescape() {
     _ENV_P_VALUE_OUT="${out}${text}"
 }
 
+# What: adds key, raw, value, first, last line and set flag
+# Why: a list short of one entry would shift all others
+# From: Issue #1683
+_env_note_statement() {
+    _ENV_P_KEY+=("$1") _ENV_P_RAW+=("$2") _ENV_P_VALUE+=("$3")
+    _ENV_P_FIRST+=("$4") _ENV_P_LAST+=("$5") _ENV_P_SET+=("$6")
+}
+
 # What: fills _ENV_P_* from file $1; $2 keeps the earlier map
 # Why: any other grammar reads values compose does not see
 # From: Issue #1683
@@ -2851,13 +2859,12 @@ env_file_parse() {
             # What: a bare KEY takes the process value
             # Why: compose inherits it; no value, no key
             # From: Issue #1683
-            _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("") _ENV_P_FIRST+=("${first}") _ENV_P_LAST+=("${n}") _ENV_P_SET+=(0)
+            value=""
             if _env_process_value "${key}"; then
-                _ENV_P_VALUE+=("${_ENV_P_PROC}")
-                _ENV_P_MAP[${key}]="${_ENV_P_PROC}"
-            else
-                _ENV_P_VALUE+=("")
+                value="${_ENV_P_PROC}"
+                _ENV_P_MAP[${key}]="${value}"
             fi
+            _env_note_statement "${key}" "" "${value}" "${first}" "${n}" 0
             src=""
             continue
         fi
@@ -2868,8 +2875,7 @@ env_file_parse() {
             trim_blanks raw
             src=""
             _env_interpolate "${raw}" || { _ENV_P_ERROR="line ${n}: invalid interpolation in ${key}"; return 1; }
-            _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("${raw}") _ENV_P_VALUE+=("${_ENV_P_VALUE_OUT}") _ENV_P_FIRST+=("${first}")
-            _ENV_P_LAST+=("${n}") _ENV_P_SET+=(1)
+            _env_note_statement "${key}" "${raw}" "${_ENV_P_VALUE_OUT}" "${first}" "${n}" 1
             _ENV_P_MAP[${key}]="${_ENV_P_VALUE_OUT}"
             continue
         fi
@@ -2911,8 +2917,7 @@ env_file_parse() {
             _env_interpolate "${_ENV_P_VALUE_OUT}" || { _ENV_P_ERROR="line ${first}: invalid interpolation in ${key}"; return 1; }
             value="${_ENV_P_VALUE_OUT}"
         fi
-        _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("${raw}") _ENV_P_VALUE+=("${value}") _ENV_P_FIRST+=("${first}")
-        _ENV_P_LAST+=("${n}") _ENV_P_SET+=(1)
+        _env_note_statement "${key}" "${raw}" "${value}" "${first}" "${n}" 1
         _ENV_P_MAP[${key}]="${value}"
     done
 }
