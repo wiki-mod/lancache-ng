@@ -11731,7 +11731,7 @@ cmd_update_ip() {
     deploy_env=$(require_stack_env_file "${install_dir}" write) || exit $?
 
     local current_ip_http current_ip_https
-    local new_ip_http new_ip_https host_ips
+    local new_ip_http new_ip_https
     current_ip_http=$(get_env_var IP_HTTP "${deploy_env}") || exit $?
     current_ip_https=$(get_env_var IP_HTTPS "${deploy_env}") || exit $?
 
@@ -11808,9 +11808,7 @@ cmd_update_ip() {
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
-    host_ips=("${new_ip_http}")
-    [[ "${https_on}" != 1 ]] || host_ips+=("${new_ip_https}")
-    ensure_host_ipv4 "${current_ip_http}" "${host_ips[@]}"
+    ensure_host_ipv4 "${current_ip_http}" "${new_ip_http}" ${new_ip_https:+"${new_ip_https}"}
     apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
 
@@ -13572,10 +13570,8 @@ done
 # What: IPs missing here are offered after all answers
 # Why: no host change before every question is answered
 # From: Issue #1683 | PR #2017
-HOST_IPS=("${IP_HTTP}")
-[[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}")
 [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
-ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${HOST_IPS[@]}"
+ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${IP_HTTP}" ${IP_HTTPS:+"${IP_HTTPS}"}
 
 # What: writes .env in one atomic step
 # Why: a half-written .env must never exist
