@@ -1,0 +1,28 @@
+== Bestand, fertig
+rc 0
+/d/.env: NEU 640
+/d/.env.lock:  644
+== Bestand, Fehler
+  ✗ gewollt
+  ⚠ The run did not finish; /d/.env is as it was before.
+rc 1
+/d/.env: ALT 640
+/d/.env.lock:  644
+== Bestand, TERM
+  ⚠ The run did not finish; /d/.env is as it was before.
+rc 143
+/d/.env: ALT 640
+/d/.env.lock:  644
+== neu, fertig
+rc 0
+/d/.env: NEU 644
+== neu, Fehler
+  ✗ gewollt
+  ⚠ The run did not finish; /d/.env is as it was before.
+rc 1
+== Kopie scheitert
+cp: cannot create regular file '/fehlt/kopie': No such file or directory
+  ✗ Failed to copy /d/.env to /fehlt/kopie (exit 1); it was not changed.
+rc 1
+/d/.env: ALT 644
+/d/.env.lock:  644

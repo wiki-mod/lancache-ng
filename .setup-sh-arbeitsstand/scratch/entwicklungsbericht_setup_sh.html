@@ -53,33 +53,33 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 
 ---
 
-## Stand heute (2026-12-27, 20:15 CET)
+## Stand heute (2026-12-27, 21:15 CET)
 
 Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2026 und überholt.** Der Bericht wurde dazwischen 22 Tage nicht fortgeschrieben.
 
 | Punkt | 05.12.2026 | heute |
 |---|---|---|
-| Produktcode | keine Änderung | 87 Commits, PR 2044 als Entwurf gegen current_dev (62f8e2a8) |
+| Produktcode | keine Änderung | 89 Commits, PR 2044 als Entwurf gegen current_dev (b29d4c44) |
 | ShellCheck mit --enable=all | 5.830 Befunde | 0, ohne Unterdrückung |
 | Verdachtsfälle zu Duplikaten | 38, keiner geprüft | geprüft und zusammengelegt oder mit Grund getrennt; keine Dublette bekannt |
-| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.075 Zeilen, 578 Funktionen |
+| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.079 Zeilen, 579 Funktionen |
 | Echte Installation | keine | Primary und Secondary per curl und bash auf nacktem Debian 13, Exit 0 und healthy |
 
 **Heute dazugekommen**
 - 46 Fähigkeiten in setup.sh neu durchsucht. Gefunden und behoben: sechs Dubletten und ein Fehler. Der Fehler: Brach der Rückweg der DNS-Einstellung oder eines 0.3-Umzugs ab, lief der Konvergenz-Timer trotzdem wieder an.
 - Alle 573 Funktionen einzeln ganz gelesen. Dabei und in weiteren Suchen fanden sich 26 Stellen, die eine Aufgabe selbst erledigten, für die es einen Owner gibt oder geben muss; behoben in 376c3adf, b55c1bcb, 83ea4c73, d7e7c432 und 5296f5ec. Drei dieser Commits beschreiben ihre Suche falsch; 5296f5ec berichtigt das. Sie waren mir vorher entgangen, es können also noch mehr übrig sein.
-- Danach eine Suche nach gleicher Codeform statt nach vermuteten Mustern: erst fünf, nach Hinweis der unabhängigen Prüfung auf Suchlücken noch drei weitere Doppelungen, behoben.
-- Am Endstand 62f8e2a8 noch einmal geprüft: Primary, Update ohne Änderung, Secondary, Backup, Restore und eine zweite Installation über den Bestand auf nacktem Debian 13; dazu CI grün, neun Proben und 20 Umzugsläufe von 0.3.2.
+- Danach eine Suche nach gleicher Codeform statt nach vermuteten Mustern: erst fünf, nach Hinweis der unabhängigen Prüfung auf Suchlücken noch vier weitere Doppelungen, behoben.
+- Am Endstand b29d4c44 echt gelaufen: Primary, zweite Installation darüber, Secondary, --rotate mit Abbruch und zu Ende. Am Stand davor (62f8e2a8) noch einmal geprüft: Primary, Update ohne Änderung, Secondary, Backup, Restore und eine zweite Installation über den Bestand auf nacktem Debian 13; dazu CI grün, neun Proben und 20 Umzugsläufe von 0.3.2.
 - Behoben: Nach dem Umzug blieb die geladene Public Suffix List im alten Ordner liegen. Mit dem Vorgabekanal `latest` wird der Stack dieses Zweigs nicht gesund, weil die Images vom November nicht zum Code passen; bis zur nächsten Veröffentlichung geht nur `nightly`.
 - Davor geprüft (e9e49325): Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
 
 **Noch nicht erfüllt**
-- AG-CODE-011: 34 von 87 Commits hatten beim Schreiben keinen gültigen Nachweis. Für 20 wurde er auf Entscheidung des Maintainers für setup.sh nachgeholt. 14 entstanden erst danach und beschreiben ihren Ablauf falsch; wie es wirklich war, steht je Commit im PR. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
+- AG-CODE-011: Mindestens 40 von 89 Commits hatten beim Schreiben keinen gültigen Nachweis. Für 20 wurde er auf Entscheidung des Maintainers für setup.sh nachgeholt. 20 entstanden erst danach. Wie es bei jedem davon wirklich ablief, steht im PR; einige sagen es selbst, die übrigen beschreiben es falsch. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
 - Offen, Entscheidung des Maintainers: Eine IP, die setup.sh anlegt, übersteht keinen Neustart. setup.sh sagt das und nennt den Weg zur dauerhaften Einrichtung, aber nicht die Folge: Fehlt die zweite IP, startet DNS nicht, auf dem Primary auch der Proxy nicht. Das Verhalten ist so wie vor dem PR.
 - Drei Funktionen, die Fehler melden, liefen nur im direkten Aufruf, nicht in einem ganzen Lauf: die_convergence_kept_paused, manifest_mismatch_die, print_host_addresses_failed.
 - Die bekannten Regelverstöße stehen im PR.
 - Drei Fehler in der CI liegen auf master, nicht in diesem PR: Der Nightly-Ablauf ruft die Rust-Sperren nicht auf, ein Statusbericht nennt den Bau-Job nicht, und eine Sperrprüfung endet ohne Meldung.
-- Unabhängige Prüfung: erster Durchgang nicht bestanden, Befunde behoben, Wiederholung steht aus. Danach Freigabe des PR und Merge.
+- Unabhängige Prüfung: zwei Durchgänge nicht bestanden, Befunde behoben, dritter steht aus. Danach Freigabe des PR und Merge.
 
 ---
 

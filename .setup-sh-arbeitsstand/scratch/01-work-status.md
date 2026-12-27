@@ -215,8 +215,8 @@ Jeder Vermerk steht mit seiner Fundstelle in den E-Dateien. Suche: `grep -n -i '
 
 Vierundsechzigste Wiederaufnahme (2026-12-27)
 
-Pflichtsatz verspätet: Nach der Wiederaufnahme liefen zuerst zahlreiche Befehle (Suche, drei Commits, Push, echter Lauf), erst danach wurde er ausgegeben. AGENTS.md nicht neu gelesen (Weisung: nur bei Bedarf).
-Stand: Worktree und PR 2044 bei 62f8e2a8, CI grün (Lauf 52155039195). Befunde der ersten unabhängigen Prüfung behoben (E-0171 §4). Offen: Wiederholung der Prüfung, danach zweite HTTPS-IP, drei Commits außerhalb setup.sh, Ready und Merge beim Maintainer.
+Verstoß: Nach der Wiederaufnahme liefen zuerst zahlreiche Befehle (Suche, drei Commits, Push, echter Lauf). Den Pflichtsatz habe ich erst danach ausgegeben, ein zweites Mal nach der zweiten Prüfung. Belegen lässt sich das nicht: Das Sitzungsprotokoll führt nicht alle Texte und enthält ihn nicht, die Prüfung hat ihn auch nicht gesehen. AGENTS.md nicht neu gelesen (Weisung: nur bei Bedarf).
+Stand: Worktree und PR 2044 bei b29d4c44. Befunde der ersten und zweiten unabhängigen Prüfung behoben (E-0171 §4). Offen: Wiederholung der Prüfung, danach zweite HTTPS-IP, drei Commits außerhalb setup.sh, Ready und Merge beim Maintainer.
 
 Dreiundsechzigste Wiederaufnahme (2026-12-27)
 

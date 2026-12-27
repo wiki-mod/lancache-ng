@@ -44,3 +44,17 @@ Getrennt lassen, mit Grund:
 - Pfad des CA-Zertifikats: Ordner und Dateiname haben je einen Owner; migrate_legacy_ca braucht beide einzeln.
 - IFS=, read bei den PSL-Markern: ein Marker enthält Leerzeichen, list_items_into trennt daran.
 - git show, ls-tree, checkout, fetch, clone: verschiedene Fragen an Git. docker exec/stop/start/rename: verschiedene Handlungen.
+
+### Fehlende Urteile, nach dem zweiten Durchgang der Prüfung (vor der Änderung)
+Berichtigung: „Gelesen: Hauptteil 55 Gruppen“ oben stimmte beim Schreiben nicht. Die Einzeiler wurden erst nach den Commits 53a5fd1d, ed561a1c und 62f8e2a8 ausgegeben und gelesen. „alle Aufrufe von docker“ stimmte auch nicht, der Filter ließ Zeilen weg; jetzt ohne Filter gelistet und gelesen.
+Zusammenlegen:
+- D7 „ab hier ändert der Lauf die .env; die alte ist der Rückweg“: install (Hauptteil) und cmd_secondary kopieren die alte .env unter ihrer Sperre, brechen mit fast gleichem Text ab und setzen SETTINGS_FILE, SETTINGS_COPY und SETTINGS_COMPLETE=0 für settings_exit. Frage und Vertrag sind gleich, nur der Name der Kopie ist verschieden; den gibt der Aufrufer mit. Gesucht vor diesem Urteil: SETTINGS_*, with_env_lock, copy_with_attributes (alle Stellen).
+  Neuer Owner: begin_settings_change DATEI KOPIE (leere KOPIE: es gab keine .env).
+Getrennt lassen, mit Grund:
+- copy_stack_settings: kopiert alle Einstellungsdateien in einen anderen Stack; kein Rückweg, keine Vormerkung.
+- docker buildx imagetools inspect (4): vier Tatsachen mit eigenem Format und eigener Ausweichform für altes Buildx: Plattform eines einzelnen Images, Plattformen der Liste, Digest (mit „nicht gefunden“ als eigenem Ergebnis), Beschriftung des Commits. Jede Tatsache hat genau einen Leser.
+- docker compose version: compose_v2_version fragt „läuft v2 und warum nicht“; die Installation zeigt nur die Nummer (--short) und darf scheitern. Ebenso docker --version: Anzeige dort, Rohtext im Fehlerbündel.
+- IPv4 in Zahlen: nur ipv4_in_cidr rechnet eine Adresse in eine Zahl um (beide Zeilen in dieser Funktion). ip_value_form macht daraus zwei Hexgruppen, ein anderes Ergebnis.
+- Registry, Präfix, Kanal: je ein Owner (resolve_lancache_image_*); welche Werte gebraucht werden, entscheidet der Aufrufer (sechs Stellen, unterschiedliche Auswahl und Fehlertexte).
+- Admin-UI-Anmeldung: Hauptteil = neue Antwort des Betreibers, altes Passwort bleibt nur beim selben Benutzer; ensure_ui_password_hash = gespeicherten Klartext hashen oder fehlendes Passwort erzeugen; migrate_env_for_update = war die Anmeldung nie eingerichtet, bleibt sie offen. Drei Fragen.
+- docker inspect State.Running (8801, 12807): die eine Stelle fragt nur „läuft er“, die andere liest Zustand und Name in einem Aufruf für das Umbenennen.

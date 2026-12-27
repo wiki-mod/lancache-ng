@@ -1,0 +1,63 @@
+
+[1m[0;36m▶ Running setup.sh of cld/1683-setup-sh-owners[0m
+  [1mName of this secondary (letters, digits and inner dashes, at most 32 characters)[0m []: 
+[FAHRER antwortet: dns2]
+dns2
+  [1mPrimary Admin-UI URL (http://<primary-ip>:<ui-port>)[0m [http://10.77.0.10:8080]: 
+[FAHRER antwortet: ENTER]
+
+  [1mRegistration token (Admin-UI: DNS, Secondary DNS)[0m []: 
+[FAHRER antwortet: <token>]
+<token>
+
+  [1mChannel[0m: choose the channel the primary runs.
+  nightly — experimental daily builds; they may break; not for production.
+  latest — tested releases; the recommended default.
+
+  [1mRelease channel [nightly/latest][0m [nightly]: 
+[FAHRER antwortet: nightly]
+nightly
+  [0;32m✓[0m Using the nightly channel.
+
+  [1mDNS IP of this secondary[0m: clients enter it as their DNS server.
+
+  [1mDNS IP of this secondary[0m [10.77.0.40]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+
+[1m[0;36m▶ Resolving image channel nightly[0m
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Continuing with /opt/lancache-ng/nightly/setup.sh (b29d4c44747b5d6a02c0a8a3ecc17000fb75acd3)
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Code of channel nightly is at b29d4c44747b5d6a02c0a8a3ecc17000fb75acd3
+  [0;32m✓[0m Secondary DNS bind IP: 10.77.0.40
+  [1mThe primary serves HTTPS on 10.77.0.11. Enable HTTPS secondary support? [Y/n][0m [Y]: 
+[FAHRER antwortet: ENTER]
+
+
+  [1mSecond DNS IP of this secondary[0m: HTTPS clients enter it as their DNS server;
+  it must differ from 10.77.0.40.
+
+  [1mSecond DNS IP of this secondary (HTTPS clients)[0m [10.77.0.41]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m Secondary https DNS bind IP: 10.77.0.41
+  [0;32m✓[0m 10.77.0.40 already assigned
+  [0;32m✓[0m 10.77.0.41 already assigned
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Registering secondary[0m
+
+[1m[0;36m▶ Pausing convergence timer[0m
+  [0;31m✗[0m Stopped by signal TERM before the end.
+  [0;33m⚠[0m The primary may already list this secondary (dns2 at http://10.77.0.10:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+  [0;33m⚠[0m The run did not finish; /opt/lancache-ng/secondary/.env is as it was before.
+
+[FAHRER: Exitcode 143]

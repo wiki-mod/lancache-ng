@@ -188,3 +188,4 @@ require_env_value	C008
 stored_ui_session_ttl	C008
 commit_of_ref	C032
 kept_copy_name	C026
+begin_settings_change	C026
