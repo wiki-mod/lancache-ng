@@ -1557,12 +1557,12 @@ port_holders_into() {
 # From: Issue #1683 | PR #2020
 foreign_binds_into() {
     local -n _fb_ref="$1"
-    local ip="$2" own=$'\n'"$3"$'\n' bind
+    local ip="$2" own="$3" bind
     shift 3
     _fb_ref=()
     for bind in "$@"; do
         bind="${ip:-${bind% *}} ${bind#* }"
-        [[ "${own}" == *$'\n'"${bind}"$'\n'* ]] || _fb_ref+=("${bind}")
+        list_has "${bind}" "${own}" || _fb_ref+=("${bind}")
     done
 }
 
@@ -1571,7 +1571,7 @@ foreign_binds_into() {
 # From: Issue #1683 | PR #1858
 free_bind_ip_into() {
     local -n _fi_ref="$1" _fi_all="$3" _fi_moving="$4"
-    local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind all taken held n count
+    local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind taken held n count
     local -a candidates=() foreign=()
     _fi_ref=""
     addrs=$(host_ipv4_addresses lan) \
@@ -1587,13 +1587,11 @@ free_bind_ip_into() {
         count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
         for (( n = 1; n <= count; n++ )); do candidates+=("${addrs%.*}.${n}"); done
     fi
-    all=$'\n'
-    for bind in "${_fi_all[@]}"; do all+="${bind}"$'\n'; done
     for candidate in "${candidates[@]}"; do
         [[ "${candidate}" != "${current}" ]] || continue
         taken=0
         for bind in "${_fi_moving[@]}"; do
-            [[ "${all}" != *$'\n'"${candidate} ${bind#* }"$'\n'* ]] || taken=1
+            ! list_has "${candidate} ${bind#* }" "${_fi_all[@]}" || taken=1
         done
         [[ "${taken}" = 0 ]] || continue
         foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}"
@@ -1773,13 +1771,14 @@ stack_role_name() {
 # From: Issue #1683 | PR #2020
 compose_profiles_for() {
     local stack_dir="$1" existing="$2" profile result primary secondary
-    local -a profiles
+    local -a profiles kept
     # What: role names from the SOT; the .env tells which
     # Why: install_dir_is owns the role of a dir
     # From: Issue #1683 | PR #2017
     primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     result=$(stack_role_name "${stack_dir}") || exit $?
+    kept=("${result}")
 
     list_items_into profiles "${existing}"
     for profile in "${profiles[@]}"; do
@@ -1787,10 +1786,9 @@ compose_profiles_for() {
             ssl|dhcp-kea|dhcp-proxy|ntp|logging|"${primary}"|"${secondary}") continue ;;
             *) ;;
         esac
-        case ",${result}," in
-            *",${profile},"*) ;;
-            *) result+=",${profile}" ;;
-        esac
+        ! list_has "${profile}" "${kept[@]}" || continue
+        kept+=("${profile}")
+        result+=",${profile}"
     done
     printf '%s\n' "${result}"
 }
@@ -5638,11 +5636,13 @@ cache_size_gb_from_env() {
 # From: Issue #1683 | PR #1858
 assert_prebuilt_image_platform_supported() {
     local arch platform built
+    local -a platforms=()
     host_arch_and_platform arch platform
     built=$(lancache_sot_value platforms build_matrix) || exit $?
     built="${built#[}"
     built="${built%]}"
-    [[ ", ${built}," = *", ${platform},"* ]] \
+    list_items_into platforms "${built}"
+    list_has "${platform}" "${platforms[@]}" \
         || die "LanCache-NG builds no images for this host's architecture ${arch} (${platform}); images exist for ${built}. Nothing was changed."
     print_ok "Host architecture ${arch} maps to image platform ${platform}"
 }
@@ -5831,7 +5831,8 @@ host_unit_enabled() {
             name=$(openrc_service_for_unit "${unit}") || return $?
             [[ -n "${name}" ]] || return 1
             runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
-            awk -v s="${name}" '$1 == s && $2 == "|" { found = 1 } END { exit !found }' <<< "${runlevel}"
+            runlevel=$(awk '$2 == "|" { print $1 }' <<< "${runlevel}") || exit $?
+            list_has "${name}" "${runlevel}"
             ;;
         *) return 1 ;;
     esac
@@ -6391,7 +6392,8 @@ is_channel_branch() {
     local rows
     [[ "$1" != "${2:-}" ]] || return 1
     rows=$(lancache_channel_source_branches) || exit $?
-    [[ -n "$1" && $'\n'"${rows}"$'\n' == *" $1"$'\n'* ]]
+    rows=$(cut -d' ' -f2 <<< "${rows}") || exit $?
+    list_has "$1" "${rows}"
 }
 
 # What: git branch, tag or commit of a channel's code
@@ -6633,7 +6635,7 @@ lancache_channel_image_refs() {
                     fi
                     changed=""
                     while IFS= read -r line; do
-                        [[ $'\n'"${first}"$'\n' == *$'\n'"${line}"$'\n'* ]] || changed+=" ${line}"
+                        list_has "${line}" "${first}" || changed+=" ${line}"
                     done <<< "${second}"
                     reason="digests changed between two reads:${changed}"
                 fi
@@ -6861,12 +6863,13 @@ lancache_image_refs_in_env() {
 # Why: a stale channel pin must never shadow a chosen tag
 # From: Issue #1683 | PR #1858
 write_lancache_image_refs() {
-    local env_file="$1" refs="$2" vars var line want
+    local env_file="$1" refs="$2" vars names var line want
     vars=$(lancache_image_ref_vars) \
         || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
+    names=$(cut -d' ' -f1 <<< "${vars}") || exit $?
     while IFS= read -r line; do
         [[ -n "${line}" ]] || continue
-        [[ $'\n'"${vars}"$'\n' == *$'\n'"${line%%=*} "* ]] \
+        list_has "${line%%=*}" "${names}" \
             || die "${line%%=*} is no first-party image pin of ${PROD_COMPOSE}; ${env_file} was not changed."
         validate_env_value "${line%%=*}" "${line#*=}"
     done <<< "${refs}"
@@ -6994,7 +6997,7 @@ migrate_env_for_update() (
     local state_dir ui_session_ttl legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
     local required_keys required_key required_value
-    local -a required_key_list=()
+    local -a required_key_list=() profile_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     rename_lone_env_local "${install_dir}"
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
@@ -7233,9 +7236,10 @@ migrate_env_for_update() (
     if [[ "${dhcp_mode}" = "1" ]]; then
         dhcp_mode=kea
     elif ! is_valid_dhcp_mode "${dhcp_mode}"; then
-        if [[ ",${compose_profiles}," = *,dhcp-proxy,* ]]; then
+        list_items_into profile_list "${compose_profiles}"
+        if list_has dhcp-proxy "${profile_list[@]}"; then
             dhcp_mode="dnsmasq-proxy"
-        elif [[ ",${compose_profiles}," = *,dhcp-kea,* || "${dhcp_enabled}" = "1" ]]; then
+        elif [[ "${dhcp_enabled}" = "1" ]] || list_has dhcp-kea "${profile_list[@]}"; then
             dhcp_mode="kea"
         else
             dhcp_mode="off"
@@ -8027,7 +8031,8 @@ EOF
 # Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
 restore_move_unarchived_files_aside() {
-    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings dir="$2" from="$1" recorded="$3"
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings dir="$2" from="$1" recorded="$3" paths
+    paths=$(cat -- "${manifest}") || die "Failed to read ${manifest} (exit $?)."
     # What: a backup with own settings moves others away
     # Why: those in <state root>/secondary would win over it
     # From: Issue #1683 | PR #2017
@@ -8049,7 +8054,7 @@ restore_move_unarchived_files_aside() {
         # What: a manifest without an override says nothing
         # Why: such a backup never looked for the file
         # From: Issue #1683 | PR #2017
-        if [[ "${f}" != .env.local ]] && ! yes_no_or_die "${manifest}" grep -qxF -- "${recorded}/${f}" "${manifest}"; then
+        if [[ "${f}" != .env.local ]] && ! list_has "${recorded}/${f}" "${paths}"; then
             print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
@@ -11331,10 +11336,7 @@ choose_snapshot() {
         print_warn "No snapshot id given; defaulting to the newest: ${_snapshot_ref}"
         return 0
     fi
-    for id in "${entries[@]}"; do
-        [[ "${id%% *}" != "${_snapshot_ref}" ]] || return 0
-    done
-    die "${unknown}"
+    list_has "${_snapshot_ref}" "${entries[@]%% *}" || die "${unknown}"
 }
 
 # What: rolls Kea back to a snapshot over HTTP control
@@ -12646,7 +12648,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     # Why: rotate renews keys; it drops no operator value
     # From: Issue #1683
     local kept_key kept_keys kept_raw kept_file
-    local -a kept_files=()
+    local -a kept_files=() env_lines=()
     if [[ -n "${existing_env_file}" ]]; then
         # What: .env.local of an old dir first; it wins
         # Why: that dir is left behind; prod copies the file
@@ -12658,7 +12660,9 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
     for kept_file in "${kept_files[@]}"; do
         kept_keys=$(env_file_keys "${kept_file}") || exit $?
         while IFS= read -r kept_key; do
-            [[ -n "${kept_key}" && $'\n'"${env_text}" != *$'\n'"${kept_key}="* ]] || continue
+            [[ -n "${kept_key}" ]] || continue
+            mapfile -t env_lines <<< "${env_text}" || exit $?
+            ! list_has "${kept_key}" "${env_lines[@]%%=*}" || continue
             kept_raw=$(env_raw_assignments "${kept_key}" "${kept_file}" last only) || exit $?
             env_text+=$'\n'"${kept_key}=${kept_raw}"
         done <<< "${kept_keys}"
