@@ -114,7 +114,6 @@ adopt_old_env_value	C009
 note_strict_proxy_networks	C027
 legacy_dir_holds_data	C027
 is_lone_env_local	C027
-rename_lone_env_local	C027
 _rename_lone_env_local_locked	C027
 quickstart_migration_state	C027
 adopt_quickstart_domains	C027
@@ -189,3 +188,4 @@ stored_ui_session_ttl	C008
 commit_of_ref	C032
 kept_copy_name	C026
 begin_settings_change	C026
+writable_env_file	C027

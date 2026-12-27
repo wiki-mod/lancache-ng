@@ -4,7 +4,7 @@ CLD-1798381806
 ## Summary
 setup.sh gets one owner per capability, explicit error handling without `set -e`, and fixes for the defects found on the way. `curl | bash` and all commands stay.
 
-This is not only a refactoring, and it does not make the file shorter: setup.sh grows by 2,641 lines (23 %). See "Size" below.
+This is not only a refactoring, and it does not make the file shorter: setup.sh grows by 2,638 lines (23 %). See "Size" below.
 
 ## Linked Issues
 Refs #1683. The maintainer decided that this work gets no tracking issue of its own.
@@ -49,7 +49,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - After the move out of an old root checkout, the Public Suffix List that setup.sh had loaded there is removed together with the old code. Before, it stayed behind.
 
 ## What Changed In Code
-- `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities. Its message should name the owner, the search, what was merged and what stays apart; at least 40 commits do not do that, or say it wrongly, see "AG-CODE-011: at least 40 of the 89 commits" below. Two places look alike and stay apart: `sot_dir_below` compares container paths from the SOT, while `path_is_inside` resolves paths of this host; `cmd_secondary` copies the override files without `.env`, which it has just written, and notes each file for its way back, while `copy_stack_settings` copies all settings of a stack under the lock of `.env`.
+- `setup.sh`: one commit adds braces to every variable (syntax tree unchanged); every other commit holds one group of capabilities. Its message should name the owner, the search, what was merged and what stays apart; at least 46 commits do not do that, or say it wrongly, see "AG-CODE-011: at least 46 of the 95 commits" below. Two places look alike and stay apart: `sot_dir_below` compares container paths from the SOT, while `path_is_inside` resolves paths of this host; `cmd_secondary` copies the override files without `.env`, which it has just written, and notes each file for its way back, while `copy_stack_settings` copies all settings of a stack under the lock of `.env`.
 - `deploy/prod/docker-compose.yml`: `DHCP_PROXY_CUSTOM_OPTIONS`, which no service read, is removed; one mount of `/proc/1/net` replaces two single ones.
 - `.github/yaml/build-manifest.yml`: `HOST_NET_SOURCE` and `HOST_NET_DIR` replace the two single source paths.
 - `.github/scripts/ci.sh`: the telemetry mount workaround is removed. The kept SOT default rows are now kept per SOT file: the impact check compared this branch with itself, so the images that take the changed defaults were not built and `validate` found none.
@@ -59,8 +59,8 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 ### Size
 | setup.sh | before | after | change |
 |---|---|---|---|
-| lines | 11,438 | 14,079 | +2,641 |
-| code | 7,741 | 9,448 | +1,707 |
+| lines | 11,438 | 14,076 | +2,638 |
+| code | 7,741 | 9,445 | +1,704 |
 | comments | 2,834 | 3,672 | +838 |
 | empty | 863 | 959 | +96 |
 | functions | 427 | 579 | +152 |
@@ -74,7 +74,7 @@ Where the lines come from, by commit:
 | f8be0d38 | +194 | ports and addresses are checked before a change |
 | 410274df | +162 | the code setup.sh lies in is checked once and installed |
 | b558a5c4 | +143 | one reader per stored value, same rules as the services |
-| all others | +562 | single fixes |
+| all others | +559 | single fixes |
 
 Merging removed copies, but the added checks and ways back need more lines than the copies had. Not measured: how many lines each single fix needs, and whether every added line is necessary. b987e0ad holds nearly half of the growth in one commit; review it first.
 
@@ -84,7 +84,7 @@ A failed update or restore used to be able to leave the network without DNS or w
 ## Scope Boundaries
 - No change to the Rust services. The images `services`, `dns`, `dhcp` and `ui` are built again, because the changed `HOST_NET_*` defaults are part of them. In CI only the two points named above change.
 - No new Bats tests; the maintainer declined them.
-- **AG-CODE-011: at least 40 of the 89 commits had no valid proof when they were written.** "At least", because the order of reasoning and search was checked commit by commit only for those written after the decision of 2026-12-27. For 20 of them the maintainer decided on 2026-12-27 (word for word in e9e49325) that the code stays; reasoning, search, merge and second search were made up afterwards, in setup.sh only. This does not claim that the rule was kept at that time:
+- **AG-CODE-011: at least 46 of the 95 commits had no valid proof when they were written.** "At least", because the order of reasoning and search was checked commit by commit only for those written after the decision of 2026-12-27. For 20 of them the maintainer decided on 2026-12-27 (word for word in e9e49325) that the code stays; reasoning, search, merge and second search were made up afterwards, in setup.sh only. This does not claim that the rule was kept at that time:
 
   - 5 confirmed a search that had not been done that way, so the text was untrue when written: 1389b5ff, f99279c6, b558a5c4, b987e0ad, 62ac88fe
   - 13 have no confirmation or a shortened one: 6e615ca6, 2fd209ed, b3951a95, d7ef4700, edaded23, 920f7ace, aea54f6d, 83d2558e, cd0f94c6, 8986ea71, 41181ceb, 53d336dd, 42dfce31
@@ -98,6 +98,9 @@ A failed update or restore used to be able to leave the network without DNS or w
     - 53a5fd1d, ed561a1c, 62f8e2a8: same order; their messages say so, and the second search was read before the commit. 62f8e2a8 also claims a search for every use of `utc_stamp` before the change; that one ran after it, only the search for `.pre-` ran before
     - 4faa80db: same order; the place had stood in the list of hits without a judgement until the review pointed at it. The second search was read before the commit
     - b29d4c44: shortens one comment; it has no confirmation and says so
+  - 6 more came last, from reading every group of equal lines, from a real run and from the made up searches. All six places were known before their reasoning was written:
+    - eb91584e, 2f34eabb, a721dd63: their text says "reasoned BEFORE searching"; that holds only for the targeted search, not for the list that showed the place
+    - 97bb2d41, 2f7bf6b9, dab118ec: their messages say so and do not claim the order. In 2f7bf6b9 change, second search, commit and push ran in one command, so nobody had read that search at commit time, and it was narrower than the message says: only `has_settings_file` and `ENV_FILE`. A wider one was made up at dab118ec, for file tests on names that contain `env`: 30 hits, read one by one, no other place is wrong. Tests on names like `$1` or `file` are not in that pattern; four functions with such tests were read, too
 
   The reasoning for 46 capabilities was written down first; two of them were added after both finds had already been seen while reading. The search found six more duplicates and one fault, fixed in 41bcba8c, ae707412, d29d8cf9, 9fe727c8, 3735d8a7, d191e281 and b8a2b06b.
 
@@ -123,7 +126,7 @@ A failed update or restore used to be able to leave the network without DNS or w
   | 83ea4c73 | does a key hold a secret: `env_key_is_secret` | 1 |
   | 5296f5ec | value of a key in rows: new `row_value` | 10 |
 
-  A last search went by the shape of the code instead of expected patterns. Its first part covered equal lines in more than one function (438 groups), the calls of sort, tr, cut, sed, awk, stat, find and date, `docker inspect`, `ps`, `volume`, `container` and `image`, and cuts with `%` and `#`. The review then named the gaps, and a second part covered the main part of the script (98 groups), `git`, `ip`, the other `docker` calls, `read` with `IFS`, substrings and `BASH_REMATCH`. The lists were read; the candidates picked from them were judged, with the reasons written down, not every single group. Together they found nine more:
+  A last search went by the shape of the code instead of expected patterns. Its first part covered equal lines in more than one function (438 groups), the calls of sort, tr, cut, sed, awk, stat, find and date, `docker inspect`, `ps`, `volume`, `container` and `image`, and cuts with `%` and `#`. The review then named the gaps, and a second part covered the main part of the script (98 groups), `git`, `ip`, the other `docker` calls, `read` with `IFS`, substrings and `BASH_REMATCH`. At first only the candidates picked from these lists were judged. Later every group was read (808 in six lists, some of them the same place in lists of different width); a script then noted a class for each. Reasoning and search for each of the 20 commits that the decision does not cover were made up afterwards as well. Together this found 15 more:
 
   | commit | capability | owner |
   |---|---|---|
@@ -136,15 +139,21 @@ A failed update or restore used to be able to leave the network without DNS or w
   | ed561a1c | commit that a git name stands for | new `commit_of_ref` |
   | 62f8e2a8 | name of a kept copy, with purpose and time | new `kept_copy_name` |
   | 4faa80db | from here the `.env` may change, the old one is the way back | new `begin_settings_change` |
+  | eb91584e | settings file of a stack for a command that writes | new `writable_env_file` |
+  | 2f34eabb | does this host hold an IP | `row_value` |
+  | a721dd63 | the HTTPS bind IP, only when there is one | `ensure_host_ipv4` |
+  | 97bb2d41 | install dir when a command gets none | the command itself |
+  | 2f7bf6b9 | does a stack have settings | `has_settings_file` |
+  | dab118ec | lines of a text as one line, two places | `lines_joined` |
 
-  With these nine only error texts change: the two about an empty required key and the one about an empty `KEA_CTRL_TOKEN` share one wording now, a missing channel branch is named `refs/remotes/origin/<branch>`, and git words its own error for a checkout without a commit differently, and a failed copy at `secondary` names its target. The author missed all nine in earlier rounds, so more may be left.
+  With these 15 only error texts and one fault change: the two about an empty required key and the one about an empty `KEA_CTRL_TOKEN` share one wording now, a missing channel branch is named `refs/remotes/origin/<branch>`, and git words its own error for a checkout without a commit differently, and a failed copy at `secondary` names its target. The fault: with a running stack and a lone `.env.local`, install took the ports of the stack for foreign ones and asked for another bind IP without end (2f7bf6b9). The author missed all 15 in earlier rounds, so more may be left.
   Two changes of behavior come with it. `COMPOSE_PROFILES="a, dhcp-kea"` with a blank after the comma now counts as `dhcp-kea` whenever an update, a restore or the 0.3 migration reads an `.env` without a valid `DHCP_MODE`: the mode becomes `kea`, before it became `off`. The same holds for `dhcp-proxy`, which gives `dnsmasq-proxy`. `compose_profiles_for` already read the list this way. A platform list in the SOT is read with any blanks around its commas.
   In the second table 376c3adf, b55c1bcb and 83ea4c73 describe their search wrongly, and d7e7c432 its order. 5296f5ec corrects the first three; the missing searches were made up before it.
 
   Correction: 41bcba8c names the wrong search for its find; e9e49325 says which one it was.
 - AG-CODE-012: length and structure of the comments are checked by `ci.sh`. All Why lines of setup.sh were read again (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nobody but the author has checked the result.
-- The inventory was made again at b29d4c44: 14,079 of 14,079 lines, every function has a caller and one capability. All global and environment variables were listed again at de0e692f with the functions that write and read them, by a script. The local variables of all functions were listed at 2db737b6; names that a function writes without declaring them were checked one by one. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
-- Independent review: a second AI model read the course of the work, the diffs and the outputs, not all lines of setup.sh. Its first pass at 3523a887 found no code fault in the merges it saw, but did not pass: gaps in the search, an install path that had never run, a count of commits that was too low and wrong statements in this text. Its second pass at 62f8e2a8 found no code fault in the three new commits, but did not pass either: hits without a judgement (one was a duplicate, 4faa80db) and wrong statements. Its third pass at b29d4c44 found no code fault, only wrong statements in texts, corrected here. The fourth pass had no open findings. No person has reviewed the change.
+- The inventory was made again at dab118ec: 14,076 of 14,076 lines, every function has a caller and one capability. All global and environment variables were listed again at de0e692f with the functions that write and read them, by a script. The local variables of all functions were listed at 2db737b6; names that a function writes without declaring them were checked one by one. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
+- Independent review: a second AI model read the course of the work, the diffs and the outputs, not all lines of setup.sh. Its first pass at 3523a887 found no code fault in the merges it saw, but did not pass: gaps in the search, an install path that had never run, a count of commits that was too low and wrong statements in this text. Its second pass at 62f8e2a8 found no code fault in the three new commits, but did not pass either: hits without a judgement (one was a duplicate, 4faa80db) and wrong statements. Its third pass at b29d4c44 found no code fault, only wrong statements in texts, corrected here. The fourth pass had no open findings, but the work it saw had left most groups of the last search unjudged; six commits followed. A fifth pass at dab118ec saw no certain code fault in the changes since b29d4c44, but did not pass: two open questions about the code and wrong statements in texts. Both questions were answered by reading the code, without a change; the texts are corrected. A sixth pass at dab118ec had no finding in the code; it named a wrong number of hits and a too wide statement about a search, corrected here. No person has reviewed the change.
 - **Open, for the maintainer to decide:** an IP that setup.sh adds is not persistent. setup.sh says so and names the files for a permanent entry. Without that entry the second IP is missing after a restart of the host; then DNS does not start, on a primary the proxy neither. setup.sh does not name this consequence. The behavior is the same as before this PR. The author had called it a fault first and a documented limit later; that is not the author's call.
 
 ## Risk / Rollback / Follow-up
@@ -177,8 +186,8 @@ Comments, shell guards, ShellCheck, SOT identity and naming are already checked 
  docs/design-plannings/capability-inventory.md |    12 +-
  docs/policy/setup-sh-audit.md                 |   226 +
  docs/threat-model.md                          |     9 +-
- setup.sh                                      | 12235 ++++++++++++++----------
- 12 files changed, 7827 insertions(+), 4947 deletions(-)
+ setup.sh                                      | 12242 ++++++++++++++----------
+ 12 files changed, 7829 insertions(+), 4952 deletions(-)
 ```
 
 ## Validation
@@ -191,13 +200,13 @@ bash .github/scripts/ci.sh check action-majors # clean
 `ci.sh validate` started the stack from the nightly images with the compose file of this branch: `STACK_ACCEPTED`, DNS and proxy probes pass. With `check ci-bats enable-all`, 18 tests pass and 9 fail, the same 9 as on `current_dev`; they need a running stack or a built image.
 
 The real `setup.sh` ran in containers; Docker, the registry and the service manager are stand-ins:
-- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, all 15 run at 148d5d7c; the nine for signals, parallel runs, install, update and restore ran again at b29d4c44. Expected differences to 148d5d7c: two lock messages, the start script instead of a link, a cache directory that restore creates; and random secrets, times
-- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, also at 62f8e2a8 (the later change is not on its path), with the same result as at 148d5d7c: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
-- a second install over an existing one with a leftover `.env.local`, once to the end and once stopped by TERM right after that file was moved: same result at 2db737b6, 62f8e2a8 and b29d4c44 (copies of setup.sh that answer the overwrite question with yes and send the TERM themselves); after the stop `.env` and `.env.local` are back as they were
+- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, all 15 run at 148d5d7c; the nine for signals, parallel runs, install, update and restore ran again at b29d4c44, 97bb2d41 and dab118ec. Expected differences to 148d5d7c: two lock messages, the start script instead of a link, a cache directory that restore creates; and random secrets, times
+- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, also at 62f8e2a8 and 97bb2d41, with the same result as at 148d5d7c: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
+- a second install over an existing one with a leftover `.env.local`, once to the end and once stopped by TERM right after that file was moved: same result at 2db737b6, 62f8e2a8, b29d4c44, 97bb2d41 and dab118ec (copies of setup.sh that answer the overwrite question with yes and send the TERM themselves); after the stop `.env` and `.env.local` are back as they were
 - a channel switch of a secondary whose start fails and whose `current` link cannot be set back
 - channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-The CI of this pull request is green at b29d4c44 (run 52160796875; its first try stopped because GitHub did not answer a read of an action file). At aea54f6d (run 52069895446) it built `services`, `dns`, `dhcp` and `ui` for both platforms, and `validate` started the stack with these images: `STACK_ACCEPTED`, DNS and proxy probes pass.
+The CI of this pull request is green at dab118ec (run 52170736509); the build job was skipped there. At aea54f6d (run 52069895446) it built `services`, `dns`, `dhcp` and `ui` for both platforms, and `validate` started the stack with these images: `STACK_ACCEPTED`, DNS and proxy probes pass.
 
 Real runs on 2026-12-27, in privileged containers with their own init and Docker, with the nightly images; installs and secondaries from `curl | bash`, restores from a clone of this branch. They ran at 18ba9b3e and later commits; each fix found by them was tested again after the change:
 - primary with Kea and HTTPS, and secondary, on Debian 13: DNS over UDP and TCP, cache MISS then HIT with the same file, HTTPS, Admin UI, zone replication
@@ -207,6 +216,7 @@ Real runs on 2026-12-27, in privileged containers with their own init and Docker
 - again at e9e49325 on a bare Debian 13, setup.sh only from `curl | bash`: primary with HTTPS, install again with "no" and with "yes" to the overwrite question, `update`, secondary; an external DNS server that does not answer is undone, and after a TERM in the middle of that way back the convergence timer stays off and the message names the command to go on
 - once more at 62f8e2a8 on a bare Debian 13 from `curl | bash`: primary with HTTPS, `update` without anything to do, secondary, `backup` and `restore` of the primary, then a second install over it with a leftover `.env.local`; all exit 0, setup.sh reports the stack as healthy, DNS answers
 - at b29d4c44, whose last change touches install and secondary, on a bare Debian 13: primary with HTTPS and a second install over it; the secondary on a host where a first try had been cut off by the time limit of the test after it had installed Docker (the whole way on a bare host ran at 62f8e2a8), then `--rotate` stopped by TERM after the `.env` copy: exit 143, `.env` byte for byte as before, the old secondary keeps running, timer active; the next `--rotate` ends well and keeps own lines
+- at 97bb2d41 on a bare Debian 13 from `curl | bash`: primary with HTTPS, secondary, `--rotate`, `update` without anything to do, `backup`, `restore` and `update-ip` to a new HTTPS IP; all exit 0. A second install over a running stack with a lone `.env.local` hung there and ends well at 2f7bf6b9. The last commit, dab118ec, had no real install of its own; old and new code gave the same output in 13 cases
 - update of a real 0.3.2 install with its original images: cache file, DNS and Admin UI password are kept
 - takeover of a 0.3.2 secondary, started from the compose file and image of v0.3.2, not by its setup.sh: when the new one does not get healthy the old one runs again; the next try works
 - restore on a new host, for a primary, a secondary and a 0.3.2 backup, started with exactly the printed commands; primary and secondary again after the change for the `current` link

@@ -1,0 +1,137 @@
+
+[1m[0;36m▶ Running setup.sh of cld/1683-setup-sh-owners[0m
+
+[1m╔═══════════════════════════════════════╗[0m
+[1m║  LanCache-NG — Initial Setup          ║[0m
+[1m╚═══════════════════════════════════════╝[0m
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+[1m[0;36m▶ Checking prerequisites[0m
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+  [0;33m⚠[0m No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  [0;32m✓[0m Docker 26.1.5
+  [0;32m✓[0m Docker Compose 2.26.1-4
+
+[1m[0;36m▶ Release channel[0m
+  nightly — experimental daily builds; they may break; not for production.
+  latest — tested releases; the recommended default.
+
+  [1mRelease channel [nightly/latest][0m [latest]: 
+[FAHRER antwortet: nightly]
+nightly
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  [1mInstall from nightly anyway? [y/N][0m [N]: 
+[FAHRER antwortet: y]
+y
+  [0;32m✓[0m Using the nightly channel.
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+
+[1m[0;36m▶ Resolving image channel nightly[0m
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Continuing with /opt/lancache-ng/current/setup.sh (97bb2d41f162a525efc07a81095205f94f3f17b5)
+
+[1m╔═══════════════════════════════════════╗[0m
+[1m║  LanCache-NG — Initial Setup          ║[0m
+[1m╚═══════════════════════════════════════╝[0m
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+[1m[0;36m▶ Checking prerequisites[0m
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+  [0;32m✓[0m Docker 26.1.5
+  [0;32m✓[0m Docker Compose 2.26.1-4
+
+[1m[0;36m▶ Release channel[0m
+  [0;32m✓[0m Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Code of channel nightly is at 97bb2d41f162a525efc07a81095205f94f3f17b5
+
+[1m[0;36m▶ Existing install[0m
+  [0;33m⚠[0m Existing configuration found: /opt/lancache-ng/current/deploy/prod/.env.local
+  [1mOverwrite? [y/N][0m [N]: 
+[FAHRER antwortet: y]
+y
+  [0;32m✓[0m Installing into /opt/lancache-ng/current/deploy/prod
+
+[1m[0;36m▶ Network configuration[0m
+
+  Found LAN addresses:
+    10.77.0.10/24 dev eth0
+    10.77.0.11/24 dev eth0
+    10.77.0.12/24 dev eth0
+
+  [1mServer IP (HTTP mode)[0m [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+
+  [1mHTTPS mode[0m: also caches HTTPS downloads (Epic, EA, Blizzard…)
+  Needs a second LAN IP and a CA certificate on clients.
+
+  [1mEnable HTTPS mode? [Y/n][0m [Y]: 
+[FAHRER antwortet: y]
+y
+  [1mSecond LAN IP (HTTPS mode)[0m [10.77.0.11]: 
+[FAHRER antwortet: ENTER]
+
+  [0;33m⚠[0m Ports of the stack are already in use for bind IP 10.77.0.10.
+    53/udp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=52))
+    53/tcp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=51))
+    5300/udp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=48))
+    5300/tcp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=45))
+    80/tcp on 10.77.0.10: 10.77.0.10:80 0.0.0.0:* users:(("dockerd",pid=1250,fd=32))
+    443/tcp on 10.77.0.10: 10.77.0.10:443 0.0.0.0:* users:(("dockerd",pid=1250,fd=26))
+    5514/udp on 10.77.0.10: 10.77.0.10:5514 0.0.0.0:* users:(("dockerd",pid=1250,fd=34))
+    123/udp on 10.77.0.10: 10.77.0.10:123 0.0.0.0:* users:(("dockerd",pid=1250,fd=47))
+    8080/tcp on 10.77.0.10: 10.77.0.10:8080 0.0.0.0:* users:(("dockerd",pid=1250,fd=21))
+  [1mUse another bind IP[0m [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+  [0;33m⚠[0m Ports of the stack are already in use for bind IP 10.77.0.10.
+    53/udp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=52))
+    53/tcp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=51))
+    5300/udp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=48))
+    5300/tcp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=45))
+    80/tcp on 10.77.0.10: 10.77.0.10:80 0.0.0.0:* users:(("dockerd",pid=1250,fd=32))
+    443/tcp on 10.77.0.10: 10.77.0.10:443 0.0.0.0:* users:(("dockerd",pid=1250,fd=26))
+    5514/udp on 10.77.0.10: 10.77.0.10:5514 0.0.0.0:* users:(("dockerd",pid=1250,fd=34))
+    123/udp on 10.77.0.10: 10.77.0.10:123 0.0.0.0:* users:(("dockerd",pid=1250,fd=47))
+    8080/tcp on 10.77.0.10: 10.77.0.10:8080 0.0.0.0:* users:(("dockerd",pid=1250,fd=21))
+  [1mUse another bind IP[0m [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+  [0;33m⚠[0m Ports of the stack are already in use for bind IP 10.77.0.10.
+    53/udp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=52))
+    53/tcp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=51))
+    5300/udp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=48))
+    5300/tcp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=45))
+    80/tcp on 10.77.0.10: 10.77.0.10:80 0.0.0.0:* users:(("dockerd",pid=1250,fd=32))
+    443/tcp on 10.77.0.10: 10.77.0.10:443 0.0.0.0:* users:(("dockerd",pid=1250,fd=26))
+    5514/udp on 10.77.0.10: 10.77.0.10:5514 0.0.0.0:* users:(("dockerd",pid=1250,fd=34))
+    123/udp on 10.77.0.10: 10.77.0.10:123 0.0.0.0:* users:(("dockerd",pid=1250,fd=47))
+    8080/tcp on 10.77.0.10: 10.77.0.10:8080 0.0.0.0:* users:(("dockerd",pid=1250,fd=21))
+  [1mUse another bind IP[0m [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+  [0;33m⚠[0m Ports of the stack are already in use for bind IP 10.77.0.10.
+    53/udp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=52))
+    53/tcp on 10.77.0.10: 10.77.0.10:53 0.0.0.0:* users:(("dockerd",pid=1250,fd=51))
+    5300/udp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=48))
+    5300/tcp on 10.77.0.10: 10.77.0.10:5300 0.0.0.0:* users:(("dockerd",pid=1250,fd=45))
+    80/tcp on 10.77.0.10: 10.77.0.10:80 0.0.0.0:* users:(("dockerd",pid=1250,fd=32))
+    443/tcp on 10.77.0.10: 10.77.0.10:443 0.0.0.0:* users:(("dockerd",pid=1250,fd=26))
+    5514/udp on 10.77.0.10: 10.77.0.10:5514 0.0.0.0:* users:(("dockerd",pid=1250,fd=34))
+    123/udp on 10.77.0.10: 10.77.0.10:123 0.0.0.0:* users:(("dockerd",pid=1250,fd=47))
+    8080/tcp on 10.77.0.10: 10.77.0.10:8080 0.0.0.0:* users:(("dockerd",pid=1250,fd=21))
+  [1mUse another bind IP[0m [10.77.0.10]: 
+[FAHRER: Frage kommt immer wieder, Abbruch]
+
+[FAHRER: Exitcode 130]

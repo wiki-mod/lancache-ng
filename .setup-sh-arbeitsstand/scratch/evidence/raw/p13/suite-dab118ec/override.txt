@@ -1,0 +1,55 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+=== o0 erste Installation
+  rc=141
+  ✓ All containers are healthy
+  EXIT_CODE="0"
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     up latest current=latest timer=aus
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  .env 47 Schlüssel, NTP: 
+=== o1 zweite Installation, .env.local liegt da
+  rc=141
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261227T211348Z
+  ⚠ Moved the override /opt/lancache-ng/current/deploy/prod/.env.local to /opt/lancache-ng/current/deploy/prod/.env.local.pre-install-20261227T211348Z; this install writes /opt/lancache-ng/current/deploy/prod/.env alone.
+  ✓ All containers are healthy
+  EXIT_CODE="0"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     pull latest current=latest timer=aus
+      1     up latest current=latest timer=aus
+      1     systemctl enable lancache.service
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache.service
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  .env 47 Schlüssel, NTP: 
+  .env.local.pre-install-ZEIT 1 Schlüssel, NTP: NTP_ENABLED=true
+  .env.pre-install-ZEIT 47 Schlüssel, NTP: 
+=== o2 Abbruch nach dem Verschieben
+  rc=143
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+  ⚠ Existing configuration found: /opt/lancache-ng/current/deploy/prod/.env
+  healthy, then the other services, and rolls back to the pre-update
+  backup automatically if a health check fails.
+  Enable scheduled automatic updates? [y/N] [N]:   ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+  Protect Admin-UI with password? [y/N] [N]:   Allow Admin-UI without authentication? [Y/n] [Y]:   ⚠ No password protection — Admin-UI will be reachable on 192.0.2.20
+  ⚠ This is explicitly allowed by ALLOW_INSECURE_UI=true
+  ✓ Previous settings kept in /opt/lancache-ng/current/deploy/prod/.env.pre-install-20261227T211413Z
+  ⚠ Moved the override /opt/lancache-ng/current/deploy/prod/.env.local to /opt/lancache-ng/current/deploy/prod/.env.local.pre-install-20261227T211413Z; this install writes /opt/lancache-ng/current/deploy/prod/.env alone.
+  ✗ Stopped by signal TERM before the end.
+  EXIT_CODE="143"
+      1     systemctl stop lancache-converge.timer
+      1     systemctl disable lancache-converge.timer
+      1     systemctl enable lancache-converge.timer
+      1     systemctl start lancache-converge.timer
+  Timer: aktiv=ja eingeschaltet=ja; current=latest Sperre=[install]
+  .env 47 Schlüssel, NTP: 
+  .env.local 1 Schlüssel, NTP: NTP_ENABLED=true
+  .env wie vorher

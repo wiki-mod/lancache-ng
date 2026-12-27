@@ -1,0 +1,81 @@
+20 Gruppen
+## 2x choose_bind_ip:1635 require_free_binds:1667
+    port_holders_into held "${foreign[@]}"
+    [[ -n "${held}" ]] || return 0
+    print_warn "Ports of the stack are already in use for bind IP ${_bind_ref}."
+## 2x choose_bind_ip:1636 require_free_binds:1668
+    [[ -n "${held}" ]] || return 0
+    print_warn "Ports of the stack are already in use for bind IP ${_bind_ref}."
+    printf '%s' "${held}" >&2
+## 2x install_docker_apt_repo:2196 assert_resolved_image_tag_platform_supported:5738
+    fi
+    [[ -n "${codename}" ]] \
+    || die "Could not determine the apt distribution codename. Please install Docker and Docker Compose manually, then rerun setup.sh."
+## 2x _env_lookup:2719 env_file_parse:2888
+    _ENV_P_LOOKUP=""
+    if _env_process_value "$1"; then
+    _ENV_P_LOOKUP="${_ENV_P_PROC}"
+## 2x env_file_keys:3007 rewrite_env_key_locked:3226
+    local -A listed=()
+    env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+    for i in "${!_ENV_P_KEY[@]}"; do
+## 2x stack_dir_of_settings:3667 legacy_repo_root:5037
+    if [[ "${settings}" = "${dir}" ]]; then
+    dir="${stack}"
+    fi
+## 2x runtime_env_file_for_install_dir:3741 rename_lone_env_local:3764
+    local env_file
+    env_file=$(stack_settings_dir "$1") || exit $?
+    env_file="${env_file}/.env"
+## 2x secondary_name_of:4117 cmd_secondary:12351
+    if ! is_secondary_name "${name}"; then
+    rule=$(secondary_name_rule) || exit $?
+    die "No valid secondary name for ${dir}: set DNS_SECONDARY_NAME (${rule}) or run setup.sh secondary --rotate."
+## 2x migrate_quickstart_install:4395 adopt_config_prod_edits:5503
+    keys=$(env_file_keys "${old_env}") || exit $?
+    while IFS= read -r key; do
+    [[ -n "${key}" ]] || continue
+## 2x stack_unit_install_dir:4683 stack_stopped_by_hand:10598
+    host_unit_exists "${STACK_UNIT}" || return 0
+    case "$(host_service_manager)" in
+    systemd)
+## 2x stack_unit_install_dir:4689 host_unit_exists:5802
+    ;;
+    openrc)
+    init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+## 2x stack_unit_install_dir:4693 migrate_env_for_update:7328
+    || die "Failed to read ${init_file} (exit $?)."
+    ;;
+    *) ;;
+## 2x require_clean_repo:4913 require_local_source_fits:9579
+    changes=$(git_tracked_changes "${repo_dir}") || exit $?
+    [[ -z "${changes}" ]] \
+    || die "Existing repository at ${repo_dir} has local changes. Clean it first or remove ${repo_dir}, then rerun setup.sh."
+## 2x psl_backup:5126 psl_restore_backup:5141
+    list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+    while IFS= read -r f; do
+    [[ -n "${f}" ]] || continue
+## 2x lancache_image_refs_for_tag:6838 migrate_env_for_update:7052
+    fi
+    registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
+    prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
+## 2x archive_compressor:7860 old_secondary_act:12834
+    *) ;;
+    esac
+    done <<< "${rows}"
+## 2x cmd_backup:7967 cmd_create_logs_for_issue:10986
+    --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;;
+    *) install_dir="$1"; shift ;;
+    esac
+## 2x require_one_code_choice:9525 cmd_secondary:12479
+    [[ "${tag}" = "${wanted}" ]] \
+    || die "LANCACHE_IMAGE_TAG names channel ${tag}, but the chosen channel is ${wanted}. Set only LANCACHE_IMAGE_CHANNEL. Nothing was changed."
+    fi
+## 2x require_one_code_choice:9534 require_local_source_fits:9590
+    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    if is_channel_branch "${ref}" "${branch}"; then
+    die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. Nothing was changed
+## 2x update_code_plan:9848 update_repo_and_resume:9906
+    head=$(checkout_head "${_plan_repo}") || exit $?
+    if [[ "${commit}" = "${head}" ]]; then
+    print_ok "Repository already at ${head}"

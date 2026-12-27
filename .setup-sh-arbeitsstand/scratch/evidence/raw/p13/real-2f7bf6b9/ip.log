@@ -1,0 +1,185 @@
+
+[1m╔═══════════════════════════════════════╗[0m
+[1m║  LanCache-NG — Reconfigure IPs        ║[0m
+[1m╚═══════════════════════════════════════╝[0m
+
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Reading current configuration[0m
+
+  [1mCurrent configuration:[0m
+    HTTP IP:     10.77.0.10
+    HTTPS IP:    10.77.0.11
+
+
+[1m[0;36m▶ Prompt for new IPs[0m
+  [1mNew HTTP mode IP[0m [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+
+  [1mNew HTTPS mode IP[0m [10.77.0.11]: 
+[FAHRER antwortet: 10.77.0.12]
+10.77.0.12
+
+  [1mNew configuration:[0m
+    HTTP IP:     10.77.0.10
+    HTTPS IP:    10.77.0.12
+
+  [1mApply changes? [y/N][0m [N]: 
+[FAHRER antwortet: y]
+y
+  [0;32m✓[0m 10.77.0.10 already assigned
+  [0;33m⚠[0m 10.77.0.12 not yet assigned to an interface
+  [1mAdd now? (ip addr add 10.77.0.12/24 dev eth0) [Y/n][0m [Y]: 
+[FAHRER antwortet: y]
+y
+  [0;32m✓[0m 10.77.0.12 added (not persistent)
+
+  [0;33m⚠[0m For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+
+[1m[0;36m▶ Pausing convergence timer[0m
+
+[1m[0;36m▶ Capturing health baseline[0m
+
+[1m[0;36m▶ Saving configuration[0m
+  [0;32m✓[0m Updated: /opt/lancache-ng/nightly/deploy/prod/.env (IP_HTTP IP_HTTPS)
+
+[1m[0;36m▶ Starting Admin UI (first)[0m
+[1A[1B[0G[?25l[+] Running 0/0
+ [33m⠋[0m Container LanCache-NG-ui  Recreate[34m0.1s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠙[0m Container LanCache-NG-ui  Recreate[34m0.2s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠹[0m Container LanCache-NG-ui  Recreate[34m0.3s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠸[0m Container LanCache-NG-ui  Recreate[34m0.4s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠼[0m Container LanCache-NG-ui  Recreate[34m0.5s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠴[0m Container LanCache-NG-ui  Recreate[34m0.6s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠦[0m Container LanCache-NG-ui  Recreate[34m0.7s [0m
+[?25h[1A[1A[0G[?25l[+] Running 0/1
+ [33m⠧[0m Container LanCache-NG-ui  Recreate[34m0.8s [0m
+[?25h[1A[1A[0G[?25l[34m[+] Running 1/1[0m
+ [32m✔[0m Container LanCache-NG-ui  [32mRecreated[0m[34m0.8s [0m
+[?25h[1A[1A[0G[?25l[34m[+] Running 1/1[0m
+ [32m✔[0m Container LanCache-NG-ui  [32mRecreated[0m[34m0.8s [0m
+[?25h[1A[1A[0G[?25l[34m[+] Running 1/1[0m
+ [32m✔[0m Container LanCache-NG-ui  [32mStarted[0m[34m0.8s [0m
+[?25h
+[1m[0;36m▶ Verifying the Admin UI is healthy[0m
+  [0;33m↷[0m SKIP: Proxy probe: proxy is not part of this check
+  [0;33m↷[0m SKIP: DNS probe: dns is not part of this check
+
+[1m[0;36m▶ Starting the other services[0m
+[1A[1B[0G[?25l[+] Creating 1/0
+ [32m✔[0m Container LanCache-NG-dhcp  [32mRecreated[0m[34m0.1s [0m
+[?25h[1A[1B[0G[?25l[+] Running 0/0
+ [33m⠋[0m Container LanCache-NG-dns       Recreate[34m0.1s [0m
+ [33m⠋[0m Container LanCache-NG-services  Recreate[34m0.1s [0m
+ [33m⠋[0m Container LanCache-NG-proxy     Recreate[34m0.1s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠙[0m Container LanCache-NG-dns       Recreate[34m0.2s [0m
+ [33m⠙[0m Container LanCache-NG-services  Recreate[34m0.2s [0m
+ [33m⠙[0m Container LanCache-NG-proxy     Recreate[34m0.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠹[0m Container LanCache-NG-dns       Recreate[34m0.3s [0m
+ [33m⠹[0m Container LanCache-NG-services  Recreate[34m0.3s [0m
+ [33m⠹[0m Container LanCache-NG-proxy     Recreate[34m0.3s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠸[0m Container LanCache-NG-dns       Recreate[34m0.4s [0m
+ [33m⠸[0m Container LanCache-NG-services  Recreate[34m0.4s [0m
+ [33m⠸[0m Container LanCache-NG-proxy     Recreate[34m0.4s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠼[0m Container LanCache-NG-dns       Recreate[34m0.5s [0m
+ [33m⠼[0m Container LanCache-NG-services  Recreate[34m0.5s [0m
+ [33m⠼[0m Container LanCache-NG-proxy     Recreate[34m0.5s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠴[0m Container LanCache-NG-dns       Recreate[34m0.6s [0m
+ [33m⠴[0m Container LanCache-NG-services  Recreate[34m0.6s [0m
+ [33m⠴[0m Container LanCache-NG-proxy     Recreate[34m0.6s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠦[0m Container LanCache-NG-dns       Recreate[34m0.7s [0m
+ [33m⠦[0m Container LanCache-NG-services  Recreate[34m0.7s [0m
+ [33m⠦[0m Container LanCache-NG-proxy     Recreate[34m0.7s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠧[0m Container LanCache-NG-dns       Recreate[34m0.8s [0m
+ [33m⠧[0m Container LanCache-NG-services  Recreate[34m0.8s [0m
+ [33m⠧[0m Container LanCache-NG-proxy     Recreate[34m0.8s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠇[0m Container LanCache-NG-dns       Recreate[34m0.9s [0m
+ [33m⠇[0m Container LanCache-NG-services  Recreate[34m0.9s [0m
+ [33m⠇[0m Container LanCache-NG-proxy     Recreate[34m0.9s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠏[0m Container LanCache-NG-dns       Recreate[34m1.0s [0m
+ [33m⠏[0m Container LanCache-NG-services  Recreate[34m1.0s [0m
+ [33m⠏[0m Container LanCache-NG-proxy     Recreate[34m1.0s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠋[0m Container LanCache-NG-dns       Recreate[34m1.1s [0m
+ [33m⠋[0m Container LanCache-NG-services  Recreate[34m1.1s [0m
+ [33m⠋[0m Container LanCache-NG-proxy     Recreate[34m1.1s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 0/3
+ [33m⠙[0m Container LanCache-NG-dns       Recreate[34m1.2s [0m
+ [33m⠙[0m Container LanCache-NG-services  Recreate[34m1.2s [0m
+ [33m⠙[0m Container LanCache-NG-proxy     Recreate[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 1/3
+ [33m⠹[0m Container LanCache-NG-dns       Recreate[34m1.3s [0m
+ [33m⠹[0m Container LanCache-NG-services  Recreate[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 2/3
+ [33m⠸[0m Container LanCache-NG-dns       Recreate[34m1.4s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 2/3
+ [33m⠼[0m Container LanCache-NG-dns       Recreate[34m1.5s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 2/3
+ [33m⠴[0m Container LanCache-NG-dns       Recreate[34m1.6s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 2/3
+ [33m⠦[0m Container LanCache-NG-dns       Recreate[34m1.7s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[+] Running 2/3
+ [33m⠧[0m Container LanCache-NG-dns       Recreate[34m1.8s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[34m[+] Running 3/3[0m
+ [32m✔[0m Container LanCache-NG-dns       [32mRecreated[0m[34m1.9s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[34m[+] Running 3/3[0m
+ [32m✔[0m Container LanCache-NG-dns       [32mRecreated[0m[34m1.9s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[34m[+] Running 3/3[0m
+ [32m✔[0m Container LanCache-NG-dns       [32mRecreated[0m[34m1.9s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[34m[+] Running 3/3[0m
+ [32m✔[0m Container LanCache-NG-dns       [32mRecreated[0m[34m1.9s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mRecreated[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mRecreated[0m[34m1.2s [0m
+[?25h[1A[1A[1A[1A[0G[?25l[34m[+] Running 3/3[0m
+ [32m✔[0m Container LanCache-NG-dns       [32mStarted[0m[34m1.9s [0m
+ [32m✔[0m Container LanCache-NG-services  [32mStarted[0m[34m1.3s [0m
+ [32m✔[0m Container LanCache-NG-proxy     [32mStarted[0m[34m1.2s [0m
+[?25h
+[1m[0;36m▶ Verifying the whole stack is healthy[0m
+  [0;32m✓[0m http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  [0;32m✓[0m http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  [0;32m✓[0m Health check passed: no service got worse
+
+[1m[0;32m══════════════════════════════════════════════════[0m
+[1m[0;32m  Reconfiguration complete![0m
+[1m[0;32m══════════════════════════════════════════════════[0m
+
+  Done. Update your clients to use the new DNS IP.
+
+
+[FAHRER: Exitcode 0]

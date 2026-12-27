@@ -1,0 +1,10 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+GLEICH | printf 'abc123\n' | abc123~rc=0~
+GLEICH | printf 'abc123' | abc123~rc=0~
+GLEICH | printf 'ab+/\ncd==\n' | ab+/cd==~rc=0~
+GLEICH | printf 'a\nb\nc\n\n' | abc~rc=0~
+GLEICH | printf 'a\n\nb\n' | ab~rc=0~
+GLEICH | printf ' a b \n c\\\\d\n' |  a b  c\\d~rc=0~
+GLEICH | printf -- '-n\n-e\n' | -n-e~rc=0~
+GLEICH | : | ~rc=0~
+GLEICH | exit 3 | DIE Failed to generate NAME with bash (exit 3).~

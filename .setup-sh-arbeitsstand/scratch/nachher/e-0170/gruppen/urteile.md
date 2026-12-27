@@ -1,0 +1,811 @@
+# Urteil je Gruppe, Stand b29d4c44
+Alle Gruppen wurden gelesen. Die Klasse je Zeile vergab danach ein Skript nach der Form der Zeilen; Zweifelsfälle wurden im Zusammenhang gelesen (ueberlegung-4.md).
+
+- f3-2 | 2x choose_bind_ip:1635 require_free_binds:1667 | port_holders_into held "${foreign[@]}" | Aufruf derselben Owner-Funktion
+- f3-2 | 2x choose_bind_ip:1636 require_free_binds:1668 | [[ -n "${held}" ]] || return 0 | Aufruf derselben Owner-Funktion
+- f3-2 | 2x install_docker_apt_repo:2196 assert_resolved_image_tag_platform_supported:5738 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x _env_lookup:2719 env_file_parse:2888 | _ENV_P_LOOKUP="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x env_file_keys:3007 rewrite_env_key_locked:3226 | local -A listed=() | Aufruf derselben Owner-Funktion
+- f3-2 | 2x stack_dir_of_settings:3667 legacy_repo_root:5037 | if [[ "${settings}" = "${dir}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x runtime_env_file_for_install_dir:3741 rename_lone_env_local:3764 | local env_file | Aufruf derselben Owner-Funktion
+- f3-2 | 2x secondary_name_of:4117 cmd_secondary:12351 | if ! is_secondary_name "${name}"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x migrate_quickstart_install:4395 adopt_config_prod_edits:5503 | keys=$(env_file_keys "${old_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f3-2 | 2x stack_unit_install_dir:4683 stack_stopped_by_hand:10598 | host_unit_exists "${STACK_UNIT}" || return 0 | Aufruf derselben Owner-Funktion
+- f3-2 | 2x stack_unit_install_dir:4689 host_unit_exists:5802 | ;; | Aufruf derselben Owner-Funktion
+- f3-2 | 2x stack_unit_install_dir:4693 migrate_env_for_update:7328 | || die "Failed to read ${init_file} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x require_clean_repo:4913 require_local_source_fits:9579 | changes=$(git_tracked_changes "${repo_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f3-2 | 2x psl_backup:5126 psl_restore_backup:5141 | list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $? | Aufruf derselben Owner-Funktion
+- f3-2 | 2x lancache_image_refs_for_tag:6838 migrate_env_for_update:7052 | fi | Aufruf derselben Owner-Funktion
+- f3-2 | 2x archive_compressor:7860 old_secondary_act:12834 | *) ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x cmd_backup:7967 cmd_create_logs_for_issue:10986 | --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x require_one_code_choice:9525 cmd_secondary:12479 | [[ "${tag}" = "${wanted}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f3-2 | 2x require_one_code_choice:9534 require_local_source_fits:9590 | branch=$(lancache_channel_code_ref "${channel}" "") || exit $? | Aufruf derselben Owner-Funktion
+- f3-2 | 2x update_code_plan:9848 update_repo_and_resume:9906 | head=$(checkout_head "${_plan_repo}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 21x require_root_for_command:609 lan_ip_state_into:1351 compose_profiles_for:1802 stack_compose_owns_name:2688 _env_interpolate:2791 secret_value_is_placeholder:3049 secret_value_is_placeholder:3052 | *) ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 21x run_kea_dhcp_activation_preflight:1971 install_docker_apt:2241 ensure_docker_userland_proxy:2540 ensure_docker_userland_proxy:2573 prod_state_dir_for_key:4071 migrate_legacy_ca:4146 restore_quickstart_mounts:4227 | || die "Failed to start ${svc} for the DHCP probe (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 15x dns_short_answer:1134 secondary_settings_dir:3635 stack_dir_of_settings:3670 runtime_env_file_for_install_dir:3756 prod_state_dir_for_key:4083 secondary_name_of:4120 systemd_word:4720 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 14x _list_answer_ok:504 is_lan_domain:1198 detect_lan_ip:1453 detect_lan_ip:1462 host_package_manager:2009 first_apt_package:2107 env_key_or_old_name:3418 | printf '%s\n' "${problem}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 14x choose_lancache_channel:1901 _env_interpolate:2775 _env_interpolate:2781 env_file_parse:2891 env_file_parse:2944 install_state_root:3589 stack_dir_of_settings:3668 | LANCACHE_IMAGE_CHANNEL="${current}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 11x stack_bind_rows:1495 rewrite_env_key_locked:3244 migrate_legacy_ca:4155 migrate_env_for_update:7305 migrate_env_for_update:7313 install_missing_tools:7438 check_unpacked_backup:8141 | || die "Failed to link ${file} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 10x lines_joined:324 port_holders_into:1563 choose_lancache_channel:1915 path_manifest:3931 adopt_config_prod_edits:5512 channel_stack_commit:6803 channel_stack_commit:6808 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 10x copy_volume_to_dir:4014 ensure_public_suffix_list:5183 adopt_config_prod_edits:5516 assert_prebuilt_image_platform_supported:5663 validate_compose_config:7621 cmd_backup:8043 cmd_create_logs_for_issue:11135 | || die "Failed to record the copy of ${volume} in ${record} (exit $?)." | Aufruf derselben Owner-Funktion
+- f2-2 | 8x _list_answer_ok:501 env_key_statements:2970 migrate_quickstart_install:4468 install_missing_tools:7432 wanted_stack_services:9031 apply_stack_update_ordered:9285 settings_files_into:9431 | seen+=("${key}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 8x require_root_for_command:608 _env_interpolate:2790 secret_value_is_placeholder:3051 stack_unit_install_dir:4694 migrate_env_for_update:7329 migrate_env_for_update:7345 print_command_help:8729 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 7x install_docker_apt_repo:2197 install_docker_apt:2240 install_docker_apt:2260 assert_resolved_image_tag_platform_supported:5740 guard_project_is_own:7797 reset_dns_to_last_known_good_config:11562 cmd_secondary:12361 | [[ -n "${codename}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 7x install_docker_parts:2482 _env_interpolate:2794 generate_secret_value:3107 restore_quickstart_mounts:4245 package_name_for_tool:7413 cmd_reset_to_last_known_good_config:11208 cmd_secondary:12321 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 7x restore_quickstart_mounts:4251 require_clean_repo:4914 sync_repo_to_code_ref:4973 validate_lancache_image_channel:6273 stop_stack_noting_state:7600 require_local_source_fits:9580 cmd_secondary:12546 | [[ -z "${missing}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 6x choose_bind_ip:1646 env_file_parse:2864 _env_statement_pick:2984 with_env_lock:3186 derive_release_archive_image_tag:6314 cmd_openrc_loop:10405 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 6x stored_ui_session_ttl:1751 prod_state_subdir:4028 resolve_lancache_image_registry:6336 resolve_lancache_image_prefix:6349 volume_dir:6523 compose_config_value:11315 | || die "UI_SESSION_TTL_SECONDS in $1 must be a whole number of seconds from 1 to ${max}." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 6x choose_lancache_channel:1905 require_one_code_choice:9531 require_local_source_fits:9576 require_local_source_fits:9586 copy_local_source:9607 update_code_plan:9843 | || die "Install cancelled; nothing was changed." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 6x start_stack_later:4654 _stack_health_round:9093 stack_up:10252 env_keys_snapshot_into:11582 own_secondary_dir:12223 cmd_secondary:12699 | units+=("${AUTO_UPDATE_TIMER_UNIT}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 6x host_image_platform:5709 host_unit_exists:5807 host_unit_active:5835 host_unit_enabled:5854 lancache_direct_image_tag:6925 stack_stopped_by_hand:10609 | *) return 1 ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x ask_list:517 bool_word:578 install_packages:2063 cmd_openrc_loop:10382 http_post_or_die:11261 | *) die "ask_list: unknown option $1" ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x set_compose_profiles:1761 assert_resolved_image_tag_platform_supported:5733 image_digest_into:6559 perform_stack_update_flow:10046 cmd_secondary:12418 | existing="$3" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x install_docker_rpm:2410 ensure_docker_userland_proxy:2570 install_state_root:3587 sync_repo_to_code_ref:4977 write_lancache_image_refs:6905 | || die "Failed to add Docker's dnf repository ${repo_url} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x adopt_moved_config_prod_keys:5437 backup_compose_volumes:7707 restore_compose_volumes:7743 check_unpacked_backup:8124 assert_secondary_host_free:12140 | || die "${key}=${value} in ${local_env} differs from ${target}=${current} in ${env_file};  | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x host_unit_exists:5806 host_unit_active:5834 host_unit_enabled:5853 lancache_direct_image_tag:6924 stack_stopped_by_hand:10608 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 5x channel_images_commit:6756 migrate_env_for_update:7165 rollback_stack_update:9161 logbundle_named_volume_listing:10943 cmd_secondary:12425 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x ip_value_form:915 ip_value_form:948 free_bind_ip_into:1613 _env_lookup:2721 | _ipv_form_ref="${_ipv_ip}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x dns_names_joined:1105 host_ipv4_addresses:1305 compose_profiles_for:1807 own_secondary_dir:12238 | done | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x announce_install:2026 install_docker_rpm:2374 unpushed_commit:4922 wait_for_stack_health:9039 | local reason="$1" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x install_packages:2049 first_apt_package:2103 env_keys_write_locked:11591 require_env_changes_apply:11628 | local reason="$1" manager | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x install_docker_apt:2236 ensure_docker_userland_proxy:2548 adopt_config_prod_edits:5494 channel_images_commit:6760 | if [[ -z "${compose_package}" ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 4x env_file_parse:2890 cmd_backup:7961 set_health_context:8743 rollback_stack_update:9190 | value="${_ENV_P_PROC}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x env_key_fill:3388 copy_volume_to_dir:3990 lancache_auto_update_should_proceed:10424 cmd_secondary:12377 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x stack_env_context:3609 stack_compose:3850 prod_state_dir_for_key:4070 migrate_env_for_update:7148 | _state_ref=$(install_state_root "${install_dir}" "${_env_ref}") \ | Aufruf derselben Owner-Funktion
+- f2-2 | 4x prod_state_dir_for_key:4066 adopt_moved_config_prod_keys:5429 adopt_config_prod_edits:5493 capture_stack_health_baseline:8984 | || die "Cannot read ${key} from ${env_file} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x restore_quickstart_mounts:4243 restore_quickstart_mounts:4249 archive_compressor:7861 old_secondary_act:12835 | esac | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x _tar_through:7893 logbundle_capture:10885 json_value:11279 check_dns_upstream_or_restore:11951 | local parent="$1" entry="$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x cmd_backup:7963 cmd_compose:10191 cmd_create_logs_for_issue:10984 cmd_secondary:12291 | while [[ $# -gt 0 ]]; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 4x update_code_plan:9818 update_pending_reasons:9996 perform_stack_update_flow:10093 perform_stack_update_flow:10107 | if install_dir_is prod "${install_dir}"; then | Aufruf derselben Owner-Funktion
+- f2-2 | 3x row_value:353 psl_restore_backup:5149 _proxy_container_publishes_port:8845 | done <<< "$3" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x require_free_binds:1662 own_binds_into:1679 die_if_any_empty:12017 | local -a foreign=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x choose_lan_binds:1697 migrate_env_for_update:7051 cmd_update_ip:11764 | require_separate_lan_ips "${!1}" "${!2}" | Aufruf derselben Owner-Funktion
+- f2-2 | 3x choose_lancache_channel:1908 generate_secret_value:3092 assert_prebuilt_image_platform_supported:5662 | list_has "${default}" "${selectable}" \ | Aufruf derselben Owner-Funktion
+- f2-2 | 3x install_docker_apt:2264 lancache_auto_update_should_proceed:10428 own_secondary_dir:12203 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x rpm_installed_package_list:2295 legacy_state_path:3460 legacy_dir_or_default:3506 | printf '%s\n' "${package}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x install_docker_parts:2462 restore_quickstart_mounts:4228 cmd_reset_to_last_known_good_config:11193 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x env_file_keys:3008 rewrite_env_key_locked:3227 lancache_image_refs_in_env:6880 | env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}." | Aufruf derselben Owner-Funktion
+- f2-2 | 3x generate_secret_value:3113 lancache_channel_code_ref:6442 lancache_image_ref_vars:6458 | [[ -n "${value}" ]] || die "Generated empty secret for ${name}." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x env_key_fill:3383 env_key_fill:3393 set_optional_env_path_override_if_needed:3517 | existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 3x legacy_dir_holds_data:3474 git_tracks_env:3706 lancache_promote_lock_held:6542 | || die "Cannot read $1 (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x install_state_root:3588 resolve_stack_dir:4181 channel_code_checkout:9651 | else | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x runtime_env_file_for_install_dir:3742 rename_lone_env_local:3765 cmd_secondary:12375 | env_file=$(stack_settings_dir "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 3x copy_volume_to_dir:3986 restore_quickstart_mounts:4223 channel_images_commit:6748 | || die "Cannot list the Docker volume ${volume} (exit $?); nothing was copied." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x migrate_quickstart_install:4317 migrate_env_for_update:7024 perform_stack_update_flow:10036 | rename_lone_env_local "${stack_dir}" | FUND, behoben eb91584e
+- f2-2 | 3x rollback_quickstart_migration:4587 rollback_stack_update:9202 rollback_stack_update:9223 | || { print_error "Failed to move ${dir} aside (exit $?)."; return 1; } | Aufruf derselben Owner-Funktion
+- f2-2 | 3x stack_unit_install_dir:4689 host_unit_exists:5802 stack_stopped_by_hand:10604 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x write_lancache_systemd_units:4854 write_lancache_systemd_units:4884 render_initial_env:13789 | WantedBy=${timer_target} | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x host_unit_exists:5796 host_unit_active:5829 host_unit_enabled:5844 | manager=$(host_service_manager) || return $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x pause_convergence:5948 check_unpacked_backup:8132 logbundle_collect_secret_values:10824 | CONVERGENCE_TIMER_WAS_ENABLED=0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x resume_convergence_at_exit:6000 env_change_exit:6069 resumed_update_stopped:6094 | keep_convergence_paused | Aufruf derselben Owner-Funktion
+- f2-2 | 3x validate_lancache_image_tag:6220 validate_lancache_image_channel:6274 secondary_start_failed:12886 | || die "LANCACHE_IMAGE_TAG '$1' is not sha-<40-hex commit SHA>. Set the full commit SHA, a | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x migrate_env_for_update:7025 require_stack_env_file:7530 cmd_update:10162 | env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 3x _verify_healthz_endpoint:8859 rollback_stack_update:9162 dns_upstream_is_live:11837 | if [[ -z "${proxy_container_id}" ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 3x capture_stack_health_baseline:8981 _stack_health_round:9083 apply_stack_update_ordered:9282 | _UPDATE_HEALTH_BASELINE=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x _stack_health_round:9092 stack_up:10251 env_keys_snapshot_into:11581 | else | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x apply_stack_update_ordered:9281 update_resume_handoff:9952 reset_dns_to_last_known_good_config:11535 | || die "Cannot list the services of ${install_dir} (exit $?); nothing was started." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 3x channel_checkout_target:9397 channel_checkout_target:9406 remove_root_checkout:9725 | if [[ -n "${branch}" ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 3x require_one_code_choice:9525 copy_local_source:9606 cmd_secondary:12479 | [[ "${tag}" = "${wanted}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x lines_joined:325 channel_images_commit:6770 | done <<< "$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x row_value:352 psl_restore_backup:5148 | return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x on_exit:635 lancache_repo_file_text:11974 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x let_units_start:770 with_env_lock:3174 | "$@" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x is_valid_dns_name:856 is_valid_dhcp_proxy_boot_filename:1263 | local domain="${1:-}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x dns_forward_zone_problem:1054 canonical_dns_zone:11460 | local zone | Aufruf derselben Owner-Funktion
+- f2-2 | 2x dns_upstream_zone_problem:1081 dns_forward_zones_form:1116 | for item in "${lan_zones[@]}"; do | Aufruf derselben Owner-Funktion
+- f2-2 | 2x ensure_host_ipv4:1377 cmd_secondary:12617 | if addrs=$(host_ipv4_addresses); then | FUND, behoben 2f34eabb
+- f2-2 | 2x ensure_host_ipv4:1411 secondary_start_failed:12885 | [[ "${asks}" = 1 ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x ensure_host_ipv4:1433 start_stack_later:4660 | done | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x detect_lan_ip:1458 free_bind_ip_into:1590 | addrs=$(host_ipv4_addresses lan) \ | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_bind_rows:1502 cmd_create_logs_for_issue:11018 | || die "Failed to read the settings of ${dir}/docker-compose.yml (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x port_holders_into:1552 write_file_atomically:5526 | shift | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x port_holders_into:1564 cmd_secondary:12709 | done <<< "${sockets}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x foreign_binds_into:1573 exec_setup_sh:9934 | local ip="$2" own="$3" bind | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x foreign_binds_into:1574 env_keys_snapshot_into:11575 | shift 3 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x foreign_binds_into:1578 stack_up:10270 | list_has "${bind}" "${own}" || _fb_ref+=("${bind}") | Aufruf derselben Owner-Funktion
+- f2-2 | 2x free_bind_ip_into:1594 channel_stack_commit:6804 | done <<< "${addrs}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x free_bind_ip_into:1610 choose_bind_ip:1634 | foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x choose_bind_ip:1635 require_free_binds:1667 | port_holders_into held "${foreign[@]}" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x choose_bind_ip:1636 require_free_binds:1668 | [[ -n "${held}" ]] || return 0 | Aufruf derselben Owner-Funktion
+- f2-2 | 2x choose_bind_ip:1638 require_free_binds:1669 | print_warn "Ports of the stack are already in use for bind IP ${_bind_ref}." | Aufruf derselben Owner-Funktion
+- f2-2 | 2x compose_profiles_for:1804 wanted_stack_services:9030 | ! list_has "${profile}" "${kept[@]}" || continue | Aufruf derselben Owner-Funktion
+- f2-2 | 2x choose_lancache_channel:1900 rollback_stack_update:9203 | print_warn "LANCACHE_IMAGE_CHANNEL=${LANCACHE_IMAGE_CHANNEL} is now called ${current}; usi | Aufruf derselben Owner-Funktion
+- f2-2 | 2x install_packages:2055 install_docker_parts:2463 | case "${manager}" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x apt_package_available:2085 apt_has_compose_v2:2119 | version=$(apt_package_candidate_version "$1") \ | Aufruf derselben Owner-Funktion
+- f2-2 | 2x verify_docker_installation:2129 ensure_apt_docker_client:2156 | command_available docker \ | Aufruf derselben Owner-Funktion
+- f2-2 | 2x install_docker_apt_repo:2186 install_docker_parts:2483 | *) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x install_docker_apt_repo:2196 assert_resolved_image_tag_platform_supported:5738 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x install_docker_apt:2272 install_docker_rpm:2383 | docker_packages=("${APT_DOCKER_ENGINE}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x install_docker_apt:2273 adopt_quickstart_domains:4293 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x ensure_docker_userland_proxy:2566 migrate_quickstart_install:4363 | if [[ -f "${file}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_lookup:2719 env_file_parse:2888 | _ENV_P_LOOKUP="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_lookup:2720 env_file_parse:2889 | if _env_process_value "$1"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_interpolate:2761 env_file_parse:2935 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_interpolate:2762 env_file_parse:2936 | i=$((i + 1)) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_interpolate:2799 _env_unescape:2829 | done | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _env_unescape:2823 env_file_parse:2867 | text="${text:${#BASH_REMATCH[1]}}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_file_parse:2947 capture_stack_health_baseline:9009 | _ENV_P_MAP[${key}]="${value}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_key_statements:2963 rewrite_env_key_locked:3231 | for i in "${!_ENV_P_KEY[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_key_statements:2969 adopt_quickstart_domains:4294 | _ENV_S_RAW+=("${_ENV_P_RAW[i]}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_file_keys:3007 rewrite_env_key_locked:3226 | local -A listed=() | Aufruf derselben Owner-Funktion
+- f2-2 | 2x rewrite_env_key_locked:3233 logbundle_redact_env_file:10914 | for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x rewrite_env_key_locked:3259 replace_literal_in_file:5574 | printf '%s' "${out%x}" | write_file_atomically "${env_file}" \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_key_fill:3385 set_optional_env_path_override_if_needed:3523 | set_env_assignment "${key}" "${existing}" "${env_file}" || return $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x legacy_state_path:3459 legacy_dir_or_default:3505 | else | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x legacy_dir_or_default:3502 migrate_quickstart_install:4370 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x set_optional_env_path_override_if_needed:3529 env_keys_write_locked:11597 | remove_env_key "${key}" "${env_file}" || return $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_dir_of_settings:3667 legacy_repo_root:5037 | if [[ "${settings}" = "${dir}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x runtime_env_file_for_install_dir:3741 rename_lone_env_local:3764 | local env_file | Aufruf derselben Owner-Funktion
+- f2-2 | 2x note_unread_dhcp_options:3800 migrate_quickstart_install:4504 | [[ -z "${options}" ]] \ | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_compose:3825 stack_up:10243 | local -a files=() sot_env=() env_args=() role_env=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x copy_volume_to_dir:4007 restore_quickstart_mounts:4261 | rmdir -- "${dir}" || die "Failed to replace the empty ${dir} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x copy_volume_to_dir:4008 write_file_atomically:5556 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x secondary_name_of:4117 cmd_secondary:12351 | if ! is_secondary_name "${name}"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x secondary_name_of:4118 cmd_secondary:12352 | rule=$(secondary_name_rule) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x restore_quickstart_mounts:4262 copy_local_source:9609 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x migrate_quickstart_install:4339 prepare_code_move:9877 | || die "HTTPS mode is on in ${old_env}, but it names no second LAN IP (IP_HTTPS or IP_SSL) | Aufruf derselben Owner-Funktion
+- f2-2 | 2x migrate_quickstart_install:4390 migrate_env_for_update:7348 | set_env_key "${key}" "${dest}" "${new_env}" || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x migrate_quickstart_install:4395 adopt_config_prod_edits:5503 | keys=$(env_file_keys "${old_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x migrate_quickstart_install:4396 adopt_config_prod_edits:5504 | while IFS= read -r key; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x migrate_quickstart_install:4439 backup_compose_volumes:7698 | while IFS= read -r volume; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x migrate_quickstart_install:4457 perform_stack_update_flow:10108 | prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x finish_quickstart_migration:4538 perform_stack_update_flow:10142 | resume_convergence | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_unit_install_dir:4683 stack_stopped_by_hand:10598 | host_unit_exists "${STACK_UNIT}" || return 0 | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_unit_install_dir:4684 stack_stopped_by_hand:10599 | case "$(host_service_manager)" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x stack_unit_install_dir:4690 host_unit_exists:5803 | openrc) | Aufruf derselben Owner-Funktion
+- f2-2 | 2x stack_unit_install_dir:4693 migrate_env_for_update:7328 | || die "Failed to read ${init_file} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x write_lancache_openrc_services:4730 write_lancache_systemd_units:4798 | setup_sh=$(unit_setup_sh "${stack_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x require_clean_repo:4913 require_local_source_fits:9579 | changes=$(git_tracked_changes "${repo_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x psl_backup:5126 psl_restore_backup:5141 | list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x psl_backup:5127 psl_restore_backup:5142 | while IFS= read -r f; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x env_or_sot_default:5281 require_env_value:5582 | local value | Aufruf derselben Owner-Funktion
+- f2-2 | 2x sot_compose_env:5384 lancache_image_refs_in_env:6883 | printf '%s=%s\n' "${key}" "${dir}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x adopt_config_prod_edits:5513 check_unpacked_backup:8125 | done <<< "${keys}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x openrc_unit_status:5816 host_unit_enabled:5848 | name=$(openrc_service_for_unit "$1") || return $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x pause_convergence:5971 assert_secondary_host_free:12149 | unit_name=$(host_unit_name "${CONVERGE_SERVICE_UNIT}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x settings_exit:6059 env_change_exit:6074 | fi | Aufruf derselben Owner-Funktion
+- f2-2 | 2x resumed_update_stopped:6092 rollback_stopped_update:6115 | local exit_code="$1" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x lancache_channel_words:6256 lancache_other_channels:10478 | local channels formers | Aufruf derselben Owner-Funktion
+- f2-2 | 2x derive_release_archive_image_tag:6298 lancache_channel_image_refs:6662 | tag="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x derive_release_archive_image_tag:6306 logbundle_named_volume_listing:10948 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x lancache_tag_kind:6385 lancache_image_refs_fingerprint:6681 | local tag="$1" words | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x lancache_channel_code_ref:6430 resolve_lancache_image_tag:6954 | kind=$(lancache_tag_kind "${tag}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_channel_ref_pass:6582 lancache_image_refs_for_tag:6842 | while read -r var slug; do | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_channel_image_refs:6630 write_lancache_image_refs:6892 | vars=$(lancache_image_ref_vars) \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x channel_images_commit:6745 channel_stack_commit:6792 | while IFS= read -r ref; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x lancache_image_refs_for_tag:6838 migrate_env_for_update:7052 | fi | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_image_refs_for_tag:6839 migrate_env_for_update:7057 | registry=$(resolve_lancache_image_registry "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_expected_image_pins:6855 migrate_env_for_update:7080 | _pins_refs=$(lancache_image_refs_for_tag "${env_file}" "${_pins_tag}") \ | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_direct_image_tag:6922 resolve_lancache_image_tag:6972 | validate_lancache_image_tag "${tag}" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x lancache_direct_image_tag:6923 package_name_for_tool:7415 | printf '%s\n' "${tag}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x resolve_lancache_image_tag:6953 cmd_auto_update:10454 | tag=$(stack_image_tag "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x migrate_env_restore:6996 cmd_debug:10702 | || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the upd | Aufruf derselben Owner-Funktion
+- f2-2 | 2x migrate_env_for_update:7087 perform_stack_update_flow:10026 | lancache_image_tag="${existing_image_tag}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x migrate_env_for_update:7162 cmd_restore:8219 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x migrate_env_for_update:7164 cmd_secondary:12440 | cache_dir="${legacy_cache_http:-${legacy_cache_https}}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x path_is_inside:7510 is_channel_root_dir:9456 | child=$(realpath -m "${child}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x require_stack_env_file:7527 cmd_auto_update:10443 | local install_dir env_file | Aufruf derselben Owner-Funktion
+- f2-2 | 2x compose_stack_start:7564 validate_compose_config:7618 | print_step "Starting stack" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x compose_volume_names:7644 cmd_backup:8012 | env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x restore_compose_volumes:7735 cmd_create_logs_for_issue:11077 | [[ -n "${volume}" ]] || continue | Aufruf derselben Owner-Funktion
+- f2-2 | 2x guard_restore_shared_project_volumes:7815 merge_retired_ui_settings:10506 | if ! command_available docker; then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x backup_cleanup:7919 restore_cleanup:7951 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_backup:7967 cmd_create_logs_for_issue:10986 | --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_backup:7968 cmd_create_logs_for_issue:10987 | *) install_dir="$1"; shift ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_backup:7972 cmd_create_logs_for_issue:10990 | install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_restore:8240 update_code_plan:9819 | new_repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_restore:8377 cmd_secondary:12766 | fi | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_restore:8379 cmd_auto_update:10447 | env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x print_command_help:8540 cmd_openrc_loop:10372 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x _tcp_port_reachable:8829 rollback_env_keys:11609 | if [[ "${rc}" -ne 0 ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x wait_for_stack_health:9053 _stack_health_round:9105 | if (( ${#regressed_services[@]} > 0 )); then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x wait_for_whole_stack:9119 apply_stack_update_ordered:9278 | wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x require_one_code_choice:9534 require_local_source_fits:9590 | branch=$(lancache_channel_code_ref "${channel}" "") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x require_one_code_choice:9535 require_local_source_fits:9591 | if is_channel_branch "${ref}" "${branch}"; then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x channel_code_checkout:9654 switch_channel_dir_and_resume:9785 | [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x update_code_plan:9848 update_repo_and_resume:9906 | head=$(checkout_head "${_plan_repo}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x update_code_plan:9849 update_repo_and_resume:9907 | if [[ "${commit}" = "${head}" ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x perform_stack_update_flow:10076 apply_env_change_gated:11652 | print_step "Capturing pre-update health baseline" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_update:10164 cmd_auto_update:10453 | channel=$(resolve_lancache_image_channel "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_compose:10206 stack_up:10254 | shift | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_converge_reconcile:10667 logbundle_redact_env_file:10897 | if [[ ! -f "${env_file}" ]]; then | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_debug:10698 cmd_create_logs_for_issue:11076 | for svc in "${services[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x logbundle_collect_secret_values:10820 logbundle_redact_env_file:10907 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_create_logs_for_issue:11106 reset_kea_to_last_known_good_config:11418 | || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)." | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_reset_to_last_known_good_config:11162 cmd_reset_sign_in:11675 | local -a positional=() | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_reset_to_last_known_good_config:11209 cmd_secondary:12322 | *) | Aufruf derselben Owner-Funktion
+- f2-2 | 2x compose_config_value:11289 apply_env_change_gated:11642 | local -a args=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x reset_stack_to_last_known_good_config:11499 reset_dns_to_last_known_good_config:11528 | env_file=$(require_stack_env_file "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x require_env_changes_apply:11629 die_if_any_empty:12018 | shift | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x cmd_update_ip:11719 cmd_configure_upstream_dns:11886 | print_title_box "Reconfigure IPs" | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_update_ip:11735 cmd_configure_upstream_dns:11904 | current_ip_http=$(get_env_var IP_HTTP "${deploy_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x secondary_name_rule:12029 is_secondary_name:12052 | local max | Aufruf derselben Owner-Funktion
+- f2-2 | 2x assert_secondary_host_free:12131 remove_moved_secondary_settings:12844 | dirs=$(host_stack_dirs) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f2-2 | 2x assert_secondary_host_free:12160 secondary_start_failed:12882 | cname=$(prod_env_default CONTAINER_NAME_DNS) || exit $? | Aufruf derselben Owner-Funktion
+- f2-2 | 2x cmd_secondary:12429 secondary_start_failed:12877 | || print_warn "No LAN IP detected (exit $?); enter the DNS IP of this secondary." | Aufruf derselben Owner-Funktion
+- f1-2 | 246x wizard_introspect_record_prompt:400 require_terminal:417 ask:440 try_operation_lock:712 require_complete_pxe_boot_pointer:1278 require_complete_pxe_boot_pointer:1280 ensure_host_ipv4:1407 | || die "list-prompts: '${prompt}' rejected its answer; add a valid one to the answers file | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 80x wizard_introspect_record_prompt:401 ask_checked:459 on_exit:629 ip_value_form:915 ip_value_form:948 bind_address_form:1536 free_bind_ip_into:1613 | WIZARD_INTROSPECT_LAST_PROMPT="${prompt}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 69x lines_joined:326 _list_answer_ok:504 dns_names_joined:1106 dns_short_answer:1135 is_lan_domain:1198 host_ipv4_addresses:1306 detect_lan_ip:1453 | printf '%s\n' "${out}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 56x lines_joined:325 row_value:353 host_ipv4_addresses:1307 stack_bind_rows:1522 port_holders_into:1564 free_bind_ip_into:1594 choose_lancache_channel:1916 | done <<< "$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 47x ask_list:514 bool_word:575 require_root_for_command:602 lan_ip_state_into:1348 compose_profiles_for:1800 install_packages:2055 install_docker_apt_repo:2184 | case "$1" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 34x run_kea_dhcp_activation_preflight:1969 run_kea_dhcp_activation_preflight:1974 install_docker_apt:2236 ensure_docker_userland_proxy:2548 env_file_parse:2884 prod_state_dir_for_key:4067 ensure_ui_password_hash:5253 | if [[ -z "${running}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 30x choose_lan_binds:1691 env_file_parse:2875 set_env_key_unless_default:3300 env_key_fill:3384 env_key_fill:3389 env_key_fill:3394 legacy_state_path:3457 | if [[ -n "${!2}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 26x print_marked:246 _list_answer_ok:490 ask_list:522 stack_bind_rows:1488 foreign_binds_into:1574 poll_until:2499 stack_compose:3826 | shift 2 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 26x stack_env_context:3608 migrate_quickstart_install:4318 migrate_env_for_update:7025 require_stack_env_file:7530 compose_stack_start:7565 stop_stack_noting_state:7594 validate_compose_config:7619 | _env_ref=$(runtime_env_file_for_install_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 25x _list_answer_ok:501 work_path:677 ip_value_form:938 ensure_host_ipv4:1399 compose_profiles_for:1805 install_docker_apt:2274 env_key_statements:2969 | seen+=("${key}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 25x work_path:674 ensure_host_ipv4:1373 stack_binds_into:1475 port_holders_into:1552 require_free_binds:1663 own_binds_into:1680 announce_install:2027 | shift | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 25x write_lancache_systemd_units:4830 write_lancache_systemd_units:4843 write_lancache_systemd_units:4855 write_lancache_systemd_units:4869 write_lancache_systemd_units:4885 lancache_channel_ref_pass:6610 cmd_backup:8041 | EOF | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 23x hold_operation_lock:742 dns_upstream_answers:1146 free_bind_ip_into:1598 ensure_docker_userland_proxy:2582 legacy_dir_or_default:3503 restore_quickstart_mounts:4260 migrate_quickstart_install:4371 | if [[ "${is_start}" = 1 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 23x host_ipv4_addresses:1301 migrate_quickstart_install:4397 migrate_quickstart_install:4440 finish_quickstart_migration:4527 psl_backup:5128 psl_restore_backup:5143 adopt_config_prod_edits:5505 | [[ -n "${line}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 21x require_root_for_command:609 lan_ip_state_into:1351 compose_profiles_for:1802 stack_compose_owns_name:2688 _env_interpolate:2791 secret_value_is_placeholder:3049 secret_value_is_placeholder:3052 | *) ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 18x dns_forward_zones_form:1118 is_lan_domain:1197 choose_bind_ip:1636 require_free_binds:1668 ensure_ui_password_hash:5248 openrc_init_file:5786 host_unit_exists:5800 | [[ -n "${name}" ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 15x on_exit:630 remove_work_paths:687 foreign_binds_into:1575 choose_bind_ip:1627 capture_stack_health_baseline:8981 wanted_stack_services:9027 _stack_health_round:9081 | WORK_PATHS=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 15x print_command_help:8467 print_command_help:8490 print_command_help:8508 print_command_help:8528 print_command_help:8542 print_command_help:8555 print_command_help:8568 | cat <<EOF | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 14x stack_bind_rows:1492 stack_dir_of_settings:3666 install_dir_is:3679 runtime_env_file_for_install_dir:3742 rename_lone_env_local:3765 stack_compose:3844 secondary_name_of:4112 | settings=$(stack_settings_dir "${dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 13x stack_binds_into:1477 stack_bind_rows:1512 generate_secret_value:3113 prod_state_dir_for_key:4073 sot_compose_env:5378 replace_literal_in_file:5565 require_env_value:5584 | [[ -n "${text}" ]] || die "No service that $1 starts publishes a port; check SERVICES_STOP | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 12x stack_bind_rows:1490 secondary_settings_dir:3634 prod_state_dir_for_key:4075 resolve_stack_dir:4178 restore_quickstart_mounts:4255 ensure_public_suffix_list:5170 adopt_config_prod_edits:5490 | stack="${tmp}/${PROD_STACK_REL}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 12x is_experimental_channel:1864 is_experimental_channel:1865 choose_lancache_channel:1898 lancache_channel_code_ref:6439 lancache_channel_image_refs:6625 channel_pins_head:6701 channel_code_dir:9418 | default=$(lancache_stack_pointer_channel_for "${default}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 12x install_docker_apt:2269 install_docker_apt:2280 legacy_dir_or_default:3498 set_optional_env_path_override_if_needed:3519 stack_dir_of_settings:3667 legacy_repo_root:5037 lancache_channel_ref_pass:6592 | if [[ "${compose_package}" = "${DOCKER_COMPOSE_PLUGIN}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 12x ensure_docker_userland_proxy:2596 set_env_assignment_locked:3349 env_key_or_old_name:3426 note_unread_dhcp_options:3801 migrate_quickstart_install:4505 finish_quickstart_migration:4550 openrc_unit_status:5820 | || print_warn "The stack did not start again after the Docker restart; the next steps go o | Aufruf derselben Owner-Funktion
+- f1-2 | 10x choose_bind_ip:1628 choose_bind_ip:1651 env_key_statements:2963 env_file_keys:3009 rewrite_env_key_locked:3231 rewrite_env_key_locked:3240 migrate_quickstart_install:4481 | for i in "${!_bind_all[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 10x install_docker_apt_repo:2186 install_docker_parts:2483 _env_interpolate:2795 generate_secret_value:3108 restore_quickstart_mounts:4246 write_lancache_host_services:4607 package_name_for_tool:7414 | *) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 10x rollback_quickstart_migration:4583 rollback_quickstart_migration:4587 rollback_quickstart_migration:4591 service_container_state:8771 _probe_ips_into:8905 wait_for_whole_stack:9122 rollback_stack_update:9202 | || { print_error "Failed to read ${record} (exit $?)."; return 1; } | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 9x wizard_introspect_record_prompt:402 ask:441 resolve_lancache_image_prefix:6347 resolve_lancache_image_channel:6364 migrate_env_for_update:7164 cmd_restore:8220 cmd_secondary:12438 | REPLY="${line:-${default}}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 9x note_unread_dhcp_options:3800 restore_quickstart_mounts:4251 migrate_quickstart_install:4504 require_clean_repo:4914 sync_repo_to_code_ref:4973 validate_lancache_image_channel:6273 stop_stack_noting_state:7600 | [[ -z "${options}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 9x migrate_legacy_ca:4129 path_is_inside:7510 path_is_inside:7511 guard_project_is_own:7799 cmd_backup:7973 is_channel_root_dir:9456 is_channel_root_dir:9457 | src=$(realpath -m "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 9x migrate_quickstart_install:4457 legacy_repo_root:5034 deploy_prod_repo_input_paths:5051 cmd_restore:8239 cmd_restore:8240 update_code_plan:9819 update_pending_reasons:9997 | prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 9x lancache_channel_of:6375 lancache_channel_code_ref:6430 lancache_direct_image_tag:6918 resolve_lancache_image_tag:6954 require_one_code_choice:9521 require_local_source_fits:9572 cmd_auto_update:10455 | kind=$(lancache_tag_kind "${tag}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 9x require_stack_env_file:7528 cmd_backup:7972 perform_stack_update_flow:10029 cmd_compose:10182 cmd_auto_update:10445 cmd_debug:10680 cmd_create_logs_for_issue:10990 | install_dir=$(resolve_stack_dir_checked "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 8x lines_joined:319 row_value:349 adopt_quickstart_domains:4284 derive_release_archive_image_tag:6299 lancache_channel_image_refs:6663 write_lancache_image_refs:6895 merge_retired_ui_settings:10529 | while IFS= read -r line; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x ask:425 ensure_host_ipv4:1422 convergence_resume_command:6168 convergence_resume_command:6171 migrate_env_for_update:7257 restore_cleanup:7930 _stack_health_round:9088 | if [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x on_exit:636 channel_follows_images:6692 cmd_restore:8174 channel_code_checkout:9630 cmd_reset_to_last_known_good_config:11192 lancache_repo_file_text:11975 run_setup_of_ref:11999 | EXIT_HANDLER="${1:-}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x dns_upstream_split:1016 docker_is_from_fedora:2424 legacy_dir_holds_data:3475 git_tracks_env:3707 lancache_promote_lock_held:6543 has_local_source:9550 is_nonempty_value:12045 | [[ -n "${_split_port_ref}" ]] | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x ensure_host_ipv4:1434 choose_lancache_channel:1917 start_stack_later:4661 cmd_update_ip:11748 cmd_update_ip:11762 cmd_update_ip:11779 cmd_configure_upstream_dns:11913 | printf "\n" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x install_docker_apt_repo:2197 install_docker_apt:2240 install_docker_apt:2260 assert_resolved_image_tag_platform_supported:5740 guard_project_is_own:7797 _probe_ips_into:8904 reset_dns_to_last_known_good_config:11562 | [[ -n "${codename}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x rpm_installed_package_list:2294 install_docker_rpm:2390 migrate_quickstart_install:4398 migrate_quickstart_install:4447 lancache_tag_kind:6388 lancache_image_refs_for_tag:6821 migrate_env_for_update:7201 | if list_has "${package}" "${installed}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 8x env_key_has_usable_secret:3066 die_if_env_local_sets:3270 env_key_or_old_name:3416 env_or_sot_default:5282 shell_or_env_value:5293 require_env_value:5583 ensure_secret_env_key:5624 | value=$(get_env_var "${key}" "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 8x legacy_state_path:3458 psl_backup_dir:5094 psl_repo_path:5160 openrc_init_file:5788 channel_code_dir:9419 channel_active_link:9439 channel_active_stack:9448 | printf '%s/%s\n' "${LEGACY_STATE_ROOT}" "${child}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 8x migrate_legacy_ca:4133 psl_backup:5118 copy_with_attributes:7671 copy_with_attributes:7675 backup_compose_volumes:7686 cmd_backup:7988 check_unpacked_backup:8138 | mkdir -p "${dest}" || die "Failed to create the CA state dir ${dest} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 7x on_exit:628 choose_lancache_channel:1899 env_file_parse:2922 prod_state_role_sub:4098 migrate_env_for_update:7112 guard_project_is_own:7804 cmd_restore:8286 | if [[ "${EXIT_FRAME_PID}" != "${BASHPID}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 7x ip_value_form:936 compose_profiles_for:1796 install_docker_apt:2270 install_docker_apt:2272 install_docker_rpm:2383 docker_buildx_packages_into:2435 cmd_update_ip:11811 | _ipv_parts=("${_ipv_hg[@]}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 7x dns_forward_zone_problem:1055 dns_upstream_zone_problem:1072 dns_upstream_zone_problem:1082 dns_names_joined:1103 dns_forward_zones_form:1117 lan_domain_problem:1176 canonical_dns_zone:11461 | zone=$(dns_name_normalized "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 7x ensure_docker_userland_proxy:2538 ensure_docker_userland_proxy:2566 migrate_quickstart_install:4363 migrate_quickstart_install:4365 psl_backup_list:5103 logbundle_redact_stream:10862 lancache_repo_file_text:11971 | if [[ -f "${file}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 7x resolve_stack_dir_checked:3618 cmd_restore:8176 cmd_update:10151 cmd_converge_tick:10628 cmd_converge_reconcile:10658 cmd_reset_to_last_known_good_config:11183 cmd_reset_sign_in:11678 | dir=$(resolve_stack_dir "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 7x enable_stack_units:4636 host_unit_action:5884 host_unit_words_into:5907 pause_convergence:5971 reconcile_auto_update_timer_state:10579 cmd_converge_tick:10641 assert_secondary_host_free:12149 | unit_name=$(host_unit_name "${unit}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 7x lancache_channel_words:6257 validate_lancache_image_channel:6270 lancache_image_refs_for_tag:6820 migrate_env_for_update:7072 is_channel_layout_repo:9469 lancache_other_channels:10479 host_stack_dirs:12076 | channels=$(lancache_release_rows channel) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 7x copy_with_attributes:7670 rollback_stack_update:9150 cmd_debug:10709 logbundle_host_path_listing:10971 cmd_create_logs_for_issue:11108 assert_secondary_host_free:12123 own_secondary_dir:12200 | if [[ -d "${src}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 7x capture_stack_health_baseline:8982 wait_for_stack_health:9060 _stack_health_round:9084 apply_stack_update_ordered:9283 stack_up:10269 cmd_debug:10698 cmd_create_logs_for_issue:11076 | for svc in "${services[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x try_operation_lock:717 channel_code_checkout:9650 install_repo_follow_channel:9695 cmd_update:10167 run_setup_of_ref:12004 cmd_secondary:12499 | export LANCACHE_OPERATION_LOCK_FD="${fd}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x compose_profiles_for:1794 install_dir_is:3684 prod_state_role_sub:4097 secondary_https_bind:5611 cmd_secondary:12534 cmd_secondary:12645 | secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 6x choose_lancache_channel:1893 legacy_repo_root:5035 runtime_defaults_list:5314 image_pin_fingerprints:6866 rollback_stack_update:9170 logbundle_redact_env_file:10920 | if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x _env_interpolate:2793 _env_unescape:2819 env_file_parse:2928 env_file_parse:2932 generate_secret_value:3104 compose_volume_names:7654 | out+="${value}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x finish_quickstart_migration:4538 resume_convergence_at_exit:6003 rollback_stopped_update:6119 backup_cleanup:7920 restore_cleanup:7952 perform_stack_update_flow:10142 | resume_convergence | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x write_lancache_openrc_services:4731 write_lancache_systemd_units:4799 prod_env_default:5273 sot_compose_env:5361 cmd_openrc_loop:10365 load_script_dir_sot:12896 | defaults=$(runtime_defaults_list) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x host_image_platform:5709 host_unit_exists:5807 host_unit_active:5835 host_unit_enabled:5854 lancache_direct_image_tag:6925 stack_stopped_by_hand:10609 | *) return 1 ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x resume_convergence_at_exit:6000 settings_exit:6042 env_change_exit:6069 resumed_update_stopped:6094 die_convergence_kept_paused:6140 restore_cleanup:7949 | keep_convergence_paused | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 6x cmd_restore:8373 rollback_stack_update:9177 channel_active_stack:9447 set_active_channel_dir:9491 write_top_setup_sh:9508 install_repo_follow_channel:9681 | link=$(channel_active_link) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x list_has:338 dns_upstream_zone_problem:1074 dns_upstream_zone_problem:1081 dns_forward_zones_form:1116 restore_quickstart_mounts:4253 | for item in "${items[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x ask_checked:458 prompt_dns_upstream:1218 choose_bind_ip:1626 choose_lancache_channel:1919 poll_until:2500 | while true; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x ask_list:517 bool_word:578 install_packages:2063 cmd_openrc_loop:10382 http_post_or_die:11261 | *) die "ask_list: unknown option $1" ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x sot_flag:533 prod_state_subdir:4026 deploy_prod_repo_input_paths:5063 sot_dir_below:10740 sot_dir_below:10741 | value=$(prod_env_default "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 5x is_valid_dhcp_mode:1718 stack_compose_owns_name:2692 docker_volume_exists:3810 host_unit_enabled:5852 is_channel_branch:6422 | list_has "$1" "${known[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 5x ensure_docker_userland_proxy:2547 write_lancache_host_services:4601 host_unit_action:5864 host_unit_name:5895 host_unit_words_into:5906 | service_manager=$(host_service_manager) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x cmd_install_requirements:2677 note_env_overrides:3789 validate_lancache_image_channel:6271 derive_release_archive_image_tag:6303 derive_release_archive_image_tag:6308 | requirements=$(lines_joined ' ' "${REQUIREMENTS_TEXT}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 5x env_file_parse:2862 env_file_parse:2919 psl_backup:5129 lancache_channel_image_refs:6672 logbundle_redact_env_file:10919 | n=$((n + 1)) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x runtime_env_file_for_install_dir:3743 rename_lone_env_local:3766 migrate_quickstart_install:4319 cmd_secondary:12376 cmd_secondary:12512 | env_file="${env_file}/.env" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x stack_compose:3830 assert_secondary_host_free:12124 own_secondary_dir:12205 own_secondary_dir:12220 cmd_secondary:12519 | real=$(physical_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 5x migrate_quickstart_install:4419 migrate_env_for_update:7059 update_code_plan:9821 cmd_update:10164 cmd_auto_update:10453 | channel=$(resolve_lancache_image_channel "${old_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 5x migrate_quickstart_install:4488 capture_stack_health_baseline:8971 wait_for_whole_stack:9118 perform_stack_update_flow:10038 cmd_debug:10727 | set_health_context "${stack_dir}" "${new_env}" | Aufruf derselben Owner-Funktion
+- f1-2 | 5x finish_quickstart_migration:4515 refresh_host_services:4625 cmd_restore:8378 perform_stack_update_flow:10137 cmd_secondary:12767 | write_lancache_host_services "${stack_dir}" | Aufruf derselben Owner-Funktion
+- f1-2 | 5x finish_quickstart_migration:4546 rollback_quickstart_migration:4584 assert_primary_host_free:12107 assert_secondary_host_free:12132 remove_moved_secondary_settings:12845 | while IFS= read -r dir; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x stack_unit_install_dir:4690 host_unit_exists:5803 host_unit_active:5832 host_unit_enabled:5847 stack_stopped_by_hand:10605 | openrc) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 5x resolve_lancache_image_channel:6360 resolve_lancache_image_tag:6953 update_code_plan:9824 cmd_update:10165 cmd_auto_update:10454 | tag=$(stack_image_tag "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 5x wait_for_stack_health:9053 _stack_health_round:9097 _stack_health_round:9105 stack_up:10275 env_keys_snapshot_into:11579 | if (( ${#regressed_services[@]} > 0 )); then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x choose_lan_binds:1695 choose_lan_binds:1697 migrate_env_for_update:7051 cmd_update_ip:11764 | require_separate_lan_ips "${!1}" "${!2}" | Aufruf derselben Owner-Funktion
+- f1-2 | 4x ensure_apt_docker_client:2153 install_docker_apt:2248 install_docker_apt:2262 install_docker_apt:2276 | apt_install "${APT_DOCKER_CLI}" || die "Failed to install ${APT_DOCKER_CLI} (exit $?)." | Aufruf derselben Owner-Funktion
+- f1-2 | 4x install_docker_apt_repo:2181 rpm_conflicting_docker_packages:2322 install_docker_rpm:2398 cmd_create_logs_for_issue:11034 | os_id=$(os_release_field ID) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x ensure_stack_requirements_installed:2608 perform_stack_update_flow:10019 cmd_update_ip:11723 cmd_secondary:12577 | assert_prebuilt_image_platform_supported | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x ensure_stack_requirements_installed:2625 guard_restore_shared_project_volumes:7815 merge_retired_ui_settings:10506 logbundle_named_volume_listing:10933 | if ! command_available docker; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x env_key_statements:2960 cmd_backup:8001 cmd_backup:8025 list_kea_snapshot_ids:11223 | [[ -e "${f}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x env_deviation_line:3291 sot_compose_env:5384 lancache_image_refs_for_tag:6844 lancache_image_refs_in_env:6883 | printf '%s=%s\n' "$1" "$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x set_env_key_unless_default:3301 migrate_quickstart_install:4390 ensure_secret_env_key:5631 migrate_env_for_update:7348 | set_env_key "$1" "$2" "$4" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x set_env_key_unless_default:3303 drop_non_positive_env_key:3562 adopt_moved_config_prod_keys:5424 migrate_env_for_update:7127 | remove_env_key "$1" "$4" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x install_state_root:3584 install_dir_is:3688 cmd_secondary:12518 old_secondary_act:12800 | if is_prod_stack_path "${install_dir}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 4x stack_env_context:3609 stack_compose:3850 prod_state_dir_for_key:4070 migrate_env_for_update:7148 | _state_ref=$(install_state_root "${install_dir}" "${_env_ref}") \ | Aufruf derselben Owner-Funktion
+- f1-2 | 4x role_env_into:3887 migrate_env_for_update:7041 cmd_update_ip:11735 cmd_configure_upstream_dns:11904 | primary=$(get_env_var IP_HTTP "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x copy_volume_to_dir:3988 copy_volume_to_dir:4006 copy_local_source:9602 cmd_converge_tick:10633 | if [[ -e "${dir}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x copy_volume_to_dir:4000 backup_compose_volumes:7705 restore_compose_volumes:7739 merge_retired_ui_settings:10559 | src=$(volume_dir "${volume}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x migrate_quickstart_install:4386 sot_compose_env:5366 sot_compose_env:5382 logbundle_collect_secret_values:10830 | for key in "${path_key_list[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x migrate_quickstart_install:4395 adopt_moved_config_prod_keys:5447 adopt_config_prod_edits:5503 cmd_secondary:12702 | keys=$(env_file_keys "${old_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x migrate_quickstart_install:4396 adopt_config_prod_edits:5504 backup_manifest:7485 logbundle_collect_secret_values:10796 | while IFS= read -r key; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x migrate_quickstart_install:4489 cmd_restore:8356 perform_stack_update_flow:10113 perform_stack_update_flow:10118 | validate_compose_config "${stack_dir}" | Aufruf derselben Owner-Funktion
+- f1-2 | 4x migrate_quickstart_install:4496 perform_stack_update_flow:10123 apply_env_change_gated:11665 cmd_configure_upstream_dns:11941 | finish_gated_change "${apply_rc}" \ | Aufruf derselben Owner-Funktion
+- f1-2 | 4x finish_quickstart_migration:4519 finish_quickstart_migration:4526 finish_quickstart_migration:4533 backup_manifest:7477 | while IFS= read -r copy; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x refresh_host_services:4621 stack_unit_install_dir:4683 resume_convergence:5990 stack_stopped_by_hand:10598 | host_unit_exists "${STACK_UNIT}" || return 0 | Aufruf derselben Owner-Funktion
+- f1-2 | 4x host_unit_words_into:5908 migrate_env_for_update:7341 package_name_for_tool:7399 old_secondary_act:12818 | case "${manager}:$3" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x resolve_lancache_image_channel:6363 lancache_channel_ref_pass:6580 lancache_other_channels:10480 cmd_secondary:12402 | release=$(lancache_release_rows release) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x lancache_channel_code_ref:6431 resolve_lancache_image_tag:6955 require_one_code_choice:9529 require_local_source_fits:9583 | if [[ "${kind}" = fixed ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x lancache_channel_code_ref:6435 lancache_direct_image_tag:6922 resolve_lancache_image_tag:6972 migrate_env_for_update:7078 | validate_lancache_image_tag "${tag}" | Aufruf derselben Owner-Funktion
+- f1-2 | 4x channel_images_commit:6746 channel_stack_commit:6793 update_resume_handoff:9959 merge_retired_ui_settings:10533 | ref="${ref#*=}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x channel_stack_commit:6810 require_one_code_choice:9525 copy_local_source:9606 cmd_secondary:12479 | [[ "${newest}" = "${tip}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x migrate_env_for_update:7220 cmd_debug:10711 cmd_secondary:12363 cmd_secondary:12772 | elif [[ -n "${cache_max_size}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x cmd_backup:7963 cmd_compose:10191 cmd_create_logs_for_issue:10984 cmd_secondary:12291 | while [[ $# -gt 0 ]]; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x restore_move_unarchived_files_aside:8087 check_unpacked_backup:8139 copy_stack_settings:9772 cmd_secondary:12720 | for f in "${CHANNEL_STACK_FILES[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x _tcp_port_reachable:8829 logbundle_named_volume_listing:10940 cmd_create_logs_for_issue:11067 rollback_env_keys:11609 | if [[ "${rc}" -ne 0 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 4x capture_stack_health_baseline:8980 wait_for_whole_stack:9119 apply_stack_update_ordered:9278 dns_upstream_is_live:11832 | wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x require_local_source_fits:9582 update_code_plan:9848 update_repo_and_resume:9903 update_repo_and_resume:9906 | head=$(checkout_head "${SCRIPT_DIR}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x copy_local_source:9604 copy_local_source:9605 channel_code_checkout:9644 install_repo_follow_channel:9683 | have=$(code_version "${dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x channel_code_checkout:9632 switch_channel_dir_and_resume:9784 update_code_plan:9830 host_stack_dirs:12078 | dir=$(channel_code_dir "${channel}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 4x update_code_plan:9818 update_pending_reasons:9996 perform_stack_update_flow:10093 perform_stack_update_flow:10107 | if install_dir_is prod "${install_dir}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 4x assert_primary_host_free:12103 assert_secondary_host_free:12131 own_secondary_dir:12193 remove_moved_secondary_settings:12844 | dirs=$(host_stack_dirs) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x lines_joined:321 migrate_env_for_update:7034 channel_code_checkout:9640 | out="${line}" first=0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x _list_answer_ok:493 is_valid_dhcp_ntp_list:891 migrate_env_restore:6993 | for entry in "${items[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x remove_work_paths:684 adopt_quickstart_domains:4297 stack_up:10278 | (( ${#WORK_PATHS[@]} > 0 )) || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x try_operation_lock:715 migrate_quickstart_install:4373 migrate_quickstart_install:4499 | stamp=$(utc_stamp iso) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x try_operation_lock:720 with_env_lock:3184 with_env_lock:3190 | exec {fd}>&- | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x let_units_start:770 run_without_operation_lock:788 with_env_lock:3174 | "$@" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x let_units_start:773 os_release_field:2167 restore_move_unarchived_files_aside:8071 | note=$(cat -- "${OPERATION_LOCK_FILE}") || die "Failed to read ${OPERATION_LOCK_FILE} (exi | Aufruf derselben Owner-Funktion
+- f1-2 | 3x let_units_start:775 with_env_lock:3188 yes_no_or_die:4945 | "$@" || rc=$? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x dns_upstream_zone_problem:1090 env_file_parse:2930 cmd_secondary:12551 | elif [[ "${local_zone}" = 1 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x stack_bind_rows:1491 copy_volume_to_dir:3998 cmd_secondary:12711 | mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x free_bind_ip_into:1599 reset_kea_to_last_known_good_config:11408 cmd_secondary:12395 | addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x free_bind_ip_into:1604 rewrite_env_key_locked:3241 logbundle_collect_secret_values:10811 | [[ "${candidate}" != "${current}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x free_bind_ip_into:1611 choose_bind_ip:1635 require_free_binds:1667 | port_holders_into held "${foreign[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 3x require_free_binds:1665 path_manifest:3915 migrate_quickstart_install:4453 | [[ -z "${twice}" ]] || die "The stack would bind the same address twice: ${twice//$'\n'/,  | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x set_compose_profiles:1760 die_if_env_local_sets:3269 verify_stack_functional_health:8924 | if (( $# > 2 )); then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x compose_profiles_for:1804 adopt_quickstart_domains:4286 wanted_stack_services:9030 | ! list_has "${profile}" "${kept[@]}" || continue | Aufruf derselben Owner-Funktion
+- f1-2 | 3x choose_lancache_channel:1894 resolve_lancache_image_channel:6365 cmd_secondary:12446 | validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}" | Aufruf derselben Owner-Funktion
+- f1-2 | 3x choose_lancache_channel:1908 generate_secret_value:3092 assert_prebuilt_image_platform_supported:5662 | list_has "${default}" "${selectable}" \ | Aufruf derselben Owner-Funktion
+- f1-2 | 3x install_docker_parts:2452 require_docker_buildx:5683 package_name_for_tool:7398 | manager=$(host_package_manager) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x poll_until:2504 exec_setup_sh:9940 secondary_start_failed:12881 | _poll_rc=$? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x wait_for_docker_daemon:2525 wait_for_stack_health:9045 dns_upstream_is_live:11833 | poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x ensure_stack_requirements_installed:2618 capture_stack_health_baseline:8970 perform_stack_update_flow:10033 | install_health_gate_tools | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x ensure_stack_requirements_installed:2623 cmd_restore:8196 perform_stack_update_flow:10023 | install_secret_generator_tools | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x ensure_stack_requirements_installed:2632 enable_stack_units:4635 start_stack_later:4653 | host_unit_action "${DOCKER_UNIT}" enable | Aufruf derselben Owner-Funktion
+- f1-2 | 3x ensure_stack_requirements_installed:2633 start_stack_units:4670 cmd_converge_tick:10638 | host_unit_action "${DOCKER_UNIT}" start | Aufruf derselben Owner-Funktion
+- f1-2 | 3x _env_interpolate:2739 _env_unescape:2820 _env_unescape:2828 | text="${text:1}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x _env_interpolate:2744 _env_unescape:2823 env_file_parse:2867 | text="${text:${#name}}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x _env_interpolate:2760 _env_interpolate:2762 env_file_parse:2936 | i=$((i + 1)) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x _env_interpolate:2800 _env_unescape:2830 prod_state_dir_for_key:4081 | _ENV_P_VALUE_OUT="${out}${text}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x _env_unescape:2811 env_file_parse:2898 generate_secret_value:3106 | c="${text:0:1}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x env_key_statements:2964 rewrite_env_key_locked:3232 remove_moved_secondary_settings:12847 | [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x env_file_keys:3008 rewrite_env_key_locked:3227 lancache_image_refs_in_env:6880 | env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}." | Aufruf derselben Owner-Funktion
+- f1-2 | 3x rewrite_env_key_locked:3233 rewrite_env_key_locked:3242 logbundle_redact_env_file:10914 | for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x die_if_env_local_sets:3271 env_deviation_line:3289 ensure_secret_env_key:5626 | [[ "${value}" != "$3" ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x set_env_key:3281 env_deviation_line:3290 env_key_fill:3362 | validate_env_value "${key}" "${value}" | Aufruf derselben Owner-Funktion
+- f1-2 | 3x env_key_fill:3383 env_key_fill:3393 set_optional_env_path_override_if_needed:3517 | existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x env_key_fill:3385 env_key_fill:3395 set_optional_env_path_override_if_needed:3523 | set_env_assignment "${key}" "${existing}" "${env_file}" || return $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x legacy_state_root_has_known_children:3485 migrate_env_for_update:7202 backup_manifest:7491 | path=$(legacy_state_path "${child}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x set_optional_env_path_override_if_needed:3520 set_optional_env_path_override_if_needed:3529 env_keys_write_locked:11597 | remove_env_key "${key}" "${env_file}" || return $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x stack_settings_dir:3644 cmd_restore:8262 cmd_secondary:12511 | dir=$(secondary_settings_dir "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x install_dir_is:3696 is_channel_root_dir:9458 same_secondary:12066 | [[ "${found}" = "${role}" ]] | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x stack_compose:3846 adopt_moved_config_prod_keys:5446 logbundle_collect_secret_values:10803 | [[ -f "${override}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x copy_volume_to_dir:3993 copy_volume_to_dir:4004 adopt_moved_config_prod_keys:5436 | [[ "${have}" == "${want}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x copy_volume_to_dir:4009 write_file_atomically:5557 move_aside_into:8063 | mv -- "${stage}" "${dir}" || die "Failed to move ${stage} to ${dir} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x secondary_name_of:4118 cmd_secondary:12347 cmd_secondary:12352 | rule=$(secondary_name_rule) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x restore_quickstart_mounts:4197 require_usable_checkout:4902 config_prod_edited_files:5475 | [[ -e "${old_dir}/.git" ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x restore_quickstart_mounts:4198 reset_stack_to_last_known_good_config:11500 reset_dns_to_last_known_good_config:11529 | install_missing_tools jq | Aufruf derselben Owner-Funktion
+- f1-2 | 3x restore_quickstart_mounts:4263 ensure_channel_checkout:9480 copy_local_source:9610 | mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x migrate_quickstart_install:4317 migrate_env_for_update:7024 perform_stack_update_flow:10036 | rename_lone_env_local "${stack_dir}" | FUND, behoben eb91584e
+- f1-2 | 3x migrate_quickstart_install:4321 check_unpacked_backup:8117 cmd_restore:8181 | [[ -f "${old_env}" ]] || die "Cannot migrate ${old_dir}: ${old_env} is missing." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x migrate_quickstart_install:4326 migrate_quickstart_install:4345 perform_stack_update_flow:10078 | begin_stack_change update | Aufruf derselben Owner-Funktion
+- f1-2 | 3x migrate_quickstart_install:4355 die_convergence_kept_paused:6141 run_rollback:9249 | rollback_is_over | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x migrate_quickstart_install:4358 perform_stack_update_flow:10077 apply_env_change_gated:11653 | capture_stack_health_baseline "${old_dir}" "${old_env}" | Aufruf derselben Owner-Funktion
+- f1-2 | 3x migrate_quickstart_install:4441 migrate_quickstart_install:4443 merge_retired_ui_settings:10531 | list_has "${volume}" "${prod_volumes}" && continue | Aufruf derselben Owner-Funktion
+- f1-2 | 3x write_lancache_host_services:4602 write_lancache_openrc_services:4730 write_lancache_systemd_units:4798 | setup_sh=$(unit_setup_sh "${stack_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x refresh_host_services:4622 assert_primary_host_free:12104 assert_secondary_host_free:12147 | owner=$(stack_unit_install_dir) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x enable_stack_units:4634 start_stack_later:4657 start_stack_units:4669 | for unit in "${STACK_UNITS[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x start_stack_later:4647 settings_exit:6040 lancache_channel_ref_pass:6586 | if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x start_stack_later:4658 convergence_resume_command:6172 cmd_converge_tick:10642 | command=$(host_unit_command "${unit}" start) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x stack_unit_install_dir:4685 host_unit_exists:5798 stack_stopped_by_hand:10600 | systemd) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x stack_unit_install_dir:4687 host_unit_exists:5801 host_unit_action:5887 | [[ "${rc}" -eq 0 ]] || die "Failed to read the directory of ${STACK_UNIT} (exit ${rc}): ${ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x stack_unit_install_dir:4691 write_lancache_openrc_services:4740 host_unit_exists:5804 | init_file=$(openrc_init_file "${STACK_UNIT}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x unit_setup_sh:4704 reset_kea_to_last_known_good_config:11413 cmd_update_ip:11774 | [[ "${root}" != "$1" ]] || root="${SCRIPT_DIR}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x require_clean_repo:4913 require_local_source_fits:9579 remove_root_checkout:9721 | changes=$(git_tracked_changes "${repo_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x require_images_fit:4933 require_one_code_choice:9534 require_local_source_fits:9590 | branch=$(lancache_channel_code_ref "${channel}" "") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x ensure_ui_password_hash:5235 ensure_ui_password_hash:5242 cmd_reset_sign_in:11696 | remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x write_file_atomically:5533 copy_with_attributes:7674 cmd_restore:8214 | dir=$(dirname "${target}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x assert_resolved_image_tag_platform_supported:5750 pause_convergence:5970 secondary_start_failed:12880 | || { | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x host_unit_exists:5796 host_unit_active:5829 host_unit_enabled:5844 | manager=$(host_service_manager) || return $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x is_channel_branch:6420 lancache_channel_code_ref:6440 pin_channel_stack:6727 | rows=$(lancache_channel_source_branches) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x channel_images_commit:6744 channel_stack_commit:6782 lancache_image_refs_for_tag:6827 | rows=$(channel_pin_rows) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x migrate_env_for_update:7027 require_stack_env_file:7531 cmd_update:10163 | require_env_file "${install_dir}" "${env_file}" | Aufruf derselben Owner-Funktion
+- f1-2 | 3x migrate_env_for_update:7039 migrate_env_for_update:7132 perform_stack_update_flow:10066 | env_key_or_old_name "${env_file}" move || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x migrate_env_for_update:7050 cmd_update_ip:11736 cmd_configure_upstream_dns:11905 | ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x migrate_env_for_update:7098 lancache_auto_update_should_proceed:10421 kea_reply_check:11348 | if [[ "${preserve_image_tag}" != "1" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x migrate_env_for_update:7279 wanted_stack_services:9024 cmd_configure_upstream_dns:11903 | dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x compose_volume_names:7645 cmd_backup:8013 perform_stack_update_flow:10056 | project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x backup_compose_volumes:7692 cmd_restore:8321 cmd_restore:8350 | if ! install_dir_is secondary "${install_dir}"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_backup:7982 kept_copy_name:8053 cmd_create_logs_for_issue:11001 | stamp=$(utc_stamp) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_backup:8000 cmd_backup:8024 cmd_restore:8305 | while IFS= read -r path; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_backup:8005 cmd_backup:8029 cmd_restore:8316 | done < "${dest}/manifest.txt" || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_backup:8026 cmd_restore:8228 cmd_restore:8306 | rel="${path#/}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x check_unpacked_backup:8131 cmd_restore:8331 perform_stack_update_flow:10024 | if install_dir_is quickstart "${archived_dir}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 3x cmd_restore:8323 cmd_debug:10684 compose_config_value:11298 | cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x cmd_restore:8380 cmd_auto_update:10452 reconcile_auto_update_timer_state:10583 | auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x start_admin_ui:9264 apply_stack_update_ordered:9277 ui_container_exec:11486 | ui_svc=$(prod_env_default UI_SERVICE) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x checkout_own_branch:9366 require_local_source_fits:9589 update_repo_and_resume:9902 | branch=$(checkout_branch_name "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x channel_checkout_target:9389 ensure_channel_checkout:9478 require_local_source_fits:9573 | if [[ ! -e "${repo_dir}/.git" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x channel_checkout_target:9393 has_local_source:9549 update_code_plan:9829 | branch=$(checkout_own_branch "${repo_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x perform_stack_update_flow:10136 own_secondary_dir:12198 cmd_secondary:12765 | unit_dir=$(channel_active_stack) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_update:10160 cmd_converge_reconcile:10667 logbundle_redact_env_file:10897 | if [[ ! -f "${PROD_COMPOSE}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x logbundle_collect_secret_values:10812 logbundle_collect_secret_values:10823 logbundle_redact_env_file:10912 | env_key_is_secret "${key}" || continue | Aufruf derselben Owner-Funktion
+- f1-2 | 3x reset_kea_to_last_known_good_config:11396 reset_stack_to_last_known_good_config:11499 reset_dns_to_last_known_good_config:11528 | env_file=$(require_stack_env_file "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x require_env_changes_apply:11630 apply_env_change_gated:11644 die_if_any_empty:12019 | for pair in "$@"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 3x cmd_reset_sign_in:11680 cmd_update_ip:11731 cmd_configure_upstream_dns:11897 | env_file=$(require_stack_env_file "${install_dir}" write) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 3x dns_container_into:12094 assert_secondary_host_free:12160 secondary_start_failed:12882 | name=$(prod_env_default CONTAINER_NAME_DNS) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x print_marked:248 print_step:255 | ansi_for_fd off 1 0 | Aufruf derselben Owner-Funktion
+- f1-2 | 2x _list_answer_ok:503 validate_env_value:3139 | [[ -z "${problem}" ]] && return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x sot_flag:534 env_flag:588 | bool_word "$1" "${value}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x trim_blanks:565 env_file_parse:2858 | _trim_ref="${_trim_ref#"${_trim_ref%%[![:space:]]*}"}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x require_primary_dir:618 stack_compose:3867 | if install_dir_is secondary "${dir}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 2x exit_frame:659 cmd_openrc_loop:10388 | trap 'signal_rc=143' TERM | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x remove_work_paths:685 apt_has_compose_v2:2118 | [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x try_operation_lock:706 run_without_operation_lock:784 | if holds_operation_lock; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x try_operation_lock:709 with_env_lock:3180 | install_missing_tools flock </dev/null | Aufruf derselben Owner-Funktion
+- f1-2 | 2x note_operation_lock:730 record_image_revisions:7841 | printf '%s\n' "$1" > "${OPERATION_LOCK_FILE}" || die "Failed to write ${OPERATION_LOCK_FIL | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x is_valid_dns_name:857 is_valid_dhcp_proxy_boot_filename:1264 | [[ -n "${domain}" && "${#domain}" -le 253 ]] || return 1 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x is_loopback_ip:990 dns_upstream_server_problem:1038 | for net in "${loopback_nets[@]}"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x dns_upstream_zone_problem:1089 lan_domain_problem:1178 | printf "'%s' is no valid domain name\n" "${raw}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x prompt_dns_upstream:1231 cmd_configure_upstream_dns:11900 | DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x host_ipv4_addresses:1295 stack_unit_install_dir:4688 | [[ -z "${rows}" ]] || printf '%s\n' "${rows}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_host_ipv4:1377 cmd_secondary:12617 | if addrs=$(host_ipv4_addresses); then | FUND, behoben 2f34eabb
+- f1-2 | 2x ensure_host_ipv4:1378 cmd_secondary:12618 | assigned=$(cut -d" " -f1 <<< "${addrs}") || exit $? | FUND, behoben 2f34eabb
+- f1-2 | 2x ensure_host_ipv4:1400 free_bind_ip_into:1609 | [[ "${asks}" = 1 ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_host_ipv4:1411 secondary_start_failed:12885 | [[ "${asks}" = 1 ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x detect_lan_ip:1458 free_bind_ip_into:1590 | addrs=$(host_ipv4_addresses lan) \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x detect_lan_ip:1459 free_bind_ip_into:1591 | || { print_host_addresses_failed "$?"; return 2; } | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x stack_bind_rows:1489 cmd_restore:8206 | work_path tmp -d | Aufruf derselben Owner-Funktion
+- f1-2 | 2x stack_bind_rows:1503 cmd_create_logs_for_issue:11023 | { | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x port_holders_into:1556 foreign_binds_into:1576 | for bind in "$@"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x port_holders_into:1560 _proxy_container_publishes_port:8843 | bind_address_form form "${addr%:*}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x foreign_binds_into:1578 stack_up:10270 | list_has "${bind}" "${own}" || _fb_ref+=("${bind}") | Aufruf derselben Owner-Funktion
+- f1-2 | 2x free_bind_ip_into:1610 choose_bind_ip:1634 | foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x free_bind_ip_into:1612 restore_quickstart_mounts:4213 | [[ -z "${held}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x choose_bind_ip:1639 require_free_binds:1670 | printf '%s' "${held}" >&2 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x choose_bind_ip:1644 ensure_docker_userland_proxy:2556 | if ! terminal_available; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x choose_lan_binds:1699 cmd_secondary:12569 | require_free_binds "$4" "${_lb_binds[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_dhcp_mode_for_update:1735 migrate_env_for_update:7253 | mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x set_compose_profiles:1763 migrate_env_for_update:7250 | existing=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x set_compose_profiles:1765 stack_compose:3863 | result=$(compose_profiles_for "${stack_dir}" "${existing}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x stack_role_name:1778 assert_primary_host_free:12108 | if [[ -n "$1" ]] && install_dir_is secondary "$1"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x choose_lancache_channel:1892 is_offered_channel:1933 | selectable=$(lancache_selectable_channels) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x choose_lancache_channel:1911 lancache_channel_image_refs:6646 | if is_experimental_channel "${offered}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 2x choose_lancache_channel:1918 is_offered_channel:1936 | channel_hint=$(lines_joined / "${selectable}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x is_offered_channel:1934 env_key_is_secret:10779 | list_has "$1" "${selectable}" && return 0 | Aufruf derselben Owner-Funktion
+- f1-2 | 2x is_offered_channel:1935 validate_lancache_image_channel:6272 | reason=$(retired_channel_reason "$1") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x run_kea_dhcp_activation_preflight:1967 wanted_stack_services:9023 | svc=$(prod_env_default DHCP_SERVICE) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x install_packages:2053 install_docker_parts:2465 | announce_install "${reason}" "${packages[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x install_packages:2056 install_docker_parts:2464 | apt-get) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x apt_package_available:2085 apt_has_compose_v2:2119 | version=$(apt_package_candidate_version "$1") \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x first_apt_package:2105 rpm_installed_package_list:2293 | for package in "$@"; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x verify_docker_installation:2129 ensure_apt_docker_client:2156 | command_available docker \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x ensure_apt_docker_client:2147 cmd_restore:8253 | if command_available docker; then | Aufruf derselben Owner-Funktion
+- f1-2 | 2x os_release_field:2169 logbundle_collect_secret_values:10816 | value="${value#[\"\']}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x install_docker_apt:2247 install_docker_parts:2453 | if [[ "${part}" = compose ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x install_docker_apt:2275 guard_rpm_docker_conflicts:2350 | [[ -n "${buildx_package}" ]] && docker_packages+=("${buildx_package}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x rpm_legacy_docker_package_list:2304 rpm_conflicting_docker_packages:2334 | rpm_installed_package_list \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x guard_rpm_docker_conflicts:2353 install_missing_tools:7429 | (( ${#conflicts[@]} == 0 )) && return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x install_docker_rpm:2379 stack_up:10262 | if (( ${#packages[@]} == 0 )); then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x docker_buildx_packages_into:2434 install_docker_parts:2468 | dnf|yum) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x poll_until:2506 stack_update_step:9329 | [[ "${_poll_rc}" -ne 2 ]] || return 2 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_docker_userland_proxy:2585 cmd_create_logs_for_issue:11073 | rm -f -- "${file}" || die "Docker did not restart, and removing the new ${file} failed (ex | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_stack_requirements_installed:2630 own_secondary_dir:12234 | if ! _docker_info_round; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_stack_requirements_installed:2648 perform_stack_update_flow:10034 | ensure_docker_userland_proxy | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x install_secret_generator_tools:2664 secret_generator_output:3076 | generators=$(lancache_sot_list secret_generators runtime) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x install_secret_generator_tools:2668 cmd_restore:8194 | install_missing_tools "${generator_tools[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_install_requirements:2676 cmd_secondary:12483 | ensure_stack_requirements_installed | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x stack_compose_owns_name:2691 sot_compose_env:5380 | keys=$(prod_state_keys) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x _env_lookup:2720 env_file_parse:2889 | if _env_process_value "$1"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x _env_interpolate:2753 env_file_parse:2921 | c="${text:i:1}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x _env_interpolate:2767 env_file_parse:2939 | text="${text:i+1}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x env_file_parse:2872 logbundle_collect_secret_values:10810 | key="${src%%[=:]*}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x env_file_parse:2880 logbundle_collect_secret_values:10813 | src="${src:${#key}+1}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x env_file_parse:2918 assert_primary_host_free:12105 | src+=$'\n'"${lines[n]}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x env_raw_assignments:2993 get_env_var:3026 | env_key_statements "${key}" "${env_file}" "${scope}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x env_raw_assignments:2998 get_env_var:3027 | _env_statement_pick "${mode}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x get_env_var:3023 logbundle_redact_stream:10868 | printf '%s' "${_ENV_P_PROC}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x secret_value_is_placeholder:3039 logbundle_collect_secret_values:10814 | trim_blanks value | Aufruf derselben Owner-Funktion
+- f1-2 | 2x rewrite_env_key_locked:3243 require_images_fit:4935 | [[ -z "${drop[${j}]:-}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x rewrite_env_key_locked:3259 replace_literal_in_file:5574 | printf '%s' "${out%x}" | write_file_atomically "${env_file}" \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x set_env_key:3282 env_key_fill:3401 | set_env_assignment "${key}" "${value}" "${env_file}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x set_env_assignment_locked:3341 env_keys_snapshot_into:11578 | env_key_statements "${key}" "${env_file}" only | Aufruf derselben Owner-Funktion
+- f1-2 | 2x set_env_assignment_locked:3344 remove_env_key_locked:3551 | note_env_key_change "${env_file}" "${key}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x env_key_fill:3371 pause_convergence:5946 | [[ -z "${existing}" ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x legacy_dir_holds_data:3469 adopt_moved_config_prod_keys:5444 | [[ -d "$1" ]] || return 1 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x legacy_dir_or_default:3497 install_state_root:3598 | legacy_root=$(legacy_state_path) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x drop_non_positive_env_key:3560 migrate_env_for_update:7337 | value=$(get_env_var "${key}" "${env_file}" last only) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x install_state_root:3585 ensure_default_install_dir:5303 | state=$(prod_env_default LANCACHE_STATE_DIR) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x resolve_stack_dir_checked:3619 require_env_file:7540 | [[ -f "${dir}/docker-compose.yml" ]] || die_no_stack_found "${dir}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x setup_sh_defines:3817 git_ref_exists:4954 | yes_no_or_die "the functions of $1" grep -q "^$2()" "$1" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x path_manifest:3924 write_file_atomically:5543 | elif [[ -f "${p}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x path_manifest:3926 psl_backup:5119 | sum=$(sha256sum "${p}") || die "Cannot hash ${dir}/${p} (exit $?)." | Aufruf derselben Owner-Funktion
+- f1-2 | 2x quickstart_migration_state:3957 migrate_quickstart_install:4500 | sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)." | Aufruf derselben Owner-Funktion
+- f1-2 | 2x copy_volume_to_dir:3989 restore_quickstart_mounts:4212 | entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copi | Aufruf derselben Owner-Funktion
+- f1-2 | 2x copy_volume_to_dir:4007 restore_quickstart_mounts:4261 | rmdir -- "${dir}" || die "Failed to replace the empty ${dir} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x sot_list_keys:4038 lancache_channel_words:6260 | awk '{ print $1 }' <<< "${rows}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x quickstart_volume_dirs:4053 migrate_quickstart_install:4436 | rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x prod_state_dir_for_key:4068 channel_code_checkout:9659 | if [[ -n "${env_file}" && -z "${state}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x prod_state_dir_for_key:4069 prod_state_role_sub:4102 | stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x prod_state_dir_for_key:4074 backup_manifest:7490 | sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exi | Aufruf derselben Owner-Funktion
+- f1-2 | 2x prod_state_role_sub:4103 cmd_secondary:12345 | name=$(secondary_name_of "${stack_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x secondary_name_of:4113 own_secondary_dir:12221 | name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x secondary_name_of:4115 merge_retired_ui_settings:10516 | name="${dir##*/}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x secondary_name_of:4117 cmd_secondary:12351 | if ! is_secondary_name "${name}"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x migrate_legacy_ca:4160 install_repo_follow_channel:9679 | [[ "${remove}" = 1 ]] || return 0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x migrate_legacy_ca:4162 adopt_moved_config_prod_keys:5459 | remove_empty_dirs_up "${src%/*}" "${src##*/}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x adopt_quickstart_domains:4277 merge_retired_ui_settings:10510 | volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4337 migrate_env_for_update:7047 | https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4372 psl_restore_backup:5146 | write_file_atomically "${new_env}" 0600 < "${old_env}" || die "Failed to create ${new_env} | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4428 perform_stack_update_flow:10117 | ensure_ui_password_hash "${new_env}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4439 backup_compose_volumes:7698 | while IFS= read -r volume; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x migrate_quickstart_install:4442 write_lancache_image_refs:6894 | row_names=$(cut -d' ' -f1 <<< "${rows}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4458 perform_stack_update_flow:10109 | ensure_public_suffix_list "${prod_repo}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4487 migrate_env_for_update:7211 | migrate_legacy_ca "${old_dir}/certs" "${new_env}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_quickstart_install:4495 perform_stack_update_flow:10045 | on_exit resume_convergence_at_exit | Aufruf derselben Owner-Funktion
+- f1-2 | 2x finish_quickstart_migration:4514 backup_manifest:7476 | bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x remove_empty_dirs_up:4563 cmd_restore:8279 | if [[ -d "${root}/${dir}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x remove_empty_dirs_up:4567 load_script_dir_sot:12898 | dir="${dir%/*}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x start_stack_later:4651 cmd_secondary:12769 | enable_stack_units | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x stack_unit_install_dir:4684 stack_stopped_by_hand:10599 | case "$(host_service_manager)" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x start:4752 stop:4765 | eend \$? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x write_lancache_systemd_units:4801 cmd_openrc_loop:10369 | converge_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || ex | Aufruf derselben Owner-Funktion
+- f1-2 | 2x write_lancache_systemd_units:4802 cmd_openrc_loop:10368 | boot_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit | Aufruf derselben Owner-Funktion
+- f1-2 | 2x write_lancache_systemd_units:4804 cmd_openrc_loop:10374 | update_calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x write_lancache_systemd_units:4805 cmd_openrc_loop:10377 | update_spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x require_images_fit:4934 sync_repo_to_code_ref:4964 | pin_channel_stack "${repo}" "${branch}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x yes_no_or_die:4946 checkout_branch_name:9340 | [[ "${_yn_rc}" -le 1 ]] || die "Cannot check ${_yn_what} (exit ${_yn_rc})." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x deploy_prod_repo_input_paths:5050 adopt_moved_config_prod_keys:5413 | install_dir_is prod "${install_dir}" || return 0 | Aufruf derselben Owner-Funktion
+- f1-2 | 2x deploy_prod_repo_input_paths:5071 backup_manifest:7502 | true | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x psl_backup:5115 psl_repo_path:5158 | name=$(prod_env_default NGINX_PSL_FILE) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x psl_backup:5117 psl_restore_backup:5140 | dir=$(psl_backup_dir) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x psl_backup:5126 psl_restore_backup:5141 | list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x psl_backup:5127 psl_restore_backup:5142 | while IFS= read -r f; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_public_suffix_list:5169 remove_root_checkout:9742 | dest=$(psl_repo_path) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_public_suffix_list:5172 lancache_ref_file_download:11986 | install_missing_tools curl | Aufruf derselben Owner-Funktion
+- f1-2 | 2x ensure_ui_password_hash:5233 migrate_env_for_update:7370 | password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x ensure_ui_password_hash:5243 migrate_env_for_update:7369 | user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x ensure_ui_password_hash:5244 migrate_env_for_update:7371 | hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x adopt_config_prod_edits:5486 update_pending_reasons:9998 | list=$(config_prod_edited_files "${repo_root}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x adopt_config_prod_edits:5500 stop_stack_noting_state:7598 | if [[ ! -e "${template}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x write_file_atomically:5547 cmd_create_logs_for_issue:11013 | chmod 0600 "${tmp}" || die "Failed to restrict ${tmp} (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x secondary_https_bind:5613 cmd_secondary:12540 | "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}" || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x ensure_secret_env_key:5630 cmd_reset_sign_in:11685 | die_if_env_local_sets "${key}" "${env_file}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x assert_prebuilt_image_platform_supported:5657 assert_resolved_image_tag_platform_supported:5720 | host_arch_and_platform arch platform | Aufruf derselben Owner-Funktion
+- f1-2 | 2x require_docker_buildx:5680 check_unpacked_backup:8121 | command_available docker || die "docker is required to ${purpose}." | Aufruf derselben Owner-Funktion
+- f1-2 | 2x openrc_unit_status:5816 host_unit_enabled:5848 | name=$(openrc_service_for_unit "$1") || return $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x host_unit_action:5883 host_unit_command:5921 | host_unit_words_into words "${unit}" "${action}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x host_unit_action:5886 started_stack_health_gate:9133 | [[ "${rc}" -ne 124 ]] || die "Could not ${action} ${name} within ${limit} s: ${out}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x begin_stack_change:5936 cmd_update_ip:11807 | hold_operation_lock "$1" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x begin_stack_change:5938 cmd_restore:8271 | pause_convergence | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x settings_exit:6041 secondary_start_failed:12865 | if ! ( put_settings_back ); then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x settings_exit:6053 cmd_restore:8294 | [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x settings_exit:6060 env_change_exit:6075 | resume_convergence_at_exit "$1" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x resumed_update_stopped:6093 rollback_stopped_update:6116 | [[ "${exit_code}" != 0 ]] || exit_code=1 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x lancache_channel_words:6258 lancache_stack_pointer_channel_for:6400 | formers=$(lancache_release_rows former) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x validate_lancache_image_channel:6268 lancache_tag_kind:6387 | accepted=$(lancache_channel_words) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x derive_release_archive_image_tag:6307 logbundle_named_volume_listing:10949 | if [[ "${tag}" == *$'\n'* ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x resolve_lancache_image_registry:6331 cmd_secondary:12579 | registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x resolve_lancache_image_prefix:6346 cmd_secondary:12583 | prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x resolve_lancache_image_channel:6359 resolve_lancache_image_tag:6961 | channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x resolve_lancache_image_channel:6361 cmd_secondary:12473 | channel=$(lancache_channel_of "${channel}" "${tag}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x lancache_image_ref_vars:6454 load_script_dir_sot:12894 | text=$(lancache_repo_file_text "${PROD_COMPOSE_REL}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x lancache_channel_ref_pass:6582 lancache_image_refs_for_tag:6842 | while read -r var slug; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x lancache_channel_ref_pass:6583 lancache_image_refs_for_tag:6843 | ref=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${pointer_channel}") || exi | Aufruf derselben Owner-Funktion
+- f1-2 | 2x lancache_channel_image_refs:6630 write_lancache_image_refs:6892 | vars=$(lancache_image_ref_vars) \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x lancache_channel_image_refs:6671 capture_stack_health_baseline:9006 | sleep "${backoff}" || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x pin_channel_stack:6733 lancache_image_refs_for_tag:6825 | head=$(channel_pins_head "${channel}" "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x channel_images_commit:6745 channel_stack_commit:6792 | while IFS= read -r ref; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x lancache_image_refs_for_tag:6839 migrate_env_for_update:7057 | registry=$(resolve_lancache_image_registry "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x lancache_image_refs_for_tag:6840 migrate_env_for_update:7058 | prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x lancache_expected_image_pins:6855 migrate_env_for_update:7080 | _pins_refs=$(lancache_image_refs_for_tag "${env_file}" "${_pins_tag}") \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x image_pin_fingerprints:6871 migrate_env_for_update:7070 | have_refs=$(lancache_image_refs_in_env "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x write_lancache_image_refs:6899 require_env_changes_apply:11631 | validate_env_value "${line%%=*}" "${line#*=}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_env_restore:6996 cmd_debug:10702 | || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the upd | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_env_for_update:7167 backup_manifest:7496 | legacy_path=$(legacy_state_path cache) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x migrate_env_for_update:7187 backup_manifest:7484 | state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x migrate_env_for_update:7210 perform_stack_update_flow:10129 | legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x backup_manifest:7462 cmd_create_logs_for_issue:10995 | stack_env_context "${install_dir}" env_file state_dir | Aufruf derselben Owner-Funktion
+- f1-2 | 2x backup_manifest:7468 copy_stack_settings:9771 | settings_files_into files "${settings}" "${env_file}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x backup_manifest:7470 host_stack_dirs:12074 | printf '%s\n' "${settings}/${copy}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x stop_stack_noting_state:7599 remove_containers_of_dir:7781 | running=$(containers_of_dir "${install_dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x stop_stack_noting_state:7605 restore_run_state_after_migration:8160 | running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x compose_volume_names:7653 guard_restore_shared_project_volumes:7820 | volumes=$(compose_project_volumes "${project}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x restore_compose_volumes:7732 check_unpacked_backup:8122 | while IFS= read -r archive; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x write_compressed_tar:7881 cmd_restore:8192 | command=$(archive_compressor command "${archive##*.}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x restore_cleanup:7950 cmd_secondary:12545 | [[ -z "${CONVERGENCE_HINT}" ]] || print_warn "${CONVERGENCE_HINT# }" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_backup:7967 cmd_create_logs_for_issue:10986 | --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_backup:7968 cmd_create_logs_for_issue:10987 | *) install_dir="$1"; shift ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_backup:7978 cmd_restore:8186 | install_missing_tools tar rsync | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_backup:7989 cmd_create_logs_for_issue:11003 | umask 077 || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_backup:8019 cmd_restore:8276 | stop_stack_noting_state "${install_dir}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_backup:8032 cmd_create_logs_for_issue:11115 | cat > "${dest}/README.txt" <<EOF || die "Failed to write ${dest}/README.txt." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_backup:8035 cmd_create_logs_for_issue:11117 | Install directory: ${install_dir} | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_restore:8193 choose_snapshot:11379 | unpacker="${unpacker%% *}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_restore:8353 perform_stack_update_flow:10126 | retire_old_settings "${install_dir}" "${env_file}" || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x print_command_help:8541 cmd_openrc_loop:10373 | auto-update) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x service_container_settled:8809 _verify_healthz_endpoint:8858 | id=$(service_container_id "$1") || return 2 | Aufruf derselben Owner-Funktion
+- f1-2 | 2x _verify_healthz_endpoint:8855 verify_stack_functional_health:8933 | port=$(prod_env_default PROXY_HTTP_PORT) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x verify_stack_functional_health:8919 dns_upstream_is_live:11835 | dns_svc=$(prod_env_default DNS_SERVICE) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x verify_stack_functional_health:8925 stack_up:10261 | stack_svcs=("$@") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x wait_for_whole_stack:9120 apply_stack_update_ordered:9279 | wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x started_stack_health_gate:9132 stack_up:10258 | wait_for_whole_stack "$1" "$2" || rc=$? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x started_stack_health_gate:9134 cmd_secondary:12360 | if [[ "${rc}" -eq 0 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x rollback_stack_update:9160 http_post_json:11246 | latest_backup="${sorted_backups##*$'\n'}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x apply_stack_update_ordered:9301 cmd_reset_sign_in:11699 | start_admin_ui "${install_dir}" "${_UPDATE_ENV_FILE}" \ | Aufruf derselben Owner-Funktion
+- f1-2 | 2x channel_checkout_target:9401 update_code_plan:9832 | target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x set_active_channel_dir:9493 remove_root_checkout:9758 | write_top_setup_sh || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x require_one_code_choice:9535 require_local_source_fits:9591 | if is_channel_branch "${ref}" "${branch}"; then | Aufruf derselben Owner-Funktion
+- f1-2 | 2x has_local_source:9547 copy_local_source:9611 | if [[ -e "${SCRIPT_DIR}/.git" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x channel_code_checkout:9654 switch_channel_dir_and_resume:9785 | [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x channel_code_checkout:9662 switch_channel_dir_and_resume:9791 | ensure_channel_checkout "${dir}" "${target}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x remove_root_checkout:9747 logbundle_redact_stream:10866 | done < "${list}" || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x switch_channel_dir_and_resume:9792 prepare_code_move:9883 | copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x update_code_plan:9847 prepare_code_move:9871 | commit=$(channel_ref_commit "${_plan_repo}" "${_plan_target}") || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x stack_container_drift:9974 stack_up:10268 | wanted_stack_services wanted "${env_file}" "${all[@]}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_update:10169 cmd_secondary:12488 | install_missing_tools git | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_update:10173 cmd_auto_update:10467 | perform_stack_update_flow "${install_dir}" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x daily_run_mark:10327 daily_run_delay:10336 | file=$(daily_run_file) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_openrc_loop:10408 cmd_converge_tick:10647 | [[ "${rc}" -eq 0 ]] || print_error "openrc-loop ${job} failed (exit ${rc}); next run in ${ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x merge_retired_ui_settings:10532 validate_initial_env:13805 | key="${line%%=*}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x logbundle_collect_secret_values:10804 logbundle_redact_env_file:10904 | if ! env_file_parse "${env_file}"; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x logbundle_collect_secret_values:10809 logbundle_redact_env_file:10918 | while IFS= read -r line || [[ -n "${line}" ]]; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_create_logs_for_issue:11107 reset_kea_to_last_known_good_config:11419 | snap_dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x cmd_reset_to_last_known_good_config:11163 cmd_reset_sign_in:11676 | split_yes_option assume_yes positional "$@" | Aufruf derselben Owner-Funktion
+- f1-2 | 2x kea_ctrl_send:11324 secondary_register_post:12177 | http_post_or_die response "Kea's control API" "$1" "$4" "Is the dhcp container running?" " | Aufruf derselben Owner-Funktion
+- f1-2 | 2x ui_container_exec:11488 die_if_any_empty:12022 | [[ ${rc} -eq 0 ]] || die "$* in the ui container failed (exit ${rc}): ${out}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x env_keys_snapshot_into:11580 cmd_configure_upstream_dns:11937 | _snapshot_ref+=("${snapshot_key}=${_ENV_S_RAW[-1]}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x cmd_update_ip:11782 cmd_configure_upstream_dns:11935 | confirm_apply_changes | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- f1-2 | 2x secondary_name_rule:12030 is_secondary_name:12053 | max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $? | Aufruf derselben Owner-Funktion
+- f1-2 | 2x own_secondary_dir:12243 old_secondary_ran:12787 | rows=$(containers_of_dir "${dir}" status=running) || exit $? | Aufruf derselben Owner-Funktion
+- h3-2 | 3x HAUPTTEIL:13614 lancache_image_refs_for_tag:6838 migrate_env_for_update:7052 | fi | Aufruf derselben Owner-Funktion
+- h3-2 | 2x HAUPTTEIL:13191 cmd_update_ip:11771 | if [[ -n "${keep_ip_http}" ]]; then | Aufruf derselben Owner-Funktion
+- h3-2 | 2x HAUPTTEIL:13619 migrate_env_for_update:7057 | LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h2-2 | 22x HAUPTTEIL:12916 require_root_for_command:609 lan_ip_state_into:1351 compose_profiles_for:1802 stack_compose_owns_name:2688 _env_interpolate:2791 secret_value_is_placeholder:3049 | *) ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 22x HAUPTTEIL:13137 run_kea_dhcp_activation_preflight:1971 install_docker_apt:2241 ensure_docker_userland_proxy:2540 ensure_docker_userland_proxy:2573 prod_state_dir_for_key:4071 migrate_legacy_ca:4146 | || die "Stopped; host services stay with ${host_unit_owner}. Nothing was changed." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 11x HAUPTTEIL:13823 copy_volume_to_dir:4014 ensure_public_suffix_list:5183 adopt_config_prod_edits:5516 assert_prebuilt_image_platform_supported:5663 validate_compose_config:7621 cmd_backup:8043 | || die "Failed to write ${ENV_FILE} (exit $?)." | Aufruf derselben Owner-Funktion
+- h2-2 | 8x HAUPTTEIL:13190 HAUPTTEIL:13924 HAUPTTEIL:13930 HAUPTTEIL:14043 env_key_fill:3388 copy_volume_to_dir:3990 lancache_auto_update_should_proceed:10424 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 7x HAUPTTEIL:13112 choose_bind_ip:1646 env_file_parse:2864 _env_statement_pick:2984 with_env_lock:3186 derive_release_archive_image_tag:6314 cmd_openrc_loop:10405 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 5x HAUPTTEIL:13159 HAUPTTEIL:13872 HAUPTTEIL:14048 HAUPTTEIL:14063 cmd_configure_upstream_dns:11929 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 5x HAUPTTEIL:13205 stack_env_context:3609 stack_compose:3850 prod_state_dir_for_key:4070 migrate_env_for_update:7148 | STATE_ROOT_DEFAULT=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \ | Aufruf derselben Owner-Funktion
+- h2-2 | 5x HAUPTTEIL:13952 update_code_plan:9818 update_pending_reasons:9996 perform_stack_update_flow:10093 perform_stack_update_flow:10107 | if install_dir_is prod "${INSTALL_DIR}"; then | Aufruf derselben Owner-Funktion
+- h2-2 | 4x HAUPTTEIL:12949 HAUPTTEIL:14038 legacy_dir_or_default:3502 migrate_quickstart_install:4370 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 4x HAUPTTEIL:13181 choose_lan_binds:1697 migrate_env_for_update:7051 cmd_update_ip:11764 | require_separate_lan_ips "${IP_HTTP}" "${IP_HTTPS}" | Aufruf derselben Owner-Funktion
+- h2-2 | 4x HAUPTTEIL:13230 copy_volume_to_dir:3986 restore_quickstart_mounts:4223 channel_images_commit:6748 | || die "The CACHE_MAX_GB default is not a GiB number." | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 4x HAUPTTEIL:13599 migrate_quickstart_install:4317 migrate_env_for_update:7024 perform_stack_update_flow:10036 | rename_lone_env_local "${INSTALL_DIR}" | FUND, behoben eb91584e
+- h2-2 | 3x HAUPTTEIL:13325 HAUPTTEIL:13334 HAUPTTEIL:13526 | DHCP_GATEWAY="${DHCP_GATEWAY_DEFAULT}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 3x HAUPTTEIL:13614 lancache_image_refs_for_tag:6838 migrate_env_for_update:7052 | fi | Aufruf derselben Owner-Funktion
+- h2-2 | 3x HAUPTTEIL:13619 lancache_image_refs_for_tag:6839 migrate_env_for_update:7057 | LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h2-2 | 3x HAUPTTEIL:13832 HAUPTTEIL:13835 HAUPTTEIL:13839 | mkdir -p "${CACHE_DIR}" || die "Failed to create ${CACHE_DIR} (exit $?)." | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:106 HAUPTTEIL:108 | FEDORA_COMPOSE="docker-compose" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:126 HAUPTTEIL:143 | EXIT_COMPLETE=0 | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:12968 print_command_help:8463 | case "${setup_command}" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:12976 cmd_update:10167 | export LANCACHE_IMAGE_CHANNEL="$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:12978 print_command_help:8506 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:12992 print_command_help:8488 | ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13182 migrate_env_for_update:7094 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13191 cmd_update_ip:11771 | if [[ -n "${keep_ip_http}" ]]; then | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13192 cmd_update_ip:11772 | own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}" | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13216 cmd_restore:8324 | mkdir -p "${LANCACHE_STATE_DIR}" || die "Failed to create ${LANCACHE_STATE_DIR} (exit $?). | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13265 ensure_ui_password_hash:5256 | if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13291 HAUPTTEIL:13473 | if [[ -n "${DNS_EXTRA_LAN_DOMAINS}" ]]; then | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13324 HAUPTTEIL:13333 | DHCP_SUBNET="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13558 HAUPTTEIL:14057 | printf "\n" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13576 cmd_update_ip:11811 | HOST_IPS=("${IP_HTTP}") | FUND, behoben a721dd63
+- h2-2 | 2x HAUPTTEIL:13620 migrate_env_for_update:7058 | LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13636 migrate_env_for_update:7354 | secret_rows=$(managed_secret_rows stack) || exit $? | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:13898 cmd_update_ip:11791 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:13913 convergence_resume_command:6170 | fi | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:14015 cmd_secondary:12769 | enable_stack_units | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h2-2 | 2x HAUPTTEIL:14019 enable_stack_units:4636 | auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $? | Aufruf derselben Owner-Funktion
+- h2-2 | 2x HAUPTTEIL:14052 migrate_legacy_ca:4131 | ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 252x HAUPTTEIL:12975 HAUPTTEIL:13137 HAUPTTEIL:13206 HAUPTTEIL:13230 HAUPTTEIL:13379 HAUPTTEIL:13823 wizard_introspect_record_prompt:400 | || die "Not a channel${channel_problem:+: ${channel_problem}}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 87x HAUPTTEIL:4778 HAUPTTEIL:13117 HAUPTTEIL:13276 HAUPTTEIL:13325 HAUPTTEIL:13334 HAUPTTEIL:13526 HAUPTTEIL:13612 | command="${setup_sh}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 57x HAUPTTEIL:13640 lines_joined:325 row_value:353 host_ipv4_addresses:1307 stack_bind_rows:1522 port_holders_into:1564 free_bind_ip_into:1594 | done <<< "${secret_rows}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 50x HAUPTTEIL:12911 HAUPTTEIL:12968 HAUPTTEIL:14001 ask_list:514 bool_word:575 require_root_for_command:602 lan_ip_state_into:1348 | case "${setup_command}" in | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 42x HAUPTTEIL:12955 HAUPTTEIL:13191 HAUPTTEIL:13291 HAUPTTEIL:13407 HAUPTTEIL:13423 HAUPTTEIL:13473 HAUPTTEIL:13834 | if [[ -n "${command_help}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 30x HAUPTTEIL:12946 HAUPTTEIL:12953 HAUPTTEIL:13178 HAUPTTEIL:13265 HAUPTTEIL:13981 HAUPTTEIL:14018 HAUPTTEIL:14039 | if [[ "${usage_asked}" = 1 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 28x HAUPTTEIL:84 HAUPTTEIL:4767 HAUPTTEIL:4787 write_lancache_systemd_units:4830 write_lancache_systemd_units:4843 write_lancache_systemd_units:4855 write_lancache_systemd_units:4869 | EOF | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 27x HAUPTTEIL:13600 stack_env_context:3608 migrate_quickstart_install:4318 migrate_env_for_update:7025 require_stack_env_file:7530 compose_stack_start:7565 stop_stack_noting_state:7594 | ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 22x HAUPTTEIL:12916 require_root_for_command:609 lan_ip_state_into:1351 compose_profiles_for:1802 stack_compose_owns_name:2688 _env_interpolate:2791 secret_value_is_placeholder:3049 | *) ;; | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 19x HAUPTTEIL:127 HAUPTTEIL:147 HAUPTTEIL:13287 HAUPTTEIL:13465 on_exit:630 remove_work_paths:687 foreign_binds_into:1575 | WORK_PATHS=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 19x HAUPTTEIL:13160 HAUPTTEIL:13169 HAUPTTEIL:13373 HAUPTTEIL:13553 HAUPTTEIL:13558 HAUPTTEIL:13877 HAUPTTEIL:14049 | printf "\n" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 14x HAUPTTEIL:13495 HAUPTTEIL:13883 HAUPTTEIL:13914 HAUPTTEIL:13920 HAUPTTEIL:14050 HAUPTTEIL:14061 ask:425 | if [[ "${NTP_ENABLED}" = "1" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 13x HAUPTTEIL:13156 ensure_docker_userland_proxy:2596 set_env_assignment_locked:3349 env_key_or_old_name:3426 note_unread_dhcp_options:3801 migrate_quickstart_install:4505 finish_quickstart_migration:4550 | || print_warn "No LAN IP detected (exit ${detect_rc}; see above); enter it below." | Aufruf derselben Owner-Funktion
+- h1-2 | 13x HAUPTTEIL:13216 HAUPTTEIL:13832 HAUPTTEIL:13835 HAUPTTEIL:13839 HAUPTTEIL:13846 migrate_legacy_ca:4133 psl_backup:5118 | mkdir -p "${LANCACHE_STATE_DIR}" || die "Failed to create ${LANCACHE_STATE_DIR} (exit $?). | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 11x HAUPTTEIL:14004 install_docker_apt_repo:2186 install_docker_parts:2483 _env_interpolate:2795 generate_secret_value:3108 restore_quickstart_mounts:4246 write_lancache_host_services:4607 | *) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 10x HAUPTTEIL:13953 migrate_quickstart_install:4457 legacy_repo_root:5034 deploy_prod_repo_input_paths:5051 cmd_restore:8239 cmd_restore:8240 update_code_plan:9819 | suffix_repo_root=$(deploy_prod_repo_root "${INSTALL_DIR}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 9x HAUPTTEIL:12910 on_exit:636 channel_follows_images:6692 cmd_restore:8174 channel_code_checkout:9630 cmd_reset_to_last_known_good_config:11192 lancache_repo_file_text:11975 | setup_command="${1:-}" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 9x HAUPTTEIL:13188 HAUPTTEIL:13604 ensure_docker_userland_proxy:2538 ensure_docker_userland_proxy:2566 migrate_quickstart_install:4363 migrate_quickstart_install:4365 psl_backup_list:5103 | if [[ -f "${ENV_FILE}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 8x HAUPTTEIL:12973 HAUPTTEIL:12984 choose_lancache_channel:1893 legacy_repo_root:5035 runtime_defaults_list:5314 image_pin_fingerprints:6866 rollback_stack_update:9170 | if [[ -n "${2:-}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 8x HAUPTTEIL:13058 HAUPTTEIL:13110 HAUPTTEIL:13186 HAUPTTEIL:13215 HAUPTTEIL:13589 migrate_env_for_update:7098 lancache_auto_update_should_proceed:10421 | if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 8x HAUPTTEIL:13576 ip_value_form:936 compose_profiles_for:1796 install_docker_apt:2270 install_docker_apt:2272 install_docker_rpm:2383 docker_buildx_packages_into:2435 | HOST_IPS=("${IP_HTTP}") | FUND, behoben a721dd63
+- h1-2 | 8x HAUPTTEIL:14019 enable_stack_units:4636 host_unit_action:5884 host_unit_words_into:5907 pause_convergence:5971 reconcile_auto_update_timer_state:10579 cmd_converge_tick:10641 | auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 7x HAUPTTEIL:12976 try_operation_lock:717 channel_code_checkout:9650 install_repo_follow_channel:9695 cmd_update:10167 run_setup_of_ref:12004 cmd_secondary:12499 | export LANCACHE_IMAGE_CHANNEL="$2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 6x HAUPTTEIL:13118 runtime_env_file_for_install_dir:3743 rename_lone_env_local:3766 migrate_quickstart_install:4319 cmd_secondary:12376 cmd_secondary:12512 | ENV_FILE="${INSTALL_DIR}/.env" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 6x HAUPTTEIL:13518 ask_checked:458 prompt_dns_upstream:1218 choose_bind_ip:1626 choose_lancache_channel:1919 poll_until:2500 | while true; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 6x HAUPTTEIL:13621 migrate_quickstart_install:4419 migrate_env_for_update:7059 update_code_plan:9821 cmd_update:10164 cmd_auto_update:10453 | LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 6x HAUPTTEIL:13865 finish_quickstart_migration:4515 refresh_host_services:4625 cmd_restore:8378 perform_stack_update_flow:10137 cmd_secondary:12767 | write_lancache_host_services "${INSTALL_DIR}" | Aufruf derselben Owner-Funktion
+- h1-2 | 5x HAUPTTEIL:13181 choose_lan_binds:1695 choose_lan_binds:1697 migrate_env_for_update:7051 cmd_update_ip:11764 | require_separate_lan_ips "${IP_HTTP}" "${IP_HTTPS}" | Aufruf derselben Owner-Funktion
+- h1-2 | 5x HAUPTTEIL:13189 role_env_into:3887 migrate_env_for_update:7041 cmd_update_ip:11735 cmd_configure_upstream_dns:11904 | keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 5x HAUPTTEIL:13205 stack_env_context:3609 stack_compose:3850 prod_state_dir_for_key:4070 migrate_env_for_update:7148 | STATE_ROOT_DEFAULT=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \ | Aufruf derselben Owner-Funktion
+- h1-2 | 5x HAUPTTEIL:13952 update_code_plan:9818 update_pending_reasons:9996 perform_stack_update_flow:10093 perform_stack_update_flow:10107 | if install_dir_is prod "${INSTALL_DIR}"; then | Aufruf derselben Owner-Funktion
+- h1-2 | 4x HAUPTTEIL:12927 HAUPTTEIL:14078 ensure_host_ipv4:1411 secondary_start_failed:12885 | [[ "${help_asked}" = 1 ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 4x HAUPTTEIL:12985 migrate_quickstart_install:4321 check_unpacked_backup:8117 cmd_restore:8181 | [[ -f "$2" ]] || die "Answers file not found: $2" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 4x HAUPTTEIL:13075 cmd_update:10160 cmd_converge_reconcile:10667 logbundle_redact_env_file:10897 | if [[ ! -f "${PROD_COMPOSE}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 4x HAUPTTEIL:13125 stack_compose:3846 adopt_moved_config_prod_keys:5446 logbundle_collect_secret_values:10803 | [[ -f "${found_env}" ]] || continue | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 4x HAUPTTEIL:13133 refresh_host_services:4622 assert_primary_host_free:12104 assert_secondary_host_free:12147 | host_unit_owner=$(stack_unit_install_dir) || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 4x HAUPTTEIL:13508 free_bind_ip_into:1599 reset_kea_to_last_known_good_config:11408 cmd_secondary:12395 | UI_LOOPBACK_HINT=$(prod_env_default LOOPBACK_BIND_IP) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 4x HAUPTTEIL:13599 migrate_quickstart_install:4317 migrate_env_for_update:7024 perform_stack_update_flow:10036 | rename_lone_env_local "${INSTALL_DIR}" | FUND, behoben eb91584e
+- h1-2 | 4x HAUPTTEIL:14028 start_admin_ui:9264 apply_stack_update_ordered:9277 ui_container_exec:11486 | ui_svc=$(prod_env_default UI_SERVICE) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:26 cmd_backup:7989 cmd_create_logs_for_issue:11003 | umask 022 || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:99 HAUPTTEIL:106 HAUPTTEIL:108 | APT_LEGACY_COMPOSE="docker-compose" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:238 HAUPTTEIL:13187 migrate_quickstart_install:4438 | BOLD="" RESET="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:5928 perform_stack_update_flow:10081 perform_stack_update_flow:10097 | if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:12998 print_command_help:8541 cmd_openrc_loop:10373 | auto-update) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:13069 cmd_install_requirements:2676 cmd_secondary:12483 | ensure_stack_requirements_installed | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:13077 cmd_update:10169 cmd_secondary:12488 | install_missing_tools git | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13290 prompt_dns_upstream:1223 prompt_dns_upstream:1239 | DNS_EXTRA_LAN_DOMAINS=$(dns_names_joined "${extra_entries[@]}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13355 HAUPTTEIL:13894 prompt_dns_local_reverse_zones:1247 | if [[ "${DHCP_MODE}" = "kea" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 3x HAUPTTEIL:13533 ensure_ui_password_hash:5243 migrate_env_for_update:7369 | existing_ui_user=$(get_env_var UI_AUTH_USER "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13538 ensure_ui_password_hash:5244 migrate_env_for_update:7371 | UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13543 ensure_ui_password_hash:5233 migrate_env_for_update:7370 | UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13619 lancache_image_refs_for_tag:6839 migrate_env_for_update:7057 | LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13620 lancache_image_refs_for_tag:6840 migrate_env_for_update:7058 | LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:13963 ensure_ui_password_hash:5234 ensure_ui_password_hash:5262 | set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 3x HAUPTTEIL:14015 start_stack_later:4651 cmd_secondary:12769 | enable_stack_units | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:33 copy_volume_to_dir:3996 | SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:107 HAUPTTEIL:109 | FEDORA_BUILDX="docker-buildx" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:110 HAUPTTEIL:116 | PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}") | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:142 prompt_dns_upstream:1214 | SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY="" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:163 install_dir_is:3692 | SECONDARY_SETTINGS_NAME=secondary | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:169 HAUPTTEIL:200 | declare -A _ENV_P_MAP=() | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:4774 write_lancache_openrc_services:4741 | write_file_atomically "${init_file}" 0755 <<EOF || die "Failed to write ${init_file}." | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:4780 HAUPTTEIL:4781 | output_log="${log_dir}/${name}.log" | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:12941 cmd_secondary:12503 | load_script_dir_sot | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:12964 cmd_create_logs_for_issue:11008 | on_exit "" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:12969 print_command_help:8464 | install) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:12979 print_command_help:8507 | list-prompts) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:12993 print_command_help:8489 | install-requirements) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:12995 print_command_help:8527 | update) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13025 print_command_help:8594 | debug) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13027 print_command_help:8603 | create-logs-for-issue) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13029 print_command_help:8659 | backup) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13031 print_command_help:8669 | restore) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13033 print_command_help:8620 | secondary) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13035 print_command_help:8567 | update-ip) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13037 print_command_help:8579 | configure-upstream-dns) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13039 print_command_help:8692 | reset-to-last-known-good-config) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13041 print_command_help:8554 | reset-sign-in) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13064 HAUPTTEIL:13070 | assert_primary_host_free | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13104 is_experimental_channel:1863 | install_channel=$(lancache_sot_value install_channel release) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13134 cmd_secondary:12513 | if [[ -n "${host_unit_owner}" && ! "${host_unit_owner}" -ef "${INSTALL_DIR}" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13150 cmd_debug:10717 | if lan_addresses=$(host_ipv4_addresses lan); then | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13155 assert_resolved_image_tag_platform_supported:5749 | [[ "${detect_rc}" -eq 0 ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13192 cmd_update_ip:11772 | own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13225 migrate_env_for_update:7155 | cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${LANCACHE_STATE_DIR}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13236 HAUPTTEIL:13244 | cache_gb=$((10#${cache_gb})) | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13257 HAUPTTEIL:13489 | auto_update_word=$(yn_word "${auto_update_yn}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13307 migrate_env_for_update:7270 | default_dhcp_mode=$(prod_env_default DHCP_MODE) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13312 is_valid_dhcp_mode:1716 | dhcp_modes=$(prod_env_default DHCP_MODES) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13428 migrate_env_for_update:7318 | require_complete_pxe_boot_pointer "${DHCP_PROXY_PXE_BOOT_SERVER}" "${DHCP_PROXY_PXE_BOOT_F | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13459 cmd_configure_upstream_dns:11921 | prompt_dns_local_reverse_zones "${install_reverse_zones}" "${DHCP_MODE}" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13536 HAUPTTEIL:13541 | && [[ "${existing_ui_user}" = "${UI_AUTH_USER}" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13552 ensure_ui_password_hash:5261 | UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13564 write_lancache_systemd_units:4880 | ALLOW_INSECURE_UI=true | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13577 cmd_update_ip:11812 | [[ "${HTTPS_ENABLED}" != 1 ]] || HOST_IPS+=("${IP_HTTPS}") | FUND, behoben a721dd63
+- h1-2 | 2x HAUPTTEIL:13606 cmd_secondary:12714 | begin_settings_change "${ENV_FILE}" "${env_copy}" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13631 cmd_secondary:12609 | assert_resolved_image_tag_platform_supported "${LANCACHE_IMAGE_REGISTRY}" "${LANCACHE_IMAG | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13636 migrate_env_for_update:7354 | secret_rows=$(managed_secret_rows stack) || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13637 migrate_env_for_update:7355 | while read -r secret_key _; do | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13825 cmd_secondary:12729 | write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}" || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13866 HAUPTTEIL:13946 | [[ "${HOST_SERVICES_AVAILABLE}" != "1" ]] \ | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13899 cmd_update_ip:11795 | if [[ "${DHCP_MODE}" = "dnsmasq-proxy" ]]; then | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13956 perform_stack_update_flow:10035 | cd "${INSTALL_DIR}" || exit $? | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:13974 retire_old_settings:5466 | merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:13982 cmd_restore:8381 | start_stack_later "${INSTALL_DIR}" "${AUTO_UPDATE_ENABLED}" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:14016 cmd_secondary:12770 | start_stack_units | Sprachform (Verzweigung, Schleife, Ausgabe, Ende)
+- h1-2 | 2x HAUPTTEIL:14017 cmd_converge_reconcile:10671 | reconcile_auto_update_timer_state "${ENV_FILE}" | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:14052 migrate_legacy_ca:4131 | ca_state_dir=$(prod_state_dir_for_key CA_DIR "${ENV_FILE}") || exit $? | Aufruf derselben Owner-Funktion
+- h1-2 | 2x HAUPTTEIL:14053 migrate_legacy_ca:4132 | ca_cert_name=$(prod_env_default CA_CERT_FILE) || exit $? | Aufruf derselben Owner-Funktion

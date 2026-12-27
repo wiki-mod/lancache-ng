@@ -1,0 +1,5 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+1 GLEICH | weiter / rc=0
+2 GLEICH | DIE The stack would bind the same address twice: 10.0.0.1:53/udp. Choose another IP; nothing was changed. / rc=1
+3 GLEICH | DIE The stack would bind the same address twice: 10.0.0.1:53/udp, 10.0.0.1:80/tcp. Choose another IP; nothing was changed. / rc=1
+4 GLEICH | DIE The stack would bind the same address twice: 10.0.0.1:80/tcp. Choose another IP; nothing was changed. / rc=1

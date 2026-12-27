@@ -1,0 +1,423 @@
+211 Gruppen
+## 246x wizard_introspect_record_prompt:400 require_terminal:417 ask:440 try_operation_lock:712 require_complete_pxe_boot_pointer:1278 require_complete_pxe_boot_pointer:1280 ensure_host_ipv4:1407
+    || die "list-prompts: '${prompt}' rejected its answer; add a valid one to the answers file."
+## 80x wizard_introspect_record_prompt:401 ask_checked:459 on_exit:629 ip_value_form:915 ip_value_form:948 bind_address_form:1536 free_bind_ip_into:1613
+    WIZARD_INTROSPECT_LAST_PROMPT="${prompt}"
+## 69x lines_joined:326 _list_answer_ok:504 dns_names_joined:1106 dns_short_answer:1135 is_lan_domain:1198 host_ipv4_addresses:1306 detect_lan_ip:1453
+    printf '%s\n' "${out}"
+## 56x lines_joined:325 row_value:353 host_ipv4_addresses:1307 stack_bind_rows:1522 port_holders_into:1564 free_bind_ip_into:1594 choose_lancache_channel:1916
+    done <<< "$2"
+## 47x ask_list:514 bool_word:575 require_root_for_command:602 lan_ip_state_into:1348 compose_profiles_for:1800 install_packages:2055 install_docker_apt_repo:2184
+    case "$1" in
+## 34x run_kea_dhcp_activation_preflight:1969 run_kea_dhcp_activation_preflight:1974 install_docker_apt:2236 ensure_docker_userland_proxy:2548 env_file_parse:2884 prod_state_dir_for_key:4067 ensure_ui_password_hash:5253
+    if [[ -z "${running}" ]]; then
+## 30x choose_lan_binds:1691 env_file_parse:2875 set_env_key_unless_default:3300 env_key_fill:3384 env_key_fill:3389 env_key_fill:3394 legacy_state_path:3457
+    if [[ -n "${!2}" ]]; then
+## 26x print_marked:246 _list_answer_ok:490 ask_list:522 stack_bind_rows:1488 foreign_binds_into:1574 poll_until:2499 stack_compose:3826
+    shift 2
+## 26x stack_env_context:3608 migrate_quickstart_install:4318 migrate_env_for_update:7025 require_stack_env_file:7530 compose_stack_start:7565 stop_stack_noting_state:7594 validate_compose_config:7619
+    _env_ref=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+## 25x _list_answer_ok:501 work_path:677 ip_value_form:938 ensure_host_ipv4:1399 compose_profiles_for:1805 install_docker_apt:2274 env_key_statements:2969
+    seen+=("${key}")
+## 25x work_path:674 ensure_host_ipv4:1373 stack_binds_into:1475 port_holders_into:1552 require_free_binds:1663 own_binds_into:1680 announce_install:2027
+    shift
+## 25x write_lancache_systemd_units:4830 write_lancache_systemd_units:4843 write_lancache_systemd_units:4855 write_lancache_systemd_units:4869 write_lancache_systemd_units:4885 lancache_channel_ref_pass:6610 cmd_backup:8041
+    EOF
+## 23x hold_operation_lock:742 dns_upstream_answers:1146 free_bind_ip_into:1598 ensure_docker_userland_proxy:2582 legacy_dir_or_default:3503 restore_quickstart_mounts:4260 migrate_quickstart_install:4371
+    if [[ "${is_start}" = 1 ]]; then
+## 23x host_ipv4_addresses:1301 migrate_quickstart_install:4397 migrate_quickstart_install:4440 finish_quickstart_migration:4527 psl_backup:5128 psl_restore_backup:5143 adopt_config_prod_edits:5505
+    [[ -n "${line}" ]] || continue
+## 21x require_root_for_command:609 lan_ip_state_into:1351 compose_profiles_for:1802 stack_compose_owns_name:2688 _env_interpolate:2791 secret_value_is_placeholder:3049 secret_value_is_placeholder:3052
+    *) ;;
+## 18x dns_forward_zones_form:1118 is_lan_domain:1197 choose_bind_ip:1636 require_free_binds:1668 ensure_ui_password_hash:5248 openrc_init_file:5786 host_unit_exists:5800
+    [[ -n "${name}" ]] || return 0
+## 15x on_exit:630 remove_work_paths:687 foreign_binds_into:1575 choose_bind_ip:1627 capture_stack_health_baseline:8981 wanted_stack_services:9027 _stack_health_round:9081
+    WORK_PATHS=()
+## 15x print_command_help:8467 print_command_help:8490 print_command_help:8508 print_command_help:8528 print_command_help:8542 print_command_help:8555 print_command_help:8568
+    cat <<EOF
+## 14x stack_bind_rows:1492 stack_dir_of_settings:3666 install_dir_is:3679 runtime_env_file_for_install_dir:3742 rename_lone_env_local:3765 stack_compose:3844 secondary_name_of:4112
+    settings=$(stack_settings_dir "${dir}") || exit $?
+## 13x stack_binds_into:1477 stack_bind_rows:1512 generate_secret_value:3113 prod_state_dir_for_key:4073 sot_compose_env:5378 replace_literal_in_file:5565 require_env_value:5584
+    [[ -n "${text}" ]] || die "No service that $1 starts publishes a port; check SERVICES_STOPPED and the compose override."
+## 12x stack_bind_rows:1490 secondary_settings_dir:3634 prod_state_dir_for_key:4075 resolve_stack_dir:4178 restore_quickstart_mounts:4255 ensure_public_suffix_list:5170 adopt_config_prod_edits:5490
+    stack="${tmp}/${PROD_STACK_REL}"
+## 12x is_experimental_channel:1864 is_experimental_channel:1865 choose_lancache_channel:1898 lancache_channel_code_ref:6439 lancache_channel_image_refs:6625 channel_pins_head:6701 channel_code_dir:9418
+    default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+## 12x install_docker_apt:2269 install_docker_apt:2280 legacy_dir_or_default:3498 set_optional_env_path_override_if_needed:3519 stack_dir_of_settings:3667 legacy_repo_root:5037 lancache_channel_ref_pass:6592
+    if [[ "${compose_package}" = "${DOCKER_COMPOSE_PLUGIN}" ]]; then
+## 12x ensure_docker_userland_proxy:2596 set_env_assignment_locked:3349 env_key_or_old_name:3426 note_unread_dhcp_options:3801 migrate_quickstart_install:4505 finish_quickstart_migration:4550 openrc_unit_status:5820
+    || print_warn "The stack did not start again after the Docker restart; the next steps go on."
+## 10x choose_bind_ip:1628 choose_bind_ip:1651 env_key_statements:2963 env_file_keys:3009 rewrite_env_key_locked:3231 rewrite_env_key_locked:3240 migrate_quickstart_install:4481
+    for i in "${!_bind_all[@]}"; do
+## 10x install_docker_apt_repo:2186 install_docker_parts:2483 _env_interpolate:2795 generate_secret_value:3108 restore_quickstart_mounts:4246 write_lancache_host_services:4607 package_name_for_tool:7414
+    *)
+## 10x rollback_quickstart_migration:4583 rollback_quickstart_migration:4587 rollback_quickstart_migration:4591 service_container_state:8771 _probe_ips_into:8905 wait_for_whole_stack:9122 rollback_stack_update:9202
+    || { print_error "Failed to read ${record} (exit $?)."; return 1; }
+## 9x wizard_introspect_record_prompt:402 ask:441 resolve_lancache_image_prefix:6347 resolve_lancache_image_channel:6364 migrate_env_for_update:7164 cmd_restore:8220 cmd_secondary:12438
+    REPLY="${line:-${default}}"
+## 9x note_unread_dhcp_options:3800 restore_quickstart_mounts:4251 migrate_quickstart_install:4504 require_clean_repo:4914 sync_repo_to_code_ref:4973 validate_lancache_image_channel:6273 stop_stack_noting_state:7600
+    [[ -z "${options}" ]] \
+## 9x migrate_legacy_ca:4129 path_is_inside:7510 path_is_inside:7511 guard_project_is_own:7799 cmd_backup:7973 is_channel_root_dir:9456 is_channel_root_dir:9457
+    src=$(realpath -m "$1") || exit $?
+## 9x migrate_quickstart_install:4457 legacy_repo_root:5034 deploy_prod_repo_input_paths:5051 cmd_restore:8239 cmd_restore:8240 update_code_plan:9819 update_pending_reasons:9997
+    prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $?
+## 9x lancache_channel_of:6375 lancache_channel_code_ref:6430 lancache_direct_image_tag:6918 resolve_lancache_image_tag:6954 require_one_code_choice:9521 require_local_source_fits:9572 cmd_auto_update:10455
+    kind=$(lancache_tag_kind "${tag}") || exit $?
+## 9x require_stack_env_file:7528 cmd_backup:7972 perform_stack_update_flow:10029 cmd_compose:10182 cmd_auto_update:10445 cmd_debug:10680 cmd_create_logs_for_issue:10990
+    install_dir=$(resolve_stack_dir_checked "$1") || exit $?
+## 8x lines_joined:319 row_value:349 adopt_quickstart_domains:4284 derive_release_archive_image_tag:6299 lancache_channel_image_refs:6663 write_lancache_image_refs:6895 merge_retired_ui_settings:10529
+    while IFS= read -r line; do
+## 8x ask:425 ensure_host_ipv4:1422 convergence_resume_command:6168 convergence_resume_command:6171 migrate_env_for_update:7257 restore_cleanup:7930 _stack_health_round:9088
+    if [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then
+## 8x on_exit:636 channel_follows_images:6692 cmd_restore:8174 channel_code_checkout:9630 cmd_reset_to_last_known_good_config:11192 lancache_repo_file_text:11975 run_setup_of_ref:11999
+    EXIT_HANDLER="${1:-}"
+## 8x dns_upstream_split:1016 docker_is_from_fedora:2424 legacy_dir_holds_data:3475 git_tracks_env:3707 lancache_promote_lock_held:6543 has_local_source:9550 is_nonempty_value:12045
+    [[ -n "${_split_port_ref}" ]]
+## 8x ensure_host_ipv4:1434 choose_lancache_channel:1917 start_stack_later:4661 cmd_update_ip:11748 cmd_update_ip:11762 cmd_update_ip:11779 cmd_configure_upstream_dns:11913
+    printf "\n"
+## 8x install_docker_apt_repo:2197 install_docker_apt:2240 install_docker_apt:2260 assert_resolved_image_tag_platform_supported:5740 guard_project_is_own:7797 _probe_ips_into:8904 reset_dns_to_last_known_good_config:11562
+    [[ -n "${codename}" ]] \
+## 8x rpm_installed_package_list:2294 install_docker_rpm:2390 migrate_quickstart_install:4398 migrate_quickstart_install:4447 lancache_tag_kind:6388 lancache_image_refs_for_tag:6821 migrate_env_for_update:7201
+    if list_has "${package}" "${installed}"; then
+## 8x env_key_has_usable_secret:3066 die_if_env_local_sets:3270 env_key_or_old_name:3416 env_or_sot_default:5282 shell_or_env_value:5293 require_env_value:5583 ensure_secret_env_key:5624
+    value=$(get_env_var "${key}" "${env_file}") || exit $?
+## 8x legacy_state_path:3458 psl_backup_dir:5094 psl_repo_path:5160 openrc_init_file:5788 channel_code_dir:9419 channel_active_link:9439 channel_active_stack:9448
+    printf '%s/%s\n' "${LEGACY_STATE_ROOT}" "${child}"
+## 8x migrate_legacy_ca:4133 psl_backup:5118 copy_with_attributes:7671 copy_with_attributes:7675 backup_compose_volumes:7686 cmd_backup:7988 check_unpacked_backup:8138
+    mkdir -p "${dest}" || die "Failed to create the CA state dir ${dest} (exit $?)."
+## 7x on_exit:628 choose_lancache_channel:1899 env_file_parse:2922 prod_state_role_sub:4098 migrate_env_for_update:7112 guard_project_is_own:7804 cmd_restore:8286
+    if [[ "${EXIT_FRAME_PID}" != "${BASHPID}" ]]; then
+## 7x ip_value_form:936 compose_profiles_for:1796 install_docker_apt:2270 install_docker_apt:2272 install_docker_rpm:2383 docker_buildx_packages_into:2435 cmd_update_ip:11811
+    _ipv_parts=("${_ipv_hg[@]}")
+## 7x dns_forward_zone_problem:1055 dns_upstream_zone_problem:1072 dns_upstream_zone_problem:1082 dns_names_joined:1103 dns_forward_zones_form:1117 lan_domain_problem:1176 canonical_dns_zone:11461
+    zone=$(dns_name_normalized "$1") || exit $?
+## 7x ensure_docker_userland_proxy:2538 ensure_docker_userland_proxy:2566 migrate_quickstart_install:4363 migrate_quickstart_install:4365 psl_backup_list:5103 logbundle_redact_stream:10862 lancache_repo_file_text:11971
+    if [[ -f "${file}" ]]; then
+## 7x resolve_stack_dir_checked:3618 cmd_restore:8176 cmd_update:10151 cmd_converge_tick:10628 cmd_converge_reconcile:10658 cmd_reset_to_last_known_good_config:11183 cmd_reset_sign_in:11678
+    dir=$(resolve_stack_dir "$1") || exit $?
+## 7x enable_stack_units:4636 host_unit_action:5884 host_unit_words_into:5907 pause_convergence:5971 reconcile_auto_update_timer_state:10579 cmd_converge_tick:10641 assert_secondary_host_free:12149
+    unit_name=$(host_unit_name "${unit}") || exit $?
+## 7x lancache_channel_words:6257 validate_lancache_image_channel:6270 lancache_image_refs_for_tag:6820 migrate_env_for_update:7072 is_channel_layout_repo:9469 lancache_other_channels:10479 host_stack_dirs:12076
+    channels=$(lancache_release_rows channel) || exit $?
+## 7x copy_with_attributes:7670 rollback_stack_update:9150 cmd_debug:10709 logbundle_host_path_listing:10971 cmd_create_logs_for_issue:11108 assert_secondary_host_free:12123 own_secondary_dir:12200
+    if [[ -d "${src}" ]]; then
+## 7x capture_stack_health_baseline:8982 wait_for_stack_health:9060 _stack_health_round:9084 apply_stack_update_ordered:9283 stack_up:10269 cmd_debug:10698 cmd_create_logs_for_issue:11076
+    for svc in "${services[@]}"; do
+## 6x try_operation_lock:717 channel_code_checkout:9650 install_repo_follow_channel:9695 cmd_update:10167 run_setup_of_ref:12004 cmd_secondary:12499
+    export LANCACHE_OPERATION_LOCK_FD="${fd}"
+## 6x compose_profiles_for:1794 install_dir_is:3684 prod_state_role_sub:4097 secondary_https_bind:5611 cmd_secondary:12534 cmd_secondary:12645
+    secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+## 6x choose_lancache_channel:1893 legacy_repo_root:5035 runtime_defaults_list:5314 image_pin_fingerprints:6866 rollback_stack_update:9170 logbundle_redact_env_file:10920
+    if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+## 6x _env_interpolate:2793 _env_unescape:2819 env_file_parse:2928 env_file_parse:2932 generate_secret_value:3104 compose_volume_names:7654
+    out+="${value}"
+## 6x finish_quickstart_migration:4538 resume_convergence_at_exit:6003 rollback_stopped_update:6119 backup_cleanup:7920 restore_cleanup:7952 perform_stack_update_flow:10142
+    resume_convergence
+## 6x write_lancache_openrc_services:4731 write_lancache_systemd_units:4799 prod_env_default:5273 sot_compose_env:5361 cmd_openrc_loop:10365 load_script_dir_sot:12896
+    defaults=$(runtime_defaults_list) || exit $?
+## 6x host_image_platform:5709 host_unit_exists:5807 host_unit_active:5835 host_unit_enabled:5854 lancache_direct_image_tag:6925 stack_stopped_by_hand:10609
+    *) return 1 ;;
+## 6x resume_convergence_at_exit:6000 settings_exit:6042 env_change_exit:6069 resumed_update_stopped:6094 die_convergence_kept_paused:6140 restore_cleanup:7949
+    keep_convergence_paused
+## 6x cmd_restore:8373 rollback_stack_update:9177 channel_active_stack:9447 set_active_channel_dir:9491 write_top_setup_sh:9508 install_repo_follow_channel:9681
+    link=$(channel_active_link) || exit $?
+## 5x list_has:338 dns_upstream_zone_problem:1074 dns_upstream_zone_problem:1081 dns_forward_zones_form:1116 restore_quickstart_mounts:4253
+    for item in "${items[@]}"; do
+## 5x ask_checked:458 prompt_dns_upstream:1218 choose_bind_ip:1626 choose_lancache_channel:1919 poll_until:2500
+    while true; do
+## 5x ask_list:517 bool_word:578 install_packages:2063 cmd_openrc_loop:10382 http_post_or_die:11261
+    *) die "ask_list: unknown option $1" ;;
+## 5x sot_flag:533 prod_state_subdir:4026 deploy_prod_repo_input_paths:5063 sot_dir_below:10740 sot_dir_below:10741
+    value=$(prod_env_default "$1") || exit $?
+## 5x is_valid_dhcp_mode:1718 stack_compose_owns_name:2692 docker_volume_exists:3810 host_unit_enabled:5852 is_channel_branch:6422
+    list_has "$1" "${known[@]}"
+## 5x ensure_docker_userland_proxy:2547 write_lancache_host_services:4601 host_unit_action:5864 host_unit_name:5895 host_unit_words_into:5906
+    service_manager=$(host_service_manager) || exit $?
+## 5x cmd_install_requirements:2677 note_env_overrides:3789 validate_lancache_image_channel:6271 derive_release_archive_image_tag:6303 derive_release_archive_image_tag:6308
+    requirements=$(lines_joined ' ' "${REQUIREMENTS_TEXT}") || exit $?
+## 5x env_file_parse:2862 env_file_parse:2919 psl_backup:5129 lancache_channel_image_refs:6672 logbundle_redact_env_file:10919
+    n=$((n + 1))
+## 5x runtime_env_file_for_install_dir:3743 rename_lone_env_local:3766 migrate_quickstart_install:4319 cmd_secondary:12376 cmd_secondary:12512
+    env_file="${env_file}/.env"
+## 5x stack_compose:3830 assert_secondary_host_free:12124 own_secondary_dir:12205 own_secondary_dir:12220 cmd_secondary:12519
+    real=$(physical_dir "${install_dir}") || exit $?
+## 5x migrate_quickstart_install:4419 migrate_env_for_update:7059 update_code_plan:9821 cmd_update:10164 cmd_auto_update:10453
+    channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
+## 5x migrate_quickstart_install:4488 capture_stack_health_baseline:8971 wait_for_whole_stack:9118 perform_stack_update_flow:10038 cmd_debug:10727
+    set_health_context "${stack_dir}" "${new_env}"
+## 5x finish_quickstart_migration:4515 refresh_host_services:4625 cmd_restore:8378 perform_stack_update_flow:10137 cmd_secondary:12767
+    write_lancache_host_services "${stack_dir}"
+## 5x finish_quickstart_migration:4546 rollback_quickstart_migration:4584 assert_primary_host_free:12107 assert_secondary_host_free:12132 remove_moved_secondary_settings:12845
+    while IFS= read -r dir; do
+## 5x stack_unit_install_dir:4690 host_unit_exists:5803 host_unit_active:5832 host_unit_enabled:5847 stack_stopped_by_hand:10605
+    openrc)
+## 5x resolve_lancache_image_channel:6360 resolve_lancache_image_tag:6953 update_code_plan:9824 cmd_update:10165 cmd_auto_update:10454
+    tag=$(stack_image_tag "${env_file}") || exit $?
+## 5x wait_for_stack_health:9053 _stack_health_round:9097 _stack_health_round:9105 stack_up:10275 env_keys_snapshot_into:11579
+    if (( ${#regressed_services[@]} > 0 )); then
+## 4x choose_lan_binds:1695 choose_lan_binds:1697 migrate_env_for_update:7051 cmd_update_ip:11764
+    require_separate_lan_ips "${!1}" "${!2}"
+## 4x ensure_apt_docker_client:2153 install_docker_apt:2248 install_docker_apt:2262 install_docker_apt:2276
+    apt_install "${APT_DOCKER_CLI}" || die "Failed to install ${APT_DOCKER_CLI} (exit $?)."
+## 4x install_docker_apt_repo:2181 rpm_conflicting_docker_packages:2322 install_docker_rpm:2398 cmd_create_logs_for_issue:11034
+    os_id=$(os_release_field ID) || exit $?
+## 4x ensure_stack_requirements_installed:2608 perform_stack_update_flow:10019 cmd_update_ip:11723 cmd_secondary:12577
+    assert_prebuilt_image_platform_supported
+## 4x ensure_stack_requirements_installed:2625 guard_restore_shared_project_volumes:7815 merge_retired_ui_settings:10506 logbundle_named_volume_listing:10933
+    if ! command_available docker; then
+## 4x env_key_statements:2960 cmd_backup:8001 cmd_backup:8025 list_kea_snapshot_ids:11223
+    [[ -e "${f}" ]] || continue
+## 4x env_deviation_line:3291 sot_compose_env:5384 lancache_image_refs_for_tag:6844 lancache_image_refs_in_env:6883
+    printf '%s=%s\n' "$1" "$2"
+## 4x set_env_key_unless_default:3301 migrate_quickstart_install:4390 ensure_secret_env_key:5631 migrate_env_for_update:7348
+    set_env_key "$1" "$2" "$4" || exit $?
+## 4x set_env_key_unless_default:3303 drop_non_positive_env_key:3562 adopt_moved_config_prod_keys:5424 migrate_env_for_update:7127
+    remove_env_key "$1" "$4" || exit $?
+## 4x install_state_root:3584 install_dir_is:3688 cmd_secondary:12518 old_secondary_act:12800
+    if is_prod_stack_path "${install_dir}"; then
+## 4x stack_env_context:3609 stack_compose:3850 prod_state_dir_for_key:4070 migrate_env_for_update:7148
+    _state_ref=$(install_state_root "${install_dir}" "${_env_ref}") \
+## 4x role_env_into:3887 migrate_env_for_update:7041 cmd_update_ip:11735 cmd_configure_upstream_dns:11904
+    primary=$(get_env_var IP_HTTP "${env_file}") || exit $?
+## 4x copy_volume_to_dir:3988 copy_volume_to_dir:4006 copy_local_source:9602 cmd_converge_tick:10633
+    if [[ -e "${dir}" ]]; then
+## 4x copy_volume_to_dir:4000 backup_compose_volumes:7705 restore_compose_volumes:7739 merge_retired_ui_settings:10559
+    src=$(volume_dir "${volume}") || exit $?
+## 4x migrate_quickstart_install:4386 sot_compose_env:5366 sot_compose_env:5382 logbundle_collect_secret_values:10830
+    for key in "${path_key_list[@]}"; do
+## 4x migrate_quickstart_install:4395 adopt_moved_config_prod_keys:5447 adopt_config_prod_edits:5503 cmd_secondary:12702
+    keys=$(env_file_keys "${old_env}") || exit $?
+## 4x migrate_quickstart_install:4396 adopt_config_prod_edits:5504 backup_manifest:7485 logbundle_collect_secret_values:10796
+    while IFS= read -r key; do
+## 4x migrate_quickstart_install:4489 cmd_restore:8356 perform_stack_update_flow:10113 perform_stack_update_flow:10118
+    validate_compose_config "${stack_dir}"
+## 4x migrate_quickstart_install:4496 perform_stack_update_flow:10123 apply_env_change_gated:11665 cmd_configure_upstream_dns:11941
+    finish_gated_change "${apply_rc}" \
+## 4x finish_quickstart_migration:4519 finish_quickstart_migration:4526 finish_quickstart_migration:4533 backup_manifest:7477
+    while IFS= read -r copy; do
+## 4x refresh_host_services:4621 stack_unit_install_dir:4683 resume_convergence:5990 stack_stopped_by_hand:10598
+    host_unit_exists "${STACK_UNIT}" || return 0
+## 4x host_unit_words_into:5908 migrate_env_for_update:7341 package_name_for_tool:7399 old_secondary_act:12818
+    case "${manager}:$3" in
+## 4x resolve_lancache_image_channel:6363 lancache_channel_ref_pass:6580 lancache_other_channels:10480 cmd_secondary:12402
+    release=$(lancache_release_rows release) || exit $?
+## 4x lancache_channel_code_ref:6431 resolve_lancache_image_tag:6955 require_one_code_choice:9529 require_local_source_fits:9583
+    if [[ "${kind}" = fixed ]]; then
+## 4x lancache_channel_code_ref:6435 lancache_direct_image_tag:6922 resolve_lancache_image_tag:6972 migrate_env_for_update:7078
+    validate_lancache_image_tag "${tag}"
+## 4x channel_images_commit:6746 channel_stack_commit:6793 update_resume_handoff:9959 merge_retired_ui_settings:10533
+    ref="${ref#*=}"
+## 4x channel_stack_commit:6810 require_one_code_choice:9525 copy_local_source:9606 cmd_secondary:12479
+    [[ "${newest}" = "${tip}" ]] \
+## 4x migrate_env_for_update:7220 cmd_debug:10711 cmd_secondary:12363 cmd_secondary:12772
+    elif [[ -n "${cache_max_size}" ]]; then
+## 4x cmd_backup:7963 cmd_compose:10191 cmd_create_logs_for_issue:10984 cmd_secondary:12291
+    while [[ $# -gt 0 ]]; do
+## 4x restore_move_unarchived_files_aside:8087 check_unpacked_backup:8139 copy_stack_settings:9772 cmd_secondary:12720
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+## 4x _tcp_port_reachable:8829 logbundle_named_volume_listing:10940 cmd_create_logs_for_issue:11067 rollback_env_keys:11609
+    if [[ "${rc}" -ne 0 ]]; then
+## 4x capture_stack_health_baseline:8980 wait_for_whole_stack:9119 apply_stack_update_ordered:9278 dns_upstream_is_live:11832
+    wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+## 4x require_local_source_fits:9582 update_code_plan:9848 update_repo_and_resume:9903 update_repo_and_resume:9906
+    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+## 4x copy_local_source:9604 copy_local_source:9605 channel_code_checkout:9644 install_repo_follow_channel:9683
+    have=$(code_version "${dir}") || exit $?
+## 4x channel_code_checkout:9632 switch_channel_dir_and_resume:9784 update_code_plan:9830 host_stack_dirs:12078
+    dir=$(channel_code_dir "${channel}") || exit $?
+## 4x update_code_plan:9818 update_pending_reasons:9996 perform_stack_update_flow:10093 perform_stack_update_flow:10107
+    if install_dir_is prod "${install_dir}"; then
+## 4x assert_primary_host_free:12103 assert_secondary_host_free:12131 own_secondary_dir:12193 remove_moved_secondary_settings:12844
+    dirs=$(host_stack_dirs) || exit $?
+## 3x lines_joined:321 migrate_env_for_update:7034 channel_code_checkout:9640
+    out="${line}" first=0
+## 3x _list_answer_ok:493 is_valid_dhcp_ntp_list:891 migrate_env_restore:6993
+    for entry in "${items[@]}"; do
+## 3x remove_work_paths:684 adopt_quickstart_domains:4297 stack_up:10278
+    (( ${#WORK_PATHS[@]} > 0 )) || return 0
+## 3x try_operation_lock:715 migrate_quickstart_install:4373 migrate_quickstart_install:4499
+    stamp=$(utc_stamp iso) || exit $?
+## 3x try_operation_lock:720 with_env_lock:3184 with_env_lock:3190
+    exec {fd}>&-
+## 3x let_units_start:770 run_without_operation_lock:788 with_env_lock:3174
+    "$@"
+## 3x let_units_start:773 os_release_field:2167 restore_move_unarchived_files_aside:8071
+    note=$(cat -- "${OPERATION_LOCK_FILE}") || die "Failed to read ${OPERATION_LOCK_FILE} (exit $?)."
+## 3x let_units_start:775 with_env_lock:3188 yes_no_or_die:4945
+    "$@" || rc=$?
+## 3x dns_upstream_zone_problem:1090 env_file_parse:2930 cmd_secondary:12551
+    elif [[ "${local_zone}" = 1 ]]; then
+## 3x stack_bind_rows:1491 copy_volume_to_dir:3998 cmd_secondary:12711
+    mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+## 3x free_bind_ip_into:1599 reset_kea_to_last_known_good_config:11408 cmd_secondary:12395
+    addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+## 3x free_bind_ip_into:1604 rewrite_env_key_locked:3241 logbundle_collect_secret_values:10811
+    [[ "${candidate}" != "${current}" ]] || continue
+## 3x free_bind_ip_into:1611 choose_bind_ip:1635 require_free_binds:1667
+    port_holders_into held "${foreign[@]}"
+## 3x require_free_binds:1665 path_manifest:3915 migrate_quickstart_install:4453
+    [[ -z "${twice}" ]] || die "The stack would bind the same address twice: ${twice//$'\n'/, }. Choose another IP; nothing was changed."
+## 3x set_compose_profiles:1760 die_if_env_local_sets:3269 verify_stack_functional_health:8924
+    if (( $# > 2 )); then
+## 3x compose_profiles_for:1804 adopt_quickstart_domains:4286 wanted_stack_services:9030
+    ! list_has "${profile}" "${kept[@]}" || continue
+## 3x choose_lancache_channel:1894 resolve_lancache_image_channel:6365 cmd_secondary:12446
+    validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
+## 3x choose_lancache_channel:1908 generate_secret_value:3092 assert_prebuilt_image_platform_supported:5662
+    list_has "${default}" "${selectable}" \
+## 3x install_docker_parts:2452 require_docker_buildx:5683 package_name_for_tool:7398
+    manager=$(host_package_manager) || exit $?
+## 3x poll_until:2504 exec_setup_sh:9940 secondary_start_failed:12881
+    _poll_rc=$?
+## 3x wait_for_docker_daemon:2525 wait_for_stack_health:9045 dns_upstream_is_live:11833
+    poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+## 3x ensure_stack_requirements_installed:2618 capture_stack_health_baseline:8970 perform_stack_update_flow:10033
+    install_health_gate_tools
+## 3x ensure_stack_requirements_installed:2623 cmd_restore:8196 perform_stack_update_flow:10023
+    install_secret_generator_tools
+## 3x ensure_stack_requirements_installed:2632 enable_stack_units:4635 start_stack_later:4653
+    host_unit_action "${DOCKER_UNIT}" enable
+## 3x ensure_stack_requirements_installed:2633 start_stack_units:4670 cmd_converge_tick:10638
+    host_unit_action "${DOCKER_UNIT}" start
+## 3x _env_interpolate:2739 _env_unescape:2820 _env_unescape:2828
+    text="${text:1}"
+## 3x _env_interpolate:2744 _env_unescape:2823 env_file_parse:2867
+    text="${text:${#name}}"
+## 3x _env_interpolate:2760 _env_interpolate:2762 env_file_parse:2936
+    i=$((i + 1))
+## 3x _env_interpolate:2800 _env_unescape:2830 prod_state_dir_for_key:4081
+    _ENV_P_VALUE_OUT="${out}${text}"
+## 3x _env_unescape:2811 env_file_parse:2898 generate_secret_value:3106
+    c="${text:0:1}"
+## 3x env_key_statements:2964 rewrite_env_key_locked:3232 remove_moved_secondary_settings:12847
+    [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
+## 3x env_file_keys:3008 rewrite_env_key_locked:3227 lancache_image_refs_in_env:6880
+    env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+## 3x rewrite_env_key_locked:3233 rewrite_env_key_locked:3242 logbundle_redact_env_file:10914
+    for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
+## 3x die_if_env_local_sets:3271 env_deviation_line:3289 ensure_secret_env_key:5626
+    [[ "${value}" != "$3" ]] || return 0
+## 3x set_env_key:3281 env_deviation_line:3290 env_key_fill:3362
+    validate_env_value "${key}" "${value}"
+## 3x env_key_fill:3383 env_key_fill:3393 set_optional_env_path_override_if_needed:3517
+    existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
+## 3x env_key_fill:3385 env_key_fill:3395 set_optional_env_path_override_if_needed:3523
+    set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+## 3x legacy_state_root_has_known_children:3485 migrate_env_for_update:7202 backup_manifest:7491
+    path=$(legacy_state_path "${child}") || exit $?
+## 3x set_optional_env_path_override_if_needed:3520 set_optional_env_path_override_if_needed:3529 env_keys_write_locked:11597
+    remove_env_key "${key}" "${env_file}" || return $?
+## 3x stack_settings_dir:3644 cmd_restore:8262 cmd_secondary:12511
+    dir=$(secondary_settings_dir "$1") || exit $?
+## 3x install_dir_is:3696 is_channel_root_dir:9458 same_secondary:12066
+    [[ "${found}" = "${role}" ]]
+## 3x stack_compose:3846 adopt_moved_config_prod_keys:5446 logbundle_collect_secret_values:10803
+    [[ -f "${override}" ]] || continue
+## 3x copy_volume_to_dir:3993 copy_volume_to_dir:4004 adopt_moved_config_prod_keys:5436
+    [[ "${have}" == "${want}" ]] \
+## 3x copy_volume_to_dir:4009 write_file_atomically:5557 move_aside_into:8063
+    mv -- "${stage}" "${dir}" || die "Failed to move ${stage} to ${dir} (exit $?)."
+## 3x secondary_name_of:4118 cmd_secondary:12347 cmd_secondary:12352
+    rule=$(secondary_name_rule) || exit $?
+## 3x restore_quickstart_mounts:4197 require_usable_checkout:4902 config_prod_edited_files:5475
+    [[ -e "${old_dir}/.git" ]] || return 0
+## 3x restore_quickstart_mounts:4198 reset_stack_to_last_known_good_config:11500 reset_dns_to_last_known_good_config:11529
+    install_missing_tools jq
+## 3x restore_quickstart_mounts:4263 ensure_channel_checkout:9480 copy_local_source:9610
+    mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)."
+## 3x migrate_quickstart_install:4317 migrate_env_for_update:7024 perform_stack_update_flow:10036
+    rename_lone_env_local "${stack_dir}"
+## 3x migrate_quickstart_install:4321 check_unpacked_backup:8117 cmd_restore:8181
+    [[ -f "${old_env}" ]] || die "Cannot migrate ${old_dir}: ${old_env} is missing."
+## 3x migrate_quickstart_install:4326 migrate_quickstart_install:4345 perform_stack_update_flow:10078
+    begin_stack_change update
+## 3x migrate_quickstart_install:4355 die_convergence_kept_paused:6141 run_rollback:9249
+    rollback_is_over
+## 3x migrate_quickstart_install:4358 perform_stack_update_flow:10077 apply_env_change_gated:11653
+    capture_stack_health_baseline "${old_dir}" "${old_env}"
+## 3x migrate_quickstart_install:4441 migrate_quickstart_install:4443 merge_retired_ui_settings:10531
+    list_has "${volume}" "${prod_volumes}" && continue
+## 3x write_lancache_host_services:4602 write_lancache_openrc_services:4730 write_lancache_systemd_units:4798
+    setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
+## 3x refresh_host_services:4622 assert_primary_host_free:12104 assert_secondary_host_free:12147
+    owner=$(stack_unit_install_dir) || exit $?
+## 3x enable_stack_units:4634 start_stack_later:4657 start_stack_units:4669
+    for unit in "${STACK_UNITS[@]}"; do
+## 3x start_stack_later:4647 settings_exit:6040 lancache_channel_ref_pass:6586
+    if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
+## 3x start_stack_later:4658 convergence_resume_command:6172 cmd_converge_tick:10642
+    command=$(host_unit_command "${unit}" start) || exit $?
+## 3x stack_unit_install_dir:4685 host_unit_exists:5798 stack_stopped_by_hand:10600
+    systemd)
+## 3x stack_unit_install_dir:4687 host_unit_exists:5801 host_unit_action:5887
+    [[ "${rc}" -eq 0 ]] || die "Failed to read the directory of ${STACK_UNIT} (exit ${rc}): ${out}"
+## 3x stack_unit_install_dir:4691 write_lancache_openrc_services:4740 host_unit_exists:5804
+    init_file=$(openrc_init_file "${STACK_UNIT}") || exit $?
+## 3x unit_setup_sh:4704 reset_kea_to_last_known_good_config:11413 cmd_update_ip:11774
+    [[ "${root}" != "$1" ]] || root="${SCRIPT_DIR}"
+## 3x require_clean_repo:4913 require_local_source_fits:9579 remove_root_checkout:9721
+    changes=$(git_tracked_changes "${repo_dir}") || exit $?
+## 3x require_images_fit:4933 require_one_code_choice:9534 require_local_source_fits:9590
+    branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+## 3x ensure_ui_password_hash:5235 ensure_ui_password_hash:5242 cmd_reset_sign_in:11696
+    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+## 3x write_file_atomically:5533 copy_with_attributes:7674 cmd_restore:8214
+    dir=$(dirname "${target}") || exit $?
+## 3x assert_resolved_image_tag_platform_supported:5750 pause_convergence:5970 secondary_start_failed:12880
+    || {
+## 3x host_unit_exists:5796 host_unit_active:5829 host_unit_enabled:5844
+    manager=$(host_service_manager) || return $?
+## 3x is_channel_branch:6420 lancache_channel_code_ref:6440 pin_channel_stack:6727
+    rows=$(lancache_channel_source_branches) || exit $?
+## 3x channel_images_commit:6744 channel_stack_commit:6782 lancache_image_refs_for_tag:6827
+    rows=$(channel_pin_rows) || exit $?
+## 3x migrate_env_for_update:7027 require_stack_env_file:7531 cmd_update:10163
+    require_env_file "${install_dir}" "${env_file}"
+## 3x migrate_env_for_update:7039 migrate_env_for_update:7132 perform_stack_update_flow:10066
+    env_key_or_old_name "${env_file}" move || exit $?
+## 3x migrate_env_for_update:7050 cmd_update_ip:11736 cmd_configure_upstream_dns:11905
+    ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
+## 3x migrate_env_for_update:7098 lancache_auto_update_should_proceed:10421 kea_reply_check:11348
+    if [[ "${preserve_image_tag}" != "1" ]]; then
+## 3x migrate_env_for_update:7279 wanted_stack_services:9024 cmd_configure_upstream_dns:11903
+    dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+## 3x compose_volume_names:7645 cmd_backup:8013 perform_stack_update_flow:10056
+    project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
+## 3x backup_compose_volumes:7692 cmd_restore:8321 cmd_restore:8350
+    if ! install_dir_is secondary "${install_dir}"; then
+## 3x cmd_backup:7982 kept_copy_name:8053 cmd_create_logs_for_issue:11001
+    stamp=$(utc_stamp) || exit $?
+## 3x cmd_backup:8000 cmd_backup:8024 cmd_restore:8305
+    while IFS= read -r path; do
+## 3x cmd_backup:8005 cmd_backup:8029 cmd_restore:8316
+    done < "${dest}/manifest.txt" || exit $?
+## 3x cmd_backup:8026 cmd_restore:8228 cmd_restore:8306
+    rel="${path#/}"
+## 3x check_unpacked_backup:8131 cmd_restore:8331 perform_stack_update_flow:10024
+    if install_dir_is quickstart "${archived_dir}"; then
+## 3x cmd_restore:8323 cmd_debug:10684 compose_config_value:11298
+    cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
+## 3x cmd_restore:8380 cmd_auto_update:10452 reconcile_auto_update_timer_state:10583
+    auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+## 3x start_admin_ui:9264 apply_stack_update_ordered:9277 ui_container_exec:11486
+    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+## 3x checkout_own_branch:9366 require_local_source_fits:9589 update_repo_and_resume:9902
+    branch=$(checkout_branch_name "$1") || exit $?
+## 3x channel_checkout_target:9389 ensure_channel_checkout:9478 require_local_source_fits:9573
+    if [[ ! -e "${repo_dir}/.git" ]]; then
+## 3x channel_checkout_target:9393 has_local_source:9549 update_code_plan:9829
+    branch=$(checkout_own_branch "${repo_dir}") || exit $?
+## 3x perform_stack_update_flow:10136 own_secondary_dir:12198 cmd_secondary:12765
+    unit_dir=$(channel_active_stack) || exit $?
+## 3x cmd_update:10160 cmd_converge_reconcile:10667 logbundle_redact_env_file:10897
+    if [[ ! -f "${PROD_COMPOSE}" ]]; then
+## 3x logbundle_collect_secret_values:10812 logbundle_collect_secret_values:10823 logbundle_redact_env_file:10912
+    env_key_is_secret "${key}" || continue
+## 3x reset_kea_to_last_known_good_config:11396 reset_stack_to_last_known_good_config:11499 reset_dns_to_last_known_good_config:11528
+    env_file=$(require_stack_env_file "${install_dir}") || exit $?
+## 3x require_env_changes_apply:11630 apply_env_change_gated:11644 die_if_any_empty:12019
+    for pair in "$@"; do
+## 3x cmd_reset_sign_in:11680 cmd_update_ip:11731 cmd_configure_upstream_dns:11897
+    env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+## 3x dns_container_into:12094 assert_secondary_host_free:12160 secondary_start_failed:12882
+    name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
