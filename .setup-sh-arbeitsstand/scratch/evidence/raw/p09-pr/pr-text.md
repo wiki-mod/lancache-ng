@@ -52,7 +52,7 @@ A failed update or restore used to be able to leave the network without DNS or w
 ## Risk / Rollback / Follow-up
 - setup.sh is the entry point of every installation. Risk: a path that the container probes below do not cover.
 - Rollback: revert the PR. An older setup.sh does not know `<state root>/secondary`: copy the settings of a moved secondary back to `deploy/prod` of its channel first. Not tested on a real host.
-- The nightly images carry the old telemetry paths until CI builds new ones; until then the Admin UI shows no host network counters.
+- The nightly images carry the old telemetry paths until this branch is merged and a nightly is built; until then the Admin UI shows no host network counters with the compose file of this branch.
 - After a full disk Docker can report a stopped container as running; setup.sh then does not start it, as before. `docker start <name>` helps.
 
 ### Stateful behavior (AG-OP-013)
@@ -97,7 +97,9 @@ The real `setup.sh` ran in containers; Docker, the registry and the service mana
 - a channel switch of a secondary whose start fails and whose `current` link cannot be set back
 - channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device. An earlier draft ran on virtual machines; those runs do not count for this code.
+The CI of this pull request is green at aea54f6d (run 52069895446): it built `services`, `dns`, `dhcp` and `ui` for both platforms, and `validate` started the stack with these images: `STACK_ACCEPTED`, DNS and proxy probes pass.
+
+Not run: real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device. An earlier draft ran on virtual machines; those runs do not count for this code.
 
 ## Type of change
 - [x] Bug fix

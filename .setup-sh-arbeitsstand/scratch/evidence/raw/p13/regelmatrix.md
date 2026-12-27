@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 106, N/A 82, ENTFALLEN 22, OFFEN 7, VERSTOSS 7.
+224 Regeln: OK 108, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 5.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
-| AG-CI-014 | OFFEN | CI des PR 2044 rot: validate ohne Images; Ursache Nightly-Workflow auf master | PR 2044 |
+| AG-CI-014 | OK | CI des PR 2044 grün an aea54f6d, Läufe 52069895446 und 52070761313 | PR 2044 |
 | AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
@@ -74,7 +74,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-GH-005 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
 | AG-GH-006 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
 | AG-GH-007 | ENTFALLEN | SUPERSEDED BY [AG-GH-001] |  |
-| AG-GH-008 | OFFEN | Label und Milestone beim Öffnen gesetzt; Board-Zuordnung durch die CI noch zu prüfen | PR 2044 |
+| AG-GH-008 | OK | Label und Milestone beim Öffnen gesetzt; Board gesetzt und gelesen | PR 2044 |
 | AG-GH-009 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
 | AG-GH-010 | OK | Inhalt und Titel des PR-Texts | ci.sh check pr-template ok, pr-title ok |
 | AG-GH-011 | N/A | kein Teil-PR |  |

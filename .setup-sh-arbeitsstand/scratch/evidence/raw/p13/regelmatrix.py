@@ -18,7 +18,7 @@ j('AG-CDN-001','OK','Domainliste und PSL unverändert als Quelle; Neustart über
 # CI
 j('AG-CI-001 AG-CI-002 AG-CI-003 AG-CI-004 AG-CI-005 AG-CI-007 AG-CI-008 AG-CI-009 AG-CI-010 AG-CI-011 AG-CI-012 AG-CI-013 AG-CI-015 AG-CI-016 AG-CI-017 AG-CI-018 AG-CI-019 AG-CI-021 AG-CI-022 AG-CI-023','N/A','kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037','git diff --name-only')
 j('AG-CI-006','OK','Vorgaben kommen aus dem SOT; Bootstrap-Kopien prüft sot-identity-inputs','ci.sh check sot-identity-inputs 0')
-j('AG-CI-014','OFFEN','CI des PR 2044 rot: validate ohne Images; Ursache Nightly-Workflow auf master','PR 2044')
+j('AG-CI-014','OK','CI des PR 2044 grün an aea54f6d, Läufe 52069895446 und 52070761313','PR 2044')
 j('AG-CI-020','OK','keine Abfrage von Actions','')
 # Code
 j('AG-CODE-001 AG-CODE-002 AG-CODE-009 AG-CODE-012','OK','Kommentare What/Why/From, Länge und Form','ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158)')
@@ -36,7 +36,7 @@ j('AG-FEAT-003','OK','keine unfertige Funktion entfernt; entfallene Funktionen z
 j('AG-GH-001','OK','Commits, Code und PR-Text englisch','ci.sh check language-policy 0')
 j('AG-GH-002 AG-GH-009 AG-GH-014 AG-GH-015 AG-GH-016 AG-GH-020 AG-GH-021 AG-GH-022 AG-GH-023','N/A','kein Issue und kein Kommentar angelegt oder geändert, kein gh stack','F-001')
 j('AG-GH-003 AG-GH-004 AG-GH-005 AG-GH-006','OK','„Refs #1683“, kein Schlüsselwort zum Schließen','pr-text.md')
-j('AG-GH-008','OFFEN','Label und Milestone beim Öffnen gesetzt; Board-Zuordnung durch die CI noch zu prüfen','PR 2044')
+j('AG-GH-008','OK','Label und Milestone beim Öffnen gesetzt; Board gesetzt und gelesen','PR 2044')
 j('AG-GH-010 AG-GH-018','OK','Inhalt und Titel des PR-Texts','ci.sh check pr-template ok, pr-title ok')
 j('AG-GH-011','N/A','kein Teil-PR','')
 j('AG-GH-012','OFFEN','erst nach dem Merge prüfbar','')
