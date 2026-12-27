@@ -1368,21 +1368,20 @@ lan_ip_state_into() {
 # Why: compose cannot bind an IP that no interface holds
 # From: Issue #1683
 ensure_host_ipv4() {
-    local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state asks=1 by_hand
-    local -a missing_ips=() unsure=()
+    local ref="" ip addrs="" found prefix="" dev="" state asks=1 by_hand
+    local -a ref_ips=() missing_ips=() unsure=()
+    list_items_into ref_ips "$1"
     shift
     # What: IPs go on the device of the first known one
     # Why: same link and subnet; no guessed device or mask
     # From: Issue #1683 | PR #2020
-    if addrs=$(host_ipv4_addresses); then
-        assigned=$(cut -d" " -f1 <<< "${addrs}") || exit $?
-    else
-        print_host_addresses_failed "$?" warn
-    fi
-    found=$(awk -v refs="${ref}" '!($1 in at) { at[$1] = $2 " " $3 " " $1 }
-        END { n = split(refs, r, " "); for (i = 1; i <= n; i++) if (r[i] in at) { print at[r[i]]; exit } }' <<< "${addrs}") || exit $?
-    ref=""
-    [[ -z "${found}" ]] || read -r prefix dev ref <<< "${found}" || exit $?
+    addrs=$(host_ipv4_addresses) || print_host_addresses_failed "$?" warn
+    for ip in "${ref_ips[@]}"; do
+        found=$(row_value "${ip}" ' ' "${addrs}") || continue
+        read -r prefix dev <<< "${found}" || exit $?
+        ref="${ip}"
+        break
+    done
     [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || terminal_available || asks=0
     # What: every IP is checked before the first is added
     # Why: a taken one stops the run with the host unchanged
@@ -1391,7 +1390,7 @@ ensure_host_ipv4() {
         # What: loopback IPs count as present
         # Why: the kernel answers 127/8 without an entry
         # From: Issue #1683 | PR #2017
-        if list_has "${ip}" "${assigned}" || is_loopback_ip "${ip}"; then
+        if row_value "${ip}" ' ' "${addrs}" > /dev/null || is_loopback_ip "${ip}"; then
             print_ok "${ip} already assigned"
             continue
         fi
@@ -12281,7 +12280,7 @@ read_secondary_kit() {
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
     local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
-    local response ddns_tsig_key tag_input secondary_rule_text host_ips
+    local response ddns_tsig_key tag_input secondary_rule_text
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
@@ -12616,8 +12615,7 @@ cmd_secondary() {
         print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
     fi
     if host_addrs=$(host_ipv4_addresses); then
-        host_ips=$(cut -d" " -f1 <<< "${host_addrs}") || exit $?
-        if list_has "${ip_http}" "${host_ips}"; then
+        if row_value "${ip_http}" ' ' "${host_addrs}" > /dev/null; then
             print_warn "Cache IP ${ip_http} is an address of this host; it must be the proxy IP of the primary."
         fi
     else
