@@ -1,7 +1,7 @@
 # entwicklungsbericht_setup_sh
 
 Entwicklungs- und Untersuchungsbericht zum Auftrag „Vollständige Konsolidierung von setup.sh“ (LanCache-NG, Repository wiki-mod/lancache-ng).
-Stand: 2026-12-05, 22:40 CET. Verfasser: Claude (Entwicklungsagent). Zweck: Übergabe an eine unabhängige KI zur Gegenanalyse. Der Bericht ist ohne Zugriff auf Chat, Kontextzusammenfassungen oder das lokale Scratch-Verzeichnis lesbar. Dateinamen werden nur zusammen mit ihrem relevanten Inhalt genannt.
+Stand: oberer Abschnitt 2026-12-27, alles Übrige 2026-12-05, 22:40 CET. Verfasser: Claude (Entwicklungsagent). Zweck: Übergabe an eine unabhängige KI zur Gegenanalyse. Der Bericht ist ohne Zugriff auf Chat, Kontextzusammenfassungen oder das lokale Scratch-Verzeichnis lesbar. Dateinamen werden nur zusammen mit ihrem relevanten Inhalt genannt.
 
 Kennzeichnung der Aussagen nach [AG-INT-001]:
 - **beobachtet** = in dieser Untersuchung gemessen oder gelesen (mit Befehl/Fundstelle);
@@ -13,26 +13,31 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 
 ---
 
-## Stand heute (2026-12-27, 17:00 CET)
+## Stand heute (2026-12-27, 18:20 CET)
 
 Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2026 und überholt.** Der Bericht wurde dazwischen 22 Tage nicht fortgeschrieben.
 
 | Punkt | 05.12.2026 | heute |
 |---|---|---|
-| Produktcode | keine Änderung | 72 Commits, PR 2044 als Entwurf gegen current_dev, CI grün (e9e49325) |
+| Produktcode | keine Änderung | 77 Commits, PR 2044 als Entwurf gegen current_dev (5296f5ec) |
 | ShellCheck mit --enable=all | 5.830 Befunde | 0, ohne Unterdrückung |
 | Verdachtsfälle zu Duplikaten | 38, keiner geprüft | geprüft und zusammengelegt oder mit Grund getrennt; keine Dublette bekannt |
-| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.041 Zeilen, 573 Funktionen |
+| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.049 Zeilen, 574 Funktionen |
 | Echte Installation | keine | Primary und Secondary per curl und bash auf nacktem Debian 13, Exit 0 und healthy |
 
 **Heute dazugekommen**
 - 46 Fähigkeiten in setup.sh neu durchsucht. Gefunden und behoben: sechs Dubletten und ein Fehler. Der Fehler: Brach der Rückweg der DNS-Einstellung oder eines 0.3-Umzugs ab, lief der Konvergenz-Timer trotzdem wieder an.
-- Danach erneut geprüft: Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
+- Alle 573 Funktionen einzeln ganz gelesen. Dabei und in weiteren Suchen fanden sich 26 Stellen, die eine Aufgabe selbst erledigten, für die es einen Owner gibt oder geben muss; behoben in 376c3adf, b55c1bcb, 83ea4c73, d7e7c432 und 5296f5ec. Drei dieser Commits beschreiben ihre Suche falsch; 5296f5ec berichtigt das. Sie waren mir vorher entgangen, es können also noch mehr übrig sein.
+- Am Endstand 5296f5ec noch einmal geprüft: Primary, Update ohne Änderung, Secondary, Backup und Restore auf nacktem Debian 13; dazu 20 Umzugsläufe von 0.3.2 und neun Proben. Mit dem Vorgabekanal `latest` wird der Stack dieses Zweigs nicht gesund, weil die Images vom November nicht zum Code passen; bis zur nächsten Veröffentlichung geht nur `nightly`.
+- Davor geprüft (e9e49325): Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
 
 **Noch nicht erfüllt**
 - AG-CODE-011: 20 Commits hatten beim Schreiben keinen gültigen Nachweis. Er wurde auf Entscheidung des Maintainers für setup.sh nachgeholt. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
-- Lesenachweis je Funktion am Endstand.
 - Nach einem Neustart des Rechners fehlt die zweite IP für HTTPS, wenn setup.sh sie angelegt hat. Dann starten DNS und Proxy nicht. Das war schon vorher so.
+- Nach einem Umzug von 0.3 bleibt eine alte Datei liegen: `services/ui/nginx/public_suffix_list.dat`.
+- Drei Funktionen, die Fehler melden, sind in keinem Lauf erreicht worden: die_convergence_kept_paused, manifest_mismatch_die, print_host_addresses_failed.
+- Regelverstöße sind bekannt und im PR genannt, darunter fünf Commits mit einer Suchbestätigung, die beim Schreiben nicht stimmte.
+- Drei Fehler in der CI liegen auf master, nicht in diesem PR: Der Nightly-Ablauf ruft die Rust-Sperren nicht auf, ein Statusbericht nennt den Bau-Job nicht, und eine Sperrprüfung endet ohne Meldung.
 - Unabhängige Prüfung, Freigabe des PR und Merge.
 
 ---

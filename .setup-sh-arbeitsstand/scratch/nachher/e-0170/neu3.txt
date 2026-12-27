@@ -1,0 +1,17 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+verwaltet: 7
+  ⚠ /tmp/b.env is withheld from the bundle: compose cannot read it (line 1: unterminated quoted value of KAPUTT).
+zwei woerter
+ausdatei2
+ein$$wort
+ein$wort
+wert1xyz
+wert2xyz
+wert3xyz
+wert4xyz
+wert5xyz
+wert6xyz
+wert7xyz
+doppelt
+rc 0
+1

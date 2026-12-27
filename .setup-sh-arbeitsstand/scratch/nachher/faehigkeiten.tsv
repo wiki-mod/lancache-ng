@@ -176,3 +176,9 @@ remove_moved_secondary_settings	C016
 _probe_ips_into	C033
 _env_note_statement	C008
 start_stack_later	C014
+containers_of_dir	C012
+docker_is_from_fedora	C003
+rollback_is_over	C024
+service_container_settled	C012
+start_admin_ui	C013
+row_value	C036

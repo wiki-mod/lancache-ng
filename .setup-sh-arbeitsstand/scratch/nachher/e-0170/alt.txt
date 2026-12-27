@@ -1,0 +1,175 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== foreign_binds_into
+[10.0.0.2 8/tcp]
+[10.0.0.2 53/udp]
+[10.0.0.3 53/udp][10.0.0.3 80/tcp]
+[10.0.0.2 53/tcp]
+[0.0.0.2 53/udp]
+== free_bind_ip_into
+[10.0.0.4]
+[10.0.0.3]
+[]
+[127.0.0.1]
+[]
+== compose_profiles_for
+pri| -> primary
+sec| -> secondary
+pri|a -> primary,a
+sec|a -> secondary,a
+pri|a,a,b -> primary,a,b
+sec|a,a,b -> secondary,a,b
+pri|a, b a -> primary,a,b
+sec|a, b a -> secondary,a,b
+pri|primary,x -> primary,x
+sec|primary,x -> secondary,x
+pri|dhcp-kea,logging,mon,monitor,mon -> primary,mon,monitor
+sec|dhcp-kea,logging,mon,monitor,mon -> secondary,mon,monitor
+pri|secondary,ssl -> primary
+sec|secondary,ssl -> secondary
+pri|,, -> primary
+sec|,, -> secondary
+== platform
+linux/amd64 in [linux/amd64, linux/arm64]: ok: Host architecture amd64 maps to image platform linux/amd64
+linux/arm64 in [linux/amd64, linux/arm64]: ok: Host architecture arm64 maps to image platform linux/arm64
+linux/arm in [linux/amd64, linux/arm64]: die: LanCache-NG builds no images for this host's architecture arm (linux/arm); images exist for linux/amd64, linux/arm64. Nothing was changed.
+linux/amd64 in [linux/amd64]: ok: Host architecture amd64 maps to image platform linux/amd64
+linux/arm64 in [linux/amd64]: die: LanCache-NG builds no images for this host's architecture arm64 (linux/arm64); images exist for linux/amd64. Nothing was changed.
+linux/arm in [linux/amd64]: die: LanCache-NG builds no images for this host's architecture arm (linux/arm); images exist for linux/amd64. Nothing was changed.
+linux/amd64 in [linux/amd64,linux/arm64]: ok: Host architecture amd64 maps to image platform linux/amd64
+linux/arm64 in [linux/amd64,linux/arm64]: die: LanCache-NG builds no images for this host's architecture arm64 (linux/arm64); images exist for linux/amd64,linux/arm64. Nothing was changed.
+linux/arm in [linux/amd64,linux/arm64]: die: LanCache-NG builds no images for this host's architecture arm (linux/arm); images exist for linux/amd64,linux/arm64. Nothing was changed.
+linux/amd64 in linux/amd64 linux/arm64: die: LanCache-NG builds no images for this host's architecture amd64 (linux/amd64); images exist for linux/amd64 linux/arm64. Nothing was changed.
+linux/arm64 in linux/amd64 linux/arm64: die: LanCache-NG builds no images for this host's architecture arm64 (linux/arm64); images exist for linux/amd64 linux/arm64. Nothing was changed.
+linux/arm in linux/amd64 linux/arm64: die: LanCache-NG builds no images for this host's architecture arm (linux/arm); images exist for linux/amd64 linux/arm64. Nothing was changed.
+linux/amd64 in [linux/arm64/v8]: die: LanCache-NG builds no images for this host's architecture amd64 (linux/amd64); images exist for linux/arm64/v8. Nothing was changed.
+linux/arm64 in [linux/arm64/v8]: die: LanCache-NG builds no images for this host's architecture arm64 (linux/arm64); images exist for linux/arm64/v8. Nothing was changed.
+linux/arm in [linux/arm64/v8]: die: LanCache-NG builds no images for this host's architecture arm (linux/arm); images exist for linux/arm64/v8. Nothing was changed.
+== tag platform
+linux/amd64 in linux/amd64 linux/arm64/v8: rc 0
+linux/arm64 in linux/amd64 linux/arm64/v8: rc 0
+linux/amd64 in linux/amd64: rc 0
+linux/arm64 in linux/amd64: die: Image tag 'v1' does not publish a linux/arm64 image for this arm64 host (published: linux/amd64). Choose a tag or channel that publishes linux/arm64, then rerun setup.sh.
+linux/amd64 in linux/s390x unknown/unknown linux/ppc64le: die: Image tag 'v1' does not publish a linux/amd64 image for this amd64 host (published: linux/ppc64le,linux/s390x). Choose a tag or channel that publishes linux/amd64, then rerun setup.sh.
+linux/arm64 in linux/s390x unknown/unknown linux/ppc64le: die: Image tag 'v1' does not publish a linux/arm64 image for this arm64 host (published: linux/ppc64le,linux/s390x). Choose a tag or channel that publishes linux/arm64, then rerun setup.sh.
+linux/amd64 in linux/armv7: die: Image tag 'v1' does not publish a linux/amd64 image for this amd64 host (published: linux/armv7). Choose a tag or channel that publishes linux/amd64, then rerun setup.sh.
+linux/arm64 in linux/armv7: die: Image tag 'v1' does not publish a linux/arm64 image for this arm64 host (published: linux/armv7). Choose a tag or channel that publishes linux/arm64, then rerun setup.sh.
+== kanal
+- A=1\nB=2|A=1\nB=2
+A=1
+B=2
+- A=1\nB=2|A=1\nB=3
+warn: Channel latest: digests changed between two reads: B=3; retry in 0s (1/2).
+warn: Channel latest: digests changed between two reads: B=3; retry in 0s (2/2).
+die: Channel latest: digests changed between two reads: B=3; no consistent stack after 2 attempts.
+- A=1\nB=22|A=1\nB=2
+warn: Channel latest: digests changed between two reads: B=2; retry in 0s (1/2).
+warn: Channel latest: digests changed between two reads: B=2; retry in 0s (2/2).
+die: Channel latest: digests changed between two reads: B=2; no consistent stack after 2 attempts.
+- A=1|A=2
+warn: Channel latest: digests changed between two reads: A=2; retry in 0s (1/2).
+warn: Channel latest: digests changed between two reads: A=2; retry in 0s (2/2).
+die: Channel latest: digests changed between two reads: A=2; no consistent stack after 2 attempts.
+- A=1\nB=2|B=2\nA=1
+warn: Channel latest: digests changed between two reads:; retry in 0s (1/2).
+warn: Channel latest: digests changed between two reads:; retry in 0s (2/2).
+die: Channel latest: digests changed between two reads:; no consistent stack after 2 attempts.
+== restore aside
+- /o/docker-compose.override.yml
+warn: The backup has no .env.local, so the .env.local that was here is now W/inst/.env.local.pre-restore-STAMP; only the restored settings count.
+warn: The backup has no docker-compose.override.yml, so the docker-compose.override.yml that was here is now W/inst/docker-compose.override.yml.pre-restore-STAMP; only the restored settings count.
+warn: This backup does not record compose overrides; W/inst/compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+.env
+.env.local.pre-restore-STAMP
+compose.override.yml
+docker-compose.override.yml.pre-restore-STAMP
+- /o/docker-compose.override.yml.x
+warn: The backup has no .env.local, so the .env.local that was here is now W/inst/.env.local.pre-restore-STAMP; only the restored settings count.
+warn: This backup does not record compose overrides; W/inst/docker-compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+warn: This backup does not record compose overrides; W/inst/compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+.env
+.env.local.pre-restore-STAMP
+compose.override.yml
+docker-compose.override.yml
+- /o/.env
+/o/compose.override.yml
+/o/docker-compose.override.yml
+warn: The backup has no .env.local, so the .env.local that was here is now W/inst/.env.local.pre-restore-STAMP; only the restored settings count.
+warn: The backup has no docker-compose.override.yml, so the docker-compose.override.yml that was here is now W/inst/docker-compose.override.yml.pre-restore-STAMP; only the restored settings count.
+warn: The backup has no compose.override.yml, so the compose.override.yml that was here is now W/inst/compose.override.yml.pre-restore-STAMP; only the restored settings count.
+.env
+.env.local.pre-restore-STAMP
+compose.override.yml.pre-restore-STAMP
+docker-compose.override.yml.pre-restore-STAMP
+- /x/o/docker-compose.override.yml
+warn: The backup has no .env.local, so the .env.local that was here is now W/inst/.env.local.pre-restore-STAMP; only the restored settings count.
+warn: This backup does not record compose overrides; W/inst/docker-compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+warn: This backup does not record compose overrides; W/inst/compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+.env
+.env.local.pre-restore-STAMP
+compose.override.yml
+docker-compose.override.yml
+- 
+warn: The backup has no .env.local, so the .env.local that was here is now W/inst/.env.local.pre-restore-STAMP; only the restored settings count.
+warn: This backup does not record compose overrides; W/inst/docker-compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+warn: This backup does not record compose overrides; W/inst/compose.override.yml stays in use. Remove it if it does not belong to the restored stack.
+.env
+.env.local.pre-restore-STAMP
+compose.override.yml
+docker-compose.override.yml
+== DHCP-Weg
+[] 0 [] -> off
+[] 0 [1] -> kea
+[] 0 [kea] -> kea
+[] 0 [quatsch] -> off
+[] 1 [] -> kea
+[] 1 [1] -> kea
+[] 1 [kea] -> kea
+[] 1 [quatsch] -> kea
+[dhcp-proxy] 0 [] -> dnsmasq-proxy
+[dhcp-proxy] 0 [1] -> kea
+[dhcp-proxy] 0 [kea] -> kea
+[dhcp-proxy] 0 [quatsch] -> dnsmasq-proxy
+[dhcp-proxy] 1 [] -> dnsmasq-proxy
+[dhcp-proxy] 1 [1] -> kea
+[dhcp-proxy] 1 [kea] -> kea
+[dhcp-proxy] 1 [quatsch] -> dnsmasq-proxy
+[a,dhcp-kea] 0 [] -> kea
+[a,dhcp-kea] 0 [1] -> kea
+[a,dhcp-kea] 0 [kea] -> kea
+[a,dhcp-kea] 0 [quatsch] -> kea
+[a,dhcp-kea] 1 [] -> kea
+[a,dhcp-kea] 1 [1] -> kea
+[a,dhcp-kea] 1 [kea] -> kea
+[a,dhcp-kea] 1 [quatsch] -> kea
+[dhcp-kea,dhcp-proxy] 0 [] -> dnsmasq-proxy
+[dhcp-kea,dhcp-proxy] 0 [1] -> kea
+[dhcp-kea,dhcp-proxy] 0 [kea] -> kea
+[dhcp-kea,dhcp-proxy] 0 [quatsch] -> dnsmasq-proxy
+[dhcp-kea,dhcp-proxy] 1 [] -> dnsmasq-proxy
+[dhcp-kea,dhcp-proxy] 1 [1] -> kea
+[dhcp-kea,dhcp-proxy] 1 [kea] -> kea
+[dhcp-kea,dhcp-proxy] 1 [quatsch] -> dnsmasq-proxy
+[xdhcp-kea] 0 [] -> off
+[xdhcp-kea] 0 [1] -> kea
+[xdhcp-kea] 0 [kea] -> kea
+[xdhcp-kea] 0 [quatsch] -> off
+[xdhcp-kea] 1 [] -> kea
+[xdhcp-kea] 1 [1] -> kea
+[xdhcp-kea] 1 [kea] -> kea
+[xdhcp-kea] 1 [quatsch] -> kea
+[dhcp-kea-x] 0 [] -> off
+[dhcp-kea-x] 0 [1] -> kea
+[dhcp-kea-x] 0 [kea] -> kea
+[dhcp-kea-x] 0 [quatsch] -> off
+[dhcp-kea-x] 1 [] -> kea
+[dhcp-kea-x] 1 [1] -> kea
+[dhcp-kea-x] 1 [kea] -> kea
+[dhcp-kea-x] 1 [quatsch] -> kea
+[a, dhcp-kea] 0 [] -> off
+[a, dhcp-kea] 0 [1] -> kea
+[a, dhcp-kea] 0 [kea] -> kea
+[a, dhcp-kea] 0 [quatsch] -> off
+[a, dhcp-kea] 1 [] -> kea
+[a, dhcp-kea] 1 [1] -> kea
+[a, dhcp-kea] 1 [kea] -> kea
+[a, dhcp-kea] 1 [quatsch] -> kea

@@ -1,0 +1,138 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== branch
+[][] 1
+[][master] 1
+[master][] 0
+[master][master] 1
+[aster][] 1
+[aster][master] 1
+[current_dev][] 0
+[current_dev][master] 0
+[feature/x][] 0
+[feature/x][master] 0
+[x][] 1
+[x][master] 1
+[latest][] 1
+[latest][master] 1
+[latest master][] 1
+[latest master][master] 1
+[m][] 1
+[m][master] 1
+== refs
+- 
+rm LANCACHE_IMAGE_REF_DNS E
+rm LANCACHE_IMAGE_REF_UI E
+rc 0
+- LANCACHE_IMAGE_REF_DNS=a
+set LANCACHE_IMAGE_REF_DNS a E
+rm LANCACHE_IMAGE_REF_UI E
+rc 0
+- LANCACHE_IMAGE_REF_DNS=a
+LANCACHE_IMAGE_REF_UI=b=c
+set LANCACHE_IMAGE_REF_DNS a E
+set LANCACHE_IMAGE_REF_UI b=c E
+rc 0
+- LANCACHE_IMAGE_REF=a
+die: LANCACHE_IMAGE_REF is no first-party image pin of C; E was not changed.
+rc 1
+- IMAGE_REF_UI=a
+die: IMAGE_REF_UI is no first-party image pin of C; E was not changed.
+rc 1
+- dns=a
+die: dns is no first-party image pin of C; E was not changed.
+rc 1
+- LANCACHE_IMAGE_REF_UIX=1
+die: LANCACHE_IMAGE_REF_UIX is no first-party image pin of C; E was not changed.
+rc 1
+== openrc
+[lancache-ng] 0
+[lancache-n] 1
+[docker] 1
+[lancache-ng-x] 0
+[default] 1
+[] 1
+leer 1
+== snapshot
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+warn: No snapshot id given; defaulting to the newest: 1
+-> 1
+rc 0
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+-> 1
+rc 0
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+-> 12
+rc 0
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+die: unbekannt 2
+rc 1
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+die: unbekannt 200
+rc 1
+step: H
+  3  (1970-01-01 00:05:00 UTC)
+  12  (1970-01-01 00:03:20 UTC)
+  1  (1970-01-01 00:01:40 UTC)
+die: unbekannt 12 200
+rc 1
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+warn: No snapshot id given; defaulting to the newest: 12
+-> 12
+rc 0
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+die: unbekannt 1
+rc 1
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+-> 12
+rc 0
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+die: unbekannt 2
+rc 1
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+die: unbekannt 200
+rc 1
+step: H
+  12  (1970-01-01 00:03:20 UTC)
+die: unbekannt 12 200
+rc 1
+die: none
+rc 1
+die: none
+rc 1
+die: none
+rc 1
+die: none
+rc 1
+die: none
+rc 1
+die: none
+rc 1
+== secondary
+IP_HTTP=1
+LISTEN_IP=
+TAG=IP=5
+IP=1
+HTTP=2
+MEIN=a=b
+NOCH=3
+A=1

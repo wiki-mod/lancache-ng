@@ -1,0 +1,63 @@
+LanCache-NG setup
+
+Usage:
+  ./setup.sh [command] [install-dir]
+
+Commands:
+  install              Run the guided first-time setup. Without a command,
+                       setup.sh only prints this help; curl | bash passes
+                       the command as: bash -s -- install
+  install-requirements
+                       Install only the prerequisites, the same for primary
+                       and secondary; './setup.sh install-requirements
+                       --help' lists them. install and secondary run it on
+                       their own.
+                       Aliases: install-requirements-primary,
+                       install-requirements-secondary.
+  list-prompts [answers-file]
+                       Introspection mode: reports the exact ordered prompt
+                       sequence the install wizard would ask for a given set
+                       of answers, without touching the filesystem, network,
+                       or Docker. See './setup.sh list-prompts --help'.
+  update [install-dir] Update an existing stack. Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+  auto-update [install-dir]
+                       Run the scheduled update check now; the update timer
+                       calls it. Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+  update-ip [install-dir]
+                       Change the configured HTTP and HTTPS listener IPs.
+                       Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+  configure-upstream-dns [install-dir]
+                       Show, set, change or remove the external DNS server
+                       for names LanCache-NG does not know.
+                       Default dir: LANCACHE_STATE_DIR in .github/yaml/build-manifest.yml
+  debug [install-dir]  Print diagnostic information for an existing stack.
+  compose <install-dir> <compose args>
+                       Run docker compose with the files and settings of the
+                       stack, for example: compose <install-dir> ps
+  create-logs-for-issue [install-dir]
+                       Bundle redacted logs/config into an archive to attach
+                       to a GitHub bug report.
+  secondary [options]  Register and launch a secondary DNS node.
+  backup [options]     Create a config-only or full rollback backup.
+  restore <archive>    Restore a setup-script backup.
+  reset-to-last-known-good-config <service> [install-dir] [snapshot-id]
+                       CLI fallback for rolling a service back to a known-good
+                       config when the Admin UI itself is unreachable.
+                       Supported: stack, kea, dns/pdns (dns/pdns also takes
+                       a <zone> argument -- run with --help for the full
+                       shape).
+  reset-sign-in [install-dir] [--yes]
+                       Turn the Admin UI sign-in off after a lockout (asks
+                       first); then set a new user name and password in
+                       the UI.
+  help, --help         Show this compact command list.
+
+Compatibility aliases:
+  --reconfigure        Same as update-ip, kept for existing documentation and
+                       scripts that already use ./setup.sh --reconfigure.
+
+Tip:
+  Run './setup.sh <command> --help' for command-specific help. The main help
+  intentionally stays short so it does not flood curl | bash users.
+
+[FAHRER: Exitcode 0]
