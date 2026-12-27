@@ -7584,7 +7584,7 @@ stop_stack_noting_state() {
     # Why: a new host gets its .env only from the restore
     # From: Issue #1683
     if [[ ! -e "${env_file}" ]]; then
-        running=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${install_dir}") || exit $?
+        running=$(containers_of_dir "${install_dir}") || exit $?
         [[ -z "${running}" ]] \
             || die "${env_file} is missing, but ${install_dir} still has containers. Remove them with docker rm -f, then run this again."
         print_skip "Stopping the stack: ${install_dir} has no .env and no containers"
@@ -7753,13 +7753,20 @@ container_compose_dirs() {
         || die "Failed to list the containers with $* (exit $?)."
 }
 
+# What: the containers compose made from dir $1; $2.. filter
+# Why: no .env is needed to find them
+# From: Issue #1683
+containers_of_dir() {
+    container_compose_dirs "label=com.docker.compose.project.working_dir=$1" "${@:2}"
+}
+
 # What: stops and removes the containers of a stack dir
 # Why: volumes stay; no .env is needed to name them
 # From: Issue #1683 | PR #2020
 remove_containers_of_dir() {
     local rows ids
     local -a list=()
-    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=$1") || exit $?
+    rows=$(containers_of_dir "$1") || exit $?
     ids=$(cut -d'|' -f1 <<< "${rows}") || { print_error "Failed to read the containers of $1 (exit $?)."; return 1; }
     [[ -n "${ids}" ]] || return 0
     mapfile -t list <<< "${ids}" || return $?
@@ -12201,7 +12208,7 @@ own_secondary_dir() {
             return 0
         fi
         for dir in "${found[@]}"; do
-            rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}" status=running) || exit $?
+            rows=$(containers_of_dir "${dir}" status=running) || exit $?
             [[ -n "${rows}" ]] || continue
             printf '%s\n' "${dir}"
             return 0
@@ -12745,9 +12752,9 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
 # Why: only what ran is started again on the way back
 # From: Issue #1683
 old_secondary_ran() {
-    local label="label=com.docker.compose.project.working_dir=$1" rows
-    rows=$(container_compose_dirs "${label}" status=running) || exit $?
-    [[ -n "${rows}" ]] || rows=$(container_compose_dirs "${label}" 'name=-old$') || exit $?
+    local rows
+    rows=$(containers_of_dir "$1" status=running) || exit $?
+    [[ -n "${rows}" ]] || rows=$(containers_of_dir "$1" 'name=-old$') || exit $?
     [[ -n "${rows}" ]]
 }
 
@@ -12768,7 +12775,7 @@ old_secondary_act() {
         remove_containers_of_dir "${dir}"
         return
     fi
-    rows=$(container_compose_dirs "label=com.docker.compose.project.working_dir=${dir}") || return $?
+    rows=$(containers_of_dir "${dir}") || return $?
     while IFS='|' read -r id _; do
         [[ -n "${id}" ]] || continue
         info=$(docker inspect --format '{{.State.Running}} {{.Name}}' "${id}") || return $?
