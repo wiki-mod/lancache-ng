@@ -15098,10 +15098,11 @@ _ci_service_setup() {
 _ci_service_default_rows() {
     local service="$1" want="${2:-defaults}" rows type text="" paths p part field tracked memo out="" d k
     local -a specs=() files=()
-    # What: one call builds a service's rows once.
-    # Why: A3: plan built them per platform, 2.1 s each.
-    # From: Issue #1683 | PR #1858
-    memo="${want}-rows-${_CI_CALL_KEY}-${service}"
+    # What: rows are kept once per call, service and SOT.
+    # Why: the base SOT must not get the rows of the head.
+    # From: Issue #1683 | PR #2044
+    memo="$(_ci_sha256_hex < "${CI_MANIFEST}")" || return 2
+    memo="${want}-rows-${_CI_CALL_KEY}-${service}-${memo}"
     if out="$(_ci_job_memo_get "${memo}")"; then
         printf '%s\n' "${out}"
         return 0
