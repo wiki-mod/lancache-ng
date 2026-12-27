@@ -8769,6 +8769,18 @@ service_container_state() {
     fi
 }
 
+# What: false while a running container awaits a verdict
+# Why: after a Docker restart all health checks start anew
+# From: Issue #1683
+service_container_settled() {
+    local state id running
+    state=$(service_container_state "$1") || return 2
+    [[ "${state}" = starting ]] || return 0
+    id=$(service_container_id "$1") || return 2
+    running=$(docker inspect --format '{{.State.Running}}' "${id}") || return 2
+    [[ "${running}" != true ]]
+}
+
 # What: true while service $1 is healthy
 # Why: a starting service must not count as healthy
 # From: Issue #1683
@@ -8921,7 +8933,7 @@ verify_stack_functional_health() {
 # From: Issue #1683 | PR #1858
 capture_stack_health_baseline() {
     local -a services=()
-    local svc container_id sample healthy_streak samples interval
+    local svc container_id sample healthy_streak samples interval wait rc
     # What: the tools of the gate that follows the change
     # Why: a v0.3 host has no dig; its move would roll back
     # From: Issue #1683
@@ -8935,6 +8947,7 @@ capture_stack_health_baseline() {
     # From: Issue #1683 | PR #1858
     samples=$(prod_env_default SETUP_HEALTH_BASELINE_SAMPLES) || exit $?
     interval=$(prod_env_default SETUP_HEALTH_BASELINE_INTERVAL_SECONDS) || exit $?
+    wait=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
     _UPDATE_HEALTH_BASELINE=()
     for svc in "${services[@]}"; do
         container_id=$(service_container_id "${svc}") \
@@ -8945,6 +8958,13 @@ capture_stack_health_baseline() {
             # From: Issue #1683 | PR #1858
             continue
         fi
+
+        # What: past the limit it counts as unhealthy
+        # Why: a check that hangs must not stop updates
+        # From: Issue #1683
+        rc=0
+        poll_until "${wait}" "${interval}" service_container_settled "${svc}" || rc=$?
+        (( rc < 2 )) || die "Cannot read the state of ${svc}; nothing was changed."
 
         healthy_streak=1
         for (( sample = 0; sample < samples; sample++ )); do
