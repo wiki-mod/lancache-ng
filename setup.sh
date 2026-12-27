@@ -3408,8 +3408,8 @@ note_strict_proxy_networks() {
 legacy_state_path() {
     local child="${1:-}"
 
-    # What: old installs keep PowerDNS data in pdns-standard
-    # Why: the data of a 1.x install lies there
+    # What: the legacy dir of pdns is pdns-standard
+    # Why: 1.x installs have their zone data there
     # From: Issue #1683 | PR #1912
     [[ "${child}" != pdns ]] || child=${LEGACY_PDNS_SUBDIR}
     if [[ -n "${child}" ]]; then
@@ -3700,7 +3700,7 @@ runtime_env_file_for_install_dir() {
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
     # What: a lone .env.local holds the settings
-    # Why: the reader changes no file
+    # Why: renaming it here would write during a read
     # From: Issue #1683 | PR #2017
     if is_lone_env_local "${env_file}"; then
         printf '%s\n' "${env_file}.local"
@@ -3750,7 +3750,7 @@ note_env_overrides() {
 }
 
 # What: reports DHCP options that no service reads
-# Why: their 0.3 form CODE:VALUE is not a valid one
+# Why: the operator has to enter them in the Admin UI
 # From: Issue #1683
 note_unread_dhcp_options() {
     local options
@@ -4581,7 +4581,7 @@ write_lancache_host_services() {
 }
 
 # What: writes the units of this stack in the current form
-# Why: updates bring unit fixes; the enabled state stays
+# Why: an update can change the text of the units
 # From: Issue #1683 | PR #2017
 refresh_host_services() {
     local install_dir="$1" owner enabled=0
@@ -7100,7 +7100,7 @@ migrate_env_for_update() (
     remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
     remove_env_key CACHE_DIR_SSL "${env_file}" || exit $?
 
-    # What: PDNS_STANDARD_DIR becomes PDNS_DIR; data stays
+    # What: PDNS_DIR names a legacy pdns-standard with data
     # Why: moving the key must not move the zone data.
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
@@ -7405,7 +7405,7 @@ backup_manifest() {
     done
     printf '%s\n' "${install_dir}/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
-    # Why: restore brings back what a quickstart has
+    # Why: a quickstart does not start without them
     # From: Issue #1683 | PR #1912
     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
     while IFS= read -r copy; do
@@ -8981,7 +8981,7 @@ rollback_stack_update() {
 
     if [[ -d "${backup_root}" ]]; then
         # What: skips .partial files of older setup.sh
-        # Why: they are unfinished archives
+        # Why: an unfinished archive cannot be restored
         # From: Issue #1683 | PR #2017
         if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
             print_error "Failed to list the backups under ${backup_root}; cannot roll back automatically."
@@ -8997,7 +8997,7 @@ rollback_stack_update() {
     fi
 
     # What: a channel switch goes back by the current link
-    # Why: the old dir keeps its code; its backup restores
+    # Why: the backup belongs to the code in the old dir
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
         local link f
@@ -9520,8 +9520,8 @@ remove_stack_settings() {
     done
 }
 
-# What: drops the git files of an old root checkout
-# Why: its code is in a channel dir; data stays
+# What: removes the git files of an old root checkout
+# Why: after a move, the old code must not run again
 # From: Issue #1683 | PR #1858
 remove_root_checkout() {
     local root="$1" changes list f d sorted
