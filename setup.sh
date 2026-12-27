@@ -10545,6 +10545,17 @@ cmd_debug() {
     fi
 }
 
+# What: path of the SOT dir $1 below the SOT dir $2
+# Why: the host has the same tree under another root
+# From: Issue #1683
+sot_dir_below() {
+    local dir base
+    dir=$(prod_env_default "$1") || exit $?
+    base=$(prod_env_default "$2") || exit $?
+    [[ "${dir}" == "${base}"/* ]] || die "$1 (${dir}) is not below $2 (${base})."
+    printf '%s\n' "${dir#"${base}"/}"
+}
+
 # What: every secret env key setup.sh makes and redacts
 # Why: one list; generation refuses a key not on it
 # From: Issue #762 | PR #1858
@@ -10894,13 +10905,10 @@ cmd_create_logs_for_issue() (
     # What: zone and stack states in the ui data volume
     # Why: the ui keeps them below UI_DATA_DIR (SOT)
     # From: Issue #1683 | PR #2020
-    local ui_data snap_key snap_dir
-    ui_data=$(prod_env_default UI_DATA_DIR) || exit $?
+    local snap_key snap_dir
     for snap_key in DNS_SNAPSHOT_DIR STACK_SNAPSHOT_DIR; do
-        snap_dir=$(prod_env_default "${snap_key}") || exit $?
-        [[ "${snap_dir}" == "${ui_data}"/* ]] \
-            || die "${snap_key} (${snap_dir}) is not below UI_DATA_DIR (${ui_data})."
-        logbundle_named_volume_listing "${secrets_file}" "${install_dir}" "${env_file}" ui-data "${snap_dir#"${ui_data}"/}" \
+        snap_dir=$(sot_dir_below "${snap_key}" UI_DATA_DIR) || exit $?
+        logbundle_named_volume_listing "${secrets_file}" "${install_dir}" "${env_file}" ui-data "${snap_dir}" \
             "${dest}/known-good-snapshots/${snap_key,,}.txt"
     done
     # What: Kea snapshots: host path, then named volume
@@ -10909,10 +10917,11 @@ cmd_create_logs_for_issue() (
     local kea_dir
     kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
         || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
+    snap_dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     if [[ -d "${kea_dir}" ]]; then
-        logbundle_host_path_listing "${secrets_file}" "${kea_dir}/config-snapshots" "${dest}/known-good-snapshots/kea.txt"
+        logbundle_host_path_listing "${secrets_file}" "${kea_dir}/${snap_dir}" "${dest}/known-good-snapshots/kea.txt"
     else
-        logbundle_named_volume_listing "${secrets_file}" "${install_dir}" "${env_file}" kea-data config-snapshots \
+        logbundle_named_volume_listing "${secrets_file}" "${install_dir}" "${env_file}" kea-data "${snap_dir}" \
             "${dest}/known-good-snapshots/kea.txt"
     fi
 
@@ -11163,23 +11172,6 @@ kea_dhcp4_command() {
     kea_ctrl_post "$1" "$2" "$3" "${body}}"
 }
 
-# What: host dir of KEA_CONFIG_SNAPSHOT_DIR via the ui mount
-# Why: the UI writes there; the dir is a SOT default
-# From: Issue #1683 | PR #1858
-kea_snapshot_host_dir() {
-    local install_dir="$1" env_file="$2" kea_dir="$3" snapshot_dir target ui_svc
-    snapshot_dir=$(prod_env_default KEA_CONFIG_SNAPSHOT_DIR) || exit $?
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    target=$(compose_config_value "${install_dir}" "${env_file}" \
-        "[.services[\$svc].volumes[]? | select(.source == \$src) | .target] | first" \
-        --arg src "${kea_dir}" --arg svc "${ui_svc}") || exit $?
-    [[ -n "${target}" ]] || die "The ui service of ${install_dir} does not mount ${kea_dir}."
-    case "${snapshot_dir}" in
-        "${target}"/*) printf '%s/%s\n' "${kea_dir}" "${snapshot_dir#"${target}"/}" ;;
-        *) die "KEA_CONFIG_SNAPSHOT_DIR (${snapshot_dir}) is not under the Kea data mount ${target}." ;;
-    esac
-}
-
 # What: lists snapshots "id seconds" of $2, newest first
 # Why: the operator must see what a rollback can go to
 # From: Issue #1683
@@ -11243,7 +11235,8 @@ reset_kea_to_last_known_good_config() {
         || die "Cannot resolve the state root of ${install_dir} (exit $?)."
     kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
         || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
-    snapshot_root=$(kea_snapshot_host_dir "${install_dir}" "${env_file}" "${kea_dir}") || exit $?
+    snapshot_root=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
+    snapshot_root="${kea_dir}/${snapshot_root}"
     [[ -d "${snapshot_root}" ]] \
         || die "No known-good Kea config snapshots found at ${snapshot_root}."
 
