@@ -8818,6 +8818,10 @@ verify_stack_functional_health() {
 capture_stack_health_baseline() {
     local -a services=()
     local svc container_id sample healthy_streak samples interval
+    # What: the tools of the gate that follows the change
+    # Why: a v0.3 host has no dig; its move would roll back
+    # From: Issue #1683
+    install_health_gate_tools
     set_health_context "$1" "$2"
     stack_services_into services "$1" "$2" \
         || die "Cannot list the services of $1 (exit $?); nothing was changed."
@@ -11467,7 +11471,6 @@ apply_env_change_gated() {
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
     begin_stack_change "${setup_command}" env_change_exit
-    install_health_gate_tools
     print_step "Capturing health baseline"
     capture_stack_health_baseline "${install_dir}" "${env_file}"
     env_keys_snapshot_into _change_snapshot_ref "${env_file}" "${keys[@]}"
