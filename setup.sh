@@ -9900,7 +9900,7 @@ stack_container_drift() {
 # Why: a converged stack must not stop for a backup
 # From: Issue #1683
 update_pending_reasons() {
-    local install_dir="$1" code_action="$2" edited tag want have repo_root
+    local install_dir="$1" code_action="$2" edited tag want have repo_root plain
     [[ "${code_action}" = stay ]] || printf 'the code moves (%s)\n' "${code_action}"
     if install_dir_is prod "${install_dir}"; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
@@ -9909,6 +9909,11 @@ update_pending_reasons() {
     fi
     image_pin_fingerprints want have "${_UPDATE_ENV_FILE}" tag
     [[ "${want}" = "${have}" ]] || printf 'the image pins change (%s)\n' "${tag}"
+    # What: a plain-text password in the .env is work
+    # Why: only an update turns it into a hash
+    # From: Issue #1683
+    plain=$(env_raw_assignments UI_AUTH_PASSWORD "${_UPDATE_ENV_FILE}" nonempty only) || exit $?
+    [[ -z "${plain}" ]] || printf 'the Admin UI password is not hashed yet\n'
     stack_container_drift "${install_dir}" "${_UPDATE_ENV_FILE}"
 }
 
