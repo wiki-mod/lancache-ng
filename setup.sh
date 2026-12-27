@@ -3757,15 +3757,17 @@ runtime_env_file_for_install_dir() {
     printf '%s\n' "${env_file}"
 }
 
-# What: renames a lone .env.local in $1 to .env
-# Why: writers need .env; .env.local only overrides it
+# What: the settings file of $1 for a command that writes
+# Why: a lone .env.local is renamed; it only overrides
 # From: Issue #1683 | PR #2017
-rename_lone_env_local() {
+writable_env_file() {
     local env_file
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
-    is_lone_env_local "${env_file}" || return 0
-    with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+    if is_lone_env_local "${env_file}"; then
+        with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+    fi
+    runtime_env_file_for_install_dir "$1"
 }
 
 # What: renames $1.local to $1 while $1 does not exist
@@ -4314,8 +4316,7 @@ migrate_quickstart_install() (
     # From: Issue #1683
     [[ ! -e "${old_dir}/.env.local" ]] \
         || die "${old_dir}/.env.local overrides settings, and the move to ${stack_dir} takes only .env. Put its values into ${old_dir}/.env, delete it, then rerun setup.sh update. Nothing was changed."
-    rename_lone_env_local "${stack_dir}"
-    new_env=$(runtime_env_file_for_install_dir "${stack_dir}") || exit $?
+    new_env=$(writable_env_file "${stack_dir}") || exit $?
     old_env="${old_dir}/.env"
     record="${old_dir}/.quickstart-migration"
     [[ -f "${old_env}" ]] || die "Cannot migrate ${old_dir}: ${old_env} is missing."
@@ -7021,8 +7022,7 @@ migrate_env_for_update() (
     local required_keys required_key
     local -a required_key_list=() profile_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
-    rename_lone_env_local "${install_dir}"
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    env_file=$(writable_env_file "${install_dir}") || exit $?
 
     require_env_file "${install_dir}" "${env_file}"
     note_env_overrides "${env_file}"
@@ -7526,8 +7526,11 @@ die_no_stack_found() {
 require_stack_env_file() {
     local install_dir env_file
     install_dir=$(resolve_stack_dir_checked "$1") || exit $?
-    [[ "${2:-}" != write ]] || rename_lone_env_local "${install_dir}"
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    if [[ "${2:-}" = write ]]; then
+        env_file=$(writable_env_file "${install_dir}") || exit $?
+    else
+        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    fi
     require_env_file "${install_dir}" "${env_file}"
     printf '%s\n' "${env_file}"
 }
@@ -8243,8 +8246,7 @@ cmd_restore() (
     # What: a v0.4.0 archive's lone .env.local becomes .env
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
-    rename_lone_env_local "${root}/${rel_install}"
-    archived_env=$(runtime_env_file_for_install_dir "${root}/${rel_install}") || exit $?
+    archived_env=$(writable_env_file "${root}/${rel_install}") || exit $?
     check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
@@ -10033,8 +10035,7 @@ perform_stack_update_flow() {
     install_health_gate_tools
     ensure_docker_userland_proxy
     cd "${install_dir}" || exit $?
-    rename_lone_env_local "${install_dir}"
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    env_file=$(writable_env_file "${install_dir}") || exit $?
     set_health_context "${install_dir}" "${env_file}"
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
@@ -13596,8 +13597,7 @@ begin_stack_change install settings_exit
 # What: a lone old .env.local is renamed; an override goes
 # Why: the answers of this install must be what runs
 # From: Issue #1683 | PR #2017
-rename_lone_env_local "${INSTALL_DIR}"
-ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
+ENV_FILE=$(writable_env_file "${INSTALL_DIR}") || exit $?
 # What: a copy of the settings this install replaces
 # Why: the way back; keys only the Admin UI wrote are in it
 # From: Issue #1683 | PR #2017
