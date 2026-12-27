@@ -9176,6 +9176,15 @@ run_rollback() {
     ROLLBACK_RUNS=0
 }
 
+# What: starts the Admin UI with the .env as it is now
+# Why: it reads the .env at start; up -d alone may keep it
+# From: Issue #1683
+start_admin_ui() {
+    local ui_svc
+    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
+    stack_up "$1" "$2" -d --force-recreate "${ui_svc}"
+}
+
 # What: UI first, then the rest; gated; rollback on fail
 # Why: the ui writes the configs the others wait for
 # From: Issue #1683 | PR #2020
@@ -9209,7 +9218,7 @@ apply_stack_update_ordered() {
     # Why: DNS answers on until the new configs are written
     # From: Issue #1683 | PR #2020
     if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
-            stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d "${ui_svc}" \
+            start_admin_ui "${install_dir}" "${_UPDATE_ENV_FILE}" \
         && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
             wait_for_stack_health "${wait_ui}" "${ui_svc}" \
         && stack_update_step "Starting the other services" "Failed to start the other services." \
@@ -11574,7 +11583,7 @@ apply_env_change_gated() {
 # Why: a locked-out user needs a way back in
 # From: Issue #1683 | PR #1985
 cmd_reset_sign_in() {
-    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file ui_svc key
+    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file key
     local -a positional=()
     split_yes_option assume_yes positional "$@"
     (( ${#positional[@]} == 0 )) || install_dir="${positional[-1]}"
@@ -11599,12 +11608,8 @@ cmd_reset_sign_in() {
     remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
     set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
     set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
-    # What: a restart; the ui reads the .env only at start
-    # Why: the compose config is unchanged, up -d keeps it
-    # From: Issue #1683 | PR #2017
-    ui_svc=$(prod_env_default UI_SERVICE) || exit $?
-    stack_compose "${install_dir}" "${env_file}" restart "${ui_svc}" >/dev/null \
-        || die "The ui container did not restart (exit $?); sign-in turns off on its next start."
+    start_admin_ui "${install_dir}" "${env_file}" \
+        || die "The ui container did not start again (exit $?); sign-in turns off on its next start."
     print_ok "Admin UI sign-in is off. Set a new user name and password under General, Sign-in."
 }
 
