@@ -13588,6 +13588,7 @@ if [[ -f "${ENV_FILE}" ]]; then
     print_ok "Previous settings kept in ${env_copy}"
 fi
 if [[ -f "${ENV_FILE}.local" ]]; then
+    install_override=""
     move_aside_into install_override "${ENV_FILE}.local" install
     SETTINGS_OVERRIDE_COPY="${install_override}"
     print_warn "Moved the override ${ENV_FILE}.local to ${install_override}; this install writes ${ENV_FILE} alone."
