@@ -2119,7 +2119,7 @@ compose_v2_version() {
 }
 
 # What: installs docker-cli only if docker is still missing
-# Why: Trixie's docker.io no longer ships /usr/bin/docker
+# Why: Trixie's docker.io has no /usr/bin/docker
 # From: Issue #1683 | PR #1858
 ensure_apt_docker_client() {
     if command_available docker; then
@@ -3409,7 +3409,7 @@ legacy_state_path() {
     local child="${1:-}"
 
     # What: old installs keep PowerDNS data in pdns-standard
-    # Why: the move must find the data where 1.x wrote it
+    # Why: the data of a 1.x install lies there
     # From: Issue #1683 | PR #1912
     [[ "${child}" != pdns ]] || child=${LEGACY_PDNS_SUBDIR}
     if [[ -n "${child}" ]]; then
@@ -3547,7 +3547,7 @@ install_state_root() {
         state="${install_dir}"
     fi
     # What: quickstart and secondary keep their own dir
-    # Why: their state never lived in the legacy root
+    # Why: their state is never in the legacy root
     # From: Issue #1683 | PR #1858
     if install_dir_is quickstart "${install_dir}" || install_dir_is secondary "${install_dir}"; then
         printf '%s\n' "${state}"
@@ -3655,7 +3655,7 @@ install_dir_is() {
 }
 
 # What: true when git tracks the .env of stack dir $1
-# Why: v0.3 kept .env as template; a write blocks git
+# Why: a v0.3 .env is a git template; a write blocks git
 # From: Issue #1683
 git_tracks_env() {
     local tracked
@@ -3700,14 +3700,14 @@ runtime_env_file_for_install_dir() {
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
     # What: a lone .env.local holds the settings
-    # Why: v0.4.0 kept them there; reading changes no file
+    # Why: the reader changes no file
     # From: Issue #1683 | PR #2017
     if is_lone_env_local "${env_file}"; then
         printf '%s\n' "${env_file}.local"
         return 0
     fi
     # What: next to a .env git tracks, .env.local counts
-    # Why: v0.3 kept .env as template; a write blocks git
+    # Why: a v0.3 .env is a git template; a write blocks git
     # From: Issue #1683 | PR #2020
     if [[ -f "${env_file}.local" ]] && git_tracks_env "$1"; then
         env_file="${env_file}.local"
@@ -3749,8 +3749,8 @@ note_env_overrides() {
     env_key_or_old_name "${env_file}" warn
 }
 
-# What: reports old DHCP options no service reads any more
-# Why: 0.3 used them as CODE:VALUE; the form is now another
+# What: reports DHCP options that no service reads
+# Why: their 0.3 form CODE:VALUE is not a valid one
 # From: Issue #1683
 note_unread_dhcp_options() {
     local options
@@ -4183,7 +4183,7 @@ restore_quickstart_mounts() {
         fi
         rel="${src#"${old_dir}"/}"
         # What: first-parent commit on HEAD that dropped it
-        # Why: its parent holds the copy the old stack used
+        # Why: its parent holds the copy the old stack uses
         # From: Issue #1683 | PR #1858
         commit=$(git -C "${old_dir}" log -1 --format=%H -m --first-parent --diff-filter=D -- "${rel}") \
             || die "Failed to search the git history of ${old_dir} for ${rel} (exit $?)."
@@ -4342,7 +4342,7 @@ migrate_quickstart_install() (
             || die "Failed to record the new ${new_env} in ${record} (exit $?)."
     fi
     # What: without a state root the old dir becomes it
-    # Why: the old stack kept its data inside its checkout
+    # Why: the old stack has its data inside its checkout
     # From: Issue #1683 | PR #2017
     if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists; then
         set_env_key LANCACHE_STATE_DIR "${old_dir}" "${new_env}" || exit $?
@@ -4580,7 +4580,7 @@ write_lancache_host_services() {
     esac
 }
 
-# What: rewrites the units of this stack in today's form
+# What: writes the units of this stack in the current form
 # Why: updates bring unit fixes; the enabled state stays
 # From: Issue #1683 | PR #2017
 refresh_host_services() {
@@ -5322,8 +5322,8 @@ sot_compose_env() {
     done
 }
 
-# What: "svc KEY [TARGET]" rows moved out of config/prod
-# Why: config/prod is gone; .env is the one value owner
+# What: "svc KEY [TARGET]": legacy config/prod keys
+# Why: .env is the one owner of these values
 # From: Issue #1683 | PR #1858
 config_prod_moved_keys() {
     printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
@@ -6127,7 +6127,7 @@ is_fixed_image_tag() {
     is_commit_image_tag "$1" || is_release_tag "$1"
 }
 
-# What: a sha- tag with less than 40 hex digits, as in v0.3
+# What: a v0.3 sha- tag: less than 40 hex digits
 # Why: AG-REL-015 needs 40 hex; the channel picks images
 # From: Issue #1683
 is_short_commit_tag() {
@@ -7100,7 +7100,7 @@ migrate_env_for_update() (
     remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
     remove_env_key CACHE_DIR_SSL "${env_file}" || exit $?
 
-    # What: PDNS_DIR was PDNS_STANDARD_DIR; data stays
+    # What: PDNS_STANDARD_DIR becomes PDNS_DIR; data stays
     # Why: moving the key must not move the zone data.
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
@@ -7134,7 +7134,7 @@ migrate_env_for_update() (
         set_optional_env_path_override_if_needed "${state_key}" "${state_sub_dir}" "${state_default}" "${env_file}" || exit $?
     done <<< "${state_keys}"
     # What: the checkout CA becomes the CA state dir
-    # Why: the old compose mounted ../../certs
+    # Why: the old compose mounts ../../certs
     # From: Issue #1683 | PR #1912
     legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $?
     migrate_legacy_ca "${legacy_ca_root}/certs" "${env_file}"
@@ -7405,7 +7405,7 @@ backup_manifest() {
     done
     printf '%s\n' "${install_dir}/docker-compose.yml"
     # What: quickstart helper copies from the SOT list
-    # Why: restore brings back what a quickstart had
+    # Why: restore brings back what a quickstart has
     # From: Issue #1683 | PR #1912
     bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
     while IFS= read -r copy; do
@@ -7900,7 +7900,7 @@ cmd_backup() (
     stamp=$(utc_stamp) || exit $?
     dest="${backup_root}/${stamp}"
     # What: backup packs with the best present compressor
-    # Why: zstd -T0 uses all cores; gzip used only one
+    # Why: zstd -T0 uses all cores; gzip uses only one
     # From: Issue #1683
     archive=$(archive_path "${backup_root}/lancache-ng-${mode}-${stamp}") || exit $?
     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
@@ -8981,7 +8981,7 @@ rollback_stack_update() {
 
     if [[ -d "${backup_root}" ]]; then
         # What: skips .partial files of older setup.sh
-        # Why: they were unfinished archives
+        # Why: they are unfinished archives
         # From: Issue #1683 | PR #2017
         if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
             print_error "Failed to list the backups under ${backup_root}; cannot roll back automatically."
@@ -8997,7 +8997,7 @@ rollback_stack_update() {
     fi
 
     # What: a channel switch goes back by the current link
-    # Why: the old dir kept its code; its backup restores
+    # Why: the old dir keeps its code; its backup restores
     # From: Issue #1683 | PR #1858
     if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
         local link f
@@ -9258,7 +9258,7 @@ channel_active_stack() {
 }
 
 # What: true when a dir is the state root itself
-# Why: an old install cloned the code right into it
+# Why: an old install has its code right in it
 # From: Issue #1683 | PR #1858
 is_channel_root_dir() {
     local real_dir real_root
@@ -9521,7 +9521,7 @@ remove_stack_settings() {
 }
 
 # What: drops the git files of an old root checkout
-# Why: its code moved to a channel dir; data stays
+# Why: its code is in a channel dir; data stays
 # From: Issue #1683 | PR #1858
 remove_root_checkout() {
     local root="$1" changes list f d sorted
@@ -10362,7 +10362,7 @@ merge_retired_ui_settings() {
 }
 
 # What: sets key $1 to $2 from old file $4 in env file $3
-# Why: old files allowed characters that the .env bars
+# Why: old files allow characters that the .env bars
 # From: Issue #1683 | PR #2017
 adopt_old_env_value() {
     env_value_is_safe "$2" \
@@ -10896,7 +10896,7 @@ cmd_create_logs_for_issue() (
             "${dest}/known-good-snapshots/${snap_key,,}.txt"
     done
     # What: Kea snapshots: host path, then named volume
-    # Why: pre-v0.3.0 dev stacks used a named volume
+    # Why: pre-v0.3.0 dev stacks use a named volume
     # From: Issue #1683 | PR #1858
     local kea_dir
     kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
@@ -12034,7 +12034,7 @@ own_secondary_dir() {
         [[ "${dir_name}" != "${name}" ]] || found+=("${dir}")
     done
     # What: the old layout: ./<name> with its own compose
-    # Why: setup.sh secondary wrote it before the prod file
+    # Why: a secondary of 0.3.x has no shared prod file
     # From: Issue #1683 | PR #2020
     for dir in "${name}" .; do
         [[ -f "${dir}/docker-compose.yml" ]] || continue
