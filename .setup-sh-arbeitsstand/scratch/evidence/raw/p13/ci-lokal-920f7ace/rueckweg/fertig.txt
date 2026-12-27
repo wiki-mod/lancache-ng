@@ -1,0 +1,24 @@
+=== Rückweg, current lässt sich nicht zurückstellen
+  rc=1
+  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+  ✓ .env written: /opt/lancache-ng/secondary/.env
+  ✗ Failed to point /opt/lancache-ng/current at /opt/lancache-ng/nightly (exit 1).
+  ⚠ Fix the link named above by hand; the return to the old secondary goes on.
+  ✗ The new secondary: start failed (exit 1). The old one in /opt/lancache-ng/nightly/deploy/prod is back and stopped, as before this run.
+  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+      1     systemctl stop lancache-converge.timer
+      1     pull latest current=nightly timer=aus
+      1     up latest current=latest timer=aus
+      1     down latest current=latest timer=aus
+  current=latest; secondary/: .env.lock ; nightly: .env docker-compose.yml ; latest: docker-compose.yml 
+  Timer: aktiv=ja eingeschaltet=ja
+--- Ende der Ausgabe
+8:  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+15:  ⚠ ghcr.io/wiki-mod/lancache-ng/dhcp@sha256:0000000000000000000000000000000000000000000000000000000000000001 names no build commit; master is taken as it is.
+22:  ⚠ IP_HTTP of this secondary changes from 192.0.2.20 to the primary's address 192.0.2.9.
+34:ln: PROBE Fehler: -sfn nightly /opt/lancache-ng/current
+35:  ✗ Failed to point /opt/lancache-ng/current at /opt/lancache-ng/nightly (exit 1).
+36:  ⚠ Fix the link named above by hand; the return to the old secondary goes on.
+37:  ✗ The new secondary: start failed (exit 1). The old one in /opt/lancache-ng/nightly/deploy/prod is back and stopped, as before this run.
+38:  ⚠ The primary may already list this secondary (zwei at http://192.0.2.9:8080). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS.
+--- Docker nach dem gescheiterten Start

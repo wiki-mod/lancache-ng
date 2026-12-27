@@ -1,0 +1,6 @@
+KANDIDAT services=sha256:7046236e60fa595368037ed0b3691b4216512e5a124c1a686fb8b7f5a1d4cf0d
+[CI-WARN-CACHE-0034] url="https://publicsuffix.org/list/public_suffix_list.dat" reason="no PSL cached; loaded from source"
+[CI-INFO-VALIDATE-0143] probe="dns" result=pass ms=1570
+[CI-INFO-VALIDATE-0143] probe="proxy" result=pass ms=352
+validate result=STACK_ACCEPTED
+VALIDATE rc=0

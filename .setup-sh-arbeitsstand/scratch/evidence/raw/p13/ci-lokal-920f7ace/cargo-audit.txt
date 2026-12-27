@@ -1,0 +1,27 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="realpath" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_tmp_init cmd="mkdir" rc=0 ms=1
+[CI-INFO-CORE-0113] proxy=off runner="unset" http_set=no
+[CI-INFO-CORE-0159] fn=_ci_sot_index cmd="env yq" rc=0 ms=111
+[CI-INFO-CORE-0159] fn=_ci_mktemp cmd="mktemp" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_cas_ref_sha cmd="git ls-remote" rc=0 ms=527
+[CI-INFO-CORE-0159] fn=_ci_cas_ref_sha cmd="rm" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_job_memo_put cmd="mv" rc=0 ms=1
+ff5ab3c33559c4345f782427f19625b1a7cb12d2
+[CI-INFO-CORE-0159] fn=_ci_fetch_state cmd="git fetch" rc=0 ms=1228
+[CI-INFO-CORE-0159] fn=_ci_ledger_blob cmd="git cat-file" rc=0 ms=2
+[CI-INFO-CORE-0159] fn=_ci_job_memo_put cmd="mv" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_cargo_lock cmd="base64" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_cargo_lock cmd="cargo update" rc=0 ms=2127
+    Updating crates.io index
+     Locking 0 packages to highest Rust 1.100.1 compatible versions
+note: pass `--verbose` to see 10 unchanged dependencies behind latest
+[CI-INFO-RESOLVE-0017] path="/opt/lancache_ng/tmp/klon/Cargo.lock" run="51567795364" reason="lock of the last refresh run; reuse"
+[CI-INFO-CORE-0159] fn=_ci_job_memo_put cmd="mv" rc=0 ms=1
+[CI-INFO-CORE-0159] fn=_ci_check_cargo_audit cmd="cargo audit" rc=0 ms=4342
+raw:
+    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+      Loaded 1691 security advisories (from /root/.cargo/advisory-db)
+    Updating crates.io index
+    Scanning /opt/lancache_ng/tmp/klon/Cargo.lock for vulnerabilities (240 crate dependencies)
+cargo-audit=clean

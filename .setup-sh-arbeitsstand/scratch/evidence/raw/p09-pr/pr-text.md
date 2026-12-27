@@ -1,4 +1,4 @@
-<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: Zweig cld/1683-setup-sh-owners, 148d5d7c. -->
+<!-- Entwurf. Kein PR ohne „ACK for PR“ (AG-WF-043). Erste Zeile beim Öffnen: CLD-<date +%s>; als Entwurf öffnen; Label, Milestone, Projekt setzen (AG-GH-008). Titel: refactor: one owner per capability in setup.sh. Stand: Zweig cld/1683-setup-sh-owners, 920f7ace. -->
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
 ## Summary
@@ -17,7 +17,7 @@ Before, `set -e` decided what a failure meant, and it does not apply inside cond
 - An update tries the new code beside the running one and rolls back on every failure or signal until the new start.
 - Restore checks the backup before it stops the stack.
 - An old `config/prod/<service>.local.env` that cannot be read, or holds a value the `.env` cannot keep, stops the update with exit 1 and names the key and the file; before, the raw line was copied into `.env`.
-- When a new secondary does not start and the `current` link cannot be set back, setup.sh warns and still starts the old secondary.
+- When a new secondary does not start and the `current` link cannot be set back, setup.sh warns and still puts the old secondary back into its earlier state.
 - A secondary keeps its settings outside the channel checkout.
 - One lock keeps update, restore, converge and other runs apart.
 - An unhealthy start is an error, and host services start only after a healthy one.
@@ -92,11 +92,12 @@ bash .github/scripts/ci.sh check action-majors # clean
 `ci.sh validate` started the stack from the nightly images with the compose file of this branch: `STACK_ACCEPTED`, DNS and proxy probes pass. With `check ci-bats enable-all`, 18 tests pass and 9 fail, the same 9 as on `current_dev`; they need a running stack or a built image.
 
 The real `setup.sh` ran in containers; Docker, the registry and the service manager are stand-ins:
-- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, run again at the last commit that changes setup.sh
-- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, run again at the last commit: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
+- 15 probe scripts for update, rollback, signals, parallel runs, install, repeated install, backup, restore, secondary and settings, run again at 148d5d7c; the commit after it changes only one message and one comment
+- the whole 0.3.2 migration with the compose file of v0.3.2, 20 runs, also at 148d5d7c: fixed, short and channel pin, unhealthy new stack, failed copy, Ctrl-C during the copy, the health check and the way back, a killed run, second attempts; zone data, a cache file and an own domain are kept
+- a channel switch of a secondary whose start fails and whose `current` link cannot be set back
 - channel and tag: 14641 combinations give the same result before and after the merge of two resolvers
 
-Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device, a `current` link that cannot be set back while a new secondary fails (read in the code only). An earlier draft ran on virtual machines; those runs do not count for this code.
+Not run: the CI of this pull request, real hosts, a start with systemd or OpenRC as the real init, the 0.3 migration with real images, all DHCP modes, a second IP that belongs to another device. An earlier draft ran on virtual machines; those runs do not count for this code.
 
 ## Type of change
 - [x] Bug fix
