@@ -5574,14 +5574,13 @@ replace_literal_in_file() {
         || die "Failed to write ${file} (exit $?)."
 }
 
-# What: dies if a required key is missing or empty
-# Why: update must not run with an unusable configuration
-# From: Issue #1683 | PR #1858
-require_env_value_for_update() {
-    local key="$1" env_file="$2" value
-    value=$(get_env_var "${key}" "${env_file}") || exit $?
-    [[ -n "${value}" ]] \
-        || die "${key} is missing or empty in ${env_file}. Set it before running setup.sh update."
+# What: dies unless env file $2 has a value for key $1
+# Why: $3 says what the empty key means for the caller
+# From: Issue #1683
+require_env_value() {
+    local value
+    value=$(get_env_var "$1" "$2") || exit $?
+    [[ -n "${value}" ]] || die "$1 is missing or empty in $2. $3"
 }
 
 # What: dies unless $1 is an IPv4; $2 names the value
@@ -7010,7 +7009,7 @@ migrate_env_for_update() (
     local state_keys state_key state_sub state_sub_dir legacy_path
     local state_dir ui_session_ttl legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
-    local required_keys required_key required_value
+    local required_keys required_key
     local -a required_key_list=() profile_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
     rename_lone_env_local "${install_dir}"
@@ -7029,7 +7028,7 @@ migrate_env_for_update() (
     print_step "Checking runtime .env"
 
     env_key_or_old_name "${env_file}" move || exit $?
-    require_env_value_for_update IP_HTTP "${env_file}"
+    require_env_value IP_HTTP "${env_file}" "Set it before running setup.sh update."
     ip_http=$(get_env_var IP_HTTP "${env_file}") || exit $?
     require_lan_ip "${ip_http}"
     # What: the second LAN IP only with HTTPS mode on
@@ -7038,7 +7037,7 @@ migrate_env_for_update() (
     https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
     https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
     if [[ "${https_on}" = 1 ]]; then
-        require_env_value_for_update IP_HTTPS "${env_file}"
+        require_env_value IP_HTTPS "${env_file}" "Set it before running setup.sh update."
         ip_https=$(get_env_var IP_HTTPS "${env_file}") || exit $?
         require_separate_lan_ips "${ip_http}" "${ip_https}"
     fi
@@ -7376,9 +7375,7 @@ migrate_env_for_update() (
     required_keys=$(lancache_sot_value setup_required_repairs validation) || exit $?
     list_items_into required_key_list "${required_keys}"
     for required_key in "${required_key_list[@]}"; do
-        required_value=$(get_env_var "${required_key}" "${env_file}") || exit $?
-        [[ -n "${required_value}" ]] \
-            || die "Required key ${required_key} is still empty in ${env_file} after the update."
+        require_env_value "${required_key}" "${env_file}" "The update did not fill it."
     done
 
     print_ok ".env is complete for the current deploy/prod template"
@@ -11369,9 +11366,8 @@ reset_kea_to_last_known_good_config() {
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
     install_missing_tools curl jq
 
+    require_env_value KEA_CTRL_TOKEN "${env_file}" "Kea's control API needs it."
     kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "${env_file}") || exit $?
-    [[ -n "${kea_ctrl_token}" ]] \
-        || die "KEA_CTRL_TOKEN is empty or missing in ${env_file} -- cannot authenticate to Kea's control API."
 
     # What: the address and port Kea's agent really uses
     # Why: .env may change both; else the SOT default holds
