@@ -2306,7 +2306,7 @@ rpm_legacy_docker_package_list() {
 }
 
 # What: lists installed packages that block Docker CE
-# Why: podman and runc rules differ on Fedora and RHEL
+# Why: the Docker guide drops podman and runc only on RHEL
 # From: Issue #1683 | PR #1858
 rpm_conflicting_docker_packages() {
     local os_id
