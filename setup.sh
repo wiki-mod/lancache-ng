@@ -312,7 +312,7 @@ list_items_into() {
 }
 
 # What: the lines of text $2 as one line, joined by $1
-# Why: one owner for every list shown in a message or hint
+# Why: one owner for messages, hints and wrapped secrets
 # From: Issue #1683 | PR #2017
 lines_joined() {
     local sep="$1" out="" line first=1
@@ -1661,7 +1661,10 @@ require_free_binds() {
     local -a foreign=()
     shift
     twice=$(printf '%s\n' "$@" | sort | uniq -d) || die "Failed to compare the port binds (exit $?)."
-    [[ -z "${twice}" ]] || die "The stack would bind the same address twice: ${twice//$'\n'/, }. Choose another IP; nothing was changed."
+    if [[ -n "${twice}" ]]; then
+        twice=$(lines_joined ', ' "${twice}") || exit $?
+        die "The stack would bind the same address twice: ${twice}. Choose another IP; nothing was changed."
+    fi
     foreign_binds_into foreign "" "${own}" "$@"
     port_holders_into held "${foreign[@]}"
     [[ -n "${held}" ]] || return 0
@@ -3076,7 +3079,7 @@ secret_generator_output() {
     row=$(row_value "${kind}" ' ' "${rows}") || die "Unknown secret generator for ${name}: ${kind}"
     read -ra cmd <<< "${row}" || exit $?
     value=$("${cmd[@]}") || die "Failed to generate ${name} with ${cmd[0]} (exit $?)."
-    printf '%s\n' "${value//$'\n'/}"
+    lines_joined '' "${value}"
 }
 
 # What: generate_secret_value fails on any generator error
