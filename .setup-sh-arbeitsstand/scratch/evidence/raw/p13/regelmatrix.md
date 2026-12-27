@@ -28,7 +28,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
-| AG-CI-014 | OFFEN | CI des PR 2044 läuft | PR 2044 |
+| AG-CI-014 | OFFEN | CI des PR 2044 rot: validate ohne Images; Ursache Nightly-Workflow auf master | PR 2044 |
 | AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
@@ -220,7 +220,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. und der 51.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 52.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
