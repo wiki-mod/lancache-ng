@@ -8037,6 +8037,15 @@ EOF
     EXIT_COMPLETE=1
 )
 
+# What: moves $2 to $2.pre-$3-<time>; name goes to ref $1
+# Why: nothing an operator wrote is deleted or replaced
+# From: Issue #1683
+move_aside_into() {
+    local -n _aside_ref="$1"
+    _aside_ref="$2.pre-$3-$(utc_stamp)" || exit $?
+    mv -- "$2" "${_aside_ref}" || die "Failed to move $2 aside (exit $?)."
+}
+
 # What: moves operator files aside that the archive lacks
 # Why: compose would mix them into the restored settings
 # From: Issue #1683 | PR #1858
@@ -8048,8 +8057,7 @@ restore_move_unarchived_files_aside() {
     # From: Issue #1683 | PR #2017
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
-        stale_target="${settings}.pre-restore-$(utc_stamp)" || exit $?
-        mv -- "${settings}" "${stale_target}" || die "Failed to move ${settings} aside (exit $?)."
+        move_aside_into stale_target "${settings}" restore
         print_warn "The backup keeps its settings in ${install_dir}; those of ${settings} are now in ${stale_target}."
     elif [[ "${settings}" != "${install_dir}" ]]; then
         # What: settings outside the stack dir on both sides
@@ -8068,9 +8076,7 @@ restore_move_unarchived_files_aside() {
             print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
             continue
         fi
-        stale_target="${dir}/${f}.pre-restore-$(utc_stamp)" || exit $?
-        mv -- "${dir}/${f}" "${stale_target}" \
-            || die "Failed to move the stale ${dir}/${f} aside (exit $?)."
+        move_aside_into stale_target "${dir}/${f}" restore
         print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
     done
 }
@@ -13581,9 +13587,7 @@ if [[ -f "${ENV_FILE}" ]]; then
     print_ok "Previous settings kept in ${env_copy}"
 fi
 if [[ -f "${ENV_FILE}.local" ]]; then
-    install_override="${ENV_FILE}.local.pre-install-$(utc_stamp)" || exit $?
-    mv -- "${ENV_FILE}.local" "${install_override}" \
-        || die "Failed to move ${ENV_FILE}.local aside (exit $?)."
+    move_aside_into install_override "${ENV_FILE}.local" install
     SETTINGS_OVERRIDE_COPY="${install_override}"
     print_warn "Moved the override ${ENV_FILE}.local to ${install_override}; this install writes ${ENV_FILE} alone."
 fi
