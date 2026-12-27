@@ -1342,7 +1342,7 @@ lan_ip_state_into() {
 }
 
 # What: offers ip addr add for each IP this host lacks
-# Why: an IP is added only with a yes; no terminal: stop
+# Why: compose cannot bind an IP that no interface holds
 # From: Issue #1683
 ensure_host_ipv4() {
     local ref="$1" ip addrs="" assigned="" found prefix="" dev="" state asks=1 by_hand
@@ -1557,7 +1557,7 @@ foreign_binds_into() {
 }
 
 # What: $1 = first free IP for binds $4 of IP $2
-# Why: $3 all, $5 own binds; loopback too if $6 = 1
+# Why: a refused IP needs a suggestion that works
 # From: Issue #1683 | PR #1858
 free_bind_ip_into() {
     local -n _fi_ref="$1" _fi_all="$3" _fi_moving="$4"
@@ -1595,7 +1595,7 @@ free_bind_ip_into() {
 }
 
 # What: checks the binds $2 on IP $1; asks if one is taken
-# Why: a nameref: in $(...) the prompt has no terminal
+# Why: in $(...) the prompt text would land in the value
 # From: Issue #1683 | PR #1858
 choose_bind_ip() {
     local -n _bind_ref="$1" _bind_all="$2"
@@ -1634,7 +1634,7 @@ choose_bind_ip() {
 }
 
 # What: dies if a bind of $2.. is busy or needed twice
-# Why: $1 are own binds; also addresses nobody was asked for
+# Why: compose also binds addresses nobody was asked for
 # From: Issue #1683 | PR #2020
 require_free_binds() {
     local own="$1" held twice
@@ -1686,7 +1686,7 @@ is_valid_cidr() {
     ipv4_cidr_split "$1" net bits && (( bits >= 1 ))
 }
 
-# What: lists the valid DHCP_MODE values
+# What: true for a DHCP_MODE value the SOT lists
 # Why: unknown modes must be rejected, not defaulted
 # From: Issue #1683 | PR #1858
 is_valid_dhcp_mode() {
@@ -1730,7 +1730,7 @@ validate_ui_session_ttl_seconds() {
 }
 
 # What: writes the role and COMPOSE_PROFILES to the .env
-# Why: compose picks a role's services; retired ones go
+# Why: compose starts only the services of these profiles
 # From: Issue #1683 | PR #1912
 set_compose_profiles() {
     local stack_dir="$1" env_file="$2" existing result
@@ -1786,7 +1786,7 @@ compose_profiles_for() {
 }
 
 # What: yes/no prompt; y, yes, n or no, any case
-# Why: wraps ask() for boolean decisions
+# Why: one owner of the yes/no words and of the hint
 # From: Issue #1683 | PR #1858
 confirm() {
     local prompt="$1" default="${2:-N}" hint="[y/N]"
@@ -1810,14 +1810,14 @@ is_yes() {
 }
 
 # What: true for y, yes, n or no (lower case)
-# Why: the check of confirm, run by ask_checked
+# Why: any other word must be asked again
 # From: Issue #1683
 is_yes_no() {
     is_yes "$1" || [[ "$1" = n || "$1" = no ]]
 }
 
 # What: $1 in lower case
-# Why: the normalizer ask_checked runs on a free answer
+# Why: ask_checked takes its normalizer as a function name
 # From: Issue #1683 | PR #2017
 lower_case() {
     printf '%s\n' "${1,,}"
@@ -1862,7 +1862,7 @@ confirm_install_channel() {
 }
 
 # What: sets LANCACHE_IMAGE_CHANNEL: preset, else asked
-# Why: one channel choice; role install adds the second yes
+# Why: install and secondary ask the same question
 # From: Issue #1683 | PR #2017
 choose_lancache_channel() {
     local default="$1" role="$2" selectable channel_hint offered current
@@ -1916,7 +1916,7 @@ is_offered_channel() {
 }
 
 # What: why channel $1 was retired; empty if it never was
-# Why: a retired name shows why it went (release doc)
+# Why: the operator must learn why the name is refused
 # From: Issue #1683 | PR #1858
 retired_channel_reason() {
     local retired
@@ -2056,7 +2056,7 @@ apk_install() {
 }
 
 # What: true if apt has a candidate version for the package
-# Why: installed state is not checked here
+# Why: an empty or (none) candidate cannot be installed
 # From: Issue #1683 | PR #1858
 apt_package_available() {
     local version
@@ -2075,7 +2075,7 @@ apt_package_candidate_version() {
 }
 
 # What: the first apt package that passes check $1
-# Why: each list is in order of preference; none is empty
+# Why: each list names the preferred package first
 # From: Issue #1683
 first_apt_package() {
     local check="$1" package
@@ -2260,7 +2260,7 @@ install_docker_apt() {
 }
 
 # What: keeps only the named packages that rpm lists
-# Why: generic building block for conflict checks
+# Why: rpm -q exits non-zero for each missing package
 # From: Issue #1683 | PR #1858
 rpm_installed_package_list() {
     local installed package
@@ -2345,7 +2345,7 @@ docker_rpm_repo_url() {
 }
 
 # What: installs Docker via Docker's own rpm repo
-# Why: engine conflict guard runs only for engine packages
+# Why: Fedora and RHEL have no docker-ce in their own repos
 # From: Issue #1683 | PR #1858
 install_docker_rpm() {
     local manager="$1"
@@ -2407,7 +2407,7 @@ docker_buildx_packages_into() {
 }
 
 # What: installs Docker ($1 all), compose or buildx only
-# Why: one dispatch per package manager, then one check
+# Why: each package manager names these packages differently
 # From: Issue #1683 | PR #1858
 install_docker_parts() {
     local part="$1" manager reason="Docker is missing" what="Docker" manual="Docker and the Docker Compose plugin"
@@ -2448,8 +2448,8 @@ install_docker_parts() {
     [[ "${part}" != buildx ]] || require_docker_buildx "pull the LanCache-NG images"
 }
 
-# What: runs $3.. every $2 s until it passes or $1 s pass
-# Why: one wall-time rule; rc 1 = time up, rc 2 = stop now
+# What: runs $3.. every $2 s; 0 ok, 1 after $1 s, 2 = stop
+# Why: a count of tries would stretch with slow checks
 # From: Issue #1683 | PR #2017
 poll_until() {
     # What: own names only; the check sees the caller's vars
@@ -2470,7 +2470,7 @@ poll_until() {
 }
 
 # What: one docker info try; the text goes to the caller
-# Why: poll_until repeats it; the last error is reported
+# Why: poll_until takes its check as a command
 # From: Issue #1683 | PR #2017
 _docker_info_round() {
     info=$(docker info 2>&1)
@@ -2629,7 +2629,7 @@ install_secret_generator_tools() {
 }
 
 # What: runs the requirements step; prints the next step
-# Why: one set for both; old names stay as aliases
+# Why: the host can be prepared before the role is chosen
 # From: Issue #1683
 cmd_install_requirements() {
     local requirements
@@ -2686,7 +2686,7 @@ _env_lookup() {
 }
 
 # What: expands $$, $NAME and ${NAME[op word]} like compose
-# Why: the result is in _ENV_P_VALUE_OUT; 1 if compose fails
+# Why: setup.sh must read the value the containers get
 # From: Issue #1683
 _env_interpolate() {
     local text="$1" out="" name op word value set depth i c
@@ -2790,8 +2790,8 @@ _env_unescape() {
     _ENV_P_VALUE_OUT="${out}${text}"
 }
 
-# What: fills the _ENV_P_* arrays from env file $1
-# Why: one reader like compose; $2 keeps the earlier map
+# What: fills _ENV_P_* from file $1; $2 keeps the earlier map
+# Why: any other grammar reads values compose does not see
 # From: Issue #1683
 env_file_parse() {
     local LC_ALL=C
@@ -2860,7 +2860,7 @@ env_file_parse() {
             continue
         fi
         # What: a quoted value ends at its unescaped quote
-        # Why: it may span lines; \<quote> keeps the quote
+        # Why: compose lets a quoted value span lines
         # From: Issue #1683
         chars="" esc=0 i=1
         while :; do
@@ -2904,7 +2904,7 @@ env_file_parse() {
 }
 
 # What: fills _ENV_S_* with key $1 of $2, then <file>.local
-# Why: one walk for all readers; "only" reads $2 alone
+# Why: <file>.local wins, so its lines must come last
 # From: Issue #1683 | PR #2017
 env_key_statements() {
     local key="$1" env_file="$2" scope="${3:-}" f keep="" i _ENV_P_FILE_ONLY=""
@@ -2928,7 +2928,7 @@ env_key_statements() {
 }
 
 # What: index of the statement mode $1 picks, or -1
-# Why: "nonempty" repairs an empty later line; else last
+# Why: an empty later line can hide a set value
 # From: Issue #1683 | PR #1858
 _env_statement_pick() {
     local i=$(( ${#_ENV_S_VALUE[@]} - 1 ))
@@ -2969,7 +2969,7 @@ env_file_keys() {
 }
 
 # What: the value compose uses for a key, or ""
-# Why: order: process, <file>.local, file; "only" = file
+# Why: the containers get exactly this value from compose
 # From: Issue #1683 | PR #1858
 get_env_var() {
     local key="$1" env_file="$2" mode="${3:-last}" scope="${4:-}"
@@ -2984,7 +2984,7 @@ get_env_var() {
 }
 
 # What: true for empty, CHANGE_ME_*, <...> and alike
-# Why: placeholders are replaced; real secrets are kept
+# Why: a template value must never serve as a secret
 # From: Issue #1683 | PR #1858
 secret_value_is_placeholder() {
     local value="$1" normalized
@@ -3024,7 +3024,7 @@ env_key_has_usable_secret() {
 }
 
 # What: output of one SOT generator command, one line
-# Why: runtime.secret_generators; ci.sh runs the same row
+# Why: ci.sh must make secrets with the same command
 # From: Issue #1683 | PR #1858
 secret_generator_output() {
     local name="$1" kind="$2" rows row value
@@ -3073,7 +3073,7 @@ generate_secret_value() {
 }
 
 # What: keeps a usable secret, else makes one (SOT owner $3)
-# Why: one keep-or-make rule; placeholders are replaced
+# Why: a new secret locks out services that hold the old one
 # From: Issue #1683 | PR #1858
 get_or_generate_secret() {
     local key="$1" env_file="$2" owner="$3"
@@ -3161,7 +3161,7 @@ note_env_key_change() {
 }
 
 # What: the append itself; with_env_lock holds the lock
-# Why: errexit is ignored in tested subshells
+# Why: reading the last byte and appending must not split
 # From: Issue #1683 | PR #2017
 append_env_line_locked() {
     local env_file="$1" key="$2" value="$3" last="" lead=""
@@ -3232,7 +3232,7 @@ die_if_env_local_sets() {
 }
 
 # What: sets KEY=VALUE after validating its characters
-# Why: the write is set_env_assignment's; one writer
+# Why: a metacharacter would change the value compose reads
 # From: Issue #1683 | PR #1858
 set_env_key() {
     local key="$1" value="$2" env_file="$3"
@@ -3409,7 +3409,7 @@ legacy_state_path() {
     local child="${1:-}"
 
     # What: the legacy dir of pdns is pdns-standard
-    # Why: 1.x installs have their zone data there
+    # Why: else the move misses the zone data of a 1.x install
     # From: Issue #1683 | PR #1912
     [[ "${child}" != pdns ]] || child=${LEGACY_PDNS_SUBDIR}
     if [[ -n "${child}" ]]; then
@@ -3447,7 +3447,7 @@ legacy_state_root_has_known_children() {
 }
 
 # What: legacy path if it holds legacy state, else default
-# Why: the root counts by known children, a dir if present
+# Why: an existing install must keep the data it has
 # From: Issue #1683 | PR #1858
 legacy_dir_or_default() {
     local legacy_dir="$1" default_dir="$2" held=0 legacy_root
@@ -3466,7 +3466,7 @@ legacy_dir_or_default() {
 }
 
 # What: reconciles a per-service directory override
-# Why: overrides matching the derived default are dropped
+# Why: a copied default would block a later root change
 # From: Issue #1683 | PR #1858
 set_optional_env_path_override_if_needed() {
     local key="$1" desired_path="$2" derived_path="$3" env_file="$4"
@@ -3482,7 +3482,7 @@ set_optional_env_path_override_if_needed() {
             return 0
         fi
         # What: a broken value (e.g. 50) is dropped as unset
-        # Why: one run converges; a rerun changes nothing
+        # Why: compose would read a bare word as a volume name
         # From: Issue #1683 | PR #1858
         remove_env_key "${key}" "${env_file}" || return $?
     fi
@@ -3636,7 +3636,7 @@ install_dir_is() {
     local role="$1" dir="${2%/}" found=none stored secondary settings
     settings=$(stack_settings_dir "${dir}") || exit $?
     # What: the role setup.sh stored in this .env, if any
-    # Why: one stored value; .env.local never sets it
+    # Why: an override in .env.local must not change the role
     # From: Issue #1683 | PR #2020
     stored=$(get_env_var DNS_REPLICATION_ROLE "${settings}/.env" last only) || exit $?
     secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
@@ -3840,7 +3840,7 @@ stack_compose() {
 }
 
 # What: fills array $1 with the ROLE_* rows of a secondary
-# Why: values from its own .env; a primary sets none
+# Why: one prod compose file serves both roles
 # From: Issue #1683 | PR #2020
 role_env_into() {
     local -n _role_out="$1"
@@ -3910,7 +3910,7 @@ manifest_mismatch_die() {
 }
 
 # What: prints none, copied or completed for a record
-# Why: copied: cut off midway; completed: only cleanup left
+# Why: a rerun must finish or undo what the last run began
 # From: Issue #1683
 quickstart_migration_state() {
     local record="$1" old_env="$2" sum
@@ -3979,7 +3979,7 @@ copy_volume_to_dir() {
 }
 
 # What: default state subdir of a prod key, from the SOT
-# Why: state_dir_keys names the SOT subdir entry; one owner
+# Why: the dir names exist only in the SOT
 # From: Issue #1683 | PR #1912
 prod_state_subdir() {
     local key="$1" rows row_key name sub
@@ -4024,7 +4024,7 @@ quickstart_volume_dirs() {
 }
 
 # What: a state key's dir: its value, else root/subdir
-# Why: the one owner of the default; no env file = root only
+# Why: install, backup and compose must find the same dir
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
     local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub stack_dir
@@ -4235,7 +4235,7 @@ restore_quickstart_mounts() {
 }
 
 # What: own cache domains of a v0.3 ui go to .env $3
-# Why: they lay in ui-data, which no new service reads
+# Why: they are in ui-data, which no prod service reads
 # From: Issue #1683
 adopt_quickstart_domains() {
     local volume name raw line value rc=0
@@ -4268,7 +4268,7 @@ adopt_quickstart_domains() {
 }
 
 # What: converts a quickstart install into deploy/prod
-# Why: AG-KD-008 one profile; AG-OP-007 convergence
+# Why: deploy/prod is the only supported profile
 # From: Issue #1683 | PR #1858
 migrate_quickstart_install() (
     local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume f
@@ -4561,7 +4561,7 @@ rollback_quickstart_migration() {
 }
 
 # What: writes systemd or OpenRC units, or says why not
-# Why: one definition and one text; the flag tells install
+# Why: install must not enable units that were not written
 # From: Issue #1683 | PR #1858
 write_lancache_host_services() {
     local stack_dir="$1" manager setup_sh
@@ -4594,7 +4594,7 @@ refresh_host_services() {
 }
 
 # What: the stack and converge units run and start at boot
-# Why: primary and secondary get the same host services
+# Why: a stopped stack would stay down after a reboot
 # From: Issue #1683 | PR #2020
 enable_stack_units() {
     local unit unit_name
@@ -4606,7 +4606,7 @@ enable_stack_units() {
 }
 
 # What: starts the stack unit and the converge timer
-# Why: one start of both for every role
+# Why: the timer applies later Admin UI changes to the stack
 # From: Issue #1683 | PR #2020
 start_stack_units() {
     local unit
@@ -4620,7 +4620,7 @@ start_stack_units() {
 }
 
 # What: the install dir the host's stack service runs
-# Why: asked of the running manager, as host_unit_exists
+# Why: the unit may belong to another install on this host
 # From: Issue #1683 | PR #2017
 stack_unit_install_dir() {
     local init_file out rc=0
@@ -4666,7 +4666,7 @@ systemd_word() {
 }
 
 # What: writes the three OpenRC services of the stack
-# Why: Alpine runs OpenRC; loops stand in for the timers
+# Why: OpenRC has no timers, so loops stand in for them
 # From: Issue #1683 | PR #1858
 write_lancache_openrc_services() {
     local stack_dir="$1" setup_sh defaults log_dir stop_seconds
@@ -4676,7 +4676,7 @@ write_lancache_openrc_services() {
     log_dir=$(runtime_default_in "${defaults}" OPENRC_LOG_DIR) || exit $?
     stop_seconds=$(runtime_default_in "${defaults}" OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
     # What: shell-quoted words; a plain path stays as it is
-    # Why: the init scripts are shell code (V-17)
+    # Why: the init scripts are shell code
     # From: Issue #1683 | PR #2017
     printf -v setup_sh '%q' "${setup_sh}"
     printf -v stack_dir '%q' "${stack_dir}"
@@ -4710,7 +4710,7 @@ stop() {
 }
 EOF
     # What: one init script per job, named by its unit
-    # Why: both run the same loop; only job and name differ
+    # Why: supervise-daemon supervises one process per service
     # From: Issue #1683 | PR #1858
     for job in "converge ${CONVERGE_TIMER_UNIT}" "auto-update ${AUTO_UPDATE_TIMER_UNIT}"; do
         init_file=$(openrc_init_file "${job#* }") || exit $?
@@ -4733,7 +4733,7 @@ EOF
 }
 
 # What: writes the lancache systemd units
-# Why: fresh install and migration share one unit definition
+# Why: compose needs Docker, so the units start after it
 # From: Issue #1683 | PR #1858
 write_lancache_systemd_units() {
     local stack_dir="$1" setup_sh unit_dir
@@ -4773,7 +4773,7 @@ RestartSec=${restart_seconds}
 WantedBy=multi-user.target ${docker_unit}
 EOF
     # What: one convergence run per start
-    # Why: converge-tick owns the steps; OpenRC runs it too
+    # Why: systemd never starts a oneshot that still runs
     # From: Issue #819
     write_file_atomically "${unit_dir}/${CONVERGE_SERVICE_UNIT}" 0644 <<EOF || die "Failed to write ${CONVERGE_SERVICE_UNIT}."
 [Unit]
@@ -4839,7 +4839,7 @@ git_tracked_changes() {
 }
 
 # What: dies when git refuses to work in checkout $1
-# Why: one rule for every git call and for every owner
+# Why: git refuses a checkout that another user owns
 # From: Issue #1683 | PR #2017
 require_usable_checkout() {
     local out
@@ -4850,7 +4850,7 @@ require_usable_checkout() {
 }
 
 # What: dies when a checkout has local changes
-# Why: moving it would lose them; one text for every move
+# Why: a move of the checkout would lose them
 # From: Issue #1683 | PR #2017
 require_clean_repo() {
     local repo_dir="$1" changes
@@ -4899,7 +4899,7 @@ git_ref_exists() {
 }
 
 # What: a clean checkout on a branch, a tag or a commit
-# Why: one move: a branch follows origin, the rest detaches
+# Why: a stale local branch would run older code
 # From: Issue #1683 | PR #1858
 sync_repo_to_code_ref() {
     local repo_dir="$1" ref="$2" channel="${3:-}" commit="${4:-}"
@@ -4964,7 +4964,7 @@ physical_dir() {
 }
 
 # What: repo root two levels above a deploy/prod dir
-# Why: locates certs and cdn-domains.txt
+# Why: compose mounts repo files through ../../
 # From: Issue #1683 | PR #1858
 deploy_prod_repo_root() {
     local install_dir="$1"
@@ -5031,7 +5031,7 @@ psl_file_is_valid() {
 }
 
 # What: the dir that holds the PSL backups
-# Why: backup and restore name one place; SOT subdir
+# Why: a restore must find what the backup wrote
 # From: Issue #1683 | PR #1984
 psl_backup_dir() {
     local sub
@@ -5040,7 +5040,7 @@ psl_backup_dir() {
 }
 
 # What: the PSL backups of dir $1, newest first
-# Why: backup keeps the newest N; restore tries them
+# Why: restore must try the newest list first
 # From: Issue #1683 | PR #1984
 psl_backup_list() {
     local dir="$1" f
@@ -5096,7 +5096,7 @@ psl_restore_backup() {
 }
 
 # What: load the PSL into the checkout; old list stays.
-# Why: idempotent; a broken download never lands.
+# Why: the ui renders the nginx config only with this list
 # From: Issue #1683 | PR #1984
 ensure_public_suffix_list() {
     local repo_root="$1" name url rel dir dest tmp
@@ -5203,7 +5203,7 @@ ensure_ui_password_hash() {
 }
 
 # What: default of a key, read from the SOT runtime.defaults
-# Why: build-manifest.yml is the one owner; no .env copy
+# Why: a copied default would go stale when the SOT changes
 # From: Issue #1683 | PR #1912
 prod_env_default() {
     local list
@@ -5212,7 +5212,7 @@ prod_env_default() {
 }
 
 # What: a key's .env value, else its SOT default
-# Why: .env holds only user values; no guessed default
+# Why: .env leaves out every value equal to the default
 # From: Issue #1683 | PR #1912
 env_or_sot_default() {
     local value
@@ -5257,7 +5257,7 @@ runtime_defaults_list() {
 }
 
 # What: KEY=value rows on stdin, @KEY@ resolved.
-# Why: ci.sh bakes the same rows; one resolver, no copy.
+# Why: a value can name another key, which owns that part
 # From: Issue #1683 | PR #1912
 runtime_defaults_expand() {
     awk '
@@ -5281,7 +5281,7 @@ runtime_defaults_expand() {
 }
 
 # What: one key's value in a runtime.defaults row list
-# Why: sot_compose_env reads the list once, not per key
+# Why: a fresh SOT parse per key would cost ~20 ms each
 # From: Issue #1683 | PR #1912
 runtime_default_in() {
     awk -v p="$2=" 'index($0, p) == 1 && !f { print substr($0, length(p) + 1); f = 1 } END { exit !f }' <<< "$1" \
@@ -5289,7 +5289,7 @@ runtime_default_in() {
 }
 
 # What: compose env rows: SOT_<KEY> and each state dir
-# Why: one owner; compose and ci.sh get resolved paths
+# Why: compose cannot read build-manifest.yml itself
 # From: Issue #1683 | PR #1912
 sot_compose_env() {
     local env_file="${1:-}" state="${2:-}" keys key value list dir
@@ -5540,7 +5540,7 @@ require_separate_lan_ips() {
 }
 
 # What: checks and picks the https bind of a secondary
-# Why: argument and terminal path take the same steps
+# Why: http and https DNS cannot share one address
 # From: Issue #1683 | PR #2017
 secondary_https_bind() {
     local -n _hb_ref="$1"
@@ -5601,14 +5601,14 @@ assert_prebuilt_image_platform_supported() {
 }
 
 # What: prints the Buildx version, or why there is none
-# Why: every check asks the plugin the same way
+# Why: its error text tells the operator what is wrong
 # From: Issue #1683
 docker_buildx_version() {
     docker buildx version 2>&1
 }
 
 # What: dies unless docker and its buildx plugin answer
-# Why: registry reads need buildx; $1 says what needs it
+# Why: without buildx no manifest in the registry is readable
 # From: Issue #1683 | PR #2017
 require_docker_buildx() {
     local purpose="$1" out manager rc=0
@@ -5622,7 +5622,7 @@ require_docker_buildx() {
 }
 
 # What: this host's arch and OCI platform; else dies
-# Why: one read and one error text for both checks
+# Why: no image can run on an unknown machine type
 # From: Issue #1683 | PR #2017
 host_arch_and_platform() {
     local -n _arch_ref="$1" _platform_ref="$2"
@@ -5677,7 +5677,7 @@ assert_resolved_image_tag_platform_supported() {
         || die "${image} did not expose any usable platform metadata; cannot verify ${platform} support for tag '${tag}'."
 
     # What: a line equal to the platform or below it counts
-    # Why: a loop reads the whole list; no early-exit pipe
+    # Why: an early-exit pipe would fail under pipefail
     # From: Issue #1377
     while IFS= read -r plat_line; do
         if [[ "${plat_line}" == "${platform}" || "${plat_line}" == "${platform}"/* ]]; then plat_found=1; fi
@@ -5745,7 +5745,7 @@ host_unit_exists() {
 }
 
 # What: OpenRC state of unit $1: 0 runs, 3 is stopped
-# Why: one reading of rc-service; other codes are named
+# Why: a fault code must not read as a stopped service
 # From: Issue #1683 | PR #2017
 openrc_unit_status() {
     local name out rc=0
@@ -5791,7 +5791,7 @@ host_unit_enabled() {
 }
 
 # What: start, stop, enable or disable a unit; dies on error
-# Why: systemd and OpenRC share one call per unit action
+# Why: callers must not need to know which init runs
 # From: Issue #1683 | PR #1858
 host_unit_action() {
     local unit="$1" action="$2" manager name out rc=0 limit
@@ -5917,7 +5917,7 @@ convergence_paused_outside() {
 }
 
 # What: restores the timer that this shell paused
-# Why: keeps manual choices; a second call does nothing
+# Why: a timer the operator turned off must stay off
 # From: Issue #1683 | PR #2017
 resume_convergence() {
     [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" = "${EXIT_FRAME_PID}" ]] || return 0
@@ -6069,7 +6069,7 @@ die_convergence_kept_paused() {
 }
 
 # What: names the log bundle and where to report a failure
-# Why: one text for every failed update, rollback or restore
+# Why: without the logs nobody can find the cause later
 # From: Issue #1683
 print_recovery_help() {
     local dir="${1:-${DEFAULT_INSTALL_DIR}}"
@@ -6087,7 +6087,7 @@ die_with_recovery_help() {
 }
 
 # What: the commands that undo the convergence pause
-# Why: a kept pause names how to end it; one text
+# Why: after a kept pause only the operator starts the timer
 # From: Issue #1683 | PR #2017
 convergence_resume_command() {
     local resume="" cmd
@@ -6148,7 +6148,7 @@ validate_lancache_image_tag() {
 }
 
 # What: SOT release rows of one kind, fields after it
-# Why: AG-REL-010; hosts lack yq; channels are nested
+# Why: a host has no yq to read the nested channels
 # From: Issue #1683 | PR #1858
 lancache_release_rows() {
     local kind="$1" sot="${LANCACHE_SOT}" rows counts n_channel n_release
@@ -6187,7 +6187,7 @@ lancache_channel_words() {
 }
 
 # What: accepts SOT channels and their former names
-# Why: retired names stop with their reason; no fallback
+# Why: a silent fallback would install another channel
 # From: Issue #1683 | PR #2020
 validate_lancache_image_channel() {
     local channel="$1" accepted reason valid
@@ -6202,7 +6202,7 @@ validate_lancache_image_channel() {
 }
 
 # What: the tags at HEAD of checkout $1
-# Why: the release tag and the local source ask the same
+# Why: a release checkout is known only by its tag
 # From: Issue #1683 | PR #2017
 checkout_head_tags() {
     git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
@@ -6249,7 +6249,7 @@ derive_release_archive_image_tag() {
 }
 
 # What: resolves the registry: shell env, .env, then the SOT
-# Why: an override is validated and fails fast
+# Why: a bad value would fail only at the first pull
 # From: Issue #1683 | PR #1858
 resolve_lancache_image_registry() {
     local env_file="${1:-}" registry
@@ -6264,7 +6264,7 @@ resolve_lancache_image_registry() {
 }
 
 # What: resolves the prefix: shell env, .env, then the repo
-# Why: same precedence as the registry resolver
+# Why: a fork publishes its images under its own name
 # From: Issue #1683 | PR #1858
 resolve_lancache_image_prefix() {
     local env_file="${1:-}" prefix
@@ -6293,7 +6293,7 @@ resolve_lancache_image_channel() {
 }
 
 # What: the channel a channel and a tag input mean, or ""
-# Why: a set channel wins; a channel word as tag names one
+# Why: LANCACHE_IMAGE_TAG may hold a channel word
 # From: Issue #1683 | PR #2020
 lancache_channel_of() {
     local channel="$1" tag="$2" kind
@@ -6338,7 +6338,7 @@ lancache_channel_source_branches() {
 }
 
 # What: true if $1 is the branch of a channel, but not $2
-# Why: one owner of the question; an update moves only these
+# Why: an update moves only channel branches
 # From: Issue #1683 | PR #2017
 is_channel_branch() {
     local rows
@@ -6369,7 +6369,7 @@ lancache_channel_code_ref() {
 }
 
 # What: ref variable and slug of each first-party image
-# Why: the prod compose names the ref; the slug is its name
+# Why: the prod compose decides which images a stack needs
 # From: Issue #1683 | PR #1858
 lancache_image_ref_vars() {
     local vars text
@@ -6450,7 +6450,7 @@ volume_dir() {
 }
 
 # What: prints a file of a volume; nothing if it is absent
-# Why: one reader for files of old volumes
+# Why: an old install may never have written that file
 # From: Issue #1683 | PR #2017
 volume_file() {
     local dir
@@ -6469,7 +6469,7 @@ lancache_promote_lock_held() {
 }
 
 # What: digest of image $2 into $1; rc 1 not found, 2 fault
-# Why: a fault puts its text into $1 for the message
+# Why: a network fault must not read as a missing image
 # From: Issue #1683 | PR #1980
 image_digest_into() {
     local -n _digest_ref="$1"
@@ -6497,7 +6497,7 @@ lancache_image_name() {
 }
 
 # What: VAR=<image>@<digest> per image, one registry pass
-# Why: each image of the channel pinned to its digest
+# Why: a channel tag can move between two pulls
 # From: Issue #1683 | PR #1858
 lancache_channel_ref_pass() {
     local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
@@ -6662,7 +6662,7 @@ pin_channel_stack() {
 }
 
 # What: newest build commit of the channel images, or empty
-# Why: one rule says whether code (named $3) fits images
+# Why: code older than its images would not fit them
 # From: Issue #1683 | PR #2017
 channel_images_commit() {
     local repo="$1" code="$2" name="$3" newest="" rows ref json revs rev
@@ -6671,8 +6671,8 @@ channel_images_commit() {
         ref="${ref#*=}"
         json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
             || die "Failed to read the labels of ${ref} (exit $?)."
-        # What: no JSON: a buildx that ignores --format
-        # Why: no labels: nothing to compare, with a warning
+        # What: only JSON output is searched for labels
+        # Why: older Buildx ignores --format and prints a text
         # From: Issue #1683 | PR #2020
         revs=""
         if [[ "${json}" == "{"* ]]; then
@@ -6799,7 +6799,7 @@ image_pin_fingerprints() {
 }
 
 # What: the image pin lines of env file $1, as stored
-# Why: update and restore read the pins one way
+# Why: the stored pins are what the stack really runs
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
     local i _ENV_P_FILE_ONLY=1
