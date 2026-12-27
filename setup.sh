@@ -10616,7 +10616,7 @@ stack_stopped_by_hand() {
 # Why: a failed reconcile must not stop the drift repair
 # From: Issue #819
 cmd_converge_tick() {
-    local stack_dir="$1" rc=0 unit_name unit_cmd
+    local stack_dir="${1:-${DEFAULT_INSTALL_DIR}}" rc=0 unit_name unit_cmd
     # What: a tick beside a running setup.sh does nothing
     # Why: the next tick repairs what is left
     # From: Issue #1683 | PR #2017
@@ -12991,9 +12991,9 @@ case "${setup_command}" in
         cmd_install_requirements; exit 0 ;;
     update)
         [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
-        cmd_update "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_update "${2:-}"; exit 0 ;;
     auto-update)
-        cmd_auto_update "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_auto_update "${2:-}"; exit 0 ;;
     prepare-update)
         # What: internal-only; not in the usage text
         # Why: the update of the running code calls it
@@ -13003,12 +13003,12 @@ case "${setup_command}" in
         # What: internal-only; not in the usage text
         # Why: units written by older setup.sh still call it
         # From: Issue #1683 | PR #1858
-        cmd_converge_reconcile "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_converge_reconcile "${2:-}"; exit 0 ;;
     converge-tick)
         # What: internal-only; not in the usage text
         # Why: the converge service and OpenRC loop call it
         # From: Issue #819
-        cmd_converge_tick "${2:-${DEFAULT_INSTALL_DIR}}"; exit $? ;;
+        cmd_converge_tick "${2:-}"; exit $? ;;
     openrc-loop)
         # What: internal-only; not in the usage text
         # Why: the OpenRC loop services call it
@@ -13020,7 +13020,7 @@ case "${setup_command}" in
         # From: Issue #1683 | PR #1858
         shift; cmd_compose "$@" || exit $?; exit 0 ;;
     debug)
-        cmd_debug  "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_debug "${2:-}"; exit 0 ;;
     create-logs-for-issue)
         shift; cmd_create_logs_for_issue "$@" || exit $?; exit 0 ;;
     backup)
@@ -13030,9 +13030,9 @@ case "${setup_command}" in
     secondary)
         shift; cmd_secondary "$@"; exit 0 ;;
     update-ip)
-        cmd_update_ip "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_update_ip "${2:-}"; exit 0 ;;
     configure-upstream-dns)
-        cmd_configure_upstream_dns "${2:-${DEFAULT_INSTALL_DIR}}"; exit 0 ;;
+        cmd_configure_upstream_dns "${2:-}"; exit 0 ;;
     reset-to-last-known-good-config)
         shift; cmd_reset_to_last_known_good_config "$@"; exit 0 ;;
     reset-sign-in)
