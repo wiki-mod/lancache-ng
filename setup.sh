@@ -25,22 +25,12 @@ export LANG=C LC_ALL=C
 # From: Issue #1683 | PR #2020
 umask 022 || exit $?
 
-# What: the real file of this setup.sh; empty from a pipe
-# Why: <state root>/setup.sh is a link into current
-# From: Issue #1683 | PR #2017
-SETUP_FILE="${BASH_SOURCE[0]:-}"
-while [[ -L "${SETUP_FILE}" ]]; do
-    setup_link=$(readlink -- "${SETUP_FILE}") || exit $?
-    [[ "${setup_link}" = /* ]] || setup_link="$(dirname -- "${SETUP_FILE}")/${setup_link}" || exit $?
-    SETUP_FILE="${setup_link}"
-done
-[[ -f "${SETUP_FILE}" ]] || SETUP_FILE=""
 # What: directory of this setup.sh; /dev/null from a pipe
 # Why: no path built on it may exist when run from a pipe
 # From: Issue #1683 | PR #2017
 SCRIPT_DIR=/dev/null
-if [[ -n "${SETUP_FILE}" ]]; then
-    SCRIPT_DIR=$(dirname -- "${SETUP_FILE}") || exit $?
+if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
+    SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $?
     SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
 fi
 # What: the units this script manages
@@ -9320,7 +9310,7 @@ set_active_channel_dir() {
     local dir="$1" link
     link=$(channel_active_link) || exit $?
     ln -sfn "${dir##*/}" "${link}" || die "Failed to point ${link} at ${dir} (exit $?)."
-    link_top_setup_sh || exit $?
+    write_top_setup_sh || exit $?
 }
 
 # What: turns current to the new channel before the start
@@ -9330,15 +9320,17 @@ turn_current_when_ready() {
     [[ -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] || set_active_channel_dir "${LANCACHE_UPDATE_REPO}"
 }
 
-# What: <state root>/setup.sh links to current/setup.sh
-# Why: the operator's path stays the same on a switch
+# What: <state root>/setup.sh starts current/setup.sh
+# Why: older code does not find its SOT through a link
 # From: Issue #1683
-link_top_setup_sh() {
+write_top_setup_sh() {
     local top="${DEFAULT_INSTALL_DIR}/setup.sh" link
     link=$(channel_active_link) || exit $?
     [[ -L "${link}" && ( -L "${top}" || ! -e "${top}" ) ]] || return 0
-    ln -sfn "${CHANNEL_LINK_NAME}/setup.sh" "${top}" \
-        || { print_error "Failed to link ${top} (exit $?)."; return 1; }
+    write_file_atomically "${top}" 0755 <<EOF || { print_error "Failed to write ${top} (exit $?)."; return 1; }
+#!/bin/bash
+exec "${link}/setup.sh" "\$@"
+EOF
 }
 
 # What: dies when channel, image tag and code ref disagree
@@ -9578,7 +9570,7 @@ remove_root_checkout() {
         remove_empty_dirs_up "${root}" "${d}"
     done <<< "${sorted}"
     rm -rf -- "${root}/.git" || die "Failed to remove ${root}/.git (exit $?)."
-    link_top_setup_sh || exit $?
+    write_top_setup_sh || exit $?
     print_ok "Old code in ${root} removed; its data stays"
 }
 
@@ -9955,7 +9947,7 @@ perform_stack_update_flow() {
         write_lancache_host_services "${unit_dir}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}" "${install_dir}"
     fi
-    link_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
+    write_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
     refresh_host_services "${install_dir}"
     resume_convergence
     print_ok "Stack updated"
