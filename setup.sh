@@ -1299,6 +1299,13 @@ host_ipv4_addresses() {
     done <<< "${rows}"
 }
 
+# What: prints rows of host_ipv4_addresses, indented
+# Why: the operator picks the LAN IP from this list
+# From: Issue #1683
+print_host_addresses() {
+    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "$1" || exit $?
+}
+
 # What: address listing failed with $1; $2 = warn goes on
 # Why: a caller that can ask for the IP may go on
 # From: Issue #1683 | PR #2017
@@ -10522,7 +10529,7 @@ cmd_debug() {
     print_step "Network (LAN IPs)"
     local addrs
     if addrs=$(host_ipv4_addresses lan); then
-        awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${addrs}" || exit $?
+        print_host_addresses "${addrs}"
     else
         print_host_addresses_failed "$?"
     fi
@@ -12974,7 +12981,7 @@ print_step "Network configuration"
 detected_ip=""
 if lan_addresses=$(host_ipv4_addresses lan); then
     printf "\n  Found LAN addresses:\n"
-    awk '{ print "    " $1 "/" $2 " dev " $3 }' <<< "${lan_addresses}" || exit $?
+    print_host_addresses "${lan_addresses}"
     detect_rc=0
     detected_ip=$(detect_lan_ip) || detect_rc=$?
     [[ "${detect_rc}" -eq 0 ]] \
