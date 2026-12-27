@@ -48,7 +48,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
 | AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
-| AG-CODE-011 | VERSTOSS | 24 von 78 Commits beim Schreiben ohne gültigen Nachweis, vier davon nach der Entscheidung zum Nachholen (41bcba8c, 376c3adf, b55c1bcb, 83ea4c73); für setup.sh auf Entscheidung des Maintainers nachgeholt; aea54f6d, d7ef4700, edaded23 weiter ohne; Suchangabe in 41bcba8c falsch, in e9e49325 berichtigt | E-0165, E-0168 |
+| AG-CODE-011 | VERSTOSS | 34 von 87 Commits beim Schreiben ohne gültigen Nachweis, 14 davon nach der Entscheidung zum Nachholen (41bcba8c, 376c3adf, b55c1bcb, 83ea4c73, 3523a887, 2db737b6, 4cb7caf3, 4097c9fc, 461a58e7, a89a8925, 0d6a9211, 53a5fd1d, ed561a1c, 62f8e2a8); für setup.sh auf Entscheidung des Maintainers nachgeholt; aea54f6d, d7ef4700, edaded23 weiter ohne; Suchangabe in 41bcba8c falsch, in e9e49325 berichtigt | E-0165, E-0168 |
 | AG-CODE-012 | OFFEN | alle Why-Zeilen von setup.sh neu gelesen und berichtigt (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nur vom Autor geprüft | E-0165 |
 | AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
 | AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |
@@ -218,14 +218,14 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-030 | OK | Doku am Code geprüft |  |
 | AG-WF-031 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
-| AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
+| AG-WF-033 | OFFEN | advisor an 3523a887: nicht bestanden, Befunde behoben; Wiederholung am Endstand nötig | E-0171 §4 |
 | AG-WF-034 | N/A | ein PR |  |
 | AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 57.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-040 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
+| AG-WF-040 | OFFEN | advisor an 3523a887: nicht bestanden, Befunde behoben; Wiederholung am Endstand nötig | E-0171 §4 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
 | AG-WF-043 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |

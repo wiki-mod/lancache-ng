@@ -1,0 +1,8 @@
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+  [0;33m⚠[0m Checkout /opt/lancache-ng/nightly is on cld/1683-setup-sh-owners, no channel branch; repository not updated.
+
+[1m[0;36m▶ Resolving image channel nightly[0m
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  [0;32m✓[0m Nothing to update: code, image pins and containers are current; the stack keeps running.
+
+[FAHRER: Exitcode 0]

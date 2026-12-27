@@ -183,3 +183,8 @@ service_container_settled	C012
 start_admin_ui	C013
 row_value	C036
 psl_repo_path	C020
+move_aside_into	C026
+require_env_value	C008
+stored_ui_session_ttl	C008
+commit_of_ref	C032
+kept_copy_name	C026

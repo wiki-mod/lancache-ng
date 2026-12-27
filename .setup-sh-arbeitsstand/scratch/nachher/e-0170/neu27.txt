@@ -1,0 +1,49 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== D1
+[]
+
+rc 0
+[1]
+1
+rc 0
+[31536000]
+31536000
+rc 0
+[0]
+  ✗ UI_SESSION_TTL_SECONDS in /e must be a whole number of seconds from 1 to 31536000.
+rc 1
+[31536001]
+  ✗ UI_SESSION_TTL_SECONDS in /e must be a whole number of seconds from 1 to 31536000.
+rc 1
+[abc]
+  ✗ UI_SESSION_TTL_SECONDS in /e must be a whole number of seconds from 1 to 31536000.
+rc 1
+[-5]
+  ✗ UI_SESSION_TTL_SECONDS in /e must be a whole number of seconds from 1 to 31536000.
+rc 1
+== D2
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4
+rc 0
+fatal: Needed a single revision
+  ✗ Failed to read HEAD of /leer (exit 128).
+rc 1
+fatal: cannot change to '/nix': No such file or directory
+  ✗ Failed to read HEAD of /nix (exit 128).
+rc 1
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4
+m rc 0
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4
+t1 rc 0
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4 rc 0
+fatal: couldn't find remote ref fehlt
+  ✗ Branch, tag or commit 'fehlt' is not on origin of /g; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF.
+fehlt rc 1
+e55455b10a9ed20a4970def7f7fa13e4a9b482d4
+rc 0
+fatal: Needed a single revision
+  ✗ Failed to read refs/remotes/origin/fehlt of /g (exit 128).
+rc 1
+== Pflichtschlüssel
+  ✗ A is missing or empty in /e. The update did not fill it.
+rc 1

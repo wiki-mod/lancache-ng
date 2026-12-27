@@ -1,0 +1,13 @@
+3 Gruppen
+## 3x HAUPTTEIL:13595 lancache_image_refs_for_tag:6829 migrate_env_for_update:7043
+    fi
+    LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
+    LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
+## 2x HAUPTTEIL:13170 cmd_update_ip:11747
+    if [[ -n "${keep_ip_http}" ]]; then
+    own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}"
+    fi
+## 2x HAUPTTEIL:13600 migrate_env_for_update:7048
+    LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
+    LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
+    LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?

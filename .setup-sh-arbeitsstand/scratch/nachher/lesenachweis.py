@@ -17,8 +17,8 @@ def koerper(L):
                 while L[j] not in ('}',')'): j+=1
             d[m[1]]='\n'.join(L[i:j+1])
     return d
-L=funk(LESE); alt=koerper(L); neu=koerper(funk('HEAD')); print('neu seit',LESE,sorted(neu.keys()-alt.keys())); assert not alt.keys()-neu.keys()
-geaendert={k for k in alt if alt[k]!=neu[k]}
+L=funk(LESE); alt=koerper(L); neu=koerper(funk('HEAD')); print('neu seit',LESE,sorted(neu.keys()-alt.keys())); print('entfallen',sorted(alt.keys()-neu.keys())); assert alt.keys()-neu.keys()<={'require_env_value_for_update'}
+geaendert={k for k in alt if alt[k]!=neu.get(k)}
 ab=[l.split('\t') for l in open('nachher/lese-abschnitte.tsv').read().splitlines()]
 bf={}
 for l in open('nachher/lese-befunde.tsv',encoding='utf-8').read().splitlines():

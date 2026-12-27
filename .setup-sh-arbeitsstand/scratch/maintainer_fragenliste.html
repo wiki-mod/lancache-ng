@@ -47,9 +47,9 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 
 <h1>maintainer_fragenliste</h1>
 <div class="filter" role="radiogroup" aria-label="Fragen filtern">
-  <label><input type="radio" name="f" id="f-offen" checked>Offen (0)</label>
+  <label><input type="radio" name="f" id="f-offen" checked>Offen (2)</label>
   <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (22)</label>
-  <label><input type="radio" name="f" id="f-alle">Alle (22)</label>
+  <label><input type="radio" name="f" id="f-alle">Alle (24)</label>
 </div>
 <p class="leer">Keine offenen Fragen.</p>
 <div class="wrap"><table>
@@ -1017,6 +1017,73 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
   <td>AG-CODE-011; AG-LAW-001.</td>
   <td>Maintainer, 2026-12-24: „das ist nen DU problem... AG-CODE-11 schriebt genau vor was du zu tun hast, was du nicht gemacht hast gibst du ja als verstoß zu.“ „allein an hürde 4 gescheitert. an hürde 1 auch“<br><b>Zurückgezogen, gescheitert an Hürde 1.</b> Es ist mein Verstoß gegen [AG-CODE-011]. Ich hole die Arbeit in der vorgeschriebenen Reihenfolge nach: überlegen, im ganzen Repository suchen, dann erst im PR-Zweig ändern, danach erneut suchen.</td>
   <td>Zuerst Überlegung und Suche, dann die Commits im PR-Zweig.</td>
+</tr>
+<tr>
+  <td class="id">F-023</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-27</td>
+  <td>Was soll setup.sh tun, wenn es dem Host die zweite IP für HTTPS selbst hinzufügt? Heute ist diese IP nach einem Neustart weg. Dann startet DNS nicht, auf dem Primary auch der Proxy nicht.</td>
+  <td>Abnahme A12 („keine offenen Störungen“). Der Code ist sonst nicht blockiert.</td>
+  <td><ul>
+    <li>setup.sh an 62f8e2a8, <code>ensure_host_ipv4</code>: meldet „added (not persistent)“ und nennt danach die Dateien für eine dauerhafte Einrichtung, aber nicht die Folge</li>
+    <li>README.md Zeile 757: „not persistent“, nur beim Ablauf der Secondary; Text aus 41e1da4c, keine Vorgabe von dir</li>
+    <li>E-0171 §2; das Verhalten ist so wie vor dem PR</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: Der Auftrag verlangt gleiches Verhalten. Er sagt nicht, ob dieser Zustand gewollt ist.</li>
+    <li>Entscheidungen: Von dir gibt es dazu keine.</li>
+    <li>Bestand: Hinweis vorhanden, Folge nicht genannt.</li>
+    <li>AG-CODE-011: ein Owner, <code>ensure_host_ipv4</code>; jede Lösung gehört dorthin.</li>
+    <li>Native Fähigkeiten: netplan, ifupdown, NetworkManager und systemd-networkd können es dauerhaft; je Distribution verschieden.</li>
+    <li>Recherche: Code und README gelesen.</li>
+    <li>Alternativen: A bis C.</li>
+    <li>Verifikation: am Code und in Containern; ein Neustart eines echten Hosts wurde nicht geprüft.</li>
+    <li>Zuständigkeit: Eingriff in die Netzkonfiguration des Kunden ist eine Produktentscheidung.</li>
+    <li>Unvermeidbarkeit: A12 lässt sich sonst nicht schließen; ich hatte es unzulässig selbst getan.</li>
+    <li>Keine FAQ: Die Antwort steht in keinem Dokument.</li>
+  </ol></td>
+  <td><ul>
+    <li><b>A</b> Warnung ergänzen: Text nennt die Folge. Eine Zeile Code, kein Eingriff ins Netz.</li>
+    <li><b>B</b> setup.sh richtet die IP dauerhaft ein: kein Ausfall nach Neustart, aber neuer Code für mehrere Netzwerkdienste und Risiko für die Netzkonfiguration des Kunden.</li>
+    <li><b>C</b> So lassen: Verhalten wie bisher, der Ausfall kommt für den Kunden überraschend.</li>
+  </ul></td>
+  <td>A in diesem PR. Es ist klein, und der Kunde erfährt die Folge vor dem Neustart. B wäre eine neue Funktion und gehört nicht in diesen PR.</td>
+  <td>Ob setup.sh dauerhaft in die Netzkonfiguration eingreift und ob A12 mit einer Warnung erfüllt ist, entscheidet der Maintainer.</td>
+  <td>–</td>
+  <td>–</td>
+</tr>
+<tr>
+  <td class="id">F-024</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-27</td>
+  <td>Gibst du PR 2044 (setup.sh gegen current_dev) frei, damit ich den Entwurf auf „bereit“ setze? Nötig ist <code>ACK</code>. Der Merge ist eine eigene Freigabe mit den Worten <code>ACK for merge</code>.</td>
+  <td>Abnahme A15 und der Abschluss des Auftrags.</td>
+  <td><ul>
+    <li>PR-Text, Abschnitte „Scope Boundaries“ und „Validation“</li>
+    <li>E-0165 (Abnahme), E-0171 §4 (unabhängige Prüfung)</li>
+    <li>AGENTS.md [AG-WF-029], [AG-WF-005]</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: Der Auftrag verlangt deine Freigabe.</li>
+    <li>Entscheidungen: Freigegeben war nur das Öffnen („ACK for PR“).</li>
+    <li>Bestand: Der PR ist ein Entwurf, CI grün.</li>
+    <li>AG-CODE-011: siehe bekannte Mängel in der Spalte Alternativen.</li>
+    <li>Native Fähigkeiten: nicht anwendbar.</li>
+    <li>Recherche: Regeln gelesen.</li>
+    <li>Alternativen: A und B.</li>
+    <li>Verifikation: Prüfungen am Endstand im PR-Text.</li>
+    <li>Zuständigkeit: nur der Maintainer ([AG-WF-029]).</li>
+    <li>Unvermeidbarkeit: Ohne Freigabe kein Abschluss.</li>
+    <li>Keine FAQ: Die Freigabe steht in keinem Dokument.</li>
+  </ol></td>
+  <td><ul>
+    <li><b>A</b> Freigeben, mit diesen bekannten Mängeln:<br>34 von 87 Commits hatten beim Schreiben keinen gültigen AG-CODE-011-Nachweis. Bei 14 davon stimmt die Beschreibung des Ablaufs nicht, sie kamen nach deiner Entscheidung zum Nachholen. Der PR nennt sie einzeln.<br>aea54f6d (ci.sh), d7ef4700 (README) und edaded23 (Checkliste) bleiben ohne Nachweis, weil nur setup.sh nachgeholt werden sollte.<br>Weitere Dubletten sind nicht ausgeschlossen; ich habe in jeder Runde noch welche gefunden.<br>Kein Mensch hat den Code geprüft. Kein Lauf auf einem physischen Host.</li>
+    <li><b>B</b> Entwurf lassen und sagen, was vorher noch geschehen soll.</li>
+  </ul></td>
+  <td>Zuerst F-023 beantworten, dann F-024.</td>
+  <td>Freigaben nach [AG-WF-029] kommen nur direkt vom Maintainer.</td>
+  <td>–</td>
+  <td>–</td>
 </tr>
 </tbody>
 </table></div>

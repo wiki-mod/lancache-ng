@@ -1,0 +1,611 @@
+
+[1m[0;36m▶ Running setup.sh of cld/1683-setup-sh-owners[0m
+  [1mName of this secondary (letters, digits and inner dashes, at most 32 characters)[0m []: 
+[FAHRER antwortet: dns2]
+dns2
+  [0;33m↷[0m SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+
+[1m[0;36m▶ Installing requirements: missing tool(s) jq (jq)[0m
+0% [Working]            Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
+0% [1 InRelease 10.6 kB/140 kB 8%]                                  0% [Working]0% [Waiting for headers]                        Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+0% [2 InRelease 3052 B/47.3 kB 6%]                                  0% [Working]0% [Waiting for headers]                        Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+0% [3 InRelease 3952 B/43.4 kB 9%]                                  0% [Working]15% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+15% [4 Packages 7775 B/9679 kB 0%]57% [4 Packages 5337 kB/9679 kB 55%]                                    91% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+                         91% [Working]91% [4 Packages store 0 B] [Waiting for headers]                                                Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [322 kB]
+91% [4 Packages store 0 B] [6 Packages 6776 B/322 kB 2%]                                                        93% [4 Packages store 0 B]93% [4 Packages store 0 B]                          96% [Working]96% [5 Packages store 0 B]                          98% [Working]98% [6 Packages store 0 B]                          100% [Working]              Fetched 10.2 MB in 2s (5866 kB/s)
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  libjq1 libonig5
+The following NEW packages will be installed:
+  jq libjq1 libonig5
+0 upgraded, 3 newly installed, 0 to remove and 0 not upgraded.
+Need to get 436 kB of archives.
+After this operation, 1271 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 libonig5 amd64 6.9.9-1+b1 [189 kB]
+2% [1 libonig5 13.2 kB/189 kB 7%]                                 41% [Working]             Get:2 http://deb.debian.org/debian trixie/main amd64 libjq1 amd64 1.7.1-6+deb13u4 [168 kB]
+43% [2 libjq1 7729 B/168 kB 5%]                               79% [Waiting for headers]                         Get:3 http://deb.debian.org/debian trixie/main amd64 jq amd64 1.7.1-6+deb13u4 [78.9 kB]
+79% [3 jq 2807 B/78.9 kB 4%]                            100% [Working]              Fetched 436 kB in 0s (2552 kB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 3.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 3.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package libonig5:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7400 files and directories currently installed.)
+Preparing to unpack .../libonig5_6.9.9-1+b1_amd64.deb ...
+Unpacking libonig5:amd64 (6.9.9-1+b1) ...
+Selecting previously unselected package libjq1:amd64.
+Preparing to unpack .../libjq1_1.7.1-6+deb13u4_amd64.deb ...
+Unpacking libjq1:amd64 (1.7.1-6+deb13u4) ...
+Selecting previously unselected package jq.
+Preparing to unpack .../jq_1.7.1-6+deb13u4_amd64.deb ...
+Unpacking jq (1.7.1-6+deb13u4) ...
+Setting up libonig5:amd64 (6.9.9-1+b1) ...
+Setting up libjq1:amd64 (1.7.1-6+deb13u4) ...
+Setting up jq (1.7.1-6+deb13u4) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+  [1mPrimary Admin-UI URL (http://<primary-ip>:<ui-port>)[0m []: 
+[FAHRER antwortet: http://10.77.0.10:8080]
+http://10.77.0.10:8080
+  [1mRegistration token (Admin-UI: DNS, Secondary DNS)[0m []: 
+[FAHRER antwortet: <token>]
+<token>
+
+  [1mChannel[0m: choose the channel the primary runs.
+  nightly — experimental daily builds; they may break; not for production.
+  latest — tested releases; the recommended default.
+
+  [1mRelease channel [nightly/latest][0m [latest]: 
+[FAHRER antwortet: nightly]
+nightly
+  [0;32m✓[0m Using the nightly channel.
+
+  [1mDNS IP of this secondary[0m: clients enter it as their DNS server.
+
+  [1mDNS IP of this secondary[0m [10.77.0.40]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Installing requirements: missing tool(s) dig (bind9-dnsutils)[0m
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+0% [Waiting for headers]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  bind9-host bind9-libs libedit2 libfstrm0 libjemalloc2 libjson-c5 liblmdb0
+  libmaxminddb0 libprotobuf-c1 liburcu8t64 libuv1t64 libxml2
+Suggested packages:
+  mmdb-bin
+The following NEW packages will be installed:
+  bind9-dnsutils bind9-host bind9-libs libedit2 libfstrm0 libjemalloc2
+  libjson-c5 liblmdb0 libmaxminddb0 libprotobuf-c1 liburcu8t64 libuv1t64
+  libxml2
+0 upgraded, 13 newly installed, 0 to remove and 0 not upgraded.
+Need to get 2931 kB of archives.
+After this operation, 8662 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 libfstrm0 amd64 0.6.1-1+b3 [21.9 kB]
+0% [1 libfstrm0 14.4 kB/21.9 kB 66%]                                    2% [Working]            Get:2 http://deb.debian.org/debian trixie/main amd64 libjemalloc2 amd64 5.3.0-3 [274 kB]
+2% [2 libjemalloc2 4720 B/274 kB 2%]                                    11% [Waiting for headers]                         Get:3 http://deb.debian.org/debian trixie/main amd64 libjson-c5 amd64 0.18+ds-1 [46.0 kB]
+11% [3 libjson-c5 4414 B/46.0 kB 10%]                                     14% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 liblmdb0 amd64 0.9.31-1+b2 [45.2 kB]
+14% [4 liblmdb0 3083 B/45.2 kB 7%]                                  17% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie/main amd64 libmaxminddb0 amd64 1.12.2-1 [25.8 kB]
+17% [5 libmaxminddb0 2471 B/25.8 kB 10%]                                        19% [Waiting for headers]                         Get:6 http://deb.debian.org/debian trixie/main amd64 libprotobuf-c1 amd64 1.5.1-1 [20.5 kB]
+19% [6 libprotobuf-c1 1475 B/20.5 kB 7%]                                        21% [Waiting for headers]                         Get:7 http://deb.debian.org/debian trixie/main amd64 liburcu8t64 amd64 0.15.2-2 [76.3 kB]
+21% [7 liburcu8t64 3772 B/76.3 kB 5%]                                     25% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libuv1t64 amd64 1.50.0-2 [154 kB]
+25% [8 libuv1t64 8828 B/154 kB 6%]                                  30% [Waiting for headers]                         Get:9 http://deb.debian.org/debian trixie/main amd64 libxml2 amd64 2.12.7+dfsg+really2.9.14-2.1+deb13u3 [700 kB]
+31% [9 libxml2 10.1 kB/700 kB 1%]                                 51% [Waiting for headers]                         Get:10 http://deb.debian.org/debian trixie/main amd64 bind9-libs amd64 1:9.20.30-1~deb13u1 [1250 kB]
+52% [10 bind9-libs 24.2 kB/1250 kB 2%]                                      87% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 bind9-host amd64 1:9.20.30-1~deb13u1 [56.6 kB]
+87% [11 bind9-host 8908 B/56.6 kB 16%]                                      90% [Waiting for headers]                         Get:12 http://deb.debian.org/debian trixie/main amd64 libedit2 amd64 3.1-20250104-1 [93.8 kB]
+90% [12 libedit2 12.0 kB/93.8 kB 13%]                                     94% [Waiting for headers]                         Get:13 http://deb.debian.org/debian trixie/main amd64 bind9-dnsutils amd64 1:9.20.30-1~deb13u1 [167 kB]
+95% [13 bind9-dnsutils 22.2 kB/167 kB 13%]                                          100% [Working]              Fetched 2931 kB in 0s (11.0 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 13.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 13.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package libfstrm0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7422 files and directories currently installed.)
+Preparing to unpack .../00-libfstrm0_0.6.1-1+b3_amd64.deb ...
+Unpacking libfstrm0:amd64 (0.6.1-1+b3) ...
+Selecting previously unselected package libjemalloc2:amd64.
+Preparing to unpack .../01-libjemalloc2_5.3.0-3_amd64.deb ...
+Unpacking libjemalloc2:amd64 (5.3.0-3) ...
+Selecting previously unselected package libjson-c5:amd64.
+Preparing to unpack .../02-libjson-c5_0.18+ds-1_amd64.deb ...
+Unpacking libjson-c5:amd64 (0.18+ds-1) ...
+Selecting previously unselected package liblmdb0:amd64.
+Preparing to unpack .../03-liblmdb0_0.9.31-1+b2_amd64.deb ...
+Unpacking liblmdb0:amd64 (0.9.31-1+b2) ...
+Selecting previously unselected package libmaxminddb0:amd64.
+Preparing to unpack .../04-libmaxminddb0_1.12.2-1_amd64.deb ...
+Unpacking libmaxminddb0:amd64 (1.12.2-1) ...
+Selecting previously unselected package libprotobuf-c1:amd64.
+Preparing to unpack .../05-libprotobuf-c1_1.5.1-1_amd64.deb ...
+Unpacking libprotobuf-c1:amd64 (1.5.1-1) ...
+Selecting previously unselected package liburcu8t64:amd64.
+Preparing to unpack .../06-liburcu8t64_0.15.2-2_amd64.deb ...
+Unpacking liburcu8t64:amd64 (0.15.2-2) ...
+Selecting previously unselected package libuv1t64:amd64.
+Preparing to unpack .../07-libuv1t64_1.50.0-2_amd64.deb ...
+Unpacking libuv1t64:amd64 (1.50.0-2) ...
+Selecting previously unselected package libxml2:amd64.
+Preparing to unpack .../08-libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb ...
+Unpacking libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+Selecting previously unselected package bind9-libs:amd64.
+Preparing to unpack .../09-bind9-libs_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+Selecting previously unselected package bind9-host.
+Preparing to unpack .../10-bind9-host_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-host (1:9.20.30-1~deb13u1) ...
+Selecting previously unselected package libedit2:amd64.
+Preparing to unpack .../11-libedit2_3.1-20250104-1_amd64.deb ...
+Unpacking libedit2:amd64 (3.1-20250104-1) ...
+Selecting previously unselected package bind9-dnsutils.
+Preparing to unpack .../12-bind9-dnsutils_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Setting up liblmdb0:amd64 (0.9.31-1+b2) ...
+Setting up liburcu8t64:amd64 (0.15.2-2) ...
+Setting up libmaxminddb0:amd64 (1.12.2-1) ...
+Setting up libfstrm0:amd64 (0.6.1-1+b3) ...
+Setting up libedit2:amd64 (3.1-20250104-1) ...
+Setting up libuv1t64:amd64 (1.50.0-2) ...
+Setting up libjemalloc2:amd64 (5.3.0-3) ...
+Setting up libprotobuf-c1:amd64 (1.5.1-1) ...
+Setting up libjson-c5:amd64 (0.18+ds-1) ...
+Setting up libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+Setting up bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+Setting up bind9-host (1:9.20.30-1~deb13u1) ...
+Setting up bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+[1m[0;36m▶ Installing requirements: Docker is missing (docker.io, one of docker-compose-plugin docker-compose-v2 docker-compose, Buildx when the index has one)[0m
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+                        0% [Working]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  adduser containerd iptables libip4tc2 libip6tc2 libnetfilter-conntrack3
+  libnfnetlink0 libnftnl11 netbase runc tini
+Suggested packages:
+  liblocale-gettext-perl perl cron quota containernetworking-plugins
+  docker-doc aufs-tools btrfs-progs cgroupfs-mount debootstrap e2fsprogs rinse
+  rootlesskit xfsprogs zfs-fuse | zfsutils-linux firewalld kmod
+Recommended packages:
+  docker-cli apparmor dbus-user-session git needrestart xz-utils nftables criu
+The following NEW packages will be installed:
+  adduser containerd docker-buildx docker-compose docker.io iptables libip4tc2
+  libip6tc2 libnetfilter-conntrack3 libnfnetlink0 libnftnl11 netbase runc tini
+0 upgraded, 14 newly installed, 0 to remove and 0 not upgraded.
+Need to get 86.3 MB of archives.
+After this operation, 365 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 adduser all 3.152 [191 kB]
+0% [1 adduser 15.1 kB/191 kB 8%]                                2% [Working]            Get:2 http://deb.debian.org/debian-security trixie-security/main amd64 runc amd64 1.1.15+ds1-2+deb13u1 [3243 kB]
+2% [2 runc 2832 B/3243 kB 0%]                             6% [Waiting for headers]                        Get:3 http://deb.debian.org/debian-security trixie-security/main amd64 containerd amd64 1.7.24~ds1-6+deb13u2 [32.8 MB]
+6% [3 containerd 14.2 kB/32.8 MB 0%]21% [3 containerd 16.2 MB/32.8 MB 49%]36% [3 containerd 32.6 MB/32.8 MB 100%]                                       38% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 libip4tc2 amd64 1.8.11-2 [20.0 kB]
+38% [4 libip4tc2 4689 B/20.0 kB 23%]                                    39% [Working]             Get:5 http://deb.debian.org/debian trixie/main amd64 libip6tc2 amd64 1.8.11-2 [20.3 kB]
+39% [5 libip6tc2 20.3 kB/20.3 kB 100%]                                      41% [Working]             Get:6 http://deb.debian.org/debian trixie/main amd64 netbase all 6.5 [12.4 kB]
+41% [6 netbase 12.4 kB/12.4 kB 100%]                                    42% [Working]             Get:7 http://deb.debian.org/debian trixie/main amd64 libnfnetlink0 amd64 1.0.2-3 [14.4 kB]
+42% [7 libnfnetlink0 0 B/14.4 kB 0%]                                    44% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libnetfilter-conntrack3 amd64 1.1.0-1 [42.1 kB]
+44% [8 libnetfilter-conntrack3 42.1 kB/42.1 kB 100%]                                                    45% [Working]             Get:9 http://deb.debian.org/debian trixie/main amd64 libnftnl11 amd64 1.2.9-1 [65.0 kB]
+45% [9 libnftnl11 23.1 kB/65.0 kB 36%]                                      47% [Working]             Get:10 http://deb.debian.org/debian trixie/main amd64 iptables amd64 1.8.11-2 [361 kB]
+47% [10 iptables 163 B/361 kB 0%]                                 48% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 tini amd64 0.19.0-3+b8 [280 kB]
+48% [11 tini 5564 B/280 kB 2%]                              50% [Waiting for headers]                         Get:12 http://deb.debian.org/debian trixie/main amd64 docker.io amd64 26.1.5+dfsg1-9+deb13u1+b1 [23.0 MB]
+50% [12 docker.io 0 B/23.0 MB 0%]65% [12 docker.io 15.8 MB/23.0 MB 68%]                                      73% [Waiting for headers]                         Get:13 http://deb.debian.org/debian trixie/main amd64 docker-buildx amd64 0.13.1+ds1-3 [13.2 MB]
+73% [13 docker-buildx 7552 B/13.2 MB 0%]83% [13 docker-buildx 11.0 MB/13.2 MB 83%]                                          87% [Waiting for headers]                         Get:14 http://deb.debian.org/debian trixie/main amd64 docker-compose amd64 2.26.1-4 [13.0 MB]
+87% [14 docker-compose 45.8 kB/13.0 MB 0%]                                          100% [Working]              Fetched 86.3 MB in 3s (27.1 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 14.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 14.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package adduser.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7540 files and directories currently installed.)
+Preparing to unpack .../archives/adduser_3.152_all.deb ...
+Unpacking adduser (3.152) ...
+Setting up adduser (3.152) ...
+Selecting previously unselected package runc.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7624 files and directories currently installed.)
+Preparing to unpack .../00-runc_1.1.15+ds1-2+deb13u1_amd64.deb ...
+Unpacking runc (1.1.15+ds1-2+deb13u1) ...
+Selecting previously unselected package containerd.
+Preparing to unpack .../01-containerd_1.7.24~ds1-6+deb13u2_amd64.deb ...
+Unpacking containerd (1.7.24~ds1-6+deb13u2) ...
+Selecting previously unselected package libip4tc2:amd64.
+Preparing to unpack .../02-libip4tc2_1.8.11-2_amd64.deb ...
+Unpacking libip4tc2:amd64 (1.8.11-2) ...
+Selecting previously unselected package libip6tc2:amd64.
+Preparing to unpack .../03-libip6tc2_1.8.11-2_amd64.deb ...
+Unpacking libip6tc2:amd64 (1.8.11-2) ...
+Selecting previously unselected package netbase.
+Preparing to unpack .../04-netbase_6.5_all.deb ...
+Unpacking netbase (6.5) ...
+Selecting previously unselected package libnfnetlink0:amd64.
+Preparing to unpack .../05-libnfnetlink0_1.0.2-3_amd64.deb ...
+Unpacking libnfnetlink0:amd64 (1.0.2-3) ...
+Selecting previously unselected package libnetfilter-conntrack3:amd64.
+Preparing to unpack .../06-libnetfilter-conntrack3_1.1.0-1_amd64.deb ...
+Unpacking libnetfilter-conntrack3:amd64 (1.1.0-1) ...
+Selecting previously unselected package libnftnl11:amd64.
+Preparing to unpack .../07-libnftnl11_1.2.9-1_amd64.deb ...
+Unpacking libnftnl11:amd64 (1.2.9-1) ...
+Selecting previously unselected package iptables.
+Preparing to unpack .../08-iptables_1.8.11-2_amd64.deb ...
+Unpacking iptables (1.8.11-2) ...
+Selecting previously unselected package tini.
+Preparing to unpack .../09-tini_0.19.0-3+b8_amd64.deb ...
+Unpacking tini (0.19.0-3+b8) ...
+Selecting previously unselected package docker.io.
+Preparing to unpack .../10-docker.io_26.1.5+dfsg1-9+deb13u1+b1_amd64.deb ...
+Unpacking docker.io (26.1.5+dfsg1-9+deb13u1+b1) ...
+Selecting previously unselected package docker-buildx.
+Preparing to unpack .../11-docker-buildx_0.13.1+ds1-3_amd64.deb ...
+Unpacking docker-buildx (0.13.1+ds1-3) ...
+Selecting previously unselected package docker-compose.
+Preparing to unpack .../12-docker-compose_2.26.1-4_amd64.deb ...
+Unpacking docker-compose (2.26.1-4) ...
+Setting up libip4tc2:amd64 (1.8.11-2) ...
+Setting up docker-compose (2.26.1-4) ...
+Setting up libip6tc2:amd64 (1.8.11-2) ...
+Setting up libnftnl11:amd64 (1.2.9-1) ...
+Setting up runc (1.1.15+ds1-2+deb13u1) ...
+Setting up tini (0.19.0-3+b8) ...
+Setting up libnfnetlink0:amd64 (1.0.2-3) ...
+Setting up netbase (6.5) ...
+Setting up containerd (1.7.24~ds1-6+deb13u2) ...
+Created symlink '/etc/systemd/system/multi-user.target.wants/containerd.service' -> '/usr/lib/systemd/system/containerd.service'.
+/usr/sbin/policy-rc.d returned 101, not running 'start containerd.service'
+Setting up docker-buildx (0.13.1+ds1-3) ...
+Setting up libnetfilter-conntrack3:amd64 (1.1.0-1) ...
+Setting up iptables (1.8.11-2) ...
+update-alternatives: using /usr/sbin/iptables-legacy to provide /usr/sbin/iptables (iptables) in auto mode
+update-alternatives: using /usr/sbin/ip6tables-legacy to provide /usr/sbin/ip6tables (ip6tables) in auto mode
+update-alternatives: using /usr/sbin/iptables-nft to provide /usr/sbin/iptables (iptables) in auto mode
+update-alternatives: using /usr/sbin/ip6tables-nft to provide /usr/sbin/ip6tables (ip6tables) in auto mode
+update-alternatives: using /usr/sbin/arptables-nft to provide /usr/sbin/arptables (arptables) in auto mode
+update-alternatives: using /usr/sbin/ebtables-nft to provide /usr/sbin/ebtables (ebtables) in auto mode
+Setting up docker.io (26.1.5+dfsg1-9+deb13u1+b1) ...
+invoke-rc.d: policy-rc.d denied execution of start.
+Created symlink '/etc/systemd/system/multi-user.target.wants/docker.service' -> '/usr/lib/systemd/system/docker.service'.
+Created symlink '/etc/systemd/system/sockets.target.wants/docker.socket' -> '/usr/lib/systemd/system/docker.socket'.
+/usr/sbin/policy-rc.d returned 101, not running 'start docker.service docker.socket'
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+  [0;33m⚠[0m docker.io did not provide /usr/bin/docker; installing docker-cli for the Docker client.
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+Suggested packages:
+  docker-doc
+The following NEW packages will be installed:
+  docker-cli
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 7333 kB of archives.
+After this operation, 31.1 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 docker-cli amd64 26.1.5+dfsg1-9+deb13u1+b1 [7333 kB]
+0% [1 docker-cli 0 B/7333 kB 0%]                                100% [Working]              Fetched 7333 kB in 0s (17.7 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 1.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package docker-cli.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8272 files and directories currently installed.)
+Preparing to unpack .../docker-cli_26.1.5+dfsg1-9+deb13u1+b1_amd64.deb ...
+Unpacking docker-cli (26.1.5+dfsg1-9+deb13u1+b1) ...
+Setting up docker-cli (26.1.5+dfsg1-9+deb13u1+b1) ...
+  [0;32m✓[0m Docker installed
+  [0;33m⚠[0m Docker daemon not reachable (errors pretty printing info) — starting now...
+
+[1m[0;36m▶ Docker userland-proxy: unset -> false[0m
+  Docker restarts once; every container on this host restarts with it.
+  [1mChange it and restart Docker now? [Y/n][0m [Y]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m Docker userland-proxy is false
+
+[1m[0;36m▶ Installing requirements: missing tool(s) git (git)[0m
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+                        0% [Working]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  git-man libcurl3t64-gnutls liberror-perl libgdbm-compat4t64 libgdbm6t64
+  libngtcp2-16 libngtcp2-crypto-gnutls8 libperl5.40 perl perl-modules-5.40
+Suggested packages:
+  gettext-base git-doc git-email git-gui gitk gitweb git-cvs git-mediawiki
+  git-svn gdbm-l10n sensible-utils perl-doc libterm-readline-gnu-perl
+  | libterm-readline-perl-perl make libtap-harness-archive-perl
+Recommended packages:
+  patch less ssh-client
+The following NEW packages will be installed:
+  git git-man libcurl3t64-gnutls liberror-perl libgdbm-compat4t64 libgdbm6t64
+  libngtcp2-16 libngtcp2-crypto-gnutls8 libperl5.40 perl perl-modules-5.40
+0 upgraded, 11 newly installed, 0 to remove and 0 not upgraded.
+Need to get 19.4 MB of archives.
+After this operation, 106 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+0% [1 perl-modules-5.40 10.6 kB/3014 kB 0%]                                           14% [Working]             Get:2 http://deb.debian.org/debian trixie/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+14% [2 libgdbm6t64 3776 B/75.2 kB 5%]                                     16% [Waiting for headers]                         Get:3 http://deb.debian.org/debian trixie/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+16% [3 libgdbm-compat4t64 1548 B/50.3 kB 3%]                                            18% [Working]             Get:4 http://deb.debian.org/debian trixie/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+18% [4 libperl5.40 4096 B/4326 kB 0%]                                     38% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+38% [5 perl 41.6 kB/268 kB 16%]                               41% [Waiting for headers]                         Get:6 http://deb.debian.org/debian trixie/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+41% [6 libngtcp2-16 12.9 kB/132 kB 10%]                                       43% [Waiting for headers]                         Get:7 http://deb.debian.org/debian trixie/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+43% [7 libngtcp2-crypto-gnutls8 7700 B/29.5 kB 26%]                                                   45% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+45% [8 libcurl3t64-gnutls 12.3 kB/385 kB 3%]                                            49% [Waiting for headers]                         Get:9 http://deb.debian.org/debian trixie/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+49% [9 liberror-perl 24.4 kB/26.9 kB 91%]                                         51% [Waiting for headers]                         Get:10 http://deb.debian.org/debian trixie/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+51% [10 git-man 14.5 kB/2205 kB 1%]                                   62% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+62% [11 git 4096 B/8862 kB 0%]                              100% [Working]              Fetched 19.4 MB in 1s (17.2 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 11.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 11.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package perl-modules-5.40.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8281 files and directories currently installed.)
+Preparing to unpack .../00-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libgdbm6t64:amd64.
+Preparing to unpack .../01-libgdbm6t64_1.24-2_amd64.deb ...
+Unpacking libgdbm6t64:amd64 (1.24-2) ...
+Selecting previously unselected package libgdbm-compat4t64:amd64.
+Preparing to unpack .../02-libgdbm-compat4t64_1.24-2_amd64.deb ...
+Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+Selecting previously unselected package libperl5.40:amd64.
+Preparing to unpack .../03-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package perl.
+Preparing to unpack .../04-perl_5.40.1-6+deb13u1_amd64.deb ...
+Unpacking perl (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libngtcp2-16:amd64.
+Preparing to unpack .../05-libngtcp2-16_1.11.0-1+deb13u1_amd64.deb ...
+Unpacking libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libngtcp2-crypto-gnutls8:amd64.
+Preparing to unpack .../06-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb ...
+Unpacking libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libcurl3t64-gnutls:amd64.
+Preparing to unpack .../07-libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb ...
+Unpacking libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+Selecting previously unselected package liberror-perl.
+Preparing to unpack .../08-liberror-perl_0.17030-1_all.deb ...
+Unpacking liberror-perl (0.17030-1) ...
+Selecting previously unselected package git-man.
+Preparing to unpack .../09-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+Unpacking git-man (1:2.47.3-0+deb13u1) ...
+Selecting previously unselected package git.
+Preparing to unpack .../10-git_1%3a2.47.3-0+deb13u1_amd64.deb ...
+Unpacking git (1:2.47.3-0+deb13u1) ...
+Setting up libgdbm6t64:amd64 (1.24-2) ...
+Setting up libgdbm-compat4t64:amd64 (1.24-2) ...
+Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Setting up git-man (1:2.47.3-0+deb13u1) ...
+Setting up libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+Setting up libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+Setting up libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+Setting up libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+Setting up perl (5.40.1-6+deb13u1) ...
+Setting up liberror-perl (0.17030-1) ...
+Setting up git (1:2.47.3-0+deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+Cloning into '/opt/lancache-ng/nightly'...
+remote: Enumerating objects: 63018, done.[K
+remote: Counting objects:   1% (1/60)[Kremote: Counting objects:   3% (2/60)[Kremote: Counting objects:   5% (3/60)[Kremote: Counting objects:   6% (4/60)[Kremote: Counting objects:   8% (5/60)[Kremote: Counting objects:  10% (6/60)[Kremote: Counting objects:  11% (7/60)[Kremote: Counting objects:  13% (8/60)[Kremote: Counting objects:  15% (9/60)[Kremote: Counting objects:  16% (10/60)[Kremote: Counting objects:  18% (11/60)[Kremote: Counting objects:  20% (12/60)[Kremote: Counting objects:  21% (13/60)[Kremote: Counting objects:  23% (14/60)[Kremote: Counting objects:  25% (15/60)[Kremote: Counting objects:  26% (16/60)[Kremote: Counting objects:  28% (17/60)[Kremote: Counting objects:  30% (18/60)[Kremote: Counting objects:  31% (19/60)[Kremote: Counting objects:  33% (20/60)[Kremote: Counting objects:  35% (21/60)[Kremote: Counting objects:  36% (22/60)[Kremote: Counting objects:  38% (23/60)[Kremote: Counting objects:  40% (24/60)[Kremote: Counting objects:  41% (25/60)[Kremote: Counting objects:  43% (26/60)[Kremote: Counting objects:  45% (27/60)[Kremote: Counting objects:  46% (28/60)[Kremote: Counting objects:  48% (29/60)[Kremote: Counting objects:  50% (30/60)[Kremote: Counting objects:  51% (31/60)[Kremote: Counting objects:  53% (32/60)[Kremote: Counting objects:  55% (33/60)[Kremote: Counting objects:  56% (34/60)[Kremote: Counting objects:  58% (35/60)[Kremote: Counting objects:  60% (36/60)[Kremote: Counting objects:  61% (37/60)[Kremote: Counting objects:  63% (38/60)[Kremote: Counting objects:  65% (39/60)[Kremote: Counting objects:  66% (40/60)[Kremote: Counting objects:  68% (41/60)[Kremote: Counting objects:  70% (42/60)[Kremote: Counting objects:  71% (43/60)[Kremote: Counting objects:  73% (44/60)[Kremote: Counting objects:  75% (45/60)[Kremote: Counting objects:  76% (46/60)[Kremote: Counting objects:  78% (47/60)[Kremote: Counting objects:  80% (48/60)[Kremote: Counting objects:  81% (49/60)[Kremote: Counting objects:  83% (50/60)[Kremote: Counting objects:  85% (51/60)[Kremote: Counting objects:  86% (52/60)[Kremote: Counting objects:  88% (53/60)[Kremote: Counting objects:  90% (54/60)[Kremote: Counting objects:  91% (55/60)[Kremote: Counting objects:  93% (56/60)[Kremote: Counting objects:  95% (57/60)[Kremote: Counting objects:  96% (58/60)[Kremote: Counting objects:  98% (59/60)[Kremote: Counting objects: 100% (60/60)[Kremote: Counting objects: 100% (60/60), done.[K
+remote: Compressing objects:   2% (1/38)[Kremote: Compressing objects:   5% (2/38)[Kremote: Compressing objects:   7% (3/38)[Kremote: Compressing objects:  10% (4/38)[Kremote: Compressing objects:  13% (5/38)[Kremote: Compressing objects:  15% (6/38)[Kremote: Compressing objects:  18% (7/38)[Kremote: Compressing objects:  21% (8/38)[Kremote: Compressing objects:  23% (9/38)[Kremote: Compressing objects:  26% (10/38)[Kremote: Compressing objects:  28% (11/38)[Kremote: Compressing objects:  31% (12/38)[Kremote: Compressing objects:  34% (13/38)[Kremote: Compressing objects:  36% (14/38)[Kremote: Compressing objects:  39% (15/38)[Kremote: Compressing objects:  42% (16/38)[Kremote: Compressing objects:  44% (17/38)[Kremote: Compressing objects:  47% (18/38)[Kremote: Compressing objects:  50% (19/38)[Kremote: Compressing objects:  52% (20/38)[Kremote: Compressing objects:  55% (21/38)[Kremote: Compressing objects:  57% (22/38)[Kremote: Compressing objects:  60% (23/38)[Kremote: Compressing objects:  63% (24/38)[Kremote: Compressing objects:  65% (25/38)[Kremote: Compressing objects:  68% (26/38)[Kremote: Compressing objects:  71% (27/38)[Kremote: Compressing objects:  73% (28/38)[Kremote: Compressing objects:  76% (29/38)[Kremote: Compressing objects:  78% (30/38)[Kremote: Compressing objects:  81% (31/38)[Kremote: Compressing objects:  84% (32/38)[Kremote: Compressing objects:  86% (33/38)[Kremote: Compressing objects:  89% (34/38)[Kremote: Compressing objects:  92% (35/38)[Kremote: Compressing objects:  94% (36/38)[Kremote: Compressing objects:  97% (37/38)[Kremote: Compressing objects: 100% (38/38)[Kremote: Compressing objects: 100% (38/38), done.[K
+Receiving objects:   0% (1/63018)Receiving objects:   1% (631/63018)Receiving objects:   2% (1261/63018)Receiving objects:   3% (1891/63018)Receiving objects:   4% (2521/63018)Receiving objects:   5% (3151/63018)Receiving objects:   6% (3782/63018)Receiving objects:   7% (4412/63018)Receiving objects:   8% (5042/63018)Receiving objects:   9% (5672/63018)Receiving objects:  10% (6302/63018)Receiving objects:  11% (6932/63018)Receiving objects:  12% (7563/63018)Receiving objects:  13% (8193/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  14% (8823/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  15% (9453/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  16% (10083/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  17% (10714/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  18% (11344/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  19% (11974/63018), 7.29 MiB | 14.56 MiB/sReceiving objects:  19% (12415/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  20% (12604/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  21% (13234/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  22% (13864/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  23% (14495/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  24% (15125/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  25% (15755/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  26% (16385/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  27% (17015/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  28% (17646/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  29% (18276/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  30% (18906/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  31% (19536/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  32% (20166/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  33% (20796/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  34% (21427/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  35% (22057/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  36% (22687/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  37% (23317/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  38% (23947/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  39% (24578/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  40% (25208/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  41% (25838/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  42% (26468/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  43% (27098/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  44% (27728/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  45% (28359/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  46% (28989/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  47% (29619/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  48% (30249/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  49% (30879/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  50% (31509/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  51% (32140/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  52% (32770/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  53% (33400/63018), 16.99 MiB | 16.98 MiB/sReceiving objects:  54% (34030/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  55% (34660/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  56% (35291/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  57% (35921/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  58% (36551/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  59% (37181/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  60% (37811/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  61% (38441/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  62% (39072/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  63% (39702/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  64% (40332/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  65% (40962/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  66% (41592/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  67% (42223/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  68% (42853/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  69% (43483/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  70% (44113/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  71% (44743/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  72% (45373/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  73% (46004/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  74% (46634/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  75% (47264/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  76% (47894/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  77% (48524/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  78% (49155/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  79% (49785/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  80% (50415/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  81% (51045/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  82% (51675/63018), 31.67 MiB | 21.11 MiB/sReceiving objects:  82% (51947/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  83% (52305/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  84% (52936/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  85% (53566/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  86% (54196/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  87% (54826/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  88% (55456/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  89% (56087/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  90% (56717/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  91% (57347/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  92% (57977/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  93% (58607/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  94% (59237/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  95% (59868/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  96% (60498/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  97% (61128/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  98% (61758/63018), 41.10 MiB | 20.53 MiB/sReceiving objects:  98% (62063/63018), 69.79 MiB | 22.43 MiB/sReceiving objects:  98% (62176/63018), 84.98 MiB | 23.53 MiB/sReceiving objects:  98% (62350/63018), 112.30 MiB | 24.35 MiB/sReceiving objects:  99% (62388/63018), 112.30 MiB | 24.35 MiB/sremote: Total 63018 (delta 30), reused 31 (delta 22), pack-reused 62958 (from 3)[K
+Receiving objects: 100% (63018/63018), 112.30 MiB | 24.35 MiB/sReceiving objects: 100% (63018/63018), 125.31 MiB | 24.63 MiB/s, done.
+Resolving deltas:   0% (0/43536)Resolving deltas:   1% (436/43536)Resolving deltas:   2% (871/43536)Resolving deltas:   3% (1307/43536)Resolving deltas:   4% (1743/43536)Resolving deltas:   5% (2177/43536)Resolving deltas:   6% (2613/43536)Resolving deltas:   7% (3048/43536)Resolving deltas:   8% (3483/43536)Resolving deltas:   9% (3919/43536)Resolving deltas:  10% (4354/43536)Resolving deltas:  11% (4789/43536)Resolving deltas:  12% (5226/43536)Resolving deltas:  13% (5660/43536)Resolving deltas:  14% (6096/43536)Resolving deltas:  15% (6531/43536)Resolving deltas:  16% (6967/43536)Resolving deltas:  17% (7402/43536)Resolving deltas:  18% (7837/43536)Resolving deltas:  19% (8276/43536)Resolving deltas:  20% (8708/43536)Resolving deltas:  21% (9143/43536)Resolving deltas:  22% (9578/43536)Resolving deltas:  23% (10014/43536)Resolving deltas:  24% (10449/43536)Resolving deltas:  25% (10884/43536)Resolving deltas:  26% (11320/43536)Resolving deltas:  27% (11755/43536)Resolving deltas:  28% (12191/43536)Resolving deltas:  29% (12628/43536)Resolving deltas:  30% (13061/43536)Resolving deltas:  31% (13500/43536)Resolving deltas:  32% (13932/43536)Resolving deltas:  33% (14367/43536)Resolving deltas:  34% (14804/43536)Resolving deltas:  35% (15238/43536)Resolving deltas:  36% (15676/43536)Resolving deltas:  37% (16111/43536)Resolving deltas:  38% (16544/43536)Resolving deltas:  39% (16980/43536)Resolving deltas:  40% (17415/43536)Resolving deltas:  41% (17850/43536)Resolving deltas:  42% (18286/43536)Resolving deltas:  43% (18721/43536)Resolving deltas:  44% (19156/43536)Resolving deltas:  45% (19592/43536)Resolving deltas:  46% (20027/43536)Resolving deltas:  47% (20462/43536)Resolving deltas:  48% (20898/43536)Resolving deltas:  49% (21333/43536)Resolving deltas:  50% (21770/43536)Resolving deltas:  51% (22204/43536)Resolving deltas:  52% (22640/43536)Resolving deltas:  53% (23076/43536)Resolving deltas:  54% (23511/43536)Resolving deltas:  55% (23945/43536)Resolving deltas:  56% (24381/43536)Resolving deltas:  57% (24817/43536)Resolving deltas:  58% (25251/43536)Resolving deltas:  59% (25687/43536)Resolving deltas:  60% (26122/43536)Resolving deltas:  61% (26557/43536)Resolving deltas:  62% (26993/43536)Resolving deltas:  63% (27429/43536)Resolving deltas:  64% (27864/43536)Resolving deltas:  65% (28299/43536)Resolving deltas:  66% (28734/43536)Resolving deltas:  67% (29170/43536)Resolving deltas:  68% (29605/43536)Resolving deltas:  68% (30033/43536)Resolving deltas:  69% (30040/43536)Resolving deltas:  70% (30476/43536)Resolving deltas:  71% (30911/43536)Resolving deltas:  72% (31346/43536)Resolving deltas:  73% (31782/43536)Resolving deltas:  74% (32218/43536)Resolving deltas:  75% (32652/43536)Resolving deltas:  76% (33088/43536)Resolving deltas:  77% (33523/43536)Resolving deltas:  78% (33962/43536)Resolving deltas:  79% (34395/43536)Resolving deltas:  80% (34829/43536)Resolving deltas:  81% (35270/43536)Resolving deltas:  82% (35700/43536)Resolving deltas:  83% (36136/43536)Resolving deltas:  84% (36571/43536)Resolving deltas:  85% (37007/43536)Resolving deltas:  86% (37441/43536)Resolving deltas:  87% (37877/43536)Resolving deltas:  88% (38314/43536)Resolving deltas:  89% (38748/43536)Resolving deltas:  90% (39183/43536)Resolving deltas:  91% (39618/43536)Resolving deltas:  92% (40054/43536)Resolving deltas:  93% (40492/43536)Resolving deltas:  94% (40924/43536)Resolving deltas:  95% (41360/43536)Resolving deltas:  96% (41796/43536)Resolving deltas:  97% (42230/43536)Resolving deltas:  98% (42666/43536)Resolving deltas:  99% (43101/43536)Resolving deltas: 100% (43536/43536)Resolving deltas: 100% (43536/43536), done.
+
+[1m[0;36m▶ Resolving image channel nightly[0m
+  [0;33m⚠[0m The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+Switched to a new branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Continuing with /opt/lancache-ng/nightly/setup.sh (62f8e2a88846fbd65c31661758278b9bd43e21a5)
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)[0m
+Reset branch 'cld/1683-setup-sh-owners'
+  [0;32m✓[0m Code of channel nightly is at 62f8e2a88846fbd65c31661758278b9bd43e21a5
+  [0;32m✓[0m Secondary DNS bind IP: 10.77.0.40
+  [1mThe primary serves HTTPS on 10.77.0.11. Enable HTTPS secondary support? [Y/n][0m [Y]: 
+[FAHRER antwortet: ENTER]
+
+
+  [1mSecond DNS IP of this secondary[0m: HTTPS clients enter it as their DNS server;
+  it must differ from 10.77.0.40.
+
+  [1mSecond DNS IP of this secondary (HTTPS clients)[0m [10.77.0.41]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m Secondary https DNS bind IP: 10.77.0.41
+  [0;32m✓[0m 10.77.0.40 already assigned
+  [0;33m⚠[0m 10.77.0.41 not yet assigned to an interface
+
+[1m[0;36m▶ Installing requirements: missing tool(s) arping (iputils-arping)[0m
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Waiting for headers]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+0% [Waiting for headers]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 22.4 kB of archives.
+After this operation, 53.2 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 iputils-arping amd64 3:20240905-3 [22.4 kB]
+11% [1 iputils-arping 3014 B/22.4 kB 13%]                                         100% [Working]              Fetched 22.4 kB in 0s (257 kB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+debconf: falling back to frontend: Readline
+Selecting previously unselected package iputils-arping.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 11614 files and directories currently installed.)
+Preparing to unpack .../iputils-arping_3%3a20240905-3_amd64.deb ...
+Unpacking iputils-arping (3:20240905-3) ...
+Setting up iputils-arping (3:20240905-3) ...
+  [1mAdd now? (ip addr add 10.77.0.41/24 dev eth0) [Y/n][0m [Y]: 
+[FAHRER antwortet: ENTER]
+
+  [0;32m✓[0m 10.77.0.41 added (not persistent)
+
+  [0;33m⚠[0m For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+  [0;32m✓[0m Host architecture x86_64 maps to image platform linux/amd64
+
+[1m[0;36m▶ Registering secondary[0m
+  [0;32m✓[0m .env written: /opt/lancache-ng/secondary/.env
+
+[1m[0;36m▶ Pulling images[0m
+[1A[1B[0G[?25l[+] Pulling 0/0
+ [33m⠋[0m dns Pulling [34m0.1s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠙[0m dns Pulling [34m0.2s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠹[0m dns Pulling [34m0.3s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠸[0m dns Pulling [34m0.4s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠼[0m dns Pulling [34m0.5s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠴[0m dns Pulling [34m0.6s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠦[0m dns Pulling [34m0.7s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠧[0m dns Pulling [34m0.8s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠇[0m dns Pulling [34m0.9s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠏[0m dns Pulling [34m1.0s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠋[0m dns [[32m⠀⠀⠀⠀⠀⠀[0m] Pulling [34m1.1s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠙[0m dns [[32m⠀⠀⠀⠀⠀⠀[0m] Pulling [34m1.2s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠹[0m dns [[32m⠀⠀⠀⠀⠀⠀[0m] Pulling [34m1.3s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠸[0m dns [[32m⠀⠀⠀⠀⠀⠀[0m] Pulling [34m1.4s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠼[0m dns [[32m⠀⠀⠀⠀⠀⠀[0m] Pulling [34m1.5s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 0/1
+ [33m⠴[0m dns [[32m⣀⠀⠀⠀⠀⠀[0m] Pulling [34m1.6s [0m
+[?25h[1A[1A[0G[?25l[34m[+] Pulling 1/1[0m
+ [33m⠦[0m dns [[32m⣶⣿⠀⠀⠀⠀[0m] Pulling [34m1.7s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 2/1
+ [33m⠧[0m dns [[32m⣿⣿⠀⠀⠀⠀[0m] Pulling [34m1.8s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 2/1
+ [33m⠇[0m dns [[32m⣿⣿⠀⠀⠀⠀[0m] Pulling [34m1.9s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 2/1
+ [33m⠏[0m dns [[32m⣿⣿⠀⠀⠀⠀[0m] Pulling [34m2.0s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 2/1
+ [33m⠋[0m dns [[32m⣿⣿⠀⠀⠀⠀[0m] Pulling [34m2.1s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠙[0m dns [[32m⣿⣿⡀⣿⠀⠀[0m] Pulling [34m2.2s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠹[0m dns [[32m⣿⣿⡀⣿⠀⠀[0m] Pulling [34m2.3s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠸[0m dns [[32m⣿⣿⡀⣿⠀⠀[0m] Pulling [34m2.4s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠼[0m dns [[32m⣿⣿⣀⣿⠀⠀[0m] Pulling [34m2.5s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠴[0m dns [[32m⣿⣿⣀⣿⡀⠀[0m] Pulling [34m2.6s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 3/1
+ [33m⠦[0m dns [[32m⣿⣿⣄⣿⡀⠀[0m] Pulling [34m2.7s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠧[0m dns [[32m⣿⣿⣄⣿⡀⣿[0m] 22.68MB / 51.55MB Pulling [34m2.8s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠇[0m dns [[32m⣿⣿⣄⣿⡀⣿[0m]    25MB / 51.55MB Pulling [34m2.9s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠏[0m dns [[32m⣿⣿⣤⣿⡀⣿[0m] 28.12MB / 51.55MB Pulling [34m3.0s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠋[0m dns [[32m⣿⣿⣤⣿⣀⣿[0m] 28.38MB / 51.55MB Pulling [34m3.1s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠙[0m dns [[32m⣿⣿⣦⣿⣀⣿[0m] 32.09MB / 51.55MB Pulling [34m3.2s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠹[0m dns [[32m⣿⣿⣦⣿⣄⣿[0m] 35.67MB / 51.55MB Pulling [34m3.3s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠸[0m dns [[32m⣿⣿⣶⣿⣄⣿[0m] 38.95MB / 51.55MB Pulling [34m3.4s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠼[0m dns [[32m⣿⣿⣶⣿⣄⣿[0m] 42.15MB / 51.55MB Pulling [34m3.5s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 4/1
+ [33m⠴[0m dns [[32m⣿⣿⣷⣿⣄⣿[0m]  45.1MB / 51.55MB Pulling [34m3.6s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 5/1
+ [33m⠦[0m dns [[32m⣿⣿⣿⣿⣤⣿[0m] 45.36MB / 51.55MB Pulling [34m3.7s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 5/1
+ [33m⠧[0m dns [[32m⣿⣿⣿⣿⣦⣿[0m] 46.08MB / 51.55MB Pulling [34m3.8s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠇[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m3.9s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠏[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.0s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠋[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.1s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠙[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.2s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠹[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.3s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠸[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.4s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠼[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.5s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠴[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.6s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 6/1
+ [33m⠦[0m dns [[32m⣿⣿⣿⣿⣿⣿[0m] 47.13MB / 51.55MB Pulling [34m4.7s [0m
+[?25h[1A[1A[0G[?25l[+] Pulling 7/1
+ [32m✔[0m dns Pulled               [32m[0m[34m4.7s [0m
+[?25h
+[1m[0;36m▶ Starting secondary DNS container[0m
+[1A[1B[0G[?25l[+] Running 0/0
+ [33m⠋[0m Network lancache-ng_default  Creating[34m0.1s [0m
+[?25h[1A[1A[0G[?25l[+] Running 3/1
+ [32m✔[0m Network lancache-ng_default           [32mCreated[0m[34m0.1s [0m
+ [32m✔[0m Volume "lancache-ng_lancache-config"  [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Volume "lancache-ng_shared-secrets"   [32mCreated[0m[34m0.0s [0m
+ [33m⠋[0m Container LanCache-NG-dns             Creating[34m0.1s [0m
+[?25h[1A[1A[1A[1A[1A[0G[?25l[34m[+] Running 4/4[0m
+ [32m✔[0m Network lancache-ng_default           [32mCreated[0m[34m0.1s [0m
+ [32m✔[0m Volume "lancache-ng_lancache-config"  [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Volume "lancache-ng_shared-secrets"   [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Container LanCache-NG-dns             [32mCreated[0m[34m0.1s [0m
+[?25h[1A[1A[1A[1A[1A[0G[?25l[34m[+] Running 4/4[0m
+ [32m✔[0m Network lancache-ng_default           [32mCreated[0m[34m0.1s [0m
+ [32m✔[0m Volume "lancache-ng_lancache-config"  [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Volume "lancache-ng_shared-secrets"   [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Container LanCache-NG-dns             [32mCreated[0m[34m0.1s [0m
+[?25h[1A[1A[1A[1A[1A[0G[?25l[34m[+] Running 4/4[0m
+ [32m✔[0m Network lancache-ng_default           [32mCreated[0m[34m0.1s [0m
+ [32m✔[0m Volume "lancache-ng_lancache-config"  [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Volume "lancache-ng_shared-secrets"   [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Container LanCache-NG-dns             [32mCreated[0m[34m0.1s [0m
+[?25h[1A[1A[1A[1A[1A[0G[?25l[34m[+] Running 4/4[0m
+ [32m✔[0m Network lancache-ng_default           [32mCreated[0m[34m0.1s [0m
+ [32m✔[0m Volume "lancache-ng_lancache-config"  [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Volume "lancache-ng_shared-secrets"   [32mCreated[0m[34m0.0s [0m
+ [32m✔[0m Container LanCache-NG-dns             [32mStarted[0m[34m0.1s [0m
+[?25h
+[1m[0;36m▶ Waiting for healthy containers[0m
+  [0;33m↷[0m SKIP: Proxy probe: proxy is not part of this check
+  [0;32m✓[0m All containers are healthy
+  [0;32m✓[0m Secondary DNS 'dns2' is running from /opt/lancache-ng/nightly/deploy/prod. Configure this host's IP as DNS on your clients.
+
+[1m[0;36m▶ Installing host services[0m
+  [0;32m✓[0m lancache.service enabled for boot
+  [0;32m✓[0m lancache-converge.timer enabled for boot
+
+[FAHRER: Exitcode 0]
