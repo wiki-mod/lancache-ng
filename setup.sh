@@ -12882,9 +12882,8 @@ esac
 help_asked=0
 [[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
 if [[ "${setup_command}" = secondary ]]; then
-    for help_arg in "${@:2}"; do
-        [[ "${help_arg}" != "-h" && "${help_arg}" != "--help" ]] || help_asked=1
-    done
+    ! list_has -h "${@:2}" || help_asked=1
+    ! list_has --help "${@:2}" || help_asked=1
 fi
 [[ "${help_asked}" = 1 ]] \
     && [[ ! "${setup_command}" =~ ^(compose|prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]] \
