@@ -548,13 +548,21 @@ yn_word() {
     if [[ "$1" = Y ]]; then printf 'enabled\n'; else printf 'disabled\n'; fi
 }
 
+# What: drops the blanks around the value of variable $1
+# Why: read -r would keep CR, VT and FF at both ends
+# From: Issue #1683
+trim_blanks() {
+    local -n _trim_ref="$1"
+    _trim_ref="${_trim_ref#"${_trim_ref%%[![:space:]]*}"}"
+    _trim_ref="${_trim_ref%"${_trim_ref##*[![:space:]]}"}"
+}
+
 # What: 1 or 0 for yes/no text $2 of key $1, else dies
 # Why: same words as Rust parse_bool; empty reads as off
 # From: Issue #1683
 bool_word() {
     local key="$1" word="${2,,}"
-    word="${word#"${word%%[![:space:]]*}"}"
-    word="${word%"${word##*[![:space:]]}"}"
+    trim_blanks word
     case "${word}" in
         ""|false|0|no|off) printf '0\n' ;;
         true|1|yes|on) printf '1\n' ;;
@@ -2830,7 +2838,7 @@ env_file_parse() {
         fi
         c="${src:${#key}:1}"
         src="${src:${#key}+1}"
-        key="${key%"${key##*[![:space:]]}"}"
+        trim_blanks key
         [[ -n "${key}" ]] || { _ENV_P_ERROR="line ${n}: key cannot be empty"; return 1; }
         [[ "${key}" != *[[:space:]]* ]] || { _ENV_P_ERROR="line ${n}: key cannot contain a space"; return 1; }
         if [[ -z "${c}" ]]; then
@@ -2851,7 +2859,7 @@ env_file_parse() {
         quote="${src:0:1}"
         if [[ "${quote}" != [\"\'] ]]; then
             raw="${src%% \#*}"
-            raw="${raw%"${raw##*[![:space:]]}"}"
+            trim_blanks raw
             src=""
             _env_interpolate "${raw}" || { _ENV_P_ERROR="line ${n}: invalid interpolation in ${key}"; return 1; }
             _ENV_P_KEY+=("${key}") _ENV_P_RAW+=("${raw}") _ENV_P_VALUE+=("${_ENV_P_VALUE_OUT}") _ENV_P_FIRST+=("${first}")
@@ -2991,8 +2999,7 @@ secret_value_is_placeholder() {
     # What: blanks around the value do not count
     # Why: Rust is_placeholder trims them too
     # From: Issue #1683 | PR #2020
-    value="${value#"${value%%[![:space:]]*}"}"
-    value="${value%"${value##*[![:space:]]}"}"
+    trim_blanks value
     normalized="${value,,}"
     normalized="${normalized//-/_}"
     case "${normalized}" in
@@ -10604,8 +10611,7 @@ logbundle_collect_secret_values() {
                 [[ "${key}" != "${line}" ]] || continue
                 env_key_is_secret "${key}" || continue
                 value="${line:${#key}+1}"
-                value="${value#"${value%%[![:space:]]*}"}"
-                value="${value%"${value##*[![:space:]]}"}"
+                trim_blanks value
                 forms+=("${value}" "${value%% \#*}")
                 value="${value#[\"\']}"
                 forms+=("${value%%[\"\']*}")
