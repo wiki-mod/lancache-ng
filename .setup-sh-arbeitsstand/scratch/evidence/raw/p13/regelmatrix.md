@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 108, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 5.
+224 Regeln: OK 110, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 3.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -218,14 +218,14 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-030 | OK | Doku am Code geprüft |  |
 | AG-WF-031 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
-| AG-WF-033 | OFFEN | advisor an 3523a887, 62f8e2a8 und b29d4c44 mit Befunden, zuletzt nur in Texten; behoben, abschließender Durchgang nötig | E-0171 §4 |
+| AG-WF-033 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde | E-0171 §4 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 57.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. bis 57., der 63. und der 64.; AGENTS.md danach vollständig gelesen, außer nach der 63. und 64. | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OK | PR ist während aller Änderungen Entwurf |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-040 | OFFEN | advisor an 3523a887, 62f8e2a8 und b29d4c44 mit Befunden, zuletzt nur in Texten; behoben, abschließender Durchgang nötig | E-0171 §4 |
+| AG-WF-040 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde | E-0171 §4 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
 | AG-WF-043 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |

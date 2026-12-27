@@ -39,7 +39,7 @@ Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2
 - Drei Funktionen, die Fehler melden, liefen nur im direkten Aufruf, nicht in einem ganzen Lauf: die_convergence_kept_paused, manifest_mismatch_die, print_host_addresses_failed.
 - Die bekannten Regelverstöße stehen im PR.
 - Drei Fehler in der CI liegen auf master, nicht in diesem PR: Der Nightly-Ablauf ruft die Rust-Sperren nicht auf, ein Statusbericht nennt den Bau-Job nicht, und eine Sperrprüfung endet ohne Meldung.
-- Unabhängige Prüfung durch ein zweites KI-Modell: Drei Durchgänge fanden Mängel, darunter eine weitere Dublette, aber keinen Codefehler in den gezeigten Änderungen. Die Mängel sind behoben. Gelesen wurden Verlauf, Diffs und Ausgaben, nicht alle 14.079 Zeilen. Danach Freigabe des PR und Merge.
+- Unabhängige Prüfung durch ein zweites KI-Modell: Drei Durchgänge fanden Mängel, darunter eine weitere Dublette, aber keinen Codefehler in den gezeigten Änderungen. Die Mängel sind behoben, der vierte Durchgang blieb ohne offene Befunde. Gelesen wurden Verlauf, Diffs und Ausgaben, nicht alle 14.079 Zeilen. Danach Freigabe des PR und Merge.
 
 ---
 
