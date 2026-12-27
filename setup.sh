@@ -721,11 +721,17 @@ note_operation_lock() {
 # Why: two commands would change the same stack at once
 # From: Issue #1683 | PR #2017
 hold_operation_lock() {
-    local what="$1" told=0
+    local what="$1" is_start="${2:-0}" told=0
     until try_operation_lock "${what}"; do
-        [[ "${OPERATION_LOCK_HOLDER}" =~ ^(converge-tick|compose)\  ]] \
-            || die "Another setup.sh run is in progress: ${OPERATION_LOCK_HOLDER:-unknown}. Wait for it to end, then run setup.sh ${what} again; the stack was not changed."
-        (( told )) || print_ok "Waiting for a running stack start: ${OPERATION_LOCK_HOLDER}"
+        # What: a start waits, or leaves it to the holder
+        # Why: the holder may wait for this very start
+        # From: Issue #1683 | PR #2017
+        if [[ "${is_start}" = 1 ]]; then
+            [[ "${OPERATION_LOCK_HOLDER}" != *"${OPERATION_LOCK_STARTS}" ]] || return 0
+        elif [[ ! "${OPERATION_LOCK_HOLDER}" =~ ^(converge-tick|compose)\  ]]; then
+            die "Another setup.sh run is in progress: ${OPERATION_LOCK_HOLDER:-unknown}. Wait for it to end, then run setup.sh ${what} again; the stack was not changed."
+        fi
+        (( told )) || print_ok "Waiting for: ${OPERATION_LOCK_HOLDER:-another setup.sh run}"
         told=1
         sleep 1 || return $?
     done
@@ -735,17 +741,11 @@ hold_operation_lock() {
 # Why: a unit start must not meet a running update
 # From: Issue #1683 | PR #2017
 hold_operation_lock_for_start() {
-    local told=0
     # What: without root the start goes on without the lock
     # Why: only root can change what the lock protects
     # From: Issue #1683 | PR #2017
     (( EUID == 0 )) || return 0
-    until try_operation_lock compose; do
-        [[ "${OPERATION_LOCK_HOLDER}" != *"${OPERATION_LOCK_STARTS}" ]] || return 0
-        (( told )) || print_ok "Waiting for: ${OPERATION_LOCK_HOLDER:-another setup.sh run}"
-        told=1
-        sleep 1 || exit $?
-    done
+    hold_operation_lock compose 1
 }
 
 # What: runs $@ while units may start the stack
