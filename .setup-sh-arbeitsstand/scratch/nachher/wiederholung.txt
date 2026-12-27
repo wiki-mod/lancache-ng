@@ -1,0 +1,136 @@
+== EINZELZEILEN
+26 [3574, 4294, 6984, 7495, 7530, 7559, 7584, 7609, 7652] _env_ref=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+11 [7636, 7640, 7651, 7947, 8081, 8258, 13107, 13727, 13730] mkdir -p "${dst}" || die "Failed to create ${dst} (exit $?)."
+9 [1845, 1879, 6395, 6581, 9409, 9411, 12306, 12362, 12365] default=$(lancache_stack_pointer_channel_for "${default}") || exit $?
+6 [1775, 3650, 4071, 5580, 12424, 12535] secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+5 [4788, 4809, 4819, 4834, 4848] write_file_atomically "${unit_dir}/${STACK_UNIT}" 0644 <<EOF || die "Failed to write ${STACK_UNIT}."
+6 [4394, 7018, 9703, 10041, 10330, 13515] channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
+5 [3576, 3820, 4045, 7109, 11301] || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+2 [2216, 2220] compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package 
+3 [4362, 4374, 4375] value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
+3 [9028, 9171, 11721] wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
+4 [1580, 11291, 12285, 13399] addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+2 [2867, 2907] _env_interpolate "${raw}" || { _ENV_P_ERROR="line ${n}: invalid interpolation in ${key}"; return 1; }
+3 [3349, 3359, 3483] existing=$(env_raw_assignments "${key}" "${env_file}" nonempty only) || exit $?
+2 [4379, 4380] old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
+2 [4048, 7455] sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+3 [2135, 2229, 2243] apt_install "${APT_DOCKER_CLI}" || die "Failed to install ${APT_DOCKER_CLI} (exit $?)."
+3 [3199, 3208, 10793] for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
+2 [4408, 4410] || die "Cannot list the volumes of ${old_dir} (exit $?); the quickstart stack was not touched."
+3 [1472, 3969, 12599] mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+3 [2489, 8954, 11722] poll=$(prod_env_default SETUP_HEALTH_POLL_SECONDS) || exit $?
+3 [7610, 7972, 9933] project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
+2 [5102, 5117] list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+3 [1846, 6657, 9304] asked=$(lancache_stack_pointer_channel_for "$1") || exit $?
+3 [5212, 7334, 13429] hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
+3 [8257, 10563, 11177] cache_dir=$(prod_state_dir_for_key CACHE_DIR "${restored_env}") || exit $?
+3 [6796, 7016, 13513] registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
+2 [7147, 7449] state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+2 [9130, 9140] || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+3 [5894, 9958, 9974] if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+3 [6797, 7017, 13514] prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
+3 [11984, 12050, 12772] name=$(prod_env_default CONTAINER_NAME_DNS) || exit $?
+3 [4908, 9421, 9477] branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+3 [5201, 7333, 13434] password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
+2 [5579, 5584] require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
+3 [7238, 8933, 11793] dhcp_mode=$(env_or_sot_default DHCP_MODE "${env_file}") || exit $?
+3 [8305, 10329, 10462] auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
+3 [11565, 11620, 11787] env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
+2 [4777, 10245] boot_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+3 [3351, 3361, 3489] set_env_assignment "${key}" "${existing}" "${env_file}" || return $?
+2 [4776, 10246] converge_minutes=$(runtime_default_in "${defaults}" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+3 [5203, 5210, 11581] remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+3 [6377, 6396, 6683] rows=$(lancache_channel_source_branches) || exit $?
+2 [7991, 10994] cat > "${dest}/README.txt" <<EOF || die "Failed to write ${dest}/README.txt."
+2 [4716, 4749] write_file_atomically "${init_file}" 0755 <<EOF || die "Failed to write ${init_file}."
+2 [4779, 10251] update_calendar=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+2 [9367, 9497] mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+2 [4489, 7441] bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
+2 [10986, 11304] snap_dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
+2 [4780, 10254] update_spread=$(runtime_default_in "${defaults}" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+2 [11085, 11089] print_command_help reset-to-last-known-good-config >&2 || exit $?
+2 [4027, 4411] rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
+2 [6288, 12469] registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${env_file}") || exit $?
+2 [12602, 13497] with_env_lock "${secondary_env_file}" copy_with_attributes --content "${secondary_env_file}" "${SETTINGS_COPY}" \
+2 [6316, 6920] channel=$(shell_or_env_value LANCACHE_IMAGE_CHANNEL "${env_file}") || exit $?
+2 [6303, 12473] prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${env_file}") || exit $?
+2 [12499, 13525] assert_resolved_image_tag_platform_supported "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
+2 [3926, 4475] sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
+2 [7101, 13539] [[ -z "${ui_session_ttl}" ]] || validate_ui_session_ttl_seconds "${ui_session_ttl}" "${env_file}"
+2 [9029, 9172] wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
+2 [1744, 7210] existing=$(get_env_var COMPOSE_PROFILES "${env_file}" last only) || exit $?
+2 [12440, 12452] secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
+2 [2628, 3040] generators=$(lancache_sot_list secret_generators runtime) || exit $?
+2 [5229, 13443] password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+2 [6539, 6800] ref=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${pointer_channel}") || exit $?
+2 [7840, 8135] command=$(archive_compressor command "${archive##*.}") || exit $?
+2 [1844, 12995] default=$(lancache_sot_value install_channel release) || exit $?
+2 [11223, 11225] || die "Unrecognized response from Kea's control API: ${response}"
+2 [4087, 12111] name=$(get_env_var DNS_SECONDARY_NAME "${settings}/.env") || exit $?
+2 [7115, 13116] cache_default=$(prod_state_dir_for_key CACHE_DIR "" "${state_dir}") || exit $?
+2 [6608, 6611] first=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
+2 [7100, 13538] ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "${env_file}") || exit $?
+2 [8168, 8170] || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+2 [2068, 2102] || die "Cannot read the apt candidate of $1 (exit $?)."
+2 [11920, 11943] max=$(prod_env_default DNS_SECONDARY_NAME_MAX) || exit $?
+2 [4043, 4076] stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
+2 [4299, 4329] state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
+2 [5011, 9079] if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+2 [9982, 9989] roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+2 [10984, 11302] kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
+2 [10985, 11303] || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
+2 [1718, 7213] mode=$(get_env_var DHCP_MODE "${env_file}" last only) || exit $?
+2 [6827, 6829] _want_fp=$(lancache_image_refs_fingerprint "${want_refs}") || exit $?
+2 [9287, 9714] target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+2 [2868, 2910] _env_note_statement "${key}" "${raw}" "${_ENV_P_VALUE_OUT}" "${first}" "${n}" 1
+2 [3551, 5271] state=$(prod_env_default LANCACHE_STATE_DIR) || exit $?
+2 [4105, 13947] dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
+2 [11272, 11381] local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
+2 [3526, 7300] value=$(get_env_var "${key}" "${env_file}" last only) || exit $?
+2 [4407, 4409] old_volumes=$(stack_compose "${old_dir}" "${old_env}" config --volumes) \
+2 [7128, 7163] cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
+2 [9657, 12615] || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
+2 [11420, 11437] || die "Unrecognized snapshot list from ${container}: ${snapshots_body}"
+2 [12433, 12554] ip_https=$(json_value .primary_https "${kit}") || die "${bad_response}"
+2 [1204, 1220] DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
+2 [1746, 3832] result=$(compose_profiles_for "${stack_dir}" "${existing}") || exit $?
+2 [6828, 7029] have_refs=$(lancache_image_refs_in_env "${env_file}") || exit $?
+2 [8772, 8850] port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
+2 [12620, 13720] write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}" || exit $?
+== BLOECKE
+5 [(9730, 'update_code_plan'), (9788, 'update_repo_and_resume')]
+    X=$(checkout_head "$v1") || exit $?
+    if [[ "$v2" = "$v3" ]]; then
+    print_ok "Repository already at $v1"
+    return 0
+    fi
+4 [(4788, 'write_lancache_systemd_units'), (4809, 'write_lancache_systemd_units')]
+    write_file_atomically "$v2/$v3" 0644 <<EOF || die "Failed to write $v3."
+    write_file_atomically "$v2/$v3" 0644 <<EOF || die "Failed to write $v3."
+    write_file_atomically "$v2/$v3" 0644 <<EOF || die "Failed to write $v3."
+    write_file_atomically "$v2/$v3" 0644 <<EOF || die "Failed to write $v3."
+4 [(7011, 'migrate_env_for_update'), (13508, '(Kopfteil)')]
+    fi
+    X=$(resolve_lancache_image_registry "$v1") || exit $?
+    X=$(resolve_lancache_image_prefix "$v1") || exit $?
+    X=$(resolve_lancache_image_channel "$v1") || exit $?
+3 [(3349, 'env_key_fill'), (3359, 'env_key_fill')]
+    X=$(env_raw_assignments "$v2" "$v3" nonempty only) || exit $?
+    if [[ -n "$v1" ]]; then
+    set_env_assignment "$v3" "$v4" "$v5" || return $?
+3 [(4370, 'migrate_quickstart_install'), (5471, 'adopt_config_prod_edits')]
+    X=$(env_file_keys "$v1") || exit $?
+    while IFS= read -r key; do
+    [[ -n "$v1" ]] || continue
+3 [(5102, 'psl_backup'), (5117, 'psl_restore_backup')]
+    X=$(psl_backup_list "$v1") || die "Failed to list the PSL backups in $v1 (exit $?)."
+    while IFS= read -r f; do
+    [[ -n "$v1" ]] || continue
+3 [(5739, 'openrc_service_for_unit'), (5740, 'openrc_service_for_unit')]
+    "$v2") printf '%s\n' "$v3" ;;
+    "$v2") printf '%s\n' "$v3" ;;
+    "$v2") printf '%s\n' "$v3" ;;
+3 [(10984, 'cmd_create_logs_for_issue'), (11302, 'reset_kea_to_last_known_good_config')]
+    X=$(prod_state_dir_for_key KEA_DATA_DIR "$v2" "$v3") \
+    || die "Cannot resolve KEA_DATA_DIR of $v1 (exit $?)."
+    X=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?

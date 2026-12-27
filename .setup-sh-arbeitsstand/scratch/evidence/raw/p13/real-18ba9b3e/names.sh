@@ -1,0 +1,1 @@
+for s in "$@"; do echo "@$s nas=$(dig +short +time=3 +tries=1 nas.lancache-ng.lan @$s | tail -1) steam=$(dig +short +time=3 +tries=1 lancache.steamcontent.com @$s | tail -1) example=$(dig +short +time=3 +tries=1 example.com @$s | tail -1)"; done

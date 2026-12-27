@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 108, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 5.
+224 Regeln: OK 107, N/A 82, ENTFALLEN 22, VERSTOSS 7, OFFEN 6.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
-| AG-CI-014 | OK | CI des PR 2044 grün an aea54f6d, Läufe 52069895446 und 52070761313 | PR 2044 |
+| AG-CI-014 | OK | CI des PR 2044 grün an 290f5608, Lauf 52112858860 | PR 2044 |
 | AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
@@ -48,8 +48,8 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
 | AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
-| AG-CODE-011 | VERSTOSS | Punkte auf cld/1683-setup-sh-owners neu erarbeitet: Überlegung, Suche im ganzen Baum, Entscheidung, Änderung, Gegensuche. Fünf Bestätigungen waren beim Schreiben falsch: 1389b5ff, f99279c6, b558a5c4, b987e0ad (schmalere Suche als bestätigt) und 62ac88fe (geändert, bevor die Funde gelesen waren). Alle Suchen im ganzen Baum nachgeholt und gelesen, dabei zwei Fehler behoben; berichtigt in b3951a95, dd0c73b0 und 148d5d7c; in 148d5d7c lief die Gegensuche zum Rückweg der Secondary erst nach dem Commit, ohne Fund | E-0163 |
-| AG-CODE-012 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
+| AG-CODE-011 | VERSTOSS | 19 von 59 Commits ohne gültigen Nachweis: 5 falsch bestätigt, 13 ohne vollständigen Text, 1 mit Suche erst nach der Änderung; Liste und Zuordnung in E-0165 | E-0163, E-0165 |
+| AG-CODE-012 | OFFEN | alle Why-Zeilen von setup.sh neu gelesen und berichtigt (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nur vom Autor geprüft | E-0165 |
 | AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
 | AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |
 | AG-DOC-001 | OK | README, docs/README, architecture-ng, threat-model, capability-inventory und combined-release an das Verhalten angepasst | git diff --stat |
@@ -220,7 +220,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 52.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 57.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OFFEN | PR als Entwurf öffnen, bis die CI durch ist |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |

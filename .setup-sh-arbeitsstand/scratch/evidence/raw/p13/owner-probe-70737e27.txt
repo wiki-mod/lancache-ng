@@ -1,0 +1,36 @@
+== Adressen
+    10.77.0.2/24 dev eth0
+    10.78.0.3/16 dev eth1
+== LAN-Zonen
+[home.lan]
+[home.lan a.lan]
+[home.lan a.lan b.lan c.lan]
+== NTP-Liste
+ok []
+ok [192.0.2.1]
+ok [192.0.2.1, ntp.example.org]
+ok [,,192.0.2.1 ,,]
+ok [a b]
+ok [x	,y]
+nein [bad_name]
+nein [192.0.2.1,-x]
+nein [300.1.1.1,ok]
+ok [, ,]
+== OS-Name
+[Debian GNU/Linux 13]
+[x]
+[x]
+[]
+== Zustandsordner
+[/srv/s/ntp] [/srv/s/syslog-ng]
+[/srv/s/ntp] [/srv/s/syslog-ng]
+[/srv/s/ntp] [/x/y]
+== Kea-Snapshots
+100
+200
+/tmp/kea/config-snapshots
+{"n":2}
+== ui-Snapshots
+dns-snapshots
+stack-snapshots
+== falsche Basis

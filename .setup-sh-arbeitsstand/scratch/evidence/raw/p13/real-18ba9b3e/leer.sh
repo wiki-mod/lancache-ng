@@ -1,0 +1,5 @@
+# frisch.sh <protokoll> <sicherung> [ziel]: Sicherung auf einem Host ohne Installation einspielen
+docker rm -fv setupsh-neu >/dev/null 2>&1; docker volume rm setupsh-neu >/dev/null 2>&1; docker volume create setupsh-neu >/dev/null; docker run -d --name setupsh-neu --hostname neu --privileged --cgroupns=private --memory 2600m --network setupsh-net --ip ${IP:-10.77.0.40} -v setupsh-neu:/var/lib/docker --tmpfs /run --tmpfs /run/lock setupsh-debian13 >/dev/null 2>&1; sleep 6
+docker cp -q $2 setupsh-neu:/s.tar.gz; docker exec setupsh-neu mkdir -p /cov; docker cp -q cov.env setupsh-neu:/cov/env; docker cp -q cov.sh setupsh-neu:/cov/cov.sh; docker exec -d setupsh-neu sh /cov/cov.sh
+docker exec setupsh-neu sh -c "apt-get update -qq; apt-get install -yqq git >/dev/null 2>&1; git clone -q -b cld/1683-setup-sh-owners https://github.com/wiki-mod/lancache-ng.git ${ZIEL:-/opt/lancache-ng}"; docker cp -q /opt/lancache_ng/worktree/1683_setup_sh_owners/setup.sh setupsh-neu:${ZIEL:-/opt/lancache-ng}/setup.sh
+timeout 200 python3 -I fahrer.py setupsh-neu f1.log "sudo ${ZIEL:-/opt/lancache-ng}/setup.sh install-requirements"; tail -c 24 f1.log

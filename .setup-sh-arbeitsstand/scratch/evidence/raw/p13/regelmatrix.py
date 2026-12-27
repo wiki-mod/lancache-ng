@@ -18,14 +18,14 @@ j('AG-CDN-001','OK','Domainliste und PSL unverändert als Quelle; Neustart über
 # CI
 j('AG-CI-001 AG-CI-002 AG-CI-003 AG-CI-004 AG-CI-005 AG-CI-007 AG-CI-008 AG-CI-009 AG-CI-010 AG-CI-011 AG-CI-012 AG-CI-013 AG-CI-015 AG-CI-016 AG-CI-017 AG-CI-018 AG-CI-019 AG-CI-021 AG-CI-022 AG-CI-023','N/A','kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037','git diff --name-only')
 j('AG-CI-006','OK','Vorgaben kommen aus dem SOT; Bootstrap-Kopien prüft sot-identity-inputs','ci.sh check sot-identity-inputs 0')
-j('AG-CI-014','OK','CI des PR 2044 grün an aea54f6d, Läufe 52069895446 und 52070761313','PR 2044')
+j('AG-CI-014','OK','CI des PR 2044 grün an 290f5608, Lauf 52112858860','PR 2044')
 j('AG-CI-020','OK','keine Abfrage von Actions','')
 # Code
 j('AG-CODE-001 AG-CODE-002 AG-CODE-009','OK','Kommentare What/Why/From, Länge und Form','ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158)')
-j('AG-CODE-012','VERSTOSS','nur Form geprüft (Länge, Zeilen, Aufbau); ob jedes Why einen wirklichen, nicht offensichtlichen Grund nennt, ist für die 1.196 Blöcke von setup.sh nicht geprüft; frühere Einstufung OK war falsch; 6a777ffc änderte nur Zeitformen','Maintainer 2026-12-27')
+j('AG-CODE-012','OFFEN','alle Why-Zeilen von setup.sh neu gelesen und berichtigt (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nur vom Autor geprüft','E-0165')
 j('AG-CODE-005','OK','keine TODO-/FIXME-Marken','git grep am PR-Stand')
 j('AG-CODE-010','OK','keine neue Testimplementierung im Produkt; Proben nur im Scratch','git diff --name-only')
-j('AG-CODE-011','VERSTOSS','Punkte auf cld/1683-setup-sh-owners neu erarbeitet: Überlegung, Suche im ganzen Baum, Entscheidung, Änderung, Gegensuche. Fünf weitere Commits (b3951a95, d7ef4700, edaded23, 920f7ace, aea54f6d) haben gar keine Bestätigung. Fünf Bestätigungen waren beim Schreiben falsch: 1389b5ff, f99279c6, b558a5c4, b987e0ad (schmalere Suche als bestätigt) und 62ac88fe (geändert, bevor die Funde gelesen waren). Alle Suchen im ganzen Baum nachgeholt und gelesen, dabei zwei Fehler behoben; berichtigt in b3951a95, dd0c73b0 und 148d5d7c; in 148d5d7c lief die Gegensuche zum Rückweg der Secondary erst nach dem Commit, ohne Fund','E-0163')
+j('AG-CODE-011','VERSTOSS','19 von 59 Commits ohne gültigen Nachweis: 5 falsch bestätigt, 13 ohne vollständigen Text, 1 mit Suche erst nach der Änderung; Liste und Zuordnung in E-0165','E-0163, E-0165')
 j('AG-CODE-013','OK','eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a)','Antwort F-016')
 j('AG-CODE-014','OK','Namen nach naming-conventions-policy.md','governance-guards 0, Audit S4')
 # Doku
@@ -111,7 +111,7 @@ j('AG-WF-029 AG-WF-043','OK','„ACK for PR“ am 2026-12-27 vor dem Öffnen erh
 j('AG-WF-030','OK','Doku am Code geprüft','')
 j('AG-WF-033 AG-WF-040','OK','advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt','E-0161 §7, §12')
 j('AG-WF-034','N/A','ein PR','')
-j('AG-WF-035','VERSTOSS','Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 52.; AGENTS.md danach vollständig gelesen','01-work-status.md')
+j('AG-WF-035','VERSTOSS','Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42. und der 50. bis 57.; AGENTS.md danach vollständig gelesen','01-work-status.md')
 j('AG-WF-041','OK','Abschlussbericht','E-0161 §12')
 j('AG-WF-042','VERSTOSS','einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index','01-work-status.md')
 j('AG-WF-044','OK','Lesen in Teilen','')
