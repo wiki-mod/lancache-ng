@@ -7281,22 +7281,18 @@ migrate_env_for_update() (
             # From: Issue #1683 | PR #1858
             [[ -z "${dhcp[DHCP_PROXY_INTERFACE]}" ]] || is_valid_dhcp_proxy_interface "${dhcp[DHCP_PROXY_INTERFACE]}" \
                 || die "DHCP_PROXY_INTERFACE in ${env_file} must be a valid interface name (letters, digits, '.', '-', '_') or empty."
-            [[ -z "${dhcp[DHCP_PROXY_ROUTER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_ROUTER]}" \
-                || die "DHCP_PROXY_ROUTER in ${env_file} must be a valid IPv4 address or empty."
+            for dhcp_key in DHCP_PROXY_ROUTER DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER; do
+                [[ -z "${dhcp[${dhcp_key}]}" ]] || is_valid_ipv4 "${dhcp[${dhcp_key}]}" \
+                    || die "${dhcp_key} in ${env_file} must be a valid IPv4 address or empty."
+            done
             [[ -z "${dhcp[DHCP_NTP_SERVERS]}" ]] || is_valid_dhcp_ntp_list "${dhcp[DHCP_NTP_SERVERS]}" \
                 || die "DHCP_NTP_SERVERS in ${env_file} must be a comma-separated list of IPv4 addresses or host names."
             [[ -z "${dhcp[DHCP_PROXY_DOMAIN]}" ]] || is_valid_dns_name "${dhcp[DHCP_PROXY_DOMAIN]}" \
                 || die "DHCP_PROXY_DOMAIN in ${env_file} must be a valid DNS domain name or empty."
-            [[ -z "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_BOOT_FILENAME]}" \
-                || die "DHCP_PROXY_BOOT_FILENAME in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp[DHCP_PROXY_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_BOOT_SERVER]}" \
-                || die "DHCP_PROXY_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" ]] || is_valid_ipv4 "${dhcp[DHCP_PROXY_PXE_BOOT_SERVER]}" \
-                || die "DHCP_PROXY_PXE_BOOT_SERVER in ${env_file} must be a valid IPv4 address or empty."
-            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_BIOS]}" \
-                || die "DHCP_PROXY_PXE_BOOT_FILENAME_BIOS in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
-            [[ -z "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[DHCP_PROXY_PXE_BOOT_FILENAME_UEFI]}" \
-                || die "DHCP_PROXY_PXE_BOOT_FILENAME_UEFI in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+            for dhcp_key in DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI; do
+                [[ -z "${dhcp[${dhcp_key}]}" ]] || is_valid_dhcp_proxy_boot_filename "${dhcp[${dhcp_key}]}" \
+                    || die "${dhcp_key} in ${env_file} must not contain whitespace, commas, or other characters unsafe in a .env value (${ENV_UNSAFE_CHARS_TEXT})."
+            done
             # What: PXE needs both server and filename
             # Why: update is unattended; never clears input
             # From: Issue #1683 | PR #1858
