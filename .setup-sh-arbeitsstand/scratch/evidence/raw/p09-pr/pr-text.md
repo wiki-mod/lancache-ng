@@ -88,7 +88,7 @@ A failed update or restore used to be able to leave the network without DNS or w
   - Search of the whole repository only after the change, said so in the message (2): 00439926, de0e692f.
   - For the first five the searches were repeated over the whole repository; the corrections are in b3951a95, dd0c73b0 and 148d5d7c. A later pass over all of setup.sh led to the commits from 8410ddee to c8c0dff0.
 - AG-CODE-012: length and structure of the comments are checked by `ci.sh`. All Why lines of setup.sh were read again (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nobody but the author has checked the result.
-- The inventory was made at 290f5608: 13,974 of 13,974 lines, every function has a caller and one capability; the five commits after it add three functions, each with a caller. The names of all global and environment variables were listed again at de0e692f, but not who reads and writes each one. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
+- The inventory was made at 290f5608: 13,974 of 13,974 lines, every function has a caller and one capability; the five commits after it add three functions, each with a caller. All global and environment variables were listed again at de0e692f with the functions that write and read them, by a script; local variables were not. All 40 functions of `current_dev` that are gone were traced to the code that does their work now.
 - No independent review has taken place.
 - Found, also on `current_dev`, not changed here: after a restart of the host the second IP for HTTPS is missing if setup.sh added it, and then DNS does not start, on a primary the proxy neither. setup.sh warns "not persistent" but does not name this effect. Same behavior as on `current_dev`.
 
