@@ -10831,7 +10831,7 @@ cmd_create_logs_for_issue() (
             os_ver_num=$(os_release_field VERSION_ID) || exit $?
             os_name="${os_ver_id} ${os_ver_num}"
         fi
-        os_name="${os_name# }"; os_name="${os_name% }"
+        trim_blanks os_name
         printf 'OS: %s\n' "${os_name:-unknown}"
         printf '\nDisk usage:\n'
         output_with_exit df -h
