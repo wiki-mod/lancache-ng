@@ -13182,7 +13182,7 @@ fi
 # From: Issue #1683 | PR #2017
 if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
     own_binds="" keep_ip_http=""
-    if [[ -f "${ENV_FILE}" ]]; then
+    if has_settings_file "${INSTALL_DIR}"; then
         keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
     fi
     if [[ -n "${keep_ip_http}" ]]; then
