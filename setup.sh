@@ -5149,16 +5149,24 @@ psl_restore_backup() {
     return 1
 }
 
+# What: path of the PSL below the root of a checkout
+# Why: load and removal of old code mean the same file
+# From: Issue #1683
+psl_repo_path() {
+    local name rel
+    name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+    rel=$(prod_env_default NGINX_PSL_REPO_DIR) || exit $?
+    printf '%s/%s\n' "${rel}" "${name}"
+}
+
 # What: load the PSL into the checkout; old list stays.
 # Why: the ui renders the nginx config only with this list
 # From: Issue #1683 | PR #1984
 ensure_public_suffix_list() {
-    local repo_root="$1" name url rel dir dest tmp
-    name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+    local repo_root="$1" url dest tmp
     url=$(prod_env_default NGINX_PSL_URL) || exit $?
-    rel=$(prod_env_default NGINX_PSL_REPO_DIR) || exit $?
-    dir="${repo_root}/${rel}"
-    dest="${dir}/${name}"
+    dest=$(psl_repo_path) || exit $?
+    dest="${repo_root}/${dest}"
     print_step "Loading the Public Suffix List"
     install_missing_tools curl
     work_path tmp
@@ -9682,7 +9690,7 @@ remove_stack_settings() {
 # Why: after a move, the old code must not run again
 # From: Issue #1683 | PR #1858
 remove_root_checkout() {
-    local root="$1" changes list f d sorted
+    local root="$1" changes list psl f d sorted
     local -a dirs=()
     changes=$(git_tracked_changes "${root}") || exit $?
     # What: changed tracked files keep the whole old code
@@ -9702,6 +9710,11 @@ remove_root_checkout() {
     fi
     work_path list
     git -C "${root}" ls-files -z > "${list}" || die "Failed to list the files of ${root} (exit $?)."
+    # What: the PSL goes too, though git ignores it
+    # Why: setup.sh loaded it; the new code has its own
+    # From: Issue #1683
+    psl=$(psl_repo_path) || exit $?
+    printf '%s\0' "${psl}" >> "${list}" || die "Failed to write ${list} (exit $?)."
     while IFS= read -r -d '' f; do
         rm -f -- "${root}/${f}" || die "Failed to remove ${root}/${f} (exit $?)."
         [[ "${f}" != */* ]] || dirs+=("${f%/*}")
