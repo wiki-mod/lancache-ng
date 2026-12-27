@@ -8036,12 +8036,21 @@ EOF
     EXIT_COMPLETE=1
 )
 
-# What: moves $2 to $2.pre-$3-<time>; name goes to ref $1
+# What: name for a kept copy of $1, with purpose $2 and time
+# Why: a second run must not write over the first copy
+# From: Issue #1683
+kept_copy_name() {
+    local stamp
+    stamp=$(utc_stamp) || exit $?
+    printf '%s.pre-%s-%s\n' "$1" "$2" "${stamp}"
+}
+
+# What: moves $2 to its kept_copy_name; name goes to ref $1
 # Why: nothing an operator wrote is deleted or replaced
 # From: Issue #1683
 move_aside_into() {
     local -n _aside_ref="$1"
-    _aside_ref="$2.pre-$3-$(utc_stamp)" || exit $?
+    _aside_ref=$(kept_copy_name "$2" "$3") || exit $?
     mv -- "$2" "${_aside_ref}" || die "Failed to move $2 aside (exit $?)."
 }
 
@@ -13587,7 +13596,7 @@ ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
 # Why: the way back; keys only the Admin UI wrote are in it
 # From: Issue #1683 | PR #2017
 if [[ -f "${ENV_FILE}" ]]; then
-    env_copy="${ENV_FILE}.pre-install-$(utc_stamp)" || exit $?
+    env_copy=$(kept_copy_name "${ENV_FILE}" install) || exit $?
     with_env_lock "${ENV_FILE}" copy_with_attributes --content "${ENV_FILE}" "${env_copy}" \
         || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); it was not changed."
     SETTINGS_FILE="${ENV_FILE}" SETTINGS_COPY="${env_copy}" SETTINGS_COMPLETE=0
