@@ -873,15 +873,14 @@ is_valid_dhcp_ntp_server() {
 }
 
 # What: true for a comma-separated list of NTP entries
-# Why: blanks and empty entries do not count; one walk
+# Why: the services take host names too and resolve them
 # From: Issue #1683 | PR #2017
 is_valid_dhcp_ntp_list() {
     local entry
     local -a entries
     list_items_into entries "${1:-}"
     for entry in "${entries[@]}"; do
-        entry="${entry//[[:space:]]/}"
-        [[ -z "${entry}" ]] || is_valid_dhcp_ntp_server "${entry}" || return 1
+        is_valid_dhcp_ntp_server "${entry}" || return 1
     done
 }
 
@@ -1056,7 +1055,7 @@ name_is_in_zone() {
 }
 
 # What: why one upstream zone is unusable, else nothing
-# Why: LAN zones stay; unsigned ones must be forwarded
+# Why: a forwarded LAN zone would hide the names of the LAN
 # From: Issue #1918 | PR #1858
 dns_upstream_zone_problem() {
     local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
@@ -11723,6 +11722,7 @@ cmd_configure_upstream_dns() {
     print_step "Reading current configuration"
 
     local env_file ip_http ip_https lan extra_lan apply_rc=0
+    local -a lan_zones
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
     local -a changes=() snapshot=()
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
@@ -11739,7 +11739,7 @@ cmd_configure_upstream_dns() {
     # Why: none of them may be forwarded upstream
     # From: Issue #1683
     extra_lan=$(get_env_var DNS_EXTRA_LAN_DOMAINS "${env_file}") || exit $?
-    lan="${lan}${extra_lan:+ ${extra_lan//,/ }}"
+    list_items_into lan_zones "${lan} ${extra_lan}"
 
     printf "\n"
     print_upstream_block "Current configuration" "${old_servers}" "${old_zones}" "${old_unsigned}" "${old_reverse}"
@@ -11751,7 +11751,7 @@ cmd_configure_upstream_dns() {
     # From: Issue #1683 | PR #2020
     prompt_dns_local_reverse_zones "${old_reverse}" "${dhcp_mode}"
     [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || reverse=$(env_or_sot_default DNS_PRIVATE_REVERSE_ZONES "${env_file}") || exit $?
-    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan}" "${reverse}" || exit $?
+    prompt_dns_upstream "${old_servers}" "${old_zones}" "${old_unsigned}" "${ip_http},${ip_https}" "${lan_zones[*]}" "${reverse}" || exit $?
     if [[ "${DNS_UPSTREAM_SERVERS}" = "${old_servers}" && "${DNS_UPSTREAM_ZONES}" = "${old_zones}" \
         && "${DNS_UPSTREAM_UNSIGNED_ZONES}" = "${old_unsigned}" \
         && "${DNS_LOCAL_REVERSE_ZONES}" = "${old_reverse}" ]]; then
@@ -13294,13 +13294,14 @@ prompt_dns_local_reverse_zones "${install_reverse_zones}" "${DHCP_MODE}"
 # Why: a router may answer the names of LAN devices
 # From: Issue #1918 | PR #1858
 print_step "External DNS server (optional)"
-install_lan_zone="${DHCP_DOMAIN}${DNS_EXTRA_LAN_DOMAINS:+ ${DNS_EXTRA_LAN_DOMAINS//,/ }}"
+install_lan_zones=()
+list_items_into install_lan_zones "${DHCP_DOMAIN} ${DNS_EXTRA_LAN_DOMAINS}"
 # What: the reverse zones answered here are local zones too
 # Why: a zone of this stack is never forwarded
 # From: Issue #1683 | PR #2020
 install_reverse_names=""
 [[ "${DNS_LOCAL_REVERSE_ZONES}" != 1 ]] || install_reverse_names=$(prod_env_default DNS_PRIVATE_REVERSE_ZONES) || exit $?
-prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zone}" "${install_reverse_names}" || exit $?
+prompt_dns_upstream "" "" "" "${IP_HTTP},${IP_HTTPS}" "${install_lan_zones[*]}" "${install_reverse_names}" || exit $?
 if [[ -n "${DNS_UPSTREAM_SERVERS}" ]]; then
     print_ok "External DNS: ${DNS_UPSTREAM_SERVERS}"
 else
