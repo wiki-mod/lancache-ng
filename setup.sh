@@ -1740,14 +1740,16 @@ migrate_dhcp_mode_for_update() {
     fi
 }
 
-# What: checks UI session TTL is 1 to MAX seconds (1 year)
+# What: the session lifetime in .env $1, checked, or empty
 # Why: a bad value must not yield a never-expiring cookie
 # From: Issue #1683 | PR #1858
-validate_ui_session_ttl_seconds() {
-    local value="$1" source="${2:-UI_SESSION_TTL_SECONDS}" max
+stored_ui_session_ttl() {
+    local value max
+    value=$(get_env_var UI_SESSION_TTL_SECONDS "$1") || exit $?
     max=$(prod_env_default UI_SESSION_TTL_MAX_SECONDS) || exit $?
-    uint_in_range "${value}" 1 "${max}" \
-        || die "UI_SESSION_TTL_SECONDS in ${source} must be a whole number of seconds from 1 to ${max}."
+    [[ -z "${value}" ]] || uint_in_range "${value}" 1 "${max}" \
+        || die "UI_SESSION_TTL_SECONDS in $1 must be a whole number of seconds from 1 to ${max}."
+    printf '%s\n' "${value}"
 }
 
 # What: writes the role and COMPOSE_PROFILES to the .env
@@ -7007,7 +7009,7 @@ migrate_env_for_update() (
         DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER DHCP_PROXY_PXE_BOOT_SERVER
         DHCP_PROXY_PXE_BOOT_FILENAME_BIOS DHCP_PROXY_PXE_BOOT_FILENAME_UEFI)
     local state_keys state_key state_sub state_sub_dir legacy_path
-    local state_dir ui_session_ttl legacy_ca_root
+    local state_dir legacy_ca_root
     local legacy_cache_http legacy_cache_https existing_image_tag pdns_default pdns_dir
     local required_keys required_key
     local -a required_key_list=() profile_list=()
@@ -7129,8 +7131,7 @@ migrate_env_for_update() (
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
     # From: Issue #1683 | PR #1912
-    ui_session_ttl=$(get_env_var UI_SESSION_TTL_SECONDS "${env_file}") || exit $?
-    [[ -z "${ui_session_ttl}" ]] || validate_ui_session_ttl_seconds "${ui_session_ttl}" "${env_file}"
+    stored_ui_session_ttl "${env_file}" > /dev/null || exit $?
 
     # What: an install without the key gets auto-update off
     # Why: the user never agreed; a SOT change must not
@@ -13622,8 +13623,7 @@ done <<< "${secret_rows}"
 # What: an empty TTL means the SOT default
 # Why: .env never repeats a runtime.defaults value
 # From: Issue #1683 | PR #1912
-UI_SESSION_TTL_SECONDS=$(get_env_var UI_SESSION_TTL_SECONDS "${ENV_FILE}") || exit $?
-[[ -z "${UI_SESSION_TTL_SECONDS}" ]] || validate_ui_session_ttl_seconds "${UI_SESSION_TTL_SECONDS}" "${ENV_FILE}"
+UI_SESSION_TTL_SECONDS=$(stored_ui_session_ttl "${ENV_FILE}") || exit $?
 CACHE_DIR_LINE=$(env_deviation_line CACHE_DIR "${CACHE_DIR}" "${cache_default}") || exit $?
 KEA_DATA_DIR_LINE=""
 [[ -z "${KEA_DATA_DIR}" ]] || KEA_DATA_DIR_LINE=$(env_deviation_line KEA_DATA_DIR "${KEA_DATA_DIR}" "${kea_default}") || exit $?
