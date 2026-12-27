@@ -12685,11 +12685,11 @@ secondary_start_failed() {
         die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
     fi
     # What: a link that stays wrong only warns here
-    # Why: the old secondary must start again in any case
+    # Why: the old secondary must still get its state back
     # From: Issue #1683
     if is_channel_layout_repo "${old%/"${PROD_STACK_REL}"}"; then
         ( set_active_channel_dir "${old%/"${PROD_STACK_REL}"}" ) \
-            || print_warn "Fix the link named above by hand; the old secondary is started now."
+            || print_warn "Fix the link named above by hand; the return to the old secondary goes on."
     fi
     old_secondary_act start "${old}" \
         || {
