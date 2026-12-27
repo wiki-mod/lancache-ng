@@ -341,6 +341,19 @@ list_has() {
     return 1
 }
 
+# What: rest of the first line of $3 after key $1 and sep $2
+# Why: one lookup for all "key value" rows; rc 1 = no row
+# From: Issue #1683
+row_value() {
+    local line
+    while IFS= read -r line; do
+        [[ "${line}" == *"$2"* && "${line%%"$2"*}" == "$1" ]] || continue
+        printf '%s\n' "${line#*"$2"}"
+        return 0
+    done <<< "$3"
+    return 1
+}
+
 # What: the UTC time now; for names, or "iso" for records
 # Why: backups, bundles and records stamp in one notation
 # From: Issue #1683 | PR #2017
@@ -1927,9 +1940,9 @@ is_offered_channel() {
 # Why: the operator must learn why the name is refused
 # From: Issue #1683 | PR #1858
 retired_channel_reason() {
-    local retired
+    local retired why
     retired=$(lancache_release_rows retired) || exit $?
-    awk -v c="$1" '$1 == c { sub(/^[^ ]+ /, ""); print "no longer supported (" $0 ")"; exit }' <<< "${retired}"
+    ! why=$(row_value "$1" ' ' "${retired}") || printf 'no longer supported (%s)\n' "${why}"
 }
 
 # What: runs a broadcast DHCP probe before Kea activation
@@ -2146,12 +2159,13 @@ ensure_apt_docker_client() {
 # Why: read as data, never run; /etc first: os-release(5)
 # From: Issue #1683 | PR #1858
 os_release_field() {
-    local file
+    local file text value
     for file in /etc/os-release /usr/lib/os-release; do
         [[ -r "${file}" ]] || continue
-        awk -F= -v k="$1" '$1 == k {
-            v = substr($0, length(k) + 2); gsub(/^["\047]|["\047]$/, "", v); print v; exit
-        }' "${file}" || die "Failed to read $1 from ${file} (exit $?)."
+        text=$(cat -- "${file}") || die "Failed to read $1 from ${file} (exit $?)."
+        value=$(row_value "$1" = "${text}") || return 0
+        value="${value#[\"\']}"
+        printf '%s\n' "${value%[\"\']}"
         return 0
     done
 }
@@ -3058,10 +3072,8 @@ secret_generator_output() {
     local name="$1" kind="$2" rows row value
     local -a cmd
     rows=$(lancache_sot_list secret_generators runtime) || exit $?
-    row=$(awk -v k="${kind}" '$1 == k { print; exit }' <<< "${rows}") \
-        || die "Failed to read the generator of ${kind} (exit $?)."
-    [[ -n "${row}" ]] || die "Unknown secret generator for ${name}: ${kind}"
-    read -ra cmd <<< "${row#"${kind} "}" || exit $?
+    row=$(row_value "${kind}" ' ' "${rows}") || die "Unknown secret generator for ${name}: ${kind}"
+    read -ra cmd <<< "${row}" || exit $?
     value=$("${cmd[@]}") || die "Failed to generate ${name} with ${cmd[0]} (exit $?)."
     printf '%s\n' "${value//$'\n'/}"
 }
@@ -4005,17 +4017,14 @@ copy_volume_to_dir() {
 # Why: the dir names exist only in the SOT
 # From: Issue #1683 | PR #1912
 prod_state_subdir() {
-    local key="$1" rows row_key name sub
+    local key="$1" rows name sub
     rows=$(lancache_sot_list state_dir_keys runtime) || exit $?
-    while read -r row_key name; do
-        [[ "${row_key}" == "${key}" ]] || continue
-        sub=$(prod_env_default "${name}") || exit $?
-        [[ "${sub}" =~ ^[a-z0-9-]+$ ]] \
-            || die "The SOT default of ${name} is no directory name: ${sub}"
-        printf '%s\n' "${sub}"
-        return 0
-    done <<< "${rows}"
-    die "The SOT runtime.state_dir_keys names no directory for ${key}."
+    name=$(row_value "${key}" ' ' "${rows}") \
+        || die "The SOT runtime.state_dir_keys names no directory for ${key}."
+    sub=$(prod_env_default "${name}") || exit $?
+    [[ "${sub}" =~ ^[a-z0-9-]+$ ]] \
+        || die "The SOT default of ${name} is no directory name: ${sub}"
+    printf '%s\n' "${sub}"
 }
 
 # What: first column of the rows of SOT list $1
@@ -5329,7 +5338,7 @@ runtime_defaults_expand() {
 # Why: a fresh SOT parse per key would cost ~20 ms each
 # From: Issue #1683 | PR #1912
 runtime_default_in() {
-    awk -v p="$2=" 'index($0, p) == 1 && !f { print substr($0, length(p) + 1); f = 1 } END { exit !f }' <<< "$1" \
+    row_value "$2" = "$1" \
         || die "The SOT runtime.defaults holds no default for $2."
 }
 
@@ -6372,8 +6381,8 @@ lancache_tag_kind() {
 lancache_stack_pointer_channel_for() {
     local channel="$1" formers target
     formers=$(lancache_release_rows former) || exit $?
-    target=$(awk -v a="${channel}" '$1 == a { print $2; exit }' <<< "${formers}") || exit $?
-    printf '%s\n' "${target:-${channel}}"
+    target=$(row_value "${channel}" ' ' "${formers}") || target="${channel}"
+    printf '%s\n' "${target}"
 }
 
 # What: "channel branch" per SOT channel, prefix removed
@@ -6412,7 +6421,7 @@ lancache_channel_code_ref() {
     fi
     channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
     pairs=$(lancache_channel_source_branches) || exit $?
-    ref=$(awk -v c="${channel}" '$1 == c { print $2; exit }' <<< "${pairs}") || exit $?
+    ref=$(row_value "${channel}" ' ' "${pairs}") || ref=""
     [[ -n "${ref}" ]] || die "${LANCACHE_SOT} defines no release.channels.${channel}.source_ref."
     printf '%s\n' "${ref}"
 }
@@ -6874,10 +6883,7 @@ write_lancache_image_refs() {
         validate_env_value "${line%%=*}" "${line#*=}"
     done <<< "${refs}"
     while read -r var _; do
-        want=""
-        while IFS= read -r line; do
-            [[ "${line%%=*}" != "${var}" ]] || want="${line#*=}"
-        done <<< "${refs}"
+        want=$(row_value "${var}" = "${refs}") || want=""
         if [[ -z "${want}" ]]; then
             remove_env_key "${var}" "${env_file}" \
                 || die "Failed to remove ${var} from ${env_file} (exit $?)."
@@ -7829,20 +7835,19 @@ archive_compressor() {
     local mode="$1" ext="${2:-}" rows
     local -a row
     rows=$(lancache_sot_list archive_compressors runtime) || exit $?
+    if [[ "${mode}" = command ]]; then
+        row_value "${ext}" ' ' "${rows}" || die "No compressor for .${ext} archives in runtime.archive_compressors."
+        return 0
+    fi
     while read -r -a row; do
         [[ ${#row[@]} -gt 0 ]] || continue
         case "${mode}" in
             best) command_available "${row[1]}" || continue; printf '%s\n' "${row[0]}"; return 0 ;;
-            command) [[ "${row[0]}" = "${ext}" ]] || continue; printf '%s\n' "${row[*]:1}"; return 0 ;;
             exts) printf '.tar.%s\n' "${row[0]}" ;;
             *) ;;
         esac
     done <<< "${rows}"
-    case "${mode}" in
-        best) die "No compressor of runtime.archive_compressors is installed." ;;
-        command) die "No compressor for .${ext} archives in runtime.archive_compressors." ;;
-        *) ;;
-    esac
+    [[ "${mode}" != best ]] || die "No compressor of runtime.archive_compressors is installed."
 }
 
 # What: archive path $1 with the best compressor's ending
@@ -8181,8 +8186,8 @@ cmd_restore() (
     backup_dir=$(dirname "${root}") || exit $?
     archived_install=""
     if [[ -e "${backup_dir}/README.txt" ]]; then
-        archived_install=$(awk -F': ' '/^Install directory: / {print $2; exit}' "${backup_dir}/README.txt") \
-            || die "Failed to read ${backup_dir}/README.txt (exit $?)."
+        readme=$(cat -- "${backup_dir}/README.txt") || die "Failed to read ${backup_dir}/README.txt (exit $?)."
+        archived_install=$(row_value "Install directory" ': ' "${readme}") || archived_install=""
     fi
     archived_install="${archived_install:-${DEFAULT_INSTALL_DIR}}"
     # What: the archived path as recorded; links kept
