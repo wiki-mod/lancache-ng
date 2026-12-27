@@ -11030,13 +11030,13 @@ cmd_reset_to_last_known_good_config() {
 # Why: staging dirs are skipped; ids are fixed-width digits
 # From: Issue #1683 | PR #1858
 list_kea_snapshot_ids() {
-    local snapshot_root="$1" entry id
+    local snapshot_root="$1" file="$2" entry id
     local -a ids=()
     for entry in "${snapshot_root}"/*/; do
         [[ -e "${entry}" ]] || continue
         id=$(basename "${entry}") || exit $?
         [[ "${id}" =~ ^[0-9]+$ ]] || continue
-        [[ -f "${entry}dhcp4.json" ]] || continue
+        [[ -f "${entry}${file}" ]] || continue
         ids+=("${id}")
     done
     [[ ${#ids[@]} -eq 0 ]] && return 0
@@ -11204,7 +11204,7 @@ choose_snapshot() {
 # From: Issue #1683 | PR #1858
 reset_kea_to_last_known_good_config() {
     local install_dir="$1" snapshot_id="$2" assume_yes="${3:-0}"
-    local env_file state_dir kea_dir snapshot_root
+    local env_file state_dir kea_dir snapshot_root snapshot_file
     local kea_ctrl_host kea_ctrl_user kea_ctrl_token kea_ctrl_url kea_ctrl_port loopback_ip any_ip
     local -a snapshot_ids=()
     local sid config_json entry_list=""
@@ -11237,10 +11237,11 @@ reset_kea_to_last_known_good_config() {
         || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
     snapshot_root=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     snapshot_root="${kea_dir}/${snapshot_root}"
+    snapshot_file=$(prod_env_default KEA_CONFIG_SNAPSHOT_FILE) || exit $?
     [[ -d "${snapshot_root}" ]] \
         || die "No known-good Kea config snapshots found at ${snapshot_root}."
 
-    sid=$(list_kea_snapshot_ids "${snapshot_root}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
+    sid=$(list_kea_snapshot_ids "${snapshot_root}" "${snapshot_file}") || die "Cannot list the snapshots under ${snapshot_root} (exit $?)."
     [[ -z "${sid}" ]] || mapfile -t snapshot_ids <<< "${sid}" || exit $?
     for sid in "${snapshot_ids[@]}"; do
         # What: the newest entry goes to the top of the list
@@ -11253,7 +11254,7 @@ reset_kea_to_last_known_good_config() {
         "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
     confirm_snapshot_rollback "Kea" "${snapshot_id}" "${assume_yes}"
 
-    config_json=$(cat "${snapshot_root}/${snapshot_id}/dhcp4.json") || exit $?
+    config_json=$(cat "${snapshot_root}/${snapshot_id}/${snapshot_file}") || exit $?
 
     print_step "Validating snapshot ${snapshot_id} (config-test)"
     kea_dhcp4_command "${kea_ctrl_url}" "${kea_ctrl_user}" "${kea_ctrl_token}" config-test "${config_json}"
