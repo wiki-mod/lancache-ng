@@ -99,6 +99,12 @@ APT_DOCKER_CLI="docker-cli"
 APT_LEGACY_COMPOSE="docker-compose"
 APT_COMPOSE_PACKAGES=("${DOCKER_COMPOSE_PLUGIN}" docker-compose-v2 "${APT_LEGACY_COMPOSE}")
 APT_BUILDX_PACKAGES=("${DOCKER_BUILDX_PLUGIN}" docker-buildx)
+# What: Fedora's own Docker with its Compose and Buildx
+# Why: Docker's own packages conflict with each of them
+# From: Issue #1683
+FEDORA_DOCKER_ENGINE="moby-engine"
+FEDORA_COMPOSE="docker-compose"
+FEDORA_BUILDX="docker-buildx"
 PACMAN_COMPOSE="docker-compose"
 PACMAN_BUILDX="docker-buildx"
 PACMAN_DOCKER_PACKAGES=(docker "${PACMAN_COMPOSE}" "${PACMAN_BUILDX}")
@@ -2305,7 +2311,7 @@ rpm_conflicting_docker_packages() {
         # What: Fedora: only Docker-family packages must go
         # Why: stock podman and runc stay allowed
         # From: Issue #1683 | PR #1858
-        rpm_installed_package_list podman-docker
+        rpm_installed_package_list podman-docker "${FEDORA_DOCKER_ENGINE}"
         rpm_legacy_docker_package_list
     else
         # What: RHEL-family also rejects podman and runc
@@ -2396,6 +2402,15 @@ install_docker_rpm() {
     rpm_install "${manager}" "${packages[@]}"
 }
 
+# What: true when Docker here is the one of Fedora
+# Why: its missing parts must come from Fedora as well
+# From: Issue #1683
+docker_is_from_fedora() {
+    local installed
+    installed=$(rpm_installed_package_list "${FEDORA_DOCKER_ENGINE}") || exit $?
+    [[ -n "${installed}" ]]
+}
+
 # What: $1 = the Buildx packages of package manager $2
 # Why: the install and its hint name the same packages
 # From: Issue #1683
@@ -2403,7 +2418,10 @@ docker_buildx_packages_into() {
     local -n _bp_ref="$1"
     case "$2" in
         apt-get) _bp_ref=("${APT_BUILDX_PACKAGES[@]}") ;;
-        dnf|yum) _bp_ref=("${DOCKER_BUILDX_PLUGIN}") ;;
+        dnf|yum)
+            _bp_ref=("${DOCKER_BUILDX_PLUGIN}")
+            ! docker_is_from_fedora || _bp_ref=("${FEDORA_BUILDX}")
+            ;;
         pacman) _bp_ref=("${PACMAN_BUILDX}") ;;
         apk) _bp_ref=("${APK_BUILDX}") ;;
         *) _bp_ref=() ;;
@@ -2435,8 +2453,13 @@ install_docker_parts() {
             install_docker_apt "${part}" || die "Failed to install ${what}."
             ;;
         dnf|yum)
-            announce_install "${reason}, from Docker's RPM repository" "${rpm_list}"
-            install_docker_rpm "${manager}" "${rpm_packages[@]}" || die "Failed to install ${what}."
+            if [[ "${part}" = compose || "${part}" = buildx ]] && docker_is_from_fedora; then
+                [[ "${part}" = buildx ]] || rpm_packages=("${FEDORA_COMPOSE}")
+                install_packages "${reason}." "${rpm_packages[@]}" || die "Failed to install ${what}."
+            else
+                announce_install "${reason}, from Docker's RPM repository" "${rpm_list}"
+                install_docker_rpm "${manager}" "${rpm_packages[@]}" || die "Failed to install ${what}."
+            fi
             ;;
         pacman)
             install_packages "${reason}." "${pacman_packages[@]}" || die "Failed to install ${what}."
