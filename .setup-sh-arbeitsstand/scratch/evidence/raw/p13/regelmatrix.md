@@ -2,7 +2,7 @@
 
 Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-owners.
 
-224 Regeln: OK 100, N/A 82, ENTFALLEN 22, OFFEN 13, VERSTOSS 7.
+224 Regeln: OK 106, N/A 82, ENTFALLEN 22, OFFEN 7, VERSTOSS 7.
 
 | Regel | Ergebnis | Begründung und Prüfung | Nachweis |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CI-011 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-012 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-013 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
-| AG-CI-014 | OFFEN | noch kein CI-Lauf, der PR ist nicht geöffnet |  |
+| AG-CI-014 | OFFEN | CI des PR 2044 läuft | PR 2044 |
 | AG-CI-015 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-016 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
 | AG-CI-017 | N/A | kein Workflow, kein Dockerfile, kein Runner geändert; in ci.sh entfällt nur die Umgehung zu #2037 | git diff --name-only |
@@ -74,7 +74,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-GH-005 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
 | AG-GH-006 | OK | „Refs #1683“, kein Schlüsselwort zum Schließen | pr-text.md |
 | AG-GH-007 | ENTFALLEN | SUPERSEDED BY [AG-GH-001] |  |
-| AG-GH-008 | OFFEN | Label, Milestone und Projekt beim Öffnen des PR setzen |  |
+| AG-GH-008 | OFFEN | Label und Milestone beim Öffnen gesetzt; Board-Zuordnung durch die CI noch zu prüfen | PR 2044 |
 | AG-GH-009 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
 | AG-GH-010 | OK | Inhalt und Titel des PR-Texts | ci.sh check pr-template ok, pr-title ok |
 | AG-GH-011 | N/A | kein Teil-PR |  |
@@ -83,7 +83,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-GH-014 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
 | AG-GH-015 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
 | AG-GH-016 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
-| AG-GH-017 | OFFEN | Zweck des Zweigs wird mit dem PR verknüpft |  |
+| AG-GH-017 | OK | Zweck des Zweigs mit dem PR verknüpft | PR 2044 |
 | AG-GH-018 | OK | Inhalt und Titel des PR-Texts | ci.sh check pr-template ok, pr-title ok |
 | AG-GH-019 | OK | #1683 und zugehörige PRs gelesen | E-0001 ff. |
 | AG-GH-020 | N/A | kein Issue und kein Kommentar angelegt oder geändert, kein gh stack | F-001 |
@@ -197,7 +197,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-009 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-010 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
 | AG-WF-011 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
-| AG-WF-012 | OFFEN | gilt beim Öffnen des PR |  |
+| AG-WF-012 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-013 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
 | AG-WF-014 | ENTFALLEN | SUPERSEDED BY [AG-WF-004] |  |
 | AG-WF-015 | OK | keine offene Frage | Fragenliste 0 offen |
@@ -214,10 +214,10 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-026 | OK | Scratch, Review-Zweig, Sicherung mit Rücklesen | sicherung.sh pruefen |
 | AG-WF-027 | OK | Funde als Fehlerklasse gesucht und behoben | E-0154 bis E-0161 |
 | AG-WF-028 | N/A | kein Artefakt verworfen, keine Pause |  |
-| AG-WF-029 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
+| AG-WF-029 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |
 | AG-WF-030 | OK | Doku am Code geprüft |  |
-| AG-WF-031 | OFFEN | gilt beim Öffnen des PR |  |
-| AG-WF-032 | OFFEN | gilt beim Öffnen des PR |  |
+| AG-WF-031 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
+| AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-033 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-034 | N/A | ein PR |  |
 | AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. und der 51.; AGENTS.md danach vollständig gelesen | 01-work-status.md |
@@ -228,5 +228,5 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-040 | OK | advisor am Endstand 2b681cd4, Produktcode bestanden, Einwände zu Belegen umgesetzt | E-0161 §7, §12 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
-| AG-WF-043 | OFFEN | „ACK for PR“ fehlt; kein PR geöffnet |  |
+| AG-WF-043 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |
 | AG-WF-044 | OK | Lesen in Teilen |  |
