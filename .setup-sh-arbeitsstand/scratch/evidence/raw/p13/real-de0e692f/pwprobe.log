@@ -1,0 +1,73 @@
+UI_AUTH_USER=admin
+ALLOW_INSECURE_UI=false
+vorher: ohne/falsch/richtig: 401 401 401 | Hash in .env: JGFyZ29uM | im Container:  | Start: 2026-12-27T14:00:42
+update Exit 0
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Repository already at 65a77979ab56a56e8689450d8a84ea230d6a4e82
+  ✓ Update needed: the Admin UI password is not hashed yet
+▶ Capturing pre-update health baseline
+▶ Pausing convergence timer
+▶ Creating pre-update rollback backup
+▶ Creating config backup
+▶ Stopping stack for consistent backup/restore
+  ✓ Included: /opt/lancache-ng/ca
+  ✓ Included: /opt/lancache-ng/cachehamster
+  ✓ Included: /opt/lancache-ng/kea
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/.env
+  ✓ Included: /opt/lancache-ng/nightly/deploy/prod/docker-compose.yml
+  ✓ Included: /opt/lancache-ng/nightly/services/dns/cdn-domains.txt
+  ✓ Included: /opt/lancache-ng/nightly/services/ui/nginx
+  ✓ Included: /opt/lancache-ng/nightly/services/ui/src/lang
+  ✓ Included: /opt/lancache-ng/nightly/services/ui/src/static
+  ✓ Included: /opt/lancache-ng/nightly/services/ui/src/templates
+  ✓ Included: /opt/lancache-ng/ntp
+  ✓ Included: /opt/lancache-ng/pdns-filter-state/primary
+  ✓ Included: /opt/lancache-ng/pdns/primary
+  ✓ Including Docker volume: lancache-ng_dns-logs-standard
+  ✓ Including Docker volume: lancache-ng_lancache-config
+  ✓ Including Docker volume: lancache-ng_logs
+  ✓ Including Docker volume: lancache-ng_logs-syslog-ng
+  ✓ Including Docker volume: lancache-ng_nats-conf
+  ✓ Including Docker volume: lancache-ng_nats-data
+  ✓ Including Docker volume: lancache-ng_nats-logs
+  ✓ Including Docker volume: lancache-ng_netdata-logs
+  ✓ Including Docker volume: lancache-ng_netdatacache
+  ✓ Including Docker volume: lancache-ng_netdataconfig
+  ✓ Including Docker volume: lancache-ng_netdatalib
+  ✓ Including Docker volume: lancache-ng_pdns-config-snapshots-standard
+  ✓ Including Docker volume: lancache-ng_pdns-data-standard
+  ✓ Including Docker volume: lancache-ng_pdns-filter-state
+  ✓ Including Docker volume: lancache-ng_proxy-certs
+  ✓ Including Docker volume: lancache-ng_proxy-config-snapshots
+  ✓ Including Docker volume: lancache-ng_proxy-logs
+  ✓ Including Docker volume: lancache-ng_retention-state
+  ✓ Including Docker volume: lancache-ng_services-api
+  ✓ Including Docker volume: lancache-ng_shared-secrets
+  ✓ Including Docker volume: lancache-ng_syslog-data
+  ✓ Including Docker volume: lancache-ng_ui-data
+  ✓ Including Docker volume: lancache-ng_ui-logs
+  ✓ Including Docker volume: lancache-ng_watchdog-logs
+  ✓ Including Docker volume: lancache-ng_watchdog-status
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261227T140411Z.tar.gz
+▶ Starting stack
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List is current
+▶ Checking runtime .env
+  ✓ .env is complete for the current deploy/prod template
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Pulling images
+  ✓ Admin UI password stored as an Argon2id hash; the plaintext value was removed
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+▶ Starting Admin UI (first)
+▶ Verifying the Admin UI is healthy
+▶ Starting the other services
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Health check passed: no service got worse
+  ✓ Stack updated
+nachher: ohne/falsch/richtig: 401 401 200 | Hash in .env: JGFyZ29uM | im Container:  | Start: 2026-12-27T14:04:20

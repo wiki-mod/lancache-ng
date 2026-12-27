@@ -1,0 +1,5 @@
+vorher: ohne/falsch/richtig: 200 200 200 | Hash in .env:  | im Container:  | Start: 2026-12-27T14:15:15
+update Exit 0
+  ✓ Update needed: the Admin UI password is not hashed yet
+  ✓ Health check passed: no service got worse
+nachher: ohne/falsch/richtig: 401 401 200 | Hash in .env: JGFyZ29uM | im Container:  | Start: 2026-12-27T14:17:19

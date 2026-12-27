@@ -1,0 +1,7037 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+
+
+
+▶ Migrating the quickstart install at /opt/lancache-ng to /opt/lancache-ng/deploy/prod
+
+
+
+▶ Installing requirements: missing tool(s) jq (jq)
+
+
+0% [Working]
+            
+Hit:1 http://deb.debian.org/debian trixie InRelease
+
+
+0% [Waiting for headers]
+                        
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+
+
+0% [Waiting for headers]
+0% [Waiting for headers]
+0% [Waiting for headers]
+                        
+Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+
+
+                        
+0% [Working]
+20% [Working]
+             
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Building dependency tree... 0%
+
+Building dependency tree... 0%
+
+Building dependency tree... 50%
+
+Building dependency tree... 50%
+
+Building dependency tree... Done
+
+
+
+Reading state information... 0% 
+
+Reading state information... 0%
+
+Reading state information... Done
+
+
+The following additional packages will be installed:
+
+  libjq1 libonig5
+
+The following NEW packages will be installed:
+
+  jq libjq1 libonig5
+
+0 upgraded, 3 newly installed, 0 to remove and 0 not upgraded.
+
+Need to get 436 kB of archives.
+
+After this operation, 1271 kB of additional disk space will be used.
+
+
+0% [Working]
+            
+Get:1 http://deb.debian.org/debian trixie/main amd64 libonig5 amd64 6.9.9-1+b1 [189 kB]
+
+
+2% [1 libonig5 8192 B/189 kB 4%]
+                                
+41% [Working]
+             
+Get:2 http://deb.debian.org/debian trixie/main amd64 libjq1 amd64 1.7.1-6+deb13u4 [168 kB]
+
+
+43% [2 libjq1 9440 B/168 kB 6%]
+                               
+79% [Waiting for headers]
+                         
+Get:3 http://deb.debian.org/debian trixie/main amd64 jq amd64 1.7.1-6+deb13u4 [78.9 kB]
+
+
+80% [3 jq 4173 B/78.9 kB 5%]
+                            
+100% [Working]
+              
+Fetched 436 kB in 0s (3206 kB/s)
+
+debconf: unable to initialize frontend: Dialog
+
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 3.)
+
+debconf: falling back to frontend: Readline
+
+Selecting previously unselected package libonig5:amd64.
+
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 11474 files and directories currently installed.)
+
+Preparing to unpack .../libonig5_6.9.9-1+b1_amd64.deb ...
+
+Unpacking libonig5:amd64 (6.9.9-1+b1) ...
+
+Selecting previously unselected package libjq1:amd64.
+
+Preparing to unpack .../libjq1_1.7.1-6+deb13u4_amd64.deb ...
+
+Unpacking libjq1:amd64 (1.7.1-6+deb13u4) ...
+
+Selecting previously unselected package jq.
+
+Preparing to unpack .../jq_1.7.1-6+deb13u4_amd64.deb ...
+
+Unpacking jq (1.7.1-6+deb13u4) ...
+
+Setting up libonig5:amd64 (6.9.9-1+b1) ...
+
+Setting up libjq1:amd64 (1.7.1-6+deb13u4) ...
+
+Setting up jq (1.7.1-6+deb13u4) ...
+
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+  ✓ Restored scripts/docker-socket-proxy.sh for the old stack from git f1526692855d07998f191f720450dd45aa20e490^
+
+  ✓ Restored certs/.gitkeep for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+
+  ✓ Restored certs/generate-ca.sh for the old stack from git cc63fa48838605bb398ba98c09b1ba6c2be56c30^
+
+
+
+▶ Pausing convergence timer
+
+
+
+▶ Installing requirements: missing tool(s) dig (bind9-dnsutils)
+
+
+0% [Working]
+            
+Hit:1 http://deb.debian.org/debian trixie InRelease
+
+
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+
+
+                        
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+
+
+                        
+0% [Working]
+20% [Working]
+             
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Building dependency tree... 0%
+
+Building dependency tree... 0%
+
+Building dependency tree... 50%
+
+Building dependency tree... 50%
+
+Building dependency tree... Done
+
+
+
+Reading state information... 0% 
+
+Reading state information... 0%
+
+Reading state information... Done
+
+
+The following additional packages will be installed:
+
+  bind9-host bind9-libs libedit2 libfstrm0 libjemalloc2 libjson-c5 liblmdb0
+
+  libmaxminddb0 libprotobuf-c1 liburcu8t64 libuv1t64 libxml2
+
+Suggested packages:
+
+  mmdb-bin
+
+The following NEW packages will be installed:
+
+  bind9-dnsutils bind9-host bind9-libs libedit2 libfstrm0 libjemalloc2
+
+  libjson-c5 liblmdb0 libmaxminddb0 libprotobuf-c1 liburcu8t64 libuv1t64
+
+  libxml2
+
+0 upgraded, 13 newly installed, 0 to remove and 0 not upgraded.
+
+Need to get 2931 kB of archives.
+
+After this operation, 8662 kB of additional disk space will be used.
+
+
+0% [Working]
+            
+Get:1 http://deb.debian.org/debian trixie/main amd64 libfstrm0 amd64 0.6.1-1+b3 [21.9 kB]
+
+
+0% [1 libfstrm0 11.3 kB/21.9 kB 52%]
+                                    
+2% [Working]
+            
+Get:2 http://deb.debian.org/debian trixie/main amd64 libjemalloc2 amd64 5.3.0-3 [274 kB]
+
+
+2% [2 libjemalloc2 2147 B/274 kB 1%]
+                                    
+11% [Waiting for headers]
+                         
+Get:3 http://deb.debian.org/debian trixie/main amd64 libjson-c5 amd64 0.18+ds-1 [46.0 kB]
+
+
+11% [3 libjson-c5 5892 B/46.0 kB 13%]
+                                     
+14% [Waiting for headers]
+                         
+Get:4 http://deb.debian.org/debian trixie/main amd64 liblmdb0 amd64 0.9.31-1+b2 [45.2 kB]
+
+
+14% [4 liblmdb0 12.1 kB/45.2 kB 27%]
+                                    
+17% [Waiting for headers]
+                         
+Get:5 http://deb.debian.org/debian trixie/main amd64 libmaxminddb0 amd64 1.12.2-1 [25.8 kB]
+
+
+17% [5 libmaxminddb0 4895 B/25.8 kB 19%]
+                                        
+19% [Waiting for headers]
+                         
+Get:6 http://deb.debian.org/debian trixie/main amd64 libprotobuf-c1 amd64 1.5.1-1 [20.5 kB]
+
+
+19% [6 libprotobuf-c1 2012 B/20.5 kB 10%]
+                                         
+21% [Waiting for headers]
+                         
+Get:7 http://deb.debian.org/debian trixie/main amd64 liburcu8t64 amd64 0.15.2-2 [76.3 kB]
+
+
+21% [7 liburcu8t64 5256 B/76.3 kB 7%]
+                                     
+25% [Waiting for headers]
+                         
+Get:8 http://deb.debian.org/debian trixie/main amd64 libuv1t64 amd64 1.50.0-2 [154 kB]
+
+
+25% [8 libuv1t64 3704 B/154 kB 2%]
+                                  
+30% [Waiting for headers]
+                         
+Get:9 http://deb.debian.org/debian trixie/main amd64 libxml2 amd64 2.12.7+dfsg+really2.9.14-2.1+deb13u3 [700 kB]
+
+
+31% [9 libxml2 36.4 kB/700 kB 5%]
+                                 
+51% [Waiting for headers]
+                         
+Get:10 http://deb.debian.org/debian trixie/main amd64 bind9-libs amd64 1:9.20.30-1~deb13u1 [1250 kB]
+
+
+53% [10 bind9-libs 59.8 kB/1250 kB 5%]
+                                      
+87% [Waiting for headers]
+                         
+Get:11 http://deb.debian.org/debian trixie/main amd64 bind9-host amd64 1:9.20.30-1~deb13u1 [56.6 kB]
+
+
+88% [11 bind9-host 32.8 kB/56.6 kB 58%]
+                                       
+90% [Waiting for headers]
+                         
+Get:12 http://deb.debian.org/debian trixie/main amd64 libedit2 amd64 3.1-20250104-1 [93.8 kB]
+
+
+90% [12 libedit2 20.3 kB/93.8 kB 22%]
+                                     
+94% [Waiting for headers]
+                         
+Get:13 http://deb.debian.org/debian trixie/main amd64 bind9-dnsutils amd64 1:9.20.30-1~deb13u1 [167 kB]
+
+
+94% [13 bind9-dnsutils 1247 B/167 kB 1%]
+                                        
+100% [Working]
+              
+Fetched 2931 kB in 0s (15.1 MB/s)
+
+debconf: unable to initialize frontend: Dialog
+
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 13.)
+
+debconf: falling back to frontend: Readline
+
+Selecting previously unselected package libfstrm0:amd64.
+
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 11496 files and directories currently installed.)
+
+Preparing to unpack .../00-libfstrm0_0.6.1-1+b3_amd64.deb ...
+
+Unpacking libfstrm0:amd64 (0.6.1-1+b3) ...
+
+Selecting previously unselected package libjemalloc2:amd64.
+
+Preparing to unpack .../01-libjemalloc2_5.3.0-3_amd64.deb ...
+
+Unpacking libjemalloc2:amd64 (5.3.0-3) ...
+
+Selecting previously unselected package libjson-c5:amd64.
+
+Preparing to unpack .../02-libjson-c5_0.18+ds-1_amd64.deb ...
+
+Unpacking libjson-c5:amd64 (0.18+ds-1) ...
+
+Selecting previously unselected package liblmdb0:amd64.
+
+Preparing to unpack .../03-liblmdb0_0.9.31-1+b2_amd64.deb ...
+
+Unpacking liblmdb0:amd64 (0.9.31-1+b2) ...
+
+Selecting previously unselected package libmaxminddb0:amd64.
+
+Preparing to unpack .../04-libmaxminddb0_1.12.2-1_amd64.deb ...
+
+Unpacking libmaxminddb0:amd64 (1.12.2-1) ...
+
+Selecting previously unselected package libprotobuf-c1:amd64.
+
+Preparing to unpack .../05-libprotobuf-c1_1.5.1-1_amd64.deb ...
+
+Unpacking libprotobuf-c1:amd64 (1.5.1-1) ...
+
+Selecting previously unselected package liburcu8t64:amd64.
+
+Preparing to unpack .../06-liburcu8t64_0.15.2-2_amd64.deb ...
+
+Unpacking liburcu8t64:amd64 (0.15.2-2) ...
+
+Selecting previously unselected package libuv1t64:amd64.
+
+Preparing to unpack .../07-libuv1t64_1.50.0-2_amd64.deb ...
+
+Unpacking libuv1t64:amd64 (1.50.0-2) ...
+
+Selecting previously unselected package libxml2:amd64.
+
+Preparing to unpack .../08-libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb ...
+
+Unpacking libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+
+Selecting previously unselected package bind9-libs:amd64.
+
+Preparing to unpack .../09-bind9-libs_1%3a9.20.30-1~deb13u1_amd64.deb ...
+
+Unpacking bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+
+Selecting previously unselected package bind9-host.
+
+Preparing to unpack .../10-bind9-host_1%3a9.20.30-1~deb13u1_amd64.deb ...
+
+Unpacking bind9-host (1:9.20.30-1~deb13u1) ...
+
+Selecting previously unselected package libedit2:amd64.
+
+Preparing to unpack .../11-libedit2_3.1-20250104-1_amd64.deb ...
+
+Unpacking libedit2:amd64 (3.1-20250104-1) ...
+
+Selecting previously unselected package bind9-dnsutils.
+
+Preparing to unpack .../12-bind9-dnsutils_1%3a9.20.30-1~deb13u1_amd64.deb ...
+
+Unpacking bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+
+Setting up liblmdb0:amd64 (0.9.31-1+b2) ...
+
+Setting up liburcu8t64:amd64 (0.15.2-2) ...
+
+Setting up libmaxminddb0:amd64 (1.12.2-1) ...
+
+Setting up libfstrm0:amd64 (0.6.1-1+b3) ...
+
+Setting up libedit2:amd64 (3.1-20250104-1) ...
+
+Setting up libuv1t64:amd64 (1.50.0-2) ...
+
+Setting up libjemalloc2:amd64 (5.3.0-3) ...
+
+Setting up libprotobuf-c1:amd64 (1.5.1-1) ...
+
+Setting up libjson-c5:amd64 (0.18+ds-1) ...
+
+Setting up libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+
+Setting up bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+
+Setting up bind9-host (1:9.20.30-1~deb13u1) ...
+
+Setting up bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+
+
+▶ Checking runtime .env
+
+
+
+▶ Resolving image channel nightly
+
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+WARN[0000] The "SNMP_COMMUNITY" variable is not set. Defaulting to a blank string. 
+
+  ✓ Migrated legacy DHCP_MODE=disabled to off
+
+  ✓ Generated missing or placeholder secret: <entfernt>
+
+  ✓ .env is complete for the current deploy/prod template
+
+
+
+▶ Pulling images
+
+[+] Pulling 0/0
+
+ ⠋ dns Pulling      0.1s 
+
+ ⠋ ui Pulling       0.1s 
+
+ ⠋ dhcp Pulling     0.1s 
+
+ ⠋ proxy Pulling    0.1s 
+
+ ⠋ services Pulling 0.1s 
+
+[+] Pulling 0/5
+
+ ⠙ dns Pulling      0.2s 
+
+ ⠙ ui Pulling       0.2s 
+
+ ⠙ dhcp Pulling     0.2s 
+
+ ⠙ proxy Pulling    0.2s 
+
+ ⠙ services Pulling 0.2s 
+
+[+] Pulling 0/5
+
+ ⠹ dns Pulling      0.3s 
+
+ ⠹ ui Pulling       0.3s 
+
+ ⠹ dhcp Pulling     0.3s 
+
+ ⠹ proxy Pulling    0.3s 
+
+ ⠹ services Pulling 0.3s 
+
+[+] Pulling 0/5
+
+ ⠸ dns Pulling      0.4s 
+
+ ⠸ ui Pulling       0.4s 
+
+ ⠸ dhcp Pulling     0.4s 
+
+ ⠸ proxy Pulling    0.4s 
+
+ ⠸ services Pulling 0.4s 
+
+[+] Pulling 0/5
+
+ ⠼ dns Pulling      0.5s 
+
+ ⠼ ui Pulling       0.5s 
+
+ ⠼ dhcp Pulling     0.5s 
+
+ ⠼ proxy Pulling    0.5s 
+
+ ⠼ services Pulling 0.5s 
+
+[+] Pulling 0/5
+
+ ⠴ dns Pulling      0.6s 
+
+ ⠴ ui Pulling       0.6s 
+
+ ⠴ dhcp Pulling     0.6s 
+
+ ⠴ proxy Pulling    0.6s 
+
+ ⠴ services Pulling 0.6s 
+
+[+] Pulling 0/5
+
+ ⠦ dns Pulling      0.7s 
+
+ ⠦ ui Pulling       0.7s 
+
+ ⠦ dhcp Pulling     0.7s 
+
+ ⠦ proxy Pulling    0.7s 
+
+ ⠦ services Pulling 0.7s 
+
+[+] Pulling 0/5
+
+ ⠧ dns Pulling      0.8s 
+
+ ⠧ ui Pulling       0.8s 
+
+ ⠧ dhcp Pulling     0.8s 
+
+ ⠧ proxy Pulling    0.8s 
+
+ ⠧ services Pulling 0.8s 
+
+[+] Pulling 0/5
+
+ ⠇ dns Pulling      0.9s 
+
+ ⠇ ui Pulling       0.9s 
+
+ ⠇ dhcp Pulling     0.9s 
+
+ ⠇ proxy Pulling    0.9s 
+
+ ⠇ services Pulling 0.9s 
+
+[+] Pulling 0/5
+
+ ⠏ dns Pulling      1.0s 
+
+ ⠏ ui Pulling       1.0s 
+
+ ⠏ dhcp Pulling     1.0s 
+
+ ⠏ proxy Pulling    1.0s 
+
+ ⠏ services Pulling 1.0s 
+
+[+] Pulling 0/5
+
+ ⠋ dns [⠀⠀⠀⠀⠀] Pulling 1.1s 
+
+ ⠋ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.1s 
+
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 1.1s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 1.1s 
+
+ ⠋ services [⠀⠀⠀⠀⠀⠀] Pulling 1.1s 
+
+[+] Pulling 0/5
+
+ ⠙ dns [⠀⠀⠀⠀⠀] Pulling 1.2s 
+
+ ⠙ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.2s 
+
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 1.2s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 1.2s 
+
+ ⠙ services [⠀⠀⠀⠀⠀⠀] Pulling 1.2s 
+
+[+] Pulling 0/5
+
+ ⠹ dns [⠀⠀⠀⠀⠀] Pulling 1.3s 
+
+ ⠹ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.3s 
+
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 1.3s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 1.3s 
+
+ ⠹ services [⠀⠀⠀⠀⠀⠀] Pulling 1.3s 
+
+[+] Pulling 0/5
+
+ ⠸ dns [⠀⠀⠀⠀⠀] Pulling 1.4s 
+
+ ⠸ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.4s 
+
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 1.4s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 1.4s 
+
+ ⠸ services [⠀⠀⠀⠀⠀⠀] Pulling 1.4s 
+
+[+] Pulling 0/5
+
+ ⠼ dns [⠀⠀⠀⠀⠀] Pulling 1.5s 
+
+ ⠼ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.5s 
+
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 1.5s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 1.5s 
+
+ ⠼ services [⠀⠀⠀⠀⠀⠀] Pulling 1.5s 
+
+[+] Pulling 1/5
+
+ ⠴ dns [⠀⠀⠀⠀⠀] Pulling 1.6s 
+
+ ⠴ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.6s 
+
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 1.6s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 1.6s 
+
+ ⠴ services [⠀⣿⠀⠀⠀⠀] Pulling 1.6s 
+
+[+] Pulling 1/5
+
+ ⠦ dns [⠀⠀⠀⠀⠀] Pulling 1.7s 
+
+ ⠦ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.7s 
+
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 1.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 1.7s 
+
+ ⠦ services [⣀⣿⠀⠀⠀⠀] Pulling 1.7s 
+
+[+] Pulling 1/5
+
+ ⠧ dns [⠀⠀⠀⠀⠀] Pulling 1.8s 
+
+ ⠧ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.8s 
+
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 1.8s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 1.8s 
+
+ ⠧ services [⣦⣿⠀⠀⠀⠀] Pulling 1.8s 
+
+[+] Pulling 2/5
+
+ ⠇ dns [⠀⠀⠀⠀⠀] Pulling 1.9s 
+
+ ⠇ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.9s 
+
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 1.9s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 1.9s 
+
+ ⠇ services [⣿⣿⡀⠀⠀⠀] Pulling 1.9s 
+
+[+] Pulling 3/5
+
+ ⠏ dns [⠀⠀⠀⠀⠀] Pulling 2.0s 
+
+ ⠏ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.0s 
+
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 2.0s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 2.0s 
+
+ ⠏ services [⣿⣿⣀⣿⠀⠀] Pulling 2.0s 
+
+[+] Pulling 3/5
+
+ ⠋ dns [⠀⠀⠀⠀⠀] Pulling 2.1s 
+
+ ⠋ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.1s 
+
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 2.1s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 2.1s 
+
+ ⠋ services [⣿⣿⣄⣿⠀⠀] Pulling 2.1s 
+
+[+] Pulling 3/5
+
+ ⠙ dns [⠀⠀⠀⠀⠀] Pulling 2.2s 
+
+ ⠙ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.2s 
+
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 2.2s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 2.2s 
+
+ ⠙ services [⣿⣿⣄⣿⠀⠀] Pulling 2.2s 
+
+[+] Pulling 3/5
+
+ ⠹ dns [⠀⠀⠀⠀⠀] Pulling 2.3s 
+
+ ⠹ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.3s 
+
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 2.3s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 2.3s 
+
+ ⠹ services [⣿⣿⣦⣿⠀⠀] Pulling 2.3s 
+
+[+] Pulling 4/5
+
+ ⠸ dns [⠀⠀⠀⠀⠀] Pulling 2.4s 
+
+ ⠸ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.4s 
+
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 2.4s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 2.4s 
+
+ ⠸ services [⣿⣿⣶⣿⡀⣿] 23.03MB / 32.8MB  Pulling 2.4s 
+
+[+] Pulling 4/5
+
+ ⠼ dns [⠀⠀⠀⠀⠀] Pulling 2.5s 
+
+ ⠼ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.5s 
+
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 2.5s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 2.5s 
+
+ ⠼ services [⣿⣿⣶⣿⣤⣿] 24.93MB / 32.8MB  Pulling 2.5s 
+
+[+] Pulling 6/5
+
+ ⠴ dns [⠀⠀⠀⠀⠀] Pulling 2.6s 
+
+ ⠴ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.6s 
+
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 2.6s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 2.6s 
+
+ ⠴ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 2.6s 
+
+[+] Pulling 6/5
+
+ ⠦ dns [⠀⠀⠀⠀⠀] Pulling 2.7s 
+
+ ⠦ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.7s 
+
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 2.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 2.7s 
+
+ ⠦ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 2.7s 
+
+[+] Pulling 6/5
+
+ ⠧ dns [⠀⠀⠀⠀⠀] Pulling 2.8s 
+
+ ⠧ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.8s 
+
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 2.8s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 2.8s 
+
+ ⠧ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 2.8s 
+
+[+] Pulling 8/5
+
+ ⠇ dns [⠀⠀⠀⠀⠀] Pulling 2.9s 
+
+ ⠇ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.9s 
+
+ ⠇ dhcp [⣿⠀⣿⠀⠀] Pulling 2.9s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 2.9s 
+
+ ⠇ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 2.9s 
+
+[+] Pulling 8/5
+
+ ⠏ dns [⠀⠀⠀⠀⠀] Pulling 3.0s 
+
+ ⠏ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.0s 
+
+ ⠏ dhcp [⣿⠀⣿⠀⠀] Pulling 3.0s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 3.0s 
+
+ ⠏ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 3.0s 
+
+[+] Pulling 8/5
+
+ ⠋ dns [⠀⠀⠀⠀⠀] Pulling 3.1s 
+
+ ⠋ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.1s 
+
+ ⠋ dhcp [⣿⠀⣿⠀⠀] Pulling 3.1s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 3.1s 
+
+ ⠋ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 3.1s 
+
+[+] Pulling 8/5
+
+ ⠙ dns [⠀⠀⠀⠀⠀] Pulling 3.2s 
+
+ ⠙ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.2s 
+
+ ⠙ dhcp [⣿⠀⣿⠀⠀] Pulling 3.2s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 3.2s 
+
+ ⠙ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 3.2s 
+
+[+] Pulling 9/5
+
+ ⠹ dns [⠀⠀⠀⠀⠀] Pulling 3.3s 
+
+ ⠹ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.3s 
+
+ ⠹ dhcp [⣿⣀⣿⠀⣿] Pulling 3.3s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 3.3s 
+
+ ⠹ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 3.3s 
+
+[+] Pulling 9/5
+
+ ⠸ dns [⠀⠀⠀⠀⠀] Pulling 3.4s 
+
+ ⠸ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.4s 
+
+ ⠸ dhcp [⣿⣄⣿⠀⣿] Pulling 3.4s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 3.4s 
+
+ ⠸ services [⣿⣿⣿⣿⣿⣿] 29.67MB / 32.8MB  Pulling 3.4s 
+
+[+] Pulling 10/5
+
+ ⠼ dns [⠀⠀⠀⠀⠀] Pulling 3.5s 
+
+ ⠼ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.5s 
+
+ ⠼ dhcp [⣿⣄⣿⠀⣿] Pulling 3.5s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 3.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 10/5
+
+ ⠴ dns [⠀⠀⠀⠀⠀] Pulling 3.6s 
+
+ ⠴ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.6s 
+
+ ⠴ dhcp [⣿⣦⣿⠀⣿] Pulling 3.6s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 3.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 10/5
+
+ ⠦ dns [⠀⠀⠀⠀⠀] Pulling 3.7s 
+
+ ⠦ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.7s 
+
+ ⠦ dhcp [⣿⣦⣿⠀⣿] Pulling 3.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 3.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 11/5
+
+ ⠧ dns [⠀⠀⠀⠀⠀] Pulling 3.8s 
+
+ ⠧ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 3.8s 
+
+ ⠧ dhcp [⣿⣿⣿⠀⣿] Pulling 3.8s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 3.8s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 12/5
+
+ ⠇ dns [⠀⠀⠀⠀⠀] Pulling 3.9s 
+
+ ⠇ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.9s 
+
+ ⠇ dhcp [⣿⣿⣿⠀⣿] Pulling 3.9s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 3.9s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 12/5
+
+ ⠏ dns [⠀⠀⠀⠀⠀] Pulling 4.0s 
+
+ ⠏ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 4.0s 
+
+ ⠏ dhcp [⣿⣿⣿⠀⣿] Pulling 4.0s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 4.0s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 12/5
+
+ ⠋ dns [⠀⠀⠀⠀⠀] Pulling 4.1s 
+
+ ⠋ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 4.1s 
+
+ ⠋ dhcp [⣿⣿⣿⠀⣿] Pulling 4.1s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 4.1s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 12/5
+
+ ⠙ dns [⠀⠀⠀⠀⠀] Pulling 4.2s 
+
+ ⠙ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 4.2s 
+
+ ⠙ dhcp [⣿⣿⣿⠀⣿] Pulling 4.2s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 4.2s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 13/5
+
+ ⠹ dns [⠀⠀⠀⠀⠀] Pulling 4.3s 
+
+ ⠹ ui [⣿⠀⣿⠀⠀⠀⠀⠀] Pulling 4.3s 
+
+ ⠹ dhcp [⣿⣿⣿⠀⣿] 21.91MB / 29.82MB Pulling 4.3s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 4.3s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 13/5
+
+ ⠸ dns [⠀⠀⠀⠀⠀] Pulling 4.4s 
+
+ ⠸ ui [⣿⠀⣿⠀⠀⠀⠀⠀] Pulling 4.4s 
+
+ ⠸ dhcp [⣿⣿⣿⣀⣿] 23.74MB / 29.82MB Pulling 4.4s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 4.4s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 13/5
+
+ ⠼ dns [⠀⠀⠀⠀⠀] Pulling 4.5s 
+
+ ⠼ ui [⣿⠀⣿⠀⠀⠀⠀⠀] Pulling 4.5s 
+
+ ⠼ dhcp [⣿⣿⣿⣷⣿] 27.07MB / 29.82MB Pulling 4.5s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 4.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 14/5
+
+ ⠴ dns [⠀⠀⠀⠀⠀] Pulling 4.6s 
+
+ ⠴ ui [⣿⠀⣿⠀⠀⠀⠀⠀] Pulling 4.6s 
+
+ ⠴ dhcp [⣿⣿⣿⣿⣿] 27.47MB / 29.82MB Pulling 4.6s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 4.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 14/5
+
+ ⠦ dns [⠀⠀⠀⠀⠀] Pulling 4.7s 
+
+ ⠦ ui [⣿⠀⣿⠀⠀⠀⠀⠀] Pulling 4.7s 
+
+ ⠦ dhcp [⣿⣿⣿⣿⣿] 27.47MB / 29.82MB Pulling 4.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 4.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 15/5
+
+ ⠧ dns [⠀⠀⠀⠀⠀] Pulling 4.8s 
+
+ ⠧ ui [⣿⡀⣿⣀⠀⠀⠀⠀] Pulling 4.8s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 4.8s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 15/5
+
+ ⠇ dns [⠀⠀⠀⠀⠀] Pulling 4.9s 
+
+ ⠇ ui [⣿⡀⣿⣦⠀⠀⠀⠀] Pulling 4.9s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 4.9s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 16/5
+
+ ⠏ dns [⠀⠀⠀⠀⠀] Pulling 5.0s 
+
+ ⠏ ui [⣿⣀⣿⣿⠀⠀⠀⠀] Pulling 5.0s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 5.0s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 16/5
+
+ ⠋ dns [⠀⠀⠀⠀⠀] Pulling 5.1s 
+
+ ⠋ ui [⣿⣄⣿⣿⠀⠀⠀⠀] Pulling 5.1s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 5.1s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 17/5
+
+ ⠙ dns [⠀⠀⠀⠀⠀] Pulling 5.2s 
+
+ ⠙ ui [⣿⣦⣿⣿⣿⠀⠀⠀] Pulling 5.2s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 5.2s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 17/5
+
+ ⠹ dns [⠀⠀⠀⠀⠀] Pulling 5.3s 
+
+ ⠹ ui [⣿⣶⣿⣿⣿⠀⠀⠀] Pulling 5.3s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 5.3s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 18/5
+
+ ⠸ dns [⠀⠀⠀⠀⠀] Pulling 5.4s 
+
+ ⠸ ui [⣿⣶⣿⣿⣿⣿⠀⠀] Pulling 5.4s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 5.4s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 20/5
+
+ ⠼ dns [⠀⠀⠀⠀⠀] Pulling 5.5s 
+
+ ⠼ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 5.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 20/5
+
+ ⠴ dns [⠀⠀⠀⠀⠀] Pulling 5.6s 
+
+ ⠴ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.6s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 5.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 20/5
+
+ ⠦ dns [⠀⠀⠀⠀⠀] Pulling 5.7s 
+
+ ⠦ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.7s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 5.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 21/5
+
+ ⠧ dns [⠀⠀⠀⠀⠀] Pulling 5.8s 
+
+ ⠧ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 5.8s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 5.8s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 21/5
+
+ ⠇ dns [⠀⠀⠀⠀⠀] Pulling 5.9s 
+
+ ⠇ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 5.9s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 5.9s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 21/5
+
+ ⠏ dns [⠀⠀⠀⠀⠀] Pulling 6.0s 
+
+ ⠏ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 6.0s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 6.0s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 21/5
+
+ ⠋ dns [⡀⠀⠀⠀⠀] Pulling 6.1s 
+
+ ⠋ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 6.1s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 6.1s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 22/5
+
+ ⠙ dns [⡀⠀⣿⠀⠀] Pulling 6.2s 
+
+ ⠙ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 6.2s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 6.2s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 22/5
+
+ ⠹ dns [⣀⠀⣿⠀⠀] Pulling 6.3s 
+
+ ⠹ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 6.3s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 6.3s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 22/5
+
+ ⠸ dns [⣀⠀⣿⠀⠀] Pulling 6.4s 
+
+ ⠸ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 26.02MB / 30.46MB Pulling 6.4s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 6.4s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 23/5
+
+ ⠼ dns [⣀⠀⣿⠀⠀] Pulling 6.5s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 6.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 23/5
+
+ ⠴ dns [⣄⠀⣿⠀⠀] Pulling 6.6s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 6.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 23/5
+
+ ⠦ dns [⣄⠀⣿⠀⠀] Pulling 6.7s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 6.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 23/5
+
+ ⠧ dns [⣤⠀⣿⠀⠀] Pulling 6.8s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 6.8s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 24/5
+
+ ⠇ dns [⣿⠀⣿⠀⠀] Pulling 6.9s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 6.9s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 24/5
+
+ ⠏ dns [⣿⡀⣿⣀⠀] Pulling 7.0s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 7.0s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 24/5
+
+ ⠋ dns [⣿⣀⣿⣤⠀] Pulling 7.1s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 7.1s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 24/5
+
+ ⠙ dns [⣿⣀⣿⣤⠀] Pulling 7.2s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 7.2s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠹ dns [⣿⣀⣿⣤⣿] 14.74MB / 47.65MB Pulling 7.3s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 7.3s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠸ dns [⣿⣀⣿⣤⣿] 14.81MB / 47.65MB Pulling 7.4s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 7.4s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠼ dns [⣿⣀⣿⣤⣿] 14.81MB / 47.65MB Pulling 7.5s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 7.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠴ dns [⣿⣀⣿⣤⣿] 14.87MB / 47.65MB Pulling 7.6s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 7.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠦ dns [⣿⣀⣿⣤⣿] 14.94MB / 47.65MB Pulling 7.7s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 7.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠧ dns [⣿⣀⣿⣤⣿] 14.94MB / 47.65MB Pulling 7.8s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠧ proxy [⡀⠀⠀⠀⠀] Pulling 7.8s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 25/5
+
+ ⠇ dns [⣿⣀⣿⣦⣿]    15MB / 47.65MB Pulling 7.9s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠇ proxy [⡀⠀⠀⠀⠀] Pulling 7.9s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 26/5
+
+ ⠏ dns [⣿⣀⣿⣦⣿] 18.48MB / 47.65MB Pulling 8.0s 
+
+ ✔ ui Pulled            6.5s 
+
+ ✔ dhcp Pulled          4.7s 
+
+ ⠏ proxy [⣿⠀⠀⠀⠀] Pulling 8.0s 
+
+ ✔ services Pulled      3.5s 
+
+[+] Pulling 26/5
+
+ ⠋ dns [⣿⣄⣿⣶⣿] 23.95MB / 47.65MB Pulling 8.1s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠋ proxy [⣿⠀⠀⠀⠀] Pulling 8.1s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 27/5
+
+ ⠙ dns [⣿⣤⣿⣿⣿] 27.87MB / 47.65MB Pulling 8.2s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠙ proxy [⣿⠀⠀⠀⠀] Pulling 8.2s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 27/5
+
+ ⠹ dns [⣿⣤⣿⣿⣿] 31.66MB / 47.65MB Pulling 8.3s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠹ proxy [⣿⠀⠀⠀⠀] Pulling 8.3s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 28/5
+
+ ⠸ dns [⣿⣦⣿⣿⣿] 36.71MB / 47.65MB Pulling 8.4s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠸ proxy [⣿⣿⠀⠀⠀] Pulling 8.4s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 28/5
+
+ ⠼ dns [⣿⣶⣿⣿⣿] 37.97MB / 47.65MB Pulling 8.5s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠼ proxy [⣿⣿⠀⠀⠀] Pulling 8.5s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 28/5
+
+ ⠴ dns [⣿⣶⣿⣿⣿]  42.6MB / 47.65MB Pulling 8.6s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠴ proxy [⣿⣿⠀⠀⠀] Pulling 8.6s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 28/5
+
+ ⠦ dns [⣿⣷⣿⣿⣿] 45.95MB / 47.65MB Pulling 8.7s 
+
+ ✔ ui Pulled          6.5s 
+
+ ✔ dhcp Pulled        4.7s 
+
+ ⠦ proxy [⣿⣿⠀⠀⠀] Pulling 8.7s 
+
+ ✔ services Pulled    3.5s 
+
+[+] Pulling 30/5
+
+ ⠧ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 8.8s 
+
+ ✔ ui Pulled                  6.5s 
+
+ ✔ dhcp Pulled                4.7s 
+
+ ⠧ proxy [⣿⣿⠀⣿⠀] Pulling 8.8s 
+
+ ✔ services Pulled            3.5s 
+
+[+] Pulling 30/5
+
+ ⠇ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 8.9s 
+
+ ✔ ui Pulled                  6.5s 
+
+ ✔ dhcp Pulled                4.7s 
+
+ ⠇ proxy [⣿⣿⣀⣿⠀] Pulling 8.9s 
+
+ ✔ services Pulled            3.5s 
+
+[+] Pulling 30/5
+
+ ⠏ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.0s 
+
+ ✔ ui Pulled                  6.5s 
+
+ ✔ dhcp Pulled                4.7s 
+
+ ⠏ proxy [⣿⣿⣀⣿⠀] Pulling 9.0s 
+
+ ✔ services Pulled            3.5s 
+
+[+] Pulling 31/5
+
+ ⠋ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.1s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠋ proxy [⣿⣿⣀⣿⣿]  5.91MB / 20.67MB Pulling 9.1s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠙ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.2s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠙ proxy [⣿⣿⣀⣿⣿]  5.91MB / 20.67MB Pulling 9.2s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠹ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.3s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠹ proxy [⣿⣿⣀⣿⣿]  5.91MB / 20.67MB Pulling 9.3s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠸ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.4s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠸ proxy [⣿⣿⣀⣿⣿]  5.91MB / 20.67MB Pulling 9.4s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠼ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.5s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠼ proxy [⣿⣿⣀⣿⣿] 7.397MB / 20.67MB Pulling 9.5s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠴ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.6s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠴ proxy [⣿⣿⣀⣿⣿] 7.397MB / 20.67MB Pulling 9.6s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 31/5
+
+ ⠦ dns [⣿⣿⣿⣿⣿] 45.95MB / 47.65MB Pulling 9.7s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠦ proxy [⣿⣿⣀⣿⣿] 7.397MB / 20.67MB Pulling 9.7s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠧ proxy [⣿⣿⣀⣿⣿] 7.397MB / 20.67MB Pulling 9.8s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠇ proxy [⣿⣿⣀⣿⣿] 7.397MB / 20.67MB Pulling 9.9s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠏ proxy [⣿⣿⣀⣿⣿] 7.598MB / 20.67MB Pulling 10.0s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠋ proxy [⣿⣿⣄⣿⣿] 9.934MB / 20.67MB Pulling 10.1s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠙ proxy [⣿⣿⣤⣿⣿]    11MB / 20.67MB Pulling 10.2s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 32/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠹ proxy [⣿⣿⣦⣿⣿] 14.15MB / 20.67MB Pulling 10.3s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠸ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.4s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠼ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.5s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠴ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.6s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠦ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.7s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠧ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.8s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠇ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 10.9s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 33/5
+
+ ✔ dns Pulled                   9.8s 
+
+ ✔ ui Pulled                    6.5s 
+
+ ✔ dhcp Pulled                  4.7s 
+
+ ⠏ proxy [⣿⣿⣿⣿⣿] 17.73MB / 20.67MB Pulling 11.0s 
+
+ ✔ services Pulled              3.5s 
+
+[+] Pulling 34/5
+
+ ✔ dns Pulled               9.8s 
+
+ ✔ ui Pulled                6.5s 
+
+ ✔ dhcp Pulled              4.7s 
+
+ ✔ proxy Pulled             11.1s 
+
+ ✔ services Pulled          3.5s 
+
+
+
+▶ Installing requirements: missing tool(s) argon2 (argon2)
+
+
+0% [Working]
+            
+Hit:1 http://deb.debian.org/debian trixie InRelease
+
+
+0% [Waiting for headers]
+0% [Waiting for headers]
+                        
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+
+
+                        
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+
+
+                        
+0% [Working]
+20% [Working]
+             
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Building dependency tree... 0%
+
+Building dependency tree... 0%
+
+Building dependency tree... 50%
+
+Building dependency tree... 50%
+
+Building dependency tree... Done
+
+
+
+Reading state information... 0% 
+
+Reading state information... 0%
+
+Reading state information... Done
+
+
+The following NEW packages will be installed:
+
+  argon2
+
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+
+Need to get 24.8 kB of archives.
+
+After this operation, 71.7 kB of additional disk space will be used.
+
+
+0% [Working]
+            
+Get:1 http://deb.debian.org/debian trixie/main amd64 argon2 amd64 0~20190702+dfsg-4+b2 [24.8 kB]
+
+
+21% [1 argon2 6608 B/24.8 kB 27%]
+                                 
+100% [Working]
+              
+Fetched 24.8 kB in 0s (243 kB/s)
+
+debconf: unable to initialize frontend: Dialog
+
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+
+debconf: falling back to frontend: Readline
+
+Selecting previously unselected package argon2.
+
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 11614 files and directories currently installed.)
+
+Preparing to unpack .../argon2_0~20190702+dfsg-4+b2_amd64.deb ...
+
+Unpacking argon2 (0~20190702+dfsg-4+b2) ...
+
+Setting up argon2 (0~20190702+dfsg-4+b2) ...
+
+  ✓ Admin UI password stored as an Argon2id hash; the plaintext value was removed
+
+
+
+▶ Loading the Public Suffix List
+
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+
+
+
+▶ Installing requirements: missing tool(s) rsync (rsync)
+
+
+0% [Working]
+            
+Hit:1 http://deb.debian.org/debian trixie InRelease
+
+
+0% [Waiting for headers]
+0% [Waiting for headers]
+                        
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+
+
+                        
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+
+
+                        
+0% [Working]
+20% [Working]
+             
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Building dependency tree... 0%
+
+Building dependency tree... 0%
+
+Building dependency tree... 50%
+
+Building dependency tree... 50%
+
+Building dependency tree... Done
+
+
+
+Reading state information... 0% 
+
+Reading state information... 0%
+
+Reading state information... Done
+
+
+The following additional packages will be installed:
+
+  libpopt0
+
+Suggested packages:
+
+  openssh-client openssh-server python3 python3-braceexpand
+
+The following NEW packages will be installed:
+
+  libpopt0 rsync
+
+0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.
+
+Need to get 546 kB of archives.
+
+After this operation, 1229 kB of additional disk space will be used.
+
+
+0% [Working]
+            
+Get:1 http://deb.debian.org/debian trixie/main amd64 libpopt0 amd64 1.19+dfsg-2 [43.8 kB]
+
+
+1% [1 libpopt0 9440 B/43.8 kB 22%]
+                                  
+16% [Working]
+             
+Get:2 http://deb.debian.org/debian trixie/main amd64 rsync amd64 3.5.0+ds1-0+deb13u2 [502 kB]
+
+
+18% [2 rsync 8673 B/502 kB 2%]
+                              
+100% [Working]
+              
+Fetched 546 kB in 0s (3495 kB/s)
+
+debconf: unable to initialize frontend: Dialog
+
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 2.)
+
+debconf: falling back to frontend: Readline
+
+Selecting previously unselected package libpopt0:amd64.
+
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 11621 files and directories currently installed.)
+
+Preparing to unpack .../libpopt0_1.19+dfsg-2_amd64.deb ...
+
+Unpacking libpopt0:amd64 (1.19+dfsg-2) ...
+
+Selecting previously unselected package rsync.
+
+Preparing to unpack .../rsync_3.5.0+ds1-0+deb13u2_amd64.deb ...
+
+Unpacking rsync (3.5.0+ds1-0+deb13u2) ...
+
+Setting up libpopt0:amd64 (1.19+dfsg-2) ...
+
+Setting up rsync (3.5.0+ds1-0+deb13u2) ...
+
+invoke-rc.d: policy-rc.d denied execution of start.
+
+/usr/sbin/policy-rc.d returned 101, not running 'start rsync.service'
+
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+
+
+▶ Creating config backup
+
+
+
+▶ Stopping stack for consistent backup/restore
+
+[+] Stopping 1/0
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping0.1s 
+
+ ⠋ Container lancache-watchdog      Stopping0.1s 
+
+ ⠋ Container lancache-dns-standard  Stopping0.1s 
+
+ ⠋ Container lancache-ui            Stopping0.1s 
+
+[+] Stopping 1/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping0.2s 
+
+ ⠙ Container lancache-watchdog      Stopping0.2s 
+
+ ⠙ Container lancache-dns-standard  Stopping0.2s 
+
+ ⠙ Container lancache-ui            Stopping0.2s 
+
+[+] Stopping 1/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping0.3s 
+
+ ⠹ Container lancache-watchdog      Stopping0.3s 
+
+ ⠹ Container lancache-dns-standard  Stopping0.3s 
+
+ ⠹ Container lancache-ui            Stopping0.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping0.4s 
+
+ ⠸ Container lancache-watchdog      Stopping0.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping0.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping0.5s 
+
+ ⠼ Container lancache-watchdog      Stopping0.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping0.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping0.6s 
+
+ ⠴ Container lancache-watchdog      Stopping0.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping0.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping0.7s 
+
+ ⠦ Container lancache-watchdog      Stopping0.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping0.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping0.8s 
+
+ ⠧ Container lancache-watchdog      Stopping0.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping0.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping0.9s 
+
+ ⠇ Container lancache-watchdog      Stopping0.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping0.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping1.0s 
+
+ ⠏ Container lancache-watchdog      Stopping1.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping1.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping1.1s 
+
+ ⠋ Container lancache-watchdog      Stopping1.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping1.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping1.2s 
+
+ ⠙ Container lancache-watchdog      Stopping1.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping1.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping1.3s 
+
+ ⠹ Container lancache-watchdog      Stopping1.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping1.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping1.4s 
+
+ ⠸ Container lancache-watchdog      Stopping1.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping1.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping1.5s 
+
+ ⠼ Container lancache-watchdog      Stopping1.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping1.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping1.6s 
+
+ ⠴ Container lancache-watchdog      Stopping1.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping1.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping1.7s 
+
+ ⠦ Container lancache-watchdog      Stopping1.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping1.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping1.8s 
+
+ ⠧ Container lancache-watchdog      Stopping1.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping1.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping1.9s 
+
+ ⠇ Container lancache-watchdog      Stopping1.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping1.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping2.0s 
+
+ ⠏ Container lancache-watchdog      Stopping2.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping2.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping2.1s 
+
+ ⠋ Container lancache-watchdog      Stopping2.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping2.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping2.2s 
+
+ ⠙ Container lancache-watchdog      Stopping2.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping2.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping2.3s 
+
+ ⠹ Container lancache-watchdog      Stopping2.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping2.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping2.4s 
+
+ ⠸ Container lancache-watchdog      Stopping2.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping2.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping2.5s 
+
+ ⠼ Container lancache-watchdog      Stopping2.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping2.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping2.6s 
+
+ ⠴ Container lancache-watchdog      Stopping2.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping2.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping2.7s 
+
+ ⠦ Container lancache-watchdog      Stopping2.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping2.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping2.8s 
+
+ ⠧ Container lancache-watchdog      Stopping2.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping2.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping2.9s 
+
+ ⠇ Container lancache-watchdog      Stopping2.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping2.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping3.0s 
+
+ ⠏ Container lancache-watchdog      Stopping3.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping3.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping3.1s 
+
+ ⠋ Container lancache-watchdog      Stopping3.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping3.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping3.2s 
+
+ ⠙ Container lancache-watchdog      Stopping3.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping3.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping3.3s 
+
+ ⠹ Container lancache-watchdog      Stopping3.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping3.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping3.4s 
+
+ ⠸ Container lancache-watchdog      Stopping3.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping3.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping3.5s 
+
+ ⠼ Container lancache-watchdog      Stopping3.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping3.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping3.6s 
+
+ ⠴ Container lancache-watchdog      Stopping3.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping3.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping3.7s 
+
+ ⠦ Container lancache-watchdog      Stopping3.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping3.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping3.8s 
+
+ ⠧ Container lancache-watchdog      Stopping3.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping3.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping3.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping3.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping4.0s 
+
+ ⠏ Container lancache-watchdog      Stopping4.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping4.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping4.1s 
+
+ ⠋ Container lancache-watchdog      Stopping4.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping4.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping4.2s 
+
+ ⠙ Container lancache-watchdog      Stopping4.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping4.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping4.3s 
+
+ ⠹ Container lancache-watchdog      Stopping4.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping4.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping4.4s 
+
+ ⠸ Container lancache-watchdog      Stopping4.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping4.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping4.5s 
+
+ ⠼ Container lancache-watchdog      Stopping4.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping4.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping4.6s 
+
+ ⠴ Container lancache-watchdog      Stopping4.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping4.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping4.7s 
+
+ ⠦ Container lancache-watchdog      Stopping4.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping4.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping4.8s 
+
+ ⠧ Container lancache-watchdog      Stopping4.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping4.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping4.9s 
+
+ ⠇ Container lancache-watchdog      Stopping4.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping4.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping5.0s 
+
+ ⠏ Container lancache-watchdog      Stopping5.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping5.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping5.1s 
+
+ ⠋ Container lancache-watchdog      Stopping5.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping5.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping5.2s 
+
+ ⠙ Container lancache-watchdog      Stopping5.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping5.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping5.3s 
+
+ ⠹ Container lancache-watchdog      Stopping5.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping5.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping5.4s 
+
+ ⠸ Container lancache-watchdog      Stopping5.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping5.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping5.5s 
+
+ ⠼ Container lancache-watchdog      Stopping5.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping5.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping5.6s 
+
+ ⠴ Container lancache-watchdog      Stopping5.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping5.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping5.7s 
+
+ ⠦ Container lancache-watchdog      Stopping5.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping5.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping5.8s 
+
+ ⠧ Container lancache-watchdog      Stopping5.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping5.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping5.9s 
+
+ ⠇ Container lancache-watchdog      Stopping5.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping5.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping6.0s 
+
+ ⠏ Container lancache-watchdog      Stopping6.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping6.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping6.1s 
+
+ ⠋ Container lancache-watchdog      Stopping6.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping6.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping6.2s 
+
+ ⠙ Container lancache-watchdog      Stopping6.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping6.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping6.3s 
+
+ ⠹ Container lancache-watchdog      Stopping6.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping6.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping6.4s 
+
+ ⠸ Container lancache-watchdog      Stopping6.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping6.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping6.5s 
+
+ ⠼ Container lancache-watchdog      Stopping6.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping6.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping6.6s 
+
+ ⠴ Container lancache-watchdog      Stopping6.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping6.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping6.7s 
+
+ ⠦ Container lancache-watchdog      Stopping6.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping6.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping6.8s 
+
+ ⠧ Container lancache-watchdog      Stopping6.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping6.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping6.9s 
+
+ ⠇ Container lancache-watchdog      Stopping6.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping6.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping7.0s 
+
+ ⠏ Container lancache-watchdog      Stopping7.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping7.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping7.1s 
+
+ ⠋ Container lancache-watchdog      Stopping7.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping7.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping7.2s 
+
+ ⠙ Container lancache-watchdog      Stopping7.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping7.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping7.3s 
+
+ ⠹ Container lancache-watchdog      Stopping7.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping7.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping7.4s 
+
+ ⠸ Container lancache-watchdog      Stopping7.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping7.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping7.5s 
+
+ ⠼ Container lancache-watchdog      Stopping7.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping7.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping7.6s 
+
+ ⠴ Container lancache-watchdog      Stopping7.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping7.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping7.7s 
+
+ ⠦ Container lancache-watchdog      Stopping7.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping7.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping7.8s 
+
+ ⠧ Container lancache-watchdog      Stopping7.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping7.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping7.9s 
+
+ ⠇ Container lancache-watchdog      Stopping7.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping7.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping8.0s 
+
+ ⠏ Container lancache-watchdog      Stopping8.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping8.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping8.1s 
+
+ ⠋ Container lancache-watchdog      Stopping8.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping8.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping8.2s 
+
+ ⠙ Container lancache-watchdog      Stopping8.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping8.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping8.3s 
+
+ ⠹ Container lancache-watchdog      Stopping8.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping8.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping8.4s 
+
+ ⠸ Container lancache-watchdog      Stopping8.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping8.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping8.5s 
+
+ ⠼ Container lancache-watchdog      Stopping8.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping8.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping8.6s 
+
+ ⠴ Container lancache-watchdog      Stopping8.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping8.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping8.7s 
+
+ ⠦ Container lancache-watchdog      Stopping8.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping8.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping8.8s 
+
+ ⠧ Container lancache-watchdog      Stopping8.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping8.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping8.9s 
+
+ ⠇ Container lancache-watchdog      Stopping8.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping8.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping9.0s 
+
+ ⠏ Container lancache-watchdog      Stopping9.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping9.0s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠋ Container lancache-retention     Stopping9.1s 
+
+ ⠋ Container lancache-watchdog      Stopping9.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping9.1s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠙ Container lancache-retention     Stopping9.2s 
+
+ ⠙ Container lancache-watchdog      Stopping9.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping9.2s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠹ Container lancache-retention     Stopping9.3s 
+
+ ⠹ Container lancache-watchdog      Stopping9.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping9.3s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠸ Container lancache-retention     Stopping9.4s 
+
+ ⠸ Container lancache-watchdog      Stopping9.4s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠸ Container lancache-ui            Stopping9.4s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠼ Container lancache-retention     Stopping9.5s 
+
+ ⠼ Container lancache-watchdog      Stopping9.5s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠼ Container lancache-ui            Stopping9.5s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠴ Container lancache-retention     Stopping9.6s 
+
+ ⠴ Container lancache-watchdog      Stopping9.6s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠴ Container lancache-ui            Stopping9.6s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠦ Container lancache-retention     Stopping9.7s 
+
+ ⠦ Container lancache-watchdog      Stopping9.7s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠦ Container lancache-ui            Stopping9.7s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠧ Container lancache-retention     Stopping9.8s 
+
+ ⠧ Container lancache-watchdog      Stopping9.8s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠧ Container lancache-ui            Stopping9.8s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠇ Container lancache-retention     Stopping9.9s 
+
+ ⠇ Container lancache-watchdog      Stopping9.9s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠇ Container lancache-ui            Stopping9.9s 
+
+[+] Stopping 2/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ⠏ Container lancache-retention     Stopping10.0s 
+
+ ⠏ Container lancache-watchdog      Stopping10.0s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠏ Container lancache-ui            Stopping10.0s 
+
+[+] Stopping 3/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠋ Container lancache-watchdog      Stopping10.1s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠋ Container lancache-ui            Stopping10.1s 
+
+[+] Stopping 3/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠙ Container lancache-watchdog      Stopping10.2s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠙ Container lancache-ui            Stopping10.2s 
+
+[+] Stopping 3/5
+
+ ✔ Container lancache-dhcp-probe    Stopped0.0s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠹ Container lancache-watchdog      Stopping10.3s 
+
+ ✔ Container lancache-dns-standard  Stopped0.4s 
+
+ ⠹ Container lancache-ui            Stopping10.3s 
+
+[+] Stopping 5/5
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ⠋ Container lancache-nats                 Stopping0.0s 
+
+ ⠋ Container lancache-proxy                Stopping0.0s 
+
+ ⠋ Container lancache-docker-socket-proxy  Stopping0.0s 
+
+ ⠋ Container lancache-netdata              Stopping0.0s 
+
+[+] Stopping 5/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ⠙ Container lancache-nats                 Stopping0.1s 
+
+ ⠙ Container lancache-proxy                Stopping0.1s 
+
+ ⠙ Container lancache-docker-socket-proxy  Stopping0.1s 
+
+ ⠙ Container lancache-netdata              Stopping0.1s 
+
+[+] Stopping 6/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ⠹ Container lancache-proxy                Stopping0.2s 
+
+ ⠹ Container lancache-docker-socket-proxy  Stopping0.2s 
+
+ ⠹ Container lancache-netdata              Stopping0.2s 
+
+[+] Stopping 7/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ⠸ Container lancache-proxy                Stopping0.3s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠸ Container lancache-netdata              Stopping0.3s 
+
+[+] Stopping 7/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ⠼ Container lancache-proxy                Stopping0.4s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠼ Container lancache-netdata              Stopping0.4s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠴ Container lancache-netdata              Stopping0.5s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠦ Container lancache-netdata              Stopping0.6s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠧ Container lancache-netdata              Stopping0.7s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠇ Container lancache-netdata              Stopping0.8s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠏ Container lancache-netdata              Stopping0.9s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠋ Container lancache-netdata              Stopping1.0s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠙ Container lancache-netdata              Stopping1.1s 
+
+[+] Stopping 9/9
+
+ ✔ Container lancache-dhcp-probe           Stopped0.0s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-watchdog             Stopped10.3s 
+
+ ✔ Container lancache-dns-standard         Stopped0.4s 
+
+ ✔ Container lancache-ui                   Stopped10.4s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-netdata              Stopped1.1s 
+
+  ✓ Included: /opt/lancache-ng/.env
+
+  ✓ Included: /opt/lancache-ng/docker-compose.yml
+
+  ✓ Included: /opt/lancache-ng/kea
+
+  ✓ Included: /opt/lancache-ng/scripts/shared-secret-bootstrap.sh
+
+  ✓ Including Docker volume: 10eeebe60bf76d6cd8f731d17558ae27ea5dd8207d2c0ee3fca421d41d5c0111
+
+  ✓ Including Docker volume: a20647effa74ba91e67fd43ed15a5b2ef55d6e85f4ac4ff23be5d4b8c9687524
+
+  ✓ Including Docker volume: lancache-ng_dns-logs-standard
+
+  ✓ Including Docker volume: lancache-ng_logs
+
+  ✓ Including Docker volume: lancache-ng_logs-syslog-ng
+
+  ✓ Including Docker volume: lancache-ng_nats-conf
+
+  ✓ Including Docker volume: lancache-ng_nats-data
+
+  ✓ Including Docker volume: lancache-ng_nats-logs
+
+  ✓ Including Docker volume: lancache-ng_netdata-logs
+
+  ✓ Including Docker volume: lancache-ng_netdatacache
+
+  ✓ Including Docker volume: lancache-ng_netdataconfig
+
+  ✓ Including Docker volume: lancache-ng_netdatalib
+
+  ✓ Including Docker volume: lancache-ng_pdns-config-snapshots-standard
+
+  ✓ Including Docker volume: lancache-ng_pdns-data-standard
+
+  ✓ Including Docker volume: lancache-ng_pdns-filter-state
+
+  ✓ Including Docker volume: lancache-ng_proxy-config-snapshots
+
+  ✓ Including Docker volume: lancache-ng_proxy-logs
+
+  ✓ Including Docker volume: lancache-ng_retention-state
+
+  ✓ Including Docker volume: lancache-ng_shared-secrets
+
+  ✓ Including Docker volume: lancache-ng_syslog-data
+
+  ✓ Including Docker volume: lancache-ng_ui-data
+
+  ✓ Including Docker volume: lancache-ng_ui-logs
+
+  ✓ Including Docker volume: lancache-ng_watchdog-logs
+
+  ✓ Including Docker volume: lancache-ng_watchdog-status
+
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261227T135653Z.tar.gz
+
+
+
+▶ Starting stack
+
+[+] Running 9/0
+
+ ✔ Container lancache-dhcp-probe           Created0.0s 
+
+ ✔ Container lancache-retention            Created0.0s 
+
+ ✔ Container lancache-proxy                Created0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Created0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Created0.0s 
+
+ ✔ Container lancache-netdata              Created0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Created0.0s 
+
+ ✔ Container lancache-proxy                Created0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Created0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Created0.0s 
+
+ ✔ Container lancache-netdata              Created0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Created0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Created0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Created0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Started0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Started0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Started0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Started0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Started0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Started0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Started0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Started0.0s 
+
+ ✔ Container lancache-watchdog             Created0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Started0.0s 
+
+ ✔ Container lancache-dns-standard         Created0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Started0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Started0.0s 
+
+ ✔ Container lancache-watchdog             Started0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Started0.0s 
+
+ ✔ Container lancache-dns-standard         Started0.0s 
+
+ ✔ Container lancache-ui                   Created0.0s 
+
+[+] Running 9/9
+
+ ✔ Container lancache-dhcp-probe           Started0.0s 
+
+ ✔ Container lancache-retention            Started0.0s 
+
+ ✔ Container lancache-proxy                Started0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Started0.0s 
+
+ ✔ Container lancache-watchdog             Started0.0s 
+
+ ✔ Container lancache-nats                 Started0.0s 
+
+ ✔ Container lancache-netdata              Started0.0s 
+
+ ✔ Container lancache-dns-standard         Started0.0s 
+
+ ✔ Container lancache-ui                   Started0.0s 
+
+[+] Stopping 0/0
+
+ ⠋ Container lancache-dns-standard  Stopping0.1s 
+
+ ⠋ Container lancache-dhcp-probe    Stopping0.1s 
+
+ ⠋ Container lancache-watchdog      Stopping0.1s 
+
+ ⠋ Container lancache-retention     Stopping0.1s 
+
+ ⠋ Container lancache-ui            Stopping0.1s 
+
+[+] Stopping 0/5
+
+ ⠙ Container lancache-dns-standard  Stopping0.2s 
+
+ ⠙ Container lancache-dhcp-probe    Stopping0.2s 
+
+ ⠙ Container lancache-watchdog      Stopping0.2s 
+
+ ⠙ Container lancache-retention     Stopping0.2s 
+
+ ⠙ Container lancache-ui            Stopping0.2s 
+
+[+] Stopping 0/5
+
+ ⠹ Container lancache-dns-standard  Stopping0.3s 
+
+ ⠹ Container lancache-dhcp-probe    Stopping0.3s 
+
+ ⠹ Container lancache-watchdog      Stopping0.3s 
+
+ ⠹ Container lancache-retention     Stopping0.3s 
+
+ ⠹ Container lancache-ui            Stopping0.3s 
+
+[+] Stopping 0/5
+
+ ⠸ Container lancache-dns-standard  Stopping0.4s 
+
+ ⠸ Container lancache-dhcp-probe    Stopping0.4s 
+
+ ⠸ Container lancache-watchdog      Stopping0.4s 
+
+ ⠸ Container lancache-retention     Stopping0.4s 
+
+ ⠸ Container lancache-ui            Stopping0.4s 
+
+[+] Stopping 0/5
+
+ ⠼ Container lancache-dns-standard  Stopping0.5s 
+
+ ⠼ Container lancache-dhcp-probe    Stopping0.5s 
+
+ ⠼ Container lancache-watchdog      Stopping0.5s 
+
+ ⠼ Container lancache-retention     Stopping0.5s 
+
+ ⠼ Container lancache-ui            Stopping0.5s 
+
+[+] Stopping 0/5
+
+ ⠴ Container lancache-dns-standard  Stopping0.6s 
+
+ ⠴ Container lancache-dhcp-probe    Stopping0.6s 
+
+ ⠴ Container lancache-watchdog      Stopping0.6s 
+
+ ⠴ Container lancache-retention     Stopping0.6s 
+
+ ⠴ Container lancache-ui            Stopping0.6s 
+
+[+] Stopping 0/5
+
+ ⠦ Container lancache-dns-standard  Stopping0.7s 
+
+ ⠦ Container lancache-dhcp-probe    Stopping0.7s 
+
+ ⠦ Container lancache-watchdog      Stopping0.7s 
+
+ ⠦ Container lancache-retention     Stopping0.7s 
+
+ ⠦ Container lancache-ui            Stopping0.7s 
+
+[+] Stopping 0/5
+
+ ⠧ Container lancache-dns-standard  Stopping0.8s 
+
+ ⠧ Container lancache-dhcp-probe    Stopping0.8s 
+
+ ⠧ Container lancache-watchdog      Stopping0.8s 
+
+ ⠧ Container lancache-retention     Stopping0.8s 
+
+ ⠧ Container lancache-ui            Stopping0.8s 
+
+[+] Stopping 0/5
+
+ ⠇ Container lancache-dns-standard  Stopping0.9s 
+
+ ⠇ Container lancache-dhcp-probe    Stopping0.9s 
+
+ ⠇ Container lancache-watchdog      Stopping0.9s 
+
+ ⠇ Container lancache-retention     Stopping0.9s 
+
+ ⠇ Container lancache-ui            Stopping0.9s 
+
+[+] Stopping 0/5
+
+ ⠏ Container lancache-dns-standard  Stopping1.0s 
+
+ ⠏ Container lancache-dhcp-probe    Stopping1.0s 
+
+ ⠏ Container lancache-watchdog      Stopping1.0s 
+
+ ⠏ Container lancache-retention     Stopping1.0s 
+
+ ⠏ Container lancache-ui            Stopping1.0s 
+
+[+] Stopping 0/5
+
+ ⠋ Container lancache-dns-standard  Stopping1.1s 
+
+ ⠋ Container lancache-dhcp-probe    Stopping1.1s 
+
+ ⠋ Container lancache-watchdog      Stopping1.1s 
+
+ ⠋ Container lancache-retention     Stopping1.1s 
+
+ ⠋ Container lancache-ui            Stopping1.1s 
+
+[+] Stopping 0/5
+
+ ⠙ Container lancache-dns-standard  Stopping1.2s 
+
+ ⠙ Container lancache-dhcp-probe    Stopping1.2s 
+
+ ⠙ Container lancache-watchdog      Stopping1.2s 
+
+ ⠙ Container lancache-retention     Stopping1.2s 
+
+ ⠙ Container lancache-ui            Stopping1.2s 
+
+[+] Stopping 0/5
+
+ ⠹ Container lancache-dns-standard  Stopping1.3s 
+
+ ⠹ Container lancache-dhcp-probe    Stopping1.3s 
+
+ ⠹ Container lancache-watchdog      Stopping1.3s 
+
+ ⠹ Container lancache-retention     Stopping1.3s 
+
+ ⠹ Container lancache-ui            Stopping1.3s 
+
+[+] Stopping 0/5
+
+ ⠸ Container lancache-dns-standard  Stopping1.4s 
+
+ ⠸ Container lancache-dhcp-probe    Stopping1.4s 
+
+ ⠸ Container lancache-watchdog      Stopping1.4s 
+
+ ⠸ Container lancache-retention     Stopping1.4s 
+
+ ⠸ Container lancache-ui            Stopping1.4s 
+
+[+] Stopping 0/5
+
+ ⠼ Container lancache-dns-standard  Stopping1.5s 
+
+ ⠼ Container lancache-dhcp-probe    Stopping1.5s 
+
+ ⠼ Container lancache-watchdog      Stopping1.5s 
+
+ ⠼ Container lancache-retention     Stopping1.5s 
+
+ ⠼ Container lancache-ui            Stopping1.5s 
+
+[+] Stopping 0/5
+
+ ⠴ Container lancache-dns-standard  Stopping1.6s 
+
+ ⠴ Container lancache-dhcp-probe    Stopping1.6s 
+
+ ⠴ Container lancache-watchdog      Stopping1.6s 
+
+ ⠴ Container lancache-retention     Stopping1.6s 
+
+ ⠴ Container lancache-ui            Stopping1.6s 
+
+[+] Stopping 0/5
+
+ ⠦ Container lancache-dns-standard  Stopping1.7s 
+
+ ⠦ Container lancache-dhcp-probe    Stopping1.7s 
+
+ ⠦ Container lancache-watchdog      Stopping1.7s 
+
+ ⠦ Container lancache-retention     Stopping1.7s 
+
+ ⠦ Container lancache-ui            Stopping1.7s 
+
+[+] Stopping 0/5
+
+ ⠧ Container lancache-dns-standard  Stopping1.8s 
+
+ ⠧ Container lancache-dhcp-probe    Stopping1.8s 
+
+ ⠧ Container lancache-watchdog      Stopping1.8s 
+
+ ⠧ Container lancache-retention     Stopping1.8s 
+
+ ⠧ Container lancache-ui            Stopping1.8s 
+
+[+] Stopping 0/5
+
+ ⠇ Container lancache-dns-standard  Stopping1.9s 
+
+ ⠇ Container lancache-dhcp-probe    Stopping1.9s 
+
+ ⠇ Container lancache-watchdog      Stopping1.9s 
+
+ ⠇ Container lancache-retention     Stopping1.9s 
+
+ ⠇ Container lancache-ui            Stopping1.9s 
+
+[+] Stopping 0/5
+
+ ⠏ Container lancache-dns-standard  Stopping2.0s 
+
+ ⠏ Container lancache-dhcp-probe    Stopping2.0s 
+
+ ⠏ Container lancache-watchdog      Stopping2.0s 
+
+ ⠏ Container lancache-retention     Stopping2.0s 
+
+ ⠏ Container lancache-ui            Stopping2.0s 
+
+[+] Stopping 0/5
+
+ ⠋ Container lancache-dns-standard  Stopping2.1s 
+
+ ⠋ Container lancache-dhcp-probe    Stopping2.1s 
+
+ ⠋ Container lancache-watchdog      Stopping2.1s 
+
+ ⠋ Container lancache-retention     Stopping2.1s 
+
+ ⠋ Container lancache-ui            Stopping2.1s 
+
+[+] Stopping 0/5
+
+ ⠙ Container lancache-dns-standard  Stopping2.2s 
+
+ ⠙ Container lancache-dhcp-probe    Stopping2.2s 
+
+ ⠙ Container lancache-watchdog      Stopping2.2s 
+
+ ⠙ Container lancache-retention     Stopping2.2s 
+
+ ⠙ Container lancache-ui            Stopping2.2s 
+
+[+] Stopping 0/5
+
+ ⠹ Container lancache-dns-standard  Stopping2.3s 
+
+ ⠹ Container lancache-dhcp-probe    Stopping2.3s 
+
+ ⠹ Container lancache-watchdog      Stopping2.3s 
+
+ ⠹ Container lancache-retention     Stopping2.3s 
+
+ ⠹ Container lancache-ui            Stopping2.3s 
+
+[+] Stopping 0/5
+
+ ⠸ Container lancache-dns-standard  Stopping2.4s 
+
+ ⠸ Container lancache-dhcp-probe    Stopping2.4s 
+
+ ⠸ Container lancache-watchdog      Stopping2.4s 
+
+ ⠸ Container lancache-retention     Stopping2.4s 
+
+ ⠸ Container lancache-ui            Stopping2.4s 
+
+[+] Stopping 0/5
+
+ ⠼ Container lancache-dns-standard  Stopping2.5s 
+
+ ⠼ Container lancache-dhcp-probe    Stopping2.5s 
+
+ ⠼ Container lancache-watchdog      Stopping2.5s 
+
+ ⠼ Container lancache-retention     Stopping2.5s 
+
+ ⠼ Container lancache-ui            Stopping2.5s 
+
+[+] Stopping 0/5
+
+ ⠴ Container lancache-dns-standard  Stopping2.6s 
+
+ ⠴ Container lancache-dhcp-probe    Stopping2.6s 
+
+ ⠴ Container lancache-watchdog      Stopping2.6s 
+
+ ⠴ Container lancache-retention     Stopping2.6s 
+
+ ⠴ Container lancache-ui            Stopping2.6s 
+
+[+] Stopping 0/5
+
+ ⠦ Container lancache-dns-standard  Stopping2.7s 
+
+ ⠦ Container lancache-dhcp-probe    Stopping2.7s 
+
+ ⠦ Container lancache-watchdog      Stopping2.7s 
+
+ ⠦ Container lancache-retention     Stopping2.7s 
+
+ ⠦ Container lancache-ui            Stopping2.7s 
+
+[+] Stopping 0/5
+
+ ⠧ Container lancache-dns-standard  Stopping2.8s 
+
+ ⠧ Container lancache-dhcp-probe    Stopping2.8s 
+
+ ⠧ Container lancache-watchdog      Stopping2.8s 
+
+ ⠧ Container lancache-retention     Stopping2.8s 
+
+ ⠧ Container lancache-ui            Stopping2.8s 
+
+[+] Stopping 0/5
+
+ ⠇ Container lancache-dns-standard  Stopping2.9s 
+
+ ⠇ Container lancache-dhcp-probe    Stopping2.9s 
+
+ ⠇ Container lancache-watchdog      Stopping2.9s 
+
+ ⠇ Container lancache-retention     Stopping2.9s 
+
+ ⠇ Container lancache-ui            Stopping2.9s 
+
+[+] Stopping 0/5
+
+ ⠏ Container lancache-dns-standard  Stopping3.0s 
+
+ ⠏ Container lancache-dhcp-probe    Stopping3.0s 
+
+ ⠏ Container lancache-watchdog      Stopping3.0s 
+
+ ⠏ Container lancache-retention     Stopping3.0s 
+
+ ⠏ Container lancache-ui            Stopping3.0s 
+
+[+] Stopping 0/5
+
+ ⠋ Container lancache-dns-standard  Stopping3.1s 
+
+ ⠋ Container lancache-dhcp-probe    Stopping3.1s 
+
+ ⠋ Container lancache-watchdog      Stopping3.1s 
+
+ ⠋ Container lancache-retention     Stopping3.1s 
+
+ ⠋ Container lancache-ui            Stopping3.1s 
+
+[+] Stopping 0/5
+
+ ⠙ Container lancache-dns-standard  Stopping3.2s 
+
+ ⠙ Container lancache-dhcp-probe    Stopping3.2s 
+
+ ⠙ Container lancache-watchdog      Stopping3.2s 
+
+ ⠙ Container lancache-retention     Stopping3.2s 
+
+ ⠙ Container lancache-ui            Stopping3.2s 
+
+[+] Stopping 0/5
+
+ ⠹ Container lancache-dns-standard  Stopping3.3s 
+
+ ⠹ Container lancache-dhcp-probe    Stopping3.3s 
+
+ ⠹ Container lancache-watchdog      Stopping3.3s 
+
+ ⠹ Container lancache-retention     Stopping3.3s 
+
+ ⠹ Container lancache-ui            Stopping3.3s 
+
+[+] Stopping 0/5
+
+ ⠸ Container lancache-dns-standard  Stopping3.4s 
+
+ ⠸ Container lancache-dhcp-probe    Stopping3.4s 
+
+ ⠸ Container lancache-watchdog      Stopping3.4s 
+
+ ⠸ Container lancache-retention     Stopping3.4s 
+
+ ⠸ Container lancache-ui            Stopping3.4s 
+
+[+] Stopping 0/5
+
+ ⠼ Container lancache-dns-standard  Stopping3.5s 
+
+ ⠼ Container lancache-dhcp-probe    Stopping3.5s 
+
+ ⠼ Container lancache-watchdog      Stopping3.5s 
+
+ ⠼ Container lancache-retention     Stopping3.5s 
+
+ ⠼ Container lancache-ui            Stopping3.5s 
+
+[+] Stopping 0/5
+
+ ⠴ Container lancache-dns-standard  Stopping3.6s 
+
+ ⠴ Container lancache-dhcp-probe    Stopping3.6s 
+
+ ⠴ Container lancache-watchdog      Stopping3.6s 
+
+ ⠴ Container lancache-retention     Stopping3.6s 
+
+ ⠴ Container lancache-ui            Stopping3.6s 
+
+[+] Stopping 0/5
+
+ ⠦ Container lancache-dns-standard  Stopping3.7s 
+
+ ⠦ Container lancache-dhcp-probe    Stopping3.7s 
+
+ ⠦ Container lancache-watchdog      Stopping3.7s 
+
+ ⠦ Container lancache-retention     Stopping3.7s 
+
+ ⠦ Container lancache-ui            Stopping3.7s 
+
+[+] Stopping 0/5
+
+ ⠧ Container lancache-dns-standard  Stopping3.8s 
+
+ ⠧ Container lancache-dhcp-probe    Stopping3.8s 
+
+ ⠧ Container lancache-watchdog      Stopping3.8s 
+
+ ⠧ Container lancache-retention     Stopping3.8s 
+
+ ⠧ Container lancache-ui            Stopping3.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping3.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping3.9s 
+
+ ⠇ Container lancache-retention     Stopping3.9s 
+
+ ⠇ Container lancache-ui            Stopping3.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping4.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping4.0s 
+
+ ⠏ Container lancache-retention     Stopping4.0s 
+
+ ⠏ Container lancache-ui            Stopping4.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping4.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping4.1s 
+
+ ⠋ Container lancache-retention     Stopping4.1s 
+
+ ⠋ Container lancache-ui            Stopping4.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping4.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping4.2s 
+
+ ⠙ Container lancache-retention     Stopping4.2s 
+
+ ⠙ Container lancache-ui            Stopping4.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping4.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping4.3s 
+
+ ⠹ Container lancache-retention     Stopping4.3s 
+
+ ⠹ Container lancache-ui            Stopping4.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping4.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping4.4s 
+
+ ⠸ Container lancache-retention     Stopping4.4s 
+
+ ⠸ Container lancache-ui            Stopping4.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping4.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping4.5s 
+
+ ⠼ Container lancache-retention     Stopping4.5s 
+
+ ⠼ Container lancache-ui            Stopping4.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping4.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping4.6s 
+
+ ⠴ Container lancache-retention     Stopping4.6s 
+
+ ⠴ Container lancache-ui            Stopping4.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping4.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping4.7s 
+
+ ⠦ Container lancache-retention     Stopping4.7s 
+
+ ⠦ Container lancache-ui            Stopping4.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping4.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping4.8s 
+
+ ⠧ Container lancache-retention     Stopping4.8s 
+
+ ⠧ Container lancache-ui            Stopping4.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping4.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping4.9s 
+
+ ⠇ Container lancache-retention     Stopping4.9s 
+
+ ⠇ Container lancache-ui            Stopping4.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping5.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping5.0s 
+
+ ⠏ Container lancache-retention     Stopping5.0s 
+
+ ⠏ Container lancache-ui            Stopping5.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping5.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping5.1s 
+
+ ⠋ Container lancache-retention     Stopping5.1s 
+
+ ⠋ Container lancache-ui            Stopping5.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping5.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping5.2s 
+
+ ⠙ Container lancache-retention     Stopping5.2s 
+
+ ⠙ Container lancache-ui            Stopping5.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping5.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping5.3s 
+
+ ⠹ Container lancache-retention     Stopping5.3s 
+
+ ⠹ Container lancache-ui            Stopping5.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping5.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping5.4s 
+
+ ⠸ Container lancache-retention     Stopping5.4s 
+
+ ⠸ Container lancache-ui            Stopping5.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping5.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping5.5s 
+
+ ⠼ Container lancache-retention     Stopping5.5s 
+
+ ⠼ Container lancache-ui            Stopping5.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping5.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping5.6s 
+
+ ⠴ Container lancache-retention     Stopping5.6s 
+
+ ⠴ Container lancache-ui            Stopping5.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping5.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping5.7s 
+
+ ⠦ Container lancache-retention     Stopping5.7s 
+
+ ⠦ Container lancache-ui            Stopping5.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping5.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping5.8s 
+
+ ⠧ Container lancache-retention     Stopping5.8s 
+
+ ⠧ Container lancache-ui            Stopping5.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping5.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping5.9s 
+
+ ⠇ Container lancache-retention     Stopping5.9s 
+
+ ⠇ Container lancache-ui            Stopping5.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping6.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping6.0s 
+
+ ⠏ Container lancache-retention     Stopping6.0s 
+
+ ⠏ Container lancache-ui            Stopping6.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping6.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping6.1s 
+
+ ⠋ Container lancache-retention     Stopping6.1s 
+
+ ⠋ Container lancache-ui            Stopping6.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping6.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping6.2s 
+
+ ⠙ Container lancache-retention     Stopping6.2s 
+
+ ⠙ Container lancache-ui            Stopping6.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping6.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping6.3s 
+
+ ⠹ Container lancache-retention     Stopping6.3s 
+
+ ⠹ Container lancache-ui            Stopping6.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping6.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping6.4s 
+
+ ⠸ Container lancache-retention     Stopping6.4s 
+
+ ⠸ Container lancache-ui            Stopping6.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping6.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping6.5s 
+
+ ⠼ Container lancache-retention     Stopping6.5s 
+
+ ⠼ Container lancache-ui            Stopping6.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping6.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping6.6s 
+
+ ⠴ Container lancache-retention     Stopping6.6s 
+
+ ⠴ Container lancache-ui            Stopping6.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping6.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping6.7s 
+
+ ⠦ Container lancache-retention     Stopping6.7s 
+
+ ⠦ Container lancache-ui            Stopping6.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping6.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping6.8s 
+
+ ⠧ Container lancache-retention     Stopping6.8s 
+
+ ⠧ Container lancache-ui            Stopping6.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping6.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping6.9s 
+
+ ⠇ Container lancache-retention     Stopping6.9s 
+
+ ⠇ Container lancache-ui            Stopping6.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping7.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping7.0s 
+
+ ⠏ Container lancache-retention     Stopping7.0s 
+
+ ⠏ Container lancache-ui            Stopping7.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping7.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping7.1s 
+
+ ⠋ Container lancache-retention     Stopping7.1s 
+
+ ⠋ Container lancache-ui            Stopping7.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping7.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping7.2s 
+
+ ⠙ Container lancache-retention     Stopping7.2s 
+
+ ⠙ Container lancache-ui            Stopping7.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping7.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping7.3s 
+
+ ⠹ Container lancache-retention     Stopping7.3s 
+
+ ⠹ Container lancache-ui            Stopping7.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping7.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping7.4s 
+
+ ⠸ Container lancache-retention     Stopping7.4s 
+
+ ⠸ Container lancache-ui            Stopping7.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping7.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping7.5s 
+
+ ⠼ Container lancache-retention     Stopping7.5s 
+
+ ⠼ Container lancache-ui            Stopping7.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping7.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping7.6s 
+
+ ⠴ Container lancache-retention     Stopping7.6s 
+
+ ⠴ Container lancache-ui            Stopping7.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping7.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping7.7s 
+
+ ⠦ Container lancache-retention     Stopping7.7s 
+
+ ⠦ Container lancache-ui            Stopping7.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping7.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping7.8s 
+
+ ⠧ Container lancache-retention     Stopping7.8s 
+
+ ⠧ Container lancache-ui            Stopping7.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping7.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping7.9s 
+
+ ⠇ Container lancache-retention     Stopping7.9s 
+
+ ⠇ Container lancache-ui            Stopping7.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping8.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping8.0s 
+
+ ⠏ Container lancache-retention     Stopping8.0s 
+
+ ⠏ Container lancache-ui            Stopping8.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping8.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping8.1s 
+
+ ⠋ Container lancache-retention     Stopping8.1s 
+
+ ⠋ Container lancache-ui            Stopping8.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping8.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping8.2s 
+
+ ⠙ Container lancache-retention     Stopping8.2s 
+
+ ⠙ Container lancache-ui            Stopping8.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping8.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping8.3s 
+
+ ⠹ Container lancache-retention     Stopping8.3s 
+
+ ⠹ Container lancache-ui            Stopping8.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping8.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping8.4s 
+
+ ⠸ Container lancache-retention     Stopping8.4s 
+
+ ⠸ Container lancache-ui            Stopping8.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping8.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping8.5s 
+
+ ⠼ Container lancache-retention     Stopping8.5s 
+
+ ⠼ Container lancache-ui            Stopping8.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping8.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping8.6s 
+
+ ⠴ Container lancache-retention     Stopping8.6s 
+
+ ⠴ Container lancache-ui            Stopping8.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping8.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping8.7s 
+
+ ⠦ Container lancache-retention     Stopping8.7s 
+
+ ⠦ Container lancache-ui            Stopping8.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping8.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping8.8s 
+
+ ⠧ Container lancache-retention     Stopping8.8s 
+
+ ⠧ Container lancache-ui            Stopping8.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping8.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping8.9s 
+
+ ⠇ Container lancache-retention     Stopping8.9s 
+
+ ⠇ Container lancache-ui            Stopping8.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping9.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping9.0s 
+
+ ⠏ Container lancache-retention     Stopping9.0s 
+
+ ⠏ Container lancache-ui            Stopping9.0s 
+
+[+] Stopping 1/5
+
+ ⠋ Container lancache-dns-standard  Stopping9.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping9.1s 
+
+ ⠋ Container lancache-retention     Stopping9.1s 
+
+ ⠋ Container lancache-ui            Stopping9.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container lancache-dns-standard  Stopping9.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping9.2s 
+
+ ⠙ Container lancache-retention     Stopping9.2s 
+
+ ⠙ Container lancache-ui            Stopping9.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container lancache-dns-standard  Stopping9.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping9.3s 
+
+ ⠹ Container lancache-retention     Stopping9.3s 
+
+ ⠹ Container lancache-ui            Stopping9.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container lancache-dns-standard  Stopping9.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠸ Container lancache-watchdog      Stopping9.4s 
+
+ ⠸ Container lancache-retention     Stopping9.4s 
+
+ ⠸ Container lancache-ui            Stopping9.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container lancache-dns-standard  Stopping9.5s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠼ Container lancache-watchdog      Stopping9.5s 
+
+ ⠼ Container lancache-retention     Stopping9.5s 
+
+ ⠼ Container lancache-ui            Stopping9.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container lancache-dns-standard  Stopping9.6s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠴ Container lancache-watchdog      Stopping9.6s 
+
+ ⠴ Container lancache-retention     Stopping9.6s 
+
+ ⠴ Container lancache-ui            Stopping9.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container lancache-dns-standard  Stopping9.7s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠦ Container lancache-watchdog      Stopping9.7s 
+
+ ⠦ Container lancache-retention     Stopping9.7s 
+
+ ⠦ Container lancache-ui            Stopping9.7s 
+
+[+] Stopping 1/5
+
+ ⠧ Container lancache-dns-standard  Stopping9.8s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠧ Container lancache-watchdog      Stopping9.8s 
+
+ ⠧ Container lancache-retention     Stopping9.8s 
+
+ ⠧ Container lancache-ui            Stopping9.8s 
+
+[+] Stopping 1/5
+
+ ⠇ Container lancache-dns-standard  Stopping9.9s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠇ Container lancache-watchdog      Stopping9.9s 
+
+ ⠇ Container lancache-retention     Stopping9.9s 
+
+ ⠇ Container lancache-ui            Stopping9.9s 
+
+[+] Stopping 1/5
+
+ ⠏ Container lancache-dns-standard  Stopping10.0s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠏ Container lancache-watchdog      Stopping10.0s 
+
+ ⠏ Container lancache-retention     Stopping10.0s 
+
+ ⠏ Container lancache-ui            Stopping10.0s 
+
+[+] Stopping 2/5
+
+ ⠋ Container lancache-dns-standard  Stopping10.1s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠋ Container lancache-watchdog      Stopping10.1s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠋ Container lancache-ui            Stopping10.1s 
+
+[+] Stopping 2/5
+
+ ⠙ Container lancache-dns-standard  Stopping10.2s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠙ Container lancache-watchdog      Stopping10.2s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠙ Container lancache-ui            Stopping10.2s 
+
+[+] Stopping 2/5
+
+ ⠹ Container lancache-dns-standard  Stopping10.3s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ⠹ Container lancache-watchdog      Stopping10.3s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠹ Container lancache-ui            Stopping10.3s 
+
+[+] Stopping 3/5
+
+ ⠸ Container lancache-dns-standard  Stopping10.4s 
+
+ ✔ Container lancache-dhcp-probe    Stopped3.9s 
+
+ ✔ Container lancache-watchdog      Stopped10.4s 
+
+ ✔ Container lancache-retention     Stopped10.1s 
+
+ ⠸ Container lancache-ui            Stopping10.4s 
+
+[+] Stopping 4/5
+
+ ⠼ Container lancache-dns-standard         Stopping10.5s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠋ Container lancache-proxy                Stopping0.0s 
+
+ ⠋ Container lancache-netdata              Stopping0.0s 
+
+ ⠋ Container lancache-docker-socket-proxy  Stopping0.0s 
+
+[+] Stopping 4/8
+
+ ⠴ Container lancache-dns-standard         Stopping10.6s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠙ Container lancache-proxy                Stopping0.1s 
+
+ ⠙ Container lancache-netdata              Stopping0.1s 
+
+ ⠙ Container lancache-docker-socket-proxy  Stopping0.1s 
+
+[+] Stopping 5/8
+
+ ⠦ Container lancache-dns-standard         Stopping10.7s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠹ Container lancache-proxy                Stopping0.2s 
+
+ ⠹ Container lancache-netdata              Stopping0.2s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+[+] Stopping 6/8
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠸ Container lancache-proxy                Stopping0.3s 
+
+ ⠸ Container lancache-netdata              Stopping0.3s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠋ Container lancache-nats                 Stopping0.0s 
+
+[+] Stopping 6/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠼ Container lancache-proxy                Stopping0.4s 
+
+ ⠼ Container lancache-netdata              Stopping0.4s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ⠙ Container lancache-nats                 Stopping0.1s 
+
+[+] Stopping 7/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ⠴ Container lancache-proxy                Stopping0.5s 
+
+ ⠴ Container lancache-netdata              Stopping0.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠦ Container lancache-netdata              Stopping0.6s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠧ Container lancache-netdata              Stopping0.7s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠇ Container lancache-netdata              Stopping0.8s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠏ Container lancache-netdata              Stopping0.9s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠋ Container lancache-netdata              Stopping1.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠙ Container lancache-netdata              Stopping1.1s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠹ Container lancache-netdata              Stopping1.2s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠸ Container lancache-netdata              Stopping1.3s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠼ Container lancache-netdata              Stopping1.4s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠴ Container lancache-netdata              Stopping1.5s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠦ Container lancache-netdata              Stopping1.6s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 8/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ⠧ Container lancache-netdata              Stopping1.7s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+[+] Stopping 9/9
+
+ ✔ Container lancache-dns-standard         Stopped10.8s 
+
+ ✔ Container lancache-dhcp-probe           Stopped3.9s 
+
+ ✔ Container lancache-watchdog             Stopped10.4s 
+
+ ✔ Container lancache-retention            Stopped10.1s 
+
+ ✔ Container lancache-ui                   Stopped10.5s 
+
+ ✔ Container lancache-proxy                Stopped0.5s 
+
+ ✔ Container lancache-netdata              Stopped1.8s 
+
+ ✔ Container lancache-docker-socket-proxy  Stopped0.2s 
+
+ ✔ Container lancache-nats                 Stopped0.2s 
+
+  ✓ Copied lancache-ng_pdns-data-standard into /opt/lancache-ng/pdns/primary (5 entries, verified)
+
+  ✓ Copied lancache-ng_pdns-filter-state into /opt/lancache-ng/pdns-filter-state/primary (1 entries, verified)
+
+  ✓ Copied lancache-ng_logs-syslog-ng into /opt/lancache-ng/syslog-ng (1 entries, verified)
+
+
+
+▶ Validating Docker Compose configuration
+
+  ✓ Docker Compose configuration is valid
+
+
+
+▶ Starting Admin UI (first)
+
+WARN[0000] Found orphan containers ([lancache-dns-standard lancache-watchdog lancache-docker-socket-proxy lancache-nats lancache-dhcp-probe lancache-netdata lancache-retention]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
+
+[+] Running 5/0
+
+ ✔ Volume "lancache-ng_proxy-certs"      Created0.0s 
+
+ ✔ Volume "lancache-ng_proxy-cache"      Created0.0s 
+
+ ✔ Volume "lancache-ng_services-api"     Created0.0s 
+
+ ✔ Volume "lancache-ng_lancache-config"  Created0.0s 
+
+ ✔ Container lancache-ui                 Recreated0.0s 
+
+ ⠋ Container LanCache-NG-ui              Starting0.0s 
+
+[+] Running 5/6
+
+ ✔ Volume "lancache-ng_proxy-certs"      Created0.0s 
+
+ ✔ Volume "lancache-ng_proxy-cache"      Created0.0s 
+
+ ✔ Volume "lancache-ng_services-api"     Created0.0s 
+
+ ✔ Volume "lancache-ng_lancache-config"  Created0.0s 
+
+ ✔ Container lancache-ui                 Recreated0.0s 
+
+ ⠙ Container LanCache-NG-ui              Starting0.1s 
+
+[+] Running 6/6
+
+ ✔ Volume "lancache-ng_proxy-certs"      Created0.0s 
+
+ ✔ Volume "lancache-ng_proxy-cache"      Created0.0s 
+
+ ✔ Volume "lancache-ng_services-api"     Created0.0s 
+
+ ✔ Volume "lancache-ng_lancache-config"  Created0.0s 
+
+ ✔ Container lancache-ui                 Recreated0.0s 
+
+ ✔ Container LanCache-NG-ui              Started0.2s 
+
+
+
+▶ Verifying the Admin UI is healthy
+
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+
+  ↷ SKIP: DNS probe: dns is not part of this check
+
+
+
+▶ Starting the other services
+
+WARN[0000] Found orphan containers ([lancache-dns-standard lancache-watchdog lancache-docker-socket-proxy lancache-nats lancache-dhcp-probe lancache-netdata lancache-retention]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up. 
+
+[+] Creating 1/0
+
+ ✔ Container LanCache-NG-dhcp  Created0.0s 
+
+[+] Running 10/0
+
+ ✔ Container lancache-retention            Removed0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Removed0.0s 
+
+ ✔ Container lancache-dhcp-probe           Removed0.0s 
+
+ ✔ Container lancache-netdata              Removed0.0s 
+
+ ✔ Container lancache-dns-standard         Removed0.0s 
+
+ ✔ Container lancache-nats                 Removed0.0s 
+
+ ✔ Container lancache-watchdog             Removed0.0s 
+
+ ✔ Container LanCache-NG-dns               Created0.0s 
+
+ ✔ Container LanCache-NG-services          Created0.0s 
+
+ ✔ Container lancache-proxy                Recreated0.0s 
+
+ ⠋ Container LanCache-NG-proxy             Starting0.0s 
+
+[+] Running 10/11
+
+ ✔ Container lancache-retention            Removed0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Removed0.0s 
+
+ ✔ Container lancache-dhcp-probe           Removed0.0s 
+
+ ✔ Container lancache-netdata              Removed0.0s 
+
+ ✔ Container lancache-dns-standard         Removed0.0s 
+
+ ✔ Container lancache-nats                 Removed0.0s 
+
+ ✔ Container lancache-watchdog             Removed0.0s 
+
+ ✔ Container LanCache-NG-dns               Created0.0s 
+
+ ✔ Container LanCache-NG-services          Created0.0s 
+
+ ✔ Container lancache-proxy                Recreated0.0s 
+
+ ⠙ Container LanCache-NG-proxy             Starting0.1s 
+
+[+] Running 10/11
+
+ ✔ Container lancache-retention            Removed0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Removed0.0s 
+
+ ✔ Container lancache-dhcp-probe           Removed0.0s 
+
+ ✔ Container lancache-netdata              Removed0.0s 
+
+ ✔ Container lancache-dns-standard         Removed0.0s 
+
+ ✔ Container lancache-nats                 Removed0.0s 
+
+ ✔ Container lancache-watchdog             Removed0.0s 
+
+ ✔ Container LanCache-NG-dns               Created0.0s 
+
+ ✔ Container LanCache-NG-services          Created0.0s 
+
+ ✔ Container lancache-proxy                Recreated0.0s 
+
+ ⠹ Container LanCache-NG-proxy             Starting0.2s 
+
+[+] Running 11/11
+
+ ✔ Container lancache-retention            Removed0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Removed0.0s 
+
+ ✔ Container lancache-dhcp-probe           Removed0.0s 
+
+ ✔ Container lancache-netdata              Removed0.0s 
+
+ ✔ Container lancache-dns-standard         Removed0.0s 
+
+ ✔ Container lancache-nats                 Removed0.0s 
+
+ ✔ Container lancache-watchdog             Removed0.0s 
+
+ ✔ Container LanCache-NG-dns               Created0.0s 
+
+ ✔ Container LanCache-NG-services          Started0.0s 
+
+ ✔ Container lancache-proxy                Recreated0.0s 
+
+ ✔ Container LanCache-NG-proxy             Started0.3s 
+
+[+] Running 11/11
+
+ ✔ Container lancache-retention            Removed0.0s 
+
+ ✔ Container lancache-docker-socket-proxy  Removed0.0s 
+
+ ✔ Container lancache-dhcp-probe           Removed0.0s 
+
+ ✔ Container lancache-netdata              Removed0.0s 
+
+ ✔ Container lancache-dns-standard         Removed0.0s 
+
+ ✔ Container lancache-nats                 Removed0.0s 
+
+ ✔ Container lancache-watchdog             Removed0.0s 
+
+ ✔ Container LanCache-NG-dns               Started0.0s 
+
+ ✔ Container LanCache-NG-services          Started0.0s 
+
+ ✔ Container lancache-proxy                Recreated0.0s 
+
+ ✔ Container LanCache-NG-proxy             Started0.3s 
+
+
+
+▶ Verifying the whole stack is healthy
+
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+
+  ✓ Health check passed: no service got worse
+
+  ✓ Quickstart install migrated to /opt/lancache-ng/deploy/prod; its old Docker volumes were kept
+
+  ⚠ Old logs and snapshots without a place in the new stack stay in: lancache-ng_netdataconfig lancache-ng_nats-conf lancache-ng_logs lancache-ng_netdatacache lancache-ng_nats-logs lancache-ng_dns-logs-standard lancache-ng_proxy-logs lancache-ng_syslog-data lancache-ng_watchdog-logs lancache-ng_netdata-logs lancache-ng_netdatalib lancache-ng_nats-data lancache-ng_pdns-config-snapshots-standard lancache-ng_proxy-config-snapshots lancache-ng_ui-logs. Remove them with docker volume rm when no longer needed.
+
+
+
+▶ Docker userland-proxy: unset -> false
+
+  Docker restarts once; every container on this host restarts with it.
+
+  Change it and restart Docker now? [Y/n] [Y]: 
+[FAHRER antwortet: y]
+y
+
+  ✓ Docker userland-proxy is false
+
+
+
+▶ Capturing pre-update health baseline
+
+
+
+▶ Pausing convergence timer
+
+
+
+▶ Creating pre-update rollback backup
+
+
+
+▶ Creating config backup
+
+
+
+▶ Stopping stack for consistent backup/restore
+
+[+] Stopping 1/0
+
+ ⠋ Container LanCache-NG-proxy     Stopping0.1s 
+
+ ⠋ Container LanCache-NG-ui        Stopping0.1s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠋ Container LanCache-NG-services  Stopping0.1s 
+
+ ⠋ Container LanCache-NG-dns       Stopping0.1s 
+
+[+] Stopping 1/5
+
+ ⠙ Container LanCache-NG-proxy     Stopping0.2s 
+
+ ⠙ Container LanCache-NG-ui        Stopping0.2s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠙ Container LanCache-NG-services  Stopping0.2s 
+
+ ⠙ Container LanCache-NG-dns       Stopping0.2s 
+
+[+] Stopping 1/5
+
+ ⠹ Container LanCache-NG-proxy     Stopping0.3s 
+
+ ⠹ Container LanCache-NG-ui        Stopping0.3s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠹ Container LanCache-NG-services  Stopping0.3s 
+
+ ⠹ Container LanCache-NG-dns       Stopping0.3s 
+
+[+] Stopping 1/5
+
+ ⠸ Container LanCache-NG-proxy     Stopping0.4s 
+
+ ⠸ Container LanCache-NG-ui        Stopping0.4s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠸ Container LanCache-NG-services  Stopping0.4s 
+
+ ⠸ Container LanCache-NG-dns       Stopping0.4s 
+
+[+] Stopping 1/5
+
+ ⠼ Container LanCache-NG-proxy     Stopping0.5s 
+
+ ⠼ Container LanCache-NG-ui        Stopping0.5s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠼ Container LanCache-NG-services  Stopping0.5s 
+
+ ⠼ Container LanCache-NG-dns       Stopping0.5s 
+
+[+] Stopping 1/5
+
+ ⠴ Container LanCache-NG-proxy     Stopping0.6s 
+
+ ⠴ Container LanCache-NG-ui        Stopping0.6s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠴ Container LanCache-NG-services  Stopping0.6s 
+
+ ⠴ Container LanCache-NG-dns       Stopping0.6s 
+
+[+] Stopping 1/5
+
+ ⠦ Container LanCache-NG-proxy     Stopping0.7s 
+
+ ⠦ Container LanCache-NG-ui        Stopping0.7s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠦ Container LanCache-NG-services  Stopping0.7s 
+
+ ⠦ Container LanCache-NG-dns       Stopping0.7s 
+
+[+] Stopping 2/5
+
+ ⠧ Container LanCache-NG-proxy     Stopping0.8s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠧ Container LanCache-NG-services  Stopping0.8s 
+
+ ⠧ Container LanCache-NG-dns       Stopping0.8s 
+
+[+] Stopping 2/5
+
+ ⠇ Container LanCache-NG-proxy     Stopping0.9s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠇ Container LanCache-NG-services  Stopping0.9s 
+
+ ⠇ Container LanCache-NG-dns       Stopping0.9s 
+
+[+] Stopping 2/5
+
+ ⠏ Container LanCache-NG-proxy     Stopping1.0s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠏ Container LanCache-NG-services  Stopping1.0s 
+
+ ⠏ Container LanCache-NG-dns       Stopping1.0s 
+
+[+] Stopping 2/5
+
+ ⠋ Container LanCache-NG-proxy     Stopping1.1s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠋ Container LanCache-NG-services  Stopping1.1s 
+
+ ⠋ Container LanCache-NG-dns       Stopping1.1s 
+
+[+] Stopping 2/5
+
+ ⠙ Container LanCache-NG-proxy     Stopping1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠙ Container LanCache-NG-services  Stopping1.2s 
+
+ ⠙ Container LanCache-NG-dns       Stopping1.2s 
+
+[+] Stopping 3/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠹ Container LanCache-NG-services  Stopping1.3s 
+
+ ⠹ Container LanCache-NG-dns       Stopping1.3s 
+
+[+] Stopping 3/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠸ Container LanCache-NG-services  Stopping1.4s 
+
+ ⠸ Container LanCache-NG-dns       Stopping1.4s 
+
+[+] Stopping 3/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ⠼ Container LanCache-NG-services  Stopping1.5s 
+
+ ⠼ Container LanCache-NG-dns       Stopping1.5s 
+
+[+] Stopping 4/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+
+ ⠴ Container LanCache-NG-dns       Stopping1.6s 
+
+[+] Stopping 4/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+
+ ⠦ Container LanCache-NG-dns       Stopping1.7s 
+
+[+] Stopping 4/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+
+ ⠧ Container LanCache-NG-dns       Stopping1.8s 
+
+[+] Stopping 4/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+
+ ⠇ Container LanCache-NG-dns       Stopping1.9s 
+
+[+] Stopping 5/5
+
+ ✔ Container LanCache-NG-proxy     Stopped1.2s 
+
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+
+ ✔ Container LanCache-NG-dns       Stopped1.9s 
+
+  ✓ Included: /opt/lancache-ng/ca
+
+  ✓ Included: /opt/lancache-ng/cachehamster
+
+  ✓ Included: /opt/lancache-ng/deploy/prod/.env
+
+  ✓ Included: /opt/lancache-ng/deploy/prod/docker-compose.yml
+
+  ✓ Included: /opt/lancache-ng/kea
+
+  ✓ Included: /opt/lancache-ng/ntp
+
+  ✓ Included: /opt/lancache-ng/pdns-filter-state/primary
+
+  ✓ Included: /opt/lancache-ng/pdns/primary
+
+  ✓ Included: /opt/lancache-ng/services/dns/cdn-domains.txt
+
+  ✓ Included: /opt/lancache-ng/services/ui/nginx
+
+  ✓ Included: /opt/lancache-ng/services/ui/src/lang
+
+  ✓ Included: /opt/lancache-ng/services/ui/src/static
+
+  ✓ Included: /opt/lancache-ng/services/ui/src/templates
+
+  ✓ Including Docker volume: lancache-ng_dns-logs-standard
+
+  ✓ Including Docker volume: lancache-ng_lancache-config
+
+  ✓ Including Docker volume: lancache-ng_logs
+
+  ✓ Including Docker volume: lancache-ng_logs-syslog-ng
+
+  ✓ Including Docker volume: lancache-ng_nats-conf
+
+  ✓ Including Docker volume: lancache-ng_nats-data
+
+  ✓ Including Docker volume: lancache-ng_nats-logs
+
+  ✓ Including Docker volume: lancache-ng_netdata-logs
+
+  ✓ Including Docker volume: lancache-ng_netdatacache
+
+  ✓ Including Docker volume: lancache-ng_netdataconfig
+
+  ✓ Including Docker volume: lancache-ng_netdatalib
+
+  ✓ Including Docker volume: lancache-ng_pdns-config-snapshots-standard
+
+  ✓ Including Docker volume: lancache-ng_pdns-data-standard
+
+  ✓ Including Docker volume: lancache-ng_pdns-filter-state
+
+  ↷ SKIP: Cache volume lancache-ng_proxy-cache: a config backup leaves it out
+
+  ✓ Including Docker volume: lancache-ng_proxy-certs
+
+  ✓ Including Docker volume: lancache-ng_proxy-config-snapshots
+
+  ✓ Including Docker volume: lancache-ng_proxy-logs
+
+  ✓ Including Docker volume: lancache-ng_retention-state
+
+  ✓ Including Docker volume: lancache-ng_services-api
+
+tar: ./lancache-ui.sock: socket ignored
+
+tar: ./watchdog.sock: socket ignored
+
+tar: ./cachehamster.sock: socket ignored
+
+  ✓ Including Docker volume: lancache-ng_shared-secrets
+
+  ✓ Including Docker volume: lancache-ng_syslog-data
+
+  ✓ Including Docker volume: lancache-ng_ui-data
+
+  ✓ Including Docker volume: lancache-ng_ui-logs
+
+  ✓ Including Docker volume: lancache-ng_watchdog-logs
+
+  ✓ Including Docker volume: lancache-ng_watchdog-status
+
+  ✓ Backup written: /var/backups/lancache-ng/lancache-ng-config-20261227T135943Z.tar.gz
+
+
+
+▶ Starting stack
+
+[+] Running 4/0
+
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+
+ ✔ Container LanCache-NG-dns       Created0.0s 
+
+ ✔ Container LanCache-NG-ui        Created0.0s 
+
+ ✔ Container LanCache-NG-services  Created0.0s 
+
+[+] Running 4/4
+
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+
+ ✔ Container LanCache-NG-dns       Created0.0s 
+
+ ✔ Container LanCache-NG-ui        Created0.0s 
+
+ ✔ Container LanCache-NG-services  Created0.0s 
+
+[+] Running 4/4
+
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+
+ ✔ Container LanCache-NG-dns       Created0.0s 
+
+ ✔ Container LanCache-NG-ui        Started0.0s 
+
+ ✔ Container LanCache-NG-services  Created0.0s 
+
+[+] Running 4/4
+
+ ✔ Container LanCache-NG-proxy     Started0.0s 
+
+ ✔ Container LanCache-NG-dns       Created0.0s 
+
+ ✔ Container LanCache-NG-ui        Started0.0s 
+
+ ✔ Container LanCache-NG-services  Started0.0s 
+
+[+] Running 4/4
+
+ ✔ Container LanCache-NG-proxy     Started0.0s 
+
+ ✔ Container LanCache-NG-dns       Started0.0s 
+
+ ✔ Container LanCache-NG-ui        Started0.0s 
+
+ ✔ Container LanCache-NG-services  Started0.0s 
+
+
+
+▶ Moving the stack to /opt/lancache-ng/nightly (channel nightly)
+
+Cloning into '/opt/lancache-ng/nightly'...
+
+remote: Enumerating objects: 62715, done.
+
+remote: Counting objects:   0% (1/62715)
+remote: Counting objects:   1% (628/62715)
+remote: Counting objects:   2% (1255/62715)
+remote: Counting objects:   3% (1882/62715)
+remote: Counting objects:   4% (2509/62715)
+remote: Counting objects:   5% (3136/62715)
+remote: Counting objects:   6% (3763/62715)
+remote: Counting objects:   7% (4391/62715)
+remote: Counting objects:   8% (5018/62715)
+remote: Counting objects:   9% (5645/62715)
+remote: Counting objects:  10% (6272/62715)
+remote: Counting objects:  11% (6899/62715)
+remote: Counting objects:  12% (7526/62715)
+remote: Counting objects:  13% (8153/62715)
+remote: Counting objects:  14% (8781/62715)
+remote: Counting objects:  15% (9408/62715)
+remote: Counting objects:  16% (10035/62715)
+remote: Counting objects:  17% (10662/62715)
+remote: Counting objects:  18% (11289/62715)
+remote: Counting objects:  19% (11916/62715)
+remote: Counting objects:  20% (12543/62715)
+remote: Counting objects:  21% (13171/62715)
+remote: Counting objects:  22% (13798/62715)
+remote: Counting objects:  23% (14425/62715)
+remote: Counting objects:  24% (15052/62715)
+remote: Counting objects:  25% (15679/62715)
+remote: Counting objects:  26% (16306/62715)
+remote: Counting objects:  27% (16934/62715)
+remote: Counting objects:  28% (17561/62715)
+remote: Counting objects:  29% (18188/62715)
+remote: Counting objects:  30% (18815/62715)
+remote: Counting objects:  31% (19442/62715)
+remote: Counting objects:  32% (20069/62715)
+remote: Counting objects:  33% (20696/62715)
+remote: Counting objects:  34% (21324/62715)
+remote: Counting objects:  35% (21951/62715)
+remote: Counting objects:  36% (22578/62715)
+remote: Counting objects:  37% (23205/62715)
+remote: Counting objects:  38% (23832/62715)
+remote: Counting objects:  39% (24459/62715)
+remote: Counting objects:  40% (25086/62715)
+remote: Counting objects:  41% (25714/62715)
+remote: Counting objects:  42% (26341/62715)
+remote: Counting objects:  43% (26968/62715)
+remote: Counting objects:  44% (27595/62715)
+remote: Counting objects:  45% (28222/62715)
+remote: Counting objects:  46% (28849/62715)
+remote: Counting objects:  47% (29477/62715)
+remote: Counting objects:  48% (30104/62715)
+remote: Counting objects:  49% (30731/62715)
+remote: Counting objects:  50% (31358/62715)
+remote: Counting objects:  51% (31985/62715)
+remote: Counting objects:  52% (32612/62715)
+remote: Counting objects:  53% (33239/62715)
+remote: Counting objects:  54% (33867/62715)
+remote: Counting objects:  55% (34494/62715)
+remote: Counting objects:  56% (35121/62715)
+remote: Counting objects:  57% (35748/62715)
+remote: Counting objects:  58% (36375/62715)
+remote: Counting objects:  59% (37002/62715)
+remote: Counting objects:  60% (37629/62715)
+remote: Counting objects:  61% (38257/62715)
+remote: Counting objects:  62% (38884/62715)
+remote: Counting objects:  63% (39511/62715)
+remote: Counting objects:  64% (40138/62715)
+remote: Counting objects:  65% (40765/62715)
+remote: Counting objects:  66% (41392/62715)
+remote: Counting objects:  67% (42020/62715)
+remote: Counting objects:  68% (42647/62715)
+remote: Counting objects:  69% (43274/62715)
+remote: Counting objects:  70% (43901/62715)
+remote: Counting objects:  71% (44528/62715)
+remote: Counting objects:  72% (45155/62715)
+remote: Counting objects:  73% (45782/62715)
+remote: Counting objects:  74% (46410/62715)
+remote: Counting objects:  75% (47037/62715)
+remote: Counting objects:  76% (47664/62715)
+remote: Counting objects:  77% (48291/62715)
+remote: Counting objects:  78% (48918/62715)
+remote: Counting objects:  79% (49545/62715)
+remote: Counting objects:  80% (50172/62715)
+remote: Counting objects:  81% (50800/62715)
+remote: Counting objects:  82% (51427/62715)
+remote: Counting objects:  83% (52054/62715)
+remote: Counting objects:  84% (52681/62715)
+remote: Counting objects:  85% (53308/62715)
+remote: Counting objects:  86% (53935/62715)
+remote: Counting objects:  87% (54563/62715)
+remote: Counting objects:  88% (55190/62715)
+remote: Counting objects:  89% (55817/62715)
+remote: Counting objects:  90% (56444/62715)
+remote: Counting objects:  91% (57071/62715)
+remote: Counting objects:  92% (57698/62715)
+remote: Counting objects:  93% (58325/62715)
+remote: Counting objects:  94% (58953/62715)
+remote: Counting objects:  95% (59580/62715)
+remote: Counting objects:  96% (60207/62715)
+remote: Counting objects:  97% (60834/62715)
+remote: Counting objects:  98% (61461/62715)
+remote: Counting objects:  99% (62088/62715)
+remote: Counting objects: 100% (62715/62715)
+remote: Counting objects: 100% (62715/62715), done.
+
+remote: Compressing objects:   0% (1/16855)
+remote: Compressing objects:   1% (169/16855)
+remote: Compressing objects:   2% (338/16855)
+remote: Compressing objects:   3% (506/16855)
+remote: Compressing objects:   4% (675/16855)
+remote: Compressing objects:   5% (843/16855)
+remote: Compressing objects:   6% (1012/16855)
+remote: Compressing objects:   7% (1180/16855)
+remote: Compressing objects:   8% (1349/16855)
+remote: Compressing objects:   9% (1517/16855)
+remote: Compressing objects:  10% (1686/16855)
+remote: Compressing objects:  11% (1855/16855)
+remote: Compressing objects:  12% (2023/16855)
+remote: Compressing objects:  13% (2192/16855)
+remote: Compressing objects:  14% (2360/16855)
+remote: Compressing objects:  15% (2529/16855)
+remote: Compressing objects:  16% (2697/16855)
+remote: Compressing objects:  17% (2866/16855)
+remote: Compressing objects:  18% (3034/16855)
+remote: Compressing objects:  19% (3203/16855)
+remote: Compressing objects:  20% (3371/16855)
+remote: Compressing objects:  21% (3540/16855)
+remote: Compressing objects:  22% (3709/16855)
+remote: Compressing objects:  23% (3877/16855)
+remote: Compressing objects:  24% (4046/16855)
+remote: Compressing objects:  25% (4214/16855)
+remote: Compressing objects:  26% (4383/16855)
+remote: Compressing objects:  27% (4551/16855)
+remote: Compressing objects:  28% (4720/16855)
+remote: Compressing objects:  29% (4888/16855)
+remote: Compressing objects:  30% (5057/16855)
+remote: Compressing objects:  31% (5226/16855)
+remote: Compressing objects:  32% (5394/16855)
+remote: Compressing objects:  33% (5563/16855)
+remote: Compressing objects:  34% (5731/16855)
+remote: Compressing objects:  35% (5900/16855)
+remote: Compressing objects:  36% (6068/16855)
+remote: Compressing objects:  37% (6237/16855)
+remote: Compressing objects:  38% (6405/16855)
+remote: Compressing objects:  39% (6574/16855)
+remote: Compressing objects:  40% (6742/16855)
+remote: Compressing objects:  41% (6911/16855)
+remote: Compressing objects:  42% (7080/16855)
+remote: Compressing objects:  43% (7248/16855)
+remote: Compressing objects:  44% (7417/16855)
+remote: Compressing objects:  45% (7585/16855)
+remote: Compressing objects:  46% (7754/16855)
+remote: Compressing objects:  47% (7922/16855)
+remote: Compressing objects:  48% (8091/16855)
+remote: Compressing objects:  49% (8259/16855)
+remote: Compressing objects:  50% (8428/16855)
+remote: Compressing objects:  51% (8597/16855)
+remote: Compressing objects:  52% (8765/16855)
+remote: Compressing objects:  53% (8934/16855)
+remote: Compressing objects:  54% (9102/16855)
+remote: Compressing objects:  55% (9271/16855)
+remote: Compressing objects:  56% (9439/16855)
+remote: Compressing objects:  57% (9608/16855)
+remote: Compressing objects:  58% (9776/16855)
+remote: Compressing objects:  59% (9945/16855)
+remote: Compressing objects:  60% (10113/16855)
+remote: Compressing objects:  61% (10282/16855)
+remote: Compressing objects:  62% (10451/16855)
+remote: Compressing objects:  63% (10619/16855)
+remote: Compressing objects:  64% (10788/16855)
+remote: Compressing objects:  65% (10956/16855)
+remote: Compressing objects:  66% (11125/16855)
+remote: Compressing objects:  67% (11293/16855)
+remote: Compressing objects:  68% (11462/16855)
+remote: Compressing objects:  69% (11630/16855)
+remote: Compressing objects:  70% (11799/16855)
+remote: Compressing objects:  71% (11968/16855)
+remote: Compressing objects:  72% (12136/16855)
+remote: Compressing objects:  73% (12305/16855)
+remote: Compressing objects:  74% (12473/16855)
+remote: Compressing objects:  75% (12642/16855)
+remote: Compressing objects:  76% (12810/16855)
+remote: Compressing objects:  77% (12979/16855)
+remote: Compressing objects:  78% (13147/16855)
+remote: Compressing objects:  79% (13316/16855)
+remote: Compressing objects:  80% (13484/16855)
+remote: Compressing objects:  81% (13653/16855)
+remote: Compressing objects:  82% (13822/16855)
+remote: Compressing objects:  83% (13990/16855)
+remote: Compressing objects:  84% (14159/16855)
+remote: Compressing objects:  85% (14327/16855)
+remote: Compressing objects:  86% (14496/16855)
+remote: Compressing objects:  87% (14664/16855)
+remote: Compressing objects:  88% (14833/16855)
+remote: Compressing objects:  89% (15001/16855)
+remote: Compressing objects:  90% (15170/16855)
+remote: Compressing objects:  91% (15339/16855)
+remote: Compressing objects:  92% (15507/16855)
+remote: Compressing objects:  93% (15676/16855)
+remote: Compressing objects:  94% (15844/16855)
+remote: Compressing objects:  95% (16013/16855)
+remote: Compressing objects:  96% (16181/16855)
+remote: Compressing objects:  97% (16350/16855)
+remote: Compressing objects:  98% (16518/16855)
+remote: Compressing objects:  99% (16687/16855)
+remote: Compressing objects: 100% (16855/16855)
+remote: Compressing objects: 100% (16855/16855), done.
+
+Receiving objects:   0% (1/62715)
+Receiving objects:   1% (628/62715)
+Receiving objects:   2% (1255/62715)
+Receiving objects:   3% (1882/62715)
+Receiving objects:   4% (2509/62715)
+Receiving objects:   5% (3136/62715)
+Receiving objects:   6% (3763/62715)
+Receiving objects:   7% (4391/62715)
+Receiving objects:   8% (5018/62715)
+Receiving objects:   9% (5645/62715)
+Receiving objects:  10% (6272/62715)
+Receiving objects:  11% (6899/62715)
+Receiving objects:  12% (7526/62715)
+Receiving objects:  13% (8153/62715)
+Receiving objects:  14% (8781/62715)
+Receiving objects:  15% (9408/62715)
+Receiving objects:  16% (10035/62715)
+Receiving objects:  17% (10662/62715)
+Receiving objects:  18% (11289/62715)
+Receiving objects:  19% (11916/62715)
+Receiving objects:  20% (12543/62715)
+Receiving objects:  21% (13171/62715)
+Receiving objects:  22% (13798/62715)
+Receiving objects:  23% (14425/62715)
+Receiving objects:  24% (15052/62715)
+Receiving objects:  25% (15679/62715)
+Receiving objects:  26% (16306/62715)
+Receiving objects:  27% (16934/62715)
+Receiving objects:  28% (17561/62715)
+Receiving objects:  29% (18188/62715)
+Receiving objects:  30% (18815/62715)
+Receiving objects:  31% (19442/62715)
+Receiving objects:  32% (20069/62715)
+Receiving objects:  33% (20696/62715)
+Receiving objects:  34% (21324/62715)
+Receiving objects:  35% (21951/62715)
+Receiving objects:  36% (22578/62715)
+Receiving objects:  37% (23205/62715)
+Receiving objects:  38% (23832/62715)
+Receiving objects:  39% (24459/62715)
+Receiving objects:  40% (25086/62715)
+Receiving objects:  41% (25714/62715)
+Receiving objects:  42% (26341/62715)
+Receiving objects:  43% (26968/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  44% (27595/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  45% (28222/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  46% (28849/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  47% (29477/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  48% (30104/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  49% (30731/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  50% (31358/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  51% (31985/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  52% (32612/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  53% (33239/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  54% (33867/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  55% (34494/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  56% (35121/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  57% (35748/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  58% (36375/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  59% (37002/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  60% (37629/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  61% (38257/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  62% (38884/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  63% (39511/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  64% (40138/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  65% (40765/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  66% (41392/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  67% (42020/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  68% (42647/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  69% (43274/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  70% (43901/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  71% (44528/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  72% (45155/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  73% (45782/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  74% (46410/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  75% (47037/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  76% (47664/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  77% (48291/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  78% (48918/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  79% (49545/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  80% (50172/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  81% (50800/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  82% (51427/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  83% (52054/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  84% (52681/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  85% (53308/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  86% (53935/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  87% (54563/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  88% (55190/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  89% (55817/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  90% (56444/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  91% (57071/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  92% (57698/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  93% (58325/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  94% (58953/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  95% (59580/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  96% (60207/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  97% (60834/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  98% (61461/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  99% (62088/62715), 21.11 MiB | 42.21 MiB/s
+Receiving objects:  99% (62161/62715), 49.68 MiB | 49.67 MiB/s
+Receiving objects:  99% (62573/62715), 94.64 MiB | 47.31 MiB/s
+remote: Total 62715 (delta 43378), reused 62710 (delta 43374), pack-reused 0 (from 0)
+
+Receiving objects: 100% (62715/62715), 116.26 MiB | 46.50 MiB/s
+Receiving objects: 100% (62715/62715), 124.02 MiB | 46.28 MiB/s, done.
+
+Resolving deltas:   0% (0/43378)
+Resolving deltas:   1% (434/43378)
+Resolving deltas:   2% (868/43378)
+Resolving deltas:   3% (1302/43378)
+Resolving deltas:   4% (1736/43378)
+Resolving deltas:   5% (2169/43378)
+Resolving deltas:   6% (2604/43378)
+Resolving deltas:   7% (3037/43378)
+Resolving deltas:   8% (3471/43378)
+Resolving deltas:   9% (3905/43378)
+Resolving deltas:  10% (4338/43378)
+Resolving deltas:  11% (4773/43378)
+Resolving deltas:  12% (5207/43378)
+Resolving deltas:  13% (5640/43378)
+Resolving deltas:  14% (6073/43378)
+Resolving deltas:  15% (6507/43378)
+Resolving deltas:  16% (6941/43378)
+Resolving deltas:  17% (7375/43378)
+Resolving deltas:  18% (7810/43378)
+Resolving deltas:  19% (8242/43378)
+Resolving deltas:  20% (8676/43378)
+Resolving deltas:  21% (9110/43378)
+Resolving deltas:  22% (9544/43378)
+Resolving deltas:  23% (9978/43378)
+Resolving deltas:  24% (10411/43378)
+Resolving deltas:  25% (10845/43378)
+Resolving deltas:  26% (11279/43378)
+Resolving deltas:  27% (11714/43378)
+Resolving deltas:  28% (12147/43378)
+Resolving deltas:  29% (12580/43378)
+Resolving deltas:  30% (13014/43378)
+Resolving deltas:  31% (13448/43378)
+Resolving deltas:  32% (13881/43378)
+Resolving deltas:  33% (14315/43378)
+Resolving deltas:  34% (14749/43378)
+Resolving deltas:  35% (15183/43378)
+Resolving deltas:  36% (15617/43378)
+Resolving deltas:  37% (16050/43378)
+Resolving deltas:  38% (16485/43378)
+Resolving deltas:  39% (16918/43378)
+Resolving deltas:  40% (17352/43378)
+Resolving deltas:  41% (17785/43378)
+Resolving deltas:  42% (18219/43378)
+Resolving deltas:  43% (18654/43378)
+Resolving deltas:  44% (19087/43378)
+Resolving deltas:  45% (19521/43378)
+Resolving deltas:  46% (19954/43378)
+Resolving deltas:  47% (20388/43378)
+Resolving deltas:  48% (20822/43378)
+Resolving deltas:  49% (21257/43378)
+Resolving deltas:  50% (21689/43378)
+Resolving deltas:  51% (22123/43378)
+Resolving deltas:  52% (22557/43378)
+Resolving deltas:  53% (22991/43378)
+Resolving deltas:  54% (23425/43378)
+Resolving deltas:  55% (23858/43378)
+Resolving deltas:  56% (24292/43378)
+Resolving deltas:  57% (24727/43378)
+Resolving deltas:  58% (25160/43378)
+Resolving deltas:  59% (25595/43378)
+Resolving deltas:  60% (26027/43378)
+Resolving deltas:  61% (26461/43378)
+Resolving deltas:  62% (26896/43378)
+Resolving deltas:  63% (27329/43378)
+Resolving deltas:  64% (27762/43378)
+Resolving deltas:  65% (28196/43378)
+Resolving deltas:  66% (28630/43378)
+Resolving deltas:  67% (29064/43378)
+Resolving deltas:  68% (29499/43378)
+Resolving deltas:  69% (29931/43378)
+Resolving deltas:  70% (30365/43378)
+Resolving deltas:  71% (30800/43378)
+Resolving deltas:  72% (31233/43378)
+Resolving deltas:  73% (31666/43378)
+Resolving deltas:  74% (32100/43378)
+Resolving deltas:  75% (32535/43378)
+Resolving deltas:  76% (32968/43378)
+Resolving deltas:  77% (33402/43378)
+Resolving deltas:  78% (33835/43378)
+Resolving deltas:  79% (34269/43378)
+Resolving deltas:  80% (34704/43378)
+Resolving deltas:  81% (35137/43378)
+Resolving deltas:  82% (35570/43378)
+Resolving deltas:  83% (36004/43378)
+Resolving deltas:  84% (36438/43378)
+Resolving deltas:  85% (36872/43378)
+Resolving deltas:  86% (37306/43378)
+Resolving deltas:  87% (37739/43378)
+Resolving deltas:  88% (38173/43378)
+Resolving deltas:  89% (38607/43378)
+Resolving deltas:  90% (39041/43378)
+Resolving deltas:  91% (39474/43378)
+Resolving deltas:  92% (39908/43378)
+Resolving deltas:  93% (40342/43378)
+Resolving deltas:  94% (40781/43378)
+Resolving deltas:  95% (41210/43378)
+Resolving deltas:  95% (41480/43378)
+Resolving deltas:  96% (41643/43378)
+Resolving deltas:  97% (42077/43378)
+Resolving deltas:  98% (42511/43378)
+Resolving deltas:  99% (42945/43378)
+Resolving deltas: 100% (43378/43378)
+Resolving deltas: 100% (43378/43378), done.
+
+
+
+▶ Resolving image channel nightly
+
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+
+Switched to a new branch 'current_dev'
+
+  ✓ Stack settings copied to /opt/lancache-ng/nightly; continuing with its setup.sh
+
+  ✓ New channel dir /opt/lancache-ng/nightly
+
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+
+  ✓ Continuing the update with /opt/lancache-ng/nightly/setup.sh
+
+
+
+▶ Loading the Public Suffix List
+
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+
+
+
+▶ Checking runtime .env
+
+  ✓ .env is complete for the current deploy/prod template
+
+
+
+▶ Validating Docker Compose configuration
+
+  ✓ Docker Compose configuration is valid
+
+
+
+▶ Pulling images
+
+[+] Pulling 0/0
+
+ ⠋ ui Pulling       0.1s 
+
+ ⠋ services Pulling 0.1s 
+
+ ⠋ dhcp Pulling     0.1s 
+
+ ⠋ dns Pulling      0.1s 
+
+ ⠋ proxy Pulling    0.1s 
+
+[+] Pulling 0/5
+
+ ⠙ ui Pulling       0.2s 
+
+ ⠙ services Pulling 0.2s 
+
+ ⠙ dhcp Pulling     0.2s 
+
+ ⠙ dns Pulling      0.2s 
+
+ ⠙ proxy Pulling    0.2s 
+
+[+] Pulling 3/5
+
+ ✔ ui Pulled       0.3s 
+
+ ✔ services Pulled 0.3s 
+
+ ⠹ dhcp Pulling    0.3s 
+
+ ✔ dns Pulled      0.3s 
+
+ ⠹ proxy Pulling   0.3s 
+
+[+] Pulling 5/5
+
+ ✔ ui Pulled       0.3s 
+
+ ✔ services Pulled 0.3s 
+
+ ✔ dhcp Pulled     0.3s 
+
+ ✔ dns Pulled      0.3s 
+
+ ✔ proxy Pulled    0.3s 
+
+
+
+▶ Validating Docker Compose configuration
+
+  ✓ Docker Compose configuration is valid
+
+
+
+▶ Starting Admin UI (first)
+
+[+] Running 0/0
+
+ ⠋ Container LanCache-NG-ui  Recreate0.1s 
+
+[+] Running 0/1
+
+ ⠙ Container LanCache-NG-ui  Recreate0.2s 
+
+[+] Running 0/1
+
+ ⠹ Container LanCache-NG-ui  Recreate0.3s 
+
+[+] Running 0/1
+
+ ⠸ Container LanCache-NG-ui  Recreate0.4s 
+
+[+] Running 0/1
+
+ ⠼ Container LanCache-NG-ui  Recreate0.5s 
+
+[+] Running 0/1
+
+ ⠴ Container LanCache-NG-ui  Recreate0.6s 
+
+[+] Running 0/1
+
+ ⠦ Container LanCache-NG-ui  Recreate0.7s 
+
+[+] Running 0/1
+
+ ⠧ Container LanCache-NG-ui  Recreate0.8s 
+
+[+] Running 0/1
+
+ ⠇ Container LanCache-NG-ui  Recreate0.9s 
+
+[+] Running 0/1
+
+ ⠏ Container LanCache-NG-ui  Recreate1.0s 
+
+[+] Running 0/1
+
+ ⠋ Container LanCache-NG-ui  Recreate1.1s 
+
+[+] Running 0/1
+
+ ⠙ Container LanCache-NG-ui  Recreate1.2s 
+
+[+] Running 1/1
+
+ ✔ Container LanCache-NG-ui  Recreated1.2s 
+
+[+] Running 1/1
+
+ ✔ Container LanCache-NG-ui  Recreated1.2s 
+
+[+] Running 1/1
+
+ ✔ Container LanCache-NG-ui  Started1.2s 
+
+
+
+▶ Verifying the Admin UI is healthy
+
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+
+  ↷ SKIP: DNS probe: dns is not part of this check
+
+
+
+▶ Starting the other services
+
+[+] Running 0/0
+
+ ⠋ Container LanCache-NG-dns       Recreate0.1s 
+
+ ⠋ Container LanCache-NG-proxy     Recreate0.1s 
+
+ ⠋ Container LanCache-NG-services  Recreate0.1s 
+
+[+] Running 0/3
+
+ ⠙ Container LanCache-NG-dns       Recreate0.2s 
+
+ ⠙ Container LanCache-NG-proxy     Recreate0.2s 
+
+ ⠙ Container LanCache-NG-services  Recreate0.2s 
+
+[+] Running 0/3
+
+ ⠹ Container LanCache-NG-dns       Recreate0.3s 
+
+ ⠹ Container LanCache-NG-proxy     Recreate0.3s 
+
+ ⠹ Container LanCache-NG-services  Recreate0.3s 
+
+[+] Running 0/3
+
+ ⠸ Container LanCache-NG-dns       Recreate0.4s 
+
+ ⠸ Container LanCache-NG-proxy     Recreate0.4s 
+
+ ⠸ Container LanCache-NG-services  Recreate0.4s 
+
+[+] Running 0/3
+
+ ⠼ Container LanCache-NG-dns       Recreate0.5s 
+
+ ⠼ Container LanCache-NG-proxy     Recreate0.5s 
+
+ ⠼ Container LanCache-NG-services  Recreate0.5s 
+
+[+] Running 0/3
+
+ ⠴ Container LanCache-NG-dns       Recreate0.6s 
+
+ ⠴ Container LanCache-NG-proxy     Recreate0.6s 
+
+ ⠴ Container LanCache-NG-services  Recreate0.6s 
+
+[+] Running 0/3
+
+ ⠦ Container LanCache-NG-dns       Recreate0.7s 
+
+ ⠦ Container LanCache-NG-proxy     Recreate0.7s 
+
+ ⠦ Container LanCache-NG-services  Recreate0.7s 
+
+[+] Running 0/3
+
+ ⠧ Container LanCache-NG-dns       Recreate0.8s 
+
+ ⠧ Container LanCache-NG-proxy     Recreate0.8s 
+
+ ⠧ Container LanCache-NG-services  Recreate0.8s 
+
+[+] Running 0/3
+
+ ⠇ Container LanCache-NG-dns       Recreate0.9s 
+
+ ⠇ Container LanCache-NG-proxy     Recreate0.9s 
+
+ ⠇ Container LanCache-NG-services  Recreate0.9s 
+
+[+] Running 0/3
+
+ ⠏ Container LanCache-NG-dns       Recreate1.0s 
+
+ ⠏ Container LanCache-NG-proxy     Recreate1.0s 
+
+ ⠏ Container LanCache-NG-services  Recreate1.0s 
+
+[+] Running 0/3
+
+ ⠋ Container LanCache-NG-dns       Recreate1.1s 
+
+ ⠋ Container LanCache-NG-proxy     Recreate1.1s 
+
+ ⠋ Container LanCache-NG-services  Recreate1.1s 
+
+[+] Running 0/3
+
+ ⠙ Container LanCache-NG-dns       Recreate1.2s 
+
+ ⠙ Container LanCache-NG-proxy     Recreate1.2s 
+
+ ⠙ Container LanCache-NG-services  Recreate1.2s 
+
+[+] Running 1/3
+
+ ⠹ Container LanCache-NG-dns       Recreate1.3s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ⠹ Container LanCache-NG-services  Recreate1.3s 
+
+[+] Running 2/3
+
+ ⠸ Container LanCache-NG-dns       Recreate1.4s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠼ Container LanCache-NG-dns       Recreate1.5s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠴ Container LanCache-NG-dns       Recreate1.6s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠦ Container LanCache-NG-dns       Recreate1.7s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠧ Container LanCache-NG-dns       Recreate1.8s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠇ Container LanCache-NG-dns       Recreate1.9s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠏ Container LanCache-NG-dns       Recreate2.0s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠋ Container LanCache-NG-dns       Recreate2.1s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 2/3
+
+ ⠙ Container LanCache-NG-dns       Recreate2.2s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 3/3
+
+ ✔ Container LanCache-NG-dns       Recreated2.2s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 3/3
+
+ ✔ Container LanCache-NG-dns       Recreated2.2s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 3/3
+
+ ✔ Container LanCache-NG-dns       Recreated2.2s 
+
+ ✔ Container LanCache-NG-proxy     Recreated1.2s 
+
+ ✔ Container LanCache-NG-services  Recreated1.3s 
+
+[+] Running 3/3
+
+ ✔ Container LanCache-NG-dns       Started2.2s 
+
+ ✔ Container LanCache-NG-proxy     Started1.2s 
+
+ ✔ Container LanCache-NG-services  Started1.3s 
+
+
+
+▶ Verifying the whole stack is healthy
+
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+
+  ✓ Health check passed: no service got worse
+
+  ✓ Old code in /opt/lancache-ng removed; its data stays
+
+  ✓ Stack updated
+
+
+[FAHRER: Exitcode 0]

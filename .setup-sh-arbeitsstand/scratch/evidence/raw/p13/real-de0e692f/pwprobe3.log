@@ -1,0 +1,19 @@
+ALLOW_INSECURE_UI=true
+UI_AUTH_USER=
+vorher: ohne/falsch/richtig: 401 401 200 | Hash in .env:  | im Container:  | Start: 2026-12-27T14:09:34
+update Exit 0
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ⚠ Checkout /opt/lancache-ng/nightly has local changes; repository not updated:
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ Update needed: the Admin UI password is not hashed yet
+  ✓ Public Suffix List is current
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  ✓ .env is complete for the current deploy/prod template
+  ✓ Docker Compose configuration is valid
+  ✓ Admin UI password stored as an Argon2id hash; the plaintext value was removed
+  ✓ Docker Compose configuration is valid
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Health check passed: no service got worse
+  ✓ Stack updated
+nachher: ohne/falsch/richtig: 401 401 200 | Hash in .env: JGFyZ29uM | im Container:  | Start: 2026-12-27T14:14:31

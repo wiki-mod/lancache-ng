@@ -1,0 +1,183 @@
+
+
+▶ Installing requirements: missing tool(s) rsync (rsync)
+
+
+0% [Working]
+            
+Hit:1 http://deb.debian.org/debian trixie InRelease
+
+
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+
+
+                        
+0% [Working]
+0% [Waiting for headers]
+                        
+Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+
+
+                        
+0% [Working]
+20% [Working]
+             
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 0%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 95%
+
+Reading package lists... 99%
+
+Reading package lists... 99%
+
+Reading package lists... Done
+
+
+
+Building dependency tree... 0%
+
+Building dependency tree... 0%
+
+Building dependency tree... 50%
+
+Building dependency tree... 50%
+
+Building dependency tree... Done
+
+
+
+Reading state information... 0% 
+
+Reading state information... 0%
+
+Reading state information... Done
+
+
+The following additional packages will be installed:
+
+  libpopt0
+
+Suggested packages:
+
+  openssh-server python3 python3-braceexpand
+
+The following NEW packages will be installed:
+
+  libpopt0 rsync
+
+0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.
+
+Need to get 546 kB of archives.
+
+After this operation, 1229 kB of additional disk space will be used.
+
+
+0% [Working]
+            
+Get:1 http://deb.debian.org/debian trixie/main amd64 libpopt0 amd64 1.19+dfsg-2 [43.8 kB]
+
+
+1% [1 libpopt0 9440 B/43.8 kB 22%]
+                                  
+16% [Waiting for headers]
+                         
+Get:2 http://deb.debian.org/debian trixie/main amd64 rsync amd64 3.5.0+ds1-0+deb13u2 [502 kB]
+
+
+17% [2 rsync 5841 B/502 kB 1%]
+                              
+100% [Working]
+              
+Fetched 546 kB in 0s (2753 kB/s)
+
+debconf: unable to initialize frontend: Dialog
+
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 2.)
+
+debconf: falling back to frontend: Readline
+
+Selecting previously unselected package libpopt0:amd64.
+
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 12003 files and directories currently installed.)
+
+Preparing to unpack .../libpopt0_1.19+dfsg-2_amd64.deb ...
+
+Unpacking libpopt0:amd64 (1.19+dfsg-2) ...
+
+Selecting previously unselected package rsync.
+
+Preparing to unpack .../rsync_3.5.0+ds1-0+deb13u2_amd64.deb ...
+
+Unpacking rsync (3.5.0+ds1-0+deb13u2) ...
+
+Setting up libpopt0:amd64 (1.19+dfsg-2) ...
+
+Setting up rsync (3.5.0+ds1-0+deb13u2) ...
+
+invoke-rc.d: policy-rc.d denied execution of start.
+
+/usr/sbin/policy-rc.d returned 101, not running 'start rsync.service'
+
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+  ✗ The backup keeps its settings in /opt/lancache-ng/secondary, and a stack in /opt/lancache-ng/deploy/prod does not read them. Put the code in /opt/lancache-ng/nightly, then restore into /opt/lancache-ng/nightly/deploy/prod. Nothing was changed.
+
+
+[FAHRER: Exitcode 1]

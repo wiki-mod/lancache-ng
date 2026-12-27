@@ -1,0 +1,77 @@
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+
+▶ Installing requirements: missing tool(s) dig jq (bind-utils jq)
+Updating and loading repositories:
+Repositories loaded.
+Package       Arch   Version           Repository      Size
+Installing:
+ bind-utils   x86_64 32:9.18.47-1.fc42 updates    665.2 KiB
+ jq           x86_64 1.7.1-11.fc42     fedora     435.1 KiB
+Installing dependencies:
+ bind-libs    x86_64 32:9.18.47-1.fc42 updates      3.6 MiB
+ fstrm        x86_64 0.6.1-12.fc42     fedora      54.7 KiB
+ libmaxminddb x86_64 1.13.3-1.fc42     updates     88.9 KiB
+ libuv        x86_64 1:1.51.0-1.fc42   updates    570.2 KiB
+ lmdb-libs    x86_64 0.9.34-1.fc42     updates    106.0 KiB
+ oniguruma    x86_64 6.9.10-2.fc42     fedora     763.1 KiB
+
+Transaction Summary:
+ Installing:         8 packages
+
+Total size of inbound packages is 2 MiB. Need to download 2 MiB.
+After this operation, 6 MiB extra will be used (install 6 MiB, remove 0 B).
+[1/8] fstrm-0:0.6.1-12.fc42.x86_64      100% | 249.9 KiB/s |  28.5 KiB |  00m00s
+[2/8] bind-utils-32:9.18.47-1.fc42.x86_ 100% |   1.3 MiB/s | 222.9 KiB |  00m00s
+[3/8] jq-0:1.7.1-11.fc42.x86_64         100% |   2.0 MiB/s | 200.6 KiB |  00m00s
+[4/8] oniguruma-0:6.9.10-2.fc42.x86_64  100% |   2.2 MiB/s | 217.4 KiB |  00m00s
+[5/8] lmdb-libs-0:0.9.34-1.fc42.x86_64  100% |   1.1 MiB/s |  61.7 KiB |  00m00s
+[6/8] libmaxminddb-0:1.13.3-1.fc42.x86_ 100% |   1.6 MiB/s |  44.6 KiB |  00m00s
+[7/8] bind-libs-32:9.18.47-1.fc42.x86_6 100% |   4.2 MiB/s |   1.3 MiB |  00m00s
+[8/8] libuv-1:1.51.0-1.fc42.x86_64      100% |   3.9 MiB/s | 266.3 KiB |  00m00s
+--------------------------------------------------------------------------------
+[8/8] Total                             100% |   4.2 MiB/s |   2.3 MiB |  00m01s
+Running transaction
+[ 1/10] Verify package files            100% |   1.0 KiB/s |   8.0   B |  00m00s
+[ 2/10] Prepare transaction             100% | 235.0   B/s |   8.0   B |  00m00s
+[ 3/10] Installing lmdb-libs-0:0.9.34-1 100% |  21.0 MiB/s | 107.4 KiB |  00m00s
+[ 4/10] Installing libuv-1:1.51.0-1.fc4 100% | 111.9 MiB/s | 573.0 KiB |  00m00s
+[ 5/10] Installing libmaxminddb-0:1.13. 100% |   5.2 MiB/s |  91.0 KiB |  00m00s
+[ 6/10] Installing oniguruma-0:6.9.10-2 100% | 149.5 MiB/s | 765.2 KiB |  00m00s
+[ 7/10] Installing fstrm-0:0.6.1-12.fc4 100% |  13.7 MiB/s |  56.0 KiB |  00m00s
+[ 8/10] Installing bind-libs-32:9.18.47 100% | 211.6 MiB/s |   3.6 MiB |  00m00s
+[ 9/10] Installing bind-utils-32:9.18.4 100% |  36.5 MiB/s | 672.6 KiB |  00m00s
+[10/10] Installing jq-0:1.7.1-11.fc42.x 100% |   6.1 MiB/s | 437.5 KiB |  00m00s
+Complete!
+
+▶ Installing requirements: missing tool(s) openssl (openssl)
+Updating and loading repositories:
+Repositories loaded.
+Package                   Arch   Version        Repository                            Size
+Upgrading:
+ openssl-libs             x86_64 1:3.2.6-4.fc42 updates                            7.8 MiB
+   replacing openssl-libs x86_64 1:3.2.6-3.fc42 4d50ae1e19014c5b9629dfcf8915b996   7.8 MiB
+Installing:
+ openssl                  x86_64 1:3.2.6-4.fc42 updates                            1.7 MiB
+
+Transaction Summary:
+ Installing:         1 package
+ Upgrading:          1 package
+ Replacing:          1 package
+
+Total size of inbound packages is 3 MiB. Need to download 3 MiB.
+After this operation, 2 MiB extra will be used (install 10 MiB, remove 8 MiB).
+[1/2] openssl-1:3.2.6-4.fc42.x86_64     100% |   4.0 MiB/s |   1.1 MiB |  00m00s
+[2/2] openssl-libs-1:3.2.6-4.fc42.x86_6 100% |   3.4 MiB/s |   2.3 MiB |  00m01s
+--------------------------------------------------------------------------------
+[2/2] Total                             100% |   4.2 MiB/s |   3.5 MiB |  00m01s
+Running transaction
+[1/5] Verify package files              100% | 222.0   B/s |   2.0   B |  00m00s
+[2/5] Prepare transaction               100% | 125.0   B/s |   3.0   B |  00m00s
+[3/5] Upgrading openssl-libs-1:3.2.6-4. 100% | 244.5 MiB/s |   7.8 MiB |  00m00s
+[4/5] Installing openssl-1:3.2.6-4.fc42 100% |  91.2 MiB/s |   1.7 MiB |  00m00s
+[5/5] Removing openssl-libs-1:3.2.6-3.f 100% |   1.1 KiB/s |  39.0   B |  00m00s
+Complete!
+
+▶ Installing requirements: Docker is missing, from Docker's RPM repository (docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
+  ✗ Docker's RPM packages conflict with these installed packages: moby-engine. Remove them first (for example: dnf remove moby-engine), then rerun setup.sh.
+Exit 1
