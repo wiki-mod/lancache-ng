@@ -29,6 +29,8 @@ HEAD=git('rev-parse','--short=8','HEAD').strip()+' ('+git('log','-1','--format=%
 schritt=collections.defaultdict(dict)
 for r in tsv('nachher/schritte.tsv'): schritt[r['Funktion']][r['Schritt']]=r
 FOLGE=['überlegt','gesucht','entschieden','geändert','gegengesucht','ausgeführt']
+urt={r['Funktion']:r for r in tsv('nachher/urteile.tsv')}
+assert not set(urt)-set(neu),set(urt)-set(neu)
 out=[]
 for f in sorted(set(alt)|set(neu),key=lambda f:neu.get(f,(10**6+alt.get(f,(0,))[0],))[0]):
     a,n=alt.get(f),neu.get(f); i=inv.get(f,{})
@@ -61,7 +63,7 @@ for f in sorted(set(alt)|set(neu),key=lambda f:neu.get(f,(10**6+alt.get(f,(0,))[
     ruf=[x for x in re.split(r'[;, ]+',heute.get(f,{}).get('callers','')) if x]
     out.append({'Funktion':f,'Zeile':n[0] if n else '','Zeilen':n[1]-n[0]+1 if n else 0,'Zeilen vorher':a[1]-a[0]+1 if a else 0,'Herkunft':herk,
       'Fähigkeit':heute.get(f,{}).get('capability') or i.get('capability',''),'Was sie tut':tut,'Quelle':q,'Aufrufer':'; '.join(ruf),'Anzahl Aufrufer':len(ruf),
-      'Verdacht':' '.join(x for x in (i.get('suspicion',''),i.get('finding','')) if x and x!='-'),'Urteil der Matrix':urteil,'Owner laut Matrix':'; '.join(own),'Eingeführt mit':ein.get(f,'' if a else '?'),'Frühere Prüfung':'; '.join(fr),
+      'Verdacht':' '.join(x for x in (i.get('suspicion',''),i.get('finding','')) if x and x!='-'),'Urteil der Matrix':urteil,'Owner laut Matrix':'; '.join(own),'Vorschlag':urt.get(f,{}).get('Vorschlag','ungeprüft' if herk=='neu' else ''),'Ersparnis geschätzt':urt.get(f,{}).get('Ersparnis',''),'Begründung':urt.get(f,{}).get('Begründung',''),'Eingeführt mit':ein.get(f,'' if a else '?'),'Frühere Prüfung':'; '.join(fr),
       'Status':st,'Genauer Stand':genau,'Geprüft an':HEAD,'Belege':' | '.join(bel),'Körper':h})
 for r in out:
     for k in r: r[k]=str(r[k]).replace('\t',' ').replace('\n',' ')
@@ -71,4 +73,5 @@ c=collections.Counter
 print(len(out),'Zeilen;',dict(c(r['Herkunft'] for r in out))); print('Status',dict(c(r['Status'] for r in out)))
 print('Quelle',dict(c(r['Quelle'] for r in out)))
 print('Urteil x Herkunft',dict(c((r['Urteil der Matrix'],r['Herkunft']) for r in out)))
+v=[r for r in out if r['Herkunft']=='neu']; print('Vorschlag',dict(c(r['Vorschlag'] for r in v)),'Ersparnis',sum(int(r['Ersparnis geschätzt'] or 0) for r in v))
 print('neu je Commit',c(r['Eingeführt mit'] for r in out if r['Herkunft']=='neu').most_common(14))

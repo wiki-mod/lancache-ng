@@ -1,6 +1,18 @@
 CLD-1798381806
 > **Transparency notice:** This contribution was developed with AI assistance. The maintainer approved the main change list; further defects were found and fixed under the repository rules. The implementation is largely AI-generated.
 
+## State: not ready, do not merge
+Checked against the work order on 2026-12-28. The order is not fulfilled:
+- **The file grew.** 11,438 lines before, 14,111 now; 197 new functions, 42 gone. The maintainer expected it to shrink. For none of the new functions it is proven yet that no existing one could have been extended ([AG-CODE-011], [AG-CODE-013]).
+- **A native capability was rebuilt.** Ten new functions (267 lines, d6691edd) read `.env` by the grammar of Docker Compose. The commit says that `docker compose config --environment` "needs Docker and a project". That was never tried and is wrong: Compose reads the file without a daemon and with a project from stdin. The option itself is missing in 2.26.1 (Debian 13), but `env_file` with `config --format json` gives the right values in 2.17.3, 2.26.1 and 5.8.1.
+- **Merges were left undone.** The own matrix says "consolidate" for 238 old functions; 25 of them are gone, 213 still exist.
+- **Gates were reported as fulfilled without proof**: variables, file boundary, style and real validation (A04, A09, A10, A11). That breaks [AG-INT-001] and [AG-INT-002].
+- 126 of 201 global names are not declared in the head of the file, as §7.3 of the order asks (counted by a script).
+- There is no result table for the scenarios V001 to V038 at this commit; the rule matrix and the final balance are not complete.
+- Eleven other files are changed; no single approval for them was found so far.
+
+Next: every new function is checked, then a plan for the reduction goes to the maintainer. No code changes before that plan is approved. Statements below that call something done are older than this section.
+
 ## Summary
 setup.sh gets one owner per capability, explicit error handling without `set -e`, and fixes for the defects found on the way. `curl | bash` and all commands stay.
 

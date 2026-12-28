@@ -6,9 +6,10 @@
 **Native Fähigkeit:** Der Commit d6691edd verwarf `docker compose config --environment` mit „needs Docker and a project“. Probe (`probe1.sh`, `probe1.txt`, Compose 5.8.1): Mit leerem Projekt über stdin läuft es ohne Docker-Dienst, rund 0,07 s je Aufruf. `export`, Leerzeichen, Kommentar, Anführungszeichen, `${A}`, `${X:-y}`, mehrzeilig, .env.local und Vorrang der Umgebung kommen richtig, eine defekte Datei gibt einen Fehler.
 **Urteil:** Eine vorhandene native Fähigkeit wurde nachgebaut. Das verstößt gegen AG-CODE-011.
 
+**Berichtigung (probe2.sh, probe2.txt):** `--environment` fehlt in 2.17.3 und 2.26.1 (Debian 13), ist also kein Weg für alle Systeme. Tragfähig ist `env_file` in einem Dienst eines Projekts über stdin mit `config --format json`: gleiche richtige Werte in 2.17.3, 2.26.1 und 5.8.1, Fehler bei defekter Datei, rund 0,02 s je Aufruf. `$` kommt dort als `$$` zurück.
+**Geklärt:** Vor der Docker-Installation wird aus einer .env nur `DNS_REPLICATION_ROLE` gelesen und ob `LISTEN_IP` da ist (`install_dir_is`); beides schreibt setup.sh selbst als KEY=value.
+
 **Noch offen, vor einer Entscheidung zu klären**
-1. Älteste Compose-Version, die setup.sh auf Debian 12, Fedora und Alpine antrifft: Kennt sie `--environment`?
-2. Welche Leser laufen, bevor Compose installiert ist (z. B. `assert_primary_host_free`)?
 3. Rohtext und Zeilenbereich zum Umschreiben (C009) und Schwärzen im Issue-Bundle: Was davon braucht einen eigenen Leser?
 4. Lesen „nur Datei“ ohne Umgebung (`env -i`), Zahl der Aufrufe je Befehl.
 **Ersparnis, geschätzt:** rund 200 Zeilen.

@@ -24,7 +24,7 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 | ShellCheck mit --enable=all | 5.830 Befunde | 0 |
 
 **Was die Tabelle oben zeigt**
-- 197 Funktionen sind neu, 42 entfallen. Für keine der neuen ist bisher belegt, dass eine vorhandene nicht gereicht hätte. 81 kamen mit einem einzigen Commit (b987e0ad).
+- 197 Funktionen sind neu, 42 entfallen. Für die meisten fehlt der Beleg, dass eine vorhandene nicht gereicht hätte. 81 kamen mit einem einzigen Commit (b987e0ad).
 - 238 alte Funktionen tragen das Urteil „zusammenlegen“. 25 davon sind entfallen, 213 gibt es noch, 53 davon mit unverändertem Code.
 - Der Status wird nur mit Beleg am heutigen Code weitergesetzt; „really done“ ist noch keine Funktion. Frühere Prüfungen stehen in einer eigenen Spalte und zählen nicht als Nachweis nach AG-CODE-011.
 
@@ -35,11 +35,27 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 - Für V001 bis V038 fehlt eine Ergebnistabelle am heutigen Stand. Regelmatrix und Schlussbilanz sind unvollständig.
 - Elf weitere Dateien sind im PR geändert; einzelne Freigaben dafür sind nicht gefunden.
 
-**Erster geprüfter Block: `.env` lesen**
-- Zehn neue Funktionen mit 267 Zeilen bauen nach, was Docker Compose selbst kann. Der Commit d6691edd verwarf Compose mit einer falschen Begründung; eine Probe widerlegt sie (e-0176). Geschätzte Ersparnis: rund 200 Zeilen. Vier Fragen zu älteren Versionen und Sonderfällen sind noch offen.
+**Die 196 neuen Funktionen, einmal ganz gelesen**
+
+197 zeigt die Zählung; `start_post` ist Text in einer erzeugten Dienstdatei. Die Urteile sind Vorschläge aus dem Lesen, noch keine Entscheidungen. Nur `.env` lesen ist durch Proben belegt.
+
+| Vorschlag | Funktionen | Zeilen | geschätzt sparbar |
+|---|---|---|---|
+| Owner: ersetzt mehrere Stellen | 73 | 569 | 0 |
+| Verhalten: kam neu dazu | 46 | 643 | erst nach Entscheidung |
+| einbetten: meist ein einziger Befehl | 28 | 106 | 78 |
+| offen: noch zu prüfen | 18 | 196 | offen |
+| zusammenlegen | 14 | 136 | 38 |
+| umbenannt oder ausgelagert | 7 | 161 | 0 |
+| nativ: Compose kann das selbst | 5 | 216 | 190 |
+| erweitern: gehört in eine vorhandene | 5 | 41 | 12 |
+
+**Woher das Wachstum kommt:** 1.724 Zeilen Code, 850 Zeilen Kommentar, 99 Leerzeilen. Die Vorschläge sparen rund 320 Zeilen Code und schätzungsweise 170 Zeilen Kommentar und Leerraum. Damit bliebe die Datei bei etwa 13.600 Zeilen. Unter die alten 11.438 kommt sie nur, wenn auch die 213 offenen Zusammenlegungen etwas bringen oder dazugekommenes Verhalten wieder entfällt.
+
+**.env lesen:** Zehn neue Funktionen mit 267 Zeilen bauen nach, was Docker Compose selbst kann. Der Commit d6691edd verwarf Compose mit einer falschen Begründung; Proben mit Compose 2.17.3, 2.26.1 und 5.8.1 widerlegen sie (e-0176). Offen ist noch, was beim Umschreiben und beim Schwärzen einen eigenen Leser braucht.
 
 **Reihenfolge ab jetzt**
-1. Jede neue Funktion prüfen: Was tut sie, gab es das schon, hätte eine vorhandene erweitert werden können?
+1. Die 18 offenen und die Vorschläge zu den neuen Funktionen an der alten Fassung belegen.
 2. Die offenen Urteile „zusammenlegen“ am heutigen Code prüfen.
 3. Daraus der Umbauplan mit erwarteter Zeilenersparnis, zur Freigabe durch den Maintainer.
 4. Umbau, globale Variablen in den Kopf, Szenarien V001 bis V038, Bilanz.

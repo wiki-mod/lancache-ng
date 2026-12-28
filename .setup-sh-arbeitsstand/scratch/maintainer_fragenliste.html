@@ -47,8 +47,8 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 
 <h1>maintainer_fragenliste</h1>
 <div class="filter" role="radiogroup" aria-label="Fragen filtern">
-  <label><input type="radio" name="f" id="f-offen" checked>Offen (1)</label>
-  <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (23)</label>
+  <label><input type="radio" name="f" id="f-offen" checked>Offen (0)</label>
+  <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (24)</label>
   <label><input type="radio" name="f" id="f-alle">Alle (24)</label>
 </div>
 <p class="leer">Keine offenen Fragen.</p>
@@ -1054,7 +1054,7 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 </tr>
 <tr>
   <td class="id">F-024</td>
-  <td class="st st-open">OFFEN</td>
+  <td class="st st-done">ZURÜCKGEZOGEN</td>
   <td>2026-12-27</td>
   <td>Nimmst du die bekannten Regelverstöße hin und gibst du PR 2044 (setup.sh gegen current_dev) frei, damit ich den Entwurf auf „bereit“ setze? Nötig ist <code>ACK</code>. Nach [AG-WF-006] sperrt jeder offene Verstoß diesen Schritt, und die alten lassen sich nicht mehr heilen. Der Merge ist eine eigene Freigabe mit den Worten <code>ACK for merge</code>.</td>
   <td>Abnahme A15 und der Abschluss des Auftrags.</td>
@@ -1082,8 +1082,8 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
   </ul></td>
   <td>A, wenn du die genannten Mängel hinnimmst.</td>
   <td>Freigaben nach [AG-WF-029] kommen nur direkt vom Maintainer.</td>
-  <td>–</td>
-  <td>–</td>
+  <td>Maintainer, 2026-12-28: „zumal der entwicklungsuaftrag nich mal ansatzweise beachtet wurde“ und „meine üersönliche erwartung war, dass die setup.sh schrumpft statt um 1/3 vergrößert“.<br><b>Kein ACK. Zurückgezogen:</b> Die Frage war verfrüht und unvollständig. Sie nannte weder das Wachstum um 2.673 Zeilen noch, dass A04, A09, A10 und A11 ohne Beleg als erfüllt galten.</td>
+  <td>PR bleibt Entwurf. Zuerst jede neue Funktion prüfen, dann Umbauplan (P07) zur Freigabe (P08).</td>
 </tr>
 </tbody>
 </table></div>

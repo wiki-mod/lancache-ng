@@ -40,7 +40,7 @@ teil='''<!--TABELLE-->
 <p><strong>really done</strong> heißt wirklich fertig: überlegt, gesucht, entschieden, geändert (oder begründet unverändert), gegengesucht und ausgeführt, jeder Schritt mit Beleg am heutigen Code, dazu die Endabnahme genau am letzten Commit. Jeder weitere Commit nimmt den Status wieder weg.</p>
 <div class="leiste">
 <input id="fk-q" type="search" placeholder="Suchen: Name, Zweck, Aufrufer …" aria-label="Suchen">
-<select id="fk-h" aria-label="Herkunft"></select><select id="fk-u" aria-label="Urteil"></select><select id="fk-f" aria-label="Fähigkeit"></select><select id="fk-s" aria-label="Status"></select>
+<select id="fk-h" aria-label="Herkunft"></select><select id="fk-u" aria-label="Urteil"></select><select id="fk-f" aria-label="Fähigkeit"></select><select id="fk-v" aria-label="Vorschlag"></select><select id="fk-s" aria-label="Status"></select>
 <button id="fk-t" type="button" aria-pressed="true">Tabelle</button><button id="fk-k" type="button" aria-pressed="false">Kanban</button>
 </div>
 <p id="fk-n" aria-live="polite"></p>
@@ -52,8 +52,8 @@ teil='''<!--TABELLE-->
   var K = '''+json.dumps(list(rows[0].keys()),ensure_ascii=False)+''';
   var D = JSON.parse(document.getElementById('fk-d').textContent).map(function (r) { var o = {}; K.forEach(function (k, i) { o[k] = r[i]; }); return o; });
   var ST = ['offen', 'überlegt', 'gesucht', 'entschieden', 'geändert', 'gegengesucht', 'ausgeführt', 'really done'];
-  var SP = ['Funktion', 'Zeilen', 'Zeilen vorher', 'Herkunft', 'Fähigkeit', 'Was sie tut', 'Anzahl Aufrufer', 'Urteil der Matrix', 'Eingeführt mit', 'Status'];
-  var ZA = { 'Zeilen': 1, 'Zeilen vorher': 1, 'Anzahl Aufrufer': 1, 'Zeile': 1 };
+  var SP = ['Funktion', 'Zeilen', 'Zeilen vorher', 'Herkunft', 'Fähigkeit', 'Was sie tut', 'Anzahl Aufrufer', 'Urteil der Matrix', 'Vorschlag', 'Ersparnis geschätzt', 'Eingeführt mit', 'Status'];
+  var ZA = { 'Ersparnis geschätzt': 1, 'Zeilen': 1, 'Zeilen vorher': 1, 'Anzahl Aufrufer': 1, 'Zeile': 1 };
   var sort = 'Zeilen', auf = false, kanban = false, offen = {};
   function el(t, x, c) { var e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; }
   function $(i) { return document.getElementById(i); }
@@ -63,12 +63,12 @@ teil='''<!--TABELLE-->
     w.forEach(function (v) { var e = el('option', v); e.value = v; $(id).appendChild(e); });
     $(id).onchange = zeig;
   }
-  fuell('fk-h', 'Herkunft', 'Herkunft: alle'); fuell('fk-u', 'Urteil der Matrix', 'Urteil: alle'); fuell('fk-f', 'Fähigkeit', 'Fähigkeit: alle'); fuell('fk-s', 'Status', 'Status: alle', ST);
+  fuell('fk-h', 'Herkunft', 'Herkunft: alle'); fuell('fk-u', 'Urteil der Matrix', 'Urteil: alle'); fuell('fk-f', 'Fähigkeit', 'Fähigkeit: alle'); fuell('fk-v', 'Vorschlag', 'Vorschlag: alle'); fuell('fk-s', 'Status', 'Status: alle', ST);
   $('fk-q').oninput = zeig;
   $('fk-t').onclick = function () { kanban = false; zeig(); }; $('fk-k').onclick = function () { kanban = true; zeig(); };
   function zeig() {
     var q = $('fk-q').value.toLowerCase();
-    var F = [['fk-h', 'Herkunft'], ['fk-u', 'Urteil der Matrix'], ['fk-f', 'Fähigkeit'], ['fk-s', 'Status']];
+    var F = [['fk-h', 'Herkunft'], ['fk-u', 'Urteil der Matrix'], ['fk-f', 'Fähigkeit'], ['fk-v', 'Vorschlag'], ['fk-s', 'Status']];
     var R = D.filter(function (r) {
       return F.every(function (f) { return !$(f[0]).value || r[f[1]] === $(f[0]).value; }) &&
         (!q || K.some(function (k) { return r[k].toLowerCase().indexOf(q) >= 0; }));

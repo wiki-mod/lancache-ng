@@ -1,0 +1,21 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+######## 2.17.3
+--environment: rc=16 unknown flag: --environment
+env_file: rc=0 
+{"A":"lokal","B":"zwei","C":"drei","D":"vier # nicht Kommentar","E":"fünf $$X","F":"1-x","G":"ersatz","H":"zeile1\nzeile2","L":""}
+defekt: rc=15 line 2: unterminated quoted value "offen
+######## 2.26.1
+--environment: rc=16 unknown flag: --environment
+env_file: rc=0 
+{"A":"lokal","B":"zwei","C":"drei","D":"vier # nicht Kommentar","E":"fünf $$X","F":"1-x","G":"ersatz","H":"zeile1\nzeile2","L":""}
+defekt: rc=15 failed to read /tmp/w/kaputt: line 2: unterminated quoted value "offen
+######## 5.8.1
+--environment: rc=0 A=1
+env_file: rc=0 
+{"A":"lokal","B":"zwei","C":"drei","D":"vier # nicht Kommentar","E":"fünf $$X","F":"1-x","G":"ersatz","H":"zeile1\nzeile2","L":""}
+defekt: rc=1 failed to read /tmp/w/kaputt: line 2: unterminated quoted value "offen
+== Dauer 10x mit 2.26.1
+
+real	0m0.195s
+user	0m0.107s
+sys	0m0.144s
