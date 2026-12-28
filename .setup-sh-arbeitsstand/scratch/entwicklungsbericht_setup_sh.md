@@ -13,7 +13,7 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 
 ---
 
-## Stand heute (2026-12-27, 22:20 CET)
+## Stand (2026-12-28)
 
 Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2026 und überholt.** Der Bericht wurde dazwischen 22 Tage nicht fortgeschrieben.
 
@@ -30,14 +30,14 @@ Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2
 - Alle 573 Funktionen einzeln ganz gelesen. Dabei und in weiteren Suchen fanden sich 26 Stellen, die eine Aufgabe selbst erledigten, für die es einen Owner gibt oder geben muss; behoben in 376c3adf, b55c1bcb, 83ea4c73, d7e7c432 und 5296f5ec. Drei dieser Commits beschreiben ihre Suche falsch; 5296f5ec berichtigt das. Sie waren mir vorher entgangen, es können also noch mehr übrig sein.
 - Danach eine Suche nach gleicher Codeform statt nach vermuteten Mustern: erst fünf, nach Hinweis der unabhängigen Prüfung auf Suchlücken noch vier weitere Doppelungen, behoben.
 - Zuletzt jede der 808 Gruppen gleicher Codezeilen gelesen (Listen überschneiden sich) und die Suche für 20 spätere Commits nachgeholt: weitere Doppelungen an sechs Punkten, behoben in eb91584e, 2f34eabb, a721dd63, 97bb2d41, 2f7bf6b9 und dab118ec. Ein echter Lauf fand dabei einen Fehler: Lag nur eine .env.local da und lief der Stack, fragte die Installation endlos nach einer anderen IP. Behoben und mit demselben Lauf bestätigt.
-- An 97bb2d41 echt gelaufen: Primary, Secondary, --rotate, Update ohne Änderung, Backup, Restore und neue HTTPS-IP. Der letzte Commit dab118ec ist nur mit Proben geprüft, nicht mit einer eigenen echten Installation.
+- Neustart mit HTTPS an dab118ec getestet: Ist die zweite IP im System eingerichtet, läuft danach alles, DNS antwortet auf beiden IPs. Fehlt sie dem Host, starten DNS und Proxy nicht. Meine Frage F-023 dazu war falsch gestellt und ist zurückgezogen.
+- An 97bb2d41 echt gelaufen: Primary, Secondary, --rotate, Update ohne Änderung, Backup, Restore und neue HTTPS-IP.
 - An b29d4c44 echt gelaufen: Primary, zweite Installation darüber, Secondary, --rotate mit Abbruch und zu Ende. Am Stand davor (62f8e2a8) noch einmal geprüft: Primary, Update ohne Änderung, Secondary, Backup, Restore und eine zweite Installation über den Bestand auf nacktem Debian 13; dazu CI grün, neun Proben und 20 Umzugsläufe von 0.3.2.
 - Behoben: Nach dem Umzug blieb die geladene Public Suffix List im alten Ordner liegen. Mit dem Vorgabekanal `latest` wird der Stack dieses Zweigs nicht gesund, weil die Images vom November nicht zum Code passen; bis zur nächsten Veröffentlichung geht nur `nightly`.
 - Davor geprüft (e9e49325): Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
 
 **Noch nicht erfüllt**
 - AG-CODE-011: Mindestens 46 von 95 Commits hatten beim Schreiben keinen gültigen Nachweis. Für 20 wurde er auf Entscheidung des Maintainers für setup.sh nachgeholt. 26 entstanden erst danach. Wie es bei jedem davon wirklich ablief, steht im PR; einige sagen es selbst, die übrigen beschreiben es falsch. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
-- Offen, Entscheidung des Maintainers: Eine IP, die setup.sh anlegt, übersteht keinen Neustart. setup.sh sagt das und nennt den Weg zur dauerhaften Einrichtung, aber nicht die Folge: Fehlt die zweite IP, startet DNS nicht, auf dem Primary auch der Proxy nicht. Das Verhalten ist so wie vor dem PR.
 - Drei Funktionen, die Fehler melden, liefen nur im direkten Aufruf, nicht in einem ganzen Lauf: die_convergence_kept_paused, manifest_mismatch_die, print_host_addresses_failed.
 - Die bekannten Regelverstöße stehen im PR.
 - Drei Fehler in der CI liegen auf master, nicht in diesem PR: Der Nightly-Ablauf ruft die Rust-Sperren nicht auf, ein Statusbericht nennt den Bau-Job nicht, und eine Sperrprüfung endet ohne Meldung.

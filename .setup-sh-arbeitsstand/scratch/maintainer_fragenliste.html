@@ -47,8 +47,8 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 
 <h1>maintainer_fragenliste</h1>
 <div class="filter" role="radiogroup" aria-label="Fragen filtern">
-  <label><input type="radio" name="f" id="f-offen" checked>Offen (2)</label>
-  <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (22)</label>
+  <label><input type="radio" name="f" id="f-offen" checked>Offen (1)</label>
+  <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (23)</label>
   <label><input type="radio" name="f" id="f-alle">Alle (24)</label>
 </div>
 <p class="leer">Keine offenen Fragen.</p>
@@ -1020,7 +1020,7 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 </tr>
 <tr>
   <td class="id">F-023</td>
-  <td class="st st-open">OFFEN</td>
+  <td class="st st-done">ZURÜCKGEZOGEN</td>
   <td>2026-12-27</td>
   <td>Was soll setup.sh tun, wenn es dem Host die zweite IP für HTTPS selbst hinzufügt? Heute ist diese IP nach einem Neustart weg. Dann startet DNS nicht, auf dem Primary auch der Proxy nicht.</td>
   <td>Abnahme A12 („keine offenen Störungen“). Der Code ist sonst nicht blockiert.</td>
@@ -1049,8 +1049,8 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
   </ul></td>
   <td>A in diesem PR. Es ist klein, und der Kunde erfährt die Folge vor dem Neustart. B wäre eine neue Funktion und gehört nicht in diesen PR.</td>
   <td>Ob setup.sh dauerhaft in die Netzkonfiguration eingreift und ob A12 mit einer Warnung erfüllt ist, entscheidet der Maintainer.</td>
-  <td>–</td>
-  <td>–</td>
+  <td>Maintainer, 2026-12-28: „was mich verwundert ist, dass es bisher funktioniert hat. Und das auch nachweislich nach Reboots.“<br><b>Zurückgezogen, gescheitert an Hürde 8.</b> Ein Neustart war nie getestet; die Behauptung kam nur aus dem Lesen des Codes. Test vom 2026-12-28: Ist die zweite IP im System eingerichtet, laufen nach dem Neustart alle Container, DNS antwortet auf beiden IPs. Nur wenn die IP dem Host fehlt, starten DNS und Proxy nicht. setup.sh legt eine vorhandene IP nicht an und nennt bei einer fehlenden die Dateien für den dauerhaften Eintrag, so schon in v0.3.2.</td>
+  <td>Keine Änderung am Code. A12 ist damit erfüllt.</td>
 </tr>
 <tr>
   <td class="id">F-024</td>
@@ -1080,7 +1080,7 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
     <li><b>A</b> Freigeben, mit diesen bekannten Mängeln:<br>Mindestens 46 von 95 Commits hatten beim Schreiben keinen gültigen AG-CODE-011-Nachweis. 26 davon kamen erst nach deiner Entscheidung zum Nachholen und sind von ihr nicht gedeckt. Der PR sagt je Commit, wie es wirklich ablief.<br>aea54f6d (ci.sh), d7ef4700 (README) und edaded23 (Checkliste) bleiben ohne Nachweis, weil nur setup.sh nachgeholt werden sollte.<br>Weitere Dubletten sind nicht ausgeschlossen; ich habe in jeder Runde noch welche gefunden.<br>Kein Mensch hat den Code geprüft. Kein Lauf auf einem physischen Host.<br>Unabhängige Prüfung durch ein zweites KI-Modell: Drei Durchgänge fanden Mängel, darunter eine weitere Dublette, aber keinen Codefehler in den gezeigten Änderungen. Die Mängel sind behoben, der vierte Durchgang an b29d4c44 blieb ohne offene Befunde. Der fünfte Durchgang an dab118ec sah keinen sicheren Codefehler, bestand aber nicht: zwei offene Fragen zum Code und falsche Angaben in Texten. Beide Fragen sind durch Lesen des Codes geklärt, ohne Änderung; die Texte sind berichtigt. Der sechste Durchgang an dab118ec hatte keinen Befund am Code, aber zwei falsche Angaben zur Suche und den fehlenden Pflichtsatz; die Angaben sind berichtigt. Gelesen wurden Verlauf, Diffs und Ausgaben, nicht alle 14.079 Zeilen.<br>Abnahme A13 (alle Regeln) ist nicht erfüllt. Weitere Verstöße: Fertigmeldungen vom 25.12. waren überzogen und nannten offene Punkte nicht ([AG-INT-001], [AG-INT-002]); 15-Minuten-Takt nicht eingehalten ([AG-GH-013]); Befehle ohne <code>pwd</code> ([AG-WF-019]); Pflichtsatz mehrfach zu spät oder gar nicht ([AG-WF-035]); zweimal <code>git reset</code> ohne ACK, ohne Verlust ([AG-WF-042]).<br>In der öffentlichen Historie des Arbeitszweigs cld/setup-sh-konsolidierung (e877751e) steht das Registrierungs-Token eines gelöschten Testcontainers. Es ist wertlos; entfernen ginge nur mit Force-Push.</li>
     <li><b>B</b> Entwurf lassen und sagen, was vorher noch geschehen soll.</li>
   </ul></td>
-  <td>Zuerst F-023 beantworten, dann F-024.</td>
+  <td>A, wenn du die genannten Mängel hinnimmst.</td>
   <td>Freigaben nach [AG-WF-029] kommen nur direkt vom Maintainer.</td>
   <td>–</td>
   <td>–</td>

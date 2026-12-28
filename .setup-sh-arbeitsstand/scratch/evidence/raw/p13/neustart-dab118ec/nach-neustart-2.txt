@@ -1,0 +1,14 @@
+IPs: eth0@if2297      UP             10.77.0.10/24 
+Stack-Dienst: activating, Timer: active
+LanCache-NG-services | Up 2 minutes (healthy)
+LanCache-NG-ui | Up 2 minutes (healthy)
+LanCache-NG-dns | Created
+LanCache-NG-proxy | Created
+LanCache-NG-dhcp | Created
+DNS auf .10: ;; no servers could be reached
+DNS auf .11: ;; no servers could be reached
+Proxy auf .10: 000
+Dec 28 08:42:10 primary dockerd[63]: time="2026-12-28T08:42:10.752054647Z" level=error msg="Handler for POST /v1.45/containers/c266b337ebe6a5241424af3493677786189b17044dde7268e34c2168fcc8f1f7/start returned error: driver failed programming external connectivit
+Dec 28 08:42:10 primary dockerd[63]: time="2026-12-28T08:42:10.814644899Z" level=warning msg="Failed to allocate and map port 53-53: listen tcp4 10.77.0.11:53: bind: cannot assign requested address"
+Dec 28 08:42:11 primary dockerd[63]: time="2026-12-28T08:42:11.190532823Z" level=error msg="Handler for POST /v1.45/containers/f86da787989caad04466ed72f94f7b2d981148117d9f81319e75af138d7f277a/start returned error: driver failed programming external connectivit
+Dec 28 08:42:11 primary setup.sh[10837]: Error response from daemon: driver failed programming external connectivity on endpoint LanCache-NG-proxy (e997be930e213db18d29f6f739fde2ac089a60ca4d2a75ce7c56109fa8d5a273): listen tcp4 10.77.0.11:443: bind: cannot assi
