@@ -5275,8 +5275,19 @@ ensure_ui_password_hash() {
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
     set_ui_password_hash "${env_file}" "${password}" || exit $?
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
-    print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
-    print_warn "Note the password now; only its hash is stored."
+    print_new_ui_password "${user}" "${password}" "${env_file}"
+}
+
+# What: shows the new password $2 of Admin UI user $1 once
+# Why: .env $3 holds only the hash; it cannot be read back
+# From: Issue #1683
+print_new_ui_password() {
+    printf "\n"
+    print_ok "Credentials:"
+    printf '    User:     %s%s%s\n' "${BOLD}" "$1" "${RESET}"
+    printf '    Password: %s%s%s\n' "${BOLD}" "$2" "${RESET}"
+    print_warn "Note the password now; only its hash is stored in $3"
+    printf "\n"
 }
 
 # What: default of a key, read from the SOT runtime.defaults
@@ -13561,12 +13572,7 @@ if confirm "Protect Admin-UI with password?" "N"; then
         print_ok "Admin-UI password would be generated (skipped: introspection mode)"
     else
         UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
-        printf "\n"
-        print_ok "Credentials:"
-        printf '    User:     %s%s%s\n' "${BOLD}" "${UI_AUTH_USER}" "${RESET}"
-        printf '    Password: %s%s%s\n' "${BOLD}" "${UI_AUTH_PASSWORD}" "${RESET}"
-        print_warn "Note the password now; only its hash is stored in ${ENV_FILE}"
-        printf "\n"
+        print_new_ui_password "${UI_AUTH_USER}" "${UI_AUTH_PASSWORD}" "${ENV_FILE}"
     fi
     break
 else
