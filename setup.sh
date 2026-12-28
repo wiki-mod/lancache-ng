@@ -11402,15 +11402,15 @@ kea_dhcp4_command() {
 # From: Issue #1683
 choose_snapshot() {
     local -n _snapshot_ref="$1"
-    local heading="$3" none="$4" unknown="$5" idx id when rc
+    local heading="$3" none="$4" unknown="$5" idx id when
     local -a entries=()
     [[ -n "$2" ]] || die "${none}"
     mapfile -t entries <<< "$2" || exit $?
     print_step "${heading}"
     for (( idx = ${#entries[@]} - 1; idx >= 0; idx-- )); do
-        id="${entries[${idx}]%% *}" rc=0
-        when=$(date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S' 2>&1) || rc=$?
-        [[ "${rc}" -eq 0 ]] || when+=" (exit ${rc})"
+        id="${entries[${idx}]%% *}"
+        when=$(output_with_exit date -u -d "@${entries[${idx}]#* }" '+%Y-%m-%d %H:%M:%S') || exit $?
+        when=$(lines_joined ' ' "${when}") || exit $?
         printf '  %s  (%s UTC)\n' "${id}" "${when}"
     done
     if [[ -z "${_snapshot_ref}" ]]; then
