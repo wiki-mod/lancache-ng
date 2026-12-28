@@ -692,7 +692,7 @@ remove_work_paths() {
 # From: Issue #1683
 holds_operation_lock() {
     local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
-    [[ "${fd}" =~ ^[0-9]+$ && "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]
+    uint_in_range "${fd}" 0 && [[ "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]
 }
 
 # What: takes the operation lock for $1; 1 when it is held
@@ -5657,7 +5657,7 @@ cache_size_gb_from_env() {
         *) ;;
     esac
     number="${size%[gmk]}"
-    uint_in_range "${number}" 1 || return 1
+    is_positive_integer "${number}" || return 1
     (( 10#${number} % per_gb == 0 )) || return 1
     printf '%s\n' "$(( 10#${number} / per_gb ))"
 }
