@@ -8302,7 +8302,7 @@ cmd_restore() (
             # What: old path becomes new path, literally
             # Why: regex or sed chars must not skip a line
             # From: Issue #1683 | PR #1858
-            [[ "${archived_install}${install_dir}" != *$'\n'* ]] \
+            ! has_line_break "${archived_install}${install_dir}" \
                 || die "Cannot rewrite restored config: an install path contains a line break."
             restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
             [[ "${restored_env%/*}" = "${install_dir}" ]] || restored_env="${install_dir}/.env"
