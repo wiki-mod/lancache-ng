@@ -5268,8 +5268,8 @@ ensure_ui_password_hash() {
     print_new_ui_password "${user}" "${password}" "${env_file}"
 }
 
-# What: 0 = UI user of .env $1 has no password, 2 = open
-# Why: the UI does not start without a password
+# What: 0 = UI user of .env $1 has no hash, 2 = open UI
+# Why: the UI does not start without a password hash
 # From: Issue #1683 | PR #1912
 ui_password_missing() {
     local user hash open
@@ -10039,8 +10039,11 @@ update_pending_reasons() {
     # Why: only an update turns it into a hash
     # From: Issue #1683
     plain=$(env_raw_assignments UI_AUTH_PASSWORD "${_UPDATE_ENV_FILE}" nonempty only) || exit $?
-    [[ -z "${plain}" ]] || printf 'the Admin UI password is not hashed yet\n'
-    ! ui_password_missing "${_UPDATE_ENV_FILE}" || printf 'the Admin UI user has no password\n'
+    if [[ -n "${plain}" ]]; then
+        printf 'the Admin UI password is not hashed yet\n'
+    elif ui_password_missing "${_UPDATE_ENV_FILE}"; then
+        printf 'the Admin UI user has no password hash\n'
+    fi
     stack_container_drift "${install_dir}" "${_UPDATE_ENV_FILE}"
 }
 
