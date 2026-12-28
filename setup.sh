@@ -134,7 +134,6 @@ readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PR
 # Why: a backup inside an update leaves its pause alone
 # From: Issue #1683 | PR #2017
 CONVERGENCE_PAUSED_BY=""
-CONVERGENCE_HINT=""
 ROLLBACK_RUNS=0
 # What: replaced settings: file, its copy, override copy
 # Why: install and secondary go back the same way
@@ -6022,8 +6021,7 @@ resume_convergence() {
 # From: Issue #1683 | PR #2017
 resume_convergence_at_exit() {
     if [[ "${ROLLBACK_RUNS}" = 1 ]]; then
-        keep_convergence_paused
-        print_error "The rollback did not finish. Manual recovery required.${CONVERGENCE_HINT}"
+        keep_convergence_paused "The rollback did not finish. Manual recovery required."
     else
         resume_convergence
     fi
@@ -6064,7 +6062,6 @@ settings_exit() {
         || print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
     if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
         if ! ( put_settings_back ); then
-            keep_convergence_paused
             # What: a copy in WORK_PATHS gets a new name
             # Why: the exit frame would delete the last copy
             # From: Issue #1683 | PR #2017
@@ -6077,7 +6074,7 @@ settings_exit() {
             [[ ! -f "${SETTINGS_COPY}" ]] || by_hand="${SETTINGS_COPY} to ${SETTINGS_FILE}"
             [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] \
                 || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
-            print_error "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}${CONVERGENCE_HINT}"
+            keep_convergence_paused "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
             return "$1"
         fi
         print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
@@ -6091,8 +6088,7 @@ settings_exit() {
 env_change_exit() {
     if [[ -n "${ENV_CHANGE_FILE}" ]]; then
         if ! ( with_env_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
-            keep_convergence_paused
-            print_error "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}.${CONVERGENCE_HINT}"
+            keep_convergence_paused "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}."
             return "$1"
         fi
         print_warn "The change did not finish; ${ENV_CHANGE_FILE} has the previous values again."
@@ -6100,14 +6096,19 @@ env_change_exit() {
     resume_convergence_at_exit "$1" || exit $?
 }
 
-# What: gives the pause up; its end is named in the hint
+# What: gives the pause up; error $1 and how to end it
 # Why: a timer start must not race the manual recovery
 # From: Issue #1683 | PR #2017
 keep_convergence_paused() {
     local resume
     resume=$(convergence_resume_command) || resume=""
-    CONVERGENCE_HINT="${resume:+ Convergence stays paused; after recovery run: ${resume}}"
+    resume="${resume:+Convergence stays paused; after recovery run: ${resume}}"
     CONVERGENCE_PAUSED_BY=""
+    if [[ -n "${1:-}" ]]; then
+        print_error "$1${resume:+ ${resume}}"
+    elif [[ -n "${resume}" ]]; then
+        print_warn "${resume}"
+    fi
 }
 
 # What: exit handler of resumed code until it took over
@@ -6116,8 +6117,7 @@ keep_convergence_paused() {
 resumed_update_stopped() {
     local exit_code="$1"
     [[ "${exit_code}" != 0 ]] || exit_code=1
-    keep_convergence_paused
-    print_error "The update stopped right after the change to the new code (exit ${exit_code}).${CONVERGENCE_HINT}"
+    keep_convergence_paused "The update stopped right after the change to the new code (exit ${exit_code})."
     return "${exit_code}"
 }
 
@@ -6162,9 +6162,10 @@ finish_gated_change() {
 # Why: a timer `compose up` must not race manual recovery
 # From: Issue #1683 | PR #1858
 die_convergence_kept_paused() {
-    keep_convergence_paused
+    keep_convergence_paused "$1 Manual recovery required."
     rollback_is_over
-    die_with_recovery_help "$1 Manual recovery required.${CONVERGENCE_HINT}" "$2"
+    print_recovery_help "$2"
+    exit 1
 }
 
 # What: names the log bundle and where to report a failure
@@ -7974,7 +7975,6 @@ restore_cleanup() {
     # From: Issue #1683 | PR #2017
     if [[ "${complete}" != 1 && -n "${CONVERGENCE_PAUSED_BY}" ]]; then
         keep_convergence_paused
-        [[ -z "${CONVERGENCE_HINT}" ]] || print_warn "${CONVERGENCE_HINT# }"
     fi
     resume_convergence
     return "${status}"
