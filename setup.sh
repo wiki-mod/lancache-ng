@@ -8859,10 +8859,11 @@ service_container_is_healthy() {
 # Why: reachability alone, apart from the /healthz answer
 # From: Issue #1683 | PR #1858
 _tcp_port_reachable() {
-    local ip="$1" port="$2" err rc=0
+    local ip="$1" port="$2" err target rc=0
     err=$(timeout 5 bash -c "exec 3<>\"/dev/tcp/\$1/\$2\"" _ "${ip}" "${port}" 2>&1) || rc=$?
     if [[ "${rc}" -ne 0 ]]; then
-        print_error "Functional check failed: TCP connect to ${ip}:${port} (exit ${rc}): ${err}"
+        target=$(host_port "${ip}" "${port}") || exit $?
+        print_error "Functional check failed: TCP connect to ${target} (exit ${rc}): ${err}"
         return 1
     fi
 }
@@ -8885,7 +8886,7 @@ _proxy_container_publishes_port() {
 # Why: an open port may belong to another container
 # From: Issue #849
 _verify_healthz_endpoint() {
-    local proxy_svc="$1" ip="$2" proxy_container_id port
+    local proxy_svc="$1" ip="$2" proxy_container_id port target
 
     port=$(prod_env_default PROXY_HTTP_PORT) || exit $?
     _tcp_port_reachable "${ip}" "${port}" || return 1
@@ -8897,7 +8898,8 @@ _verify_healthz_endpoint() {
     fi
 
     if ! _proxy_container_publishes_port "${proxy_container_id}" "${ip}" "${port}"; then
-        print_error "Functional check failed: the '${proxy_svc}' container's own Docker port binding does not include ${ip}:${port} -- the published port may be mapped to a different service"
+        target=$(host_port "${ip}" "${port}") || exit $?
+        print_error "Functional check failed: the '${proxy_svc}' container's own Docker port binding does not include ${target} -- the published port may be mapped to a different service"
         return 1
     fi
 
