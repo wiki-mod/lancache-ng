@@ -5245,7 +5245,7 @@ set_ui_password_hash() {
 # Why: no plaintext password is ever written (AG-SEC-003)
 # From: Issue #1683 | PR #1912
 ensure_ui_password_hash() {
-    local env_file="$1" password user hash open
+    local env_file="$1" password user missing=0
     if env_key_has_usable_secret UI_AUTH_PASSWORD "${env_file}"; then
         password=$(get_env_var UI_AUTH_PASSWORD "${env_file}") || exit $?
         set_ui_password_hash "${env_file}" "${password}" || exit $?
@@ -5257,28 +5257,33 @@ ensure_ui_password_hash() {
     # Why: only the hash is kept; the key must not linger
     # From: Issue #1683 | PR #1912
     remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
+    ui_password_missing "${env_file}" || missing=$?
+    [[ "${missing}" != 2 ]] \
+        || print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
+    [[ "${missing}" = 0 ]] || return 0
     user=$(get_env_var UI_AUTH_USER "${env_file}") || exit $?
-    hash=$(get_env_var UI_AUTH_PASSWORD_HASH "${env_file}") || exit $?
-    # What: a user without a hash gets a new password
-    # Why: the UI needs both; the plaintext is shown once
-    # From: Issue #1683 | PR #1912
-    [[ -n "${user}" ]] || return 0
-    secret_value_is_placeholder "${hash}" || return 0
-    # What: an Admin UI set to open access stays open
-    # Why: the .env holds that choice; a missing key is none
-    # From: Issue #1683 | PR #2020
-    if [[ -z "${hash}" ]]; then
-        open=$(get_env_var ALLOW_INSECURE_UI "${env_file}") || exit $?
-        open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
-        if [[ "${open}" = 1 ]]; then
-            print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in ${env_file})"
-            return 0
-        fi
-    fi
     password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
     set_ui_password_hash "${env_file}" "${password}" || exit $?
     print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
     print_new_ui_password "${user}" "${password}" "${env_file}"
+}
+
+# What: 0 = UI user of .env $1 has no password, 2 = open
+# Why: the UI does not start without a password
+# From: Issue #1683 | PR #1912
+ui_password_missing() {
+    local user hash open
+    user=$(get_env_var UI_AUTH_USER "$1") || exit $?
+    hash=$(get_env_var UI_AUTH_PASSWORD_HASH "$1") || exit $?
+    [[ -n "${user}" ]] || return 1
+    secret_value_is_placeholder "${hash}" || return 1
+    # What: an Admin UI set to open access stays open
+    # Why: the .env holds that choice; a missing key is none
+    # From: Issue #1683 | PR #2020
+    [[ -z "${hash}" ]] || return 0
+    open=$(get_env_var ALLOW_INSECURE_UI "$1") || exit $?
+    open=$(bool_word ALLOW_INSECURE_UI "${open}") || exit $?
+    [[ "${open}" != 1 ]] || return 2
 }
 
 # What: shows the new password $2 of Admin UI user $1 once
@@ -10035,6 +10040,7 @@ update_pending_reasons() {
     # From: Issue #1683
     plain=$(env_raw_assignments UI_AUTH_PASSWORD "${_UPDATE_ENV_FILE}" nonempty only) || exit $?
     [[ -z "${plain}" ]] || printf 'the Admin UI password is not hashed yet\n'
+    ! ui_password_missing "${_UPDATE_ENV_FILE}" || printf 'the Admin UI user has no password\n'
     stack_container_drift "${install_dir}" "${_UPDATE_ENV_FILE}"
 }
 
