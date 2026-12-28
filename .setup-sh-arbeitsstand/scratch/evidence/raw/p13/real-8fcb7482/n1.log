@@ -1,0 +1,16 @@
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) [dns2]: 
+[FAHRER antwortet: ENDE.]
+ENDE.
+  ✗ Not a valid name (letters, digits and inner dashes, at most 32 characters): ENDE.
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) [dns2]: 
+[FAHRER antwortet: ENDE.]
+ENDE.
+  ✗ Not a valid name (letters, digits and inner dashes, at most 32 characters): ENDE.
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) [dns2]: 
+[FAHRER antwortet: ENDE.]
+ENDE.
+  ✗ Not a valid name (letters, digits and inner dashes, at most 32 characters): ENDE.
+  Name of this secondary (letters, digits and inner dashes, at most 32 characters) [dns2]: 
+[FAHRER: Frage kommt immer wieder, Abbruch]
+
+[FAHRER: Exitcode 130]

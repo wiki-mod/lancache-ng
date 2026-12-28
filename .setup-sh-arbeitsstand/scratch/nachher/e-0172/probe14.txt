@@ -1,0 +1,82 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+GLEICH | D1 Schreiben '' | rc=0~
+GLEICH | D1 Vergleich '' | []~rc=0~
+GLEICH | D1 Schreiben '/abs' | rc=0~
+GLEICH | D1 Vergleich '/abs' | [/abs]~rc=0~
+GLEICH | D1 Schreiben '/abs/../x' | rc=0~
+GLEICH | D1 Vergleich '/abs/../x' | [/abs/../x]~rc=0~
+GLEICH | D1 Schreiben './cache' | SETZE /tmp/o/cache~rc=0~
+GLEICH | D1 Vergleich './cache' | [/tmp/o/cache]~rc=0~
+GLEICH | D1 Schreiben 'cache' | SETZE /tmp/o/cache~rc=0~
+GLEICH | D1 Vergleich 'cache' | [/tmp/o/cache]~rc=0~
+GLEICH | D1 Schreiben '../up' | SETZE /tmp/up~rc=0~
+GLEICH | D1 Vergleich '../up' | [/tmp/up]~rc=0~
+GLEICH | D1 Schreiben 'a/./b' | SETZE /tmp/o/a/b~rc=0~
+GLEICH | D1 Vergleich 'a/./b' | [/tmp/o/a/b]~rc=0~
+GLEICH | D1 Schreiben '~/x' | SETZE /tmp/o/~/x~rc=0~
+GLEICH | D1 Vergleich '~/x' | [/tmp/o/~/x]~rc=0~
+GLEICH | D1 Schreiben 'mit blank' | SETZE /tmp/o/mit blank~rc=0~
+GLEICH | D1 Vergleich 'mit blank' | [/tmp/o/mit blank]~rc=0~
+GLEICH | D1 Schreiben 'link/b' | SETZE /tmp/o/a/b~rc=0~
+GLEICH | D1 Vergleich 'link/b' | [/tmp/o/a/b]~rc=0~
+GLEICH | D2 fd '' | rc=1~
+GLEICH | D2 fd '0' | rc=1~
+GLEICH | D2 fd '9' | rc=0~
+GLEICH | D2 fd '09' | rc=1~
+GLEICH | D2 fd '200' | rc=1~
+GLEICH | D2 fd '-1' | rc=1~
+GLEICH | D2 fd 'a' | rc=1~
+GLEICH | D2 fd '1a' | rc=1~
+GLEICH | D2 fd ' 1' | rc=1~
+GLEICH | D2 fd '999999999999999999' | rc=1~
+GLEICH | D2 Cache '50' | 50~rc=0~
+GLEICH | D2 Cache '50g' | 50~rc=0~
+GLEICH | D2 Cache '2048m' | 2~rc=0~
+GLEICH | D2 Cache '2047m' | rc=1~
+GLEICH | D2 Cache '1048576k' | 1~rc=0~
+GLEICH | D2 Cache '0' | rc=1~
+GLEICH | D2 Cache '0g' | rc=1~
+GLEICH | D2 Cache '' | rc=1~
+GLEICH | D2 Cache 'x' | rc=1~
+GLEICH | D2 Cache '050g' | 50~rc=0~
+GLEICH | D2 Cache '-5' | rc=1~
+GLEICH | D4 Link | /tmp/o/a/b~rc=0~
+GLEICH | D6 0 0 die_convergence_kept_paused "Kaputt." /x | E Kaputt. Manual recovery required.~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /x~E Report the problem with that file at u/issues~rc=1~
+GLEICH | D6 0 0 resume_convergence_at_exit 3 | E The rollback did not finish. Manual recovery required.~rc=3 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 settings_exit 4 | E The run did not finish, and the previous settings could not be put back. Copy by hand: /tmp/c1.kept to /tmp/env.~rc=4 by=[] kept=/tmp/c1.kept~rc=0~
+GLEICH | D6 0 0 env_change_exit 5 | E The change did not finish, and the previous values could not be put back into /tmp/env.~rc=5 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 resumed_update_stopped 0 | E The update stopped right after the change to the new code (exit 1).~rc=1 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 resumed_update_stopped 7 | E The update stopped right after the change to the new code (exit 7).~rc=7 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 restore_cleanup 0 1 | E Files restored, but the restarted stack is not healthy; see: /s/setup.sh debug /i~RESUME~rc=1 by=[x] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 0 CONVERGENCE_PAUSED_BY=; restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 die_convergence_kept_paused "Kaputt." /x | E Kaputt. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable t~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /x~E Report the problem with that file at u/issues~rc=1~
+GLEICH | D6 1 0 resume_convergence_at_exit 3 | E The rollback did not finish. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable t~rc=3 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 settings_exit 4 | E The run did not finish, and the previous settings could not be put back. Copy by hand: /tmp/c1.kept to /tmp/env. Convergence stays paused; after recovery run: systemctl enable t~rc=4 by=[] kept=/tmp/c1.kept~rc=0~
+GLEICH | D6 1 0 env_change_exit 5 | E The change did not finish, and the previous values could not be put back into /tmp/env. Convergence stays paused; after recovery run: systemctl enable t~rc=5 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 resumed_update_stopped 0 | E The update stopped right after the change to the new code (exit 1). Convergence stays paused; after recovery run: systemctl enable t~rc=1 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 resumed_update_stopped 7 | E The update stopped right after the change to the new code (exit 7). Convergence stays paused; after recovery run: systemctl enable t~rc=7 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~W Convergence stays paused; after recovery run: systemctl enable t~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 restore_cleanup 0 1 | E Files restored, but the restarted stack is not healthy; see: /s/setup.sh debug /i~RESUME~rc=1 by=[x] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 0 CONVERGENCE_PAUSED_BY=; restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 die_convergence_kept_paused "Kaputt." /x | E Kaputt. Manual recovery required. Convergence stays paused; after recovery run: systemctl start t~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /x~E Report the problem with that file at u/issues~rc=1~
+GLEICH | D6 0 1 resume_convergence_at_exit 3 | E The rollback did not finish. Manual recovery required. Convergence stays paused; after recovery run: systemctl start t~rc=3 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 settings_exit 4 | E The run did not finish, and the previous settings could not be put back. Copy by hand: /tmp/c1.kept to /tmp/env. Convergence stays paused; after recovery run: systemctl start t~rc=4 by=[] kept=/tmp/c1.kept~rc=0~
+GLEICH | D6 0 1 env_change_exit 5 | E The change did not finish, and the previous values could not be put back into /tmp/env. Convergence stays paused; after recovery run: systemctl start t~rc=5 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 resumed_update_stopped 0 | E The update stopped right after the change to the new code (exit 1). Convergence stays paused; after recovery run: systemctl start t~rc=1 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 resumed_update_stopped 7 | E The update stopped right after the change to the new code (exit 7). Convergence stays paused; after recovery run: systemctl start t~rc=7 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~W Convergence stays paused; after recovery run: systemctl start t~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 restore_cleanup 0 1 | E Files restored, but the restarted stack is not healthy; see: /s/setup.sh debug /i~RESUME~rc=1 by=[x] kept=/tmp/c1~rc=0~
+GLEICH | D6 0 1 CONVERGENCE_PAUSED_BY=; restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 die_convergence_kept_paused "Kaputt." /x | E Kaputt. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /x~E Report the problem with that file at u/issues~rc=1~
+GLEICH | D6 1 1 resume_convergence_at_exit 3 | E The rollback did not finish. Manual recovery required. Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~rc=3 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 settings_exit 4 | E The run did not finish, and the previous settings could not be put back. Copy by hand: /tmp/c1.kept to /tmp/env. Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~rc=4 by=[] kept=/tmp/c1.kept~rc=0~
+GLEICH | D6 1 1 env_change_exit 5 | E The change did not finish, and the previous values could not be put back into /tmp/env. Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~rc=5 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 resumed_update_stopped 0 | E The update stopped right after the change to the new code (exit 1). Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~rc=1 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 resumed_update_stopped 7 | E The update stopped right after the change to the new code (exit 7). Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~rc=7 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~W Convergence stays paused; after recovery run: systemctl enable t && systemctl start t~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 restore_cleanup 0 1 | E Files restored, but the restarted stack is not healthy; see: /s/setup.sh debug /i~RESUME~rc=1 by=[x] kept=/tmp/c1~rc=0~
+GLEICH | D6 1 1 CONVERGENCE_PAUSED_BY=; restore_cleanup 2 0 | W Restore failed; leaving the stack stopped at /i for manual recovery.~W Investigate the error above, then run: /s/setup.sh compose "/i" up -d~E Logs for a bug report: sudo /s/setup.sh create-logs-for-issue /i~E Report the problem with that file at u/issues~RESUME~rc=2 by=[] kept=/tmp/c1~rc=0~
+GLEICH | D7 HTTPS-IP '10.0.0.2' | O 10.0.0.2 already assigned~O 10.0.0.2 already assigned~rc=0~
+GLEICH | D7 HTTPS-IP '10.0.0.3' | O 10.0.0.2 already assigned~W 10.0.0.3 not yet assigned to an interface~DIE Not an address of this host: 10.0.0.3. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered.~rc=1~
+GLEICH | D7 HTTPS-IP '' | O 10.0.0.2 already assigned~rc=0~

@@ -1,0 +1,136 @@
+## 1 | row_value:352, psl_restore_backup:5151
+   return 0
+   done <<< "$3"
+   return 1
+## 2 | on_exit:632, exit_frame:657
+   trap 'exit_on_signal HUP 129' HUP
+   trap 'exit_on_signal INT 130' INT
+   trap 'exit_on_signal TERM 143' TERM
+## 3 | dns_short_answer:1132, own_secondary_dir:12246
+   printf '%s\n' "${answer:-empty answer (exit ${rc})}"
+   return 1
+   printf '%s\n' "${answer}"
+## 4 | prompt_dns_upstream:1211, prompt_dns_upstream:1224, prompt_dns_upstream:1225, prompt_dns_upstream:1233, prompt_dns_local_reverse_zones:1253, (Hauptteil):13051, (Hauptteil):13239, (Hauptteil):13251
+   printf "  Names LanCache-NG does not know (for example your NAS) are\n"
+   printf "  resolved from the internet. A router or firewall that knows\n"
+   printf "  them can answer instead. Game CDN names stay with LanCache-NG.\n\n"
+## 5 | bind_address_form:1530, install_docker_apt_repo:2202, env_file_parse:2869, env_file_parse:2874, env_file_parse:2940, (Hauptteil):4781, (Hauptteil):4782, (Hauptteil):4783
+   addr="${addr#\[}"
+   addr="${addr%\]}"
+   addr="${addr%%\%*}"
+## 6 | choose_bind_ip:1633, require_free_binds:1668
+   foreign_binds_into foreign "${_bind_ref}" "${own}" "${moving[@]}"
+   port_holders_into held "${foreign[@]}"
+   [[ -n "${held}" ]] || return 0
+## 7 | _env_lookup:2721, env_file_parse:2890
+   _ENV_P_LOOKUP=""
+   if _env_process_value "$1"; then
+   _ENV_P_LOOKUP="${_ENV_P_PROC}"
+## 8 | _env_unescape:2812, secret_value_is_placeholder:3042, merge_retired_ui_settings:10535
+   text="${text#*\\}"
+   c="${text:0:1}"
+   case "${c}" in
+## 9 | stack_dir_of_settings:3669, legacy_repo_root:5040
+   if [[ "${settings}" = "${dir}" ]]; then
+   dir="${stack}"
+   printf '%s\n' "${dir}"
+## 10 | runtime_env_file_for_install_dir:3744, writable_env_file:3767
+   env_file=$(stack_settings_dir "$1") || exit $?
+   env_file="${env_file}/.env"
+   if is_lone_env_local "${env_file}"; then
+## 11 | secondary_name_of:4121, cmd_secondary:12352
+   if ! is_secondary_name "${name}"; then
+   rule=$(secondary_name_rule) || exit $?
+   die "No valid secondary name for ${dir}: set DNS_SECONDARY_NAME (${rule}) or run setup.sh secondary --rotate."
+## 12 | migrate_quickstart_install:4398, adopt_config_prod_edits:5506
+   keys=$(env_file_keys "${old_env}") || exit $?
+   while IFS= read -r key; do
+   [[ -n "${key}" ]] || continue
+## 13 | migrate_quickstart_install:4499, perform_stack_update_flow:10126, apply_env_change_gated:11668, cmd_configure_upstream_dns:11942
+   finish_gated_change "${apply_rc}" \
+   "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun se
+   "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
+## 14 | write_lancache_host_services:4612, (Hauptteil):13375
+   print_warn "Neither systemd nor OpenRC found — host services were not written."
+   print_warn "Start the stack after a reboot with: ${setup_sh} compose ${stack_dir} up -d"
+   print_warn "Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them o
+## 15 | stack_unit_install_dir:4686, stack_stopped_by_hand:10601
+   host_unit_exists "${STACK_UNIT}" || return 0
+   case "$(host_service_manager)" in
+   systemd)
+## 16 | psl_backup:5129, psl_restore_backup:5144
+   list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+   while IFS= read -r f; do
+   [[ -n "${f}" ]] || continue
+## 17 | ensure_ui_password_hash:5266, reset_kea_to_last_known_good_config:11453
+   print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
+   print_ok "Admin UI user ${user}, password: ${BOLD}${password}${RESET}"
+   print_warn "Note the password now; only its hash is stored."
+## 18 | runtime_defaults_list:5317, lancache_auto_update_should_proceed:10428
+   if [[ -n "${RUNTIME_DEFAULTS_ROWS:-}" ]]; then
+   printf '%s\n' "${RUNTIME_DEFAULTS_ROWS}"
+   return 0
+## 19 | settings_exit:6058, env_change_exit:6073
+   print_error "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}${CONVERGENCE_HINT}"
+   return "$1"
+   print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
+## 20 | env_change_exit:6072, resumed_update_stopped:6097
+   keep_convergence_paused
+   print_error "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}.${CONVERGENCE_HINT}"
+   return "$1"
+## 21 | derive_release_archive_image_tag:6315, lancache_channel_image_refs:6662
+   printf '%s\n' "${tag}"
+   return 0
+   tag="${LANCACHE_ARCHIVE_REF}"
+## 22 | guard_restore_shared_project_volumes:7820, merge_retired_ui_settings:10509
+   if ! command_available docker; then
+   print_skip "Shared-volume guard: docker is not available, so no containers can share the volumes"
+   return 0
+## 23 | cmd_backup:8047, cmd_create_logs_for_issue:11137
+   write_compressed_tar "${archive}" "${backup_root}" "${stamp}" \
+   || die "Failed to write ${archive} (exit $?)."
+   print_ok "Backup written: ${archive}"
+## 24 | _tcp_port_reachable:8833, rollback_env_keys:11612
+   if [[ "${rc}" -ne 0 ]]; then
+   print_error "Functional check failed: TCP connect to ${ip}:${port} (exit ${rc}): ${err}"
+   return 1
+## 25 | _verify_healthz_endpoint:8863, rollback_stack_update:9166, dns_upstream_is_live:11838
+   if [[ -z "${proxy_container_id}" ]]; then
+   print_error "Functional check failed: no running '${proxy_svc}' container to probe /healthz through"
+   return 1
+## 26 | _verify_healthz_endpoint:8876, rollback_stack_update:9237
+   print_error "Functional check failed: ${health_url} inside the proxy container: ${health_answer}"
+   return 1
+   print_ok "${health_url} inside the proxy container answered: ${health_answer}"
+## 27 | require_one_code_choice:9534, copy_local_source:9610
+   [[ "${ref}" = "${tag#sha-}" ]] \
+   || die "LANCACHE_SETUP_GIT_REF=${ref} and LANCACHE_IMAGE_TAG=${tag} name different code. Leave LANCACHE_SETUP_GIT_REF unset: the image tag already pic
+   return 0
+## 28 | require_one_code_choice:9538, require_local_source_fits:9594
+   branch=$(lancache_channel_code_ref "${channel}" "") || exit $?
+   if is_channel_branch "${ref}" "${branch}"; then
+   die "LANCACHE_SETUP_GIT_REF=${ref} is the branch of another channel than ${wanted} (${branch}). Choose the channel of that branch. Nothing was changed
+## 29 | install_repo_follow_channel:9692, update_repo_and_resume:9912
+   print_ok "Code of channel ${channel} is at ${new}"
+   return 0
+   print_ok "Continuing with ${link}/setup.sh (${new})"
+## 30 | update_code_plan:9852, update_repo_and_resume:9910
+   head=$(checkout_head "${_plan_repo}") || exit $?
+   if [[ "${commit}" = "${head}" ]]; then
+   print_ok "Repository already at ${head}"
+## 31 | cmd_converge_reconcile:10665, cmd_converge_reconcile:10670, logbundle_redact_env_file:10900
+   if [[ ! -f "${install_dir}/docker-compose.yml" ]]; then
+   print_skip "Converge tick: ${install_dir}/docker-compose.yml does not exist yet"
+   return 0
+## 32 | reset_kea_to_last_known_good_config:11436, reset_dns_to_last_known_good_config:11556
+   choose_snapshot snapshot_id "${entry_list}" "Known-good Kea config snapshots (oldest first)" \
+   "No valid known-good Kea config snapshots found under ${snapshot_root}." \
+   "Snapshot '${snapshot_id}' not found under ${snapshot_root}."
+## 33 | print_ip_block:11711, print_upstream_block:11874
+   print_heading "$1"
+   printf "    HTTP IP:     %s\n" "$2"
+   printf "    HTTPS IP:    %s\n\n" "$3"
+## 34 | cmd_secondary:12684, render_initial_env:13689
+   LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
+   LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
+   LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}

@@ -1,0 +1,610 @@
+# C001
+setup_sh_defines | true if setup.sh $1 defines function $2
+lancache_repo_file_text | a repo file's text: checkout or the same ref
+lancache_ref_file_download | downloads repo file $1 at ref $2 (empty: HEAD)
+run_setup_of_ref | runs the setup.sh that LANCACHE_SETUP_GIT_REF names
+# C002
+require_root | dies unless setup.sh runs as root; $1 = command
+require_root_for_command | root check of command $1 before its first step
+require_primary_dir | dies when dir $2 is a secondary; $1 = command
+assert_prebuilt_image_platform_supported | dies unless the SOT builds images for this host
+host_arch_and_platform | this host's arch and OCI platform; else dies
+host_image_platform | `uname -m` to its OCI platform name (Docker naming)
+# C003
+command_available | true if the command resolves on PATH
+host_package_manager | the host package manager; empty when none is known
+apt_install | apt-get install without recommends, no prompt
+announce_install | one info line before a package install
+apt_index_refresh | refreshes the apt index; $1 says what it stops
+rpm_install | installs RPM packages with manager $1
+install_packages | installs packages via apt, dnf, yum, pacman or apk
+apk_install | apk index refresh and install in one call
+apt_package_available | true if apt has a candidate version for the package
+apt_package_candidate_version | reads the version apt would install now
+first_apt_package | the first apt package that passes check $1
+apt_has_compose_v2 | true if apt package $1 is an available Compose v2
+verify_docker_installation | dies unless the docker client and Compose v2 run
+compose_v2_version | the docker compose version text; rc 0 when v2 runs
+ensure_apt_docker_client | installs docker-cli only if docker is still missing
+os_release_field | one os-release field, empty if absent
+install_docker_apt_repo | adds Docker's apt repo when no Compose v2 package
+install_docker_apt | installs Docker and Compose v2 on Debian/Ubuntu
+rpm_installed_package_list | keeps only the named packages that rpm lists
+rpm_legacy_docker_package_list | lists legacy Docker packages that conflict
+rpm_conflicting_docker_packages | lists installed packages that block Docker CE
+guard_rpm_docker_conflicts | fails closed with a dnf remove command
+docker_rpm_repo_url | Docker's rpm repo URL for one os-release ID
+install_docker_rpm | installs Docker via Docker's own rpm repo
+docker_is_from_fedora | true when Docker here is the one of Fedora
+docker_buildx_packages_into | $1 = the Buildx packages of package manager $2
+install_docker_parts | installs Docker ($1 all), compose or buildx only
+ensure_docker_userland_proxy | Docker's userland-proxy set as the SOT says
+ensure_stack_requirements_installed | installs and starts what the stack needs here
+install_health_gate_tools | curl, dig and jq for the health gate's probes
+install_secret_generator_tools | the tools the SOT secret generators run
+cmd_install_requirements | runs the requirements step; prints the next step
+docker_buildx_version | prints the Buildx version, or why there is none
+require_docker_buildx | dies unless docker and its buildx plugin answer
+package_name_for_tool | maps a tool to its package for the host manager
+install_missing_tools | installs only the missing tools for an operation
+tool_usable | command_available, and no BusyBox applet
+# C004
+git_tracks_env | true when git tracks the .env of stack dir $1
+git_tracked_changes | the tracked files of a checkout that differ
+require_usable_checkout | dies when git refuses to work in checkout $1
+require_clean_repo | dies when a checkout has local changes
+unpushed_commit | UNPUSHED_COMMIT = first commit no remote holds
+git_ref_exists | true if the repo $1 has the ref $2; stops on error
+sync_repo_to_code_ref | a clean checkout on a branch, a tag or a commit
+channel_ref_commit | fetches origin; prints the commit of a code ref
+checkout_branch_name | branch of a checkout; empty when detached
+clone_code | clones the code into dir $1, from local repo $2
+checkout_own_branch | branch of checkout $1 if no channel branch
+checkout_head | the commit a checkout stands on
+channel_checkout_target | the code ref a checkout moves to; empty = stays
+ensure_channel_checkout | clones or moves a channel dir to its code ref
+turn_current_when_ready | turns current to the new channel before the start
+write_top_setup_sh | <state root>/setup.sh starts current/setup.sh
+require_one_code_choice | dies when channel, image tag and code ref disagree
+has_local_source | true when install takes the code setup.sh lies in
+code_version | names the code of a dir: its commit or its setup.sh
+require_local_source_fits | dies when the local source does not fit its images
+copy_local_source | puts the local source into dir $1 of its channel
+channel_code_checkout | puts the channel's code in place; sets current
+install_repo_follow_channel | install runs from the chosen channel's dir
+remove_root_checkout | removes the git files of an old root checkout
+# C005
+stack_role_name | the SOT role name of stack dir $1
+is_prod_stack_path | true when path $1 ends in the prod stack dir
+secondary_settings_dir | the settings dir of a secondary with stack dir $1
+stack_settings_dir | the dir with the settings files of stack dir $1
+has_settings_file | true if dir $1 holds a settings file
+stack_dir_of_settings | the stack dir whose settings dir is $1
+install_dir_is | dir $2 has role $1: prod, secondary or quickstart
+resolve_stack_dir | install-dir argument as the real deploy/prod dir
+deploy_prod_repo_root | repo root two levels above a deploy/prod dir
+legacy_repo_root | the checkout whose old files an update takes over
+deploy_prod_repo_input_paths | existing repo paths compose reaches via ../../
+ensure_default_install_dir | sets DEFAULT_INSTALL_DIR from the SOT, once
+require_stack_env_file | prints the stack's env file; dies when it is absent
+is_same_channel_install | true when both stack dirs are in the channel layout
+channel_code_dir | <state root>/<pointer>: one code dir per channel
+channel_active_link | <state root>/current links the running channel dir
+channel_active_stack | the stack dir of the active channel
+is_channel_root_dir | true when a dir is the state root itself
+is_channel_layout_repo | true for the state root or one of its channel dirs
+set_active_channel_dir | points <state root>/current at one channel dir
+host_stack_dirs | the dirs of a stack: root, current, channels
+# C006
+install_state_root | an install's state root: env, own dir, legacy, SOT
+prod_state_subdir | default state subdir of a prod key, from the SOT
+prod_state_keys | the .env keys of the state dirs, from the SOT
+prod_state_dir_for_key | a state key's dir: its value, else root/subdir
+prod_state_role_sub | role part of a state dir: /primary, /secondary/name
+# C007
+sot_flag | the SOT default of yes/no key $1 as 1 or 0
+sot_list_keys | first column of the rows of SOT list $1
+prod_env_default | default of a key, read from the SOT runtime.defaults
+runtime_defaults_list | the SOT runtime.defaults rows, @KEY@ resolved.
+runtime_defaults_expand | KEY=value rows on stdin, @KEY@ resolved.
+runtime_default_in | one key's value in a runtime.defaults row list
+sot_compose_env | compose env rows: SOT_<KEY> and each state dir
+lancache_release_rows | SOT release rows of one kind, fields after it
+sot_values_at | SOT values at path $1, else "subpath<TAB>value"
+lancache_sot_read | prints the scalar or the list items of a SOT key
+lancache_sot_value | one value of KEY in a named SOT block
+lancache_sot_list | the entries of one SOT block list, one per line
+sot_dir_below | path of the SOT dir $1 below the SOT dir $2
+load_script_dir_sot | loads the SOT of SCRIPT_DIR and the prod paths
+# C008
+bool_word | 1 or 0 for yes/no text $2 of key $1, else dies
+env_flag | yes/no key $1 of env file $2 (or SOT default) as 1/0
+stored_ui_session_ttl | the session lifetime in .env $1, checked, or empty
+stack_compose_owns_name | true for a name stack_compose sets or removes
+is_env_name | is $1 a name the shell and compose both take?
+_env_process_value | sets _ENV_P_PROC to the process value of $1, or 1
+_env_lookup | sets _ENV_P_LOOKUP to the value of $1; 1 if unset
+_env_interpolate | expands $$, $NAME and ${NAME[op word]} like compose
+_env_unescape | \n, \t, \", \\, \$ and \0nnn in a "..." value
+_env_note_statement | adds key, raw, value, first, last line and set flag
+env_file_parse | fills _ENV_P_* from file $1; $2 keeps the old map
+env_key_statements | fills _ENV_S_* with key $1 of $2, then <file>.local
+_env_statement_pick | index of the statement mode $1 picks, or -1
+env_raw_assignments | raw text of key $1: last, nonempty or exists (rc)
+env_file_keys | the keys one env file assigns, each once, in order
+get_env_var | the value compose uses for a key, or ""
+stack_env_context | the one env file and the state root of a stack
+runtime_env_file_for_install_dir | the stack's settings file, <install dir>/.env
+note_env_overrides | names the keys <file>.local overrides
+env_or_sot_default | a key's .env value, else its SOT default
+shell_or_env_value | a key's value from the shell env, else an env file
+require_env_value | dies unless env file $2 has a value for key $1
+require_env_file | dies unless env file $2 of stack dir $1 exists
+# C009
+validate_env_value | dies on values with shell or .env metachars
+has_line_break | true when $1 holds a line feed or carriage return
+env_value_is_safe | false on a line break, shell or .env metachars
+note_env_key_change | notes a key's old state before its first change
+append_env_line_locked | the append itself; with_env_lock holds the lock
+rewrite_env_key_locked | the rewrite itself; with_env_lock holds the lock
+die_if_env_local_sets | dies when <file>.local sets key $1, unless to $3
+set_env_key | sets KEY=VALUE after validating its characters
+env_deviation_line | the line KEY=value, or nothing for the default $3
+set_env_key_unless_default | stores $1=$2 in file $4, or drops it at default $3
+validate_env_assignment | dies on a bad .env key or a line break in a value
+set_env_assignment | writes KEY=raw value: one line stays for the key
+set_env_assignment_locked | the check and the write in one locked step
+env_key_fill | fills an absent or empty key from $4 or key $5
+set_optional_env_path_override_if_needed | reconciles a per-service directory override
+remove_env_key | deletes every assignment of the key
+remove_env_key_locked | the check and the removal in one locked step
+drop_non_positive_env_key | drops a set key that is no positive number
+put_settings_back | puts the replaced settings back; new ones go
+settings_exit | exit handler: incomplete settings give way to old
+env_change_exit | exit handler: an unfinished key change goes back
+settings_files_into | $1 = settings files of dir $2; $3 = its env file
+remove_stack_settings | removes the settings files of the stack dir $1
+copy_stack_settings | copies the settings files of stack $1 to stack $2
+adopt_old_env_value | sets key $1 to $2 from old file $4 in env file $3
+env_keys_snapshot_into | fills array $1: "KEY=raw", or "KEY" if absent
+env_keys_write_locked | writes rows "KEY=raw" (set) or "KEY" (remove)
+rollback_env_keys | snapshot keys back, then the stack up and healthy
+require_env_changes_apply | dies unless each KEY=value of $2.. takes effect
+apply_env_change_gated | KEY=VALUE pairs written behind the update gate
+# C010
+render_initial_env | the first .env text; values are unquoted
+validate_initial_env | checks every ${VAR} the text uses, before writing
+# C011
+set_compose_profiles | writes the role and COMPOSE_PROFILES to the .env
+compose_profiles_for | the role of a dir, then its own profiles, as text
+resolve_stack_dir_checked | the resolved stack dir; dies without a compose file
+docker_volume_exists | volume $1 exists (0) or not (1); else dies with $2
+stack_compose | docker compose with one install's env and files
+role_env_into | fills array $1 with the ROLE_* rows of a secondary
+stack_services_into | fills an array with the services of a stack
+volume_dir | host directory of Docker volume $1
+volume_file | prints a file of a volume; nothing if it is absent
+validate_compose_config | runs docker compose config as a dry-run check
+compose_project_volumes | the named volumes that carry project label $1
+compose_volume_names | lists volumes of containers and the project label
+service_published_ips | host IPs where service $3 of stack $1 binds $5/$4
+compose_config_value | one jq value of the rendered compose config
+# C012
+_docker_info_round | one docker info try; the text goes to the caller
+wait_for_docker_daemon | waits until docker info answers, up to the SOT time
+compose_stack_available | compose helpers return early without a stack
+stack_container_ids | container ids of stack $1, env $2; $3.. go to ps
+container_compose_dirs | "id|compose dir" of each container filters select
+containers_of_dir | the containers compose made from dir $1; $2.. filter
+set_health_context | names the stack the health functions look at
+service_container_id | container-id lookup for the update project
+service_container_state | healthy, starting or failed for one service
+service_container_settled | false while a running container awaits a verdict
+service_container_is_healthy | true while service $1 is healthy
+capture_stack_health_baseline | records pre-change health of every stack service
+wanted_stack_services | the services of $@ that should run
+wait_for_stack_health | polls health and functional probe until timeout
+_stack_health_round | one round of wait_for_stack_health over its lists
+wait_for_whole_stack | waits for a stack whose services all started at once
+started_stack_health_gate | the update's health gate after a first start
+stack_stopped_by_hand | true when somebody stopped the stack by hand
+ui_container_exec | runs one lancache-ng command in the ui container
+dns_container_into | fills $1 with "id|compose dir" of the dns container
+# C013
+compose_stack_start | restarts the stack after backup or restore
+stop_stack | stops stack $1 with env $2; $3 ends the error text
+stop_stack_noting_state | notes whether the stack ran, then stops it
+remove_containers_of_dir | stops and removes the containers of a stack dir
+restart_noted_stack | starts a stack this run stopped, if it ran before
+start_admin_ui | starts the Admin UI with the .env as it is now
+cmd_compose | docker compose args for an install, with its files
+restart_stack_healthy | starts stack $1 again and waits until it is healthy
+stack_up | compose up; unwanted services are only created
+# C014
+write_lancache_host_services | writes systemd or OpenRC units, or says why not
+refresh_host_services | writes the units of this stack in the current form
+enable_stack_units | the stack and converge units run and start at boot
+start_stack_later | units on for boot; names the commands to start now
+start_stack_units | starts the stack unit and the converge timer
+stack_unit_install_dir | the install dir the host's stack service runs
+unit_setup_sh | the setup.sh of the code that stack dir $1 is in
+systemd_word | $1 as one systemd word; $2 = 1 for the program
+write_lancache_openrc_services | writes the three OpenRC services of the stack
+write_lancache_systemd_units | writes the lancache systemd units
+host_service_manager | the running init: systemd, openrc or empty
+openrc_service_for_unit | the OpenRC service of a unit; empty if none
+openrc_init_file | path of the OpenRC init script that stands for $1
+host_unit_exists | true if the init knows the unit or its service
+openrc_unit_status | OpenRC state of unit $1: 0 runs, 3 is stopped
+host_unit_active | true while the unit or its OpenRC service runs
+host_unit_enabled | true if the unit starts at boot
+host_unit_action | start, stop, enable or disable a unit; dies on error
+host_unit_name | a unit's name on this host's init system
+host_unit_words_into | the command for action $2 on unit $1, as words
+host_unit_command | prints the command for action $2 on unit $1
+openrc_loop_sleep | sleeps; a TERM ends the sleep and sets the stop flag
+cmd_openrc_loop | runs converge or auto-update forever, as a timer
+reconcile_auto_update_timer_state | syncs auto-update timer with AUTO_UPDATE_ENABLED
+# C015
+assert_primary_host_free | dies when a secondary lives on this host
+# C016
+secondary_name_of | a secondary's name: stored, else its dir name
+secondary_https_bind | checks and picks the https bind of a secondary
+secondary_name_rule | the rule for the name of a secondary, as one text
+is_secondary_name | 0 for a secondary name: one DNS label, no dot
+same_secondary | true if both dirs are a secondary of one name
+assert_secondary_host_free | dies when this host holds another lancache system
+secondary_register_post | POST to the register route; preview only reads
+own_secondary_dir | this host's secondary of name $1, new or old dir
+read_secondary_kit | the values of kit $1 into cmd_secondary's variables
+cmd_secondary | secondary setup consumes primary credentials
+old_secondary_ran | true when old dir $1 ran, or a killed run stopped it
+old_secondary_act | stop, start or rm of the containers of an old dir
+remove_moved_secondary_settings | removes settings of secondary $1 from channel dirs
+secondary_start_failed | a failed new secondary gives way to the old one
+# C017
+is_valid_ipv4 | true for a dotted IPv4, each octet 0 to 255
+ipv4_cidr_split | splits an IPv4 CIDR into address and prefix 0-32
+ip_value_form | $2 = IPv4; ::ffff:IPv4 as IPv4; else IPv6 full
+host_port | host:port of $1 and $2; an IPv6 host gets brackets
+ipv4_in_cidr | true if an IPv4 lies inside an IPv4 CIDR
+is_loopback_ip | true if IP $1 lies in the SOT loopback nets
+host_ipv4_addresses | host IPv4 rows "ip prefix dev"; lan: SOT-skipped out
+print_host_addresses_failed | address listing failed with $1; $2 = warn goes on
+next_ipv4 | the next IPv4 address after $1 (last octet + 1)
+lan_ip_state_into | $1 = free, taken or unknown: IP $2 in $3's LAN
+ensure_host_ipv4 | offers ip addr add for each IP this host lacks
+detect_lan_ip | internet-route source IP, else the first LAN IP
+stack_binds_into | fills array $1 with "ip port/proto" binds of a stack
+stack_bind_rows | binds of stack $1 with .env $2 and settings $3..
+bind_address_form | $1 = bound address $2 as plain IPv4; * is 0.0.0.0
+bind_covers_ip | true if plain bound address $1 covers IP $2
+port_holders_into | $1 = lines on who holds one of the binds $2..
+foreign_binds_into | $1 = binds $4.. on IP $2 (empty: own), less $3
+free_bind_ip_into | $1 = first free IP for binds $4 of IP $2
+choose_bind_ip | checks the binds $2 on IP $1; asks if one is taken
+require_free_binds | dies if a bind of $2.. is busy or needed twice
+own_binds_into | $1 = the binds a stack holds now, one per line
+choose_lan_binds | free ports for the LAN IPs $1 (http) and $2 (https)
+is_valid_cidr | validates IPv4 CIDR with prefix 1-32
+require_lan_ip | dies unless $1 is an IPv4; $2 names the value
+require_separate_lan_ips | two valid, distinct IPv4s; $3 $4 name them
+cmd_update_ip | reconfigures IPs of an existing install
+# C018
+is_valid_dns_name | true for a DNS name; labels 1-63, total up to 253
+dns_name_normalized | a DNS name in lower case without its final dots
+dns_upstream_split | host and port of one upstream DNS entry
+dns_upstream_server_problem | why one upstream server is unusable, else nothing
+dns_forward_zone_problem | why one zone to forward is unusable, else nothing
+name_is_in_zone | true if name $1 is zone $2 or lies below it
+dns_upstream_zone_problem | why one upstream zone is unusable, else nothing
+dns_names_joined | entries lower case, without final dot, comma-joined
+dns_forward_zones_form | the zones of text $1 as .env holds them; empty = all
+dns_short_answer | the +short answer of one DNS query, else the error
+dns_upstream_answers | one real DNS query to each upstream server
+is_dns_forward_scope | true for the answer all or domains
+lan_domain_problem | why a LAN domain is unusable; $2 = main for extras
+is_lan_domain | true for a usable LAN domain; else prints the reason
+prompt_dns_upstream | asks the optional upstream DNS questions
+prompt_dns_local_reverse_zones | asks for local private PTR zones; kea needs them on
+canonical_dns_zone | zone as the ui lists it: lower case, final dot
+reset_dns_to_last_known_good_config | rolls a DNS zone back to a chosen snapshot
+dns_upstream_is_live | true if the live recursor config matches the setting
+_dns_upstream_conf_round | one read of the recursor file, live check
+cmd_configure_upstream_dns | shows and changes the upstream DNS of an install
+check_dns_upstream_or_restore | new upstream setting live and answering, else undo
+# C019
+is_dnsmasq_subnet_start | true if the value is a valid IPv4 ending in .0
+is_valid_dhcp_proxy_interface | true for an interface name of 1 to 64 characters
+is_valid_dhcp_ntp_server | true for one DHCP NTP entry: an IPv4 or a DNS name
+is_valid_dhcp_ntp_list | true for a comma-separated list of NTP entries
+is_valid_dhcp_proxy_boot_filename | true for a boot filename without blank or comma
+require_complete_pxe_boot_pointer | dies on a PXE server or filename without the other
+is_valid_dhcp_mode | true for a DHCP_MODE value the SOT lists
+dhcp_mode_normalized | a DHCP mode in lower case; old disabled is off
+run_kea_dhcp_activation_preflight | runs a broadcast DHCP probe before Kea activation
+note_unread_dhcp_options | reports DHCP options that no service reads
+list_kea_snapshot_ids | lists finalized Kea snapshot ids, oldest first
+kea_ctrl_send | one Kea HTTP control command, as the UI sends it
+kea_ctrl_post | one Kea command that must carry result 0
+kea_reply_check | stops unless a Kea reply carries result 0
+kea_dhcp4_command | one dhcp4 command; the config is its arguments
+reset_kea_to_last_known_good_config | rolls Kea back to a snapshot over HTTP control
+# C020
+psl_file_is_valid | true if a file holds every SOT PSL marker.
+psl_backup_dir | the dir that holds the PSL backups
+psl_backup_list | the PSL backups of dir $1, newest first
+psl_backup | gzip copy of a PSL, named by its sha256; keep N.
+psl_restore_backup | put the newest valid PSL backup in place.
+psl_repo_path | path of the PSL below the root of a checkout
+ensure_public_suffix_list | load the PSL into the checkout; old list stays.
+# C021
+secret_value_is_placeholder | true for empty, CHANGE_ME_*, <...> and alike
+env_key_has_usable_secret | true if the key has a non-placeholder value
+secret_generator_output | output of one SOT generator command, one line
+generate_secret_value | generate_secret_value fails on any generator error
+get_or_generate_secret | keeps a usable secret, else makes one (SOT owner $3)
+phc_env_form | a PHC hash in its .env form, base64url
+set_ui_password_hash | stores the Argon2id hash of an Admin UI password
+ensure_ui_password_hash | hash a plaintext UI password, or make one per user
+ensure_secret_env_key | sets a secret only if no usable value exists
+managed_secret_env_keys | every secret env key setup.sh makes and redacts
+managed_secret_rows | "KEY generator" rows of one owner, or a key's kind
+generate_managed_secret | one managed secret, made by its SOT generator
+env_key_is_secret | true for a managed secret or a secret-shaped key
+cmd_reset_sign_in | turns the Admin UI sign-in off after a lockout
+# C022
+wizard_introspect_record_prompt | prints PROMPT; REPLY from answer fd, else default
+terminal_available | 0 when /dev/tty opens, so setup.sh can ask
+require_terminal | no terminal for question $1 stops with an error
+ask | ask() reads from /dev/tty, not stdin
+ask_checked | asks until the answer passes a check function
+list_answer_into | splits list answer $2; the word $3 means none
+_list_answer_ok | false and the first problem of a list answer
+ask_list | asks for a list; its items go to array $1
+yn_default | a SOT 0/1 or true/false default as Y or N
+flag_yn | the prompt default Y or N of flag $1
+yn_word | Y or N as the word a prompt text shows
+require_value | rejects a missing value or a flag as value
+confirm | yes/no prompt; y, yes, n or no, any case
+is_yes | true if answer $1 means yes
+is_yes_no | true for y, yes, n or no (lower case)
+confirm_flag | sets $1 to 1 when a yes/no question gets a yes
+confirm_install_channel | a new install from channel $1 asks once if untested
+split_yes_option | takes --yes or -y out of the arguments
+choose_snapshot | lists snapshots "id seconds" of $2, newest first
+confirm_unless_yes | asks $2 unless --yes was given ($1); no ends the run
+confirm_snapshot_rollback | asks before rolling $1 back to snapshot $2
+confirm_apply_changes | asks before a changed setting is applied
+# C023
+ansi_for_fd | sets $1 to ANSI code $3 when fd $2 is a terminal
+print_marked | one output format for steps, results and errors
+print_step | 
+print_ok | 
+print_warn | 
+print_error | 
+print_skip | 
+rule_line | prints a rule of $1 frame characters
+print_title_box | prints "LanCache-NG — $1" in a frame; $1 is ASCII
+print_heading | prints a bold line "$1:" above a block
+print_result_banner | result text $2 in colour $1 between green rules
+print_host_addresses | prints rows of host_ipv4_addresses, indented
+output_with_exit | runs a command; a failed one adds "(exit N)"
+print_ip_block | the HTTP and HTTPS IP as a block, under title $1
+print_upstream_block | the external DNS setting as a block, under title $1
+# C024
+resumed_update_stopped | exit handler of resumed code until it took over
+roll_back_if_stopped | a run that stops early runs command $2...
+rollback_stopped_update | exit handler of an update up to its new start
+check_stack_copy | migrates and checks a copy of a stack dir
+rollback_stack_update | restores the newest pre-update config backup
+run_rollback | runs rollback $@ and marks it until it succeeded
+rollback_is_over | no way back runs any more
+apply_stack_update_ordered | UI first, then the rest; gated; rollback on fail
+stack_update_step | one update step: banner, run, message on failure
+switch_channel_dir_and_resume | update moves the stack to another channel's dir
+update_code_plan | how an update moves the code: switch, move or stay
+cmd_prepare_update | checks a stack copy with this code; pulls images
+prepare_code_move | tries the new code beside the running one
+update_repo_and_resume | carries out the code plan and reruns the update
+export_update_resume_state | hands the update state to the next setup.sh
+exec_setup_sh | goes on in another setup.sh; a failed exec dies
+update_resume_handoff | takes the paused state and baseline over after exec
+stack_container_drift | names each container that differs from compose
+update_pending_reasons | why an update has work; nothing when it has none
+perform_stack_update_flow | runs update steps in fixed order, with rollback
+cmd_update | manual update with backup and health gate
+lancache_auto_update_should_proceed | proceed/skip for one auto-update tick, no I/O
+cmd_auto_update | scheduled update tick; detects a channel move first
+# C025
+backup_manifest | lists the paths a config or full backup includes
+backup_compose_volumes | archives named volumes; cache volume only in full
+unpack_tar | unpacks tar archive $1 into the directory $2
+record_image_revisions | records image digests as a rollback reference
+archive_compressor | archive_compressors: best ext, cmd of ext, or exts
+archive_path | archive path $1 with the best compressor's ending
+write_compressed_tar | tars one entry through the compressor of <ext>
+_tar_through | one entry as tar, piped through the given command
+backup_cleanup | restarts a stopped stack, drops partial output
+cmd_backup | config or full backup; the body is a subshell
+# C026
+keep_tracked_env | the archived settings $1/.env fit a tracked $2/.env
+begin_settings_change | .env $1 may change from here; copy $2 is kept
+restore_compose_volumes | wipes each volume and replaces it from its archive
+guard_restore_shared_project_volumes | blocks restore if other installs share the volumes
+restore_cleanup | restarts the stack or keeps it stopped
+kept_copy_name | name for a kept copy of $1, with purpose $2 and time
+move_aside_into | moves $2 to its kept_copy_name; name goes to ref $1
+restore_move_unarchived_files_aside | moves operator files aside that the archive lacks
+check_unpacked_backup | checks an unpacked backup; changes only $1
+restore_run_state_after_migration | stops a stack that did not run before the restore
+cmd_restore | restores a backup archive; the body is a subshell
+cmd_reset_to_last_known_good_config | rolls the stack, Kea or a zone back to a state
+reset_stack_to_last_known_good_config | rolls the whole stack back to a saved state
+# C027
+migrate_dhcp_mode_for_update | a stored DHCP_MODE gets the answer spelling
+env_key_or_old_name | renamed .env keys: add, move, read, or warn
+note_strict_proxy_networks | names the client networks of strict without a list
+legacy_state_path | the legacy path of state child $1, or the root
+legacy_dir_holds_data | true if directory $1 exists and has an entry
+legacy_state_root_has_known_children | true if a known pre-v0.1 state dir holds data
+legacy_dir_or_default | legacy path if it holds legacy state, else default
+is_lone_env_local | true if only $1.local holds the settings of $1
+writable_env_file | the settings file of $1 for a command that writes
+_rename_lone_env_local_locked | renames $1.local to $1 while $1 does not exist
+path_manifest | sorted entries of a volume/dir: mode, owner, hash
+manifest_mismatch_die | dies naming the first entry where two lists differ
+quickstart_migration_state | prints none, copied or completed for a record
+copy_volume_to_dir | copies a volume into a dir, proven equal, recorded
+quickstart_volume_dirs | "volume dir" per row of quickstart_volume_keys
+migrate_legacy_ca | copies a legacy ca.* set into the CA state dir
+restore_quickstart_mounts | puts back lost files and dirs the old stack mounts
+adopt_quickstart_domains | own cache domains of a v0.3 ui go to .env $3
+migrate_quickstart_install | converts a quickstart install into deploy/prod
+finish_quickstart_migration | host services, then old files go, then the record
+rollback_quickstart_migration | stops prod, moves copies aside, restarts quickstart
+config_prod_moved_keys | "svc KEY [TARGET]": legacy config/prod keys
+adopt_moved_config_prod_keys | moves those keys from <svc>.local.env to the .env
+retire_old_settings | ends the use of old settings that .env now holds
+config_prod_edited_files | the config/prod templates with local edits
+adopt_config_prod_edits | template edits move into <x>.local.env, newest wins
+migrate_env_restore | puts the changed keys back unless the run finished
+migrate_env_for_update | adds missing keys and normalizes legacy .env state
+merge_retired_ui_settings | merges ui values the .env does not have yet
+# C028
+cache_size_gb_from_env | a size as whole GiB: 50, 50g, 2048m; else rc 1
+# C029
+die | 
+on_exit | function $1 (empty: none) runs when this shell exits
+exit_on_signal | names the signal and exits with 128 + its number
+exit_frame | runs the exit handler, then removes the work files
+poll_until | runs $3.. every $2 s; 0 ok, 1 after $1 s, 2 = stop
+finish_gated_change | ends the run unless result $1 of a change is 0
+die_convergence_kept_paused | dies; convergence stays paused, prints how to resume
+print_recovery_help | names the log bundle and where to report a failure
+die_with_recovery_help | dies with message $1, then the recovery help
+die_no_stack_found | fails with a secondary-directory hint
+die_if_any_empty | dies naming each NAME=VALUE pair with empty value
+# C030
+pause_convergence | stops and disables the convergence timer
+convergence_paused_outside | true when an outer run paused convergence
+resume_convergence | restores the timer that this shell paused
+resume_convergence_at_exit | exit handler of every stack change
+keep_convergence_paused | gives the pause up; its end is named in the hint
+convergence_resume_command | the commands that undo the convergence pause
+daily_run_file | the file whose time is the last daily run
+daily_run_mark | notes the daily run as of now
+daily_run_delay | seconds to the next midnight; 0 after a missed one
+cmd_converge_tick | one convergence run: reconcile, then compose up
+cmd_converge_reconcile | syncs the auto-update timer with the .env per tick
+# C031
+print_usage | the top-level usage; $1 names the default dir
+print_command_help | prints one subcommand's usage; nothing if none
+http_post_json | POSTs JSON; sets the reply body and HTTP code
+http_post_or_die | posts $4 to $2 at URL $3; every failure ends the run
+curl_user_config | curl config line for Basic auth; none if no user
+# C032
+is_experimental_channel | true if channel $1 is not the default channel
+warn_experimental_channel | warns that channel $1 holds untested builds
+choose_lancache_channel | sets LANCACHE_IMAGE_CHANNEL: preset, else asked
+is_offered_channel | true for an offered channel; else prints the reason
+retired_channel_reason | why channel $1 was retired; empty if it never was
+require_images_fit | dies when channel $4 has images commit $2 lacks
+assert_resolved_image_tag_platform_supported | checks the resolved tag publishes this platform
+is_release_tag | true for a vX.Y.Z or vX.Y.Z-rc.N release tag
+is_commit_image_tag | true for a sha-* commit image tag
+is_fixed_image_tag | true for a tag that names one build for good
+is_short_commit_tag | a v0.3 sha- tag: less than 40 hex digits
+validate_lancache_image_tag | validates the image tag before any compose pull
+lancache_channel_words | the SOT channel names and their former names
+validate_lancache_image_channel | accepts SOT channels and their former names
+checkout_head_tags | the tags at HEAD of checkout $1
+derive_release_archive_image_tag | vX.Y.Z[-rc.N] from the git tag or the archive tag
+resolve_lancache_image_registry | resolves the registry: shell env, .env, then the SOT
+resolve_lancache_image_prefix | resolves the prefix: shell env, .env, then the repo
+resolve_lancache_image_channel | picks the channel from env, tag, or derived release
+lancache_channel_of | the channel a channel and a tag input mean, or ""
+lancache_tag_kind | what an image tag names: channel, fixed or nothing
+lancache_stack_pointer_channel_for | maps a former name to its channel; others pass
+lancache_channel_source_branches | "channel branch" per SOT channel, prefix removed
+is_channel_branch | true if $1 is the branch of a channel, but not $2
+lancache_channel_code_ref | git branch, tag or commit of a channel's code
+lancache_image_ref_vars | ref variable and slug of each first-party image
+lancache_promote_lock_held | true while the channel's promote lock ref exists
+image_digest_into | digest of image $2 into $1; rc 1 not found, 2 fault
+lancache_image_name | registry $1, prefix $2, image $3, tag $4 as a name
+lancache_channel_ref_pass | VAR=<image>@<digest> per image, one registry pass
+lancache_channel_image_refs | lock-free, twice-identical channel refs, else retry
+lancache_image_refs_fingerprint | short fingerprint of a set of image pins, or empty
+channel_follows_images | true if code of branch $1 must match its images
+channel_pins_head | first line of LANCACHE_CHANNEL_PINS for $1
+channel_pins_match | true if the kept pins were read for head line $1
+channel_pin_rows | the image pins of LANCACHE_CHANNEL_PINS, no head
+pin_channel_stack | reads the pins of branch $2 once for this run
+channel_images_commit | newest build commit of the channel images, or empty
+channel_stack_commit | commit of branch $2 that fits the pinned images
+lancache_image_refs_for_tag | image pins for a tag; a channel resolves to digests
+lancache_expected_image_pins | the tag and image pins an update would write now
+image_pin_fingerprints | wanted and deployed pin fingerprints; $4 = tag var
+lancache_image_refs_in_env | the image pin lines of env file $1, as stored
+write_lancache_image_refs | replaces all image pins in an env file
+lancache_direct_image_tag | pointer for a channel word, else a checked fixed tag
+lancache_release_archive_tag_or_empty | release tag of this checkout, empty if it has none
+resolve_lancache_image_tag | a channel's pointer word or a fixed tag
+stack_image_tag | the image tag of a stack: the shell's, else .env's
+commit_of_ref | the commit that name $2 stands for in checkout $1
+pull_stack_images | pulls the images of stack $1; $3 ends the message
+lancache_other_channels | the SOT channels besides the release channel
+lancache_testing_channel | the first SOT channel besides the release channel
+lancache_selectable_channels | channels the wizard offers, release channel last
+# C033
+_tcp_port_reachable | bare TCP connect to ip:port, no HTTP request sent
+_proxy_container_publishes_port | true if docker port lists the given host binding
+_verify_healthz_endpoint | checks port, proxy binding and /healthz of one IP
+_probe_ips_into | $1 = host IPs of port $5 to probe; empty: skipped
+verify_stack_functional_health | functional checks: proxy /healthz and DNS query
+cmd_debug | read-only diagnostics that never repair
+logbundle_collect_secret_values | each set secret value, one per line, longest first
+logbundle_redact_stream | replaces every secret value with [REDACTED]
+logbundle_capture | writes a command's redacted output and exit status
+logbundle_redact_env_file | prints env file $1; secret keys show [REDACTED]
+logbundle_named_volume_listing | lists known-good snapshot volumes with ls only
+logbundle_host_path_listing | lists a known-good snapshot host path directly
+cmd_create_logs_for_issue | redacted issue log bundle; the body is a subshell
+# C034
+holds_operation_lock | true while this run or its caller holds the lock
+try_operation_lock | takes the operation lock for $1; 1 when it is held
+note_operation_lock | writes who holds the operation lock into its file
+hold_operation_lock | the operation lock for $1, else dies; $2=1 waits
+hold_operation_lock_for_start | the lock for a start of the whole stack, or a wait
+let_units_start | runs $@ while units may start the stack
+run_without_operation_lock | runs $@ without the operation lock fd and its name
+with_env_lock | runs a command under flock of <env file>.lock
+begin_stack_change | lock, exit handler $2 and pause for a stack change
+# C035
+work_path | a temporary file or dir; its path goes to var $1
+remove_work_paths | removes the work files of this shell
+physical_dir | the real path of dir $1, links resolved
+guard_project_is_own | dies if another install runs project $3
+# C036
+list_items_into | array $1 = items of $2 split at commas, blanks, LF
+lines_joined | the lines of text $2 as one line, joined by $1
+list_has | true if $1 equals a non-empty item; text = lines
+row_value | rest of the first line of $3 after key $1 and sep $2
+utc_stamp | the UTC time now; for names, or "iso" for records
+trim_blanks | drops the blanks around the value of variable $1
+uint_in_range | true for a base-10 whole number from min to max
+is_positive_integer | true for integers above zero, base-10 forced
+is_absolute_path | true if the value starts with /
+lower_case | $1 in lower case
+dir_first_entry | prints one entry of dir $1, nothing when empty
+remove_empty_dirs_up | removes dir $2 and its parents below $1 while empty
+yes_no_or_die | runs a test $2..: 0 yes, 1 no, anything else dies
+write_file_atomically | writes stdin via a same-dir temp file and a rename
+replace_literal_in_file | replaces every literal copy of a string in a file
+path_is_inside | true if child path is inside parent path
+copy_with_attributes | copies file or dir $1 to $2 with all attributes
+timespan_seconds | seconds of a systemd span like 90s, 5min or 1h
+json_value | values of a jq filter on JSON; null prints ""
+is_http_url | 0 for an http or https URL without spaces
+is_nonempty_value | 0 for a non-empty answer

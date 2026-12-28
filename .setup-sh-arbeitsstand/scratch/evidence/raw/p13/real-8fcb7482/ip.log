@@ -1,0 +1,193 @@
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Reconfigure IPs        ║
+╚═══════════════════════════════════════╝
+
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+
+▶ Reading current configuration
+
+  Current configuration:
+    HTTP IP:     10.77.0.10
+    HTTPS IP:    10.77.0.11
+
+
+▶ Prompt for new IPs
+  New HTTP mode IP [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+
+  New HTTPS mode IP [10.77.0.11]: 
+[FAHRER antwortet: 10.77.0.12]
+10.77.0.12
+
+  New configuration:
+    HTTP IP:     10.77.0.10
+    HTTPS IP:    10.77.0.12
+
+  Apply changes? [y/N] [N]: 
+[FAHRER antwortet: y]
+y
+  ✓ 10.77.0.10 already assigned
+  ⚠ 10.77.0.12 not yet assigned to an interface
+  Add now? (ip addr add 10.77.0.12/24 dev eth0) [Y/n] [Y]: 
+[FAHRER antwortet: y]
+y
+  ✓ 10.77.0.12 added (not persistent)
+
+  ⚠ For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+
+▶ Pausing convergence timer
+
+▶ Capturing health baseline
+
+▶ Saving configuration
+  ✓ Updated: /opt/lancache-ng/nightly/deploy/prod/.env (IP_HTTP IP_HTTPS)
+
+▶ Starting Admin UI (first)
+[+] Running 0/0
+ ⠋ Container LanCache-NG-ui  Recreate0.1s 
+[+] Running 0/1
+ ⠙ Container LanCache-NG-ui  Recreate0.2s 
+[+] Running 0/1
+ ⠹ Container LanCache-NG-ui  Recreate0.3s 
+[+] Running 0/1
+ ⠸ Container LanCache-NG-ui  Recreate0.4s 
+[+] Running 0/1
+ ⠼ Container LanCache-NG-ui  Recreate0.5s 
+[+] Running 0/1
+ ⠴ Container LanCache-NG-ui  Recreate0.6s 
+[+] Running 0/1
+ ⠦ Container LanCache-NG-ui  Recreate0.7s 
+[+] Running 0/1
+ ⠧ Container LanCache-NG-ui  Recreate0.8s 
+[+] Running 1/1
+ ✔ Container LanCache-NG-ui  Recreated0.8s 
+[+] Running 1/1
+ ✔ Container LanCache-NG-ui  Recreated0.8s 
+[+] Running 1/1
+ ✔ Container LanCache-NG-ui  Started0.8s 
+
+▶ Verifying the Admin UI is healthy
+  ↷ SKIP: Proxy probe: proxy is not part of this check
+  ↷ SKIP: DNS probe: dns is not part of this check
+
+▶ Starting the other services
+[+] Creating 1/0
+ ✔ Container LanCache-NG-dhcp  Recreated0.1s 
+[+] Running 0/0
+ ⠋ Container LanCache-NG-services  Recreate0.1s 
+ ⠋ Container LanCache-NG-proxy     Recreate0.1s 
+ ⠋ Container LanCache-NG-dns       Recreate0.1s 
+[+] Running 0/3
+ ⠙ Container LanCache-NG-services  Recreate0.2s 
+ ⠙ Container LanCache-NG-proxy     Recreate0.2s 
+ ⠙ Container LanCache-NG-dns       Recreate0.2s 
+[+] Running 0/3
+ ⠹ Container LanCache-NG-services  Recreate0.3s 
+ ⠹ Container LanCache-NG-proxy     Recreate0.3s 
+ ⠹ Container LanCache-NG-dns       Recreate0.3s 
+[+] Running 0/3
+ ⠸ Container LanCache-NG-services  Recreate0.4s 
+ ⠸ Container LanCache-NG-proxy     Recreate0.4s 
+ ⠸ Container LanCache-NG-dns       Recreate0.4s 
+[+] Running 0/3
+ ⠼ Container LanCache-NG-services  Recreate0.5s 
+ ⠼ Container LanCache-NG-proxy     Recreate0.5s 
+ ⠼ Container LanCache-NG-dns       Recreate0.5s 
+[+] Running 0/3
+ ⠴ Container LanCache-NG-services  Recreate0.6s 
+ ⠴ Container LanCache-NG-proxy     Recreate0.6s 
+ ⠴ Container LanCache-NG-dns       Recreate0.6s 
+[+] Running 0/3
+ ⠦ Container LanCache-NG-services  Recreate0.7s 
+ ⠦ Container LanCache-NG-proxy     Recreate0.7s 
+ ⠦ Container LanCache-NG-dns       Recreate0.7s 
+[+] Running 0/3
+ ⠧ Container LanCache-NG-services  Recreate0.8s 
+ ⠧ Container LanCache-NG-proxy     Recreate0.8s 
+ ⠧ Container LanCache-NG-dns       Recreate0.8s 
+[+] Running 0/3
+ ⠇ Container LanCache-NG-services  Recreate0.9s 
+ ⠇ Container LanCache-NG-proxy     Recreate0.9s 
+ ⠇ Container LanCache-NG-dns       Recreate0.9s 
+[+] Running 0/3
+ ⠏ Container LanCache-NG-services  Recreate1.0s 
+ ⠏ Container LanCache-NG-proxy     Recreate1.0s 
+ ⠏ Container LanCache-NG-dns       Recreate1.0s 
+[+] Running 0/3
+ ⠋ Container LanCache-NG-services  Recreate1.1s 
+ ⠋ Container LanCache-NG-proxy     Recreate1.1s 
+ ⠋ Container LanCache-NG-dns       Recreate1.1s 
+[+] Running 0/3
+ ⠙ Container LanCache-NG-services  Recreate1.2s 
+ ⠙ Container LanCache-NG-proxy     Recreate1.2s 
+ ⠙ Container LanCache-NG-dns       Recreate1.2s 
+[+] Running 0/3
+ ⠹ Container LanCache-NG-services  Recreate1.3s 
+ ⠹ Container LanCache-NG-proxy     Recreate1.3s 
+ ⠹ Container LanCache-NG-dns       Recreate1.3s 
+[+] Running 1/3
+ ⠸ Container LanCache-NG-services  Recreate1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠸ Container LanCache-NG-dns       Recreate1.4s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠼ Container LanCache-NG-dns       Recreate1.5s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠴ Container LanCache-NG-dns       Recreate1.6s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠦ Container LanCache-NG-dns       Recreate1.7s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠧ Container LanCache-NG-dns       Recreate1.8s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠇ Container LanCache-NG-dns       Recreate1.9s 
+[+] Running 2/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ⠏ Container LanCache-NG-dns       Recreate2.0s 
+[+] Running 3/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ✔ Container LanCache-NG-dns       Recreated2.0s 
+[+] Running 3/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ✔ Container LanCache-NG-dns       Recreated2.0s 
+[+] Running 3/3
+ ✔ Container LanCache-NG-services  Recreated1.4s 
+ ✔ Container LanCache-NG-proxy     Recreated1.3s 
+ ✔ Container LanCache-NG-dns       Recreated2.0s 
+[+] Running 3/3
+ ✔ Container LanCache-NG-services  Started1.4s 
+ ✔ Container LanCache-NG-proxy     Started1.3s 
+ ✔ Container LanCache-NG-dns       Recreated2.0s 
+[+] Running 3/3
+ ✔ Container LanCache-NG-services  Started1.4s 
+ ✔ Container LanCache-NG-proxy     Started1.3s 
+ ✔ Container LanCache-NG-dns       Started2.0s 
+
+▶ Verifying the whole stack is healthy
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ Health check passed: no service got worse
+
+══════════════════════════════════════════════════
+  Reconfiguration complete!
+══════════════════════════════════════════════════
+
+  Done. Update your clients to use the new DNS IP.
+
+
+[FAHRER: Exitcode 0]

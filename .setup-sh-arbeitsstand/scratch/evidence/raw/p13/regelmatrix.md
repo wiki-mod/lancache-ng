@@ -48,7 +48,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-CODE-008 | ENTFALLEN | SUPERSEDED BY [AG-CODE-012] |  |
 | AG-CODE-009 | OK | Kommentare What/Why/From, Länge und Form | ci.sh check comments 0; Blöcke gelesen (E-0155, E-0158) |
 | AG-CODE-010 | OK | keine neue Testimplementierung im Produkt; Proben nur im Scratch | git diff --name-only |
-| AG-CODE-011 | VERSTOSS | mindestens 46 von 95 Commits beim Schreiben ohne gültigen Nachweis, 26 davon nach der Entscheidung zum Nachholen (d191e281, b8a2b06b, d7e7c432, 5296f5ec, 4faa80db, b29d4c44, 41bcba8c, 376c3adf, b55c1bcb, 83ea4c73, 3523a887, 2db737b6, 4cb7caf3, 4097c9fc, 461a58e7, a89a8925, 0d6a9211, 53a5fd1d, ed561a1c, 62f8e2a8, eb91584e, 2f34eabb, a721dd63, 97bb2d41, 2f7bf6b9, dab118ec); für setup.sh auf Entscheidung des Maintainers nachgeholt; aea54f6d, d7ef4700, edaded23 weiter ohne; Suchangabe in 41bcba8c falsch, in e9e49325 berichtigt | E-0165, E-0168 |
+| AG-CODE-011 | VERSTOSS | mindestens 58 von 107 Commits beim Schreiben ohne gültigen Nachweis, 38 davon nach der Entscheidung zum Nachholen (d191e281, b8a2b06b, d7e7c432, 5296f5ec, 4faa80db, b29d4c44, 41bcba8c, 376c3adf, b55c1bcb, 83ea4c73, 3523a887, 2db737b6, 4cb7caf3, 4097c9fc, 461a58e7, a89a8925, 0d6a9211, 53a5fd1d, ed561a1c, 62f8e2a8, eb91584e, 2f34eabb, a721dd63, 97bb2d41, 2f7bf6b9, dab118ec, 1f96439e, 7f7f7d44, 13f31550, bef00171, 4516e4d7, 29341056, 24d19d47, 3c92ac5f, 8fcb7482, a5691b3a, 601faa12, ced8291b); für setup.sh auf Entscheidung des Maintainers nachgeholt; aea54f6d, d7ef4700, edaded23 weiter ohne; Suchangabe in 41bcba8c falsch, in e9e49325 berichtigt | E-0165, E-0168, E-0172 |
 | AG-CODE-012 | OFFEN | alle Why-Zeilen von setup.sh neu gelesen und berichtigt (cd0f94c6, 8986ea71, 41181ceb, 42dfce31); nur vom Autor geprüft | E-0165 |
 | AG-CODE-013 | OK | eine neue Datei, docs/policy/setup-sh-audit.md, vorab genehmigt (C-9 a) | Antwort F-016 |
 | AG-CODE-014 | OK | Namen nach naming-conventions-policy.md | governance-guards 0, Audit S4 |
@@ -155,7 +155,7 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-VAL-003 | OK | Suchmuster gequotet, lokale Befehle |  |
 | AG-VAL-004 | OK | keine Warnung, kein || true, jede Prüfung mit Status 0 gelaufen | E-0160 §3 |
 | AG-VAL-005 | OK | Suchmuster gequotet, lokale Befehle |  |
-| AG-VAL-006 | OK | lokale Prüfungen und CI an dab118ec ohne Befund; nicht ausführbare im PR-Text genannt | pr-text.md, E-0162 |
+| AG-VAL-006 | OK | lokale Prüfungen und CI an ced8291b ohne Befund (6 Jobs bestanden, 10 übersprungen, darunter build, test, ci-bats, CodeQL); nicht ausführbare im PR-Text genannt | pr-text.md, E-0162 |
 | AG-VAL-007 | OK | bash -n 0, ShellCheck streng 0, git diff --check 0, keine Unterdrückung | E-0160 §3, E-0161 |
 | AG-VAL-008 | N/A | kein Rust geändert |  |
 | AG-VAL-009 | OK | docker compose config alt gegen neu: genau die entfernte Zeile; kein Image betroffen | raw/p13/compose.txt |
@@ -218,14 +218,14 @@ Quelle: AGENTS.md von origin/current_dev 65a77979. PR-Zweig cld/1683-setup-sh-ow
 | AG-WF-030 | OK | Doku am Code geprüft |  |
 | AG-WF-031 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
 | AG-WF-032 | OK | Text als Datei aus TMPDIR gesendet und zurückgelesen | PR 2044 |
-| AG-WF-033 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde; fünfter an dab118ec mit Befunden, behoben; sechster an dab118ec: kein Befund am Code, zwei Textangaben berichtigt | E-0171 §4 |
+| AG-WF-033 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde; fünfter an dab118ec mit Befunden, behoben; sechster an dab118ec: kein Befund am Code, zwei Textangaben berichtigt; siebter an 8fcb7482 mit Befunden (doppelter Grund beim Update, Treffer ohne Urteil, ungenaue Belege), behoben in a5691b3a, 601faa12, ced8291b; achter an ced8291b: kein Befund am Code, drei falsche Textangaben, berichtigt | E-0171 §4, E-0172 |
 | AG-WF-034 | N/A | ein PR |  |
-| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. bis 57., der 63. und der 64.; AGENTS.md danach vollständig gelesen, außer nach der 63. und 64. | 01-work-status.md |
+| AG-WF-035 | VERSTOSS | Pflichtsatz nach mehreren Wiederaufnahmen zu spät, gar nicht oder nicht belegt, auch nach der 39. bis 42., der 50. bis 57., der 63. bis 68.; AGENTS.md danach vollständig gelesen, außer nach der 63. bis 68. | 01-work-status.md |
 | AG-WF-036 | N/A | kein Review-Thread, kein Runner-Checkout |  |
 | AG-WF-037 | OK | PR ist während aller Änderungen Entwurf |  |
 | AG-WF-038 | N/A | kein Artefakt verworfen, keine Pause |  |
 | AG-WF-039 | OK | kein Merge, kein Schließen, kein Bypass |  |
-| AG-WF-040 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde; fünfter an dab118ec mit Befunden, behoben; sechster an dab118ec: kein Befund am Code, zwei Textangaben berichtigt | E-0171 §4 |
+| AG-WF-040 | OK | advisor: drei Durchgänge mit Befunden, alle behoben; vierter an b29d4c44 ohne offene Befunde; fünfter an dab118ec mit Befunden, behoben; sechster an dab118ec: kein Befund am Code, zwei Textangaben berichtigt; siebter an 8fcb7482 mit Befunden (doppelter Grund beim Update, Treffer ohne Urteil, ungenaue Belege), behoben in a5691b3a, 601faa12, ced8291b; achter an ced8291b: kein Befund am Code, drei falsche Textangaben, berichtigt | E-0171 §4, E-0172 |
 | AG-WF-041 | OK | Abschlussbericht | E-0161 §12 |
 | AG-WF-042 | VERSTOSS | einmal git reset --hard ohne ACK in einer frischen Kopie, ohne Verlust; am 2026-12-26 git reset -q ohne ACK, nur Index | 01-work-status.md |
 | AG-WF-043 | OK | „ACK for PR“ am 2026-12-27 vor dem Öffnen erhalten | PR 2044 |

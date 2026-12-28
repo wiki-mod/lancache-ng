@@ -1,0 +1,1327 @@
+
+▶ Running setup.sh of cld/1683-setup-sh-owners
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+▶ Checking prerequisites
+  ↷ SKIP: Container check: Docker does not answer yet; it runs again after the requirements
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+
+▶ Installing requirements: missing tool(s) dig jq (dnsutils jq)
+0% [Working]            Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
+0% [1 InRelease 11.3 kB/140 kB 8%]                                  0% [Working]0% [Waiting for headers]                        Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+0% [2 InRelease 7552 B/47.3 kB 16%]                                   0% [Working]0% [Waiting for headers]                        Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+0% [3 InRelease 6782 B/43.4 kB 16%]                                   0% [Working]15% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+15% [4 Packages 7552 B/9679 kB 0%]68% [4 Packages 6799 kB/9679 kB 70%]                                    91% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+                         91% [Working]91% [4 Packages store 0 B] [Waiting for headers]                                                Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [322 kB]
+91% [4 Packages store 0 B] [6 Packages 7552 B/322 kB 2%]                                                        93% [4 Packages store 0 B]93% [4 Packages store 0 B]                          96% [Working]96% [5 Packages store 0 B]                          98% [Working]98% [6 Packages store 0 B]                          100% [Working]              Fetched 10.2 MB in 2s (6715 kB/s)
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+Note, selecting 'bind9-dnsutils' instead of 'dnsutils'
+The following additional packages will be installed:
+  bind9-host bind9-libs libedit2 libfstrm0 libjemalloc2 libjq1 libjson-c5
+  liblmdb0 libmaxminddb0 libonig5 libprotobuf-c1 liburcu8t64 libuv1t64 libxml2
+Suggested packages:
+  mmdb-bin
+The following NEW packages will be installed:
+  bind9-dnsutils bind9-host bind9-libs jq libedit2 libfstrm0 libjemalloc2
+  libjq1 libjson-c5 liblmdb0 libmaxminddb0 libonig5 libprotobuf-c1 liburcu8t64
+  libuv1t64 libxml2
+0 upgraded, 16 newly installed, 0 to remove and 0 not upgraded.
+Need to get 3367 kB of archives.
+After this operation, 9933 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 libfstrm0 amd64 0.6.1-1+b3 [21.9 kB]
+0% [1 libfstrm0 11.3 kB/21.9 kB 52%]                                    2% [Working]            Get:2 http://deb.debian.org/debian trixie/main amd64 libjemalloc2 amd64 5.3.0-3 [274 kB]
+2% [2 libjemalloc2 944 B/274 kB 0%]                                   10% [Waiting for headers]                         Get:3 http://deb.debian.org/debian trixie/main amd64 libjson-c5 amd64 0.18+ds-1 [46.0 kB]
+10% [3 libjson-c5 7521 B/46.0 kB 16%]                                     12% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 liblmdb0 amd64 0.9.31-1+b2 [45.2 kB]
+12% [4 liblmdb0 9025 B/45.2 kB 20%]                                   14% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie/main amd64 libmaxminddb0 amd64 1.12.2-1 [25.8 kB]
+14% [5 libmaxminddb0 3696 B/25.8 kB 14%]                                        16% [Waiting for headers]                         Get:6 http://deb.debian.org/debian trixie/main amd64 libprotobuf-c1 amd64 1.5.1-1 [20.5 kB]
+16% [6 libprotobuf-c1 6479 B/20.5 kB 32%]                                         18% [Waiting for headers]                         Get:7 http://deb.debian.org/debian trixie/main amd64 liburcu8t64 amd64 0.15.2-2 [76.3 kB]
+18% [7 liburcu8t64 3115 B/76.3 kB 4%]                                     21% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libuv1t64 amd64 1.50.0-2 [154 kB]
+21% [8 libuv1t64 11.3 kB/154 kB 7%]                                   26% [Waiting for headers]                         Get:9 http://deb.debian.org/debian trixie/main amd64 libxml2 amd64 2.12.7+dfsg+really2.9.14-2.1+deb13u3 [700 kB]
+26% [9 libxml2 299 B/700 kB 0%]                               44% [Waiting for headers]                         Get:10 http://deb.debian.org/debian trixie/main amd64 bind9-libs amd64 1:9.20.30-1~deb13u1 [1250 kB]
+44% [10 bind9-libs 3081 B/1250 kB 0%]                                     75% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 bind9-host amd64 1:9.20.30-1~deb13u1 [56.6 kB]
+75% [11 bind9-host 2912 B/56.6 kB 5%]                                     77% [Waiting for headers]                         Get:12 http://deb.debian.org/debian trixie/main amd64 libedit2 amd64 3.1-20250104-1 [93.8 kB]
+77% [12 libedit2 1325 B/93.8 kB 1%]                                   81% [Waiting for headers]                         Get:13 http://deb.debian.org/debian trixie/main amd64 bind9-dnsutils amd64 1:9.20.30-1~deb13u1 [167 kB]
+81% [13 bind9-dnsutils 3010 B/167 kB 2%]                                        86% [Working]             Get:14 http://deb.debian.org/debian trixie/main amd64 libonig5 amd64 6.9.9-1+b1 [189 kB]
+86% [14 libonig5 2326 B/189 kB 1%]                                  92% [Waiting for headers]                         Get:15 http://deb.debian.org/debian trixie/main amd64 libjq1 amd64 1.7.1-6+deb13u4 [168 kB]
+92% [15 libjq1 9457 B/168 kB 6%]                                97% [Waiting for headers]                         Get:16 http://deb.debian.org/debian trixie/main amd64 jq amd64 1.7.1-6+deb13u4 [78.9 kB]
+97% [16 jq 4193 B/78.9 kB 5%]                             100% [Working]              Fetched 3367 kB in 0s (7292 kB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 16.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 16.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package libfstrm0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7400 files and directories currently installed.)
+Preparing to unpack .../00-libfstrm0_0.6.1-1+b3_amd64.deb ...
+Unpacking libfstrm0:amd64 (0.6.1-1+b3) ...
+Selecting previously unselected package libjemalloc2:amd64.
+Preparing to unpack .../01-libjemalloc2_5.3.0-3_amd64.deb ...
+Unpacking libjemalloc2:amd64 (5.3.0-3) ...
+Selecting previously unselected package libjson-c5:amd64.
+Preparing to unpack .../02-libjson-c5_0.18+ds-1_amd64.deb ...
+Unpacking libjson-c5:amd64 (0.18+ds-1) ...
+Selecting previously unselected package liblmdb0:amd64.
+Preparing to unpack .../03-liblmdb0_0.9.31-1+b2_amd64.deb ...
+Unpacking liblmdb0:amd64 (0.9.31-1+b2) ...
+Selecting previously unselected package libmaxminddb0:amd64.
+Preparing to unpack .../04-libmaxminddb0_1.12.2-1_amd64.deb ...
+Unpacking libmaxminddb0:amd64 (1.12.2-1) ...
+Selecting previously unselected package libprotobuf-c1:amd64.
+Preparing to unpack .../05-libprotobuf-c1_1.5.1-1_amd64.deb ...
+Unpacking libprotobuf-c1:amd64 (1.5.1-1) ...
+Selecting previously unselected package liburcu8t64:amd64.
+Preparing to unpack .../06-liburcu8t64_0.15.2-2_amd64.deb ...
+Unpacking liburcu8t64:amd64 (0.15.2-2) ...
+Selecting previously unselected package libuv1t64:amd64.
+Preparing to unpack .../07-libuv1t64_1.50.0-2_amd64.deb ...
+Unpacking libuv1t64:amd64 (1.50.0-2) ...
+Selecting previously unselected package libxml2:amd64.
+Preparing to unpack .../08-libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb ...
+Unpacking libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+Selecting previously unselected package bind9-libs:amd64.
+Preparing to unpack .../09-bind9-libs_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+Selecting previously unselected package bind9-host.
+Preparing to unpack .../10-bind9-host_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-host (1:9.20.30-1~deb13u1) ...
+Selecting previously unselected package libedit2:amd64.
+Preparing to unpack .../11-libedit2_3.1-20250104-1_amd64.deb ...
+Unpacking libedit2:amd64 (3.1-20250104-1) ...
+Selecting previously unselected package bind9-dnsutils.
+Preparing to unpack .../12-bind9-dnsutils_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Selecting previously unselected package libonig5:amd64.
+Preparing to unpack .../13-libonig5_6.9.9-1+b1_amd64.deb ...
+Unpacking libonig5:amd64 (6.9.9-1+b1) ...
+Selecting previously unselected package libjq1:amd64.
+Preparing to unpack .../14-libjq1_1.7.1-6+deb13u4_amd64.deb ...
+Unpacking libjq1:amd64 (1.7.1-6+deb13u4) ...
+Selecting previously unselected package jq.
+Preparing to unpack .../15-jq_1.7.1-6+deb13u4_amd64.deb ...
+Unpacking jq (1.7.1-6+deb13u4) ...
+Setting up liblmdb0:amd64 (0.9.31-1+b2) ...
+Setting up liburcu8t64:amd64 (0.15.2-2) ...
+Setting up libmaxminddb0:amd64 (1.12.2-1) ...
+Setting up libfstrm0:amd64 (0.6.1-1+b3) ...
+Setting up libedit2:amd64 (3.1-20250104-1) ...
+Setting up libuv1t64:amd64 (1.50.0-2) ...
+Setting up libjemalloc2:amd64 (5.3.0-3) ...
+Setting up libprotobuf-c1:amd64 (1.5.1-1) ...
+Setting up libjson-c5:amd64 (0.18+ds-1) ...
+Setting up libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+Setting up libonig5:amd64 (6.9.9-1+b1) ...
+Setting up bind9-libs:amd64 (1:9.20.30-1~deb13u1) ...
+Setting up libjq1:amd64 (1.7.1-6+deb13u4) ...
+Setting up jq (1.7.1-6+deb13u4) ...
+Setting up bind9-host (1:9.20.30-1~deb13u1) ...
+Setting up bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+
+▶ Installing requirements: Docker is missing (docker.io, one of docker-compose-plugin docker-compose-v2 docker-compose, Buildx when the index has one)
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+                        0% [Working]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  adduser containerd iptables libip4tc2 libip6tc2 libnetfilter-conntrack3
+  libnfnetlink0 libnftnl11 netbase runc tini
+Suggested packages:
+  liblocale-gettext-perl perl cron quota containernetworking-plugins
+  docker-doc aufs-tools btrfs-progs cgroupfs-mount debootstrap e2fsprogs rinse
+  rootlesskit xfsprogs zfs-fuse | zfsutils-linux firewalld kmod
+Recommended packages:
+  docker-cli apparmor dbus-user-session git needrestart xz-utils nftables criu
+The following NEW packages will be installed:
+  adduser containerd docker-buildx docker-compose docker.io iptables libip4tc2
+  libip6tc2 libnetfilter-conntrack3 libnfnetlink0 libnftnl11 netbase runc tini
+0 upgraded, 14 newly installed, 0 to remove and 0 not upgraded.
+Need to get 86.3 MB of archives.
+After this operation, 365 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 adduser all 3.152 [191 kB]
+0% [1 adduser 9440 B/191 kB 5%]                               2% [Working]            Get:2 http://deb.debian.org/debian-security trixie-security/main amd64 runc amd64 1.1.15+ds1-2+deb13u1 [3243 kB]
+2% [2 runc 3776 B/3243 kB 0%]                             6% [Waiting for headers]                        Get:3 http://deb.debian.org/debian-security trixie-security/main amd64 containerd amd64 1.7.24~ds1-6+deb13u2 [32.8 MB]
+6% [3 containerd 336 B/32.8 MB 0%]11% [3 containerd 5534 kB/32.8 MB 17%]16% [3 containerd 11.1 MB/32.8 MB 34%]23% [3 containerd 17.9 MB/32.8 MB 55%]29% [3 containerd 25.3 MB/32.8 MB 77%]                                      38% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 libip4tc2 amd64 1.8.11-2 [20.0 kB]
+38% [4 libip4tc2 20.0 kB/20.0 kB 100%]                                      39% [Working]             Get:5 http://deb.debian.org/debian trixie/main amd64 libip6tc2 amd64 1.8.11-2 [20.3 kB]
+39% [5 libip6tc2 0 B/20.3 kB 0%]                                41% [Working]             Get:6 http://deb.debian.org/debian trixie/main amd64 netbase all 6.5 [12.4 kB]
+41% [6 netbase 12.4 kB/12.4 kB 100%]                                    42% [Waiting for headers]                         Get:7 http://deb.debian.org/debian trixie/main amd64 libnfnetlink0 amd64 1.0.2-3 [14.4 kB]
+42% [7 libnfnetlink0 6177 B/14.4 kB 43%]                                        44% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libnetfilter-conntrack3 amd64 1.1.0-1 [42.1 kB]
+44% [8 libnetfilter-conntrack3 11.8 kB/42.1 kB 28%]                                                   45% [Working]             Get:9 http://deb.debian.org/debian trixie/main amd64 libnftnl11 amd64 1.2.9-1 [65.0 kB]
+45% [9 libnftnl11 4022 B/65.0 kB 6%]                                    47% [Waiting for headers]                         Get:10 http://deb.debian.org/debian trixie/main amd64 iptables amd64 1.8.11-2 [361 kB]
+47% [10 iptables 944 B/361 kB 0%]                                 48% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 tini amd64 0.19.0-3+b8 [280 kB]
+48% [11 tini 20.6 kB/280 kB 7%]                               50% [Waiting for headers]                         Get:12 http://deb.debian.org/debian trixie/main amd64 docker.io amd64 26.1.5+dfsg1-9+deb13u1+b1 [23.0 MB]
+50% [12 docker.io 21.7 kB/23.0 MB 0%]58% [12 docker.io 8703 kB/23.0 MB 38%]67% [12 docker.io 17.9 MB/23.0 MB 78%]                                      73% [Waiting for headers]                         Get:13 http://deb.debian.org/debian trixie/main amd64 docker-buildx amd64 0.13.1+ds1-3 [13.2 MB]
+73% [13 docker-buildx 39.5 kB/13.2 MB 0%]82% [13 docker-buildx 10.4 MB/13.2 MB 78%]                                          87% [Waiting for headers]                         Get:14 http://deb.debian.org/debian trixie/main amd64 docker-compose amd64 2.26.1-4 [13.0 MB]
+87% [14 docker-compose 29.0 kB/13.0 MB 0%]97% [14 docker-compose 10.9 MB/13.0 MB 84%]                                           100% [Working]              Fetched 86.3 MB in 6s (15.6 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 14.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 14.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package adduser.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7540 files and directories currently installed.)
+Preparing to unpack .../archives/adduser_3.152_all.deb ...
+Unpacking adduser (3.152) ...
+Setting up adduser (3.152) ...
+Selecting previously unselected package runc.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7624 files and directories currently installed.)
+Preparing to unpack .../00-runc_1.1.15+ds1-2+deb13u1_amd64.deb ...
+Unpacking runc (1.1.15+ds1-2+deb13u1) ...
+Selecting previously unselected package containerd.
+Preparing to unpack .../01-containerd_1.7.24~ds1-6+deb13u2_amd64.deb ...
+Unpacking containerd (1.7.24~ds1-6+deb13u2) ...
+Selecting previously unselected package libip4tc2:amd64.
+Preparing to unpack .../02-libip4tc2_1.8.11-2_amd64.deb ...
+Unpacking libip4tc2:amd64 (1.8.11-2) ...
+Selecting previously unselected package libip6tc2:amd64.
+Preparing to unpack .../03-libip6tc2_1.8.11-2_amd64.deb ...
+Unpacking libip6tc2:amd64 (1.8.11-2) ...
+Selecting previously unselected package netbase.
+Preparing to unpack .../04-netbase_6.5_all.deb ...
+Unpacking netbase (6.5) ...
+Selecting previously unselected package libnfnetlink0:amd64.
+Preparing to unpack .../05-libnfnetlink0_1.0.2-3_amd64.deb ...
+Unpacking libnfnetlink0:amd64 (1.0.2-3) ...
+Selecting previously unselected package libnetfilter-conntrack3:amd64.
+Preparing to unpack .../06-libnetfilter-conntrack3_1.1.0-1_amd64.deb ...
+Unpacking libnetfilter-conntrack3:amd64 (1.1.0-1) ...
+Selecting previously unselected package libnftnl11:amd64.
+Preparing to unpack .../07-libnftnl11_1.2.9-1_amd64.deb ...
+Unpacking libnftnl11:amd64 (1.2.9-1) ...
+Selecting previously unselected package iptables.
+Preparing to unpack .../08-iptables_1.8.11-2_amd64.deb ...
+Unpacking iptables (1.8.11-2) ...
+Selecting previously unselected package tini.
+Preparing to unpack .../09-tini_0.19.0-3+b8_amd64.deb ...
+Unpacking tini (0.19.0-3+b8) ...
+Selecting previously unselected package docker.io.
+Preparing to unpack .../10-docker.io_26.1.5+dfsg1-9+deb13u1+b1_amd64.deb ...
+Unpacking docker.io (26.1.5+dfsg1-9+deb13u1+b1) ...
+Selecting previously unselected package docker-buildx.
+Preparing to unpack .../11-docker-buildx_0.13.1+ds1-3_amd64.deb ...
+Unpacking docker-buildx (0.13.1+ds1-3) ...
+Selecting previously unselected package docker-compose.
+Preparing to unpack .../12-docker-compose_2.26.1-4_amd64.deb ...
+Unpacking docker-compose (2.26.1-4) ...
+Setting up libip4tc2:amd64 (1.8.11-2) ...
+Setting up docker-compose (2.26.1-4) ...
+Setting up libip6tc2:amd64 (1.8.11-2) ...
+Setting up libnftnl11:amd64 (1.2.9-1) ...
+Setting up runc (1.1.15+ds1-2+deb13u1) ...
+Setting up tini (0.19.0-3+b8) ...
+Setting up libnfnetlink0:amd64 (1.0.2-3) ...
+Setting up netbase (6.5) ...
+Setting up containerd (1.7.24~ds1-6+deb13u2) ...
+Created symlink '/etc/systemd/system/multi-user.target.wants/containerd.service' -> '/usr/lib/systemd/system/containerd.service'.
+/usr/sbin/policy-rc.d returned 101, not running 'start containerd.service'
+Setting up docker-buildx (0.13.1+ds1-3) ...
+Setting up libnetfilter-conntrack3:amd64 (1.1.0-1) ...
+Setting up iptables (1.8.11-2) ...
+update-alternatives: using /usr/sbin/iptables-legacy to provide /usr/sbin/iptables (iptables) in auto mode
+update-alternatives: using /usr/sbin/ip6tables-legacy to provide /usr/sbin/ip6tables (ip6tables) in auto mode
+update-alternatives: using /usr/sbin/iptables-nft to provide /usr/sbin/iptables (iptables) in auto mode
+update-alternatives: using /usr/sbin/ip6tables-nft to provide /usr/sbin/ip6tables (ip6tables) in auto mode
+update-alternatives: using /usr/sbin/arptables-nft to provide /usr/sbin/arptables (arptables) in auto mode
+update-alternatives: using /usr/sbin/ebtables-nft to provide /usr/sbin/ebtables (ebtables) in auto mode
+Setting up docker.io (26.1.5+dfsg1-9+deb13u1+b1) ...
+invoke-rc.d: policy-rc.d denied execution of start.
+Created symlink '/etc/systemd/system/multi-user.target.wants/docker.service' -> '/usr/lib/systemd/system/docker.service'.
+Created symlink '/etc/systemd/system/sockets.target.wants/docker.socket' -> '/usr/lib/systemd/system/docker.socket'.
+/usr/sbin/policy-rc.d returned 101, not running 'start docker.service docker.socket'
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+  ⚠ docker.io did not provide /usr/bin/docker; installing docker-cli for the Docker client.
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+Suggested packages:
+  docker-doc
+The following NEW packages will be installed:
+  docker-cli
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 7333 kB of archives.
+After this operation, 31.1 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 docker-cli amd64 26.1.5+dfsg1-9+deb13u1+b1 [7333 kB]
+0% [1 docker-cli 14.3 kB/7333 kB 0%]                                    100% [Working]              Fetched 7333 kB in 1s (12.0 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 1.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package docker-cli.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8272 files and directories currently installed.)
+Preparing to unpack .../docker-cli_26.1.5+dfsg1-9+deb13u1+b1_amd64.deb ...
+Unpacking docker-cli (26.1.5+dfsg1-9+deb13u1+b1) ...
+Setting up docker-cli (26.1.5+dfsg1-9+deb13u1+b1) ...
+  ✓ Docker installed
+  ⚠ Docker daemon not reachable (errors pretty printing info) — starting now...
+
+▶ Docker userland-proxy: unset -> false
+  Docker restarts once; every container on this host restarts with it.
+  Change it and restart Docker now? [Y/n] [Y]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ Docker userland-proxy is false
+  ⚠ No local repo found — the code of the chosen channel goes to /opt/lancache-ng/<channel>.
+
+▶ Installing requirements: missing tool(s) git (git)
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Waiting for headers]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+                        0% [Working]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following additional packages will be installed:
+  git-man libcurl3t64-gnutls liberror-perl libgdbm-compat4t64 libgdbm6t64
+  libngtcp2-16 libngtcp2-crypto-gnutls8 libperl5.40 perl perl-modules-5.40
+Suggested packages:
+  gettext-base git-doc git-email git-gui gitk gitweb git-cvs git-mediawiki
+  git-svn gdbm-l10n sensible-utils perl-doc libterm-readline-gnu-perl
+  | libterm-readline-perl-perl make libtap-harness-archive-perl
+Recommended packages:
+  patch less ssh-client
+The following NEW packages will be installed:
+  git git-man libcurl3t64-gnutls liberror-perl libgdbm-compat4t64 libgdbm6t64
+  libngtcp2-16 libngtcp2-crypto-gnutls8 libperl5.40 perl perl-modules-5.40
+0 upgraded, 11 newly installed, 0 to remove and 0 not upgraded.
+Need to get 19.4 MB of archives.
+After this operation, 106 MB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+0% [1 perl-modules-5.40 11.3 kB/3014 kB 0%]                                           14% [Working]             Get:2 http://deb.debian.org/debian trixie/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+14% [2 libgdbm6t64 9440 B/75.2 kB 13%]                                      16% [Waiting for headers]                         Get:3 http://deb.debian.org/debian trixie/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+16% [3 libgdbm-compat4t64 20.1 kB/50.3 kB 40%]                                              18% [Waiting for headers]                         Get:4 http://deb.debian.org/debian trixie/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+18% [4 libperl5.40 11.5 kB/4326 kB 0%]                                      38% [Waiting for headers]                         Get:5 http://deb.debian.org/debian trixie/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+38% [5 perl 16.4 kB/268 kB 6%]                              41% [Waiting for headers]                         Get:6 http://deb.debian.org/debian trixie/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+41% [6 libngtcp2-16 8192 B/132 kB 6%]                                     43% [Waiting for headers]                         Get:7 http://deb.debian.org/debian trixie/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+43% [7 libngtcp2-crypto-gnutls8 15.9 kB/29.5 kB 54%]                                                    45% [Waiting for headers]                         Get:8 http://deb.debian.org/debian trixie/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+45% [8 libcurl3t64-gnutls 22.4 kB/385 kB 6%]                                            49% [Waiting for headers]                         Get:9 http://deb.debian.org/debian trixie/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+49% [9 liberror-perl 26.9 kB/26.9 kB 100%]                                          51% [Waiting for headers]                         Get:10 http://deb.debian.org/debian trixie/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+51% [10 git-man 13.2 kB/2205 kB 1%]                                   62% [Waiting for headers]                         Get:11 http://deb.debian.org/debian trixie/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+62% [11 git 16.4 kB/8862 kB 0%]                               100% [Working]              Fetched 19.4 MB in 1s (21.8 MB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 11.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 11.)
+debconf: falling back to frontend: Teletype
+Selecting previously unselected package perl-modules-5.40.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8281 files and directories currently installed.)
+Preparing to unpack .../00-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libgdbm6t64:amd64.
+Preparing to unpack .../01-libgdbm6t64_1.24-2_amd64.deb ...
+Unpacking libgdbm6t64:amd64 (1.24-2) ...
+Selecting previously unselected package libgdbm-compat4t64:amd64.
+Preparing to unpack .../02-libgdbm-compat4t64_1.24-2_amd64.deb ...
+Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+Selecting previously unselected package libperl5.40:amd64.
+Preparing to unpack .../03-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package perl.
+Preparing to unpack .../04-perl_5.40.1-6+deb13u1_amd64.deb ...
+Unpacking perl (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libngtcp2-16:amd64.
+Preparing to unpack .../05-libngtcp2-16_1.11.0-1+deb13u1_amd64.deb ...
+Unpacking libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libngtcp2-crypto-gnutls8:amd64.
+Preparing to unpack .../06-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb ...
+Unpacking libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libcurl3t64-gnutls:amd64.
+Preparing to unpack .../07-libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb ...
+Unpacking libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+Selecting previously unselected package liberror-perl.
+Preparing to unpack .../08-liberror-perl_0.17030-1_all.deb ...
+Unpacking liberror-perl (0.17030-1) ...
+Selecting previously unselected package git-man.
+Preparing to unpack .../09-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+Unpacking git-man (1:2.47.3-0+deb13u1) ...
+Selecting previously unselected package git.
+Preparing to unpack .../10-git_1%3a2.47.3-0+deb13u1_amd64.deb ...
+Unpacking git (1:2.47.3-0+deb13u1) ...
+Setting up libgdbm6t64:amd64 (1.24-2) ...
+Setting up libgdbm-compat4t64:amd64 (1.24-2) ...
+Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Setting up git-man (1:2.47.3-0+deb13u1) ...
+Setting up libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+Setting up libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+Setting up libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+Setting up libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+Setting up perl (5.40.1-6+deb13u1) ...
+Setting up liberror-perl (0.17030-1) ...
+Setting up git (1:2.47.3-0+deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+  ✓ Docker 26.1.5
+  ✓ Docker Compose 2.26.1-4
+
+▶ Release channel
+  nightly — experimental daily builds; they may break; not for production.
+  latest — tested releases; the recommended default.
+
+  Release channel [nightly/latest] [latest]: 
+[FAHRER antwortet: nightly]
+nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+  Install from nightly anyway? [y/N] [N]: 
+[FAHRER antwortet: y]
+y
+  ✓ Using the nightly channel.
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)
+Cloning into '/opt/lancache-ng/nightly'...
+remote: Enumerating objects: 63305, done.
+remote: Counting objects:   0% (1/347)remote: Counting objects:   1% (4/347)remote: Counting objects:   2% (7/347)remote: Counting objects:   3% (11/347)remote: Counting objects:   4% (14/347)remote: Counting objects:   5% (18/347)remote: Counting objects:   6% (21/347)remote: Counting objects:   7% (25/347)remote: Counting objects:   8% (28/347)remote: Counting objects:   9% (32/347)remote: Counting objects:  10% (35/347)remote: Counting objects:  11% (39/347)remote: Counting objects:  12% (42/347)remote: Counting objects:  13% (46/347)remote: Counting objects:  14% (49/347)remote: Counting objects:  15% (53/347)remote: Counting objects:  16% (56/347)remote: Counting objects:  17% (59/347)remote: Counting objects:  18% (63/347)remote: Counting objects:  19% (66/347)remote: Counting objects:  20% (70/347)remote: Counting objects:  21% (73/347)remote: Counting objects:  22% (77/347)remote: Counting objects:  23% (80/347)remote: Counting objects:  24% (84/347)remote: Counting objects:  25% (87/347)remote: Counting objects:  26% (91/347)remote: Counting objects:  27% (94/347)remote: Counting objects:  28% (98/347)remote: Counting objects:  29% (101/347)remote: Counting objects:  30% (105/347)remote: Counting objects:  31% (108/347)remote: Counting objects:  32% (112/347)remote: Counting objects:  33% (115/347)remote: Counting objects:  34% (118/347)remote: Counting objects:  35% (122/347)remote: Counting objects:  36% (125/347)remote: Counting objects:  37% (129/347)remote: Counting objects:  38% (132/347)remote: Counting objects:  39% (136/347)remote: Counting objects:  40% (139/347)remote: Counting objects:  41% (143/347)remote: Counting objects:  42% (146/347)remote: Counting objects:  43% (150/347)remote: Counting objects:  44% (153/347)remote: Counting objects:  45% (157/347)remote: Counting objects:  46% (160/347)remote: Counting objects:  47% (164/347)remote: Counting objects:  48% (167/347)remote: Counting objects:  49% (171/347)remote: Counting objects:  50% (174/347)remote: Counting objects:  51% (177/347)remote: Counting objects:  52% (181/347)remote: Counting objects:  53% (184/347)remote: Counting objects:  54% (188/347)remote: Counting objects:  55% (191/347)remote: Counting objects:  56% (195/347)remote: Counting objects:  57% (198/347)remote: Counting objects:  58% (202/347)remote: Counting objects:  59% (205/347)remote: Counting objects:  60% (209/347)remote: Counting objects:  61% (212/347)remote: Counting objects:  62% (216/347)remote: Counting objects:  63% (219/347)remote: Counting objects:  64% (223/347)remote: Counting objects:  65% (226/347)remote: Counting objects:  66% (230/347)remote: Counting objects:  67% (233/347)remote: Counting objects:  68% (236/347)remote: Counting objects:  69% (240/347)remote: Counting objects:  70% (243/347)remote: Counting objects:  71% (247/347)remote: Counting objects:  72% (250/347)remote: Counting objects:  73% (254/347)remote: Counting objects:  74% (257/347)remote: Counting objects:  75% (261/347)remote: Counting objects:  76% (264/347)remote: Counting objects:  77% (268/347)remote: Counting objects:  78% (271/347)remote: Counting objects:  79% (275/347)remote: Counting objects:  80% (278/347)remote: Counting objects:  81% (282/347)remote: Counting objects:  82% (285/347)remote: Counting objects:  83% (289/347)remote: Counting objects:  84% (292/347)remote: Counting objects:  85% (295/347)remote: Counting objects:  86% (299/347)remote: Counting objects:  87% (302/347)remote: Counting objects:  88% (306/347)remote: Counting objects:  89% (309/347)remote: Counting objects:  90% (313/347)remote: Counting objects:  91% (316/347)remote: Counting objects:  92% (320/347)remote: Counting objects:  93% (323/347)remote: Counting objects:  94% (327/347)remote: Counting objects:  95% (330/347)remote: Counting objects:  96% (334/347)remote: Counting objects:  97% (337/347)remote: Counting objects:  98% (341/347)remote: Counting objects:  99% (344/347)remote: Counting objects: 100% (347/347)remote: Counting objects: 100% (347/347), done.
+remote: Compressing objects:   0% (1/164)remote: Compressing objects:   1% (2/164)remote: Compressing objects:   2% (4/164)remote: Compressing objects:   3% (5/164)remote: Compressing objects:   4% (7/164)remote: Compressing objects:   5% (9/164)remote: Compressing objects:   6% (10/164)remote: Compressing objects:   7% (12/164)remote: Compressing objects:   8% (14/164)remote: Compressing objects:   9% (15/164)remote: Compressing objects:  10% (17/164)remote: Compressing objects:  11% (19/164)remote: Compressing objects:  12% (20/164)remote: Compressing objects:  13% (22/164)remote: Compressing objects:  14% (23/164)remote: Compressing objects:  15% (25/164)remote: Compressing objects:  16% (27/164)remote: Compressing objects:  17% (28/164)remote: Compressing objects:  18% (30/164)remote: Compressing objects:  19% (32/164)remote: Compressing objects:  20% (33/164)remote: Compressing objects:  21% (35/164)remote: Compressing objects:  22% (37/164)remote: Compressing objects:  23% (38/164)remote: Compressing objects:  24% (40/164)remote: Compressing objects:  25% (41/164)remote: Compressing objects:  26% (43/164)remote: Compressing objects:  27% (45/164)remote: Compressing objects:  28% (46/164)remote: Compressing objects:  29% (48/164)remote: Compressing objects:  30% (50/164)remote: Compressing objects:  31% (51/164)remote: Compressing objects:  32% (53/164)remote: Compressing objects:  33% (55/164)remote: Compressing objects:  34% (56/164)remote: Compressing objects:  35% (58/164)remote: Compressing objects:  36% (60/164)remote: Compressing objects:  37% (61/164)remote: Compressing objects:  38% (63/164)remote: Compressing objects:  39% (64/164)remote: Compressing objects:  40% (66/164)remote: Compressing objects:  41% (68/164)remote: Compressing objects:  42% (69/164)remote: Compressing objects:  43% (71/164)remote: Compressing objects:  44% (73/164)remote: Compressing objects:  45% (74/164)remote: Compressing objects:  46% (76/164)remote: Compressing objects:  47% (78/164)remote: Compressing objects:  48% (79/164)remote: Compressing objects:  49% (81/164)remote: Compressing objects:  50% (82/164)remote: Compressing objects:  51% (84/164)remote: Compressing objects:  52% (86/164)remote: Compressing objects:  53% (87/164)remote: Compressing objects:  54% (89/164)remote: Compressing objects:  55% (91/164)remote: Compressing objects:  56% (92/164)remote: Compressing objects:  57% (94/164)remote: Compressing objects:  58% (96/164)remote: Compressing objects:  59% (97/164)remote: Compressing objects:  60% (99/164)remote: Compressing objects:  61% (101/164)remote: Compressing objects:  62% (102/164)remote: Compressing objects:  63% (104/164)remote: Compressing objects:  64% (105/164)remote: Compressing objects:  65% (107/164)remote: Compressing objects:  66% (109/164)remote: Compressing objects:  67% (110/164)remote: Compressing objects:  68% (112/164)remote: Compressing objects:  69% (114/164)remote: Compressing objects:  70% (115/164)remote: Compressing objects:  71% (117/164)remote: Compressing objects:  72% (119/164)remote: Compressing objects:  73% (120/164)remote: Compressing objects:  74% (122/164)remote: Compressing objects:  75% (123/164)remote: Compressing objects:  76% (125/164)remote: Compressing objects:  77% (127/164)remote: Compressing objects:  78% (128/164)remote: Compressing objects:  79% (130/164)remote: Compressing objects:  80% (132/164)remote: Compressing objects:  81% (133/164)remote: Compressing objects:  82% (135/164)remote: Compressing objects:  83% (137/164)remote: Compressing objects:  84% (138/164)remote: Compressing objects:  85% (140/164)remote: Compressing objects:  86% (142/164)remote: Compressing objects:  87% (143/164)remote: Compressing objects:  88% (145/164)remote: Compressing objects:  89% (146/164)remote: Compressing objects:  90% (148/164)remote: Compressing objects:  91% (150/164)remote: Compressing objects:  92% (151/164)remote: Compressing objects:  93% (153/164)remote: Compressing objects:  94% (155/164)remote: Compressing objects:  95% (156/164)remote: Compressing objects:  96% (158/164)remote: Compressing objects:  97% (160/164)remote: Compressing objects:  98% (161/164)remote: Compressing objects:  99% (163/164)remote: Compressing objects: 100% (164/164)remote: Compressing objects: 100% (164/164), done.
+Receiving objects:   0% (1/63305)Receiving objects:   1% (634/63305)Receiving objects:   2% (1267/63305)Receiving objects:   3% (1900/63305)Receiving objects:   4% (2533/63305)Receiving objects:   5% (3166/63305)Receiving objects:   6% (3799/63305)Receiving objects:   7% (4432/63305)Receiving objects:   8% (5065/63305)Receiving objects:   9% (5698/63305)Receiving objects:  10% (6331/63305)Receiving objects:  11% (6964/63305)Receiving objects:  12% (7597/63305)Receiving objects:  13% (8230/63305)Receiving objects:  14% (8863/63305)Receiving objects:  15% (9496/63305)Receiving objects:  16% (10129/63305)Receiving objects:  17% (10762/63305)Receiving objects:  18% (11395/63305)Receiving objects:  19% (12028/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  20% (12661/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  21% (13295/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  22% (13928/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  23% (14561/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  24% (15194/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  25% (15827/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  26% (16460/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  27% (17093/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  28% (17726/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  29% (18359/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  30% (18992/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  31% (19625/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  32% (20258/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  33% (20891/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  34% (21524/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  35% (22157/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  36% (22790/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  37% (23423/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  38% (24056/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  39% (24689/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  40% (25322/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  41% (25956/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  42% (26589/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  43% (27222/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  44% (27855/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  45% (28488/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  46% (29121/63305), 14.66 MiB | 29.31 MiB/sReceiving objects:  46% (29229/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  47% (29754/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  48% (30387/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  49% (31020/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  50% (31653/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  51% (32286/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  52% (32919/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  53% (33552/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  54% (34185/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  55% (34818/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  56% (35451/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  57% (36084/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  58% (36717/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  59% (37350/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  60% (37983/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  61% (38617/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  62% (39250/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  63% (39883/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  64% (40516/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  65% (41149/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  66% (41782/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  67% (42415/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  68% (43048/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  69% (43681/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  70% (44314/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  71% (44947/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  72% (45580/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  73% (46213/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  74% (46846/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  75% (47479/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  76% (48112/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  77% (48745/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  78% (49378/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  79% (50011/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  80% (50644/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  81% (51278/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  82% (51911/63305), 29.89 MiB | 26.47 MiB/sReceiving objects:  83% (52544/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  84% (53177/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  85% (53810/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  86% (54443/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  87% (55076/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  88% (55709/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  89% (56342/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  90% (56975/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  91% (57608/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  92% (58241/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  93% (58874/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  94% (59507/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  95% (60140/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  96% (60773/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  97% (61406/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  97% (61888/63305), 41.80 MiB | 25.65 MiB/sReceiving objects:  98% (62039/63305), 55.25 MiB | 25.90 MiB/sReceiving objects:  98% (62085/63305), 66.43 MiB | 25.23 MiB/sReceiving objects:  98% (62176/63305), 89.22 MiB | 24.55 MiB/sReceiving objects:  98% (62215/63305), 108.82 MiB | 23.30 MiB/sReceiving objects:  99% (62672/63305), 116.07 MiB | 21.69 MiB/sremote: Total 63305 (delta 238), reused 274 (delta 183), pack-reused 62958 (from 3)
+Receiving objects: 100% (63305/63305), 124.27 MiB | 20.75 MiB/sReceiving objects: 100% (63305/63305), 125.69 MiB | 21.83 MiB/s, done.
+Resolving deltas:   0% (0/43744)Resolving deltas:   1% (438/43744)Resolving deltas:   2% (875/43744)Resolving deltas:   3% (1313/43744)Resolving deltas:   4% (1750/43744)Resolving deltas:   5% (2189/43744)Resolving deltas:   6% (2625/43744)Resolving deltas:   7% (3063/43744)Resolving deltas:   8% (3501/43744)Resolving deltas:   9% (3937/43744)Resolving deltas:  10% (4375/43744)Resolving deltas:  11% (4812/43744)Resolving deltas:  12% (5252/43744)Resolving deltas:  13% (5687/43744)Resolving deltas:  14% (6125/43744)Resolving deltas:  15% (6562/43744)Resolving deltas:  16% (7001/43744)Resolving deltas:  17% (7440/43744)Resolving deltas:  18% (7874/43744)Resolving deltas:  19% (8312/43744)Resolving deltas:  20% (8749/43744)Resolving deltas:  21% (9188/43744)Resolving deltas:  22% (9624/43744)Resolving deltas:  23% (10062/43744)Resolving deltas:  24% (10499/43744)Resolving deltas:  25% (10936/43744)Resolving deltas:  26% (11374/43744)Resolving deltas:  27% (11811/43744)Resolving deltas:  28% (12249/43744)Resolving deltas:  29% (12686/43744)Resolving deltas:  30% (13124/43744)Resolving deltas:  31% (13561/43744)Resolving deltas:  32% (13999/43744)Resolving deltas:  33% (14436/43744)Resolving deltas:  34% (14874/43744)Resolving deltas:  35% (15312/43744)Resolving deltas:  36% (15748/43744)Resolving deltas:  37% (16189/43744)Resolving deltas:  38% (16624/43744)Resolving deltas:  39% (17062/43744)Resolving deltas:  40% (17499/43744)Resolving deltas:  41% (17936/43744)Resolving deltas:  42% (18373/43744)Resolving deltas:  43% (18810/43744)Resolving deltas:  44% (19248/43744)Resolving deltas:  45% (19685/43744)Resolving deltas:  46% (20124/43744)Resolving deltas:  47% (20560/43744)Resolving deltas:  48% (20999/43744)Resolving deltas:  49% (21435/43744)Resolving deltas:  50% (21876/43744)Resolving deltas:  51% (22310/43744)Resolving deltas:  52% (22749/43744)Resolving deltas:  53% (23186/43744)Resolving deltas:  54% (23623/43744)Resolving deltas:  55% (24060/43744)Resolving deltas:  56% (24497/43744)Resolving deltas:  57% (24935/43744)Resolving deltas:  58% (25372/43744)Resolving deltas:  59% (25810/43744)Resolving deltas:  60% (26247/43744)Resolving deltas:  61% (26684/43744)Resolving deltas:  62% (27122/43744)Resolving deltas:  63% (27559/43744)Resolving deltas:  64% (27997/43744)Resolving deltas:  65% (28435/43744)Resolving deltas:  66% (28872/43744)Resolving deltas:  67% (29309/43744)Resolving deltas:  68% (29746/43744)Resolving deltas:  69% (30184/43744)Resolving deltas:  70% (30621/43744)Resolving deltas:  71% (31059/43744)Resolving deltas:  72% (31496/43744)Resolving deltas:  73% (31934/43744)Resolving deltas:  74% (32371/43744)Resolving deltas:  75% (32808/43744)Resolving deltas:  76% (33246/43744)Resolving deltas:  77% (33684/43744)Resolving deltas:  78% (34121/43744)Resolving deltas:  79% (34560/43744)Resolving deltas:  80% (34996/43744)Resolving deltas:  81% (35433/43744)Resolving deltas:  81% (35438/43744)Resolving deltas:  82% (35871/43744)Resolving deltas:  83% (36308/43744)Resolving deltas:  84% (36745/43744)Resolving deltas:  85% (37183/43744)Resolving deltas:  86% (37625/43744)Resolving deltas:  87% (38058/43744)Resolving deltas:  88% (38495/43744)Resolving deltas:  89% (38934/43744)Resolving deltas:  90% (39372/43744)Resolving deltas:  91% (39808/43744)Resolving deltas:  92% (40246/43744)Resolving deltas:  93% (40682/43744)Resolving deltas:  94% (41120/43744)Resolving deltas:  95% (41557/43744)Resolving deltas:  96% (41995/43744)Resolving deltas:  97% (42432/43744)Resolving deltas:  98% (42870/43744)Resolving deltas:  99% (43307/43744)Resolving deltas: 100% (43744/43744)Resolving deltas: 100% (43744/43744), done.
+
+▶ Resolving image channel nightly
+  ⚠ The nightly channel is experimental: untested daily builds that may break the stack; not for production use.
+Switched to a new branch 'cld/1683-setup-sh-owners'
+  ✓ Continuing with /opt/lancache-ng/current/setup.sh (24d19d47d876390a3ed2c9ad790c004b4683b2f6)
+
+╔═══════════════════════════════════════╗
+║  LanCache-NG — Initial Setup          ║
+╚═══════════════════════════════════════╝
+
+  This script sets up LanCache-NG and starts all containers.
+  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip
+  Help:  ./setup.sh --help (use './setup.sh <command> --help' for details)
+
+▶ Checking prerequisites
+  ✓ Host architecture x86_64 maps to image platform linux/amd64
+  ✓ Docker 26.1.5
+  ✓ Docker Compose 2.26.1-4
+
+▶ Release channel
+  ✓ Using the channel already set via LANCACHE_IMAGE_CHANNEL=nightly.
+
+▶ Code of channel nightly in /opt/lancache-ng/nightly (cld/1683-setup-sh-owners)
+Reset branch 'cld/1683-setup-sh-owners'
+  ✓ Code of channel nightly is at 24d19d47d876390a3ed2c9ad790c004b4683b2f6
+
+▶ Existing install
+  ✓ Installing into /opt/lancache-ng/current/deploy/prod
+
+▶ Network configuration
+
+  Found LAN addresses:
+    10.77.0.10/24 dev eth0
+
+  Server IP (HTTP mode) [10.77.0.10]: 
+[FAHRER antwortet: ENTER]
+
+
+  HTTPS mode: also caches HTTPS downloads (Epic, EA, Blizzard…)
+  Needs a second LAN IP and a CA certificate on clients.
+
+  Enable HTTPS mode? [Y/n] [Y]: 
+[FAHRER antwortet: y]
+y
+  Second LAN IP (HTTPS mode) [10.77.0.11]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ HTTPS mode enabled (second IP 10.77.0.11)
+
+▶ Data directory
+  LanCache-NG itself stays in /opt/lancache-ng/current/deploy/prod.
+  Here you choose where its data goes: cache, DNS, DHCP, NTP.
+  Data folder (not the install folder) [/opt/lancache-ng]: 
+[FAHRER antwortet: ENTER]
+
+
+▶ Cache configuration
+  Cache directory (absolute path) [/opt/lancache-ng/cache]: 
+[FAHRER antwortet: ENTER]
+
+  Cache size in GiB [50]: 
+[FAHRER antwortet: ENTER]
+
+  RAM for the list of cached files (nginx keys_zone). It is no
+  file cache: 1 MB holds about 8000 entries. Linux keeps hot
+  files in free RAM by itself.
+  RAM for the cache index in MB [512]: 
+[FAHRER antwortet: ENTER]
+
+
+▶ Scheduled automatic updates
+  A host service can periodically run this project's own update logic:
+  it only proceeds if the release channel actually moved to a new
+  immutable image set, updates the Admin UI first and verifies it is
+  healthy, then the other services, and rolls back to the pre-update
+  backup automatically if a health check fails.
+  Default: disabled. Update manually any time with: ./setup.sh update
+
+  Enable scheduled automatic updates? [y/N] [N]: 
+[FAHRER antwortet: ENTER]
+
+  ⚠ Scheduled automatic updates disabled — manual updates with: ./setup.sh update
+
+▶ LAN domain
+  Every local name ends in this domain. With lancache-ng.lan
+  a printer is printer.lancache-ng.lan; with lan printer.lan.
+
+  LAN domain [lancache-ng.lan]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ LAN domain: lancache-ng.lan
+  More LAN domains are optional, for example lab.lan for a
+  second subnet. Each one gets its own zone. Empty = none.
+
+  Additional LAN domains (space or comma separated) []: 
+[FAHRER antwortet: ENTER]
+
+  ✓ No additional LAN domains
+
+▶ DHCP mode
+  Kea (full mode): route and DNS options via Admin-UI
+  dnsmasq-proxy: experimental proxy-DHCP helper; it does not reliably replace DNS options from a normal router DHCP server
+  dnsmasq-relay: forward DHCP to an upstream server on another segment (relay only; injects nothing of its own)
+  off: keep router DHCP and do nothing in LanCache
+
+  DHCP mode (off, kea, dnsmasq-proxy, dnsmasq-relay) [off]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ DHCP skipped — existing router DHCP remains active
+
+▶ Reverse lookups (PTR)
+  Reverse lookups (IP to name, PTR) of private networks go to
+  the external DNS server or the internet. LanCache-NG can
+  answer them itself instead, from its own reverse zones.
+
+  Answer private reverse lookups locally? [Y/n] [Y]: 
+[FAHRER antwortet: ENTER]
+
+
+▶ External DNS server (optional)
+  Names LanCache-NG does not know (for example your NAS) are
+  resolved from the internet. A router or firewall that knows
+  them can answer instead. Game CDN names stay with LanCache-NG.
+
+  Use an external DNS server? [y/N] [N]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ No external DNS server; LanCache-NG resolves names itself
+
+▶ LanCache-NG-NTP
+  A small, self-contained NTP server, disciplined against public NTP
+  servers, that serves time to LAN clients on UDP/123. Enable/disable and
+  upstream server list are then configured from the Admin UI.
+  Default: enabled.
+
+  Enable LanCache-NG-NTP? [Y/n] [Y]: 
+[FAHRER antwortet: ENTER]
+
+  ✓ LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page
+
+▶ Admin-UI access control
+  Admin-UI runs on 10.77.0.10 — reachable from your LAN by default.
+  Password protection is optional, but recommended on shared or untrusted networks.
+  To restrict the UI to this host later, set UI_BIND_IP=127.0.0.1 in .env.
+
+  Protect Admin-UI with password? [y/N] [N]: 
+[FAHRER antwortet: y]
+y
+  Username [admin]: 
+[FAHRER antwortet: ENTER]
+
+
+  ✓ Credentials:
+    User:     admin
+    Password: <passwort>
+  ⚠ Note the password now; only its hash is stored in /opt/lancache-ng/current/deploy/prod/.env
+
+  ✓ 10.77.0.10 already assigned
+  ⚠ 10.77.0.11 not yet assigned to an interface
+
+▶ Installing requirements: missing tool(s) arping (iputils-arping)
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]0% [Waiting for headers]                        Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+                        0% [Working]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 22.4 kB of archives.
+After this operation, 53.2 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 iputils-arping amd64 3:20240905-3 [22.4 kB]
+41% [1 iputils-arping 11.5 kB/22.4 kB 51%]                                          100% [Working]              Fetched 22.4 kB in 0s (339 kB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+debconf: falling back to frontend: Readline
+Selecting previously unselected package iputils-arping.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 11614 files and directories currently installed.)
+Preparing to unpack .../iputils-arping_3%3a20240905-3_amd64.deb ...
+Unpacking iputils-arping (3:20240905-3) ...
+Setting up iputils-arping (3:20240905-3) ...
+  Add now? (ip addr add 10.77.0.11/24 dev eth0) [Y/n] [Y]: 
+[FAHRER antwortet: y]
+y
+  ✓ 10.77.0.11 added (not persistent)
+
+  ⚠ For persistent configuration after reboot:
+    netplan:    sudo nano /etc/netplan/01-netcfg.yaml
+    interfaces: sudo nano /etc/network/interfaces
+
+▶ Writing .env
+  ✓ .env written: /opt/lancache-ng/current/deploy/prod/.env
+
+▶ Creating directories
+  ✓ Cache:          /opt/lancache-ng/cache
+  ✓ NTP data:       /opt/lancache-ng/ntp
+  ✓ Syslog-ng log root: /opt/lancache-ng/syslog-ng (owned by uid 10001)
+
+▶ Installing host services
+  ✓ Host services installed; they are enabled after a healthy start, or at the end if you do not start now
+
+┌──────────────────────────────────────────────┐
+│              Configuration                   │
+├──────────────────────────────────────────────┤
+  HTTP IP:                   10.77.0.10
+  HTTPS IP:                  10.77.0.11
+  Stack directory:           /opt/lancache-ng/current/deploy/prod
+  Data directory:            /opt/lancache-ng
+  Cache:                     /opt/lancache-ng/cache
+  Cache size:                50 GiB
+  Cache RAM:                 512 MB
+  DHCP mode:                 off
+  DHCP server:               disabled
+  LanCache-NG-NTP:           enabled (configure upstream servers from the Admin UI)
+  Central logging:           on for every service; switch each in the Admin UI (Logs)
+  Scheduled updates:         disabled — manual: ./setup.sh update
+  External DNS:              none — LanCache-NG resolves names itself
+  Admin-UI auth:             enabled (user: admin)
+└──────────────────────────────────────────────┘
+
+  Start now? [Y/n] [Y]: 
+[FAHRER antwortet: ENTER]
+
+
+▶ Loading the Public Suffix List
+  ✓ Public Suffix List updated from https://publicsuffix.org/list/public_suffix_list.dat
+
+▶ Pulling images
+[+] Pulling 0/0
+ ⠋ services Pulling 0.1s 
+ ⠋ dns Pulling      0.1s 
+ ⠋ proxy Pulling    0.1s 
+ ⠋ dhcp Pulling     0.1s 
+ ⠋ ui Pulling       0.1s 
+[+] Pulling 0/5
+ ⠙ services Pulling 0.2s 
+ ⠙ dns Pulling      0.2s 
+ ⠙ proxy Pulling    0.2s 
+ ⠙ dhcp Pulling     0.2s 
+ ⠙ ui Pulling       0.2s 
+[+] Pulling 0/5
+ ⠹ services Pulling 0.3s 
+ ⠹ dns Pulling      0.3s 
+ ⠹ proxy Pulling    0.3s 
+ ⠹ dhcp Pulling     0.3s 
+ ⠹ ui Pulling       0.3s 
+[+] Pulling 0/5
+ ⠸ services Pulling 0.4s 
+ ⠸ dns Pulling      0.4s 
+ ⠸ proxy Pulling    0.4s 
+ ⠸ dhcp Pulling     0.4s 
+ ⠸ ui Pulling       0.4s 
+[+] Pulling 0/5
+ ⠼ services Pulling 0.5s 
+ ⠼ dns Pulling      0.5s 
+ ⠼ proxy Pulling    0.5s 
+ ⠼ dhcp Pulling     0.5s 
+ ⠼ ui Pulling       0.5s 
+[+] Pulling 0/5
+ ⠴ services Pulling 0.6s 
+ ⠴ dns Pulling      0.6s 
+ ⠴ proxy Pulling    0.6s 
+ ⠴ dhcp Pulling     0.6s 
+ ⠴ ui Pulling       0.6s 
+[+] Pulling 0/5
+ ⠦ services Pulling 0.7s 
+ ⠦ dns Pulling      0.7s 
+ ⠦ proxy Pulling    0.7s 
+ ⠦ dhcp Pulling     0.7s 
+ ⠦ ui Pulling       0.7s 
+[+] Pulling 0/5
+ ⠧ services Pulling 0.8s 
+ ⠧ dns Pulling      0.8s 
+ ⠧ proxy Pulling    0.8s 
+ ⠧ dhcp Pulling     0.8s 
+ ⠧ ui Pulling       0.8s 
+[+] Pulling 0/5
+ ⠇ services Pulling 0.9s 
+ ⠇ dns Pulling      0.9s 
+ ⠇ proxy Pulling    0.9s 
+ ⠇ dhcp Pulling     0.9s 
+ ⠇ ui Pulling       0.9s 
+[+] Pulling 0/5
+ ⠏ services Pulling 1.0s 
+ ⠏ dns Pulling      1.0s 
+ ⠏ proxy Pulling    1.0s 
+ ⠏ dhcp Pulling     1.0s 
+ ⠏ ui Pulling       1.0s 
+[+] Pulling 0/5
+ ⠋ services Pulling   1.1s 
+ ⠋ dns [⠀⠀⠀⠀⠀⠀] Pulling 1.1s 
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 1.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 1.1s 
+ ⠋ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.1s 
+[+] Pulling 0/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 1.2s 
+ ⠙ dns [⠀⠀⠀⠀⠀⠀] Pulling 1.2s 
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 1.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 1.2s 
+ ⠙ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.2s 
+[+] Pulling 0/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 1.3s 
+ ⠹ dns [⠀⠀⠀⠀⠀⠀] Pulling 1.3s 
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 1.3s 
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 1.3s 
+ ⠹ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.3s 
+[+] Pulling 0/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 1.4s 
+ ⠸ dns [⠀⠀⠀⠀⠀⠀] Pulling 1.4s 
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 1.4s 
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 1.4s 
+ ⠸ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.4s 
+[+] Pulling 0/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 1.5s 
+ ⠼ dns [⠀⠀⠀⠀⠀⠀] Pulling 1.5s 
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 1.5s 
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 1.5s 
+ ⠼ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.5s 
+[+] Pulling 1/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 1.6s 
+ ⠴ dns [⣄⣿⠀⠀⠀⠀] Pulling 1.6s 
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 1.6s 
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 1.6s 
+ ⠴ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.6s 
+[+] Pulling 1/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 1.7s 
+ ⠦ dns [⣶⣿⠀⠀⠀⠀] Pulling 1.7s 
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 1.7s 
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 1.7s 
+ ⠦ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.7s 
+[+] Pulling 2/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 1.8s 
+ ⠧ dns [⣿⣿⠀⠀⠀⠀] Pulling 1.8s 
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 1.8s 
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 1.8s 
+ ⠧ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.8s 
+[+] Pulling 2/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 1.9s 
+ ⠇ dns [⣿⣿⠀⠀⠀⠀] Pulling 1.9s 
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 1.9s 
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 1.9s 
+ ⠇ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 1.9s 
+[+] Pulling 3/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 2.0s 
+ ⠏ dns [⣿⣿⠀⣿⠀⠀] Pulling 2.0s 
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 2.0s 
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 2.0s 
+ ⠏ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.0s 
+[+] Pulling 3/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 2.1s 
+ ⠋ dns [⣿⣿⠀⣿⠀⠀] Pulling 2.1s 
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 2.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 2.1s 
+ ⠋ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.1s 
+[+] Pulling 3/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 2.2s 
+ ⠙ dns [⣿⣿⡀⣿⠀⠀] Pulling 2.2s 
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 2.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 2.2s 
+ ⠙ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.2s 
+[+] Pulling 3/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 2.3s 
+ ⠹ dns [⣿⣿⡀⣿⠀⠀] Pulling 2.3s 
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 2.3s 
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 2.3s 
+ ⠹ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.3s 
+[+] Pulling 4/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 2.4s 
+ ⠸ dns [⣿⣿⣀⣿⠀⣿] Pulling 2.4s 
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 2.4s 
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 2.4s 
+ ⠸ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.4s 
+[+] Pulling 4/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 2.5s 
+ ⠼ dns [⣿⣿⣀⣿⠀⣿] Pulling 2.5s 
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 2.5s 
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 2.5s 
+ ⠼ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.5s 
+[+] Pulling 4/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 2.6s 
+ ⠴ dns [⣿⣿⣀⣿⠀⣿] Pulling 2.6s 
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 2.6s 
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 2.6s 
+ ⠴ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.6s 
+[+] Pulling 4/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 2.7s 
+ ⠦ dns [⣿⣿⣄⣿⠀⣿] Pulling 2.7s 
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 2.7s 
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 2.7s 
+ ⠦ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.7s 
+[+] Pulling 4/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 2.8s 
+ ⠧ dns [⣿⣿⣤⣿⠀⣿] Pulling 2.8s 
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 2.8s 
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 2.8s 
+ ⠧ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.8s 
+[+] Pulling 4/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 2.9s 
+ ⠇ dns [⣿⣿⣤⣿⠀⣿] Pulling 2.9s 
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 2.9s 
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 2.9s 
+ ⠇ ui [⠀⠀⠀⠀⠀⠀⠀⠀] Pulling 2.9s 
+[+] Pulling 5/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 3.0s 
+ ⠏ dns [⣿⣿⣦⣿⠀⣿] Pulling 3.0s 
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 3.0s 
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 3.0s 
+ ⠏ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.0s 
+[+] Pulling 5/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 3.1s 
+ ⠋ dns [⣿⣿⣶⣿⠀⣿] Pulling 3.1s 
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 3.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 3.1s 
+ ⠋ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.1s 
+[+] Pulling 5/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 3.2s 
+ ⠙ dns [⣿⣿⣶⣿⠀⣿]  36.7MB / 51.55MB Pulling 3.2s 
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 3.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 3.2s 
+ ⠙ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.2s 
+[+] Pulling 5/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 3.3s 
+ ⠹ dns [⣿⣿⣶⣿⣀⣿] 40.67MB / 51.55MB Pulling 3.3s 
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 3.3s 
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 3.3s 
+ ⠹ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.3s 
+[+] Pulling 5/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 3.4s 
+ ⠸ dns [⣿⣿⣷⣿⣤⣿] 44.05MB / 51.55MB Pulling 3.4s 
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 3.4s 
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 3.4s 
+ ⠸ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.4s 
+[+] Pulling 5/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 3.5s 
+ ⠼ dns [⣿⣿⣷⣿⣤⣿] 45.32MB / 51.55MB Pulling 3.5s 
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 3.5s 
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 3.5s 
+ ⠼ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.5s 
+[+] Pulling 6/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 3.6s 
+ ⠴ dns [⣿⣿⣷⣿⣿⣿] 48.04MB / 51.55MB Pulling 3.6s 
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 3.6s 
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 3.6s 
+ ⠴ ui [⣿⠀⠀⠀⠀⠀⠀⠀] Pulling 3.6s 
+[+] Pulling 6/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 3.7s 
+ ⠦ dns [⣿⣿⣷⣿⣿⣿] 48.04MB / 51.55MB Pulling 3.7s 
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 3.7s 
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 3.7s 
+ ⠦ ui [⣿⡀⠀⠀⠀⠀⠀⠀] Pulling 3.7s 
+[+] Pulling 7/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 3.8s 
+ ⠧ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 3.8s 
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 3.8s 
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 3.8s 
+ ⠧ ui [⣿⣀⠀⠀⠀⠀⠀⠀] Pulling 3.8s 
+[+] Pulling 7/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 3.9s 
+ ⠇ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 3.9s 
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 3.9s 
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 3.9s 
+ ⠇ ui [⣿⣀⠀⠀⠀⠀⠀⠀] Pulling 3.9s 
+[+] Pulling 8/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 4.0s 
+ ⠏ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.0s 
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 4.0s 
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 4.0s 
+ ⠏ ui [⣿⣄⣿⠀⠀⠀⠀⠀] Pulling 4.0s 
+[+] Pulling 8/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 4.1s 
+ ⠋ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.1s 
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 4.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 4.1s 
+ ⠋ ui [⣿⣤⣿⠀⠀⠀⠀⠀] Pulling 4.1s 
+[+] Pulling 8/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 4.2s 
+ ⠙ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.2s 
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 4.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 4.2s 
+ ⠙ ui [⣿⣤⣿⠀⠀⠀⠀⠀] Pulling 4.2s 
+[+] Pulling 8/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 4.3s 
+ ⠹ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.3s 
+ ⠹ proxy [⠀⠀⠀⠀⠀] Pulling 4.3s 
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 4.3s 
+ ⠹ ui [⣿⣦⣿⣀⠀⠀⠀⠀] Pulling 4.3s 
+[+] Pulling 8/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 4.4s 
+ ⠸ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.4s 
+ ⠸ proxy [⠀⠀⠀⠀⠀] Pulling 4.4s 
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 4.4s 
+ ⠸ ui [⣿⣶⣿⣶⠀⠀⠀⠀] Pulling 4.4s 
+[+] Pulling 10/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 4.5s 
+ ⠼ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.5s 
+ ⠼ proxy [⠀⠀⠀⠀⠀] Pulling 4.5s 
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 4.5s 
+ ⠼ ui [⣿⣶⣿⣿⣿⠀⠀⠀] Pulling 4.5s 
+[+] Pulling 10/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 4.6s 
+ ⠴ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.6s 
+ ⠴ proxy [⠀⠀⠀⠀⠀] Pulling 4.6s 
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 4.6s 
+ ⠴ ui [⣿⣶⣿⣿⣿⠀⠀⠀] Pulling 4.6s 
+[+] Pulling 10/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 4.7s 
+ ⠦ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.7s 
+ ⠦ proxy [⠀⠀⠀⠀⠀] Pulling 4.7s 
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 4.7s 
+ ⠦ ui [⣿⣷⣿⣿⣿⠀⠀⠀] Pulling 4.7s 
+[+] Pulling 10/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 4.8s 
+ ⠧ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.8s 
+ ⠧ proxy [⠀⠀⠀⠀⠀] Pulling 4.8s 
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 4.8s 
+ ⠧ ui [⣿⣷⣿⣿⣿⠀⠀⠀] Pulling 4.8s 
+[+] Pulling 13/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 4.9s 
+ ⠇ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 4.9s 
+ ⠇ proxy [⠀⠀⠀⠀⠀] Pulling 4.9s 
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 4.9s 
+ ⠇ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 4.9s 
+[+] Pulling 13/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 5.0s 
+ ⠏ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.0s 
+ ⠏ proxy [⠀⠀⠀⠀⠀] Pulling 5.0s 
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 5.0s 
+ ⠏ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.0s 
+[+] Pulling 13/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 5.1s 
+ ⠋ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.1s 
+ ⠋ proxy [⠀⠀⠀⠀⠀] Pulling 5.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 5.1s 
+ ⠋ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.1s 
+[+] Pulling 13/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 5.2s 
+ ⠙ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.2s 
+ ⠙ proxy [⠀⠀⠀⠀⠀] Pulling 5.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 5.2s 
+ ⠙ ui [⣿⣿⣿⣿⣿⣿⣿⠀] Pulling 5.2s 
+[+] Pulling 15/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 5.3s 
+ ⠹ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.3s 
+ ⠹ proxy [⠀⣿⠀⠀⠀] Pulling 5.3s 
+ ⠹ dhcp [⠀⠀⠀⠀⠀] Pulling 5.3s 
+ ⠹ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.3s 
+[+] Pulling 15/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 5.4s 
+ ⠸ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.4s 
+ ⠸ proxy [⣄⣿⠀⠀⠀] Pulling 5.4s 
+ ⠸ dhcp [⠀⠀⠀⠀⠀] Pulling 5.4s 
+ ⠸ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.4s 
+[+] Pulling 16/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 5.5s 
+ ⠼ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.5s 
+ ⠼ proxy [⣿⣿⠀⠀⠀] Pulling 5.5s 
+ ⠼ dhcp [⠀⠀⠀⠀⠀] Pulling 5.5s 
+ ⠼ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.5s 
+[+] Pulling 16/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 5.6s 
+ ⠴ dns [⣿⣿⣿⣿⣿⣿] 49.31MB / 51.55MB Pulling 5.6s 
+ ⠴ proxy [⣿⣿⠀⠀⠀] Pulling 5.6s 
+ ⠴ dhcp [⠀⠀⠀⠀⠀] Pulling 5.6s 
+ ⠴ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.6s 
+[+] Pulling 18/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 5.7s 
+ ✔ dns Pulled         5.6s 
+ ⠦ proxy [⣿⣿⠀⣿⠀] Pulling 5.7s 
+ ⠦ dhcp [⠀⠀⠀⠀⠀] Pulling 5.7s 
+ ⠦ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.7s 
+[+] Pulling 18/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 5.8s 
+ ✔ dns Pulled         5.6s 
+ ⠧ proxy [⣿⣿⠀⣿⠀] Pulling 5.8s 
+ ⠧ dhcp [⠀⠀⠀⠀⠀] Pulling 5.8s 
+ ⠧ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.8s 
+[+] Pulling 19/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 5.9s 
+ ✔ dns Pulled         5.6s 
+ ⠇ proxy [⣿⣿⡀⣿⣿] 4.421MB / 20.67MB Pulling 5.9s 
+ ⠇ dhcp [⠀⠀⠀⠀⠀] Pulling 5.9s 
+ ⠇ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 5.9s 
+[+] Pulling 19/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 6.0s 
+ ✔ dns Pulled         5.6s 
+ ⠏ proxy [⣿⣿⣀⣿⣿] 8.218MB / 20.67MB Pulling 6.0s 
+ ⠏ dhcp [⠀⠀⠀⠀⠀] Pulling 6.0s 
+ ⠏ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 6.0s 
+[+] Pulling 19/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 6.1s 
+ ✔ dns Pulled         5.6s 
+ ⠋ proxy [⣿⣿⣀⣿⣿] 8.218MB / 20.67MB Pulling 6.1s 
+ ⠋ dhcp [⠀⠀⠀⠀⠀] Pulling 6.1s 
+ ⠋ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 6.1s 
+[+] Pulling 19/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 6.2s 
+ ✔ dns Pulled         5.6s 
+ ⠙ proxy [⣿⣿⣤⣿⣿] 11.41MB / 20.67MB Pulling 6.2s 
+ ⠙ dhcp [⠀⠀⠀⠀⠀] Pulling 6.2s 
+ ⠙ ui [⣿⣿⣿⣿⣿⣿⣿⣿] 29.27MB / 30.46MB Pulling 6.2s 
+[+] Pulling 20/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 6.3s 
+ ✔ dns Pulled         5.6s 
+ ⠹ proxy [⣿⣿⣦⣿⣿] 14.74MB / 20.67MB Pulling 6.3s 
+ ⠹ dhcp [⣿⠀⠀⠀⠀] Pulling 6.3s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 21/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 6.4s 
+ ✔ dns Pulled         5.6s 
+ ⠸ proxy [⣿⣿⣶⣿⣿] 18.07MB / 20.67MB Pulling 6.4s 
+ ⠸ dhcp [⣿⠀⠀⠀⠀] Pulling 6.4s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 21/5
+ ⠼ services [⠀⠀⠀⠀⠀] Pulling 6.5s 
+ ✔ dns Pulled         5.6s 
+ ⠼ proxy [⣿⣿⣷⣿⣿] 19.75MB / 20.67MB Pulling 6.5s 
+ ⠼ dhcp [⣿⠀⠀⠀⠀] Pulling 6.5s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 23/5
+ ⠴ services [⠀⠀⠀⠀⠀] Pulling 6.6s 
+ ✔ dns Pulled         5.6s 
+ ⠴ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 6.6s 
+ ⠴ dhcp [⣿⣀⣿⠀⠀] Pulling 6.6s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 23/5
+ ⠦ services [⠀⠀⠀⠀⠀] Pulling 6.7s 
+ ✔ dns Pulled         5.6s 
+ ⠦ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 6.7s 
+ ⠦ dhcp [⣿⣄⣿⠀⠀] Pulling 6.7s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 23/5
+ ⠧ services [⠀⠀⠀⠀⠀] Pulling 6.8s 
+ ✔ dns Pulled         5.6s 
+ ⠧ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 6.8s 
+ ⠧ dhcp [⣿⣄⣿⠀⠀] Pulling 6.8s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 23/5
+ ⠇ services [⠀⠀⠀⠀⠀] Pulling 6.9s 
+ ✔ dns Pulled         5.6s 
+ ⠇ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 6.9s 
+ ⠇ dhcp [⣿⣤⣿⠀⠀] Pulling 6.9s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 24/5
+ ⠏ services [⠀⠀⠀⠀⠀] Pulling 7.0s 
+ ✔ dns Pulled         5.6s 
+ ⠏ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.0s 
+ ⠏ dhcp [⣿⣶⣿⠀⣿] 18.48MB / 29.82MB Pulling 7.0s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 24/5
+ ⠋ services [⠀⠀⠀⠀⠀] Pulling 7.1s 
+ ✔ dns Pulled         5.6s 
+ ⠋ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.1s 
+ ⠋ dhcp [⣿⣶⣿⠀⣿] 20.66MB / 29.82MB Pulling 7.1s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 24/5
+ ⠙ services [⠀⠀⠀⠀⠀] Pulling 7.2s 
+ ✔ dns Pulled         5.6s 
+ ⠙ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.2s 
+ ⠙ dhcp [⣿⣷⣿⡀⣿] 23.86MB / 29.82MB Pulling 7.2s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 24/5
+ ⠹ services [⠀⠀⠀⠀⠀] Pulling 7.3s 
+ ✔ dns Pulled         5.6s 
+ ⠹ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.3s 
+ ⠹ dhcp [⣿⣷⣿⣦⣿] 27.56MB / 29.82MB Pulling 7.3s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 26/5
+ ⠸ services [⠀⠀⠀⠀⠀] Pulling 7.4s 
+ ✔ dns Pulled         5.6s 
+ ⠸ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.4s 
+ ⠸ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.4s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 27/5
+ ⠼ services [⣿⠀⠀⠀⠀] Pulling 7.5s 
+ ✔ dns Pulled           5.6s 
+ ⠼ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.5s 
+ ⠼ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.5s 
+ ✔ ui Pulled            6.3s 
+[+] Pulling 27/5
+ ⠴ services [⣿⠀⠀⠀⠀] Pulling 7.6s 
+ ✔ dns Pulled         5.6s 
+ ⠴ proxy [⣿⣿⣿⣿⣿] 19.75MB / 20.67MB Pulling 7.6s 
+ ⠴ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.6s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 28/5
+ ⠦ services [⣿⠀⠀⠀⠀] Pulling 7.7s 
+ ✔ dns Pulled         5.6s 
+ ✔ proxy Pulled       7.6s 
+ ⠦ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.7s 
+ ✔ ui Pulled          6.3s 
+[+] Pulling 29/5
+ ⠧ services [⣿⠀⣿⠀⠀] Pulling 7.8s 
+ ✔ dns Pulled               5.6s 
+ ✔ proxy Pulled             7.6s 
+ ⠧ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.8s 
+ ✔ ui Pulled                6.3s 
+[+] Pulling 29/5
+ ⠇ services [⣿⡀⣿⠀⠀] Pulling 7.9s 
+ ✔ dns Pulled               5.6s 
+ ✔ proxy Pulled             7.6s 
+ ⠇ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 7.9s 
+ ✔ ui Pulled                6.3s 
+[+] Pulling 29/5
+ ⠏ services [⣿⡀⣿⡀⠀] Pulling 8.0s 
+ ✔ dns Pulled               5.6s 
+ ✔ proxy Pulled             7.6s 
+ ⠏ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.0s 
+ ✔ ui Pulled                6.3s 
+[+] Pulling 29/5
+ ⠋ services [⣿⡀⣿⣄⠀] Pulling 8.1s 
+ ✔ dns Pulled               5.6s 
+ ✔ proxy Pulled             7.6s 
+ ⠋ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.1s 
+ ✔ ui Pulled                6.3s 
+[+] Pulling 30/5
+ ⠙ services [⣿⣀⣿⣄⣿] 10.89MB / 28.89MB Pulling 8.2s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ⠙ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.2s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 30/5
+ ⠹ services [⣿⣄⣿⣦⣿] 14.42MB / 28.89MB Pulling 8.3s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ⠹ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.3s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 31/5
+ ⠸ services [⣿⣤⣿⣿⣿] 17.74MB / 28.89MB Pulling 8.4s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ⠸ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.4s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 31/5
+ ⠼ services [⣿⣦⣿⣿⣿] 20.06MB / 28.89MB Pulling 8.5s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ⠼ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.5s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 31/5
+ ⠴ services [⣿⣦⣿⣿⣿] 22.35MB / 28.89MB Pulling 8.6s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ⠴ dhcp [⣿⣿⣿⣿⣿] 29.26MB / 29.82MB Pulling 8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 32/5
+ ⠦ services [⣿⣶⣿⣿⣿] 24.65MB / 28.89MB Pulling 8.7s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠧ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 8.8s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠇ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 8.9s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠏ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.0s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠋ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.1s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠙ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.2s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠹ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.3s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠸ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.4s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠼ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.5s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 33/5
+ ⠴ services [⣿⣿⣿⣿⣿] 26.95MB / 28.89MB Pulling 9.6s 
+ ✔ dns Pulled                   5.6s 
+ ✔ proxy Pulled                 7.6s 
+ ✔ dhcp Pulled                  8.6s 
+ ✔ ui Pulled                    6.3s 
+[+] Pulling 34/5
+ ✔ services Pulled          9.7s 
+ ✔ dns Pulled               5.6s 
+ ✔ proxy Pulled             7.6s 
+ ✔ dhcp Pulled              8.6s 
+ ✔ ui Pulled                6.3s 
+
+▶ Installing requirements: missing tool(s) argon2 (argon2)
+0% [Working]            Hit:1 http://deb.debian.org/debian trixie InRelease
+0% [Working]            Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+0% [Waiting for headers]0% [Waiting for headers]0% [Waiting for headers]                        Hit:3 http://deb.debian.org/debian-security trixie-security InRelease
+                        0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+The following NEW packages will be installed:
+  argon2
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 24.8 kB of archives.
+After this operation, 71.7 kB of additional disk space will be used.
+0% [Working]            Get:1 http://deb.debian.org/debian trixie/main amd64 argon2 amd64 0~20190702+dfsg-4+b2 [24.8 kB]
+0% [1 argon2 0 B/24.8 kB 0%]                            100% [Working]              Fetched 24.8 kB in 0s (349 kB/s)
+debconf: unable to initialize frontend: Dialog
+debconf: (No usable dialog-like program is installed, so the dialog based frontend cannot be used. at /usr/share/perl5/Debconf/FrontEnd/Dialog.pm line 79, <STDIN> line 1.)
+debconf: falling back to frontend: Readline
+Selecting previously unselected package argon2.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 11621 files and directories currently installed.)
+Preparing to unpack .../argon2_0~20190702+dfsg-4+b2_amd64.deb ...
+Unpacking argon2 (0~20190702+dfsg-4+b2) ...
+Setting up argon2 (0~20190702+dfsg-4+b2) ...
+  ↷ SKIP: DHCP activation preflight: DHCP_MODE is 'off', not kea
+
+▶ Starting stack
+[+] Creating 0/0
+ ⠋ Network lancache-ng_default  Creating0.1s 
+[+] Creating 9/1
+ ✔ Network lancache-ng_default           Created0.1s 
+ ✔ Volume "lancache-ng_watchdog-status"  Created0.0s 
+ ✔ Volume "lancache-ng_services-api"     Created0.0s 
+ ✔ Volume "lancache-ng_shared-secrets"   Created0.0s 
+ ✔ Volume "lancache-ng_ui-data"          Created0.0s 
+ ✔ Volume "lancache-ng_proxy-certs"      Created0.0s 
+ ✔ Volume "lancache-ng_proxy-cache"      Created0.0s 
+ ✔ Volume "lancache-ng_retention-state"  Created0.0s 
+ ✔ Volume "lancache-ng_lancache-config"  Created0.0s 
+ ⠋ Container LanCache-NG-dhcp            Creating0.0s 
+[+] Creating 10/10
+ ✔ Network lancache-ng_default           Created0.1s 
+ ✔ Volume "lancache-ng_watchdog-status"  Created0.0s 
+ ✔ Volume "lancache-ng_services-api"     Created0.0s 
+ ✔ Volume "lancache-ng_shared-secrets"   Created0.0s 
+ ✔ Volume "lancache-ng_ui-data"          Created0.0s 
+ ✔ Volume "lancache-ng_proxy-certs"      Created0.0s 
+ ✔ Volume "lancache-ng_proxy-cache"      Created0.0s 
+ ✔ Volume "lancache-ng_retention-state"  Created0.0s 
+ ✔ Volume "lancache-ng_lancache-config"  Created0.0s 
+ ✔ Container LanCache-NG-dhcp            Created0.1s 
+[+] Running 4/0
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Started0.0s 
+ ✔ Container LanCache-NG-dns       Started0.0s 
+ ✔ Container LanCache-NG-ui        Started0.0s 
+ ✔ Container LanCache-NG-services  Started0.0s 
+  ✓ Stack started
+
+▶ Waiting for healthy containers
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ All containers are healthy
+  ✓ lancache.service enabled for boot
+  ✓ lancache-converge.timer enabled for boot
+
+══════════════════════════════════════════════════
+  LanCache-NG is running!
+══════════════════════════════════════════════════
+
+  Admin-UI:    http://10.77.0.10:8080  (User: admin)
+
+  CA certificate (available after first start):
+    /opt/lancache-ng/ca/ca.crt
+    → install on clients for HTTPS mode
+    → guide: https://github.com/wiki-mod/lancache-ng/wiki
+
+  Configure DNS on clients:
+    HTTP mode (no certificate): 10.77.0.10
+    HTTPS mode (with certificate):   10.77.0.11
+
+  Commands:
+    Status:  /opt/lancache-ng/current/setup.sh debug
+    Update:  /opt/lancache-ng/current/setup.sh update
+
+  Secondary DNS token: <token>
+    Also in the Admin-UI: DNS, Secondary DNS.
+
+
+[FAHRER: Exitcode 0]

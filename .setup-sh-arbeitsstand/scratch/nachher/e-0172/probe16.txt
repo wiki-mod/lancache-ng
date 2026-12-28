@@ -1,0 +1,91 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+RICHTIG | user= hash= offen= klar= | kein Grund | 
+RICHTIG | user= hash= offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=true klar= | kein Grund | 
+RICHTIG | user= hash= offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=0 klar= | kein Grund | 
+RICHTIG | user= hash= offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=falsch klar= | kein Grund | 
+RICHTIG | user= hash= offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash= offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen= klar= | kein Grund | 
+RICHTIG | user= hash=CHANGE_ME offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=true klar= | kein Grund | 
+RICHTIG | user= hash=CHANGE_ME offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=0 klar= | kein Grund | 
+RICHTIG | user= hash=CHANGE_ME offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=falsch klar= | kein Grund | 
+RICHTIG | user= hash=CHANGE_ME offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=CHANGE_ME offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen= klar= | kein Grund | 
+RICHTIG | user= hash=abc123 offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=true klar= | kein Grund | 
+RICHTIG | user= hash=abc123 offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=0 klar= | kein Grund | 
+RICHTIG | user= hash=abc123 offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=falsch klar= | kein Grund | 
+RICHTIG | user= hash=abc123 offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user= hash=abc123 offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen= klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash= offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=true klar= | kein Grund | 
+RICHTIG | user=admin hash= offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=0 klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash= offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=falsch klar= | ABBRUCH | 
+RICHTIG | user=admin hash= offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash= offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen= klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash=CHANGE_ME offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=true klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash=CHANGE_ME offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=0 klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash=CHANGE_ME offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=falsch klar= | the Admin UI user has no password hash | 
+RICHTIG | user=admin hash=CHANGE_ME offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=CHANGE_ME offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen= klar= | kein Grund | 
+RICHTIG | user=admin hash=abc123 offen= klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen= klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=true klar= | kein Grund | 
+RICHTIG | user=admin hash=abc123 offen=true klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=true klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=0 klar= | kein Grund | 
+RICHTIG | user=admin hash=abc123 offen=0 klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=0 klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=falsch klar= | kein Grund | 
+RICHTIG | user=admin hash=abc123 offen=falsch klar=geheim | the Admin UI password is not hashed yet | 
+RICHTIG | user=admin hash=abc123 offen=falsch klar=CHANGE_ME | the Admin UI password is not hashed yet | 
+GLEICH | Snapshot '5 1700000000' Wahl '' | S Titel~  5  (2023-11-14 22:13:20 UTC)~W No snapshot id given; defaulting to the newest: 5~s=5~rc=0~
+GLEICH | Snapshot '5 1700000000' Wahl '5' | S Titel~  5  (2023-11-14 22:13:20 UTC)~s=5~rc=0~
+GLEICH | Snapshot '5 1700000000' Wahl '9' | S Titel~  5  (2023-11-14 22:13:20 UTC)~DIE unbekannt~rc=1~
+GLEICH | Snapshot '5 1700000000;4 1600000000' Wahl '' | S Titel~  4  (2020-09-13 12:26:40 UTC)~  5  (2023-11-14 22:13:20 UTC)~W No snapshot id given; defaulting to the newest: 5~s=5~rc=0~
+GLEICH | Snapshot '5 1700000000;4 1600000000' Wahl '5' | S Titel~  4  (2020-09-13 12:26:40 UTC)~  5  (2023-11-14 22:13:20 UTC)~s=5~rc=0~
+GLEICH | Snapshot '5 1700000000;4 1600000000' Wahl '9' | S Titel~  4  (2020-09-13 12:26:40 UTC)~  5  (2023-11-14 22:13:20 UTC)~DIE unbekannt~rc=1~
+GLEICH | Snapshot '5 kaputt' Wahl '' | S Titel~  5  (date: invalid date ‘@kaputt’ (exit 1) UTC)~W No snapshot id given; defaulting to the newest: 5~s=5~rc=0~
+GLEICH | Snapshot '5 kaputt' Wahl '5' | S Titel~  5  (date: invalid date ‘@kaputt’ (exit 1) UTC)~s=5~rc=0~
+GLEICH | Snapshot '5 kaputt' Wahl '9' | S Titel~  5  (date: invalid date ‘@kaputt’ (exit 1) UTC)~DIE unbekannt~rc=1~
+GLEICH | Snapshot '' Wahl '' | DIE keine~rc=1~
+GLEICH | Snapshot '' Wahl '5' | DIE keine~rc=1~
+GLEICH | Snapshot '' Wahl '9' | DIE keine~rc=1~
+GLEICH | IPv4 TCP 127.0.0.1 | E Functional check failed: TCP connect to 127.0.0.1:9 (exit 1): _: connect: Connection refused~_: line 1: /dev/tcp/127.0.0.1/9: Connection refused~rc=1~
+GLEICH | IPv4 Bindung 127.0.0.1 | E Functional check failed: the 'proxy' container's own Docker port binding does not include 127.0.0.1:80 -- the published port may be mapped to a different service~rc=1~
+ANDERS | IPv6 TCP ::1 | E Functional check failed: TCP connect to ::1:9 (exit 1): _: connect: Connection refused~_: line 1: /dev/tcp/::1/9: Connection refused~rc=1~
+    neu: E Functional check failed: TCP connect to [::1]:9 (exit 1): _: connect: Connection refused~_: line 1: /dev/tcp/::1/9: Connection refused~rc=1~
+ANDERS | IPv6 Bindung ::1 | E Functional check failed: the 'proxy' container's own Docker port binding does not include ::1:80 -- the published port may be mapped to a different service~rc=1~
+    neu: E Functional check failed: the 'proxy' container's own Docker port binding does not include [::1]:80 -- the published port may be mapped to a different service~rc=1~

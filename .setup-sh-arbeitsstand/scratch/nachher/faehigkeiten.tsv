@@ -189,3 +189,6 @@ commit_of_ref	C032
 kept_copy_name	C026
 begin_settings_change	C026
 writable_env_file	C027
+path_from_dir	C036
+print_new_ui_password	C021
+ui_password_missing	C021

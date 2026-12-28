@@ -1,0 +1,180 @@
+  ✓ Waiting for: converge-tick (pid 36297, since 2026-12-28T09:42:08Z)
+
+▶ Pausing convergence timer
+
+▶ Stopping stack for consistent backup/restore
+[+] Stopping 1/0
+ ⠋ Container LanCache-NG-ui        Stopping0.1s 
+ ⠋ Container LanCache-NG-proxy     Stopping0.1s 
+ ⠋ Container LanCache-NG-dns       Stopping0.1s 
+ ⠋ Container LanCache-NG-services  Stopping0.1s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠙ Container LanCache-NG-ui        Stopping0.2s 
+ ⠙ Container LanCache-NG-proxy     Stopping0.2s 
+ ⠙ Container LanCache-NG-dns       Stopping0.2s 
+ ⠙ Container LanCache-NG-services  Stopping0.2s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠹ Container LanCache-NG-ui        Stopping0.3s 
+ ⠹ Container LanCache-NG-proxy     Stopping0.3s 
+ ⠹ Container LanCache-NG-dns       Stopping0.3s 
+ ⠹ Container LanCache-NG-services  Stopping0.3s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠸ Container LanCache-NG-ui        Stopping0.4s 
+ ⠸ Container LanCache-NG-proxy     Stopping0.4s 
+ ⠸ Container LanCache-NG-dns       Stopping0.4s 
+ ⠸ Container LanCache-NG-services  Stopping0.4s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠼ Container LanCache-NG-ui        Stopping0.5s 
+ ⠼ Container LanCache-NG-proxy     Stopping0.5s 
+ ⠼ Container LanCache-NG-dns       Stopping0.5s 
+ ⠼ Container LanCache-NG-services  Stopping0.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠴ Container LanCache-NG-ui        Stopping0.6s 
+ ⠴ Container LanCache-NG-proxy     Stopping0.6s 
+ ⠴ Container LanCache-NG-dns       Stopping0.6s 
+ ⠴ Container LanCache-NG-services  Stopping0.6s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠦ Container LanCache-NG-ui        Stopping0.7s 
+ ⠦ Container LanCache-NG-proxy     Stopping0.7s 
+ ⠦ Container LanCache-NG-dns       Stopping0.7s 
+ ⠦ Container LanCache-NG-services  Stopping0.7s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 1/5
+ ⠧ Container LanCache-NG-ui        Stopping0.8s 
+ ⠧ Container LanCache-NG-proxy     Stopping0.8s 
+ ⠧ Container LanCache-NG-dns       Stopping0.8s 
+ ⠧ Container LanCache-NG-services  Stopping0.8s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 2/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ⠇ Container LanCache-NG-proxy     Stopping0.9s 
+ ⠇ Container LanCache-NG-dns       Stopping0.9s 
+ ⠇ Container LanCache-NG-services  Stopping0.9s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 2/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ⠏ Container LanCache-NG-proxy     Stopping1.0s 
+ ⠏ Container LanCache-NG-dns       Stopping1.0s 
+ ⠏ Container LanCache-NG-services  Stopping1.0s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 2/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ⠋ Container LanCache-NG-proxy     Stopping1.1s 
+ ⠋ Container LanCache-NG-dns       Stopping1.1s 
+ ⠋ Container LanCache-NG-services  Stopping1.1s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 2/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ⠙ Container LanCache-NG-proxy     Stopping1.2s 
+ ⠙ Container LanCache-NG-dns       Stopping1.2s 
+ ⠙ Container LanCache-NG-services  Stopping1.2s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 2/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ⠹ Container LanCache-NG-proxy     Stopping1.3s 
+ ⠹ Container LanCache-NG-dns       Stopping1.3s 
+ ⠹ Container LanCache-NG-services  Stopping1.3s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 3/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠸ Container LanCache-NG-dns       Stopping1.4s 
+ ⠸ Container LanCache-NG-services  Stopping1.4s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 3/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠼ Container LanCache-NG-dns       Stopping1.5s 
+ ⠼ Container LanCache-NG-services  Stopping1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 4/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠴ Container LanCache-NG-dns       Stopping1.6s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 4/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠦ Container LanCache-NG-dns       Stopping1.7s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 4/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠧ Container LanCache-NG-dns       Stopping1.8s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 4/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠇ Container LanCache-NG-dns       Stopping1.9s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 4/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ⠏ Container LanCache-NG-dns       Stopping2.0s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+[+] Stopping 5/5
+ ✔ Container LanCache-NG-ui        Stopped0.8s 
+ ✔ Container LanCache-NG-proxy     Stopped1.4s 
+ ✔ Container LanCache-NG-dns       Stopped2.0s 
+ ✔ Container LanCache-NG-services  Stopped1.5s 
+ ✔ Container LanCache-NG-dhcp      Stopped0.0s 
+
+▶ Restoring backup
+  ✓ Restoring Docker volume: lancache-ng_lancache-config
+lancache-ng_lancache-config
+  ✓ Restoring Docker volume: lancache-ng_proxy-certs
+lancache-ng_proxy-certs
+  ✓ Restoring Docker volume: lancache-ng_retention-state
+lancache-ng_retention-state
+  ✓ Restoring Docker volume: lancache-ng_services-api
+lancache-ng_services-api
+  ✓ Restoring Docker volume: lancache-ng_shared-secrets
+lancache-ng_shared-secrets
+  ✓ Restoring Docker volume: lancache-ng_ui-data
+lancache-ng_ui-data
+  ✓ Restoring Docker volume: lancache-ng_watchdog-status
+lancache-ng_watchdog-status
+  ✓ Files restored from /var/backups/lancache-ng/lancache-ng-config-20261228T094117Z.tar.gz
+
+▶ Checking runtime .env
+  ✓ .env is complete for the current deploy/prod template
+
+▶ Validating Docker Compose configuration
+  ✓ Docker Compose configuration is valid
+
+▶ Starting stack
+[+] Running 4/0
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Created0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Created0.0s 
+ ✔ Container LanCache-NG-dns       Created0.0s 
+ ✔ Container LanCache-NG-ui        Started0.0s 
+ ✔ Container LanCache-NG-services  Created0.0s 
+[+] Running 4/4
+ ✔ Container LanCache-NG-proxy     Started0.0s 
+ ✔ Container LanCache-NG-dns       Started0.0s 
+ ✔ Container LanCache-NG-ui        Started0.0s 
+ ✔ Container LanCache-NG-services  Started0.0s 
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+  ✓ http://127.0.0.1:80/healthz inside the proxy container answered: ok
+
+[FAHRER: Exitcode 0]
