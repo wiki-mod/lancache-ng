@@ -4,10 +4,10 @@ _env_interpolate	nativ	71	Compose ersetzt ${X:-y} selbst
 _env_unescape	nativ	26	Compose löst Escapes selbst auf
 _env_lookup	nativ	9	entfällt mit _env_interpolate
 _env_note_statement	nativ	4	Teil von env_file_parse
-stack_compose_owns_name	offen	0	prüfen, ob beim nativen Lesen noch nötig
-_env_process_value	offen	0	prüfen, ob beim nativen Lesen noch nötig
-env_key_statements	offen	0	Rohtext zum Umschreiben; Umfang nach nativem Lesen neu bestimmen
-_env_statement_pick	offen	0	hängt an env_key_statements
+stack_compose_owns_name	nativ	7	fällt weg oder schrumpft, wenn Compose die Werte liefert; Umfang im Umbau zu bestätigen
+_env_process_value	nativ	7	fällt weg oder schrumpft, wenn Compose die Werte liefert; Umfang im Umbau zu bestätigen
+env_key_statements	nativ	7	fällt weg oder schrumpft, wenn Compose die Werte liefert; Umfang im Umbau zu bestätigen
+_env_statement_pick	nativ	7	fällt weg oder schrumpft, wenn Compose die Werte liefert; Umfang im Umbau zu bestätigen
 is_env_name	einbetten	3	ein Muster, eine Zeile
 env_keys_snapshot_into	umbenannt	0	war env_keys_snapshot (12 Zeilen), kein neuer Zweck
 env_keys_write_locked	umbenannt	0	war _env_keys_restore_locked (11 Zeilen), kein neuer Zweck
@@ -22,7 +22,7 @@ adopt_old_env_value	Owner	0	zwei Stellen mit gleichem Fehlertext
 put_settings_back	Verhalten	0	Rückweg für .env und .env.local
 settings_exit	zusammenlegen	0	gleiches Muster wie env_change_exit: zurückstellen, sonst Pause behalten, sonst weiter
 env_change_exit	zusammenlegen	8	in settings_exit aufnehmen
-settings_files_into	offen	0	zwei Aufrufer, Bedingung zu .env prüfen
+settings_files_into	Owner	0	zwei Stellen: Backup und Kopie in den neuen Kanal
 remove_stack_settings	Verhalten	0	entfernt Einstellungen im alten Kanalordner
 copy_stack_settings	Verhalten	0	kopiert Einstellungen in den neuen Kanalordner
 host_port	Owner	0	vier Stellen mit Klammern für IPv6
@@ -34,7 +34,7 @@ own_binds_into	zusammenlegen	6	nur andere Form derselben Liste
 bind_address_form	Owner	0	zwei Stellen
 bind_covers_ip	einbetten	3	ein Vergleich
 port_holders_into	umbenannt	0	war port_holders, jetzt für mehrere Ports
-foreign_binds_into	offen	0	drei Aufrufer, immer vor port_holders_into: gemeinsam prüfen
+foreign_binds_into	zusammenlegen	8	wird immer direkt vor port_holders_into gerufen, gehört dort hinein
 free_bind_ip_into	umbenannt	0	war free_bind_ip_suggestion (31 Zeilen)
 require_free_binds	Verhalten	0	prüft alle Ports vor der ersten Änderung
 choose_lan_binds	Verhalten	0	HTTP- und HTTPS-IP nacheinander wählen
@@ -49,7 +49,7 @@ hold_operation_lock	Verhalten	0	wartet oder bricht ab, je nach Halter
 hold_operation_lock_for_start	einbetten	4	zwei Zeilen, nur cmd_compose
 let_units_start	Verhalten	0	damit systemd-Units trotz Sperre starten; prüfen, ob einfacher
 run_without_operation_lock	zusammenlegen	6	gleicher Aufrufer wie let_units_start (host_unit_action)
-stack_role_name	offen	0	zwei Aufrufer, prüfen ob compose_profiles_for sie enthält
+stack_role_name	Owner	0	zwei Stellen: compose_profiles_for und prod_state_role_sub
 is_experimental_channel	Owner	0	drei Stellen
 is_prod_stack_path	Owner	0	sechs Stellen
 secondary_settings_dir	Verhalten	0	Einstellungen des Secondary liegen außerhalb des Kanals
@@ -59,7 +59,7 @@ stack_dir_of_settings	Verhalten	0	Umkehrung von stack_settings_dir
 git_tracks_env	Owner	0	zwei Stellen
 require_usable_checkout	Verhalten	0	klare Meldung, wenn git den Checkout ablehnt
 unpushed_commit	Owner	0	zwei Stellen, Rückgabe über globale Variable
-require_images_fit	offen	0	zwei Aufrufer, mit channel_images_commit prüfen
+require_images_fit	Owner	0	zwei Stellen, prüft Kanal gegen Images
 git_ref_exists	Owner	0	drei Stellen
 begin_stack_change	Owner	0	sieben Befehle beginnen gleich
 pause_convergence	Owner	0	ersetzt mehrere Pausenwege der Basis
@@ -97,7 +97,7 @@ prepare_code_move	Verhalten	0	dito, legt Testkopie an
 pull_stack_images	Owner	0	fünf Stellen
 daily_run_file	zusammenlegen	4	drei Funktionen für einen Zeitstempel
 daily_run_mark	zusammenlegen	3	drei Funktionen für einen Zeitstempel
-daily_run_delay	offen	0	Tageslauf unter OpenRC; prüfen, ob cron oder run-parts des Systems genügt
+daily_run_delay	Verhalten	0	Tageslauf unter OpenRC; systemd hat dafür Timer, OpenRC nicht
 host_stack_dirs	Owner	0	vier Stellen
 row_value	Owner	0	zwölf Stellen lesen eine Zeile „Name Trenner Wert“
 trim_blanks	Owner	0	fünf Stellen; zwei fallen mit dem eigenen .env-Leser weg
@@ -105,7 +105,7 @@ path_from_dir	einbetten	2	eine Stelle
 apt_index_refresh	einbetten	3	ein Befehl, drei Stellen
 rpm_install	einbetten	3	ein Befehl, zwei Stellen
 first_apt_package	Owner	0	zwei Stellen
-apt_has_compose_v2	offen	0	nur als Prüfer für first_apt_package
+apt_has_compose_v2	Owner	0	Prüfer für first_apt_package
 docker_is_from_fedora	Verhalten	0	Docker aus Fedora behält Pakete von Fedora
 docker_buildx_packages_into	Owner	0	zwei Stellen
 docker_buildx_version	einbetten	3	ein Befehl, zwei Stellen
@@ -117,10 +117,10 @@ is_lone_env_local	zusammenlegen	0	mit _rename_lone_env_local_locked in writable_
 writable_env_file	Verhalten	0	allein stehende .env.local wird zur .env
 _rename_lone_env_local_locked	zusammenlegen	0	nur aus writable_env_file, getrennt wegen der Sperre
 setup_sh_defines	Owner	0	drei Stellen
-quickstart_migration_state	offen	0	eine Stelle; war Teil von migrate_quickstart_install
+quickstart_migration_state	Owner	0	zweimal in migrate_quickstart_install gefragt
 adopt_quickstart_domains	Verhalten	0	eigene Domains beim Umzug übernehmen
 finish_quickstart_migration	umbenannt	0	ausgelagert aus migrate_quickstart_install; mit der Basis zu vergleichen
-refresh_host_services	offen	0	eine Stelle
+refresh_host_services	Verhalten	0	Update schreibt die Units neu, wenn sie zu diesem Ordner gehören
 start_stack_later	Owner	0	drei Stellen
 unit_setup_sh	Owner	0	vier Stellen
 systemd_word	Verhalten	0	Pfade mit Sonderzeichen in Units
@@ -134,7 +134,7 @@ stack_container_ids	Owner	0	sieben Stellen
 stop_stack	Owner	0	vier Stellen
 unpack_tar	einbetten	3	ein Befehl, zwei Stellen
 containers_of_dir	Owner	0	fünf Stellen
-archive_path	offen	0	zwei Stellen
+archive_path	Owner	0	zwei Stellen
 restart_noted_stack	zusammenlegen	0	mit backup_cleanup und restore_cleanup prüfen
 backup_cleanup	umbenannt	0	gab es in der Basis als verschachtelte Funktion in cmd_backup
 restore_cleanup	umbenannt	0	gab es in der Basis als verschachtelte Funktion in cmd_restore
@@ -145,7 +145,7 @@ check_unpacked_backup	Verhalten	0	Backup prüfen, bevor der Stack anhält
 restore_run_state_after_migration	Verhalten	0	angehaltener Stack bleibt nach Restore angehalten
 set_health_context	einbetten	0	zwei Zuweisungen, fünf Stellen: kein Gewinn
 service_container_settled	Verhalten	0	Messung wartet auf ein Urteil des Healthchecks
-_probe_ips_into	offen	0	eine Nennung, Aufrufe in einer Schleife prüfen
+_probe_ips_into	Owner	0	zweimal in verify_stack_functional_health: Proxy und DNS
 start_admin_ui	Owner	0	zwei Stellen
 restart_stack_healthy	Owner	0	zwei Stellen
 stack_stopped_by_hand	Verhalten	0	Tick startet einen von Hand gestoppten Stack nicht
@@ -153,14 +153,14 @@ lancache_ref_file_download	Owner	0	zwei Stellen
 run_setup_of_ref	Verhalten	0	curl bash mit eigenem Ref nimmt dessen setup.sh
 dns_container_into	Owner	0	zwei Stellen
 assert_primary_host_free	Verhalten	0	eine Rolle je Host, C-1 a
-read_secondary_kit	offen	0	eine Stelle; war Teil von cmd_secondary
+read_secondary_kit	Owner	0	zweimal in cmd_secondary: Vorschau und Anmeldung
 old_secondary_ran	einbetten	3	eine Stelle
 remove_moved_secondary_settings	Verhalten	0	alte Einstellungen nach dem Umzug entfernen
 ansi_for_fd	Verhalten	0	Farbe nach dem wirklichen Ziel
 print_marked	Owner	0	vier Meldungsarten mit gleicher Form
 print_heading	einbetten	3	ein printf, drei Stellen
 require_terminal	Owner	0	zwei Stellen
-list_answer_into	offen	0	zwei Stellen, beide in der Listenfrage
+list_answer_into	Owner	0	zwei Stellen
 sot_flag	Owner	0	drei Stellen
 flag_yn	zusammenlegen	2	mit yn_word und yn_default: drei Übersetzer für ja/nein
 yn_word	zusammenlegen	2	mit flag_yn
@@ -168,13 +168,13 @@ require_root_for_command	Verhalten	0	Auflage J-35
 require_primary_dir	Owner	0	sechs Stellen
 work_path	Owner	0	neun Stellen
 remove_work_paths	Owner	0	zwei Stellen
-dns_forward_zone_problem	offen	0	Prüfer für ask_list
+dns_forward_zone_problem	Owner	0	Prüfer für ask_list
 name_is_in_zone	einbetten	3	ein Vergleich, eine Stelle
 dns_forward_zones_form	Owner	0	zwei Stellen
 require_complete_pxe_boot_pointer	Owner	0	zwei Stellen
 print_host_addresses	einbetten	2	ein awk, zwei Stellen
 is_yes	einbetten	3	ein Vergleich
-confirm_install_channel	offen	0	eine Stelle
+confirm_install_channel	Owner	0	zweimal in choose_lancache_channel
 sot_list_keys	Owner	0	zwei Stellen
 physical_dir	Owner	0	vier Stellen
 psl_repo_path	Owner	0	zwei Stellen

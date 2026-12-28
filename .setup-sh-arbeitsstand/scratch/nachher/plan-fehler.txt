@@ -1,0 +1,28 @@
+F-01|K3|C021|http_post_json, lancache_repo_file_text|Kein Zeitlimit bei curl|Anmeldung am Primary oder Kea-Rücksetzen hängt ohne Ende, wenn die Gegenseite nicht antwortet|3|nötig|
+F-02|K3|C021|secret_value_is_placeholder|Muster *_here, your_* und lancache_*_secret treffen echte Werte|Eigenes Passwort dieser Form wird beim Update durch ein neues ersetzt|0|nötig|
+F-03|K3|C020|migrate_legacy_ca|Kopiert Datei für Datei, prüft erst danach|Zertifikat und fremder Schlüssel gemischt, HTTPS fällt aus, jedes weitere Update bricht ab|3|nötig|
+F-04|K3|C003|install_docker_parts, ensure_stack_requirements_installed|Fehlendes Buildx wird nicht nachinstalliert|Installation bricht ab, obwohl nur ein Paket fehlt|28|nötig|d084c8e0
+F-05|K3|C003|install_docker_parts|Mischt Docker aus Fedora mit Paketen von docker.com|Installation auf Fedora scheitert an Paketkonflikten|23|nötig|7eb83a8a
+F-06|K3|C003|os_release_field|Liest nur /etc/os-release|Unbekanntes System, wo die Datei nur unter /usr/lib liegt|2|nötig|13246083
+F-07|K3|C026|cmd_restore|Setzt eine Installation voraus|Restore auf einem neuen Rechner scheitert am ersten Schritt|25|nötig|00439926
+F-08|K3|C026|cmd_restore|Schreibt keine Dienste|Nach Restore auf neuem Rechner startet der Stack nach einem Neustart nicht|23|nötig|290f5608
+F-09|K3|C026|cmd_restore|current wird nicht gesetzt|Befehle finden den Stack nach dem Restore nicht|18|nötig|b36cf8a4
+F-10|K3|C012|capture_stack_health_baseline|Misst, bevor Docker ein Urteil hat|Ein Dienst gilt als „vorher schon krank“, ein schlechtes Update wird nicht zurückgenommen|20|nötig|de0e692f
+F-11|K3|C012|capture_stack_health_baseline|Umzug von 0.3 ohne dig|Umzug von 0.3.2 bricht ab|3|nötig|c3973491
+F-12|K3|C019|migrate_env_for_update|DHCP_ENABLED aus 0.3 wird nicht übernommen|DHCP ist nach dem Umzug aus, Geräte bekommen keine Adresse|13|nötig|dd0c73b0
+F-13|K3|C021|update_pending_reasons|Klartext-Passwort oder fehlender Hash zählt nicht als Arbeit|Update meldet „Nothing to update“, die Admin UI startet danach nicht mehr|11|nötig|66fdce49, 3c92ac5f
+F-14|K3|C013|cmd_reset_sign_in, apply_stack_update_ordered|Admin UI startet mit alter .env|Zurückgesetzte Anmeldung wirkt nicht|5|nötig|b0f58363
+F-15|K3|C016|cmd_secondary|Bind-Adresse wird erst nach der Anmeldung geprüft|Primary kennt einen Secondary, der nie startet|26|nötig|1b2ca370
+F-16|K3|C012|Hauptteil der Installation|Kranker Stack endet mit Exit 0|Skripte und Kunde halten eine kaputte Installation für gut|5|nötig|cf62e14b
+F-17|K3|C009|migrate_env_restore|Rückweg stellt die ganze .env zurück|Änderungen aus der Admin UI während des Updates gehen verloren|10|nötig|1389b5ff
+F-18|K3|C027|retire_old_settings|Alte Einstellungen werden vor dem Erfolg entfernt|Nach zurückgenommenem Update fehlen alte Einstellungen|15|nötig|b3951a95
+F-19|K3|C027|runtime_env_file_for_install_dir|Lesender Befehl benennt .env.local um|debug verändert die Installation|15|nötig|fc71347d
+F-20|K3|C020|remove_root_checkout|Geladene Domainliste bleibt im alten Ordner|Alter Ordner bleibt nach dem Umzug liegen|13|nötig|2db737b6
+F-21|K3|C028|cache_size_gb_from_env|Größe mit k oder m wird nicht gelesen|Cachegröße fällt still auf die Vorgabe zurück|11|nötig|d14068e3
+F-22|K3|C006|legacy_dir_or_default|Leerer alter Ordner gilt als Datenbestand|Daten landen am falschen Ort|18|nötig|d25d4f67
+F-23|K3|C032|channel_code_checkout, update_code_plan|Kanal, Tag und Ref werden nicht abgeglichen|Code und Images passen nicht zusammen|26|F-014|e35d94e8
+F-24|K3|C009|render_initial_env, migrate_env_for_update|.env speichert auch Vorgaben|Neue Vorgaben kommen beim Kunden nie an|26|zu entscheiden|1cfbcb63
+F-25|K3|C017|cmd_update_ip|Gleiche IPs werden nicht erkannt|Admin UI startet ohne Grund neu|3|nötig|
+F-26|K3|C019|config_prod_moved_keys|DHCP_NTP_SERVERS steht zweimal in der Liste|Ein Wert überschreibt den anderen ohne Meldung|2|nötig|
+F-27|K3|C026|reset_kea_to_last_known_good_config|Speichern scheitert nach dem Anwenden|Kea läuft anders als gespeichert, die Meldung sagt das nicht|2|nötig|
+F-28|K3|C021|ensure_ui_password_hash|Neues Passwort wird auch bei Läufen durch den Timer ausgegeben|Passwort steht im Journal des Rechners|0|zu entscheiden|

@@ -1,18 +1,18 @@
 started_stack_health_gate|besteht: Hinweis nennt „setup.sh debug“ ohne Ordner
-rollback_stack_update|besteht: Verdacht, nimmt die neueste Sicherung nach Namen; das Update sichert unter der Sperre direkt davor, daher in der Regel die eigene. checkout -f nur nach geprüftem sauberem Checkout, zu bestätigen
+rollback_stack_update|kein Mangel: die eigene Sicherung entsteht unter der Sperre direkt davor und ist damit die neueste; checkout -f folgt auf require_clean_repo
 apply_stack_update_ordered|besteht: letzter Schritt wartet nur wait_services, wait_for_whole_stack rechnet UI-Zeit dazu
 stack_update_step|kein Mangel: die Schritte setzen keine Werte für später
 channel_checkout_target|besteht: „lokale Arbeit“ hier nur als Änderung, remove_root_checkout prüft auch Commits und Stash
-I-0349|besteht: Dateiliste, override-Namen in COMPOSE_OVERRIDE_FILES getrennt; an der Deklaration zu bestätigen
+I-0349|behoben: CHANNEL_STACK_FILES nutzt COMPOSE_OVERRIDE_FILES
 is_channel_root_dir|behoben: realpath wird geprüft
 is_channel_layout_repo|behoben: nutzt is_channel_root_dir
 set_active_channel_dir|behoben: der Rückweg ruft diese Funktion auf
 channel_code_checkout|besteht: Ergebnis über drei globale Variablen
-install_repo_follow_channel|besteht: Pfade als Text verglichen; ungleiche Schreibweise führt nur zu einem weiteren Neustart des Skripts, zu erproben
+install_repo_follow_channel|kein Mangel: schlimmstenfalls ein weiterer Neustart; in den echten Läufen nicht aufgetreten
 remove_root_checkout|behoben: remove_stack_settings vergleicht mit dem neuen Ort; temporäre Datei räumt work_path auf
 switch_channel_dir_and_resume|behoben: ein Kopierweg copy_stack_settings, Link wechselt erst nach dem Laden der Images
 update_code_plan|besteht: setzt nebenbei LANCACHE_CHANNEL_PINS
-update_resume_handoff|besteht: Verdacht, Werte kommen aus der Umgebung; ob der Kopfteil sie überschreibt, am heutigen Kopf zu prüfen (Zeilen 5962 und 5963)
+update_resume_handoff|behoben: der Kopfteil überschreibt die Werte nur noch, wenn kein Update fortgesetzt wird (5961)
 stack_container_drift|besteht: ein Fehler gilt als Grund für ein Update, wird aber genannt
 update_pending_reasons|behoben: jede Zuweisung wird geprüft
 perform_stack_update_flow|teils behoben: ein Rückweg, eine Sperre; userland-proxy und alte Schlüsselnamen werden weiter vor der Sicherung geändert
@@ -36,7 +36,7 @@ cmd_create_logs_for_issue|behoben: Aufräumen über on_exit, Zuweisungen geprüf
 logbundle_cleanup|entfallen: ersetzt durch WORK_PATHS
 cmd_reset_to_last_known_good_config|besteht: ein Wort, das zufällig als Ordner existiert, gilt als Installationsordner; unbekannte Optionen werden nicht abgewiesen
 list_kea_snapshot_ids|besteht: Textsortierung, richtig nur bei gleich langen Nummern
-http_post_json|besteht: kein Zeitlimit bei curl, setup.sh kann hängen; zu erproben
+http_post_json|besteht: FEHLER, in alter und heutiger Fassung erprobt (probe-haenger.txt). Nimmt die Gegenseite an und antwortet nicht, wartet setup.sh ohne Ende; betrifft Kea und die Anmeldung am Primary
 compose_config_value|behoben: Meldung nennt den Filter
 kea_ctrl_post|kein Mangel: Abbruch ist gewollt, Aufrufer prüfen
 kea_reply_check|besteht: nur das erste Element der Antwort; es wird nur ein Dienst gefragt
@@ -52,7 +52,7 @@ _env_keys_restore_locked|behoben: Nachfolger env_keys_write_locked prüft jede Z
 rollback_env_keys|behoben: Schreibfehler wird gemeldet
 apply_env_change_gated|behoben: Schreiben unter der Sperre und geprüft
 cmd_reset_sign_in|besteht: Neustart der UI ohne Prüfung auf „healthy“
-cmd_update_ip|besteht: unveränderte IPs lösen trotzdem Schreiben und Neustart aus; ohne HTTPS wird IP_HTTPS geleert. Verstößt gegen die Idempotenz, zu erproben
+cmd_update_ip|besteht: gleiche IPs werden nicht erkannt, die Admin UI wird mit --force-recreate neu angelegt (gelesen); nur nach Bestätigung durch den Kunden
 _dns_upstream_conf_round|besteht: sucht Text in der ganzen Datei, alte Server fallen nicht auf
 cmd_configure_upstream_dns|besteht: zwei Rückwege nacheinander; erkennt „keine Änderung“, cmd_update_ip nicht
 check_dns_upstream_or_restore|besteht: liest eine globale Variable; Rückweg prüft jetzt den Zustand des Stacks

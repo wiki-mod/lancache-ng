@@ -6,14 +6,14 @@
 
 **Neue Funktionen:** 196 sind dazugekommen, 42 entfallen. Alle neuen sind einmal gelesen und haben einen Vorschlag, belegt ist erst das Lesen der .env: Das kann Docker Compose selbst.
 
-**Zusammenlegungen, berichtigt:** „213 von 238 nicht gemacht“ war falsch gezählt. Das Urteil der Matrix gilt meist einer Stelle in einer Funktion, nicht der Funktion selbst. Es sind 602 Stellen: 139 rufen den Owner heute auf, 39 sind mit ihrer Funktion entfallen, 3 sind der Owner selbst. 99 haben einen Owner, der entfallen ist oder außerhalb liegt, und 322 rufen ihn nicht unter diesem Namen auf. Diese 421 sind noch zu lesen.
+**Zusammenlegungen:** 602 Stellen. 421 gelesen: 173 gelöst, 82 noch doppelt (35 Themen), 145 vorläufig getrennt, 21 außerhalb. 139 rufen die zuständige Funktion laut Skript auf, 39 sind entfallen, 3 sind selbst zuständig.
 
-**Verdachtsnotizen:** Alle 250 vom 05.12.2026 sind am heutigen Code gelesen und haben ein Ergebnis. 141 bestehen, 71 sind behoben, 6 teils, 24 sind kein Mangel, 6 entfallen, 2 sind offen. Zwei Fehler sind an der Funktion erprobt: CA-Übernahme und echte Passwörter, die als Platzhalter gelten. Dass die Notizen drei Wochen ohne Ergebnis lagen, verstieß gegen AG-WF-027 und, weil Meldungen sie verschwiegen, gegen AG-INT-002.
+**Verdachtsnotizen:** Alle 250 vom 05.12.2026 sind am heutigen Code gelesen und haben ein Ergebnis: 128 bestehen, 73 sind behoben, 8 teils, 35 sind kein Mangel, 6 entfallen. Drei Fehler sind an alter und heutiger Fassung erprobt: echte Passwörter gelten als Platzhalter, die CA-Übernahme mischt Zertifikat und fremden Schlüssel, und ohne Antwort der Gegenseite wartet setup.sh ohne Ende. Dass die Notizen drei Wochen ohne Ergebnis lagen, verstieß gegen AG-WF-027 und, weil Meldungen sie verschwiegen, gegen AG-INT-002.
 
-**Ersparnis, geschätzt:** rund 490 Zeilen aus den Vorschlägen. Das reicht nicht bis zur alten Größe. Mehr bringen nur weitere Zusammenlegungen oder der Verzicht auf neues Verhalten.
+**Umbauplan:** 217 Änderungen stehen als Zeilen in der Tabelle (Herkunft „Änderung“). Geschätzt rund 12.250 Zeilen statt 14.111, ohne die Zusatzpakete rund 11.500. Deutlich kleiner als die alten 11.438 wird die Datei danach nicht.
 
-**Offen im Auftrag:** globale Variablen im Kopf (126 von 201 fehlen dort), Ergebnisse zu V001 bis V038, Regelmatrix, Schlussbilanz, Freigaben für elf weitere Dateien.
+**Offen im Auftrag:** globale Variablen im Kopf (in PR 2044 fehlen dort 126 von 201 Namen, in der alten Fassung 113 von 144), Ergebnisse zu V001 bis V038, Regelmatrix, Schlussbilanz.
 
-**Als Nächstes:** die 421 offenen Stellen und die 19 noch zu erprobenden Verdachtspunkte prüfen, dann der Umbauplan zur Freigabe. Vorher ändert sich an setup.sh nichts.
+**Als Nächstes:** Entscheidung des Maintainers zum Umbauplan. Vorher ändert sich an setup.sh nichts.
 
 Die eine Tabelle ist matrix.tsv; die Ansicht mit Sortierung und Kanban ist entwicklungsbericht_setup_sh.html. Bericht vom 05.12.2026: archiv/.

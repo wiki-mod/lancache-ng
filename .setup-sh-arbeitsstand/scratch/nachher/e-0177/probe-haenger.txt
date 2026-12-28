@@ -1,0 +1,2 @@
+basis: nach 40 s rc=124 (124 = erst die Probe hat abgebrochen); Anfrage angekommen: 1
+heute: nach 40 s rc=124 (124 = erst die Probe hat abgebrochen); Anfrage angekommen: 1

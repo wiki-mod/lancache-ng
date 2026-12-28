@@ -56,9 +56,9 @@ teil='''<!--TABELLE-->
   var K = '''+json.dumps(list(rows[0].keys()),ensure_ascii=False)+''';
   var D = JSON.parse(document.getElementById('fk-d').textContent).map(function (r) { var o = {}; K.forEach(function (k, i) { o[k] = r[i]; }); return o; });
   var ST = ['offen', 'überlegt', 'gesucht', 'entschieden', 'geändert', 'gegengesucht', 'ausgeführt', 'really done'];
-  var SP = ['Funktion', 'Status', 'Genauer Stand', 'Vorschlag', 'Begründung', 'Ersparnis geschätzt', 'Herkunft', 'Zeilen', 'Zeilen vorher', 'Fähigkeit', 'Was sie tut', 'Quelle', 'Anzahl Aufrufer', 'Aufrufer', 'Urteil der Matrix', 'Owner laut Matrix', 'Verdacht', 'Ergebnis zum Verdacht', 'Begründung zum Verdacht', 'Eingeführt mit', 'Frühere Prüfung', 'Belege', 'Zeile', 'Geprüft an', 'Körper'];
-  var LA = { 'Genauer Stand': 1, 'Begründung': 1, 'Was sie tut': 1, 'Aufrufer': 1, 'Verdacht': 1, 'Begründung zum Verdacht': 1, 'Frühere Prüfung': 1, 'Belege': 1 };
-  var ZA = { 'Ersparnis geschätzt': 1, 'Zeilen': 1, 'Zeilen vorher': 1, 'Anzahl Aufrufer': 1, 'Zeile': 1 };
+  var SP = ['Funktion', 'Status', 'Genauer Stand', 'Vorschlag', 'Begründung', 'Ersparnis geschätzt', 'Herkunft', 'Zeilen', 'Zeilen vorher', 'Fähigkeit', 'Was sie tut', 'Quelle', 'Anzahl Aufrufer', 'Aufrufer', 'Urteil der Matrix', 'Owner laut Matrix', 'Zusammenlegung', 'Verdacht', 'Ergebnis zum Verdacht', 'Begründung zum Verdacht', 'Eingeführt mit', 'Frühere Prüfung', 'Belege', 'Zeile', 'Geprüft an', 'Körper', 'Paket', 'Ursache', 'Wirkung beim Kunden', 'Zeilen geschätzt', 'Freigabe', 'Vorlage in PR 2044', 'Aufrufer und Verträge', 'Prüfung und Rückweg', 'Andere Dateien', 'Abhängigkeit'];
+  var LA = { 'Wirkung beim Kunden': 1, 'Prüfung und Rückweg': 1, 'Aufrufer und Verträge': 1, 'Ursache': 1, 'Zusammenlegung': 1, 'Genauer Stand': 1, 'Begründung': 1, 'Was sie tut': 1, 'Aufrufer': 1, 'Verdacht': 1, 'Begründung zum Verdacht': 1, 'Frühere Prüfung': 1, 'Belege': 1 };
+  var ZA = { 'Zeilen geschätzt': 1, 'Ersparnis geschätzt': 1, 'Zeilen': 1, 'Zeilen vorher': 1, 'Anzahl Aufrufer': 1, 'Zeile': 1 };
   var sort = 'Zeilen', auf = false, kanban = false, offen = {};
   function el(t, x, c) { var e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; }
   function $(i) { return document.getElementById(i); }

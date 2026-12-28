@@ -5,14 +5,14 @@ deploy_prod_repo_root|besteht: ../.. fest, gekoppelt an PROD_STACK_REL
 deploy_prod_repo_input_paths|besteht: Doppelung, Bind-Quellen per Textmuster; restore_quickstart_mounts fragt dafür compose config
 psl_file_is_valid|besteht: leere Markerliste lässt jede Datei gelten (probe-klein.txt); die Liste kommt aus der SOT. Lesefehler von grep gilt als ungültig
 psl_backup_list|kein Mangel: Namen erzeugt setup.sh selbst aus Prüfsumme
-psl_backup|besteht: Verdacht, NGINX_PSL_BACKUP_KEEP wird nicht als Zahl geprüft; Wert kommt aus der SOT
-ensure_public_suffix_list|besteht: Verdacht, Folge einer von git verfolgten Zieldatei zu erproben; temporäre Datei räumt work_path auf
+psl_backup|kein Mangel: ein Wert, der keine Zahl ist, bricht ab, gelöscht wird nichts (probe-beide.txt)
+ensure_public_suffix_list|kein Mangel: die Datei wird nicht verfolgt und steht in .gitignore
 phc_env_form|kein Mangel: pipefail ist gesetzt (15), Fehler bricht in set_ui_password_hash ab
 set_ui_password_hash|kein Mangel: LC_ALL=C (19), ${#password} zählt damit Bytes
-ensure_ui_password_hash|besteht: erzeugtes Passwort steht auch bei Läufen durch den Timer in der Ausgabe, also im Journal; wie oft das vorkommt, zu erproben
+ensure_ui_password_hash|besteht: das Passwort muss einmal gezeigt werden; beim Lauf durch den Timer steht es dann im Journal. Entscheidung im Umbauplan
 shell_or_env_value|besteht: liest auch nicht exportierte Variablen gleichen Namens
 config_prod_moved_keys|besteht: Liste von 39 Schlüsseln fest im Code statt in der SOT
-adopt_moved_config_prod_keys|besteht: DHCP_NTP_SERVERS aus zwei Diensten, der letzte gewinnt still; zu erproben
+adopt_moved_config_prod_keys|besteht: DHCP_NTP_SERVERS steht zweimal ohne Ziel in der Liste, der letzte Wert gewinnt ohne Meldung (am Code beider Fassungen gelesen)
 adopt_config_prod_edits|besteht: im Template gelöschte Schlüssel kommen zurück, ohne Meldung
 write_file_atomically|kein Mangel: fehlender Ordner bricht mit Meldung ab; Verdacht nicht bestätigt
 replace_literal_in_file|kein Mangel: Zeilenumbruch im Pfad wird vorher abgelehnt (cmd_restore); fehlender Umbruch am Ende wird ergänzt, harmlos
@@ -42,11 +42,11 @@ lancache_channel_image_refs|besteht: eigene Warteschleife neben poll_until
 channel_follows_images|besteht: gering, liest LANCACHE_SETUP_GIT_REF selbst
 pin_channel_stack|besteht: gibt LOCK_REPO über den Sichtbereich weiter
 channel_stack_commit|behoben: Fehler brechen ab, auch bei jq und merge-base; „not found“ siehe lancache_channel_ref_pass
-lancache_image_refs_for_tag|besteht: Verdacht, früherer Kanalname gilt hier als fester Tag; Aufrufer lösen ihn vorher auf, zu bestätigen
+lancache_image_refs_for_tag|kein Mangel: resolve_lancache_image_channel löst frühere Namen vorher auf
 lancache_image_refs_in_env|behoben: nutzt den einen .env-Leser
 write_lancache_image_refs|behoben: gleicher Wert wird in set_env_assignment_locked erkannt
 resolve_lancache_image_tag|besteht: Reihenfolge Tag und Kanal auch in resolve_lancache_image_channel
-migrate_env_for_update|offen: 386 Zeilen, Punkte einzeln zu prüfen; siehe Fehler in migrate_legacy_ca
+migrate_env_for_update|teils behoben: Lesefehler brechen ab, Rückweg je Schlüssel. Bleibt: migrate_legacy_ca schreibt vor den DHCP-Prüfungen; ungültige DHCP-Werte werden bei kea und off still geleert; Liste alter Schlüssel fest im Code
 package_name_for_tool|besteht: ohne Paketverwaltung kommt der Werkzeugname zurück, Abbruch erst in install_packages
 install_missing_tools|besteht: doppelte Paketnamen möglich, für die Paketverwaltung unschädlich
 tool_usable|besteht: gering, wie command_available
@@ -57,14 +57,14 @@ compose_stack_available|besteht: docker-compose.yml fest im Code
 compose_stack_start|besteht: Befehlstext „setup.sh compose … up -d“ an mehreren Stellen; warnt weiter nicht, wenn mit Warten ungesund, das melden die Aufrufer
 stop_stack_noting_state|besteht: gibt zwei Werte über den Sichtbereich weiter; stack_stopped=1 steht absichtlich vor dem Anhalten, damit der Rückweg greift
 validate_compose_config|kein Mangel: Aufrufer prüfen vorher mit compose_stack_available
-compose_volume_names|besteht: Verdacht, fremde Volumes in eigenen Containern werden mitgesichert
+compose_volume_names|kein Mangel: ein Volume in einem Container des Stacks gehört zu dessen Daten
 copy_with_attributes|behoben: Ziel ist genau $2
 backup_compose_volumes|behoben: Überspringen als SKIP; fremde Volumes siehe compose_volume_names
 restore_compose_volumes|besteht: Volume-Namen aus dem Archiv; scheitert das Entpacken nach dem Leeren, bleibt das Volume unvollständig, Meldung nennt den Weg
-is_same_channel_install|besteht: Verdacht, zwei unabhängige Kanal-Ordner gelten als eine Installation
+is_same_channel_install|kein Mangel: is_channel_layout_repo verlangt für beide denselben Installationsordner
 container_compose_dirs|besteht: Pfad mit | würde falsch getrennt
 remove_containers_of_dir|besteht: zwei Fehlerformen, Pfadvergleich als Text
-guard_project_is_own|besteht: $2 wird nicht normalisiert; cmd_backup übergibt einen aufgelösten Pfad, übrige Aufrufer zu prüfen
+guard_project_is_own|kein Mangel: alle drei Aufrufer übergeben aufgelöste Pfade
 guard_restore_shared_project_volumes|besteht: Textvergleich der Pfade; cmd_restore übergibt aufgelöste Pfade
 record_image_revisions|besteht: Textformat ist nicht gekennzeichnet
 archive_compressor|besteht: unbekannter Modus ergibt nichts; BusyBox-Werkzeuge gelten als vorhanden
@@ -82,7 +82,7 @@ require_functional_check_tool|entfallen: ersetzt durch install_health_gate_tools
 _tcp_port_reachable|besteht: Zeitlimit 5 fest im Code
 _proxy_container_publishes_port|behoben: Klammern über bind_address_form
 _verify_healthz_endpoint|besteht: Port aus der SOT-Vorgabe, nicht aus der .env; curl-Prüfung auf dem Host ist weg
-service_published_ips|besteht: Bindung ohne IP ergibt „publishes on no host IP“; mit Override erreichbar, zu erproben
+service_published_ips|besteht: eine Bindung ohne IP wird verworfen; mit der mitgelieferten Compose-Datei nicht erreichbar, nur wenn ein Override alle Bindungen ersetzt
 verify_stack_functional_health|besteht: jede Antwort des DNS gilt, auch wenn sie nicht auf den Proxy zeigt
 capture_stack_health_baseline|behoben: wartet, bis der Dienst ein Urteil hat, Lesefehler bricht ab
 wanted_stack_services|besteht: Regel „DHCP aus“ auch bei den Profilen

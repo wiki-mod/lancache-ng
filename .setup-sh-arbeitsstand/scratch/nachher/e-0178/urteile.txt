@@ -1,0 +1,214 @@
+1-2|D|Befehlsliste an drei Stellen: Dispatcher, print_usage, print_command_help
+3-8|G|require_root_for_command
+9|D|Ablauf Voraussetzungen, Kanal, .env, Pins, Pull, Start, Dienste steht im Hauptteil und in cmd_secondary
+10|T|list-prompts darf nichts ändern
+11-12|G|ensure_host_ipv4, choose_bind_ip
+13-14|D|IP abfragen, trennen, Ports prüfen: Hauptteil, cmd_update_ip und cmd_secondary mit eigener Fragefolge
+15|G|print_new_ui_password
+16-17|T|eine Stelle, eigener Text
+18-19|G|print_ip_block, print_upstream_block
+20|G|COMPOSE_OVERRIDE_FILES
+21|D|docker-compose*.y*ml fest neben COMPOSE_OVERRIDE_FILES
+22|G|settings_files_into; docker-compose.yml siehe 334 bis 345
+23|G|remove_stack_settings
+24-25|G|STACK_COMPOSE_UNSET_NAMES
+26|G|UI_BIND_IP steht nicht mehr in der ersten .env
+27|G|migrate_env_for_update entfernt UI_BIND_IP, wenn es IP_HTTP gleicht
+28|G|cmd_update_ip leert UI_BIND_IP
+29|T|liest alte Installationen, die HTTPS aus als Loopback speicherten
+30-34|T|abfragen, schreiben, prüfen und beim IP-Wechsel anpassen sind verschiedene Fragen
+35-39|A|gleiche Fähigkeit im Rust-Dienst; setup.sh braucht sie, wenn die UI nicht läuft; Suche nur in setup.sh
+40|A|Rust-Dienst prüft den Hash, setup.sh erzeugt ihn
+41-44|G|Liste kommt aus der SOT, Prüfung in is_valid_dhcp_mode
+45-46|G|LANCACHE_REPO_SLUG
+47-48|D|Plattformtabelle fest im Code, auch in der SOT (platform_arch)
+49-50|G|is_experimental_channel
+51|T|fragt nach allen übrigen Kanälen
+52-54|D|Form des Tags als Text an drei Stellen
+55|T|baut den Tag, prüft ihn nicht
+56|G|cmd_secondary übernimmt alle eigenen Schlüssel
+57|T|Vorlage der ersten .env
+58|G|DNS_UPSTREAM_KEYS
+59-60|D|drei Schlüssel einzeln statt über DNS_UPSTREAM_KEYS
+61-75|A|Schema der SOT prüft die CI; setup.sh braucht eigene Prüfungen vor dem Schreiben
+76|G|dns_container_into nutzt _docker_info_round
+77|T|unkomprimiertes Archiv eines Volumes
+78|T|wartet ohne geordneten Start
+79|G|first_apt_package
+80|T|Antwort im Modus list-prompts
+81-84|T|Hilfetexte zu verschiedenen Fragen
+85-89|T|Prüfer, die ask_checked aufruft
+90|G|list_answer_into
+91-94|G|work_path und on_exit
+95|D|backup_cleanup und restore_cleanup mit eigenen Regeln
+96-99|G|on_exit und work_path
+100|T|stellt nur geänderte .env-Schlüssel zurück
+101|D|wie 95
+102|G|CHANNEL_LINK_NAME
+103-104|G|host_stack_dirs
+105|D|Kanalordner bestimmen und Checkout holen: channel_code_checkout und switch_channel_dir_and_resume
+106|T|Umkehrfrage
+107-108|G|host_stack_dirs
+109|G|channel_pin_rows
+110|G|commit_of_ref
+111|D|Namensmuster lancache-ng-config- in cmd_backup und rollback_stack_update
+112|D|Text „Install directory“ in cmd_backup geschrieben, in cmd_restore gelesen
+113|D|Inhalt eines Backups in Hilfe und README beschrieben
+114|T|andere Werte
+115-116|T|anderer Umfang der Logs
+117-121|D|Beginn von sechs Befehlen: Ordner auflösen, Primary verlangen, .env bestimmen
+122|D|Bind-Quellen per Textmuster statt compose config
+123|T|liest die Datei auch vor dem Klonen
+124-126|T|fragt nur nach Docker, nicht nach einem Stack
+127|D|Versionen von Docker und Compose auch im Log-Bundle
+128|G|docker_buildx_version
+129|G|confirm_install_channel
+130|T|kommt vom Primary
+131|G|confirm_unless_yes
+132-133|T|eigener Abbruchtext
+134-135|G|split_yes_option, confirm_unless_yes
+136-137|G|confirm_apply_changes
+138-139|T|lesen verschiedene Spalten derselben Ausgabe
+140|G|dns_container_into
+141|T|ganzes Volume mit allen Attributen
+142|G|note_env_key_change ersetzt die Kopie
+143|G|copy_stack_settings
+144-149|G|is_prod_stack_path, unit_setup_sh, git_tracks_env
+150|G|git_tracks_env
+151-158|T|ein Test auf .git, eine Bedingung
+159|D|zweiter Abbruchweg neben die
+160|T|bricht nur bei fehlender SOT ab
+161|G|keep_convergence_paused
+162-164|T|drei verschiedene Quellen
+165|D|Passwort behalten oder erzeugen im Hauptteil und in ensure_ui_password_hash
+166|T|Hash erst nach dem Laden der Images
+167-168|T|Schlüssel anlegen und Anmeldung abschalten
+169-170|D|alte Schlüsselnamen an drei Stellen: config_prod_moved_keys, merge_retired_ui_settings, env_key_or_old_name
+171-172|G|env_keys_write_locked, note_env_key_change
+173-175|G|env_file_parse
+176|G|is_env_name
+177-181|G|env_file_parse
+182|G|env_file_keys
+183-185|T|eigene Frage, nutzen get_env_var
+186|G|prod_state_dir_for_key
+187-188|T|nutzen get_env_var
+189|G|die_if_env_local_sets
+190|T|Gegenstück zum Schreiber
+191|T|nutzt get_env_var
+192|D|geänderte Dateien per git diff, sonst git_tracked_changes
+193|G|host_unit_words_into
+194-195|G|http_post_or_die
+196-197|G|stack_role_name
+198-199|T|Pakete, keine Werkzeuge
+200-201|G|install_health_gate_tools
+202|T|ruft die Owner auf
+203|G|capture_stack_health_baseline installiert selbst
+204-207|T|Listen und Formen je Paketverwaltung
+208|G|rpm_install
+209-210|T|Namen je System; apk aktualisiert sich hier selbst
+211-212|G|apt_index_refresh
+213|T|fragt die Vorgabe
+214|T|schmale IPv4-Prüfung
+215|G|path_from_dir
+216|T|andere Frage, nutzt lancache_channel_words
+217|D|Regel für Namen als Text und als Prüfung
+218|T|Datei mit eigener Meldung
+219|G|compose_config_value
+220|D|jq direkt statt json_value in channel_images_commit
+221|G|sot_dir_below
+222-223|G|lancache_image_name
+224|G|image_digest_into
+225|G|sot_values_at
+226-228|T|gültige Namen gegen Art des Tags
+229-230|G|is_fixed_image_tag, is_short_commit_tag
+231-232|G|legacy_dir_holds_data
+233-234|T|Vorgabe einmal lesen
+235-238|G|PROD_STACK_DIR
+239|G|port_holders_into zeigt den Halter
+240|G|sot_list_keys
+241-242|T|andere Frage
+243|T|andere alte Quelle
+244-245|T|Fragen gegen Prüfen
+246-248|G|openrc_init_file
+249|G|Vergleich mit -ef
+250-252|T|Pfade sind aufgelöst
+253-254|G|is_channel_root_dir
+255|D|Textvergleich statt -ef
+256-259|G|Vergleich mit -ef oder physical_dir
+260|G|pause_convergence
+261-263|T|andere Frage
+264-266|G|set_health_context
+267|T|nutzt die Owner
+268|G|set_health_context
+269-271|G|image_digest_into
+272|D|Image-Angaben an zwei Stellen gelesen: channel_images_commit und assert_resolved_image_tag_platform_supported
+273|D|eigene Warteschleife statt poll_until
+274|G|bind_covers_ip
+275-298|D|Befehlsform im Text an vielen Stellen, mal ./setup.sh, mal voller Pfad
+299|G|print_error
+300|T|mehrzeiliger Hilfetext
+301-302|G|print_skip, print_error
+303|T|Logzeilen
+304|G|port_holders_into
+305-309|T|liest die Vorgaben einmal für viele Werte
+310|G|sot_list_keys
+311-312|T|auflisten und zurückholen
+313|G|require_complete_pxe_boot_pointer
+314|D|Schlüssel der .env in render_initial_env und in cmd_secondary
+315|G|require_lan_ip
+316-317|G|require_env_file
+318|G|host_port
+319-320|G|choose_snapshot
+321|T|anderer Wert
+322-323|T|Reihenfolge bei Kanal und Tag ist je Frage anders
+324|T|liest eine Variable
+325-330|T|realpath mit eigener Meldung
+331-333|G|physical_dir
+334-345|D|docker-compose.yml und „liegt hier ein Stack?“ an zwölf Stellen
+346-348|T|Schichten mit eigener Prüfung; Zahl der Schichten im Umbauplan prüfen
+349-350|G|remove_env_key_locked, env_keys_write_locked
+351|T|zwei feste Schlüssel
+352|G|finish_gated_change
+353|T|Restore bricht anders ab
+354-356|G|finish_gated_change
+357-359|T|gleiche Quelle os_release_field, andere Entscheidung
+360|T|vor der Bestimmung der Rolle
+361-364|G|writable_env_file, stack_settings_dir
+365-366|T|alter Ordner hat nur .env
+367|G|copy_stack_settings
+368|T|Text
+369|G|has_settings_file
+370|D|Name des Secondary im alten Layout eigens verglichen
+371|G|stack_settings_dir, secondary_settings_dir
+372|D|liest DNS_SECONDARY_NAME ohne Prüfung neben secondary_name_of
+373|T|andere Datei
+374|D|JSON von Hand zusammengesetzt
+375-376|G|stack_container_ids
+377|G|env_deviation_line
+378-379|G|restart_stack_healthy
+380|G|start_admin_ui
+381|T|enable und start sind zwei Befehle
+382|G|stop_stack
+383-384|G|restart_noted_stack
+385|T|Rückweg mit --force
+386|T|anderer Dienst
+387|D|docker exec direkt neben stack_compose exec
+388|G|is_positive_integer
+389|T|Nummern länger als 18 Stellen
+390-393|T|eigene Schritte des Wechsels
+394-396|T|drei Zeitpunkte mit eigener Folge
+397-399|D|Format der Umzugsdatei an fünf Stellen mit awk gelesen
+400|G|die Startregel ist entfallen
+401-402|T|Text
+403|G|_rename_lone_env_local_locked
+404|D|docker.list ohne write_file_atomically
+405|T|anhängen unter der Sperre
+406|G|unit_setup_sh
+407|D|Befehlszeile der Unit wird zurückgelesen
+408-409|T|zwei Dateiformate
+410|T|ruft das Skript selbst auf
+411-413|G|unit_setup_sh
+414-415|G|bool_word
+416|G|flag_yn
+417-420|T|lesen den fertigen Wert 1 oder 0
+421|T|Ausgabe und Vergleich

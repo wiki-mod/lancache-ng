@@ -47,9 +47,9 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
 
 <h1>maintainer_fragenliste</h1>
 <div class="filter" role="radiogroup" aria-label="Fragen filtern">
-  <label><input type="radio" name="f" id="f-offen" checked>Offen (0)</label>
+  <label><input type="radio" name="f" id="f-offen" checked>Offen (1)</label>
   <label><input type="radio" name="f" id="f-erledigt">Beantwortet oder zurückgezogen (24)</label>
-  <label><input type="radio" name="f" id="f-alle">Alle (24)</label>
+  <label><input type="radio" name="f" id="f-alle">Alle (25)</label>
 </div>
 <p class="leer">Keine offenen Fragen.</p>
 <div class="wrap"><table>
@@ -1084,6 +1084,41 @@ body:has(#f-erledigt:checked) .wrap > table > tbody > tr:has(> td.st-open) { dis
   <td>Freigaben nach [AG-WF-029] kommen nur direkt vom Maintainer.</td>
   <td>Maintainer, 2026-12-28: „zumal der entwicklungsuaftrag nich mal ansatzweise beachtet wurde“ und „meine üersönliche erwartung war, dass die setup.sh schrumpft statt um 1/3 vergrößert“.<br>Maintainer, 2026-12-28: „nein ich akzeptiere keine regelverstöße“.<br><b>DISACK, endgültig.</b> Die Frage war außerdem verfrüht und unvollständig. Sie nannte weder das Wachstum um 2.673 Zeilen noch, dass A04, A09, A10 und A11 ohne Beleg als erfüllt galten.</td>
   <td>PR bleibt Entwurf. Kein Regelverstoß wird zur Hinnahme angeboten. Commits ohne gültigen Ablauf nach AG-CODE-011 dürfen nicht übernommen werden; der Umbauplan (P07) muss zeigen, wie der Code ohne sie entsteht.</td>
+</tr>
+<tr>
+  <td class="id">F-025</td>
+  <td class="st st-open">OFFEN</td>
+  <td>2026-12-28</td>
+  <td><b>Umbauplan P07 für setup.sh.</b> Vier Entscheidungen: 1. Weg ohne die Commits, die gegen AG-CODE-011 verstoßen. 2. Welche der freigegebenen Zusatzpakete bleiben, jetzt mit Kosten. 3. Die eine nötige Änderung an anderen Dateien (Debian 13). 4. Wortlaut der Bestätigung im Commit, weil nur in setup.sh gesucht wird.</td>
+  <td>P08 und damit jede Änderung an setup.sh.</td>
+  <td><ul>
+    <li>Entwicklungsbericht: 217 Zeilen mit Herkunft „Änderung“, Felder nach Auftrag §13.2</li>
+    <li>umbauplan.md; Auftrag §3.2, §5.5, §13; AGENTS.md [AG-CODE-011]</li>
+    <li>Proben probe2, probe-beide, probe-haenger; E-0162 §2 für Debian 13</li>
+  </ul></td>
+  <td><ol>
+    <li>Spezifikation: Auftrag §5.5 und P08 verlangen die Freigabe des Umbauplans.</li>
+    <li>Entscheidungen: Freigaben vom 16.12. nannten keine Kosten; „keine Regelverstöße“ schließt PR 2044 in dieser Form aus.</li>
+    <li>Bestand: jede Funktion, 250 Notizen und 421 Stellen gelesen.</li>
+    <li>AG-CODE-011: Doppelungen und zuständige Funktionen stehen je Änderung in der Tabelle.</li>
+    <li>Native Fähigkeiten: Compose kann die .env lesen, erprobt.</li>
+    <li>Recherche: drei Compose-Versionen, Kernelverhalten auf Debian 13.</li>
+    <li>Alternativen: stehen rechts.</li>
+    <li>Verifikation: Fehler an alter und heutiger Fassung erprobt; Zeilen sind geschätzt.</li>
+    <li>Zuständigkeit: Umfang des Produkts, andere Dateien und Ausnahmen von Regeln entscheidet der Maintainer.</li>
+    <li>Unvermeidbarkeit: Ohne Freigabe darf keine Zeile geändert werden.</li>
+    <li>Keine FAQ: Die Antwort steht in keinem Dokument.</li>
+  </ol></td>
+  <td><ul>
+    <li><b>Weg:</b> neuer Zweig mit Übernahme je geprüfter Stelle, oder nur ShellCheck und Fehler ohne Zusammenlegen.</li>
+    <li><b>Zusatzpakete, Obergrenzen:</b> Sperre und Rückweg 350 Zeilen, Ports vorab prüfen 120, eigene Quelle und Kanal 120, Werte prüfen 80.</li>
+    <li><b>Debian 13:</b> mit im selben PR, eigener PR, oder nicht.</li>
+    <li><b>Bestätigung:</b> ein zusätzlicher Satz nennt die Ausnahme, oder der Maintainer gibt einen anderen Wortlaut vor.</li>
+  </ul></td>
+  <td>Neuer Zweig; alle vier Pakete mit Obergrenze; Debian 13 im selben PR; Zusatzsatz im Commit.</td>
+  <td>Produktumfang, Freigabe P08 und Ausnahmen von AG-CODE-011 liegen beim Maintainer.</td>
+  <td>–</td>
+  <td>–</td>
 </tr>
 </tbody>
 </table></div>

@@ -1,0 +1,42 @@
+######## basis
+== Platzhalter
+Sommer_here: Platzhalter
+meine-Welt-here: Platzhalter
+your_dog: Platzhalter
+lancache_top_secret: Platzhalter
+Winter2026: echt
+change_me: Platzhalter
+== CA: Ziel hat nur anderen Schlüssel
+DIE Postcondition failed: /z/ca/ca.key is not the CA file /a/ca.key; nothing counts as migrated.
+./ca.crt:alt-crt
+./ca.key:neu-key
+== PSL-Sicherungen, KEEP=3
+OK Old Public Suffix List backed up to /z/psl/p-7148855a83bde71c263a00c43f3deb63b08d4eb2ad96bf1d033b9a5ba750ffd5.dat.gz
+danach: 3 Dateien
+== PSL-Sicherungen, KEEP=drei
+/p/probe-beide.sh: line 80: drei: unbound variable
+danach: 4 Dateien
+== Server nimmt an und antwortet nicht
+curl: (52) Empty reply from server
+nach 1s rc=1 (124 = von der Probe abgebrochen)
+######## heute
+== Platzhalter
+Sommer_here: Platzhalter
+meine-Welt-here: Platzhalter
+your_dog: Platzhalter
+lancache_top_secret: Platzhalter
+Winter2026: echt
+change_me: Platzhalter
+== CA: Ziel hat nur anderen Schlüssel
+DIE Postcondition failed: /z/ca/ca.key is not the CA file /a/ca.key; nothing counts as migrated.
+./ca.crt:alt-crt
+./ca.key:neu-key
+== PSL-Sicherungen, KEEP=3
+OK Old Public Suffix List backed up to /z/psl/p-7148855a83bde71c263a00c43f3deb63b08d4eb2ad96bf1d033b9a5ba750ffd5.dat.gz
+danach: 3 Dateien
+== PSL-Sicherungen, KEEP=drei
+/p/probe-beide.sh: line 93: drei: unbound variable
+danach: 4 Dateien
+== Server nimmt an und antwortet nicht
+curl: (52) Empty reply from server
+nach 0s rc=1 (124 = von der Probe abgebrochen)

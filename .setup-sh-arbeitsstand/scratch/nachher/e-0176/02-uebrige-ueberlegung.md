@@ -26,3 +26,5 @@ Bekannt sind bisher nur Name, Größe, Fähigkeit und einführender Commit aus m
 - 8 Rollen (C001, C015, C016, C036): secondary, primary, kit, host free, path
 - 9 Eingabe, Ausgabe, kleine Helfer (C007, C018 bis C023, C031, C035): ask, print, list, lines, trim, word
 **Verdacht vorab:** mehrere kleine Ja/Nein-Helfer, Paare aus *_into und Leser, und eigene Funktionen für Meldungen.
+
+**Nachtrag, offen vermerkt:** Der Satz „bekannt sind nur Name, Größe, Fähigkeit und Commit“ stimmt nicht. Mindestens sechs Funktionskörper hatte ich vorher schon ausgegeben (E-0174).

@@ -1,14 +1,14 @@
 K-001|kein Mangel in setup.sh: betrifft den Dienst, laut Bericht den Rust-Teil
 K-002|behoben: ohne Terminal bricht ensure_host_ipv4 jetzt vor der Anmeldung ab (1380)
-I-0004|besteht: Verdacht, Namensstämme von systemd und OpenRC noch zu vergleichen
+I-0004|besteht: Doppelung, vier OpenRC-Namen sind die Unit-Namen ohne Endung (39 bis 55)
 I-0009|behoben: ansi_for_fd prüft das wirkliche Ziel (232)
-print_warn|besteht: schreibt weiter auf stdout, Aufrufe in $(...) lenken einzeln mit >&2 um; Stellen noch zu prüfen
+print_warn|kein Mangel: per Skript alle in $(...) aufgefangenen Funktionen durchsucht; einzig env_key_or_old_name warnt dort, aber nur im Modus warn, der nicht aufgefangen wird
 print_title_box|besteht: zählt Bytes; nur wirksam bei Titeln mit Umlauten, heute keiner geprüft
 print_result_banner|kein Mangel: Linien sind absichtlich grün, nur der Text trägt die Farbe
 lines_joined|kein Mangel: Eingaben kommen aus $(...), das Zeilenumbrüche am Ende entfernt; REQUIREMENTS_TEXT noch zu prüfen
 ask|besteht: Frage geht auf stdout, Antwort kommt von /dev/tty
 ask_checked|behoben: work_path räumt auf; ohne set -e entfällt der zweite Punkt
-_list_answer_ok|besteht: Verdacht, Doppelprüfung nutzt DNS-Normalisierung auch für IP-Listen
+_list_answer_ok|kein Mangel: für IPs ändert die Normalisierung nur Großschreibung und Punkt am Ende
 is_positive_integer|besteht: Doppelung gering, Hülle um uint_in_range
 is_valid_dhcp_proxy_interface|besteht: 16 Zeichen werden angenommen (probe-klein.txt), Linux erlaubt 15
 is_valid_dns_name|besteht: „lan.“ mit Punkt am Ende gilt als gültig, ebenso „10.20“ (probe-klein.txt); Aufrufer mit dns_name_normalized sind nicht betroffen
@@ -23,7 +23,7 @@ ensure_host_ipv4|behoben: Abbruch ohne Terminal, vergebene IP bricht ab; „Nein
 port_holders|behoben: Nachfolger port_holders_into liest [::] und %iface über bind_address_form
 is_valid_dhcp_mode|behoben: Liste kommt aus der SOT
 compose_profiles_for|besteht: Profilliste ssl, dhcp-kea, dhcp-proxy, ntp, logging steht fest im Code
-confirm|besteht: kleines y als Vorgabe zeigt [y/N]; heutige Aufrufe nutzen großes Y oder N, Rest zu prüfen
+confirm|kein Mangel: alle festen Vorgaben sind Y oder N, die übrigen liefert flag_yn oder yn_default
 lower_case|kein Mangel: Sprachform ${x,,}, Funktion nur als Name für ask_checked
 choose_lancache_channel|behoben: eine Rückfrage in confirm_install_channel für beide Wege
 run_kea_dhcp_activation_preflight|besteht: Probe startet den dhcp-Container kurz, mit DHCP_RUNLEVEL=off; doppelte Rückfrage ist weg
@@ -45,7 +45,7 @@ I-0117|besteht: Doppelung mit ensure_stack_requirements_installed
 _compose_parse_env_value|entfallen: ersetzt durch den Nachbau env_file_parse; siehe Vorschlag nativ
 env_raw_assignments|behoben: „KEY = x“ und „export KEY“ werden erkannt
 env_file_keys|kein Mangel: liest absichtlich nur die genannte Datei, Aufrufer geben .local einzeln an
-secret_value_is_placeholder|besteht: FEHLER, in der Funktion erprobt (probe-klein.txt). „Sommer_here“ und „lancache_…_secret“ gelten als Platzhalter; ein echtes Passwort dieser Form würde ersetzt. Ganzer Ablauf noch nicht erprobt
+secret_value_is_placeholder|besteht: FEHLER, in alter und heutiger Fassung erprobt (probe-beide.txt). „Sommer_here“, „your_dog“ und „lancache_top_secret“ gelten als Platzhalter; ein echtes Passwort dieser Form wird ersetzt. Ganzer Ablauf nicht erprobt
 generate_secret_value|besteht: Fehler von managed_secret_env_keys führt zu einer falschen Meldung, aber zum Abbruch
 I-0129|behoben: Text wird aus ENV_UNSAFE_CHARS gebildet
 set_env_assignment|behoben: Prüfen und Schreiben unter einer Sperre
@@ -62,10 +62,10 @@ copy_volume_to_dir|kein Mangel: das Verzeichnis nennt immer mindestens „.“
 prod_state_subdir|behoben: row_value und sot_list_keys statt eigener Zerlegung
 prod_state_dir_for_key|besteht: gesetzter Wert wird nicht auf absoluten Pfad geprüft
 secondary_name_of|behoben: nutzt stack_settings_dir und liest .env samt .env.local
-migrate_legacy_ca|besteht: FEHLER, in der Funktion erprobt (probe-ca.txt). Hat das Ziel nur einen anderen Schlüssel, wird das alte Zertifikat dazukopiert, dann abgebrochen; Zertifikat und Schlüssel passen nicht zusammen und jeder weitere Lauf scheitert
+migrate_legacy_ca|besteht: FEHLER, in alter und heutiger Fassung erprobt (probe-beide.txt). Hat das Ziel nur einen anderen Schlüssel, wird das alte Zertifikat dazukopiert, dann abgebrochen; beide passen nicht zusammen und jeder weitere Lauf scheitert
 resolve_stack_dir|besteht: docker-compose.yml fest neben PROD_COMPOSE_REL
 restore_quickstart_mounts|besteht: Pfad mit | würde falsch zerlegt; Quellen stammen aus der eigenen Compose-Datei
-migrate_quickstart_install|offen: Funktion ist lang und umgebaut, Punkte einzeln zu prüfen
+migrate_quickstart_install|teils behoben: leere Zeilen werden übersprungen, unbenutzte Variablen weg, Abbruch stellt zurück. Bleibt: Einstellungen und Images werden vor der Sicherung vorbereitet, 186 Zeilen in einer Funktion
 remove_empty_dirs_up|besteht: ../ und führendes / werden nicht geprüft; Aufrufer geben feste Werte
 rollback_quickstart_migration|behoben: utc_stamp wird geprüft
 write_lancache_host_services|behoben: Fehler bricht ab

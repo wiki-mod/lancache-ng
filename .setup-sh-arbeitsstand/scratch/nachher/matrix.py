@@ -73,12 +73,26 @@ for r in tsv('inventory.tsv'):
     if r['kind'] in('TOP','NFUNC') and r['suspicion'].strip() not in('','-'):
         out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'alter Hauptteil','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Quelle':'alte Matrix, Zeilen '+r['line_from']+'–'+r['line_to']+' der PR-Basis','Verdacht':r['suspicion'],'Status':'offen','Genauer Stand':'Verdacht am heutigen Code nicht geprüft','Geprüft an':HEAD})
     if r['kind']=='K': out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Befund','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Verdacht':(r['suspicion']+' '+r['notes']).strip(),'Status':'offen','Genauer Stand':'am heutigen Code nicht nachgeprüft','Geprüft an':HEAD})
+NEU=['Paket','Ursache','Wirkung beim Kunden','Zeilen geschätzt','Freigabe','Vorlage in PR 2044','Aufrufer und Verträge','Prüfung und Rückweg','Andere Dateien','Abhängigkeit']
+aen=tsv('nachher/aenderungen.tsv'); wo=collections.defaultdict(list)
+for r in aen:
+    for f in r['Vorhanden in'].split('; '): wo[f].append(r['ID'])
+VP={'C008':'V1','C024':'V2','C029':'V2','C030':'V2','C034':'V2','C017':'V3','C004':'V4','C005':'V4','C032':'V4','C019':'V5','C018':'V5'}
+for r in out:
+    ids=wo.get(r['Funktion']) or [i for f,v in wo.items() if f.startswith('(') and r['Funktion'].endswith(f) for i in v]
+    r.update({k:'' for k in NEU}); r['Paket']='; '.join(dict.fromkeys(ids)) or VP.get(r['Fähigkeit'].split(';')[0],'K2')
+for r in aen:
+    out.append({**{k:'' for k in out[0]},'Funktion':r['ID']+' '+r['Änderung'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Änderung','Fähigkeit':r['Fähigkeit'],'Was sie tut':r['Änderung'],'Aufrufer':r['Vorhanden in'],'Owner laut Matrix':r['Owner'],'Status':'offen','Genauer Stand':'wartet auf Freigabe des Umbauplans','Geprüft an':HEAD,**{k:r[k] for k in NEU}})
+assert all(r['Paket'] for r in out)
 ver={r['Funktion']:r['Ergebnis'] for r in tsv('nachher/verdacht.tsv')}
 assert not set(ver)-{r['Funktion'] for r in out}
 KAT=lambda e: '' if not e else 'besteht: Fehler' if 'FEHLER' in e else 'besteht: noch zu erproben' if e.startswith('besteht') and ('erproben' in e or 'Verdacht' in e or 'zu prüfen' in e or 'zu bestätigen' in e) else 'besteht: Doppelung' if e.startswith('besteht: Doppelung') else re.match(r'ohne Ergebnis|besteht|behoben|kein Mangel|entfallen|teils behoben|offen',e)[0]
 for n,r in enumerate(out):
     e=ver.get(r['Funktion'],'ohne Ergebnis') if r['Verdacht'] else ''
     out[n]={k:v for q,w in r.items() for k,v in ([(q,w),('Ergebnis zum Verdacht',KAT(e)),('Begründung zum Verdacht',e)] if q=='Verdacht' else [(q,w)])}
+zus={r['Funktion']:r['Ergebnis'] for r in tsv('nachher/zusammenlegung.tsv')}
+for r in out:
+    f=r['Funktion']; r['Zusammenlegung']=zus.get(f) or next((v for k,v in zus.items() if k.startswith('(') and f.endswith(k)),'')
 print('Verdacht',dict(collections.Counter(r['Ergebnis zum Verdacht'] for r in out if r['Verdacht'])))
 for r in out:
     for k in r: r[k]=str(r[k]).replace('\t',' ').replace('\n',' ')
