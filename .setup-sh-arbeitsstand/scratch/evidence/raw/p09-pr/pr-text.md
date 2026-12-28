@@ -11,7 +11,9 @@ Checked against the work order on 2026-12-28. The order is not fulfilled:
 - There is no result table for the scenarios V001 to V038 at this commit; the rule matrix and the final balance are not complete.
 - Eleven other files are changed; no single approval for them was found so far.
 
-Next: every new function is checked, then a plan for the reduction goes to the maintainer. No code changes before that plan is approved. Statements below that call something done are older than this section.
+The maintainer does not accept rule violations (2026-12-28). At least 58 of the 107 commits lack the order that [AG-CODE-011] asks for, and the rule says that this cannot be made up later. So this branch cannot be merged as it is.
+
+Next: a plan for the reduction goes to the maintainer. No code changes before that plan is approved. Statements below that call something done are older than this section.
 
 ## Summary
 setup.sh gets one owner per capability, explicit error handling without `set -e`, and fixes for the defects found on the way. `curl | bash` and all commands stay.

@@ -2,17 +2,20 @@
 import csv,json,re
 R='/opt/lancache_ng/scratch/setup.sh/'
 rows=list(csv.DictReader(open(R+'matrix.tsv',encoding='utf-8',newline=''),delimiter='\t',quoting=csv.QUOTE_NONE))
-stand=open(R+'.arbeit/stand.md',encoding='utf-8').read() if __import__('os').path.exists(R+'.arbeit/stand.md') else None
+import html
 def rd(p): return open(R+p,encoding='utf-8',newline='').read()
 def wr(p,s): open(R+p,'w',encoding='utf-8',newline='').write(s)
-def ein(s):
-    a=s.index('## Stand ('); b=s.index('---\n\n## Kurzfassung',a); return s[:a]+stand+s[b:]
-h=rd('entwicklungsbericht_setup_sh.html'); m=rd('entwicklungsbericht_setup_sh.md')
-if stand: h,m=ein(h),ein(m)
+punkte=[re.sub(r'\*\*(.+?)\*\*',r'<strong>\1</strong>',html.escape(z,quote=False)) for z in rd('stand.txt').split('\n') if z]
+alt=rd('entwicklungsbericht_setup_sh.html'); kopf=alt[:alt.index('</style>')+len('</style>\n')]
 data=json.dumps([list(r.values()) for r in rows],ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 teil='''<!--TABELLE-->
 <style>
-#fk { max-width: 1400px; margin: 0 auto 2.5rem; }
+#fk { margin: 0 auto 2.5rem; }
+#fk .stand { max-width: 85ch; padding-left: 1.2rem; } #fk .stand li { margin: .35rem 0; }
+#fk td { min-width: 9ch; }
+#fk td.l { min-width: 34ch; } #fk td.l span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#fk th:first-child, #fk td:first-child { position: sticky; left: 0; background: var(--surface); min-width: 16ch; max-width: 24ch; }
+#fk th:first-child { z-index: 2; background: var(--head); } #fk tr.det td { position: static; }
 #fk .leiste { display: flex; flex-wrap: wrap; gap: 8px; margin: .8rem 0; }
 #fk input, #fk select, #fk button { font: inherit; font-size: .9rem; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-height: 40px; max-width: 100%; }
 #fk input { flex: 1 1 220px; min-width: 0; }
@@ -35,8 +38,9 @@ teil='''<!--TABELLE-->
 #fk small { color: var(--muted); }
 </style>
 <section id="fk">
-<h1>setup.sh, Funktion für Funktion</h1>
-<p>Eine Zeile je Funktion, auch die entfallenen. Ein Tipp auf den Namen zeigt alle Angaben, ein Tipp auf eine Spalte sortiert.</p>
+<h1>Entwicklungsbericht setup.sh</h1>
+<ul class="stand">'''+''.join(f'<li>{p}</li>' for p in punkte)+'''</ul>
+<p>Eine Zeile je Funktion, auch die entfallenen, dazu die Teile außerhalb von Funktionen und zwei gemeldete Befunde. Ein Tipp auf den Namen zeigt alle Angaben, ein Tipp auf eine Spalte sortiert.</p>
 <p><strong>really done</strong> heißt wirklich fertig: überlegt, gesucht, entschieden, geändert (oder begründet unverändert), gegengesucht und ausgeführt, jeder Schritt mit Beleg am heutigen Code, dazu die Endabnahme genau am letzten Commit. Jeder weitere Commit nimmt den Status wieder weg.</p>
 <div class="leiste">
 <input id="fk-q" type="search" placeholder="Suchen: Name, Zweck, Aufrufer …" aria-label="Suchen">
@@ -52,7 +56,8 @@ teil='''<!--TABELLE-->
   var K = '''+json.dumps(list(rows[0].keys()),ensure_ascii=False)+''';
   var D = JSON.parse(document.getElementById('fk-d').textContent).map(function (r) { var o = {}; K.forEach(function (k, i) { o[k] = r[i]; }); return o; });
   var ST = ['offen', 'überlegt', 'gesucht', 'entschieden', 'geändert', 'gegengesucht', 'ausgeführt', 'really done'];
-  var SP = ['Funktion', 'Zeilen', 'Zeilen vorher', 'Herkunft', 'Fähigkeit', 'Was sie tut', 'Anzahl Aufrufer', 'Urteil der Matrix', 'Vorschlag', 'Ersparnis geschätzt', 'Eingeführt mit', 'Status'];
+  var SP = ['Funktion', 'Status', 'Genauer Stand', 'Vorschlag', 'Begründung', 'Ersparnis geschätzt', 'Herkunft', 'Zeilen', 'Zeilen vorher', 'Fähigkeit', 'Was sie tut', 'Quelle', 'Anzahl Aufrufer', 'Aufrufer', 'Urteil der Matrix', 'Owner laut Matrix', 'Verdacht', 'Eingeführt mit', 'Frühere Prüfung', 'Belege', 'Zeile', 'Geprüft an', 'Körper'];
+  var LA = { 'Genauer Stand': 1, 'Begründung': 1, 'Was sie tut': 1, 'Aufrufer': 1, 'Verdacht': 1, 'Frühere Prüfung': 1, 'Belege': 1 };
   var ZA = { 'Ersparnis geschätzt': 1, 'Zeilen': 1, 'Zeilen vorher': 1, 'Anzahl Aufrufer': 1, 'Zeile': 1 };
   var sort = 'Zeilen', auf = false, kanban = false, offen = {};
   function el(t, x, c) { var e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; }
@@ -78,7 +83,7 @@ teil='''<!--TABELLE-->
       return (auf ? d : -d) || a.Funktion.localeCompare(b.Funktion);
     });
     var z = R.reduce(function (s, r) { return s + (+r.Zeilen); }, 0), v = R.reduce(function (s, r) { return s + (+r['Zeilen vorher']); }, 0);
-    $('fk-n').textContent = R.length + ' von ' + D.length + ' Funktionen, ' + z.toLocaleString('de') + ' Zeilen im Körper, vorher ' + v.toLocaleString('de') + '.';
+    $('fk-n').textContent = R.length + ' von ' + D.length + ' Zeilen der Tabelle, ' + z.toLocaleString('de') + ' Codezeilen, vorher ' + v.toLocaleString('de') + '.';
     $('fk-t').setAttribute('aria-pressed', !kanban); $('fk-k').setAttribute('aria-pressed', kanban);
     $('fk-a').replaceChildren(kanban ? brett(R) : tab(R));
   }
@@ -104,7 +109,7 @@ teil='''<!--TABELLE-->
     R.forEach(function (r) {
       var x = el('tr');
       SP.forEach(function (k, i) {
-        var td = el('td', i ? r[k] : undefined, ZA[k] ? 'z' : '');
+        var td = el('td', i && !LA[k] ? r[k] : undefined, ZA[k] ? 'z' : LA[k] ? 'l' : ''); if (LA[k]) td.appendChild(el('span', r[k]));
         if (!i) { var bt = el('button', r[k]); bt.type = 'button'; bt.setAttribute('aria-expanded', !!offen[r[k]]); bt.onclick = function () { offen[r[k]] = !offen[r[k]]; zeig(); }; td.appendChild(bt); }
         x.appendChild(td);
       });
@@ -122,6 +127,6 @@ teil='''<!--TABELLE-->
 </script>
 <!--/TABELLE-->
 '''
-h=re.sub(r'<!--TABELLE-->.*?<!--/TABELLE-->\n','',h,flags=re.S)
-a='<main id="doc">'; assert h.count(a)==1
-wr('entwicklungsbericht_setup_sh.html',h.replace(a,teil+a)); wr('entwicklungsbericht_setup_sh.md',m); print(len(h)+len(teil),'Zeichen',len(rows),'Zeilen')
+wr('entwicklungsbericht_setup_sh.html',kopf+teil)
+wr('entwicklungsbericht_setup_sh.md','# Entwicklungsbericht setup.sh\n\n'+rd('stand.txt').replace('\n','\n\n')+'Die eine Tabelle ist matrix.tsv; die Ansicht mit Sortierung und Kanban ist entwicklungsbericht_setup_sh.html. Bericht vom 05.12.2026: archiv/.\n')
+print(len(kopf)+len(teil),'Zeichen',len(rows),'Zeilen')

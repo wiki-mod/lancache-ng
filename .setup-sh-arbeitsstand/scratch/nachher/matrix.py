@@ -65,6 +65,12 @@ for f in sorted(set(alt)|set(neu),key=lambda f:neu.get(f,(10**6+alt.get(f,(0,))[
       'Fähigkeit':heute.get(f,{}).get('capability') or i.get('capability',''),'Was sie tut':tut,'Quelle':q,'Aufrufer':'; '.join(ruf),'Anzahl Aufrufer':len(ruf),
       'Verdacht':' '.join(x for x in (i.get('suspicion',''),i.get('finding','')) if x and x!='-'),'Urteil der Matrix':urteil,'Owner laut Matrix':'; '.join(own),'Vorschlag':urt.get(f,{}).get('Vorschlag','ungeprüft' if herk=='neu' else ''),'Ersparnis geschätzt':urt.get(f,{}).get('Ersparnis',''),'Begründung':urt.get(f,{}).get('Begründung',''),'Eingeführt mit':ein.get(f,'' if a else '?'),'Frühere Prüfung':'; '.join(fr),
       'Status':st,'Genauer Stand':genau,'Geprüft an':HEAD,'Belege':' | '.join(bel),'Körper':h})
+leer={k:'' for k in out[0]}
+for r in tsv('nachher/inventory-nachher.tsv'):
+    if r['kind']!='TOP': continue
+    x,y=int(r['line_from']),int(r['line_to']); out.append({**leer,'Funktion':f'(Hauptteil {x}–{y})','Zeile':x,'Zeilen':y-x+1,'Zeilen vorher':'','Herkunft':'Hauptteil','Was sie tut':r['what'],'Quelle':'nur Kommentar, am Code zu prüfen','Vorschlag':'ungeprüft','Status':'offen','Genauer Stand':'fehlt: '+', '.join(FOLGE),'Geprüft an':HEAD,'Körper':hashlib.sha256('\n'.join(L[x-1:y]).encode()).hexdigest()[:10]})
+for r in tsv('inventory.tsv'):
+    if r['kind']=='K': out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Befund','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Verdacht':r['notes'],'Status':'offen','Genauer Stand':'am heutigen Code nicht nachgeprüft','Geprüft an':HEAD})
 for r in out:
     for k in r: r[k]=str(r[k]).replace('\t',' ').replace('\n',' ')
 with open(R+'matrix.tsv','w',encoding='utf-8',newline='') as o:
