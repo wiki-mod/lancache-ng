@@ -1,0 +1,603 @@
+Gruppe	Funktion	Owner	Vorsortierung
+EG-151	setup.sh secondary ohne Terminal prüft Bind-Adressen nicht	ensure_host_ipv4	Funktion entfallen
+EG-016@12	(Kopf, Bash-Guard)	print_recovery_help	ruft Owner nicht
+EG-071	LANCACHE_REPO_URL	SOT:LANCACHE_REPO_URL	Funktion entfallen
+EG-019	(Docker-Paketnamen)	install_packages	ruft Owner nicht
+EG-164@224	wizard_introspect_record_prompt	ask	ruft Owner nicht
+EG-032@274	ask_checked	backup_cleanup	ruft Owner nicht
+EG-023@302	_list_answer_ok	ask_checked	ruft Owner nicht
+EG-165@298	_list_answer_ok	ask_list	ruft Owner nicht
+EG-016@353	require_root	print_recovery_help	ruft Owner nicht
+EG-096	is_valid_ipv4	ip_value_form	ruft Owner nicht
+EG-105	is_positive_integer	uint_in_range	ruft Owner
+EG-111	is_dnsmasq_subnet_start	SOT:schema	Owner entfallen oder nativ
+EG-111	is_valid_dhcp_proxy_interface	SOT:schema	Owner entfallen oder nativ
+EG-111	is_valid_dhcp_ntp_server	SOT:schema	Owner entfallen oder nativ
+EG-028@456	is_valid_dhcp_ntp_list	list_items_into	ruft Owner
+EG-111	is_valid_dhcp_ntp_list	SOT:schema	Owner entfallen oder nativ
+EG-096	is_valid_ipv6	ip_value_form	Funktion entfallen
+EG-023	dns_upstream_server_problem	ask_checked	ruft Owner nicht
+EG-028@573	dns_upstream_server_problem	list_items_into	ruft Owner
+EG-023	dns_upstream_zone_problem	ask_checked	ruft Owner nicht
+EG-024@609,616	dns_upstream_zone_problem	dns_upstream_zone_problem	Owner selbst
+EG-115@668	dns_upstream_answers	install_missing_tools	ruft Owner
+EG-023	lan_domain_problem	ask_checked	ruft Owner nicht
+EG-023	is_lan_domain	ask_checked	ruft Owner nicht
+EG-007@731	prompt_dns_upstream	SOT:schema	Owner entfallen oder nativ
+EG-080@746	prompt_dns_upstream	is_dns_forward_scope	ruft Owner
+EG-169@741-744,750-753	prompt_dns_upstream	ask	ruft Owner nicht
+EG-077@769	prompt_dns_local_reverse_zones	yn_default	ruft Owner nicht
+EG-078@773	prompt_dns_local_reverse_zones	confirm_flag	ruft Owner
+EG-169@770-772	prompt_dns_local_reverse_zones	ask	ruft Owner nicht
+EG-028@815	host_ipv4_addresses	list_items_into	ruft Owner
+EG-079@961	free_bind_ip_suggestion	next_ipv4	Funktion entfallen
+EG-085@945-952,959-967	free_bind_ip_suggestion	free_bind_ip_into	Owner selbst
+EG-031@958-959	free_bind_ip_suggestion	die	Funktion entfallen
+EG-153@993-998	choose_bind_ip	port_holders_into	ruft Owner
+EG-030@989-997	choose_bind_ip	print_step	ruft Owner nicht
+EG-180@994,997	choose_bind_ip	logbundle_capture	ruft Owner nicht
+EG-104	is_valid_cidr	ipv4_cidr_split	ruft Owner
+EG-010	is_valid_dhcp_mode	SOT:DHCP_MODES	Owner entfallen oder nativ
+EG-111	validate_ui_session_ttl_seconds	SOT:schema	Funktion entfallen
+EG-103@1056-1061	set_compose_profiles	compose_profiles_for	ruft Owner
+EG-109@1059,1062	set_compose_profiles	env_raw_assignments	ruft Owner nicht
+EG-028@1085-1086	compose_profiles_for	list_items_into	ruft Owner
+EG-125@1078-1081	compose_profiles_for	install_dir_is	ruft Owner nicht
+EG-076@1112	confirm	is_yes_no	ruft Owner
+EG-083@1191	choose_lancache_channel	warn_experimental_channel	ruft Owner nicht
+EG-088@1177,1188,1202	choose_lancache_channel	SOT:release.install_channel	Owner entfallen oder nativ
+EG-089@1177-1182,1202-1203	choose_lancache_channel	confirm_experimental_channel	Owner entfallen oder nativ
+EG-169@1189-1191	choose_lancache_channel	ask	ruft Owner nicht
+EG-052@1255	run_kea_dhcp_activation_preflight	ui_container_exec	ruft Owner nicht
+EG-136@1249-1250	run_kea_dhcp_activation_preflight	service_container_id	ruft Owner nicht
+EG-163@1263-1264,1275-1276	run_kea_dhcp_activation_preflight	confirm_snapshot_rollback	ruft Owner nicht
+EG-019@1296	host_package_manager	install_packages	ruft Owner nicht
+EG-019@1307-1309	apt_install	install_packages	ruft Owner nicht
+EG-116@1344	apk_install	install_packages	ruft Owner nicht
+EG-019@1345	apk_install	install_packages	ruft Owner nicht
+EG-117	apt_docker_compose_is_v2	compose_v2_version	Funktion entfallen
+EG-020	apt_compose_package	apt_buildx_package	Funktion entfallen
+EG-112@1436-1446	ensure_apt_docker_client	verify_docker_installation	ruft Owner nicht
+EG-034@1503	install_docker_apt_repo	write_file_atomically	ruft Owner nicht
+EG-058@1497	install_docker_apt_repo	ensure_public_suffix_list	ruft Owner nicht
+EG-082@1497,1503	install_docker_apt_repo	docker_rpm_repo_url	ruft Owner nicht
+EG-116@1490,1505	install_docker_apt_repo	install_packages	ruft Owner nicht
+EG-115@1491	install_docker_apt_repo	install_missing_tools	ruft Owner nicht
+EG-116@1532	install_docker_apt	install_packages	ruft Owner nicht
+EG-118@1603	rpm_conflicting_docker_packages	rpm_conflicting_docker_packages_for	Owner entfallen oder nativ
+EG-118	docker_rpm_repo_url	rpm_conflicting_docker_packages_for	Owner entfallen oder nativ
+EG-118@1687	install_docker_rpm	rpm_conflicting_docker_packages_for	Owner entfallen oder nativ
+EG-019@1700,1704	install_docker_rpm	install_packages	ruft Owner nicht
+EG-115@1693,1702	install_docker_rpm	install_missing_tools	ruft Owner nicht
+EG-019@1712-1740	install_docker_parts	install_packages	ruft Owner
+EG-033@1820,1833	ensure_docker_userland_proxy	copy_with_attributes	ruft Owner
+EG-069@1792	ensure_docker_userland_proxy	json_value	ruft Owner nicht
+EG-060@1824	ensure_docker_userland_proxy	secondary_register_post	ruft Owner nicht
+EG-115@1857-1871	ensure_stack_requirements_installed	install_missing_tools	ruft Owner
+EG-054@1848	ensure_stack_requirements_installed	(Dispatcher)	Owner entfallen oder nativ
+EG-112@1873-1876,1885-1888	ensure_stack_requirements_installed	verify_docker_installation	ruft Owner nicht
+EG-113@1878	ensure_stack_requirements_installed	_docker_info_round	ruft Owner
+EG-115	install_health_gate_tools	install_missing_tools	ruft Owner
+EG-115	install_secret_generator_tools	install_missing_tools	ruft Owner
+EG-115	REQUIREMENTS_TEXT	install_missing_tools	Funktion entfallen
+EG-016@1923	cmd_install_requirements	print_recovery_help	ruft Owner nicht
+EG-001	_compose_parse_env_value	env_raw_assignments	Funktion entfallen
+EG-001	env_file_keys	env_raw_assignments	ruft Owner nicht
+EG-001	get_env_var	env_raw_assignments	ruft Owner nicht
+EG-110	env_key_has_usable_secret	get_or_generate_secret	ruft Owner nicht
+EG-009@2063-2065	generate_secret_value	managed_secret_rows	ruft Owner nicht
+EG-002	ENV_UNSAFE_CHARS_TEXT	env_value_is_safe	Funktion entfallen
+EG-115@2161	with_env_lock	install_missing_tools	ruft Owner
+EG-124@2162	with_env_lock	load_script_dir_sot	ruft Owner nicht
+EG-005	append_env_line	rewrite_env_key_locked	Funktion entfallen
+EG-005	append_env_line_locked	rewrite_env_key_locked	ruft Owner nicht
+EG-034@2194	append_env_line_locked	write_file_atomically	ruft Owner nicht
+EG-005	rewrite_env_key	rewrite_env_key_locked	Funktion entfallen
+EG-001@2211	rewrite_env_key_locked	env_raw_assignments	ruft Owner nicht
+EG-005	warn_env_key_overridden	rewrite_env_key_locked	Funktion entfallen
+EG-109@2230-2231	warn_env_key_overridden	env_raw_assignments	Funktion entfallen
+EG-005	set_env_key	rewrite_env_key_locked	ruft Owner nicht
+EG-001@2248-2252	validate_env_assignment	env_raw_assignments	ruft Owner nicht
+EG-005	set_env_assignment	rewrite_env_key_locked	ruft Owner nicht
+EG-003	env_key_fill	env_raw_assignments	ruft Owner
+EG-109@2288,2298	env_key_fill	env_raw_assignments	ruft Owner
+EG-109@2331	env_key_or_old_name	env_raw_assignments	ruft Owner
+EG-004@2329-2332	env_key_or_old_name	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-111	migrate_proxy_security_mode_for_update	SOT:schema	Funktion entfallen
+EG-109@2343,2345,2348	migrate_proxy_security_mode_for_update	env_raw_assignments	Funktion entfallen
+EG-010@2360	migrate_dhcp_mode_for_update	SOT:DHCP_MODES	Owner entfallen oder nativ
+EG-109@2358,2361	migrate_dhcp_mode_for_update	env_raw_assignments	ruft Owner nicht
+EG-129	legacy_state_root_has_known_children	legacy_dir_or_default	ruft Owner nicht
+EG-003	set_optional_env_path_override_if_needed	env_raw_assignments	ruft Owner
+EG-109@2430,2436	set_optional_env_path_override_if_needed	env_raw_assignments	ruft Owner
+EG-005@2456	remove_env_key	rewrite_env_key_locked	ruft Owner nicht
+EG-111	drop_non_positive_env_key	SOT:schema	Owner entfallen oder nativ
+EG-013@2485	install_state_root	deploy_prod_repo_root	ruft Owner nicht
+EG-004	stack_env_context	runtime_env_file_for_install_dir	ruft Owner
+EG-004@2531,2539	install_dir_is	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-011@2541	install_dir_is	resolve_stack_dir_checked	ruft Owner nicht
+EG-013@2536	install_dir_is	deploy_prod_repo_root	ruft Owner nicht
+EG-013@2563	runtime_env_file_for_install_dir	deploy_prod_repo_root	ruft Owner nicht
+EG-121@2563	runtime_env_file_for_install_dir	derive_release_archive_image_tag	ruft Owner nicht
+EG-187@2555	runtime_env_file_for_install_dir	with_env_lock	ruft Owner nicht
+EG-109	note_env_overrides	env_raw_assignments	ruft Owner nicht
+EG-001@2629-2632	stack_compose	env_raw_assignments	ruft Owner nicht
+EG-011@2599	stack_compose	resolve_stack_dir_checked	ruft Owner nicht
+EG-014@2611	stack_compose	CHANNEL_STACK_FILES	Owner entfallen oder nativ
+EG-094@2643	stack_compose	NATIVE:compose-config-variables	Owner entfallen oder nativ
+EG-103@2628-2633	stack_compose	compose_profiles_for	ruft Owner
+EG-061@2654	role_env_into	secondary_name_of	ruft Owner nicht
+EG-068@2678	path_manifest	is_absolute_path	ruft Owner
+EG-033@2770	copy_volume_to_dir	copy_with_attributes	ruft Owner nicht
+EG-175@2782	copy_volume_to_dir	volume_copy_recorded	Owner entfallen oder nativ
+EG-029	prod_state_keys	prod_state_subdir	ruft Owner nicht
+EG-129@2844-2847	prod_state_dir_for_key	legacy_dir_or_default	ruft Owner nicht
+EG-028@2859	prod_state_role_sub	list_items_into	ruft Owner
+EG-125@2861-2866	prod_state_role_sub	install_dir_is	ruft Owner nicht
+EG-004@2876	secondary_name_of	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-013@2877	secondary_name_of	deploy_prod_repo_root	ruft Owner nicht
+EG-033@2906	migrate_legacy_ca	copy_with_attributes	ruft Owner
+EG-142@2890	migrate_legacy_ca	resolve_stack_dir	ruft Owner nicht
+EG-011@2936-2938	resolve_stack_dir	resolve_stack_dir_checked	ruft Owner nicht
+EG-039@2936-2937	resolve_stack_dir	channel_active_link	ruft Owner nicht
+EG-012@2958	restore_quickstart_mounts	compose_config_value	ruft Owner
+EG-034@3024-3025	restore_quickstart_mounts	write_file_atomically	ruft Owner
+EG-069@2960	restore_quickstart_mounts	json_value	ruft Owner nicht
+EG-115@2957	restore_quickstart_mounts	install_missing_tools	ruft Owner
+EG-121@2956	restore_quickstart_mounts	derive_release_archive_image_tag	ruft Owner nicht
+EG-004@3043	migrate_quickstart_install	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-011@3212	migrate_quickstart_install	resolve_stack_dir_checked	ruft Owner nicht
+EG-034@3075	migrate_quickstart_install	write_file_atomically	ruft Owner
+EG-065@3174	migrate_quickstart_install	perform_stack_update_flow	ruft Owner nicht
+EG-068@3090,3102	migrate_quickstart_install	is_absolute_path	ruft Owner nicht
+EG-124@3035	migrate_quickstart_install	load_script_dir_sot	ruft Owner nicht
+EG-130@3127,3133	migrate_quickstart_install	quickstart_volume_dirs	ruft Owner
+EG-139@3164-3165	migrate_quickstart_install	stop_stack_noting_state	ruft Owner nicht
+EG-144@3188	migrate_quickstart_install	write_lancache_host_services	ruft Owner nicht
+EG-133@3053-3054	migrate_quickstart_install	migrate_env_for_update	ruft Owner
+EG-077@3053	migrate_quickstart_install	yn_default	ruft Owner nicht
+EG-171@3180-3187	migrate_quickstart_install	rollback_update_after_env_failure	Owner entfallen oder nativ
+EG-175@3069-3070,3076	migrate_quickstart_install	volume_copy_recorded	Owner entfallen oder nativ
+EG-109@3089,3091	migrate_quickstart_install	env_raw_assignments	ruft Owner
+EG-142@3091,3102	migrate_quickstart_install	resolve_stack_dir	ruft Owner nicht
+EG-004@3267	rollback_quickstart_migration	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-049@3267-3272	rollback_quickstart_migration	stack_up	ruft Owner nicht
+EG-175@3253,3261	rollback_quickstart_migration	volume_copy_recorded	Owner entfallen oder nativ
+EG-016@3289	write_lancache_host_services	print_recovery_help	ruft Owner nicht
+EG-145@3298-3301	enable_stack_units	start_stack_units	ruft Owner nicht
+EG-015@3320,3326	stack_unit_install_dir	write_lancache_host_services	ruft Owner nicht
+EG-081@3325	stack_unit_install_dir	openrc_service_for_unit	ruft Owner nicht
+EG-015@3342,3353,3359,3374-3375	write_lancache_openrc_services	write_lancache_host_services	ruft Owner nicht
+EG-034@3343,3370	write_lancache_openrc_services	write_file_atomically	ruft Owner
+EG-070@3338-3341	write_lancache_openrc_services	prod_env_default	ruft Owner nicht
+EG-081@3343,3368-3370	write_lancache_openrc_services	openrc_service_for_unit	ruft Owner nicht
+EG-144@3336	write_lancache_openrc_services	write_lancache_host_services	ruft Owner nicht
+EG-015@3405,3415-3417,3434-3435,3460-3461	write_lancache_systemd_units	write_lancache_host_services	ruft Owner nicht
+EG-034@3406,3427,3437,3452,3466	write_lancache_systemd_units	write_file_atomically	ruft Owner
+EG-070@3395-3401	write_lancache_systemd_units	prod_env_default	ruft Owner nicht
+EG-144@3392	write_lancache_systemd_units	write_lancache_host_services	ruft Owner nicht
+EG-043	require_clean_repo	git_tracked_changes	ruft Owner
+EG-122@3509	sync_repo_to_code_ref	channel_ref_commit	ruft Owner
+EG-142@3554	deploy_prod_repo_root	resolve_stack_dir	ruft Owner nicht
+EG-042@3563	legacy_repo_root	path_is_inside	ruft Owner nicht
+EG-012@3579-3581	deploy_prod_repo_input_paths	compose_config_value	ruft Owner nicht
+EG-014@3577	deploy_prod_repo_input_paths	CHANNEL_STACK_FILES	Owner entfallen oder nativ
+EG-157@3620-3622	psl_backup_list	psl_backup	ruft Owner nicht
+EG-157@3662	psl_restore_backup	psl_backup	ruft Owner nicht
+EG-115@3682	ensure_public_suffix_list	install_missing_tools	ruft Owner
+EG-032@3683	ensure_public_suffix_list	backup_cleanup	ruft Owner nicht
+EG-097@3731-3737	set_ui_password_hash	RS:ui::env_hash	Owner entfallen oder nativ
+EG-115@3731	set_ui_password_hash	install_missing_tools	ruft Owner
+EG-109	env_or_sot_default	env_raw_assignments	ruft Owner nicht
+EG-109	shell_or_env_value	env_raw_assignments	ruft Owner nicht
+EG-124	ensure_default_install_dir	load_script_dir_sot	ruft Owner nicht
+EG-127@3805	ensure_default_install_dir	install_state_root	ruft Owner nicht
+EG-028@3876	sot_compose_env	list_items_into	ruft Owner
+EG-070@3863-3875	sot_compose_env	prod_env_default	ruft Owner nicht
+EG-102	config_prod_moved_keys	env_key_or_old_name	ruft Owner nicht
+EG-155@3899	config_prod_moved_keys	RS:dhcp::dns_addrs	Owner entfallen oder nativ
+EG-176	adopt_moved_config_prod_keys	merge_retired_ui_settings	ruft Owner nicht
+EG-109@3936	adopt_moved_config_prod_keys	env_raw_assignments	ruft Owner
+EG-043@3969-3970	config_prod_edited_files	git_tracked_changes	ruft Owner nicht
+EG-121@3968	config_prod_edited_files	derive_release_archive_image_tag	ruft Owner nicht
+EG-032@4029	write_file_atomically	backup_cleanup	ruft Owner nicht
+EG-111	require_env_value_for_update	SOT:schema	Funktion entfallen
+EG-053	secondary_https_bind	(Install: Netzwerk)	Owner entfallen oder nativ
+EG-193@4102	secondary_https_bind	require_separate_lan_ips	ruft Owner
+EG-110	ensure_secret_env_key	get_or_generate_secret	ruft Owner
+EG-105	cache_size_gb_from_env	uint_in_range	ruft Owner nicht
+EG-111@4125	cache_size_gb_from_env	SOT:schema	Owner entfallen oder nativ
+EG-062@4144-4145	require_docker_buildx	compose_v2_version	ruft Owner nicht
+EG-112@4143-4145	require_docker_buildx	verify_docker_installation	ruft Owner nicht
+EG-181	host_arch_and_platform	SOT:platform_arch	Owner entfallen oder nativ
+EG-181	host_image_platform	SOT:platform_arch	Owner entfallen oder nativ
+EG-090@4184	assert_resolved_image_tag_platform_supported	lancache_image_refs_for_tag	ruft Owner nicht
+EG-091@4186-4195	assert_resolved_image_tag_platform_supported	plain_digest	Owner entfallen oder nativ
+EG-070@4216	host_service_manager	prod_env_default	ruft Owner nicht
+EG-081@4248-4249	host_unit_exists	openrc_service_for_unit	ruft Owner nicht
+EG-018@4305-4314	host_unit_action	host_unit_command	ruft Owner nicht
+EG-179	(Konvergenz-Pausenstatus)	pause_lancache_convergence_for_update	Owner entfallen oder nativ
+EG-179	start_update_convergence_pause	pause_lancache_convergence_for_update	Funktion entfallen
+EG-032@4401	start_update_convergence_pause	backup_cleanup	Funktion entfallen
+EG-179	resume_lancache_convergence_after_update	pause_lancache_convergence_for_update	Funktion entfallen
+EG-179	resume_lancache_convergence_after_failed_update	pause_lancache_convergence_for_update	Funktion entfallen
+EG-177@4434-4445	resume_lancache_convergence_after_failed_update	backup_cleanup	Funktion entfallen
+EG-179	pause_convergence_for_command	pause_lancache_convergence_for_update	Funktion entfallen
+EG-179	resume_convergence_for_command	pause_lancache_convergence_for_update	Funktion entfallen
+EG-179	pause_convergence_until_exit	pause_lancache_convergence_for_update	Funktion entfallen
+EG-032@4472	pause_convergence_until_exit	backup_cleanup	Funktion entfallen
+EG-177@4480	rollback_update_after_env_failure	backup_cleanup	Funktion entfallen
+EG-031	die_with_recovery_help	die	ruft Owner nicht
+EG-179	convergence_resume_command	pause_lancache_convergence_for_update	Owner entfallen oder nativ
+EG-031@4539-4540	is_release_tag	die	ruft Owner nicht
+EG-192@4560	validate_lancache_image_tag	lancache_tag_kind	ruft Owner nicht
+EG-027@4565,4571	validate_lancache_image_tag	SOT:release.tag_commit,tag_final,tag_prerelease	Owner entfallen oder nativ
+EG-008@4579-4593	lancache_release_rows	lancache_sot_read	ruft Owner nicht
+EG-086@4618-4619	validate_lancache_image_channel	lancache_tag_kind	ruft Owner nicht
+EG-041@4620-4625	validate_lancache_image_channel	is_offered_channel	ruft Owner nicht
+EG-030@4656-4686	derive_release_archive_image_tag	print_step	ruft Owner nicht
+EG-071@4737	resolve_lancache_image_prefix	SOT:LANCACHE_REPO_URL	Owner entfallen oder nativ
+EG-182	resolve_lancache_image_prefix	resolve_lancache_image_registry	ruft Owner nicht
+EG-037	resolve_lancache_image_channel	resolve_lancache_image_tag	ruft Owner nicht
+EG-037	lancache_channel_of	resolve_lancache_image_tag	ruft Owner nicht
+EG-087	lancache_channel_branches	lancache_channel_source_branches	Funktion entfallen
+EG-087	is_channel_branch	lancache_channel_source_branches	ruft Owner
+EG-087	lancache_channel_branch_words	lancache_channel_source_branches	Funktion entfallen
+EG-087@4845-4846	lancache_channel_code_ref	lancache_channel_source_branches	ruft Owner
+EG-012@4860-4862	lancache_image_ref_vars	compose_config_value	ruft Owner nicht
+EG-008	lancache_sot_value	lancache_sot_read	ruft Owner
+EG-008	lancache_sot_list	lancache_sot_read	ruft Owner
+EG-068@4913	volume_dir	is_absolute_path	ruft Owner
+EG-027@4934	lancache_promote_lock_held	SOT:release.tag_commit,tag_final,tag_prerelease	Owner entfallen oder nativ
+EG-016@4964,4975,4976,4979	lancache_channel_ref_pass	print_recovery_help	ruft Owner nicht
+EG-027@4975-4976,4987	lancache_channel_ref_pass	SOT:release.tag_commit,tag_final,tag_prerelease	Owner entfallen oder nativ
+EG-030@4966-4984	lancache_channel_ref_pass	print_step	ruft Owner nicht
+EG-072@4990	lancache_channel_ref_pass	plain_digest	Owner entfallen oder nativ
+EG-083@4978	lancache_channel_ref_pass	warn_experimental_channel	ruft Owner nicht
+EG-090@4958,4992	lancache_channel_ref_pass	lancache_image_refs_for_tag	ruft Owner nicht
+EG-091@4959,4989-4991	lancache_channel_ref_pass	plain_digest	Owner entfallen oder nativ
+EG-030@5020	lancache_channel_image_refs	print_step	ruft Owner
+EG-057@5036-5056	lancache_channel_image_refs	poll_until	ruft Owner nicht
+EG-088@5024-5027	lancache_channel_image_refs	SOT:release.install_channel	Owner entfallen oder nativ
+EG-038@5072	channel_follows_images	resolve_setup_bootstrap_ref	Owner entfallen oder nativ
+EG-087@5092-5093	pin_channel_stack	lancache_channel_source_branches	ruft Owner
+EG-093@5097,5099,5101	pin_channel_stack	channel_pins_head	ruft Owner
+EG-027@5152	channel_stack_commit	SOT:release.tag_commit,tag_final,tag_prerelease	Owner entfallen oder nativ
+EG-069@5121	channel_stack_commit	json_value	ruft Owner nicht
+EG-091@5114-5120,5152-5158	channel_stack_commit	plain_digest	Owner entfallen oder nativ
+EG-093@5111	channel_stack_commit	channel_pins_head	ruft Owner nicht
+EG-090@5152	channel_stack_commit	lancache_image_refs_for_tag	ruft Owner nicht
+EG-122@5109-5110	channel_stack_commit	channel_ref_commit	ruft Owner nicht
+EG-086@5179-5180	lancache_image_refs_for_tag	lancache_tag_kind	ruft Owner nicht
+EG-093@5185-5186	lancache_image_refs_for_tag	channel_pins_head	ruft Owner
+EG-001	lancache_image_refs_in_env	env_raw_assignments	ruft Owner nicht
+EG-001@5253-5261	write_lancache_image_refs	env_raw_assignments	ruft Owner nicht
+EG-086@5302,5319	resolve_lancache_image_tag	lancache_tag_kind	ruft Owner
+EG-101	migrate_env_restore	env_keys_snapshot_into	ruft Owner nicht
+EG-187@5345	migrate_env_restore	with_env_lock	ruft Owner
+EG-177@5344	migrate_env_restore	backup_cleanup	ruft Owner nicht
+EG-192@5413	migrate_env_for_update	lancache_tag_kind	ruft Owner nicht
+EG-033@5386	migrate_env_for_update	copy_with_attributes	ruft Owner nicht
+EG-073@5656-5658	migrate_env_for_update	pxe_boot_pointer_answers_are_complete	Owner entfallen oder nativ
+EG-086@5421-5423,5432	migrate_env_for_update	lancache_tag_kind	ruft Owner nicht
+EG-102@5471-5475,5504-5520	migrate_env_for_update	env_key_or_old_name	ruft Owner
+EG-126@5373-5376	migrate_env_for_update	require_stack_env_file	ruft Owner nicht
+EG-035@5538,5543	migrate_env_for_update	prod_state_dir_for_key	ruft Owner
+EG-128@5516,5539-5540	migrate_env_for_update	legacy_state_path	ruft Owner
+EG-129@5526-5527	migrate_env_for_update	legacy_dir_or_default	ruft Owner
+EG-111@5392,5400,5490,5566,5620-5621,5632-5633,5636-5637,5664-5667,5670,5673	migrate_env_for_update	SOT:schema	Owner entfallen oder nativ
+EG-010@5585	migrate_env_for_update	SOT:DHCP_MODES	Owner entfallen oder nativ
+EG-101@5382-5387	migrate_env_for_update	env_keys_snapshot_into	ruft Owner nicht
+EG-134@5569	migrate_env_for_update	NATIVE:compose-interpolation	Owner entfallen oder nativ
+EG-146@5708-5719	migrate_env_for_update	ensure_ui_password_hash	ruft Owner nicht
+EG-155@5601-5602,5622-5628,5678-5679	migrate_env_for_update	RS:dhcp::dns_addrs	Owner entfallen oder nativ
+EG-077@5397	migrate_env_for_update	yn_default	ruft Owner nicht
+EG-109@5396,5399,5409,5428,5436,5451-5453,5458,5461,5464,5495,5499,5504-5506,5518,5526-5527,5543,5557,5569,5578,5595,5600-5613,5677-5690	migrate_env_for_update	env_raw_assignments	ruft Owner nicht
+EG-032@5385	migrate_env_for_update	backup_cleanup	ruft Owner nicht
+EG-193@5400	migrate_env_for_update	require_separate_lan_ips	ruft Owner
+EG-019@5743-5761	package_name_for_tool	install_packages	ruft Owner nicht
+EG-020@5752-5758	package_name_for_tool	apt_buildx_package	Owner entfallen oder nativ
+EG-011@5807	backup_manifest	resolve_stack_dir_checked	ruft Owner nicht
+EG-014@5805-5807	backup_manifest	CHANNEL_STACK_FILES	Owner entfallen oder nativ
+EG-128@5826,5830	backup_manifest	legacy_state_path	ruft Owner
+EG-016@5853	die_no_stack_found	print_recovery_help	ruft Owner nicht
+EG-004	require_stack_env_file	runtime_env_file_for_install_dir	ruft Owner
+EG-011@5872	compose_stack_available	resolve_stack_dir_checked	ruft Owner nicht
+EG-016@5892	compose_stack_start	print_recovery_help	ruft Owner nicht
+EG-049@5890-5893	compose_stack_start	stack_up	ruft Owner
+EG-030@5989	backup_compose_volumes	print_step	ruft Owner nicht
+EG-173@5994	backup_compose_volumes	_tar_through	ruft Owner nicht
+EG-013@6038-6039	is_same_channel_install	deploy_prod_repo_root	ruft Owner nicht
+EG-141@6061	remove_containers_of_dir	container_compose_dirs	ruft Owner nicht
+EG-042@6078-6083	guard_project_is_own	path_is_inside	ruft Owner nicht
+EG-141@6074	guard_project_is_own	container_compose_dirs	ruft Owner
+EG-042@6100	guard_restore_shared_project_volumes	path_is_inside	ruft Owner nicht
+EG-114@6094-6097	guard_restore_shared_project_volumes	compose_stack_available	ruft Owner nicht
+EG-016@6215,6277	cmd_backup	print_recovery_help	ruft Owner nicht
+EG-032@6200-6201,6224	cmd_backup	backup_cleanup	ruft Owner
+EG-115@6188	cmd_backup	install_missing_tools	ruft Owner
+EG-139@6190-6191	cmd_backup	stop_stack_noting_state	ruft Owner
+EG-172@6197,6279-6280	cmd_backup	write_compressed_tar	ruft Owner
+EG-142@6183	cmd_backup	resolve_stack_dir	ruft Owner nicht
+EG-139@6207	backup_cleanup	stop_stack_noting_state	ruft Owner nicht
+EG-004@6291-6296	restore_clear_stale_env_local_if_unarchived	runtime_env_file_for_install_dir	Funktion entfallen
+EG-014@6291-6296	restore_clear_stale_env_local_if_unarchived	CHANNEL_STACK_FILES	Funktion entfallen
+EG-187@6295-6296	restore_clear_stale_env_local_if_unarchived	with_env_lock	Funktion entfallen
+EG-004@6426	cmd_restore	runtime_env_file_for_install_dir	ruft Owner
+EG-016@6307,6333,6342	cmd_restore	print_recovery_help	ruft Owner nicht
+EG-045@6307	cmd_restore	print_command_help	ruft Owner
+EG-046@6370-6371	cmd_restore	cmd_backup	ruft Owner nicht
+EG-114@6397-6399	cmd_restore	compose_stack_available	ruft Owner
+EG-115@6312-6313	cmd_restore	install_missing_tools	ruft Owner
+EG-124@6456	cmd_restore	load_script_dir_sot	ruft Owner nicht
+EG-139@6315-6316,6452,6473	cmd_restore	stop_stack_noting_state	ruft Owner
+EG-171@6338-6354	cmd_restore	rollback_update_after_env_failure	Owner entfallen oder nativ
+EG-187@6414,6426-6429	cmd_restore	with_env_lock	ruft Owner
+EG-174@6352	cmd_restore	die_convergence_kept_paused	ruft Owner nicht
+EG-032@6359	cmd_restore	backup_cleanup	ruft Owner nicht
+EG-142@6379	cmd_restore	resolve_stack_dir	ruft Owner
+EG-191@6360	cmd_restore	restore_compose_volumes	ruft Owner
+EG-032@6354-6357	restore_cleanup	backup_cleanup	ruft Owner nicht
+EG-139@6323,6328	restore_cleanup	stop_stack_noting_state	ruft Owner nicht
+EG-177@6322	restore_cleanup	backup_cleanup	ruft Owner nicht
+EG-016@6488,6496,6505,6541,6544	print_usage	print_recovery_help	ruft Owner nicht
+EG-017	print_usage	(Dispatcher)	Owner entfallen oder nativ
+EG-016@6558,6576,6584,6594,6597,6614,6628,6635,6641,6654,6658,6661,6666,6675,6681,6690,6707,6741,6751,6772,6773	print_command_help	print_recovery_help	ruft Owner nicht
+EG-017	print_command_help	(Dispatcher)	Owner entfallen oder nativ
+EG-047@6743-6746	print_command_help	cmd_backup	ruft Owner nicht
+EG-115	require_functional_check_tool	install_missing_tools	Funktion entfallen
+EG-030@6916	_tcp_port_reachable	print_step	ruft Owner nicht
+EG-152@6929	_proxy_container_publishes_port	port_holders_into	ruft Owner nicht
+EG-115@6958	_verify_healthz_endpoint	install_missing_tools	ruft Owner nicht
+EG-115@7033	verify_stack_functional_health	install_missing_tools	ruft Owner nicht
+EG-065@7050-7051	capture_stack_health_baseline	perform_stack_update_flow	ruft Owner nicht
+EG-030@7137	wait_for_stack_health	print_step	ruft Owner nicht
+EG-168@7129-7139	wait_for_stack_health	cmd_debug	ruft Owner nicht
+EG-051	wait_for_whole_stack	apply_stack_update_ordered	ruft Owner nicht
+EG-065@7188-7189	wait_for_whole_stack	perform_stack_update_flow	ruft Owner nicht
+EG-016@7209	started_stack_health_gate	print_recovery_help	ruft Owner nicht
+EG-004@7296-7297	rollback_stack_update	runtime_env_file_for_install_dir	ruft Owner
+EG-016@7308	rollback_stack_update	print_recovery_help	ruft Owner nicht
+EG-044@7225	rollback_stack_update	cmd_backup	ruft Owner nicht
+EG-048@7251	rollback_stack_update	set_active_channel_dir	ruft Owner
+EG-094@7283	rollback_stack_update	NATIVE:compose-config-variables	Owner entfallen oder nativ
+EG-119@7270-7275	rollback_stack_update	sync_repo_to_code_ref	ruft Owner nicht
+EG-043@7438	channel_checkout_target	git_tracked_changes	ruft Owner
+EG-092@7431-7434	channel_checkout_target	lancache_channel_code_ref	ruft Owner
+EG-121@7418	channel_checkout_target	derive_release_archive_image_tag	ruft Owner nicht
+EG-042@7471	is_channel_root_dir	path_is_inside	ruft Owner nicht
+EG-042@7479-7482	is_channel_layout_repo	path_is_inside	ruft Owner nicht
+EG-040@7483-7484	is_channel_layout_repo	channel_code_dir	ruft Owner nicht
+EG-121@7492	ensure_channel_checkout	derive_release_archive_image_tag	ruft Owner nicht
+EG-092@7531-7533	channel_code_checkout	lancache_channel_code_ref	ruft Owner
+EG-120@7534	channel_code_checkout	update_repo_and_resume	ruft Owner nicht
+EG-121@7518,7534	channel_code_checkout	derive_release_archive_image_tag	ruft Owner nicht
+EG-011@7520	channel_code_checkout	resolve_stack_dir_checked	ruft Owner nicht
+EG-042@7555	install_repo_follow_channel	path_is_inside	ruft Owner nicht
+EG-120@7549-7563	install_repo_follow_channel	update_repo_and_resume	ruft Owner nicht
+EG-014@7597	remove_root_checkout	CHANNEL_STACK_FILES	Owner entfallen oder nativ
+EG-043@7573-7588	remove_root_checkout	git_tracked_changes	ruft Owner
+EG-032@7590	remove_root_checkout	backup_cleanup	ruft Owner nicht
+EG-004@7633,7641	switch_channel_dir_and_resume	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-033@7635	switch_channel_dir_and_resume	copy_with_attributes	ruft Owner nicht
+EG-120@7620,7644-7650	switch_channel_dir_and_resume	update_repo_and_resume	ruft Owner nicht
+EG-123@7618,7628,7642	switch_channel_dir_and_resume	channel_code_checkout	ruft Owner nicht
+EG-121@7620	switch_channel_dir_and_resume	derive_release_archive_image_tag	ruft Owner nicht
+EG-095@7648	switch_channel_dir_and_resume	export_update_resume_state	ruft Owner
+EG-016@7682	update_code_plan	print_recovery_help	ruft Owner nicht
+EG-042@7669	update_code_plan	path_is_inside	ruft Owner nicht
+EG-092@7671	update_code_plan	lancache_channel_code_ref	ruft Owner
+EG-120@7686-7691	update_code_plan	update_repo_and_resume	ruft Owner nicht
+EG-121@7666	update_code_plan	derive_release_archive_image_tag	ruft Owner nicht
+EG-095	update_resume_handoff	export_update_resume_state	ruft Owner nicht
+EG-065@7778,7786	stack_container_drift	perform_stack_update_flow	ruft Owner nicht
+EG-042@7942	perform_stack_update_flow	path_is_inside	ruft Owner nicht
+EG-115@7818,7828	perform_stack_update_flow	install_missing_tools	ruft Owner nicht
+EG-121@7942	perform_stack_update_flow	derive_release_archive_image_tag	ruft Owner nicht
+EG-124@7821	perform_stack_update_flow	load_script_dir_sot	ruft Owner nicht
+EG-144@7944	perform_stack_update_flow	write_lancache_host_services	ruft Owner
+EG-171@7913-7920,7926-7934	perform_stack_update_flow	rollback_update_after_env_failure	Owner entfallen oder nativ
+EG-032@7841,7900,7907	perform_stack_update_flow	backup_cleanup	ruft Owner nicht
+EG-115@7976	cmd_update	install_missing_tools	ruft Owner
+EG-126@7969-7970	cmd_update	require_stack_env_file	ruft Owner nicht
+EG-011@7967	cmd_update	resolve_stack_dir_checked	ruft Owner nicht
+EG-070@8085-8099	cmd_openrc_loop	prod_env_default	ruft Owner nicht
+EG-015@8117-8120	cmd_openrc_loop	write_lancache_host_services	ruft Owner nicht
+EG-077@8135	lancache_auto_update_should_proceed	yn_default	ruft Owner nicht
+EG-056@8159	cmd_auto_update	cmd_update	ruft Owner nicht
+EG-077@8173	cmd_auto_update	yn_default	ruft Owner nicht
+EG-088@8192	lancache_other_channels	SOT:release.install_channel	Owner entfallen oder nativ
+EG-033@8286	merge_retired_ui_settings	copy_with_attributes	ruft Owner
+EG-102@8256-8259	merge_retired_ui_settings	env_key_or_old_name	ruft Owner nicht
+EG-114@8218-8221	merge_retired_ui_settings	compose_stack_available	ruft Owner nicht
+EG-077@8301	reconcile_auto_update_timer_state	yn_default	ruft Owner nicht
+EG-011@8330	cmd_converge_reconcile	resolve_stack_dir_checked	ruft Owner nicht
+EG-065@8397	cmd_debug	perform_stack_update_flow	ruft Owner nicht
+EG-030@8368	cmd_debug	print_step	ruft Owner
+EG-009	managed_secret_env_keys	managed_secret_rows	ruft Owner nicht
+EG-009	env_key_is_secret	managed_secret_rows	ruft Owner nicht
+EG-001@8536	logbundle_redact_env_file	env_raw_assignments	ruft Owner nicht
+EG-114@8552-8555	logbundle_named_volume_listing	compose_stack_available	ruft Owner nicht
+EG-180@8591	logbundle_host_path_listing	logbundle_capture	ruft Owner
+EG-004@8745	cmd_create_logs_for_issue	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-032@8623-8624,8638	cmd_create_logs_for_issue	backup_cleanup	ruft Owner nicht
+EG-036@8730-8732	cmd_create_logs_for_issue	kea_snapshot_host_dir	Owner entfallen oder nativ
+EG-062@8655-8656	cmd_create_logs_for_issue	compose_v2_version	ruft Owner
+EG-115@8611	cmd_create_logs_for_issue	install_missing_tools	ruft Owner
+EG-168@8694-8699	cmd_create_logs_for_issue	cmd_debug	ruft Owner nicht
+EG-170@8761	cmd_create_logs_for_issue	(Install: Zusammenfassung, Startfrage)	Owner entfallen oder nativ
+EG-172@8754,8756-8757	cmd_create_logs_for_issue	write_compressed_tar	ruft Owner
+EG-180@8655-8657,8661,8665,8667,8669	cmd_create_logs_for_issue	logbundle_capture	ruft Owner
+EG-142@8610	cmd_create_logs_for_issue	resolve_stack_dir	ruft Owner nicht
+EG-032	logbundle_cleanup	backup_cleanup	Funktion entfallen
+EG-177@8630	logbundle_cleanup	backup_cleanup	Funktion entfallen
+EG-016@8817,8820	cmd_reset_to_last_known_good_config	print_recovery_help	ruft Owner nicht
+EG-063@8794-8820	cmd_reset_to_last_known_good_config	cmd_reset_to_last_known_good_config	Owner selbst
+EG-163@8772	cmd_reset_to_last_known_good_config	confirm_snapshot_rollback	ruft Owner nicht
+EG-056@8788	cmd_reset_to_last_known_good_config	cmd_update	ruft Owner nicht
+EG-105@8834	list_kea_snapshot_ids	uint_in_range	ruft Owner nicht
+EG-059@8918-8923	kea_ctrl_send	http_post_json	ruft Owner nicht
+EG-099	kea_ctrl_send	RS:dhcp::kea-rollback	Owner entfallen oder nativ
+EG-099	kea_ctrl_post	RS:dhcp::kea-rollback	Owner entfallen oder nativ
+EG-099	kea_reply_check	RS:dhcp::kea-rollback	Owner entfallen oder nativ
+EG-060@8956-8957	kea_dhcp4_command	secondary_register_post	ruft Owner nicht
+EG-099	kea_dhcp4_command	RS:dhcp::kea-rollback	Owner entfallen oder nativ
+EG-050@9024-9040	reset_kea_to_last_known_good_config	reset_stack_to_last_known_good_config	ruft Owner nicht
+EG-099	reset_kea_to_last_known_good_config	RS:dhcp::kea-rollback	Owner entfallen oder nativ
+EG-115@8989	reset_kea_to_last_known_good_config	install_missing_tools	ruft Owner
+EG-111@9000	reset_kea_to_last_known_good_config	SOT:schema	Owner entfallen oder nativ
+EG-066@9072	print_snapshot_line	utc_stamp	Funktion entfallen
+EG-115@9129	reset_stack_to_last_known_good_config	install_missing_tools	ruft Owner
+EG-016@9192	reset_dns_to_last_known_good_config	print_recovery_help	ruft Owner nicht
+EG-050@9204-9228	reset_dns_to_last_known_good_config	reset_stack_to_last_known_good_config	ruft Owner nicht
+EG-115@9175	reset_dns_to_last_known_good_config	install_missing_tools	ruft Owner
+EG-101	_env_keys_restore_locked	env_keys_snapshot_into	Funktion entfallen
+EG-049@9283-9288	rollback_env_keys	stack_up	ruft Owner nicht
+EG-005@9314	apply_env_change_gated	rewrite_env_key_locked	ruft Owner nicht
+EG-101	apply_env_change_gated	env_keys_snapshot_into	ruft Owner
+EG-115@9307	apply_env_change_gated	install_missing_tools	ruft Owner nicht
+EG-171@9317-9322	apply_env_change_gated	rollback_update_after_env_failure	Owner entfallen oder nativ
+EG-054@9339	cmd_reset_sign_in	(Dispatcher)	Owner entfallen oder nativ
+EG-049@9368-9369	cmd_reset_sign_in	stack_up	ruft Owner nicht
+EG-146@9362-9363	cmd_reset_sign_in	ensure_ui_password_hash	ruft Owner nicht
+EG-005@9344-9347	cmd_reset_sign_in	rewrite_env_key_locked	ruft Owner nicht
+EG-109@9344-9347	cmd_reset_sign_in	env_raw_assignments	ruft Owner nicht
+EG-163@9333,9351-9353	cmd_reset_sign_in	confirm_snapshot_rollback	ruft Owner nicht
+EG-056@9338	cmd_reset_sign_in	cmd_update	ruft Owner nicht
+EG-053@9415-9453	cmd_update_ip	(Install: Netzwerk)	Owner entfallen oder nativ
+EG-054@9381	cmd_update_ip	(Dispatcher)	Owner entfallen oder nativ
+EG-111@9415,9426,9438	cmd_update_ip	SOT:schema	Owner entfallen oder nativ
+EG-193@9425-9426,9438	cmd_update_ip	require_separate_lan_ips	ruft Owner
+EG-134@9461	cmd_update_ip	NATIVE:compose-interpolation	Owner entfallen oder nativ
+EG-155@9402,9404-9406,9463-9471	cmd_update_ip	RS:dhcp::dns_addrs	Owner entfallen oder nativ
+EG-077@9423	cmd_update_ip	yn_default	ruft Owner nicht
+EG-163@9447	cmd_update_ip	confirm_snapshot_rollback	ruft Owner nicht
+EG-030@9408,9442	cmd_update_ip	print_step	ruft Owner
+EG-167@9409-9410,9443-9444	cmd_update_ip	cmd_configure_upstream_dns	ruft Owner nicht
+EG-170@9409-9410,9443-9444	cmd_update_ip	(Install: Zusammenfassung, Startfrage)	Owner entfallen oder nativ
+EG-056@9382	cmd_update_ip	cmd_update	ruft Owner nicht
+EG-136@9496-9497	dns_upstream_is_live	service_container_id	ruft Owner nicht
+EG-052@9516,9523	_dns_upstream_conf_round	ui_container_exec	ruft Owner nicht
+EG-007@9568-9583	cmd_configure_upstream_dns	SOT:schema	Owner entfallen oder nativ
+EG-054@9536	cmd_configure_upstream_dns	(Dispatcher)	Owner entfallen oder nativ
+EG-077@9562,9570,9579	cmd_configure_upstream_dns	yn_default	ruft Owner nicht
+EG-163@9581	cmd_configure_upstream_dns	confirm_snapshot_rollback	ruft Owner nicht
+EG-030@9558,9575	cmd_configure_upstream_dns	print_step	ruft Owner
+EG-170@9559-9562,9576-9579	cmd_configure_upstream_dns	(Install: Zusammenfassung, Startfrage)	Owner entfallen oder nativ
+EG-171@9586-9591	cmd_configure_upstream_dns	rollback_update_after_env_failure	Owner entfallen oder nativ
+EG-056@9537	cmd_configure_upstream_dns	cmd_update	ruft Owner nicht
+EG-058@9623	lancache_repo_file_text	ensure_public_suffix_list	ruft Owner nicht
+EG-071@9622	lancache_repo_file_text	SOT:LANCACHE_REPO_URL	Owner entfallen oder nativ
+EG-070	secondary_name_max	prod_env_default	Funktion entfallen
+EG-026	secondary_name_rule	is_secondary_name	ruft Owner nicht
+EG-004@9718	assert_secondary_host_free	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-011@9721	assert_secondary_host_free	resolve_stack_dir_checked	ruft Owner nicht
+EG-039@9697	assert_secondary_host_free	channel_active_link	ruft Owner nicht
+EG-040@9709-9712	assert_secondary_host_free	channel_code_dir	ruft Owner nicht
+EG-042@9716,9721	assert_secondary_host_free	path_is_inside	ruft Owner nicht
+EG-113@9732	assert_secondary_host_free	_docker_info_round	ruft Owner nicht
+EG-141@9740	assert_secondary_host_free	container_compose_dirs	ruft Owner nicht
+EG-142@9702,9704	assert_secondary_host_free	resolve_stack_dir	ruft Owner nicht
+EG-059@9761-9765	secondary_register_post	http_post_json	ruft Owner nicht
+EG-004@9795	own_secondary_dir	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-011@9792	own_secondary_dir	resolve_stack_dir_checked	ruft Owner nicht
+EG-039@9774	own_secondary_dir	channel_active_link	ruft Owner nicht
+EG-040@9779-9782	own_secondary_dir	channel_code_dir	ruft Owner nicht
+EG-061@9795	own_secondary_dir	secondary_name_of	ruft Owner
+EG-113@9801	own_secondary_dir	_docker_info_round	ruft Owner
+EG-124@9778	own_secondary_dir	load_script_dir_sot	ruft Owner nicht
+EG-142@9794	own_secondary_dir	resolve_stack_dir	ruft Owner nicht
+EG-004@9907,9985	cmd_secondary	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-006@10200-10224	cmd_secondary	render_initial_env	ruft Owner nicht
+EG-007@10166	cmd_secondary	SOT:schema	Owner entfallen oder nativ
+EG-016@9880,9966,10078	cmd_secondary	print_recovery_help	ruft Owner nicht
+EG-026@9878	cmd_secondary	is_secondary_name	ruft Owner
+EG-041@9944	cmd_secondary	is_offered_channel	ruft Owner
+EG-042@9986	cmd_secondary	path_is_inside	ruft Owner nicht
+EG-053@9952-10046	cmd_secondary	(Install: Netzwerk)	Owner entfallen oder nativ
+EG-054@9867	cmd_secondary	(Dispatcher)	Owner entfallen oder nativ
+EG-055@9898,9948,9978,10098-10261	cmd_secondary	(Install: .env schreiben, Verzeichnisse, Host-Services)	Owner entfallen oder nativ
+EG-115@9903	cmd_secondary	install_missing_tools	ruft Owner
+EG-124@9984	cmd_secondary	load_script_dir_sot	ruft Owner
+EG-111@10147	cmd_secondary	SOT:schema	Owner entfallen oder nativ
+EG-142@9877	cmd_secondary	resolve_stack_dir	ruft Owner nicht
+EG-144@9979-9980,10253-10256	cmd_secondary	write_lancache_host_services	ruft Owner
+EG-151@10152-10153	cmd_secondary	ensure_host_ipv4	ruft Owner
+EG-158@9922-9923,10190-10195	cmd_secondary	NATIVE:compose-interpolation	Owner entfallen oder nativ
+EG-078@10217	cmd_secondary	confirm_flag	ruft Owner nicht
+EG-169@9947,9955,10028-10029	cmd_secondary	ask	ruft Owner nicht
+EG-179@10236-10260	cmd_secondary	pause_lancache_convergence_for_update	Owner entfallen oder nativ
+EG-193@9956,9989-9990,10017-10018,10030	cmd_secondary	require_separate_lan_ips	ruft Owner nicht
+EG-013@10277-10279	old_secondary_act	deploy_prod_repo_root	ruft Owner nicht
+EG-015@10279	old_secondary_act	write_lancache_host_services	ruft Owner nicht
+EG-135@10279	old_secondary_act	stack_compose	ruft Owner
+EG-138@10302-10306	old_secondary_act	wanted_stack_services	ruft Owner nicht
+EG-140@10294	old_secondary_act	remove_containers_of_dir	ruft Owner
+EG-141@10288	old_secondary_act	container_compose_dirs	ruft Owner nicht
+EG-004@10319	secondary_start_failed	runtime_env_file_for_install_dir	ruft Owner
+EG-124	(Start: SOT und Install-Dir)	load_script_dir_sot	ruft Owner
+EG-041@10381-10382	(Dispatcher)	is_offered_channel	ruft Owner
+EG-016@10445	(Dispatcher)	print_recovery_help	ruft Owner nicht
+EG-016@10454,10455	(Install: Einleitung und Voraussetzungen)	print_recovery_help	ruft Owner nicht
+EG-054@10466	(Install: Einleitung und Voraussetzungen)	(Dispatcher)	Owner entfallen oder nativ
+EG-062@10484-10494	(Install: Einleitung und Voraussetzungen)	compose_v2_version	ruft Owner nicht
+EG-115@10478	(Install: Einleitung und Voraussetzungen)	install_missing_tools	ruft Owner
+EG-011@10476	(Install: Einleitung und Voraussetzungen)	resolve_stack_dir_checked	ruft Owner nicht
+EG-004@10519,10525	(Install: Kanal, bestehende Installation)	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-042@10535	(Install: Kanal, bestehende Installation)	path_is_inside	ruft Owner nicht
+EG-124@10518	(Install: Kanal, bestehende Installation)	load_script_dir_sot	ruft Owner
+EG-163@10528,10537-10538	(Install: Kanal, bestehende Installation)	confirm_snapshot_rollback	ruft Owner nicht
+EG-078@10574	(Install: Netzwerk)	confirm_flag	ruft Owner
+EG-111@10568,10582,10599	(Install: Netzwerk)	SOT:schema	Owner entfallen oder nativ
+EG-193@10581-10582,10599	(Install: Netzwerk)	require_separate_lan_ips	ruft Owner
+EG-169@10571-10572	(Install: Netzwerk)	ask	ruft Owner
+EG-016@10660,10668	(Install: Daten, Cache, Auto-Update)	print_recovery_help	ruft Owner nicht
+EG-077@10661	(Install: Daten, Cache, Auto-Update)	yn_default	ruft Owner
+EG-078@10663	(Install: Daten, Cache, Auto-Update)	confirm_flag	ruft Owner
+EG-127@10614	(Install: Daten, Cache, Auto-Update)	install_state_root	ruft Owner
+EG-111@10630,10635	(Install: Daten, Cache, Auto-Update)	SOT:schema	Owner entfallen oder nativ
+EG-133@10646	(Install: Daten, Cache, Auto-Update)	migrate_env_for_update	ruft Owner nicht
+EG-070@10666	(Install: Daten, Cache, Auto-Update)	prod_env_default	ruft Owner
+EG-147@10619-10621	(Install: Daten, Cache, Auto-Update)	(Install: .env schreiben, Verzeichnisse, Host-Services)	Owner entfallen oder nativ
+EG-169@10611-10612,10642-10644,10654-10661	(Install: Daten, Cache, Auto-Update)	ask	ruft Owner
+EG-142@10614	(Install: Daten, Cache, Auto-Update)	resolve_stack_dir	ruft Owner nicht
+EG-111@10678	(Install: LAN-Domain, Upstream-DNS)	SOT:schema	Owner entfallen oder nativ
+EG-169@10676-10677,10683-10684	(Install: LAN-Domain, Upstream-DNS)	ask	ruft Owner
+EG-010@10723	(Install: DHCP)	SOT:DHCP_MODES	Owner entfallen oder nativ
+EG-111@10768-10776,10795,10808,10812,10862-10864	(Install: DHCP)	SOT:schema	Owner entfallen oder nativ
+EG-133@10797-10799,10804,10810,10814-10819,10832-10846	(Install: DHCP)	migrate_env_for_update	ruft Owner nicht
+EG-155@10739-10743,10797-10799	(Install: DHCP)	RS:dhcp::dns_addrs	Owner entfallen oder nativ
+EG-163@10789-10790	(Install: DHCP)	confirm_snapshot_rollback	ruft Owner nicht
+EG-035@10892-10893	(Install: PTR und NTP)	prod_state_dir_for_key	ruft Owner
+EG-077@10888	(Install: PTR und NTP)	yn_default	ruft Owner
+EG-078@10890	(Install: PTR und NTP)	confirm_flag	ruft Owner
+EG-169@10884-10888	(Install: PTR und NTP)	ask	ruft Owner
+EG-053@10971	(Install: Admin-UI-Zugang)	(Install: Netzwerk)	Owner entfallen oder nativ
+EG-146@10926-10959	(Install: Admin-UI-Zugang)	ensure_ui_password_hash	ruft Owner nicht
+EG-170@10950-10951	(Install: Admin-UI-Zugang)	(Install: Zusammenfassung, Startfrage)	Owner entfallen oder nativ
+EG-111@11023	(Install: Beginn der Mutationen)	SOT:schema	Owner entfallen oder nativ
+EG-004@10987-10992	(Install: Beginn der Mutationen)	runtime_env_file_for_install_dir	ruft Owner nicht
+EG-187@10988-10990	(Install: Beginn der Mutationen)	with_env_lock	ruft Owner
+EG-007@11122-11124	render_initial_env	SOT:schema	Owner entfallen oder nativ
+EG-016@11109,11114,11115	render_initial_env	print_recovery_help	ruft Owner nicht
+EG-131@11063,11099	render_initial_env	set_optional_env_path_override_if_needed	ruft Owner nicht
+EG-134@11156	render_initial_env	NATIVE:compose-interpolation	Owner entfallen oder nativ
+EG-155@11070-11071	render_initial_env	RS:dhcp::dns_addrs	Owner entfallen oder nativ
+EG-001@11169	validate_initial_env	env_raw_assignments	ruft Owner nicht
+EG-035@11209-11210	(Install: .env schreiben, Verzeichnisse, Host-Services)	prod_state_dir_for_key	ruft Owner
+EG-109@11210	(Install: .env schreiben, Verzeichnisse, Host-Services)	env_raw_assignments	ruft Owner nicht
+EG-144@11230	(Install: .env schreiben, Verzeichnisse, Host-Services)	write_lancache_host_services	ruft Owner
+EG-016@11287,11315	(Install: Zusammenfassung, Startfrage)	print_recovery_help	ruft Owner nicht
+EG-070@11285	(Install: Zusammenfassung, Startfrage)	prod_env_default	ruft Owner
+EG-166@11243-11245,11304	(Install: Zusammenfassung, Startfrage)	rule_line	ruft Owner
+EG-167@11288-11294	(Install: Zusammenfassung, Startfrage)	cmd_configure_upstream_dns	ruft Owner
+EG-016@11364	(Install: Pull und Start)	print_recovery_help	ruft Owner nicht
+EG-143@11346,11353,11358-11359	(Install: Pull und Start)	reconcile_auto_update_timer_state	ruft Owner
+EG-145@11352	(Install: Pull und Start)	start_stack_units	ruft Owner
+EG-146@11331-11333	(Install: Pull und Start)	ensure_ui_password_hash	ruft Owner nicht
+EG-179@11338-11367	(Install: Pull und Start)	pause_lancache_convergence_for_update	Owner entfallen oder nativ
+EG-007@11384	(Install: Health, Upstream-Prüfung, Abschluss)	SOT:schema	Owner entfallen oder nativ
+EG-016@11388,11389,11430,11431	(Install: Health, Upstream-Prüfung, Abschluss)	print_recovery_help	ruft Owner nicht
+EG-064@11400	(Install: Health, Upstream-Prüfung, Abschluss)	reset_kea_to_last_known_good_config	ruft Owner nicht
+EG-030@11417,11423,11429	(Install: Health, Upstream-Prüfung, Abschluss)	print_step	ruft Owner
+EG-170@11411,11413,11424,11426,11436	(Install: Health, Upstream-Prüfung, Abschluss)	(Install: Zusammenfassung, Startfrage)	Owner entfallen oder nativ

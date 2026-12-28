@@ -1,0 +1,582 @@
+## print_step 250
+ local bold on off
+ ansi_for_fd bold 1 1
+ ansi_for_fd on 1 '0;36'
+ ansi_for_fd off 1 0
+ printf '\n%s%s▶ %s%s\n' "$bold" "$on" "$*" "$off"
+## print_ok 257
+
+## print_error 259
+
+## print_title_box 275
+ local title="$1" inner=39 rule pad
+ (( ${#title} + 18 <= inner )) || inner=$(( ${#title} + 18 ))
+ pad=$(( inner - 16 - ${#title} ))
+ rule=$(rule_line "$inner") || exit $?
+ printf '\n%s╔%s╗%s\n' "$BOLD" "$rule" "$RESET"
+ printf '%s║  LanCache-NG — %s%*s║%s\n' "$BOLD" "$title" "$pad" '' "$RESET"
+ printf '%s╚%s╝%s\n\n' "$BOLD" "$rule" "$RESET"
+## print_result_banner 295
+ local text="$2" rule colour green
+ ansi_for_fd colour 1 "$1"
+ ansi_for_fd green 1 '0;32'
+ rule=$(rule_line 50) || exit $?
+ printf '\n%s%s%s%s\n' "$BOLD" "$green" "$rule" "$RESET"
+ printf '%s%s  %s%s\n' "$BOLD" "$colour" "$text" "$RESET"
+ printf '%s%s%s%s\n\n' "$BOLD" "$green" "$rule" "$RESET"
+## lines_joined 316
+ local sep="$1" out="" line first=1
+ while IFS= read -r line; do
+  if (( first )); then
+   out="$line" first=0
+  else
+   out+="$sep$line"
+  fi
+ done <<< "$2"
+ printf '%s\n' "$out"
+## ask 422
+ local prompt="$1" default="${2:-}"
+ if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+  wizard_introspect_record_prompt "$prompt" "$default"
+  return
+ fi
+ local tty_fd
+ require_terminal "$prompt"
+ exec {tty_fd}< /dev/tty || die "Failed to open /dev/tty to ask '$prompt' (exit $?)."
+ printf '  %s%s%s [%s]: ' "$BOLD" "$prompt" "$RESET" "$default"
+ local read_rc=0
+ read -r REPLY <&"$tty_fd" || read_rc=$?
+ exec {tty_fd}<&-
+ [[ "$read_rc" -eq 0 || -n "$REPLY" ]] \
+  || die "No answer to '$prompt': the input ended (Ctrl-D?). setup.sh stops here; run it again to go on."
+ REPLY="${REPLY:-$default}"
+## ask_checked 446
+ local -n _ask_checked_ref="$1"
+ local prompt="$2" default="$3" check="$4" error="$5" optional="${6:-0}" normalize="${7:-}" retry_default="$3"
+ local reason reason_file
+ shift $(( $# < 7 ? $# : 7 ))
+ [[ "$optional" != 1 ]] || retry_default=""
+ work_path reason_file
+ ask "$prompt" "$default"
+ while true; do
+  _ask_checked_ref="$REPLY"
+  [[ -z "$normalize" ]] || _ask_checked_ref=$("$normalize" "$REPLY") || exit $?
+  [[ "$optional" = 1 && -z "$_ask_checked_ref" ]] && break
+  "$check" "$_ask_checked_ref" "$@" > "$reason_file" && break
+  reason=$(<"$reason_file") || exit $?
+  print_error "$error: ${reason:-$_ask_checked_ref}"
+  ask "$prompt" "$retry_default"
+ done
+ rm -f -- "$reason_file" || print_error "Failed to remove $reason_file (exit $?)."
+## _list_answer_ok 486
+ local text="$1" label="$2" none_word="$3" optional="$4" check="$5" entry key problem=""
+ local -a items=() seen=()
+ shift 5
+ list_answer_into items "$text" "$none_word"
+ (( ${#items[@]} > 0 || optional == 1 )) || problem="enter at least one $label"
+ for entry in "${items[@]}"; do
+  [[ -z "$problem" ]] || break
+  problem=$("$check" "$entry" "$@") || exit $?
+  key=$(dns_name_normalized "$entry") || return $?
+  [[ -n "$problem" ]] || ! list_has "$key" "${seen[@]}" || problem="'$entry' is listed twice"
+  seen+=("$key")
+ done
+ [[ -z "$problem" ]] && return 0
+ printf '%s\n' "$problem"
+ return 1
+## is_positive_integer 824
+ uint_in_range "${1:-}" 1
+## is_valid_dhcp_proxy_interface 858
+ [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+## is_valid_dns_name 865
+ local domain="${1:-}"
+ [[ -n "$domain" && "${#domain}" -le 253 ]] || return 1
+ local label
+ local -a labels
+ IFS='.' read -r -a labels <<< "$domain" || return $?
+ for label in "${labels[@]}"; do
+  [[ "$label" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || return 1
+ done
+## dns_upstream_split 1011
+ local entry="$1"
+ local -n _split_host_ref="$2" _split_port_ref="$3"
+ _split_host_ref="$entry" _split_port_ref=""
+ if [[ "$entry" == \[*\]:* ]]; then
+  _split_host_ref="${entry#\[}" _split_port_ref="${entry##*\]:}"
+  _split_host_ref="${_split_host_ref%%\]*}"
+ elif [[ "$entry" == *:* && "$entry" != *:*:* ]]; then
+  _split_host_ref="${entry%:*}" _split_port_ref="${entry#*:}"
+ else
+  return 0
+ fi
+ [[ -n "$_split_port_ref" ]]
+## dns_upstream_zone_problem 1079
+ local raw="$1" lans="${2,,}" forwarded="${3:-}" zone inside=0 local_zone=0 item
+ local -a forwarded_zones lan_zones
+ zone=$(dns_name_normalized "$raw") || exit $?
+ list_items_into forwarded_zones "$forwarded"
+ for item in "${forwarded_zones[@]}"; do
+  ! name_is_in_zone "$zone" "$item" || inside=1
+ done
+ list_items_into lan_zones "$lans"
+ for item in "${lan_zones[@]}"; do
+  item=$(dns_name_normalized "$item") || exit $?
+  ! name_is_in_zone "$zone" "$item" || local_zone=1
+ done
+ if ! is_valid_dns_name "${zone//_/a}"; then
+  printf "'%s' is no valid domain name\n" "$raw"
+ elif [[ "$local_zone" = 1 ]]; then
+  printf "'%s' is answered by LanCache-NG itself\n" "$raw"
+ elif [[ -n "$forwarded" && "$inside" = 0 ]]; then
+  printf "'%s' is not inside a forwarded domain\n" "$raw"
+ fi
+## dns_upstream_answers 1151
+ local entry host port answer failed=0
+ if [[ "$WIZARD_INTROSPECT_MODE" = 1 ]]; then
+  return 0
+ fi
+ install_missing_tools dig
+ for entry in "$@"; do
+  if ! dns_upstream_split "$entry" host port; then
+   print_warn "$entry has no port after the colon; not queried"
+   failed=1
+  elif answer=$(dns_short_answer "$host" "$port" NS .); then
+   print_ok "$entry answers DNS queries"
+  else
+   print_warn "$entry did not answer a DNS query: $answer"
+   failed=1
+  fi
+ done
+ [[ "$failed" = 0 ]]
+## lan_domain_problem 1184
+ local entry main="${2:-}"
+ entry=$(dns_name_normalized "$1") || exit $?
+ if ! is_valid_dns_name "$entry"; then
+  printf "'%s' is no valid domain name\n" "$entry"
+ elif [[ -n "$main" && "$entry" = "$main" ]]; then
+  printf "'%s' is the main LAN domain\n" "$entry"
+ elif [[ "${entry##*.}" = arpa ]]; then
+  printf "'%s' is a reverse zone\n" "$entry"
+ elif [[ "${entry##*.}" = localhost || "${entry##*.}" = invalid ]]; then
+  printf "'%s' ends in the special name %s\n" "$entry" "${entry##*.}"
+ fi
+## is_lan_domain 1204
+ local problem
+ problem=$(lan_domain_problem "$1") || exit $?
+ [[ -n "$problem" ]] || return 0
+ printf '%s\n' "$problem"
+ return 1
+## prompt_dns_upstream 1215
+ local servers="$1" zones="$2" unsigned="$3" own="$4" lan="$5" reverse="${6:-}"
+ local use_yn="N" scope="all"
+ local -a entries
+ [[ -z "$servers" ]] || use_yn="Y"
+ [[ -z "$zones" ]] || scope="domains"
+ printf "  Names LanCache-NG does not know (for example your NAS) are\n"
+ printf "  resolved from the internet. A router or firewall that knows\n"
+ printf "  them can answer instead. Game CDN names stay with LanCache-NG.\n\n"
+ DNS_UPSTREAM_SERVERS="" DNS_UPSTREAM_ZONES="" DNS_UPSTREAM_UNSIGNED_ZONES=""
+ if ! confirm "Use an external DNS server?" "$use_yn"; then
+  return 0
+ fi
+ while true; do
+  ask_list entries "DNS server IPs (space or comma separated)" "$servers" "DNS server" dns_upstream_server_problem "$own"
+  dns_upstream_answers "${entries[@]}" && break
+  confirm "A server did not answer. Try it anyway (rolled back if still dead)?" "N" && break
+ done
+ DNS_UPSTREAM_SERVERS=$(dns_names_joined "${entries[@]}") || exit $?
+ printf "  all: every name LanCache-NG does not answer itself goes to\n"
+ printf "  this server. domains: only the domains you list (for example\n"
+ printf "  fritz.box or firma.local) go there; LanCache-NG looks up all\n"
+ printf "  other names on the internet itself.\n"
+ ask_checked scope "Forward all names, or only some domains? [all/domains]" "$scope" is_dns_forward_scope "Not 'all' or 'domains'" 0 lower_case
+ if [[ "$scope" = domains ]]; then
+  ask_list entries "Domains to forward (space or comma separated)" "$zones" "domain" dns_forward_zone_problem "$lan $reverse"
+  DNS_UPSTREAM_ZONES=$(dns_forward_zones_form "${entries[*]}") || exit $?
+ fi
+ printf "  DNSSEC checks stay on. Private domains of your network have\n"
+ printf "  no signature; name them here, or their lookups fail.\n"
+ printf "  Example: fritz.box lan.local. With none, such names stop\n"
+ printf "  resolving. Your own LAN zones (%s) always work.\n" "$lan"
+ ask_list --none none entries "Private domains without DNSSEC (space or comma, 'none')" "${unsigned:-none}" "private domain" \
+  dns_upstream_zone_problem "$lan" "$DNS_UPSTREAM_ZONES"
+ DNS_UPSTREAM_UNSIGNED_ZONES=$(dns_names_joined "${entries[@]}") || exit $?
+## dns_names_joined 1110
+ local item out=""
+ for item in "$@"; do
+  item=$(dns_name_normalized "$item") || exit $?
+  out+="${out:+,}$item"
+ done
+ printf '%s\n' "$out"
+## next_ipv4 1342
+ printf '%s.%s\n' "${1%.*}" "$((10#${1##*.} + 1))"
+## ensure_host_ipv4 1380
+ local ref="" ip addrs="" found prefix="" dev="" state asks=1 by_hand
+ local -a ref_ips=() missing_ips=() unsure=()
+ list_items_into ref_ips "$1"
+ shift
+ addrs=$(host_ipv4_addresses) || print_host_addresses_failed "$?" warn
+ for ip in "${ref_ips[@]}"; do
+  found=$(row_value "$ip" ' ' "$addrs") || continue
+  read -r prefix dev <<< "$found" || exit $?
+  ref="$ip"
+  break
+ done
+ [[ "$WIZARD_INTROSPECT_MODE" = 1 ]] || terminal_available || asks=0
+ for ip in "$@"; do
+  [[ -n "$ip" ]] || continue
+  if row_value "$ip" ' ' "$addrs" > /dev/null || is_loopback_ip "$ip"; then
+   print_ok "$ip already assigned"
+   continue
+  fi
+  print_warn "$ip not yet assigned to an interface"
+  missing_ips+=("$ip")
+  [[ "$asks" = 1 ]] || continue
+  [[ -n "$dev" && "$WIZARD_INTROSPECT_MODE" != "1" ]] || continue
+  lan_ip_state_into state "$ip" "$dev"
+  [[ "$state" != taken ]] \
+   || die "$ip belongs to another device in the LAN of $dev. Choose another IP; no IP was added."
+  [[ "$state" = free ]] || unsure+=("$ip")
+ done
+ (( ${#missing_ips[@]} )) || return 0
+ [[ "$asks" = 1 ]] \
+  || die "Not an address of this host: ${missing_ips[*]}. Add it to the interface of your LAN, then run the command again; no IP was added and nothing was registered."
+ for ip in "${missing_ips[@]}"; do
+  by_hand=0
+  ! list_has "$ip" "${unsure[@]}" || by_hand=1
+  [[ "$by_hand" = 0 ]] || print_warn "Check that no other device uses $ip before you add it."
+  if [[ -z "$dev" || "$by_hand" = 1 ]]; then
+   print_warn "Add $ip to the interface of your LAN${ref:+ (it carries $ref)}."
+   continue
+  fi
+  if confirm "Add now? (ip addr add $ip/$prefix dev $dev)" "Y"; then
+   if [[ "$WIZARD_INTROSPECT_MODE" = "1" ]]; then
+    print_skip "Adding $ip to $dev: list-prompts changes nothing"
+   elif ip addr add "$ip/$prefix" dev "$dev"; then
+    print_ok "$ip added (not persistent)"
+   else
+    print_warn "Adding failed (exit $?) — please add manually"
+   fi
+  fi
+ done
+ printf "\n"
+ print_warn "For persistent configuration after reboot:"
+ printf " netplan: sudo nano /etc/netplan/01-netcfg.yaml\n"
+ printf " interfaces: sudo nano /etc/network/interfaces\n"
+## is_valid_dhcp_mode 1729
+ local modes
+ local -a known
+ modes=$(prod_env_default DHCP_MODES) || exit $?
+ list_items_into known "$modes"
+ list_has "$1" "${known[@]}"
+## compose_profiles_for 1803
+ local stack_dir="$1" existing="$2" profile result primary secondary
+ local -a profiles kept
+ primary=$(prod_env_default DNS_REPLICATION_ROLE) || exit $?
+ secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+ result=$(stack_role_name "$stack_dir") || exit $?
+ kept=("$result")
+ list_items_into profiles "$existing"
+ for profile in "${profiles[@]}"; do
+  case "$profile" in
+   ssl|dhcp-kea|dhcp-proxy|ntp|logging|"$primary"|"$secondary") continue ;;
+   *) ;;
+  esac
+  ! list_has "$profile" "${kept[@]}" || continue
+  kept+=("$profile")
+  result+=",$profile"
+ done
+ printf '%s\n' "$result"
+## confirm 1830
+ local prompt="$1" default="${2:-N}" hint="[y/N]"
+ [[ "$default" != "Y" ]] || hint="[Y/n]"
+ local answer
+ ask_checked answer "$prompt $hint" "$default" is_yes_no "Answer y or n" 0 lower_case
+ is_yes "$answer"
+## lower_case 1861
+ printf '%s\n' "${1,,}"
+## choose_lancache_channel 1906
+ local default="$1" role="$2" selectable channel_hint offered current
+ selectable=$(lancache_selectable_channels) || exit $?
+ if [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
+  validate_lancache_image_channel "$LANCACHE_IMAGE_CHANNEL"
+  current=$(lancache_stack_pointer_channel_for "$LANCACHE_IMAGE_CHANNEL") || exit $?
+  if [[ "$current" != "$LANCACHE_IMAGE_CHANNEL" ]]; then
+   print_warn "LANCACHE_IMAGE_CHANNEL=$LANCACHE_IMAGE_CHANNEL is now called $current; using $current."
+   LANCACHE_IMAGE_CHANNEL="$current"
+  fi
+  print_ok "Using the channel already set via LANCACHE_IMAGE_CHANNEL=$LANCACHE_IMAGE_CHANNEL."
+  confirm_install_channel "$LANCACHE_IMAGE_CHANNEL" "$role" \
+   || die "Install cancelled; nothing was changed."
+  return 0
+ fi
+ list_has "$default" "$selectable" \
+  || die "The default channel '$default' is not a channel setup.sh offers."
+ while IFS= read -r offered; do
+  if is_experimental_channel "$offered"; then
+   printf "  %s — experimental daily builds; they may break; not for production.\n" "$offered"
+  else
+   printf "  %s — tested releases; the recommended default.\n" "$offered"
+  fi
+ done <<< "$selectable"
+ printf "\n"
+ channel_hint=$(lines_joined / "$selectable") || exit $?
+ while true; do
+  ask_checked LANCACHE_IMAGE_CHANNEL "Release channel [$channel_hint]" "$default" \
+   is_offered_channel "Not a channel" 0 lower_case
+  confirm_install_channel "$LANCACHE_IMAGE_CHANNEL" "$role" || continue
+  print_ok "Using the $LANCACHE_IMAGE_CHANNEL channel."
+  return 0
+ done
+## run_kea_dhcp_activation_preflight 1969
+ local env_file="$1" output="" count="" error="" running svc server_identifier="" probe_rc=0
+ if [[ "$DHCP_MODE" != "kea" ]]; then
+  print_skip "DHCP activation preflight: DHCP_MODE is '$DHCP_MODE', not kea"
+  return 0
+ fi
+ print_step "DHCP activation preflight"
+ printf "  Probe-only check: the dhcp container probes the LAN once; no DHCP server starts.\n"
+ svc=$(prod_env_default DHCP_SERVICE) || exit $?
+ running=$(stack_container_ids "$INSTALL_DIR" "$env_file" --status running "$svc") || exit $?
+ if [[ -z "$running" ]]; then
+  DHCP_RUNLEVEL=off stack_compose "$INSTALL_DIR" "$env_file" up -d --no-deps "$svc" \
+   || die "Failed to start $svc for the DHCP probe (exit $?)."
+ fi
+ output=$(stack_compose "$INSTALL_DIR" "$env_file" exec -T "$svc" lancache-ng ui dhcp-probe) || probe_rc=$?
+ if [[ -z "$running" ]]; then
+  stack_compose "$INSTALL_DIR" "$env_file" stop "$svc" || die "Failed to stop $svc again (exit $?)."
+ fi
+ if [[ "$probe_rc" -ne 0 ]] || ! count=$(json_value '.servers | length' "$output") \
+  || ! error=$(json_value .error "$output") || [[ -n "$error" ]]; then
+  print_warn "DHCP discovery preflight did not complete: ${error:-no probe answer}"
+  print_warn "Kea activation will require an explicit confirmation because the safety check did not complete."
+ elif [[ "$count" != 0 ]]; then
+  server_identifier=$(json_value '.servers[0].server' "$output") || die "Cannot read the probe answer (exit $?)."
+  print_warn "An existing DHCP server answered before Kea activation: ${server_identifier:-unknown}"
+  print_warn "Kea would become a second active DHCP server if you continue."
+ else
+  print_ok "No DHCP server answer was detected before Kea activation."
+  return 0
+ fi
+ confirm "Continue with Kea activation anyway?" "N" || die "Cancelled DHCP activation."
+## command_available 2014
+ command -v "$1" > /dev/null
+## install_packages 2064
+ local reason="$1" manager
+ shift
+ local packages=("$@")
+ announce_install "$reason" "${packages[@]}"
+ manager=$(host_package_manager) || return $?
+ case "$manager" in
+  apt-get)
+   apt_index_refresh "${packages[*]} not installed."
+   apt_install "${packages[@]}"
+   ;;
+  dnf|yum) rpm_install "$manager" "${packages[@]}" ;;
+  pacman) pacman -Syu --noconfirm "${packages[@]}" ;;
+  apk) apk_install "${packages[@]}" ;;
+  *) die "No supported package manager found. Please install these packages manually, then rerun setup.sh: ${packages[*]}" ;;
+ esac
+## apt_package_candidate_version 2109
+ local policy
+ policy=$(apt-cache policy "$1") || die "apt-cache policy $1 failed (exit $?)."
+ awk '/^[[:space:]]*Candidate:/ {print $2; exit}' <<< "$policy"
+## install_docker_apt_repo 2194
+ local os_id="" codename="" repo_file="" dpkg_arch="" key_dir="" key_file=""
+ os_id=$(os_release_field ID) || exit $?
+ codename=$(os_release_field VERSION_CODENAME) || exit $?
+ case "$os_id" in
+  debian|ubuntu) ;;
+  *)
+   die "Docker's apt repository is only configured automatically on Debian and Ubuntu. Please install Docker and Docker Compose manually, then rerun setup.sh."
+   ;;
+ esac
+ if [[ -z "$codename" ]] && command_available lsb_release; then
+  codename=$(lsb_release -cs) || die "lsb_release -cs failed (exit $?)."
+ fi
+ [[ -n "$codename" ]] \
+  || die "Could not determine the apt distribution codename. Please install Docker and Docker Compose manually, then rerun setup.sh."
+ repo_file="/etc/apt/sources.list.d/docker.list"
+ key_dir="/etc/apt/keyrings"
+ key_file="$key_dir/docker.gpg"
+ apt_index_refresh "Docker's repository was not added."
+ apt_install ca-certificates curl gnupg \
+  || die "Failed to install ca-certificates, curl and gnupg (exit $?)."
+ install -m 0755 -d "$key_dir" || die "Failed to create $key_dir (exit $?)."
+ curl -fsSL "$DOCKER_REPO_URL/$os_id/gpg" \
+  | gpg --batch --yes --dearmor -o "$key_file" \
+  || die "Failed to install Docker's apt signing key (exit $?)."
+ chmod a+r "$key_file" || die "Failed to make Docker's apt signing key readable (exit $?)."
+ dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
+ printf 'deb [arch=%s signed-by=%s] %s/%s %s stable\n' \
+  "$dpkg_arch" "$key_file" "$DOCKER_REPO_URL" "$os_id" "$codename" > "$repo_file" \
+  || die "Failed to write $repo_file (exit $?)."
+ apt_index_refresh "Docker's repository was just added."
+## install_docker_apt 2243
+ local part="$1" what="Docker and the Docker Compose plugin" compose_package="" buildx_package=""
+ local -a docker_packages=()
+ [[ "$part" != compose ]] || what="the Docker Compose plugin"
+ [[ "$part" != buildx ]] || what="Docker Buildx"
+ apt_index_refresh "$what was not installed."
+ if [[ "$part" != buildx ]]; then
+  compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+  if [[ -z "$compose_package" ]]; then
+   print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
+   install_docker_apt_repo
+   compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+   [[ -n "$compose_package" ]] \
+    || die "No Docker Compose v2 package found. Please install $what manually, then rerun setup.sh."
+  fi
+ fi
+ if [[ "$part" = compose ]]; then
+  apt_install "$compose_package" || die "Failed to install $compose_package (exit $?)."
+  return 0
+ fi
+ buildx_package=$(first_apt_package apt_package_available "${APT_BUILDX_PACKAGES[@]}") || die "Cannot look up the Buildx apt package (exit $?)."
+ if [[ "$part" = buildx ]]; then
+  [[ -n "$buildx_package" ]] \
+   || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
+  apt_install "$buildx_package" || die "Failed to install $buildx_package (exit $?)."
+  return 0
+ fi
+ if [[ "$compose_package" = "$DOCKER_COMPOSE_PLUGIN" ]]; then
+  docker_packages=("${DOCKER_CE_PACKAGES[@]}")
+ else
+  docker_packages=("$APT_DOCKER_ENGINE")
+ fi
+ docker_packages+=("$compose_package")
+ [[ -n "$buildx_package" ]] && docker_packages+=("$buildx_package")
+ apt_install "${docker_packages[@]}" || die "Failed to install ${docker_packages[*]} (exit $?)."
+ if [[ "${docker_packages[0]}" = "$APT_DOCKER_ENGINE" ]]; then
+  ensure_apt_docker_client
+ fi
+## rpm_legacy_docker_package_list 2319
+ rpm_installed_package_list \
+  docker \
+  docker-client \
+  docker-client-latest \
+  docker-common \
+  docker-latest \
+  docker-latest-logrotate \
+  docker-logrotate \
+  docker-selinux \
+  docker-engine-selinux \
+  docker-engine
+## FEHLT rpm_conflicting_docker_packages_for
+## rpm_conflicting_docker_packages 2336
+ local os_id
+ os_id=$(os_release_field ID) || exit $?
+ if [[ "$os_id" = fedora ]]; then
+  rpm_installed_package_list podman-docker "$FEDORA_DOCKER_ENGINE"
+  rpm_legacy_docker_package_list
+ else
+  rpm_legacy_docker_package_list
+  rpm_installed_package_list \
+   podman \
+   runc
+ fi
+## install_docker_parts 2463
+ local part="$1" manager reason="Docker is missing" what="Docker" manual="Docker and the Docker Compose plugin"
+ local -a buildx=() rpm_packages=() pacman_packages=("${PACMAN_DOCKER_PACKAGES[@]}") apk_packages=("${APK_DOCKER_PACKAGES[@]}")
+ local apt_list="$APT_DOCKER_ENGINE, one of ${APT_COMPOSE_PACKAGES[*]}, Buildx when the index has one"
+ local rpm_list="${DOCKER_RPM_PACKAGES[*]}"
+ manager=$(host_package_manager) || exit $?
+ if [[ "$part" = compose ]]; then
+  reason="Docker Compose plugin missing" what="Docker Compose" manual="the Docker Compose plugin"
+  rpm_packages=("$DOCKER_COMPOSE_PLUGIN") pacman_packages=("$PACMAN_COMPOSE") apk_packages=("$APK_COMPOSE")
+  apt_list="one of ${APT_COMPOSE_PACKAGES[*]}" rpm_list="$DOCKER_COMPOSE_PLUGIN"
+ elif [[ "$part" = buildx ]]; then
+  reason="Docker Buildx missing" what="Docker Buildx" manual="Docker Buildx"
+  docker_buildx_packages_into buildx "$manager"
+  rpm_packages=("${buildx[@]}") pacman_packages=("${buildx[@]}") apk_packages=("${buildx[@]}")
+  apt_list="one of ${buildx[*]}" rpm_list="${buildx[*]}"
+ fi
+ case "$manager" in
+  apt-get)
+   announce_install "$reason" "$apt_list"
+   install_docker_apt "$part" || die "Failed to install $what."
+   ;;
+  dnf|yum)
+   if [[ "$part" = compose || "$part" = buildx ]] && docker_is_from_fedora; then
+    [[ "$part" = buildx ]] || rpm_packages=("$FEDORA_COMPOSE")
+    install_packages "$reason." "${rpm_packages[@]}" || die "Failed to install $what."
+   else
+    announce_install "$reason, from Docker's RPM repository" "$rpm_list"
+    install_docker_rpm "$manager" "${rpm_packages[@]}" || die "Failed to install $what."
+   fi
+   ;;
+  pacman)
+   install_packages "$reason." "${pacman_packages[@]}" || die "Failed to install $what."
+   ;;
+  apk)
+   install_packages "$reason." "${apk_packages[@]}" || die "Failed to install $what."
+   ;;
+  *)
+   die "No supported package manager found. Please install $manual manually, then rerun setup.sh."
+   ;;
+ esac
+ verify_docker_installation
+ [[ "$part" != buildx ]] || require_docker_buildx "pull the LanCache-NG images"
+## ensure_docker_userland_proxy 2549
+ local file want current new service_manager
+ file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
+ want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
+ current="unset"
+ if [[ -f "$file" ]]; then
+  current=$(jq -r 'if has("userland-proxy") then ."userland-proxy" | tostring else "unset" end' "$file") \
+   || die "Cannot read $file as JSON (exit $?); Docker was not changed."
+ fi
+ [[ "$current" == "$want" ]] && return 0
+ print_step "Docker userland-proxy: $current -> $want"
+ service_manager=$(host_service_manager) || exit $?
+ if [[ -z "$service_manager" ]]; then
+  print_warn "Neither systemd nor OpenRC runs here, so setup.sh cannot restart Docker; Docker unchanged. Set \"userland-proxy\": $want in $file and restart Docker yourself."
+  return 0
+ fi
+ printf "  Docker restarts once; every container on this host restarts with it.\n"
+ if ! terminal_available; then
+  print_warn "No terminal: Docker unchanged. Run this setup.sh command again in a terminal to apply it."
+  return 0
+ fi
+ confirm "Change it and restart Docker now?" "Y" || {
+  print_warn "Skipped; Docker unchanged."
+  return 0
+ }
+ local had_file=0
+ mkdir -p -- "${file%/*}" || die "Cannot create ${file%/*} (exit $?)."
+ if [[ -f "$file" ]]; then
+  had_file=1
+  copy_with_attributes --content "$file" "$file.bak" || die "Cannot back up $file (exit $?)."
+  new=$(jq --argjson v "$want" '."userland-proxy" = $v' "$file") \
+   || die "Cannot update $file (exit $?); Docker was not changed."
+ else
+  new=$(jq -n --argjson v "$want" '{"userland-proxy": $v}') \
+   || die "Cannot write $file (exit $?)."
+ fi
+ write_file_atomically "$file" 0644 <<< "$new" || die "Cannot replace $file (exit $?)."
+ local stack_ran=0
+ if host_unit_exists "$STACK_UNIT" && host_unit_active "$STACK_UNIT"; then stack_ran=1; fi
+ if ! ( host_unit_action "$DOCKER_UNIT" restart ); then
+  if [[ "$had_file" = 1 ]]; then
+   copy_with_attributes --content "$file.bak" "$file" || die "Docker did not restart, and putting $file.bak back failed (exit $?)."
+  else
+   rm -f -- "$file" || die "Docker did not restart, and removing the new $file failed (exit $?)."
+  fi
+  die "Docker did not restart; $file is as before. Check Docker, then rerun setup.sh."
+ fi
+ local old_file="there was no $file before"
+ [[ "$had_file" = 0 ]] || old_file="the old file is $file.bak"
+ wait_for_docker_daemon "Docker does not answer after the restart; $old_file"
+ [[ "$stack_ran" = 0 ]] || ( host_unit_action "$STACK_UNIT" start ) \
+  || print_warn "The stack did not start again after the Docker restart; the next steps go on."
+ print_ok "Docker userland-proxy is $want"
+## install_health_gate_tools 2670
+ install_missing_tools curl dig jq
+## install_secret_generator_tools 2677
+ local generators tools_text
+ local -a generator_tools=()
+ generators=$(lancache_sot_list secret_generators runtime) || exit $?
+ tools_text=$(awk 'NF { print $2 }' <<< "$generators" | sort -u) \
+  || die "Failed to read the secret generator tools (exit $?)."
+ mapfile -t generator_tools <<< "$tools_text" || exit $?
+ install_missing_tools "${generator_tools[@]}"

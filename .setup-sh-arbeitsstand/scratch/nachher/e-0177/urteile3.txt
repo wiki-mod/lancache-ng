@@ -1,0 +1,85 @@
+started_stack_health_gate|besteht: Hinweis nennt „setup.sh debug“ ohne Ordner
+rollback_stack_update|besteht: Verdacht, nimmt die neueste Sicherung nach Namen; das Update sichert unter der Sperre direkt davor, daher in der Regel die eigene. checkout -f nur nach geprüftem sauberem Checkout, zu bestätigen
+apply_stack_update_ordered|besteht: letzter Schritt wartet nur wait_services, wait_for_whole_stack rechnet UI-Zeit dazu
+stack_update_step|kein Mangel: die Schritte setzen keine Werte für später
+channel_checkout_target|besteht: „lokale Arbeit“ hier nur als Änderung, remove_root_checkout prüft auch Commits und Stash
+I-0349|besteht: Dateiliste, override-Namen in COMPOSE_OVERRIDE_FILES getrennt; an der Deklaration zu bestätigen
+is_channel_root_dir|behoben: realpath wird geprüft
+is_channel_layout_repo|behoben: nutzt is_channel_root_dir
+set_active_channel_dir|behoben: der Rückweg ruft diese Funktion auf
+channel_code_checkout|besteht: Ergebnis über drei globale Variablen
+install_repo_follow_channel|besteht: Pfade als Text verglichen; ungleiche Schreibweise führt nur zu einem weiteren Neustart des Skripts, zu erproben
+remove_root_checkout|behoben: remove_stack_settings vergleicht mit dem neuen Ort; temporäre Datei räumt work_path auf
+switch_channel_dir_and_resume|behoben: ein Kopierweg copy_stack_settings, Link wechselt erst nach dem Laden der Images
+update_code_plan|besteht: setzt nebenbei LANCACHE_CHANNEL_PINS
+update_resume_handoff|besteht: Verdacht, Werte kommen aus der Umgebung; ob der Kopfteil sie überschreibt, am heutigen Kopf zu prüfen (Zeilen 5962 und 5963)
+stack_container_drift|besteht: ein Fehler gilt als Grund für ein Update, wird aber genannt
+update_pending_reasons|behoben: jede Zuweisung wird geprüft
+perform_stack_update_flow|teils behoben: ein Rückweg, eine Sperre; userland-proxy und alte Schlüsselnamen werden weiter vor der Sicherung geändert
+cmd_update|besteht: resolve_stack_dir hier, geprüfte Form später im Ablauf
+cmd_compose|besteht: Befehlsform im Text
+stack_up|besteht: Rückgabe 3 für „Start gescheitert“ ist nur dieser Funktion und ihren Lesern bekannt
+cmd_openrc_loop|behoben: Zuweisungen werden geprüft, Kalenderwert kommt aus der SOT; „daily“ bleibt die einzige unterstützte Form
+cmd_auto_update|behoben: weist einen Secondary ab; zweiter Einstieg in denselben Ablauf bleibt gewollt
+lancache_testing_channel|besteht: Testkanal ist der erste andere Kanal der SOT, kein eigenes Merkmal
+merge_retired_ui_settings|besteht: alte UI-Werte überschreiben die .env; Namen UI_USER und UI_PASSWORD_HASH fest im Code
+cmd_converge_reconcile|besteht: eigene Prüfung auf docker-compose.yml neben compose_stack_available
+cmd_debug|behoben: verschiebt nichts mehr
+managed_secret_env_keys|besteht: gering, zwei Leser derselben SOT-Liste mit verschiedener Frage
+env_key_is_secret|besteht: Schlüssel ohne passenden Namen und ohne SOT-Eintrag bliebe sichtbar
+logbundle_collect_secret_values|behoben: Abbruch kommt über pipefail beim Aufrufer an
+logbundle_capture|kein Mangel: Zielordner ist neu und wird bei Abbruch gelöscht
+logbundle_redact_env_file|behoben: nutzt den einen Leser, unlesbare Datei wird zurückgehalten
+logbundle_named_volume_listing|kein Mangel: Fehlertext im Bundle ist hier die Meldung, das Bundle soll trotz Fehlern entstehen
+logbundle_host_path_listing|kein Mangel: wie logbundle_named_volume_listing, Exitcode steht im Text
+cmd_create_logs_for_issue|behoben: Aufräumen über on_exit, Zuweisungen geprüft; ui-data und kea-data bleiben fest im Code
+logbundle_cleanup|entfallen: ersetzt durch WORK_PATHS
+cmd_reset_to_last_known_good_config|besteht: ein Wort, das zufällig als Ordner existiert, gilt als Installationsordner; unbekannte Optionen werden nicht abgewiesen
+list_kea_snapshot_ids|besteht: Textsortierung, richtig nur bei gleich langen Nummern
+http_post_json|besteht: kein Zeitlimit bei curl, setup.sh kann hängen; zu erproben
+compose_config_value|behoben: Meldung nennt den Filter
+kea_ctrl_post|kein Mangel: Abbruch ist gewollt, Aufrufer prüfen
+kea_reply_check|besteht: nur das erste Element der Antwort; es wird nur ein Dienst gefragt
+kea_dhcp4_command|kein Mangel: $4 sind drei feste Befehle
+kea_snapshot_host_dir|entfallen: beide Stellen nutzen sot_dir_below
+reset_kea_to_last_known_good_config|besteht: scheitert config-write nach config-set, läuft Kea anders als gespeichert; Abbruch nennt das nicht. Nummer wird jetzt geprüft
+canonical_dns_zone|behoben: Fehler wird geprüft
+ui_container_exec|besteht: bei Erfolg geht alles außer der letzten Zeile verloren, auch Warnungen
+reset_stack_to_last_known_good_config|behoben: Auswahl in choose_snapshot, Zuweisungen geprüft
+reset_dns_to_last_known_good_config|behoben: Auswahl in choose_snapshot; zwei Antwortformen kommen vom Dienst
+env_keys_snapshot|behoben: Nachfolger bricht bei Lesefehler ab
+_env_keys_restore_locked|behoben: Nachfolger env_keys_write_locked prüft jede Zeile
+rollback_env_keys|behoben: Schreibfehler wird gemeldet
+apply_env_change_gated|behoben: Schreiben unter der Sperre und geprüft
+cmd_reset_sign_in|besteht: Neustart der UI ohne Prüfung auf „healthy“
+cmd_update_ip|besteht: unveränderte IPs lösen trotzdem Schreiben und Neustart aus; ohne HTTPS wird IP_HTTPS geleert. Verstößt gegen die Idempotenz, zu erproben
+_dns_upstream_conf_round|besteht: sucht Text in der ganzen Datei, alte Server fallen nicht auf
+cmd_configure_upstream_dns|besteht: zwei Rückwege nacheinander; erkennt „keine Änderung“, cmd_update_ip nicht
+check_dns_upstream_or_restore|besteht: liest eine globale Variable; Rückweg prüft jetzt den Zustand des Stacks
+lancache_repo_file_text|besteht: ohne Ref wird HEAD geladen; kein Zeitlimit bei curl
+secondary_name_rule|besteht: Regel als Text und als Prüfung getrennt
+is_secondary_name|kein Mangel: Fehler der SOT muss abbrechen
+same_secondary|behoben: Lesefehler ergibt „nicht gleich“
+assert_secondary_host_free|behoben: Ordnerliste aus host_stack_dirs; Prüfung wird nach der Docker-Installation wiederholt
+secondary_register_post|behoben: Fehlertexte in http_post_or_die
+own_secondary_dir|teils behoben: Ordnerliste gemeinsam; Namensvergleich im alten Layout weiter eigen
+cmd_secondary|teils behoben: Vorschau vor der Anmeldung, Token nicht mehr als Argument, eigene Werte bleiben, ungesunder Start ist ein Fehler. Bleibt: sehr lang (623 Zeilen im Körper) und parallel zum Ablauf der Installation
+old_secondary_act|besteht: für deploy/prod tun stop und rm nichts, der neue Start ersetzt den Container; Container werden direkt über docker gesteuert
+secondary_start_failed|behoben: env-Datei wird aufgelöst; „runs again“ folgt auf einen geprüften Start, nicht auf „healthy“
+load_script_dir_sot|behoben: _ENV_LOCK_WAIT wird zurückgesetzt
+I-0444|besteht: zusätzliche Argumente mancher Befehle werden still ignoriert; Ausnahmeliste der Hilfe als weitere Befehlsliste
+I-0445|besteht: Befehlsform im Text, Versionen auch im Log-Bundle
+I-0446|besteht: Rückfrage „Overwrite?“ sagt nicht, welche Werte bleiben; Vergleich der Ordner ist behoben
+I-0447|besteht: IP-Abfrage gleicht der in cmd_update_ip und cmd_secondary; Portprüfung ist gemeinsam
+I-0448|besteht: Datenordner wird angelegt, bevor alle Fragen beantwortet sind
+I-0449|besteht: vorhandene Werte sind bei erneuter Installation keine Vorgabe
+I-0450|besteht: kein Abgleich, ob Pool und Gateway im Subnetz liegen; UPSTREAM_DHCP_IP steht auch ohne Relay in der .env
+I-0451|behoben: ein Weg über prod_state_dir_for_key
+I-0452|besteht: vorhandenes ALLOW_INSECURE_UI ist keine Vorgabe, Benutzername wird nicht geprüft; HTTP-IP wird jetzt angeboten
+I-0453|behoben: Rückweg stellt alte Einstellungen wieder her, Zuweisungen geprüft; Funktionen stehen weiter in einem if-Block
+render_initial_env|besteht: Liste der Schlüssel neben env_text in cmd_secondary
+validate_initial_env|besteht: liest den eigenen Funktionstext, zweiter Prüfweg neben validate_env_value in cmd_secondary
+I-0456|besteht: erneute Installation übernimmt nur einen Teil der alten Werte, die übrigen stehen nur in der Kopie; chown-Fehler bleibt eine Warnung
+I-0457|besteht: Übersicht kommt nach dem Schreiben der .env; bei proxy und relay steht „DHCP server: disabled“
+I-0458|teils behoben: scheitert der Pull, kommen alte Einstellungen zurück; das schon angezeigte neue Passwort gilt dann nicht
+I-0459|teils behoben: Prüfung der Upstream-Server nur bei gesundem Stack; Endstatus siehe Schluss der Datei

@@ -1,0 +1,33 @@
+== Name mit Punkt am Ende gültig?
+lan: ja
+lan.: ja
+a..b: nein
+.lan: nein
+10.20: ja
+a_b: nein
+== DNS-Server zerlegen
+192.0.2.1 -> host=192.0.2.1 port= rc=0
+192.0.2.1:53 -> host=192.0.2.1 port=53 rc=0
+[2001:db8::1]:53 -> host=2001:db8::1 port=53 rc=0
+[2001:db8::1] -> host=[2001:db8::1] port= rc=0
+2001:db8::1 -> host=2001:db8::1 port= rc=0
+192.0.2.1: -> host=192.0.2.1 port= rc=1
+== nächste IP
+192.0.2.10 -> 192.0.2.11 gültig: ja
+192.0.2.254 -> 192.0.2.255 gültig: ja
+192.0.2.255 -> 192.0.2.256 gültig: nein
+== Schnittstellenname mit 16 Zeichen
+ja
+== echte Werte als Platzhalter?
+Sommer_here: ja
+xK9changeme2: nein
+lancache_mein_secret: ja
+normal123: nein
+== Markerliste leer
+ja
+== 5000 kleine Dateien im Vergleich
+5001
+
+real	0m12.835s
+user	0m9.534s
+sys	0m3.909s

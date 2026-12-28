@@ -1,0 +1,680 @@
+## write_lancache_systemd_units 4811
+ local stack_dir="$1" setup_sh unit_dir
+ local docker_unit="$DOCKER_UNIT" timer_target="timers.target" defaults
+ local converge_minutes boot_minutes restart_seconds update_calendar update_spread
+ setup_sh=$(unit_setup_sh "$stack_dir") || exit $?
+ defaults=$(runtime_defaults_list) || exit $?
+ unit_dir=$(runtime_default_in "$defaults" SYSTEMD_UNIT_DIR) || exit $?
+ converge_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_INTERVAL_MINUTES) || exit $?
+ boot_minutes=$(runtime_default_in "$defaults" CONVERGE_TIMER_BOOT_DELAY_MINUTES) || exit $?
+ restart_seconds=$(runtime_default_in "$defaults" STACK_UNIT_RESTART_SECONDS) || exit $?
+ update_calendar=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_CALENDAR) || exit $?
+ update_spread=$(runtime_default_in "$defaults" AUTO_UPDATE_TIMER_SPREAD) || exit $?
+ local work_dir="${stack_dir//%/%%}"
+ setup_sh=$(systemd_word "$setup_sh" 1) || exit $?
+ stack_dir=$(systemd_word "$stack_dir") || exit $?
+ local compose="$setup_sh compose $stack_dir"
+ write_file_atomically "$unit_dir/$STACK_UNIT" 0644 <<EOF || die "Failed to write $STACK_UNIT."
+[Unit]
+Description=LanCache-NG
+After=$docker_unit
+Requires=$docker_unit
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=$work_dir
+ExecStart=$compose up -d
+ExecStop=$compose down
+Restart=on-failure
+RestartSec=$restart_seconds
+[Install]
+WantedBy=multi-user.target $docker_unit
+EOF
+ write_file_atomically "$unit_dir/$CONVERGE_SERVICE_UNIT" 0644 <<EOF || die "Failed to write $CONVERGE_SERVICE_UNIT."
+[Unit]
+Description=LanCache-NG Convergence Check
+After=$docker_unit
+[Service]
+Type=oneshot
+WorkingDirectory=$work_dir
+ExecStart=$setup_sh converge-tick $stack_dir
+EOF
+ write_file_atomically "$unit_dir/$CONVERGE_TIMER_UNIT" 0644 <<EOF || die "Failed to write $CONVERGE_TIMER_UNIT."
+[Unit]
+Description=LanCache-NG Convergence Timer
+[Timer]
+OnBootSec=$boot_minutesmin
+OnUnitActiveSec=$converge_minutesmin
+Unit=$CONVERGE_SERVICE_UNIT
+[Install]
+WantedBy=$timer_target
+EOF
+ write_file_atomically "$unit_dir/$AUTO_UPDATE_SERVICE_UNIT" 0644 <<EOF || die "Failed to write $AUTO_UPDATE_SERVICE_UNIT."
+[Unit]
+Description=LanCache-NG Scheduled Automatic Update
+After=$docker_unit
+Requires=$docker_unit
+[Service]
+Type=oneshot
+WorkingDirectory=$work_dir
+ExecStart=$setup_sh auto-update $stack_dir
+EOF
+ write_file_atomically "$unit_dir/$AUTO_UPDATE_TIMER_UNIT" 0644 <<EOF || die "Failed to write $AUTO_UPDATE_TIMER_UNIT."
+[Unit]
+Description=LanCache-NG Scheduled Automatic Update Timer
+[Timer]
+OnCalendar=$update_calendar
+RandomizedDelaySec=$update_spread
+Persistent=true
+Unit=$AUTO_UPDATE_SERVICE_UNIT
+[Install]
+WantedBy=$timer_target
+EOF
+ systemctl daemon-reload || die "systemctl daemon-reload failed (exit $?)."
+## sync_repo_to_code_ref 4977
+ local repo_dir="$1" ref="$2" channel="${3:-}" commit="${4:-}"
+ require_clean_repo "$repo_dir"
+ pin_channel_stack "$repo_dir" "$ref"
+ [[ -n "$commit" ]] || commit=$(channel_ref_commit "$repo_dir" "$ref") || exit $?
+ [[ -z "$channel" ]] || require_images_fit "$repo_dir" "$commit" "$ref" "$channel"
+ if git_ref_exists "$repo_dir" "$ORIGIN_BRANCHES/$ref"; then
+  if git_ref_exists "$repo_dir" "refs/heads/$ref"; then
+   unpushed_commit "$repo_dir" "refs/heads/$ref" "^$commit"
+   [[ -z "$UNPUSHED_COMMIT" ]] \
+    || die "Existing repository at $repo_dir has local commits on $ref that the target does not contain (first: $UNPUSHED_COMMIT). Push or move them first, then rerun setup.sh."
+  fi
+  git -C "$repo_dir" checkout -B "$ref" "$commit" \
+   || die "Failed to set $ref of $repo_dir to $commit."
+ else
+  git -C "$repo_dir" checkout --detach "$commit" \
+   || die "Failed to detach $repo_dir at $ref ($commit)."
+ fi
+## channel_ref_commit 5004
+ local repo_dir="$1" ref="$2" name
+ git -C "$repo_dir" fetch --prune --tags origin \
+  || die "Failed to refresh repository metadata for $repo_dir."
+ if channel_follows_images "$ref"; then
+  channel_stack_commit "$repo_dir" "$ref"
+  return
+ fi
+ for name in "$ORIGIN_BRANCHES/$ref" "$ref"; do
+  git_ref_exists "$repo_dir" "$name^{commit}" || continue
+  commit_of_ref "$repo_dir" "$name"
+  return 0
+ done
+ git -C "$repo_dir" fetch --quiet origin "$ref" \
+  && git -C "$repo_dir" rev-parse --verify --quiet "FETCH_HEAD^{commit}" && return 0
+ die "Branch, tag or commit '$ref' is not on origin of $repo_dir; check LANCACHE_IMAGE_TAG or LANCACHE_SETUP_GIT_REF."
+## deploy_prod_repo_root 5041
+ local install_dir="$1"
+ realpath -m "$install_dir/../.."
+## deploy_prod_repo_input_paths 5064
+ local install_dir="$1" repo_root rels rel value
+ local -a composes
+ install_dir_is prod "$install_dir" || return 0
+ repo_root=$(deploy_prod_repo_root "$install_dir") || exit $?
+ composes=("$install_dir"/docker-compose*.y*ml)
+ [[ -e "${composes[0]}" ]] || return 0
+ rels=$(awk '!/^[[:space:]]*#/ {
+   while (match($0, /\.\.\/\.\.\/[^:" ]+/)) { print substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH) }
+  }' "${composes[@]}") || die "Failed to read the compose files of $install_dir (exit $?)."
+ rels=$(sort -u <<< "$rels") || exit $?
+ while IFS= read -r rel; do
+  while [[ "$rel" =~ \$\{SOT_([A-Z0-9_]+)\} ]]; do
+   value=$(prod_env_default "${BASH_REMATCH[1]}") || exit $?
+   rel="${rel/"${BASH_REMATCH[0]}"/"$value"}"
+  done
+  [[ -n "$rel" && -e "$repo_root/${rel#../../}" ]] && printf '%s\n' "$repo_root/${rel#../../}"
+ done <<< "$rels"
+ true
+## psl_file_is_valid 5094
+ local file="$1" markers marker
+ local -a list=()
+ [[ -s "$file" ]] || return 1
+ markers=$(prod_env_default NGINX_PSL_MARKERS) || exit $?
+ IFS=, read -ra list <<< "$markers" || return $?
+ for marker in "${list[@]}"; do
+  grep -qF -- "$marker" "$file" || return 1
+ done
+## psl_backup_list 5117
+ local dir="$1" f
+ for f in "$dir"/*.gz; do
+  if [[ -f "$f" ]]; then
+   ls -1t -- "$dir"/*.gz || exit $?
+  fi
+  break
+ done
+## psl_backup 5130
+ local file="$1" name dir keep sum gz n=0 f list
+ name=$(prod_env_default NGINX_PSL_FILE) || exit $?
+ keep=$(prod_env_default NGINX_PSL_BACKUP_KEEP) || exit $?
+ dir=$(psl_backup_dir) || exit $?
+ mkdir -p "$dir" || die "Failed to create the PSL backup dir $dir (exit $?)."
+ sum=$(sha256sum "$file") || die "Failed to hash $file (exit $?)."
+ gz="$dir/${name%.*}-${sum%% *}.${name##*.}.gz"
+ if [[ ! -s "$gz" ]]; then
+  write_file_atomically "$gz" 0644 -- gzip -c "$file" \
+   || die "Failed to back up $file to $gz (exit $?)."
+ fi
+ touch "$gz" || die "Failed to mark $gz as newest backup (exit $?)."
+ list=$(psl_backup_list "$dir") || die "Failed to list the PSL backups in $dir (exit $?)."
+ while IFS= read -r f; do
+  [[ -n "$f" ]] || continue
+  n=$((n + 1))
+  [[ "$n" -le "$keep" ]] || rm -f -- "$f" || die "Failed to remove the old PSL backup $f (exit $?)."
+ done <<< "$list"
+ print_ok "Old Public Suffix List backed up to $gz"
+## ensure_public_suffix_list 5183
+ local repo_root="$1" url dest tmp
+ url=$(prod_env_default NGINX_PSL_URL) || exit $?
+ dest=$(psl_repo_path) || exit $?
+ dest="$repo_root/$dest"
+ print_step "Loading the Public Suffix List"
+ install_missing_tools curl
+ work_path tmp
+ if curl -fsSL --retry 3 -o "$tmp" "$url" && psl_file_is_valid "$tmp"; then
+  if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest"; then
+   print_ok "Public Suffix List is current"
+   return 0
+  fi
+  if psl_file_is_valid "$dest"; then
+   psl_backup "$dest"
+  fi
+  write_file_atomically "$dest" 0644 < "$tmp" \
+   || die "Failed to put the Public Suffix List in $dest (exit $?)."
+  print_ok "Public Suffix List updated from $url"
+  return 0
+ fi
+ if psl_file_is_valid "$dest"; then
+  print_warn "No valid Public Suffix List from $url; the current list stays."
+  return 0
+ fi
+ ! psl_restore_backup "$dest" "$tmp" || return 0
+ die "No valid Public Suffix List: the download from $url failed and no backup exists. Check network access and run setup.sh again."
+## phc_env_form 5215
+ printf '%s' "$1" | base64 -w 0 | tr '+/' '-_' | tr -d '='
+## set_ui_password_hash 5222
+ local env_file="$1" password="$2" salt args phc hash
+ local -a argon_args=()
+ [[ "${#password}" -le 127 ]] \
+  || die "The Admin UI password is longer than 127 characters; choose a shorter one."
+ die_if_env_local_sets UI_AUTH_PASSWORD_HASH "$env_file"
+ install_missing_tools argon2
+ args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
+ read -ra argon_args <<< "$args" || return $?
+ salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
+ phc=$(printf '%s' "$password" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
+  || die "Failed to hash the Admin UI password (exit $?); $env_file holds no password hash."
+ hash=$(phc_env_form "$phc") || die "Failed to encode the Admin UI password hash (exit $?)."
+ set_env_key UI_AUTH_PASSWORD_HASH "$hash" "$env_file"
+## ensure_ui_password_hash 5247
+ local env_file="$1" password user missing=0
+ if env_key_has_usable_secret UI_AUTH_PASSWORD "$env_file"; then
+  password=$(get_env_var UI_AUTH_PASSWORD "$env_file") || exit $?
+  set_ui_password_hash "$env_file" "$password" || exit $?
+  remove_env_key UI_AUTH_PASSWORD "$env_file" || exit $?
+  print_ok "Admin UI password stored as an Argon2id hash; the plaintext value was removed"
+  return 0
+ fi
+ remove_env_key UI_AUTH_PASSWORD "$env_file" || exit $?
+ ui_password_missing "$env_file" || missing=$?
+ [[ "$missing" != 2 ]] \
+  || print_ok "Admin UI sign-in stays off (ALLOW_INSECURE_UI in $env_file)"
+ [[ "$missing" = 0 ]] || return 0
+ user=$(get_env_var UI_AUTH_USER "$env_file") || exit $?
+ password=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
+ set_ui_password_hash "$env_file" "$password" || exit $?
+ print_ok "Generated missing Admin UI password because UI_AUTH_USER is set"
+ print_new_ui_password "$user" "$password" "$env_file"
+## shell_or_env_value 5323
+ local key="$1" env_file="${2:-}" value="${!1:-}"
+ if [[ -z "$value" && -n "$env_file" && -f "$env_file" ]]; then
+  value=$(get_env_var "$key" "$env_file") || exit $?
+ fi
+ printf '%s\n' "$value"
+## config_prod_moved_keys 5424
+ printf '%s\n' 'dns-standard PROXY_IP IP_HTTP' 'dns-ssl PROXY_IP IP_HTTPS' 'watchdog SSL_ENABLED' \
+  'proxy CACHE_MAX_SIZE' 'proxy CACHE_MEM_MB' 'proxy CACHE_SLICE_SIZE' 'proxy CACHE_VALID_HIT' \
+  'proxy CACHE_VALID_ANY' 'proxy CACHE_INACTIVE' 'proxy NGINX_UPSTREAM_RESOLVER' \
+  'proxy PROXY_SECURITY_MODE' 'proxy PROXY_ALLOWED_CLIENT_CIDRS' 'dhcp DHCP_SUBNET' \
+  'dhcp DHCP_RANGE_START' 'dhcp DHCP_RANGE_END' 'dhcp DHCP_GATEWAY' 'dhcp-proxy DHCP_SUBNET_START' \
+  'dhcp-proxy DHCP_DNS_PRIMARY' 'dhcp-proxy DHCP_DNS_SECONDARY' 'dhcp-proxy UPSTREAM_DHCP_IP' \
+  'dhcp-proxy DHCP_RELAY_LOCAL_ADDR' 'dhcp-proxy DHCP_PROXY_INTERFACE' 'dhcp-proxy DHCP_PROXY_ROUTER' \
+  'dhcp-proxy DHCP_NTP_SERVERS' 'dhcp-proxy DHCP_PROXY_DOMAIN' 'dhcp-proxy DHCP_PROXY_BOOT_FILENAME' \
+  'dhcp-proxy DHCP_PROXY_BOOT_SERVER' \
+  'dhcp-proxy DHCP_PROXY_PXE_BOOT_SERVER' 'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_BIOS' \
+  'dhcp-proxy DHCP_PROXY_PXE_BOOT_FILENAME_UEFI' \
+  'watchdog CACHE_VALID_DAYS' 'ntp NTP_UPSTREAM_SERVERS' 'ntp NTP_ALLOWED_CLIENT_CIDRS' \
+  'cachehamster CACHEHAMSTER_URLS' 'proxy CACHE_MIN_FREE' 'dns-standard LOG_QUERIES' \
+  'dns-standard ROOT_ZONE_MIRROR' 'dhcp DHCP_DOMAIN' 'dhcp DHCP_NTP_SERVERS' 'dhcp DHCP_DDNS_ENABLED'
+## adopt_moved_config_prod_keys 5444
+ local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env value current
+ install_dir_is prod "$install_dir" || return 0
+ repo_root=$(legacy_repo_root "$install_dir") \
+  || die "Cannot resolve the repository root of $install_dir (exit $?)."
+ rows=$(config_prod_moved_keys) || exit $?
+ while read -r svc key target; do
+  local_env="$repo_root/config/prod/$svc.local.env"
+  env_raw_assignments "$key" "$local_env" exists only || continue
+  if [[ "$step" = drop ]]; then
+   remove_env_key "$key" "$local_env" || exit $?
+   print_ok "Moved $key from ${local_env##*/} into ${env_file##*/}${target:+ as $target}"
+   continue
+  fi
+  value=$(get_env_var "$key" "$local_env" last only) \
+   || die "Cannot read $key from $local_env (exit $?)."
+  if [[ -z "$target" ]]; then
+   adopt_old_env_value "$key" "$value" "$env_file" "$local_env" "Change or remove that line" || exit $?
+   continue
+  fi
+  current=$(get_env_var "$target" "$env_file") \
+   || die "Cannot read $target from $env_file (exit $?)."
+  [[ "$value" == "$current" ]] \
+   || die "$key=$value in $local_env differs from $target=$current in $env_file; both must be the same address. Set $target, remove $key from $local_env, then rerun setup.sh update."
+ done <<< "$rows"
+ [[ "$step" = drop ]] || return 0
+ local dir="$repo_root/config/prod" file left joined
+ [[ -d "$dir" ]] || return 0
+ for file in "$dir"/*.local.env; do
+  [[ -f "$file" ]] || continue
+  left=$(env_file_keys "$file") || exit $?
+  if [[ -n "$left" ]]; then
+   joined=$(lines_joined ', ' "$left") || exit $?
+   print_warn "Kept ${file##*/}: it still sets $joined, which no container reads. Move them into ${env_file##*/} or delete the file."
+   continue
+  fi
+  rm -f -- "$file" "$file.lock" || die "Failed to delete $file (exit $?)."
+  print_ok "Deleted the emptied legacy file ${file##*/}"
+ done
+ remove_empty_dirs_up "${dir%/*}" "${dir##*/}"
+## adopt_config_prod_edits 5516
+ local repo_root="$1" rel template local_env key raw head_raw head list in_head keys
+ local -a changed
+ list=$(config_prod_edited_files "$repo_root") || exit $?
+ mapfile -t changed <<< "$list" || exit $?
+ for rel in "${changed[@]}"; do
+  [[ -n "$rel" && "$rel" != *.local.env ]] || continue
+  template="$repo_root/$rel"
+  local_env="${template%.env}.local.env"
+  in_head=$(git -C "$repo_root" ls-tree --name-only HEAD -- "$rel") \
+   || die "Failed to look up $rel in HEAD of $repo_root (exit $?)."
+  if [[ -z "$in_head" ]]; then
+   print_warn "Leaving $rel unchanged: it is not part of the checkout"
+   continue
+  fi
+  head=$(git -C "$repo_root" show "HEAD:$rel") \
+   || die "Failed to read HEAD:$rel in $repo_root (exit $?)."
+  if [[ ! -e "$template" ]]; then
+   print_warn "Restoring $rel, which was deleted locally"
+  else
+   keys=$(env_file_keys "$template") || exit $?
+   while IFS= read -r key; do
+    [[ -n "$key" ]] || continue
+    raw=$(env_raw_assignments "$key" "$template" last) \
+     || die "Cannot read $key from $template (exit $?)."
+    head_raw=$(env_raw_assignments "$key" /dev/stdin last <<< "$head") \
+     || die "Cannot read $key from HEAD:$rel (exit $?)."
+    if [[ "$raw" != "$head_raw" ]] || ! env_raw_assignments "$key" /dev/stdin exists only <<< "$head"; then
+     set_env_assignment "$key" "$raw" "$local_env" || exit $?
+    fi
+   done <<< "$keys"
+  fi
+  git -C "$repo_root" checkout HEAD -- "$rel" \
+   || die "Failed to restore $rel after moving its edits to ${local_env##*/}."
+  print_ok "Moved local edits of $rel into ${local_env##*/}"
+ done
+## write_file_atomically 5557
+ target="$1"
+ shift
+ mode=""
+ if [[ $# -gt 0 && "$1" != "--" ]]; then
+  mode="$1"
+  shift
+ fi
+ [[ "${1:-}" != "--" ]] || shift
+ dir=$(dirname "$target") || exit $?
+ work_path tmp "$dir/.${target##*/}.tmp.XXXXXX"
+ if [[ -n "$mode" ]]; then
+  chmod "$mode" "$tmp" || die "Failed to set mode $mode on $tmp (exit $?)."
+ elif [[ -f "$target" ]]; then
+  chown --reference="$target" "$tmp" || die "Failed to preserve the owner of $target (exit $?)."
+  chmod --reference="$target" "$tmp" || die "Failed to preserve the mode of $target (exit $?)."
+ else
+  chmod 0600 "$tmp" || die "Failed to restrict $tmp (exit $?)."
+ fi
+ if [[ $# -gt 0 ]]; then
+  "$@" > "$tmp" || die "Failed to produce the content of $target (exit $?); it was not changed."
+ else
+  cat > "$tmp" || die "Failed to write the temporary file for $target (exit $?)."
+ fi
+ mv -- "$tmp" "$target" || die "Failed to replace $target (exit $?)."
+## replace_literal_in_file 5596
+ local file="$1" text
+ [[ -n "$2" ]] || die "Refusing to replace an empty string in $file."
+ text=$(OLD_TEXT="$2" NEW_TEXT="$3" awk '{
+  old = ENVIRON["OLD_TEXT"]; new = ENVIRON["NEW_TEXT"]; out = ""
+  while ((i = index($0, old)) > 0) { out = out substr($0, 1, i - 1) new; $0 = substr($0, i + length(old)) }
+  print out $0
+ }' "$file" && printf x) || die "Failed to rewrite $file (exit $?); it was not changed."
+ printf '%s' "${text%x}" | write_file_atomically "$file" \
+  || die "Failed to write $file (exit $?)."
+## cache_size_gb_from_env 5671
+ local size="${1,,}" per_gb=1 number
+ case "$size" in
+  *m) per_gb=1024 ;;
+  *k) per_gb=1048576 ;;
+  *) ;;
+ esac
+ number="${size%[gmk]}"
+ is_positive_integer "$number" || return 1
+ (( 10#$number % per_gb == 0 )) || return 1
+ printf '%s\n' "$(( 10#$number / per_gb ))"
+## host_image_platform 5734
+ case "$1" in
+  x86_64|amd64) printf 'linux/amd64\n' ;;
+  aarch64|arm64) printf 'linux/arm64\n' ;;
+  armv7l|armv7) printf 'linux/arm/v7\n' ;;
+  armv6l|armv6) printf 'linux/arm/v6\n' ;;
+  i386|i686) printf 'linux/386\n' ;;
+  ppc64le|s390x|riscv64) printf 'linux/%s\n' "$1" ;;
+  *) return 1 ;;
+ esac
+## assert_resolved_image_tag_platform_supported 5749
+ local registry="$1" prefix="$2" tag="$3"
+ local arch platform image single_platform inspect_text discovered_platforms plat_line plat_found=0 published_platforms
+ host_arch_and_platform arch platform
+ require_docker_buildx "verify that image tag '$tag' publishes a $platform image before continuing"
+ image=$(lancache_image_name "$registry" "$prefix" dns "$tag") || exit $?
+ single_platform=$(docker buildx imagetools inspect "$image" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}' 2>&1) \
+  || die "Failed to inspect $image to verify it publishes a $platform image ($single_platform). Check network access and registry reachability, then rerun setup.sh."
+ if [[ "$single_platform" =~ ^[a-z0-9]+/[a-z0-9]+$ && "$single_platform" != "unknown/unknown" ]]; then
+  discovered_platforms="$single_platform"
+ else
+  inspect_text=$(docker buildx imagetools inspect "$image" 2>&1) \
+   || die "Failed to inspect $image manifest to verify it publishes a $platform image ($inspect_text). Check network access and registry reachability, then rerun setup.sh."
+  discovered_platforms=$(printf '%s\n' "$inspect_text" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || exit $?
+ fi
+ [[ -n "$discovered_platforms" ]] \
+  || die "$image did not expose any usable platform metadata; cannot verify $platform support for tag '$tag'."
+ while IFS= read -r plat_line; do
+  if [[ "$plat_line" == "$platform" || "$plat_line" == "$platform"/* ]]; then plat_found=1; fi
+ done <<<"$discovered_platforms"
+ [[ "$plat_found" -eq 1 ]] \
+  || {
+   published_platforms=$(lines_joined ',' "$discovered_platforms") || exit $?
+   die "Image tag '$tag' does not publish a $platform image for this $arch host (published: $published_platforms). Choose a tag or channel that publishes $platform, then rerun setup.sh."
+  }
+## host_unit_active 5860
+ local unit="$1" manager
+ manager=$(host_service_manager) || return $?
+ case "$manager" in
+  systemd) systemctl is-active --quiet "$unit" ;;
+  openrc)
+   openrc_unit_status "$unit"
+   ;;
+  *) return 1 ;;
+ esac
+## host_unit_enabled 5875
+ local unit="$1" manager name runlevel
+ manager=$(host_service_manager) || return $?
+ case "$manager" in
+  systemd) systemctl is-enabled --quiet "$unit" ;;
+  openrc)
+   name=$(openrc_service_for_unit "$unit") || return $?
+   [[ -n "$name" ]] || return 1
+   runlevel=$(rc-update show default) || die "rc-update show default failed (exit $?)."
+   runlevel=$(awk '$2 == "|" { print $1 }' <<< "$runlevel") || exit $?
+   list_has "$name" "$runlevel"
+   ;;
+  *) return 1 ;;
+ esac
+## host_unit_action 5894
+ local unit="$1" action="$2" manager name out rc=0 limit
+ local -a words
+ manager=$(host_service_manager) || exit $?
+ [[ -n "$manager" ]] || die "Neither systemd nor OpenRC runs here; cannot $action $unit."
+ limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
+ limit=$(( limit + 60 ))
+ local -a via=(run_without_operation_lock)
+ case "$action $unit" in
+  *"start $STACK_UNIT" | *"start $DOCKER_UNIT") via=(let_units_start run_without_operation_lock) ;;
+  "stop $CONVERGE_TIMER_UNIT") via=(let_units_start run_without_operation_lock) ;;
+  *) ;;
+ esac
+ host_unit_words_into words "$unit" "$action"
+ name=$(host_unit_name "$unit") || exit $?
+ out=$("${via[@]}" timeout "$limit" "${words[@]}" 2>&1) || rc=$?
+ [[ "$rc" -ne 124 ]] || die "Could not $action $name within $limit s: $out"
+ [[ "$rc" -eq 0 ]] || die "Failed to $action $name (exit $rc): $out"
+## host_unit_command 5952
+ local -a words
+ host_unit_words_into words "$1" "$2"
+ printf '%s\n' "${words[*]}"
+## die_convergence_kept_paused 6173
+ keep_convergence_paused "$1 Manual recovery required."
+ rollback_is_over
+ print_recovery_help "$2"
+ exit 1
+## die_with_recovery_help 6192
+ print_error "$1"
+ print_recovery_help "${2:-}"
+ exit 1
+## convergence_resume_command 6201
+ local resume="" cmd
+ if [[ "$CONVERGENCE_TIMER_WAS_ENABLED" = "1" ]]; then
+  resume=$(host_unit_command "$CONVERGE_TIMER_UNIT" enable) || exit $?
+ fi
+ if [[ "$CONVERGENCE_TIMER_WAS_ACTIVE" = "1" ]]; then
+  cmd=$(host_unit_command "$CONVERGE_TIMER_UNIT" start) || exit $?
+  resume="${resume:+$resume && }$cmd"
+ fi
+ printf '%s\n' "$resume"
+## validate_lancache_image_tag 6249
+ ! is_fixed_image_tag "$1" || return 0
+ [[ "$1" != sha-* ]] \
+  || die "LANCACHE_IMAGE_TAG '$1' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
+ die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+## lancache_release_rows 6262
+ local kind="$1" sot="$LANCACHE_SOT" rows counts n_channel n_release
+ rows=$(sot_values_at release) || exit $?
+ rows=$(awk -F'\t' '
+  { n = split($1, p, ".") }
+  n == 3 && p[1] == "channels" {
+   if (!(p[2] in seen)) { seen[p[2]] = 1; print "channel", p[2] }
+   if (p[3] == "release_tags" && $2 == "true") print "release", p[2]
+   if (p[3] == "ref") print "ref", p[2], $2
+   if (p[3] == "source_ref") print "source", p[2], $2
+   if (p[3] == "former_names") {
+    gsub(/^\[|\] *$/, "", $2); m = split($2, list, / *, */)
+    for (i = 1; i <= m; i++) if (list[i] != "") print "former", list[i], p[2]
+   }
+  }
+  n == 2 && p[1] == "retired_channels" { print "retired", p[2], $2 }' <<< "$rows") \
+  || die "Failed to read the release block of $sot."
+ counts=$(awk '$1 == "channel" { c++ } $1 == "release" { r++ }
+  END { print c + 0, r + 0 }' <<< "$rows") || die "Failed to count the release rows of $sot."
+ read -r n_channel n_release <<< "$counts" || return $?
+ [[ "$n_channel" -ge 1 && "$n_release" -eq 1 ]] \
+  || die "$sot needs release channels and one release_tags channel."
+ awk -v k="$kind" '$1 == k { sub(/^[^ ]+ /, ""); print }' <<< "$rows"
+## derive_release_archive_image_tag 6323
+ local tag tags line joined
+ if [[ -e "$SCRIPT_DIR/.git" && -f "$PROD_COMPOSE" ]]; then
+  ( require_usable_checkout "$SCRIPT_DIR" ) || return 2
+  tags=$(checkout_head_tags "$SCRIPT_DIR") || return 2
+  [[ -n "$tags" ]] || return 1
+  tag=""
+  while IFS= read -r line; do
+   is_release_tag "$line" && tag+="${tag:+$'\n'}$line"
+  done <<< "$tags"
+  if [[ -z "$tag" ]]; then
+   joined=$(lines_joined ' ' "$tags") || exit $?
+   print_error "Invalid release tag from git checkout: $joined"
+   return 2
+  fi
+  if [[ "$tag" == *$'\n'* ]]; then
+   joined=$(lines_joined ' ' "$tag") || exit $?
+   print_error "Several release tags point at HEAD: $joined"
+   return 2
+  fi
+  printf '%s\n' "$tag"
+  return 0
+ fi
+ tag="$LANCACHE_ARCHIVE_REF"
+ [[ "$tag" != *"Format:"* ]] || return 1
+ is_release_tag "$tag" || return 1
+ printf '%s\n' "$tag"
+## resolve_lancache_image_prefix 6378
+ local env_file="${1:-}" prefix
+ prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "$env_file") || exit $?
+ prefix="${prefix:-$LANCACHE_REPO_SLUG}"
+ [[ "$prefix" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+  || die "LANCACHE_IMAGE_PREFIX must be a slash-separated image namespace."
+ printf '%s\n' "$prefix"
+## lancache_tag_kind 6419
+ local tag="$1" words
+ [[ -n "$tag" ]] || return 0
+ words=$(lancache_channel_words) || exit $?
+ if list_has "$tag" "$words"; then
+  printf 'channel\n'
+ elif [[ "$tag" == sha-* || "$tag" == v[0-9]* ]]; then
+  printf 'fixed\n'
+ fi
+## lancache_image_ref_vars 6484
+ local vars text
+ text=$(lancache_repo_file_text "$PROD_COMPOSE_REL") || exit $?
+ vars=$(sed -nE 's/^ *image: \$\{(LANCACHE_IMAGE_REF_([A-Z_]+)):\?.*$/\1 \2/p' <<< "$text" \
+  | awk '{ print $1, tolower($2) }' | sort -u) \
+  || die "Failed to read the first-party image refs from $PROD_COMPOSE."
+ [[ -n "$vars" ]] || die "$PROD_COMPOSE declares no LANCACHE_IMAGE_REF_* image; cannot pin a channel."
+ printf '%s\n' "$vars"
+## lancache_sot_read 6519
+ local kind="$1" key="$2" block="$3" at value
+ at="$block.$key"
+ [[ "$kind" != list ]] || at+="[]"
+ value=$(sot_values_at "$at") || exit $?
+ [[ -n "$value" && "$value" != *$'\t'* ]] || die "$LANCACHE_SOT defines no $block.$key $kind."
+ printf '%s\n' "$value"
+## lancache_channel_ref_pass 6612
+ local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
+ local release testing
+ release=$(lancache_release_rows release) || exit $?
+ testing=$(lancache_testing_channel) || exit $?
+ while read -r var slug; do
+  ref=$(lancache_image_name "$registry" "$prefix" "$slug" "$pointer_channel") || exit $?
+  digest_rc=0
+  image_digest_into digest "$ref" || digest_rc=$?
+  if [[ "$digest_rc" != 0 ]]; then
+   [[ "$digest_rc" != 1 ]] \
+    || die "$ref does not exist: channel '$pointer_channel' has no '$slug' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=$testing ./setup.sh install."
+   if [[ "$pointer_channel" = "$release" ]]; then
+    print_error "Cannot resolve the '$release' release channel."
+    cat >&2 <<EOF || exit $?
+To proceed, choose one of these options:
+  1. Check the network access to the registry, then run setup.sh again.
+  2. Pin to a specific release version or commit (immutable):
+  LANCACHE_IMAGE_TAG=vX.Y.Z ./setup.sh install
+  LANCACHE_IMAGE_TAG=sha-<40-hex commit SHA> ./setup.sh install
+  3. Use the '$testing' channel (experimental, may break, not for production):
+  LANCACHE_IMAGE_CHANNEL=$testing ./setup.sh install
+For details on release channels and their stability, see:
+  docs/combined-release-and-checklist.md
+EOF
+    die "Cannot resolve the $release channel image $ref ($digest)."
+   fi
+   die "Failed to resolve $ref to a digest ($digest). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
+  fi
+  printf '%s=%s@%s\n' "$var" "${ref%:*}" "$digest"
+ done <<< "$vars"
+## lancache_channel_image_refs 6657
+ local env_file="$1" channel="$2"
+ local registry prefix pointer_channel vars max backoff lock_ref n=1 first second reason line changed
+ pointer_channel=$(lancache_stack_pointer_channel_for "$channel") || exit $?
+ registry=$(resolve_lancache_image_registry "$env_file") \
+  || die "Cannot resolve the image registry for channel $channel (exit $?)."
+ prefix=$(resolve_lancache_image_prefix "$env_file") \
+  || die "Cannot resolve the image prefix for channel $channel (exit $?)."
+ vars=$(lancache_image_ref_vars) \
+  || die "Cannot list the first-party images for channel $channel (exit $?)."
+ max=$(lancache_sot_value install_lock_tries release) \
+  || die "Cannot read release.install_lock_tries (exit $?)."
+ backoff=$(lancache_sot_value install_lock_poll_seconds release) \
+  || die "Cannot read release.install_lock_poll_seconds (exit $?)."
+ lock_ref=$(lancache_sot_value promote_lock_ref release) \
+  || die "Cannot read release.promote_lock_ref (exit $?)."
+ lock_ref="$lock_ref/$pointer_channel"
+ require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=$channel"
+ print_step "Resolving image channel $channel" >&2
+ if is_experimental_channel "$channel"; then
+  warn_experimental_channel "$channel" >&2
+ fi
+ while [[ "$n" -le "$max" ]]; do
+  reason="promote lock $lock_ref is held"
+  if ! lancache_promote_lock_held "$lock_ref"; then
+   first=$(lancache_channel_ref_pass "$registry" "$prefix" "$pointer_channel" "$vars") \
+    || die "First read of channel $channel failed (exit $?)."
+   if ! lancache_promote_lock_held "$lock_ref"; then
+    second=$(lancache_channel_ref_pass "$registry" "$prefix" "$pointer_channel" "$vars") \
+     || die "Second read of channel $channel failed (exit $?)."
+    if ! lancache_promote_lock_held "$lock_ref"; then
+     if [[ "$first" == "$second" ]]; then
+      printf '%s\n' "$first"
+      return 0
+     fi
+     changed=""
+     while IFS= read -r line; do
+      list_has "$line" "$first" || changed+=" $line"
+     done <<< "$second"
+     reason="digests changed between two reads:$changed"
+    fi
+   fi
+  fi
+  print_warn "Channel $channel: $reason; retry in $backoffs ($n/$max)." >&2
+  sleep "$backoff" || exit $?
+  n=$((n + 1))
+ done
+ die "Channel $channel: $reason; no consistent stack after $max attempts."
+## channel_follows_images 6725
+ local ref
+ ref="${LANCACHE_SETUP_GIT_REF:-}"
+ is_channel_branch "$1" "$ref"
+## pin_channel_stack 6759
+ local LOCK_REPO="$1" branch="$2" env_file="${3:-}" pairs channel head rows
+ channel_follows_images "$branch" || return 0
+ pairs=$(lancache_channel_source_branches) || exit $?
+ channel=$(awk -v b="$branch" '$2 == b { print $1; exit }' <<< "$pairs") || exit $?
+ [[ -n "$env_file" || "${LANCACHE_CHANNEL_PINS:-}" != "$channel "* ]] || return 0
+ head=$(channel_pins_head "$channel" "$env_file") || exit $?
+ ! channel_pins_match "$head" || return 0
+ rows=$(lancache_channel_image_refs "$env_file" "$channel") || exit $?
+ export LANCACHE_CHANNEL_PINS="$head"$'\n'"$rows"
+## channel_stack_commit 6812
+ local repo="$1" tip newest rows ref commit commits fits digest digest_rc max
+ tip=$(commit_of_ref "$repo" "$ORIGIN_BRANCHES/$2") || exit $?
+ newest=$(channel_images_commit "$repo" "$tip" "$2") || exit $?
+ [[ -n "$newest" ]] || { printf '%s\n' "$tip"; return 0; }
+ rows=$(channel_pin_rows) || exit $?
+ max=$(prod_env_default SETUP_CHANNEL_COMMITS_MAX) || exit $?
+ commits=$(git -C "$repo" rev-list --first-parent --max-count="$max" "$tip" "^$newest") \
+  || die "Failed to list the commits of $2 (exit $?)."
+ while IFS= read -r commit; do
+  [[ -n "$commit" ]] || continue
+  fits=1
+  while IFS= read -r ref; do
+   ref="${ref#*=}"
+   digest_rc=0
+   image_digest_into digest "${ref%@*}:sha-$commit" || digest_rc=$?
+   [[ "$digest_rc" != 2 ]] || die "Failed to read ${ref%@*}:sha-$commit ($digest)."
+   if [[ "$digest_rc" = 1 || "$digest" != "${ref#*@}" ]]; then
+    fits=0
+    break
+   fi
+  done <<< "$rows"
+  if [[ "$fits" = 1 ]]; then
+   newest="$commit"
+   break
+  fi
+ done <<< "$commits"
+ [[ "$newest" = "$tip" ]] \
+  || print_warn "The images are of $newest; the code follows them, not the newer tip of $2." >&2
+ printf '%s\n' "$newest"

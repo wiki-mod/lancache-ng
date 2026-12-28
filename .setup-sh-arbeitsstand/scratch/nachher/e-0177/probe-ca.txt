@@ -1,0 +1,33 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+== Ziel leer
+OK CA moved from /a to /z/ca
+rc=0
+ca.crt:alt-crt
+ca.key:alt-key
+ca.srl:01
+alter Ort: 
+== Ziel schon gleich
+OK CA moved from /a to /z/ca
+rc=0
+ca.crt:alt-crt
+ca.key:alt-key
+ca.srl:01
+alter Ort: 
+== Ziel hat andere vollständige CA
+/a/ca.crt /z/ca/ca.crt differ: byte 1, line 1
+DIE Postcondition failed: /z/ca/ca.crt is not the CA file /a/ca.crt; nothing counts as migrated.
+rc=1
+ca.crt:neu-crt
+ca.key:neu-key
+alter Ort: ca.crt ca.key ca.srl 
+== Ziel hat nur anderen Schlüssel
+/a/ca.key /z/ca/ca.key differ: byte 1, line 1
+DIE Postcondition failed: /z/ca/ca.key is not the CA file /a/ca.key; nothing counts as migrated.
+rc=1
+ca.crt:alt-crt
+ca.key:neu-key
+alter Ort: ca.crt ca.key ca.srl 
+== zweiter Lauf danach
+/a/ca.key /z/ca/ca.key differ: byte 1, line 1
+DIE Postcondition failed: /z/ca/ca.key is not the CA file /a/ca.key; nothing counts as migrated.
+rc=1

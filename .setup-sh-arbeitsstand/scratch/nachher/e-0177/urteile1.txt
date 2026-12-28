@@ -1,0 +1,75 @@
+K-001|kein Mangel in setup.sh: betrifft den Dienst, laut Bericht den Rust-Teil
+K-002|behoben: ohne Terminal bricht ensure_host_ipv4 jetzt vor der Anmeldung ab (1380)
+I-0004|besteht: Verdacht, Namensstämme von systemd und OpenRC noch zu vergleichen
+I-0009|behoben: ansi_for_fd prüft das wirkliche Ziel (232)
+print_warn|besteht: schreibt weiter auf stdout, Aufrufe in $(...) lenken einzeln mit >&2 um; Stellen noch zu prüfen
+print_title_box|besteht: zählt Bytes; nur wirksam bei Titeln mit Umlauten, heute keiner geprüft
+print_result_banner|kein Mangel: Linien sind absichtlich grün, nur der Text trägt die Farbe
+lines_joined|kein Mangel: Eingaben kommen aus $(...), das Zeilenumbrüche am Ende entfernt; REQUIREMENTS_TEXT noch zu prüfen
+ask|besteht: Frage geht auf stdout, Antwort kommt von /dev/tty
+ask_checked|behoben: work_path räumt auf; ohne set -e entfällt der zweite Punkt
+_list_answer_ok|besteht: Verdacht, Doppelprüfung nutzt DNS-Normalisierung auch für IP-Listen
+is_positive_integer|besteht: Doppelung gering, Hülle um uint_in_range
+is_valid_dhcp_proxy_interface|besteht: 16 Zeichen werden angenommen (probe-klein.txt), Linux erlaubt 15
+is_valid_dns_name|besteht: „lan.“ mit Punkt am Ende gilt als gültig, ebenso „10.20“ (probe-klein.txt); Aufrufer mit dns_name_normalized sind nicht betroffen
+dns_upstream_split|kein Mangel: [v6] ohne Port behält zwar die Klammern (probe-klein.txt), der Aufrufer weist die Eingabe dann mit klarer Meldung ab (1041)
+dns_upstream_zone_problem|behoben: Listen werden klein und normalisiert verglichen, Regel nur noch in name_is_in_zone
+dns_upstream_answers|besteht: Prüfung kann dig installieren; in list-prompts nicht
+lan_domain_problem|besteht: $2 bleibt unnormalisiert; Meldung „no valid domain name“ steht zweimal
+is_lan_domain|besteht: Doppelung gering, Hülle um lan_domain_problem
+prompt_dns_upstream|besteht: dns_names_joined wird auch auf Server-IPs angewandt
+next_ipv4|besteht: nach .254 wird .255 vorgeschlagen, nach .255 die ungültige .256 (probe-klein.txt); es ist nur ein Vorschlag, die Eingabe wird geprüft
+ensure_host_ipv4|behoben: Abbruch ohne Terminal, vergebene IP bricht ab; „Nein“ geht mit Hinweis weiter
+port_holders|behoben: Nachfolger port_holders_into liest [::] und %iface über bind_address_form
+is_valid_dhcp_mode|behoben: Liste kommt aus der SOT
+compose_profiles_for|besteht: Profilliste ssl, dhcp-kea, dhcp-proxy, ntp, logging steht fest im Code
+confirm|besteht: kleines y als Vorgabe zeigt [y/N]; heutige Aufrufe nutzen großes Y oder N, Rest zu prüfen
+lower_case|kein Mangel: Sprachform ${x,,}, Funktion nur als Name für ask_checked
+choose_lancache_channel|behoben: eine Rückfrage in confirm_install_channel für beide Wege
+run_kea_dhcp_activation_preflight|besteht: Probe startet den dhcp-Container kurz, mit DHCP_RUNLEVEL=off; doppelte Rückfrage ist weg
+command_available|besteht: findet auch Funktionen und Builtins; kein Fall bekannt, der dadurch falsch läuft
+install_packages|besteht: pacman -Syu aktualisiert das ganze System; bei Arch der vorgesehene Weg, Kunde wird nicht gewarnt
+apt_package_candidate_version|besteht: zwei Meldungen bei einem Fehler
+apt_docker_compose_is_v2|besteht: Nachfolger apt_has_compose_v2 nimmt auch Epoche 2 mit Version 1 an
+apt_compose_package|behoben: eine Schleife in first_apt_package
+apt_buildx_package|behoben: eine Schleife in first_apt_package
+install_docker_apt_repo|besteht: docker.list wird nicht über write_file_atomically geschrieben
+install_docker_apt|behoben: ein Befehl in apt_index_refresh
+rpm_legacy_docker_package_list|besteht: Paketnamen außerhalb des Kopfbereichs (§7.3)
+rpm_conflicting_docker_packages_for|besteht: Nachfolger rpm_conflicting_docker_packages nennt podman-docker, podman, runc fest
+install_docker_parts|besteht: zweite Auswahl nach Paketverwaltung neben install_packages, gleicher Fehlertext
+ensure_docker_userland_proxy|besteht: ohne Terminal nur Warnung; .bak bleibt liegen
+ensure_stack_requirements_installed|besteht: Werkzeuge in mehreren Aufrufen, dazu REQUIREMENTS_TEXT von Hand
+install_secret_generator_tools|kein Mangel: leere SOT-Liste bricht schon in lancache_sot_list ab; an sot_values_at zu bestätigen
+I-0117|besteht: Doppelung mit ensure_stack_requirements_installed
+_compose_parse_env_value|entfallen: ersetzt durch den Nachbau env_file_parse; siehe Vorschlag nativ
+env_raw_assignments|behoben: „KEY = x“ und „export KEY“ werden erkannt
+env_file_keys|kein Mangel: liest absichtlich nur die genannte Datei, Aufrufer geben .local einzeln an
+secret_value_is_placeholder|besteht: FEHLER, in der Funktion erprobt (probe-klein.txt). „Sommer_here“ und „lancache_…_secret“ gelten als Platzhalter; ein echtes Passwort dieser Form würde ersetzt. Ganzer Ablauf noch nicht erprobt
+generate_secret_value|besteht: Fehler von managed_secret_env_keys führt zu einer falschen Meldung, aber zum Abbruch
+I-0129|behoben: Text wird aus ENV_UNSAFE_CHARS gebildet
+set_env_assignment|behoben: Prüfen und Schreiben unter einer Sperre
+env_key_fill|behoben: liest mit only, .env.local wandert nicht mehr in .env
+env_key_or_old_name|besteht: unbekannter Schlüssel ergibt leer ohne Fehler
+set_optional_env_path_override_if_needed|behoben: liest mit only
+remove_env_key|behoben: Prüfung in remove_env_key_locked
+install_state_root|besteht: gesetzter LANCACHE_STATE_DIR wird nicht auf absoluten Pfad geprüft
+install_dir_is|besteht: liest <settings>/.env fest; für die Rolle ist das so gewollt, Fehler von env_raw_assignments bricht nicht ab
+runtime_env_file_for_install_dir|behoben: verschiebt nichts mehr, das tut writable_env_file
+stack_compose|besteht: ruft bei STACK_SETUP_SH eine andere setup.sh; .local-Regel nur noch im Leser
+path_manifest|besteht: 5000 Dateien brauchen 13 s (probe-klein.txt), hochgerechnet rund 45 Minuten je Million Dateien und Durchgang
+copy_volume_to_dir|kein Mangel: das Verzeichnis nennt immer mindestens „.“
+prod_state_subdir|behoben: row_value und sot_list_keys statt eigener Zerlegung
+prod_state_dir_for_key|besteht: gesetzter Wert wird nicht auf absoluten Pfad geprüft
+secondary_name_of|behoben: nutzt stack_settings_dir und liest .env samt .env.local
+migrate_legacy_ca|besteht: FEHLER, in der Funktion erprobt (probe-ca.txt). Hat das Ziel nur einen anderen Schlüssel, wird das alte Zertifikat dazukopiert, dann abgebrochen; Zertifikat und Schlüssel passen nicht zusammen und jeder weitere Lauf scheitert
+resolve_stack_dir|besteht: docker-compose.yml fest neben PROD_COMPOSE_REL
+restore_quickstart_mounts|besteht: Pfad mit | würde falsch zerlegt; Quellen stammen aus der eigenen Compose-Datei
+migrate_quickstart_install|offen: Funktion ist lang und umgebaut, Punkte einzeln zu prüfen
+remove_empty_dirs_up|besteht: ../ und führendes / werden nicht geprüft; Aufrufer geben feste Werte
+rollback_quickstart_migration|behoben: utc_stamp wird geprüft
+write_lancache_host_services|behoben: Fehler bricht ab
+enable_stack_units|kein Mangel: host_unit_action bricht bei Fehler selbst ab (5920)
+start_stack_units|kein Mangel: wie enable_stack_units
+stack_unit_install_dir|besteht: Fehler von host_service_manager im case unbemerkt; Format des OpenRC-Texts an zwei Stellen, Leerzeichen jetzt möglich
+write_lancache_openrc_services|behoben: Pfade mit %q, Schreiben über write_file_atomically; Befehlstext wird weiter von stack_unit_install_dir zurückgelesen

@@ -75,10 +75,11 @@ for r in tsv('inventory.tsv'):
     if r['kind']=='K': out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Befund','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Verdacht':(r['suspicion']+' '+r['notes']).strip(),'Status':'offen','Genauer Stand':'am heutigen Code nicht nachgeprüft','Geprüft an':HEAD})
 ver={r['Funktion']:r['Ergebnis'] for r in tsv('nachher/verdacht.tsv')}
 assert not set(ver)-{r['Funktion'] for r in out}
+KAT=lambda e: '' if not e else 'besteht: Fehler' if 'FEHLER' in e else 'besteht: noch zu erproben' if e.startswith('besteht') and ('erproben' in e or 'Verdacht' in e or 'zu prüfen' in e or 'zu bestätigen' in e) else 'besteht: Doppelung' if e.startswith('besteht: Doppelung') else re.match(r'ohne Ergebnis|besteht|behoben|kein Mangel|entfallen|teils behoben|offen',e)[0]
 for n,r in enumerate(out):
     e=ver.get(r['Funktion'],'ohne Ergebnis') if r['Verdacht'] else ''
-    out[n]={k:v for q,w in r.items() for k,v in ([(q,w),('Ergebnis zum Verdacht',e)] if q=='Verdacht' else [(q,w)])}
-print('Verdacht',dict(collections.Counter(r['Ergebnis zum Verdacht'][:13] for r in out if r['Verdacht'])))
+    out[n]={k:v for q,w in r.items() for k,v in ([(q,w),('Ergebnis zum Verdacht',KAT(e)),('Begründung zum Verdacht',e)] if q=='Verdacht' else [(q,w)])}
+print('Verdacht',dict(collections.Counter(r['Ergebnis zum Verdacht'] for r in out if r['Verdacht'])))
 for r in out:
     for k in r: r[k]=str(r[k]).replace('\t',' ').replace('\n',' ')
 with open(R+'matrix.tsv','w',encoding='utf-8',newline='') as o:
