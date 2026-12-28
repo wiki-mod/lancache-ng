@@ -833,6 +833,17 @@ is_absolute_path() {
     [[ -n "${1:-}" && "$1" == /* ]]
 }
 
+# What: path $2 as absolute; a relative one is below dir $1
+# Why: compose reads a relative path from the stack dir
+# From: Issue #1683
+path_from_dir() {
+    if [[ -z "$2" ]] || is_absolute_path "$2"; then
+        printf '%s\n' "$2"
+    else
+        realpath -m "$1/$2"
+    fi
+}
+
 # What: true if the value is a valid IPv4 ending in .0
 # Why: dnsmasq proxy-DHCP needs a subnet base address
 # From: Issue #1683 | PR #1858
@@ -3913,7 +3924,7 @@ stack_services_into() {
 # From: Issue #1683 | PR #1858
 path_manifest() (
     local dir="$1" nl entries p t m sum
-    [[ "${dir}" = /* ]] || dir=$(volume_dir "${dir}") || exit $?
+    is_absolute_path "${dir}" || dir=$(volume_dir "${dir}") || exit $?
     cd -- "${dir}" || die "Cannot enter ${dir} (exit $?)."
     nl=$(find . -name $'*\n*') || die "Cannot list ${dir} (exit $?)."
     [[ -z "${nl}" ]] || die "${dir}: a file name contains a newline and cannot be verified"
@@ -4388,8 +4399,8 @@ migrate_quickstart_install() (
     # From: Issue #1683 | PR #1858
     for key in "${path_key_list[@]}"; do
         value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-        [[ -n "${value}" && "${value}" != /* ]] || continue
-        dest=$(realpath -m "${old_dir}/${value}") || exit $?
+        dest=$(path_from_dir "${old_dir}" "${value}") || exit $?
+        [[ "${dest}" != "${value}" ]] || continue
         set_env_key "${key}" "${dest}" "${new_env}" || exit $?
     done
     # What: every quickstart setting reaches .env
@@ -4401,7 +4412,7 @@ migrate_quickstart_install() (
         if list_has "${key}" "${path_key_list[@]}"; then
             old_value=$(get_env_var "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
             new_raw=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-            [[ -z "${old_value}" || "${old_value}" == /* ]] || old_value=$(realpath -m "${old_dir}/${old_value}") || exit $?
+            old_value=$(path_from_dir "${old_dir}" "${old_value}") || exit $?
             [[ "${new_raw}" == "${old_value}" ]] && continue
         else
             old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
@@ -6521,7 +6532,7 @@ volume_dir() {
     # Why: Docker mounts a bind volume only while it is used
     # From: Issue #1683 | PR #2020
     dir="${rows#*|}"
-    [[ "${dir}" = /* ]] || dir="${rows%%|*}"
+    is_absolute_path "${dir}" || dir="${rows%%|*}"
     [[ -d "${dir}" && -r "${dir}" && -x "${dir}" ]] \
         || die "The Docker volume $1 is at ${dir}, which is not readable here. Run setup.sh as root on the Docker host."
     printf '%s\n' "${dir}"
