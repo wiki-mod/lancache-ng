@@ -8,10 +8,12 @@
 
 **Alte Matrix:** 238 Funktionen trugen „zusammenlegen“. 213 davon gibt es noch.
 
+**Verdachtsnotizen:** 250 stehen seit dem 05.12.2026 in der alten Matrix, bei 249 ist kein Ergebnis eingetragen. Sie nur aufzuschreiben verstößt gegen AG-WF-027. Dass Meldungen wie „keine Dublette bekannt“ sie verschwiegen, verstößt gegen AG-INT-002.
+
 **Ersparnis, geschätzt:** rund 490 Zeilen aus den Vorschlägen. Das reicht nicht bis zur alten Größe. Mehr bringen nur die 213 offenen Zusammenlegungen oder der Verzicht auf neues Verhalten.
 
 **Offen im Auftrag:** globale Variablen im Kopf (126 von 201 fehlen dort), Ergebnisse zu V001 bis V038, Regelmatrix, Schlussbilanz, Freigaben für elf weitere Dateien.
 
-**Als Nächstes:** die 213 Zusammenlegungen am heutigen Code prüfen, dann der Umbauplan zur Freigabe. Vorher ändert sich an setup.sh nichts.
+**Als Nächstes:** die 250 Verdachtsnotizen und die 213 Zusammenlegungen am heutigen Code prüfen, dann der Umbauplan zur Freigabe. Vorher ändert sich an setup.sh nichts.
 
 Die eine Tabelle ist matrix.tsv; die Ansicht mit Sortierung und Kanban ist entwicklungsbericht_setup_sh.html. Bericht vom 05.12.2026: archiv/.

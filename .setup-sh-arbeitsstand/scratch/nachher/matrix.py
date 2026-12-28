@@ -70,7 +70,15 @@ for r in tsv('nachher/inventory-nachher.tsv'):
     if r['kind']!='TOP': continue
     x,y=int(r['line_from']),int(r['line_to']); out.append({**leer,'Funktion':f'(Hauptteil {x}–{y})','Zeile':x,'Zeilen':y-x+1,'Zeilen vorher':'','Herkunft':'Hauptteil','Was sie tut':r['what'],'Quelle':'nur Kommentar, am Code zu prüfen','Vorschlag':'ungeprüft','Status':'offen','Genauer Stand':'fehlt: '+', '.join(FOLGE),'Geprüft an':HEAD,'Körper':hashlib.sha256('\n'.join(L[x-1:y]).encode()).hexdigest()[:10]})
 for r in tsv('inventory.tsv'):
-    if r['kind']=='K': out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Befund','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Verdacht':r['notes'],'Status':'offen','Genauer Stand':'am heutigen Code nicht nachgeprüft','Geprüft an':HEAD})
+    if r['kind'] in('TOP','NFUNC') and r['suspicion'].strip() not in('','-'):
+        out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'alter Hauptteil','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Quelle':'alte Matrix, Zeilen '+r['line_from']+'–'+r['line_to']+' der PR-Basis','Verdacht':r['suspicion'],'Status':'offen','Genauer Stand':'Verdacht am heutigen Code nicht geprüft','Geprüft an':HEAD})
+    if r['kind']=='K': out.append({**leer,'Funktion':r['id']+' '+r['symbol'],'Zeilen':0,'Zeilen vorher':0,'Herkunft':'Befund','Fähigkeit':r['capability'],'Was sie tut':r['behavior'],'Verdacht':(r['suspicion']+' '+r['notes']).strip(),'Status':'offen','Genauer Stand':'am heutigen Code nicht nachgeprüft','Geprüft an':HEAD})
+ver={r['Funktion']:r['Ergebnis'] for r in tsv('nachher/verdacht.tsv')}
+assert not set(ver)-{r['Funktion'] for r in out}
+for n,r in enumerate(out):
+    e=ver.get(r['Funktion'],'ohne Ergebnis') if r['Verdacht'] else ''
+    out[n]={k:v for q,w in r.items() for k,v in ([(q,w),('Ergebnis zum Verdacht',e)] if q=='Verdacht' else [(q,w)])}
+print('Verdacht',dict(collections.Counter(r['Ergebnis zum Verdacht'][:13] for r in out if r['Verdacht'])))
 for r in out:
     for k in r: r[k]=str(r[k]).replace('\t',' ').replace('\n',' ')
 with open(R+'matrix.tsv','w',encoding='utf-8',newline='') as o:

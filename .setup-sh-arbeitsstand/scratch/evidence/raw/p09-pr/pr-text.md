@@ -6,6 +6,7 @@ Checked against the work order on 2026-12-28. The order is not fulfilled:
 - **The file grew.** 11,438 lines before, 14,111 now; 197 new functions, 42 gone. The maintainer expected it to shrink. For none of the new functions it is proven yet that no existing one could have been extended ([AG-CODE-011], [AG-CODE-013]).
 - **A native capability was rebuilt.** Ten new functions (267 lines, d6691edd) read `.env` by the grammar of Docker Compose. The commit says that `docker compose config --environment` "needs Docker and a project". That was never tried and is wrong: Compose reads the file without a daemon and with a project from stdin. The option itself is missing in 2.26.1 (Debian 13), but `env_file` with `config --format json` gives the right values in 2.17.3, 2.26.1 and 5.8.1.
 - **Merges were left undone.** The own matrix says "consolidate" for 238 old functions; 25 of them are gone, 213 still exist.
+- **Suspicions were left open.** The matrix holds 250 notes about possible faults since 2026-12-05; for 249 no result is recorded. That breaks [AG-WF-027]; not naming them in earlier status reports breaks [AG-INT-002].
 - **Gates were reported as fulfilled without proof**: variables, file boundary, style and real validation (A04, A09, A10, A11). That breaks [AG-INT-001] and [AG-INT-002].
 - 126 of 201 global names are not declared in the head of the file, as §7.3 of the order asks (counted by a script).
 - There is no result table for the scenarios V001 to V038 at this commit; the rule matrix and the final balance are not complete.
