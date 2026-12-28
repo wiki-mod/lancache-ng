@@ -1397,6 +1397,10 @@ ensure_host_ipv4() {
     # Why: a taken one stops the run with the host unchanged
     # From: Issue #1683 | PR #2020
     for ip in "$@"; do
+        # What: an empty IP is one the stack does not use
+        # Why: without HTTPS there is no second IP
+        # From: Issue #1683
+        [[ -n "${ip}" ]] || continue
         # What: loopback IPs count as present
         # Why: the kernel answers 127/8 without an entry
         # From: Issue #1683 | PR #2017
@@ -11833,7 +11837,7 @@ cmd_update_ip() {
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
-    ensure_host_ipv4 "${current_ip_http}" "${new_ip_http}" ${new_ip_https:+"${new_ip_https}"}
+    ensure_host_ipv4 "${current_ip_http}" "${new_ip_http}" "${new_ip_https}"
     apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
 
@@ -12596,7 +12600,7 @@ cmd_secondary() {
     local host_ref=""
     hold_operation_lock secondary || exit $?
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
-    ensure_host_ipv4 "${host_ref}" "${listen_ip}" ${listen_ip_https:+"${listen_ip_https}"}
+    ensure_host_ipv4 "${host_ref}" "${listen_ip}" "${listen_ip_https}"
     assert_prebuilt_image_platform_supported
 
     lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${existing_env_file}") || exit $?
@@ -13591,7 +13595,7 @@ done
 # Why: no host change before every question is answered
 # From: Issue #1683 | PR #2017
 [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
-ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${IP_HTTP}" ${IP_HTTPS:+"${IP_HTTPS}"}
+ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${IP_HTTP}" "${IP_HTTPS}"
 
 # What: writes .env in one atomic step
 # Why: a half-written .env must never exist
