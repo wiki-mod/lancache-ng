@@ -1,0 +1,578 @@
+##### exit_frame 650-666  Aufruf 630 in on_exit: trap exit_frame EXIT
+exit_frame() {
+    local rc=$? signal_rc="" path left=""
+    trap - EXIT
+    # What: a signal from here on keeps the work files
+    # Why: it may end the handler; one may be the last copy
+    # From: Issue #1683
+    trap 'signal_rc=129' HUP
+    trap 'signal_rc=130' INT
+    trap 'signal_rc=143' TERM
+    [[ -z "${EXIT_HANDLER}" ]] || ( "${EXIT_HANDLER}" "${rc}" "${EXIT_COMPLETE}" ) || rc=$?
+    [[ -n "${signal_rc}" ]] || remove_work_paths
+    for path in "${WORK_PATHS[@]}"; do
+        [[ ! -e "${path}" ]] || left+=" ${path}"
+    done
+    [[ -z "${left}" ]] || print_error "Stopped by a signal during the cleanup; these work files stay:${left}"
+    exit "${signal_rc:-${rc}}"
+}
+##### hold_operation_lock_for_start 755-761  Aufruf 10248 in cmd_compose: hold_operation_lock_for_start || exit $?
+hold_operation_lock_for_start() {
+    # What: without root the start goes on without the lock
+    # Why: only root can change what the lock protects
+    # From: Issue #1683 | PR #2017
+    (( EUID == 0 )) || return 0
+    hold_operation_lock compose 1
+}
+##### dns_forward_zone_problem 1063-1067  Aufruf 1240 in prompt_dns_upstream: ask_list entries "Domains to forward (space or comma separated)" "${zones}" "domain" dns_forward_zone_problem 
+dns_forward_zone_problem() {
+    local zone
+    zone=$(dns_name_normalized "$1") || exit $?
+    [[ -z "${zone}" ]] || dns_upstream_zone_problem "$1" "$2"
+}
+##### lan_ip_state_into 1349-1375  Aufruf 1418 in ensure_host_ipv4: lan_ip_state_into state "${ip}" "${dev}"
+lan_ip_state_into() {
+    local -n _ls_ref="$1"
+    local ip="$2" dev="$3" version out rc=0
+    _ls_ref=unknown
+    install_missing_tools arping
+    version=$(arping -V 2>&1) || rc=$?
+    if [[ "${version}" == *iputils* ]]; then
+        rc=0
+        out=$(arping -D -c 2 -w 3 -I "${dev}" "${ip}" 2>&1) || rc=$?
+        case "${rc}" in
+            0) _ls_ref=free ;;
+            1) _ls_ref=taken ;;
+            *) ;;
+        esac
+    else
+        # What: the arping of Thomas Habets; count decides
+        # Why: -D is only a display option; errors exit 1
+        # From: Issue #1683 | PR #2020
+        rc=0
+        out=$(timeout 10 arping -0 -c 2 -i "${dev}" "${ip}" 2>&1) || rc=$?
+        if [[ "${out}" =~ ([0-9]+)\ packets\ received ]]; then
+            _ls_ref=taken
+            [[ "${BASH_REMATCH[1]}" != 0 ]] || _ls_ref=free
+        fi
+    fi
+    [[ "${_ls_ref}" != unknown ]] || print_warn "arping gave no usable answer for ${ip} on ${dev} (exit ${rc}): ${out##*$'\n'}"
+}
+##### stack_bind_rows 1497-1536  Aufruf 1489 in stack_binds_into: text=$(stack_bind_rows "$@") || exit $?
+stack_bind_rows() (
+    local dir="$1" env_file="$2" tmp stack file rows names svc bind settings
+    local -a services=() wanted=()
+    local -A runs=()
+    shift 2
+    work_path tmp -d
+    stack="${tmp}/${PROD_STACK_REL}"
+    mkdir -p -- "${stack}" || die "Failed to create ${stack} (exit $?)."
+    settings=$(stack_settings_dir "${dir}") || exit $?
+    for file in "${dir}/docker-compose.yml" "${COMPOSE_OVERRIDE_FILES[@]/#/"${settings}/"}"; do
+        [[ ! -f "${file}" ]] || ln -s -- "${file}" "${stack}/" \
+            || die "Failed to link ${file} (exit $?)."
+    done
+    # What: a value for each setting compose wants by name
+    # Why: images and keys do not change a bind
+    # From: Issue #1683 | PR #2020
+    names=$(grep -oE '\$\{[A-Z][A-Z_]*(:\?|\})' "${dir}/docker-compose.yml" \
+        | tr -cd 'A-Z_\n' | awk '!/^SOT_/ && !/_DIR$/ && $0 != "IP_HTTP" && !seen[$0]++ { print $0 "=preview" }') \
+        || die "Failed to read the settings of ${dir}/docker-compose.yml (exit $?)."
+    {
+        for file in "${env_file}" "${env_file:+${env_file}.local}"; do
+            [[ ! -f "${file}" ]] || { cat -- "${file}" && printf '\n'; } || exit $?
+        done
+        printf '%s\n' "${names}" "$@"
+    } > "${stack}/.env" || die "Failed to write ${stack}/.env (exit $?)."
+    rows=$(compose_config_value "${stack}" "${stack}/.env" \
+        ".services | to_entries[] | .key as \$svc | .value.ports[]?
+            | \"\(\$svc) \(.host_ip // \$any) \(.published)/\(.protocol)\"" --arg any 0.0.0.0) || exit $?
+    [[ -n "${rows}" ]] || die "The compose config of ${dir} publishes no port."
+    # What: a service that stays stopped binds nothing
+    # Why: its port may serve another program
+    # From: Issue #1683 | PR #2020
+    names=$(cut -d" " -f1 <<< "${rows}" | sort -u) || exit $?
+    mapfile -t services <<< "${names}" || exit $?
+    wanted_stack_services wanted "${stack}/.env" "${services[@]}"
+    for svc in "${wanted[@]}"; do runs["${svc}"]=1; done
+    while read -r svc bind; do
+        [[ -z "${runs["${svc}"]:-}" ]] || printf '%s\n' "${bind}"
+    done <<< "${rows}"
+)
+##### free_bind_ip_into 1598-1629  Aufruf 1662 in choose_bind_ip: free_bind_ip_into suggestion "${asked}" "$2" moving "${own}" "${loopback}"
+free_bind_ip_into() {
+    local -n _fi_ref="$1" _fi_all="$3" _fi_moving="$4"
+    local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind taken held n count
+    local -a candidates=() foreign=()
+    _fi_ref=""
+    addrs=$(host_ipv4_addresses lan) \
+        || { print_host_addresses_failed "$?"; exit 2; }
+    while read -r candidate _; do
+        [[ -z "${candidate}" ]] || candidates+=("${candidate}")
+    done <<< "${addrs}"
+    # What: loopback IPs only where the caller allows them
+    # Why: primary clients reach the stack over the LAN only
+    # From: Issue #1683 | PR #2017
+    if [[ "${loopback}" = 1 ]]; then
+        addrs=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
+        count=$(prod_env_default SECONDARY_LOOPBACK_CANDIDATES) || exit $?
+        for (( n = 1; n <= count; n++ )); do candidates+=("${addrs%.*}.${n}"); done
+    fi
+    for candidate in "${candidates[@]}"; do
+        [[ "${candidate}" != "${current}" ]] || continue
+        taken=0
+        for bind in "${_fi_moving[@]}"; do
+            ! list_has "${candidate} ${bind#* }" "${_fi_all[@]}" || taken=1
+        done
+        [[ "${taken}" = 0 ]] || continue
+        foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}"
+        port_holders_into held "${foreign[@]}"
+        [[ -z "${held}" ]] || continue
+        _fi_ref="${candidate}"
+        return 0
+    done
+}
+##### stack_compose_owns_name 2700-2709  Aufruf 2727 in _env_process_value: ! stack_compose_owns_name "${name}" || return 1
+stack_compose_owns_name() {
+    local name="$1" keys
+    case "${name}" in
+        COMPOSE_PROFILES | ROLE_* | SOT_*) return 0 ;;
+        *) ;;
+    esac
+    ! list_has "${name}" "${STACK_COMPOSE_UNSET_NAMES[@]}" || return 0
+    keys=$(prod_state_keys) || exit $?
+    list_has "${name}" "${keys}"
+}
+##### _env_unescape 2822-2847  Aufruf 2958 in env_file_parse: _env_unescape "${value}"
+_env_unescape() {
+    local text="$1" out="" c
+    while [[ "${text}" == *"\\"* ]]; do
+        out+="${text%%\\*}"
+        text="${text#*\\}"
+        c="${text:0:1}"
+        case "${c}" in
+            a) out+=$'\a' ;; b) out+=$'\b' ;; f) out+=$'\f' ;; n) out+=$'\n' ;;
+            r) out+=$'\r' ;; t) out+=$'\t' ;; v) out+=$'\v' ;; '"') out+='"' ;;
+            "\\") out+="\\" ;; '$') out+='$$' ;;
+            0)
+                if [[ "${text}" =~ ^0([0-3][0-7]{2}) ]]; then
+                    printf -v c '%b' "\\0${BASH_REMATCH[1]}"
+                    out+="${c}"
+                    text="${text:3}"
+                elif [[ "${text}" =~ ^0([0-9]{0,3}) ]]; then
+                    out+="\\${BASH_REMATCH[1]}"
+                    text="${text:${#BASH_REMATCH[1]}}"
+                fi
+                ;;
+            *) out+="\\${c}" ;;
+        esac
+        text="${text:1}"
+    done
+    _ENV_P_VALUE_OUT="${out}${text}"
+}
+##### set_env_assignment_locked 3355-3371  Aufruf 3349 in set_env_assignment: with_env_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
+set_env_assignment_locked() {
+    local key="$1" assignment_value="$2" env_file="$3" count
+    env_key_statements "${key}" "${env_file}" only
+    count=${#_ENV_S_RAW[@]}
+    [[ "${count}" -ne 1 || "${_ENV_S_RAW[0]}" != "${assignment_value}" ]] || return 0
+    note_env_key_change "${env_file}" "${key}"
+    # What: an automatic write goes on when .env.local wins
+    # Why: .env must be right once the operator deletes it
+    # From: Issue #1683
+    ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+        || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
+    if (( count > 0 )); then
+        rewrite_env_key_locked "${env_file}" "${key}" "${assignment_value}" set
+    else
+        append_env_line_locked "${env_file}" "${key}" "${assignment_value}"
+    fi
+}
+##### note_strict_proxy_networks 3453-3461  Aufruf 7269 in migrate_env_for_update: note_strict_proxy_networks "${env_file}"
+note_strict_proxy_networks() {
+    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
+
+    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
+    [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
+    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
+    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
+}
+##### remove_env_key_locked 3564-3569  Aufruf 3558 in remove_env_key: with_env_lock "$2" remove_env_key_locked "$@"
+remove_env_key_locked() {
+    local key="$1" env_file="$2"
+    env_raw_assignments "${key}" "${env_file}" exists only || return 0
+    note_env_key_change "${env_file}" "${key}"
+    rewrite_env_key_locked "${env_file}" "${key}" "" remove
+}
+##### keep_tracked_env 3729-3744  Aufruf 8301 in cmd_restore: keep_tracked_env "${root}/${rel_install}" "${install_dir}"
+keep_tracked_env() {
+    local template
+    [[ -f "$1/.env" ]] && git_tracks_env "$2" || return 0
+    if [[ ! -e "$1/.env.local" ]]; then
+        mv -- "$1/.env" "$1/.env.local" || die "Failed to rename the unpacked .env (exit $?); nothing was restored."
+        print_warn "Git tracks $2/.env; the settings of the backup go to $2/.env.local."
+        return
+    fi
+    work_path template
+    git -C "$2" show HEAD:./.env > "${template}" || die "Failed to read $2/.env from git (exit $?); nothing was restored."
+    if yes_no_or_die "the unpacked .env" cmp -s -- "${template}" "$1/.env"; then
+        rm -f -- "$1/.env" || die "Failed to remove the unpacked .env (exit $?); nothing was restored."
+    else
+        die "Git tracks $2/.env, and the backup has its own .env and .env.local. Run setup.sh update $2 first, then restore. Nothing was restored."
+    fi
+}
+##### _rename_lone_env_local_locked 3792-3798  Aufruf 3784 in writable_env_file: with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+_rename_lone_env_local_locked() {
+    local env_file="$1"
+    [[ ! -e "${env_file}" ]] || return 0
+    mv -- "${env_file}.local" "${env_file}" \
+        || die "Failed to rename ${env_file}.local to ${env_file} (exit $?)."
+    print_warn "Renamed ${env_file}.local to ${env_file}: .env holds the settings, a new .env.local only overrides single keys." >&2
+}
+##### note_unread_dhcp_options 3815-3820  Aufruf 7270 in migrate_env_for_update: note_unread_dhcp_options "${env_file}"
+note_unread_dhcp_options() {
+    local options
+    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
+    [[ -z "${options}" ]] \
+        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
+}
+##### adopt_quickstart_domains 4292-4318  Aufruf 4427 in migrate_quickstart_install: adopt_quickstart_domains "${old_dir}" "${old_env}" "${new_env}"
+adopt_quickstart_domains() {
+    local volume name raw line value
+    local -a domains=() added=()
+    volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $?
+    docker_volume_exists "${volume}" "the quickstart stack was not touched." || return 0
+    name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
+    raw=$(volume_file "${volume}" "${name##*/}") \
+        || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the quickstart stack was not touched."
+    value=$(get_env_var CDN_CUSTOM_DOMAINS "$3" last only) || exit $?
+    list_items_into domains "${value}"
+    while IFS= read -r line; do
+        [[ -n "${line}" && "${line}" != \#* ]] || continue
+        ! list_has "${line}" "${domains[@]}" || continue
+        # What: same form the ui accepts: name or .name
+        # Why: the dns refuses a whole list with a bad entry
+        # From: Issue #1683
+        if [[ "${line#.}" != *.* ]] || ! is_valid_dns_name "${line#.}"; then
+            print_warn "Own domain '${line}' of the old Admin UI is no valid name; it was not taken over."
+            continue
+        fi
+        domains+=("${line}")
+        added+=("${line}")
+    done <<< "${raw}"
+    (( ${#added[@]} > 0 )) || return 0
+    set_env_key CDN_CUSTOM_DOMAINS "${domains[*]}" "$3" || exit $?
+    print_ok "Took over ${#added[@]} own cache domain(s) from the old Admin UI: ${added[*]}"
+}
+##### refresh_host_services 4636-4644  Aufruf 10181 in perform_stack_update_flow: refresh_host_services "${install_dir}"
+refresh_host_services() {
+    local install_dir="$1" owner enabled=0
+    host_unit_exists "${STACK_UNIT}" || return 0
+    owner=$(stack_unit_install_dir) || exit $?
+    [[ -n "${owner}" && "${owner}" -ef "${install_dir}" ]] || return 0
+    ! host_unit_enabled "${STACK_UNIT}" || enabled=1
+    write_lancache_host_services "${owner}"
+    [[ "${enabled}" = 0 ]] || host_unit_action "${STACK_UNIT}" enable
+}
+##### convergence_paused_outside 6013-6015  Aufruf 8028 in cmd_backup: ! convergence_paused_outside || backup_in_update=1
+convergence_paused_outside() {
+    [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" != "${EXIT_FRAME_PID}" ]]
+}
+##### env_change_exit 6097-6106  Aufruf 11691 in apply_env_change_gated: begin_stack_change "${setup_command}" env_change_exit
+env_change_exit() {
+    if [[ -n "${ENV_CHANGE_FILE}" ]]; then
+        if ! ( with_env_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
+            keep_convergence_paused "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}."
+            return "$1"
+        fi
+        print_warn "The change did not finish; ${ENV_CHANGE_FILE} has the previous values again."
+    fi
+    resume_convergence_at_exit "$1" || exit $?
+}
+##### resumed_update_stopped 6126-6131  Aufruf 13036 in Hauptteil: [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
+resumed_update_stopped() {
+    local exit_code="$1"
+    [[ "${exit_code}" != 0 ]] || exit_code=1
+    keep_convergence_paused "The update stopped right after the change to the new code (exit ${exit_code})."
+    return "${exit_code}"
+}
+##### backup_cleanup 7946-7960  Aufruf 8027 in cmd_backup: begin_stack_change backup backup_cleanup
+backup_cleanup() {
+    local status="$1" complete="$2"
+    # What: a lone backup waits for the restart
+    # Why: in an update, the update's gate follows
+    # From: Issue #1683 | PR #2017
+    local wait=0 start_rc=0
+    [[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
+    restart_noted_stack "${install_dir}" "${wait}" || start_rc=$?
+    if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
+        print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
+    fi
+    resume_convergence
+    rm -rf "${dest}" || print_error "Failed to remove the unfinished backup ${dest} (exit $?)."
+    return "${status}"
+}
+##### restore_cleanup 7965-7990  Aufruf 8241 in cmd_restore: on_exit restore_cleanup
+restore_cleanup() {
+    local status="$1" complete="$2"
+    if [[ "${stack_stopped}" = "1" ]]; then
+        if [[ "${complete}" = 1 ]]; then
+            if ! restart_noted_stack "${install_dir}" 1; then
+                print_error "Files restored, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
+                status=1
+            fi
+        else
+            # What: failure keeps the stack stopped
+            # Why: no start on a partial restore
+            # From: Issue #1683 | PR #1858
+            print_warn "Restore failed; leaving the stack stopped at ${install_dir} for manual recovery."
+            print_warn "Investigate the error above, then run: ${SCRIPT_DIR}/setup.sh compose \"${install_dir}\" up -d"
+            print_recovery_help "${install_dir}"
+        fi
+    fi
+    # What: a failed restore keeps convergence paused
+    # Why: a converge run would start the partial stack
+    # From: Issue #1683 | PR #2017
+    if [[ "${complete}" != 1 && -n "${CONVERGENCE_PAUSED_BY}" ]]; then
+        keep_convergence_paused
+    fi
+    resume_convergence
+    return "${status}"
+}
+##### restore_move_unarchived_files_aside 8105-8135  Aufruf 8320 in cmd_restore: restore_move_unarchived_files_aside "${root}/${rel_install}" "${install_dir}" "${archived_install}" "${backup_
+restore_move_unarchived_files_aside() {
+    local archived_install_root="$1" install_dir="$2" archived_install="$3" manifest="$4" f stale_target settings dir="$2" from="$1" recorded="$3" paths
+    paths=$(cat -- "${manifest}") || die "Failed to read ${manifest} (exit $?)."
+    # What: a backup with own settings moves others away
+    # Why: those in <state root>/secondary would win over it
+    # From: Issue #1683 | PR #2017
+    settings=$(stack_settings_dir "${install_dir}") || exit $?
+    if [[ "${settings}" != "${install_dir}" && -f "${archived_install_root}/.env" ]]; then
+        move_aside_into stale_target "${settings}" restore
+        print_warn "The backup keeps its settings in ${install_dir}; those of ${settings} are now in ${stale_target}."
+    elif [[ "${settings}" != "${install_dir}" ]]; then
+        # What: settings outside the stack dir on both sides
+        # Why: the archive holds them under the state root
+        # From: Issue #1683 | PR #2017
+        dir="${settings}"
+        from=$(stack_settings_dir "${archived_install_root}") || exit $?
+        recorded="${from#"${archived_install_root%"${archived_install}"}"}"
+    fi
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ "${f}" != .env && -f "${dir}/${f}" && ! -f "${from}/${f}" ]] || continue
+        # What: a manifest without an override says nothing
+        # Why: such a backup never looked for the file
+        # From: Issue #1683 | PR #2017
+        if [[ "${f}" != .env.local ]] && ! list_has "${recorded}/${f}" "${paths}"; then
+            print_warn "This backup does not record compose overrides; ${dir}/${f} stays in use. Remove it if it does not belong to the restored stack."
+            continue
+        fi
+        move_aside_into stale_target "${dir}/${f}" restore
+        print_warn "The backup has no ${f}, so the ${f} that was here is now ${stale_target}; only the restored settings count."
+    done
+}
+##### check_unpacked_backup 8148-8188  Aufruf 8283 in cmd_restore: check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
+check_unpacked_backup() {
+    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f messages keep_tag=1
+    local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
+    local unchanged="Nothing was stopped or changed."
+    [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
+    [[ -f "${env_file}" ]] || die "The backup has no .env of its stack. ${unchanged}"
+    archives=$(find "${backup_dir}" -mindepth 2 -maxdepth 2 -path '*/docker-volumes/*.tar' -type f) \
+        || die "Failed to list the volume archives of the backup (exit $?). ${unchanged}"
+    if [[ -n "${archives}" ]]; then
+        command_available docker || die "The backup holds Docker volumes, but Docker is not available here. ${unchanged}"
+        while IFS= read -r archive; do
+            tar -tf "${archive}" > /dev/null \
+                || die "The volume archive ${archive##*/} in the backup is damaged (exit $?). ${unchanged}"
+        done <<< "${archives}"
+    fi
+    # What: a secondary skips the migration, here and later
+    # Why: it would turn the secondary into a primary
+    # From: Issue #1683 | PR #2017
+    ! install_dir_is secondary "${archived_dir}" || return 0
+    if install_dir_is quickstart "${archived_dir}"; then
+        keep_tag=0
+        compose="${PROD_COMPOSE}"
+    fi
+    # What: the migration runs on a copy of the settings
+    # Why: its checks are the ones the restore ends with
+    # From: Issue #1683 | PR #2017
+    mkdir -p "${rehearsal}" || die "Failed to create ${rehearsal} (exit $?)."
+    for f in "${CHANNEL_STACK_FILES[@]}"; do
+        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
+            || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
+    done
+    [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" \
+        || die "Failed to copy ${compose} (exit $?). ${unchanged}"
+    # What: the messages appear only when the check fails
+    # Why: the restore itself prints the same warnings again
+    # From: Issue #1683 | PR #2017
+    messages=$(
+        exec 2>&1
+        check_stack_copy "${rehearsal}" "${keep_tag}"
+    ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
+}
+##### restore_run_state_after_migration 8193-8204  Aufruf 8374 in cmd_restore: restore_run_state_after_migration "${install_dir}" "${migrated}" "${stack_was_running}"
+restore_run_state_after_migration() {
+    local install_dir="$1" migrated="$2" was_running="$3" env_file running
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
+    [[ -n "${running}" ]] || return 0
+    if [[ "${was_running}" = 1 ]]; then
+        [[ "${migrated}" -eq 0 ]] || stack_stopped=0
+        return 0
+    fi
+    print_warn "The stack did not run before the restore, so it is stopped again."
+    stop_stack "${install_dir}" "${env_file}"
+}
+##### service_container_settled 8840-8847  Aufruf 9033 in capture_stack_health_baseline: poll_until "${wait}" "${interval}" service_container_settled "${svc}" || rc=$?
+service_container_settled() {
+    local state id running
+    state=$(service_container_state "$1") || return 2
+    [[ "${state}" = starting ]] || return 0
+    id=$(service_container_id "$1") || return 2
+    running=$(docker inspect --format '{{.State.Running}}' "${id}") || return 2
+    [[ "${running}" != true ]]
+}
+##### has_local_source 9580-9591  Aufruf 9670 in channel_code_checkout: if [[ -z "${ref}" ]] && has_local_source "${dir}"; then
+has_local_source() {
+    local dir="$1" own=""
+    [[ -f "${PROD_COMPOSE}" ]] || return 1
+    is_channel_layout_repo "${SCRIPT_DIR}" || return 0
+    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+        [[ "${LANCACHE_LOCAL_SOURCE:-}" -ef "${SCRIPT_DIR}" ]] && return 0
+        own=$(checkout_own_branch "${SCRIPT_DIR}") || exit $?
+        [[ -n "${own}" ]]
+        return
+    fi
+    [[ "${SCRIPT_DIR}" -ef "${dir}" ]]
+}
+##### require_local_source_fits 9606-9632  Aufruf 9683 in channel_code_checkout: require_local_source_fits "${channel}"
+require_local_source_fits() {
+    local channel="$1" tag="${LANCACHE_IMAGE_TAG:-}" kind names head branch wanted changes
+    local hint="Choose the matching one, or install without a local source: curl ... | bash. Nothing was changed."
+    kind=$(lancache_tag_kind "${tag}") || exit $?
+    if [[ ! -e "${SCRIPT_DIR}/.git" ]]; then
+        names=$(lancache_release_archive_tag_or_empty) || exit $?
+        [[ "${kind}" = fixed && "${tag}" = "${names}" ]] \
+            || die "The source archive in ${SCRIPT_DIR} is ${names:-of no release}; it fits only LANCACHE_IMAGE_TAG=${names:-<its release tag>}. ${hint}"
+        return 0
+    fi
+    changes=$(git_tracked_changes "${SCRIPT_DIR}") || exit $?
+    [[ -z "${changes}" ]] \
+        || die "The checkout ${SCRIPT_DIR} has changes that are not committed; commit them, so the install holds them too. Nothing was changed."$'\n'"${changes}"
+    head=$(checkout_head "${SCRIPT_DIR}") || exit $?
+    if [[ "${kind}" = fixed ]]; then
+        names=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
+        list_has "${tag}" "sha-${head}"$'\n'"${names}" \
+            || die "The checkout ${SCRIPT_DIR} is at ${head}, but LANCACHE_IMAGE_TAG is ${tag}. ${hint}"
+        return 0
+    fi
+    branch=$(checkout_branch_name "${SCRIPT_DIR}") || exit $?
+    wanted=$(lancache_channel_code_ref "${channel}" "") || exit $?
+    if is_channel_branch "${branch}" "${wanted}"; then
+        die "The checkout ${SCRIPT_DIR} is on ${branch}, but channel ${channel} is built from ${wanted}. ${hint}"
+    fi
+    require_images_fit "${SCRIPT_DIR}" "${head}" "${SCRIPT_DIR}" "${channel}"
+}
+##### copy_local_source 9637-9658  Aufruf 9685 in channel_code_checkout: copy_local_source "${dir}"
+copy_local_source() {
+    local dir="$1" have want
+    if [[ -e "${dir}" ]]; then
+        [[ -f "${dir}/setup.sh" ]] || die "${dir} exists but holds no setup.sh; move it away, then rerun setup.sh."
+        have=$(code_version "${dir}") || exit $?
+        want=$(code_version "${SCRIPT_DIR}") || exit $?
+        [[ "${have}" = "${want}" ]] \
+            || die "${dir} already holds other code (${have}) than ${SCRIPT_DIR} (${want}). To set up that install again, run ${dir}/setup.sh install. Nothing was changed."
+        return 0
+    fi
+    mkdir -p "${dir%/*}" || die "Failed to create ${dir%/*} (exit $?)."
+    if [[ -e "${SCRIPT_DIR}/.git" ]]; then
+        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+        return 0
+    fi
+    # What: the archive is copied beside, then renamed
+    # Why: a stopped copy must not look like a full install
+    # From: Issue #1683 | PR #2017
+    rm -rf -- "${dir}.part" || die "Failed to remove ${dir}.part (exit $?)."
+    cp -R -- "${SCRIPT_DIR}" "${dir}.part" || die "Failed to copy ${SCRIPT_DIR} to ${dir}.part (exit $?)."
+    mv -- "${dir}.part" "${dir}" || die "Failed to rename ${dir}.part to ${dir} (exit $?)."
+}
+##### prepare_code_move 9906-9926  Aufruf 10123 in perform_stack_update_flow: || prepare_code_move "${install_dir}" "${plan_repo}" "${plan_target}"
+prepare_code_move() {
+    local install_dir="$1" repo_dir="$2" target="$3" new="$2.new" commit
+    commit=$(channel_ref_commit "${repo_dir}" "${target}") || exit $?
+    _UPDATE_TESTED_COMMIT="${commit}"
+    # What: a dir an aborted run left goes first
+    # Why: git adds no worktree over an existing dir
+    # From: Issue #1683 | PR #2017
+    { rm -rf -- "${new}" && git -C "${repo_dir}" worktree prune; } \
+        || die "Failed to remove the leftover ${new} (exit $?)."
+    print_step "Preparing the new code in ${new}"
+    WORK_PATHS+=("${new}")
+    git -C "${repo_dir}" worktree add --quiet --detach "${new}" "${commit}" \
+        || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
+    if setup_sh_defines "${new}/setup.sh" cmd_prepare_update; then
+        copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
+        bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
+            || die "The new code does not fit the settings of ${install_dir}, or its images did not load; the errors above name a test copy in ${new}. The stack was not changed."
+    fi
+    git -C "${repo_dir}" worktree remove --force "${new}" \
+        || die "Failed to remove ${new} (exit $?); the stack was not changed."
+}
+##### stack_stopped_by_hand 10636-10653  Aufruf 10680 in cmd_converge_tick: if [[ -f "${env_file}" ]] && stack_stopped_by_hand "${install_dir}" "${env_file}"; then
+stack_stopped_by_hand() {
+    local install_dir="$1" env_file="$2" state rc=0 ids
+    host_unit_exists "${STACK_UNIT}" || return 1
+    case "$(host_service_manager)" in
+        systemd)
+            state=$(systemctl show -p ActiveState --value "${STACK_UNIT}") \
+                || die "Failed to read the state of ${STACK_UNIT} (exit $?)."
+            [[ "${state}" = inactive ]] || return 1
+            ;;
+        openrc)
+            openrc_unit_status "${STACK_UNIT}" || rc=$?
+            (( rc == 3 )) || return 1
+            ;;
+        *) return 1 ;;
+    esac
+    ids=$(stack_container_ids "${install_dir}" "${env_file}" --all) || return 1
+    [[ -z "${ids}" ]]
+}
+##### run_setup_of_ref 12034-12048  Aufruf 12980 in Hauptteil: [[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
+run_setup_of_ref() {
+    local ref text
+    [[ ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]] || return 0
+    ref="${LANCACHE_SETUP_GIT_REF:-}"
+    [[ -n "${ref}" && "${LANCACHE_SETUP_REF_RUNS:-}" != "${ref}" ]] || return 0
+    text=$(lancache_ref_file_download setup.sh "${ref}") || exit $?
+    [[ "${text}" = '#!'*bash* ]] || die "setup.sh of ${ref} is no bash script. Nothing was changed."
+    print_step "Running setup.sh of ${ref}" >&2
+    export LANCACHE_SETUP_REF_RUNS="${ref}"
+    # What: the unread rest of a piped setup.sh is dropped
+    # Why: a program it starts must not read it as input
+    # From: Issue #1683
+    [[ $- != *s* ]] || exec < /dev/null || exit $?
+    exec bash <(printf '%s\n' "${text}") "$@"
+}
+##### old_secondary_ran 12825-12830  Aufruf 12688 in cmd_secondary: if [[ -n "${move_from}" ]] && old_secondary_ran "${move_from}"; then
+old_secondary_ran() {
+    local rows
+    rows=$(containers_of_dir "$1" status=running) || exit $?
+    [[ -n "${rows}" ]] || rows=$(containers_of_dir "$1" 'name=-old$') || exit $?
+    [[ -n "${rows}" ]]
+}
+##### remove_moved_secondary_settings 12882-12891  Aufruf 12798 in cmd_secondary: || remove_moved_secondary_settings "${name}"
+remove_moved_secondary_settings() {
+    local name="$1" dirs dir stored
+    dirs=$(host_stack_dirs) || exit $?
+    while IFS= read -r dir; do
+        stored=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env" last only) || exit $?
+        [[ "${stored}" = "${name}" ]] || continue
+        remove_stack_settings "${dir}" || exit $?
+        print_ok "Old settings in ${dir} removed"
+    done <<< "${dirs}"
+}
+33 Funktionen 544 Zeilen

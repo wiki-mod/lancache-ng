@@ -13,37 +13,38 @@ Alle Zeilennummern beziehen sich auf `setup.sh` im Git-Blob `42d7557843df1c7caa9
 
 ---
 
-## Stand (2026-12-28)
+## Stand (28.12.2026)
 
-Dieser Abschnitt ist neu. **Alles ab „Kurzfassung“ ist der Stand vom 05.12.2026 und überholt.** Der Bericht wurde dazwischen 22 Tage nicht fortgeschrieben.
+**Der Entwicklungsauftrag ist nicht erfüllt.** PR 2044 bleibt Entwurf, an setup.sh ändert sich bis zur Freigabe des Umbauplans nichts.
 
-| Punkt | 05.12.2026 | heute |
+| Punkt | Vorher (PR-Basis) | Heute (ced8291b) |
 |---|---|---|
-| Produktcode | keine Änderung | 107 Commits, PR 2044 als Entwurf gegen current_dev (ced8291b) |
-| ShellCheck mit --enable=all | 5.830 Befunde | 0, ohne Unterdrückung |
-| Verdachtsfälle zu Duplikaten | 38, keiner geprüft | geprüft und zusammengelegt oder mit Grund getrennt; keine Dublette bekannt |
-| Größe von setup.sh | 11.438 Zeilen, 427 Funktionen | 14.111 Zeilen, 582 Funktionen |
-| Echte Installation | keine | Primary und Secondary per curl und bash auf nacktem Debian 13, Exit 0 und healthy |
+| Zeilen | 11.438 | 14.111 |
+| Funktionen | 427 | 582 |
+| ShellCheck mit --enable=all | 5.830 Befunde | 0 |
 
-**Heute dazugekommen**
-- 46 Fähigkeiten in setup.sh neu durchsucht. Gefunden und behoben: sechs Dubletten und ein Fehler. Der Fehler: Brach der Rückweg der DNS-Einstellung oder eines 0.3-Umzugs ab, lief der Konvergenz-Timer trotzdem wieder an.
-- Alle 573 Funktionen einzeln ganz gelesen. Dabei und in weiteren Suchen fanden sich 26 Stellen, die eine Aufgabe selbst erledigten, für die es einen Owner gibt oder geben muss; behoben in 376c3adf, b55c1bcb, 83ea4c73, d7e7c432 und 5296f5ec. Drei dieser Commits beschreiben ihre Suche falsch; 5296f5ec berichtigt das. Sie waren mir vorher entgangen, es können also noch mehr übrig sein.
-- Danach eine Suche nach gleicher Codeform statt nach vermuteten Mustern: erst fünf, nach Hinweis der unabhängigen Prüfung auf Suchlücken noch vier weitere Doppelungen, behoben.
-- Zuletzt jede der 808 Gruppen gleicher Codezeilen gelesen (Listen überschneiden sich) und die Suche für 20 spätere Commits nachgeholt: weitere Doppelungen an sechs Punkten, behoben in eb91584e, 2f34eabb, a721dd63, 97bb2d41, 2f7bf6b9 und dab118ec. Ein echter Lauf fand dabei einen Fehler: Lag nur eine .env.local da und lief der Stack, fragte die Installation endlos nach einer anderen IP. Behoben und mit demselben Lauf bestätigt.
-- Neue Suche auf vier Wegen: gleiche Abläufe trotz anderer Namen, alle Funktionen nach ihrer Frage, die nachgeholte Suche für sechs Commits und Handarbeit neben vorhandenen Hilfsfunktionen. Neun Fragen hatten noch mehr als einen Owner; zusammengelegt in 1f96439e bis 24d19d47, 601faa12 und ced8291b. Beim Vergleich aller Funktionen wurden nur die auffälligen Paare im Code gelesen.
-- Echte Läufe fanden dabei zwei Fehler. Erstens: Hatte der Admin-Benutzer keinen Passwort-Hash, sagte update „Nothing to update“, obwohl die Admin UI so nicht mehr startet; jetzt repariert update das (3c92ac5f, a5691b3a). Zweitens: --rotate bot im Ordner des Secondary dessen Namen nicht mehr an, ein Fehler aus diesem PR (8fcb7482).
-- Neustart mit HTTPS an dab118ec getestet: Ist die zweite IP im System eingerichtet, läuft danach alles, DNS antwortet auf beiden IPs. Fehlt sie dem Host, starten DNS und Proxy nicht. Meine Frage F-023 dazu war falsch gestellt und ist zurückgezogen.
-- An 97bb2d41 echt gelaufen: Primary, Secondary, --rotate, Update ohne Änderung, Backup, Restore und neue HTTPS-IP.
-- An b29d4c44 echt gelaufen: Primary, zweite Installation darüber, Secondary, --rotate mit Abbruch und zu Ende. Am Stand davor (62f8e2a8) noch einmal geprüft: Primary, Update ohne Änderung, Secondary, Backup, Restore und eine zweite Installation über den Bestand auf nacktem Debian 13; dazu CI grün, neun Proben und 20 Umzugsläufe von 0.3.2.
-- Behoben: Nach dem Umzug blieb die geladene Public Suffix List im alten Ordner liegen. Mit dem Vorgabekanal `latest` wird der Stack dieses Zweigs nicht gesund, weil die Images vom November nicht zum Code passen; bis zur nächsten Veröffentlichung geht nur `nightly`.
-- Davor geprüft (e9e49325): Erstinstallation, zweite Installation, Update, toter DNS-Server mit und ohne Abbruch, Secondary, 20 Läufe des 0.3.2-Umzugs.
+**Was die Tabelle oben zeigt**
+- 197 Funktionen sind neu, 42 entfallen. Für keine der neuen ist bisher belegt, dass eine vorhandene nicht gereicht hätte. 81 kamen mit einem einzigen Commit (b987e0ad).
+- 238 alte Funktionen tragen das Urteil „zusammenlegen“. 25 davon sind entfallen, 213 gibt es noch, 53 davon mit unverändertem Code.
+- Der Status wird nur mit Beleg am heutigen Code weitergesetzt; „really done“ ist noch keine Funktion. Frühere Prüfungen stehen in einer eigenen Spalte und zählen nicht als Nachweis nach AG-CODE-011.
 
-**Noch nicht erfüllt**
-- AG-CODE-011: Mindestens 58 von 107 Commits hatten beim Schreiben keinen gültigen Nachweis. Für 20 wurde er auf Entscheidung des Maintainers für setup.sh nachgeholt. 38 entstanden erst danach. Wie es bei jedem davon wirklich ablief, steht im PR; einige sagen es selbst, die übrigen beschreiben es falsch. Drei Commits außerhalb von setup.sh sind weiter ohne Nachweis: aea54f6d, d7ef4700, edaded23.
-- Drei Funktionen, die Fehler melden, liefen nur im direkten Aufruf, nicht in einem ganzen Lauf: die_convergence_kept_paused, manifest_mismatch_die, print_host_addresses_failed.
-- Die bekannten Regelverstöße stehen im PR.
-- Drei Fehler in der CI liegen auf master, nicht in diesem PR: Der Nightly-Ablauf ruft die Rust-Sperren nicht auf, ein Statusbericht nennt den Bau-Job nicht, und eine Sperrprüfung endet ohne Meldung.
-- Unabhängige Prüfung durch ein zweites KI-Modell: Drei Durchgänge fanden Mängel, darunter eine weitere Dublette, aber keinen Codefehler in den gezeigten Änderungen. Die Mängel sind behoben, der vierte Durchgang an b29d4c44 blieb ohne offene Befunde. Der fünfte Durchgang an dab118ec sah keinen sicheren Codefehler, bestand aber nicht: zwei offene Fragen zum Code und falsche Angaben in Texten. Beide Fragen sind durch Lesen des Codes geklärt, ohne Änderung; die Texte sind berichtigt. Der sechste Durchgang an dab118ec hatte keinen Befund am Code, aber zwei falsche Angaben zur Suche und den fehlenden Pflichtsatz; die Angaben sind berichtigt. Der siebte Durchgang an 8fcb7482 fand einen falschen Update-Grund und Treffer ohne Urteil; behoben. Der achte an ced8291b hatte keinen Befund am Code, aber drei falsche Textangaben; berichtigt. Gelesen wurden Verlauf, Diffs und Ausgaben, nicht alle 14.079 Zeilen. Danach Freigabe des PR und Merge.
+**Was falsch gelaufen ist**
+- Die Matrix vom Dezember wurde nicht abgearbeitet. Daneben entstanden neue Listen, gegen die statt gegen den Auftrag geprüft wurde. Vier Abnahmepunkte standen dadurch zu Unrecht auf erfüllt (A04, A09, A10, A11).
+- Bei mindestens 58 von 107 Commits fehlt der Ablauf nach AG-CODE-011. Zuerst entstand der Code, der Nachweis kam danach.
+- 126 von 201 globalen Namen stehen nach der Zählung nicht im Kopf der Datei, wie es §7.3 verlangt.
+- Für V001 bis V038 fehlt eine Ergebnistabelle am heutigen Stand. Regelmatrix und Schlussbilanz sind unvollständig.
+- Elf weitere Dateien sind im PR geändert; einzelne Freigaben dafür sind nicht gefunden.
+
+**Erster geprüfter Block: `.env` lesen**
+- Zehn neue Funktionen mit 267 Zeilen bauen nach, was Docker Compose selbst kann. Der Commit d6691edd verwarf Compose mit einer falschen Begründung; eine Probe widerlegt sie (e-0176). Geschätzte Ersparnis: rund 200 Zeilen. Vier Fragen zu älteren Versionen und Sonderfällen sind noch offen.
+
+**Reihenfolge ab jetzt**
+1. Jede neue Funktion prüfen: Was tut sie, gab es das schon, hätte eine vorhandene erweitert werden können?
+2. Die offenen Urteile „zusammenlegen“ am heutigen Code prüfen.
+3. Daraus der Umbauplan mit erwarteter Zeilenersparnis, zur Freigabe durch den Maintainer.
+4. Umbau, globale Variablen in den Kopf, Szenarien V001 bis V038, Bilanz.
+
+Alles unterhalb von „Kurzfassung“ ist der Bericht vom 05.12.2026. Er bleibt als Nachschlagewerk stehen; bei Widerspruch gilt die Tabelle.
 
 ---
 

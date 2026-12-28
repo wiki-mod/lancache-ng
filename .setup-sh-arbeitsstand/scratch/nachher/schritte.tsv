@@ -1,0 +1,11 @@
+Funktion	Schritt	Körper	Beleg
+env_file_parse	überlegt	c247142920	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_interpolate	überlegt	12f5f57587	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_unescape	überlegt	64489cb86b	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+env_key_statements	überlegt	3a53a80b5d	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+stack_compose_owns_name	überlegt	b282ec1a33	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_lookup	überlegt	cfcb37ce06	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_process_value	überlegt	3579b534cd	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_statement_pick	überlegt	c3eb4bef2d	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+_env_note_statement	überlegt	f8fb666dd8	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68
+is_env_name	überlegt	3dc0c3fdb5	e-0176/01-env-lesen-ueberlegung.md, Commit ef95a68

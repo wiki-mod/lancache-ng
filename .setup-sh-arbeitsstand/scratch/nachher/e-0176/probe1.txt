@@ -1,0 +1,27 @@
+WARNING: Your kernel does not support swap limit capabilities or the cgroup is not mounted. Memory limited without swap.
+Docker Compose version v5.8.1
+ls: cannot access '/var/run/docker.sock': No such file or directory
+== ohne Projektdatei
+no configuration file provided: not found
+== leeres Projekt über stdin
+rc=0
+A=lokal
+B=zwei
+C=drei
+D=vier # nicht Kommentar
+E=fünf $X
+F=1-x
+G=ersatz
+H=zeile1
+zeile2
+L=
+== Prozessumgebung zuerst
+A=prozess
+== defekte Datei
+failed to read /w/kaputt: line 2: unterminated quoted value "offen
+rc=1
+== Dauer für 10 Aufrufe
+
+real	0m0.712s
+user	0m0.410s
+sys	0m0.533s
