@@ -12353,7 +12353,7 @@ cmd_secondary() {
     if [[ "${tty}" = 1 && -z "${name}" ]]; then
         local name_default="" cwd_phys=""
         if [[ "${rotate}" -eq 1 ]] && install_dir_is secondary .; then
-            cwd_phys=$(pwd -P) || exit $?
+            cwd_phys=$(physical_dir .) || exit $?
             name_default=$(secondary_name_of "${cwd_phys}") || exit $?
         fi
         secondary_rule_text=$(secondary_name_rule) || exit $?
