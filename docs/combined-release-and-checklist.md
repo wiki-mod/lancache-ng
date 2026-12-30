@@ -927,15 +927,16 @@ before (or has no baseline) and is unhealthy now.
   `CI-ERROR-RUSTBUILD-0010`; a missing distcc host list or toolchain identity
   still stops it (`CI-ERROR-RUSTBUILD-0021`, `0067`).
 - Two writers of the one settings file (`config::save_edits`, the `setup.sh` env
-  writers under `with_env_lock`) and the merge of the old ui settings file:
+  writers under `with_lock`) and the merge of the old ui settings file:
   section 10.6, row "One settings file", is live only.
 - A `setup.sh` run that fails, gets a signal or meets a second run (`on_exit`,
-  `roll_back_if_stopped`, `hold_operation_lock`), and a restore from a damaged
+  `roll_back_if_stopped`, `with_lock`), and a restore from a damaged
   archive have no CI check: a ci.bats test is new test code and needs
   maintainer ACK (AG-CODE-010). Manual check: press Ctrl-C while `setup.sh
   update` verifies the new stack; the old stack runs again, `.env` and
   `current` are as before. Start `setup.sh backup` while an update runs; it
-  ends with `Another setup.sh run is in progress` and changes nothing. Run
+  ends with `/run/lancache-ng.lock is held by: update` and changes nothing; the
+  convergence timer stays on, and its tick skips. Run
   `setup.sh restore` with a cut-off archive; the stack keeps running.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
   (`DHCP_SUBNET_START`, `DHCP_RELAY_LOCAL_ADDR` in `migrate_env_for_update`
