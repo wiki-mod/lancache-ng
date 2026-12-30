@@ -2250,8 +2250,8 @@ install_docker_apt_repo() {
         || die "Failed to install Docker's apt signing key (exit $?)."
     chmod a+r "${key_file}" || die "Failed to make Docker's apt signing key readable (exit $?)."
     dpkg_arch=$(dpkg --print-architecture) || die "dpkg --print-architecture failed (exit $?)."
-    printf 'deb [arch=%s signed-by=%s] %s/%s %s stable\n' \
-        "${dpkg_arch}" "${key_file}" "${DOCKER_REPO_URL}" "${os_id}" "${codename}" > "${repo_file}" \
+    write_file_atomically "${repo_file}" 0644 \
+        <<< "deb [arch=${dpkg_arch} signed-by=${key_file}] ${DOCKER_REPO_URL}/${os_id} ${codename} stable" \
         || die "Failed to write ${repo_file} (exit $?)."
     apt_index_refresh "Docker's repository was just added."
 }
