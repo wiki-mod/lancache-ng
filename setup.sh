@@ -4036,34 +4036,38 @@ secondary_name_of() {
 # Why: a new CA would break every client's TLS trust
 # From: Issue #1683 | PR #1912
 migrate_legacy_ca() {
-    local src env_file="$2" remove="${3:-0}" dest f to ca_file
+    local src env_file="$2" remove="${3:-0}" dest f to ca_file step
     src=$(realpath -m "$1") || exit $?
     [[ -f "${src}/ca.crt" ]] || return 0
     dest=$(prod_state_dir_for_key CA_DIR "${env_file}") || exit $?
     ca_file=$(prod_env_default CA_CERT_FILE) || exit $?
     mkdir -p "${dest}" || die "Failed to create the CA state dir ${dest} (exit $?)."
-    for f in "${src}/ca."*; do
-        # What: a legacy CA file's name in the SOT layout
-        # Why: legacy names are fixed; the SOT owns the new
-        # From: Issue #1683 | PR #1858
-        case "${f##*/}" in
-            ca.crt) to=${ca_file} ;;
-            ca.key) to=$(prod_env_default CA_KEY_FILE) || exit $? ;;
-            ca.srl) to=$(prod_env_default CA_SERIAL_FILE) || exit $? ;;
-            *) to=${f##*/} ;;
-        esac
-        if [[ ! -f "${dest}/${ca_file}" ]] || [[ ! -e "${dest}/${to}" ]]; then
-            copy_with_attributes --content "${f}" "${dest}/${to}" \
-                || die "Failed to copy ${f} to ${dest}/${to} (exit $?)."
-        fi
-        # What: the serial counter is not compared
-        # Why: the running CA moves it on with each new cert
-        # From: Issue #1683 | PR #1858
-        if [[ "${f##*/}" = ca.srl ]]; then
-            continue
-        fi
-        cmp -- "${f}" "${dest}/${to}" \
-            || die "Postcondition failed: ${dest}/${to} is not the CA file ${f}; nothing counts as migrated."
+    # What: compares every file first, then copies
+    # Why: a new cert beside another key breaks HTTPS
+    # From: Issue #1683 | PR #2044
+    for step in compare copy; do
+        for f in "${src}/ca."*; do
+            # What: a legacy CA file name in the SOT layout
+            # Why: old names are fixed; the SOT owns the new
+            # From: Issue #1683 | PR #1858
+            case "${f##*/}" in
+                ca.crt) to=${ca_file} ;;
+                ca.key) to=$(prod_env_default CA_KEY_FILE) || exit $? ;;
+                ca.srl) to=$(prod_env_default CA_SERIAL_FILE) || exit $? ;;
+                *) to=${f##*/} ;;
+            esac
+            if [[ ! -e "${dest}/${to}" ]]; then
+                [[ "${step}" = copy ]] || continue
+                copy_with_attributes --content "${f}" "${dest}/${to}" \
+                    || die "Failed to copy ${f} to ${dest}/${to} (exit $?)."
+            fi
+            # What: the serial counter is not compared
+            # Why: the CA moves it on with each new cert
+            # From: Issue #1683 | PR #1858
+            [[ "${f##*/}" != ca.srl ]] || continue
+            cmp -- "${f}" "${dest}/${to}" \
+                || die "${dest}/${to} is not the CA file ${f}; the CA in ${dest} was not changed. Keep one of the two, then run setup.sh again."
+        done
     done
     # What: the source goes only after a good update
     # Why: a rollback to the old checkout still mounts it
