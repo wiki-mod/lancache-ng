@@ -752,17 +752,6 @@ hold_operation_lock() {
     done
 }
 
-# What: the lock for a start of the whole stack, or a wait
-# Why: a unit start must not meet a running update
-# From: Issue #1683 | PR #2017
-hold_operation_lock_for_start() {
-    # What: without root the start goes on without the lock
-    # Why: only root can change what the lock protects
-    # From: Issue #1683 | PR #2017
-    (( EUID == 0 )) || return 0
-    hold_operation_lock compose 1
-}
-
 # What: runs $@ while units may start the stack
 # Why: units run setup.sh themselves and would wait for us
 # From: Issue #1683 | PR #2017
@@ -5887,13 +5876,6 @@ pause_convergence() {
     fi
 }
 
-# What: true when an outer run paused convergence
-# Why: a backup inside an update leaves its steps to it
-# From: Issue #1683 | PR #2017
-convergence_paused_outside() {
-    [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" != "${EXIT_FRAME_PID}" ]]
-}
-
 # What: restores the timer that this shell paused
 # Why: a timer the operator turned off must stay off
 # From: Issue #1683 | PR #2017
@@ -7905,7 +7887,10 @@ cmd_backup() (
     umask 077 || exit $?
     backup_in_update=0
     begin_stack_change backup backup_cleanup
-    ! convergence_paused_outside || backup_in_update=1
+    # What: true when an outer run paused convergence
+    # Why: a backup inside an update leaves its steps to it
+    # From: Issue #1683 | PR #2017
+    [[ -z "${CONVERGENCE_PAUSED_BY}" || "${CONVERGENCE_PAUSED_BY}" = "${EXIT_FRAME_PID}" ]] || backup_in_update=1
     mkdir -p "${dest}/rootfs" || die "Failed to create ${dest}/rootfs (exit $?)."
 
     print_step "Creating ${mode} backup"
@@ -10125,7 +10110,10 @@ cmd_compose() {
             esac
             shift
         done
-        hold_operation_lock_for_start || exit $?
+        # What: without root the start goes on with no lock
+        # Why: only root can change what the lock protects
+        # From: Issue #1683 | PR #2017
+        (( EUID != 0 )) || hold_operation_lock compose 1 || exit $?
         stack_up "${install_dir}" "${env_file}" "${up_args[@]}"
         return
     fi
