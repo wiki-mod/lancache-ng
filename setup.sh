@@ -164,8 +164,7 @@ SECONDARY_SETTINGS_NAME=secondary
 # Why: subshells per key would make an update slow
 # From: Issue #1683
 _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=()
-_ENV_P_ERROR="" _ENV_P_LOOKUP="" _ENV_P_PROC="" _ENV_P_VALUE_OUT=""
-declare -A _ENV_P_MAP=()
+_ENV_P_ERROR="" _ENV_P_PROC="" _ENV_P_VALUE_OUT=""
 # What: the lines of one key, and the one that counts
 # Why: the last line wins, as in compose
 # From: Issue #1683
@@ -2728,122 +2727,20 @@ _env_process_value() {
     _ENV_P_PROC="${!name}"
 }
 
-# What: sets _ENV_P_LOOKUP to the value of $1; 1 if unset
-# Why: compose order in an env file: process, then file
+# What: compose's value of $1=$2 after $3 lines of the file
+# Why: ${X:-y} and escapes have one owner, compose itself
 # From: Issue #1683
-_env_lookup() {
-    _ENV_P_LOOKUP=""
-    if _env_process_value "$1"; then
-        _ENV_P_LOOKUP="${_ENV_P_PROC}"
-        return 0
-    fi
-    [[ -v "_ENV_P_MAP[$1]" ]] || return 1
-    _ENV_P_LOOKUP="${_ENV_P_MAP[$1]}"
-}
-
-# What: expands $$, $NAME and ${NAME[op word]} like compose
-# Why: setup.sh must read the value the containers get
-# From: Issue #1683
-_env_interpolate() {
-    local text="$1" out="" name op word value set depth i c
-    while [[ "${text}" == *'$'* ]]; do
-        out+="${text%%\$*}"
-        text="${text#*\$}"
-        case "${text}" in
-            '$'*)
-                out+='$'
-                text="${text:1}"
-                ;;
-            [A-Za-z_]*)
-                [[ "${text}" =~ ^[A-Za-z_][A-Za-z0-9_]* ]] || return 1
-                name="${BASH_REMATCH[0]}"
-                text="${text:${#name}}"
-                if _env_lookup "${name}"; then out+="${_ENV_P_LOOKUP}"; fi
-                ;;
-            '{'*)
-                # What: the closing brace, as compose does
-                # Why: a default may hold ${...} itself
-                # From: Issue #1683
-                depth=0 i=0
-                while (( i < ${#text} )); do
-                    c="${text:i:1}"
-                    if [[ "${c}" = '}' ]]; then
-                        depth=$((depth - 1))
-                        (( depth != 0 )) || break
-                    fi
-                    if [[ "${c}" = '{' ]]; then
-                        depth=$((depth + 1))
-                        i=$((i + 1))
-                    fi
-                    i=$((i + 1))
-                done
-                (( i < ${#text} )) || return 1
-                [[ "${text:1:i-1}" =~ ^([A-Za-z_][A-Za-z0-9_]*)((:?[-+?])(.*))?$ ]] || return 1
-                name="${BASH_REMATCH[1]}" op="${BASH_REMATCH[3]}" word="${BASH_REMATCH[4]}"
-                text="${text:i+1}"
-                set=1
-                _env_lookup "${name}" || set=0
-                value="${_ENV_P_LOOKUP}"
-                case "${op}" in
-                    :-|-)
-                        if [[ "${set}" = 0 || ( "${op}" = :- && -z "${value}" ) ]]; then
-                            _env_interpolate "${word}" || return 1
-                            value="${_ENV_P_VALUE_OUT}"
-                        fi
-                        ;;
-                    :+|+)
-                        if [[ "${set}" = 1 && ( "${op}" = + || -n "${value}" ) ]]; then
-                            _env_interpolate "${word}" || return 1
-                            value="${_ENV_P_VALUE_OUT}"
-                        fi
-                        ;;
-                    :\?|\?)
-                        # What: a file read enforces no "?"
-                        # Why: other files can set it too
-                        # From: Issue #1683
-                        [[ -n "${_ENV_P_FILE_ONLY:-}" ]] \
-                            || [[ "${set}" = 1 && ( "${op}" = \? || -n "${value}" ) ]] || return 1
-                        ;;
-                    *) ;;
-                esac
-                out+="${value}"
-                ;;
-            *)
-                out+='$'
-                ;;
-        esac
-    done
-    _ENV_P_VALUE_OUT="${out}${text}"
-}
-
-# What: \n, \t, \", \\, \$ and \0nnn in a "..." value
-# Why: compose expands these escapes before interpolation
-# From: Issue #1683
-_env_unescape() {
-    local text="$1" out="" c
-    while [[ "${text}" == *"\\"* ]]; do
-        out+="${text%%\\*}"
-        text="${text#*\\}"
-        c="${text:0:1}"
-        case "${c}" in
-            a) out+=$'\a' ;; b) out+=$'\b' ;; f) out+=$'\f' ;; n) out+=$'\n' ;;
-            r) out+=$'\r' ;; t) out+=$'\t' ;; v) out+=$'\v' ;; '"') out+='"' ;;
-            "\\") out+="\\" ;; '$') out+='$$' ;;
-            0)
-                if [[ "${text}" =~ ^0([0-3][0-7]{2}) ]]; then
-                    printf -v c '%b' "\\0${BASH_REMATCH[1]}"
-                    out+="${c}"
-                    text="${text:3}"
-                elif [[ "${text}" =~ ^0([0-9]{0,3}) ]]; then
-                    out+="\\${BASH_REMATCH[1]}"
-                    text="${text:${#BASH_REMATCH[1]}}"
-                fi
-                ;;
-            *) out+="\\${c}" ;;
-        esac
-        text="${text:1}"
-    done
-    _ENV_P_VALUE_OUT="${out}${text}"
+_env_compose_value() {
+    local key="$1" raw="$2" before="$3" dir cfg
+    local -a run=(env "${STACK_COMPOSE_UNSET_NAMES[@]/#/-u}")
+    [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || run=(env -i PATH="${PATH}" HOME="${HOME:-/root}")
+    work_path dir -d
+    cat -- "${prior:-/dev/null}" > "${dir}/a" || return 1
+    printf '%s\n' "${lines[@]:0:before}" "${key}=${raw}" > "${dir}/b" || return 1
+    cfg=$(printf 'services: {x: {image: x, env_file: ["%s/a", "%s/b"]}}\n' "${dir}" "${dir}" \
+        | "${run[@]}" docker compose --env-file /dev/null -p x -f - config --format json 2> "${dir}/err") || return 1
+    _ENV_P_VALUE_OUT=$(json_value ".services.x.environment[\$k]" "${cfg}" --arg k "${key}") || return 1
+    _ENV_P_VALUE_OUT="${_ENV_P_VALUE_OUT//\$\$/\$}"
 }
 
 # What: adds key, raw, value, first, last line and set flag
@@ -2854,15 +2751,14 @@ _env_note_statement() {
     _ENV_P_FIRST+=("$4") _ENV_P_LAST+=("$5") _ENV_P_SET+=("$6")
 }
 
-# What: fills _ENV_P_* from file $1; $2 keeps the old map
+# What: fills _ENV_P_* from $1; it may use values of $2
 # Why: any other grammar reads values compose does not see
 # From: Issue #1683
 env_file_parse() {
     local LC_ALL=C
-    local file="$1" keep_map="${2:-}" src n=0 total key c i quote raw chars value first esc bad
+    local file="$1" prior="${2:-}" src n=0 total key c i quote raw chars value first esc bad
     local -a lines=()
     _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=() _ENV_P_ERROR=""
-    [[ -n "${keep_map}" ]] || { unset _ENV_P_MAP; declare -gA _ENV_P_MAP=(); }
     mapfile -t lines < "${file}" || { _ENV_P_ERROR="cannot read the file"; return 1; }
     total=${#lines[@]}
     (( total == 0 )) || lines[0]="${lines[0]#$'\xef\xbb\xbf'}"
@@ -2902,10 +2798,7 @@ env_file_parse() {
             # Why: compose inherits it; no value, no key
             # From: Issue #1683
             value=""
-            if _env_process_value "${key}"; then
-                value="${_ENV_P_PROC}"
-                _ENV_P_MAP[${key}]="${value}"
-            fi
+            ! _env_process_value "${key}" || value="${_ENV_P_PROC}"
             _env_note_statement "${key}" "" "${value}" "${first}" "${n}" 0
             src=""
             continue
@@ -2915,52 +2808,48 @@ env_file_parse() {
         if [[ "${quote}" != [\"\'] ]]; then
             raw="${src%% \#*}"
             trim_blanks raw
-            src=""
-            _env_interpolate "${raw}" || { _ENV_P_ERROR="line ${n}: invalid interpolation in ${key}"; return 1; }
-            _env_note_statement "${key}" "${raw}" "${_ENV_P_VALUE_OUT}" "${first}" "${n}" 1
-            _ENV_P_MAP[${key}]="${_ENV_P_VALUE_OUT}"
-            continue
-        fi
-        # What: a quoted value ends at its unescaped quote
-        # Why: compose lets a quoted value span lines
-        # From: Issue #1683
-        chars="" esc=0 i=1
-        while :; do
-            if (( i >= ${#src} )); then
-                if (( n >= total )); then
-                    _ENV_P_ERROR="line ${first}: unterminated quoted value of ${key}"
-                    return 1
+            src="" value="${raw}"
+        else
+            # What: quoted value ends at its unescaped quote
+            # Why: compose lets a quoted value span lines
+            # From: Issue #1683
+            chars="" esc=0 i=1
+            while :; do
+                if (( i >= ${#src} )); then
+                    if (( n >= total )); then
+                        _ENV_P_ERROR="line ${first}: unterminated quoted value of ${key}"
+                        return 1
+                    fi
+                    src+=$'\n'"${lines[n]}"
+                    n=$((n + 1))
                 fi
-                src+=$'\n'"${lines[n]}"
-                n=$((n + 1))
-            fi
-            c="${src:i:1}"
-            if [[ "${c}" != "${quote}" ]]; then
-                if [[ "${esc}" = 0 && "${c}" = "\\" ]]; then
-                    esc=1
-                else
-                    [[ "${esc}" = 0 ]] || chars+="\\"
+                c="${src:i:1}"
+                if [[ "${c}" != "${quote}" ]]; then
+                    if [[ "${esc}" = 0 && "${c}" = "\\" ]]; then
+                        esc=1
+                    else
+                        [[ "${esc}" = 0 ]] || chars+="\\"
+                        esc=0
+                        chars+="${c}"
+                    fi
+                elif [[ "${esc}" = 1 ]]; then
                     esc=0
                     chars+="${c}"
+                else
+                    break
                 fi
-            elif [[ "${esc}" = 1 ]]; then
-                esc=0
-                chars+="${c}"
-            else
-                break
-            fi
-            i=$((i + 1))
-        done
-        raw="${src:0:i+1}"
-        src="${src:i+1}"
-        value="${chars}"
-        if [[ "${quote}" = '"' ]]; then
-            _env_unescape "${value}"
-            _env_interpolate "${_ENV_P_VALUE_OUT}" || { _ENV_P_ERROR="line ${first}: invalid interpolation in ${key}"; return 1; }
+                i=$((i + 1))
+            done
+            raw="${src:0:i+1}"
+            src="${src:i+1}"
+            value="${chars}"
+        fi
+        if [[ "${quote}" != "'" && ( "${value}" == *'$'* || ( "${quote}" = '"' && "${value}" == *"\\"* ) ) ]]; then
+            _env_compose_value "${key}" "${raw}" "$((first - 1))" \
+                || { _ENV_P_ERROR="line ${first}: docker compose cannot read the value of ${key}"; return 1; }
             value="${_ENV_P_VALUE_OUT}"
         fi
         _env_note_statement "${key}" "${raw}" "${value}" "${first}" "${n}" 1
-        _ENV_P_MAP[${key}]="${value}"
     done
 }
 
@@ -2968,14 +2857,14 @@ env_file_parse() {
 # Why: <file>.local wins, so its lines must come last
 # From: Issue #1683 | PR #2017
 env_key_statements() {
-    local key="$1" env_file="$2" scope="${3:-}" f keep="" i _ENV_P_FILE_ONLY=""
+    local key="$1" env_file="$2" scope="${3:-}" f prior="" i _ENV_P_FILE_ONLY=""
     _ENV_S_RAW=() _ENV_S_VALUE=()
     [[ "${scope}" != only ]] || _ENV_P_FILE_ONLY=1
     for f in "${env_file}" "${env_file}.local"; do
         [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
         [[ -e "${f}" ]] || continue
-        env_file_parse "${f}" "${keep}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
-        keep=1
+        env_file_parse "${f}" "${prior}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
+        prior="${f}"
         for i in "${!_ENV_P_KEY[@]}"; do
             [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
             # What: a bare KEY counts if the process has it
