@@ -2660,8 +2660,7 @@ ensure_stack_requirements_installed() {
 
     if ! _docker_info_round; then
         print_warn "Docker daemon not reachable (${info##*$'\n'}) — starting now..."
-        host_unit_action "${DOCKER_UNIT}" enable
-        host_unit_action "${DOCKER_UNIT}" start
+        host_unit_action "${DOCKER_UNIT}" on
         wait_for_docker_daemon "Docker daemon is still not reachable after starting it"
     fi
 
@@ -5770,12 +5769,28 @@ host_unit_enabled() {
     esac
 }
 
-# What: start, stop, enable or disable a unit; dies on error
+# What: start, stop, enable, disable, or on and off: both
 # Why: callers must not need to know which init runs
 # From: Issue #1683 | PR #1858
 host_unit_action() {
     local unit="$1" action="$2" manager name out rc=0 limit
     local -a words
+    # What: on and off act only where the state differs
+    # Why: rc-update del fails when there is no entry
+    # From: Issue #1683 | PR #2044
+    case "${action}" in
+        on)
+            host_unit_enabled "${unit}" || host_unit_action "${unit}" enable
+            host_unit_active "${unit}" || host_unit_action "${unit}" start
+            return 0
+            ;;
+        off)
+            ! host_unit_enabled "${unit}" || host_unit_action "${unit}" disable
+            ! host_unit_active "${unit}" || host_unit_action "${unit}" stop
+            return 0
+            ;;
+        *) ;;
+    esac
     manager=$(host_service_manager) || exit $?
     [[ -n "${manager}" ]] || die "Neither systemd nor OpenRC runs here; cannot ${action} ${unit}."
     # What: a start or stop ends after the SOT stop limit
@@ -10491,20 +10506,15 @@ adopt_old_env_value() {
 # Why: the .env value is the source of truth
 # From: Issue #1683 | PR #1858
 reconcile_auto_update_timer_state() {
-    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}" unit_name
+    local env_file="$1" desired unit="${AUTO_UPDATE_TIMER_UNIT}" unit_name action=off
     if ! host_unit_exists "${unit}"; then
         unit_name=$(host_unit_name "${unit}") || exit $?
         print_skip "Syncing the auto-update timer: ${unit_name} is not installed"
         return 0
     fi
     desired=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
-    if [[ "${desired}" = "1" ]]; then
-        host_unit_enabled "${unit}" || host_unit_action "${unit}" enable
-        host_unit_active "${unit}" || host_unit_action "${unit}" start
-    else
-        if host_unit_enabled "${unit}"; then host_unit_action "${unit}" disable; fi
-        if host_unit_active "${unit}"; then host_unit_action "${unit}" stop; fi
-    fi
+    [[ "${desired}" != 1 ]] || action=on
+    host_unit_action "${unit}" "${action}"
 }
 
 # What: true when somebody stopped the stack by hand
