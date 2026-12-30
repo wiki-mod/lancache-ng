@@ -3352,19 +3352,6 @@ env_key_or_old_name() {
     done
 }
 
-# What: names the client networks of strict without a list
-# Why: strict is the operator's choice; empty = SOT networks
-# From: Issue #563 | PR #2020
-note_strict_proxy_networks() {
-    local env_file="$1" proxy_security_mode proxy_allowed_client_cidrs default_nets
-
-    proxy_security_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
-    proxy_allowed_client_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
-    [[ "${proxy_security_mode}" = "strict" && -z "${proxy_allowed_client_cidrs}" ]] || return 0
-    default_nets=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
-    print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${default_nets}"
-}
-
 # What: the legacy path of state child $1, or the root
 # Why: one place joins root and child; pdns differs
 # From: Issue #1683 | PR #2017
@@ -3712,16 +3699,6 @@ note_env_overrides() {
     keys=$(lines_joined ' ' "${keys}") || exit $?
     print_warn "${env_file}.local overrides ${keys:-no key} of ${env_file}; delete it to run with ${env_file} alone."
     env_key_or_old_name "${env_file}" warn
-}
-
-# What: reports DHCP options that no service reads
-# Why: the operator has to enter them in the Admin UI
-# From: Issue #1683
-note_unread_dhcp_options() {
-    local options
-    options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "$1") || exit $?
-    [[ -z "${options}" ]] \
-        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
 }
 
 # What: volume $1 exists (0) or not (1); else dies with $2
@@ -7157,8 +7134,22 @@ migrate_env_for_update() (
     # Why: 0 empties the cache; the setting needs >= 1
     # From: Issue #1683 | PR #2020
     drop_non_positive_env_key CACHE_VALID_DAYS "${env_file}" || exit $?
-    note_strict_proxy_networks "${env_file}"
-    note_unread_dhcp_options "${env_file}"
+    # What: names the networks of strict without a list
+    # Why: strict stays as chosen; empty = SOT networks
+    # From: Issue #563 | PR #2020
+    local proxy_mode proxy_cidrs unread_options
+    proxy_mode=$(get_env_var PROXY_SECURITY_MODE "${env_file}") || exit $?
+    proxy_cidrs=$(get_env_var PROXY_ALLOWED_CLIENT_CIDRS "${env_file}") || exit $?
+    if [[ "${proxy_mode}" = "strict" && -z "${proxy_cidrs}" ]]; then
+        proxy_cidrs=$(prod_env_default PROXY_ALLOWED_CLIENT_CIDRS) || exit $?
+        print_warn "PROXY_SECURITY_MODE=strict is kept. PROXY_ALLOWED_CLIENT_CIDRS is empty, so the proxy serves the default networks: ${proxy_cidrs}"
+    fi
+    # What: reports DHCP options that no service reads
+    # Why: the operator has to enter them in the Admin UI
+    # From: Issue #1683
+    unread_options=$(get_env_var DHCP_PROXY_CUSTOM_OPTIONS "${env_file}") || exit $?
+    [[ -z "${unread_options}" ]] \
+        || print_warn "DHCP_PROXY_CUSTOM_OPTIONS=${unread_options} has no effect: no service reads this key. Enter the options on the Admin UI DHCP page, then delete the key."
     # What: a copy of IP_HTTP in UI_BIND_IP is removed
     # Why: compose derives it; another address stays set
     # From: Issue #1683 | PR #2017
