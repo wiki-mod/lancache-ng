@@ -13529,25 +13529,17 @@ cmd_install() {
         if has_settings_file "${INSTALL_DIR}"; then
             existing_ui_user=$(get_env_var UI_AUTH_USER "${ENV_FILE}") || exit $?
         fi
-        if has_settings_file "${INSTALL_DIR}" \
-            && [[ "${existing_ui_user}" = "${UI_AUTH_USER}" ]] \
-            && env_key_has_usable_secret UI_AUTH_PASSWORD_HASH "${ENV_FILE}"; then
-            UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $?
-            print_ok "Existing Admin-UI password preserved"
-        elif has_settings_file "${INSTALL_DIR}" \
-            && [[ "${existing_ui_user}" = "${UI_AUTH_USER}" ]] \
-            && env_key_has_usable_secret UI_AUTH_PASSWORD "${ENV_FILE}"; then
-            UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
-            print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
-        elif [[ "${WIZARD_INTROSPECT_MODE}" = "1" ]]; then
-            # What: introspection mode prints no real secret
-            # Why: repeat runs must stay deterministic
-            # From: Issue #1683 | PR #1858
-            UI_AUTH_PASSWORD=""
-            print_ok "Admin-UI password would be generated (skipped: introspection mode)"
-        else
-            UI_AUTH_PASSWORD=$(generate_managed_secret UI_AUTH_PASSWORD ui) || exit $?
-            print_new_ui_password "${UI_AUTH_USER}" "${UI_AUTH_PASSWORD}" "${ENV_FILE}"
+        # What: the same user keeps the stored password
+        # Why: any other user gets a new one after the pull
+        # From: Issue #1683 | PR #2044
+        if [[ "${existing_ui_user}" = "${UI_AUTH_USER}" ]]; then
+            if env_key_has_usable_secret UI_AUTH_PASSWORD_HASH "${ENV_FILE}"; then
+                UI_AUTH_PASSWORD_HASH=$(get_env_var UI_AUTH_PASSWORD_HASH "${ENV_FILE}") || exit $?
+                print_ok "Existing Admin-UI password preserved"
+            elif env_key_has_usable_secret UI_AUTH_PASSWORD "${ENV_FILE}"; then
+                UI_AUTH_PASSWORD=$(get_env_var UI_AUTH_PASSWORD "${ENV_FILE}") || exit $?
+                print_ok "Existing Admin-UI password preserved; it is stored as a hash after the image pull"
+            fi
         fi
         break
     else
@@ -13784,12 +13776,13 @@ cmd_install() {
     cd "${INSTALL_DIR}" || exit $?
     pull_stack_images "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh."
 
-    # What: hashes the chosen Admin UI password
+    # What: hashes the kept Admin UI password or makes one
     # Why: the plaintext never reaches .env
     # From: Issue #1683 | PR #1912
     if [[ -n "${UI_AUTH_PASSWORD}" ]]; then
         set_ui_password_hash "${ENV_FILE}" "${UI_AUTH_PASSWORD}" || exit $?
     fi
+    ensure_ui_password_hash "${ENV_FILE}"
 
     # What: probes the LAN for a DHCP server before Kea runs
     # Why: two DHCP servers on one LAN break its clients
