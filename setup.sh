@@ -49,14 +49,11 @@ DOCKER_UNIT="docker.service"
 # What: one host-wide lock for runs that change the stack
 # Why: two runs at once stop, write and start each other
 # From: Issue #1683
-readonly OPERATION_LOCK_DIR=/run/lancache-ng
-readonly OPERATION_LOCK_FILE="${OPERATION_LOCK_DIR}/operation.lock"
-readonly OPERATION_LOCK_STARTS="; units may start the stack"
-OPERATION_LOCK_HOLDER=""
+readonly RUN_LOCK=/run/lancache-ng
 # What: mark of OpenRC: the stack stopped along with Docker
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
-readonly STACK_STOPPED_BY_DOCKER="${OPERATION_LOCK_DIR}/stopped-by-docker"
+readonly STACK_STOPPED_BY_DOCKER=/run/lancache-ng/stopped-by-docker
 # What: curl gives up on a dead link, not on a slow one
 # Why: without a limit setup.sh waits for a reply forever
 # From: Issue #1683 | PR #2044
@@ -131,11 +128,6 @@ WORK_PATHS=()
 # From: Issue #1683 | PR #2020
 readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
     LANCACHE_IMAGE_TAG)
-# What: the exit frame that paused convergence; empty: none
-# Why: a backup inside an update leaves its pause alone
-# From: Issue #1683 | PR #2017
-CONVERGENCE_PAUSED_BY=""
-ROLLBACK_RUNS=0
 # What: replaced settings: file, its copy, override copy
 # Why: install and secondary go back the same way
 # From: Issue #1683 | PR #2017
@@ -252,14 +244,6 @@ WIZARD_INTROSPECT_ANSWERS_FD=""
 # From: Issue #1683 | PR #1858
 WIZARD_INTROSPECT_LAST_PROMPT=""
 
-# What: what the pause found, for the resume
-# Why: the setup.sh of moved code gets the values by export
-# From: Issue #1683 | PR #2017
-if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
-    CONVERGENCE_TIMER_WAS_ACTIVE=0
-    CONVERGENCE_TIMER_WAS_ENABLED=0
-fi
-
 # What: plain globals hold the current update flow state
 # Why: nested namerefs are fragile; no concurrent updates
 # From: Issue #1683 | PR #1858
@@ -276,10 +260,10 @@ HOST_SERVICES_AVAILABLE=0
 LANCACHE_SOT_TEXT="" RUNTIME_DEFAULTS_ROWS=""
 PROD_COMPOSE_REL="" PROD_STACK_REL="" PROD_COMPOSE="" PROD_STACK_DIR=""
 DEFAULT_INSTALL_DIR="${DEFAULT_INSTALL_DIR:-}"
-# What: the .env this run holds the lock of, and the wait
-# Why: a nested write must not wait for its own lock
+# What: seconds to wait for the lock of a .env
+# Why: one read of the SOT serves every write
 # From: Issue #1683 | PR #2017
-_ENV_LOCK_HELD="" _ENV_LOCK_WAIT=""
+_ENV_LOCK_WAIT=""
 # What: folder and command that undo a stopped update
 # Why: the exit path runs them after the function is gone
 # From: Issue #1683 | PR #1983
@@ -731,97 +715,6 @@ remove_work_paths() {
     [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || return 0
     rm -rf -- "${WORK_PATHS[@]}" || print_error "Failed to remove temporary files (exit $?): ${WORK_PATHS[*]}"
     WORK_PATHS=()
-}
-
-# What: true while this run or its caller holds the lock
-# Why: an exec or a nested setup.sh inherits the open fd
-# From: Issue #1683
-holds_operation_lock() {
-    local fd="${LANCACHE_OPERATION_LOCK_FD:-}"
-    uint_in_range "${fd}" 0 && [[ "/dev/fd/${fd}" -ef "${OPERATION_LOCK_FILE}" ]]
-}
-
-# What: takes the operation lock for $1; 1 when it is held
-# Why: an exec or a nested setup.sh must not block itself
-# From: Issue #1683 | PR #2017
-try_operation_lock() {
-    local what="$1" fd stamp
-    # What: a nested call or the next setup.sh keeps it
-    # Why: flock on its own held fd succeeds again
-    # From: Issue #1683
-    if holds_operation_lock; then
-        flock -n "${LANCACHE_OPERATION_LOCK_FD}" && return 0
-    else
-        install_missing_tools flock </dev/null
-        [[ -e "${OPERATION_LOCK_DIR}" ]] || mkdir -m 0755 -- "${OPERATION_LOCK_DIR}" || die "Failed to create ${OPERATION_LOCK_DIR} (exit $?)."
-        [[ -d "${OPERATION_LOCK_DIR}" && ! -L "${OPERATION_LOCK_DIR}" && -O "${OPERATION_LOCK_DIR}" ]] \
-            || die "${OPERATION_LOCK_DIR} is not a directory owned by root; remove it, then run setup.sh ${what} again. Nothing was changed."
-        exec {fd}>>"${OPERATION_LOCK_FILE}" || die "Cannot open ${OPERATION_LOCK_FILE} (exit $?)."
-        if flock -n "${fd}"; then
-            stamp=$(utc_stamp iso) || exit $?
-            note_operation_lock "${what} (pid $$, since ${stamp})"
-            export LANCACHE_OPERATION_LOCK_FD="${fd}"
-            return 0
-        fi
-        exec {fd}>&-
-    fi
-    OPERATION_LOCK_HOLDER=$(cat -- "${OPERATION_LOCK_FILE}") || OPERATION_LOCK_HOLDER=""
-    return 1
-}
-
-# What: writes who holds the operation lock into its file
-# Why: a refused or waiting run names the holder
-# From: Issue #1683 | PR #2017
-note_operation_lock() {
-    printf '%s\n' "$1" > "${OPERATION_LOCK_FILE}" || die "Failed to write ${OPERATION_LOCK_FILE} (exit $?)."
-}
-
-# What: the operation lock for $1, else dies; $2=1 waits
-# Why: two commands would change the same stack at once
-# From: Issue #1683 | PR #2017
-hold_operation_lock() {
-    local what="$1" is_start="${2:-0}" told=0
-    until try_operation_lock "${what}"; do
-        # What: a start waits, or leaves it to the holder
-        # Why: the holder may wait for this very start
-        # From: Issue #1683 | PR #2017
-        if [[ "${is_start}" = 1 ]]; then
-            [[ "${OPERATION_LOCK_HOLDER}" != *"${OPERATION_LOCK_STARTS}" ]] || return 0
-        elif [[ ! "${OPERATION_LOCK_HOLDER}" =~ ^(converge-tick|compose)\  ]]; then
-            die "Another setup.sh run is in progress: ${OPERATION_LOCK_HOLDER:-unknown}. Wait for it to end, then run setup.sh ${what} again; the stack was not changed."
-        fi
-        (( told )) || print_ok "Waiting for: ${OPERATION_LOCK_HOLDER:-another setup.sh run}"
-        told=1
-        sleep 1 || return $?
-    done
-}
-
-# What: runs $@ while units may start the stack
-# Why: units run setup.sh themselves and would wait for us
-# From: Issue #1683 | PR #2017
-let_units_start() {
-    local note rc=0
-    if ! holds_operation_lock; then
-        "$@"
-        return
-    fi
-    note=$(cat -- "${OPERATION_LOCK_FILE}") || die "Failed to read ${OPERATION_LOCK_FILE} (exit $?)."
-    note_operation_lock "${note}${OPERATION_LOCK_STARTS}"
-    "$@" || rc=$?
-    note_operation_lock "${note}"
-    return "${rc}"
-}
-
-# What: runs $@ without the operation lock fd and its name
-# Why: a started service would hold the lock for good
-# From: Issue #1683
-run_without_operation_lock() {
-    if holds_operation_lock; then
-        local fd="${LANCACHE_OPERATION_LOCK_FD}"
-        env -u LANCACHE_OPERATION_LOCK_FD "$@" {fd}>&-
-    else
-        "$@"
-    fi
 }
 
 # What: rejects a missing value or a flag as value
@@ -3081,16 +2974,25 @@ env_value_is_safe() {
     ! has_line_break "$1" && [[ "$1" != *["${ENV_UNSAFE_CHARS}"]* ]]
 }
 
-# What: runs a command under flock of <env file>.lock
-# Why: the ui writes the same .env; one writer at a time
+# What: true while this run or its caller holds lock $1
+# Why: a nested or exec'd setup.sh must not block itself
+# From: Issue #1683
+holds_lock() {
+    [[ ":${LANCACHE_LOCKS_HELD:-}:" = *":$1:"* ]]
+}
+
+# What: $2.. under flock of $1.lock; no command: keeps it
+# Why: one lock owner for the .env and for a whole run
 # From: Issue #1683 | PR #2017
-with_env_lock() {
-    local env_file="$1" fd rc=0
+with_lock() {
+    local try=0 file fd holder told="" before="${LANCACHE_LOCKS_HELD:-}" start=${SECONDS} rc=0
+    if [[ "$1" = --try ]]; then
+        try=1
+        shift
+    fi
+    file="$1"
     shift
-    # What: a nested call runs under the lock it holds
-    # Why: a second flock of the same file would deadlock
-    # From: Issue #1683 | PR #2017
-    if [[ "${_ENV_LOCK_HELD:-}" = "${env_file}" ]]; then
+    if holds_lock "${file}"; then
         "$@"
         return
     fi
@@ -3099,14 +3001,35 @@ with_env_lock() {
     # From: Issue #1683 | PR #2017
     install_missing_tools flock </dev/null
     [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
-    exec {fd}>>"${env_file}.lock" || die "Cannot open ${env_file}.lock (exit $?)."
-    if ! flock -w "${_ENV_LOCK_WAIT}" "${fd}"; then
+    exec {fd}>>"${file}.lock" || die "Cannot open ${file}.lock (exit $?)."
+    until flock -w 1 "${fd}"; do
+        holder=$(<"${file}.lock") || exit $?
+        # What: waits for a tick or start, else the SOT time
+        # Why: both end soon; a second update must stop
+        # From: Issue #1683 | PR #2017
+        if [[ "${try}" = 0 && "${holder%% *}" =~ ^(|converge-tick|compose)$ ]] \
+            && [[ -n "${holder}" || $((SECONDS - start)) -lt "${_ENV_LOCK_WAIT}" ]]; then
+            [[ -z "${holder}" || -n "${told}" ]] || print_ok "Waiting for: ${holder}" >&2
+            told="${holder}"
+            continue
+        fi
         exec {fd}>&-
-        die "${env_file} stayed locked by another writer (the Admin UI) for ${_ENV_LOCK_WAIT}s; rerun setup.sh."
+        holder="${holder:-another writer (the Admin UI)}"
+        [[ "${try}" = 0 ]] \
+            || { print_skip "${file}.lock is held by: ${holder}"; return 1; }
+        die "${file}.lock is held by: ${holder}. Wait for it to end, then run setup.sh${setup_command:+ ${setup_command}} again."
+    done
+    LANCACHE_LOCKS_HELD="${before}:${file}"
+    # What: a lock kept to the end names its run
+    # Why: a refused or waiting run says who works
+    # From: Issue #1683 | PR #2017
+    if (( $# == 0 )); then
+        printf '%s (pid %s)\n' "${setup_command}" "$$" > "${file}.lock" || die "Failed to write ${file}.lock (exit $?)."
+        export LANCACHE_LOCKS_HELD LANCACHE_LOCK_FD="${fd}"
+        return 0
     fi
-    _ENV_LOCK_HELD="${env_file}"
     "$@" || rc=$?
-    _ENV_LOCK_HELD=""
+    LANCACHE_LOCKS_HELD="${before}"
     exec {fd}>&-
     return "${rc}"
 }
@@ -3122,7 +3045,7 @@ note_env_key_change() {
     _ENV_CHANGES["${env_file}|${key}"]="${row[0]}"
 }
 
-# What: the append itself; with_env_lock holds the lock
+# What: the append itself; with_lock holds the lock
 # Why: reading the last byte and appending must not split
 # From: Issue #1683 | PR #2017
 append_env_line_locked() {
@@ -3138,7 +3061,7 @@ append_env_line_locked() {
         || die "Failed to append ${key} to ${env_file}."
 }
 
-# What: the rewrite itself; with_env_lock holds the lock
+# What: the rewrite itself; with_lock holds the lock
 # Why: read and replace must see no other writer between
 # From: Issue #1683 | PR #2017
 rewrite_env_key_locked() {
@@ -3250,7 +3173,7 @@ validate_env_assignment() {
 set_env_assignment() {
     local key="$1" assignment_value="$2" env_file="$3"
     validate_env_assignment "${key}" "${assignment_value}"
-    with_env_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
+    with_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
 }
 
 # What: the check and the write in one locked step
@@ -3446,7 +3369,7 @@ set_optional_env_path_override_if_needed() {
 # Why: retired keys must not linger in .env
 # From: Issue #1683 | PR #1858
 remove_env_key() {
-    with_env_lock "$2" remove_env_key_locked "$@"
+    with_lock "$2" remove_env_key_locked "$@"
 }
 
 # What: the check and the removal in one locked step
@@ -3672,7 +3595,7 @@ writable_env_file() {
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
     if is_lone_env_local "${env_file}"; then
-        with_env_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+        with_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
     fi
     runtime_env_file_for_install_dir "$1"
 }
@@ -4225,7 +4148,7 @@ migrate_quickstart_install() (
     state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
     if [[ "${state}" = completed && -f "${new_env}" ]]; then
         print_step "Finishing the migration of ${old_dir}"
-        begin_stack_change update
+        with_lock "${RUN_LOCK}"
         finish_quickstart_migration "${old_dir}" "${record}" "${stack_dir}"
         return 0
     fi
@@ -4241,10 +4164,7 @@ migrate_quickstart_install() (
         || die "HTTPS mode is on in ${old_env}, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn HTTPS mode off, then rerun setup.sh update. Nothing was changed."
     print_step "Migrating the quickstart install at ${old_dir} to ${stack_dir}"
     restore_quickstart_mounts "${old_dir}" "${old_env}" "${record}"
-    # What: convergence paused for the whole migration
-    # Why: the timer must not run compose mid-migration
-    # From: Issue #1683 | PR #1858
-    begin_stack_change update
+    with_lock "${RUN_LOCK}"
     local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
     # What: a run that was cut off is rolled back first
     # Why: its copies and its .env may be out of date
@@ -4254,7 +4174,7 @@ migrate_quickstart_install() (
         if ! run_rollback "${rollback[@]}"; then
             state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
             [[ "${state}" = none ]] || die "The earlier migration run could not be rolled back; nothing else was changed."
-            rollback_is_over
+            on_exit ""
         fi
     fi
     capture_stack_health_baseline "${old_dir}" "${old_env}"
@@ -4394,7 +4314,7 @@ migrate_quickstart_install() (
     # Why: its ui fills the empty config volume first
     # From: Issue #1683 | PR #1858
     apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
-    on_exit resume_convergence_at_exit
+    on_exit ""
     finish_gated_change "${apply_rc}" \
         "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update." \
         "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
@@ -4437,7 +4357,6 @@ finish_quickstart_migration() {
         remove_empty_dirs_up "${old_dir}" "${copy%/*}"
     done <<< "${bundle}"$'\n'"${restored}"
     rm -f "${old_dir}/docker-compose.yml" "${old_dir}/.env" || die "Failed to remove the quickstart files in ${old_dir}."
-    resume_convergence
     print_ok "Quickstart install migrated to ${stack_dir}; its old Docker volumes were kept"
     # What: names copies of earlier failed migration runs
     # Why: nothing is deleted; the operator decides
@@ -4572,10 +4491,6 @@ start_stack_units() {
     for unit in "${STACK_UNITS[@]}"; do
         host_unit_action "${unit}" start
     done
-    # What: the timer now runs for good; nothing to resume
-    # Why: a pause before this install may have found it off
-    # From: Issue #1683 | PR #2017
-    CONVERGENCE_PAUSED_BY=""
 }
 
 # What: the install dir the host's stack service runs
@@ -5798,21 +5713,16 @@ host_unit_action() {
     # From: Issue #1683 | PR #1858
     limit=$(prod_env_default OPENRC_STOP_TIMEOUT_SECONDS) || exit $?
     limit=$(( limit + 60 ))
-    # What: units whose stack start may pass the lock
-    # Why: Docker starts its dependent stack unit, too
-    # From: Issue #1683 | PR #2017
-    local -a via=(run_without_operation_lock)
-    case "${action} ${unit}" in
-        *"start ${STACK_UNIT}" | *"start ${DOCKER_UNIT}") via=(let_units_start run_without_operation_lock) ;;
-        # What: the converge loop ends after its compose up
-        # Why: that start waits for our lock; we wait for it
-        # From: Issue #1683
-        "stop ${CONVERGE_TIMER_UNIT}") via=(let_units_start run_without_operation_lock) ;;
-        *) ;;
-    esac
     host_unit_words_into words "${unit}" "${action}"
     name=$(host_unit_name "${unit}") || exit $?
-    out=$("${via[@]}" timeout "${limit}" "${words[@]}" 2>&1) || rc=$?
+    # What: the service gets neither the lock nor its name
+    # Why: a started daemon would hold the lock for good
+    # From: Issue #1683
+    out=$(
+        [[ -z "${LANCACHE_LOCK_FD:-}" ]] || exec {LANCACHE_LOCK_FD}>&-
+        unset LANCACHE_LOCK_FD LANCACHE_LOCKS_HELD
+        timeout "${limit}" "${words[@]}" 2>&1
+    ) || rc=$?
     [[ "${rc}" -ne 124 ]] || die "Could not ${action} ${name} within ${limit} s: ${out}"
     [[ "${rc}" -eq 0 ]] || die "Failed to ${action} ${name} (exit ${rc}): ${out}"
 }
@@ -5852,79 +5762,21 @@ host_unit_command() {
     printf '%s\n' "${words[*]}"
 }
 
-# What: lock, exit handler $2 and pause for a stack change
-# Why: no tick or second command changes containers then
-# From: Issue #1683 | PR #2017
-begin_stack_change() {
-    hold_operation_lock "$1" || exit $?
-    on_exit "${2:-resume_convergence_at_exit}"
-    pause_convergence
-}
-
-# What: stops and disables the convergence timer
-# Why: after a power loss it must not start a half change
-# From: Issue #1683 | PR #2017
-pause_convergence() {
-    local unit_name
-    [[ -z "${CONVERGENCE_PAUSED_BY}" ]] || return 0
-    CONVERGENCE_TIMER_WAS_ACTIVE=0
-    CONVERGENCE_TIMER_WAS_ENABLED=0
-    # What: marked before the first stop
-    # Why: a die inside the pause still resumes
-    # From: Issue #1683 | PR #1858
-    CONVERGENCE_PAUSED_BY="${EXIT_FRAME_PID}"
-    if host_unit_exists "${CONVERGE_TIMER_UNIT}"; then
-        if host_unit_active "${CONVERGE_TIMER_UNIT}"; then
-            print_step "Pausing convergence timer"
-            CONVERGENCE_TIMER_WAS_ACTIVE=1
-            host_unit_action "${CONVERGE_TIMER_UNIT}" stop
-        fi
-        if host_unit_enabled "${CONVERGE_TIMER_UNIT}"; then
-            CONVERGENCE_TIMER_WAS_ENABLED=1
-            host_unit_action "${CONVERGE_TIMER_UNIT}" disable
-        fi
-    fi
-    # What: a run of older code that still works ends here
-    # Why: it holds no lock, so nobody waited for it
-    # From: Issue #1683 | PR #2017
-    if host_unit_exists "${CONVERGE_SERVICE_UNIT}" && host_unit_active "${CONVERGE_SERVICE_UNIT}"; then
-        host_unit_action "${CONVERGE_SERVICE_UNIT}" stop
-        ! host_unit_active "${CONVERGE_SERVICE_UNIT}" \
-            || {
-                unit_name=$(host_unit_name "${CONVERGE_SERVICE_UNIT}") || exit $?
-                die "${unit_name} is still active after stop; refusing to change the stack concurrently."
-            }
-    fi
-}
-
-# What: restores the timer that this shell paused
-# Why: a timer the operator turned off must stay off
+# What: exit handler: the timer that older code stopped
+# Why: v0.4.0 stops it and leaves the start to this code
 # From: Issue #1683 | PR #2017
 resume_convergence() {
-    [[ -n "${CONVERGENCE_PAUSED_BY}" && "${CONVERGENCE_PAUSED_BY}" = "${EXIT_FRAME_PID}" ]] || return 0
-    CONVERGENCE_PAUSED_BY=""
-    host_unit_exists "${CONVERGE_TIMER_UNIT}" || return 0
-    [[ "${CONVERGENCE_TIMER_WAS_ENABLED}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" enable
-    [[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" start
-}
-
-# What: exit handler of every stack change
-# Why: only a broken rollback may leave the timer stopped
-# From: Issue #1683 | PR #2017
-resume_convergence_at_exit() {
-    if [[ "${ROLLBACK_RUNS}" = 1 ]]; then
-        keep_convergence_paused "The rollback did not finish. Manual recovery required."
-    else
-        resume_convergence
-    fi
-    return "$1"
+    [[ "${CONVERGENCE_TIMER_WAS_ENABLED:-0}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" enable
+    [[ "${CONVERGENCE_TIMER_WAS_ACTIVE:-0}" != 1 ]] || host_unit_action "${CONVERGE_TIMER_UNIT}" start
+    CONVERGENCE_TIMER_WAS_ENABLED=0 CONVERGENCE_TIMER_WAS_ACTIVE=0
+    return "${1:-0}"
 }
 
 # What: .env $1 may change from here; copy $2 is kept
 # Why: without a copy the exit handler deletes the new .env
 # From: Issue #1683
 begin_settings_change() {
-    [[ -z "$2" ]] || with_env_lock "$1" copy_with_attributes --content "$1" "$2" \
+    [[ -z "$2" ]] || with_lock "$1" copy_with_attributes --content "$1" "$2" \
         || die "Failed to copy $1 to $2 (exit $?); it was not changed."
     SETTINGS_FILE="$1" SETTINGS_COPY="$2" SETTINGS_COMPLETE=0
 }
@@ -5935,7 +5787,7 @@ begin_settings_change() {
 put_settings_back() {
     [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || return 1
     if [[ -n "${SETTINGS_COPY}" ]]; then
-        with_env_lock "${SETTINGS_FILE}" mv -f -- "${SETTINGS_COPY}" "${SETTINGS_FILE}" || return 1
+        with_lock "${SETTINGS_FILE}" mv -f -- "${SETTINGS_COPY}" "${SETTINGS_FILE}" || return 1
     else
         rm -f -- "${SETTINGS_FILE}" || return 1
     fi
@@ -5971,7 +5823,7 @@ settings_exit() {
         fi
         print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     fi
-    resume_convergence_at_exit "$1" || exit $?
+    return "$1"
 }
 
 # What: exit handler: an unfinished key change goes back
@@ -5979,38 +5831,30 @@ settings_exit() {
 # From: Issue #1683
 env_change_exit() {
     if [[ -n "${ENV_CHANGE_FILE}" ]]; then
-        if ! ( with_env_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
+        if ! ( with_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
             keep_convergence_paused "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}."
             return "$1"
         fi
         print_warn "The change did not finish; ${ENV_CHANGE_FILE} has the previous values again."
     fi
-    resume_convergence_at_exit "$1" || exit $?
+    return "$1"
 }
 
-# What: gives the pause up; error $1 and how to end it
-# Why: a timer start must not race the manual recovery
+# What: error $1; the convergence timer goes off
+# Why: a tick must not race the manual recovery
 # From: Issue #1683 | PR #2017
 keep_convergence_paused() {
-    local resume
-    resume=$(convergence_resume_command) || resume=""
-    resume="${resume:+Convergence stays paused; after recovery run: ${resume}}"
-    CONVERGENCE_PAUSED_BY=""
-    if [[ -n "${1:-}" ]]; then
-        print_error "$1${resume:+ ${resume}}"
-    elif [[ -n "${resume}" ]]; then
-        print_warn "${resume}"
+    local unit="${CONVERGE_TIMER_UNIT}" enable start
+    print_error "$1"
+    host_unit_exists "${unit}" || return 0
+    if host_unit_enabled "${unit}" || host_unit_active "${unit}"; then
+        host_unit_action "${unit}" off
+    elif [[ "${CONVERGENCE_TIMER_WAS_ENABLED:-0}${CONVERGENCE_TIMER_WAS_ACTIVE:-0}" = 00 ]]; then
+        return 0
     fi
-}
-
-# What: exit handler of resumed code until it took over
-# Why: the timer is off by the old code; nobody else says so
-# From: Issue #1683
-resumed_update_stopped() {
-    local exit_code="$1"
-    [[ "${exit_code}" != 0 ]] || exit_code=1
-    keep_convergence_paused "The update stopped right after the change to the new code (exit ${exit_code})."
-    return "${exit_code}"
+    enable=$(host_unit_command "${unit}" enable) || exit $?
+    start=$(host_unit_command "${unit}" start) || exit $?
+    print_error "The convergence timer is off; after recovery run: ${enable} && ${start}"
 }
 
 # What: a run that stops early runs command $2...
@@ -6050,12 +5894,12 @@ finish_gated_change() {
     esac
 }
 
-# What: dies; convergence stays paused, prints how to resume
+# What: dies; the timer goes off, prints how to resume
 # Why: a timer `compose up` must not race manual recovery
 # From: Issue #1683 | PR #1858
 die_convergence_kept_paused() {
+    on_exit ""
     keep_convergence_paused "$1 Manual recovery required."
-    rollback_is_over
     print_recovery_help "$2"
     exit 1
 }
@@ -6076,21 +5920,6 @@ die_with_recovery_help() {
     print_error "$1"
     print_recovery_help "${2:-}"
     exit 1
-}
-
-# What: the commands that undo the convergence pause
-# Why: after a kept pause only the operator starts the timer
-# From: Issue #1683 | PR #2017
-convergence_resume_command() {
-    local resume="" cmd
-    if [[ "${CONVERGENCE_TIMER_WAS_ENABLED}" = "1" ]]; then
-        resume=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable) || exit $?
-    fi
-    if [[ "${CONVERGENCE_TIMER_WAS_ACTIVE}" = "1" ]]; then
-        cmd=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
-        resume="${resume:+${resume} && }${cmd}"
-    fi
-    printf '%s\n' "${resume}"
 }
 
 # What: true for a vX.Y.Z or vX.Y.Z-rc.N release tag
@@ -6910,7 +6739,7 @@ migrate_env_restore() {
     [[ "$2" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return "$1"
     for entry in "${!_ENV_CHANGES[@]}"; do
         file="${entry%|*}"
-        ( with_env_lock "${file}" env_keys_write_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+        ( with_lock "${file}" env_keys_write_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
             || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the update has its old value."
     done
     print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
@@ -7851,7 +7680,6 @@ backup_cleanup() {
     if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
         print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
     fi
-    resume_convergence
     rm -rf "${dest}" || print_error "Failed to remove the unfinished backup ${dest} (exit $?)."
     return "${status}"
 }
@@ -7876,13 +7704,11 @@ restore_cleanup() {
             print_recovery_help "${install_dir}"
         fi
     fi
-    # What: a failed restore keeps convergence paused
+    # What: a restore that broke off turns the timer off
     # Why: a converge run would start the partial stack
     # From: Issue #1683 | PR #2017
-    if [[ "${complete}" != 1 && -n "${CONVERGENCE_PAUSED_BY}" ]]; then
-        keep_convergence_paused
-    fi
-    resume_convergence
+    [[ "${complete}" = 1 || "${files_change}" = 0 ]] \
+        || keep_convergence_paused "The restore did not finish."
     return "${status}"
 }
 
@@ -7901,7 +7727,12 @@ cmd_backup() (
             *) install_dir="$1"; shift ;;
         esac
     done
-    hold_operation_lock backup || exit $?
+    # What: true when an outer run holds the lock already
+    # Why: a backup inside an update leaves its steps to it
+    # From: Issue #1683 | PR #2017
+    backup_in_update=0
+    ! holds_lock "${RUN_LOCK}" || backup_in_update=1
+    with_lock "${RUN_LOCK}"
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
     backup_root=$(realpath -m "${backup_root}") || exit $?
     # What: stops unless the stack's .env exists
@@ -7920,12 +7751,7 @@ cmd_backup() (
     archive=$(archive_path "${backup_root}/${BACKUP_NAME}-${mode}-${stamp}") || exit $?
     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
     umask 077 || exit $?
-    backup_in_update=0
-    begin_stack_change backup backup_cleanup
-    # What: true when an outer run paused convergence
-    # Why: a backup inside an update leaves its steps to it
-    # From: Issue #1683 | PR #2017
-    [[ -z "${CONVERGENCE_PAUSED_BY}" || "${CONVERGENCE_PAUSED_BY}" = "${EXIT_FRAME_PID}" ]] || backup_in_update=1
+    on_exit backup_cleanup
     mkdir -p "${dest}/rootfs" || die "Failed to create ${dest}/rootfs (exit $?)."
 
     print_step "Creating ${mode} backup"
@@ -8099,7 +7925,7 @@ cmd_restore() (
         die "Required argument missing: the backup archive"
     fi
     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
-    hold_operation_lock restore || exit $?
+    with_lock "${RUN_LOCK}"
     # What: tools of the restore and its convergence step
     # Why: fails before restore mutations on minimal hosts
     # From: Issue #1683 | PR #1858
@@ -8117,6 +7943,7 @@ cmd_restore() (
 
     stack_stopped=0
     stack_was_running=0
+    files_change=0
     # What: notes if this host has the units already
     # Why: the quickstart migration writes units in between
     # From: Issue #1683
@@ -8184,10 +8011,7 @@ cmd_restore() (
     fi
     keep_tracked_env "${root}/${rel_install}" "${install_dir}"
 
-    # What: no converge run while files and volumes return
-    # Why: it would start the stack on a half restore
-    # From: Issue #1683 | PR #2017
-    pause_convergence
+    files_change=1
 
     # What: records whether the stack was running
     # Why: restore restarts only a stack that was running
@@ -8211,7 +8035,7 @@ cmd_restore() (
             restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
             [[ "${restored_env%/*}" = "${install_dir}" ]] || restored_env="${install_dir}/.env"
             [[ ! -f "${restored_env}" ]] \
-                || with_env_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
+                || with_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
@@ -9166,20 +8990,21 @@ rollback_stack_update() {
     return 1
 }
 
-# What: runs rollback $@ and marks it until it succeeded
-# Why: after an abort in it convergence must stay paused
+# What: runs rollback $@; an abort in it is no way back
+# Why: the timer must not start a half rolled back stack
 # From: Issue #1683 | PR #2017
 run_rollback() {
-    ROLLBACK_RUNS=1
+    on_exit rollback_aborted
     "$@" || return $?
-    rollback_is_over
+    on_exit ""
 }
 
-# What: no way back runs any more
-# Why: the exit handler starts the timer only then
-# From: Issue #1683
-rollback_is_over() {
-    ROLLBACK_RUNS=0
+# What: exit handler while a rollback runs
+# Why: only the operator can say what is left to do
+# From: Issue #1683 | PR #2017
+rollback_aborted() {
+    keep_convergence_paused "The rollback did not finish. Manual recovery required."
+    return "$1"
 }
 
 # What: starts the Admin UI with the .env as it is now
@@ -9218,7 +9043,7 @@ apply_stack_update_ordered() {
     # What: from here on a stop rolls back a migration only
     # Why: its old services are down, those of an update run
     # From: Issue #1683 | PR #2017
-    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence_at_exit
+    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence
 
     # What: old services stop with the second step
     # Why: DNS answers on until the new configs are written
@@ -9697,7 +9522,7 @@ copy_stack_settings() {
     settings_files_into files "${from}" "${_UPDATE_ENV_FILE}"
     for f in "${files[@]}"; do
         [[ -f "${from}/${f}" ]] || continue
-        with_env_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}" \
+        with_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}" \
             || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
     done
 }
@@ -9845,6 +9670,16 @@ update_repo_and_resume() {
 export_update_resume_state() {
     local repo="$1" branch="$2" old_sha="$3" baseline="" svc
     for svc in "${!_UPDATE_HEALTH_BASELINE[@]}"; do baseline+="${svc}=${_UPDATE_HEALTH_BASELINE[${svc}]} "; done
+    # What: for code without this lock the timer stops here
+    # Why: its tick would start containers mid-update
+    # From: Issue #1683
+    CONVERGENCE_TIMER_WAS_ACTIVE=0 CONVERGENCE_TIMER_WAS_ENABLED=0
+    if ! setup_sh_defines "${repo}/setup.sh" with_lock && host_unit_exists "${CONVERGE_TIMER_UNIT}"; then
+        ! host_unit_active "${CONVERGE_TIMER_UNIT}" || CONVERGENCE_TIMER_WAS_ACTIVE=1
+        ! host_unit_enabled "${CONVERGE_TIMER_UNIT}" || CONVERGENCE_TIMER_WAS_ENABLED=1
+        on_exit resume_convergence
+        host_unit_action "${CONVERGE_TIMER_UNIT}" off
+    fi
     # What: SERVICE_WAS_ACTIVE is for an older setup.sh only
     # Why: v0.4.0 stops when its caller does not hand it on
     # From: Issue #1683
@@ -9867,15 +9702,14 @@ exec_setup_sh() {
     die "Failed to start ${script} (exit ${rc}); ${failed}"
 }
 
-# What: takes the paused state and baseline over after exec
-# Why: the timer stays paused and gates keep their baseline
+# What: takes the health baseline over after exec
+# Why: the gates must compare with the state before
 # From: Issue #1683 | PR #1858
 update_resume_handoff() {
     local pair
     local -a pairs=()
-    [[ -n "${CONVERGENCE_TIMER_WAS_ACTIVE:-}" && -n "${CONVERGENCE_TIMER_WAS_ENABLED:-}" \
-        && -n "${LANCACHE_UPDATE_REPO:-}" ]] \
-        || die "LANCACHE_UPDATE_RESUMED is set without the state of the paused update; rerun setup.sh update without it."
+    [[ -n "${LANCACHE_UPDATE_REPO:-}" ]] \
+        || die "LANCACHE_UPDATE_RESUMED is set without the state of the update; rerun setup.sh update without it."
     _UPDATE_HEALTH_BASELINE=()
     # What: read -a splits the pairs without glob expansion
     # Why: an unquoted loop word would expand * or ?
@@ -9971,8 +9805,6 @@ perform_stack_update_flow() {
     env_key_or_old_name "${_UPDATE_ENV_FILE}" add || exit $?
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" = 1 ]]; then
         update_resume_handoff
-        on_exit resume_convergence_at_exit
-        CONVERGENCE_PAUSED_BY="${EXIT_FRAME_PID}"
     else
         # What: an update without work keeps the stack up
         # Why: the backup would stop it for nothing
@@ -10004,7 +9836,6 @@ perform_stack_update_flow() {
         # From: Issue #1391
         print_step "Capturing pre-update health baseline"
         capture_stack_health_baseline "${install_dir}" "${_UPDATE_ENV_FILE}"
-        begin_stack_change update
     fi
 
     if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
@@ -10012,7 +9843,7 @@ perform_stack_update_flow() {
             || prepare_code_move "${install_dir}" "${plan_repo}" "${plan_target}"
         print_step "Creating pre-update rollback backup"
         if ! ( cmd_backup --config "${install_dir}" ); then
-            die "Pre-update rollback backup failed; no update step ran. The convergence timer runs again as before."
+            die "Pre-update rollback backup failed; no update step ran."
         fi
     fi
 
@@ -10027,12 +9858,6 @@ perform_stack_update_flow() {
         update_repo_and_resume "${install_dir}" "${plan_action}" "${plan_repo}" "${plan_channel}" "${plan_target}"
     fi
 
-    # What: until the new start a failure rolls back
-    # Why: a tick would start new code, old stack
-    # From: Issue #1683 | PR #2017
-    if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
-    fi
     if install_dir_is prod "${install_dir}"; then
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
@@ -10082,7 +9907,12 @@ cmd_update() {
     # Why: it would migrate the secondary into a primary
     # From: Issue #1683 | PR #2017
     require_primary_dir update "${install_dir}"
-    hold_operation_lock update || exit $?
+    # What: after a code move an early stop rolls back
+    # Why: a tick would start new code on the old settings
+    # From: Issue #1683 | PR #2017
+    [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 || -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]] \
+        || roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+    with_lock "${RUN_LOCK}"
     # What: a lone setup.sh first fetches its channel code
     # Why: without it a v0.3 quickstart is not migrated
     # From: Issue #1683
@@ -10134,10 +9964,11 @@ cmd_compose() {
             esac
             shift
         done
-        # What: without root the start goes on with no lock
-        # Why: only root can change what the lock protects
+        # What: a start takes the lock only if it is free
+        # Why: the holder may wait for this very start
         # From: Issue #1683 | PR #2017
-        (( EUID != 0 )) || hold_operation_lock compose 1 || exit $?
+        (( EUID != 0 )) || with_lock --try "${RUN_LOCK}" \
+            || print_ok "The start goes on beside it."
         stack_up "${install_dir}" "${env_file}" "${up_args[@]}"
         return
     fi
@@ -10394,7 +10225,7 @@ cmd_auto_update() {
     fi
 
     if decision=$(lancache_auto_update_should_proceed "${auto_update_enabled}" "${current_channel}" "${current_tag}" "${deployed_tag}" "${fixed_tag}"); then
-        hold_operation_lock auto-update || exit $?
+        with_lock "${RUN_LOCK}"
         print_step "Scheduled automatic update: ${decision#proceed: }"
         perform_stack_update_flow "${install_dir}"
     else
@@ -10547,10 +10378,7 @@ cmd_converge_tick() {
     # What: a tick beside a running setup.sh does nothing
     # Why: the next tick repairs what is left
     # From: Issue #1683 | PR #2017
-    if ! try_operation_lock converge-tick; then
-        print_skip "Converge tick: ${OPERATION_LOCK_HOLDER:-another setup.sh run} is in progress"
-        return 0
-    fi
+    with_lock --try "${RUN_LOCK}" || return 0
     local install_dir env_file
     install_dir=$(resolve_stack_dir "${stack_dir}") || exit $?
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
@@ -11535,7 +11363,7 @@ env_keys_write_locked() {
 rollback_env_keys() {
     local install_dir="$1" env_file="$2" what="$3" rc=0
     shift 3
-    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
+    with_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
     if [[ "${rc}" -ne 0 ]]; then
         print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
         return 1
@@ -11575,10 +11403,11 @@ apply_env_change_gated() {
         keys+=("${pair%%=*}")
     done
     require_env_changes_apply "${env_file}" "$@"
-    # What: no converge run while the change is applied
+    # What: no other run while the change is applied
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
-    begin_stack_change "${setup_command}" env_change_exit
+    with_lock "${RUN_LOCK}"
+    on_exit env_change_exit
     print_step "Capturing health baseline"
     capture_stack_health_baseline "${install_dir}" "${env_file}"
     env_keys_snapshot_into _change_snapshot_ref "${env_file}" "${keys[@]}"
@@ -11587,7 +11416,7 @@ apply_env_change_gated() {
     # Why: the Admin UI must not write between two of them
     # From: Issue #1683
     ENV_CHANGE_ROWS=("${_change_snapshot_ref[@]}") ENV_CHANGE_FILE="${env_file}"
-    with_env_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || exit $?
+    with_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || exit $?
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
         "${_change_snapshot_ref[@]}" || rc=$?
@@ -11619,7 +11448,7 @@ cmd_reset_sign_in() {
     # What: no converge run while the ui is recreated
     # Why: both recreate the ui and collide on its name
     # From: Issue #1683 | PR #2017
-    begin_stack_change reset-sign-in
+    with_lock "${RUN_LOCK}"
     # What: hash and password out, open UI on in the .env
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2020
@@ -11734,7 +11563,7 @@ cmd_update_ip() {
     # Why: they say that nothing was changed
     # From: Issue #1683 | PR #2017
     require_env_changes_apply "${deploy_env}" "${changes[@]}"
-    hold_operation_lock "${setup_command}" || exit $?
+    with_lock "${RUN_LOCK}"
     # What: a new IP not on this host is offered for add
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
@@ -12503,7 +12332,7 @@ cmd_secondary() {
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
     local host_ref=""
-    hold_operation_lock secondary || exit $?
+    with_lock "${RUN_LOCK}"
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" "${listen_ip_https}"
     assert_prebuilt_image_platform_supported
@@ -12587,10 +12416,7 @@ cmd_secondary() {
     fi
     print_step "Registering secondary"
 
-    # What: lock and pause first, then the primary's entry
-    # Why: a busy lock must not leave an entry behind
-    # From: Issue #1683
-    begin_stack_change secondary settings_exit
+    on_exit settings_exit
     SECONDARY_ENTRY="${name} at ${primary}"
     secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
 
@@ -12661,7 +12487,7 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
                 || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
         done
     fi
-    with_env_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
+    with_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
         || die "Failed to write ${secondary_env_file} (exit $?)."
     write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}" || exit $?
     set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
@@ -13527,7 +13353,7 @@ cmd_install() {
     # What: IPs missing here are offered after all answers
     # Why: no host change before every question is answered
     # From: Issue #1683 | PR #2017
-    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || hold_operation_lock install || exit $?
+    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || with_lock "${RUN_LOCK}"
     ensure_host_ipv4 "${IP_HTTP} ${detected_ip}" "${IP_HTTP}" "${IP_HTTPS}"
 
     # What: writes .env in one atomic step
@@ -13540,10 +13366,7 @@ cmd_install() {
     # From: Issue #1683 | PR #1858
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
 
-    # What: lock and convergence pause, before any file
-    # Why: a tick in between ran a half-done install
-    # From: Issue #1683 | PR #2017
-    begin_stack_change install settings_exit
+    on_exit settings_exit
 
     # What: an old .env.local is renamed or moved away
     # Why: the answers of this install must be what runs
@@ -13609,7 +13432,7 @@ cmd_install() {
     # Why: a bad value must stop before the file exists
     # From: Issue #1683 | PR #2017
     validate_initial_env
-    with_env_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env \
+    with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env \
         || die "Failed to write ${ENV_FILE} (exit $?)."
     print_ok ".env written: ${ENV_FILE}"
     write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}" || exit $?
@@ -13960,7 +13783,7 @@ case "${setup_command}" in
     install-requirements)
         cmd_install_requirements; exit 0 ;;
     update)
-        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resumed_update_stopped
+        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resume_convergence
         cmd_update "${2:-}"; exit 0 ;;
     auto-update)
         cmd_auto_update "${2:-}"; exit 0 ;;
