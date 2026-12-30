@@ -12566,8 +12566,14 @@ cmd_secondary() {
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     validate_env_value LISTEN_IP "${listen_ip}"
     validate_env_value IP_HTTP "${ip_http}"
-    if [[ -n "${move_from}" ]] && old_secondary_ran "${move_from}"; then
-        move_ran=1
+    # What: did the old one run, or did a kill stop it?
+    # Why: only what ran is started again on the way back
+    # From: Issue #1683
+    if [[ -n "${move_from}" ]]; then
+        local old_rows
+        old_rows=$(containers_of_dir "${move_from}" status=running) || exit $?
+        [[ -n "${old_rows}" ]] || old_rows=$(containers_of_dir "${move_from}" 'name=-old$') || exit $?
+        [[ -z "${old_rows}" ]] || move_ran=1
     fi
     print_step "Registering secondary"
 
@@ -12675,8 +12681,16 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # What: old settings in channel dirs go later
         # Why: until then an older setup.sh still finds them
         # From: Issue #1683 | PR #2017
-        [[ "${found_settings}" != "${settings_dir}" || "${settings_dir}" = "${install_dir}" ]] \
-            || remove_moved_secondary_settings "${name}"
+        if [[ "${found_settings}" = "${settings_dir}" && "${settings_dir}" != "${install_dir}" ]]; then
+            local old_dirs old_dir old_name
+            old_dirs=$(host_stack_dirs) || exit $?
+            while IFS= read -r old_dir; do
+                old_name=$(get_env_var DNS_SECONDARY_NAME "${old_dir}/.env" last only) || exit $?
+                [[ "${old_name}" = "${name}" ]] || continue
+                remove_stack_settings "${old_dir}" || exit $?
+                print_ok "Old settings in ${old_dir} removed"
+            done <<< "${old_dirs}"
+        fi
         # What: the same host services as a primary
         # Why: start at boot and drift repair for every role
         # From: Issue #1683 | PR #2020
@@ -12697,16 +12711,6 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         # From: Issue #1683 | PR #2017
         die_with_recovery_help "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "${install_dir}"
     fi
-}
-
-# What: true when old dir $1 ran, or a killed run stopped it
-# Why: only what ran is started again on the way back
-# From: Issue #1683
-old_secondary_ran() {
-    local rows
-    rows=$(containers_of_dir "$1" status=running) || exit $?
-    [[ -n "${rows}" ]] || rows=$(containers_of_dir "$1" 'name=-old$') || exit $?
-    [[ -n "${rows}" ]]
 }
 
 # What: stop, start or rm of the containers of an old dir
@@ -12754,20 +12758,6 @@ old_secondary_act() {
             *) ;;
         esac
     done <<< "${rows}"
-}
-
-# What: removes settings of secondary $1 from channel dirs
-# Why: the keys may lie in one place only
-# From: Issue #1683 | PR #2017
-remove_moved_secondary_settings() {
-    local name="$1" dirs dir stored
-    dirs=$(host_stack_dirs) || exit $?
-    while IFS= read -r dir; do
-        stored=$(get_env_var DNS_SECONDARY_NAME "${dir}/.env" last only) || exit $?
-        [[ "${stored}" = "${name}" ]] || continue
-        remove_stack_settings "${dir}" || exit $?
-        print_ok "Old settings in ${dir} removed"
-    done <<< "${dirs}"
 }
 
 # What: a failed new secondary gives way to the old one
