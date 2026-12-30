@@ -46,13 +46,6 @@ STACK_UNITS=("${STACK_UNIT}" "${CONVERGE_TIMER_UNIT}")
 AUTO_UPDATE_SERVICE_UNIT="lancache-auto-update.service"
 AUTO_UPDATE_TIMER_UNIT="lancache-auto-update.timer"
 DOCKER_UNIT="docker.service"
-# What: the OpenRC services that stand for those units
-# Why: Alpine has no systemd; one loop service per timer
-# From: Issue #1683 | PR #1858
-OPENRC_STACK_SERVICE="lancache"
-OPENRC_CONVERGE_SERVICE="lancache-converge"
-OPENRC_AUTO_UPDATE_SERVICE="lancache-auto-update"
-OPENRC_DOCKER_SERVICE="docker"
 # What: one host-wide lock for runs that change the stack
 # Why: two runs at once stop, write and start each other
 # From: Issue #1683
@@ -4680,7 +4673,7 @@ write_lancache_openrc_services() {
 description="LanCache-NG"
 
 depend() {
-	need ${OPENRC_DOCKER_SERVICE}
+	need ${DOCKER_UNIT%.*}
 }
 
 start() {
@@ -4695,7 +4688,7 @@ start_post() {
 
 stop() {
 	ebegin "Stopping LanCache-NG"
-	if service_stopping ${OPENRC_DOCKER_SERVICE}; then
+	if service_stopping ${DOCKER_UNIT%.*}; then
 		mkdir -p ${STACK_STOPPED_BY_DOCKER%/*} && : > ${STACK_STOPPED_BY_DOCKER}
 	fi
 	${compose} down
@@ -4719,7 +4712,7 @@ error_log="${log_dir}/${name}.log"
 retry="TERM/${stop_seconds}/KILL/5"
 
 depend() {
-	after ${OPENRC_DOCKER_SERVICE}
+	after ${DOCKER_UNIT%.*}
 }
 EOF
     done
@@ -5722,10 +5715,9 @@ host_service_manager() {
 # From: Issue #1683 | PR #1858
 openrc_service_for_unit() {
     case "$1" in
-        "${STACK_UNIT}") printf '%s\n' "${OPENRC_STACK_SERVICE}" ;;
-        "${CONVERGE_TIMER_UNIT}") printf '%s\n' "${OPENRC_CONVERGE_SERVICE}" ;;
-        "${AUTO_UPDATE_TIMER_UNIT}") printf '%s\n' "${OPENRC_AUTO_UPDATE_SERVICE}" ;;
-        "${DOCKER_UNIT}") printf '%s\n' "${OPENRC_DOCKER_SERVICE}" ;;
+        "${STACK_UNIT}" | "${CONVERGE_TIMER_UNIT}" | "${AUTO_UPDATE_TIMER_UNIT}" | "${DOCKER_UNIT}")
+            printf '%s\n' "${1%.*}"
+            ;;
         *) ;;
     esac
 }
@@ -10263,7 +10255,7 @@ openrc_loop_sleep() {
 daily_run_file() {
     local log_dir
     log_dir=$(prod_env_default OPENRC_LOG_DIR) || exit $?
-    printf '%s/%s.stamp\n' "${log_dir}" "${OPENRC_AUTO_UPDATE_SERVICE}"
+    printf '%s/%s.stamp\n' "${log_dir}" "${AUTO_UPDATE_TIMER_UNIT%.*}"
 }
 
 # What: notes the daily run as of now
