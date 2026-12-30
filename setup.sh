@@ -1559,18 +1559,19 @@ bind_covers_ip() {
     [[ "$1" = "$2" || "$1" = 0.0.0.0 ]]
 }
 
-# What: $1 = lines on who holds one of the binds $2..
-# Why: a busy port would fail only at container start
+# What: $1 = who holds binds $4.. on IP $2 (or own), not $3
+# Why: $3 are our own ports; a busy one fails only at start
 # From: Issue #1683 | PR #2020
 port_holders_into() {
     local -n _ph_ref="$1"
-    local sockets proto addr rest bind ip form
-    shift
+    local on="$2" own="$3" sockets proto addr rest bind ip form
+    shift 3
     _ph_ref=""
     sockets=$(ss -H -ltnup) \
         || die "Failed to list the port listeners of this host (exit $?)."
     for bind in "$@"; do
-        ip="${bind% *}"
+        ip="${on:-${bind% *}}"
+        ! list_has "${ip} ${bind#* }" "${own}" || continue
         while read -r proto _ _ _ addr rest; do
             [[ "${addr##*:}/${proto}" = "${bind#* }" ]] || continue
             bind_address_form form "${addr%:*}"
@@ -1581,27 +1582,13 @@ port_holders_into() {
     done
 }
 
-# What: $1 = binds $4.. on IP $2 (empty: own), less $3
-# Why: running containers of this stack hold their own ports
-# From: Issue #1683 | PR #2020
-foreign_binds_into() {
-    local -n _fb_ref="$1"
-    local ip="$2" own="$3" bind
-    shift 3
-    _fb_ref=()
-    for bind in "$@"; do
-        bind="${ip:-${bind% *}} ${bind#* }"
-        list_has "${bind}" "${own}" || _fb_ref+=("${bind}")
-    done
-}
-
 # What: $1 = first free IP for binds $4 of IP $2
 # Why: a refused IP needs a suggestion that works
 # From: Issue #1683 | PR #1858
 free_bind_ip_into() {
     local -n _fi_ref="$1" _fi_all="$3" _fi_moving="$4"
     local current="$2" own="$5" loopback="${6:-0}" addrs candidate bind taken held n count
-    local -a candidates=() foreign=()
+    local -a candidates=()
     _fi_ref=""
     addrs=$(host_ipv4_addresses lan) \
         || { print_host_addresses_failed "$?"; exit 2; }
@@ -1623,8 +1610,7 @@ free_bind_ip_into() {
             ! list_has "${candidate} ${bind#* }" "${_fi_all[@]}" || taken=1
         done
         [[ "${taken}" = 0 ]] || continue
-        foreign_binds_into foreign "${candidate}" "${own}" "${_fi_moving[@]}"
-        port_holders_into held "${foreign[@]}"
+        port_holders_into held "${candidate}" "${own}" "${_fi_moving[@]}"
         [[ -z "${held}" ]] || continue
         _fi_ref="${candidate}"
         return 0
@@ -1637,7 +1623,7 @@ free_bind_ip_into() {
 choose_bind_ip() {
     local -n _bind_ref="$1" _bind_all="$2"
     local own="$3" hint="$4" loopback="${5:-0}" held suggestion asked i
-    local -a moving=() foreign=()
+    local -a moving=()
 
     while true; do
         moving=()
@@ -1647,8 +1633,7 @@ choose_bind_ip() {
         # What: the stack's own binds are kept unchecked
         # Why: its running containers hold those ports
         # From: Issue #1683
-        foreign_binds_into foreign "${_bind_ref}" "${own}" "${moving[@]}"
-        port_holders_into held "${foreign[@]}"
+        port_holders_into held "${_bind_ref}" "${own}" "${moving[@]}"
         [[ -n "${held}" ]] || return 0
 
         print_warn "Ports of the stack are already in use for bind IP ${_bind_ref}."
@@ -1675,15 +1660,13 @@ choose_bind_ip() {
 # From: Issue #1683 | PR #2020
 require_free_binds() {
     local own="$1" held twice
-    local -a foreign=()
     shift
     twice=$(printf '%s\n' "$@" | sort | uniq -d) || die "Failed to compare the port binds (exit $?)."
     if [[ -n "${twice}" ]]; then
         twice=$(lines_joined ', ' "${twice}") || exit $?
         die "The stack would bind the same address twice: ${twice}. Choose another IP; nothing was changed."
     fi
-    foreign_binds_into foreign "" "${own}" "$@"
-    port_holders_into held "${foreign[@]}"
+    port_holders_into held "" "${own}" "$@"
     [[ -n "${held}" ]] || return 0
     print_warn "Ports of the stack are already in use:"
     printf '%s' "${held}" >&2
