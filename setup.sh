@@ -10307,6 +10307,7 @@ daily_run_delay() {
 # From: Issue #1683 | PR #1858
 cmd_openrc_loop() {
     local job="${1:-}" stack_dir="${2:-}" defaults first interval spread=0 calendar rc next
+    local OPENRC_LOOP_STOP=0
     [[ -n "${job}" && -n "${stack_dir}" ]] \
         || die "Usage: setup.sh openrc-loop <converge|auto-update> <install-dir>"
     defaults=$(runtime_defaults_list) || exit $?
@@ -10331,7 +10332,6 @@ cmd_openrc_loop() {
     # What: TERM ends the loop after the running job
     # Why: a killed job could leave compose half applied
     # From: Issue #1683 | PR #1858
-    OPENRC_LOOP_STOP=0
     trap 'OPENRC_LOOP_STOP=1' TERM
     openrc_loop_sleep "${first}"
     while [[ "${OPENRC_LOOP_STOP}" = 0 ]]; do
