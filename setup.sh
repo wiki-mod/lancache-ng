@@ -229,6 +229,72 @@ PRIMARY_URL_EXAMPLE='http://<primary-ip>:<ui-port>'
 # From: Issue #1683 | PR #1912
 LANCACHE_SOT=.github/yaml/build-manifest.yml
 
+# What: colours of stdout; the command part fills them
+# Why: many functions print them; a pipe gets none
+# From: Issue #1683 | PR #2044
+BOLD="" RESET=""
+
+# What: REPLY holds the last answer of ask()
+# Why: set -u needs the name before the first question
+# From: Issue #1683 | PR #2017
+REPLY=""
+
+# What: list-prompts makes ask()/confirm() record prompts
+# Why: one shared recorder keeps the prompt walk in sync
+# From: Issue #1683 | PR #1858
+WIZARD_INTROSPECT_MODE=0
+
+# What: fd 9 is the optional list-prompts answers file
+# Why: unset means every prompt takes its default
+# From: Issue #1683 | PR #1858
+WIZARD_INTROSPECT_ANSWERS_FD=""
+
+# What: the previous prompt of the list-prompts walk
+# Why: finds a validation loop that cannot converge
+# From: Issue #1683 | PR #1858
+WIZARD_INTROSPECT_LAST_PROMPT=""
+
+# What: what the pause found, for the resume
+# Why: the setup.sh of moved code gets the values by export
+# From: Issue #1683 | PR #2017
+if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
+    CONVERGENCE_TIMER_WAS_ACTIVE=0
+    CONVERGENCE_TIMER_WAS_ENABLED=0
+fi
+
+# What: plain globals hold the current update flow state
+# Why: nested namerefs are fragile; no concurrent updates
+# From: Issue #1683 | PR #1858
+_UPDATE_ENV_FILE=""
+_UPDATE_STACK_DIR=""
+
+# What: 1 = this host has systemd or OpenRC services
+# Why: a host without them gets the commands to type instead
+# From: Issue #1683 | PR #1983
+HOST_SERVICES_AVAILABLE=0
+# What: values that load_script_dir_sot reads from the SOT
+# Why: every command uses them; moved code reloads them
+# From: Issue #1683 | PR #1912
+LANCACHE_SOT_TEXT="" RUNTIME_DEFAULTS_ROWS=""
+PROD_COMPOSE_REL="" PROD_STACK_REL="" PROD_COMPOSE="" PROD_STACK_DIR=""
+DEFAULT_INSTALL_DIR="${DEFAULT_INSTALL_DIR:-}"
+# What: the .env this run holds the lock of, and the wait
+# Why: a nested write must not wait for its own lock
+# From: Issue #1683 | PR #2017
+_ENV_LOCK_HELD="" _ENV_LOCK_WAIT=""
+# What: folder and command that undo a stopped update
+# Why: the exit path runs them after the function is gone
+# From: Issue #1683 | PR #1983
+_UPDATE_ROLLBACK_DIR="" _UPDATE_ROLLBACK=()
+# What: code of the chosen channel: folder, old commit, ours
+# Why: one function gets the code, another one activates it
+# From: Issue #1683 | PR #2017
+CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+# What: command of this run and what its command line asks
+# Why: the lock and the messages name the command
+# From: Issue #1683 | PR #1912
+setup_command="" help_asked=0 usage_asked=0 command_help="" channel_problem=""
+
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes
 # From: Issue #1683 | PR #1858
@@ -237,9 +303,6 @@ ansi_for_fd() {
     _ansi_ref=""
     [[ ! -t "$2" ]] || printf -v _ansi_ref '\033[%sm' "$3"
 }
-BOLD="" RESET=""
-ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
-
 # What: one output format for steps, results and errors
 # Why: stdout and stderr can differ: terminal or file
 # From: Issue #1683 | PR #1858
@@ -364,23 +427,6 @@ utc_stamp() {
     [[ "${1:-name}" = name ]] || format='+%Y-%m-%dT%H:%M:%SZ'
     date -u "${format}" || die "date failed (exit $?)."
 }
-
-# What: REPLY holds the last answer of ask()
-# Why: set -u needs the name before the first question
-# From: Issue #1683 | PR #2017
-REPLY=""
-# What: list-prompts makes ask()/confirm() record prompts
-# Why: one shared recorder keeps the prompt walk in sync
-# From: Issue #1683 | PR #1858
-WIZARD_INTROSPECT_MODE=0
-# What: fd 9 is the optional list-prompts answers file
-# Why: unset means every prompt takes its default
-# From: Issue #1683 | PR #1858
-WIZARD_INTROSPECT_ANSWERS_FD=""
-# What: the previous prompt of the list-prompts walk
-# Why: finds a validation loop that cannot converge
-# From: Issue #1683 | PR #1858
-WIZARD_INTROSPECT_LAST_PROMPT=""
 
 # What: prints PROMPT; REPLY from answer fd, else default
 # Why: one code path, so the walk matches the real wizard
@@ -5825,13 +5871,6 @@ host_unit_command() {
     printf '%s\n' "${words[*]}"
 }
 
-# What: what the pause found, for the resume
-# Why: the setup.sh of moved code gets the values by export
-# From: Issue #1683 | PR #2017
-if [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]]; then
-    CONVERGENCE_TIMER_WAS_ACTIVE=0
-    CONVERGENCE_TIMER_WAS_ENABLED=0
-fi
 # What: lock, exit handler $2 and pause for a stack change
 # Why: no tick or second command changes containers then
 # From: Issue #1683 | PR #2017
@@ -8632,11 +8671,6 @@ EOF
     esac
 }
 
-# What: plain globals hold the current update flow state
-# Why: nested namerefs are fragile; no concurrent updates
-# From: Issue #1683 | PR #1858
-_UPDATE_ENV_FILE=""
-_UPDATE_STACK_DIR=""
 # What: names the stack the health functions look at
 # Why: dir and env file always change together
 # From: Issue #1683
@@ -11803,6 +11837,7 @@ cmd_configure_upstream_dns() {
     local env_file ip_http ip_https lan extra_lan apply_rc=0
     local -a lan_zones
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
+    local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
     local -a changes=() snapshot=()
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
@@ -12981,6 +13016,30 @@ validate_initial_env() {
 # Why: containers may start only with a complete config
 # From: Issue #1683 | PR #1858
 cmd_install() {
+    local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
+    local host_unit_owner detected_ip detect_rc IP_HTTP IP_HTTPS https_yn HTTPS_ENABLED
+    local suggested_https own_binds keep_ip_http https_mode_word STATE_ROOT_DEFAULT CACHE_DIR
+    local cache_default cache_max_gb_default default_cache_gb cache_gb default_cache_mem_mb
+    local CACHE_MEM_MB auto_update_yn auto_update_word auto_update_text AUTO_UPDATE_ENABLED
+    local default_dhcp_domain DHCP_DOMAIN DNS_EXTRA_LAN_DOMAINS default_dhcp_mode DHCP_MODE
+    local dhcp_modes DHCP_SUBNET_DEFAULT DHCP_GATEWAY_DEFAULT DHCP_RANGE_START_DEFAULT
+    local DHCP_RANGE_END_DEFAULT DHCP_SUBNET_START_DEFAULT KEA_DATA_DIR DHCP_SUBNET DHCP_GATEWAY
+    local DHCP_RANGE_START DHCP_RANGE_END DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY
+    local UPSTREAM_DHCP_IP DHCP_RELAY_LOCAL_ADDR DHCP_PROXY_INTERFACE DHCP_PROXY_ROUTER
+    local DHCP_NTP_SERVERS DHCP_PROXY_DOMAIN DHCP_PROXY_BOOT_FILENAME DHCP_PROXY_BOOT_SERVER
+    local DHCP_PROXY_PXE_BOOT_SERVER DHCP_PROXY_PXE_BOOT_FILENAME_BIOS
+    local DHCP_PROXY_PXE_BOOT_FILENAME_UEFI kea_default boot_filename_error install_reverse_zones
+    local install_reverse_names ntp_yn ntp_port ntp_default_word NTP_ENABLED NTP_DATA_DIR
+    local UI_LOOPBACK_HINT UI_AUTH_USER UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH ALLOW_INSECURE_UI
+    local ui_user_default existing_ui_user insecure_yn env_copy install_override LANCACHE_IMAGE_REFS
+    local secret_rows secret_key secret_value UI_SESSION_TTL_SECONDS CACHE_DIR_LINE
+    local KEA_DATA_DIR_LINE CACHE_MEM_MB_LINE CACHE_MAX_GB_LINE DHCP_MODE_LINE DHCP_DOMAIN_LINE
+    local DNS_LOCAL_REVERSE_ZONES_LINE default_ntp NTP_ENABLED_LINE syslog_ng_log_dir runtime_id
+    local frame_line start_now suffix_repo_root install_healthy upstream_rc auto_unit_name ui_url_rc
+    local ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err compose_version
+    local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
+    local DNS_LOCAL_REVERSE_ZONES
+    local -a extra_entries install_lan_zones binds=()
     print_title_box "Initial Setup"
     printf "  This script sets up LanCache-NG and starts all containers.\n"
     printf "  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip\n"
@@ -13125,8 +13184,8 @@ cmd_install() {
         if [[ -n "${keep_ip_http}" ]]; then
             own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}"
         fi
-        stack_binds_into stack_binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
-        choose_lan_binds IP_HTTP IP_HTTPS stack_binds "${own_binds}"
+        stack_binds_into binds "${INSTALL_DIR}" "" "IP_HTTP=${IP_HTTP}" "IP_HTTPS=${IP_HTTPS}" || exit $?
+        choose_lan_binds IP_HTTP IP_HTTPS binds "${own_binds}"
     fi
     https_mode_word=$([[ "${HTTPS_ENABLED}" = 1 ]] && echo "enabled (second IP ${IP_HTTPS})" || echo disabled) || exit $?
     print_ok "HTTPS mode ${https_mode_word}"
@@ -13562,6 +13621,7 @@ cmd_install() {
     secret_rows=$(managed_secret_rows stack) || exit $?
     while read -r secret_key _; do
         secret_value=$(get_or_generate_secret "${secret_key}" "${ENV_FILE}" stack) || exit $?
+        local "${secret_key}"
         printf -v "${secret_key}" '%s' "${secret_value}" || exit $?
     done <<< "${secret_rows}"
     # What: an empty TTL means the SOT default
@@ -13841,6 +13901,8 @@ cmd_install() {
     [[ "${install_healthy}" = 1 ]] \
         || die_with_recovery_help "The stack was started, but it is not healthy; its host services were not enabled. Fix the cause, then run setup.sh install again." "${INSTALL_DIR}"
 }
+
+ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
 # What: maps old command spellings to their names
 # Why: docs/README.md still names --reconfigure
