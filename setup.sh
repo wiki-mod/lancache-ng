@@ -8072,22 +8072,6 @@ check_unpacked_backup() {
     ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
 }
 
-# What: stops a stack that did not run before the restore
-# Why: the migration starts it; $2 is the migration's exit
-# From: Issue #1683 | PR #2017
-restore_run_state_after_migration() {
-    local install_dir="$1" migrated="$2" was_running="$3" env_file running
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
-    [[ -n "${running}" ]] || return 0
-    if [[ "${was_running}" = 1 ]]; then
-        [[ "${migrated}" -eq 0 ]] || stack_stopped=0
-        return 0
-    fi
-    print_warn "The stack did not run before the restore, so it is stopped again."
-    stop_stack "${install_dir}" "${env_file}"
-}
-
 # What: restores a backup archive; the body is a subshell
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
@@ -8256,7 +8240,17 @@ cmd_restore() (
         migrated=0
         migrate_quickstart_install "${install_dir}" || migrated=$?
         [[ "${migrated}" -ne 0 ]] || install_dir="${PROD_STACK_DIR}"
-        restore_run_state_after_migration "${install_dir}" "${migrated}" "${stack_was_running}"
+        # What: stops a stack that did not run before
+        # Why: the migration starts it
+        # From: Issue #1683 | PR #2017
+        migrated_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+        running=$(stack_container_ids "${install_dir}" "${migrated_env}") || exit $?
+        if [[ -n "${running}" && "${stack_was_running}" = 1 ]]; then
+            [[ "${migrated}" -eq 0 ]] || stack_stopped=0
+        elif [[ -n "${running}" ]]; then
+            print_warn "The stack did not run before the restore, so it is stopped again."
+            stop_stack "${install_dir}" "${migrated_env}"
+        fi
         [[ "${migrated}" -eq 0 ]] || exit "${migrated}"
     fi
 
