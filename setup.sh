@@ -4547,11 +4547,12 @@ start_stack_later() {
     printf "\n"
 }
 
-# What: starts the stack unit and the converge timer
+# What: enables and starts the stack unit and the timer
 # Why: the timer applies later Admin UI changes to the stack
 # From: Issue #1683 | PR #2020
 start_stack_units() {
     local unit
+    enable_stack_units
     for unit in "${STACK_UNITS[@]}"; do
         host_unit_action "${unit}" start
     done
@@ -12677,7 +12678,6 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
         fi
         write_lancache_host_services "${unit_dir}"
         if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
-            enable_stack_units
             start_stack_units
         fi
     elif [[ -n "${move_from}" ]]; then
@@ -13915,7 +13915,6 @@ fi
 # Why: they would start a broken stack over and over
 # From: Issue #1683 | PR #2017
 if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
-    enable_stack_units
     start_stack_units
     reconcile_auto_update_timer_state "${ENV_FILE}"
     if [[ "${AUTO_UPDATE_ENABLED}" = 1 ]]; then
