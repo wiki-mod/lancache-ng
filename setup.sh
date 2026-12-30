@@ -64,6 +64,10 @@ OPERATION_LOCK_HOLDER=""
 # Why: the next tick starts it again, unlike a stop by hand
 # From: Issue #1683 | PR #2017
 readonly STACK_STOPPED_BY_DOCKER="${OPERATION_LOCK_DIR}/stopped-by-docker"
+# What: curl gives up on a dead link, not on a slow one
+# Why: without a limit setup.sh waits for a reply forever
+# From: Issue #1683 | PR #2044
+readonly -a CURL_LIMITS=(--connect-timeout 10 --speed-limit 1 --speed-time 60)
 # What: the directory that holds the backups
 # Why: rollback must find what update and backup wrote
 # From: Issue #1683 | PR #1858
@@ -2225,7 +2229,7 @@ install_docker_apt_repo() {
     # What: gpg replaces an existing key without asking
     # Why: a rerun has no terminal for gpg's question
     # From: Issue #1683
-    curl -fsSL "${DOCKER_REPO_URL}/${os_id}/gpg" \
+    curl "${CURL_LIMITS[@]}" -fsSL "${DOCKER_REPO_URL}/${os_id}/gpg" \
         | gpg --batch --yes --dearmor -o "${key_file}" \
         || die "Failed to install Docker's apt signing key (exit $?)."
     chmod a+r "${key_file}" || die "Failed to make Docker's apt signing key readable (exit $?)."
@@ -5077,7 +5081,7 @@ ensure_public_suffix_list() {
     print_step "Loading the Public Suffix List"
     install_missing_tools curl
     work_path tmp
-    if curl -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
+    if curl "${CURL_LIMITS[@]}" -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
         if [[ -f "${dest}" ]] && cmp -s "${tmp}" "${dest}"; then
             print_ok "Public Suffix List is current"
             return 0
@@ -8794,7 +8798,7 @@ _verify_healthz_endpoint() {
 
     local health_url health_answer
     health_url=$(prod_env_default PROXY_HEALTH_URL) || exit $?
-    if ! health_answer=$(docker exec "${proxy_container_id}" curl -sSf "${health_url}" 2>&1); then
+    if ! health_answer=$(docker exec "${proxy_container_id}" curl "${CURL_LIMITS[@]}" -sSf "${health_url}" 2>&1); then
         print_error "Functional check failed: ${health_url} inside the proxy container: ${health_answer}"
         return 1
     fi
@@ -11169,7 +11173,10 @@ http_post_json() {
     # Why: argv caps one arg at 128 KiB and shows secrets
     # From: Issue #1304 | PR #1550
     cfg=$(curl_user_config "${user}" "${token}") || return 1
-    out=$(printf '%s' "${body}" | curl -sS -w '\n%{http_code}' \
+    # What: 600 s for a reply
+    # Why: a save in the Admin UI may take that long
+    # From: Issue #1683 | PR #2044
+    out=$(printf '%s' "${body}" | curl "${CURL_LIMITS[@]}" --speed-time 600 -sS -w '\n%{http_code}' \
         -H "Content-Type: application/json" --data-binary @- \
         -K <(printf '%s\n' "${cfg}") "${url}") || return 1
     _post_code_ref="${out##*$'\n'}"
@@ -11914,7 +11921,7 @@ lancache_ref_file_download() {
     fi
     command_available curl \
         || die "setup.sh needs curl to download ${path}. Install curl first. Nothing was changed."
-    curl -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
+    curl "${CURL_LIMITS[@]}" -fsSL "${raw}" || die "Failed to download ${path} from ${raw} (exit $?)."
 }
 
 # What: runs the setup.sh that LANCACHE_SETUP_GIT_REF names
