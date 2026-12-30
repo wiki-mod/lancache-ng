@@ -177,7 +177,8 @@ UNPUSHED_COMMIT=""
 # What: what the requirements step installs, as one text
 # Why: result line and help name one list; wrapped for help
 # From: Issue #1683 | PR #2017
-REQUIREMENTS_TEXT="curl, jq, dig, ip, flock, the tools that generate secrets, Docker with
+readonly -a STACK_TOOLS=(curl jq dig ip flock)
+REQUIREMENTS_TEXT="${STACK_TOOLS[*]}, the tools that generate secrets, Docker with
 the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses"
 # What: the characters no value of a .env may hold
 # Why: the check and its messages read this one set
@@ -2641,19 +2642,15 @@ ensure_stack_requirements_installed() {
     # From: Issue #1683 | PR #1858
     assert_prebuilt_image_platform_supported
 
-    # What: curl and the GNU tools; realpath means coreutils
+    # What: the stack tools and the GNU ones setup.sh needs
     # Why: BusyBox lacks realpath -m, grep -P and ss
     # From: Issue #1683 | PR #1858
-    install_missing_tools curl realpath grep tar ss
+    install_missing_tools "${STACK_TOOLS[@]}" realpath grep tar ss
 
     # What: the health gate's tools, as update installs them
     # Why: install runs the same gate after its first start
     # From: Issue #1683 | PR #1980
     install_health_gate_tools
-    # What: ip, flock and the SOT secret generator tools
-    # Why: minimal hosts lack them; flock guards the .env
-    # From: Issue #1683 | PR #2017
-    install_missing_tools ip flock
     install_secret_generator_tools
 
     if ! command_available docker; then
