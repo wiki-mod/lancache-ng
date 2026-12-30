@@ -72,6 +72,10 @@ readonly -a CURL_LIMITS=(--connect-timeout 10 --speed-limit 1 --speed-time 60)
 # Why: rollback must find what update and backup wrote
 # From: Issue #1683 | PR #1858
 BACKUP_ROOT="${LANCACHE_BACKUP_ROOT:-/var/backups/lancache-ng}"
+# What: name start of a backup and its line with the folder
+# Why: rollback and restore look for what backup wrote
+# From: Issue #1683 | PR #2044
+readonly BACKUP_NAME=lancache-ng BACKUP_DIR_LINE="Install directory"
 # What: bootstrap copy of the SOT LANCACHE_REPO_URL
 # Why: curl | bash clones before any SOT file exists
 # From: Issue #1683 | PR #1912
@@ -7922,7 +7926,7 @@ cmd_backup() (
     # What: backup packs with the best present compressor
     # Why: zstd -T0 uses all cores; gzip uses only one
     # From: Issue #1683
-    archive=$(archive_path "${backup_root}/lancache-ng-${mode}-${stamp}") || exit $?
+    archive=$(archive_path "${backup_root}/${BACKUP_NAME}-${mode}-${stamp}") || exit $?
     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
     umask 077 || exit $?
     backup_in_update=0
@@ -7973,7 +7977,7 @@ cmd_backup() (
     cat > "${dest}/README.txt" <<EOF || die "Failed to write ${dest}/README.txt."
 LanCache-NG backup created at ${stamp} UTC
 Mode: ${mode}
-Install directory: ${install_dir}
+${BACKUP_DIR_LINE}: ${install_dir}
 
 Config backups include text/configuration, Docker named volumes, and runtime databases needed for update rollback.
 The cache volume is always excluded from config backups, since it can be very large.
@@ -8156,7 +8160,7 @@ cmd_restore() (
     archived_install=""
     if [[ -e "${backup_dir}/README.txt" ]]; then
         readme=$(cat -- "${backup_dir}/README.txt") || die "Failed to read ${backup_dir}/README.txt (exit $?)."
-        archived_install=$(row_value "Install directory" ': ' "${readme}") || archived_install=""
+        archived_install=$(row_value "${BACKUP_DIR_LINE}" ': ' "${readme}") || archived_install=""
     fi
     archived_install="${archived_install:-${DEFAULT_INSTALL_DIR}}"
     # What: the archived path as recorded; links kept
@@ -9088,7 +9092,7 @@ rollback_stack_update() {
         # What: skips .partial files of older setup.sh
         # Why: an unfinished archive cannot be restored
         # From: Issue #1683 | PR #2017
-        if ! backups=$(find "${backup_root}" -maxdepth 1 -name 'lancache-ng-config-*.tar.*' ! -name '*.partial' -print); then
+        if ! backups=$(find "${backup_root}" -maxdepth 1 -name "${BACKUP_NAME}-config-*.tar.*" ! -name '*.partial' -print); then
             print_error "Failed to list the backups under ${backup_root}; cannot roll back automatically."
             return 1
         fi
