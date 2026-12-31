@@ -551,9 +551,15 @@ setting_rule_into() {
     local -n _rule_ref="$1" _set="$2"
     local error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})" optional=1
     case "$3" in
-        IP_HTTP | DHCP_GATEWAY | DHCP_RANGE_START | DHCP_RANGE_END | UPSTREAM_DHCP_IP)
+        IP_HTTP | LISTEN_IP | DHCP_GATEWAY | DHCP_RANGE_START | DHCP_RANGE_END | UPSTREAM_DHCP_IP)
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address") ;;
         IP_HTTPS) _rule_ref=(is_other_ipv4 "Invalid IPv4 address" 0 "" "${_set[IP_HTTP]:-}") ;;
+        LISTEN_IP_HTTPS) _rule_ref=(is_other_ipv4 "Invalid IPv4 address" 0 "" "${_set[LISTEN_IP]:-}") ;;
+        PRIMARY_URL) _rule_ref=(is_http_url "Not an http(s) URL") ;;
+        DNS_SECONDARY_NAME)
+            error=$(secondary_name_rule) || exit $?
+            _rule_ref=(is_secondary_name "Not a valid name (${error})")
+            ;;
         DHCP_DNS_PRIMARY | DHCP_DNS_SECONDARY | DHCP_RELAY_LOCAL_ADDR | DHCP_PROXY_ROUTER | DHCP_PROXY_BOOT_SERVER)
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address" 1) ;;
         DHCP_SUBNET) _rule_ref=(is_valid_cidr "Invalid CIDR") ;;
@@ -11122,8 +11128,12 @@ read_secondary_kit() {
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
-    local primary="${OPT["--primary"]:-}" token="${OPT["--token"]:-}" name="${OPT["--name"]:-}" rotate="${OPT["--rotate"]:-0}"
-    local listen_ip="${OPT["--listen-ip"]:-}" listen_ip_https="${OPT["--listen-ip-https"]:-}" ip_http="" stored_ip_http="" ip_https=""
+    local token="${OPT["--token"]:-}" rotate="${OPT["--rotate"]:-0}" primary name ip_http="" ip_https="" key why
+    # What: the answers, by the name of their .env key
+    # Why: every question finds its rule by that name
+    # From: Issue #1683 | PR #2044
+    local -A stored=() answer=([PRIMARY_URL]="${OPT["--primary"]:-}" [DNS_SECONDARY_NAME]="${OPT["--name"]:-}"
+        [LISTEN_IP]="${OPT["--listen-ip"]:-}" [LISTEN_IP_HTTPS]="${OPT["--listen-ip-https"]:-}")
     local response ddns_tsig_key tag_input secondary_rule_text
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
@@ -11140,10 +11150,9 @@ cmd_secondary() {
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
     # From: Issue #1683
-    local tty=0 stored_listen="" stored_listen_https="" stored_channel="" loopback
-    local primary_arg="${primary}" stored_primary=""
+    local tty=0 loopback
     terminal_available && tty=1
-    if [[ "${tty}" = 1 && -z "${name}" ]]; then
+    if [[ "${tty}" = 1 && -z "${answer[DNS_SECONDARY_NAME]}" ]]; then
         local name_default="" cwd_phys=""
         # What: the real path of this dir, not a dot
         # Why: the settings dir is found by the full path
@@ -11153,13 +11162,11 @@ cmd_secondary() {
             name_default=$(secondary_name_of "${cwd_phys}") || exit $?
         fi
         secondary_rule_text=$(secondary_name_rule) || exit $?
-        ask_checked name "Name of this secondary (${secondary_rule_text})" "${name_default}" is_secondary_name "Not a valid name (${secondary_rule_text})" || exit $?
+        ask_setting answer DNS_SECONDARY_NAME "Name of this secondary (${secondary_rule_text})" "${name_default}"
     fi
+    name="${answer[DNS_SECONDARY_NAME]}"
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" "--name=${name}"
-    if ! is_secondary_name "${name}"; then
-        secondary_rule_text=$(secondary_name_rule) || exit $?
-        die "--name allows ${secondary_rule_text}"
-    fi
+    setting_passes answer DNS_SECONDARY_NAME why || die "--name: ${why}"
 
     # What: this host's own secondary of that name, if any
     # Why: before any question; a failed run blocks nothing
@@ -11186,21 +11193,14 @@ cmd_secondary() {
     # Why: --rotate asks again only for the token
     # From: Issue #1683
     if [[ -n "${existing_env_file}" ]]; then
-        stored_primary=$(get_env_var PRIMARY_URL "${existing_env_file}") \
-            || die "Cannot read PRIMARY_URL from ${existing_env_file} (exit $?)."
-        stored_listen=$(get_env_var LISTEN_IP "${existing_env_file}") \
-            || die "Cannot read LISTEN_IP from ${existing_env_file} (exit $?)."
-        stored_listen_https=$(get_env_var LISTEN_IP_HTTPS "${existing_env_file}") \
-            || die "Cannot read LISTEN_IP_HTTPS from ${existing_env_file} (exit $?)."
-        stored_ip_http=$(get_env_var IP_HTTP "${existing_env_file}") \
-            || die "Cannot read IP_HTTP from ${existing_env_file} (exit $?)."
-        stored_channel=$(get_env_var LANCACHE_IMAGE_CHANNEL "${existing_env_file}") \
-            || die "Cannot read LANCACHE_IMAGE_CHANNEL from ${existing_env_file} (exit $?)."
+        for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL; do
+            stored["${key}"]=$(get_env_var "${key}" "${existing_env_file}") || die "Cannot read ${key} from ${existing_env_file} (exit $?)."
+        done
         # What: a stored loopback bind means HTTPS is off
         # Why: a .env may hold it in place of an empty value
         # From: Issue #1683 | PR #2020
         loopback=$(prod_env_default LOOPBACK_BIND_IP) || exit $?
-        [[ "${stored_listen_https}" != "${loopback}" ]] || stored_listen_https=""
+        [[ "${stored[LISTEN_IP_HTTPS]}" != "${loopback}" ]] || stored[LISTEN_IP_HTTPS]=""
     fi
     # What: release channel: default without a stored one
     # Why: a new secondary most likely follows a release
@@ -11211,18 +11211,18 @@ cmd_secondary() {
     # Why: an empty or bad answer is asked again, not later
     # From: Issue #1683 | PR #1980
     if [[ "${tty}" = 1 ]]; then
-        local listen_default="${stored_listen}"
-        [[ -n "${primary_arg}" ]] || ask_checked primary "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "${stored_primary}" is_http_url "Not an http(s) URL"
+        local listen_default="${stored[LISTEN_IP]:-}"
+        [[ -n "${answer[PRIMARY_URL]}" ]] || ask_setting answer PRIMARY_URL "Primary Admin-UI URL (${PRIMARY_URL_EXAMPLE})" "${stored[PRIMARY_URL]:-}"
         [[ -n "${token}" ]] || ask_checked token "Registration token (Admin-UI: DNS, Secondary DNS)" "" is_nonempty_value "The token is required"
         # What: the primary's channel, chosen as there
         # Why: the secondary clones and runs that channel
         # From: Issue #1683
         if [[ -z "${LANCACHE_IMAGE_CHANNEL:-}" ]]; then
             channel_default="${release_channel}"
-            if [[ -n "${stored_channel}" ]]; then
-                stored_channel=$(lancache_stack_pointer_channel_for "${stored_channel}") || exit $?
-                if channel_problem=$(is_offered_channel "${stored_channel}"); then
-                    channel_default="${stored_channel}"
+            if [[ -n "${stored[LANCACHE_IMAGE_CHANNEL]:-}" ]]; then
+                stored[LANCACHE_IMAGE_CHANNEL]=$(lancache_stack_pointer_channel_for "${stored[LANCACHE_IMAGE_CHANNEL]}") || exit $?
+                if channel_problem=$(is_offered_channel "${stored[LANCACHE_IMAGE_CHANNEL]}"); then
+                    channel_default="${stored[LANCACHE_IMAGE_CHANNEL]}"
                 else
                     print_warn "Not a channel${channel_problem:+: ${channel_problem}}"
                 fi
@@ -11230,32 +11230,30 @@ cmd_secondary() {
             printf '\n  %sChannel%s: choose the channel the primary runs.\n' "${BOLD}" "${RESET}"
             choose_lancache_channel "${channel_default}" secondary
         fi
-        if [[ -z "${listen_ip}" ]]; then
+        if [[ -z "${answer[LISTEN_IP]}" ]]; then
             if [[ -z "${listen_default}" ]]; then
                 listen_default=$(detect_lan_ip) \
                     || print_warn "No LAN IP detected (exit $?); enter the DNS IP of this secondary."
             fi
             printf '\n  %sDNS IP of this secondary%s: clients enter it as their DNS server.\n\n' "${BOLD}" "${RESET}"
-            ask_checked listen_ip "DNS IP of this secondary" "${listen_default}" is_valid_ipv4 "Invalid IPv4 address"
+            ask_setting answer LISTEN_IP "DNS IP of this secondary" "${listen_default}"
         fi
     else
         # What: stored values hold without a terminal too
         # Why: a rotate must not move the IP or drop HTTPS
         # From: Issue #1683
-        primary="${primary:-${stored_primary}}"
-        listen_ip="${listen_ip:-${stored_listen}}"
-        https_kept="${listen_ip_https:-${stored_listen_https}}"
+        for key in PRIMARY_URL LISTEN_IP; do answer["${key}"]="${answer["${key}"]:-${stored["${key}"]:-}}"; done
+        https_kept="${answer[LISTEN_IP_HTTPS]:-${stored[LISTEN_IP_HTTPS]:-}}"
     fi
+    primary="${answer[PRIMARY_URL]}"
     # What: no terminal: env, stored, else release channel
     # Why: the clone needs one channel before any change
     # From: Issue #1683
-    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored_channel:-${release_channel}}"
+    [[ -n "${LANCACHE_IMAGE_CHANNEL:-}" ]] || LANCACHE_IMAGE_CHANNEL="${stored[LANCACHE_IMAGE_CHANNEL]:-${release_channel}}"
     validate_lancache_image_channel "${LANCACHE_IMAGE_CHANNEL}"
     die_if_any_empty "Required argument(s) missing (see ./setup.sh secondary --help)" \
         "--primary=${primary}" "--token (or LANCACHE_SECONDARY_TOKEN)=${token}"
-
-    is_http_url "${primary}" \
-        || die "--primary must be an http(s) URL: ${PRIMARY_URL_EXAMPLE}"
+    setting_passes answer PRIMARY_URL why || die "--primary: ${why} (${PRIMARY_URL_EXAMPLE})"
     # What: the primary answers before this host changes
     # Why: a wrong token costs no restart and no new code
     # From: Issue #1683
@@ -11293,8 +11291,8 @@ cmd_secondary() {
     # Why: compose, SOT and this script come from one ref
     # From: Issue #1683 | PR #2017
     local -a again=(secondary --primary "${primary}" --name "${name}")
-    [[ -z "${listen_ip}" ]] || again+=(--listen-ip "${listen_ip}")
-    [[ -z "${listen_ip_https}" ]] || again+=(--listen-ip-https "${listen_ip_https}")
+    [[ -z "${answer[LISTEN_IP]}" ]] || again+=(--listen-ip "${answer[LISTEN_IP]}")
+    [[ -z "${answer[LISTEN_IP_HTTPS]}" ]] || again+=(--listen-ip-https "${answer[LISTEN_IP_HTTPS]}")
     [[ "${rotate}" -ne 1 ]] || again+=(--rotate)
     # What: the token goes to that setup.sh by environment
     # Why: argv shows it to every user of the host
@@ -11323,10 +11321,10 @@ cmd_secondary() {
         fi
     fi
     local host_addrs=""
-    if [[ -n "${listen_ip}" ]]; then
-        require_lan_ip "${listen_ip}" --listen-ip
+    if [[ -n "${answer[LISTEN_IP]}" ]]; then
+        require_lan_ip "${answer[LISTEN_IP]}" --listen-ip
     else
-        listen_ip=$(detect_lan_ip) \
+        answer[LISTEN_IP]=$(detect_lan_ip) \
             || die "Could not auto-detect a secondary bind IP. Re-run with --listen-ip <ip>."
     fi
     # What: --rotate keeps its stored binds unchecked
@@ -11334,53 +11332,53 @@ cmd_secondary() {
     # From: Issue #1683
     local own_binds="" bind_role
     bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
+    if [[ "${rotate}" -eq 1 && -n "${stored[LISTEN_IP]:-}" ]]; then
         own_binds_into own_binds "${install_dir}" "${existing_env_file}" \
-            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
+            "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored[LISTEN_IP]:-}"
     fi
     local -a fixed=("${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}")
-    choose_addresses listen_ip "" LISTEN_IP "" "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1 "${fixed[@]}" "IP_HTTP=${listen_ip}"
-    print_ok "Secondary DNS bind IP: ${listen_ip}"
+    choose_addresses "answer[LISTEN_IP]" "" LISTEN_IP "" "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1 "${fixed[@]}" "IP_HTTP=${answer[LISTEN_IP]}"
+    print_ok "Secondary DNS bind IP: ${answer[LISTEN_IP]}"
     ip_https=$(json_value .primary_https "${kit}") || die "${bad_response}"
     if [[ -z "${ip_https}" ]]; then
         [[ -z "${https_kept}" ]] || print_warn "The primary has no HTTPS any more; the second DNS IP ${https_kept} is not used."
-        [[ -z "${listen_ip_https}" ]] \
+        [[ -z "${answer[LISTEN_IP_HTTPS]}" ]] \
             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
-    elif listen_ip_https="${listen_ip_https:-${https_kept}}"; [[ -z "${listen_ip_https}" && "${tty}" = 1 ]]; then
+    elif answer[LISTEN_IP_HTTPS]="${answer[LISTEN_IP_HTTPS]:-${https_kept}}"; [[ -z "${answer[LISTEN_IP_HTTPS]}" && "${tty}" = 1 ]]; then
         # What: https asked with the other questions
         # Why: no change before all answers are known
         # From: Issue #1683
         local https_default="Y" https_listen_default
-        [[ -z "${existing_env_file}" || -n "${stored_listen_https}" ]] || https_default="N"
+        [[ -z "${existing_env_file}" || -n "${stored[LISTEN_IP_HTTPS]:-}" ]] || https_default="N"
         if confirm "The primary serves HTTPS on ${ip_https}. Enable HTTPS secondary support?" "${https_default}"; then
-            https_listen_default="${stored_listen_https:-$(next_ipv4 "${listen_ip}")}" || exit $?
+            https_listen_default="${stored[LISTEN_IP_HTTPS]:-$(next_ipv4 "${answer[LISTEN_IP]}")}" || exit $?
             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
-            printf '  it must differ from %s.\n\n' "${listen_ip}"
-            ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "${https_listen_default}" is_other_ipv4 "Invalid IPv4 address" 0 "" "${listen_ip}"
+            printf '  it must differ from %s.\n\n' "${answer[LISTEN_IP]}"
+            ask_setting answer LISTEN_IP_HTTPS "Second DNS IP of this secondary (HTTPS clients)" "${https_listen_default}"
         fi
     fi
-    if [[ -n "${listen_ip_https}" ]]; then
-        choose_addresses listen_ip listen_ip_https LISTEN_IP LISTEN_IP_HTTPS "${own_binds}" "re-run with --listen-ip-https <ip> or free the ports." 1 \
-            "${fixed[@]}" "IP_HTTP=${listen_ip}"
-        print_ok "Secondary https DNS bind IP: ${listen_ip_https}"
+    if [[ -n "${answer[LISTEN_IP_HTTPS]}" ]]; then
+        choose_addresses "answer[LISTEN_IP]" "answer[LISTEN_IP_HTTPS]" LISTEN_IP LISTEN_IP_HTTPS "${own_binds}" "re-run with --listen-ip-https <ip> or free the ports." 1 \
+            "${fixed[@]}" "IP_HTTP=${answer[LISTEN_IP]}"
+        print_ok "Secondary https DNS bind IP: ${answer[LISTEN_IP_HTTPS]}"
     fi
     # What: no second DNS IP means no HTTPS here
     # Why: HTTPS stays optional; IP_HTTPS only with its bind
     # From: Issue #1683 | PR #2020
-    [[ -n "${listen_ip_https}" ]] || ip_https=""
+    [[ -n "${answer[LISTEN_IP_HTTPS]}" ]] || ip_https=""
     # What: missing bind IPs are added after all answers
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
     local host_ref=""
     with_lock "${RUN_LOCK}"
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
-    ensure_host_ipv4 "${host_ref}" "${listen_ip}" "${listen_ip_https}"
+    ensure_host_ipv4 "${host_ref}" "${answer[LISTEN_IP]}" "${answer[LISTEN_IP_HTTPS]}"
 
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
     # From: Issue #1683 | PR #2020
-    if [[ -n "${stored_ip_http}" && "${stored_ip_http}" != "${ip_http}" ]]; then
-        print_warn "IP_HTTP of this secondary changes from ${stored_ip_http} to the primary's address ${ip_http}."
+    if [[ -n "${stored[IP_HTTP]:-}" && "${stored[IP_HTTP]:-}" != "${ip_http}" ]]; then
+        print_warn "IP_HTTP of this secondary changes from ${stored[IP_HTTP]:-} to the primary's address ${ip_http}."
     fi
     if host_addrs=$(host_ipv4_addresses); then
         if row_value "${ip_http}" ' ' "${host_addrs}" > /dev/null; then
@@ -11437,7 +11435,7 @@ cmd_secondary() {
     # Why: images, secrets, role and checks have one owner
     # From: Issue #1683 | PR #2044
     env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}" \
-        "DNS_REPLICATION_ROLE=${bind_role}" "LISTEN_IP=${listen_ip}" "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${listen_ip_https}" \
+        "DNS_REPLICATION_ROLE=${bind_role}" "LISTEN_IP=${answer[LISTEN_IP]}" "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${answer[LISTEN_IP_HTTPS]}" \
         "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${tag_input}"
     env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY:-${response_image_registry}}" || exit $?
     env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX:-${response_image_prefix}}" || exit $?
@@ -11446,13 +11444,13 @@ cmd_secondary() {
 
     print_step "Registering secondary"
     SECONDARY_ENTRY="${name} at ${primary}"
-    secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
+    secondary_register_post response "${primary}" "${token}" "${name}" "${answer[LISTEN_IP]}" false
     # What: the HTTPS IP must match the one read before
     # Why: the answers were given for that HTTPS state
     # From: Issue #1683 | PR #2020
     local kit_https
     kit_https=$(json_value .primary_https "${response}") || die "${bad_response}"
-    [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
+    [[ -z "${answer[LISTEN_IP_HTTPS]}" || "${kit_https}" = "${ip_https}" ]] \
         || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
     read_secondary_kit "${response}" "${secondary_env_file}"
     # What: every stop from here goes back to an old one
