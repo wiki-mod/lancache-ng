@@ -12026,7 +12026,7 @@ cmd_list_prompts() {
 # From: Issue #1683 | PR #1858
 cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
-    local host_unit_owner detected_ip detect_rc open_ui word own_binds keep_ip_http state_default
+    local host_unit_owner detected_ip detect_rc open_ui word own_binds own_dir own_env keep_ip_http state_default
     local auto_update_text dhcp_modes dhcp_card ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
     local start_now install_healthy upstream_rc
@@ -12179,12 +12179,19 @@ cmd_install() {
     # Why: a busy one fails only at container start
     # From: Issue #1683 | PR #2017
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-        own_binds="" keep_ip_http=""
-        if has_settings_file "${INSTALL_DIR}"; then
-            keep_ip_http=$(get_env_var IP_HTTP "${ENV_FILE}") || exit $?
+        own_binds="" keep_ip_http="" own_dir="${INSTALL_DIR}"
+        # What: a stack of another channel is the own one
+        # Why: its containers hold the ports until the start
+        # From: Issue #1683 | PR #2044
+        if [[ -n "${host_unit_owner}" ]] && is_prod_stack_path "${host_unit_owner}" && has_settings_file "${host_unit_owner}"; then
+            own_dir="${host_unit_owner}"
+        fi
+        if has_settings_file "${own_dir}"; then
+            own_env=$(runtime_env_file_for_install_dir "${own_dir}") || exit $?
+            keep_ip_http=$(get_env_var IP_HTTP "${own_env}") || exit $?
         fi
         if [[ -n "${keep_ip_http}" ]]; then
-            own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}"
+            own_binds_into own_binds "${INSTALL_DIR}" "${own_env}"
         fi
         choose_addresses "answer[IP_HTTP]" "answer[IP_HTTPS]" IP_HTTP IP_HTTPS "${own_binds}" "nothing was changed." 0 "${INSTALL_DIR}" ""
     fi
