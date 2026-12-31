@@ -28,10 +28,11 @@ umask 022 || exit $?
 # What: directory of this setup.sh; /dev/null from a pipe
 # Why: no path built on it may exist when run from a pipe
 # From: Issue #1683 | PR #2017
-SCRIPT_DIR=/dev/null
+SCRIPT_DIR=/dev/null SETUP_SH=setup.sh
 if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
     SCRIPT_DIR=$(dirname -- "${BASH_SOURCE[0]}") || exit $?
     SCRIPT_DIR=$(cd -- "${SCRIPT_DIR}" && pwd) || exit $?
+    SETUP_SH="${SCRIPT_DIR}/setup.sh"
 fi
 # What: the units this script manages
 # Why: start, stop, checks and messages must name one unit
@@ -3039,7 +3040,7 @@ with_lock() {
         "$@"
         return
     fi
-    command_available flock || die "flock is missing; run: ${SCRIPT_DIR}/setup.sh install-requirements"
+    command_available flock || die "flock is missing; run: ${SETUP_SH} install-requirements"
     # What: the helper reads no stdin
     # Why: the caller's stdin holds the file to write
     # From: Issue #1683 | PR #2017
@@ -5468,7 +5469,7 @@ die_convergence_kept_paused() {
 print_recovery_help() {
     local dir="${1:-${DEFAULT_INSTALL_DIR}}"
     warn_primary_entry
-    print_error "Logs for a bug report: sudo ${SCRIPT_DIR}/setup.sh create-logs-for-issue ${dir}"
+    print_error "Logs for a bug report: sudo ${SETUP_SH} create-logs-for-issue ${dir}"
     print_error "Report the problem with that file at ${LANCACHE_REPO_URL}/issues"
 }
 
@@ -6783,7 +6784,7 @@ compose_stack_start() {
     [[ "${wait}" != 1 ]] || flags+=(--wait-healthy)
     stack_up "${install_dir}" "${env_file}" "${flags[@]}" || rc=$?
     if [[ "${rc}" -eq 3 || ( "${wait}" != 1 && "${rc}" -ne 0 ) ]]; then
-        print_warn "docker compose up failed (exit ${rc}); start it with: ${SCRIPT_DIR}/setup.sh compose ${install_dir} up -d"
+        print_warn "docker compose up failed (exit ${rc}); start it with: ${SETUP_SH} compose ${install_dir} up -d"
     fi
     return "${rc}"
 }
@@ -7132,7 +7133,7 @@ backup_cleanup() {
     [[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
     restart_noted_stack "${install_dir}" "${wait}" || start_rc=$?
     if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
-        print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
+        print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
     fi
     rm -rf "${unpacked}" || print_error "Failed to remove the unfinished backup ${unpacked} (exit $?)."
     return "${status}"
@@ -7146,7 +7147,7 @@ restore_cleanup() {
     if [[ "${stack_stopped}" = "1" ]]; then
         if [[ "${complete}" = 1 ]]; then
             if ! restart_noted_stack "${install_dir}" 1; then
-                print_error "Files restored, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
+                print_error "Files restored, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
                 status=1
             fi
         else
@@ -7154,7 +7155,7 @@ restore_cleanup() {
             # Why: no start on a partial restore
             # From: Issue #1683 | PR #1858
             print_warn "Restore failed; leaving the stack stopped at ${install_dir} for manual recovery."
-            print_warn "Investigate the error above, then run: ${SCRIPT_DIR}/setup.sh compose \"${install_dir}\" up -d"
+            print_warn "Investigate the error above, then run: ${SETUP_SH} compose \"${install_dir}\" up -d"
             print_recovery_help "${install_dir}"
         fi
     fi
