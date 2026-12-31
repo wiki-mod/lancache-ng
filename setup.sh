@@ -737,11 +737,19 @@ require_root_for_command() {
     esac
 }
 
+# What: stops at an install or backup from before v0.4.0
+# Why: the release v0.4.0 holds the only move away from it
+# From: Issue #1683 | PR #2044
+die_quickstart_too_old() {
+    die "$1 is from v0.3 or older. Bring that install to v0.4.0 first: curl -fsSL https://raw.githubusercontent.com/${LANCACHE_REPO_SLUG}/v0.4.0/setup.sh | sudo LANCACHE_SETUP_GIT_REF=v0.4.0 bash -s -- update; then run this command again. $2"
+}
+
 # What: dies when dir $2 is a secondary; $1 = command
 # Why: primary-only commands would rewrite a secondary
 # From: Issue #1683 | PR #2017
 require_primary_dir() {
     local what="$1" dir="$2" name
+    ! install_dir_is quickstart "${dir}" || die_quickstart_too_old "The install in ${dir}" "Nothing was changed."
     if install_dir_is secondary "${dir}"; then
         name=$(secondary_name_of "${dir}") || name="<name>"
         die "${dir} is a secondary DNS node; setup.sh ${what} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
@@ -879,17 +887,6 @@ is_setting_number() {
 # From: Issue #1683 | PR #1858
 is_absolute_path() {
     [[ -n "${1:-}" && "$1" == /* ]]
-}
-
-# What: path $2 as absolute; a relative one is below dir $1
-# Why: compose reads a relative path from the stack dir
-# From: Issue #1683
-path_from_dir() {
-    if [[ -z "$2" ]] || is_absolute_path "$2"; then
-        printf '%s\n' "$2"
-    else
-        realpath -m "$1/$2"
-    fi
 }
 
 # What: true if the value is a valid IPv4 ending in .0
@@ -3709,115 +3706,11 @@ stack_services_into() {
     mapfile -t _stack_services_ref <<< "${list}"
 }
 
-# What: sorted entries of a volume/dir: mode, owner, hash
-# Why: a copy counts only when both lists are equal
-# From: Issue #1683 | PR #1858
-path_manifest() (
-    local dir="$1" nl entries p t m sum
-    is_absolute_path "${dir}" || dir=$(volume_dir "${dir}") || exit $?
-    cd -- "${dir}" || die "Cannot enter ${dir} (exit $?)."
-    nl=$(find . -name $'*\n*') || die "Cannot list ${dir} (exit $?)."
-    [[ -z "${nl}" ]] || die "${dir}: a file name contains a newline and cannot be verified"
-    entries=$(find . | sort) || die "Cannot list ${dir} (exit $?)."
-    while IFS= read -r p; do
-        if [[ -L "${p}" ]]; then
-            t=$(readlink "${p}") || die "Cannot read the link ${dir}/${p} (exit $?)."
-            printf 'L %s -> %s\n' "${p}" "${t}"
-        elif [[ -d "${p}" ]]; then
-            m=$(stat -c '%a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
-            printf 'D %s %s\n' "${p}" "${m}"
-        elif [[ -f "${p}" ]]; then
-            m=$(stat -c '%a %u %g %s' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
-            sum=$(sha256sum "${p}") || die "Cannot hash ${dir}/${p} (exit $?)."
-            printf 'F %s %s %s\n' "${p}" "${m}" "${sum%% *}"
-        else
-            m=$(stat -c '%F %a %u %g' "${p}") || die "Cannot read ${dir}/${p} (exit $?)."
-            printf 'O %s %s\n' "${p}" "${m}"
-        fi
-    done <<< "${entries}"
-)
-
-# What: dies naming the first entry where two lists differ
-# Why: a mismatch must show the exact entry as evidence
-# From: Issue #1683 | PR #1858
-manifest_mismatch_die() {
-    local what="$1" want="$2" have="$3" i
-    local -a w h
-    mapfile -t w <<< "${want}" || exit $?
-    mapfile -t h <<< "${have}" || exit $?
-    for (( i = 0; i < ${#w[@]} || i < ${#h[@]}; i++ )); do
-        if [[ "${w[i]-}" != "${h[i]-}" ]]; then
-            die "${what}: entry $(( i + 1 )) differs: source '${w[i]-<none>}', copy '${h[i]-<none>}'."
-        fi
-    done
-    die "${what}: the entry lists differ."
-}
-
-# What: prints none, copied or completed for a record
-# Why: a rerun must finish or undo what the last run began
-# From: Issue #1683
-quickstart_migration_state() {
-    local record="$1" old_env="$2" sum
-    [[ -e "${record}" ]] || { printf 'none\n'; return 0; }
-    sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
-    # What: completed counts for this very .env only
-    # Why: an old record must not end a new install
-    # From: Issue #1683
-    awk -F'|' -v sum="${sum%% *}" 'BEGIN { s = "none" }
-        $1 == "rolledback" { s = "none" }
-        $1 == "copied" { s = "copied" }
-        $1 == "completed" { s = ($3 == sum) ? "completed" : "none" }
-        END { print s }' "${record}" || die "Failed to read ${record} (exit $?)."
-}
-
 # What: prints one entry of dir $1, nothing when empty
 # Why: one owner of the "is this dir empty" question
 # From: Issue #1683 | PR #2017
 dir_first_entry() {
     find -H "$1" -mindepth 1 -maxdepth 1 "${@:2}" -print -quit
-}
-
-# What: copies a volume into a dir, proven equal, recorded
-# Why: a partial or unproven copy must never count as done
-# From: Issue #1683 | PR #1858
-copy_volume_to_dir() {
-    local volume="$1" dir="$2" record="$3" want have stage parent entries digest src
-    local -a lines
-    if ! docker_volume_exists "${volume}" "nothing was copied."; then
-        print_skip "Copying Docker volume ${volume}: the volume does not exist"
-        return 0
-    fi
-    want=$(path_manifest "${volume}") \
-        || die "Cannot list the Docker volume ${volume} (exit $?); nothing was copied."
-    entries=""
-    if [[ -e "${dir}" ]]; then
-        entries=$(dir_first_entry "${dir}") || die "Cannot read ${dir} (exit $?); nothing was copied."
-    fi
-    if [[ -n "${entries}" ]]; then
-        have=$(path_manifest "${dir}") || die "Cannot list ${dir} (exit $?); nothing was copied."
-        [[ "${have}" == "${want}" ]] \
-            || manifest_mismatch_die "${dir} already holds other data than ${volume} and was not changed" "${want}" "${have}"
-    else
-        parent=$(dirname -- "${dir}") || exit $?
-        stage="${parent}/.${dir##*/}.quickstart-copy"
-        mkdir -p -- "${parent}" || die "Failed to create ${parent} (exit $?)."
-        rm -rf -- "${stage}" || die "Failed to remove the unfinished copy ${stage} (exit $?)."
-        src=$(volume_dir "${volume}") || exit $?
-        cp -a -- "${src}" "${stage}" \
-            || die "Failed to copy the Docker volume ${volume} to ${stage} (exit $?); ${dir} was not changed."
-        have=$(path_manifest "${stage}") || die "Cannot list ${stage} (exit $?); ${dir} was not changed."
-        [[ "${have}" == "${want}" ]] \
-            || manifest_mismatch_die "The copy of ${volume} in ${stage} is incomplete; ${dir} was not changed" "${want}" "${have}"
-        if [[ -e "${dir}" ]]; then
-            rmdir -- "${dir}" || die "Failed to replace the empty ${dir} (exit $?)."
-        fi
-        mv -- "${stage}" "${dir}" || die "Failed to move ${stage} to ${dir} (exit $?)."
-    fi
-    digest=$(sha256sum <<< "${want}") || die "Failed to hash the entry list of ${volume} (exit $?)."
-    mapfile -t lines <<< "${want}" || exit $?
-    printf 'copied|%s|%s|%s|%s\n' "${volume}" "${dir}" "${digest%% *}" "${#lines[@]}" >> "${record}" \
-        || die "Failed to record the copy of ${volume} in ${record} (exit $?)."
-    print_ok "Copied ${volume} into ${dir} (${#lines[@]} entries, verified)"
 }
 
 # What: default state subdir of a prod key, from the SOT
@@ -3848,18 +3741,6 @@ sot_list_keys() {
 # From: Issue #1683
 prod_state_keys() {
     sot_list_keys state_dir_keys
-}
-
-# What: "volume dir" per row of quickstart_volume_keys
-# Why: copy and postcondition read the same mapping
-# From: Issue #1683 | PR #1858
-quickstart_volume_dirs() {
-    local env_file="$1" rows volume key dir
-    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
-    while read -r volume key; do
-        dir=$(prod_state_dir_for_key "${key}" "${env_file}") || die "Cannot resolve the directory of ${key} (exit $?)."
-        printf '%s %s\n' "${volume}" "${dir}"
-    done <<< "${rows}"
 }
 
 # What: a state key's dir: its value, else root/subdir
@@ -3993,373 +3874,6 @@ resolve_stack_dir() {
     realpath -m -- "${out}" || die "Cannot resolve the path ${out} (exit $?)."
 }
 
-# What: puts back lost files and dirs the old stack mounts
-# Why: a git pull drops them; the old stack must restart
-# From: Issue #1683 | PR #1858
-restore_quickstart_mounts() {
-    local old_dir="$1" old_env="$2" record="$3" sources src rel commit entry empty_dir inside
-    local missing="" tree meta path item perms
-    local -a plan=()
-    # What: only a git checkout can lose mount sources
-    # Why: git history holds the files that were dropped
-    # From: Issue #1683 | PR #1858
-    [[ -e "${old_dir}/.git" ]] || return 0
-    install_missing_tools jq
-    sources=$(compose_config_value "${old_dir}" "${old_env}" \
-        '.services[].volumes[]? | select(.type == "bind") | .source') \
-        || die "Cannot list the bind mounts of ${old_dir} (exit $?); nothing was changed."
-    while IFS= read -r src; do
-        # What: only mount sources inside the old checkout
-        # Why: git does not touch paths outside of it
-        # From: Issue #1683 | PR #1858
-        [[ "${src}" = "${old_dir}"/* ]] || continue
-        # What: an empty dir is missing if git had a file
-        # Why: docker makes a missing mount source a dir
-        # From: Issue #1683 | PR #1858
-        empty_dir=0
-        if [[ -d "${src}" && ! -L "${src}" ]]; then
-            inside=$(dir_first_entry "${src}") || die "Failed to list ${src} (exit $?)."
-            [[ -z "${inside}" ]] || continue
-            empty_dir=1
-        elif [[ -e "${src}" ]]; then
-            continue
-        fi
-        rel="${src#"${old_dir}"/}"
-        # What: first-parent commit on HEAD that dropped it
-        # Why: its parent holds the copy the old stack uses
-        # From: Issue #1683 | PR #1858
-        commit=$(git -C "${old_dir}" log -1 --format=%H -m --first-parent --diff-filter=D -- "${rel}") \
-            || die "Failed to search the git history of ${old_dir} for ${rel} (exit $?)."
-        entry=""
-        if [[ -n "${commit}" ]]; then
-            entry=$(git -C "${old_dir}" ls-tree "${commit}^" -- "${rel}") \
-                || die "Failed to read ${rel} in ${commit}^ (exit $?)."
-        fi
-        # What: plans a file or a whole dir found in git
-        # Why: no write before every source is known
-        # From: Issue #1683
-        case "${entry}" in
-            100*" blob "*)
-                plan+=("${commit}|${entry%% *}|${rel}|${empty_dir}")
-                ;;
-            040000" tree "*)
-                tree=$(git -C "${old_dir}" ls-tree -r "${commit}^" -- "${rel}") \
-                    || die "Failed to read the tree ${rel} in ${commit}^ (exit $?)."
-                while IFS=$'\t' read -r meta path; do
-                    case "${meta}" in
-                        100644" blob "*|100755" blob "*) plan+=("${commit}|${meta%% *}|${path}|0") ;;
-                        *) missing+=" ${old_dir}/${path} (git mode ${meta%% *})" ;;
-                    esac
-                done <<< "${tree}"
-                ;;
-            *)
-                [[ "${empty_dir}" = 1 ]] || missing+=" ${src}"
-                ;;
-        esac
-    done <<< "${sources}"
-    [[ -z "${missing}" ]] \
-        || die "These mount sources are missing and git has no older copy:${missing}. Restore them, then rerun setup.sh update. Nothing was changed."
-    for item in "${plan[@]}"; do
-        IFS='|' read -r commit perms rel empty_dir <<< "${item}" || exit $?
-        src="${old_dir}/${rel}"
-        # What: the restored file gets the mode git recorded
-        # Why: git keeps only the executable bit of a file
-        # From: Issue #1683 | PR #1858
-        if [[ "${perms}" = 100755 ]]; then perms=0755; else perms=0644; fi
-        if [[ "${empty_dir}" = 1 ]]; then
-            rmdir -- "${src}" || die "Failed to remove the empty dir ${src} (exit $?)."
-        fi
-        mkdir -p "${src%/*}" || die "Failed to create ${src%/*} (exit $?)."
-        write_file_atomically "${src}" "${perms}" -- git -C "${old_dir}" show "${commit}^:${rel}" \
-            || die "Failed to restore ${src} from git (exit $?)."
-        printf 'restored|%s\n' "${rel}" >> "${record}" || die "Failed to record ${rel} in ${record} (exit $?)."
-        print_ok "Restored ${rel} for the old stack from git ${commit}^"
-    done
-}
-
-# What: own cache domains of a v0.3 ui go to .env $3
-# Why: they are in ui-data, which no prod service reads
-# From: Issue #1683
-adopt_quickstart_domains() {
-    local volume name raw line value
-    local -a domains=() added=()
-    volume=$(compose_config_value "$1" "$2" --volume ui-data) || exit $?
-    docker_volume_exists "${volume}" "the quickstart stack was not touched." || return 0
-    name=$(prod_env_default CDN_DOMAINS_FILE) || exit $?
-    raw=$(volume_file "${volume}" "${name##*/}") \
-        || die "Failed to read the own domains from Docker volume ${volume} (exit $?); the quickstart stack was not touched."
-    value=$(get_env_var CDN_CUSTOM_DOMAINS "$3" last only) || exit $?
-    list_items_into domains "${value}"
-    while IFS= read -r line; do
-        [[ -n "${line}" && "${line}" != \#* ]] || continue
-        ! list_has "${line}" "${domains[@]}" || continue
-        # What: same form the ui accepts: name or .name
-        # Why: the dns refuses a whole list with a bad entry
-        # From: Issue #1683
-        if [[ "${line#.}" != *.* ]] || ! is_valid_dns_name "${line#.}"; then
-            print_warn "Own domain '${line}' of the old Admin UI is no valid name; it was not taken over."
-            continue
-        fi
-        domains+=("${line}")
-        added+=("${line}")
-    done <<< "${raw}"
-    (( ${#added[@]} > 0 )) || return 0
-    set_env_key CDN_CUSTOM_DOMAINS "${domains[*]}" "$3" || exit $?
-    print_ok "Took over ${#added[@]} own cache domain(s) from the old Admin UI: ${added[*]}"
-}
-
-# What: converts a quickstart install into deploy/prod
-# Why: deploy/prod is the only supported profile
-# From: Issue #1683 | PR #1858
-migrate_quickstart_install() (
-    local old_dir="$1" stack_dir="${PROD_STACK_DIR}" new_env old_env record key value volume f
-    local old_volumes prod_volumes rows missing copies keys old_raw new_raw old_value line path_keys
-    local https_ip https_on fresh kept kept_list stamp done_stamp dest row_names prod_repo channel env_sum
-    local -a copy_lines path_key_list=()
-    path_keys=$(lancache_sot_list quickstart_path_keys runtime) || exit $?
-    list_items_into path_key_list "${path_keys}"
-    # What: an .env.local of the old dir stops the move
-    # Why: only .env moves; its values would get lost
-    # From: Issue #1683
-    [[ ! -e "${old_dir}/.env.local" ]] \
-        || die "${old_dir}/.env.local overrides settings, and the move to ${stack_dir} takes only .env. Put its values into ${old_dir}/.env, delete it, then rerun setup.sh update. Nothing was changed."
-    new_env=$(writable_env_file "${stack_dir}") || exit $?
-    old_env="${old_dir}/.env"
-    record="${old_dir}/.quickstart-migration"
-    [[ -f "${old_env}" ]] || die "Cannot migrate ${old_dir}: ${old_env} is missing."
-    local state
-    state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
-    if [[ "${state}" = completed && -f "${new_env}" ]]; then
-        print_step "Finishing the migration of ${old_dir}"
-        with_lock "${RUN_LOCK}"
-        finish_quickstart_migration "${old_dir}" "${record}" "${stack_dir}"
-        return 0
-    fi
-    # What: HTTPS mode without its second IP stops first
-    # Why: HTTPS is optional; HTTP mode needs one IP only
-    # From: Issue #1683 | PR #1858
-    https_ip=$(env_key_or_old_name "${old_env}" read IP_HTTPS) \
-        || die "Cannot read IP_HTTPS from ${old_env} (exit $?)."
-    https_on=$(env_key_or_old_name "${old_env}" read HTTPS_ENABLED) \
-        || die "Cannot read HTTPS_ENABLED from ${old_env} (exit $?)."
-    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
-    [[ "${https_on}" != 1 || -n "${https_ip}" ]] \
-        || die "HTTPS mode is on in ${old_env}, but it names no second LAN IP (IP_HTTPS or IP_SSL). Add a free LAN IP to this host and set IP_HTTPS=<that IP>, or turn HTTPS mode off, then rerun setup.sh update. Nothing was changed."
-    print_step "Migrating the quickstart install at ${old_dir} to ${stack_dir}"
-    restore_quickstart_mounts "${old_dir}" "${old_env}" "${record}"
-    with_lock "${RUN_LOCK}"
-    local -a rollback=(rollback_quickstart_migration "${old_dir}" "${record}" "${stack_dir}" "${new_env}")
-    # What: a run that was cut off is rolled back first
-    # Why: its copies and its .env may be out of date
-    # From: Issue #1683
-    if [[ "${state}" = copied ]]; then
-        print_warn "An earlier migration run was cut off; its way back is finished first."
-        if ! run_rollback "${rollback[@]}"; then
-            state=$(quickstart_migration_state "${record}" "${old_env}") || exit $?
-            [[ "${state}" = none ]] || die "The earlier migration run could not be rolled back; nothing else was changed."
-            on_exit ""
-        fi
-    fi
-    capture_stack_health_baseline "${old_dir}" "${old_env}"
-    # What: a retry writes the .env of a failed run anew
-    # Why: the .env of a completed migration is in use
-    # From: Issue #1683 | PR #1858
-    fresh=1
-    if [[ -f "${new_env}" ]]; then
-        fresh=0
-        if [[ -f "${record}" ]]; then
-            fresh=$(awk -F'|' '$1 == "envlocal" { m = 1 } $1 == "completed" { m = 0 }
-                END { print m + 0 }' "${record}") \
-                || die "Failed to read ${record} (exit $?)."
-        fi
-    fi
-    if [[ "${fresh}" = 1 ]]; then
-        write_file_atomically "${new_env}" 0600 < "${old_env}" || die "Failed to create ${new_env} from ${old_env}."
-        stamp=$(utc_stamp iso) || exit $?
-        printf 'envlocal|%s\n' "${stamp}" >> "${record}" \
-            || die "Failed to record the new ${new_env} in ${record} (exit $?)."
-    fi
-    # What: without a state root the old dir becomes it
-    # Why: the old stack has its data inside its checkout
-    # From: Issue #1683 | PR #2017
-    if ! env_raw_assignments LANCACHE_STATE_DIR "${new_env}" exists; then
-        set_env_key LANCACHE_STATE_DIR "${old_dir}" "${new_env}" || exit $?
-    fi
-    # What: relative paths become absolute to old dir
-    # Why: prod resolves them against deploy/prod instead
-    # From: Issue #1683 | PR #1858
-    for key in "${path_key_list[@]}"; do
-        value=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-        dest=$(path_from_dir "${old_dir}" "${value}") || exit $?
-        [[ "${dest}" != "${value}" ]] || continue
-        set_env_key "${key}" "${dest}" "${new_env}" || exit $?
-    done
-    # What: every quickstart setting reaches .env
-    # Why: changed secrets or IPs break running clients
-    # From: Issue #1683 | PR #1858
-    keys=$(env_file_keys "${old_env}") || exit $?
-    while IFS= read -r key; do
-        [[ -n "${key}" ]] || continue
-        if list_has "${key}" "${path_key_list[@]}"; then
-            old_value=$(get_env_var "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
-            new_raw=$(get_env_var "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-            old_value=$(path_from_dir "${old_dir}" "${old_value}") || exit $?
-            [[ "${new_raw}" == "${old_value}" ]] && continue
-        else
-            old_raw=$(env_raw_assignments "${key}" "${old_env}" last only) || die "Cannot read ${key} from ${old_env} (exit $?)."
-            new_raw=$(env_raw_assignments "${key}" "${new_env}" last only) || die "Cannot read ${key} from ${new_env} (exit $?)."
-            [[ "${new_raw}" == "${old_raw}" ]] && continue
-        fi
-        die "Postcondition failed: ${key} in ${new_env} differs from ${old_env}; nothing counts as migrated."
-    done <<< "${keys}"
-    adopt_quickstart_domains "${old_dir}" "${old_env}" "${new_env}"
-    # What: .env gets its image pins and keys now
-    # Why: the prod compose has no default; render pre-stop
-    # From: Issue #1683 | PR #1912
-    begin_settings_change "${new_env}"
-    migrate_env_for_update "${stack_dir}" "${SETTINGS_NEW}" \
-        || die "Cannot prepare ${new_env} for the prod stack (exit $?); the quickstart stack in ${old_dir} was not stopped."
-    # What: the hint gives the tag to one run, not to .env
-    # Why: the old timer would start new images from there
-    # From: Issue #1683
-    channel=$(resolve_lancache_image_channel "${old_env}") || exit $?
-    # What: the new images are here before the old stop
-    # Why: its DNS serves the LAN and maybe this pull
-    # From: Issue #1683
-    pull_stack_images "${stack_dir}" "${SETTINGS_NEW}" \
-        "the quickstart stack in ${old_dir} was not stopped. If ${old_env} pins LANCACHE_IMAGE_TAG to a v0.3 release, leave that file as it is and run: sudo LANCACHE_IMAGE_TAG=${channel} ${SCRIPT_DIR}/setup.sh update ${old_dir}"
-    # What: v0.3.2 plaintext UI password becomes a hash
-    # Why: the ui needs user and hash; no plaintext stays
-    # From: Issue #1683 | PR #1858
-    ensure_ui_password_hash "${SETTINGS_NEW}"
-    apply_settings_change
-    # What: every quickstart volume has a home in prod
-    # Why: data without a target would be left behind
-    # From: Issue #1683 | PR #1858
-    old_volumes=$(stack_compose "${old_dir}" "${old_env}" config --volumes) \
-        || die "Cannot list the volumes of ${old_dir} (exit $?); the quickstart stack was not touched."
-    prod_volumes=$(stack_compose "${stack_dir}" "${new_env}" config --volumes) \
-        || die "Cannot list the volumes of ${PROD_COMPOSE} (exit $?); the quickstart stack was not touched."
-    rows=$(lancache_sot_list quickstart_volume_keys runtime) || exit $?
-    kept_list=$(lancache_sot_list quickstart_volumes_kept runtime) || exit $?
-    missing="" kept=""
-    while IFS= read -r volume; do
-        [[ -n "${volume}" ]] || continue
-        list_has "${volume}" "${prod_volumes}" && continue
-        row_names=$(cut -d' ' -f1 <<< "${rows}") || exit $?
-        list_has "${volume}" "${row_names}" && continue
-        # What: SOT-listed v0.3 volumes stay, untouched
-        # Why: nothing is deleted; the operator decides
-        # From: Issue #1683 | PR #1858
-        if list_has "${volume}" "${kept_list}"; then
-            kept+=" $(compose_config_value "${old_dir}" "${old_env}" --volume "${volume}")" || exit $?
-            continue
-        fi
-        missing+=" ${volume}"
-    done <<< "${old_volumes}"
-    [[ -z "${missing}" ]] || die "Quickstart volume(s)${missing} have no home in ${PROD_COMPOSE}; the quickstart stack was not touched."
-    # What: the PSL lands before the old stack stops
-    # Why: the ui renders nginx only with it; dns/proxy wait
-    # From: Issue #1683 | PR #1858
-    prod_repo=$(deploy_prod_repo_root "${stack_dir}") || exit $?
-    ensure_public_suffix_list "${prod_repo}"
-    # What: names and target dirs resolve before the backup
-    # Why: the backup stops and restarts the old stack too
-    # From: Issue #1683 | PR #1858
-    copies=$(quickstart_volume_dirs "${new_env}") \
-        || die "Cannot resolve the state directories of ${new_env} (exit $?); the quickstart stack was not touched."
-    mapfile -t copy_lines <<< "${copies}" || exit $?
-    local -a copy_names=()
-    for line in "${copy_lines[@]}"; do
-        volume=$(compose_config_value "${old_dir}" "${old_env}" --volume "${line%% *}") || exit $?
-        copy_names+=("${volume}")
-    done
-    # What: backup only after every pre-stop check passed
-    # Why: a bad setting must stop before the stack stops
-    # From: Issue #1683
-    ( cmd_backup --config "${old_dir}" ) \
-        || die "Pre-migration backup of ${old_dir} failed; the quickstart stack was not touched."
-    # What: from the stop on a failure starts the old stack
-    # Why: its DNS serves the LAN; nothing else restarts it
-    # From: Issue #1683
-    roll_back_if_stopped "${old_dir}" "${rollback[@]}"
-    stop_stack "${old_dir}" "${old_env}" "; no file of the quickstart stack was touched"
-    local i
-    for i in "${!copy_lines[@]}"; do
-        copy_volume_to_dir "${copy_names[${i}]}" "${copy_lines[${i}]#* }" "${record}"
-    done
-    # What: prod uses the CA the quickstart clients trust
-    # Why: another CA would break every client's TLS trust
-    # From: Issue #1683 | PR #1858
-    migrate_legacy_ca "${old_dir}/certs" "${new_env}"
-    set_health_context "${stack_dir}" "${new_env}"
-    validate_compose_config "${stack_dir}"
-    local apply_rc=0
-    # What: the migrated stack starts as any update does
-    # Why: its ui fills the empty config volume first
-    # From: Issue #1683 | PR #1858
-    apply_stack_update_ordered "${stack_dir}" "${rollback[@]}" || apply_rc=$?
-    on_exit ""
-    finish_gated_change "${apply_rc}" \
-        "The migrated stack failed its health gate; the quickstart stack in ${old_dir} runs again and nothing counts as migrated. Fix the cause, then rerun setup.sh update." \
-        "The migrated stack failed its health gate, and restarting the quickstart stack in ${old_dir} failed too." "${old_dir}"
-    done_stamp=$(utc_stamp iso) || exit $?
-    env_sum=$(sha256sum < "${old_env}") || die "Failed to read ${old_env} (exit $?)."
-    printf 'completed|%s|%s\n' "${done_stamp}" "${env_sum%% *}" >> "${record}" \
-        || die "Failed to record the completed migration in ${record} (exit $?)."
-    finish_quickstart_migration "${old_dir}" "${record}" "${stack_dir}"
-    [[ -z "${kept}" ]] \
-        || print_warn "Old logs and snapshots without a place in the new stack stay in:${kept}. Remove them with docker volume rm when no longer needed."
-)
-
-# What: host services, then old files go, then the record
-# Why: a run cut off in here repeats only this part
-# From: Issue #1683
-finish_quickstart_migration() {
-    local old_dir="$1" record="$2" stack_dir="$3" bundle copy restored dir aside_list
-    local -a aside=()
-    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
-    write_lancache_host_services "${stack_dir}"
-    # What: bundle removed last; its absence marks done
-    # Why: an interrupted run resumes on the next update
-    # From: Issue #1683 | PR #1858
-    while IFS= read -r copy; do
-        rm -f "${old_dir}/${copy}" || die "Failed to remove the quickstart copy ${old_dir}/${copy}."
-    done <<< "${bundle}"
-    # What: files put back for the old stack go too
-    # Why: only the old stack needed them
-    # From: Issue #1683 | PR #1858
-    restored=$(awk -F'|' '$1 == "restored" { print $2 }' "${record}") || die "Failed to read ${record} (exit $?)."
-    while IFS= read -r copy; do
-        [[ -n "${copy}" ]] || continue
-        rm -f "${old_dir}/${copy}" || die "Failed to remove the restored file ${old_dir}/${copy}."
-    done <<< "${restored}"
-    # What: dirs these removals emptied go too
-    # Why: an empty scripts/ dir is a leftover
-    # From: Issue #1683 | PR #1858
-    while IFS= read -r copy; do
-        [[ "${copy}" = */* ]] || continue
-        remove_empty_dirs_up "${old_dir}" "${copy%/*}"
-    done <<< "${bundle}"$'\n'"${restored}"
-    rm -f "${old_dir}/docker-compose.yml" "${old_dir}/.env" || die "Failed to remove the quickstart files in ${old_dir}."
-    print_ok "Quickstart install migrated to ${stack_dir}; its old Docker volumes were kept"
-    # What: names copies of earlier failed migration runs
-    # Why: nothing is deleted; the operator decides
-    # From: Issue #1683 | PR #1858
-    aside_list=$(awk -F'|' '$1 == "copied" { c[$3] = 1 }
-        $1 == "rolledback" { for (d in c) print d ".rolledback-" $2; delete c }' "${record}") \
-        || die "Failed to read ${record} (exit $?)."
-    while IFS= read -r dir; do
-        [[ -z "${dir}" || ! -e "${dir}" ]] || aside+=("${dir}")
-    done <<< "${aside_list}"
-    (( ${#aside[@]} == 0 )) \
-        || print_warn "Copies of earlier failed migration runs stay in: ${aside[*]}. Remove them when no longer needed."
-    # What: the record of a done migration changes its name
-    # Why: a later quickstart install starts without it
-    # From: Issue #1683
-    mv -- "${record}" "${record}.done" || die "Failed to rename ${record} (exit $?)."
-}
-
 # What: removes dir $2 and its parents below $1 while empty
 # Why: a dir that still holds files stays with its content
 # From: Issue #1683 | PR #2017
@@ -4375,28 +3889,6 @@ remove_empty_dirs_up() {
             dir=""
         fi
     done
-}
-
-# What: stops prod, moves copies aside, restarts quickstart
-# Why: a failed migration must leave the old install running
-# From: Issue #1683 | PR #1858
-rollback_quickstart_migration() {
-    local old_dir="$1" record="$2" stack_dir="$3" env_file="$4" stamp copies dir
-    print_warn "Rolling back the migration; restarting the quickstart stack in ${old_dir}"
-    ( stop_stack "${stack_dir}" "${env_file}" ) || return 1
-    stamp=$(utc_stamp) || { print_error "Failed to read the time (exit $?)."; return 1; }
-    copies=$(awk -F'|' '$1 == "rolledback" { delete c } $1 == "copied" { c[$3] = 1 } END { for (d in c) print d }' "${record}") \
-        || { print_error "Failed to read ${record} (exit $?)."; return 1; }
-    while IFS= read -r dir; do
-        [[ -n "${dir}" && -e "${dir}" ]] || continue
-        mv -- "${dir}" "${dir}.rolledback-${stamp}" \
-            || { print_error "Failed to move ${dir} aside (exit $?)."; return 1; }
-        print_warn "Moved the migrated copy ${dir} aside to ${dir}.rolledback-${stamp}"
-    done <<< "${copies}"
-    printf 'rolledback|%s\n' "${stamp}" >> "${record}" \
-        || { print_error "Failed to record the rollback in ${record} (exit $?)."; return 1; }
-    restart_stack_healthy "${old_dir}" "${old_dir}/.env" "quickstart stack in ${old_dir}" || return 1
-    print_ok "The quickstart stack in ${old_dir} runs again"
 }
 
 # What: writes the host services; $2 start or boot: turns on
@@ -7169,7 +6661,7 @@ tool_usable() {
 backup_manifest() {
     local install_dir="$1" mode="$2"
     local env_file="" state_dir=""
-    local cache_dir keys key dir sub bundle copy settings legacy_dir
+    local cache_dir keys key dir sub copy settings legacy_dir
     local -a files=()
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     stack_env_context "${install_dir}" env_file state_dir
@@ -7183,13 +6675,6 @@ backup_manifest() {
         printf '%s\n' "${settings}/${copy}"
     done
     printf '%s\n' "${install_dir}/docker-compose.yml"
-    # What: quickstart helper copies from the SOT list
-    # Why: a quickstart does not start without them
-    # From: Issue #1683 | PR #1912
-    bundle=$(lancache_sot_list quickstart_bundle_copies runtime) || exit $?
-    while IFS= read -r copy; do
-        [[ -n "${copy}" ]] && printf '%s\n' "${install_dir}/${copy}"
-    done <<< "${bundle}"
     deploy_prod_repo_input_paths "${install_dir}"
     # What: every compose state dir but cache and logs
     # Why: cache: full mode only; logs are no rollback state
@@ -7826,7 +7311,7 @@ check_stack_copy() {
 # Why: a bad backup must not stop a running stack
 # From: Issue #1683 | PR #2017
 check_unpacked_backup() {
-    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f messages keep_tag=1
+    local work="$1" backup_dir="$2" archived_dir="$3" env_file="$4" archive archives f messages
     local rehearsal="${work}/check/${PROD_STACK_REL}" compose="${archived_dir}/docker-compose.yml"
     local unchanged="Nothing was stopped or changed."
     [[ -r "${backup_dir}/manifest.txt" ]] || die "The backup has no manifest.txt. ${unchanged}"
@@ -7844,10 +7329,7 @@ check_unpacked_backup() {
     # Why: it would turn the secondary into a primary
     # From: Issue #1683 | PR #2017
     ! install_dir_is secondary "${archived_dir}" || return 0
-    if install_dir_is quickstart "${archived_dir}"; then
-        keep_tag=0
-        compose="${PROD_COMPOSE}"
-    fi
+    ! install_dir_is quickstart "${archived_dir}" || die_quickstart_too_old "The backup" "${unchanged}"
     # What: the migration runs on a copy of the settings
     # Why: its checks are the ones the restore ends with
     # From: Issue #1683 | PR #2017
@@ -7863,7 +7345,7 @@ check_unpacked_backup() {
     # From: Issue #1683 | PR #2017
     messages=$(
         exec 2>&1
-        check_stack_copy "${rehearsal}" "${keep_tag}"
+        check_stack_copy "${rehearsal}" 1
     ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
 }
 
@@ -7899,7 +7381,7 @@ cmd_restore() (
     stack_was_running=0
     files_change=0
     # What: notes if this host has the units already
-    # Why: the quickstart migration writes units in between
+    # Why: they tell later whether this host ran a stack
     # From: Issue #1683
     had_units=0
     ! host_unit_exists "${STACK_UNIT}" || had_units=1
@@ -7927,13 +7409,6 @@ cmd_restore() (
     archived_here=$(realpath -m -- "${archived_install}") \
         || die "Cannot resolve the archived path ${archived_install} (exit $?)."
     rel_install="${archived_install#/}"
-    # What: a v0.3 backup on a new host keeps the given dir
-    # Why: its stack lay there; the migration moves it on
-    # From: Issue #1683
-    restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    if [[ ! -e "${restored_env}" ]] && install_dir_is quickstart "${root}/${rel_install}"; then
-        install_dir="${given_dir}"
-    fi
     archived_repo_root=""
     new_repo_root=""
     if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
@@ -8027,30 +7502,6 @@ cmd_restore() (
     fi
     print_ok "Files restored from ${archive}"
 
-    # What: restored quickstart archives move to deploy/prod
-    # Why: the old bundle no longer matches this checkout
-    # From: Issue #1683 | PR #1858
-    if install_dir_is quickstart "${install_dir}"; then
-        if ! compose_stack_available "${install_dir}"; then
-            stack_stopped=0
-            die "Restored a quickstart install, but Docker is not available to migrate it. Install Docker, then run: setup.sh update ${install_dir}"
-        fi
-        migrated=0
-        migrate_quickstart_install "${install_dir}" || migrated=$?
-        [[ "${migrated}" -ne 0 ]] || install_dir="${PROD_STACK_DIR}"
-        # What: stops a stack that did not run before
-        # Why: the migration starts it
-        # From: Issue #1683 | PR #2017
-        migrated_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-        running=$(stack_container_ids "${install_dir}" "${migrated_env}") || exit $?
-        if [[ -n "${running}" && "${stack_was_running}" = 1 ]]; then
-            [[ "${migrated}" -eq 0 ]] || stack_stopped=0
-        elif [[ -n "${running}" ]]; then
-            print_warn "The stack did not run before the restore, so it is stopped again."
-            stop_stack "${install_dir}" "${migrated_env}"
-        fi
-        [[ "${migrated}" -eq 0 ]] || exit "${migrated}"
-    fi
 
     # What: runs migration and config check in a subshell
     # Why: a die must not skip the stack_stopped reset
@@ -9727,20 +9178,15 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" env_file migrated=0 joined repo_root unit_dir
+    local install_dir="$1" env_file joined repo_root unit_dir
     # What: refuses an unsupported arch before any change
-    # Why: the quickstart migration below already mutates
+    # Why: the code move and the backup change the host
     # From: Issue #1683 | PR #1858
     assert_prebuilt_image_platform_supported
-    # What: secret tools before the migration and .env step
-    # Why: both may make a secret; nothing changed yet
+    # What: secret tools before the .env step
+    # Why: it may make a secret; nothing changed yet
     # From: Issue #1683 | PR #2017
     install_secret_generator_tools
-    if install_dir_is quickstart "${install_dir}"; then
-        migrate_quickstart_install "${install_dir}" || exit $?
-        install_dir="${PROD_STACK_DIR}"
-        migrated=1
-    fi
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
     # What: installs curl, dig and jq before any mutation
     # Why: the functional health gate must not silently skip
@@ -9764,24 +9210,20 @@ perform_stack_update_flow() {
         # What: the dir must be the one the project uses
         # Why: the backup would stop another install's stack
         # From: Issue #1683 | PR #2020
-        if [[ "${migrated}" = 0 ]]; then
-            project=$(compose_config_value "${install_dir}" "${_UPDATE_ENV_FILE}" --project) || exit $?
-            guard_project_is_own update "${install_dir}" "${project}"
-        fi
+        project=$(compose_config_value "${install_dir}" "${_UPDATE_ENV_FILE}" --project) || exit $?
+        guard_project_is_own update "${install_dir}" "${project}"
         update_code_plan plan_action plan_repo plan_channel plan_target "${install_dir}"
-        if [[ "${migrated}" = 0 ]]; then
-            pending=$(update_pending_reasons "${install_dir}" "${plan_action}") || exit $?
-            if [[ -z "${pending}" ]]; then
-                # What: old key names leave on a no-op
-                # Why: no code move or rollback needs them
-                # From: Issue #1683 | PR #1912
-                env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
-                print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
-                return 0
-            fi
-            joined=$(lines_joined '; ' "${pending}") || exit $?
-            print_ok "Update needed: ${joined}"
+        pending=$(update_pending_reasons "${install_dir}" "${plan_action}") || exit $?
+        if [[ -z "${pending}" ]]; then
+            # What: old key names leave on a no-op
+            # Why: no code move or rollback needs them
+            # From: Issue #1683 | PR #1912
+            env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
+            print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
+            return 0
         fi
+        joined=$(lines_joined '; ' "${pending}") || exit $?
+        print_ok "Update needed: ${joined}"
         # What: health baseline before sync, backup, restart
         # Why: a later restart bakes regressions into it
         # From: Issue #1391
@@ -9830,7 +9272,7 @@ perform_stack_update_flow() {
     legacy_ca_root=$(legacy_repo_root "${install_dir}") || exit $?
     migrate_legacy_ca "${legacy_ca_root}/certs" "${_UPDATE_ENV_FILE}" 1
     # What: the root keeps no code once a channel dir runs
-    # Why: switch and quickstart migration both leave it
+    # Why: a channel switch leaves it behind
     # From: Issue #1683 | PR #2002
     if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
@@ -9861,7 +9303,7 @@ cmd_update() {
         || roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     with_lock "${RUN_LOCK}"
     # What: a lone setup.sh first fetches its channel code
-    # Why: without it a v0.3 quickstart is not migrated
+    # Why: it has no compose file of its own
     # From: Issue #1683
     if [[ ! -f "${PROD_COMPOSE}" ]]; then
         local env_file channel tag
@@ -13251,7 +12693,7 @@ cmd_install() {
         || { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" ""; exit 0; }
 
     cd "${INSTALL_DIR}" || exit $?
-    # What: a stored plaintext password goes to the hash step
+    # What: a stored plaintext password goes to that step
     # Why: the same step serves every update
     # From: Issue #1683 | PR #2044
     [[ -z "${answer[UI_AUTH_PASSWORD]}" ]] || env_keys_write "${ENV_FILE}" "UI_AUTH_PASSWORD=${answer[UI_AUTH_PASSWORD]}"
