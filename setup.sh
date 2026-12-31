@@ -6874,8 +6874,9 @@ stop_stack_noting_state() {
     # From: Issue #1683 | PR #2044
     if [[ ! -e "${env_file}" ]]; then
         running=$(containers_of_dir "${install_dir}" status=running) || exit $?
+        stack_stopped=1
         if [[ -n "${running}" ]]; then
-            stack_was_running=1 stack_stopped=1
+            stack_was_running=1
             print_step "Removing the containers of ${install_dir}, which has no .env"
         fi
         remove_containers_of_dir "${install_dir}" || exit $?
@@ -7228,11 +7229,6 @@ restore_cleanup() {
                 print_error "Files restored, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
                 status=1
             fi
-            # What: names a timer that is off
-            # Why: a restore that broke off left it so
-            # From: Issue #1683 | PR #2044
-            [[ "${inside_update}" = 1 ]] || host_unit_enabled "${CONVERGE_TIMER_UNIT}" \
-                || revive_convergence "${install_dir}"
         else
             # What: failure keeps the stack stopped
             # Why: no start on a partial restore
@@ -7241,6 +7237,11 @@ restore_cleanup() {
             print_warn "Investigate the error above, then run: ${SETUP_SH} compose \"${install_dir}\" up -d"
             print_recovery_help "${install_dir}"
         fi
+        # What: names a timer that was off before
+        # Why: a restore that broke off may have left it so
+        # From: Issue #1683 | PR #2044
+        [[ "${inside_update}" = 1 ]] || host_unit_enabled "${CONVERGE_TIMER_UNIT}" \
+            || revive_convergence "${install_dir}"
     fi
     # What: a restore that broke off turns the timer off
     # Why: a converge run would start the partial stack
