@@ -6028,7 +6028,7 @@ channel_images_commit() {
         # From: Issue #1683 | PR #2020
         revs=""
         if [[ "${json}" == "{"* ]]; then
-            revs=$(jq -r '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' <<< "${json}") \
+            revs=$(json_value '[.. | objects | .Labels? | objects | .["org.opencontainers.image.revision"] // empty] | unique[]' "${json}") \
                 || die "Failed to read the revision label of ${ref} (exit $?)."
         fi
         # What: no label: an image not built by the CI
