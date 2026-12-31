@@ -7678,9 +7678,11 @@ setup.sh goes on with these answers: it asks whether the primary has HTTPS
 (then the primary's HTTPS IP and a second DNS IP), offers a bind IP not yet
 on this host for "ip addr add", and the secondary registers and starts.
 --rotate offers the values stored in the secondary's .env, and without a
-terminal it uses them; only the token is needed again. Other values in that
-.env stay. A primary on another channel than the chosen one stops the run
-before this host changes.
+terminal it uses them; only --name and the token are needed again. Other
+values in that .env stay. A run that stops early, or a new state that does not
+start, goes back to the code and settings from before; a secondary that was
+not healthy before stays on the new state. A primary on another channel than
+the chosen one stops the run before this host changes.
 LANCACHE_IMAGE_CHANNEL sets the channel without a terminal.
 
 Required arguments:
