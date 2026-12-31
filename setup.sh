@@ -5941,7 +5941,7 @@ EOF
 # From: Issue #1683 | PR #1858
 lancache_channel_image_refs() {
     local env_file="$1" channel="$2"
-    local registry prefix pointer_channel vars max backoff lock_ref n=1 first second reason line changed
+    local registry prefix pointer_channel vars max backoff lock_ref first="" reason=""
     pointer_channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
     registry=$(resolve_lancache_image_registry "${env_file}") \
         || die "Cannot resolve the image registry for channel ${channel} (exit $?)."
@@ -5966,32 +5966,32 @@ lancache_channel_image_refs() {
     if is_experimental_channel "${channel}"; then
         warn_experimental_channel "${channel}" >&2
     fi
-    while [[ "${n}" -le "${max}" ]]; do
-        reason="promote lock ${lock_ref} is held"
-        if ! lancache_promote_lock_held "${lock_ref}"; then
-            first=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
-                || die "First read of channel ${channel} failed (exit $?)."
-            if ! lancache_promote_lock_held "${lock_ref}"; then
-                second=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
-                    || die "Second read of channel ${channel} failed (exit $?)."
-                if ! lancache_promote_lock_held "${lock_ref}"; then
-                    if [[ "${first}" == "${second}" ]]; then
-                        printf '%s\n' "${first}"
-                        return 0
-                    fi
-                    changed=""
-                    while IFS= read -r line; do
-                        list_has "${line}" "${first}" || changed+=" ${line}"
-                    done <<< "${second}"
-                    reason="digests changed between two reads:${changed}"
-                fi
-            fi
-        fi
-        print_warn "Channel ${channel}: ${reason}; retry in ${backoff}s (${n}/${max})." >&2
-        sleep "${backoff}" || exit $?
-        n=$((n + 1))
-    done
-    die "Channel ${channel}: ${reason}; no consistent stack after ${max} attempts."
+    poll_until "$((max * backoff))" "${backoff}" _channel_refs_round \
+        || die "Channel ${channel}: ${reason}; no consistent stack within $((max * backoff)) s."
+    printf '%s\n' "${first}"
+}
+
+# What: reads the refs twice into first, both lock-free
+# Why: only two equal reads belong to one promote
+# From: Issue #1683 | PR #2044
+_channel_refs_round() {
+    local second line
+    reason="promote lock ${lock_ref} is held"
+    if ! lancache_promote_lock_held "${lock_ref}" \
+        && { first=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
+            || die "First read of channel ${channel} failed (exit $?)."; } \
+        && ! lancache_promote_lock_held "${lock_ref}" \
+        && { second=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
+            || die "Second read of channel ${channel} failed (exit $?)."; } \
+        && ! lancache_promote_lock_held "${lock_ref}"; then
+        [[ "${first}" != "${second}" ]] || return 0
+        reason="digests changed between two reads:"
+        while IFS= read -r line; do
+            list_has "${line}" "${first}" || reason+=" ${line}"
+        done <<< "${second}"
+    fi
+    print_warn "Channel ${channel}: ${reason}; checked every ${backoff} s." >&2
+    return 1
 }
 
 # What: short fingerprint of a set of image pins, or empty
