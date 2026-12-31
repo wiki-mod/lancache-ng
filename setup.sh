@@ -3855,8 +3855,13 @@ remove_empty_dirs_up() {
 # Why: the stack must start at boot and repair its drift
 # From: Issue #1683 | PR #2044
 write_lancache_host_services() {
-    local stack_dir="$1" turn="${2:-}" manager setup_sh env_file unit_name
+    local stack_dir="$1" turn="${2:-}" manager setup_sh env_file unit_name active
     manager=$(host_service_manager) || exit $?
+    # What: the units of the active stack name the link
+    # Why: a channel switch then needs no new units
+    # From: Issue #1683 | PR #2044
+    active=$(channel_active_stack) || exit $?
+    [[ ! "${stack_dir}" -ef "${active}" ]] || stack_dir="${active}"
     setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
     HOST_SERVICES_AVAILABLE=1
     case "${manager}" in
@@ -6709,6 +6714,7 @@ open_stack() {
     _os_dir=$(resolve_stack_dir "${3:-${DEFAULT_INSTALL_DIR}}") || exit $?
     shift 3
     [[ -f "${_os_dir}/docker-compose.yml" ]] || die_no_stack_found "${_os_dir}"
+    hand_to_stack_code "${_os_dir}"
     # What: primary: dies on a secondary or an old install
     # Why: primary-only commands would rewrite a secondary
     # From: Issue #1683 | PR #2017
@@ -6723,6 +6729,23 @@ open_stack() {
     ! list_has write "$@" || access="write"
     _os_env=$(runtime_env_file_for_install_dir "${_os_dir}" "${access}") || exit $?
     list_has noenv "$@" || require_env_file "${_os_dir}" "${_os_env}"
+}
+
+# What: the setup.sh beside stack $1 runs this command
+# Why: its compose file needs the SOT of its own code
+# From: Issue #1683 | PR #2044
+hand_to_stack_code() {
+    local repo
+    is_prod_stack_path "$1" || return 0
+    repo=$(deploy_prod_repo_root "$1") || exit $?
+    [[ ! "${repo}" -ef "${SCRIPT_DIR}" ]] || return 0
+    setup_sh_defines "${repo}/setup.sh" cmd_compose || return 0
+    # What: an update to a named ref stays with this run
+    # Why: only a setup.sh without its own code follows it
+    # From: Issue #1683 | PR #2044
+    [[ "${setup_command}" != update || -z "${LANCACHE_SETUP_GIT_REF:-}" ]] || return 0
+    print_ok "Continuing with ${repo}/setup.sh, the code of this stack" >&2
+    exec_setup_sh "${repo}/setup.sh" "nothing was changed." "${COMMAND_LINE[@]}"
 }
 
 # What: dies unless env file $2 of stack dir $1 exists
@@ -7378,6 +7401,7 @@ cmd_restore() (
         ! is_prod_stack_path "${install_dir}" \
             || die "The backup is of a v0.3 stack, and ${install_dir} is no place for one. Restore it into ${archived_install}, then run setup.sh update. Nothing was changed."
     fi
+    hand_to_stack_code "${install_dir}"
     archived_repo_root=""
     new_repo_root=""
     if install_dir_is prod "${archived_install}" && install_dir_is prod "${install_dir}"; then
@@ -8627,11 +8651,15 @@ set_active_channel_dir() {
     write_top_setup_sh || exit $?
 }
 
-# What: turns current to the new channel before the start
-# Why: older setup.sh looks for this name in the new code
-# From: Issue #1683 | PR #2017
+# What: turns current to the new code before the start
+# Why: a tick would start a stack without its settings
+# From: Issue #1683 | PR #2044
 turn_current_when_ready() {
-    [[ -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] || set_active_channel_dir "${LANCACHE_UPDATE_REPO}"
+    if [[ -n "${CHANNEL_CODE_DIR}" && "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
+        set_active_channel_dir "${CHANNEL_CODE_DIR}"
+    elif [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]]; then
+        set_active_channel_dir "${LANCACHE_UPDATE_REPO}"
+    fi
 }
 
 # What: <state root>/setup.sh starts current/setup.sh
@@ -8754,7 +8782,7 @@ copy_local_source() {
     mv -- "${dir}.part" "${dir}" || die "Failed to rename ${dir}.part to ${dir} (exit $?)."
 }
 
-# What: puts the channel's code in place; sets current
+# What: puts the channel's code in place
 # Why: an install must run the code its images belong to
 # From: Issue #1683 | PR #2017
 channel_code_checkout() {
@@ -8799,10 +8827,6 @@ channel_code_checkout() {
             ensure_channel_checkout "${dir}" "${target}"
         fi
     fi
-    # What: a secondary turns current before its start
-    # Why: a tick would start it with unchecked code
-    # From: Issue #1683 | PR #2017
-    [[ "${2:-}" = secondary ]] || set_active_channel_dir "${dir}"
     CHANNEL_CODE_DIR="${dir}"
 }
 
@@ -8810,38 +8834,36 @@ channel_code_checkout() {
 # Why: compose files and images from one ref at once
 # From: Issue #1683 | PR #1858
 install_repo_follow_channel() {
-    local channel="$1" dir link old new
+    local channel="$1" dir old new
     shift
-    channel_code_checkout "${channel}" "${1:-}"
+    channel_code_checkout "${channel}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]] || return 0
     dir="${CHANNEL_CODE_DIR}" old="${CHANNEL_CODE_OLD}"
-    link=$(channel_active_link) || exit $?
-    [[ "${1:-}" != secondary ]] || link="${dir}"
     new=$(code_version "${dir}") || exit $?
-    # What: running from current at its HEAD goes on here
-    # Why: units then name current, the link, not a dir
+    # What: running from that dir at its HEAD goes on here
+    # Why: a second start of the same code changes nothing
     # From: Issue #1683 | PR #1858
-    if [[ "${SCRIPT_DIR}" = "${link}" && "${new}" = "${old}" ]]; then
+    if [[ "${SCRIPT_DIR}" -ef "${dir}" && "${new}" = "${old}" ]]; then
         print_ok "Code of channel ${channel} is at ${new}"
         return 0
     fi
-    # What: a secondary hands on the commit it ran before
+    # What: hands on the commit this dir had before
     # Why: a run that stops later goes back to that code
     # From: Issue #1683 | PR #2044
-    if [[ "${1:-}" = secondary && -n "${old}" && "${new}" != "${old}" && -z "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+    if [[ "${1:-}" != update && -n "${old}" && "${new}" != "${old}" && -z "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         export_old_code "${dir}" "${CHANNEL_CODE_BRANCH}" "${old}"
     fi
     # What: code without that step does not get a v0.3 stack
     # Why: it would start the new stack without the old data
     # From: Issue #1683 | PR #2044
-    [[ "${1:-}" != update ]] || is_prod_stack_path "${2:-}" || setup_sh_defines "${link}/setup.sh" take_over_v03_data \
+    [[ "${1:-}" != update ]] || is_prod_stack_path "${2:-}" || setup_sh_defines "${dir}/setup.sh" take_over_v03_data \
         || die "The code of channel ${channel} is too old to take over a v0.3 stack. Name the other channel in LANCACHE_IMAGE_CHANNEL, or wait for its next release. The stack in $2 was not changed."
-    print_ok "Continuing with ${link}/setup.sh (${new})"
+    print_ok "Continuing with ${dir}/setup.sh (${new})"
     # What: the new setup.sh keeps the chosen channel
     # Why: its channel prompt is then skipped, not repeated
     # From: Issue #1683 | PR #1858
     export LANCACHE_IMAGE_CHANNEL="${channel}"
-    exec_setup_sh "${link}/setup.sh" "nothing was installed yet." "$@"
+    exec_setup_sh "${dir}/setup.sh" "nothing was installed yet." "$@"
 }
 
 # What: removes the settings files of the stack dir $1
@@ -9246,7 +9268,7 @@ export_update_resume_state() {
 exec_setup_sh() {
     local script="$1" failed="$2" rc
     shift 2
-    chmod +x "${script}" || die "Failed to make ${script} executable (exit $?)."
+    [[ -x "${script}" ]] || chmod +x "${script}" || die "Failed to make ${script} executable (exit $?)."
     remove_work_paths
     shopt -s execfail
     exec "${script}" "$@"
@@ -9335,7 +9357,7 @@ update_pending_reasons() {
 # Why: reordering can leave a half-migrated stack running
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
-    local install_dir="$1" env_file joined repo_root unit_dir
+    local install_dir="$1" env_file joined repo_root
     # What: the same host check and tools as an install
     # Why: an old host may lack what the new code needs
     # From: Issue #1683 | PR #2044
@@ -9422,8 +9444,7 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #2002
     if [[ -e "${DEFAULT_INSTALL_DIR}/.git" && ! "${install_dir}" -ef "${DEFAULT_INSTALL_DIR}/${PROD_STACK_REL}" ]]; then
         migrate_legacy_ca "${DEFAULT_INSTALL_DIR}/certs" "${_UPDATE_ENV_FILE}" 1
-        unit_dir=$(channel_active_stack) || exit $?
-        write_lancache_host_services "${unit_dir}"
+        write_lancache_host_services "${install_dir}"
         remove_root_checkout "${DEFAULT_INSTALL_DIR}" "${install_dir}"
     fi
     write_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
@@ -11270,7 +11291,7 @@ cmd_secondary() {
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
     local existing_env_file="" lancache_image_channel
-    local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
+    local secondary_env_file bad_response found install_dir move_from="" found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
     local secondary_zones local_reverse
     # What: the token from the environment, then unset
@@ -11614,7 +11635,7 @@ cmd_secondary() {
         failed="Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
     fi
     apply_settings_change "${install_dir}" "${way_back[@]}"
-    [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
+    turn_current_when_ready
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
     # From: Issue #1683 | PR #2020
@@ -11646,11 +11667,7 @@ cmd_secondary() {
     # Why: start at boot and drift repair for every role
     # From: Issue #1683 | PR #2020
     print_step "Installing host services"
-    unit_dir="${install_dir}"
-    if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
-        unit_dir=$(channel_active_stack) || exit $?
-    fi
-    write_lancache_host_services "${unit_dir}" start
+    write_lancache_host_services "${install_dir}" start
 }
 
 # What: stop, start or rm of the containers of an old dir
@@ -11947,6 +11964,10 @@ cmd_install() {
         word=$(is_offered_channel "$1") || die "Not a channel${word:+: ${word}}"
         export LANCACHE_IMAGE_CHANNEL="$1"
     fi
+    # What: from here a stop takes moved code back
+    # Why: a tick would start new code on the old settings
+    # From: Issue #1683 | PR #2044
+    on_exit settings_exit
     print_title_box "Initial Setup"
     printf "  This script sets up LanCache-NG and starts all containers.\n"
     printf "  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip\n"
@@ -12006,6 +12027,10 @@ cmd_install() {
     # Why: compose files and images from one ref at once
     # From: Issue #1683 | PR #1858
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+        # What: the run lock is held before the code changes
+        # Why: a tick would run new code on old settings
+        # From: Issue #1683 | PR #2044
+        with_lock "${RUN_LOCK}"
         install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" install "$@"
     fi
 
@@ -12374,7 +12399,6 @@ cmd_install() {
     # What: IPs missing here are offered after all answers
     # Why: no host change before every question is answered
     # From: Issue #1683 | PR #2017
-    [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]] || with_lock "${RUN_LOCK}"
     ensure_host_ipv4 "${answer[IP_HTTP]} ${detected_ip}" "${answer[IP_HTTP]}" "${answer[IP_HTTPS]}"
 
     # What: writes .env in one atomic step
@@ -12391,7 +12415,6 @@ cmd_install() {
     # Why: compose and every read take a shell value first
     # From: Issue #1683 | PR #2044
     unset "${!answer[@]}" UI_SESSION_TTL_SECONDS
-    on_exit settings_exit
 
     # What: an old .env.local is renamed or moved away
     # Why: the answers of this install must be what runs
@@ -12496,6 +12519,11 @@ cmd_install() {
     # From: Issue #1683 | PR #2017
     merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
     apply_settings_change
+    turn_current_when_ready
+    # What: this run is named by the link from here on
+    # Why: the printed commands outlive a channel switch
+    # From: Issue #1683 | PR #2044
+    [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || SCRIPT_DIR=$(channel_active_link) || exit $?
     ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
 
     # What: "Start now? n" stops here, units on for boot
