@@ -5377,12 +5377,19 @@ rollback_stopped_update() {
 }
 
 # What: starts stack $1, check $4; a failure ends the run
-# Why: 1: back to the old state; else: stuck, stays paused
+# Why: every change of a stack has the same start and end
 # From: Issue #1683 | PR #2044
 start_changed_stack() {
     local rc=0
     apply_stack_update_ordered "$1" "${4:-}" || rc=$?
-    case "${rc}" in
+    finish_gated_change "${rc}" "${@:1:3}"
+}
+
+# What: ends the run unless result $1 of stack $2 is 0
+# Why: 1: back to the old state; else: stuck, stays paused
+# From: Issue #1683 | PR #2044
+finish_gated_change() {
+    case "$1" in
         0)
             # What: the new state stands; no exit undoes it
             # Why: the end of a good run must not go back
@@ -5390,8 +5397,8 @@ start_changed_stack() {
             SETTINGS_STATE="" _UPDATE_ROLLBACK=() LANCACHE_UPDATE_OLD_SHA=""
             [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
             ;;
-        1) die_with_recovery_help "$2" "$1" ;;
-        *) die_convergence_kept_paused "$3" "$1" ;;
+        1) die_with_recovery_help "$3" "$2" ;;
+        *) die_convergence_kept_paused "$4" "$2" ;;
     esac
 }
 
@@ -8863,7 +8870,7 @@ switch_channel_dir_and_resume() {
     # Why: v0.4.0 expects its caller to turn the link
     # From: Issue #1683 | PR #2017
     setup_sh_defines "${dir}/setup.sh" turn_current_when_ready || set_active_channel_dir "${dir}"
-    exec_setup_sh "${dir}/setup.sh" "the stack was not changed." update "${dir}/${PROD_STACK_REL}"
+    hand_update_over "${dir}/setup.sh" "${dir}/${PROD_STACK_REL}"
 }
 
 # What: how an update moves the code: switch, move or stay
@@ -8971,7 +8978,29 @@ update_repo_and_resume() {
     fi
     print_ok "Repository moved ${old} -> ${new}; continuing with its setup.sh"
     export_update_resume_state "${repo_dir}" "${branch}" "${old}"
-    exec_setup_sh "${repo_dir}/setup.sh" "the stack was not changed." update "${install_dir}"
+    hand_update_over "${repo_dir}/setup.sh" "${install_dir}"
+}
+
+# What: setup.sh $1 finishes the update of stack $2
+# Why: older code cannot bring back a stack of this code
+# From: Issue #1683 | PR #2044
+hand_update_over() {
+    local script="$1" install_dir="$2" rc=0
+    ! setup_sh_defines "${script}" with_lock || exec_setup_sh "${script}" "the stack was not changed." update "${install_dir}"
+    # What: older code runs as a child; this run waits
+    # Why: it resumes the timer and knows the way back
+    # From: Issue #1683 | PR #2044
+    roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
+    bash "${script}" update "${install_dir}" || rc=$?
+    if [[ "${rc}" != 0 ]]; then
+        print_warn "The older code in ${script%/*} did not take over the stack (exit ${rc}); this run brings the old state back."
+        rc=1
+        run_rollback "${_UPDATE_ROLLBACK[@]}" || rc=2
+    fi
+    [[ "${rc}" = 2 ]] || resume_convergence
+    finish_gated_change "${rc}" "${install_dir}" "The older code did not take over the stack; the state from before is back." \
+        "The older code did not take over the stack, and going back failed too."
+    exit 0
 }
 
 # What: hands the update state to the next setup.sh
