@@ -1568,7 +1568,7 @@ stack_binds_into() {
 # From: Issue #1683 | PR #2020
 stack_bind_rows() (
     local dir="$1" env_file="$2" tmp stack file rows names svc bind settings
-    local -a services=() wanted=()
+    local -a env_files=() services=() wanted=()
     local -A runs=()
     shift 2
     work_path tmp -d
@@ -1585,8 +1585,9 @@ stack_bind_rows() (
     names=$(grep -oE '\$\{[A-Z][A-Z_]*(:\?|\})' "${dir}/docker-compose.yml" \
         | tr -cd 'A-Z_\n' | awk '!/^SOT_/ && !/_DIR$/ && $0 != "IP_HTTP" && !seen[$0]++ { print $0 "=preview" }') \
         || die "Failed to read the settings of ${dir}/docker-compose.yml (exit $?)."
+    [[ -z "${env_file}" ]] || env_files_into env_files "${env_file}"
     {
-        for file in "${env_file}" "${env_file:+${env_file}.local}"; do
+        for file in "${env_files[@]}"; do
             [[ ! -f "${file}" ]] || { cat -- "${file}" && printf '\n'; } || exit $?
         done
         printf '%s\n' "${names}" "$@"
@@ -2766,15 +2767,25 @@ _env_line_value() {
     fi
 }
 
+# What: array $1 = env file $2, then its .local if any
+# Why: compose takes a key from the later file; so do we
+# From: Issue #1683 | PR #2044
+env_files_into() {
+    local -n _files_ref="$1"
+    _files_ref=("$2")
+    [[ ! -e "$2.local" ]] || _files_ref+=("$2.local")
+}
+
 # What: all lines of key $1; the one mode $3 picks, or -1
 # Why: <file>.local wins; an empty later line can hide one
 # From: Issue #1683 | PR #1858
 env_key_statements() {
     local key="$1" env_file="$2" mode="$3" scope="${4:-}" f prior="" i error _ENV_P_FILE_ONLY=""
     _ENV_S_RAW=() _ENV_S_PICK=-1 _ENV_S_VALUE="" _ENV_S_ERROR=""
-    [[ "${scope}" != only ]] || _ENV_P_FILE_ONLY=1
-    for f in "${env_file}" "${env_file}.local"; do
-        [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
+    local -a env_files
+    env_files_into env_files "${env_file}"
+    [[ "${scope}" != only ]] || _ENV_P_FILE_ONLY=1 env_files=("${env_file}")
+    for f in "${env_files[@]}"; do
         [[ -e "${f}" ]] || continue
         env_file_lines "${f}" must
         for i in "${!_ENV_P_KEY[@]}"; do
@@ -3056,14 +3067,6 @@ env_keys_write_locked() {
     done
     { (( ${#_ENV_P_TEXT[@]} == 0 )) || printf '%s\n' "${_ENV_P_TEXT[@]}"; } | write_file_atomically "${env_file}" \
         || die "Failed to write ${changed[*]} into ${env_file} (exit $?)."
-    # What: an automatic write goes on when .env.local wins
-    # Why: .env must be right once the operator deletes it
-    # From: Issue #1683
-    for key in "${changed[@]}"; do
-        [[ "${rows["${key}"]}" == *=* ]] || continue
-        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
-            || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
-    done
 }
 
 # What: dies when <file>.local sets key $1, unless to $3
@@ -3447,7 +3450,7 @@ is_lone_env_local() {
     [[ -f "$1.local" && ! -e "$1" ]]
 }
 
-# What: the stack's settings file, <install dir>/.env
+# What: the settings file of stack dir $1; $2 = write
 # Why: setup.sh and the ui write it; .env.local overrides
 # From: Issue #1683 | PR #2017
 runtime_env_file_for_install_dir() {
@@ -3455,8 +3458,11 @@ runtime_env_file_for_install_dir() {
     env_file=$(stack_settings_dir "$1") || exit $?
     env_file="${env_file}/.env"
     # What: a lone .env.local holds the settings
-    # Why: renaming it here would write during a read
+    # Why: only a command that writes may rename it
     # From: Issue #1683 | PR #2017
+    if [[ "${2:-}" = write ]] && is_lone_env_local "${env_file}"; then
+        with_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
+    fi
     if is_lone_env_local "${env_file}"; then
         printf '%s\n' "${env_file}.local"
         return 0
@@ -3468,19 +3474,6 @@ runtime_env_file_for_install_dir() {
         env_file="${env_file}.local"
     fi
     printf '%s\n' "${env_file}"
-}
-
-# What: the settings file of $1 for a command that writes
-# Why: a lone .env.local is renamed; it only overrides
-# From: Issue #1683 | PR #2017
-writable_env_file() {
-    local env_file
-    env_file=$(stack_settings_dir "$1") || exit $?
-    env_file="${env_file}/.env"
-    if is_lone_env_local "${env_file}"; then
-        with_lock "${env_file}" _rename_lone_env_local_locked "${env_file}" || exit $?
-    fi
-    runtime_env_file_for_install_dir "$1"
 }
 
 # What: renames $1.local to $1 while $1 does not exist
@@ -3527,7 +3520,7 @@ setup_sh_defines() {
 # From: Issue #1683 | PR #1858
 stack_compose() {
     local install_dir="$1" env_file="$2" real rows state override existing profiles name settings
-    local -a files=() sot_env=() env_args=() role_env=()
+    local -a files=() sot_env=() env_files=() role_env=()
     shift 2
     # What: compose gets the real path, not the link
     # Why: labels and bind sources name one dir per stack
@@ -3555,11 +3548,7 @@ stack_compose() {
     state=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     rows=$(sot_compose_env "${env_file}" "${state}") || exit $?
     mapfile -t sot_env <<< "${rows}" || return $?
-    # What: <file>.local as the second env file
-    # Why: compose takes a key from the later file
-    # From: Issue #1683 | PR #2017
-    env_args=(--env-file "${env_file}")
-    [[ ! -f "${env_file}.local" ]] || env_args+=(--env-file "${env_file}.local")
+    env_files_into env_files "${env_file}"
     # What: the role profile goes with every compose run
     # Why: an .env from before the profiles names no role
     # From: Issue #1683 | PR #2020
@@ -3579,7 +3568,7 @@ stack_compose() {
         unset_args+=(-u "${name}")
     done
     env "${unset_args[@]}" \
-        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="${profiles}" docker compose "${env_args[@]}" "${files[@]}" "$@"
+        "${sot_env[@]}" "${role_env[@]}" COMPOSE_PROFILES="${profiles}" docker compose "${env_files[@]/#/--env-file=}" "${files[@]}" "$@"
 }
 
 # What: fills array $1 with the ROLE_* rows of a secondary
@@ -5188,7 +5177,7 @@ swap_settings() {
 # Why: what runs and what .env says must stay one state
 # From: Issue #1683 | PR #2017
 put_settings_back() {
-    local by_hand=""
+    local by_hand="" kept
     # What: a die in here ends only this subshell
     # Why: the last copy must still be kept and named
     # From: Issue #1683 | PR #2044
@@ -5207,8 +5196,8 @@ put_settings_back() {
     # What: the last copy of the old .env is renamed
     # Why: the exit frame deletes the working copies
     # From: Issue #1683 | PR #2017
-    if [[ -f "${SETTINGS_BEFORE}" ]]; then
-        ! mv -- "${SETTINGS_BEFORE}" "${SETTINGS_BEFORE}.kept" || SETTINGS_BEFORE+=".kept"
+    if [[ -f "${SETTINGS_BEFORE}" ]] && kept=$(kept_copy_name "${SETTINGS_FILE}" rollback) && mv -- "${SETTINGS_BEFORE}" "${kept}"; then
+        SETTINGS_BEFORE="${kept}"
     fi
     # What: names only the copies still there
     # Why: one of the two may be back in its place
@@ -6557,7 +6546,7 @@ die_no_stack_found() {
 # From: Issue #1683 | PR #2044
 open_stack() {
     local -n _os_dir="$1" _os_env="$2"
-    local name
+    local name access=""
     _os_dir=$(resolve_stack_dir "${3:-${DEFAULT_INSTALL_DIR}}") || exit $?
     shift 3
     [[ -f "${_os_dir}/docker-compose.yml" ]] || die_no_stack_found "${_os_dir}"
@@ -6571,11 +6560,8 @@ open_stack() {
             die "${_os_dir} is a secondary DNS node; setup.sh ${setup_command} runs only on a primary. Change a secondary with: setup.sh secondary --name ${name} --rotate (asks for a new token). Nothing was changed."
         fi
     fi
-    if list_has write "$@"; then
-        _os_env=$(writable_env_file "${_os_dir}") || exit $?
-    else
-        _os_env=$(runtime_env_file_for_install_dir "${_os_dir}") || exit $?
-    fi
+    ! list_has write "$@" || access="write"
+    _os_env=$(runtime_env_file_for_install_dir "${_os_dir}" "${access}") || exit $?
     list_has noenv "$@" || require_env_file "${_os_dir}" "${_os_env}"
 }
 
@@ -7163,7 +7149,7 @@ check_unpacked_backup() {
     # From: Issue #1683 | PR #2017
     messages=$(
         exec 2>&1
-        env_file=$(writable_env_file "${rehearsal}") || exit $?
+        env_file=$(runtime_env_file_for_install_dir "${rehearsal}" write) || exit $?
         migrate_env_for_update "${rehearsal}" "${env_file}" archived-trial || exit $?
         ! compose_stack_available "${rehearsal}" || validate_compose_config "${rehearsal}"
     ) || die "The settings in the backup do not give a valid stack; these messages name a test copy of its .env:"$'\n'"${messages}"$'\n'"${unchanged}"
@@ -7223,7 +7209,7 @@ cmd_restore() (
     # What: a v0.4.0 archive's lone .env.local becomes .env
     # Why: restore then puts back .env, the settings file
     # From: Issue #1683 | PR #2017
-    archived_env=$(writable_env_file "${root}/${rel_install}") || exit $?
+    archived_env=$(runtime_env_file_for_install_dir "${root}/${rel_install}" write) || exit $?
     check_unpacked_backup "${tmp}" "${backup_dir}" "${root}/${rel_install}" "${archived_env}"
     # What: the project of the archived compose, by compose
     # Why: the guard checks it; without docker it is skipped
@@ -7314,7 +7300,7 @@ cmd_restore() (
         # Why: the config check must not hide a failed step
         # From: Issue #1683 | PR #1858
         if ! install_dir_is secondary "${install_dir}"; then
-            env_file=$(writable_env_file "${install_dir}") || exit $?
+            env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
             begin_settings_change "${env_file}"
             migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" archived || exit $?
             apply_settings_change
@@ -8820,7 +8806,7 @@ update_code_plan() {
 # From: Issue #1683 | PR #2017
 cmd_prepare_update() {
     local env_file
-    env_file=$(writable_env_file "$1") || exit $?
+    env_file=$(runtime_env_file_for_install_dir "$1" write) || exit $?
     complete_env_and_pull "$1" "${env_file}" "nothing was changed." trial
 }
 
@@ -8992,7 +8978,7 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #2044
     ensure_stack_requirements_installed
     cd "${install_dir}" || exit $?
-    env_file=$(writable_env_file "${install_dir}") || exit $?
+    env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
     set_health_context "${install_dir}" "${env_file}"
     # What: new key names join before the first compose call
     # Why: after git pull the new compose needs them at once
@@ -9893,8 +9879,8 @@ cmd_create_logs_for_issue() (
     state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     dest_root=$(realpath -m "${OPT["--dest"]:-${BACKUP_ROOT}}") || exit $?
 
-    local -a env_files=("${env_file}")
-    [[ ! -f "${env_file}.local" ]] || env_files+=("${env_file}.local")
+    local -a env_files
+    env_files_into env_files "${env_file}"
 
     local stamp archive dock_ver comp_ver kern_ver upt_ver os_name os_ver_id os_ver_num
     stamp=$(utc_stamp) || exit $?
@@ -11646,12 +11632,11 @@ cmd_install() {
     # Why: a no must leave the host as it was
     # From: Issue #1683 | PR #2017
     print_step "Existing install"
-    for found_env in "${ENV_FILE}" "${ENV_FILE}.local"; do
-        [[ -f "${found_env}" ]] || continue
+    if has_settings_file "${INSTALL_DIR}"; then
+        found_env=$(runtime_env_file_for_install_dir "${INSTALL_DIR}") || exit $?
         print_warn "Existing configuration found: ${found_env}"
         confirm_unless_yes 0 "Overwrite?"
-        break
-    done
+    fi
     # What: asks before taking units of another install
     # Why: the other install would no longer start at boot
     # From: Issue #1683 | PR #1980
@@ -12020,7 +12005,7 @@ cmd_install() {
     # What: an old .env.local is renamed or moved away
     # Why: the answers of this install must be what runs
     # From: Issue #1683 | PR #2017
-    ENV_FILE=$(writable_env_file "${INSTALL_DIR}") || exit $?
+    ENV_FILE=$(runtime_env_file_for_install_dir "${INSTALL_DIR}" write) || exit $?
     # What: a copy of the settings this install replaces
     # Why: the way back; it has keys of the Admin UI
     # From: Issue #1683 | PR #2017
