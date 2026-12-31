@@ -3393,6 +3393,11 @@ is_prod_stack_path() {
 install_state_root() {
     local install_dir="$1" env_file="$2" state legacy_root
     state=$(get_env_var LANCACHE_STATE_DIR "${env_file}") || exit $?
+    # What: a relative data folder ends the run here
+    # Why: compose takes it for a volume name; v0.3 may not
+    # From: Issue #1683 | PR #2044
+    [[ -z "${state}" ]] || is_absolute_path "${state}" || install_dir_is v0.3 "${install_dir}" \
+        || die "LANCACHE_STATE_DIR=${state} in ${env_file} is no absolute path. Correct it, then run setup.sh again."
     [[ -z "${state}" ]] || { printf '%s\n' "${state}"; return 0; }
     # What: deploy/prod keeps state outside the checkout
     # Why: state must not live in the Git checkout, any role
@@ -6393,11 +6398,6 @@ migrate_env_for_update() (
     env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0" || exit $?
 
     state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
-    # What: a relative data folder ends the run here
-    # Why: compose takes it for a volume name or its own dir
-    # From: Issue #1683 | PR #2044
-    is_absolute_path "${state_dir}" \
-        || die "LANCACHE_STATE_DIR=${state_dir} in ${env_file} is no absolute path. Correct it, then rerun setup.sh."
     env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || exit $?
 
     # What: the two old cache keys become CACHE_DIR
