@@ -2600,12 +2600,13 @@ wait_for_docker_daemon() {
 # Why: docker-proxy copies hairpin traffic
 # From: Issue #1683 | PR #1985
 ensure_docker_userland_proxy() {
-    local file want current new service_manager
+    local file want current new service_manager text
     file=$(lancache_sot_value docker_daemon_json runtime) || exit $?
     want=$(lancache_sot_value docker_userland_proxy runtime) || exit $?
     current="unset"
     if [[ -f "${file}" ]]; then
-        current=$(jq -r 'if has("userland-proxy") then ."userland-proxy" | tostring else "unset" end' "${file}") \
+        text=$(cat -- "${file}") || die "Cannot read ${file} (exit $?); Docker was not changed."
+        current=$(json_value 'if has("userland-proxy") then ."userland-proxy" | tostring else "unset" end' "${text}") \
             || die "Cannot read ${file} as JSON (exit $?); Docker was not changed."
     fi
     [[ "${current}" == "${want}" ]] && return 0
