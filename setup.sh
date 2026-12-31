@@ -128,19 +128,18 @@ WORK_PATHS=()
 # From: Issue #1683 | PR #2020
 readonly -a STACK_COMPOSE_UNSET_NAMES=(LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL
     LANCACHE_IMAGE_TAG)
-# What: replaced settings: file, its copy, override copy
-# Why: install and secondary go back the same way
-# From: Issue #1683 | PR #2017
-SETTINGS_FILE="" SETTINGS_COPY="" SETTINGS_OVERRIDE_COPY=""
-SETTINGS_COMPLETE=1
+# What: a change of settings: .env, copy to change, old one
+# Why: each command changes and goes back the same way
+# From: Issue #1683 | PR #2044
+SETTINGS_FILE="" SETTINGS_NEW="" SETTINGS_BEFORE="" SETTINGS_OVERRIDE_COPY=""
+# What: empty: none, done; new: on the copy; applied: live
+# Why: the exit handler undoes only a change under way
+# From: Issue #1683 | PR #2044
+SETTINGS_STATE=""
 # What: files the run added next to them
 # Why: a failed run must not leave them behind
 # From: Issue #1683 | PR #2017
 SETTINGS_ADDED=()
-# What: env file and old rows of a key change under way
-# Why: a run that stops in between puts them back
-# From: Issue #1683
-ENV_CHANGE_FILE="" ENV_CHANGE_ROWS=()
 # What: name and primary once the registration was sent
 # Why: a failed run then says what the primary may list
 # From: Issue #1683
@@ -289,11 +288,16 @@ ansi_for_fd() {
 # Why: stdout and stderr can differ: terminal or file
 # From: Issue #1683 | PR #1858
 print_marked() {
-    local colour="$1" mark="$2" on off
+    local colour="$1" mark="$2" on off text
     shift 2
+    text="$*"
     ansi_for_fd on 1 "${colour}"
     ansi_for_fd off 1 0
-    printf '  %s%s%s %s\n' "${on}" "${mark}" "${off}" "$*"
+    # What: a message names the .env, not its working copy
+    # Why: the operator reads and edits only the .env
+    # From: Issue #1683 | PR #2044
+    [[ -z "${SETTINGS_NEW}" ]] || text="${text//"${SETTINGS_NEW}"/"${SETTINGS_FILE}"}"
+    printf '  %s%s%s %s\n' "${on}" "${mark}" "${off}" "${text}"
 }
 print_step() {
     local bold on off
@@ -5640,13 +5644,64 @@ resume_convergence() {
     return "${1:-0}"
 }
 
-# What: .env $1 may change from here; copy $2 is kept
-# Why: without a copy the exit handler deletes the new .env
-# From: Issue #1683
+# What: SETTINGS_NEW = copy of .env $1, for the changes
+# Why: the one in use changes once, after every check
+# From: Issue #1683 | PR #2044
 begin_settings_change() {
-    [[ -z "$2" ]] || with_lock "$1" copy_with_attributes --content "$1" "$2" \
-        || die "Failed to copy $1 to $2 (exit $?); it was not changed."
-    SETTINGS_FILE="$1" SETTINGS_COPY="$2" SETTINGS_COMPLETE=0
+    SETTINGS_FILE="$1" SETTINGS_NEW="$1" SETTINGS_BEFORE=""
+    # What: a first .env is written in place
+    # Why: nothing runs with it; its role is read from there
+    # From: Issue #1683 | PR #2044
+    if [[ ! -f "$1" ]]; then
+        SETTINGS_STATE=applied
+        return 0
+    fi
+    [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
+    WORK_PATHS+=("$1".{new,new.lock,new.local,before,before.lock,applied})
+    SETTINGS_NEW="$1.new" SETTINGS_BEFORE="$1.before" SETTINGS_STATE=new
+    { with_lock "$1" copy_with_attributes --content "$1" "${SETTINGS_BEFORE}" \
+        && copy_with_attributes --content "${SETTINGS_BEFORE}" "${SETTINGS_NEW}"; } \
+        || die "Failed to copy $1 (exit $?); it was not changed."
+    # What: the copy has the same overrides as the .env
+    # Why: every reader looks for <file>.local
+    # From: Issue #1683 | PR #2044
+    if [[ -e "$1.local" ]]; then
+        ln -sfn -- "${1##*/}.local" "${SETTINGS_NEW}.local" || die "Failed to link ${SETTINGS_NEW}.local (exit $?)."
+    fi
+}
+
+# What: the changed copy becomes the .env
+# Why: from here on it counts; the exit handler goes back
+# From: Issue #1683 | PR #2044
+apply_settings_change() {
+    [[ "${SETTINGS_STATE}" = new ]] || return 0
+    SETTINGS_STATE=applied
+    with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_BEFORE}" "${SETTINGS_NEW}"
+}
+
+# What: .env changes since copy $1 go into $2; $2 becomes it
+# Why: what the Admin UI saved meanwhile must stay
+# From: Issue #1683 | PR #2044
+swap_settings() {
+    local since="$1" next="$2" i key
+    local -A was=() is=()
+    local -a missed=()
+    if ! yes_no_or_die "${SETTINGS_FILE}" cmp -s -- "${since}" "${SETTINGS_FILE}"; then
+        env_file_lines "${since}" || die "Cannot read ${since}: ${_ENV_P_ERROR}."
+        for i in "${!_ENV_P_KEY[@]}"; do was["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
+        env_file_lines "${SETTINGS_FILE}" || die "Cannot read ${SETTINGS_FILE}: ${_ENV_P_ERROR}."
+        for i in "${!_ENV_P_KEY[@]}"; do is["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
+        for key in "${!is[@]}"; do
+            [[ "${is["${key}"]}" = "${was["${key}"]:-}" ]] || missed+=("${is["${key}"]}")
+        done
+        for key in "${!was[@]}"; do
+            [[ -n "${is["${key}"]:-}" ]] || missed+=("${key}")
+        done
+        env_keys_write "${next}" "${missed[@]}"
+    fi
+    copy_with_attributes --content "${next}" "${SETTINGS_FILE}.applied" \
+        || die "Failed to copy ${next} (exit $?); ${SETTINGS_FILE} was not changed."
+    mv -f -- "${next}" "${SETTINGS_FILE}" || die "Failed to replace ${SETTINGS_FILE} (exit $?)."
 }
 
 # What: puts the replaced settings back; new ones go
@@ -5654,9 +5709,9 @@ begin_settings_change() {
 # From: Issue #1683 | PR #2017
 put_settings_back() {
     [[ "${#SETTINGS_ADDED[@]}" -eq 0 ]] || rm -f -- "${SETTINGS_ADDED[@]}" || return 1
-    if [[ -n "${SETTINGS_COPY}" ]]; then
-        with_lock "${SETTINGS_FILE}" mv -f -- "${SETTINGS_COPY}" "${SETTINGS_FILE}" || return 1
-    else
+    if [[ "${SETTINGS_STATE}" = applied && -n "${SETTINGS_BEFORE}" ]]; then
+        with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_FILE}.applied" "${SETTINGS_BEFORE}"
+    elif [[ "${SETTINGS_STATE}" = applied ]]; then
         rm -f -- "${SETTINGS_FILE}" || return 1
     fi
     [[ -z "${SETTINGS_OVERRIDE_COPY}" ]] || mv -f -- "${SETTINGS_OVERRIDE_COPY}" "${SETTINGS_FILE}.local"
@@ -5672,39 +5727,24 @@ settings_exit() {
     # From: Issue #1683
     [[ "$1" = 0 || -z "${SECONDARY_ENTRY}" ]] \
         || print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
-    if [[ "${SETTINGS_COMPLETE}" != 1 ]]; then
-        if ! ( put_settings_back ); then
-            # What: a copy in WORK_PATHS gets a new name
-            # Why: the exit frame would delete the last copy
-            # From: Issue #1683 | PR #2017
-            if [[ -f "${SETTINGS_COPY}" ]] && list_has "${SETTINGS_COPY}" "${WORK_PATHS[@]}"; then
-                ! mv -- "${SETTINGS_COPY}" "${SETTINGS_COPY}.kept" || SETTINGS_COPY+=".kept"
-            fi
-            # What: names only the copies still there
-            # Why: one of the two may be back in its place
-            # From: Issue #1683
-            [[ ! -f "${SETTINGS_COPY}" ]] || by_hand="${SETTINGS_COPY} to ${SETTINGS_FILE}"
-            [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] \
-                || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
-            keep_convergence_paused "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
-            return "$1"
+    [[ -n "${SETTINGS_STATE}" ]] || return "$1"
+    if ! ( put_settings_back ); then
+        # What: the last copy of the old .env is renamed
+        # Why: the exit frame deletes the working copies
+        # From: Issue #1683 | PR #2017
+        if [[ -f "${SETTINGS_BEFORE}" ]]; then
+            ! mv -- "${SETTINGS_BEFORE}" "${SETTINGS_BEFORE}.kept" || SETTINGS_BEFORE+=".kept"
         fi
-        print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
+        # What: names only the copies still there
+        # Why: one of the two may be back in its place
+        # From: Issue #1683
+        [[ ! -f "${SETTINGS_BEFORE}" ]] || by_hand="${SETTINGS_BEFORE} to ${SETTINGS_FILE}"
+        [[ ! -f "${SETTINGS_OVERRIDE_COPY}" ]] \
+            || by_hand+="${by_hand:+, }${SETTINGS_OVERRIDE_COPY} to ${SETTINGS_FILE}.local"
+        keep_convergence_paused "The run did not finish, and the previous settings could not be put back.${by_hand:+ Copy by hand: ${by_hand}.}"
+        return "$1"
     fi
-    return "$1"
-}
-
-# What: exit handler: an unfinished key change goes back
-# Why: the next tick would apply values nobody checked
-# From: Issue #1683
-env_change_exit() {
-    if [[ -n "${ENV_CHANGE_FILE}" ]]; then
-        if ! ( env_keys_write "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
-            keep_convergence_paused "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}."
-            return "$1"
-        fi
-        print_warn "The change did not finish; ${ENV_CHANGE_FILE} has the previous values again."
-    fi
+    print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     return "$1"
 }
 
@@ -7237,10 +7277,9 @@ stop_stack_noting_state() {
 # Why: catches invalid config before containers restart
 # From: Issue #1683 | PR #1858
 validate_compose_config() {
-    local install_dir="$1"
-    local env_file
+    local install_dir="$1" env_file="${2:-}"
     print_step "Validating Docker Compose configuration"
-    env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+    [[ -n "${env_file}" ]] || env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
     stack_compose "${install_dir}" "${env_file}" config --quiet \
         || die "Docker Compose configuration is not valid. The stack was not pulled or restarted."
     print_ok "Docker Compose configuration is valid"
@@ -11173,35 +11212,21 @@ reset_dns_to_last_known_good_config() {
     print_ok "PowerDNS sends NOTIFY; secondaries pull the zone by AXFR."
 }
 
-# What: fills array $1: "KEY=raw", or "KEY" if absent
-# Why: the way back needs the .env's own text, no .local
-# From: Issue #1683 | PR #2017
-env_keys_snapshot_into() {
-    local -n _snapshot_ref="$1"
-    local env_file="$2" snapshot_key
-    shift 2
-    _snapshot_ref=()
-    for snapshot_key in "$@"; do
-        env_key_statements "${snapshot_key}" "${env_file}" last only
-        if (( ${#_ENV_S_RAW[@]} > 0 )); then
-            _snapshot_ref+=("${snapshot_key}=${_ENV_S_RAW[-1]}")
-        else
-            _snapshot_ref+=("${snapshot_key}")
-        fi
-    done
-}
-
-# What: snapshot keys back, then the stack up and healthy
+# What: rows $4.. or the old .env back, then a healthy stack
 # Why: a change that fails a check must not stay active
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
     local install_dir="$1" env_file="$2" what="$3" rc=0
-    shift 3
-    env_keys_write "${env_file}" "$@" || rc=$?
+    if (( $# > 3 )); then
+        ( env_keys_write "${env_file}" "${@:4}" ) || rc=$?
+    else
+        ( put_settings_back ) || rc=$?
+    fi
     if [[ "${rc}" -ne 0 ]]; then
         print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
         return 1
     fi
+    SETTINGS_STATE=""
     restart_stack_healthy "${install_dir}" "${env_file}" "stack with the previous ${what}" || return 1
     print_warn "Back to the previous ${what}"
 }
@@ -11229,32 +11254,23 @@ require_env_changes_apply() {
 # Why: a setting that breaks the stack must not stay active
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
-    local -n _change_snapshot_ref="$1"
-    local install_dir="$2" env_file="$3" what="$4" hint="$5" pair rc=0
-    local -a keys=()
-    shift 5
-    for pair in "$@"; do
-        keys+=("${pair%%=*}")
-    done
+    local install_dir="$1" env_file="$2" what="$3" hint="$4" rc=0
+    shift 4
     require_env_changes_apply "${env_file}" "$@"
     # What: no other run while the change is applied
     # Why: both recreate the same containers and collide
     # From: Issue #1683 | PR #2017
     with_lock "${RUN_LOCK}"
-    on_exit env_change_exit
+    on_exit settings_exit
     print_step "Capturing health baseline"
     capture_stack_health_baseline "${install_dir}" "${env_file}"
-    env_keys_snapshot_into _change_snapshot_ref "${env_file}" "${keys[@]}"
     print_step "Saving configuration"
-    # What: one lock around all keys of the change
-    # Why: the Admin UI must not write between two of them
-    # From: Issue #1683
-    ENV_CHANGE_ROWS=("${_change_snapshot_ref[@]}") ENV_CHANGE_FILE="${env_file}"
-    env_keys_write "${env_file}" "$@" || exit $?
-    print_ok "Updated: ${env_file} (${keys[*]})"
-    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
-        "${_change_snapshot_ref[@]}" || rc=$?
-    ENV_CHANGE_FILE=""
+    begin_settings_change "${env_file}"
+    env_keys_write "${SETTINGS_NEW}" "$@"
+    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
+    apply_settings_change
+    print_ok "Updated: ${env_file} (${*%%=*})"
+    apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" || rc=$?
     finish_gated_change "${rc}" \
         "The new ${what} failed the health gate; the stack is back to the previous ${what}.${hint:+ ${hint}}" \
         "The new ${what} failed the health gate, and going back to the previous ${what} failed too." "${install_dir}"
@@ -11372,7 +11388,6 @@ cmd_update_ip() {
 
     confirm_apply_changes
 
-    local -a snapshot=()
     local -a changes=("IP_HTTP=${new_ip_http}" "IP_HTTPS=${new_ip_https}")
     # What: empties UI_BIND_IP while it equals the old IP
     # Why: compose then derives it; another address stays
@@ -11400,8 +11415,9 @@ cmd_update_ip() {
     # Why: compose binds it; a missing one fails the start
     # From: Issue #1683 | PR #2017
     ensure_host_ipv4 "${current_ip_http}" "${new_ip_http}" "${new_ip_https}"
-    apply_env_change_gated snapshot "${install_dir}" "${deploy_env}" IPs \
+    apply_env_change_gated "${install_dir}" "${deploy_env}" IPs \
         "Check that the new IPs are assigned to this host." "${changes[@]}"
+    SETTINGS_STATE=""
 
     print_result_banner '0;32' "Reconfiguration complete!"
     printf "  Done. Update your clients to use the new DNS IP.\n\n"
@@ -11483,7 +11499,7 @@ cmd_configure_upstream_dns() {
     local -a lan_zones
     local old_servers old_zones old_unsigned old_reverse dhcp_mode reverse="" key
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES DNS_LOCAL_REVERSE_ZONES
-    local -a changes=() snapshot=()
+    local -a changes=()
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     old_servers=$(get_env_var DNS_UPSTREAM_SERVERS "${env_file}") || exit $?
     old_zones=$(get_env_var DNS_UPSTREAM_ZONES "${env_file}") || exit $?
@@ -11526,8 +11542,9 @@ cmd_configure_upstream_dns() {
     for key in "${DNS_UPSTREAM_KEYS[@]}" DNS_LOCAL_REVERSE_ZONES; do
         changes+=("${key}=${!key}")
     done
-    apply_env_change_gated snapshot "${install_dir}" "${env_file}" "external DNS setting" "" "${changes[@]}"
-    check_dns_upstream_or_restore "${install_dir}" "${env_file}" "${snapshot[@]}" || apply_rc=$?
+    apply_env_change_gated "${install_dir}" "${env_file}" "external DNS setting" "" "${changes[@]}"
+    check_dns_upstream_or_restore "${install_dir}" "${env_file}" || apply_rc=$?
+    SETTINGS_STATE=""
     finish_gated_change "${apply_rc}" \
         "The new external DNS setting did not work after the start; the previous setting is active again." \
         "The new external DNS setting did not work, and restoring the previous one failed too." "${install_dir}"
@@ -12233,7 +12250,7 @@ cmd_secondary() {
     # What: the .env of the secondary, checked, then locked
     # Why: one writer at a time; a bad value writes nothing
     # From: Issue #1683 | PR #2020
-    local role_secondary env_text
+    local role_secondary
     role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     validate_env_value LISTEN_IP "${listen_ip}"
     validate_env_value IP_HTTP "${ip_http}"
@@ -12263,50 +12280,29 @@ cmd_secondary() {
     # What: no own https IP leaves LISTEN_IP_HTTPS empty
     # Why: compose owns the off bind and both ports
     # From: Issue #1683 | PR #2020
-    env_text="PRIMARY_URL=${primary}
-DNS_SECONDARY_NAME=${name}
-DNS_REPLICATION_ROLE=${role_secondary}
-IP_HTTP=${ip_http}
-LISTEN_IP=${listen_ip}
-IP_HTTPS=${ip_https}
-LISTEN_IP_HTTPS=${listen_ip_https}
-PDNS_API_KEY=${pdns_api_key}
-SNMP_COMMUNITY=${snmp_community}
-DDNS_TSIG_KEY=${ddns_tsig_key}
-DDNS_TSIG_NAME=${tsig_name}
-DNS_SECONDARY_ZONES=${secondary_zones}
-DNS_LOCAL_REVERSE_ZONES=${local_reverse}
-LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}
-LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}
-LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}
-LANCACHE_IMAGE_TAG=${lancache_image_tag}"
-    # What: every other line of the old .env stays as it is
-    # Why: rotate renews keys; it drops no operator value
-    # From: Issue #1683
-    local kept_key kept_keys kept_raw kept_file
-    local -a kept_files=() env_lines=()
-    if [[ -n "${existing_env_file}" ]]; then
-        # What: .env.local of an old dir first; it wins
-        # Why: that dir is left behind; prod copies the file
-        # From: Issue #1683
-        { is_prod_stack_path "${found}" || [[ ! -f "${existing_env_file}.local" ]]; } \
-            || kept_files+=("${existing_env_file}.local")
-        kept_files+=("${existing_env_file}")
-    fi
-    for kept_file in "${kept_files[@]}"; do
-        kept_keys=$(env_file_keys "${kept_file}") || exit $?
-        while IFS= read -r kept_key; do
-            [[ -n "${kept_key}" ]] || continue
-            mapfile -t env_lines <<< "${env_text}" || exit $?
-            ! list_has "${kept_key}" "${env_lines[@]%%=*}" || continue
-            kept_raw=$(env_raw_assignments "${kept_key}" "${kept_file}" last only) || exit $?
-            env_text+=$'\n'"${kept_key}=${kept_raw}"
-        done <<< "${kept_keys}"
-    done
+    local -a kit_rows=("PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}"
+        "DNS_REPLICATION_ROLE=${role_secondary}" "IP_HTTP=${ip_http}" "LISTEN_IP=${listen_ip}"
+        "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${listen_ip_https}" "PDNS_API_KEY=${pdns_api_key}"
+        "SNMP_COMMUNITY=${snmp_community}" "DDNS_TSIG_KEY=${ddns_tsig_key}" "DDNS_TSIG_NAME=${tsig_name}"
+        "DNS_SECONDARY_ZONES=${secondary_zones}" "DNS_LOCAL_REVERSE_ZONES=${local_reverse}"
+        "LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}" "LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}"
+        "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${lancache_image_tag}")
     mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
-    local env_before=""
-    [[ ! -f "${secondary_env_file}" ]] || work_path env_before "${settings_dir}/.env.before.XXXXXX"
-    begin_settings_change "${secondary_env_file}" "${env_before}"
+    begin_settings_change "${secondary_env_file}"
+    secondary_env_file="${SETTINGS_NEW}"
+    # What: an old dir hands on its .env and .env.local
+    # Why: every other line stays; that dir is left behind
+    # From: Issue #1683
+    local i
+    local -a old_rows_local=()
+    if [[ -n "${existing_env_file}" && ! "${found_settings}" -ef "${settings_dir}" ]]; then
+        write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" \
+            || die "Failed to copy ${existing_env_file} (exit $?)."
+        if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}.local" ]]; then
+            env_file_lines "${existing_env_file}.local" || die "Cannot read ${existing_env_file}.local: ${_ENV_P_ERROR}."
+            for i in "${!_ENV_P_KEY[@]}"; do old_rows_local+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"); done
+        fi
+    fi
     # What: the operator's override files move along
     # Why: from here on only the settings dir is read
     # From: Issue #1683 | PR #2017
@@ -12319,14 +12315,14 @@ LANCACHE_IMAGE_TAG=${lancache_image_tag}"
                 || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
         done
     fi
-    with_lock "${secondary_env_file}" write_file_atomically "${secondary_env_file}" <<< "${env_text}" \
-        || die "Failed to write ${secondary_env_file} (exit $?)."
+    env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "${kit_rows[@]}"
     write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}" || exit $?
     set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
     print_ok ".env written: ${secondary_env_file}"
 
     pull_stack_images "${install_dir}" "${secondary_env_file}" "nothing was started or stopped."
-    SETTINGS_COMPLETE=1
+    apply_settings_change
+    SETTINGS_STATE="" secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
@@ -12440,13 +12436,13 @@ secondary_start_failed() {
     # What: settings and current go back to the old code
     # Why: channel dirs share <state root>/secondary
     # From: Issue #1683 | PR #2017
-    if ! ( put_settings_back ); then
-        # What: the exit handler tries again and says how
-        # Why: it keeps the copy and the convergence pause
-        # From: Issue #1683 | PR #2017
-        SETTINGS_COMPLETE=0
-        die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
-    fi
+    # What: a die in here lets the exit handler try again
+    # Why: it keeps the old copy and says how to go on
+    # From: Issue #1683 | PR #2017
+    SETTINGS_STATE=applied
+    ( put_settings_back ) \
+        || die "The new secondary: ${why}; its settings ${env_file} could not be put back, and the old one in ${old} was not started."
+    SETTINGS_STATE=""
     # What: a link that stays wrong only warns here
     # Why: the old secondary must still get its state back
     # From: Issue #1683
@@ -13209,7 +13205,10 @@ cmd_install() {
     # From: Issue #1683 | PR #2017
     if [[ -f "${ENV_FILE}" ]]; then
         env_copy=$(kept_copy_name "${ENV_FILE}" install) || exit $?
-        begin_settings_change "${ENV_FILE}" "${env_copy}"
+        begin_settings_change "${ENV_FILE}"
+        SETTINGS_ADDED+=("${env_copy}")
+        copy_with_attributes --content "${SETTINGS_BEFORE}" "${env_copy}" \
+            || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); nothing was changed."
         print_ok "Previous settings kept in ${env_copy}"
     fi
     if [[ -f "${ENV_FILE}.local" ]]; then
@@ -13218,6 +13217,7 @@ cmd_install() {
         SETTINGS_OVERRIDE_COPY="${install_override}"
         print_warn "Moved the override ${ENV_FILE}.local to ${install_override}; this install writes ${ENV_FILE} alone."
     fi
+    ENV_FILE="${SETTINGS_NEW:-${ENV_FILE}}"
 
     # What: resolves registry, prefix, channel, tag and pins
     # Why: the image keys are fixed before .env is written
@@ -13418,7 +13418,8 @@ cmd_install() {
     # Why: up to here an abort goes back to the old settings
     # From: Issue #1683 | PR #2017
     merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
-    SETTINGS_COMPLETE=1
+    apply_settings_change
+    SETTINGS_STATE="" ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
 
     # What: "Start now? n" stops here, units on for boot
     # Why: the stack must still start at the next boot
