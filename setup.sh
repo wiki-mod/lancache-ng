@@ -275,7 +275,7 @@ _UPDATE_ROLLBACK_DIR="" _UPDATE_ROLLBACK=()
 # What: code of the chosen channel: folder, old commit, ours
 # Why: one function gets the code, another one activates it
 # From: Issue #1683 | PR #2017
-CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_BRANCH="" CHANNEL_CODE_IN_PLACE=0
 # What: command of this run and what its command line asks
 # Why: the lock and the messages name the command
 # From: Issue #1683 | PR #1912
@@ -5173,6 +5173,10 @@ apply_settings_change() {
     # Why: an update has its backup, others have none
     # From: Issue #1683 | PR #2044
     [[ -n "${2:-}" && "$2" != rollback_stack_update ]] || SETTINGS_STATE=""
+    # What: without a way back the new code stays as well
+    # Why: old code must not meet the new settings
+    # From: Issue #1683 | PR #2044
+    [[ -n "${2:-}" ]] || LANCACHE_UPDATE_OLD_SHA=""
 }
 
 # What: .env changes since copy $1 go into $2; $2 becomes it
@@ -5197,6 +5201,32 @@ swap_settings() {
     fi
     copy_with_attributes --content "${next}" "${SETTINGS_FILE}.applied" "${SETTINGS_FILE} was not changed."
     mv -f -- "${next}" "${SETTINGS_FILE}" || die "Failed to replace ${SETTINGS_FILE} (exit $?)."
+}
+
+# What: hands dir $1, its branch $2 and commit $3 on
+# Why: exec loses them; put_code_back needs all three
+# From: Issue #1683 | PR #2044
+export_old_code() {
+    export LANCACHE_UPDATE_REPO="$1" LANCACHE_UPDATE_BRANCH="$2" LANCACHE_UPDATE_OLD_SHA="$3"
+}
+
+# What: the checkout returns to its revision before the run
+# Why: old config on new compose would be a mixed stack
+# From: Issue #1683 | PR #1858
+put_code_back() {
+    [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]] || return 0
+    # What: no branch = a detached fixed-tag checkout
+    # Why: -B needs a name; --detach restores it
+    # From: Issue #1683 | PR #1858
+    local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
+    [[ -n "${LANCACHE_UPDATE_BRANCH:-}" ]] || back=(--detach)
+    git -C "${LANCACHE_UPDATE_REPO}" checkout -q -f "${back[@]}" "${LANCACHE_UPDATE_OLD_SHA}" \
+        || { print_error "Failed to return ${LANCACHE_UPDATE_REPO} to ${LANCACHE_UPDATE_OLD_SHA} (exit $?)."; return 1; }
+    print_warn "Returned ${LANCACHE_UPDATE_REPO} to ${LANCACHE_UPDATE_OLD_SHA}"
+    # What: from here on the old setup.sh runs compose
+    # Why: the old compose file needs its own SOT
+    # From: Issue #1683 | PR #2044
+    LANCACHE_UPDATE_OLD_SHA="" STACK_SETUP_SH="${LANCACHE_UPDATE_REPO}/setup.sh"
 }
 
 # What: puts the replaced settings back; new ones go
@@ -5247,12 +5277,15 @@ warn_primary_entry() {
 # Why: the next tick or boot would start a half-done run
 # From: Issue #1683 | PR #2017
 settings_exit() {
+    local undone=1
     [[ "$1" = 0 ]] || warn_primary_entry
-    [[ -n "${SETTINGS_STATE}" ]] || return "$1"
-    if put_settings_back; then
-        print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
-    else
+    [[ -n "${SETTINGS_STATE}${LANCACHE_UPDATE_OLD_SHA:-}" ]] || return "$1"
+    put_code_back || undone=0
+    put_settings_back || undone=0
+    if [[ "${undone}" = 0 ]]; then
         keep_convergence_paused "The run did not finish."
+    elif [[ -n "${SETTINGS_FILE}" ]]; then
+        print_warn "The run did not finish; ${SETTINGS_FILE} is as it was before."
     fi
     return "$1"
 }
@@ -5309,7 +5342,7 @@ finish_gated_change() {
             # What: the new state stands; no exit undoes it
             # Why: the end of a good run must not go back
             # From: Issue #1683 | PR #2044
-            SETTINGS_STATE="" _UPDATE_ROLLBACK=()
+            SETTINGS_STATE="" _UPDATE_ROLLBACK=() LANCACHE_UPDATE_OLD_SHA=""
             [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
             ;;
         1) die_with_recovery_help "$2" "$4" ;;
@@ -8141,18 +8174,8 @@ rollback_stack_update() {
         remove_stack_settings "${LANCACHE_UPDATE_REPO}/${PROD_STACK_REL}" || return 1
         install_dir="${LANCACHE_UPDATE_FROM_INSTALL}"
         code="${LANCACHE_UPDATE_SWITCHED_FROM}"
-    # What: the checkout returns to its pre-update revision
-    # Why: old config on new compose would be a mixed stack
-    # From: Issue #1683 | PR #1858
     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
-        # What: no branch = a detached fixed-tag checkout
-        # Why: -B needs a name; --detach restores it
-        # From: Issue #1683 | PR #1858
-        local -a back=(-B "${LANCACHE_UPDATE_BRANCH:-}")
-        [[ -n "${LANCACHE_UPDATE_BRANCH:-}" ]] || back=(--detach)
-        git -C "${LANCACHE_UPDATE_REPO}" checkout -q -f "${back[@]}" "${LANCACHE_UPDATE_OLD_SHA}" \
-            || { print_error "Failed to return ${LANCACHE_UPDATE_REPO} to ${LANCACHE_UPDATE_OLD_SHA} (exit $?)."; return 1; }
-        print_warn "Returned ${LANCACHE_UPDATE_REPO} to ${LANCACHE_UPDATE_OLD_SHA}"
+        put_code_back || return 1
         code="${LANCACHE_UPDATE_REPO}"
     fi
     print_warn "Rolling back to pre-update backup: ${latest_backup}"
@@ -8596,7 +8619,7 @@ copy_local_source() {
 # From: Issue #1683 | PR #2017
 channel_code_checkout() {
     local channel="$1" target dir ref tag="${LANCACHE_IMAGE_TAG:-}"
-    CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
+    CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_BRANCH="" CHANNEL_CODE_IN_PLACE=0
     [[ ! -f "${PROD_COMPOSE}" ]] || require_usable_checkout "${SCRIPT_DIR}"
     ref="${LANCACHE_SETUP_GIT_REF:-}"
     require_one_code_choice "${channel}" "${ref}"
@@ -8622,7 +8645,10 @@ channel_code_checkout() {
     else
         target="${ref}"
         [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
-        [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+        if [[ -e "${dir}/.git" ]]; then
+            CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
+            CHANNEL_CODE_BRANCH=$(checkout_branch_name "${dir}") || exit $?
+        fi
         print_step "Code of channel ${channel} in ${dir} (${target})"
         # What: only a ref the operator set is checked here
         # Why: channel code follows its images by itself
@@ -8658,6 +8684,12 @@ install_repo_follow_channel() {
     if [[ "${SCRIPT_DIR}" = "${link}" && "${new}" = "${old}" ]]; then
         print_ok "Code of channel ${channel} is at ${new}"
         return 0
+    fi
+    # What: a secondary hands on the commit it ran before
+    # Why: a run that stops later goes back to that code
+    # From: Issue #1683 | PR #2044
+    if [[ "${1:-}" = secondary && -n "${old}" && "${new}" != "${old}" && -z "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
+        export_old_code "${dir}" "${CHANNEL_CODE_BRANCH}" "${old}"
     fi
     print_ok "Continuing with ${link}/setup.sh (${new})"
     # What: the new setup.sh keeps the chosen channel
@@ -8901,8 +8933,8 @@ export_update_resume_state() {
     # What: SERVICE_WAS_ACTIVE is for an older setup.sh only
     # Why: v0.4.0 stops when its caller does not hand it on
     # From: Issue #1683 | PR #2044
-    export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_REPO="${repo}" LANCACHE_UPDATE_BRANCH="${branch}" \
-        LANCACHE_UPDATE_OLD_SHA="${old_sha}" LANCACHE_UPDATE_BASELINE="${baseline}" LANCACHE_BACKUP_ROOT="${BACKUP_ROOT}" \
+    export_old_code "${repo}" "${branch}" "${old_sha}"
+    export LANCACHE_UPDATE_RESUMED=1 LANCACHE_UPDATE_BASELINE="${baseline}" LANCACHE_BACKUP_ROOT="${BACKUP_ROOT}" \
         CONVERGENCE_TIMER_WAS_ACTIVE CONVERGENCE_TIMER_WAS_ENABLED CONVERGENCE_SERVICE_WAS_ACTIVE=0
 }
 
@@ -10276,11 +10308,16 @@ stack_exec() (
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
     local install_dir="$1" env_file="$2" what="$3"
+    put_code_back || return 1
     if (( $# > 3 )); then
         ( env_keys_write "${env_file}" "${@:4}" ) \
             || { print_error "Failed to write the previous ${what} back into ${env_file} (exit $?)."; return 1; }
     else
         put_settings_back || return 1
+        # What: the .env that counts now, maybe elsewhere
+        # Why: --rotate moves an old one out of deploy/prod
+        # From: Issue #1683 | PR #2044
+        _UPDATE_ENV_FILE=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
     fi
     # What: the same start as on the way there
     # Why: up -d alone leaves the ui on the dropped values
@@ -10928,6 +10965,10 @@ cmd_secondary() {
     # From: Issue #1683 | PR #2044
     [[ -n "${token}" ]] || token="${LANCACHE_SECONDARY_TOKEN:-}"
     unset LANCACHE_SECONDARY_TOKEN
+    # What: from here a stop takes moved code back
+    # Why: a tick would start new code on the old settings
+    # From: Issue #1683 | PR #2044
+    on_exit settings_exit
 
     # What: the name first; inside a secondary it is the dir
     # Why: the name selects the stored .env of --rotate
@@ -11069,6 +11110,7 @@ cmd_secondary() {
 
     ensure_stack_requirements_installed
     assert_secondary_host_free "${found}"
+    with_lock "${RUN_LOCK}"
     # What: the channel's code runs from here, as on install
     # Why: compose, SOT and this script come from one ref
     # From: Issue #1683 | PR #2017
@@ -11152,7 +11194,6 @@ cmd_secondary() {
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683 | PR #2017
     local host_ref=""
-    with_lock "${RUN_LOCK}"
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${answer[LISTEN_IP]}" "${answer[LISTEN_IP_HTTPS]}"
 
@@ -11185,7 +11226,6 @@ cmd_secondary() {
     tag_input="${LANCACHE_IMAGE_TAG:-}"
     response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
     [[ -n "${tag_input}" || "${response_tag_kind}" != fixed ]] || tag_input="${response_image_tag}"
-    on_exit settings_exit
     make_dir "${settings_dir}"
     begin_settings_change "${secondary_env_file}"
     secondary_env_file="${SETTINGS_NEW}"
@@ -11237,9 +11277,21 @@ cmd_secondary() {
     # What: every stop from here goes back to an old one
     # Why: the host must never stay without its DNS
     # From: Issue #1683 | PR #2044
-    local apply_rc=0
+    local apply_rc=0 dns_svc old_one="its previous state"
+    local failed="The new secondary in ${install_dir} did not become healthy;"
     local -a way_back=()
-    [[ -z "${move_from}" ]] || way_back=(secondary_go_back "${move_from}" "${install_dir}" "${move_ran}")
+    set_health_context "${install_dir}" "${SETTINGS_FILE}"
+    if [[ -n "${move_from}" ]]; then
+        old_one="the one in ${move_from}"
+        way_back=(secondary_go_back "${move_from}" "${install_dir}" "${move_ran}")
+    elif [[ -n "${found}" ]]; then
+        # What: back in place only to a dns that was healthy
+        # Why: a sick one is what --rotate has to repair
+        # From: Issue #1683 | PR #2044
+        dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
+        ! service_container_is_healthy "${dns_svc}" \
+            || way_back=(rollback_env_keys "${install_dir}" "${SETTINGS_FILE}" "secondary settings")
+    fi
     apply_settings_change "${install_dir}" "${way_back[@]}"
     secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
@@ -11250,11 +11302,10 @@ cmd_secondary() {
         print_step "Stopping the old secondary in ${move_from}"
         old_secondary_act stop "${move_from}" || die "The old secondary in ${move_from} did not stop (exit $?)."
     fi
-    set_health_context "${install_dir}" "${secondary_env_file}"
     apply_stack_update_ordered "${install_dir}" || apply_rc=$?
-    if [[ -n "${move_from}" ]]; then
-        finish_gated_change "${apply_rc}" "The new secondary in ${install_dir} did not become healthy; the one in ${move_from} is back." \
-            "The new secondary in ${install_dir} did not become healthy, and going back to the one in ${move_from} failed too." "${install_dir}"
+    if (( ${#way_back[@]} > 0 )); then
+        finish_gated_change "${apply_rc}" "${failed} ${old_one} is back." \
+            "${failed} going back to ${old_one} failed too." "${install_dir}"
     else
         finish_gated_change "${apply_rc}" "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "" "${install_dir}"
     fi
