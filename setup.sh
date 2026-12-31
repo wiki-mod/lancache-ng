@@ -2341,61 +2341,26 @@ rpm_installed_package_list() {
     done
 }
 
-# What: lists legacy Docker packages that conflict
-# Why: the operator sees removals, not an rpm error
-# From: Issue #1683 | PR #1858
-rpm_legacy_docker_package_list() {
-    rpm_installed_package_list \
-        docker \
-        docker-client \
-        docker-client-latest \
-        docker-common \
-        docker-latest \
-        docker-latest-logrotate \
-        docker-logrotate \
-        docker-selinux \
-        docker-engine-selinux \
-        docker-engine
-}
-
-# What: lists installed packages that block Docker CE
-# Why: the Docker guide drops podman and runc only on RHEL
-# From: Issue #1683 | PR #1858
-rpm_conflicting_docker_packages() {
-    local os_id
-    os_id=$(os_release_field ID) || exit $?
-    if [[ "${os_id}" = fedora ]]; then
-        # What: Fedora: only Docker-family packages must go
-        # Why: stock podman and runc stay allowed
-        # From: Issue #1683 | PR #1858
-        rpm_installed_package_list podman-docker "${FEDORA_DOCKER_ENGINE}"
-        rpm_legacy_docker_package_list
-    else
-        # What: RHEL-family also rejects podman and runc
-        # Why: repo config must not change before the check
-        # From: Issue #1683 | PR #1858
-        rpm_legacy_docker_package_list
-        rpm_installed_package_list \
-            podman \
-            runc
-    fi
-}
-
-# What: fails closed with a dnf remove command
+# What: dies if a package here conflicts with Docker CE
 # Why: rpm conflicts mid-install would half-configure
 # From: Issue #1683 | PR #1858
 guard_rpm_docker_conflicts() {
-    local package list
-    local -a conflicts=()
-
-    list=$(rpm_conflicting_docker_packages) || exit $?
-    while IFS= read -r package; do
-        [[ -n "${package}" ]] && conflicts+=("${package}")
-    done <<< "${list}"
-
-    (( ${#conflicts[@]} == 0 )) && return 0
-
-    die "Docker's RPM packages conflict with these installed packages: ${conflicts[*]}. Remove them first (for example: dnf remove ${conflicts[*]}), then rerun setup.sh."
+    local os_id conflicts
+    local -a blockers=(docker docker-client docker-client-latest docker-common docker-latest
+        docker-latest-logrotate docker-logrotate docker-selinux docker-engine-selinux docker-engine)
+    os_id=$(os_release_field ID) || exit $?
+    # What: podman and runc must go only on RHEL and alike
+    # Why: Docker's guide lets Fedora keep its own ones
+    # From: Issue #1683 | PR #1858
+    if [[ "${os_id}" = fedora ]]; then
+        blockers+=(podman-docker "${FEDORA_DOCKER_ENGINE}")
+    else
+        blockers+=(podman runc)
+    fi
+    conflicts=$(rpm_installed_package_list "${blockers[@]}") || exit $?
+    conflicts=$(lines_joined ' ' "${conflicts}") || exit $?
+    [[ -z "${conflicts}" ]] \
+        || die "Docker's RPM packages conflict with these installed packages: ${conflicts}. Remove them first (for example: dnf remove ${conflicts}), then rerun setup.sh."
 }
 
 # What: Docker's rpm repo URL for one os-release ID
