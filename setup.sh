@@ -8826,6 +8826,7 @@ channel_code_checkout() {
         fi
         export LANCACHE_LOCAL_SOURCE="${dir}"
     else
+        install_missing_tools git
         target="${ref}"
         [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
         [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
@@ -9203,20 +9204,11 @@ update_pending_reasons() {
 # From: Issue #1683 | PR #1858
 perform_stack_update_flow() {
     local install_dir="$1" env_file joined repo_root unit_dir
-    # What: refuses an unsupported arch before any change
-    # Why: the code move and the backup change the host
-    # From: Issue #1683 | PR #1858
-    assert_prebuilt_image_platform_supported
-    # What: secret tools before the .env step
-    # Why: it may make a secret; nothing changed yet
-    # From: Issue #1683 | PR #2017
-    install_secret_generator_tools
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    # What: installs curl, dig and jq before any mutation
-    # Why: the functional health gate must not silently skip
-    # From: Issue #1683 | PR #1858
-    install_health_gate_tools
-    ensure_docker_userland_proxy
+    # What: the same host check and tools as an install
+    # Why: an old host may lack what the new code needs
+    # From: Issue #1683 | PR #2044
+    ensure_stack_requirements_installed
     cd "${install_dir}" || exit $?
     env_file=$(writable_env_file "${install_dir}") || exit $?
     set_health_context "${install_dir}" "${env_file}"
@@ -9337,7 +9329,6 @@ cmd_update() {
         if is_fixed_image_tag "${tag}"; then
             export LANCACHE_IMAGE_TAG="${tag}"
         fi
-        install_missing_tools git
         install_repo_follow_channel "${channel}" update "${install_dir}"
         die "setup.sh did not continue from the code of channel ${channel}; the stack in ${install_dir} was not changed."
     fi
@@ -11607,10 +11598,6 @@ cmd_secondary() {
 
     ensure_stack_requirements_installed
     assert_secondary_host_free "${found}"
-    # What: git for the channel clone, as on the primary
-    # Why: the secondary runs from its channel's checkout
-    # From: Issue #1683
-    install_missing_tools git
     # What: the channel's code runs from here, as on install
     # Why: compose, SOT and this script come from one ref
     # From: Issue #1683 | PR #2017
@@ -11697,7 +11684,6 @@ cmd_secondary() {
     with_lock "${RUN_LOCK}"
     host_ref=$(detect_lan_ip) || print_warn "No LAN IP detected (exit $?); cannot offer to add a bind IP."
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" "${listen_ip_https}"
-    assert_prebuilt_image_platform_supported
 
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
@@ -12128,10 +12114,8 @@ cmd_install() {
         # What: no checkout here: the channel step clones it
         # Why: it goes right into the chosen channel's dir
         # From: Issue #1683 | PR #1858
-        if [[ ! -f "${PROD_COMPOSE}" ]]; then
-            print_warn "No local repo found — the code of the chosen channel goes to ${DEFAULT_INSTALL_DIR}/<channel>."
-            install_missing_tools git
-        fi
+        [[ -f "${PROD_COMPOSE}" ]] \
+            || print_warn "No local repo found — the code of the chosen channel goes to ${DEFAULT_INSTALL_DIR}/<channel>."
 
         # What: version lines; an unknown version only warns
         # Why: a cosmetic print must not abort the install
