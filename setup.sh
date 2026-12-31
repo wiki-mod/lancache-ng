@@ -1880,21 +1880,14 @@ confirm() {
     # From: Issue #1683
     local answer
     ask_checked answer "${prompt} ${hint}" "${default}" is_yes_no "Answer y or n" 0 lower_case
-    is_yes "${answer}"
-}
-
-# What: true if answer $1 means yes
-# Why: the check and the reading know the same words
-# From: Issue #1683
-is_yes() {
-    [[ "$1" = y || "$1" = yes ]]
+    [[ "${answer}" = y* ]]
 }
 
 # What: true for y, yes, n or no (lower case)
 # Why: any other word must be asked again
 # From: Issue #1683
 is_yes_no() {
-    is_yes "$1" || [[ "$1" = n || "$1" = no ]]
+    [[ "$1" =~ ^(y|yes|n|no)$ ]]
 }
 
 # What: $1 in lower case
