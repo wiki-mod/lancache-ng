@@ -11654,10 +11654,10 @@ cmd_list_prompts() {
 cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc open_ui word own_binds keep_ip_http state_default
-    local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback ui_user_default
+    local auto_update_text dhcp_modes ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
-    local syslog_ng_log_dir runtime_id start_now install_healthy upstream_rc
-    local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
+    local start_now install_healthy upstream_rc
+    local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
     local -a extra_entries lan_zones
@@ -12030,7 +12030,6 @@ cmd_install() {
     printf "  Default: %s.\n\n" "${word}"
 
     confirm_flag "answer[NTP_ENABLED]" "Enable LanCache-NG-NTP?" NTP_ENABLED
-    NTP_DATA_DIR=$(prod_state_dir_for_key NTP_DATA_DIR "" "${answer[LANCACHE_STATE_DIR]}") || exit $?
     if [[ "${answer[NTP_ENABLED]}" = "1" ]]; then
         print_ok "LanCache-NG-NTP enabled — configure upstream servers from the Admin UI setup page"
     else
@@ -12148,35 +12147,10 @@ cmd_install() {
     # From: Issue #1683 | PR #2044
     with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env answer || exit $?
 
-    # What: creates the state directories
-    # Why: compose bind mounts need existing directories
-    # From: Issue #1683 | PR #1858
-    print_step "Creating directories"
+    # What: creates the cache dir; Docker creates the others
+    # Why: it is the device of a volume, not a bind mount
+    # From: Issue #1683 | PR #2044
     make_dir "${answer[CACHE_DIR]}"
-    print_ok "Cache:          ${answer[CACHE_DIR]}"
-    if [[ -n "${answer[KEA_DATA_DIR]}" ]]; then
-        make_dir "${answer[KEA_DATA_DIR]}"
-        print_ok "Kea data:       ${answer[KEA_DATA_DIR]}"
-    fi
-    if [[ "${answer[NTP_ENABLED]}" = "1" && -n "${NTP_DATA_DIR}" ]]; then
-        make_dir "${NTP_DATA_DIR}"
-        print_ok "NTP data:       ${NTP_DATA_DIR}"
-    fi
-    # What: pre-creates syslog log root as the runtime uid
-    # Why: Docker would create it root-owned, unwritable
-    # From: Issue #1683 | PR #1912
-    syslog_ng_log_dir=$(prod_state_dir_for_key SYSLOG_NG_LOG_DIR "${ENV_FILE}" "${answer[LANCACHE_STATE_DIR]}") || exit $?
-    make_dir "${syslog_ng_log_dir}"
-    runtime_id=$(lancache_sot_value gid runtime) || exit $?
-    if chown_err=$(chown "${runtime_id}:${runtime_id}" "${syslog_ng_log_dir}" 2>&1); then
-        print_ok "Syslog-ng log root: ${syslog_ng_log_dir} (owned by uid ${runtime_id})"
-    else
-        # What: a failed chown is only a warning
-        # Why: the container detector catches write loss
-        # From: Issue #1683 | PR #1858
-        print_warn "Could not chown ${syslog_ng_log_dir} to uid ${runtime_id} (${chown_err}) -- the services container may not be able to write logs there. See docs/architecture-ng.md's syslog-ng section, or chown it manually before starting the stack."
-    fi
-
 
     # What: ends the block opened before "Writing .env"
     # Why: its lines are not indented; this names the pair
