@@ -2995,7 +2995,6 @@ env_keys_write_locked() {
     (( ${#changed[@]} > 0 )) || return 0
     for key in "${changed[@]}"; do
         row="${rows["${key}"]}"
-        note_env_key_change "${env_file}" "${key}" "${old["${key}"]:-${key}}"
         for line in ${lines["${key}"]:-}; do
             if [[ "${row}" == *=* && -z "${placed["${key}"]:-}" ]]; then
                 _ENV_P_TEXT[line]="${row}" placed["${key}"]=1
@@ -3022,13 +3021,6 @@ env_keys_write_locked() {
         ! env_raw_assignments "${key}" "${env_file}.local" exists only \
             || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
     done
-}
-
-# What: notes row $3 of key $2 before its first change
-# Why: a failed migration puts back these keys, no others
-# From: Issue #1683
-note_env_key_change() {
-    [[ "${_ENV_CHANGES_NOTED:-0}" != 1 || -n "${_ENV_CHANGES[$1|$2]+x}" ]] || _ENV_CHANGES["$1|$2"]="$3"
 }
 
 # What: dies when <file>.local sets key $1, unless to $3
@@ -4123,7 +4115,8 @@ migrate_quickstart_install() (
     # What: .env gets its image pins and keys now
     # Why: the prod compose has no default; render pre-stop
     # From: Issue #1683 | PR #1912
-    migrate_env_for_update "${stack_dir}" \
+    begin_settings_change "${new_env}"
+    migrate_env_for_update "${stack_dir}" "${SETTINGS_NEW}" \
         || die "Cannot prepare ${new_env} for the prod stack (exit $?); the quickstart stack in ${old_dir} was not stopped."
     # What: the hint gives the tag to one run, not to .env
     # Why: the old timer would start new images from there
@@ -4132,12 +4125,14 @@ migrate_quickstart_install() (
     # What: the new images are here before the old stop
     # Why: its DNS serves the LAN and maybe this pull
     # From: Issue #1683
-    pull_stack_images "${stack_dir}" "${new_env}" \
+    pull_stack_images "${stack_dir}" "${SETTINGS_NEW}" \
         "the quickstart stack in ${old_dir} was not stopped. If ${old_env} pins LANCACHE_IMAGE_TAG to a v0.3 release, leave that file as it is and run: sudo LANCACHE_IMAGE_TAG=${channel} ${SCRIPT_DIR}/setup.sh update ${old_dir}"
     # What: v0.3.2 plaintext UI password becomes a hash
     # Why: the ui needs user and hash; no plaintext stays
     # From: Issue #1683 | PR #1858
-    ensure_ui_password_hash "${new_env}"
+    ensure_ui_password_hash "${SETTINGS_NEW}"
+    apply_settings_change
+    SETTINGS_STATE=""
     # What: every quickstart volume has a home in prod
     # Why: data without a target would be left behind
     # From: Issue #1683 | PR #1858
@@ -6634,30 +6629,14 @@ stack_image_tag() {
     printf '%s\n' "${tag}"
 }
 
-# What: puts the changed keys back unless the run finished
-# Why: what the Admin UI wrote meanwhile must stay
-# From: Issue #1683 | PR #1912
-migrate_env_restore() {
-    local entry file
-    _ENV_CHANGES_NOTED=0
-    [[ "$2" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return "$1"
-    for entry in "${!_ENV_CHANGES[@]}"; do
-        file="${entry%|*}"
-        ( env_keys_write "${file}" "${_ENV_CHANGES[${entry}]}" ) \
-            || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the update has its old value."
-    done
-    print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
-    return "$1"
-}
-
-# What: adds missing keys and normalizes legacy .env state
-# Why: updates must be idempotent and keep operator secrets
+# What: brings env file $2 of stack $1 to the current state
+# Why: idempotent; the caller hands in a copy and swaps it
 # From: Issue #1683 | PR #1858
 migrate_env_for_update() (
     # What: keeps a valid tag when preserve_image_tag is 1
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" preserve_image_tag="${2:-0}" env_file dhcp_enabled dhcp_mode https_on
+    local install_dir="$1" env_file="$2" preserve_image_tag="${3:-0}" dhcp_enabled dhcp_mode https_on
     local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ip_https ui_password ui_password_hash ui_user
     local compose_profiles ip_http dhcp_key dhcp_value ui_bind_ip stored_ip_http
     local role_sub state_default in_effect existing_path
@@ -6672,17 +6651,9 @@ migrate_env_for_update() (
     local required_keys required_key
     local -a required_key_list=() profile_list=()
     local lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
-    env_file=$(writable_env_file "${install_dir}") || exit $?
 
     require_env_file "${install_dir}" "${env_file}"
     note_env_overrides "${env_file}"
-
-    # What: a failed run puts each changed key back
-    # Why: no failed check may leave .env half-written
-    # From: Issue #1683 | PR #1858
-    local -A _ENV_CHANGES=()
-    migrate_target="${env_file}" _ENV_CHANGES_NOTED=1
-    on_exit migrate_env_restore
 
     print_step "Checking runtime .env"
 
@@ -6780,7 +6751,7 @@ migrate_env_for_update() (
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    [[ "${3:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+    [[ "${4:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -7048,7 +7019,6 @@ migrate_env_for_update() (
     done
 
     print_ok ".env is complete for the current deploy/prod template"
-    EXIT_COMPLETE=1
 )
 
 # What: maps a tool to its package for the host manager
@@ -7764,7 +7734,9 @@ restore_move_unarchived_files_aside() {
 # Why: bad settings must show before the stack is stopped
 # From: Issue #1683 | PR #2017
 check_stack_copy() {
-    migrate_env_for_update "$1" "$2" check || exit $?
+    local env_file
+    env_file=$(writable_env_file "$1") || exit $?
+    migrate_env_for_update "$1" "${env_file}" "$2" check || exit $?
     ! compose_stack_available "$1" || validate_compose_config "$1"
 }
 
@@ -8006,8 +7978,11 @@ cmd_restore() (
         # Why: the config check must not hide a failed step
         # From: Issue #1683 | PR #1858
         if ! install_dir_is secondary "${install_dir}"; then
-            migrate_env_for_update "${install_dir}" 1 || exit $?
-            env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
+            env_file=$(writable_env_file "${install_dir}") || exit $?
+            begin_settings_change "${env_file}"
+            migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" 1 || exit $?
+            apply_settings_change
+            SETTINGS_STATE=""
             retire_old_settings "${install_dir}" "${env_file}" || exit $?
         fi
         if compose_stack_available "${install_dir}"; then
@@ -9767,14 +9742,18 @@ perform_stack_update_flow() {
         repo_root=$(deploy_prod_repo_root "${install_dir}") || exit $?
         ensure_public_suffix_list "${repo_root}"
     fi
-    migrate_env_for_update "${install_dir}" || exit $?
+    # What: the new settings arise beside the ones in use
+    # Why: a failed check or pull leaves the stack running
+    # From: Issue #1683 | PR #2044
+    begin_settings_change "${_UPDATE_ENV_FILE}"
+    migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" || exit $?
+    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
+    pull_stack_images "${install_dir}" "${SETTINGS_NEW}" "then rerun setup.sh update."
+    ensure_ui_password_hash "${SETTINGS_NEW}"
+    validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
-    validate_compose_config "${install_dir}"
-
-    pull_stack_images "${install_dir}" "${_UPDATE_ENV_FILE}" "then rerun setup.sh update."
-
-    ensure_ui_password_hash "${_UPDATE_ENV_FILE}"
-    validate_compose_config "${install_dir}"
+    apply_settings_change
+    SETTINGS_STATE=""
 
     turn_current_when_ready
     local apply_rc=0
