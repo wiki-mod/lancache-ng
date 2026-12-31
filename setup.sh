@@ -253,6 +253,7 @@ WIZARD_INTROSPECT_LAST_PROMPT=""
 # From: Issue #1683 | PR #1858
 _UPDATE_ENV_FILE=""
 _UPDATE_STACK_DIR=""
+_UPDATE_ENV_RENAMED=0
 
 # What: 1 = this host has systemd or OpenRC services
 # Why: a host without them gets the commands to type instead
@@ -8339,6 +8340,11 @@ rollback_stack_update() {
         [[ "${from_v03}" = 1 ]] || code="${LANCACHE_UPDATE_SWITCHED_FROM}"
     elif [[ -n "${LANCACHE_UPDATE_OLD_SHA:-}" ]]; then
         put_code_back || return 1
+        # What: a renamed .env.local gets its name back
+        # Why: the old restore would leave .env beside it
+        # From: Issue #1683 | PR #2044
+        [[ "${_UPDATE_ENV_RENAMED}" = 0 ]] || mv -f -- "${install_dir}/.env" "${install_dir}/.env.local" \
+            || { print_error "Failed to rename ${install_dir}/.env back to .env.local (exit $?)."; return 1; }
         code="${LANCACHE_UPDATE_REPO}"
     fi
     print_warn "Rolling back to pre-update backup: ${latest_backup}"
@@ -9363,6 +9369,7 @@ perform_stack_update_flow() {
     # From: Issue #1683 | PR #2044
     ensure_stack_requirements_installed
     cd "${install_dir}" || exit $?
+    [[ -e "${install_dir}/.env" ]] || _UPDATE_ENV_RENAMED=1
     env_file=$(runtime_env_file_for_install_dir "${install_dir}" write) || exit $?
     set_health_context "${install_dir}" "${env_file}"
     # What: new key names join before the first compose call
