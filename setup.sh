@@ -10529,10 +10529,12 @@ cmd_reset_to_last_known_good_config() {
         dhcp) service=kea ;;
         *) ;;
     esac
-    # What: the next word is install-dir if it is a path
-    # Why: install-dir is optional; zones and ids hold no /
-    # From: Issue #1683 | PR #2017
-    if [[ "${rest[0]:-}" == */* || ( -n "${rest[0]:-}" && -d "${rest[0]}" ) ]]; then
+    # What: the next word: a path, or a dir with a stack
+    # Why: a zone may be named like a dir that lies here
+    # From: Issue #1683 | PR #2044
+    local here=""
+    [[ -z "${rest[0]:-}" || ! -d "${rest[0]}" ]] || here=$(resolve_stack_dir "${rest[0]}") || exit $?
+    if [[ "${rest[0]:-}" == */* || -f "${here:-/dev/null}/docker-compose.yml" ]]; then
         install_dir="${rest[0]}"
         rest=("${rest[@]:1}")
     fi
