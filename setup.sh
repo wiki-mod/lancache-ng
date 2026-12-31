@@ -10738,7 +10738,11 @@ stack_exec() (
     shift 2
     out=$(stack_compose "${install_dir}" "${env_file}" exec -T "$@" 2>&1) || rc=$?
     [[ ${rc} -eq 0 ]] || die "$* failed in its container (exit ${rc}): ${out}"
-    printf "%s\n" "${out}" | tail -n 1
+    # What: the answer is the last line; others go to stderr
+    # Why: a warning of compose must not vanish
+    # From: Issue #1683 | PR #2044
+    [[ "${out}" != *$'\n'* ]] || printf '%s\n' "${out%$'\n'*}" >&2
+    printf '%s\n' "${out##*$'\n'}"
 )
 
 # What: rows $4.. or the old .env back, then a healthy stack
