@@ -3841,13 +3841,50 @@ write_lancache_host_services() {
 # Why: an update can change the text of the units
 # From: Issue #1683 | PR #2017
 refresh_host_services() {
-    local install_dir="$1" owner enabled=0
-    host_unit_exists "${STACK_UNIT}" || return 0
-    owner=$(stack_unit_install_dir) || exit $?
-    [[ -n "${owner}" && "${owner}" -ef "${install_dir}" ]] || return 0
+    local owner="" enabled=0
+    own_stack_unit_into owner "$1"
+    [[ -n "${owner}" ]] || return 0
     ! host_unit_enabled "${STACK_UNIT}" || enabled=1
     write_lancache_host_services "${owner}"
     [[ "${enabled}" = 0 ]] || host_unit_action "${STACK_UNIT}" enable
+}
+
+# What: sets $1 to the dir of the stack unit if it is dir $2
+# Why: the unit may belong to another install on this host
+# From: Issue #1683 | PR #2044
+own_stack_unit_into() {
+    local -n _owner_ref="$1"
+    local unit_dir
+    unit_dir=$(stack_unit_install_dir) || exit $?
+    [[ -z "${unit_dir}" || ! "${unit_dir}" -ef "$2" ]] || _owner_ref="${unit_dir}"
+}
+
+# What: starts a stopped timer; one that is off is named
+# Why: v0.4.0 leaves it off; without it no drift is repaired
+# From: Issue #1683 | PR #2044
+revive_convergence() {
+    local owner="" unit="${CONVERGE_TIMER_UNIT}" command
+    own_stack_unit_into owner "$1"
+    [[ -n "${owner}" ]] || return 0
+    host_unit_enabled "${STACK_UNIT}" || return 0
+    host_unit_exists "${unit}" || return 0
+    if ! host_unit_enabled "${unit}"; then
+        command=$(convergence_on_command) || exit $?
+        print_warn "The convergence timer is off, so nothing repairs a stopped container. If you did not turn it off yourself, run: ${command}"
+    elif ! host_unit_active "${unit}"; then
+        host_unit_action "${unit}" start
+        print_ok "The convergence timer runs again"
+    fi
+}
+
+# What: the command that turns the convergence timer on
+# Why: every hint about a timer that is off prints this one
+# From: Issue #1683 | PR #2044
+convergence_on_command() {
+    local enable start
+    enable=$(host_unit_command "${CONVERGE_TIMER_UNIT}" enable) || exit $?
+    start=$(host_unit_command "${CONVERGE_TIMER_UNIT}" start) || exit $?
+    printf '%s && %s\n' "${enable}" "${start}"
 }
 
 # What: the stack and converge units run and start at boot
@@ -5294,7 +5331,7 @@ settings_exit() {
 # Why: a tick must not race the manual recovery
 # From: Issue #1683 | PR #2017
 keep_convergence_paused() {
-    local unit="${CONVERGE_TIMER_UNIT}" enable start
+    local unit="${CONVERGE_TIMER_UNIT}" command
     print_error "$1"
     host_unit_exists "${unit}" || return 0
     if host_unit_enabled "${unit}" || host_unit_active "${unit}"; then
@@ -5302,9 +5339,8 @@ keep_convergence_paused() {
     elif [[ "${CONVERGENCE_TIMER_WAS_ENABLED:-0}${CONVERGENCE_TIMER_WAS_ACTIVE:-0}" = 00 ]]; then
         return 0
     fi
-    enable=$(host_unit_command "${unit}" enable) || exit $?
-    start=$(host_unit_command "${unit}" start) || exit $?
-    print_error "The convergence timer is off; after recovery run: ${enable} && ${start}"
+    command=$(convergence_on_command) || exit $?
+    print_error "The convergence timer is off; after recovery run: ${command}"
 }
 
 # What: a run that stops early runs command $2...
@@ -8924,11 +8960,14 @@ export_update_resume_state() {
     # Why: its tick would start containers mid-update
     # From: Issue #1683 | PR #2044
     CONVERGENCE_TIMER_WAS_ACTIVE=0 CONVERGENCE_TIMER_WAS_ENABLED=0
-    if ! setup_sh_defines "${repo}/setup.sh" with_lock && host_unit_exists "${CONVERGE_TIMER_UNIT}"; then
-        ! host_unit_active "${CONVERGE_TIMER_UNIT}" || CONVERGENCE_TIMER_WAS_ACTIVE=1
-        ! host_unit_enabled "${CONVERGE_TIMER_UNIT}" || CONVERGENCE_TIMER_WAS_ENABLED=1
+    if ! setup_sh_defines "${repo}/setup.sh" with_lock && host_unit_exists "${CONVERGE_TIMER_UNIT}" \
+        && host_unit_active "${CONVERGE_TIMER_UNIT}"; then
+        # What: stopped, but still enabled for the next boot
+        # Why: v0.4.0 loses both values; it would stay off
+        # From: Issue #1683 | PR #2044
+        CONVERGENCE_TIMER_WAS_ACTIVE=1
         on_exit resume_convergence
-        host_unit_action "${CONVERGE_TIMER_UNIT}" off
+        host_unit_action "${CONVERGE_TIMER_UNIT}" stop
     fi
     # What: SERVICE_WAS_ACTIVE is for an older setup.sh only
     # Why: v0.4.0 stops when its caller does not hand it on
@@ -9060,6 +9099,7 @@ perform_stack_update_flow() {
             # Why: no code move or rollback needs them
             # From: Issue #1683 | PR #1912
             env_key_or_old_name "${_UPDATE_ENV_FILE}" move || exit $?
+            revive_convergence "${install_dir}"
             print_ok "Nothing to update: code, image pins and containers are current; the stack keeps running."
             return 0
         fi
@@ -9122,6 +9162,7 @@ perform_stack_update_flow() {
     write_top_setup_sh || print_warn "The stack is updated; use ${SCRIPT_DIR}/setup.sh for now."
     refresh_host_services "${install_dir}"
     resume_convergence
+    revive_convergence "${install_dir}"
     print_ok "Stack updated"
 }
 
