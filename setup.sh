@@ -3175,22 +3175,11 @@ set_env_key() {
     set_env_assignment "${key}" "${value}" "${env_file}"
 }
 
-# What: the line KEY=value, or nothing for the default $3
+# What: stores $1=$2 in file $4, or drops it at default $3
 # Why: .env never repeats a default; a missing key means it
 # From: Issue #1683
-env_deviation_line() {
-    [[ "$2" != "$3" ]] || return 0
-    validate_env_value "$1" "$2"
-    printf '%s=%s\n' "$1" "$2"
-}
-
-# What: stores $1=$2 in file $4, or drops it at default $3
-# Why: one rule for the first .env and for every update
-# From: Issue #1683
 set_env_key_unless_default() {
-    local line
-    line=$(env_deviation_line "$1" "$2" "$3") || exit $?
-    if [[ -n "${line}" ]]; then
+    if [[ "$2" != "$3" ]]; then
         set_env_key "$1" "$2" "$4" || exit $?
     else
         remove_env_key "$1" "$4" || exit $?
