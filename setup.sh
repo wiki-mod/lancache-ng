@@ -8840,7 +8840,7 @@ channel_code_checkout() {
 # Why: compose files and images from one ref at once
 # From: Issue #1683 | PR #1858
 install_repo_follow_channel() {
-    local channel="$1" dir old new
+    local channel="$1" dir old new branch
     shift
     channel_code_checkout "${channel}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]] || return 0
@@ -8869,6 +8869,22 @@ install_repo_follow_channel() {
     # Why: its channel prompt is then skipped, not repeated
     # From: Issue #1683 | PR #1858
     export LANCACHE_IMAGE_CHANNEL="${channel}"
+    # What: older code runs as a child, told to stay there
+    # Why: it takes the newest code, which comes back here
+    # From: Issue #1683 | PR #2044
+    if [[ -z "${LANCACHE_SETUP_GIT_REF:-}${LANCACHE_IMAGE_TAG:-}" ]] \
+        && ! setup_sh_defines "${dir}/setup.sh" channel_follows_images; then
+        branch=$(checkout_branch_name "${dir}") || exit $?
+        LANCACHE_SETUP_GIT_REF="${new}" bash "${dir}/setup.sh" "$@" || exit $?
+        LANCACHE_UPDATE_OLD_SHA=""
+        # What: the checkout goes back to its channel branch
+        # Why: no update moves a branch named by a commit
+        # From: Issue #1683 | PR #2044
+        git -C "${dir}" checkout -q "${branch}" || die "Installed, but ${dir} did not go back to branch ${branch} (exit $?); setup.sh update needs it there."
+        ! git_ref_exists "${dir}" "refs/heads/${new}" || git -C "${dir}" branch -q -D "${new}" \
+            || die "Installed, but the branch ${new} in ${dir} could not be removed (exit $?)."
+        exit 0
+    fi
     exec_setup_sh "${dir}/setup.sh" "nothing was installed yet." "$@"
 }
 
