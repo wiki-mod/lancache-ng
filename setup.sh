@@ -7242,12 +7242,12 @@ restore_cleanup() {
             print_warn "Investigate the error above, then run: ${SETUP_SH} compose \"${install_dir}\" up -d"
             print_recovery_help "${install_dir}"
         fi
-        # What: names a timer that was off before
-        # Why: a restore that broke off may have left it so
-        # From: Issue #1683 | PR #2044
-        [[ "${inside_update}" = 1 ]] || host_unit_enabled "${CONVERGE_TIMER_UNIT}" \
-            || revive_convergence "${install_dir}"
     fi
+    # What: names a timer that was off before
+    # Why: a restore that broke off may have left it so
+    # From: Issue #1683 | PR #2044
+    [[ "${files_change}" = 0 || "${inside_update}" = 1 ]] || host_unit_enabled "${CONVERGE_TIMER_UNIT}" \
+        || revive_convergence "${install_dir}"
     # What: a restore that broke off turns the timer off
     # Why: a converge run would start the partial stack
     # From: Issue #1683 | PR #2017
