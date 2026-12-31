@@ -746,6 +746,21 @@ env_flag() {
     bool_word "$1" "${value}"
 }
 
+# What: true if .env $1 runs HTTPS mode
+# Why: a secondary has no switch, only the second IP
+# From: Issue #1683 | PR #2044
+https_mode_is_on() {
+    local stored
+    stored=$(get_env_var HTTPS_ENABLED "$1") || exit $?
+    if [[ -z "${stored}" ]]; then
+        stored=$(get_env_var IP_HTTPS "$1") || exit $?
+        [[ -n "${stored}" ]]
+        return
+    fi
+    stored=$(bool_word HTTPS_ENABLED "${stored}") || exit $?
+    [[ "${stored}" = 1 ]]
+}
+
 # What: one command: needs, flags, value flags, words, run
 # Why: a typo or a missing root must stop before any change
 # From: Issue #1683 | PR #2044
@@ -6100,7 +6115,7 @@ migrate_env_for_update() (
     # What: archived: keeps a valid tag as it is
     # Why: restore must not re-resolve a rolled-back tag
     # From: Issue #1683 | PR #1858
-    local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode https_on
+    local install_dir="$1" env_file="$2" mode="${3:-update}" dhcp_enabled dhcp_mode
     local cache_dir stored_dhcp_mode dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
     local role role_secondary role_sub state_default in_effect existing_path
@@ -6126,9 +6141,7 @@ migrate_env_for_update() (
     # What: the second LAN IP only with HTTPS mode on
     # Why: HTTPS is optional; HTTP mode runs on one IP
     # From: Issue #1683 | PR #1858
-    https_on=$(get_env_var HTTPS_ENABLED "${env_file}") || exit $?
-    https_on=$(bool_word HTTPS_ENABLED "${https_on}") || exit $?
-    [[ "${https_on}" = 0 ]] || ip_keys+=(IP_HTTPS)
+    ! https_mode_is_on "${env_file}" || ip_keys+=(IP_HTTPS)
     require_settings held "${env_file}" "${ip_keys[@]}"
 
     # What: resolves and checks the image tag first
@@ -10398,9 +10411,7 @@ cmd_update_ip() {
     # What: the HTTPS IP only while HTTPS mode is on
     # Why: HTTPS is optional; HTTP mode keeps it empty
     # From: Issue #1683 | PR #1858
-    local https_on
-    https_on=$(env_flag HTTPS_ENABLED "${deploy_env}") || exit $?
-    if [[ "${https_on}" = 1 ]]; then
+    if https_mode_is_on "${deploy_env}"; then
         printf "\n"
         ask_setting new_ips IP_HTTPS "New HTTPS mode IP" "${current_ip_https}"
     fi
