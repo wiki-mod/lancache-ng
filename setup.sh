@@ -5687,6 +5687,17 @@ is_channel_branch() {
     list_has "$1" "${rows}"
 }
 
+# What: the code ref to use: the operator's, else channel $1
+# Why: a named ref counts for an install and an update
+# From: Issue #1683 | PR #2044
+code_ref_wanted() {
+    if [[ -n "${LANCACHE_SETUP_GIT_REF:-}" ]]; then
+        printf '%s\n' "${LANCACHE_SETUP_GIT_REF}"
+    else
+        lancache_channel_code_ref "$1" "$2"
+    fi
+}
+
 # What: git branch, tag or commit of a channel's code
 # Why: AG-REL-009: compose and images from one ref
 # From: Issue #1683 | PR #1858
@@ -6746,10 +6757,13 @@ hand_to_stack_code() {
     repo=$(deploy_prod_repo_root "$1") || exit $?
     [[ ! "${repo}" -ef "${SCRIPT_DIR}" ]] || return 0
     setup_sh_defines "${repo}/setup.sh" cmd_compose || return 0
-    # What: an update to a named ref stays with this run
-    # Why: only a setup.sh without its own code follows it
+    # What: an update to a named ref is done by this run
+    # Why: the code there may not know such a ref
     # From: Issue #1683 | PR #2044
-    [[ "${setup_command}" != update || -z "${LANCACHE_SETUP_GIT_REF:-}" ]] || return 0
+    if [[ "${setup_command}" = update && -n "${LANCACHE_SETUP_GIT_REF:-}" ]]; then
+        STACK_SETUP_SH="${repo}/setup.sh" LOCK_REPO="${repo}"
+        return 0
+    fi
     print_ok "Continuing with ${repo}/setup.sh, the code of this stack" >&2
     exec_setup_sh "${repo}/setup.sh" "nothing was changed." "${COMMAND_LINE[@]}"
 }
@@ -8561,13 +8575,13 @@ channel_checkout_target() {
     fi
     branch=$(checkout_own_branch "${repo_dir}") || exit $?
     # What: a branch outside the channel branches stays
-    # Why: the operator chose that revision (AG-OP-009)
+    # Why: the operator chose it; a ref named now is newer
     # From: Issue #1683 | PR #1858
-    if [[ -n "${branch}" ]]; then
+    if [[ -n "${branch}" && -z "${LANCACHE_SETUP_GIT_REF:-}" ]]; then
         print_warn "Checkout ${repo_dir} is on ${branch}, no channel branch; repository not updated." >&2
         return 0
     fi
-    target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+    target=$(code_ref_wanted "${channel}" "${tag}") || exit $?
     # What: config/prod edits do not hold the code back
     # Why: the update moves them before it moves the code
     # From: Issue #1683 | PR #2020
@@ -8822,8 +8836,7 @@ channel_code_checkout() {
         fi
         export LANCACHE_LOCAL_SOURCE="${dir}"
     else
-        target="${ref}"
-        [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
+        target=$(code_ref_wanted "${channel}" "${tag}") || exit $?
         if [[ -e "${dir}/.git" ]]; then
             CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
             CHANNEL_CODE_BRANCH=$(checkout_branch_name "${dir}") || exit $?
@@ -9181,14 +9194,15 @@ update_code_plan() {
     fi
     require_usable_checkout "${_plan_repo}"
     tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
+    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] || LANCACHE_IMAGE_TAG="${tag}" require_one_code_choice "${_plan_channel}" "${LANCACHE_SETUP_GIT_REF}"
     # What: another channel's dir or the old root moves
     # Why: each channel runs the code of its own dir
     # From: Issue #1683 | PR #1858
     if [[ -e "${_plan_repo}/.git" ]] && is_channel_layout_repo "${_plan_repo}"; then
         branch=$(checkout_own_branch "${_plan_repo}") || exit $?
         dir=$(channel_code_dir "${_plan_channel}") || exit $?
-        if [[ -z "${branch}" && ! "${_plan_repo}" -ef "${dir}" ]]; then
-            _plan_target=$(lancache_channel_code_ref "${_plan_channel}" "${tag}") || exit $?
+        if [[ ( -z "${branch}" || -n "${LANCACHE_SETUP_GIT_REF:-}" ) && ! "${_plan_repo}" -ef "${dir}" ]]; then
+            _plan_target=$(code_ref_wanted "${_plan_channel}" "${tag}") || exit $?
             # What: the pins are read with this stack's .env
             # Why: only that .env names an own registry
             # From: Issue #1683 | PR #2044
@@ -9210,6 +9224,10 @@ update_code_plan() {
     commit=$(channel_ref_commit "${_plan_repo}" "${_plan_target}") || exit $?
     head=$(checkout_head "${_plan_repo}") || exit $?
     if [[ "${commit}" = "${head}" ]]; then
+        # What: that code is there; its setup.sh goes on
+        # Why: only it checks new settings with its compose
+        # From: Issue #1683 | PR #2044
+        [[ -z "${STACK_SETUP_SH:-}" ]] || exec_setup_sh "${STACK_SETUP_SH}" "nothing was changed." "${COMMAND_LINE[@]}"
         print_ok "Repository already at ${head}"
         return 0
     fi
@@ -9529,7 +9547,7 @@ cmd_update() {
     [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 || -z "${LANCACHE_UPDATE_SWITCHED_FROM:-}${LANCACHE_UPDATE_OLD_SHA:-}" ]] \
         || roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     with_lock "${RUN_LOCK}"
-    if [[ ! -f "${PROD_COMPOSE}" ]] || install_dir_is v0.3 "${install_dir}"; then
+    if [[ -z "${STACK_SETUP_SH:-}" ]] && { [[ ! -f "${PROD_COMPOSE}" ]] || install_dir_is v0.3 "${install_dir}"; }; then
         channel=$(resolve_lancache_image_channel "${env_file}") || exit $?
         dir=$(channel_code_dir "${channel}") || exit $?
     fi
