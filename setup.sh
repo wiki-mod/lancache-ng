@@ -278,6 +278,10 @@ _UPDATE_ROLLBACK_DIR="" _UPDATE_ROLLBACK=()
 # Why: one function gets the code, another one activates it
 # From: Issue #1683 | PR #2017
 CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_BRANCH="" CHANNEL_CODE_IN_PLACE=0
+# What: the state before older code runs an install
+# Why: a stopped install must leave the host as it was
+# From: Issue #1683 | PR #2044
+OLDER_CODE_BRANCH="" OLDER_CODE_CURRENT="" OLDER_CODE_SETTINGS=""
 # What: command of this run and what its command line asks
 # Why: the lock and the messages name the command
 # From: Issue #1683 | PR #1912
@@ -8841,7 +8845,7 @@ channel_code_checkout() {
 # Why: compose files and images from one ref at once
 # From: Issue #1683 | PR #1858
 install_repo_follow_channel() {
-    local channel="$1" dir old new branch
+    local channel="$1" dir old new link
     shift
     channel_code_checkout "${channel}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]] || return 0
@@ -8875,18 +8879,53 @@ install_repo_follow_channel() {
     # From: Issue #1683 | PR #2044
     if [[ -z "${LANCACHE_SETUP_GIT_REF:-}${LANCACHE_IMAGE_TAG:-}" ]] \
         && ! setup_sh_defines "${dir}/setup.sh" channel_follows_images; then
-        branch=$(checkout_branch_name "${dir}") || exit $?
-        LANCACHE_SETUP_GIT_REF="${new}" bash "${dir}/setup.sh" "$@" || exit $?
-        LANCACHE_UPDATE_OLD_SHA=""
-        # What: the checkout goes back to its channel branch
-        # Why: no update moves a branch named by a commit
-        # From: Issue #1683 | PR #2044
-        git -C "${dir}" checkout -q "${branch}" || die "Installed, but ${dir} did not go back to branch ${branch} (exit $?); setup.sh update needs it there."
-        ! git_ref_exists "${dir}" "refs/heads/${new}" || git -C "${dir}" branch -q -D "${new}" \
-            || die "Installed, but the branch ${new} in ${dir} could not be removed (exit $?)."
-        exit 0
+        OLDER_CODE_BRANCH=$(checkout_branch_name "${dir}") || exit $?
+        OLDER_CODE_SETTINGS=$(settings_checksum "${dir}") || exit $?
+        link=$(channel_active_link) || exit $?
+        [[ ! -L "${link}" ]] || OLDER_CODE_CURRENT=$(readlink -- "${link}") || exit $?
+        on_exit older_code_exit
+        LANCACHE_SETUP_GIT_REF="${new}" bash "${dir}/setup.sh" "$@"
+        exit $?
     fi
     exec_setup_sh "${dir}/setup.sh" "nothing was installed yet." "$@"
+}
+
+# What: a checksum per .env file of the stack in code dir $1
+# Why: equal before and after a run: it installed nothing
+# From: Issue #1683 | PR #2044
+settings_checksum() {
+    find "$1/${PROD_STACK_REL}" -maxdepth 1 -name '.env*' -exec cksum {} + \
+        || die "Failed to read the settings files in $1/${PROD_STACK_REL} (exit $?)."
+}
+
+# What: exit handler while older code runs an install
+# Why: it turns current first and names a branch by commit
+# From: Issue #1683 | PR #2044
+older_code_exit() {
+    local dir="${CHANNEL_CODE_DIR}" settings link commit
+    settings=$(settings_checksum "${dir}") || return 1
+    commit=$(checkout_head "${dir}") || return 1
+    if [[ "$1" != 0 && "${settings}" = "${OLDER_CODE_SETTINGS}" ]]; then
+        # What: nothing was installed: current as it was
+        # Why: the units of the stack that runs follow it
+        # From: Issue #1683 | PR #2044
+        link=$(channel_active_link) || return 1
+        if [[ -n "${OLDER_CODE_CURRENT}" ]]; then
+            set_active_channel_dir "${OLDER_CODE_CURRENT}"
+        else
+            rm -f -- "${link}" || { print_error "Failed to remove ${link} (exit $?)."; return 1; }
+        fi
+    else
+        LANCACHE_UPDATE_OLD_SHA=""
+    fi
+    # What: the checkout goes back to its channel branch
+    # Why: no update moves a branch named by a commit
+    # From: Issue #1683 | PR #2044
+    git -C "${dir}" checkout -q "${OLDER_CODE_BRANCH}" \
+        || { print_error "${dir} did not go back to branch ${OLDER_CODE_BRANCH} (exit $?); setup.sh update needs it there."; return 1; }
+    ! git_ref_exists "${dir}" "refs/heads/${commit}" || git -C "${dir}" branch -q -D "${commit}" \
+        || { print_error "The branch ${commit} in ${dir} could not be removed (exit $?)."; return 1; }
+    settings_exit "$1"
 }
 
 # What: removes the settings files of the stack dir $1
