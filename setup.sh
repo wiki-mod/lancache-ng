@@ -156,12 +156,12 @@ SECONDARY_SETTINGS_NAME=secondary
 # What: results of the last env file read; [i] is one line
 # Why: subshells per key would make an update slow
 # From: Issue #1683
-_ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=()
-_ENV_P_ERROR="" _ENV_P_PROC="" _ENV_P_VALUE_OUT=""
+_ENV_P_TEXT=() _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=()
+_ENV_P_ERROR="" _ENV_P_PROC="" _ENV_P_VALUE=""
 # What: the lines of one key, and the one that counts
 # Why: the last line wins, as in compose
 # From: Issue #1683
-_ENV_S_RAW=() _ENV_S_VALUE=() _ENV_S_PICK=-1
+_ENV_S_RAW=() _ENV_S_PICK=-1 _ENV_S_VALUE="" _ENV_S_ERROR=""
 # What: first commit no remote holds; empty: none
 # Why: such work must not be lost by a move or a cleanup
 # From: Issue #1683
@@ -2635,194 +2635,111 @@ _env_process_value() {
     _ENV_P_PROC="${!name}"
 }
 
-# What: compose's value of $1=$2 after $3 lines of the file
+# What: _ENV_P_VALUE = compose's value of line entry $1
 # Why: ${X:-y} and escapes have one owner, compose itself
 # From: Issue #1683
 _env_compose_value() {
-    local key="$1" raw="$2" before="$3" dir cfg
+    local key="${_ENV_P_KEY[$1]}" before=$((_ENV_P_LINE[$1] - 1)) prior="${2:-}" dir cfg
     local -a run=(env "${STACK_COMPOSE_UNSET_NAMES[@]/#/-u}")
     [[ -z "${_ENV_P_FILE_ONLY:-}" ]] || run=(env -i PATH="${PATH}" HOME="${HOME:-/root}")
     work_path dir -d
     cat -- "${prior:-/dev/null}" > "${dir}/a" || return 1
-    printf '%s\n' "${lines[@]:0:before}" "${key}=${raw}" > "${dir}/b" || return 1
+    printf '%s\n' "${_ENV_P_TEXT[@]:0:before}" "${key}=${_ENV_P_RAW[$1]}" > "${dir}/b" || return 1
     cfg=$(printf 'services: {x: {image: x, env_file: ["%s/a", "%s/b"]}}\n' "${dir}" "${dir}" \
         | "${run[@]}" docker compose --env-file /dev/null -p x -f - config --format json 2> "${dir}/err") || return 1
-    _ENV_P_VALUE_OUT=$(json_value ".services.x.environment[\$k]" "${cfg}" --arg k "${key}") || return 1
-    _ENV_P_VALUE_OUT="${_ENV_P_VALUE_OUT//\$\$/\$}"
+    _ENV_P_VALUE=$(json_value ".services.x.environment[\$k]" "${cfg}" --arg k "${key}") || return 1
+    _ENV_P_VALUE="${_ENV_P_VALUE//\$\$/\$}"
 }
 
-# What: adds key, raw, value, first, last line and set flag
-# Why: a list short of one entry would shift all others
+# What: key, raw text and number of each KEY= line of $1
+# Why: one line is one setting, as the Admin UI reads it
 # From: Issue #1683
-_env_note_statement() {
-    _ENV_P_KEY+=("$1") _ENV_P_RAW+=("$2") _ENV_P_VALUE+=("$3")
-    _ENV_P_FIRST+=("$4") _ENV_P_LAST+=("$5") _ENV_P_SET+=("$6")
-}
-
-# What: fills _ENV_P_* from $1; it may use values of $2
-# Why: any other grammar reads values compose does not see
-# From: Issue #1683
-env_file_parse() {
-    local LC_ALL=C
-    local file="$1" prior="${2:-}" src n=0 total key c i quote raw chars value first esc bad
-    local -a lines=()
-    _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_VALUE=() _ENV_P_FIRST=() _ENV_P_LAST=() _ENV_P_SET=() _ENV_P_ERROR=""
-    mapfile -t lines < "${file}" || { _ENV_P_ERROR="cannot read the file"; return 1; }
-    total=${#lines[@]}
-    (( total == 0 )) || lines[0]="${lines[0]#$'\xef\xbb\xbf'}"
-    src=""
-    while :; do
-        # What: skips blanks and # comment lines
-        # Why: compose's getStatementStart
+env_file_lines() {
+    local line raw n=0 form='^[[:space:]]*(export[[:space:]]+)?([A-Za-z0-9_.-]+)[[:space:]]*[=:](.*)$'
+    local open_double='^"([^"\\]|\\.)*\\?$' open_single=$'^\'([^\'\\\\]|\\\\.)*\\\\?$'
+    _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ERROR=""
+    mapfile -t _ENV_P_TEXT < "$1" || { _ENV_P_ERROR="cannot read the file"; return 1; }
+    for line in "${_ENV_P_TEXT[@]}"; do
+        n=$((n + 1))
+        [[ "${line}" =~ ${form} ]] || continue
+        raw="${BASH_REMATCH[3]}"
+        _ENV_P_KEY+=("${BASH_REMATCH[2]}")
+        trim_blanks raw
+        _ENV_P_RAW+=("${raw}") _ENV_P_LINE+=("${n}")
+        # What: rc 1 for a quote its line does not close
+        # Why: compose takes the next lines into the value
         # From: Issue #1683
-        src="${src#"${src%%[![:space:]]*}"}"
-        if [[ -z "${src}" || "${src}" == '#'* ]]; then
-            (( n < total )) || return 0
-            src="${lines[n]}"
-            n=$((n + 1))
-            continue
+        if [[ -z "${_ENV_P_ERROR}" && ( "${raw}" =~ ${open_double} || "${raw}" =~ ${open_single} ) ]]; then
+            _ENV_P_ERROR="line ${n}: the quote of ${_ENV_P_KEY[-1]} does not end in its line"
         fi
-        first="${n}"
-        if [[ "${src}" =~ ^export[[:space:]]+ ]]; then
-            src="${src:${#BASH_REMATCH[0]}}"
-        fi
-        # What: the key ends at =, : or the line end
-        # Why: compose accepts KEY: value and a bare KEY
-        # From: Issue #1683
-        key="${src%%[=:]*}"
-        bad="${key//[A-Za-z0-9_.\[\]$' \t\v\f\r-']/}"
-        bad="${bad%%[$'\x80'-$'\xff']*}"
-        if [[ -n "${bad}" ]]; then
-            _ENV_P_ERROR="line ${n}: unexpected character \"${bad:0:1}\" in a variable name"
-            return 1
-        fi
-        c="${src:${#key}:1}"
-        src="${src:${#key}+1}"
-        trim_blanks key
-        [[ -n "${key}" ]] || { _ENV_P_ERROR="line ${n}: key cannot be empty"; return 1; }
-        [[ "${key}" != *[[:space:]]* ]] || { _ENV_P_ERROR="line ${n}: key cannot contain a space"; return 1; }
-        if [[ -z "${c}" ]]; then
-            # What: a bare KEY takes the process value
-            # Why: compose inherits it; no value, no key
-            # From: Issue #1683
-            value=""
-            ! _env_process_value "${key}" || value="${_ENV_P_PROC}"
-            _env_note_statement "${key}" "" "${value}" "${first}" "${n}" 0
-            src=""
-            continue
-        fi
-        src="${src#"${src%%[!$' \t\v\f\r']*}"}"
-        quote="${src:0:1}"
-        if [[ "${quote}" != [\"\'] ]]; then
-            raw="${src%% \#*}"
-            trim_blanks raw
-            src="" value="${raw}"
-        else
-            # What: quoted value ends at its unescaped quote
-            # Why: compose lets a quoted value span lines
-            # From: Issue #1683
-            chars="" esc=0 i=1
-            while :; do
-                if (( i >= ${#src} )); then
-                    if (( n >= total )); then
-                        _ENV_P_ERROR="line ${first}: unterminated quoted value of ${key}"
-                        return 1
-                    fi
-                    src+=$'\n'"${lines[n]}"
-                    n=$((n + 1))
-                fi
-                c="${src:i:1}"
-                if [[ "${c}" != "${quote}" ]]; then
-                    if [[ "${esc}" = 0 && "${c}" = "\\" ]]; then
-                        esc=1
-                    else
-                        [[ "${esc}" = 0 ]] || chars+="\\"
-                        esc=0
-                        chars+="${c}"
-                    fi
-                elif [[ "${esc}" = 1 ]]; then
-                    esc=0
-                    chars+="${c}"
-                else
-                    break
-                fi
-                i=$((i + 1))
-            done
-            raw="${src:0:i+1}"
-            src="${src:i+1}"
-            value="${chars}"
-        fi
-        if [[ "${quote}" != "'" && ( "${value}" == *'$'* || ( "${quote}" = '"' && "${value}" == *"\\"* ) ) ]]; then
-            _env_compose_value "${key}" "${raw}" "$((first - 1))" \
-                || { _ENV_P_ERROR="line ${first}: docker compose cannot read the value of ${key}"; return 1; }
-            value="${_ENV_P_VALUE_OUT}"
-        fi
-        _env_note_statement "${key}" "${raw}" "${value}" "${first}" "${n}" 1
     done
+    [[ -z "${_ENV_P_ERROR}" ]]
 }
 
-# What: fills _ENV_S_* with key $1 of $2, then <file>.local
-# Why: <file>.local wins, so its lines must come last
-# From: Issue #1683 | PR #2017
+# What: _ENV_P_VALUE = value of line $1; $2 = prior file
+# Why: only a $ or an escape needs compose, thus docker
+# From: Issue #1683
+_env_line_value() {
+    local raw="${_ENV_P_RAW[$1]}" quote
+    quote="${raw:0:1}"
+    [[ "${quote}" == [\"\'] ]] || quote=""
+    if [[ ( "${raw}" == *'$'* && "${quote}" != "'" ) || ( "${raw}" == *"\\"* && -n "${quote}" ) ]]; then
+        _env_compose_value "$1" "${2:-}" && return 0
+        _ENV_P_ERROR="line ${_ENV_P_LINE[$1]}: docker compose cannot read the value of ${_ENV_P_KEY[$1]}"
+        return 1
+    fi
+    if [[ -n "${quote}" ]]; then
+        raw="${raw:1}"
+        _ENV_P_VALUE="${raw%%"${quote}"*}"
+    else
+        _ENV_P_VALUE="${raw%% \#*}"
+        trim_blanks _ENV_P_VALUE
+    fi
+}
+
+# What: all lines of key $1; the one mode $3 picks, or -1
+# Why: <file>.local wins; an empty later line can hide one
+# From: Issue #1683 | PR #1858
 env_key_statements() {
-    local key="$1" env_file="$2" scope="${3:-}" f prior="" i _ENV_P_FILE_ONLY=""
-    _ENV_S_RAW=() _ENV_S_VALUE=()
+    local key="$1" env_file="$2" mode="$3" scope="${4:-}" f prior="" i error _ENV_P_FILE_ONLY=""
+    _ENV_S_RAW=() _ENV_S_PICK=-1 _ENV_S_VALUE="" _ENV_S_ERROR=""
     [[ "${scope}" != only ]] || _ENV_P_FILE_ONLY=1
     for f in "${env_file}" "${env_file}.local"; do
         [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
         [[ -e "${f}" ]] || continue
-        env_file_parse "${f}" "${prior}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
-        prior="${f}"
+        env_file_lines "${f}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
         for i in "${!_ENV_P_KEY[@]}"; do
             [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
-            # What: a bare KEY counts if the process has it
-            # Why: compose drops it otherwise
-            # From: Issue #1683
-            [[ "${_ENV_P_SET[i]}" = 1 ]] || _env_process_value "${key}" || continue
             _ENV_S_RAW+=("${_ENV_P_RAW[i]}")
-            _ENV_S_VALUE+=("${_ENV_P_VALUE[i]}")
+            error=""
+            _env_line_value "${i}" "${prior}" || error="${f}: ${_ENV_P_ERROR}"
+            [[ "${mode}" != nonempty || -n "${_ENV_P_VALUE}${error}" ]] || continue
+            _ENV_S_PICK=$(( ${#_ENV_S_RAW[@]} - 1 )) _ENV_S_VALUE="${_ENV_P_VALUE}" _ENV_S_ERROR="${error}"
         done
+        prior="${f}"
     done
-}
-
-# What: index of the statement mode $1 picks, or -1
-# Why: an empty later line can hide a set value
-# From: Issue #1683 | PR #1858
-_env_statement_pick() {
-    local i=$(( ${#_ENV_S_VALUE[@]} - 1 ))
-    if [[ "$1" = nonempty ]]; then
-        while (( i >= 0 )) && [[ -z "${_ENV_S_VALUE[i]}" ]]; do
-            i=$((i - 1))
-        done
-    fi
-    _ENV_S_PICK="${i}"
 }
 
 # What: raw text of key $1: last, nonempty or exists (rc)
 # Why: copies keep quotes and ${VAR}
 # From: Issue #1683 | PR #1858
 env_raw_assignments() {
-    local key="$1" env_file="$2" mode="$3" scope="${4:-}"
-    env_key_statements "${key}" "${env_file}" "${scope}"
-    if [[ "${mode}" = exists ]]; then
-        (( ${#_ENV_S_RAW[@]} > 0 ))
-        return
-    fi
-    _env_statement_pick "${mode}"
+    env_key_statements "$1" "$2" "$3" "${4:-}"
+    [[ "$3" != exists ]] || return $(( ${#_ENV_S_RAW[@]} == 0 ))
     (( _ENV_S_PICK < 0 )) || printf '%s\n' "${_ENV_S_RAW[_ENV_S_PICK]}"
 }
 
 # What: the keys one env file assigns, each once, in order
-# Why: one reader of statements for every walk over keys
+# Why: one reader of lines for every walk over keys
 # From: Issue #1683 | PR #2017
 env_file_keys() {
-    local i _ENV_P_FILE_ONLY=1
+    local key
     local -A listed=()
-    env_file_parse "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
-    for i in "${!_ENV_P_KEY[@]}"; do
-        [[ "${_ENV_P_SET[i]}" = 1 && -z "${listed["${_ENV_P_KEY[i]}"]:-}" ]] || continue
-        listed["${_ENV_P_KEY[i]}"]=1
-        printf '%s\n' "${_ENV_P_KEY[i]}"
+    env_file_lines "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+    for key in "${_ENV_P_KEY[@]}"; do
+        [[ -z "${listed["${key}"]:-}" ]] || continue
+        listed["${key}"]=1
+        printf '%s\n' "${key}"
     done
 }
 
@@ -2836,9 +2753,9 @@ get_env_var() {
         printf '%s' "${_ENV_P_PROC}"
         return 0
     fi
-    env_key_statements "${key}" "${env_file}" "${scope}"
-    _env_statement_pick "${mode}"
-    (( _ENV_S_PICK < 0 )) || printf '%s' "${_ENV_S_VALUE[_ENV_S_PICK]}"
+    env_key_statements "${key}" "${env_file}" "${mode}" "${scope}"
+    [[ -z "${_ENV_S_ERROR}" ]] || die "Cannot read ${key} from ${_ENV_S_ERROR}."
+    printf '%s' "${_ENV_S_VALUE}"
 }
 
 # What: true for empty, CHANGE_ME_*, <...> and alike
@@ -3065,29 +2982,12 @@ append_env_line_locked() {
 # Why: read and replace must see no other writer between
 # From: Issue #1683 | PR #2017
 rewrite_env_key_locked() {
-    local env_file="$1" key="$2" value="$3" mode="$4" out i j _ENV_P_FILE_ONLY=1
-    local -A drop=()
-    env_file_parse "${env_file}" || die "Cannot rewrite ${key} in ${env_file}: ${_ENV_P_ERROR}; it was not changed."
-    # What: every line of every statement of the key
-    # Why: export KEY=, KEY = and quoted lines go as well
-    # From: Issue #1683
+    local env_file="$1" key="$2" value="$3" mode="$4" out i drop=""
+    env_file_lines "${env_file}" || die "Cannot rewrite ${key} in ${env_file}: ${_ENV_P_ERROR}; it was not changed."
     for i in "${!_ENV_P_KEY[@]}"; do
-        [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
-        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
-            drop[${j}]=1
-        done
+        [[ "${_ENV_P_KEY[i]}" != "${key}" ]] || drop+=" ${_ENV_P_LINE[i]}"
     done
-    # What: a line shared with another key stops the rewrite
-    # Why: dropping that line would lose the other key
-    # From: Issue #1683
-    for i in "${!_ENV_P_KEY[@]}"; do
-        [[ "${_ENV_P_KEY[i]}" != "${key}" ]] || continue
-        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
-            [[ -z "${drop[${j}]:-}" ]] \
-                || die "Line ${j} of ${env_file} also holds ${_ENV_P_KEY[i]}; split that line, then rerun setup.sh. ${key} was not changed."
-        done
-    done
-    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" ENV_LINES="${!drop[*]}" awk '
+    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" ENV_LINES="${drop}" awk '
         BEGIN { n = split(ENVIRON["ENV_LINES"], lines, " "); for (l = 1; l <= n; l++) drop[lines[l]] = 1 }
         FNR in drop {
             if (ENVIRON["ENV_MODE"] == "set" && !seen) print ENVIRON["ENV_KEY"] "=" ENVIRON["ENV_VALUE"]
@@ -3151,20 +3051,15 @@ set_env_key_unless_default() {
 # Why: one owner of the raw-assignment check
 # From: Issue #1683 | PR #1858
 validate_env_assignment() {
-    local key="$1" assignment_value="$2" _ENV_P_FILE_ONLY=1
+    local key="$1" assignment_value="$2"
     is_env_name "${key}" || die "Invalid .env key: ${key}"
-    # What: only a quoted raw value may span lines
-    # Why: compose reads a quoted value up to its quote
-    # From: Issue #1683
-    [[ "${assignment_value}" == [\"\']* ]] || ! has_line_break "${assignment_value}" \
+    ! has_line_break "${assignment_value}" \
         || die "${key} contains a line break and cannot be copied into .env."
-    # What: the line must read back as this one key
-    # Why: a stray quote would swallow the lines below it
+    # What: a stray quote is refused
+    # Why: it would swallow the lines below it
     # From: Issue #1683
-    if ! env_file_parse /dev/stdin <<< "${key}=${assignment_value}" \
-        || [[ ${#_ENV_P_KEY[@]} -ne 1 || "${_ENV_P_KEY[0]}" != "${key}" || "${_ENV_P_SET[0]}" != 1 ]]; then
-        die "${key} does not read back as one .env value and cannot be copied into .env."
-    fi
+    env_file_lines /dev/stdin <<< "${key}=${assignment_value}" \
+        || die "${key} does not read back as one .env value and cannot be copied into .env."
 }
 
 # What: writes KEY=raw value: one line stays for the key
@@ -3181,7 +3076,7 @@ set_env_assignment() {
 # From: Issue #1683
 set_env_assignment_locked() {
     local key="$1" assignment_value="$2" env_file="$3" count
-    env_key_statements "${key}" "${env_file}" only
+    env_key_statements "${key}" "${env_file}" last only
     count=${#_ENV_S_RAW[@]}
     [[ "${count}" -ne 1 || "${_ENV_S_RAW[0]}" != "${assignment_value}" ]] || return 0
     note_env_key_change "${env_file}" "${key}"
@@ -6623,8 +6518,8 @@ image_pin_fingerprints() {
 # Why: the stored pins are what the stack really runs
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
-    local i _ENV_P_FILE_ONLY=1
-    env_file_parse "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
+    local i
+    env_file_lines "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
     for i in "${!_ENV_P_KEY[@]}"; do
         [[ "${_ENV_P_KEY[i]}" == LANCACHE_IMAGE_REF_* ]] || continue
         printf '%s=%s\n' "${_ENV_P_KEY[i]}" "${_ENV_P_RAW[i]}"
@@ -10265,7 +10160,8 @@ lancache_selectable_channels() {
 # Why: one file; the old ui file stays for a rollback
 # From: Issue #1683 | PR #2017
 merge_retired_ui_settings() {
-    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen line key value count=0
+    local install_dir="$1" env_file="$2" mode="$3" volume name raw seen i key value count=0
+    local -a ui_keys=() ui_values=()
     if ! command_available docker; then
         print_skip "Reading the old Admin UI settings: docker is not available"
         return 0
@@ -10289,11 +10185,11 @@ merge_retired_ui_settings() {
     # Why: "Overwrite? y" means the wizard answers count
     # From: Issue #1683 | PR #2017
     if [[ "${mode}" = merge ]]; then
-        while IFS= read -r line; do
-            [[ "${line}" == *=* ]] || continue
-            list_has "${line}" "${seen}" && continue
-            key="${line%%=*}"
-            value="${line#*=}"
+        env_file_lines /dev/stdin <<< "${raw}" || die "Cannot read the old Admin UI settings ${name}: ${_ENV_P_ERROR}."
+        ui_keys=("${_ENV_P_KEY[@]}") ui_values=("${_ENV_P_RAW[@]}")
+        for i in "${!ui_keys[@]}"; do
+            key="${ui_keys[i]}" value="${ui_values[i]}"
+            list_has "${key}=${value}" "${seen}" && continue
             # What: old ui key names and the raw PHC hash
             # Why: the .env holds UI_AUTH_* and bars "$"
             # From: Issue #1683 | PR #2017
@@ -10311,7 +10207,7 @@ merge_retired_ui_settings() {
             adopt_old_env_value "${key}" "${value}" "${env_file}" "the old Admin UI settings ${name}" \
                 "Change it in the Admin UI of the running version" || exit $?
             count=$((count + 1))
-        done <<< "${raw}"
+        done
         [[ "${count}" -eq 0 ]] || print_ok "Merged ${count} Admin UI setting(s) from ${name} into ${env_file}"
         return 0
     fi
@@ -10545,7 +10441,7 @@ env_key_is_secret() {
 logbundle_collect_secret_values() {
     local -a env_files=("$@") forms=()
     local -A key_set=()
-    local key env_file value keys i line _ENV_P_FILE_ONLY=1
+    local key env_file value keys i _ENV_P_FILE_ONLY=1
 
     keys=$(managed_secret_env_keys) || die "Cannot list the secret env keys (exit $?)."
     while IFS= read -r key; do
@@ -10556,30 +10452,20 @@ logbundle_collect_secret_values() {
     # From: Issue #1683
     for env_file in "${env_files[@]}"; do
         [[ -f "${env_file}" ]] || continue
-        if ! env_file_parse "${env_file}"; then
-            print_warn "${env_file} is withheld from the bundle: compose cannot read it (${_ENV_P_ERROR})." >&2
-            # What: its secrets are collected by line
-            # Why: container logs may hold them
-            # From: Issue #1683
-            while IFS= read -r line || [[ -n "${line}" ]]; do
-                key="${line%%[=:]*}"
-                [[ "${key}" != "${line}" ]] || continue
-                env_key_is_secret "${key}" || continue
-                value="${line:${#key}+1}"
-                trim_blanks value
-                forms+=("${value}" "${value%% \#*}")
-                value="${value#[\"\']}"
-                forms+=("${value%%[\"\']*}")
-            done < "${env_file}" || die "Failed to read ${env_file} (exit $?); no log bundle was written."
-            continue
-        fi
+        # What: also an unreadable file gives its secrets
+        # Why: container logs may hold them
+        # From: Issue #1683
+        env_file_lines "${env_file}" \
+            || print_warn "${env_file} is withheld from the bundle: setup.sh cannot read it (${_ENV_P_ERROR})." >&2
         for i in "${!_ENV_P_KEY[@]}"; do
             key="${_ENV_P_KEY[i]}"
             env_key_is_secret "${key}" || continue
             key_set["${key}"]=1
             value="${_ENV_P_RAW[i]}"
-            [[ "${value}" != [\"\']* ]] || value="${value:1:${#value}-2}"
-            forms+=("${_ENV_P_VALUE[i]}" "${value}")
+            ! _env_line_value "${i}" || forms+=("${_ENV_P_VALUE}")
+            forms+=("${value}" "${value%% \#*}")
+            value="${value#[\"\']}"
+            forms+=("${value%[\"\']}" "${value%%[\"\']*}")
         done
     done
     for key in "${!key_set[@]}"; do
@@ -10647,8 +10533,8 @@ logbundle_capture() {
 # Why: the bundle may be posted in a public issue
 # From: Issue #1683 | PR #1858
 logbundle_redact_env_file() {
-    local src="$1" line i j n=0 _ENV_P_FILE_ONLY=1
-    local -A drop=() head=()
+    local src="$1" i n
+    local -a hidden=()
     if [[ ! -f "${src}" ]]; then
         print_skip "Redacting ${src}: the file does not exist; its copy stays empty"
         return 0
@@ -10656,28 +10542,20 @@ logbundle_redact_env_file() {
     # What: an unreadable file is left out of the bundle
     # Why: no line of it can be known to hold no secret
     # From: Issue #1683
-    if ! env_file_parse "${src}"; then
-        printf '# %s withheld: compose cannot read it (%s)\n' "${src##*/}" "${_ENV_P_ERROR}"
+    if ! env_file_lines "${src}"; then
+        printf '# %s withheld: setup.sh cannot read it (%s)\n' "${src##*/}" "${_ENV_P_ERROR}"
         return 0
     fi
-    # What: all lines of a secret statement become one
-    # Why: export, spaces and quoted lines hide it too
-    # From: Issue #1683
     for i in "${!_ENV_P_KEY[@]}"; do
-        env_key_is_secret "${_ENV_P_KEY[i]}" || continue
-        head[${_ENV_P_FIRST[i]}]+="${_ENV_P_KEY[i]}=[REDACTED]"$'\n'
-        for (( j = _ENV_P_FIRST[i]; j <= _ENV_P_LAST[i]; j++ )); do
-            drop[${j}]=1
-        done
+        ! env_key_is_secret "${_ENV_P_KEY[i]}" || hidden[_ENV_P_LINE[i]]="${_ENV_P_KEY[i]}"
     done
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        n=$((n + 1))
-        if [[ -n "${drop[${n}]:-}" ]]; then
-            printf '%s' "${head[${n}]:-}"
-            continue
+    for n in "${!_ENV_P_TEXT[@]}"; do
+        if [[ -n "${hidden[n + 1]:-}" ]]; then
+            printf '%s=[REDACTED]\n' "${hidden[n + 1]}"
+        else
+            printf '%s\n' "${_ENV_P_TEXT[n]}"
         fi
-        printf '%s\n' "${line}"
-    done < "${src}"
+    done
 }
 
 # What: lists known-good snapshot volumes with ls only
@@ -11333,7 +11211,7 @@ env_keys_snapshot_into() {
     shift 2
     _snapshot_ref=()
     for snapshot_key in "$@"; do
-        env_key_statements "${snapshot_key}" "${env_file}" only
+        env_key_statements "${snapshot_key}" "${env_file}" last only
         if (( ${#_ENV_S_RAW[@]} > 0 )); then
             _snapshot_ref+=("${snapshot_key}=${_ENV_S_RAW[-1]}")
         else
