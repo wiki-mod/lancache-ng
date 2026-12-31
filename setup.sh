@@ -4399,11 +4399,11 @@ rollback_quickstart_migration() {
     print_ok "The quickstart stack in ${old_dir} runs again"
 }
 
-# What: writes systemd or OpenRC units, or says why not
-# Why: install must not enable units that were not written
-# From: Issue #1683 | PR #1858
+# What: writes the host services; $2 start or boot: turns on
+# Why: every way to a running stack ends with this step
+# From: Issue #1683 | PR #2044
 write_lancache_host_services() {
-    local stack_dir="$1" manager setup_sh
+    local stack_dir="$1" turn="${2:-}" manager setup_sh env_file unit_name
     manager=$(host_service_manager) || exit $?
     setup_sh=$(unit_setup_sh "${stack_dir}") || exit $?
     HOST_SERVICES_AVAILABLE=1
@@ -4417,6 +4417,17 @@ write_lancache_host_services() {
             print_warn "Run the same command after a change of the LAN IP or the UI port in the Admin UI, and setup.sh update by hand: nothing here applies them on a schedule."
             ;;
     esac
+    [[ -n "${turn}" ]] || return 0
+    env_file=$(runtime_env_file_for_install_dir "${stack_dir}") || exit $?
+    if [[ "${turn}" = boot ]]; then
+        start_stack_later "${stack_dir}" "${env_file}"
+    elif [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
+        start_stack_units
+        reconcile_auto_update_timer_state "${env_file}"
+        host_unit_enabled "${AUTO_UPDATE_TIMER_UNIT}" || return 0
+        unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
+        print_ok "${unit_name} enabled (scheduled automatic updates)"
+    fi
 }
 
 # What: writes the units of this stack in the current form
@@ -4448,13 +4459,14 @@ enable_stack_units() {
 # Why: a stack set up but not started must run after a boot
 # From: Issue #1683
 start_stack_later() {
-    local install_dir="$1" auto_update="$2" unit command
+    local install_dir="$1" env_file="$2" auto_update=0 unit command
     local -a units=("${STACK_UNITS[@]}")
     if [[ "${HOST_SERVICES_AVAILABLE}" != 1 ]]; then
         printf "\n  Not started. Start later with: %s compose %s up -d\n\n" "${SCRIPT_DIR}/setup.sh" "${install_dir}"
         return 0
     fi
     enable_stack_units
+    auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
     if [[ "${auto_update}" = 1 ]]; then
         host_unit_action "${AUTO_UPDATE_TIMER_UNIT}" enable
         units+=("${AUTO_UPDATE_TIMER_UNIT}")
@@ -8065,10 +8077,7 @@ cmd_restore() (
             && ! is_channel_root_dir "${repo_root}"; then
             set_active_channel_dir "${repo_root}"
         fi
-        write_lancache_host_services "${install_dir}"
-        env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-        auto_update=$(env_flag AUTO_UPDATE_ENABLED "${env_file}") || exit $?
-        start_stack_later "${install_dir}" "${auto_update}"
+        write_lancache_host_services "${install_dir}" boot
     fi
 
     EXIT_COMPLETE=1
@@ -12391,10 +12400,7 @@ cmd_secondary() {
         if [[ "${CHANNEL_CODE_IN_PLACE}" = 0 ]]; then
             unit_dir=$(channel_active_stack) || exit $?
         fi
-        write_lancache_host_services "${unit_dir}"
-        if [[ "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
-            start_stack_units
-        fi
+        write_lancache_host_services "${unit_dir}" start
     elif [[ -n "${move_from}" ]]; then
         secondary_start_failed "${move_from}" "${install_dir}" "not healthy"
     else
@@ -12670,7 +12676,7 @@ cmd_install() {
     local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback UI_AUTH_PASSWORD ui_user_default
     local existing_ui_user env_copy install_override LANCACHE_IMAGE_REFS secret_rows key
     local syslog_ng_log_dir runtime_id frame_line start_now suffix_repo_root install_healthy upstream_rc
-    local auto_unit_name ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
+    local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
     local -a extra_entries lan_zones binds=()
@@ -13222,17 +13228,6 @@ cmd_install() {
         print_warn "Could not chown ${syslog_ng_log_dir} to uid ${runtime_id} (${chown_err}) -- the services container may not be able to write logs there. See docs/architecture-ng.md's syslog-ng section, or chown it manually before starting the stack."
     fi
 
-    # What: boot start, convergence, daily update
-    # Why: units are enabled only after a good start
-    # From: Issue #1683 | PR #1858
-    print_step "Installing host services"
-
-    # What: writes the host units; notes if a manager exists
-    # Why: without systemd or OpenRC the start stays manual
-    # From: Issue #1683 | PR #1983
-    write_lancache_host_services "${INSTALL_DIR}"
-    [[ "${HOST_SERVICES_AVAILABLE}" != "1" ]] \
-        || print_ok "Host services installed; they are enabled after a healthy start, or at the end if you do not start now"
 
     # What: ends the block opened before "Writing .env"
     # Why: its lines are not indented; this names the pair
@@ -13312,7 +13307,7 @@ cmd_install() {
     # Why: list-prompts must not change the host
     # From: Issue #1683 | PR #1858
     [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]] \
-        || { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" 0; exit 0; }
+        || { HOST_SERVICES_AVAILABLE=0 start_stack_later "${INSTALL_DIR}" ""; exit 0; }
 
     # What: pulls images before enabling any unit
     # Why: failed first installs stay reversible
@@ -13350,7 +13345,7 @@ cmd_install() {
     # From: Issue #1683 | PR #2017
     print_step "Starting stack"
     if [[ "${start_now}" = 0 ]]; then
-        start_stack_later "${INSTALL_DIR}" "${answer[AUTO_UPDATE_ENABLED]}"
+        write_lancache_host_services "${INSTALL_DIR}" boot
         exit 0
     fi
     set_health_context "${INSTALL_DIR}" "${ENV_FILE}"
@@ -13381,14 +13376,7 @@ cmd_install() {
     # What: boot start, drift repair and update after health
     # Why: they would start a broken stack over and over
     # From: Issue #1683 | PR #2017
-    if [[ "${install_healthy}" = 1 && "${HOST_SERVICES_AVAILABLE}" = 1 ]]; then
-        start_stack_units
-        reconcile_auto_update_timer_state "${ENV_FILE}"
-        if [[ "${answer[AUTO_UPDATE_ENABLED]}" = 1 ]]; then
-            auto_unit_name=$(host_unit_name "${AUTO_UPDATE_TIMER_UNIT}") || exit $?
-            print_ok "${auto_unit_name} enabled (scheduled automatic updates)"
-        fi
-    fi
+    [[ "${install_healthy}" = 0 ]] || write_lancache_host_services "${INSTALL_DIR}" start
 
     # What: Admin UI URL from the ui port mapping
     # Why: compose owns IP and port; it never aborts
