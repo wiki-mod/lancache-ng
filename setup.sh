@@ -10272,7 +10272,7 @@ cmd_reset_to_last_known_good_config() {
     json_value '.answer.report[]?' "${body}" | sed 's/^/  /' || exit $?
     entries=$(json_value '.restored // .answer.ok // ""' "${body}") || die "Unrecognized rollback answer: ${body}"
     [[ -n "${entries}" ]] || die "The rollback of ${what} is not complete; run it again: ${body}"
-    print_ok "Snapshot ${snapshot_id} of ${what} is active again."
+    print_ok "${what^} rolled back to known-good snapshot ${snapshot_id}."
     [[ "${service}" != dns ]] || print_ok "PowerDNS sends NOTIFY; secondaries pull the zone by AXFR."
 }
 
