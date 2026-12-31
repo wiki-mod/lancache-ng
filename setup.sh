@@ -991,11 +991,11 @@ is_dnsmasq_subnet_start() {
     is_valid_ipv4 "${ip}" && [[ "${ip}" == *".0" ]]
 }
 
-# What: true for an interface name of 1 to 64 characters
+# What: true for an interface name of 1 to 15 characters
 # Why: hand-edited .env fails as closed as Admin UI input
 # From: Issue #450
 is_valid_dhcp_proxy_interface() {
-    [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+    [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,15}$ ]]
 }
 
 # What: true for a DNS name; labels 1-63, total up to 253
