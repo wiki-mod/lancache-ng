@@ -12228,13 +12228,6 @@ cmd_install() {
     ask_setting answer LANCACHE_STATE_DIR "Data folder (not the install folder)" "${state_default}"
     answer[LANCACHE_STATE_DIR]=$(realpath -m "${answer[LANCACHE_STATE_DIR]}") || exit $?
 
-    # What: creates the data folder; list-prompts does not
-    # Why: the next steps place their defaults below it
-    # From: Issue #1683 | PR #1912
-    if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-        make_dir "${answer[LANCACHE_STATE_DIR]}"
-    fi
-
     # What: cache directory, size and RAM buffer
     # Why: nginx needs size and keys_zone before it starts
     # From: Issue #1683 | PR #1858
@@ -12516,6 +12509,11 @@ cmd_install() {
     # Why: introspection mode must leave the host untouched
     # From: Issue #1683 | PR #1858
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
+
+    # What: creates the data folder after the last question
+    # Why: a run stopped at a question leaves no folder
+    # From: Issue #1683 | PR #2044
+    make_dir "${answer[LANCACHE_STATE_DIR]}"
 
     # What: an answer wins over the caller's environment
     # Why: compose and every read take a shell value first
