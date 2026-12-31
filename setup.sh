@@ -1830,7 +1830,6 @@ choose_addresses() {
         other="${!second}"
         keys+=("$4=${other}")
     fi
-    [[ -z "${other}" ]] || require_separate_lan_ips "${!first}" "${other}" "$3" "$4"
     stack_binds_into binds "${@:8:2}" "${keys[@]}" "${@:10}" || exit $?
     choose_bind_ip "${first}" binds "${own}" "${hint}" "${loopback}" "${other}"
     [[ -z "${other}" ]] || choose_bind_ip "${second}" binds "${own}" "${hint}" "${loopback}" "${!first}"
@@ -4902,21 +4901,6 @@ write_file_atomically() (
     fi
     mv -- "${tmp}" "${target}" || die "Failed to replace ${target} (exit $?)."
 )
-
-# What: dies unless $1 is an IPv4; $2 names the value
-# Why: A records, dnsmasq and NTP options take IPv4 only
-# From: Issue #1683 | PR #2020
-require_lan_ip() {
-    is_valid_ipv4 "$1" || die "${2:-IP_HTTP} is not a valid IPv4 address: $1"
-}
-
-# What: two valid, distinct IPv4s; $3 $4 name them
-# Why: http and https DNS bind apart (AG-SETUP-001)
-# From: Issue #1683 | PR #2017
-require_separate_lan_ips() {
-    require_lan_ip "$1" "$3"
-    is_other_ipv4 "$2" "$1" > /dev/null || die "$4 must be an IPv4 address other than $3: $2"
-}
 
 # What: sets a secret only if no usable value exists
 # Why: an operator's real secret is never overwritten
@@ -11385,7 +11369,7 @@ read_secondary_kit() {
         "pdns_api_key=${pdns_api_key}" "tsig_name=${tsig_name}" \
         "secondary_zones=${secondary_zones}" \
         "ddns_tsig_key=${ddns_tsig_key}" "primary=${ip_http}"
-    require_lan_ip "${ip_http}" "IP_HTTP of the primary"
+    is_valid_ipv4 "${ip_http}" || die "The primary sent no valid IPv4 address as its IP_HTTP: ${ip_http}"
     [[ -z "${2:-}" ]] || env_keys_write "$2" "PDNS_API_KEY=${pdns_api_key}" "DDNS_TSIG_KEY=${ddns_tsig_key}" "DDNS_TSIG_NAME=${tsig_name}" \
         "IP_HTTP=${ip_http}" "DNS_SECONDARY_ZONES=${secondary_zones}" "DNS_LOCAL_REVERSE_ZONES=${local_reverse}"
 }
@@ -11598,7 +11582,7 @@ cmd_secondary() {
     fi
     local host_addrs=""
     if [[ -n "${answer[LISTEN_IP]}" ]]; then
-        require_lan_ip "${answer[LISTEN_IP]}" --listen-ip
+        setting_passes answer LISTEN_IP why || die "--listen-ip: ${why}"
     else
         answer[LISTEN_IP]=$(detect_lan_ip) \
             || die "Could not auto-detect a secondary bind IP. Re-run with --listen-ip <ip>."
@@ -11634,6 +11618,7 @@ cmd_secondary() {
         fi
     fi
     if [[ -n "${answer[LISTEN_IP_HTTPS]}" ]]; then
+        setting_passes answer LISTEN_IP_HTTPS why || die "--listen-ip-https: ${why}"
         choose_addresses "answer[LISTEN_IP]" "answer[LISTEN_IP_HTTPS]" LISTEN_IP LISTEN_IP_HTTPS "${own_binds}" "re-run with --listen-ip-https <ip> or free the ports." 1 \
             "${fixed[@]}" "IP_HTTP=${answer[LISTEN_IP]}"
         print_ok "Secondary https DNS bind IP: ${answer[LISTEN_IP_HTTPS]}"
