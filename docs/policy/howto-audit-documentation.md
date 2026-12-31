@@ -205,8 +205,7 @@ code changed:
 | an unknown command | an error and an exit status other than 0 |
 | a failure at the last step | the state from before, or the message says what is left |
 | a second run without a change | no restart, no changed file |
-| an interrupt before the new services start | the state from before |
-| an interrupt while they start | `update`: the new state stays and the convergence timer finishes it, except for an update from v0.3; `update-ip`, the DNS setting and `secondary --rotate`: the state from before |
+| an interrupt at a question, before and while the services start | the state that `docs/combined-release-and-checklist.md` names for the command (sections 10.11 and 11.2) |
 | output redirected to a file | no colour codes |
 | `curl \| bash` with and without a terminal | questions from the terminal; without one a clear error |
 

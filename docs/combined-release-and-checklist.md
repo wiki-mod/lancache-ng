@@ -976,10 +976,12 @@ before (or has no baseline) and is unhealthy now.
   update` pulls the images; the old stack runs, `.env` and `current` are as
   before. Press it once `setup.sh update` starts the new services; the new
   state stays, and the convergence timer finishes it within 5 minutes. Press
-  it while `setup.sh update-ip` or `secondary --rotate` starts the services;
-  the state from before runs again. Start `setup.sh backup` while an update
-  runs; it ends with `/run/lancache-ng.lock is held by: update` and changes
-  nothing; the convergence timer stays on, and its tick skips. Switch the
+  it while `setup.sh update-ip`, `configure-upstream-dns` or `secondary
+  --rotate` starts the services; the state from before runs again. Press it
+  while `setup.sh reset-sign-in` starts the Admin UI; the sign-in stays off.
+  Start `setup.sh backup` while an update runs; it ends with
+  `/run/lancache-ng.lock is held by: update` and changes nothing; the
+  convergence timer stays on, and its tick skips. Switch the
   channel to one whose `dns` image does not start; the old channel's stack runs
   again. Run `setup.sh restore` with a cut-off archive; the stack keeps running.
 - `setup.sh` refusing an optional DHCP key that the render fills when empty
