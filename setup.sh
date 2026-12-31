@@ -3078,8 +3078,7 @@ env_keys_write_locked() {
         [[ "${row}" == *=* && -z "${lines["${key}"]:-}${placed["${key}"]:-}" ]] || continue
         _ENV_P_TEXT+=("${rows["${key}"]}") placed["${key}"]=1
     done
-    { (( ${#_ENV_P_TEXT[@]} == 0 )) || printf '%s\n' "${_ENV_P_TEXT[@]}"; } | write_file_atomically "${env_file}" \
-        || die "Failed to write ${changed[*]} into ${env_file} (exit $?)."
+    { (( ${#_ENV_P_TEXT[@]} == 0 )) || printf '%s\n' "${_ENV_P_TEXT[@]}"; } | write_file_atomically "${env_file}" || exit $?
 }
 
 # What: dies when <file>.local sets key $1, unless to $3
@@ -4273,12 +4272,8 @@ deploy_prod_repo_input_paths() {
             value=$(prod_env_default "${BASH_REMATCH[1]}") || exit $?
             rel="${rel/"${BASH_REMATCH[0]}"/"${value}"}"
         done
-        [[ -n "${rel}" && -e "${repo_root}/${rel#../../}" ]] && printf '%s\n' "${repo_root}/${rel#../../}"
+        [[ -z "${rel}" || ! -e "${repo_root}/${rel#../../}" ]] || printf '%s\n' "${repo_root}/${rel#../../}"
     done <<< "${rels}"
-    # What: success even when the last test is false
-    # Why: a false && test would become its return value
-    # From: Issue #1683 | PR #1858
-    true
 }
 
 # What: true if a file holds every SOT PSL marker.
@@ -6528,15 +6523,11 @@ backup_manifest() {
             *) ;;
         esac
         dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") || exit $?
-        [[ -d "${dir}" ]] && printf '%s\n' "${dir}"
+        [[ ! -d "${dir}" ]] || printf '%s\n' "${dir}"
         sub=$(prod_state_subdir "${key}") || exit $?
         legacy_dir=$(legacy_state_path "${sub}") || exit $?
-        [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
+        [[ ! -d "${legacy_dir}" ]] || printf '%s\n' "${legacy_dir}"
     done <<< "${keys}"
-    # What: success even when the last test is false
-    # Why: a false && test would become its return value
-    # From: Issue #1683 | PR #2017
-    true
 }
 
 # What: true if child path is inside parent path
@@ -7070,8 +7061,7 @@ The cache volume is always excluded from config backups, since it can be very la
 Full backups additionally include cache directories and the cache volume, which can be very large.
 Restore with: ./setup.sh restore ${archive} ${install_dir}
 EOF
-    write_compressed_tar "${archive}" "${backup_root}" "${stamp}" \
-        || die "Failed to write ${archive} (exit $?)."
+    write_compressed_tar "${archive}" "${backup_root}" "${stamp}" || exit $?
     print_ok "Backup written: ${archive}"
     EXIT_COMPLETE=1
 )
@@ -10038,8 +10028,7 @@ automatic upload is intentionally not part of this tool.
 EOF
 
     archive=$(archive_path "${dest_root}/lancache-ng-issue-logs-${stamp}") || exit $?
-    write_compressed_tar "${archive}" "${dest_root}" "${dest##*/}" \
-        || die "Failed to write ${archive} (exit $?)."
+    write_compressed_tar "${archive}" "${dest_root}" "${dest##*/}" || exit $?
 
     print_ok "Diagnostic bundle written: ${archive}"
     printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "${archive}"
