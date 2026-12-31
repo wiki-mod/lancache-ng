@@ -9194,7 +9194,12 @@ update_code_plan() {
     fi
     require_usable_checkout "${_plan_repo}"
     tag=$(stack_image_tag "${_UPDATE_ENV_FILE}") || exit $?
-    [[ -z "${LANCACHE_SETUP_GIT_REF:-}" ]] || LANCACHE_IMAGE_TAG="${tag}" require_one_code_choice "${_plan_channel}" "${LANCACHE_SETUP_GIT_REF}"
+    # What: a fixed tag of the stack must name the same code
+    # Why: a stored channel word is no choice for this run
+    # From: Issue #1683 | PR #2044
+    if [[ -n "${LANCACHE_SETUP_GIT_REF:-}" ]] && is_fixed_image_tag "${tag}"; then
+        LANCACHE_IMAGE_TAG="${tag}" require_one_code_choice "${_plan_channel}" "${LANCACHE_SETUP_GIT_REF}"
+    fi
     # What: another channel's dir or the old root moves
     # Why: each channel runs the code of its own dir
     # From: Issue #1683 | PR #1858
