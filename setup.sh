@@ -2937,51 +2937,29 @@ secret_generator_output() {
     lines_joined '' "${value}"
 }
 
-# What: generate_secret_value fails on any generator error
-# Why: an empty secret must never be written
+# What: one managed secret, made by its SOT generator
+# Why: only a key of that list is redacted in log bundles
 # From: Issue #1683 | PR #1858
-generate_secret_value() {
-    local name="$1" kind="$2" value chunk managed
-    # What: only a key on managed_secret_env_keys is made
-    # Why: an unlisted key would ship unredacted in bundles
+generate_managed_secret() {
+    local key="$1" owner="$2" row kind value="" chunk
+    row=$(managed_secret_rows "${owner}" "${key}") || exit $?
+    [[ "${row}" == "${key} "?* && "${row}" != *$'\n'* ]] \
+        || die "SOT runtime.managed_secrets needs one ${owner} row for ${key}."
+    kind="${row#"${key} "}"
+    # What: alnum20: letters, digits of base64_32
+    # Why: a UI password a person can type
     # From: Issue #1683 | PR #1858
-    managed=$(managed_secret_env_keys)
-    list_has "${name}" "${managed}" \
-        || die "Secret ${name} is not in managed_secret_env_keys; add it there so log bundles redact it."
-
-    case "${kind}" in
-        alnum20)
-            # What: alnum20: letters, digits of base64_32
-            # Why: a UI password a person can type
-            # From: Issue #1683 | PR #1858
-            value=""
-            while (( ${#value} < 20 )); do
-                chunk=$(secret_generator_output "${name}" base64_32) || exit $?
-                chunk="${chunk//[^A-Za-z0-9]/}"
-                value+="${chunk}"
-            done
-            value="${value:0:20}"
-            ;;
-        *)
-            value=$(secret_generator_output "${name}" "${kind}") || exit $?
-            ;;
-    esac
-
-    [[ -n "${value}" ]] || die "Generated empty secret for ${name}."
-    printf '%s\n' "${value}"
-}
-
-# What: keeps a usable secret, else makes one (SOT owner $3)
-# Why: a new secret locks out services that hold the old one
-# From: Issue #1683 | PR #1858
-get_or_generate_secret() {
-    local key="$1" env_file="$2" owner="$3"
-
-    if [[ -n "${env_file}" ]] && env_key_has_usable_secret "${key}" "${env_file}"; then
-        get_env_var "${key}" "${env_file}"
+    if [[ "${kind}" = alnum20 ]]; then
+        while (( ${#value} < 20 )); do
+            chunk=$(secret_generator_output "${key}" base64_32) || exit $?
+            value+="${chunk//[^A-Za-z0-9]/}"
+        done
+        value="${value:0:20}"
     else
-        generate_managed_secret "${key}" "${owner}"
+        value=$(secret_generator_output "${key}" "${kind}") || exit $?
     fi
+    [[ -n "${value}" ]] || die "Generated empty secret for ${key}."
+    printf '%s\n' "${value}"
 }
 
 # What: dies on values with shell or .env metachars
@@ -4888,14 +4866,13 @@ require_separate_lan_ips() {
 # Why: an operator's real secret is never overwritten
 # From: Issue #1683 | PR #1858
 ensure_secret_env_key() {
-    local key="$1" env_file="$2" owner="$3" value current
-    current=$(get_env_var "${key}" "${env_file}") || exit $?
-    value=$(get_or_generate_secret "${key}" "${env_file}" "${owner}") || exit $?
-    [[ "${value}" != "${current}" ]] || return 0
+    local key="$1" env_file="$2" owner="$3" value
+    ! env_key_has_usable_secret "${key}" "${env_file}" || return 0
     # What: no new secret behind one that .env.local sets
     # Why: the placeholder there would stay in force
     # From: Issue #1683
     die_if_env_local_sets "${key}" "${env_file}"
+    value=$(generate_managed_secret "${key}" "${owner}") || exit $?
     set_env_key "${key}" "${value}" "${env_file}" || exit $?
     print_ok "Generated missing or placeholder secret: ${key}"
 }
@@ -9816,17 +9793,6 @@ managed_secret_rows() {
     local owner="$1" key="${2:-}" rows
     rows=$(lancache_sot_list managed_secrets runtime) || exit $?
     awk -v o="${owner}" -v k="${key}" '$3 == o && (k == "" || $1 == k) { print $1, $2 }' <<< "${rows}"
-}
-
-# What: one managed secret, made by its SOT generator
-# Why: no generator name beside runtime.managed_secrets
-# From: Issue #1683 | PR #1912
-generate_managed_secret() {
-    local key="$1" owner="$2" row
-    row=$(managed_secret_rows "${owner}" "${key}") || exit $?
-    [[ "${row}" == "${key} "?* && "${row}" != *$'\n'* ]] \
-        || die "SOT runtime.managed_secrets needs one ${owner} row for ${key}."
-    generate_secret_value "${key}" "${row#"${key} "}"
 }
 
 # What: true for a managed secret or a secret-shaped key
