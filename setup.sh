@@ -5505,46 +5505,6 @@ checkout_head_tags() {
     git -C "$1" tag --points-at HEAD || die "Failed to list the tags at HEAD of $1 (exit $?)."
 }
 
-# What: vX.Y.Z[-rc.N] from the git tag or the archive tag
-# Why: rc 1 means no tag; rc 2 means found but malformed
-# From: Issue #1683 | PR #1912
-derive_release_archive_image_tag() {
-    local tag tags line joined
-
-    # What: only a checkout that holds the stack counts
-    # Why: a lone setup.sh may lie in any git repository
-    # From: Issue #1683
-    if [[ -e "${SCRIPT_DIR}/.git" && -f "${PROD_COMPOSE}" ]]; then
-        ( require_usable_checkout "${SCRIPT_DIR}" ) || return 2
-        tags=$(checkout_head_tags "${SCRIPT_DIR}") || return 2
-        [[ -n "${tags}" ]] || return 1
-        tag=""
-        while IFS= read -r line; do
-            is_release_tag "${line}" && tag+="${tag:+$'\n'}${line}"
-        done <<< "${tags}"
-        if [[ -z "${tag}" ]]; then
-            joined=$(lines_joined ' ' "${tags}") || exit $?
-            print_error "Invalid release tag from git checkout: ${joined}"
-            return 2
-        fi
-        if [[ "${tag}" == *$'\n'* ]]; then
-            joined=$(lines_joined ' ' "${tag}") || exit $?
-            print_error "Several release tags point at HEAD: ${joined}"
-            return 2
-        fi
-        printf '%s\n' "${tag}"
-        return 0
-    fi
-
-    # What: the tag git wrote into this source archive
-    # Why: the version is the tag; no SOT copy of it
-    # From: Issue #1683 | PR #1858
-    tag="${LANCACHE_ARCHIVE_REF}"
-    [[ "${tag}" != *"Format:"* ]] || return 1
-    is_release_tag "${tag}" || return 1
-    printf '%s\n' "${tag}"
-}
-
 # What: resolves the registry: shell env, .env, then the SOT
 # Why: a bad value would fail only at the first pull
 # From: Issue #1683 | PR #1858
@@ -6140,12 +6100,25 @@ lancache_direct_image_tag() {
 # Why: a malformed tag stops; no tag lets the channel decide
 # From: Issue #1683 | PR #1912
 lancache_release_archive_tag_or_empty() {
-    local tag
-    if tag=$(derive_release_archive_image_tag); then
-        printf '%s\n' "${tag}"
-    elif [[ "$?" = "2" ]]; then
-        die "Cannot derive a valid release image tag from this checkout/archive."
+    local tags tag="" line
+    # What: only a checkout that holds the stack counts
+    # Why: a lone setup.sh may lie in any git repository
+    # From: Issue #1683
+    if [[ -e "${SCRIPT_DIR}/.git" && -f "${PROD_COMPOSE}" ]]; then
+        require_usable_checkout "${SCRIPT_DIR}"
+        tags=$(checkout_head_tags "${SCRIPT_DIR}") || exit $?
+        while IFS= read -r line; do
+            is_release_tag "${line}" && tag+="${tag:+ }${line}"
+        done <<< "${tags}"
+        [[ -n "${tag}" || -z "${tags}" ]] || die "Invalid release tag from git checkout: ${tags//$'\n'/ }"
+        [[ "${tag}" != *" "* ]] || die "Several release tags point at HEAD: ${tag}"
+    elif is_release_tag "${LANCACHE_ARCHIVE_REF}"; then
+        # What: the tag git wrote into this source archive
+        # Why: the version is the tag; no SOT copy of it
+        # From: Issue #1683 | PR #1858
+        tag="${LANCACHE_ARCHIVE_REF}"
     fi
+    printf '%s\n' "${tag}"
 }
 
 # What: a channel's pointer word or a fixed tag
