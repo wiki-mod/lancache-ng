@@ -564,7 +564,7 @@ setting_rule_into() {
     local -n _rule_ref="$1" _set="$2"
     local error="Invalid boot filename (no whitespace, commas, or other .env-unsafe characters: ${ENV_UNSAFE_CHARS_TEXT})" optional=1
     case "$3" in
-        IP_HTTP | LISTEN_IP | DHCP_GATEWAY | DHCP_RANGE_START | DHCP_RANGE_END | UPSTREAM_DHCP_IP)
+        IP_HTTP | LISTEN_IP | DHCP_GATEWAY | UPSTREAM_DHCP_IP)
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address") ;;
         IP_HTTPS) _rule_ref=(is_other_ipv4 "Invalid IPv4 address" 0 "" "${_set[IP_HTTP]:-}") ;;
         LISTEN_IP_HTTPS) _rule_ref=(is_other_ipv4 "Invalid IPv4 address" 0 "" "${_set[LISTEN_IP]:-}") ;;
@@ -576,6 +576,15 @@ setting_rule_into() {
         DHCP_DNS_PRIMARY | DHCP_DNS_SECONDARY | DHCP_RELAY_LOCAL_ADDR | DHCP_PROXY_ROUTER | DHCP_PROXY_BOOT_SERVER)
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address" 1) ;;
         DHCP_SUBNET) _rule_ref=(is_valid_cidr "Invalid CIDR") ;;
+        # What: the pool of Kea lies in its subnet
+        # Why: Kea and the Admin UI refuse any other pool
+        # From: Issue #1683 | PR #2044
+        DHCP_RANGE_START)
+            _rule_ref=(ipv4_in_cidr "Not an IPv4 address in ${_set[DHCP_SUBNET]:-}" 0 "" "${_set[DHCP_SUBNET]:-}") ;;
+        DHCP_RANGE_END)
+            _rule_ref=(is_pool_end "Not an IPv4 address in ${_set[DHCP_SUBNET]:-} from ${_set[DHCP_RANGE_START]:-} on" 0 ""
+                "${_set[DHCP_SUBNET]:-}" "${_set[DHCP_RANGE_START]:-}")
+            ;;
         DHCP_SUBNET_START) _rule_ref=(is_dnsmasq_subnet_start "Not a network address ending in .0" 1) ;;
         # What: Kea needs a network card; dnsmasq takes all
         # Why: without a card Kea opens no socket
@@ -1102,17 +1111,36 @@ host_port() {
     fi
 }
 
+# What: IPv4 $2 as a number into $1
+# Why: subnets and ranges compare as numbers
+# From: Issue #1683 | PR #2044
+ipv4_number_into() {
+    local -n _number_ref="$1"
+    local a b c d
+    IFS=. read -r a b c d <<< "$2" || return $?
+    _number_ref=$(( (a << 24) | (b << 16) | (c << 8) | d ))
+}
+
 # What: true if an IPv4 lies inside an IPv4 CIDR
 # Why: LOOPBACK_NETS names loopback as nets, not as IPs
 # From: Issue #1918 | PR #1858
 ipv4_in_cidr() {
-    local ip="$1" net bits a b c d n m
-    is_valid_ipv4 "${ip}" && ipv4_cidr_split "$2" net bits || return 1
-    IFS=. read -r a b c d <<< "${ip}" || return $?
-    n=$(( (a << 24) | (b << 16) | (c << 8) | d ))
-    IFS=. read -r a b c d <<< "${net}" || return $?
-    m=$(( (a << 24) | (b << 16) | (c << 8) | d ))
+    local net bits n=0 m=0
+    is_valid_ipv4 "$1" && ipv4_cidr_split "$2" net bits || return 1
+    ipv4_number_into n "$1" || return $?
+    ipv4_number_into m "${net}" || return $?
     (( bits == 0 || (n >> (32 - bits)) == (m >> (32 - bits)) ))
+}
+
+# What: true if IPv4 $1 is in CIDR $2 and not before $3
+# Why: Kea refuses a pool that ends before it starts
+# From: Issue #1683 | PR #2044
+is_pool_end() {
+    local n=0 m=0
+    ipv4_in_cidr "$1" "$2" || return 1
+    ipv4_number_into n "$1" || return $?
+    ipv4_number_into m "$3" || return $?
+    (( n >= m ))
 }
 
 # What: true if IP $1 lies in the SOT loopback nets
