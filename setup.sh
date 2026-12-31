@@ -5470,7 +5470,10 @@ die_convergence_kept_paused() {
 # Why: without the logs nobody can find the cause later
 # From: Issue #1683 | PR #2021
 print_recovery_help() {
-    local dir="${1:-${DEFAULT_INSTALL_DIR}}"
+    # What: after a move, the dir the stack came from
+    # Why: the way back leaves no settings in the new one
+    # From: Issue #1683 | PR #2044
+    local dir="${LANCACHE_UPDATE_FROM_INSTALL:-${1:-${DEFAULT_INSTALL_DIR}}}"
     warn_primary_entry
     print_error "Logs for a bug report: sudo ${SETUP_SH} create-logs-for-issue ${dir}"
     print_error "Report the problem with that file at ${LANCACHE_REPO_URL}/issues"
