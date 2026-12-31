@@ -4233,7 +4233,6 @@ migrate_quickstart_install() (
     # From: Issue #1683 | PR #1858
     ensure_ui_password_hash "${SETTINGS_NEW}"
     apply_settings_change
-    SETTINGS_STATE=""
     # What: every quickstart volume has a home in prod
     # Why: data without a target would be left behind
     # From: Issue #1683 | PR #1858
@@ -5775,9 +5774,14 @@ begin_settings_change() {
 # Why: from here on it counts; the exit handler goes back
 # From: Issue #1683 | PR #2044
 apply_settings_change() {
-    [[ "${SETTINGS_STATE}" = new ]] || return 0
-    SETTINGS_STATE=applied
-    with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_BEFORE}" "${SETTINGS_NEW}"
+    if [[ "${SETTINGS_STATE}" = new ]]; then
+        SETTINGS_STATE=applied
+        with_lock "${SETTINGS_FILE}" swap_settings "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" || return $?
+    fi
+    # What: from here on no exit puts the old .env back
+    # Why: keep: a gate failure still has to do that
+    # From: Issue #1683 | PR #2044
+    [[ "${1:-}" = keep ]] || SETTINGS_STATE=""
 }
 
 # What: .env changes since copy $1 go into $2; $2 becomes it
@@ -8036,7 +8040,6 @@ cmd_restore() (
             begin_settings_change "${env_file}"
             migrate_env_for_update "${install_dir}" "${SETTINGS_NEW}" 1 || exit $?
             apply_settings_change
-            SETTINGS_STATE=""
             retire_old_settings "${install_dir}" "${env_file}" || exit $?
         fi
         if compose_stack_available "${install_dir}"; then
@@ -9800,7 +9803,6 @@ perform_stack_update_flow() {
     validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     roll_back_if_stopped "${install_dir}" rollback_stack_update "${install_dir}"
     apply_settings_change
-    SETTINGS_STATE=""
 
     turn_current_when_ready
     local apply_rc=0
@@ -11294,7 +11296,7 @@ apply_env_change_gated() {
     begin_settings_change "${env_file}"
     env_keys_write "${SETTINGS_NEW}" "$@"
     validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
-    apply_settings_change
+    apply_settings_change keep
     print_ok "Updated: ${env_file} (${*%%=*})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" || rc=$?
     finish_gated_change "${rc}" \
@@ -12347,7 +12349,7 @@ cmd_secondary() {
 
     pull_stack_images "${install_dir}" "${secondary_env_file}" "nothing was started or stopped."
     apply_settings_change
-    SETTINGS_STATE="" secondary_env_file="${SETTINGS_FILE}"
+    secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
@@ -13341,7 +13343,7 @@ cmd_install() {
     # From: Issue #1683 | PR #2017
     merge_retired_ui_settings "${INSTALL_DIR}" "${ENV_FILE}" retire || exit $?
     apply_settings_change
-    SETTINGS_STATE="" ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
+    ENV_FILE="${SETTINGS_FILE:-${ENV_FILE}}"
 
     # What: "Start now? n" stops here, units on for boot
     # Why: the stack must still start at the next boot
