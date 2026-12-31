@@ -279,7 +279,12 @@ CHANNEL_CODE_DIR="" CHANNEL_CODE_OLD="" CHANNEL_CODE_IN_PLACE=0
 # What: command of this run and what its command line asks
 # Why: the lock and the messages name the command
 # From: Issue #1683 | PR #1912
-setup_command="" help_asked=0 usage_asked=0 command_help="" channel_problem=""
+setup_command="" COMMAND_LINE=()
+# What: words and switches of the command line, checked
+# Why: run_command reads them once for every command
+# From: Issue #1683 | PR #2044
+ARGS=()
+declare -A OPT=()
 
 # What: sets $1 to ANSI code $3 when fd $2 is a terminal
 # Why: logs and pipes must not get escape codes
@@ -720,26 +725,66 @@ env_flag() {
     bool_word "$1" "${value}"
 }
 
-# What: dies unless setup.sh runs as root; $1 = command
-# Why: one owner of the root check of every command
-# From: Issue #1683 | PR #2017
-require_root() {
-    (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh $1)."
+# What: one command: needs, flags, value flags, words, run
+# Why: every command passes the same gates in one order
+# From: Issue #1683 | PR #2044
+run_command() {
+    local cmd_needs="$1" cmd_flags="$2" cmd_values="$3" cmd_words="$4" cmd_run="$5" cmd_help=0 cmd_rc=0
+    shift 5
+    if [[ "${cmd_words}" != raw ]] && { [[ "${1:-}" = help ]] || list_has --help "$@" || list_has -h "$@"; }; then
+        cmd_help=1
+    elif [[ "${cmd_needs}" = *root* ]]; then
+        (( EUID == 0 )) || die "This command must be run as root (sudo ./setup.sh ${setup_command})."
+        COMMAND_CHANGES_HOST=1
+    fi
+    run_setup_of_ref "${COMMAND_LINE[@]}"
+    load_script_dir_sot
+    ensure_default_install_dir
+    if [[ "${cmd_help}" = 1 ]]; then
+        print_command_help "${setup_command}" || exit $?
+        exit 0
+    fi
+    if [[ "${cmd_words}" = raw ]]; then
+        ARGS=("$@")
+    else
+        read_command_args "${cmd_flags}" "${cmd_values}" "${cmd_words}" "$@"
+    fi
+    # What: a frame for the whole run, before any command
+    # Why: a signal waits for the cleanup of a run
+    # From: Issue #1683 | PR #2017
+    on_exit ""
+    [[ "${cmd_needs}" != *tools* ]] || install_stack_tools
+    "${cmd_run}" "${ARGS[@]}" || cmd_rc=$?
+    [[ "${cmd_needs}" = *status* ]] || cmd_rc=0
+    exit "${cmd_rc}"
 }
 
-# What: root check of command $1 before its first step
-# Why: help and reading commands must work without root
-# From: Issue #1683
-require_root_for_command() {
-    case "$1" in
-        install | install-requirements | update | auto-update | backup | restore | secondary \
-            | update-ip | configure-upstream-dns | reset-to-last-known-good-config | reset-sign-in \
-            | prepare-update | converge-reconcile | converge-tick | openrc-loop)
-            require_root "$1"
-            COMMAND_CHANGES_HOST=1
-            ;;
-        *) ;;
-    esac
+# What: words go to ARGS, switches to OPT; others end it
+# Why: a typo must not be taken for a folder
+# From: Issue #1683 | PR #2044
+read_command_args() {
+    local max="$3" word
+    local -a flags=() values=()
+    read -ra flags <<< "$1" || exit $?
+    read -ra values <<< "$2" || exit $?
+    shift 3
+    while (( $# > 0 )); do
+        word="$1"
+        shift
+        [[ "${word}" != -y ]] || word=--yes
+        if list_has "${word}" "${flags[@]}"; then
+            OPT["${word}"]=1 OPT[last]="${word}"
+        elif list_has "${word}" "${values[@]}"; then
+            require_value "${word}" "${1:-}"
+            OPT["${word}"]="$1"
+            shift
+        elif [[ "${word}" = -* || "${#ARGS[@]}" -ge "${max}" ]]; then
+            print_command_help "${setup_command}" >&2 || exit $?
+            die "Unknown argument: ${word}"
+        else
+            ARGS+=("${word}")
+        fi
+    done
 }
 
 # What: stops at an install or backup from before v0.4.0
@@ -7128,7 +7173,7 @@ backup_cleanup() {
     if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
         print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SCRIPT_DIR}/setup.sh debug ${install_dir}"
     fi
-    rm -rf "${dest}" || print_error "Failed to remove the unfinished backup ${dest} (exit $?)."
+    rm -rf "${unpacked}" || print_error "Failed to remove the unfinished backup ${unpacked} (exit $?)."
     return "${status}"
 }
 
@@ -7165,16 +7210,9 @@ restore_cleanup() {
 # From: Issue #1683 | PR #1858
 cmd_backup() (
     mode="config"
-    backup_root="${BACKUP_ROOT}"
-    install_dir="${DEFAULT_INSTALL_DIR}"
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --full) mode="full"; shift ;;
-            --config) mode="config"; shift ;;
-            --dest) require_value "$1" "${2:-}"; backup_root="$2"; shift 2 ;;
-            *) install_dir="$1"; shift ;;
-        esac
-    done
+    [[ "${OPT["last"]:-}" != --full ]] || mode="full"
+    backup_root="${OPT["--dest"]:-${BACKUP_ROOT}}"
+    install_dir="${1:-${DEFAULT_INSTALL_DIR}}"
     # What: true when an outer run holds the lock already
     # Why: a backup inside an update leaves its steps to it
     # From: Issue #1683 | PR #2017
@@ -7191,7 +7229,7 @@ cmd_backup() (
     stack_stopped=0
     stack_was_running=0
     stamp=$(utc_stamp) || exit $?
-    dest="${backup_root}/${stamp}"
+    unpacked="${backup_root}/${stamp}"
     # What: backup packs with the best present compressor
     # Why: zstd -T0 uses all cores; gzip uses only one
     # From: Issue #1683
@@ -7199,21 +7237,21 @@ cmd_backup() (
     mkdir -p "${backup_root}" || die "Failed to create ${backup_root} (exit $?)."
     umask 077 || exit $?
     on_exit backup_cleanup
-    mkdir -p "${dest}/rootfs" || die "Failed to create ${dest}/rootfs (exit $?)."
+    mkdir -p "${unpacked}/rootfs" || die "Failed to create ${unpacked}/rootfs (exit $?)."
 
     print_step "Creating ${mode} backup"
     manifest=$(backup_manifest "${install_dir}" "${mode}") \
         || die "Cannot list the paths to back up from ${install_dir} (exit $?)."
-    sort -u <<< "${manifest}" > "${dest}/manifest.txt" \
-        || die "Failed to write ${dest}/manifest.txt (exit $?)."
+    sort -u <<< "${manifest}" > "${unpacked}/manifest.txt" \
+        || die "Failed to write ${unpacked}/manifest.txt (exit $?)."
     while IFS= read -r path; do
         [[ -e "${path}" ]] || continue
         if path_is_inside "${backup_root}" "${path}"; then
             die "Backup destination must not be inside included path: ${path}"
         fi
-    done < "${dest}/manifest.txt" || exit $?
+    done < "${unpacked}/manifest.txt" || exit $?
 
-    record_image_revisions "${install_dir}" "${dest}/image-revisions.txt"
+    record_image_revisions "${install_dir}" "${unpacked}/image-revisions.txt"
     # What: a lone backup only stops its own install
     # Why: in an update or migration, the update has checked
     # From: Issue #1683 | PR #2020
@@ -7233,12 +7271,12 @@ cmd_backup() (
     while IFS= read -r path; do
         [[ -e "${path}" ]] || continue
         rel="${path#/}"
-        copy_with_attributes "${path}" "${dest}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+        copy_with_attributes "${path}" "${unpacked}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
         print_ok "Included: ${path}"
-    done < "${dest}/manifest.txt" || exit $?
-    backup_compose_volumes "${install_dir}" "${dest}/docker-volumes" "${mode}"
+    done < "${unpacked}/manifest.txt" || exit $?
+    backup_compose_volumes "${install_dir}" "${unpacked}/docker-volumes" "${mode}"
 
-    cat > "${dest}/README.txt" <<EOF || die "Failed to write ${dest}/README.txt."
+    cat > "${unpacked}/README.txt" <<EOF || die "Failed to write ${unpacked}/README.txt."
 LanCache-NG backup created at ${stamp} UTC
 Mode: ${mode}
 ${BACKUP_DIR_LINE}: ${install_dir}
@@ -9222,7 +9260,7 @@ perform_stack_update_flow() {
         [[ "${plan_action}" != move ]] || ! install_dir_is prod "${install_dir}" \
             || prepare_code_move "${install_dir}" "${plan_repo}" "${plan_target}"
         print_step "Creating pre-update rollback backup"
-        if ! ( cmd_backup --config "${install_dir}" ); then
+        if ! ( cmd_backup "${install_dir}" ); then
             die "Pre-update rollback backup failed; no update step ran."
         fi
     fi
@@ -10103,16 +10141,9 @@ logbundle_host_path_listing() {
 # Why: its EXIT trap reads the state; nothing leaks out
 # From: Issue #1683 | PR #1858
 cmd_create_logs_for_issue() (
-    local install_dir="${DEFAULT_INSTALL_DIR}"
-    local dest_root="${BACKUP_ROOT}"
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --dest) require_value "$1" "${2:-}"; dest_root="$2"; shift 2 ;;
-            *) install_dir="$1"; shift ;;
-        esac
-    done
-    install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
-    dest_root=$(realpath -m "${dest_root}") || exit $?
+    local install_dir dest_root dest
+    install_dir=$(resolve_stack_dir_checked "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
+    dest_root=$(realpath -m "${OPT["--dest"]:-${BACKUP_ROOT}}") || exit $?
 
     local env_file="" state_dir=""
     stack_env_context "${install_dir}" env_file state_dir
@@ -10262,38 +10293,20 @@ EOF
     printf '\n%sAttach this file to your GitHub issue:%s %s\n\n' "${BOLD}" "${RESET}" "${archive}"
 )
 
-# What: takes --yes or -y out of the arguments
-# Why: the option may stand at any place
-# From: Issue #1683
-split_yes_option() {
-    local -n _yes_ref="$1" _rest_ref="$2"
-    local arg
-    shift 2
-    _yes_ref=0 _rest_ref=()
-    for arg in "$@"; do
-        case "${arg}" in
-            --yes|-y) _yes_ref=1 ;;
-            *) _rest_ref+=("${arg}") ;;
-        esac
-    done
-}
-
 # What: rolls the stack, Kea or a zone back to a state
 # Why: works when the Admin UI is unreachable
 # From: Issue #1683 | PR #1858
 cmd_reset_to_last_known_good_config() {
-    local service="" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes=0
-    local -a positional=()
-    split_yes_option assume_yes positional "$@"
+    local service="${1:-}" install_dir="${DEFAULT_INSTALL_DIR}" snapshot_id="" zone="" assume_yes="${OPT["--yes"]:-0}"
+    local -a rest=("${@:2}")
     # What: users name a service either way
     # Why: one name from here on; pdns is dns, dhcp is kea
     # From: Issue #1683 | PR #1912
-    case "${positional[0]:-}" in
+    case "${service}" in
         pdns) service=dns ;;
         dhcp) service=kea ;;
-        *) service="${positional[0]:-}" ;;
+        *) ;;
     esac
-    local -a rest=("${positional[@]:1}")
     # What: the next word is install-dir if it is a path
     # Why: install-dir is optional; zones and ids hold no /
     # From: Issue #1683 | PR #2017
@@ -10778,14 +10791,12 @@ apply_env_change_gated() {
 # Why: a locked-out user needs a way back in
 # From: Issue #1683 | PR #1985
 cmd_reset_sign_in() {
-    local install_dir="${DEFAULT_INSTALL_DIR}" assume_yes=0 env_file ui_svc
+    local install_dir assume_yes="${OPT["--yes"]:-0}" env_file ui_svc
     # What: hash and password out, open UI on in the .env
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2020
-    local -a positional=() changes=(UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true)
-    split_yes_option assume_yes positional "$@"
-    (( ${#positional[@]} == 0 )) || install_dir="${positional[-1]}"
-    install_dir=$(resolve_stack_dir "${install_dir}") || exit $?
+    local -a changes=(UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true)
+    install_dir=$(resolve_stack_dir "${1:-${DEFAULT_INSTALL_DIR}}") || exit $?
     require_primary_dir reset-sign-in "${install_dir}"
     env_file=$(require_stack_env_file "${install_dir}" write) || exit $?
     require_env_changes_apply "${env_file}" "${changes[@]}"
@@ -11359,7 +11370,8 @@ read_secondary_kit() {
 # Why: it must not modify the primary host
 # From: Issue #1683 | PR #1858
 cmd_secondary() {
-    local primary="" token="" name="" ip_http="" stored_ip_http="" listen_ip="" ip_https="" listen_ip_https="" rotate=0
+    local primary="${OPT["--primary"]:-}" token="${OPT["--token"]:-}" name="${OPT["--name"]:-}" rotate="${OPT["--rotate"]:-0}"
+    local listen_ip="${OPT["--listen-ip"]:-}" listen_ip_https="${OPT["--listen-ip-https"]:-}" ip_http="" stored_ip_http="" ip_https=""
     local response ddns_tsig_key tag_input secondary_rule_text
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
@@ -11367,45 +11379,6 @@ cmd_secondary() {
     local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
     local secondary_zones local_reverse
-
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --primary)
-                require_value "$1" "${2:-}"
-                primary="$2"
-                shift 2
-                ;;
-            --token)
-                require_value "$1" "${2:-}"
-                token="$2"
-                shift 2
-                ;;
-            --name)
-                require_value "$1" "${2:-}"
-                name="$2"
-                shift 2
-                ;;
-            --listen-ip)
-                require_value "$1" "${2:-}"
-                listen_ip="$2"
-                shift 2
-                ;;
-            --listen-ip-https)
-                require_value "$1" "${2:-}"
-                listen_ip_https="$2"
-                shift 2
-                ;;
-            --rotate)
-                rotate=1
-                shift
-                ;;
-            *)
-                print_command_help secondary >&2 || exit $?
-                die "Unknown argument: $1"
-                ;;
-        esac
-    done
-
     # What: the token from the environment, then unset
     # Why: argv shows it to every user; no child needs it
     # From: Issue #1683
@@ -12036,6 +12009,25 @@ UI_SESSION_TTL_SECONDS
 EOF
 }
 
+# What: walks the wizard; prints its questions, asks none
+# Why: the walk uses the real wizard branch logic
+# From: Issue #1683 | PR #1858
+cmd_list_prompts() {
+    WIZARD_INTROSPECT_MODE=1
+    if [[ -n "${1:-}" ]]; then
+        [[ -f "$1" ]] || die "Answers file not found: $1"
+        # What: fd 9 is opened once for the answers file
+        # Why: no nested re-exec can reuse fd 9
+        # From: Issue #1683 | PR #1858
+        exec 9<"$1" || exit $?
+        WIZARD_INTROSPECT_ANSWERS_FD=9
+    fi
+    # What: no channel is given, so the walk asks for it
+    # Why: the question belongs to the printed sequence
+    # From: Issue #1683 | PR #1858
+    cmd_install ""
+}
+
 # What: first-user production flow, linear and readable
 # Why: containers may start only with a complete config
 # From: Issue #1683 | PR #1858
@@ -12053,6 +12045,13 @@ cmd_install() {
     # Why: rules, overview and first .env read one place
     # From: Issue #1683 | PR #2044
     local -A answer=([IP_HTTPS]="" [KEA_DATA_DIR]="" [UI_AUTH_USER]="" [UI_AUTH_PASSWORD_HASH]="")
+    # What: "install <channel>" picks the channel
+    # Why: one-liner needs no env var or prompt
+    # From: Issue #1683
+    if [[ -n "${1:-}" ]]; then
+        word=$(is_offered_channel "$1") || die "Not a channel${word:+: ${word}}"
+        export LANCACHE_IMAGE_CHANNEL="$1"
+    fi
     print_title_box "Initial Setup"
     printf "  This script sets up LanCache-NG and starts all containers.\n"
     printf "  After: ./setup.sh update  |  ./setup.sh debug  |  ./setup.sh update-ip\n"
@@ -12112,7 +12111,7 @@ cmd_install() {
     # Why: compose files and images from one ref at once
     # From: Issue #1683 | PR #1858
     if [[ "${WIZARD_INTROSPECT_MODE}" != "1" ]]; then
-        install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" "$@"
+        install_repo_follow_channel "${LANCACHE_IMAGE_CHANNEL}" install "$@"
     fi
 
     # What: the stack runs from this checkout's deploy/prod
@@ -12767,149 +12766,54 @@ cmd_install() {
 
 ansi_for_fd BOLD 1 1; ansi_for_fd RESET 1 0
 
-# What: maps old command spellings to their names
-# Why: docs/README.md still names --reconfigure
-# From: Issue #1683 | PR #1912
+# What: every command once: needs, flags, value flags, words
+# Why: root check, help, typos and start read one line
+# From: Issue #1683 | PR #2044
+COMMAND_LINE=("$@")
 setup_command="${1:-}"
 case "${setup_command}" in
-    --secondary) setup_command=secondary ;;
-    --reconfigure|reconfigure) setup_command=update-ip ;;
-    install-requirements-primary|install-requirements-secondary)
-        setup_command=install-requirements ;;
-    *) ;;
-esac
-# What: "<command> --help" asks print_command_help
-# Why: help needs no root
-# From: Issue #1683 | PR #1912
-help_asked=0
-[[ "${2:-}" != "--help" && "${2:-}" != "help" ]] || help_asked=1
-if [[ "${setup_command}" = secondary ]]; then
-    ! list_has -h "${@:2}" || help_asked=1
-    ! list_has --help "${@:2}" || help_asked=1
-fi
-[[ "${help_asked}" = 1 ]] \
-    && [[ ! "${setup_command}" =~ ^(compose|prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]] \
-    || help_asked=0
-# What: no command or help prints the help, changes nothing
-# Why: only the explicit install command installs
-# From: Issue #1683 | PR #1858
-usage_asked=0
-[[ ! "${setup_command}" =~ ^(|help|--help|-h)$ ]] || usage_asked=1
-if [[ "${usage_asked}" = 1 && ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]]; then
-    print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?
-    exit 0
-fi
-[[ "${help_asked}" = 1 ]] || require_root_for_command "${setup_command}"
-[[ "${usage_asked}" = 1 ]] || run_setup_of_ref "$@"
-load_script_dir_sot
-# What: DEFAULT_INSTALL_DIR is set before any command
-# Why: the help and every command read it
-# From: Issue #1683 | PR #1912
-ensure_default_install_dir
-if [[ "${usage_asked}" = 1 ]]; then
-    print_usage || exit $?
-    exit 0
-fi
-# What: a command without help text runs as without --help
-# Why: its root check comes from here
-# From: Issue #1683
-if [[ "${help_asked}" = 1 ]]; then
-    command_help=$(print_command_help "${setup_command}") || exit $?
-    if [[ -n "${command_help}" ]]; then
-        printf '%s\n' "${command_help}" || exit $?
-        exit 0
-    fi
-    require_root_for_command "${setup_command}"
-fi
-# What: a frame for the whole run, before any command
-# Why: a signal waits for the cleanup of a running command
-# From: Issue #1683 | PR #2017
-on_exit ""
-# What: all programs setup.sh needs, for every command here
-# Why: installed once; timers run on a host set up before
-# From: Issue #1683 | PR #2044
-if [[ "${COMMAND_CHANGES_HOST}" = 1 && ! "${setup_command}" =~ ^(prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]]; then
-    install_stack_tools
-fi
-# What: runs the subcommand named in the first argument
-# Why: the install flow below runs only for install
-# From: Issue #1683 | PR #1858
-case "${setup_command}" in
-    install)
-        # What: "install <channel>" picks the channel
-        # Why: one-liner needs no env var or prompt
-        # From: Issue #1683
-        if [[ -n "${2:-}" ]]; then
-            channel_problem=$(is_offered_channel "$2") \
-                || die "Not a channel${channel_problem:+: ${channel_problem}}"
-            export LANCACHE_IMAGE_CHANNEL="$2"
+    # What: no command or help: prints help, changes nothing
+    # Why: only the explicit install command installs
+    # From: Issue #1683 | PR #1858
+    "" | help | --help | -h)
+        if [[ ! -f "${SCRIPT_DIR}/${LANCACHE_SOT}" ]]; then
+            print_usage "LANCACHE_STATE_DIR in ${LANCACHE_SOT}" || exit $?
+            exit 0
         fi
+        load_script_dir_sot
+        ensure_default_install_dir
+        print_usage || exit $?
         ;;
-    list-prompts)
-        # What: list-prompts records, then falls through
-        # Why: the walk uses the real wizard branch logic
-        # From: Issue #1683 | PR #1858
-        WIZARD_INTROSPECT_MODE=1
-        if [[ -n "${2:-}" ]]; then
-            [[ -f "$2" ]] || die "Answers file not found: $2"
-            # What: fd 9 is opened once for the answers file
-            # Why: no nested re-exec can reuse fd 9
-            # From: Issue #1683 | PR #1858
-            exec 9<"$2" || exit $?
-            WIZARD_INTROSPECT_ANSWERS_FD=9
-        fi
+    install) run_command "root tools status" "" "" 1 cmd_install "${@:2}" ;;
+    install-requirements | install-requirements-primary | install-requirements-secondary)
+        setup_command=install-requirements
+        run_command "root tools" "" "" 0 cmd_install_requirements "${@:2}"
         ;;
-    install-requirements)
-        cmd_install_requirements; exit 0 ;;
-    update)
-        [[ "${LANCACHE_UPDATE_RESUMED:-0}" != 1 ]] || on_exit resume_convergence
-        cmd_update "${2:-}"; exit 0 ;;
-    auto-update)
-        cmd_auto_update "${2:-}"; exit 0 ;;
-    prepare-update)
-        # What: internal-only; not in the usage text
-        # Why: the update of the running code calls it
-        # From: Issue #1683 | PR #2017
-        cmd_prepare_update "$2"; exit 0 ;;
-    converge-reconcile)
-        # What: internal-only; not in the usage text
-        # Why: units written by older setup.sh still call it
-        # From: Issue #1683 | PR #1858
-        cmd_converge_reconcile "${2:-}"; exit 0 ;;
-    converge-tick)
-        # What: internal-only; not in the usage text
-        # Why: the converge service and OpenRC loop call it
-        # From: Issue #819
-        cmd_converge_tick "${2:-}"; exit $? ;;
-    openrc-loop)
-        # What: internal-only; not in the usage text
-        # Why: the OpenRC loop services call it
-        # From: Issue #1683 | PR #1858
-        shift; cmd_openrc_loop "$@"; exit 0 ;;
-    compose)
-        # What: docker compose for the stack; also for units
-        # Why: compose always needs the stack's file list
-        # From: Issue #1683 | PR #1858
-        shift; cmd_compose "$@" || exit $?; exit 0 ;;
-    debug)
-        cmd_debug "${2:-}"; exit 0 ;;
-    create-logs-for-issue)
-        shift; cmd_create_logs_for_issue "$@" || exit $?; exit 0 ;;
-    backup)
-        shift; cmd_backup "$@" || exit $?; exit 0 ;;
-    restore)
-        shift; cmd_restore "$@" || exit $?; exit 0 ;;
-    secondary)
-        shift; cmd_secondary "$@"; exit 0 ;;
-    update-ip)
-        cmd_update_ip "${2:-}"; exit 0 ;;
-    configure-upstream-dns)
-        cmd_configure_upstream_dns "${2:-}"; exit 0 ;;
-    reset-to-last-known-good-config)
-        shift; cmd_reset_to_last_known_good_config "$@"; exit 0 ;;
-    reset-sign-in)
-        shift; cmd_reset_sign_in "$@"; exit 0 ;;
-    *)           die "Unknown command: $1. Run './setup.sh --help' for available commands." ;;
+    list-prompts) run_command "status" "" "" 1 cmd_list_prompts "${@:2}" ;;
+    update) run_command "root tools" "" "" 1 cmd_update "${@:2}" ;;
+    auto-update) run_command "root tools" "" "" 1 cmd_auto_update "${@:2}" ;;
+    secondary | --secondary)
+        setup_command=secondary
+        run_command "root tools" "--rotate" "--primary --token --name --listen-ip --listen-ip-https" 0 cmd_secondary "${@:2}"
+        ;;
+    update-ip | reconfigure | --reconfigure)
+        setup_command=update-ip
+        run_command "root tools" "" "" 1 cmd_update_ip "${@:2}"
+        ;;
+    configure-upstream-dns) run_command "root tools" "" "" 1 cmd_configure_upstream_dns "${@:2}" ;;
+    reset-sign-in) run_command "root tools" "--yes" "" 1 cmd_reset_sign_in "${@:2}" ;;
+    reset-to-last-known-good-config) run_command "root tools" "--yes" "" 4 cmd_reset_to_last_known_good_config "${@:2}" ;;
+    backup) run_command "root tools status" "--full --config" "--dest" 1 cmd_backup "${@:2}" ;;
+    restore) run_command "root tools status" "" "" 2 cmd_restore "${@:2}" ;;
+    debug) run_command "" "" "" 1 cmd_debug "${@:2}" ;;
+    create-logs-for-issue) run_command "status" "" "--dest" 1 cmd_create_logs_for_issue "${@:2}" ;;
+    # What: compose and the calls of units and older code
+    # Why: their words go on unread; timers install nothing
+    # From: Issue #1683 | PR #2044
+    compose) run_command "status" "" "" raw cmd_compose "${@:2}" ;;
+    prepare-update) run_command "root" "" "" raw cmd_prepare_update "${@:2}" ;;
+    converge-reconcile) run_command "root" "" "" raw cmd_converge_reconcile "${@:2}" ;;
+    converge-tick) run_command "root status" "" "" raw cmd_converge_tick "${@:2}" ;;
+    openrc-loop) run_command "root" "" "" raw cmd_openrc_loop "${@:2}" ;;
+    *) die "Unknown command: $1. Run './setup.sh --help' for available commands." ;;
 esac
-
-cmd_install "$@"
