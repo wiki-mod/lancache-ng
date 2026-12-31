@@ -2173,7 +2173,7 @@ apt_has_compose_v2() {
 verify_docker_installation() {
     local out
     command_available docker \
-        || die "Docker client binary is missing after installation."
+        || die "Docker client binary is missing after installation. Install the Docker client by hand, then rerun setup.sh."
 
     out=$(compose_v2_version) \
         || die "Docker Compose v2 is missing after installation (exit $?): ${out}"
@@ -2184,23 +2184,6 @@ verify_docker_installation() {
 # From: Issue #1683
 compose_v2_version() {
     docker compose version 2>&1
-}
-
-# What: installs docker-cli only if docker is still missing
-# Why: Trixie's docker.io has no /usr/bin/docker
-# From: Issue #1683 | PR #1858
-ensure_apt_docker_client() {
-    if command_available docker; then
-        return 0
-    fi
-
-    if apt_package_available "${APT_DOCKER_CLI}"; then
-        print_warn "${APT_DOCKER_ENGINE} did not provide /usr/bin/docker; installing ${APT_DOCKER_CLI} for the Docker client."
-        apt_install "${APT_DOCKER_CLI}"
-    fi
-
-    command_available docker \
-        || die "Docker client binary is missing after installation. Install ${APT_DOCKER_CLI} or ${DOCKER_CE_CLI} manually, then rerun setup.sh."
 }
 
 # What: one os-release field, empty if absent
@@ -2321,8 +2304,9 @@ install_docker_apt() {
     # What: falls back to docker-cli for the distro engine
     # Why: Trixie ships the client in docker-cli
     # From: Issue #1683 | PR #1858
-    if [[ "${docker_packages[0]}" = "${APT_DOCKER_ENGINE}" ]]; then
-        ensure_apt_docker_client
+    if [[ "${docker_packages[0]}" = "${APT_DOCKER_ENGINE}" ]] && ! command_available docker && apt_package_available "${APT_DOCKER_CLI}"; then
+        print_warn "${APT_DOCKER_ENGINE} did not provide /usr/bin/docker; installing ${APT_DOCKER_CLI} for the Docker client."
+        apt_install "${APT_DOCKER_CLI}"
     fi
 }
 
