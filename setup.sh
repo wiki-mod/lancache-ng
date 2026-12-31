@@ -847,7 +847,7 @@ is_valid_ipv4() {
 is_other_ipv4() {
     is_valid_ipv4 "$1" || return 1
     [[ "$1" = "$2" ]] || return 0
-    printf '%s is already in use for HTTP mode; HTTPS needs a second one\n' "$1"
+    printf '%s is already the other IP; HTTP and HTTPS need one each\n' "$1"
     return 1
 }
 
@@ -1674,7 +1674,7 @@ choose_bind_ip() {
 
         asked="${_bind_ref}"
         free_bind_ip_into suggestion "${asked}" "$2" moving "${own}" "${loopback}"
-        ask_checked "$1" "Use another bind IP" "${suggestion:-${_bind_ref}}" is_valid_ipv4 "Invalid IPv4 address"
+        ask_checked "$1" "Use another bind IP" "${suggestion:-${_bind_ref}}" is_other_ipv4 "Invalid IPv4 address" 0 "" "${6:-}"
         for i in "${!_bind_all[@]}"; do
             [[ "${_bind_all[i]% *}" != "${asked}" ]] || _bind_all[i]="${_bind_ref} ${_bind_all[i]#* }"
         done
@@ -1710,21 +1710,21 @@ own_binds_into() {
     printf -v _ob_ref '%s\n' "${_ob_rows[@]}"
 }
 
-# What: free ports for the LAN IPs $1 (http) and $2 (https)
-# Why: install and update-ip check binds $3 the same way
-# From: Issue #1683 | PR #2017
-choose_lan_binds() {
-    local -n _lb_binds="$3"
-    choose_bind_ip "$1" "$3" "$4" "nothing was changed."
-    if [[ -n "${!2}" ]]; then
-        # What: equal IPs stop before the second question
-        # Why: its answer would move the binds of both
-        # From: Issue #1683
-        require_separate_lan_ips "${!1}" "${!2}" IP_HTTP IP_HTTPS
-        choose_bind_ip "$2" "$3" "$4" "nothing was changed."
-        require_separate_lan_ips "${!1}" "${!2}" IP_HTTP IP_HTTPS
+# What: settles IPs $1 and $2 (keys $3 $4): free, distinct
+# Why: install, update-ip and secondary choose them alike
+# From: Issue #1683 | PR #2044
+choose_addresses() {
+    local first="$1" second="$2" own="$5" hint="$6" loopback="$7" other=""
+    local -a binds=() keys=("$3=${!1}")
+    if [[ -n "${second}" ]]; then
+        other="${!second}"
+        keys+=("$4=${other}")
     fi
-    require_free_binds "$4" "${_lb_binds[@]}"
+    [[ -z "${other}" ]] || require_separate_lan_ips "${!first}" "${other}" "$3" "$4"
+    stack_binds_into binds "${@:8:2}" "${keys[@]}" "${@:10}" || exit $?
+    choose_bind_ip "${first}" binds "${own}" "${hint}" "${loopback}" "${other}"
+    [[ -z "${other}" ]] || choose_bind_ip "${second}" binds "${own}" "${hint}" "${loopback}" "${!first}"
+    require_free_binds "${own}" "${binds[@]}"
 }
 
 # What: validates IPv4 CIDR with prefix 1-32
@@ -4905,21 +4905,6 @@ require_lan_ip() {
 require_separate_lan_ips() {
     require_lan_ip "$1" "$3"
     is_other_ipv4 "$2" "$1" > /dev/null || die "$4 must be an IPv4 address other than $3: $2"
-}
-
-# What: checks and picks the https bind of a secondary
-# Why: http and https DNS cannot share one address
-# From: Issue #1683 | PR #2017
-secondary_https_bind() {
-    local -n _hb_ref="$1"
-    local http_bind="$2" own="$4" stack="${PROD_STACK_DIR}" role
-    require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
-    role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    stack_binds_into "$3" "${stack}" "" "DNS_REPLICATION_ROLE=${role}" "DNS_SECONDARY_NAME=$5" \
-        "IP_HTTP=${http_bind}" "LISTEN_IP=${http_bind}" "LISTEN_IP_HTTPS=${_hb_ref}" || exit $?
-    choose_bind_ip "$1" "$3" "${own}" "re-run with --listen-ip-https <ip> or free the ports." 1
-    require_separate_lan_ips "${http_bind}" "${_hb_ref}" "the http bind IP" "the https bind IP"
-    print_ok "Secondary https DNS bind IP: ${_hb_ref}"
 }
 
 # What: sets a secret only if no usable value exists
@@ -10870,14 +10855,12 @@ cmd_update_ip() {
     # Why: a busy one fails only at container start
     # From: Issue #1683 | PR #2017
     local own_binds="" new_ui_bind_ip="${current_ui_bind_ip}"
-    local -a binds=()
     if [[ -n "${current_ip_http}" ]]; then
         own_binds_into own_binds "${install_dir}" "${deploy_env}"
     fi
     [[ "${current_ui_bind_ip}" != "${current_ip_http}" ]] || new_ui_bind_ip="${new_ips[IP_HTTP]}"
-    stack_binds_into binds "${install_dir}" "${deploy_env}" "IP_HTTP=${new_ips[IP_HTTP]}" \
-        "IP_HTTPS=${new_ips[IP_HTTPS]}" "UI_BIND_IP=${new_ui_bind_ip}" || exit $?
-    choose_lan_binds "new_ips[IP_HTTP]" "new_ips[IP_HTTPS]" binds "${own_binds}"
+    choose_addresses "new_ips[IP_HTTP]" "new_ips[IP_HTTPS]" IP_HTTP IP_HTTPS "${own_binds}" "nothing was changed." 0 \
+        "${install_dir}" "${deploy_env}" "UI_BIND_IP=${new_ui_bind_ip}"
 
     printf "\n"
     print_ip_block "New configuration" "${new_ips[IP_HTTP]}" "${new_ips[IP_HTTPS]}"
@@ -11639,25 +11622,20 @@ cmd_secondary() {
     # Why: its own running container holds them
     # From: Issue #1683
     local own_binds="" bind_role
-    local -a binds=()
     bind_role=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
     if [[ "${rotate}" -eq 1 && -n "${stored_listen}" ]]; then
         own_binds_into own_binds "${install_dir}" "${existing_env_file}" \
             "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${stored_listen}"
     fi
-    stack_binds_into binds "${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" \
-        "DNS_SECONDARY_NAME=${name}" "IP_HTTP=${listen_ip}" "LISTEN_IP=${listen_ip}" || exit $?
-    choose_bind_ip listen_ip binds "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1
+    local -a fixed=("${install_dir}" "" "DNS_REPLICATION_ROLE=${bind_role}" "DNS_SECONDARY_NAME=${name}")
+    choose_addresses listen_ip "" LISTEN_IP "" "${own_binds}" "re-run with --listen-ip <ip> or free the ports." 1 "${fixed[@]}" "IP_HTTP=${listen_ip}"
     print_ok "Secondary DNS bind IP: ${listen_ip}"
     ip_https=$(json_value .primary_https "${kit}") || die "${bad_response}"
     if [[ -z "${ip_https}" ]]; then
         [[ -z "${https_kept}" ]] || print_warn "The primary has no HTTPS any more; the second DNS IP ${https_kept} is not used."
         [[ -z "${listen_ip_https}" ]] \
             || die "--listen-ip-https needs HTTPS on the primary, and the primary has none."
-    elif listen_ip_https="${listen_ip_https:-${https_kept}}"; [[ -n "${listen_ip_https}" ]]; then
-        require_lan_ip "${listen_ip_https}" --listen-ip-https
-        secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
-    elif [[ "${tty}" = 1 ]]; then
+    elif listen_ip_https="${listen_ip_https:-${https_kept}}"; [[ -z "${listen_ip_https}" && "${tty}" = 1 ]]; then
         # What: https asked with the other questions
         # Why: no change before all answers are known
         # From: Issue #1683
@@ -11668,14 +11646,17 @@ cmd_secondary() {
             printf '\n  %sSecond DNS IP of this secondary%s: HTTPS clients enter it as their DNS server;\n' "${BOLD}" "${RESET}"
             printf '  it must differ from %s.\n\n' "${listen_ip}"
             ask_checked listen_ip_https "Second DNS IP of this secondary (HTTPS clients)" "${https_listen_default}" is_other_ipv4 "Invalid IPv4 address" 0 "" "${listen_ip}"
-            secondary_https_bind listen_ip_https "${listen_ip}" binds "${own_binds}" "${name}"
         fi
+    fi
+    if [[ -n "${listen_ip_https}" ]]; then
+        choose_addresses listen_ip listen_ip_https LISTEN_IP LISTEN_IP_HTTPS "${own_binds}" "re-run with --listen-ip-https <ip> or free the ports." 1 \
+            "${fixed[@]}" "IP_HTTP=${listen_ip}"
+        print_ok "Secondary https DNS bind IP: ${listen_ip_https}"
     fi
     # What: no second DNS IP means no HTTPS here
     # Why: HTTPS stays optional; IP_HTTPS only with its bind
     # From: Issue #1683 | PR #2020
     [[ -n "${listen_ip_https}" ]] || ip_https=""
-    require_free_binds "${own_binds}" "${binds[@]}"
     # What: missing bind IPs are added after all answers
     # Why: no change before all answers; asks as the primary
     # From: Issue #1683
@@ -12088,7 +12069,7 @@ cmd_install() {
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
     local DNS_UPSTREAM_SERVERS DNS_UPSTREAM_ZONES DNS_UPSTREAM_UNSIGNED_ZONES
-    local -a extra_entries lan_zones binds=()
+    local -a extra_entries lan_zones
     # What: the answers, by the name of their .env key
     # Why: rules, overview and first .env read one place
     # From: Issue #1683 | PR #2044
@@ -12230,8 +12211,7 @@ cmd_install() {
         if [[ -n "${keep_ip_http}" ]]; then
             own_binds_into own_binds "${INSTALL_DIR}" "${ENV_FILE}"
         fi
-        stack_binds_into binds "${INSTALL_DIR}" "" "IP_HTTP=${answer[IP_HTTP]}" "IP_HTTPS=${answer[IP_HTTPS]}" || exit $?
-        choose_lan_binds "answer[IP_HTTP]" "answer[IP_HTTPS]" binds "${own_binds}"
+        choose_addresses "answer[IP_HTTP]" "answer[IP_HTTPS]" IP_HTTP IP_HTTPS "${own_binds}" "nothing was changed." 0 "${INSTALL_DIR}" ""
     fi
     word=disabled
     [[ "${answer[HTTPS_ENABLED]}" != 1 ]] || word="enabled (second IP ${answer[IP_HTTPS]})"
