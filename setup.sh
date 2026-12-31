@@ -8807,22 +8807,6 @@ wait_for_whole_stack() {
     wait_for_stack_health "$((wait_services + wait_ui))" "${started_services[@]}"
 }
 
-# What: the update's health gate after a first start
-# Why: a started container does not answer yet
-# From: Issue #1683 | PR #1980
-started_stack_health_gate() {
-    local rc=0
-    print_step "Waiting for healthy containers"
-    wait_for_whole_stack "$1" "$2" || rc=$?
-    [[ "${rc}" -ne 2 ]] || die "Cannot check the stack in $1 without its service list."
-    if [[ "${rc}" -eq 0 ]]; then
-        print_ok "All containers are healthy"
-        return 0
-    fi
-    print_warn "See: ${SCRIPT_DIR}/setup.sh debug, or docker logs <container>"
-    return 1
-}
-
 # What: restores the newest pre-update config backup
 # Why: reuses cmd_restore instead of a second rollback path
 # From: Issue #1683 | PR #1858
@@ -8956,18 +8940,20 @@ start_admin_ui() {
 apply_stack_update_ordered() {
     local install_dir="$1"
     local -a all_services other_services rollback=("${@:2}")
-    [[ "${#rollback[@]}" -gt 0 ]] || rollback=(rollback_stack_update "${install_dir}")
-    local svc wait_services wait_ui ui_svc
+    local svc wait_services wait_ui ui_svc has_ui=0 start=${SECONDS} spare=0
 
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
     wait_services=$(prod_env_default SETUP_HEALTH_WAIT_SERVICES_SECONDS) || exit $?
     wait_ui=$(prod_env_default SETUP_HEALTH_WAIT_UI_SECONDS) || exit $?
     stack_services_into all_services "${install_dir}" "${_UPDATE_ENV_FILE}" \
         || die "Cannot list the services of ${install_dir} (exit $?); nothing was started."
+    # What: the Admin UI, if this role has one, goes first
+    # Why: it writes the configs; time it spares goes on
+    # From: Issue #1683 | PR #2044
     other_services=()
     for svc in "${all_services[@]}"; do
-        [[ "${svc}" = "${ui_svc}" ]] && continue
-        other_services+=("${svc}")
+        [[ "${svc}" != "${ui_svc}" ]] || has_ui=1
+        [[ "${svc}" = "${ui_svc}" ]] || other_services+=("${svc}")
     done
     # What: fails closed if no other service exists
     # Why: empty args would make compose start every service
@@ -8977,21 +8963,28 @@ apply_stack_update_ordered() {
     # What: from here on a stop rolls back a migration only
     # Why: its old services are down, those of an update run
     # From: Issue #1683 | PR #2017
-    [[ "${EXIT_HANDLER}" != rollback_stopped_update || $# -gt 1 ]] || on_exit resume_convergence
+    [[ "${EXIT_HANDLER}" != rollback_stopped_update || "${rollback[0]:-}" != rollback_stack_update ]] \
+        || on_exit resume_convergence
 
     # What: old services stop with the second step
     # Why: DNS answers on until the new configs are written
     # From: Issue #1683 | PR #2020
-    if stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
-            start_admin_ui "${install_dir}" "${_UPDATE_ENV_FILE}" \
-        && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
-            wait_for_stack_health "${wait_ui}" "${ui_svc}" \
+    if { [[ "${has_ui}" = 0 ]] || {
+            stack_update_step "Starting Admin UI (first)" "Failed to start the Admin UI." \
+                start_admin_ui "${install_dir}" "${_UPDATE_ENV_FILE}" \
+            && stack_update_step "Verifying the Admin UI is healthy" "Admin UI did not become healthy in time." \
+                wait_for_stack_health "${wait_ui}" "${ui_svc}"; }; } \
+        && spare=$((wait_ui - SECONDS + start)) \
         && stack_update_step "Starting the other services" "Failed to start the other services." \
             stack_up "${install_dir}" "${_UPDATE_ENV_FILE}" -d --remove-orphans "${other_services[@]}" \
         && stack_update_step "Verifying the whole stack is healthy" "The stack did not become healthy in time." \
-            wait_for_stack_health "${wait_services}" "${all_services[@]}"; then
+            wait_for_stack_health "$((wait_services + (spare > 0 ? spare : 0)))" "${all_services[@]}"; then
         print_ok "Health check passed: no service got worse"
         return 0
+    fi
+    if (( ${#rollback[@]} == 0 )); then
+        print_warn "See: ${SCRIPT_DIR}/setup.sh debug, or docker logs <container>"
+        return 1
     fi
     # What: 1 = rolled back, 2 = the rollback failed too
     # Why: callers must not claim a rollback that failed
@@ -9811,7 +9804,7 @@ perform_stack_update_flow() {
 
     turn_current_when_ready
     local apply_rc=0
-    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
+    apply_stack_update_ordered "${install_dir}" rollback_stack_update "${install_dir}" || apply_rc=$?
     finish_gated_change "${apply_rc}" \
         "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." \
         "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
@@ -12364,10 +12357,11 @@ cmd_secondary() {
         old_secondary_act stop "${move_from}" \
             || secondary_start_failed "${move_from}" "${install_dir}" "the old one did not stop (exit $?)"
     fi
-    print_step "Starting secondary DNS container"
-    stack_up "${install_dir}" "${secondary_env_file}" -d \
-        || secondary_start_failed "${move_from}" "${install_dir}" "start failed (exit $?)"
-    if started_stack_health_gate "${install_dir}" "${secondary_env_file}"; then
+    set_health_context "${install_dir}" "${secondary_env_file}"
+    # What: a stop in here still reaches the way back
+    # Why: the host must never stay without its DNS
+    # From: Issue #1683 | PR #2044
+    if ( apply_stack_update_ordered "${install_dir}" ); then
         print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
         # What: old containers go; files and volumes stay
         # Why: the new one took over their name and job
@@ -13326,6 +13320,7 @@ cmd_install() {
         ensure_public_suffix_list "${suffix_repo_root}" || exit $?
     fi
     cd "${INSTALL_DIR}" || exit $?
+    validate_compose_config "${INSTALL_DIR}" "${ENV_FILE}"
     pull_stack_images "${INSTALL_DIR}" "${ENV_FILE}" "then rerun setup.sh."
 
     # What: hashes the kept Admin UI password or makes one
@@ -13356,11 +13351,10 @@ cmd_install() {
         start_stack_later "${INSTALL_DIR}" "${answer[AUTO_UPDATE_ENABLED]}"
         exit 0
     fi
-    stack_up "${INSTALL_DIR}" "${ENV_FILE}" -d || die "Failed to start the stack in ${INSTALL_DIR} (exit $?)."
-    print_ok "Stack started"
-
+    set_health_context "${INSTALL_DIR}" "${ENV_FILE}"
     install_healthy=1
-    started_stack_health_gate "${INSTALL_DIR}" "${ENV_FILE}" || install_healthy=0
+    apply_stack_update_ordered "${INSTALL_DIR}" || install_healthy=0
+    [[ "${install_healthy}" = 0 ]] || print_ok "Stack started"
 
     # What: a chosen external DNS server is checked live
     # Why: the prompt promised: rolled back if still dead
