@@ -1980,25 +1980,18 @@ choose_lancache_channel() {
 }
 
 # What: true for an offered channel; else prints the reason
-# Why: prompt, argument and stored value get one text
+# Why: prompt, argument, .env and environment get one text
 # From: Issue #1683 | PR #2017
 is_offered_channel() {
-    local selectable reason
+    local selectable retired reason
     selectable=$(lancache_selectable_channels) || exit $?
     list_has "$1" "${selectable}" && return 0
-    reason=$(retired_channel_reason "$1") || exit $?
-    selectable=$(lines_joined / "${selectable}") || exit $?
-    printf "'%s' is %s; use one of: %s\n" "$1" "${reason:-not offered}" "${selectable}"
-    return 1
-}
-
-# What: why channel $1 was retired; empty if it never was
-# Why: the operator must learn why the name is refused
-# From: Issue #1683 | PR #1858
-retired_channel_reason() {
-    local retired why
     retired=$(lancache_release_rows retired) || exit $?
-    ! why=$(row_value "$1" ' ' "${retired}") || printf 'no longer supported (%s)\n' "${why}"
+    if reason=$(row_value "$1" ' ' "${retired}"); then
+        reason="no longer supported (${reason})"
+    fi
+    printf "'%s' is %s; use one of: %s\n" "$1" "${reason:-not offered}" "${selectable//$'\n'//}"
+    return 1
 }
 
 # What: runs a broadcast DHCP probe before Kea activation
@@ -5487,15 +5480,9 @@ lancache_channel_words() {
 # Why: a silent fallback would install another channel
 # From: Issue #1683 | PR #2020
 validate_lancache_image_channel() {
-    local channel="$1" accepted reason valid
+    local accepted reason
     accepted=$(lancache_channel_words) || exit $?
-    [[ -z "${channel}" ]] || ! list_has "${channel}" "${accepted}" || return 0
-    valid=$(lancache_release_rows channel) || exit $?
-    valid=$(lines_joined ' ' "${valid}") || exit $?
-    reason=$(retired_channel_reason "${channel}") || exit $?
-    [[ -z "${reason}" ]] \
-        || die "LANCACHE_IMAGE_CHANNEL=${channel} is ${reason}. Set LANCACHE_IMAGE_CHANNEL to one of: ${valid}; then re-run setup.sh."
-    die "LANCACHE_IMAGE_CHANNEL must be one of: ${valid}."
+    list_has "$1" "${accepted}" || reason=$(is_offered_channel "$1") || die "LANCACHE_IMAGE_CHANNEL: ${reason}"
 }
 
 # What: the tags at HEAD of checkout $1
