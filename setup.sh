@@ -165,12 +165,13 @@ _ENV_S_RAW=() _ENV_S_PICK=-1 _ENV_S_VALUE="" _ENV_S_ERROR=""
 # Why: such work must not be lost by a move or a cleanup
 # From: Issue #1683
 UNPUSHED_COMMIT=""
-# What: what the requirements step installs, as one text
-# Why: result line and help name one list; wrapped for help
+# What: every program setup.sh runs; the text adds Docker
+# Why: start step, result line and help share one list
 # From: Issue #1683 | PR #2017
-readonly -a STACK_TOOLS=(curl jq dig ip flock)
-REQUIREMENTS_TEXT="${STACK_TOOLS[*]}, the tools that generate secrets, Docker with
-the Compose v2 and Buildx plugins, and on Alpine the GNU tools setup.sh uses"
+readonly -a STACK_TOOLS=(curl jq dig ip ss flock tar rsync realpath grep)
+REQUIREMENTS_TEXT="${STACK_TOOLS[*]} git arping,
+the programs for secrets and archives, and Docker with
+the Compose v2 and Buildx plugins"
 # What: the characters no value of a .env may hold
 # Why: the check and its messages read this one set
 # From: Issue #1683 | PR #2017
@@ -1206,7 +1207,6 @@ dns_upstream_answers() {
     if [[ "${WIZARD_INTROSPECT_MODE}" = 1 ]]; then
         return 0
     fi
-    install_missing_tools dig
     for entry in "$@"; do
         if ! dns_upstream_split "${entry}" host port; then
             print_warn "${entry} has no port after the colon; not queried"
@@ -1383,7 +1383,6 @@ lan_ip_state_into() {
     local -n _ls_ref="$1"
     local ip="$2" dev="$3" version out rc=0
     _ls_ref=unknown
-    install_missing_tools arping
     version=$(arping -V 2>&1) || rc=$?
     if [[ "${version}" == *iputils* ]]; then
         rc=0
@@ -2630,27 +2629,11 @@ ensure_docker_userland_proxy() {
     print_ok "Docker userland-proxy is ${want}"
 }
 
-# What: installs and starts what the stack needs here
-# Why: secondary needs the same set as primary
+# What: Docker with Compose and Buildx, installed, running
+# Why: may restart Docker, so each role is checked before
 # From: Issue #1683 | PR #1858
 ensure_stack_requirements_installed() {
     local info out
-    # What: refuses an unsupported arch before any install
-    # Why: no host change on a host the stack cannot run on
-    # From: Issue #1683 | PR #1858
-    assert_prebuilt_image_platform_supported
-
-    # What: the stack tools and the GNU ones setup.sh needs
-    # Why: BusyBox lacks realpath -m, grep -P and ss
-    # From: Issue #1683 | PR #1858
-    install_missing_tools "${STACK_TOOLS[@]}" realpath grep tar ss
-
-    # What: the health gate's tools, as update installs them
-    # Why: install runs the same gate after its first start
-    # From: Issue #1683 | PR #1980
-    install_health_gate_tools
-    install_secret_generator_tools
-
     if ! command_available docker; then
         install_docker_parts all
         print_ok "Docker installed"
@@ -2676,24 +2659,43 @@ ensure_stack_requirements_installed() {
     ensure_docker_userland_proxy
 }
 
-# What: curl, dig and jq for the health gate's probes
-# Why: one list for install, update, update-ip and DNS
-# From: Issue #1683 | PR #1858
-install_health_gate_tools() {
-    install_missing_tools curl dig jq
-}
-
-# What: the tools the SOT secret generators run
-# Why: install, update and restore may make a secret
-# From: Issue #1683 | PR #2017
-install_secret_generator_tools() {
-    local generators tools_text
-    local -a generator_tools=()
+# What: every program setup.sh runs here, once, at the start
+# Why: a missing one would stop a run in its middle
+# From: Issue #1683 | PR #2044
+install_stack_tools() {
+    local generators compressors tool
+    local -a needed=("${STACK_TOOLS[@]}") wanted=() left=()
+    # What: refuses an unsupported arch before any install
+    # Why: no host change on a host the stack cannot run on
+    # From: Issue #1683 | PR #1858
+    assert_prebuilt_image_platform_supported
     generators=$(lancache_sot_list secret_generators runtime) || exit $?
-    tools_text=$(awk 'NF { print $2 }' <<< "${generators}" | sort -u) \
-        || die "Failed to read the secret generator tools (exit $?)."
-    mapfile -t generator_tools <<< "${tools_text}" || exit $?
-    install_missing_tools "${generator_tools[@]}"
+    compressors=$(lancache_sot_list archive_compressors runtime) || exit $?
+    while read -r _ tool _; do
+        list_has "${tool}" "${needed[@]}" || needed+=("${tool}")
+    done <<< "${generators}"
+    while read -r _ tool _; do
+        command_available "${tool}" || wanted+=("${tool}")
+    done <<< "${compressors}"
+    # What: programs that only some commands use are wanted
+    # Why: a restore without network must not stop for them
+    # From: Issue #1683 | PR #2044
+    case "${setup_command}" in
+        secondary) needed+=(git arping) ;;
+        install | install-requirements | update | auto-update) needed+=(git arping) wanted+=(argon2) ;;
+        *) wanted+=(git arping) ;;
+    esac
+    ( install_missing_tools "${needed[@]}" "${wanted[@]}" ) && return 0
+    # What: again, the wanted ones one by one
+    # Why: one unknown package makes apt and dnf refuse all
+    # From: Issue #1683 | PR #2044
+    install_missing_tools "${needed[@]}"
+    for tool in "${wanted[@]}"; do
+        ( install_missing_tools "${tool}" ) || left+=("${tool}")
+    done
+    (( ${#left[@]} > 0 )) || return 0
+    print_warn "Not installed: ${left[*]}. The run goes on; a step that needs one of them stops there."
+    ! list_has argon2 "${left[@]}" || print_warn "argon2 stores an Admin UI password; RHEL and its relatives have it in EPEL."
 }
 
 # What: runs the requirements step; prints the next step
@@ -3018,10 +3020,10 @@ with_lock() {
         "$@"
         return
     fi
-    # What: both helpers read no stdin
+    command_available flock || die "flock is missing; run: ${SCRIPT_DIR}/setup.sh install-requirements"
+    # What: the helper reads no stdin
     # Why: the caller's stdin holds the file to write
     # From: Issue #1683 | PR #2017
-    install_missing_tools flock </dev/null
     [[ -n "${_ENV_LOCK_WAIT:-}" ]] || _ENV_LOCK_WAIT=$(prod_env_default ENV_LOCK_WAIT_SECONDS </dev/null) || exit $?
     exec {fd}>>"${file}.lock" || die "Cannot open ${file}.lock (exit $?)."
     until flock -w 1 "${fd}"; do
@@ -4211,7 +4213,6 @@ git_tracked_changes() {
 require_usable_checkout() {
     local out
     [[ -e "$1/.git" ]] || return 0
-    [[ "${COMMAND_CHANGES_HOST}" != 1 ]] || install_missing_tools git
     out=$(git -C "$1" rev-parse --git-dir 2>&1) \
         || die "git refuses the checkout $1: ${out}"$'\n'"Run setup.sh as the owner of that directory (with sudo), or give the directory to root. Nothing was changed."
 }
@@ -4480,7 +4481,6 @@ ensure_public_suffix_list() {
     dest=$(psl_repo_path) || exit $?
     dest="${repo_root}/${dest}"
     print_step "Loading the Public Suffix List"
-    install_missing_tools curl
     work_path tmp
     if curl "${CURL_LIMITS[@]}" -fsSL --retry 3 -o "${tmp}" "${url}" && psl_file_is_valid "${tmp}"; then
         if [[ -f "${dest}" ]] && cmp -s "${tmp}" "${dest}"; then
@@ -4525,7 +4525,7 @@ set_ui_password_hash() {
     # Why: the shown password would not be the valid one
     # From: Issue #1683
     die_if_env_local_sets UI_AUTH_PASSWORD_HASH "${env_file}"
-    install_missing_tools argon2
+    command_available argon2 || die "argon2 is missing, so the Admin UI password cannot be stored. Install it (RHEL and its relatives: from EPEL), then rerun setup.sh."
     args=$(prod_env_default SETUP_ARGON2_ARGS) || exit $?
     read -ra argon_args <<< "${args}" || return $?
     salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
@@ -6645,7 +6645,7 @@ install_missing_tools() {
     (( ${#missing[@]} == 0 )) && return 0
     for tool in "${missing[@]}"; do
         package=$(package_name_for_tool "${tool}") || die "Cannot resolve the package of ${tool} (exit $?)."
-        packages+=("${package}")
+        list_has "${package}" "${packages[@]}" || packages+=("${package}")
     done
     install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" >&2 \
         || die "Failed to install required tool(s): ${missing[*]}"
@@ -7187,7 +7187,6 @@ cmd_backup() (
     # Why: a backup without settings restores no stack
     # From: Issue #1683 | PR #2017
     require_stack_env_file "${install_dir}" > /dev/null
-    install_missing_tools tar rsync
 
     stack_stopped=0
     stack_was_running=0
@@ -7373,20 +7372,6 @@ cmd_restore() (
     fi
     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
     with_lock "${RUN_LOCK}"
-    # What: tools of the restore and its convergence step
-    # Why: fails before restore mutations on minimal hosts
-    # From: Issue #1683 | PR #1858
-    install_missing_tools tar rsync
-    # What: the program that wrote the archive reads it
-    # Why: tar calls it by name to unpack
-    # From: Issue #1683 | PR #2017
-    unpackers=$(archive_compressor exts) || exit $?
-    if list_has ".tar.${archive##*.}" "${unpackers}"; then
-        unpacker=$(archive_compressor command "${archive##*.}") || exit $?
-        unpacker="${unpacker%% *}"
-        install_missing_tools "${unpacker}"
-    fi
-    install_secret_generator_tools
 
     stack_stopped=0
     stack_was_running=0
@@ -7669,9 +7654,9 @@ It starts the Docker daemon and enables it for boot. If Docker's
 userland-proxy setting differs from the one LanCache-NG needs, it asks
 before it changes the setting and restarts Docker; every container on this
 host restarts with it. Primary and secondary need the same set.
-./setup.sh install and ./setup.sh secondary run this step on their own, so
-it is only needed to prepare a host ahead of time. Later steps add what
-only they need: git for the code, argon2 for the Admin UI password.
+install, secondary and update run this step on their own; every command that
+changes the host first installs the programs, install and update also argon2
+for the Admin UI password.
 Must be run as root.
 
 Aliases: install-requirements-primary, install-requirements-secondary.
@@ -8135,10 +8120,6 @@ verify_stack_functional_health() {
 capture_stack_health_baseline() {
     local -a services=("${@:3}")
     local svc container_id sample healthy_streak samples interval wait rc
-    # What: the tools of the gate that follows the change
-    # Why: a v0.3 host has no dig; its move would roll back
-    # From: Issue #1683
-    install_health_gate_tools
     set_health_context "$@"
     (( ${#services[@]} > 0 )) || stack_services_into services "$1" "$2" \
         || die "Cannot list the services of $1 (exit $?); nothing was changed."
@@ -8826,7 +8807,6 @@ channel_code_checkout() {
         fi
         export LANCACHE_LOCAL_SOURCE="${dir}"
     else
-        install_missing_tools git
         target="${ref}"
         [[ -n "${target}" ]] || target=$(lancache_channel_code_ref "${channel}" "${tag}") || exit $?
         [[ ! -e "${dir}/.git" ]] || CHANNEL_CODE_OLD=$(checkout_head "${dir}") || exit $?
@@ -10141,7 +10121,6 @@ cmd_create_logs_for_issue() (
     done
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
     dest_root=$(realpath -m "${dest_root}") || exit $?
-    install_missing_tools tar
 
     local env_file="" state_dir=""
     stack_env_context "${install_dir}" env_file state_dir
@@ -10550,7 +10529,6 @@ reset_kea_to_last_known_good_config() {
     local sid config_json entry_list=""
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
-    install_missing_tools curl jq
 
     require_env_value KEA_CTRL_TOKEN "${env_file}" "Kea's control API needs it."
     kea_ctrl_token=$(get_env_var KEA_CTRL_TOKEN "${env_file}") || exit $?
@@ -10653,7 +10631,6 @@ reset_stack_to_last_known_good_config() {
     local env_file body entry_list resp json_ok
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
-    install_missing_tools jq
 
     body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ng system snapshot list) || exit $?
     entry_list=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
@@ -10682,7 +10659,6 @@ reset_dns_to_last_known_good_config() {
     local zn
 
     env_file=$(require_stack_env_file "${install_dir}") || exit $?
-    install_missing_tools jq
 
     snapshots_body=$(ui_container_exec "${install_dir}" "${env_file}" lancache-ui zone-snapshots) || exit $?
 
@@ -10848,7 +10824,6 @@ cmd_update_ip() {
 
     install_dir=$(resolve_stack_dir_checked "${install_dir}") || exit $?
     require_primary_dir update-ip "${install_dir}"
-    assert_prebuilt_image_platform_supported
 
     print_step "Reading current configuration"
 
@@ -11479,11 +11454,10 @@ cmd_secondary() {
     elif [[ -n "${found}" ]]; then
         die "Secondary '${name}' already exists in ${found}; rerun with --rotate to update it. Nothing was changed."
     fi
-    # What: host check, then what asking the primary needs
-    # Why: no install, no Docker restart on a host in use
+    # What: this host may hold this secondary
+    # Why: no Docker restart on a host in use
     # From: Issue #1683 | PR #2017
     assert_secondary_host_free "${found}"
-    install_missing_tools curl jq ip
     # What: the .env of the secondary dir; empty if none
     # Why: one file answers the wizard and keeps its values
     # From: Issue #1683 | PR #2017
@@ -12863,6 +12837,12 @@ fi
 # Why: a signal waits for the cleanup of a running command
 # From: Issue #1683 | PR #2017
 on_exit ""
+# What: all programs setup.sh needs, for every command here
+# Why: installed once; timers run on a host set up before
+# From: Issue #1683 | PR #2044
+if [[ "${COMMAND_CHANGES_HOST}" = 1 && ! "${setup_command}" =~ ^(prepare-update|converge-reconcile|converge-tick|openrc-loop)$ ]]; then
+    install_stack_tools
+fi
 # What: runs the subcommand named in the first argument
 # Why: the install flow below runs only for install
 # From: Issue #1683 | PR #1858
