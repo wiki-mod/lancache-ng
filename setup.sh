@@ -2078,7 +2078,7 @@ host_package_manager() {
 # Why: one flag set for every apt install in this script
 # From: Issue #1683 | PR #1858
 apt_install() {
-    apt-get install -y --no-install-recommends "$@"
+    apt-get install -y --no-install-recommends "$@" || die "Failed to install $* (exit $?)."
 }
 
 # What: one info line before a package install
@@ -2144,8 +2144,7 @@ apk_install() {
 # From: Issue #1683 | PR #1858
 apt_package_available() {
     local version
-    version=$(apt_package_candidate_version "$1") \
-        || die "Cannot read the apt candidate of $1 (exit $?)."
+    version=$(apt_package_candidate_version "$1") || exit $?
     [[ -n "${version}" && "${version}" != "(none)" ]]
 }
 
@@ -2178,8 +2177,7 @@ apt_has_compose_v2() {
     local version
     apt_package_available "$1" || return 1
     [[ "$1" = "${APT_LEGACY_COMPOSE}" ]] || return 0
-    version=$(apt_package_candidate_version "$1") \
-        || die "Cannot read the apt candidate of $1 (exit $?)."
+    version=$(apt_package_candidate_version "$1") || exit $?
     [[ "${version}" =~ ^2[.:-] ]]
 }
 
@@ -2212,7 +2210,7 @@ ensure_apt_docker_client() {
 
     if apt_package_available "${APT_DOCKER_CLI}"; then
         print_warn "${APT_DOCKER_ENGINE} did not provide /usr/bin/docker; installing ${APT_DOCKER_CLI} for the Docker client."
-        apt_install "${APT_DOCKER_CLI}" || die "Failed to install ${APT_DOCKER_CLI} (exit $?)."
+        apt_install "${APT_DOCKER_CLI}"
     fi
 
     command_available docker \
@@ -2266,8 +2264,7 @@ install_docker_apt_repo() {
     # Why: the caller's || die names what failed
     # From: Issue #1683 | PR #1858
     apt_index_refresh "Docker's repository was not added."
-    apt_install ca-certificates curl gnupg \
-        || die "Failed to install ca-certificates, curl and gnupg (exit $?)."
+    apt_install ca-certificates curl gnupg
     install -m 0755 -d "${key_dir}" || die "Failed to create ${key_dir} (exit $?)."
     # What: gpg replaces an existing key without asking
     # Why: a rerun has no terminal for gpg's question
@@ -2293,11 +2290,11 @@ install_docker_apt() {
     [[ "${part}" != buildx ]] || what="Docker Buildx"
     apt_index_refresh "${what} was not installed."
     if [[ "${part}" != buildx ]]; then
-        compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+        compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || exit $?
         if [[ -z "${compose_package}" ]]; then
             print_warn "No Compose v2 package was found in the configured apt repositories. Adding Docker's official apt repository."
             install_docker_apt_repo
-            compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || die "Cannot look up the Compose v2 apt package (exit $?)."
+            compose_package=$(first_apt_package apt_has_compose_v2 "${APT_COMPOSE_PACKAGES[@]}") || exit $?
             [[ -n "${compose_package}" ]] \
                 || die "No Docker Compose v2 package found. Please install ${what} manually, then rerun setup.sh."
         fi
@@ -2306,21 +2303,21 @@ install_docker_apt() {
     # Why: Docker itself is already on the host
     # From: Issue #1683 | PR #1858
     if [[ "${part}" = compose ]]; then
-        apt_install "${compose_package}" || die "Failed to install ${compose_package} (exit $?)."
+        apt_install "${compose_package}"
         return 0
     fi
 
     # What: installs buildx when the apt index has it
     # Why: docker buildx is needed before the first pull
     # From: Issue #1683 | PR #1858
-    buildx_package=$(first_apt_package apt_package_available "${APT_BUILDX_PACKAGES[@]}") || die "Cannot look up the Buildx apt package (exit $?)."
+    buildx_package=$(first_apt_package apt_package_available "${APT_BUILDX_PACKAGES[@]}") || exit $?
     # What: a Buildx-only install takes the index's package
     # Why: Docker itself is already on the host
     # From: Issue #1683
     if [[ "${part}" = buildx ]]; then
         [[ -n "${buildx_package}" ]] \
             || die "The apt index has no Buildx package (${APT_BUILDX_PACKAGES[*]}). Add Docker's apt repository or install Docker Buildx manually, then rerun setup.sh."
-        apt_install "${buildx_package}" || die "Failed to install ${buildx_package} (exit $?)."
+        apt_install "${buildx_package}"
         return 0
     fi
 
@@ -2334,7 +2331,7 @@ install_docker_apt() {
     fi
     docker_packages+=("${compose_package}")
     [[ -n "${buildx_package}" ]] && docker_packages+=("${buildx_package}")
-    apt_install "${docker_packages[@]}" || die "Failed to install ${docker_packages[*]} (exit $?)."
+    apt_install "${docker_packages[@]}"
     # What: falls back to docker-cli for the distro engine
     # Why: Trixie ships the client in docker-cli
     # From: Issue #1683 | PR #1858
@@ -2405,8 +2402,7 @@ guard_rpm_docker_conflicts() {
     local package list
     local -a conflicts=()
 
-    list=$(rpm_conflicting_docker_packages) \
-        || die "Cannot list the installed rpm packages that conflict with Docker (exit $?)."
+    list=$(rpm_conflicting_docker_packages) || exit $?
     while IFS= read -r package; do
         [[ -n "${package}" ]] && conflicts+=("${package}")
     done <<< "${list}"
@@ -2524,27 +2520,27 @@ install_docker_parts() {
     case "${manager}" in
         apt-get)
             announce_install "${reason}" "${apt_list}"
-            install_docker_apt "${part}" || die "Failed to install ${what}."
+            install_docker_apt "${part}"
             ;;
         dnf|yum)
             if [[ "${part}" = compose || "${part}" = buildx ]] && docker_is_from_fedora; then
                 [[ "${part}" = buildx ]] || rpm_packages=("${FEDORA_COMPOSE}")
-                install_packages "${reason}." "${rpm_packages[@]}" || die "Failed to install ${what}."
+                install_packages "${reason}." "${rpm_packages[@]}"
             else
                 announce_install "${reason}, from Docker's RPM repository" "${rpm_list}"
-                install_docker_rpm "${manager}" "${rpm_packages[@]}" || die "Failed to install ${what}."
+                install_docker_rpm "${manager}" "${rpm_packages[@]}"
             fi
             ;;
         pacman)
-            install_packages "${reason}." "${pacman_packages[@]}" || die "Failed to install ${what}."
+            install_packages "${reason}." "${pacman_packages[@]}"
             ;;
         apk)
-            install_packages "${reason}." "${apk_packages[@]}" || die "Failed to install ${what}."
+            install_packages "${reason}." "${apk_packages[@]}"
             ;;
         *)
             die "No supported package manager found. Please install ${manual} manually, then rerun setup.sh."
             ;;
-    esac
+    esac || die "Failed to install ${what}."
     verify_docker_installation
     [[ "${part}" != buildx ]] || require_docker_buildx "pull the LanCache-NG images"
 }
@@ -2626,7 +2622,7 @@ ensure_docker_userland_proxy() {
     make_dir "${file%/*}"
     if [[ -f "${file}" ]]; then
         had_file=1
-        copy_with_attributes --content "${file}" "${file}.bak" || die "Cannot back up ${file} (exit $?)."
+        copy_with_attributes --content "${file}" "${file}.bak"
         new=$(jq --argjson v "${want}" '."userland-proxy" = $v' "${file}") \
             || die "Cannot update ${file} (exit $?); Docker was not changed."
     else
@@ -2641,7 +2637,7 @@ ensure_docker_userland_proxy() {
     if host_unit_exists "${STACK_UNIT}" && host_unit_active "${STACK_UNIT}"; then stack_ran=1; fi
     if ! ( host_unit_action "${DOCKER_UNIT}" restart ); then
         if [[ "${had_file}" = 1 ]]; then
-            copy_with_attributes --content "${file}.bak" "${file}" || die "Docker did not restart, and putting ${file}.bak back failed (exit $?)."
+            copy_with_attributes --content "${file}.bak" "${file}" "Docker did not restart."
         else
             rm -f -- "${file}" || die "Docker did not restart, and removing the new ${file} failed (exit $?)."
         fi
@@ -2787,14 +2783,15 @@ _env_compose_value() {
     _ENV_P_VALUE="${_ENV_P_VALUE//\$\$/\$}"
 }
 
-# What: key, raw text and number of each KEY= line of $1
+# What: reads the KEY= lines of $1; "must" dies on an error
 # Why: one line is one setting, as the Admin UI reads it
 # From: Issue #1683
 env_file_lines() {
     local line raw n=0 form='^[[:space:]]*(export[[:space:]]+)?([A-Za-z0-9_.-]+)[[:space:]]*[=:](.*)$'
     local open_double='^"([^"\\]|\\.)*\\?$' open_single=$'^\'([^\'\\\\]|\\\\.)*\\\\?$'
     _ENV_P_KEY=() _ENV_P_RAW=() _ENV_P_LINE=() _ENV_P_ERROR=""
-    mapfile -t _ENV_P_TEXT < "$1" || { _ENV_P_ERROR="cannot read the file"; return 1; }
+    _ENV_P_TEXT=()
+    mapfile -t _ENV_P_TEXT < "$1" || _ENV_P_ERROR="cannot read the file"
     for line in "${_ENV_P_TEXT[@]}"; do
         n=$((n + 1))
         [[ "${line}" =~ ${form} ]] || continue
@@ -2809,6 +2806,7 @@ env_file_lines() {
             _ENV_P_ERROR="line ${n}: the quote of ${_ENV_P_KEY[-1]} does not end in its line"
         fi
     done
+    [[ "${2:-}" != must || -z "${_ENV_P_ERROR}" ]] || die "Cannot read $1: ${_ENV_P_ERROR}."
     [[ -z "${_ENV_P_ERROR}" ]]
 }
 
@@ -2843,7 +2841,7 @@ env_key_statements() {
     for f in "${env_file}" "${env_file}.local"; do
         [[ "${f}" != "${env_file}.local" || "${scope}" != only ]] || continue
         [[ -e "${f}" ]] || continue
-        env_file_lines "${f}" || die "Cannot read ${key} from ${f}: ${_ENV_P_ERROR}."
+        env_file_lines "${f}" must
         for i in "${!_ENV_P_KEY[@]}"; do
             [[ "${_ENV_P_KEY[i]}" = "${key}" ]] || continue
             _ENV_S_RAW+=("${_ENV_P_RAW[i]}")
@@ -2871,7 +2869,7 @@ env_raw_assignments() {
 env_file_keys() {
     local key
     local -A listed=()
-    env_file_lines "$1" || die "Failed to list the keys of $1: ${_ENV_P_ERROR}."
+    env_file_lines "$1" must
     for key in "${_ENV_P_KEY[@]}"; do
         [[ -z "${listed["${key}"]:-}" ]] || continue
         listed["${key}"]=1
@@ -3410,8 +3408,7 @@ is_prod_stack_path() {
 # From: Issue #1683 | PR #1858
 install_state_root() {
     local install_dir="$1" env_file="$2" state legacy_root
-    state=$(get_env_var LANCACHE_STATE_DIR "${env_file}") \
-        || die "Cannot read LANCACHE_STATE_DIR from ${env_file} (exit $?)."
+    state=$(get_env_var LANCACHE_STATE_DIR "${env_file}") || exit $?
     [[ -z "${state}" ]] || { printf '%s\n' "${state}"; return 0; }
     # What: deploy/prod keeps state outside the checkout
     # Why: state must not live in the Git checkout, any role
@@ -3653,8 +3650,7 @@ stack_compose() {
         files+=(-f "${override}")
         break
     done
-    state=$(install_state_root "${install_dir}" "${env_file}") \
-        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+    state=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     rows=$(sot_compose_env "${env_file}" "${state}") || exit $?
     mapfile -t sot_env <<< "${rows}" || return $?
     # What: <file>.local as the second env file
@@ -3752,16 +3748,14 @@ prod_state_keys() {
 # From: Issue #1683 | PR #1858
 prod_state_dir_for_key() {
     local key="$1" env_file="$2" state="${3:-}" dir="" sub role_sub stack_dir
-    [[ -z "${env_file}" ]] || dir=$(get_env_var "${key}" "${env_file}") \
-        || die "Cannot read ${key} from ${env_file} (exit $?)."
+    [[ -z "${env_file}" ]] || dir=$(get_env_var "${key}" "${env_file}") || exit $?
     if [[ -z "${dir}" ]]; then
         if [[ -n "${env_file}" && -z "${state}" ]]; then
             stack_dir=$(stack_dir_of_settings "${env_file%/*}") || exit $?
-            state=$(install_state_root "${stack_dir}" "${env_file}") \
-                || die "Cannot resolve the state root of ${env_file} (exit $?)."
+            state=$(install_state_root "${stack_dir}" "${env_file}") || exit $?
         fi
         [[ -n "${state}" ]] || die "No LANCACHE_STATE_DIR for ${key} (env file: ${env_file:-none})."
-        sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+        sub=$(prod_state_subdir "${key}") || exit $?
         dir="${state}/${sub}"
         role_sub=$(prod_state_role_sub "${key}" "${env_file}") || exit $?
         # What: old data in the flat dir stays put.
@@ -3837,8 +3831,7 @@ migrate_legacy_ca() {
             esac
             if [[ ! -e "${dest}/${to}" ]]; then
                 [[ "${step}" = copy ]] || continue
-                copy_with_attributes --content "${f}" "${dest}/${to}" \
-                    || die "Failed to copy ${f} to ${dest}/${to} (exit $?)."
+                copy_with_attributes --content "${f}" "${dest}/${to}"
             fi
             # What: the serial counter is not compared
             # Why: the CA moves it on with each new cert
@@ -4411,7 +4404,7 @@ psl_backup_list() {
     local dir="$1" f
     for f in "${dir}"/*.gz; do
         if [[ -f "${f}" ]]; then
-            ls -1t -- "${dir}"/*.gz || exit $?
+            ls -1t -- "${dir}"/*.gz || die "Failed to list the PSL backups in ${dir} (exit $?)."
         fi
         break
     done
@@ -4432,7 +4425,7 @@ psl_backup() {
         write_file_atomically "${gz}" 0644 -- gzip -c "${file}" || exit $?
     fi
     touch "${gz}" || die "Failed to mark ${gz} as newest backup (exit $?)."
-    list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+    list=$(psl_backup_list "${dir}") || exit $?
     while IFS= read -r f; do
         [[ -n "${f}" ]] || continue
         n=$((n + 1))
@@ -4447,7 +4440,7 @@ psl_backup() {
 psl_restore_backup() {
     local dest="$1" tmp="$2" dir f list
     dir=$(psl_backup_dir) || exit $?
-    list=$(psl_backup_list "${dir}") || die "Failed to list the PSL backups in ${dir} (exit $?)."
+    list=$(psl_backup_list "${dir}") || exit $?
     while IFS= read -r f; do
         [[ -n "${f}" ]] || continue
         gzip -dc "${f}" > "${tmp}" || continue
@@ -4503,7 +4496,8 @@ ensure_public_suffix_list() {
 # Why: the .env bars "$", which every PHC has
 # From: Issue #1683 | PR #2020
 phc_env_form() {
-    printf '%s' "$1" | base64 -w 0 | tr '+/' '-_' | tr -d '='
+    printf '%s' "$1" | base64 -w 0 | tr '+/' '-_' | tr -d '=' \
+        || die "Failed to encode the Admin UI password hash (exit $?)."
 }
 
 # What: stores the Argon2id hash of an Admin UI password
@@ -4527,7 +4521,7 @@ set_ui_password_hash() {
     salt=$(secret_generator_output UI_AUTH_PASSWORD_HASH hex32) || exit $?
     phc=$(printf '%s' "${password}" | argon2 "${salt:0:32}" -id -e "${argon_args[@]}") \
         || die "Failed to hash the Admin UI password (exit $?); ${env_file} holds no password hash."
-    hash=$(phc_env_form "${phc}") || die "Failed to encode the Admin UI password hash (exit $?)."
+    hash=$(phc_env_form "${phc}") || exit $?
     set_env_key UI_AUTH_PASSWORD_HASH "${hash}" "${env_file}"
 }
 
@@ -4735,8 +4729,7 @@ config_prod_moved_keys() {
 adopt_moved_config_prod_keys() {
     local install_dir="$1" env_file="$2" step="$3" repo_root rows svc key target local_env value current
     install_dir_is prod "${install_dir}" || return 0
-    repo_root=$(legacy_repo_root "${install_dir}") \
-        || die "Cannot resolve the repository root of ${install_dir} (exit $?)."
+    repo_root=$(legacy_repo_root "${install_dir}") || exit $?
     rows=$(config_prod_moved_keys) || exit $?
     # What: copy: in the update; drop: after a healthy start
     # Why: a failed update must never lose an operator value
@@ -4749,14 +4742,12 @@ adopt_moved_config_prod_keys() {
             print_ok "Moved ${key} from ${local_env##*/} into ${env_file##*/}${target:+ as ${target}}"
             continue
         fi
-        value=$(get_env_var "${key}" "${local_env}" last only) \
-            || die "Cannot read ${key} from ${local_env} (exit $?)."
+        value=$(get_env_var "${key}" "${local_env}" last only) || exit $?
         if [[ -z "${target}" ]]; then
             adopt_old_env_value "${key}" "${value}" "${env_file}" "${local_env}" "Change or remove that line" || exit $?
             continue
         fi
-        current=$(get_env_var "${target}" "${env_file}") \
-            || die "Cannot read ${target} from ${env_file} (exit $?)."
+        current=$(get_env_var "${target}" "${env_file}") || exit $?
         [[ "${value}" == "${current}" ]] \
             || die "${key}=${value} in ${local_env} differs from ${target}=${current} in ${env_file}; both must be the same address. Set ${target}, remove ${key} from ${local_env}, then rerun setup.sh update."
     done <<< "${rows}"
@@ -4827,8 +4818,7 @@ adopt_config_prod_edits() {
             keys=$(env_file_keys "${template}") || exit $?
             while IFS= read -r key; do
                 [[ -n "${key}" ]] || continue
-                raw=$(env_raw_assignments "${key}" "${template}" last) \
-                    || die "Cannot read ${key} from ${template} (exit $?)."
+                raw=$(env_raw_assignments "${key}" "${template}" last) || exit $?
                 head_raw=$(env_raw_assignments "${key}" /dev/stdin last <<< "${head}") \
                     || die "Cannot read ${key} from HEAD:${rel} (exit $?)."
                 if [[ "${raw}" != "${head_raw}" ]] || ! env_raw_assignments "${key}" /dev/stdin exists only <<< "${head}"; then
@@ -5253,9 +5243,8 @@ begin_settings_change() {
     [[ "${EXIT_FRAME_PID}" = "${BASHPID}" ]] || on_exit ""
     WORK_PATHS+=("$1".{new,new.lock,new.local,before,before.lock,applied})
     SETTINGS_NEW="$1.new" SETTINGS_BEFORE="$1.before" SETTINGS_STATE=new
-    { with_lock "$1" copy_with_attributes --content "$1" "${SETTINGS_BEFORE}" \
-        && copy_with_attributes --content "${SETTINGS_BEFORE}" "${SETTINGS_NEW}"; } \
-        || die "Failed to copy $1 (exit $?); it was not changed."
+    with_lock "$1" copy_with_attributes --content "$1" "${SETTINGS_BEFORE}" "$1 was not changed."
+    copy_with_attributes --content "${SETTINGS_BEFORE}" "${SETTINGS_NEW}" "$1 was not changed."
     # What: the copy has the same overrides as the .env
     # Why: every reader looks for <file>.local
     # From: Issue #1683 | PR #2044
@@ -5287,9 +5276,9 @@ swap_settings() {
     local -A was=() is=()
     local -a missed=()
     if ! yes_no_or_die "${SETTINGS_FILE}" cmp -s -- "${since}" "${SETTINGS_FILE}"; then
-        env_file_lines "${since}" || die "Cannot read ${since}: ${_ENV_P_ERROR}."
+        env_file_lines "${since}" must
         for i in "${!_ENV_P_KEY[@]}"; do was["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
-        env_file_lines "${SETTINGS_FILE}" || die "Cannot read ${SETTINGS_FILE}: ${_ENV_P_ERROR}."
+        env_file_lines "${SETTINGS_FILE}" must
         for i in "${!_ENV_P_KEY[@]}"; do is["${_ENV_P_KEY[i]}"]="${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"; done
         for key in "${!is[@]}"; do
             [[ "${is["${key}"]}" = "${was["${key}"]:-}" ]] || missed+=("${is["${key}"]}")
@@ -5299,8 +5288,7 @@ swap_settings() {
         done
         env_keys_write "${next}" "${missed[@]}"
     fi
-    copy_with_attributes --content "${next}" "${SETTINGS_FILE}.applied" \
-        || die "Failed to copy ${next} (exit $?); ${SETTINGS_FILE} was not changed."
+    copy_with_attributes --content "${next}" "${SETTINGS_FILE}.applied" "${SETTINGS_FILE} was not changed."
     mv -f -- "${next}" "${SETTINGS_FILE}" || die "Failed to replace ${SETTINGS_FILE} (exit $?)."
 }
 
@@ -5899,18 +5887,12 @@ lancache_channel_image_refs() {
     local env_file="$1" channel="$2"
     local registry prefix pointer_channel vars max backoff lock_ref first="" reason=""
     pointer_channel=$(lancache_stack_pointer_channel_for "${channel}") || exit $?
-    registry=$(resolve_lancache_image_registry "${env_file}") \
-        || die "Cannot resolve the image registry for channel ${channel} (exit $?)."
-    prefix=$(resolve_lancache_image_prefix "${env_file}") \
-        || die "Cannot resolve the image prefix for channel ${channel} (exit $?)."
-    vars=$(lancache_image_ref_vars) \
-        || die "Cannot list the first-party images for channel ${channel} (exit $?)."
-    max=$(lancache_sot_value install_lock_tries release) \
-        || die "Cannot read release.install_lock_tries (exit $?)."
-    backoff=$(lancache_sot_value install_lock_poll_seconds release) \
-        || die "Cannot read release.install_lock_poll_seconds (exit $?)."
-    lock_ref=$(lancache_sot_value promote_lock_ref release) \
-        || die "Cannot read release.promote_lock_ref (exit $?)."
+    registry=$(resolve_lancache_image_registry "${env_file}") || exit $?
+    prefix=$(resolve_lancache_image_prefix "${env_file}") || exit $?
+    vars=$(lancache_image_ref_vars) || exit $?
+    max=$(lancache_sot_value install_lock_tries release) || exit $?
+    backoff=$(lancache_sot_value install_lock_poll_seconds release) || exit $?
+    lock_ref=$(lancache_sot_value promote_lock_ref release) || exit $?
     lock_ref="${lock_ref}/${pointer_channel}"
 
     require_docker_buildx "resolve LANCACHE_IMAGE_CHANNEL=${channel}"
@@ -5934,11 +5916,9 @@ _channel_refs_round() {
     local second line
     reason="promote lock ${lock_ref} is held"
     if ! lancache_promote_lock_held "${lock_ref}" \
-        && { first=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
-            || die "First read of channel ${channel} failed (exit $?)."; } \
+        && { first=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") || exit $?; } \
         && ! lancache_promote_lock_held "${lock_ref}" \
-        && { second=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") \
-            || die "Second read of channel ${channel} failed (exit $?)."; } \
+        && { second=$(lancache_channel_ref_pass "${registry}" "${prefix}" "${pointer_channel}" "${vars}") || exit $?; } \
         && ! lancache_promote_lock_held "${lock_ref}"; then
         [[ "${first}" != "${second}" ]] || return 0
         reason="digests changed between two reads:"
@@ -6153,7 +6133,7 @@ image_pin_fingerprints() {
 # From: Issue #1683 | PR #2017
 lancache_image_refs_in_env() {
     local i
-    env_file_lines "$1" || die "Failed to read the image pins from $1: ${_ENV_P_ERROR}."
+    env_file_lines "$1" must
     for i in "${!_ENV_P_KEY[@]}"; do
         [[ "${_ENV_P_KEY[i]}" == LANCACHE_IMAGE_REF_* ]] || continue
         printf '%s=%s\n' "${_ENV_P_KEY[i]}" "${_ENV_P_RAW[i]}"
@@ -6166,8 +6146,7 @@ lancache_image_refs_in_env() {
 write_lancache_image_refs() {
     local env_file="$1" refs="$2" vars names var line want
     local -a pins=()
-    vars=$(lancache_image_ref_vars) \
-        || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
+    vars=$(lancache_image_ref_vars) || exit $?
     names=$(cut -d' ' -f1 <<< "${vars}") || exit $?
     while IFS= read -r line; do
         [[ -n "${line}" ]] || continue
@@ -6395,8 +6374,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1912
     env_key_fill AUTO_UPDATE_ENABLED "${env_file}" empty "0" || exit $?
 
-    state_dir=$(install_state_root "${install_dir}" "${env_file}") \
-        || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+    state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     env_key_fill LANCACHE_STATE_DIR "${env_file}" empty "${state_dir}" || exit $?
 
     # What: the two old cache keys become CACHE_DIR
@@ -6425,10 +6403,9 @@ migrate_env_for_update() (
     # What: derives state dirs from the legacy root
     # Why: an old install keeps its data where it is
     # From: Issue #1683 | PR #1858
-    state_keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+    state_keys=$(prod_state_keys) || exit $?
     while IFS= read -r state_key; do
-        state_sub=$(prod_state_subdir "${state_key}") \
-            || die "Cannot read the default directory of ${state_key} (exit $?)."
+        state_sub=$(prod_state_subdir "${state_key}") || exit $?
         role_sub=$(prod_state_role_sub "${state_key}" "") || exit $?
         state_default="${state_dir}/${state_sub}${role_sub}"
         # What: a set path stays while flat data outranks it
@@ -6632,7 +6609,7 @@ install_missing_tools() {
     done
     (( ${#missing[@]} == 0 )) && return 0
     for tool in "${missing[@]}"; do
-        package=$(package_name_for_tool "${tool}") || die "Cannot resolve the package of ${tool} (exit $?)."
+        package=$(package_name_for_tool "${tool}") || exit $?
         list_has "${package}" "${packages[@]}" || packages+=("${package}")
     done
     install_packages "missing tool(s) ${missing[*]}" "${packages[@]}" >&2 \
@@ -6663,7 +6640,7 @@ backup_manifest() {
     local -a files=()
     settings=$(stack_settings_dir "${install_dir}") || exit $?
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    state_dir=$(install_state_root "${install_dir}" "${env_file}") || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+    state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
 
     # What: lists the operator files, also the absent ones
     # Why: restore then knows which files the stack had
@@ -6677,17 +6654,16 @@ backup_manifest() {
     # What: every compose state dir but cache and logs
     # Why: cache: full mode only; logs are no rollback state
     # From: Issue #1683 | PR #1858
-    keys=$(prod_state_keys) || die "Cannot list the state keys of the SOT (exit $?)."
+    keys=$(prod_state_keys) || exit $?
     while IFS= read -r key; do
         case "${mode}:${key}" in
             full:CACHE_DIR) ;;
             *:CACHE_DIR | *:SYSLOG_NG_LOG_DIR) continue ;;
             *) ;;
         esac
-        dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") \
-            || die "Cannot resolve the directory of ${key} (exit $?)."
+        dir=$(prod_state_dir_for_key "${key}" "${env_file}" "${state_dir}") || exit $?
         [[ -d "${dir}" ]] && printf '%s\n' "${dir}"
-        sub=$(prod_state_subdir "${key}") || die "Cannot read the default directory of ${key} (exit $?)."
+        sub=$(prod_state_subdir "${key}") || exit $?
         legacy_dir=$(legacy_state_path "${sub}") || exit $?
         [[ -d "${legacy_dir}" ]] && printf '%s\n' "${legacy_dir}"
     done <<< "${keys}"
@@ -6864,26 +6840,27 @@ compose_volume_names() {
     awk 'NF' <<< "${names}" | sort -u
 }
 
-# What: copies file or dir $1 to $2 with all attributes
+# What: copies $1 to $2, all attributes; $3 ends the error
 # Why: every kept copy has the owner, mode and time of $1
 # From: Issue #1683 | PR #2017
 copy_with_attributes() {
+    local parent
+    local -a copy
     # What: --content copies one file, through any link
     # Why: a .bak must hold the content, not a link to it
     # From: Issue #1683 | PR #2017
     if [[ "$1" = --content ]]; then
-        cp -p -- "$2" "$3"
-        return
-    fi
-    local src="$1" dst="$2" parent
-    if [[ -d "${src}" ]]; then
-        make_dir "${dst}"
-        rsync -aH --numeric-ids "${src}/" "${dst}/"
+        shift
+        copy=(cp -p -- "$1" "$2")
+    elif [[ -d "$1" ]]; then
+        make_dir "$2"
+        copy=(rsync -aH --numeric-ids "$1/" "$2/")
     else
-        parent=$(dirname "${dst}") || exit $?
+        parent=$(dirname "$2") || exit $?
         make_dir "${parent}"
-        rsync -aH --numeric-ids "${src}" "${dst}"
+        copy=(rsync -aH --numeric-ids "$1" "$2")
     fi
+    "${copy[@]}" || die "Failed to copy $1 to $2 (exit $?).${3:+ $3}"
 }
 
 # What: archives named volumes; cache volume only in full
@@ -6899,11 +6876,9 @@ backup_compose_volumes() {
     # From: Issue #1683 | PR #2017
     cache_volume=""
     if ! install_dir_is secondary "${install_dir}"; then
-        cache_volume=$(compose_config_value "${install_dir}" "${env_file}" --cache) \
-            || die "Cannot resolve the cache volume of ${install_dir} (exit $?)."
+        cache_volume=$(compose_config_value "${install_dir}" "${env_file}" --cache) || exit $?
     fi
-    volumes=$(compose_volume_names "${install_dir}") \
-        || die "Cannot list the Docker volumes of ${install_dir} (exit $?)."
+    volumes=$(compose_volume_names "${install_dir}") || exit $?
     while IFS= read -r volume; do
         [[ -n "${volume}" ]] || continue
         if [[ "${mode}" != "full" && "${volume}" = "${cache_volume}" ]]; then
@@ -7188,8 +7163,7 @@ cmd_backup() (
     make_dir "${unpacked}/rootfs"
 
     print_step "Creating ${mode} backup"
-    manifest=$(backup_manifest "${install_dir}" "${mode}") \
-        || die "Cannot list the paths to back up from ${install_dir} (exit $?)."
+    manifest=$(backup_manifest "${install_dir}" "${mode}") || exit $?
     sort -u <<< "${manifest}" > "${unpacked}/manifest.txt" \
         || die "Failed to write ${unpacked}/manifest.txt (exit $?)."
     while IFS= read -r path; do
@@ -7218,7 +7192,7 @@ cmd_backup() (
     while IFS= read -r path; do
         [[ -e "${path}" ]] || continue
         rel="${path#/}"
-        copy_with_attributes "${path}" "${unpacked}/rootfs/${rel}" || die "Failed to back up ${path} (exit $?)."
+        copy_with_attributes "${path}" "${unpacked}/rootfs/${rel}"
         print_ok "Included: ${path}"
     done < "${unpacked}/manifest.txt" || exit $?
     backup_compose_volumes "${install_dir}" "${unpacked}/docker-volumes" "${mode}"
@@ -7320,11 +7294,9 @@ check_unpacked_backup() {
     # From: Issue #1683 | PR #2017
     make_dir "${rehearsal}"
     for f in "${CHANNEL_STACK_FILES[@]}"; do
-        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" \
-            || die "Failed to copy ${f} of the backup (exit $?). ${unchanged}"
+        [[ ! -f "${archived_dir}/${f}" ]] || copy_with_attributes --content "${archived_dir}/${f}" "${rehearsal}/${f}" "${unchanged}"
     done
-    [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" \
-        || die "Failed to copy ${compose} (exit $?). ${unchanged}"
+    [[ ! -f "${compose}" ]] || copy_with_attributes --content "${compose}" "${rehearsal}/docker-compose.yml" "${unchanged}"
     # What: the messages appear only when the check fails
     # Why: the restore itself prints the same warnings again
     # From: Issue #1683 | PR #2017
@@ -7377,10 +7349,8 @@ cmd_restore() (
     # What: the archived path as recorded; links kept
     # Why: rootfs and manifest.txt hold it; current may move
     # From: Issue #1683 | PR #2017
-    archived_install=$(realpath -m -s -- "${archived_install}") \
-        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
-    archived_here=$(realpath -m -- "${archived_install}") \
-        || die "Cannot resolve the archived path ${archived_install} (exit $?)."
+    archived_install=$(realpath -m -s -- "${archived_install}") || exit $?
+    archived_here=$(realpath -m -- "${archived_install}") || exit $?
     rel_install="${archived_install#/}"
     archived_repo_root=""
     new_repo_root=""
@@ -7422,8 +7392,7 @@ cmd_restore() (
 
     print_step "Restoring backup"
     if [[ -d "${root}/${rel_install}" ]]; then
-        copy_with_attributes "${root}/${rel_install}" "${install_dir}" \
-            || die "Failed to restore ${install_dir} (exit $?)."
+        copy_with_attributes "${root}/${rel_install}" "${install_dir}"
         # What: moves stale operator files aside first
         # Why: the rewrite must not treat one as archived
         # From: Issue #1683 | PR #1858
@@ -7435,7 +7404,7 @@ cmd_restore() (
             # Why: a literal match; a path may hold any sign
             # From: Issue #1683 | PR #1858
             if [[ -f "${restored_env}" ]]; then
-                env_file_lines "${restored_env}" || die "Cannot read ${restored_env}: ${_ENV_P_ERROR}."
+                env_file_lines "${restored_env}" must
                 moved_rows=()
                 for i in "${!_ENV_P_KEY[@]}"; do
                     [[ "${_ENV_P_RAW[i]}" != *"${archived_install}"* ]] \
@@ -7462,7 +7431,7 @@ cmd_restore() (
         if [[ -n "${archived_repo_root}" && -n "${new_repo_root}" && "${path}" = "${archived_repo_root}"/* ]]; then
             target="${new_repo_root}${path#"${archived_repo_root}"}"
         fi
-        copy_with_attributes "${root}/${rel}" "${target}" || die "Failed to restore ${target} (exit $?)."
+        copy_with_attributes "${root}/${rel}" "${target}"
     done < "${backup_dir}/manifest.txt" || exit $?
     restore_compose_volumes "${install_dir}" "${backup_dir}/docker-volumes"
     # What: creates the cache dir when the host has none
@@ -8331,8 +8300,7 @@ rollback_stack_update() {
         # From: Issue #1683 | PR #1858
         if [[ -n "${LANCACHE_UPDATE_SWITCHED_FROM:-}" ]] && ! is_channel_root_dir "${LANCACHE_UPDATE_SWITCHED_FROM}"; then
             local old_channel="${LANCACHE_UPDATE_SWITCHED_FROM##*/}"
-            f=$(runtime_env_file_for_install_dir "${install_dir}") \
-                || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+            f=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
             [[ ! -f "${f}" ]] || set_env_key LANCACHE_IMAGE_CHANNEL "${old_channel}" "${f}" \
                 || { print_error "Failed to set LANCACHE_IMAGE_CHANNEL in ${f} (exit $?)."; return 1; }
             print_warn "LANCACHE_IMAGE_CHANNEL is ${old_channel} again; set it anew and run update to retry the switch"
@@ -8341,8 +8309,7 @@ rollback_stack_update() {
         # Why: no success message while containers are down
         # From: Issue #1683 | PR #1991
         local restored_env STACK_SETUP_SH="${code}/setup.sh"
-        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") \
-            || { print_error "Cannot resolve the env file of ${install_dir} (exit $?)."; return 1; }
+        restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || return 1
         if ! wait_for_whole_stack "${install_dir}" "${restored_env}"; then
             print_error "Rollback restored the files, but the stack is not healthy; start it with: ${code}/setup.sh compose ${install_dir} up -d"
             return 1
@@ -8483,15 +8450,14 @@ checkout_branch_name() {
 clone_code() {
     local dir="$1" source="${2:-}" url="${LANCACHE_REPO_URL}.git"
     if [[ -z "${source}" ]]; then
-        git clone "${url}" "${dir}"
-        return
+        git clone "${url}" "${dir}" || die "Failed to clone ${url} into ${dir} (exit $?)."
+        return 0
     fi
     # What: own objects; origin names the project again
     # Why: an update follows origin, not the first source
     # From: Issue #1683 | PR #2017
-    git clone --no-hardlinks "${source}" "${dir}" \
-        && git -C "${dir}" remote remove origin \
-        && git -C "${dir}" remote add origin "${url}"
+    { git clone --no-hardlinks "${source}" "${dir}" && git -C "${dir}" remote remove origin && git -C "${dir}" remote add origin "${url}"; } \
+        || die "Failed to clone ${source} into ${dir} (exit $?)."
 }
 
 # What: branch of checkout $1 if no channel branch
@@ -8614,7 +8580,7 @@ ensure_channel_checkout() {
     if [[ ! -e "${dir}/.git" ]]; then
         [[ ! -e "${dir}" ]] || die "${dir} exists but is no git checkout; move it away, then rerun setup.sh."
         make_dir "${dir%/*}"
-        clone_code "${dir}" || die "Failed to clone into ${dir} (exit $?)."
+        clone_code "${dir}"
     fi
     sync_repo_to_code_ref "${dir}" "${target}" "${channel}"
 }
@@ -8745,7 +8711,7 @@ copy_local_source() {
     fi
     make_dir "${dir%/*}"
     if [[ -e "${SCRIPT_DIR}/.git" ]]; then
-        clone_code "${dir}" "${SCRIPT_DIR}" || die "Failed to copy ${SCRIPT_DIR} to ${dir} (exit $?)."
+        clone_code "${dir}" "${SCRIPT_DIR}"
         return 0
     fi
     # What: the archive is copied beside, then renamed
@@ -8907,8 +8873,7 @@ copy_stack_settings() {
     settings_files_into files "${from}" "${_UPDATE_ENV_FILE}"
     for f in "${files[@]}"; do
         [[ -f "${from}/${f}" ]] || continue
-        with_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}" \
-            || die "Failed to copy ${from}/${f} to ${to} (exit $?)."
+        with_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}"
     done
 }
 
@@ -9651,8 +9616,7 @@ merge_retired_ui_settings() {
                 UI_PASSWORD_HASH)
                     key=UI_AUTH_PASSWORD_HASH
                     if [[ "${value}" == '$'* ]]; then
-                        value=$(phc_env_form "${value}") \
-                            || die "Failed to encode the Admin UI password hash (exit $?)."
+                        value=$(phc_env_form "${value}") || exit $?
                     fi
                     ;;
                 *) ;;
@@ -9669,8 +9633,7 @@ merge_retired_ui_settings() {
     # From: Issue #1683 | PR #2017
     local dir
     dir=$(volume_dir "${volume}") || exit $?
-    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged" \
-        || die "Failed to mark the old Admin UI settings as merged in ${volume} (exit $?)."
+    cmp -s "${dir}/${name}" "${dir}/${name}.merged" || copy_with_attributes --content "${dir}/${name}" "${dir}/${name}.merged"
 }
 
 # What: sets key $1 to $2 from old file $4 in env file $3
@@ -9906,7 +9869,7 @@ logbundle_collect_secret_values() {
     local -A key_set=()
     local key env_file value keys i _ENV_P_FILE_ONLY=1
 
-    keys=$(managed_secret_env_keys) || die "Cannot list the secret env keys (exit $?)."
+    keys=$(managed_secret_env_keys) || exit $?
     while IFS= read -r key; do
         [[ -n "${key}" ]] && key_set["${key}"]=1
     done <<< "${keys}"
@@ -10077,7 +10040,7 @@ logbundle_host_path_listing() {
 cmd_create_logs_for_issue() (
     local install_dir env_file state_dir dest_root dest
     open_stack install_dir env_file "${1:-}" noenv
-    state_dir=$(install_state_root "${install_dir}" "${env_file}") || die "Cannot resolve the state root of ${install_dir} (exit $?)."
+    state_dir=$(install_state_root "${install_dir}" "${env_file}") || exit $?
     dest_root=$(realpath -m "${OPT["--dest"]:-${BACKUP_ROOT}}") || exit $?
 
     local -a env_files=("${env_file}")
@@ -10189,8 +10152,7 @@ cmd_create_logs_for_issue() (
     # Why: pre-v0.3.0 dev stacks use a named volume
     # From: Issue #1683 | PR #1858
     local kea_dir
-    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") \
-        || die "Cannot resolve KEA_DATA_DIR of ${install_dir} (exit $?)."
+    kea_dir=$(prod_state_dir_for_key KEA_DATA_DIR "${env_file}" "${state_dir}") || exit $?
     snap_dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     if [[ -d "${kea_dir}" ]]; then
         logbundle_host_path_listing "${secrets_file}" "${kea_dir}/${snap_dir}" "${dest}/known-good-snapshots/kea.txt"
@@ -10267,7 +10229,7 @@ cmd_reset_to_last_known_good_config() {
     # What: each service names its list and its command
     # Why: choose, ask, roll back and report are the same
     # From: Issue #1683 | PR #2044
-    local env_file ui_svc dhcp_svc what entries body kea_host any_ip
+    local env_file ui_svc dhcp_svc what entries body kea_host any_ip unread="Unrecognized snapshot list from the ui"
     local -a run=()
     open_stack install_dir env_file "${install_dir}" primary
     ui_svc=$(prod_env_default UI_SERVICE) || exit $?
@@ -10276,7 +10238,7 @@ cmd_reset_to_last_known_good_config() {
             what="the whole stack" run=("${ui_svc}" lancache-ng system snapshot restore)
             body=$(stack_exec "${install_dir}" "${env_file}" "${ui_svc}" lancache-ng system snapshot list) || exit $?
             entries=$(json_value '.answer.snapshots[] | "\(.id) \(.created_unix)"' "${body}") \
-                || die "Unrecognized snapshot list from the ui: ${body}"
+                || die "${unread}: ${body}"
             ;;
         kea)
             # What: Kea is called inside the dhcp container
@@ -10293,7 +10255,7 @@ cmd_reset_to_last_known_good_config() {
             body=$(stack_exec "${install_dir}" "${env_file}" "${ui_svc}" lancache-ui zone-snapshots) || exit $?
             if [[ -z "${zone}" ]]; then
                 entries=$(json_value '.zones | to_entries[] | select(.value | length > 0) | .key' "${body}") \
-                    || die "Unrecognized snapshot list from the ui: ${body}"
+                    || die "${unread}: ${body}"
                 [[ -n "${entries}" ]] || entries=none
                 print_step "Zones with known-good snapshots"
                 printf '  %s\n' "${entries//$'\n'/$'\n'  }"
@@ -10302,7 +10264,7 @@ cmd_reset_to_last_known_good_config() {
             zone=$(canonical_dns_zone "${zone}") || exit $?
             what="the zone ${zone}" run=("${ui_svc}" lancache-ui zone-rollback "${zone}")
             entries=$(json_value ".zones[\$zone][]? | \"\(.id) \(.created_unix)\"" "${body}" --arg zone "${zone}") \
-                || die "Unrecognized snapshot list from the ui: ${body}"
+                || die "${unread}: ${body}"
             ;;
     esac
     choose_snapshot snapshot_id "${entries}" "${what}"
@@ -10321,7 +10283,7 @@ cmd_reset_to_last_known_good_config() {
 # From: Issue #1683 | PR #2044
 kea_snapshots() {
     local root dir file entry id entries=""
-    root=$(prod_state_dir_for_key KEA_DATA_DIR "$1") || die "Cannot resolve KEA_DATA_DIR (exit $?)."
+    root=$(prod_state_dir_for_key KEA_DATA_DIR "$1") || exit $?
     dir=$(sot_dir_below KEA_CONFIG_SNAPSHOT_DIR KEA_DATA_DIR) || exit $?
     file=$(prod_env_default KEA_CONFIG_SNAPSHOT_FILE) || exit $?
     for entry in "${root}/${dir}"/*/; do
@@ -11156,7 +11118,7 @@ cmd_secondary() {
     # From: Issue #1683
     if [[ -n "${existing_env_file}" ]]; then
         for key in PRIMARY_URL LISTEN_IP LISTEN_IP_HTTPS IP_HTTP LANCACHE_IMAGE_CHANNEL; do
-            stored["${key}"]=$(get_env_var "${key}" "${existing_env_file}") || die "Cannot read ${key} from ${existing_env_file} (exit $?)."
+            stored["${key}"]=$(get_env_var "${key}" "${existing_env_file}") || exit $?
         done
         # What: a stored loopback bind means HTTPS is off
         # Why: a .env may hold it in place of an empty value
@@ -11377,7 +11339,7 @@ cmd_secondary() {
     if [[ -n "${existing_env_file}" && ! "${found_settings}" -ef "${settings_dir}" ]]; then
         write_file_atomically "${secondary_env_file}" 0600 < "${existing_env_file}" || exit $?
         if ! is_prod_stack_path "${found}" && [[ -f "${existing_env_file}.local" ]]; then
-            env_file_lines "${existing_env_file}.local" || die "Cannot read ${existing_env_file}.local: ${_ENV_P_ERROR}."
+            env_file_lines "${existing_env_file}.local" must
             for i in "${!_ENV_P_KEY[@]}"; do old_rows_local+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]}"); done
         fi
     fi
@@ -11389,8 +11351,7 @@ cmd_secondary() {
         for f in "${CHANNEL_STACK_FILES[@]}"; do
             [[ "${f}" != .env && -f "${found_settings}/${f}" ]] || continue
             SETTINGS_ADDED+=("${settings_dir}/${f}")
-            copy_with_attributes --content "${found_settings}/${f}" "${settings_dir}/${f}" \
-                || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
+            copy_with_attributes --content "${found_settings}/${f}" "${settings_dir}/${f}"
         done
     fi
     # What: own values only; the shared step adds the rest
@@ -11908,8 +11869,7 @@ cmd_install() {
     # From: Issue #1683 | PR #1858
     print_step "Data directory"
 
-    state_default=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") \
-        || die "Cannot read the default state root from ${INSTALL_DIR} (exit $?)."
+    state_default=$(install_state_root "${INSTALL_DIR}" "${ENV_FILE}") || exit $?
     printf "  LanCache-NG itself stays in %s.\n" "${INSTALL_DIR}"
     printf "  Here you choose where its data goes: cache, DNS, DHCP, NTP.\n"
     ask_setting answer LANCACHE_STATE_DIR "Data folder (not the install folder)" "${state_default}"
@@ -12218,8 +12178,7 @@ cmd_install() {
         env_copy=$(kept_copy_name "${ENV_FILE}" install) || exit $?
         begin_settings_change "${ENV_FILE}"
         SETTINGS_ADDED+=("${env_copy}")
-        copy_with_attributes --content "${SETTINGS_BEFORE}" "${env_copy}" \
-            || die "Failed to copy ${ENV_FILE} to ${env_copy} (exit $?); nothing was changed."
+        copy_with_attributes --content "${SETTINGS_BEFORE}" "${env_copy}" "Nothing was changed."
         print_ok "Previous settings kept in ${env_copy}"
     fi
     if [[ -f "${ENV_FILE}.local" ]]; then
