@@ -1019,7 +1019,7 @@ SECONDARY_REGISTRATION_TOKEN=<generate-a-secret>
 
 Secrets in `.env` follow a simple rule: they are generated once on first install (or first update), and never rotated by later updates as long as a real value already exists. The `setup.sh` script checks each secret key (`ensure_secret_env_key`):
 
-- If the value is a placeholder (empty, containing `change_me`, starting with `changeme` or `your_`, ending in `_here`, or in angle brackets such as `<generate-a-secret>`), a new secret is generated.
+- If the value is a placeholder (empty, containing `change_me`, starting with `changeme` or `your_`, ending in `_here`, of the form `lancache_..._secret`, or in angle brackets such as `<generate-a-secret>`), a new secret is generated.
 - If a real value is already present, it is preserved unchanged — even across multiple updates.
 
 Secret formats vary by key, not by naming suffix — despite the `*_KEY`/`*_PASSWORD` names, generation kind is assigned per key in `setup.sh`, and the two families are not generated the same way as each other:
