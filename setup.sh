@@ -6761,7 +6761,7 @@ migrate_env_for_update() (
     local install_dir="$1" env_file="$2" preserve_image_tag="${3:-0}" dhcp_enabled dhcp_mode https_on
     local cache_dir cache_default dhcp_mode_default cache_max_gb cache_max_size cache_gb ui_password ui_password_hash ui_user
     local compose_profiles dhcp_key dhcp_value ui_bind_ip stored_ip_http
-    local role_sub state_default in_effect existing_path
+    local role role_secondary role_sub state_default in_effect existing_path
     local -A held=()
     local -a ip_keys=(IP_HTTP) relay_keys=(DHCP_RELAY_LOCAL_ADDR UPSTREAM_DHCP_IP)
     local -a proxy_keys=(DHCP_SUBNET_START DHCP_DNS_PRIMARY DHCP_DNS_SECONDARY DHCP_PROXY_INTERFACE
@@ -6853,7 +6853,18 @@ migrate_env_for_update() (
     fi
     set_env_key LANCACHE_IMAGE_TAG "${lancache_image_tag}" "${env_file}" || exit $?
     [[ "${keep_image_refs}" = "1" ]] || write_lancache_image_refs "${env_file}" "${lancache_image_refs}"
-    adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
+    # What: a secondary runs only the DNS service
+    # Why: cache, DHCP and Admin UI belong to the primary
+    # From: Issue #1683 | PR #2044
+    role=$(get_env_var DNS_REPLICATION_ROLE "${env_file}") || exit $?
+    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
+    if [[ "${role}" = "${role_secondary}" ]]; then
+        ensure_secret_env_key SNMP_COMMUNITY "${env_file}" stack || exit $?
+        set_compose_profiles "${install_dir}" "${env_file}" || exit $?
+        print_ok ".env is complete for a secondary"
+        exit 0
+    fi
+    [[ "${4:-}" = new ]] || adopt_moved_config_prod_keys "${install_dir}" "${env_file}" copy || exit $?
     # What: drops NATS, Netdata and cachehamster URL keys.
     # Why: no reader; after the adopt, which copies one in.
     # From: Issue #1683 | PR #2020
@@ -6868,7 +6879,7 @@ migrate_env_for_update() (
     # What: old ui settings merge once names and pins exist
     # Why: the merge asks compose, which needs a full .env
     # From: Issue #1683 | PR #2017
-    [[ "${4:-}" = check ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
+    [[ -n "${4:-}" ]] || merge_retired_ui_settings "${install_dir}" "${env_file}" merge
 
     # What: validates an operator TTL; default is the SOT
     # Why: .env never repeats a runtime.defaults value
@@ -6900,7 +6911,8 @@ migrate_env_for_update() (
     fi
     if [[ -z "${cache_dir}" ]]; then
         legacy_path=$(legacy_state_path cache) || exit $?
-        cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
+        cache_dir="${cache_default}"
+        [[ "${4:-}" = new ]] || cache_dir=$(legacy_dir_or_default "${legacy_path}" "${cache_default}") || exit $?
     fi
     set_optional_env_path_override_if_needed CACHE_DIR "${cache_dir}" "${cache_default}" "${env_file}" || exit $?
     remove_env_key CACHE_DIR_STANDARD "${env_file}" || exit $?
@@ -6911,7 +6923,7 @@ migrate_env_for_update() (
     # From: Issue #1683 | PR #1912
     pdns_default=$(prod_state_dir_for_key PDNS_DIR "" "${state_dir}") || exit $?
     pdns_dir=$(get_env_var PDNS_DIR "${env_file}" nonempty only) || exit $?
-    if [[ -z "${pdns_dir}" && ! -d "${pdns_default}" ]] \
+    if [[ "${4:-}" != new && -z "${pdns_dir}" && ! -d "${pdns_default}" ]] \
         && legacy_dir_holds_data "${state_dir}/${LEGACY_PDNS_SUBDIR}"; then
         set_env_key PDNS_DIR "${state_dir}/${LEGACY_PDNS_SUBDIR}" "${env_file}" || exit $?
     fi
@@ -6933,7 +6945,7 @@ migrate_env_for_update() (
         existing_path=$(get_env_var "${state_key}" "${env_file}" nonempty only) || exit $?
         [[ "${in_effect}" = "${state_default}" ]] || ! is_absolute_path "${existing_path}" || continue
         state_sub_dir="${state_default}"
-        if list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
+        if [[ "${4:-}" != new ]] && list_has "${state_sub}" "${LEGACY_STATE_CHILDREN[@]}"; then
             legacy_path=$(legacy_state_path "${state_sub}") || exit $?
             state_sub_dir=$(legacy_dir_or_default "${legacy_path}" "${state_sub_dir}") || exit $?
         fi
@@ -11916,6 +11928,8 @@ read_secondary_kit() {
         "secondary_zones=${secondary_zones}" \
         "ddns_tsig_key=${ddns_tsig_key}" "primary=${ip_http}"
     require_lan_ip "${ip_http}" "IP_HTTP of the primary"
+    [[ -z "${2:-}" ]] || env_keys_write "$2" "PDNS_API_KEY=${pdns_api_key}" "DDNS_TSIG_KEY=${ddns_tsig_key}" "DDNS_TSIG_NAME=${tsig_name}" \
+        "IP_HTTP=${ip_http}" "DNS_SECONDARY_ZONES=${secondary_zones}" "DNS_LOCAL_REVERSE_ZONES=${local_reverse}"
 }
 
 # What: secondary setup consumes primary credentials
@@ -11926,7 +11940,7 @@ cmd_secondary() {
     local response ddns_tsig_key tag_input secondary_rule_text
     local pdns_api_key tsig_name
     local response_image_registry response_image_prefix response_image_channel response_image_tag
-    local existing_env_file="" lancache_image_registry lancache_image_prefix lancache_image_channel lancache_image_tag
+    local existing_env_file="" lancache_image_channel
     local secondary_env_file bad_response found install_dir move_from="" unit_dir found_settings="" settings_dir
     local response_tag_kind primary_channel primary_tag_hint https_kept="" move_ran=0
     local secondary_zones local_reverse
@@ -12222,38 +12236,6 @@ cmd_secondary() {
     ensure_host_ipv4 "${host_ref}" "${listen_ip}" "${listen_ip_https}"
     assert_prebuilt_image_platform_supported
 
-    lancache_image_registry=$(shell_or_env_value LANCACHE_IMAGE_REGISTRY "${existing_env_file}") || exit $?
-    lancache_image_registry=$(LANCACHE_IMAGE_REGISTRY="${lancache_image_registry:-${response_image_registry}}" \
-        resolve_lancache_image_registry) || die "Cannot resolve the image registry (exit $?)."
-
-    lancache_image_prefix=$(shell_or_env_value LANCACHE_IMAGE_PREFIX "${existing_env_file}") || exit $?
-    lancache_image_prefix=$(LANCACHE_IMAGE_PREFIX="${lancache_image_prefix:-${response_image_prefix}}" \
-        resolve_lancache_image_prefix) || die "Cannot resolve the image prefix (exit $?)."
-
-    # What: a set tag wins, else the primary's fixed tag
-    # Why: the secondary runs the images of its primary
-    # From: Issue #1683 | PR #2020
-    tag_input="${LANCACHE_IMAGE_TAG:-}"
-    response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
-    if [[ -z "${tag_input}" && "${response_tag_kind}" = fixed ]]; then
-        tag_input="${response_image_tag}"
-    fi
-    # What: every image pin, by the owner the install uses
-    # Why: the images must match those of the primary
-    # From: Issue #1683 | PR #2020
-    local secondary_refs="" resolved_tag=""
-    LANCACHE_IMAGE_REGISTRY="${lancache_image_registry}" \
-        LANCACHE_IMAGE_PREFIX="${lancache_image_prefix}" \
-        LANCACHE_IMAGE_CHANNEL="${lancache_image_channel}" \
-        LANCACHE_IMAGE_TAG="${tag_input}" \
-        lancache_expected_image_pins resolved_tag secondary_refs ""
-    lancache_image_tag="${resolved_tag}"
-
-    # What: verifies tag platform before secondary writes
-    # Why: a platform failure must stop before registering
-    # From: Issue #1683 | PR #2020
-    assert_resolved_image_tag_platform_supported "${lancache_image_registry}" "${lancache_image_prefix}" "${lancache_image_tag}"
-
     # What: IP_HTTP is the primary's own IP_HTTP, not asked
     # Why: zones, logs, API and cache use one address
     # From: Issue #1683 | PR #2020
@@ -12267,29 +12249,7 @@ cmd_secondary() {
     else
         print_host_addresses_failed "$?" warn
     fi
-    validate_env_value PRIMARY_URL "${primary}"
 
-    # What: own snmp community; kept on --rotate
-    # Why: the secondary render needs an SNMP community
-    # From: Issue #1683
-    local snmp_community
-    snmp_community=$(get_or_generate_secret SNMP_COMMUNITY "${existing_env_file}" stack) || exit $?
-
-    # What: own compose profiles survive --rotate
-    # Why: rotate rewrites .env; the role is set anew below
-    # From: Issue #1683 | PR #2017
-    local own_profiles=""
-    if [[ -n "${existing_env_file}" ]]; then
-        own_profiles=$(get_env_var COMPOSE_PROFILES "${existing_env_file}") || exit $?
-    fi
-
-    # What: the .env of the secondary, checked, then locked
-    # Why: one writer at a time; a bad value writes nothing
-    # From: Issue #1683 | PR #2020
-    local role_secondary
-    role_secondary=$(prod_env_default DNS_REPLICATION_ROLE_SECONDARY) || exit $?
-    validate_env_value LISTEN_IP "${listen_ip}"
-    validate_env_value IP_HTTP "${ip_http}"
     # What: did the old one run, or did a kill stop it?
     # Why: only what ran is started again on the way back
     # From: Issue #1683
@@ -12299,30 +12259,13 @@ cmd_secondary() {
         [[ -n "${old_rows}" ]] || old_rows=$(containers_of_dir "${move_from}" 'name=-old$') || exit $?
         [[ -z "${old_rows}" ]] || move_ran=1
     fi
-    print_step "Registering secondary"
-
+    # What: a set tag wins, else the primary's fixed tag
+    # Why: the secondary runs the images of its primary
+    # From: Issue #1683 | PR #2020
+    tag_input="${LANCACHE_IMAGE_TAG:-}"
+    response_tag_kind=$(lancache_tag_kind "${response_image_tag}") || exit $?
+    [[ -n "${tag_input}" || "${response_tag_kind}" != fixed ]] || tag_input="${response_image_tag}"
     on_exit settings_exit
-    SECONDARY_ENTRY="${name} at ${primary}"
-    secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
-
-    # What: the HTTPS IP must match the one read before
-    # Why: the answers were given for that HTTPS state
-    # From: Issue #1683 | PR #2020
-    local kit_https
-    kit_https=$(json_value .primary_https "${response}") || die "${bad_response}"
-    [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
-        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
-    read_secondary_kit "${response}"
-    # What: no own https IP leaves LISTEN_IP_HTTPS empty
-    # Why: compose owns the off bind and both ports
-    # From: Issue #1683 | PR #2020
-    local -a kit_rows=("PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}"
-        "DNS_REPLICATION_ROLE=${role_secondary}" "IP_HTTP=${ip_http}" "LISTEN_IP=${listen_ip}"
-        "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${listen_ip_https}" "PDNS_API_KEY=${pdns_api_key}"
-        "SNMP_COMMUNITY=${snmp_community}" "DDNS_TSIG_KEY=${ddns_tsig_key}" "DDNS_TSIG_NAME=${tsig_name}"
-        "DNS_SECONDARY_ZONES=${secondary_zones}" "DNS_LOCAL_REVERSE_ZONES=${local_reverse}"
-        "LANCACHE_IMAGE_REGISTRY=${lancache_image_registry}" "LANCACHE_IMAGE_PREFIX=${lancache_image_prefix}"
-        "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${lancache_image_tag}")
     mkdir -p -- "${settings_dir}" || die "Failed to create ${settings_dir} (exit $?)."
     begin_settings_change "${secondary_env_file}"
     secondary_env_file="${SETTINGS_NEW}"
@@ -12351,12 +12294,30 @@ cmd_secondary() {
                 || die "Failed to copy ${found_settings}/${f} to ${settings_dir} (exit $?)."
         done
     fi
-    env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "${kit_rows[@]}"
-    write_lancache_image_refs "${secondary_env_file}" "${secondary_refs}" || exit $?
-    set_compose_profiles "${install_dir}" "${secondary_env_file}" "${own_profiles}" || exit $?
+    # What: own values only; the shared step adds the rest
+    # Why: images, secrets, role and checks have one owner
+    # From: Issue #1683 | PR #2044
+    env_keys_write "${secondary_env_file}" "${old_rows_local[@]}" "PRIMARY_URL=${primary}" "DNS_SECONDARY_NAME=${name}" \
+        "DNS_REPLICATION_ROLE=${bind_role}" "LISTEN_IP=${listen_ip}" "IP_HTTPS=${ip_https}" "LISTEN_IP_HTTPS=${listen_ip_https}" \
+        "LANCACHE_IMAGE_CHANNEL=${lancache_image_channel}" "LANCACHE_IMAGE_TAG=${tag_input}"
+    env_key_fill LANCACHE_IMAGE_REGISTRY "${secondary_env_file}" empty "${LANCACHE_IMAGE_REGISTRY:-${response_image_registry}}" || exit $?
+    env_key_fill LANCACHE_IMAGE_PREFIX "${secondary_env_file}" empty "${LANCACHE_IMAGE_PREFIX:-${response_image_prefix}}" || exit $?
+    read_secondary_kit "${kit}" "${secondary_env_file}"
+    migrate_env_for_update "${install_dir}" "${secondary_env_file}" 0 new || exit $?
     print_ok ".env written: ${secondary_env_file}"
-
     pull_stack_images "${install_dir}" "${secondary_env_file}" "nothing was started or stopped."
+
+    print_step "Registering secondary"
+    SECONDARY_ENTRY="${name} at ${primary}"
+    secondary_register_post response "${primary}" "${token}" "${name}" "${listen_ip}" false
+    # What: the HTTPS IP must match the one read before
+    # Why: the answers were given for that HTTPS state
+    # From: Issue #1683 | PR #2020
+    local kit_https
+    kit_https=$(json_value .primary_https "${response}") || die "${bad_response}"
+    [[ -z "${listen_ip_https}" || "${kit_https}" = "${ip_https}" ]] \
+        || die "The primary's HTTPS IP changed during setup (${ip_https} -> ${kit_https:-none}); run setup.sh secondary again."
+    read_secondary_kit "${response}" "${secondary_env_file}"
     apply_settings_change
     secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
@@ -12513,16 +12474,15 @@ load_script_dir_sot() {
 }
 
 # What: the first .env from array $1, one line per key
-# Why: KEY? is left out at its default, KEY! must be set
+# Why: KEY? is left out at its default; empty ones follow
 # From: Issue #1683 | PR #1912
 render_initial_env() {
     local -n _first="$1"
     local line key value default
     while IFS= read -r line; do
-        key="${line%[?!]}"
+        key="${line%\?}"
         if is_env_name "${key}"; then
             value="${_first["${key}"]:-}"
-            [[ -n "${value}" || "${line}" != *! ]] || die "The first .env needs a value for ${key}."
             validate_env_value "${key}" "${value}"
             default="${value}"
             [[ "${line}" != *\? || -z "${value}" ]] \
@@ -12612,15 +12572,15 @@ NTP_ENABLED?
 # What: generated secrets; keep them unchanged
 # Why: DHCP, DNS and the Admin UI share these values
 # From: Issue #1683 | PR #1858
-KEA_CTRL_TOKEN!
-DDNS_TSIG_KEY!
-PDNS_API_KEY!
-SNMP_COMMUNITY!
+KEA_CTRL_TOKEN
+DDNS_TSIG_KEY
+PDNS_API_KEY
+SNMP_COMMUNITY
 
 # What: token for ./setup.sh secondary registration
 # Why: whoever knows it can register a secondary
 # From: Issue #1683 | PR #1858
-SECONDARY_REGISTRATION_TOKEN!
+SECONDARY_REGISTRATION_TOKEN
 
 # What: 1 = a host service runs ./setup.sh auto-update
 # Why: an update restarts the containers of the stack
@@ -12674,7 +12634,7 @@ cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc yn word own_binds keep_ip_http state_default
     local auto_update_text dhcp_modes NTP_DATA_DIR ntp_port ui_loopback UI_AUTH_PASSWORD ui_user_default
-    local existing_ui_user env_copy install_override LANCACHE_IMAGE_REFS secret_rows key
+    local existing_ui_user env_copy install_override rows key
     local syslog_ng_log_dir runtime_id frame_line start_now suffix_repo_root install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses chown_err
     local compose_version lan_default reverse_names suggested DNS_LOCAL_REVERSE_ZONES
@@ -13158,46 +13118,20 @@ cmd_install() {
     fi
     ENV_FILE="${SETTINGS_NEW:-${ENV_FILE}}"
 
-    # What: resolves registry, prefix, channel, tag and pins
-    # Why: the image keys are fixed before .env is written
-    # From: Issue #1683 | PR #1858
-    LANCACHE_IMAGE_REGISTRY=$(resolve_lancache_image_registry "${ENV_FILE}") || exit $?
-    LANCACHE_IMAGE_PREFIX=$(resolve_lancache_image_prefix "${ENV_FILE}") || exit $?
-    LANCACHE_IMAGE_CHANNEL=$(resolve_lancache_image_channel "${ENV_FILE}") || exit $?
-    # What: the pins start empty; the call fills them
-    # Why: shellcheck sees no assignment through a nameref
-    # From: Issue #1683
-    LANCACHE_IMAGE_REFS=""
-    lancache_expected_image_pins LANCACHE_IMAGE_TAG LANCACHE_IMAGE_REFS "${ENV_FILE}"
-
-    # What: verifies the tag publishes this platform
-    # Why: a platform failure must stop before state writes
-    # From: Issue #1683 | PR #1858
-    assert_resolved_image_tag_platform_supported "${LANCACHE_IMAGE_REGISTRY}" "${LANCACHE_IMAGE_PREFIX}" "${LANCACHE_IMAGE_TAG}"
-
-    # What: every SOT secret: kept or generated
-    # Why: the SOT lists the keys and how each is made
-    # From: Issue #1683 | PR #1912
-    secret_rows=$(managed_secret_rows stack) || exit $?
+    # What: secrets and session time of the settings before
+    # Why: new ones would lock out secondaries and sessions
+    # From: Issue #1683 | PR #2044
+    rows=$(managed_secret_rows stack) || exit $?
     while read -r key _; do
-        answer["${key}"]=$(get_or_generate_secret "${key}" "${ENV_FILE}" stack) || exit $?
-    done <<< "${secret_rows}"
-    # What: an empty TTL means the SOT default
-    # Why: .env never repeats a runtime.defaults value
-    # From: Issue #1683 | PR #1912
-    answer[UI_SESSION_TTL_SECONDS]=$(stored_ui_session_ttl "${ENV_FILE}") || exit $?
-    for key in LANCACHE_IMAGE_REGISTRY LANCACHE_IMAGE_PREFIX LANCACHE_IMAGE_CHANNEL LANCACHE_IMAGE_TAG; do
-        answer["${key}"]="${!key}"
-    done
-
-    # What: checks every value, then writes .env in one move
-    # Why: a bad value must stop before the file exists
-    # From: Issue #1683 | PR #2017
+        answer["${key}"]=$(get_env_var "${key}" "${ENV_FILE}") || exit $?
+    done <<< "${rows}"$'\n'UI_SESSION_TTL_SECONDS
+    # What: the answers in one move, then the shared step
+    # Why: images, secrets, role and checks have one owner
+    # From: Issue #1683 | PR #2044
     with_lock "${ENV_FILE}" write_file_atomically "${ENV_FILE}" -- render_initial_env answer \
         || die "Failed to write ${ENV_FILE} (exit $?)."
+    migrate_env_for_update "${INSTALL_DIR}" "${ENV_FILE}" 0 new || exit $?
     print_ok ".env written: ${ENV_FILE}"
-    write_lancache_image_refs "${ENV_FILE}" "${LANCACHE_IMAGE_REFS}" || exit $?
-    set_compose_profiles "${INSTALL_DIR}" "${ENV_FILE}" "" || exit $?
 
     # What: creates the state directories
     # Why: compose bind mounts need existing directories
