@@ -7310,6 +7310,16 @@ cmd_restore() (
     # From: Issue #1683 | PR #2017
     archived_install=$(realpath -m -s -- "${archived_install}") || exit $?
     archived_here=$(realpath -m -- "${archived_install}") || exit $?
+    # What: a prod stack goes back into a deploy/prod only
+    # Why: update takes a stack in the root for a v0.3 one
+    # From: Issue #1683 | PR #2044
+    if is_prod_stack_path "${archived_install}" && ! is_prod_stack_path "${install_dir}"; then
+        if [[ -z "${2:-}" ]] && is_channel_layout_repo "${SCRIPT_DIR}"; then
+            install_dir="${PROD_STACK_DIR}"
+        else
+            die "The backup is of a stack in ${archived_install}, and ${install_dir} is no place for one. Put the code in ${archived_install%/"${PROD_STACK_REL}"}, for example with git clone, then run its setup.sh restore with this archive and ${archived_install}. Nothing was changed."
+        fi
+    fi
     rel_install="${archived_install#/}"
     archived_repo_root=""
     new_repo_root=""
@@ -7745,6 +7755,8 @@ until it is healthy; a stack that does not become healthy ends the restore
 with an error. If convergence or validation fails, the stack is left
 stopped instead of starting on an unconverged config; fix the reported
 problem and run setup.sh update.
+On a new host, first put the code of the old channel dir in place and run its
+setup.sh; without [install-dir] the backup then goes into its ${PROD_STACK_REL}.
 
 Same-host limitation: the Docker Compose project name comes from the
 compose file ("lancache-ng" for every primary), not from install-dir, so two
