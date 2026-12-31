@@ -2951,56 +2951,80 @@ with_lock() {
     return "${rc}"
 }
 
-# What: notes a key's old state before its first change
+# What: rows KEY=raw (set) or KEY (remove) into file $1
+# Why: one write path; the file changes once or not at all
+# From: Issue #1683 | PR #2017
+env_keys_write() {
+    with_lock "$1" env_keys_write_locked "$@"
+}
+
+# What: the write itself; with_lock holds the lock
+# Why: no other writer may come between read and write
+# From: Issue #1683 | PR #2017
+env_keys_write_locked() {
+    local env_file="$1" row key i line
+    local -A rows=() lines=() old=() placed=()
+    local -a changed=()
+    shift
+    for row in "$@"; do
+        key="${row%%=*}"
+        [[ "${row}" != *=* ]] || validate_env_assignment "${key}" "${row#*=}"
+        rows["${key}"]="${row}"
+    done
+    _ENV_P_TEXT=() _ENV_P_KEY=()
+    if [[ -e "${env_file}" ]]; then
+        env_file_lines "${env_file}" || die "Cannot change ${env_file}: ${_ENV_P_ERROR}; it was not changed."
+    fi
+    for i in "${!_ENV_P_KEY[@]}"; do
+        key="${_ENV_P_KEY[i]}"
+        [[ -n "${rows["${key}"]:-}" ]] || continue
+        lines["${key}"]+=" $((_ENV_P_LINE[i] - 1))" old["${key}"]="${key}=${_ENV_P_RAW[i]}"
+    done
+    # What: one line with the wanted text stays as it is
+    # Why: a repeated run must not write the file again
+    # From: Issue #1683
+    for key in "${!rows[@]}"; do
+        row="${rows["${key}"]}"
+        [[ "${row}" == *=* || -n "${old["${key}"]:-}" ]] || continue
+        [[ "${lines["${key}"]:-}" != " "*" "* && "${old["${key}"]:-}" = "${row}" ]] || changed+=("${key}")
+    done
+    (( ${#changed[@]} > 0 )) || return 0
+    for key in "${changed[@]}"; do
+        row="${rows["${key}"]}"
+        note_env_key_change "${env_file}" "${key}" "${old["${key}"]:-${key}}"
+        for line in ${lines["${key}"]:-}; do
+            if [[ "${row}" == *=* && -z "${placed["${key}"]:-}" ]]; then
+                _ENV_P_TEXT[line]="${row}" placed["${key}"]=1
+            else
+                unset "_ENV_P_TEXT[line]"
+            fi
+        done
+    done
+    # What: new keys go to the end, in the given order
+    # Why: the rows come in the order the caller chose
+    # From: Issue #1683
+    for row in "$@"; do
+        key="${row%%=*}"
+        [[ "${row}" == *=* && -z "${lines["${key}"]:-}${placed["${key}"]:-}" ]] || continue
+        _ENV_P_TEXT+=("${rows["${key}"]}") placed["${key}"]=1
+    done
+    { (( ${#_ENV_P_TEXT[@]} == 0 )) || printf '%s\n' "${_ENV_P_TEXT[@]}"; } | write_file_atomically "${env_file}" \
+        || die "Failed to write ${changed[*]} into ${env_file} (exit $?)."
+    # What: an automatic write goes on when .env.local wins
+    # Why: .env must be right once the operator deletes it
+    # From: Issue #1683
+    for key in "${changed[@]}"; do
+        [[ "${rows["${key}"]}" == *=* ]] || continue
+        ! env_raw_assignments "${key}" "${env_file}.local" exists only \
+            || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
+    done
+}
+
+# What: notes row $3 of key $2 before its first change
 # Why: a failed migration puts back these keys, no others
 # From: Issue #1683
 note_env_key_change() {
-    local env_file="$1" key="$2"
-    local -a row=()
-    [[ "${_ENV_CHANGES_NOTED:-0}" = 1 && -z "${_ENV_CHANGES[${env_file}|${key}]+x}" ]] || return 0
-    env_keys_snapshot_into row "${env_file}" "${key}"
-    _ENV_CHANGES["${env_file}|${key}"]="${row[0]}"
-}
-
-# What: the append itself; with_lock holds the lock
-# Why: reading the last byte and appending must not split
-# From: Issue #1683 | PR #2017
-append_env_line_locked() {
-    local env_file="$1" key="$2" value="$3" last="" lead=""
-    # What: a missing final newline is added first
-    # Why: a hand-edited end would else glue to the new line
-    # From: Issue #1683
-    if [[ -s "${env_file}" ]]; then
-        last=$(tail -c 1 -- "${env_file}") || die "Failed to read the end of ${env_file} (exit $?)."
-        [[ -z "${last}" ]] || lead=$'\n'
-    fi
-    printf '%s%s=%s\n' "${lead}" "${key}" "${value}" >> "${env_file}" \
-        || die "Failed to append ${key} to ${env_file}."
-}
-
-# What: the rewrite itself; with_lock holds the lock
-# Why: read and replace must see no other writer between
-# From: Issue #1683 | PR #2017
-rewrite_env_key_locked() {
-    local env_file="$1" key="$2" value="$3" mode="$4" out i drop=""
-    env_file_lines "${env_file}" || die "Cannot rewrite ${key} in ${env_file}: ${_ENV_P_ERROR}; it was not changed."
-    for i in "${!_ENV_P_KEY[@]}"; do
-        [[ "${_ENV_P_KEY[i]}" != "${key}" ]] || drop+=" ${_ENV_P_LINE[i]}"
-    done
-    out=$(ENV_KEY="${key}" ENV_VALUE="${value}" ENV_MODE="${mode}" ENV_LINES="${drop}" awk '
-        BEGIN { n = split(ENVIRON["ENV_LINES"], lines, " "); for (l = 1; l <= n; l++) drop[lines[l]] = 1 }
-        FNR in drop {
-            if (ENVIRON["ENV_MODE"] == "set" && !seen) print ENVIRON["ENV_KEY"] "=" ENVIRON["ENV_VALUE"]
-            seen = 1
-            next
-        }
-        { print }' "${env_file}" && printf x) \
-        || die "Failed to rewrite ${key} in ${env_file} (exit $?); it was not changed."
-    # What: a failed write ends the run in any context
-    # Why: a caller that ignores the rc must not go on
-    # From: Issue #1683 | PR #1858
-    printf '%s' "${out%x}" | write_file_atomically "${env_file}" \
-        || die "Failed to write ${key} into ${env_file} (exit $?)."
+    [[ "${_ENV_CHANGES_NOTED:-0}" != 1 || -n "${_ENV_CHANGES[$1|$2]+x}" ]] || _ENV_CHANGES["$1|$2"]="$3"
 }
 
 # What: dies when <file>.local sets key $1, unless to $3
@@ -3066,30 +3090,7 @@ validate_env_assignment() {
 # Why: raw values may contain ${VAR} interpolation
 # From: Issue #1683 | PR #1858
 set_env_assignment() {
-    local key="$1" assignment_value="$2" env_file="$3"
-    validate_env_assignment "${key}" "${assignment_value}"
-    with_lock "${env_file}" set_env_assignment_locked "${key}" "${assignment_value}" "${env_file}"
-}
-
-# What: the check and the write in one locked step
-# Why: no other writer may come between read and write
-# From: Issue #1683
-set_env_assignment_locked() {
-    local key="$1" assignment_value="$2" env_file="$3" count
-    env_key_statements "${key}" "${env_file}" last only
-    count=${#_ENV_S_RAW[@]}
-    [[ "${count}" -ne 1 || "${_ENV_S_RAW[0]}" != "${assignment_value}" ]] || return 0
-    note_env_key_change "${env_file}" "${key}"
-    # What: an automatic write goes on when .env.local wins
-    # Why: .env must be right once the operator deletes it
-    # From: Issue #1683
-    ! env_raw_assignments "${key}" "${env_file}.local" exists only \
-        || print_warn "${env_file}.local sets ${key}, which wins over the value setup.sh writes to ${env_file}." >&2
-    if (( count > 0 )); then
-        rewrite_env_key_locked "${env_file}" "${key}" "${assignment_value}" set
-    else
-        append_env_line_locked "${env_file}" "${key}" "${assignment_value}"
-    fi
+    env_keys_write "$3" "$1=$2"
 }
 
 # What: fills an absent or empty key from $4 or key $5
@@ -3264,17 +3265,7 @@ set_optional_env_path_override_if_needed() {
 # Why: retired keys must not linger in .env
 # From: Issue #1683 | PR #1858
 remove_env_key() {
-    with_lock "$2" remove_env_key_locked "$@"
-}
-
-# What: the check and the removal in one locked step
-# Why: no other writer may come between read and write
-# From: Issue #1683
-remove_env_key_locked() {
-    local key="$1" env_file="$2"
-    env_raw_assignments "${key}" "${env_file}" exists only || return 0
-    note_env_key_change "${env_file}" "${key}"
-    rewrite_env_key_locked "${env_file}" "${key}" "" remove
+    env_keys_write "$2" "$1"
 }
 
 # What: drops a set key that is no positive number
@@ -5282,24 +5273,6 @@ write_file_atomically() (
     mv -- "${tmp}" "${target}" || die "Failed to replace ${target} (exit $?)."
 )
 
-# What: replaces every literal copy of a string in a file
-# Why: sed reads a path as regex; #, & or \ break it
-# From: Issue #1683 | PR #1858
-replace_literal_in_file() {
-    local file="$1" text
-    [[ -n "$2" ]] || die "Refusing to replace an empty string in ${file}."
-    # What: the new text is complete before it is written
-    # Why: a failed awk must leave the file as it was
-    # From: Issue #1683 | PR #2017
-    text=$(OLD_TEXT="$2" NEW_TEXT="$3" awk '{
-        old = ENVIRON["OLD_TEXT"]; new = ENVIRON["NEW_TEXT"]; out = ""
-        while ((i = index($0, old)) > 0) { out = out substr($0, 1, i - 1) new; $0 = substr($0, i + length(old)) }
-        print out $0
-    }' "${file}" && printf x) || die "Failed to rewrite ${file} (exit $?); it was not changed."
-    printf '%s' "${text%x}" | write_file_atomically "${file}" \
-        || die "Failed to write ${file} (exit $?)."
-}
-
 # What: dies unless env file $2 has a value for key $1
 # Why: $3 says what the empty key means for the caller
 # From: Issue #1683
@@ -5726,7 +5699,7 @@ settings_exit() {
 # From: Issue #1683
 env_change_exit() {
     if [[ -n "${ENV_CHANGE_FILE}" ]]; then
-        if ! ( with_lock "${ENV_CHANGE_FILE}" env_keys_write_locked "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
+        if ! ( env_keys_write "${ENV_CHANGE_FILE}" "${ENV_CHANGE_ROWS[@]}" ); then
             keep_convergence_paused "The change did not finish, and the previous values could not be put back into ${ENV_CHANGE_FILE}."
             return "$1"
         fi
@@ -6531,6 +6504,7 @@ lancache_image_refs_in_env() {
 # From: Issue #1683 | PR #1858
 write_lancache_image_refs() {
     local env_file="$1" refs="$2" vars names var line want
+    local -a pins=()
     vars=$(lancache_image_ref_vars) \
         || die "Cannot list the first-party images to rewrite pins in ${env_file} (exit $?)."
     names=$(cut -d' ' -f1 <<< "${vars}") || exit $?
@@ -6542,14 +6516,9 @@ write_lancache_image_refs() {
     done <<< "${refs}"
     while read -r var _; do
         want=$(row_value "${var}" = "${refs}") || want=""
-        if [[ -z "${want}" ]]; then
-            remove_env_key "${var}" "${env_file}" \
-                || die "Failed to remove ${var} from ${env_file} (exit $?)."
-        else
-            set_env_key "${var}" "${want}" "${env_file}" \
-                || die "Failed to write ${var} to ${env_file} (exit $?)."
-        fi
+        pins+=("${var}${want:+=${want}}")
     done <<< "${vars}"
+    env_keys_write "${env_file}" "${pins[@]}"
 }
 
 # What: pointer for a channel word, else a checked fixed tag
@@ -6634,7 +6603,7 @@ migrate_env_restore() {
     [[ "$2" != 1 && "${#_ENV_CHANGES[@]}" -gt 0 ]] || return "$1"
     for entry in "${!_ENV_CHANGES[@]}"; do
         file="${entry%|*}"
-        ( with_lock "${file}" env_keys_write_locked "${file}" "${_ENV_CHANGES[${entry}]}" ) \
+        ( env_keys_write "${file}" "${_ENV_CHANGES[${entry}]}" ) \
             || print_error "Could not put ${entry##*|} back in ${file}; the backup made before the update has its old value."
     done
     print_warn "Put ${#_ENV_CHANGES[@]} changed key(s) of ${migrate_target} back to their state before the update"
@@ -6760,13 +6729,10 @@ migrate_env_for_update() (
     # What: drops NATS, Netdata and cachehamster URL keys.
     # Why: no reader; after the adopt, which copies one in.
     # From: Issue #1683 | PR #2020
-    local retired
-    for retired in NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
+    env_keys_write "${env_file}" NATS_DNS_REPLICA_USER NATS_DNS_REPLICA_PASSWORD \
         NATS_UI_PASSWORD NATS_DNS_WRITER_PASSWORD NATS_CALLOUT_PASSWORD \
         NATS_SYS_PASSWORD NATS_BIND_IP NATS_ADVERTISE_URL NATS_DATA_DIR \
-        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS; do
-        remove_env_key "${retired}" "${env_file}" || exit $?
-    done
+        NATS_CONF_DIR NETDATA_ALARM_TOKEN CACHEHAMSTER_URLS
     # What: config/prod may bring back SSL_ENABLED
     # Why: the adopted old name moves like any other
     # From: Issue #1683 | PR #1912
@@ -7922,15 +7888,20 @@ cmd_restore() (
         # From: Issue #1683 | PR #1858
         restore_move_unarchived_files_aside "${root}/${rel_install}" "${install_dir}" "${archived_install}" "${backup_dir}/manifest.txt"
         if [[ "${archived_install}" != "${install_dir}" ]]; then
-            # What: old path becomes new path, literally
-            # Why: regex or sed chars must not skip a line
-            # From: Issue #1683 | PR #1858
-            ! has_line_break "${archived_install}${install_dir}" \
-                || die "Cannot rewrite restored config: an install path contains a line break."
             restored_env=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
             [[ "${restored_env%/*}" = "${install_dir}" ]] || restored_env="${install_dir}/.env"
-            [[ ! -f "${restored_env}" ]] \
-                || with_lock "${restored_env}" replace_literal_in_file "${restored_env}" "${archived_install}" "${install_dir}" || exit $?
+            # What: the old path in a setting becomes new
+            # Why: a literal match; a path may hold any sign
+            # From: Issue #1683 | PR #1858
+            if [[ -f "${restored_env}" ]]; then
+                env_file_lines "${restored_env}" || die "Cannot read ${restored_env}: ${_ENV_P_ERROR}."
+                moved_rows=()
+                for i in "${!_ENV_P_KEY[@]}"; do
+                    [[ "${_ENV_P_RAW[i]}" != *"${archived_install}"* ]] \
+                        || moved_rows+=("${_ENV_P_KEY[i]}=${_ENV_P_RAW[i]//"${archived_install}"/"${install_dir}"}")
+                done
+                env_keys_write "${restored_env}" "${moved_rows[@]}"
+            fi
             # What: a path in .env.local is only reported
             # Why: that file is the operator's
             # From: Issue #1683 | PR #2017
@@ -11220,28 +11191,13 @@ env_keys_snapshot_into() {
     done
 }
 
-# What: writes rows "KEY=raw" (set) or "KEY" (remove)
-# Why: the way back must drop a key that the change added
-# From: Issue #1683 | PR #2017
-env_keys_write_locked() {
-    local env_file="$1" row
-    shift
-    for row in "$@"; do
-        if [[ "${row}" == *=* ]]; then
-            set_env_assignment "${row%%=*}" "${row#*=}" "${env_file}" || return $?
-        else
-            remove_env_key "${row}" "${env_file}" || return $?
-        fi
-    done
-}
-
 # What: snapshot keys back, then the stack up and healthy
 # Why: a change that fails a check must not stay active
 # From: Issue #1683 | PR #2017
 rollback_env_keys() {
     local install_dir="$1" env_file="$2" what="$3" rc=0
     shift 3
-    with_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || rc=$?
+    env_keys_write "${env_file}" "$@" || rc=$?
     if [[ "${rc}" -ne 0 ]]; then
         print_error "Failed to write the previous ${what} back into ${env_file} (exit ${rc})."
         return 1
@@ -11294,7 +11250,7 @@ apply_env_change_gated() {
     # Why: the Admin UI must not write between two of them
     # From: Issue #1683
     ENV_CHANGE_ROWS=("${_change_snapshot_ref[@]}") ENV_CHANGE_FILE="${env_file}"
-    with_lock "${env_file}" env_keys_write_locked "${env_file}" "$@" || exit $?
+    env_keys_write "${env_file}" "$@" || exit $?
     print_ok "Updated: ${env_file} (${keys[*]})"
     apply_stack_update_ordered "${install_dir}" rollback_env_keys "${install_dir}" "${env_file}" "${what}" \
         "${_change_snapshot_ref[@]}" || rc=$?
@@ -11330,9 +11286,7 @@ cmd_reset_sign_in() {
     # What: hash and password out, open UI on in the .env
     # Why: no hash and no opt-out stop the ui (fail closed)
     # From: Issue #1683 | PR #2020
-    remove_env_key UI_AUTH_PASSWORD "${env_file}" || exit $?
-    set_env_key UI_AUTH_PASSWORD_HASH "" "${env_file}" || exit $?
-    set_env_key ALLOW_INSECURE_UI true "${env_file}" || exit $?
+    env_keys_write "${env_file}" UI_AUTH_PASSWORD UI_AUTH_PASSWORD_HASH= ALLOW_INSECURE_UI=true
     start_admin_ui "${install_dir}" "${env_file}" \
         || die "The ui container did not start again (exit $?); sign-in turns off on its next start."
     print_ok "Admin UI sign-in is off. Set a new user name and password under General, Sign-in."
