@@ -5013,7 +5013,7 @@ assert_resolved_image_tag_platform_supported() {
 
     image=$(lancache_image_name "${registry}" "${prefix}" dns "${tag}") || exit $?
 
-    single_platform=$(docker buildx imagetools inspect "${image}" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}' 2>&1) \
+    single_platform=$(imagetools_inspect 6 "${image}" --format '{{if .Image}}{{.Image.OS}}/{{.Image.Architecture}}{{end}}') \
         || die "Failed to inspect ${image} to verify it publishes a ${platform} image (${single_platform}). Check network access and registry reachability, then rerun setup.sh."
 
     # What: only os/arch counts as the answer
@@ -5022,7 +5022,7 @@ assert_resolved_image_tag_platform_supported() {
     if [[ "${single_platform}" =~ ^[a-z0-9]+/[a-z0-9]+$ && "${single_platform}" != "unknown/unknown" ]]; then
         discovered_platforms="${single_platform}"
     else
-        inspect_text=$(docker buildx imagetools inspect "${image}" 2>&1) \
+        inspect_text=$(imagetools_inspect 6 "${image}") \
             || die "Failed to inspect ${image} manifest to verify it publishes a ${platform} image (${inspect_text}). Check network access and registry reachability, then rerun setup.sh."
         discovered_platforms=$(printf '%s\n' "${inspect_text}" | awk '$1 == "Platform:" && $2 != "unknown/unknown" { print $2 }' | sort -u) || exit $?
     fi
@@ -5821,13 +5821,31 @@ lancache_promote_lock_held() {
     [[ -n "${out}" ]]
 }
 
+# What: imagetools inspect of $2.., again for $1 seconds
+# Why: ghcr.io at times denies an image that is there
+# From: Issue #1683 | PR #2044
+imagetools_inspect() {
+    local limit="$1" inspect_text="" inspect_rc=0
+    shift
+    if poll_until "${limit}" 2 _imagetools_round "$@"; then inspect_rc=0; fi
+    printf '%s\n' "${inspect_text}"
+    return "${inspect_rc}"
+}
+
+# What: one try of imagetools_inspect; text and rc go up
+# Why: poll_until takes its check as a command
+# From: Issue #1683 | PR #2044
+_imagetools_round() {
+    inspect_text=$(docker buildx imagetools inspect "$@" 2>&1) || { inspect_rc=$?; return 1; }
+}
+
 # What: digest of image $2 into $1; rc 1 not found, 2 fault
 # Why: a network fault must not read as a missing image
 # From: Issue #1683 | PR #1980
 image_digest_into() {
     local -n _digest_ref="$1"
     local _digest_rc=0
-    _digest_ref=$(docker buildx imagetools inspect "$2" --format '{{.Manifest.Digest}}' 2>&1) || _digest_rc=2
+    _digest_ref=$(imagetools_inspect "${3:-6}" "$2" --format '{{.Manifest.Digest}}') || _digest_rc=2
     [[ "${_digest_rc}" = 0 || "${_digest_ref}" != *"not found"* ]] || _digest_rc=1
     # What: older Buildx prints a text with a Digest line
     # Why: it ignores the format for a single manifest
@@ -5854,9 +5872,14 @@ lancache_image_name() {
 # From: Issue #1683 | PR #1858
 lancache_channel_ref_pass() {
     local registry="$1" prefix="$2" pointer_channel="$3" vars="$4" var slug ref digest digest_rc
-    local release testing
+    local release testing other
     release=$(lancache_release_rows release) || exit $?
     testing=$(lancache_testing_channel) || exit $?
+    # What: another channel than the one that lacks it
+    # Why: the hint must not name the same channel again
+    # From: Issue #1683 | PR #2044
+    other="${testing}"
+    [[ "${pointer_channel}" != "${testing}" ]] || other="${release}"
     while read -r var slug; do
         ref=$(lancache_image_name "${registry}" "${prefix}" "${slug}" "${pointer_channel}") || exit $?
         digest_rc=0
@@ -5866,7 +5889,7 @@ lancache_channel_ref_pass() {
             # Why: not found: the channel lacks this image.
             # From: Issue #1683 | PR #1980
             [[ "${digest_rc}" != 1 ]] \
-                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${testing} ./setup.sh install."
+                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${other} ./setup.sh install."
             if [[ "${pointer_channel}" = "${release}" ]]; then
                 print_error "Cannot resolve the '${release}' release channel."
                 cat >&2 <<EOF || exit $?
@@ -6014,8 +6037,12 @@ channel_images_commit() {
     rows=$(channel_pin_rows) || exit $?
     while IFS= read -r ref; do
         ref="${ref#*=}"
-        json=$(docker buildx imagetools inspect "${ref}" --format '{{json .Image}}') \
-            || die "Failed to read the labels of ${ref} (exit $?)."
+        json=$(imagetools_inspect 6 "${ref}" --format '{{json .Image}}') \
+            || die "Failed to read the labels of ${ref} (exit $?): ${json}"
+        # What: text before the JSON goes, such as a warning
+        # Why: imagetools_inspect joins both outputs
+        # From: Issue #1683 | PR #2044
+        json="${json#"${json%%\{*}"}"
         # What: only JSON output is searched for labels
         # Why: older Buildx prints text despite --format
         # From: Issue #1683 | PR #2020
@@ -6065,7 +6092,7 @@ channel_stack_commit() {
             # Why: a registry fault must not pick older code
             # From: Issue #1683 | PR #2020
             digest_rc=0
-            image_digest_into digest "${ref%@*}:sha-${commit}" || digest_rc=$?
+            image_digest_into digest "${ref%@*}:sha-${commit}" 1 || digest_rc=$?
             [[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
             if [[ "${digest_rc}" = 1 || "${digest}" != "${ref#*@}" ]]; then
                 fits=0
