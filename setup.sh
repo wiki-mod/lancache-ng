@@ -5374,8 +5374,13 @@ put_settings_back() {
 # Why: the primary has no way to take it back from here
 # From: Issue #1683 | PR #2044
 warn_primary_entry() {
+    local again="again"
     [[ -n "${SECONDARY_ENTRY}" ]] || return 0
-    print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command again to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
+    # What: settings that stay need --rotate the next time
+    # Why: without it the command refuses a known name
+    # From: Issue #1683 | PR #2044
+    [[ -n "${SETTINGS_STATE}" || "${OPT["--rotate"]:-0}" = 1 ]] || again="again with --rotate"
+    print_warn "The primary may already list this secondary (${SECONDARY_ENTRY}). Run the same command ${again} to replace the entry, or remove it in the Admin UI of the primary: DNS, Secondary DNS."
     SECONDARY_ENTRY=""
 }
 
