@@ -6871,7 +6871,7 @@ stop_stack() {
 # Why: files of a running stack can be torn mid-copy
 # From: Issue #1683 | PR #1858
 stop_stack_noting_state() {
-    local install_dir="$1" env_file running lacks=""
+    local install_dir="$1" env_file running lacks="" dirs="$1" rows dir
     if ! command_available docker; then
         print_skip "Stopping the stack: docker is not available"
         return 0
@@ -6883,13 +6883,24 @@ stop_stack_noting_state() {
     # Why: compose needs them; the restore brings new ones
     # From: Issue #1683 | PR #2044
     if [[ -n "${lacks}" ]]; then
-        running=$(containers_of_dir "${install_dir}" status=running) || exit $?
         stack_stopped=1
-        if [[ -n "${running}" ]]; then
-            stack_was_running=1
-            print_step "Removing the containers of ${install_dir}, which has no ${lacks}"
+        # What: also dirs that containers of project $2 name
+        # Why: after a channel change dhcp keeps the old one
+        # From: Issue #1683 | PR #2044
+        if [[ -n "${2:-}" ]]; then
+            rows=$(container_compose_dirs "label=com.docker.compose.project=$2") || exit $?
+            rows=$(cut -d'|' -f2 <<< "${rows}") || exit $?
+            dirs+=$'\n'"${rows}"
         fi
-        remove_containers_of_dir "${install_dir}" || exit $?
+        while IFS= read -r dir; do
+            [[ -n "${dir}" ]] || continue
+            running=$(containers_of_dir "${dir}" status=running) || exit $?
+            if [[ -n "${running}" ]]; then
+                stack_was_running=1
+                print_step "Removing the containers of ${dir}; ${install_dir} has no ${lacks}"
+            fi
+            remove_containers_of_dir "${dir}" || exit $?
+        done <<< "${dirs}"
         return 0
     fi
     running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
@@ -7543,7 +7554,7 @@ cmd_restore() (
     # What: records whether the stack was running
     # Why: restore restarts only a stack that was running
     # From: Issue #1683 | PR #1858
-    stop_stack_noting_state "${install_dir}"
+    stop_stack_noting_state "${install_dir}" "${archived_project}"
 
     print_step "Restoring backup"
     if [[ -d "${root}/${rel_install}" ]]; then
