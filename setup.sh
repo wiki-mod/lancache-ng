@@ -6866,18 +6866,23 @@ stop_stack() {
 # Why: files of a running stack can be torn mid-copy
 # From: Issue #1683 | PR #1858
 stop_stack_noting_state() {
-    local install_dir="$1" env_file running
-    compose_stack_available "${install_dir}" "Stopping the stack" || return 0
+    local install_dir="$1" env_file running lacks=""
+    if ! command_available docker; then
+        print_skip "Stopping the stack: docker is not available"
+        return 0
+    fi
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    # What: without .env the containers of the dir go
-    # Why: compose needs it; the restore brings a new one
+    [[ -e "${env_file}" ]] || lacks=".env"
+    [[ -f "${install_dir}/docker-compose.yml" ]] || lacks="docker-compose.yml"
+    # What: without one of both the containers of the dir go
+    # Why: compose needs them; the restore brings new ones
     # From: Issue #1683 | PR #2044
-    if [[ ! -e "${env_file}" ]]; then
+    if [[ -n "${lacks}" ]]; then
         running=$(containers_of_dir "${install_dir}" status=running) || exit $?
         stack_stopped=1
         if [[ -n "${running}" ]]; then
             stack_was_running=1
-            print_step "Removing the containers of ${install_dir}, which has no .env"
+            print_step "Removing the containers of ${install_dir}, which has no ${lacks}"
         fi
         remove_containers_of_dir "${install_dir}" || exit $?
         return 0
