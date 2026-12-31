@@ -6562,7 +6562,10 @@ migrate_env_for_update() (
         case "${dhcp_mode}:${dhcp_key}" in
             dnsmasq-*) ;;
             *:DHCP_SUBNET_START | *:DHCP_DNS_PRIMARY | *:DHCP_DNS_SECONDARY | *:UPSTREAM_DHCP_IP)
-                is_valid_ipv4 "${dhcp_value}" || dhcp_value=""
+                if [[ -n "${dhcp_value}" ]] && ! is_valid_ipv4 "${dhcp_value}"; then
+                    print_warn "${dhcp_key}=${dhcp_value} is no IPv4 address; removed, DHCP_MODE=${dhcp_mode} does not use it."
+                    dhcp_value=""
+                fi
                 ;;
             *) ;;
         esac
