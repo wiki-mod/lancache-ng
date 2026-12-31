@@ -6746,14 +6746,16 @@ stop_stack_noting_state() {
     local install_dir="$1" env_file running
     compose_stack_available "${install_dir}" "Stopping the stack" || return 0
     env_file=$(runtime_env_file_for_install_dir "${install_dir}") || exit $?
-    # What: without .env and containers nothing is stopped
-    # Why: a new host gets its .env only from the restore
+    # What: without .env the containers of the dir go
+    # Why: compose needs it; the restore brings a new one
     # From: Issue #1683 | PR #2044
     if [[ ! -e "${env_file}" ]]; then
-        running=$(containers_of_dir "${install_dir}") || exit $?
-        [[ -z "${running}" ]] \
-            || die "${env_file} is missing, but ${install_dir} still has containers. Remove them with docker rm -f, then run this again."
-        print_skip "Stopping the stack: ${install_dir} has no .env and no containers"
+        running=$(containers_of_dir "${install_dir}" status=running) || exit $?
+        if [[ -n "${running}" ]]; then
+            stack_was_running=1 stack_stopped=1
+            print_step "Removing the containers of ${install_dir}, which has no .env"
+        fi
+        remove_containers_of_dir "${install_dir}" || exit $?
         return 0
     fi
     running=$(stack_container_ids "${install_dir}" "${env_file}") || exit $?
