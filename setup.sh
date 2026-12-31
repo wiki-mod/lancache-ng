@@ -5369,11 +5369,13 @@ rollback_stopped_update() {
     return "${exit_code}"
 }
 
-# What: ends the run unless result $1 of a change is 0
+# What: starts stack $1, check $4; a failure ends the run
 # Why: 1: back to the old state; else: stuck, stays paused
 # From: Issue #1683 | PR #2044
-finish_gated_change() {
-    case "$1" in
+start_changed_stack() {
+    local rc=0
+    apply_stack_update_ordered "$1" "${4:-}" || rc=$?
+    case "${rc}" in
         0)
             # What: the new state stands; no exit undoes it
             # Why: the end of a good run must not go back
@@ -5381,8 +5383,8 @@ finish_gated_change() {
             SETTINGS_STATE="" _UPDATE_ROLLBACK=() LANCACHE_UPDATE_OLD_SHA=""
             [[ "${EXIT_HANDLER}" != rollback_stopped_update ]] || on_exit settings_exit
             ;;
-        1) die_with_recovery_help "$2" "$4" ;;
-        *) die_convergence_kept_paused "$3" "$4" ;;
+        1) die_with_recovery_help "$2" "$1" ;;
+        *) die_convergence_kept_paused "$3" "$1" ;;
     esac
 }
 
@@ -8798,19 +8800,20 @@ remove_root_checkout() {
     print_ok "Old code in ${root} removed; its data stays"
 }
 
-# What: copies the settings files of stack $1 to stack $2
+# What: copies the settings of stack $1, .env $3, to dir $2
 # Why: the new code must start with the running settings
 # From: Issue #1683 | PR #2017
 copy_stack_settings() {
-    local from="$1" to="$2" f
+    local from="$1" to="$2" env_file="$3" f
     local -a files=()
     # What: a .env that is a template stays behind
     # Why: beside it, .env.local would win forever
     # From: Issue #1683 | PR #2020
-    settings_files_into files "${from}" "${_UPDATE_ENV_FILE}"
+    settings_files_into files "${from}" "${env_file}"
     for f in "${files[@]}"; do
         [[ -f "${from}/${f}" ]] || continue
-        with_lock "${_UPDATE_ENV_FILE}" copy_with_attributes --content "${from}/${f}" "${to}/${f}"
+        SETTINGS_ADDED+=("${to}/${f}")
+        with_lock "${env_file}" copy_with_attributes --content "${from}/${f}" "${to}/${f}"
     done
 }
 
@@ -8827,7 +8830,7 @@ switch_channel_dir_and_resume() {
     # From: Issue #1683 | PR #1858
     remove_stack_settings "${dir}/${PROD_STACK_REL}" || exit $?
     ensure_channel_checkout "${dir}" "${target}"
-    copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}"
+    copy_stack_settings "${install_dir}" "${dir}/${PROD_STACK_REL}" "${_UPDATE_ENV_FILE}"
     # What: the copied .env names the new channel
     # Why: else the next update moves the stack back
     # From: Issue #1683 | PR #1858
@@ -8917,7 +8920,7 @@ prepare_code_move() {
     git -C "${repo_dir}" worktree add --quiet --detach "${new}" "${commit}" \
         || die "Failed to check out ${commit} in ${new} (exit $?); the stack was not changed."
     if setup_sh_defines "${new}/setup.sh" cmd_prepare_update; then
-        copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}"
+        copy_stack_settings "${install_dir}" "${new}/${PROD_STACK_REL}" "${_UPDATE_ENV_FILE}"
         bash "${new}/setup.sh" prepare-update "${new}/${PROD_STACK_REL}" \
             || die "The new code does not fit the settings of ${install_dir}, or its images did not load; the errors above name a test copy in ${new}. The stack was not changed."
     fi
@@ -9140,11 +9143,9 @@ perform_stack_update_flow() {
     apply_settings_change "${install_dir}" rollback_stack_update "${install_dir}"
 
     turn_current_when_ready
-    local apply_rc=0
-    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
-    finish_gated_change "${apply_rc}" \
+    start_changed_stack "${install_dir}" \
         "Update failed its post-update health gate and was rolled back to the pre-update backup. Investigate before retrying." \
-        "The update failed its health gate, and the rollback to the pre-update backup failed too." "${install_dir}"
+        "The update failed its health gate, and the rollback to the pre-update backup failed too."
     retire_old_settings "${install_dir}" "${_UPDATE_ENV_FILE}" || exit $?
 
     local legacy_ca_root
@@ -10395,7 +10396,7 @@ require_env_changes_apply() {
 # Why: a setting that breaks the stack must not stay active
 # From: Issue #1683 | PR #2017
 apply_env_change_gated() {
-    local install_dir="$1" env_file="$2" what="$3" hint="" check="" rc=0
+    local install_dir="$1" env_file="$2" what="$3" hint="" check=""
     local failed="The new $3 did not work after the start; the stack is back to the previous $3."
     local -a only=() way_back=(rollback_env_keys "$1" "$2" "$3")
     shift 3
@@ -10428,9 +10429,8 @@ apply_env_change_gated() {
     (( ${#way_back[@]} == 0 )) || validate_compose_config "${install_dir}" "${SETTINGS_NEW}"
     apply_settings_change "${install_dir}" "${way_back[@]}"
     print_ok "Updated: ${env_file} (${*%%=*})"
-    apply_stack_update_ordered "${install_dir}" "${check}" || rc=$?
-    finish_gated_change "${rc}" "${failed}${hint}" \
-        "The new ${what} did not work after the start, and going back to the previous ${what} failed too." "${install_dir}"
+    start_changed_stack "${install_dir}" "${failed}${hint}" \
+        "The new ${what} did not work after the start, and going back to the previous ${what} failed too." "${check}"
 }
 
 # What: turns the Admin UI sign-in off after a lockout
@@ -10546,7 +10546,7 @@ cmd_update_ip() {
 # Why: a bad value keeps the old recursor file in place
 # From: Issue #1918 | PR #1858
 dns_upstream_is_live() {
-    local install_dir="$1" env_file="$2" servers="$3" cid rc conf dns_svc
+    local install_dir="$1" env_file="$2" servers="$3" cid conf_rc="" conf dns_svc
     local wait poll
     local -a wanted=()
     # What: the recursor file the ui renders
@@ -10566,7 +10566,7 @@ dns_upstream_is_live() {
     # Why: the file lands a moment after the .env write.
     # From: Issue #1918
     poll_until "${wait}" "${poll}" _dns_upstream_conf_round && return 0
-    print_error "The recursor config in the dns container does not match the setting after ${wait}s (last read exit ${rc})."
+    print_error "The recursor config in the dns container does not match the setting after ${wait}s (last read exit ${conf_rc})."
     return 1
 }
 
@@ -10575,9 +10575,9 @@ dns_upstream_is_live() {
 # From: Issue #1918
 _dns_upstream_conf_round() {
     local ok=1 server
-    rc=0
-    docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || rc=$?
-    case "${rc}" in
+    conf_rc=0
+    docker exec "${cid}" grep -q -e 'forward_zones_recurse:' "${conf}" || conf_rc=$?
+    case "${conf_rc}" in
         0) (( ${#wanted[@]} > 0 )) || ok=0 ;;
         1) (( ${#wanted[@]} == 0 )) || ok=0 ;;
         *) ok=0 ;;
@@ -11286,12 +11286,7 @@ cmd_secondary() {
     # Why: from here on only the settings dir is read
     # From: Issue #1683 | PR #2017
     if is_prod_stack_path "${found}" && [[ "${found_settings}" != "${settings_dir}" ]]; then
-        local f
-        for f in "${CHANNEL_STACK_FILES[@]}"; do
-            [[ "${f}" != .env && -f "${found_settings}/${f}" ]] || continue
-            SETTINGS_ADDED+=("${settings_dir}/${f}")
-            copy_with_attributes --content "${found_settings}/${f}" "${settings_dir}/${f}"
-        done
+        copy_stack_settings "${found_settings}" "${settings_dir}" "${secondary_env_file}"
     fi
     # What: own values only; the shared step adds the rest
     # Why: images, secrets, role and checks have one owner
@@ -11318,7 +11313,7 @@ cmd_secondary() {
     # What: every stop from here goes back to an old one
     # Why: the host must never stay without its DNS
     # From: Issue #1683 | PR #2044
-    local apply_rc=0 dns_svc old_one="its previous state"
+    local dns_svc old_one="" stuck=""
     local failed="The new secondary in ${install_dir} did not become healthy;"
     local -a way_back=()
     set_health_context "${install_dir}" "${SETTINGS_FILE}"
@@ -11330,11 +11325,18 @@ cmd_secondary() {
         # Why: a sick one is what --rotate has to repair
         # From: Issue #1683 | PR #2044
         dns_svc=$(prod_env_default DNS_SERVICE) || exit $?
-        ! service_container_is_healthy "${dns_svc}" \
-            || way_back=(rollback_env_keys "${install_dir}" "${SETTINGS_FILE}" "secondary settings")
+        if service_container_is_healthy "${dns_svc}"; then
+            old_one="its previous state"
+            way_back=(rollback_env_keys "${install_dir}" "${SETTINGS_FILE}" "secondary settings")
+        fi
+    fi
+    if [[ -n "${old_one}" ]]; then
+        stuck="${failed} going back to ${old_one} failed too."
+        failed+=" ${old_one} is back."
+    else
+        failed="Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate"
     fi
     apply_settings_change "${install_dir}" "${way_back[@]}"
-    secondary_env_file="${SETTINGS_FILE}"
     [[ "${CHANNEL_CODE_IN_PLACE}" = 1 ]] || set_active_channel_dir "${CHANNEL_CODE_DIR}"
     # What: the old secondary stops; files and volume stay
     # Why: one dns container name; rollback starts it again
@@ -11343,13 +11345,7 @@ cmd_secondary() {
         print_step "Stopping the old secondary in ${move_from}"
         old_secondary_act stop "${move_from}" || die "The old secondary in ${move_from} did not stop (exit $?)."
     fi
-    apply_stack_update_ordered "${install_dir}" || apply_rc=$?
-    if (( ${#way_back[@]} > 0 )); then
-        finish_gated_change "${apply_rc}" "${failed} ${old_one} is back." \
-            "${failed} going back to ${old_one} failed too." "${install_dir}"
-    else
-        finish_gated_change "${apply_rc}" "Secondary DNS '${name}' was started, but it is not healthy; its host services were not enabled. Fix the cause, then run: setup.sh secondary --name ${name} --rotate" "" "${install_dir}"
-    fi
+    start_changed_stack "${install_dir}" "${failed}" "${stuck}"
     print_ok "Secondary DNS '${name}' is running from ${install_dir}. Configure this host's IP as DNS on your clients."
     # What: old containers go; files and volumes stay
     # Why: the new one took over their name and job
