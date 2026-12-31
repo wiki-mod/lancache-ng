@@ -184,14 +184,15 @@ Rules to read in full in addition to section 2: `AG-CODE-012`, `AG-CODE-014`,
 
 | Check | Met when | Search aid |
 | --- | --- | --- |
-| Layout | Central values stand before the functions; the dispatcher is the last block | `grep -nE '^([A-Z_]+=\|case )' cand.sh` |
+| Style | Comments follow `AG-CODE-012`, names `AG-CODE-014`; no other style source exists | `ci.sh check comments` |
+| Layout | Central values stand before the functions, `COMMAND_LINE` excepted; the dispatcher is the last block | `grep -nE '^([A-Z_]+=\|case )' cand.sh` |
 | Scope | A variable written in a function is `local` or an upper-case global | `grep -nE '^\s*local ' cand.sh` |
 | SOT values | A port, path, name or default with a key in `.github/yaml/build-manifest.yml` is read with `lancache_sot_value` or `prod_env_default` | `grep -nE 'lancache_sot_value\|prod_env_default' cand.sh` |
 | Static checks | `bash -n`, `shellcheck --norc -x --enable=all --severity=style` and `ci.sh check comments shell-guards` (one call each) end with exit status 0, without a suppression | exit status |
 | Failures | Each command that can fail handles its failure in the same statement; `setup.sh` runs without `set -e` | `grep -nE '2>/dev/null\|2>&1' cand.sh` |
 | "Nothing was changed" | The message is printed only where it is true | `grep -niE 'nothing was' cand.sh` |
 | Output and questions | Messages go through `print_step`, `print_ok`, `print_warn`, `print_error`, `print_skip` and `die`; questions through `ask` and `confirm` | `grep -n '/dev/tty' cand.sh` |
-| Dispatcher | Each command has one line with its needs, flags and words, and a help text | `grep -n 'run_command "' cand.sh` |
+| Dispatcher | Each command has one line with its needs, flags and words; each command that is not marked `raw` there has a help text | `grep -n 'run_command "' cand.sh` |
 | One owner | Every pair of functions, messages and direct tool calls with the same job is merged or has a stated reason | function list, equal lines, tool calls |
 | Order | A command checks first, secures the state second and changes it last | read each `cmd_` function |
 
@@ -204,7 +205,8 @@ code changed:
 | an unknown command | an error and an exit status other than 0 |
 | a failure at the last step | the state from before, or the message says what is left |
 | a second run without a change | no restart, no changed file |
-| an interrupt at a question and after the start of the change | the state from before |
+| an interrupt before the new services start | the state from before |
+| an interrupt while they start | `update`: the new state stays and the convergence timer finishes it, except for an update from v0.3; `update-ip`, the DNS setting and `secondary --rotate`: the state from before |
 | output redirected to a file | no colour codes |
 | `curl \| bash` with and without a terminal | questions from the terminal; without one a clear error |
 
