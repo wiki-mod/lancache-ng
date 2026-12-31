@@ -7187,8 +7187,16 @@ _tar_through() {
 # Why: in a subshell, so an exit in it skips no resume
 # From: Issue #1683 | PR #2017
 restart_noted_stack() {
-    [[ "${stack_stopped}" = 1 && "${stack_was_running}" = 1 ]] || return 0
-    ( compose_stack_start "$1" "$2" )
+    [[ "${stack_stopped}" = 1 ]] || return 0
+    if [[ "${stack_was_running}" = 1 ]]; then
+        ( compose_stack_start "$1" "$2" )
+        return
+    fi
+    # What: a stack that was off stays off, and is named
+    # Why: a bare success reads as if it ran again
+    # From: Issue #1683 | PR #2044
+    [[ "${inside_update}" = 1 ]] \
+        || print_warn "The stack was not running before, so it was not started. Start it with: ${SETUP_SH} compose $1 up -d"
 }
 
 # What: restarts a stopped stack, drops partial output
@@ -7200,7 +7208,7 @@ backup_cleanup() {
     # Why: in an update, the update's gate follows
     # From: Issue #1683 | PR #2017
     local wait=0 start_rc=0
-    [[ "${complete}" != 1 || "${backup_in_update}" = 1 ]] || wait=1
+    [[ "${complete}" != 1 || "${inside_update}" = 1 ]] || wait=1
     restart_noted_stack "${install_dir}" "${wait}" || start_rc=$?
     if [[ "${wait}" = 1 && ( "${start_rc}" -eq 1 || "${start_rc}" -eq 2 ) ]]; then
         print_warn "The backup is complete, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
@@ -7220,6 +7228,11 @@ restore_cleanup() {
                 print_error "Files restored, but the restarted stack is not healthy; see: ${SETUP_SH} debug ${install_dir}"
                 status=1
             fi
+            # What: names a timer that is off
+            # Why: a restore that broke off left it so
+            # From: Issue #1683 | PR #2044
+            [[ "${inside_update}" = 1 ]] || host_unit_enabled "${CONVERGE_TIMER_UNIT}" \
+                || revive_convergence "${install_dir}"
         else
             # What: failure keeps the stack stopped
             # Why: no start on a partial restore
@@ -7247,8 +7260,8 @@ cmd_backup() (
     # What: true when an outer run holds the lock already
     # Why: a backup inside an update leaves its steps to it
     # From: Issue #1683 | PR #2017
-    backup_in_update=0
-    ! holds_lock "${RUN_LOCK}" backup || backup_in_update=1
+    inside_update=0
+    ! holds_lock "${RUN_LOCK}" backup || inside_update=1
     with_lock "${RUN_LOCK}"
     open_stack install_dir env_file "${1:-}"
     backup_root=$(realpath -m "${backup_root}") || exit $?
@@ -7281,7 +7294,7 @@ cmd_backup() (
     # What: a lone backup only stops its own install
     # Why: in an update or migration, the update has checked
     # From: Issue #1683 | PR #2020
-    if [[ "${backup_in_update}" != 1 ]] && compose_stack_available "${install_dir}"; then
+    if [[ "${inside_update}" != 1 ]] && compose_stack_available "${install_dir}"; then
         project=$(compose_config_value "${install_dir}" "${env_file}" --project) || exit $?
         guard_project_is_own backup "${install_dir}" "${project}"
     fi
@@ -7422,6 +7435,11 @@ cmd_restore() (
         die "Required argument missing: the backup archive"
     fi
     [[ -f "${archive}" ]] || die "Backup archive not found: ${archive}"
+    # What: true when an update goes back with this restore
+    # Why: it starts the stack and its timer itself
+    # From: Issue #1683 | PR #2044
+    inside_update=0
+    ! holds_lock "${RUN_LOCK}" restore || inside_update=1
     with_lock "${RUN_LOCK}"
 
     stack_stopped=0
@@ -7608,6 +7626,10 @@ cmd_restore() (
             set_active_channel_dir "${repo_root}"
         fi
         write_lancache_host_services "${install_dir}" boot
+        # What: the start command is named already
+        # Why: the exit handler would name another one
+        # From: Issue #1683 | PR #2044
+        stack_stopped=0
     fi
 
     EXIT_COMPLETE=1
