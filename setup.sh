@@ -577,7 +577,14 @@ setting_rule_into() {
             _rule_ref=(is_valid_ipv4 "Invalid IPv4 address" 1) ;;
         DHCP_SUBNET) _rule_ref=(is_valid_cidr "Invalid CIDR") ;;
         DHCP_SUBNET_START) _rule_ref=(is_dnsmasq_subnet_start "Not a network address ending in .0" 1) ;;
-        DHCP_PROXY_INTERFACE) _rule_ref=(is_list_of "Invalid interface name" 1 "" is_valid_dhcp_proxy_interface) ;;
+        # What: Kea needs a network card; dnsmasq takes all
+        # Why: without a card Kea opens no socket
+        # From: Issue #1683 | PR #2044
+        DHCP_PROXY_INTERFACE)
+            error="Invalid interface name"
+            [[ "${_set[DHCP_MODE]:-}" != kea ]] || optional=0 error="Kea needs a network card, for example eth0"
+            _rule_ref=(is_list_of "${error}" "${optional}" "" is_valid_dhcp_proxy_interface)
+            ;;
         DHCP_NTP_SERVERS)
             _rule_ref=(is_list_of "Invalid NTP servers list (must be comma-separated IPv4 addresses or host names)" 1 "" is_valid_dhcp_ntp_server) ;;
         DHCP_PROXY_DOMAIN) _rule_ref=(is_valid_dns_name "Invalid domain name" 1) ;;
@@ -6452,6 +6459,14 @@ migrate_env_for_update() (
     case "${dhcp_mode}" in
         dnsmasq-proxy) require_settings held "${env_file}" "${proxy_keys[@]}" ;;
         dnsmasq-relay) require_settings held "${env_file}" "${relay_keys[@]}" ;;
+        kea)
+            # What: Kea without a card is only named here
+            # Why: it could answer beside another server
+            # From: Issue #1683 | PR #2044
+            dhcp_value=$(get_env_var DHCP_PROXY_INTERFACE "${env_file}") || exit $?
+            [[ -n "${dhcp_value}" ]] \
+                || print_warn "DHCP_MODE=kea, but no network card is set: Kea answers no client. Choose the card on the DHCP page of the Admin UI, and switch off any other DHCP server in that LAN."
+            ;;
         *) ;;
     esac
 
@@ -11654,7 +11669,7 @@ cmd_list_prompts() {
 cmd_install() {
     local docker_version_raw docker_version_numbers install_channel INSTALL_DIR ENV_FILE found_env
     local host_unit_owner detected_ip detect_rc open_ui word own_binds keep_ip_http state_default
-    local auto_update_text dhcp_modes ntp_port ui_loopback ui_user_default
+    local auto_update_text dhcp_modes dhcp_card ntp_port ui_loopback ui_user_default
     local existing_ui_user env_copy install_override rows key
     local start_now install_healthy upstream_rc
     local ui_url_rc ui_svc ui_port ui_url ca_state_dir ca_cert_name lan_addresses
@@ -11919,7 +11934,12 @@ cmd_install() {
         ask_setting answer DHCP_GATEWAY "Gateway"
         ask_setting answer DHCP_RANGE_START "IP pool start"
         ask_setting answer DHCP_RANGE_END "IP pool end"
-        print_ok "DHCP enabled in Kea mode — Subnet: ${answer[DHCP_SUBNET]}, Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]}"
+        # What: offers the card of the HTTP IP or the first
+        # Why: the clients of Kea are on that LAN
+        # From: Issue #1683 | PR #2044
+        dhcp_card=$(row_value "${answer[IP_HTTP]}" ' ' "${lan_addresses}") || dhcp_card="${lan_addresses%%$'\n'*}"
+        ask_setting answer DHCP_PROXY_INTERFACE "Network card Kea answers on" "${dhcp_card##* }"
+        print_ok "DHCP enabled in Kea mode — Subnet: ${answer[DHCP_SUBNET]}, Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]}, card: ${answer[DHCP_PROXY_INTERFACE]}"
         print_warn "Before Kea is activated, setup will run a non-invasive DHCP discovery preflight."
         # What: the fence the dhcp container sets itself
         # Why: its entrypoint owns the rule
@@ -12163,7 +12183,7 @@ cmd_install() {
     local dhcp_text=disabled ntp_text=disabled dns_text="none — LanCache-NG resolves names itself" auth_text="disabled (explicitly allowed)"
     local -a proxy_rows=()
     [[ "${answer[DHCP_MODE]}" != kea ]] \
-        || dhcp_text="${answer[DHCP_SUBNET]} (Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]})"
+        || dhcp_text="${answer[DHCP_SUBNET]} on ${answer[DHCP_PROXY_INTERFACE]} (Pool: ${answer[DHCP_RANGE_START]}–${answer[DHCP_RANGE_END]})"
     [[ "${answer[NTP_ENABLED]}" != 1 ]] || ntp_text="enabled (configure upstream servers from the Admin UI)"
     [[ "${answer[AUTO_UPDATE_ENABLED]}" = 1 ]] || auto_update_text="disabled — manual: ./setup.sh update"
     [[ -z "${answer[DNS_UPSTREAM_SERVERS]}" ]] \
