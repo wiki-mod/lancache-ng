@@ -4856,11 +4856,11 @@ adopt_config_prod_edits() {
     done
 }
 
-# What: creates dir $1 with its parents
+# What: creates dirs $1.. with their parents
 # Why: a missing parent must not stop the run
 # From: Issue #1683 | PR #2044
 make_dir() {
-    mkdir -p -- "$1" || die "Failed to create $1 (exit $?)."
+    mkdir -p -- "$@" || die "Failed to create $* (exit $?)."
 }
 
 # What: writes stdin via a same-dir temp file and a rename
@@ -10381,8 +10381,7 @@ cmd_create_logs_for_issue() (
     # From: Issue #1683 | PR #2017
     on_exit ""
     WORK_PATHS+=("${dest}")
-    mkdir -p "${dest_root}" "${dest}/logs" "${dest}/env" "${dest}/known-good-snapshots" \
-        || die "Failed to create the bundle directories under ${dest_root} (exit $?)."
+    make_dir "${dest_root}" "${dest}/logs" "${dest}/env" "${dest}/known-good-snapshots"
     work_path secrets_file
     chmod 600 "${secrets_file}" || die "Failed to restrict ${secrets_file} (exit $?)."
 
