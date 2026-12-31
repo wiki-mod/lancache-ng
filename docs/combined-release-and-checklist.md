@@ -979,6 +979,11 @@ before (or has no baseline) and is unhealthy now.
   it while `setup.sh update-ip`, `configure-upstream-dns` or `secondary
   --rotate` starts the services; the state from before runs again. Press it
   while `setup.sh reset-sign-in` starts the Admin UI; the sign-in stays off.
+  Press it while `setup.sh backup` copies; the stack starts again and no
+  archive is left. Press it while `setup.sh restore` stops the stack or copies;
+  the stack and the convergence timer stay off, and the messages name both
+  start commands. Run that restore again; it ends with exit status 0, starts
+  nothing and names both commands again.
   Start `setup.sh backup` while an update runs; it ends with
   `/run/lancache-ng.lock is held by: update` and changes nothing; the
   convergence timer stays on, and its tick skips. Switch the
