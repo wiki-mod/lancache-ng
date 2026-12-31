@@ -3033,7 +3033,14 @@ env_value_is_safe() {
 # Why: a nested or exec'd setup.sh must not block itself
 # From: Issue #1683 | PR #2044
 holds_lock() {
-    [[ ":${LANCACHE_LOCKS_HELD:-}:" = *":$1:"* ]]
+    local holder
+    [[ ":${LANCACHE_LOCKS_HELD:-}:" = *":$1:"* ]] || return 1
+    # What: with $2: only if another command holds it
+    # Why: a command handed to other code is still itself
+    # From: Issue #1683 | PR #2044
+    [[ -n "${2:-}" ]] || return 0
+    holder=$(<"$1.lock") || die "Cannot read $1.lock (exit $?)."
+    [[ "${holder}" != "$2 "* ]]
 }
 
 # What: $2.. under flock of $1.lock; no command: keeps it
@@ -7241,7 +7248,7 @@ cmd_backup() (
     # Why: a backup inside an update leaves its steps to it
     # From: Issue #1683 | PR #2017
     backup_in_update=0
-    ! holds_lock "${RUN_LOCK}" || backup_in_update=1
+    ! holds_lock "${RUN_LOCK}" backup || backup_in_update=1
     with_lock "${RUN_LOCK}"
     open_stack install_dir env_file "${1:-}"
     backup_root=$(realpath -m "${backup_root}") || exit $?
