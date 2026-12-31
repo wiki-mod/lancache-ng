@@ -5889,7 +5889,7 @@ lancache_channel_ref_pass() {
             # Why: not found: the channel lacks this image.
             # From: Issue #1683 | PR #1980
             [[ "${digest_rc}" != 1 ]] \
-                || die "${ref} does not exist: channel '${pointer_channel}' has no '${slug}' image. This checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${other} ./setup.sh install."
+                || die "The registry does not deliver ${ref} (not found). Run setup.sh again in a few minutes. If it stays so, channel '${pointer_channel}' has no '${slug}' image; this checkout may need another channel, e.g. LANCACHE_IMAGE_CHANNEL=${other} ./setup.sh install."
             if [[ "${pointer_channel}" = "${release}" ]]; then
                 print_error "Cannot resolve the '${release}' release channel."
                 cat >&2 <<EOF || exit $?
@@ -6092,7 +6092,7 @@ channel_stack_commit() {
             # Why: a registry fault must not pick older code
             # From: Issue #1683 | PR #2020
             digest_rc=0
-            image_digest_into digest "${ref%@*}:sha-${commit}" 1 || digest_rc=$?
+            image_digest_into digest "${ref%@*}:sha-${commit}" 0 || digest_rc=$?
             [[ "${digest_rc}" != 2 ]] || die "Failed to read ${ref%@*}:sha-${commit} (${digest})."
             if [[ "${digest_rc}" = 1 || "${digest}" != "${ref#*@}" ]]; then
                 fits=0
