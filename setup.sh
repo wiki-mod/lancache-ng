@@ -173,6 +173,10 @@ readonly -a STACK_TOOLS=(curl jq dig ip ss flock tar rsync realpath grep)
 REQUIREMENTS_TEXT="${STACK_TOOLS[*]} git arping,
 the programs for secrets and archives, and Docker with
 the Compose v2 and Buildx plugins"
+# What: the forms is_fixed_image_tag takes, in words
+# Why: every message about a wrong tag names the same ones
+# From: Issue #1683 | PR #2044
+readonly FIXED_TAG_TEXT="sha-<40-hex commit SHA>, vX.Y.Z or vX.Y.Z-rc.N"
 # What: the characters no value of a .env may hold
 # Why: the check and its messages read this one set
 # From: Issue #1683 | PR #2017
@@ -5533,13 +5537,8 @@ is_short_commit_tag() {
 # Why: mutable channels must resolve to one immutable tag
 # From: Issue #1683 | PR #1858
 validate_lancache_image_tag() {
-    ! is_fixed_image_tag "$1" || return 0
-    # What: a short or malformed sha- pin gets its own text
-    # Why: AG-REL-015: full 40-hex SHA only
-    # From: Issue #1683 | PR #1912
-    [[ "$1" != sha-* ]] \
-        || die "LANCACHE_IMAGE_TAG '$1' is not sha-<40-hex commit SHA>. Set the full commit SHA, a vX.Y.Z tag or a channel."
-    die "LANCACHE_IMAGE_TAG must be sha-<40-hex commit SHA> or a vX.Y.Z / vX.Y.Z-rc.N release tag."
+    is_fixed_image_tag "$1" \
+        || die "LANCACHE_IMAGE_TAG '$1' is not ${FIXED_TAG_TEXT}. Set one of these or a channel."
 }
 
 # What: SOT release rows of one kind, fields after it
@@ -5896,7 +5895,7 @@ For details on release channels and their stability, see:
 EOF
                 die "Cannot resolve the ${release} channel image ${ref} (${digest})."
             fi
-            die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to an immutable sha-* / vX.Y.Z tag."
+            die "Failed to resolve ${ref} to a digest (${digest}). Check registry access or set LANCACHE_IMAGE_TAG to ${FIXED_TAG_TEXT}."
         fi
         printf '%s=%s@%s\n' "${var}" "${ref%:*}" "${digest}"
     done <<< "${vars}"
