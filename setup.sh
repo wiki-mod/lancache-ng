@@ -7497,6 +7497,10 @@ cmd_restore() (
         ! is_prod_stack_path "${install_dir}" \
             || die "The backup is of a v0.3 stack, and ${install_dir} is no place for one. Restore it into ${archived_install}, then run setup.sh update. Nothing was changed."
     fi
+    # What: the real path, also when current led to it
+    # Why: one dir with two names reads as another install
+    # From: Issue #1683 | PR #2044
+    install_dir=$(realpath -m -- "${install_dir}") || exit $?
     hand_to_stack_code "${install_dir}"
     archived_repo_root=""
     new_repo_root=""
