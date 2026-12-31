@@ -7713,6 +7713,9 @@ Admin UI is recreated and verified healthy first, because it writes the
 configs the other services start from; then every other service is brought
 up and verified, and a failed health check rolls back to the pre-update
 backup this command takes automatically.
+
+LANCACHE_SETUP_GIT_REF=<branch, tag or commit> updates to that code instead of
+the channel's. Name the branch of the channel to follow it again.
 EOF
             ;;
         auto-update)

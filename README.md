@@ -455,6 +455,18 @@ Without a ref, code and images always belong together: when the published images
 of a channel are older than the newest code of its branch, the installer takes
 the code those images were built from. A later `update` brings both forward.
 
+The ref also counts for `update`, for example to try a pre-release on a running
+stack. When the new code does not become healthy, the code from before runs
+again:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wiki-mod/lancache-ng/master/setup.sh | sudo LANCACHE_SETUP_GIT_REF=<ref> bash -s -- update
+```
+
+The stack then stays on that ref, and an `update` without one leaves its code
+alone. Name the branch of its channel as the ref, `master` for `latest` or
+`current_dev` for `nightly`, to let it follow the channel again.
+
 `setup.sh install` from a checkout or a release archive takes that code as it
 is: it copies it into the channel's directory and downloads no other code. The
 checkout has to fit the chosen channel or `LANCACHE_IMAGE_TAG`, and changes in

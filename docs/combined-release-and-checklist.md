@@ -815,6 +815,9 @@ release, once with the same channel and once with another one:
 - new code whose start fails: the old release runs again, `current`, code and
   timer are as before, only the settings files from before are there, and the
   next `update` with working code ends with exit 0;
+- `curl … | sudo LANCACHE_SETUP_GIT_REF=<ref> bash -s -- update`, once with code
+  that starts and once with code that does not: exit 0, or the code, `.env` and
+  timer from before with a healthy stack;
 - `setup.sh install` over the stack, once for the same and once for another
   channel, ended with "Overwrite?" no: `current`, the code of both channels and
   `.env` are unchanged.
@@ -822,7 +825,8 @@ release, once with the same channel and once with another one:
 When a release is merged into `master` and its images are not published yet, run
 `curl … | sudo bash -s -- install` on a new host: it installs the previous
 release with its code, ends, and leaves the checkout on `master`; after the
-images are out, `setup.sh update` brings it to the new release.
+images are out, `setup.sh update` brings it to the new release. Stop such an
+install once with Ctrl-C at a question: `current` and the checkout are as before.
 
 A stack of v0.3 (compose file and `.env` in the install directory itself) moves
 into the channel directory by the same steps as a channel switch

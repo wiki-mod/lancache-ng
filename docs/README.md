@@ -524,7 +524,8 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
   it sits on its channel's branch with no changed tracked files, and continues
   with the pulled `setup.sh`. A failed update returns the checkout to its previous
   revision together with the restored configuration. A checkout on another
-  branch, or with changed tracked files, is left where it is.
+  branch, or with changed tracked files, is left where it is; one on another
+  branch moves when `LANCACHE_SETUP_GIT_REF` names a ref.
 - Each channel has its own code directory below the state root:
   `/opt/lancache-ng/latest` (from `master`) and `/opt/lancache-ng/nightly`
   (from `current_dev`). `/opt/lancache-ng/current` points to the one in use.
@@ -539,8 +540,8 @@ sudo /opt/lancache-ng/current/setup.sh restore <backup archive> [install-dir]
   from another checkout hands each command for an existing stack to the
   `setup.sh` in its code directory and says so. Three cases stay with the
   `setup.sh` that was called: `install`, `secondary`, and an `update` with
-  `LANCACHE_SETUP_GIT_REF`. A stack of v0.3 has no code directory of its own;
-  `update` fetches one.
+  `LANCACHE_SETUP_GIT_REF`, which older code does not know for an update. A
+  stack of v0.3 has no code directory of its own; `update` fetches one.
 - `backup`, `restore`, `update` and every other command for operators that needs
   root installs the missing programs once at its start, through `apt-get`,
   `dnf`, `yum`, `pacman` or `apk`. `backup` and `restore` also run without
